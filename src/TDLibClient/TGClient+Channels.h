@@ -5,6 +5,7 @@ NS_ASSUME_NONNULL_BEGIN
 @class TDChatBoostLevelFeatures;
 @class TDChatBoostSlot;
 @class TDError;
+@class TDStatisticalGraph;
 
 @interface TGClient (Channels)
 
@@ -44,7 +45,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)statisticalGraphForChat:(int64_t)chatId
 						  token:(NSString *)token
 						zoomAtX:(int64_t)x
-					 completion:(void (^ _Nullable)(NSDictionary *_Nullable graph, TDError *_Nullable error))completion;
+					 completion:(void (^_Nullable)(TDStatisticalGraph *_Nullable graph, TDError *_Nullable error))completion;
 
 - (void)statisticsForMessage:(int64_t)messageId
 					  inChat:(int64_t)chatId
@@ -54,7 +55,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)pollVoteStatisticsForMessage:(int64_t)messageId
 							  inChat:(int64_t)chatId
 							  isDark:(BOOL)isDark
-						  completion:(void (^ _Nullable)(NSDictionary *_Nullable graph, TDError *_Nullable error))completion;
+						  completion:(void (^_Nullable)(TDStatisticalGraph *_Nullable graph, TDError *_Nullable error))completion;
 
 #pragma mark - Boosts
 

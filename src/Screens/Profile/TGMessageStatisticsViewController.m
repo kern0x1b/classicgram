@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TGChannelsDerivation.h"
 #import "TGMessageStatisticsViewController.h"
 #import "TGDateUtils.h"
 #import "TGProfileChartView.h"
@@ -111,18 +112,19 @@
 	((UIScrollView *)self.view).contentSize = CGSizeMake(width, y);
 }
 
-- (void)resolveGraph:(NSDictionary *)graph intoChart:(TGProfileChartView *)chart {
-	NSString *error = TGProfileText(graph[@"error"]);
+- (void)resolveGraph:(NSDictionary *)descriptor intoChart:(TGProfileChartView *)chart {
+	TDStatisticalGraph *graph = descriptor[@"graph"];
+	NSString *error = TGProfileText(TGChannelsGraphError(graph));
 	if (error) {
 		[self applyError:error toChart:chart];
 		return;
 	}
-	NSString *json = TGProfileText(graph[@"json"]);
+	NSString *json = TGProfileText(TGChannelsGraphJson(graph));
 	if (json) {
 		[self applyJson:json toChart:chart];
 		return;
 	}
-	NSString *token = TGProfileText(graph[@"token"]);
+	NSString *token = TGProfileText(TGChannelsGraphToken(graph));
 	if (!token.length) {
 		[self applyError:TGStr_Stats_Graph_LoadFailed() toChart:chart];
 		return;
@@ -131,16 +133,12 @@
 	[[TGClient shared] statisticalGraphForChat:self.chatId
 										 token:token
 									   zoomAtX:0
-									completion:^(NSDictionary *loaded, TDError *error) {
+									completion:^(TDStatisticalGraph *loaded, TDError *error) {
 										typeof(self) strongSelf = weakSelf;
 										if (!strongSelf)
 											return;
-										NSString *loadedJson = [loaded isKindOfClass:[NSDictionary class]]
-											? TGProfileText(loaded[@"json"])
-											: nil;
-										NSString *loadedError = error ? TGProfileText(error.message) : [loaded isKindOfClass:[NSDictionary class]]
-											? TGProfileText(loaded[@"error"])
-											: nil;
+										NSString *loadedJson = TGProfileText(TGChannelsGraphJson(loaded));
+										NSString *loadedError = error ? TGProfileText(error.message) : TGProfileText(TGChannelsGraphError(loaded));
 										if (loadedJson) {
 											[strongSelf applyJson:loadedJson toChart:chart];
 											return;
@@ -151,16 +149,15 @@
 }
 
 - (void)applyJson:(NSString *)json toChart:(TGProfileChartView *)chart {
-	NSDictionary *resolved = TGChPointsFromGraphJson(json, 30);
-	NSArray *points = [resolved[@"points"] isKindOfClass:[NSArray class]] ? resolved[@"points"] : nil;
+	NSNumber *firstX = nil;
+	NSNumber *lastX = nil;
+	NSArray *points = TGChPointsFromGraphJson(json, 30, &firstX, &lastX);
 	if (!points.count) {
 		[self applyError:TGStr_Stats_Graph_LoadFailed() toChart:chart];
 		return;
 	}
 	chart.errorText = nil;
 	chart.points = points;
-	NSNumber *firstX = [resolved[@"firstX"] isKindOfClass:[NSNumber class]] ? resolved[@"firstX"] : nil;
-	NSNumber *lastX = [resolved[@"lastX"] isKindOfClass:[NSNumber class]] ? resolved[@"lastX"] : nil;
 	chart.leftDate = firstX ? [self dayTextFor:firstX] : nil;
 	chart.rightDate = lastX ? [self dayTextFor:lastX] : nil;
 }

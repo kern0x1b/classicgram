@@ -1,8 +1,8 @@
 #import "TGClient.h"
 
 @class TDError;
-@class TGMessagePresentation;
 @class TDQuickReplyShortcut;
+@class TGMessagePresentation;
 
 NS_ASSUME_NONNULL_BEGIN
 

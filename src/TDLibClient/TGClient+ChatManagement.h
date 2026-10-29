@@ -1,5 +1,8 @@
 #import "TGClient.h"
 
+@class TDChatAdministrator;
+@class TDChatMemberStatus;
+@class TDChatPermissions;
 @class TDChatInviteLink;
 @class TDChatInviteLinkInfo;
 @class TDChatInviteLinkMember;
@@ -31,23 +34,21 @@ NS_ASSUME_NONNULL_BEGIN
 #pragma mark - administrators and own rights
 
 - (void)administratorsForChat:(int64_t)chatId
-				   completion:(void (^ _Nullable)(NSArray *administrators, TDError *_Nullable error))completion;
+				   completion:(void (^_Nullable)(NSArray<TDChatAdministrator *> *administrators, TDError *_Nullable error))completion;
 
 - (void)myRightsInChat:(int64_t)chatId
-			completion:(void (^ _Nullable)(NSDictionary *_Nullable rights, TDError *_Nullable error))completion;
+			completion:(void (^_Nullable)(TDChatMemberStatus *_Nullable status, TDError *_Nullable error))completion;
 
 - (void)canManageInviteLinksInChat:(int64_t)chatId
 						completion:(void (^ _Nullable)(BOOL canManage, TDError *_Nullable error))completion;
 
 #pragma mark - permissions
 
-+ (NSArray *)permissionKeys;
-
 - (void)permissionsForChat:(int64_t)chatId
-				completion:(void (^ _Nullable)(NSDictionary *_Nullable permissions, TDError *_Nullable error))completion;
+				completion:(void (^_Nullable)(TDChatPermissions *_Nullable permissions, TDError *_Nullable error))completion;
 
-- (void)setPermissions:(NSDictionary *)permissions forChat:(int64_t)chatId
-			completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
+- (void)setPermissions:(TDChatPermissions *)permissions forChat:(int64_t)chatId
+			completion:(void (^_Nullable)(TDError *_Nullable error))completion;
 
 #pragma mark - slow mode
 
@@ -223,10 +224,10 @@ NS_ASSUME_NONNULL_BEGIN
 #pragma mark - send gate
 
 - (void)canSendInChat:(int64_t)chatId
-		   completion:(void (^ _Nullable)(BOOL canSend, BOOL isChannel, NSDictionary *permissions, TDError *_Nullable error))completion;
+		   completion:(void (^_Nullable)(BOOL canSend, BOOL isChannel, TDChatPermissions *_Nullable permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *_Nullable error))completion;
 - (void)canSendInChat:(int64_t)chatId
 				topic:(int64_t)topicId
-		   completion:(void (^ _Nullable)(BOOL canSend, BOOL isChannel, NSDictionary *permissions, TDError *_Nullable error))completion;
+		   completion:(void (^_Nullable)(BOOL canSend, BOOL isChannel, TDChatPermissions *_Nullable permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *_Nullable error))completion;
 
 #pragma mark - chat membership and history
 

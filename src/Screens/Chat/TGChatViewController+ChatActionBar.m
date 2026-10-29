@@ -411,45 +411,48 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] canSendInChat:self.chatId
 							   topic:self.threadId
-						  completion:^(BOOL canSend, BOOL isChannel, NSDictionary *permissions, TDError *error) {
-		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
+						  completion:^(BOOL canSend, BOOL isChannel, TDChatPermissions *permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *error) {
+							  TGChatViewController *strongSelf = weakSelf;
+							  if (!strongSelf)
+								  return;
 
-		BOOL wasBlocked = strongSelf.postingBlocked;
-		BOOL accountFrozen = [TGSettingsService isFrozen];
-		strongSelf.composerState = [TGChatComposerState stateWithCanSend:(canSend && !error && !accountFrozen)
-																 isChannel:isChannel
-															   permissions:permissions];
+							  BOOL wasBlocked = strongSelf.postingBlocked;
+							  BOOL accountFrozen = [TGSettingsService isFrozen];
+							  strongSelf.composerState = [TGChatComposerState stateWithCanSend:(canSend && !error && !accountFrozen)
+																					 isChannel:isChannel
+																				   permissions:permissions
+																	  slowModeSecondsRemaining:slowModeSecondsRemaining
+																					  isMember:isMember
+																				   topicClosed:topicClosed];
 
-		strongSelf.sendButton.enabled = !strongSelf.composerState.slowModeBlocked;
+							  strongSelf.sendButton.enabled = !strongSelf.composerState.slowModeBlocked;
 
-		if (strongSelf.composerState.slowModeBlocked && !strongSelf.slowModeRefreshScheduled) {
-			strongSelf.slowModeRefreshScheduled = YES;
-			NSInteger waitSeconds = strongSelf.composerState.slowModeSecondsRemaining;
-			dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(waitSeconds * NSEC_PER_SEC)),
-				dispatch_get_main_queue(), ^{
-					TGChatViewController *delayedSelf = weakSelf;
-					if (!delayedSelf)
-						return;
-					delayedSelf.slowModeRefreshScheduled = NO;
-					[delayedSelf recomputeComposerState];
-				});
-		}
+							  if (strongSelf.composerState.slowModeBlocked && !strongSelf.slowModeRefreshScheduled) {
+								  strongSelf.slowModeRefreshScheduled = YES;
+								  NSInteger waitSeconds = strongSelf.composerState.slowModeSecondsRemaining;
+								  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(waitSeconds * NSEC_PER_SEC)),
+									  dispatch_get_main_queue(), ^{
+										  TGChatViewController *delayedSelf = weakSelf;
+										  if (!delayedSelf)
+											  return;
+										  delayedSelf.slowModeRefreshScheduled = NO;
+										  [delayedSelf recomputeComposerState];
+									  });
+							  }
 
-		if (strongSelf.postingBlocked == wasBlocked)
-			return;
+							  if (strongSelf.postingBlocked == wasBlocked)
+								  return;
 
-		if (strongSelf.postingBlocked) {
-			strongSelf.inputBar.hidden = YES;
-			[strongSelf.input resignFirstResponder];
-			[strongSelf buildChannelActionBar];
-		} else {
-			strongSelf.inputBar.hidden = NO;
-			strongSelf.secretChatBlockedStatusText = nil;
-			[strongSelf removeChannelActionBar];
-		}
-	}];
+							  if (strongSelf.postingBlocked) {
+								  strongSelf.inputBar.hidden = YES;
+								  [strongSelf.input resignFirstResponder];
+								  [strongSelf buildChannelActionBar];
+							  } else {
+								  strongSelf.inputBar.hidden = NO;
+								  strongSelf.secretChatBlockedStatusText = nil;
+								  [strongSelf removeChannelActionBar];
+							  }
+						  }];
 }
 
 - (void)applyPostingRights {

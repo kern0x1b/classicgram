@@ -804,7 +804,6 @@ TGFlattenContext *TGCurrentFlattenContext(void) {
 	context.ignoresSensitiveContentRestrictions =
 		[TGClient shared].ignoresSensitiveContentRestrictions;
 	context.chatsById = [[TGClient shared] chatsById];
-	context.slowModeDelayByChatId = [[TGClient shared] slowModeDelayByChatId];
 	return context;
 }
 

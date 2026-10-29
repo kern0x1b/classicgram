@@ -5,21 +5,23 @@
 #import "TGClient.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+Groups.h"
+#import "TGChatManagementDerivation.h"
 
 @implementation TGTopicsViewController (Rights)
 
 - (void)loadRights {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] myRightsInChat:self.chatId completion:^(NSDictionary *rights, TDError *error) {
+	[[TGClient shared] myRightsInChat:self.chatId completion:^(TDChatMemberStatus *status, TDError *error) {
 		TGTopicsViewController *strongSelf = weakSelf;
 		if (!strongSelf || error)
 			return;
 
-		BOOL owner = TGTopicFlag(rights, @"isOwner");
-		BOOL manage = owner || TGTopicFlag(rights, @"canManageTopics");
+		BOOL owner = TGChatMemberIsOwner(status);
+		TDChatAdministratorRights *rights = TGChatMemberRights(status);
+		BOOL manage = owner || rights.canManageTopics;
 		strongSelf.canManageTopics = manage;
-		strongSelf.canPinMessages = owner || TGTopicFlag(rights, @"canPinMessages");
-		strongSelf.canDeleteTopics = owner || TGTopicFlag(rights, @"canDeleteMessages");
+		strongSelf.canPinMessages = owner || rights.canPinMessages;
+		strongSelf.canDeleteTopics = owner || rights.canDeleteMessages;
 
 		if (manage) {
 			strongSelf.canCreateTopics = YES;

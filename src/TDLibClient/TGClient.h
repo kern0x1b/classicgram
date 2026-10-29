@@ -5,8 +5,8 @@
 #import "TGMessagePresentation.h"
 
 @class TDFunction;
-@class TDMessage;
 @class TDChat;
+@class TDMessage;
 
 NS_ASSUME_NONNULL_BEGIN
 

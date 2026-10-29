@@ -4,7 +4,6 @@
 #import "TGForumsDerivation.h"
 #import "TGStrings.h"
 #import "TGLocalization.h"
-#import <math.h>
 
 NSString *TGCMStatusName(TDChatMemberStatus *status) {
 	if (status.kind == TDChatMemberStatusKindChatMemberStatusCreator)
@@ -12,73 +11,6 @@ NSString *TGCMStatusName(TDChatMemberStatus *status) {
 	if (status.kind == TDChatMemberStatusKindChatMemberStatusAdministrator)
 		return @"administrator";
 	return @"member";
-}
-
-NSDictionary *TGCMFlatRights(TDChatAdministratorRights *rights, BOOL isOwner,
-	BOOL isAdministrator, BOOL isAnonymous, NSString *customTitle) {
-	return @{
-		@"canManageChat" : @(isOwner || rights.canManageChat),
-		@"canChangeInfo" : @(isOwner || rights.canChangeInfo),
-		@"canPostMessages" : @(isOwner || rights.canPostMessages),
-		@"canEditMessages" : @(isOwner || rights.canEditMessages),
-		@"canDeleteMessages" : @(isOwner || rights.canDeleteMessages),
-		@"canInviteUsers" : @(isOwner || rights.canInviteUsers),
-		@"canRestrictMembers" : @(isOwner || rights.canRestrictMembers),
-		@"canPinMessages" : @(isOwner || rights.canPinMessages),
-		@"canManageTopics" : @(isOwner || rights.canManageTopics),
-		@"canPromoteMembers" : @(isOwner || rights.canPromoteMembers),
-		@"canManageVideoChats" : @(isOwner || rights.canManageVideoChats),
-		@"canPostStories" : @(isOwner || rights.canPostStories),
-		@"canEditStories" : @(isOwner || rights.canEditStories),
-		@"canDeleteStories" : @(isOwner || rights.canDeleteStories),
-		@"canManageDirectMessages" : @(isOwner || rights.canManageDirectMessages),
-		@"canManageTags" : @(isOwner || rights.canManageTags),
-		@"isAnonymous" : @(isOwner ? isAnonymous : rights.isAnonymous),
-		@"isOwner" : @(isOwner),
-		@"isAdministrator" : @(isOwner || isAdministrator),
-		@"isMember" : @(isOwner || isAdministrator),
-		@"customTitle" : customTitle ?: @"",
-	};
-}
-
-NSDictionary *TGCMFlatPermissions(TDChatPermissions *permissions) {
-	return @{
-		@"sendMessages" : @(permissions.canSendBasicMessages),
-		@"sendAudios" : @(permissions.canSendAudios),
-		@"sendDocuments" : @(permissions.canSendDocuments),
-		@"sendPhotos" : @(permissions.canSendPhotos),
-		@"sendVideos" : @(permissions.canSendVideos),
-		@"sendVideoNotes" : @(permissions.canSendVideoNotes),
-		@"sendVoiceNotes" : @(permissions.canSendVoiceNotes),
-		@"sendPolls" : @(permissions.canSendPolls),
-		@"sendOther" : @(permissions.canSendOtherMessages),
-		@"addLinkPreviews" : @(permissions.canAddLinkPreviews),
-		@"reactToMessages" : @(permissions.canReactToMessages),
-		@"editTag" : @(permissions.canEditTag),
-		@"changeInfo" : @(permissions.canChangeInfo),
-		@"inviteUsers" : @(permissions.canInviteUsers),
-		@"pinMessages" : @(permissions.canPinMessages),
-		@"createTopics" : @(permissions.canCreateTopics),
-	};
-}
-
-NSDictionary *TGCMFlatComposerPermissions(TDChatPermissions *memberPermissions,
-	BOOL isAdminOrOwner, BOOL isMember, NSInteger slowModeDelay, double slowModeSecondsRemaining) {
-	NSInteger delay = isAdminOrOwner ? 0 : MAX((NSInteger)0, slowModeDelay);
-	NSInteger secondsRemaining = isAdminOrOwner ? 0 : MAX((NSInteger)0, (NSInteger)ceil(slowModeSecondsRemaining));
-	return @{
-		@"canSendPhotos" : @(isAdminOrOwner || memberPermissions.canSendPhotos),
-		@"canSendVideos" : @(isAdminOrOwner || memberPermissions.canSendVideos),
-		@"canSendVideoNotes" : @(isAdminOrOwner || memberPermissions.canSendVideoNotes),
-		@"canSendVoiceNotes" : @(isAdminOrOwner || memberPermissions.canSendVoiceNotes),
-		@"canSendAudios" : @(isAdminOrOwner || memberPermissions.canSendAudios),
-		@"canSendDocuments" : @(isAdminOrOwner || memberPermissions.canSendDocuments),
-		@"canSendPolls" : @(isAdminOrOwner || memberPermissions.canSendPolls),
-		@"canSendOtherMessages" : @(isAdminOrOwner || memberPermissions.canSendOtherMessages),
-		@"slowModeDelay" : @(delay),
-		@"slowModeSecondsRemaining" : @(secondsRemaining),
-		@"isMember" : @(isAdminOrOwner || isMember),
-	};
 }
 
 NSDictionary *TGCMManagementInfo(TDChat *chat, TDSupergroup *supergroup,
@@ -115,16 +47,6 @@ NSDictionary *TGCMManagementInfo(TDChat *chat, TDSupergroup *supergroup,
 		@"joinToSendMessages" : @(supergroup.joinToSendMessages),
 		@"isForum" : @(supergroup.isForum),
 		@"pendingJoinRequests" : @(chat.pendingJoinRequests.totalCount),
-	};
-}
-
-NSDictionary *TGCMFlatAdministrator(TDChatAdministrator *administrator, NSString *name) {
-	return @{
-		@"userId" : @(administrator.userId),
-		@"name" : name ?: @"",
-		@"customTitle" : administrator.customTitle ?: @"",
-		@"isOwner" : @(administrator.isOwner),
-		@"canBeEdited" : @(administrator.canBeEdited),
 	};
 }
 
@@ -203,12 +125,19 @@ static NSInteger TGCMRightsDiffCount(NSDictionary *before, NSDictionary *after) 
 }
 
 static NSInteger TGCMAdminRightsDiffCount(TDChatAdministratorRights *oldRights, TDChatAdministratorRights *newRights) {
-	return TGCMRightsDiffCount(TGCMFlatRights(oldRights, NO, YES, NO, @""),
-		TGCMFlatRights(newRights, NO, YES, NO, @""));
+	return (oldRights.canManageChat != newRights.canManageChat) + (oldRights.canChangeInfo != newRights.canChangeInfo) +
+		(oldRights.canPostMessages != newRights.canPostMessages) + (oldRights.canEditMessages != newRights.canEditMessages) +
+		(oldRights.canDeleteMessages != newRights.canDeleteMessages) + (oldRights.canInviteUsers != newRights.canInviteUsers) +
+		(oldRights.canRestrictMembers != newRights.canRestrictMembers) + (oldRights.canPinMessages != newRights.canPinMessages) +
+		(oldRights.canManageTopics != newRights.canManageTopics) + (oldRights.canPromoteMembers != newRights.canPromoteMembers) +
+		(oldRights.canManageVideoChats != newRights.canManageVideoChats) + (oldRights.canPostStories != newRights.canPostStories) +
+		(oldRights.canEditStories != newRights.canEditStories) + (oldRights.canDeleteStories != newRights.canDeleteStories) +
+		(oldRights.canManageDirectMessages != newRights.canManageDirectMessages) + (oldRights.canManageTags != newRights.canManageTags) +
+		(oldRights.isAnonymous != newRights.isAnonymous);
 }
 
 static NSInteger TGCMPermissionsDiffCount(TDChatPermissions *oldPermissions, TDChatPermissions *newPermissions) {
-	return TGCMRightsDiffCount(TGCMFlatPermissions(oldPermissions), TGCMFlatPermissions(newPermissions));
+	return TGCMRightsDiffCount(oldPermissions.flagDictionary, newPermissions.flagDictionary);
 }
 
 static NSString *TGCMFillActorAndTarget(NSString *pattern, NSString *actor, NSString *target) {

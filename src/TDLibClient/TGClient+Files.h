@@ -2,6 +2,7 @@
 #import "TGClient.h"
 
 @class TDFile;
+@class TDPhoto;
 @class TDDownloadedFileCounts;
 @class TDError;
 
@@ -68,10 +69,10 @@ extern NSString *const TGNetworkTypeOther;
 
 #pragma mark - thumbnails
 
-- (void)downloadPhotoSizes:(NSArray *)sizes
-				  forWidth:(CGFloat)width
-					 scale:(CGFloat)scale
-				completion:(void (^ _Nullable)(NSString *path, NSDictionary *size))completion;
+- (void)downloadPhoto:(TDPhoto *)photo
+			 forWidth:(CGFloat)width
+				scale:(CGFloat)scale
+		   completion:(void (^_Nullable)(NSString *path))completion;
 
 - (NSData *)minithumbnailData:(NSDictionary *)minithumbnail;
 

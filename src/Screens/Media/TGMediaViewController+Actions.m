@@ -33,12 +33,12 @@
 	if (self.scope == TGMediaScopeVoice && ![item[@"isVideoNote"] boolValue]) {
 		BOOL outgoing = [item[@"outgoing"] boolValue];
 		NSString *sender = outgoing ? @"" : ([item[@"senderName"] isKindOfClass:NSString.class] ? item[@"senderName"] : @"");
-		[[TGMusicPlayer shared] playVoiceMessageId:[item[@"messageId"] longLongValue]
+		[[TGMusicPlayer shared] playVoiceMessageId:((TDMessage *)item[@"message"]).identifier
 											chatId:[item[@"chatId"] longLongValue]
 											fileId:fileId
 										  duration:[item[@"duration"] integerValue]
 											sender:sender
-											  date:[item[@"date"] longLongValue]];
+											  date:((TDMessage *)item[@"message"]).date];
 		return;
 	}
 
@@ -104,7 +104,7 @@
 	details.mimeType = item[@"mime"];
 	details.fileType = item[@"fileType"];
 	details.chatId = self.chatId;
-	details.messageId = [item[@"messageId"] longLongValue];
+	details.messageId = ((TDMessage *)item[@"message"]).identifier;
 	if (self.navigationController)
 		[self.navigationController pushViewController:details animated:YES];
 }

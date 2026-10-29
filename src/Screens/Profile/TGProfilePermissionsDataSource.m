@@ -1,33 +1,34 @@
 #import "TGProfilePermissionsDataSource.h"
 #import "TGClient.h"
+#import "TDLib.h"
 #import "TGClient+ChatManagement.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGProfilePermissionsController.h"
 #import "TGTableRow.h"
 
-static NSString *TGProfilePermissionTitle(NSString *key) {
+static NSString *TGProfilePermissionTitle(NSString *flag) {
 	static NSDictionary *titles = nil;
 	static dispatch_once_t onceToken;
 	dispatch_once(&onceToken, ^{
-		titles = @{@"sendMessages" : TGStr_Channel_AdminLog_BanSendMessages(),
-			@"sendAudios" : TGStr_Channel_BanUser_PermissionSendMusic(),
-			@"sendDocuments" : TGStr_Channel_BanUser_PermissionSendFile(),
-			@"sendPhotos" : TGStr_Channel_BanUser_PermissionSendPhoto(),
-			@"sendVideos" : TGStr_Channel_BanUser_PermissionSendVideo(),
-			@"sendVideoNotes" : TGStr_Channel_BanUser_PermissionSendVideoMessage(),
-			@"sendVoiceNotes" : TGStr_Channel_BanUser_PermissionSendVoiceMessage(),
-			@"sendPolls" : TGStr_Channel_BanUser_PermissionSendPolls(),
-			@"sendOther" : TGStr_Channel_AdminLog_BanSendStickersAndGifs(),
-			@"addLinkPreviews" : TGStr_Channel_AdminLog_BanEmbedLinks(),
-			@"reactToMessages" : TGStr_Channel_BanUser_PermissionSendReactions(),
-			@"editTag" : TGStr_GroupPermission_EditTag(),
-			@"changeInfo" : TGStr_Group_EditAdmin_PermissionChangeInfo(),
-			@"inviteUsers" : TGStr_Channel_AdminLog_CanInviteUsers(),
-			@"pinMessages" : TGStr_Channel_EditAdmin_PermissionPinMessages(),
-			@"createTopics" : TGStr_Channel_EditAdmin_PermissionCreateTopics()};
+		titles = @{@"can_send_basic_messages" : TGStr_Channel_AdminLog_BanSendMessages(),
+			@"can_send_audios" : TGStr_Channel_BanUser_PermissionSendMusic(),
+			@"can_send_documents" : TGStr_Channel_BanUser_PermissionSendFile(),
+			@"can_send_photos" : TGStr_Channel_BanUser_PermissionSendPhoto(),
+			@"can_send_videos" : TGStr_Channel_BanUser_PermissionSendVideo(),
+			@"can_send_video_notes" : TGStr_Channel_BanUser_PermissionSendVideoMessage(),
+			@"can_send_voice_notes" : TGStr_Channel_BanUser_PermissionSendVoiceMessage(),
+			@"can_send_polls" : TGStr_Channel_BanUser_PermissionSendPolls(),
+			@"can_send_other_messages" : TGStr_Channel_AdminLog_BanSendStickersAndGifs(),
+			@"can_add_link_previews" : TGStr_Channel_AdminLog_BanEmbedLinks(),
+			@"can_react_to_messages" : TGStr_Channel_BanUser_PermissionSendReactions(),
+			@"can_edit_tag" : TGStr_GroupPermission_EditTag(),
+			@"can_change_info" : TGStr_Group_EditAdmin_PermissionChangeInfo(),
+			@"can_invite_users" : TGStr_Channel_AdminLog_CanInviteUsers(),
+			@"can_pin_messages" : TGStr_Channel_EditAdmin_PermissionPinMessages(),
+			@"can_create_topics" : TGStr_Channel_EditAdmin_PermissionCreateTopics()};
 	});
-	return titles[key];
+	return titles[flag];
 }
 
 @interface TGProfilePermissionsDataSource ()
@@ -47,7 +48,7 @@ static NSString *TGProfilePermissionTitle(NSString *key) {
 - (NSArray *)permissionRows {
 	NSMutableArray *rows = [NSMutableArray array];
 	__weak typeof(self) weakSelf = self;
-	for (NSString *key in [TGClient permissionKeys]) {
+	for (NSString *key in [TDChatPermissions flagNames]) {
 		[rows addObject:[TGTableRow switchRowWithIdentifier:key
 													  title:TGProfilePermissionTitle(key)
 														 on:[self.permissions[key] boolValue]
@@ -61,12 +62,12 @@ static NSString *TGProfilePermissionTitle(NSString *key) {
 - (void)loadWithCompletion:(void (^)(TDError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] permissionsForChat:self.controller.chatId
-							   completion:^(NSDictionary *permissions, TDError *error) {
+							   completion:^(TDChatPermissions *permissions, TDError *error) {
 								   TGProfilePermissionsDataSource *strongSelf = weakSelf;
 								   if (!strongSelf)
 									   return;
 								   if (!error) {
-									   strongSelf.permissions = [permissions mutableCopy];
+									   strongSelf.permissions = [[permissions flagDictionary] mutableCopy];
 									   strongSelf.loaded = YES;
 								   }
 								   completion(error);
@@ -74,10 +75,9 @@ static NSString *TGProfilePermissionTitle(NSString *key) {
 }
 
 - (void)saveWithCompletion:(void (^)(TDError *error))completion {
-	NSMutableDictionary *full = [NSMutableDictionary dictionary];
-	for (NSString *key in [TGClient permissionKeys])
-		full[key] = @([self.permissions[key] boolValue]);
-	[[TGClient shared] setPermissions:full forChat:self.controller.chatId completion:completion];
+	[[TGClient shared] setPermissions:[TDChatPermissions objectWithFlags:self.permissions]
+							  forChat:self.controller.chatId
+						   completion:completion];
 }
 
 @end

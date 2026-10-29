@@ -1,4 +1,5 @@
 #import "TGChatDerivation.h"
+#import "TGChatManagementDerivation.h"
 #import "TGClient+ChatStore.h"
 #import "TDLib.h"
 #import "TGClient+ChatState.h"
@@ -22,28 +23,6 @@
 
 static TDError *TGCMFailure(NSString *message) {
 	return [[TDError alloc] initWithCode:400 message:message];
-}
-
-static TDChatPermissions *TGCMChatPermissions(NSDictionary *flat) {
-	BOOL (^flag)(NSString *) = ^BOOL(NSString *key) {
-		return [flat[key] boolValue];
-	};
-	return [[TDChatPermissions alloc] initWithCanSendBasicMessages:flag(@"sendMessages")
-													 canSendAudios:flag(@"sendAudios")
-												  canSendDocuments:flag(@"sendDocuments")
-													 canSendPhotos:flag(@"sendPhotos")
-													 canSendVideos:flag(@"sendVideos")
-												 canSendVideoNotes:flag(@"sendVideoNotes")
-												 canSendVoiceNotes:flag(@"sendVoiceNotes")
-													  canSendPolls:flag(@"sendPolls")
-											  canSendOtherMessages:flag(@"sendOther")
-												canAddLinkPreviews:flag(@"addLinkPreviews")
-												canReactToMessages:flag(@"reactToMessages")
-														canEditTag:flag(@"editTag")
-													 canChangeInfo:flag(@"changeInfo")
-													canInviteUsers:flag(@"inviteUsers")
-													canPinMessages:flag(@"pinMessages")
-												   canCreateTopics:flag(@"createTopics")];
 }
 
 static int64_t TGCMSupergroupIdOf(TDChat *chat) {
@@ -176,15 +155,8 @@ static NSDictionary *TGCMDict(id value) {
 
 #pragma mark - permissions
 
-+ (NSArray *)permissionKeys {
-	return @[ @"sendMessages", @"sendAudios", @"sendDocuments", @"sendPhotos",
-		@"sendVideos", @"sendVideoNotes", @"sendVoiceNotes", @"sendPolls",
-		@"sendOther", @"addLinkPreviews", @"reactToMessages", @"editTag",
-		@"changeInfo", @"inviteUsers", @"pinMessages", @"createTopics" ];
-}
-
 - (void)permissionsForChat:(int64_t)chatId
-				completion:(void (^)(NSDictionary *permissions, TDError *error))completion {
+				completion:(void (^)(TDChatPermissions *permissions, TDError *error))completion {
 	[self cm_chat:chatId completion:^(TDChat *chat, TDError *error) {
 		if (!completion)
 			return;
@@ -192,14 +164,13 @@ static NSDictionary *TGCMDict(id value) {
 			completion(nil, error);
 			return;
 		}
-		completion(TGCMFlatPermissions(chat.permissions), nil);
+		completion(chat.permissions, nil);
 	}];
 }
 
-- (void)setPermissions:(NSDictionary *)permissions forChat:(int64_t)chatId
+- (void)setPermissions:(TDChatPermissions *)permissions forChat:(int64_t)chatId
 			completion:(void (^)(TDError *error))completion {
-	[self cm_runOk:[[TDSetChatPermissions alloc] initWithChatId:chatId
-													permissions:TGCMChatPermissions(permissions)]
+	[self cm_runOk:[[TDSetChatPermissions alloc] initWithChatId:chatId permissions:permissions]
 		completion:completion];
 }
 
@@ -348,10 +319,9 @@ static NSDictionary *TGCMDict(id value) {
 #pragma mark - administrators and own rights
 
 - (void)administratorsForChat:(int64_t)chatId
-				   completion:(void (^)(NSArray *administrators, TDError *error))completion {
+				   completion:(void (^)(NSArray<TDChatAdministrator *> *administrators, TDError *error))completion {
 	if (!completion)
 		return;
-	__weak typeof(self) weakSelf = self;
 	[self sendFunction:[[TDGetChatAdministrators alloc] initWithChatId:chatId]
 		typedCompletion:^(TDChatAdministrators *result, TDError *error) {
 			if (error) {
@@ -360,18 +330,15 @@ static NSDictionary *TGCMDict(id value) {
 			}
 			NSMutableArray *owners = [NSMutableArray array];
 			NSMutableArray *others = [NSMutableArray array];
-			for (TDChatAdministrator *administrator in result.administrators) {
-				NSDictionary *flat = TGCMFlatAdministrator(administrator,
-					[weakSelf nameForUserId:administrator.userId]);
-				[(administrator.isOwner ? owners : others) addObject:flat];
-			}
+			for (TDChatAdministrator *administrator in result.administrators)
+				[(administrator.isOwner ? owners : others) addObject:administrator];
 			[owners addObjectsFromArray:others];
 			completion(owners, nil);
 		}];
 }
 
 - (void)myRightsInChat:(int64_t)chatId
-			completion:(void (^)(NSDictionary *rights, TDError *error))completion {
+			completion:(void (^)(TDChatMemberStatus *status, TDError *error))completion {
 	int64_t myId = [self.me[@"id"] longLongValue];
 	if (!myId) {
 		if (completion)
@@ -387,36 +354,20 @@ static NSDictionary *TGCMDict(id value) {
 				completion(nil, error);
 				return;
 			}
-			TDChatMemberStatus *status = member.status;
-			NSString *title = member.tag ?: @"";
-			if (status.kind == TDChatMemberStatusKindChatMemberStatusCreator) {
-				completion(TGCMFlatRights(nil, YES, YES, ((TDChatMemberStatusCreator *)status).isAnonymous, title), nil);
-				return;
-			}
-			if (status.kind == TDChatMemberStatusKindChatMemberStatusAdministrator) {
-				completion(TGCMFlatRights(((TDChatMemberStatusAdministrator *)status).rights, NO, YES, NO, title), nil);
-				return;
-			}
-			BOOL isMember = status.kind == TDChatMemberStatusKindChatMemberStatusMember ||
-				status.kind == TDChatMemberStatusKindChatMemberStatusRestricted;
-			NSMutableDictionary *out = [TGCMFlatRights(nil, NO, NO, NO, title) mutableCopy];
-			out[@"isMember"] = @(isMember);
-			completion(out, nil);
+			completion(member.status, nil);
 		}];
 }
 
 - (void)canManageInviteLinksInChat:(int64_t)chatId
 						completion:(void (^)(BOOL canManage, TDError *error))completion {
-	[self myRightsInChat:chatId completion:^(NSDictionary *rights, TDError *error) {
+	[self myRightsInChat:chatId completion:^(TDChatMemberStatus *status, TDError *error) {
 		if (!completion)
 			return;
 		if (error) {
 			completion(NO, error);
 			return;
 		}
-		BOOL owner = [rights[@"isOwner"] boolValue];
-		BOOL invite = [rights[@"canInviteUsers"] boolValue];
-		completion(owner || invite, nil);
+		completion(TGChatMemberIsOwner(status) || TGChatMemberRights(status).canInviteUsers, nil);
 	}];
 }
 
@@ -959,15 +910,14 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 #pragma mark - send gate
 
 - (void)canSendInChat:(int64_t)chatId
-		   completion:(void (^)(BOOL canSend, BOOL isChannel, NSDictionary *permissions, TDError *error))completion {
+		   completion:(void (^)(BOOL canSend, BOOL isChannel, TDChatPermissions *permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[self cm_chat:chatId completion:^(TDChat *chat, TDError *error) {
 		TGClient *strongSelf = weakSelf;
 		if (!completion)
 			return;
 		if (error || !strongSelf) {
-			completion(NO, NO, TGCMFlatComposerPermissions(nil, NO, YES, 0, 0),
-				error ?: TGCMFailure(@"Client is gone"));
+			completion(NO, NO, nil, 0, YES, NO, error ?: TGCMFailure(@"Client is gone"));
 			return;
 		}
 		TDChatType *type = chat.type;
@@ -977,10 +927,10 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 			int64_t peerUserId = ((TDChatTypePrivate *)type).userId;
 			[strongSelf isUserBlocked:peerUserId completion:^(BOOL blocked, TDError *blockError) {
 				if (blockError) {
-					completion(NO, NO, TGCMFlatComposerPermissions(nil, NO, YES, 0, 0), blockError);
+					completion(NO, NO, nil, 0, YES, NO, blockError);
 					return;
 				}
-				completion(!blocked, NO, TGCMFlatComposerPermissions(nil, !blocked, YES, 0, 0), nil);
+				completion(!blocked, NO, !blocked ? TGChatAllPermissions() : nil, 0, YES, NO, nil);
 			}];
 			return;
 		}
@@ -988,38 +938,37 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 		if (type.kind == TDChatTypeKindChatTypeSecret) {
 			[strongSelf canSendInSecretChat:chatId completion:^(BOOL canSend, NSString *secretState, TDError *secretError) {
 				if (secretError) {
-					completion(NO, NO, TGCMFlatComposerPermissions(nil, NO, YES, 0, 0), secretError);
+					completion(NO, NO, nil, 0, YES, NO, secretError);
 					return;
 				}
-				completion(canSend, NO, TGCMFlatComposerPermissions(nil, canSend, YES, 0, 0), nil);
+				completion(canSend, NO, canSend ? TGChatAllPermissions() : nil, 0, YES, NO, nil);
 			}];
 			return;
 		}
 
-		[strongSelf myRightsInChat:chatId completion:^(NSDictionary *rights, TDError *rightsError) {
+		[strongSelf myRightsInChat:chatId completion:^(TDChatMemberStatus *status, TDError *rightsError) {
 			TGClient *innerSelf = weakSelf;
 			if (rightsError || !innerSelf) {
-				completion(NO, isChannel, TGCMFlatComposerPermissions(nil, NO, YES, 0, 0),
-					rightsError ?: TGCMFailure(@"Client is gone"));
+				completion(NO, isChannel, nil, 0, YES, NO, rightsError ?: TGCMFailure(@"Client is gone"));
 				return;
 			}
-			if ([rights[@"isOwner"] boolValue]) {
-				completion(YES, isChannel, TGCMFlatComposerPermissions(nil, YES, YES, 0, 0), nil);
+			if (TGChatMemberIsOwner(status)) {
+				completion(YES, isChannel, TGChatAllPermissions(), 0, YES, NO, nil);
 				return;
 			}
-			if ([rights[@"isAdministrator"] boolValue]) {
-				BOOL canSend = isChannel ? [rights[@"canPostMessages"] boolValue] : YES;
-				completion(canSend, isChannel, TGCMFlatComposerPermissions(nil, canSend, YES, 0, 0), nil);
+			if (TGChatMemberIsAdministrator(status)) {
+				BOOL canSend = isChannel ? TGChatMemberRights(status).canPostMessages : YES;
+				completion(canSend, isChannel, canSend ? TGChatAllPermissions() : nil, 0, YES, NO, nil);
 				return;
 			}
 
-			BOOL isMember = [rights[@"isMember"] boolValue];
+			BOOL isMember = TGChatMemberIsMember(status);
 			int64_t myId = [innerSelf.me[@"id"] longLongValue];
 			[innerSelf permissionsOfUser:myId
 								 inGroup:chatId
 							  completion:^(NSDictionary *permissions, BOOL isRestricted, NSInteger untilDate, TDError *permissionsError) {
 								  if (permissionsError) {
-									  completion(NO, isChannel, TGCMFlatComposerPermissions(nil, NO, isMember, 0, 0), permissionsError);
+									  completion(NO, isChannel, nil, 0, isMember, NO, permissionsError);
 									  return;
 								  }
 								  BOOL canSend = [permissions[@"can_send_basic_messages"] boolValue];
@@ -1029,23 +978,18 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 																  initWithSupergroupId:supergroupId]
 											  typedCompletion:^(TDSupergroupFullInfo *full, TDError *fullError) {
 												  if (fullError) {
-													  completion(NO, isChannel,
-														  TGCMFlatComposerPermissions(nil, NO, isMember, 0, 0), fullError);
+													  completion(NO, isChannel, nil, 0, isMember, NO, fullError);
 													  return;
 												  }
 												  NSInteger slowModeDelay = full.slowModeDelay;
-												  double slowModeSecondsRemaining = full.slowModeDelayExpiresIn;
 												  innerSelf.slowModeDelayByChatId[@(chatId)] = @(slowModeDelay);
-												  completion(canSend, isChannel,
-													  TGCMFlatComposerPermissions(nil, NO, isMember, slowModeDelay,
-														  slowModeSecondsRemaining),
-													  nil);
+												  completion(canSend, isChannel, nil,
+													  TGChatSlowModeSecondsLeft(full.slowModeDelayExpiresIn), isMember, NO, nil);
 											  }];
 									  return;
 								  }
 								  innerSelf.slowModeDelayByChatId[@(chatId)] = @0;
-								  completion(canSend, isChannel,
-									  TGCMFlatComposerPermissions(nil, NO, isMember, 0, 0), nil);
+								  completion(canSend, isChannel, nil, 0, isMember, NO, nil);
 							  }];
 		}];
 	}];
@@ -1053,7 +997,7 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 
 - (void)canSendInChat:(int64_t)chatId
 				topic:(int64_t)topicId
-		   completion:(void (^)(BOOL canSend, BOOL isChannel, NSDictionary *permissions, TDError *error))completion {
+		   completion:(void (^)(BOOL canSend, BOOL isChannel, TDChatPermissions *permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *error))completion {
 	BOOL isForum = TGCMChatIsForum(self, chatId);
 	if (topicId == 0 || !isForum) {
 		[self canSendInChat:chatId completion:completion];
@@ -1065,32 +1009,28 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 		TGClient *strongSelf = weakSelf;
 		if (error || !strongSelf) {
 			if (completion)
-				completion(NO, NO, TGCMFlatComposerPermissions(nil, NO, YES, 0, 0),
-					error ?: TGCMFailure(@"Client is gone"));
+				completion(NO, NO, nil, 0, YES, NO, error ?: TGCMFailure(@"Client is gone"));
 			return;
 		}
 		BOOL topicClosed = topic.info.isClosed;
 		BOOL topicIsOutgoing = topic.info.isOutgoing;
-		[strongSelf myRightsInChat:chatId completion:^(NSDictionary *rights, TDError *rightsError) {
+		[strongSelf myRightsInChat:chatId completion:^(TDChatMemberStatus *status, TDError *rightsError) {
 			TGClient *innerSelf = weakSelf;
 			if (rightsError || !innerSelf) {
 				if (completion)
-					completion(NO, NO, TGCMFlatComposerPermissions(nil, NO, YES, 0, 0),
-						rightsError ?: TGCMFailure(@"Client is gone"));
+					completion(NO, NO, nil, 0, YES, NO, rightsError ?: TGCMFailure(@"Client is gone"));
 				return;
 			}
-			BOOL canManageTopics = [rights[@"canManageTopics"] boolValue];
-			[innerSelf canSendInChat:chatId completion:^(BOOL canSend, BOOL isChannel, NSDictionary *permissions, TDError *sendError) {
+			BOOL canManageTopics = TGChatMemberIsOwner(status) || TGChatMemberRights(status).canManageTopics;
+			[innerSelf canSendInChat:chatId completion:^(BOOL canSend, BOOL isChannel, TDChatPermissions *permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL unusedTopicClosed, TDError *sendError) {
 				if (sendError) {
 					if (completion)
-						completion(NO, isChannel, permissions, sendError);
+						completion(NO, isChannel, permissions, slowModeSecondsRemaining, isMember, NO, sendError);
 					return;
 				}
-				NSMutableDictionary *merged = [NSMutableDictionary dictionaryWithDictionary:permissions];
-				merged[@"topicClosed"] = @(topicClosed);
 				BOOL canSendDespiteClosed = !topicClosed || topicIsOutgoing || canManageTopics;
 				if (completion)
-					completion(canSend && canSendDespiteClosed, isChannel, merged, nil);
+					completion(canSend && canSendDespiteClosed, isChannel, permissions, slowModeSecondsRemaining, isMember, topicClosed, nil);
 			}];
 		}];
 	}];

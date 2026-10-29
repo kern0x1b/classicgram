@@ -1,7 +1,8 @@
 #import "TGFlattenChannels.h"
 #import "TGFlattenValues.h"
 
-NSDictionary *TGChPointsFromGraphJson(NSString *json, NSUInteger maxPoints) {
+NSArray<NSNumber *> *TGChPointsFromGraphJson(NSString *json, NSUInteger maxPoints,
+	NSNumber **firstX, NSNumber **lastX) {
 	NSData *data = [json dataUsingEncoding:NSUTF8StringEncoding];
 	if (!TGFlattenLength(data))
 		return nil;
@@ -54,21 +55,13 @@ NSDictionary *TGChPointsFromGraphJson(NSString *json, NSUInteger maxPoints) {
 	if ([TGFlattenCollectionOf(points) count] < 2)
 		return nil;
 
-	NSNumber *firstX = nil;
-	NSNumber *lastX = nil;
 	if ([TGFlattenCollectionOf(xColumn) count] >= 2) {
 		NSUInteger total = [TGFlattenCollectionOf(xColumn) count] - 1;
 		NSUInteger firstIndex = total > [TGFlattenCollectionOf(points) count] ? total - [TGFlattenCollectionOf(points) count] + 1 : 1;
 		id firstValue = xColumn[firstIndex];
 		id lastValue = xColumn.lastObject;
-		firstX = [firstValue isKindOfClass:[NSNumber class]] ? firstValue : nil;
-		lastX = [lastValue isKindOfClass:[NSNumber class]] ? lastValue : nil;
+		*firstX = [firstValue isKindOfClass:[NSNumber class]] ? firstValue : nil;
+		*lastX = [lastValue isKindOfClass:[NSNumber class]] ? lastValue : nil;
 	}
-
-	return @{
-		@"points" : points,
-		@"firstX" : firstX ?: [NSNull null],
-		@"lastX" : lastX ?: [NSNull null],
-		@"seriesCount" : @([TGFlattenCollectionOf(dataColumns) count]),
-	};
+	return points;
 }

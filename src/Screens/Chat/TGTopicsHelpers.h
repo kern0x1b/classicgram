@@ -12,7 +12,6 @@ extern const NSInteger kTopicUnpinAllAlert;
 UIImage *TGTopicBadgeImage(void);
 UIImage *TGTopicBadgeHighlightedImage(void);
 NSString *TGTopicDate(NSTimeInterval unix);
-BOOL TGTopicFlag(NSDictionary *topic, NSString *key);
 NSString *TGTopicInitial(NSString *name);
 UIImage *TGTopicPlateImage(void);
 CGFloat TGTopicAvatarCornerRadius(CGFloat side);

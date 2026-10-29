@@ -34,15 +34,13 @@
 #import "TGDateUtils.h"
 #import "TGAlertView.h"
 #import "TGActionSheetIndexBuilder.h"
+#import "TDLib.h"
+#import "TGChatManagementDerivation.h"
 
 @implementation TGProfileViewController (Management)
 
-- (BOOL)hasRight:(NSString *)right {
-	return [[self.myRights objectForKey:right] boolValue];
-}
-
 - (void)refreshDerivedManagementRights {
-	self.canEditChat = [self hasRight:@"canChangeInfo"];
+	self.canEditChat = TGChatMemberIsOwner(self.myStatus) || TGChatMemberRights(self.myStatus).canChangeInfo;
 }
 
 - (void)loadManagement {
@@ -50,15 +48,15 @@
 		return;
 	__weak typeof(self) weakSelf = self;
 	[TGProfileService myAdministratorRightsForChat:self.chatId
-										 completion:^(NSDictionary *rights, TDError *error) {
-											 TGProfileViewController *strongSelf = weakSelf;
-											 if (!strongSelf)
-												 return;
-											 if (!error && [rights isKindOfClass:[NSDictionary class]])
-												 strongSelf.myRights = rights;
-											 [strongSelf refreshDerivedManagementRights];
-											 [strongSelf rebuildManageRows];
-										 }];
+										completion:^(TDChatMemberStatus *status, TDError *error) {
+											TGProfileViewController *strongSelf = weakSelf;
+											if (!strongSelf)
+												return;
+											if (!error)
+												strongSelf.myStatus = status;
+											[strongSelf refreshDerivedManagementRights];
+											[strongSelf rebuildManageRows];
+										}];
 	[TGProfileService groupInfoForChat:self.chatId completion:^(NSDictionary *info, TDError *error) {
 		if (error || ![info isKindOfClass:[NSDictionary class]]) {
 			if (!weakSelf.managementLoaded) {
@@ -170,7 +168,7 @@
 					? [NSString stringWithFormat:@"%ld",
 						  (long)self.adminCount]
 					: @"") ]];
-		if ([self hasRight:@"canInviteUsers"])
+		if ((TGChatMemberIsOwner(self.myStatus) || TGChatMemberRights(self.myStatus).canInviteUsers))
 			[rows addObject:@[ TGStr_GroupInfo_InviteLinks(), @"links",
 				(self.inviteLinkCount > 0
 						? [NSString stringWithFormat:@"%ld",
@@ -191,7 +189,7 @@
 }
 
 - (void)appendChannelManageRowsTo:(NSMutableArray *)rows admin:(BOOL)admin {
-	if (self.channelChat && self.signaturesKnown && [self hasRight:@"canChangeInfo"]) {
+	if (self.channelChat && self.signaturesKnown && (TGChatMemberIsOwner(self.myStatus) || TGChatMemberRights(self.myStatus).canChangeInfo)) {
 		[rows addObject:@[ TGStr_Channel_SignMessages(), @"signatures",
 			(self.signMessages ? TGStr_PrivacySettings_PasscodeOn() : TGStr_PrivacySettings_PasscodeOff()) ]];
 		if (self.signMessages)
@@ -235,10 +233,10 @@
 - (void)appendGroupManageRowsTo:(NSMutableArray *)rows admin:(BOOL)admin {
 	if (!(admin && !self.channelChat))
 		return;
-	if ([self hasRight:@"canRestrictMembers"])
+	if ((TGChatMemberIsOwner(self.myStatus) || TGChatMemberRights(self.myStatus).canRestrictMembers))
 		[rows addObject:@[ TGStr_GroupInfo_Permissions(), @"permissions", @"" ]];
 	if (self.supergroupChat) {
-		if ([self hasRight:@"canRestrictMembers"])
+		if ((TGChatMemberIsOwner(self.myStatus) || TGChatMemberRights(self.myStatus).canRestrictMembers))
 			[rows addObject:@[ TGStr_GroupInfo_Permissions_SlowmodeHeader(), @"slowmode",
 				[self slowModeTitle:self.slowModeDelay] ]];
 		if (self.slowModeDelay > 0 || self.hasRestrictedSendPermissions || self.unrestrictBoostCount > 0)
@@ -261,7 +259,7 @@
 - (void)appendFlagManageRowsTo:(NSMutableArray *)rows admin:(BOOL)admin {
 	if (!(admin && self.manageFlagsKnown))
 		return;
-	if (self.supergroupChat && !self.channelChat && [self hasRight:@"canChangeInfo"])
+	if (self.supergroupChat && !self.channelChat && (TGChatMemberIsOwner(self.myStatus) || TGChatMemberRights(self.myStatus).canChangeInfo))
 		[rows addObject:@[ TGStr_GroupInfo_GroupHistoryShort(), @"history",
 			(self.historyAvailable ? TGStr_GroupInfo_GroupHistoryVisible() : TGStr_GroupInfo_GroupHistoryHidden()) ]];
 	if (self.canHideMembers && !self.channelChat)
@@ -273,7 +271,7 @@
 	if (self.chatOwner)
 		[rows addObject:@[ TGStr_Group_Setup_ForwardingDisabled(), @"protected",
 			(self.protectedContent ? TGStr_PrivacySettings_PasscodeOn() : TGStr_PrivacySettings_PasscodeOff()) ]];
-	if (self.pendingJoinRequests > 0 && (self.chatOwner || [self hasRight:@"canInviteUsers"]))
+	if (self.pendingJoinRequests > 0 && (self.chatOwner || (TGChatMemberIsOwner(self.myStatus) || TGChatMemberRights(self.myStatus).canInviteUsers)))
 		[rows addObject:@[ TGStr_GroupInfo_JoinRequests(), @"requests",
 			[NSString stringWithFormat:@"%ld",
 				(long)self.pendingJoinRequests] ]];

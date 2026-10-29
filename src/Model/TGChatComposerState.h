@@ -1,5 +1,7 @@
 #import <Foundation/Foundation.h>
 
+@class TDChatPermissions;
+
 NS_ASSUME_NONNULL_BEGIN
 
 @interface TGChatComposerState : NSObject
@@ -14,15 +16,17 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly, assign) BOOL canSendDocuments;
 @property (nonatomic, readonly, assign) BOOL canSendPolls;
 @property (nonatomic, readonly, assign) BOOL canSendOtherMessages;
-@property (nonatomic, readonly, assign) NSInteger slowModeDelay;
 @property (nonatomic, readonly, assign) NSInteger slowModeSecondsRemaining;
 @property (nonatomic, readonly, assign) BOOL slowModeBlocked;
 @property (nonatomic, readonly, assign) BOOL topicClosed;
 @property (nonatomic, readonly, assign) BOOL isMember;
 
 + (instancetype)stateWithCanSend:(BOOL)canSend
-						isChannel:(BOOL)isChannel
-					  permissions:(nullable NSDictionary *)permissions;
+					   isChannel:(BOOL)isChannel
+					 permissions:(nullable TDChatPermissions *)permissions
+		slowModeSecondsRemaining:(NSInteger)slowModeSecondsRemaining
+						isMember:(BOOL)isMember
+					 topicClosed:(BOOL)topicClosed;
 
 @end
 

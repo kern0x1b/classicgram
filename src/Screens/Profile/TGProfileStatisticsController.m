@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TGChannelsDerivation.h"
 #import "TGProfileStatisticsController.h"
 #import "TGProfileStatisticsScreen.h"
 
@@ -173,28 +174,29 @@ static NSDictionary *TGStatsEntry(NSArray *list, NSInteger index) {
 	}
 }
 
-- (void)resolveGraph:(NSDictionary *)graph isPrimary:(BOOL)isPrimary {
-	NSString *title = TGProfileText(graph[@"title"]) ?: @"";
-	NSString *error = TGProfileText(graph[@"error"]);
+- (void)resolveGraph:(NSDictionary *)descriptor isPrimary:(BOOL)isPrimary {
+	NSString *title = TGProfileText(descriptor[@"title"]) ?: @"";
+	TDStatisticalGraph *graph = descriptor[@"graph"];
+	NSString *error = TGProfileText(TGChannelsGraphError(graph));
 	if (error) {
 		[self applyGraphPoints:nil error:error title:title isPrimary:isPrimary];
 		return;
 	}
-	NSString *json = TGProfileText(graph[@"json"]);
+	NSString *json = TGProfileText(TGChannelsGraphJson(graph));
 	if (json) {
 		[self applyGraphPoints:[self pointsFromGraphJson:json] error:nil title:title isPrimary:isPrimary];
 		return;
 	}
-	NSString *token = TGProfileText(graph[@"token"]);
+	NSString *token = TGProfileText(TGChannelsGraphToken(graph));
 	if (!token)
 		return;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] statisticalGraphForChat:self.chatId
 										 token:token
 									   zoomAtX:0
-									completion:^(NSDictionary *loaded, TDError *error) {
-										NSString *loadedError = error ? TGProfileText(error.message) : ([loaded isKindOfClass:[NSDictionary class]] ? TGProfileText(loaded[@"error"]) : nil);
-										NSString *loadedJson = [loaded isKindOfClass:[NSDictionary class]] ? TGProfileText(loaded[@"json"]) : nil;
+									completion:^(TDStatisticalGraph *loaded, TDError *error) {
+										NSString *loadedError = error ? TGProfileText(error.message) : TGProfileText(TGChannelsGraphError(loaded));
+										NSString *loadedJson = TGProfileText(TGChannelsGraphJson(loaded));
 										NSDictionary *points = loadedJson ? [weakSelf pointsFromGraphJson:loadedJson] : nil;
 										NSString *finalError = loadedError ?: (points ? nil : TGStr_Stats_Graph_LoadFailed());
 										[weakSelf applyGraphPoints:points error:finalError title:title isPrimary:isPrimary];
@@ -234,13 +236,13 @@ static NSDictionary *TGStatsEntry(NSArray *list, NSInteger index) {
 }
 
 - (NSDictionary *)pointsFromGraphJson:(NSString *)json {
-	NSDictionary *resolved = TGChPointsFromGraphJson(json, 30);
-	if (!resolved)
+	NSNumber *firstX = nil;
+	NSNumber *lastX = nil;
+	NSArray *points = TGChPointsFromGraphJson(json, 30, &firstX, &lastX);
+	if (!points)
 		return nil;
-	NSNumber *firstX = [resolved[@"firstX"] isKindOfClass:[NSNumber class]] ? resolved[@"firstX"] : nil;
-	NSNumber *lastX = [resolved[@"lastX"] isKindOfClass:[NSNumber class]] ? resolved[@"lastX"] : nil;
 	return @{
-		@"points" : resolved[@"points"],
+		@"points" : points,
 		@"leftDate" : firstX ? [self dayTextFor:firstX] : @"",
 		@"rightDate" : lastX ? [self dayTextFor:lastX] : @"",
 	};

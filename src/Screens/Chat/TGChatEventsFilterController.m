@@ -2,6 +2,9 @@
 #import "TGChatEventsFilterScreen.h"
 #import "TGChatEventsOtherScreen.h"
 #import "TGChatEventsFields.h"
+#import "TDLib.h"
+#import "TGClient.h"
+#import "TGClient+ChatState.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTableRow.h"
@@ -93,11 +96,8 @@ static NSArray *TGEventsOtherCategories(void) {
 	_userSelection = userIds.count ? [NSMutableArray arrayWithArray:userIds]
 								   : [NSMutableArray array];
 	if (!_userSelection.count) {
-		for (NSDictionary *admin in _administrators) {
-			NSNumber *userId = TGEventsNumber(admin, @"userId");
-			if (userId)
-				[_userSelection addObject:userId];
-		}
+		for (TDChatAdministrator *admin in _administrators)
+			[_userSelection addObject:@(admin.userId)];
 	}
 	return self;
 }
@@ -152,26 +152,25 @@ static NSArray *TGEventsOtherCategories(void) {
 	return self.selection.count == TGEventsAllFilters().count;
 }
 
-- (NSDictionary *)adminAtIndex:(NSInteger)index {
+- (TDChatAdministrator *)adminAtIndex:(NSInteger)index {
 	if (index < 0 || index >= (NSInteger)self.administrators.count)
 		return nil;
-	NSDictionary *admin = self.administrators[index];
-	return admin;
+	return self.administrators[index];
 }
 
 - (NSString *)adminNameAtIndex:(NSInteger)index {
-	NSString *name = TGEventsText([self adminAtIndex:index], @"name");
+	TDChatAdministrator *admin = [self adminAtIndex:index];
+	NSString *name = admin ? [[TGClient shared] nameForUserId:admin.userId] : nil;
 	return name.length ? name : TGStr_ChatEvents_UnknownAdminName();
 }
 
 - (NSString *)adminStatusAtIndex:(NSInteger)index {
-	NSDictionary *admin = [self adminAtIndex:index];
+	TDChatAdministrator *admin = [self adminAtIndex:index];
 	if (!admin)
 		return TGStr_GroupInfo_LabelAdmin();
-	NSString *custom = TGEventsText(admin, @"customTitle");
-	if (custom.length)
-		return custom;
-	return [TGEventsNumber(admin, @"isOwner") boolValue]
+	if (admin.customTitle.length)
+		return admin.customTitle;
+	return admin.isOwner
 		? TGStr_GroupInfo_LabelOwner()
 		: TGStr_GroupInfo_LabelAdmin();
 }
@@ -269,7 +268,7 @@ static NSArray *TGEventsOtherCategories(void) {
 														changed:^(BOOL on) { [weakSelf allAdminsToggled:on]; }];
 	[rows addObject:allAdmins];
 	for (NSInteger index = 0; index < (NSInteger)self.administrators.count; index++) {
-		NSNumber *userId = TGEventsNumber([self adminAtIndex:index], @"userId");
+		NSNumber *userId = @([self adminAtIndex:index].userId);
 		TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:[NSString stringWithFormat:@"admin.%ld", (long)index]
 														  title:[self adminNameAtIndex:index]
 													   subtitle:[self adminStatusAtIndex:index]
@@ -284,11 +283,8 @@ static NSArray *TGEventsOtherCategories(void) {
 - (void)allAdminsToggled:(BOOL)on {
 	[self.userSelection removeAllObjects];
 	if (on) {
-		for (NSDictionary *admin in self.administrators) {
-			NSNumber *userId = TGEventsNumber(admin, @"userId");
-			if (userId)
-				[self.userSelection addObject:userId];
-		}
+		for (TDChatAdministrator *admin in self.administrators)
+			[self.userSelection addObject:@(admin.userId)];
 	}
 	[self refreshScreen];
 }

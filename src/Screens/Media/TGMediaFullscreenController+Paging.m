@@ -2,7 +2,6 @@
 #import "TGMediaViewControllerInternal.h"
 #import "TGMediaPageView.h"
 #import "TGClient+Files.h"
-#import "TGFlattenFiles.h"
 #import "TGImageDecode.h"
 
 @implementation TGMediaFullscreenController (Paging)
@@ -141,14 +140,7 @@
 	if ([item[@"isVideo"] boolValue])
 		return item[@"thumbId"];
 
-	NSArray *sizes = item[@"sizes"];
-	if ([sizes isKindOfClass:NSArray.class] && sizes.count > 0) {
-		NSDictionary *chosen = TGBestPhotoSizeInSizesForWidthScale(sizes,
-			self.view.bounds.size.width, [UIScreen mainScreen].scale);
-		if ([chosen[@"fileId"] isKindOfClass:NSNumber.class])
-			return chosen[@"fileId"];
-	}
-	return item[@"fullId"];
+	return TGMediaPhotoFileIdForItem(item, self.view.bounds.size.width, [UIScreen mainScreen].scale) ?: item[@"fullId"];
 }
 
 - (void)loadImageForPageAtIndex:(NSInteger)index {
@@ -188,16 +180,12 @@
 
 	void (^handlePath)(NSString *) = [self pathHandlerForPageKey:key fileId:fileId maxSidePixels:maxSidePixels];
 
-	NSArray *sizes = item[@"sizes"];
-	if ([sizes isKindOfClass:NSArray.class] && sizes.count > 0 &&
-		![item[@"isVideo"] boolValue]) {
-		CGFloat wanted = self.view.bounds.size.width;
-		[[TGClient shared] downloadPhotoSizes:sizes
-									 forWidth:wanted
-										scale:[UIScreen mainScreen].scale
-								   completion:^(NSString *path, NSDictionary *size) {
-									   handlePath(path);
-								   }];
+	TDPhoto *photo = TGMediaPhotoForItem(item);
+	if (photo.sizes.count) {
+		[[TGClient shared] downloadPhoto:photo
+								forWidth:self.view.bounds.size.width
+								   scale:[UIScreen mainScreen].scale
+							  completion:handlePath];
 	} else {
 		[[TGClient shared] downloadFile:[fileId longLongValue] completion:handlePath];
 	}
@@ -389,14 +377,8 @@
 	_ringFileId = page.loadingFileId;
 
 	NSDictionary *item = [self currentItem];
-	NSArray *sizes = item[@"sizes"];
-	if ([sizes isKindOfClass:NSArray.class] && sizes.count > 0 &&
-		![item[@"isVideo"] boolValue]) {
-		NSDictionary *chosen = TGBestPhotoSizeInSizesForWidthScale(sizes,
-			self.view.bounds.size.width, [UIScreen mainScreen].scale);
-		if ([chosen[@"fileId"] isKindOfClass:NSNumber.class])
-			_ringFileId = chosen[@"fileId"];
-	}
+	if (![item[@"isVideo"] boolValue])
+		_ringFileId = TGMediaPhotoFileIdForItem(item, self.view.bounds.size.width, [UIScreen mainScreen].scale) ?: _ringFileId;
 
 	if (_progressRing.hidden) {
 		_progressRing.progress = 0.0f;

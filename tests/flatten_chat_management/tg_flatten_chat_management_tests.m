@@ -1,5 +1,6 @@
 #import "tg_flatten_chat_management_tests.h"
 #import "../../src/Wire/Flatten/TGFlattenChatManagement.h"
+#import "../../src/TDLibClient/TGChatManagementDerivation.h"
 #import "../../src/Wire/TD/TDObject.h"
 #import "TDChatAdministratorRights.h"
 #import "TDChatEventAction.h"
@@ -8,23 +9,10 @@
 #import "TGStrings.h"
 #import <Foundation/Foundation.h>
 
-static NSArray *TGFlattenChatManagementTestRightKeys(void) {
-	return @[ @"canManageChat", @"canChangeInfo", @"canPostMessages", @"canEditMessages",
-		@"canDeleteMessages", @"canInviteUsers", @"canRestrictMembers", @"canPinMessages",
-		@"canManageTopics", @"canPromoteMembers", @"canManageVideoChats", @"canPostStories",
-		@"canEditStories", @"canDeleteStories" ];
-}
-
 static TDChatAdministratorRights *TGFlattenChatManagementTestRights(NSDictionary *fields) {
 	NSMutableDictionary *json = [@{@"@type" : @"chatAdministratorRights"} mutableCopy];
 	[json addEntriesFromDictionary:fields];
 	return (TDChatAdministratorRights *)[TDObject objectWithJSON:json];
-}
-
-static TDChatPermissions *TGFlattenChatManagementTestPermissions(NSDictionary *fields) {
-	NSMutableDictionary *json = [@{@"@type" : @"chatPermissions"} mutableCopy];
-	[json addEntriesFromDictionary:fields];
-	return (TDChatPermissions *)[TDObject objectWithJSON:json];
 }
 
 static TDChatMemberStatus *TGFlattenChatManagementTestStatus(NSString *type) {
@@ -69,212 +57,75 @@ TGTestOutcome TGFlattenChatManagementTestStatusNameFallsBackToMemberForUnknownTy
 	return outcome;
 }
 
-TGTestOutcome TGFlattenChatManagementTestFlatRightsOwnerGrantsAllRightsExceptAnonymousWhichReadsRawDict(void) {
+TGTestOutcome TGFlattenChatManagementTestRightsOwnerIsEveryFlagButHasNoRightsObject(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDChatAdministratorRights *rightsWithAnonymousTrue = TGFlattenChatManagementTestRights(@{
-		@"can_pin_messages" : @NO,
-		@"can_invite_users" : @NO,
-		@"is_anonymous" : @YES,
-	});
-	NSDictionary *flatAnonymousTrue = TGCMFlatRights(rightsWithAnonymousTrue, YES, NO, YES, @"Owner");
-	for (NSString *key in TGFlattenChatManagementTestRightKeys())
-		TGTestExpectTrue(&outcome, [flatAnonymousTrue[key] boolValue] == YES,
-				"an owner must be granted every right regardless of what the rights object says");
-	TGTestExpectTrue(&outcome, [flatAnonymousTrue[@"isAnonymous"] boolValue] == YES,
-			"isAnonymous is special-cased for owners: it must read the anonymous argument");
-	TGTestExpectTrue(&outcome, [flatAnonymousTrue[@"isOwner"] boolValue] == YES,
-			"isOwner must reflect the isOwner argument");
-	TGTestExpectTrue(&outcome, [flatAnonymousTrue[@"isAdministrator"] boolValue] == YES,
-			"an owner must always be reported as an administrator too");
-	TGTestExpectTrue(&outcome, [flatAnonymousTrue[@"isMember"] boolValue] == YES,
-			"an owner must always be reported as a member too");
-
-	NSDictionary *flatAnonymousFalse = TGCMFlatRights(rightsWithAnonymousTrue, YES, NO, NO, @"Owner");
-	TGTestExpectTrue(&outcome, [flatAnonymousFalse[@"isAnonymous"] boolValue] == NO,
-			"when the owner is not anonymous, isAnonymous must be false even if the rights object says otherwise");
-	for (NSString *key in TGFlattenChatManagementTestRightKeys())
-		TGTestExpectTrue(&outcome, [flatAnonymousFalse[key] boolValue] == YES,
-				"every other right must still be granted true for an owner even when isAnonymous is false");
+	TDChatMemberStatus *owner = TGFlattenChatManagementTestStatus(@"chatMemberStatusCreator");
+	TGTestExpectTrue(&outcome, TGChatMemberIsOwner(owner), "a creator must be reported as the owner");
+	TGTestExpectTrue(&outcome, TGChatMemberIsAdministrator(owner), "an owner must also count as an administrator");
+	TGTestExpectTrue(&outcome, TGChatMemberIsMember(owner), "an owner must also count as a member");
+	TGTestExpectTrue(&outcome, TGChatMemberRights(owner) == nil,
+		"a creator carries no administrator rights object, so every right reads through the owner flag");
 
 	return outcome;
 }
 
-TGTestOutcome TGFlattenChatManagementTestFlatRightsAdministratorReflectsPartialRightsDict(void) {
+TGTestOutcome TGFlattenChatManagementTestRightsAdministratorExposesItsRightsObject(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDChatAdministratorRights *partialRights = TGFlattenChatManagementTestRights(@{
-		@"can_pin_messages" : @YES,
-		@"can_invite_users" : @YES,
-		@"is_anonymous" : @YES,
-	});
-	NSDictionary *flat = TGCMFlatRights(partialRights, NO, YES, YES, @"Mod");
-
-	TGTestExpectTrue(&outcome, [flat[@"canPinMessages"] boolValue] == YES,
-			"a right true on the rights object must flatten to true for an administrator");
-	TGTestExpectTrue(&outcome, [flat[@"canInviteUsers"] boolValue] == YES,
-			"a right true on the rights object must flatten to true for an administrator");
-	TGTestExpectTrue(&outcome, [flat[@"isAnonymous"] boolValue] == YES,
-			"isAnonymous for a non-owner administrator must read the rights object");
-	TGTestExpectTrue(&outcome, [flat[@"canManageChat"] boolValue] == NO,
-			"a right the rights object leaves false must flatten to false for a non-owner");
-	TGTestExpectTrue(&outcome, [flat[@"canDeleteStories"] boolValue] == NO,
-			"a right the rights object leaves false must flatten to false for a non-owner");
-	TGTestExpectTrue(&outcome, [flat[@"isOwner"] boolValue] == NO,
-			"isOwner must be false for a plain administrator");
-	TGTestExpectTrue(&outcome, [flat[@"isAdministrator"] boolValue] == YES,
-			"isAdministrator must reflect the isAdministrator argument");
-	TGTestExpectTrue(&outcome, [flat[@"isMember"] boolValue] == YES,
-			"an administrator must also be reported as a member");
-	TGTestExpectTrue(&outcome, [flat[@"customTitle"] isEqualToString:@"Mod"],
-			"the custom title must round-trip for an administrator");
+	TDChatMemberStatus *admin = (TDChatMemberStatus *)[TDObject objectWithJSON:@{
+		@"@type" : @"chatMemberStatusAdministrator",
+		@"rights" : @{@"@type" : @"chatAdministratorRights", @"can_pin_messages" : @YES, @"can_invite_users" : @YES},
+	}];
+	TGTestExpectTrue(&outcome, !TGChatMemberIsOwner(admin), "an administrator must not be reported as the owner");
+	TGTestExpectTrue(&outcome, TGChatMemberIsAdministrator(admin), "an administrator must be reported as an administrator");
+	TGTestExpectTrue(&outcome, TGChatMemberIsMember(admin), "an administrator must also be reported as a member");
+	TGTestExpectTrue(&outcome, TGChatMemberRights(admin).canPinMessages,
+		"a right true on the rights object must read true for an administrator");
+	TGTestExpectTrue(&outcome, !TGChatMemberRights(admin).canManageChat,
+		"a right the rights object leaves false must read false for an administrator");
 
 	return outcome;
 }
 
-TGTestOutcome TGFlattenChatManagementTestFlatRightsPlainMemberIsAllFalse(void) {
+TGTestOutcome TGFlattenChatManagementTestRightsPlainMemberAndMissingStatusHaveNoRights(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *flat = TGCMFlatRights(nil, NO, NO, NO, @"");
-
-	for (NSString *key in TGFlattenChatManagementTestRightKeys())
-		TGTestExpectTrue(&outcome, [flat[key] boolValue] == NO,
-				"a plain member with no rights object must have every right false");
-	TGTestExpectTrue(&outcome, [flat[@"isAnonymous"] boolValue] == NO,
-			"a plain member must not be anonymous");
-	TGTestExpectTrue(&outcome, [flat[@"isOwner"] boolValue] == NO,
-			"isOwner must be false for a plain member");
-	TGTestExpectTrue(&outcome, [flat[@"isAdministrator"] boolValue] == NO,
-			"isAdministrator must be false for a plain member");
-	TGTestExpectTrue(&outcome, [flat[@"isMember"] boolValue] == NO,
-			"isMember must reflect the isOwner/isAdministrator arguments, not default true");
+	TDChatMemberStatus *member = TGFlattenChatManagementTestStatus(@"chatMemberStatusMember");
+	TDChatMemberStatus *banned = TGFlattenChatManagementTestStatus(@"chatMemberStatusBanned");
+	TGTestExpectTrue(&outcome, TGChatMemberIsMember(member), "a plain member must be reported as a member");
+	TGTestExpectTrue(&outcome, !TGChatMemberIsMember(banned), "a banned user must not be reported as a member");
+	TGTestExpectTrue(&outcome, !TGChatMemberIsOwner(member) && !TGChatMemberIsAdministrator(member),
+		"a plain member must be neither the owner nor an administrator");
+	TGTestExpectTrue(&outcome, TGChatMemberRights(member) == nil, "a plain member has no rights object");
+	TGTestExpectTrue(&outcome, !TGChatMemberIsOwner(nil) && !TGChatMemberIsMember(nil) && TGChatMemberRights(nil) == nil,
+		"a missing status must read as no owner, no member and no rights rather than crash");
 
 	return outcome;
 }
 
-TGTestOutcome TGFlattenChatManagementTestFlatRightsMissingRightsDictDoesNotCrash(void) {
+TGTestOutcome TGFlattenChatManagementTestAllPermissionsGrantEveryFlag(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *flatOwnerNilRights = TGCMFlatRights(nil, YES, YES, NO, @"Owner");
-	for (NSString *key in TGFlattenChatManagementTestRightKeys())
-		TGTestExpectTrue(&outcome, [flatOwnerNilRights[key] boolValue] == YES,
-				"an owner with no rights object must still be granted every ordinary right");
-	TGTestExpectTrue(&outcome, [flatOwnerNilRights[@"isAnonymous"] boolValue] == NO,
-			"an owner with no rights object and no anonymity must read isAnonymous as false rather than crash");
-
-	NSDictionary *flatAdminNilRights = TGCMFlatRights(nil, NO, YES, NO, @"Mod");
-	for (NSString *key in TGFlattenChatManagementTestRightKeys())
-		TGTestExpectTrue(&outcome, [flatAdminNilRights[key] boolValue] == NO,
-				"a non-owner administrator with no rights object must have every right false");
+	NSDictionary *flags = [TGChatAllPermissions() flagDictionary];
+	for (NSString *key in [TDChatPermissions flagNames])
+		TGTestExpectTrue(&outcome, [flags[key] boolValue] == YES,
+			"the privileged permissions object must grant every flag, so an admin or owner bypasses every restriction");
 
 	return outcome;
 }
 
-TGTestOutcome TGFlattenChatManagementTestFlatRightsCustomTitleHandling(void) {
+TGTestOutcome TGFlattenChatManagementTestSlowModeSecondsLeftRoundsUpAndClamps(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *flatWithTitle = TGCMFlatRights(nil, NO, YES, NO, @"Founder");
-	TGTestExpectTrue(&outcome, [flatWithTitle[@"customTitle"] isEqualToString:@"Founder"],
-			"a present custom title string must round-trip unchanged");
-
-	NSDictionary *flatWithNilTitle = TGCMFlatRights(nil, NO, YES, NO, nil);
-	TGTestExpectTrue(&outcome, [flatWithNilTitle[@"customTitle"] isEqualToString:@""],
-			"a nil custom title must flatten to an empty string, not nil or NSNull");
-
-	return outcome;
-}
-
-static NSArray *TGFlattenChatManagementTestComposerKeys(void) {
-	return @[ @"canSendPhotos", @"canSendVideos", @"canSendVideoNotes", @"canSendVoiceNotes",
-		@"canSendAudios", @"canSendDocuments", @"canSendPolls", @"canSendOtherMessages" ];
-}
-
-TGTestOutcome TGFlattenChatManagementTestFlatComposerPermissionsAdminOrOwnerGrantsEverythingAndClearsSlowMode(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TDChatPermissions *memberPermissionsAllFalse = TGFlattenChatManagementTestPermissions(@{
-		@"can_send_photos" : @NO,
-		@"can_send_polls" : @NO,
-	});
-	NSDictionary *flat = TGCMFlatComposerPermissions(memberPermissionsAllFalse, YES, NO, 30, 12.0);
-
-	for (NSString *key in TGFlattenChatManagementTestComposerKeys())
-		TGTestExpectTrue(&outcome, [flat[key] boolValue] == YES,
-				"an admin or owner must bypass every per-type restriction regardless of the member permissions");
-	TGTestExpectEqualInteger(&outcome, [flat[@"slowModeDelay"] integerValue], 0,
-			"an admin or owner must never be reported as subject to slow mode");
-	TGTestExpectEqualInteger(&outcome, [flat[@"slowModeSecondsRemaining"] integerValue], 0,
-			"an admin or owner must never be reported as currently blocked by slow mode");
-	TGTestExpectTrue(&outcome, [flat[@"isMember"] boolValue] == YES,
-			"an admin or owner must be reported as a member even when the isMember argument is false");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenChatManagementTestFlatComposerPermissionsPlainMemberReadsEachKeyFromTheRawDict(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TDChatPermissions *memberPermissions = TGFlattenChatManagementTestPermissions(@{
-		@"can_send_photos" : @YES,
-		@"can_send_videos" : @NO,
-		@"can_send_video_notes" : @YES,
-		@"can_send_voice_notes" : @NO,
-		@"can_send_audios" : @YES,
-		@"can_send_documents" : @NO,
-		@"can_send_polls" : @YES,
-		@"can_send_other_messages" : @NO,
-	});
-	NSDictionary *flat = TGCMFlatComposerPermissions(memberPermissions, NO, YES, 30, 12.4);
-
-	TGTestExpectTrue(&outcome, [flat[@"canSendPhotos"] boolValue] == YES,
-			"a plain member's canSendPhotos must read can_send_photos from the permissions");
-	TGTestExpectTrue(&outcome, [flat[@"canSendVideos"] boolValue] == NO,
-			"a plain member's canSendVideos must read can_send_videos from the permissions");
-	TGTestExpectTrue(&outcome, [flat[@"canSendVideoNotes"] boolValue] == YES,
-			"a plain member's canSendVideoNotes must read can_send_video_notes from the permissions");
-	TGTestExpectTrue(&outcome, [flat[@"canSendVoiceNotes"] boolValue] == NO,
-			"a plain member's canSendVoiceNotes must read can_send_voice_notes from the permissions");
-	TGTestExpectTrue(&outcome, [flat[@"canSendAudios"] boolValue] == YES,
-			"a plain member's canSendAudios must read can_send_audios from the permissions");
-	TGTestExpectTrue(&outcome, [flat[@"canSendDocuments"] boolValue] == NO,
-			"a plain member's canSendDocuments must read can_send_documents from the permissions");
-	TGTestExpectTrue(&outcome, [flat[@"canSendPolls"] boolValue] == YES,
-			"a plain member's canSendPolls must read can_send_polls from the permissions");
-	TGTestExpectTrue(&outcome, [flat[@"canSendOtherMessages"] boolValue] == NO,
-			"a plain member's canSendOtherMessages must read can_send_other_messages from the permissions");
-	TGTestExpectEqualInteger(&outcome, [flat[@"slowModeDelay"] integerValue], 30,
-			"a plain member's slowModeDelay must round-trip the given delay");
-	TGTestExpectTrue(&outcome, [flat[@"isMember"] boolValue] == YES,
-			"a plain member's isMember must round-trip the given membership flag");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenChatManagementTestFlatComposerPermissionsMissingOrNilMemberPermissionsIsAllFalse(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *flatNil = TGCMFlatComposerPermissions(nil, NO, NO, 0, 0);
-	for (NSString *key in TGFlattenChatManagementTestComposerKeys())
-		TGTestExpectTrue(&outcome, [flatNil[key] boolValue] == NO,
-				"a nil member permissions object for a non-admin must flatten every per-type flag to false");
-	TGTestExpectTrue(&outcome, [flatNil[@"isMember"] boolValue] == NO,
-			"a non-admin who is not a member must flatten to isMember false");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenChatManagementTestFlatComposerPermissionsSlowModeSecondsRemainingIsRoundedUpAndClamped(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *fractional = TGCMFlatComposerPermissions(nil, NO, YES, 30, 4.2);
-	TGTestExpectEqualInteger(&outcome, [fractional[@"slowModeSecondsRemaining"] integerValue], 5,
-			"a fractional seconds-remaining value must be rounded up so the user never sees zero while still blocked");
-
-	NSDictionary *negative = TGCMFlatComposerPermissions(nil, NO, YES, -5, -3.0);
-	TGTestExpectEqualInteger(&outcome, [negative[@"slowModeDelay"] integerValue], 0,
-			"a negative slow mode delay must be clamped to zero rather than reported as negative");
-	TGTestExpectEqualInteger(&outcome, [negative[@"slowModeSecondsRemaining"] integerValue], 0,
-			"a negative seconds-remaining value must be clamped to zero rather than reported as negative");
+	TGTestExpectEqualInteger(&outcome, TGChatSlowModeSecondsLeft(4.2), 5,
+		"a fractional seconds-remaining value must be rounded up so the user never sees zero while still blocked");
+	TGTestExpectEqualInteger(&outcome, TGChatSlowModeSecondsLeft(12.4), 13,
+		"any fraction must round the seconds-remaining value up");
+	TGTestExpectEqualInteger(&outcome, TGChatSlowModeSecondsLeft(-3.0), 0,
+		"a negative seconds-remaining value must be clamped to zero rather than reported as negative");
+	TGTestExpectEqualInteger(&outcome, TGChatSlowModeSecondsLeft(0), 0,
+		"no seconds remaining must stay zero");
 
 	return outcome;
 }
