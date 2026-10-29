@@ -13,6 +13,7 @@
 #import "TGStrings.h"
 #import "TGProfileService.h"
 #import "TGContactsService.h"
+#import "TGFlattenContacts.h"
 #import "TGFileDownloadService.h"
 #import "TGSettingsService.h"
 #import "TGTheme.h"
@@ -473,10 +474,10 @@
 								}];
 
 	[TGContactsService birthdateForUser:self.userId
-							 completion:^(NSDictionary *birthdate, TDError *error) {
-								 if (![birthdate isKindOfClass:[NSDictionary class]])
+							 completion:^(TDBirthdate *birthdate, TDError *error) {
+								 if (!birthdate)
 									 return;
-								 NSString *text = TGProfileText(birthdate[@"text"]);
+								 NSString *text = TGProfileText(TGBirthdateText(birthdate));
 								 if (!text)
 									 return;
 								 weakSelf.birthdayDetail = text;

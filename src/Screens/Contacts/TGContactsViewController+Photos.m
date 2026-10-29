@@ -1,6 +1,9 @@
 #import "TGContactsViewController.h"
 #import "TGContactsViewControllerInternal.h"
-#import "TGContactPhotoMatch.h"
+#import "TDFile.h"
+#import "TDProfilePhoto.h"
+#import "TDRemoteFile.h"
+#import "TDUser.h"
 #import "TGFlatActionCell.h"
 #import "TGContactRowCell.h"
 #import "TGInviteFriendsViewController.h"
@@ -44,11 +47,9 @@
 			[NSString stringWithFormat:@"%@.png", key]];
 }
 
-- (NSString *)thumbCacheKeyForUser:(NSDictionary *)u {
-	NSString *uniqueId = u[@"photoUniqueId"];
-	if ([uniqueId isKindOfClass:NSString.class] && uniqueId.length)
-		return uniqueId;
-	return nil;
+- (NSString *)thumbCacheKeyForUser:(TDUser *)u {
+	NSString *uniqueId = u.profilePhoto.small.remote.uniqueId;
+	return uniqueId.length ? uniqueId : nil;
 }
 
 - (void)diskThumbAtPath:(NSString *)path scale:(CGFloat)scale completion:(void (^)(UIImage *photo))completion {
@@ -73,10 +74,8 @@
 	});
 }
 
-- (void)requestPhotoForUser:(NSDictionary *)u {
-	NSNumber *fileId = [u[@"photoFileId"] isKindOfClass:NSNumber.class]
-		? u[@"photoFileId"]
-		: nil;
+- (void)requestPhotoForUser:(TDUser *)u {
+	NSNumber *fileId = TGContactPhotoFileId(u);
 	if (!fileId)
 		return;
 	if ([self.photos objectForKey:fileId])
@@ -147,7 +146,7 @@
 
 - (void)fetchMissingPhotos {
 	NSMutableSet *liveKeys = [NSMutableSet set];
-	for (NSDictionary *u in self.users) {
+	for (TDUser *u in self.users) {
 		NSString *key = [self thumbCacheKeyForUser:u];
 		if (key)
 			[liveKeys addObject:key];
@@ -158,20 +157,15 @@
 
 - (BOOL)isPhotoFileVisible:(NSNumber *)fileId {
 	for (NSIndexPath *path in [self.tableView indexPathsForVisibleRows]) {
-		NSDictionary *u = [self userAtIndexPath:path];
-		NSNumber *other = [u[@"photoFileId"] isKindOfClass:NSNumber.class]
-			? u[@"photoFileId"]
-			: nil;
+		NSNumber *other = TGContactPhotoFileId([self userAtIndexPath:path]);
 		if (other && [other isEqualToNumber:fileId])
 			return YES;
 	}
 	return NO;
 }
 
-- (void)releasePhotoForUser:(NSDictionary *)u {
-	NSNumber *fileId = [u[@"photoFileId"] isKindOfClass:NSNumber.class]
-		? u[@"photoFileId"]
-		: nil;
+- (void)releasePhotoForUser:(TDUser *)u {
+	NSNumber *fileId = TGContactPhotoFileId(u);
 	if (!fileId || ![self.photosRequested containsObject:fileId])
 		return;
 	if ([self.photos objectForKey:fileId] || [self isPhotoFileVisible:fileId])

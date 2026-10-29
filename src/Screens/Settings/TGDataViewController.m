@@ -366,10 +366,9 @@ static NSArray *TGDataArchiveTitles(void) {
 - (void)confirmedDeleteSyncedContacts {
 	[TGContactsService contactsWithCompletion:^(NSArray *users, TDError *error) {
 		NSMutableArray *userIds = [NSMutableArray array];
-		for (NSDictionary *user in users) {
-			NSNumber *userId = user[@"id"];
-			if ([userId isKindOfClass:NSNumber.class] && [userId longLongValue] != 0)
-				[userIds addObject:userId];
+		for (TDUser *user in users) {
+			if (user.identifier != 0)
+				[userIds addObject:@(user.identifier)];
 		}
 		[TGContactsService removeContacts:userIds completion:^(TDError *error) {
 			[TGContactsService clearImportedContactsWithCompletion:nil];

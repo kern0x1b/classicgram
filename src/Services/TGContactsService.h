@@ -1,6 +1,8 @@
 #import <Foundation/Foundation.h>
 
 @class TDError;
+@class TDBirthdate;
+@class TDUser;
 @class TGEmojiBadge;
 @class TGPeerBadges;
 @class TGUserPresence;
@@ -24,7 +26,7 @@
 
 + (void)removeContacts:(NSArray *)userIds completion:(void (^)(TDError *error))completion;
 
-+ (void)userForPhone:(NSString *)phone completion:(void (^)(NSDictionary *user, TDError *error))completion;
++ (void)userForPhone:(NSString *)phone completion:(void (^)(TDUser *user, TDError *error))completion;
 
 + (void)importContactWithPhone:(NSString *)phone
 					 firstName:(NSString *)firstName
@@ -52,11 +54,11 @@
 + (void)clearImportedContactsWithCompletion:(void (^)(TDError *error))completion;
 
 + (void)userForToken:(NSString *)token
-		  completion:(void (^)(NSDictionary *user, TDError *error))completion;
+		  completion:(void (^)(TDUser *user, TDError *error))completion;
 
 + (void)myContactLinkWithCompletion:(void (^)(NSString *url, NSInteger expiresIn, TDError *error))completion;
 + (void)resolveContactQRCode:(NSString *)payload
-				  completion:(void (^)(NSDictionary *user, BOOL recognizedCode, TDError *error))completion;
+				  completion:(void (^)(TDUser *user, BOOL recognizedCode, TDError *error))completion;
 
 + (void)contactCloseFriendsWithCompletion:(void (^)(NSArray *users, TDError *error))completion;
 
@@ -74,7 +76,7 @@
 					completion:(void (^)(TDError *error))completion;
 
 + (void)birthdateForUser:(int64_t)userId
-			  completion:(void (^)(NSDictionary *birthdate, TDError *error))completion;
+			  completion:(void (^)(TDBirthdate *birthdate, TDError *error))completion;
 
 + (void)badgesForUser:(int64_t)userId
 		   completion:(void (^)(TGPeerBadges *badges))completion;

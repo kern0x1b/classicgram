@@ -1,3 +1,4 @@
+#import "TDUser.h"
 #import "TDError.h"
 #import "TGCloseFriendsViewController.h"
 #import "TGCloseFriendsScreen.h"
@@ -51,10 +52,8 @@
 			innerSelf.loadFailed = error != nil;
 			if (error == nil) {
 				[innerSelf.chosen removeAllObjects];
-				for (NSDictionary *user in ([close isKindOfClass:NSArray.class] ? close : @[])) {
-					NSNumber *userId = [user[@"id"] isKindOfClass:NSNumber.class] ? user[@"id"] : nil;
-					if (userId)
-						[innerSelf.chosen addObject:userId];
+				for (TDUser *user in ([close isKindOfClass:NSArray.class] ? close : @[])) {
+					[innerSelf.chosen addObject:@(user.identifier)];
 				}
 			}
 			innerSelf.loaded = YES;
@@ -63,9 +62,9 @@
 	}];
 }
 
-- (NSString *)nameOfUser:(NSDictionary *)user {
-	NSString *first = [user[@"first_name"] isKindOfClass:NSString.class] ? user[@"first_name"] : @"";
-	NSString *last = [user[@"last_name"] isKindOfClass:NSString.class] ? user[@"last_name"] : @"";
+- (NSString *)nameOfUser:(TDUser *)user {
+	NSString *first = user.firstName ?: @"";
+	NSString *last = user.lastName ?: @"";
 	NSString *name = [[NSString stringWithFormat:@"%@ %@", first, last]
 		stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
 	return name.length ? name : TGStr_User_DeletedAccount();
@@ -84,15 +83,13 @@
 		return @[];
 	__weak typeof(self) weakSelf = self;
 	NSMutableArray *rows = [NSMutableArray array];
-	[self.contacts enumerateObjectsUsingBlock:^(NSDictionary *user, NSUInteger index, BOOL *stop) {
-		NSNumber *userId = [user[@"id"] isKindOfClass:NSNumber.class] ? user[@"id"] : nil;
+	[self.contacts enumerateObjectsUsingBlock:^(TDUser *user, NSUInteger index, BOOL *stop) {
+		NSNumber *userId = @(user.identifier);
 		TGTableRow *row = [TGTableRow valueRowWithIdentifier:[NSString stringWithFormat:@"contact.%lu", (unsigned long)index]
 													   title:[self nameOfUser:user]
 													  detail:nil
 													copyable:NO];
-		if (userId) {
-			row = [[row tappedWith:^{ [weakSelf toggleFriend:userId]; }] checkedWhen:[self.chosen containsObject:userId]];
-		}
+		row = [[row tappedWith:^{ [weakSelf toggleFriend:userId]; }] checkedWhen:[self.chosen containsObject:userId]];
 		[rows addObject:row];
 	}];
 	return rows;

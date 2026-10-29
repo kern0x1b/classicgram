@@ -111,6 +111,10 @@ static NSMutableArray *TGProfileAccentColorAvailableIdsCache(void) {
 	return user ? [TGUserPresence presenceForStatus:user.status] : nil;
 }
 
+- (TDUser *)cachedUserForUserId:(int64_t)userId {
+	return self.userRecordsById[@(userId)];
+}
+
 - (void)setSelfOnline:(BOOL)online {
 	[self tdSetOptionWithName:@"online" value:[[TDOptionValueBoolean alloc] initWithValue:online] completion:nil];
 }

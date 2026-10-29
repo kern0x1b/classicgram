@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TDUser.h"
 #import "TGContactsViewControllerInternal.h"
 #import "TGContactRowData.h"
 #import "TGContactActionData.h"
@@ -15,13 +16,13 @@
 
 - (NSArray *)contactRowsForUsers:(NSArray *)users {
 	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:users.count];
-	for (NSDictionary *u in users)
+	for (TDUser *u in users)
 		[rows addObject:[self contactRowForUser:u]];
 	return rows;
 }
 
-- (TGTableRow *)contactRowForUser:(NSDictionary *)u {
-	NSString *identifier = [NSString stringWithFormat:@"user.%lld", [u[@"id"] longLongValue]];
+- (TGTableRow *)contactRowForUser:(TDUser *)u {
+	NSString *identifier = [NSString stringWithFormat:@"user.%lld", u.identifier];
 	TGTableRow *row = [TGTableRow componentRowWithIdentifier:identifier
 													  height:kContactRowHeight
 														data:[self contactRowDataForUser:u]];
@@ -48,13 +49,13 @@
 	return row;
 }
 
-- (TGContactRowData *)contactRowDataForUser:(NSDictionary *)u {
+- (TGContactRowData *)contactRowDataForUser:(TDUser *)u {
 	TGContactRowData *data = [[TGContactRowData alloc] init];
 	data.user = u;
-	data.userId = [u[@"id"] longLongValue];
-	NSNumber *userId = [u[@"id"] isKindOfClass:NSNumber.class] ? u[@"id"] : nil;
-	NSString *first = [u[@"first_name"] isKindOfClass:NSString.class] ? u[@"first_name"] : @"";
-	NSString *last = [u[@"last_name"] isKindOfClass:NSString.class] ? u[@"last_name"] : @"";
+	data.userId = u.identifier;
+	NSNumber *userId = @(u.identifier);
+	NSString *first = u.firstName ?: @"";
+	NSString *last = u.lastName ?: @"";
 
 	NSString *primary = self.displayFirstNameFirst ? first : last;
 	NSString *secondary = self.displayFirstNameFirst ? last : first;
@@ -69,11 +70,12 @@
 
 	TGPeerBadges *badges = [self cachedBadgesForUserId:userId];
 	BOOL flagged = badges.isScam || badges.isFake;
-	NSString *phone = TGContactString(u, @"phone");
+	NSString *phone = u.phoneNumber ?: @"";
+	TGUserPresence *presence = [TGUserPresence presenceForStatus:u.status];
 	NSString *subtitle = self.pickerMode
 		? (phone.length ? [NSString stringWithFormat:@"+%@", phone] : @"")
-		: TGContactString(u, @"statusText");
-	data.subtitleOnline = [u[@"isOnline"] boolValue] && !self.pickerMode;
+		: (presence.text ?: @"");
+	data.subtitleOnline = presence.isOnline && !self.pickerMode;
 	data.subtitleFlagged = flagged && !self.pickerMode;
 	if (data.subtitleFlagged) {
 		NSString *mark = badges.isScam
@@ -91,17 +93,17 @@
 		data.premiumImage = statusImage ?: TGContactsScaledImage(@"tgpremiumicon.png", kContactBadgeSide);
 	}
 
-	NSNumber *fileId = [u[@"photoFileId"] isKindOfClass:NSNumber.class] ? u[@"photoFileId"] : nil;
+	NSNumber *fileId = TGContactPhotoFileId(u);
 	data.photoFileId = fileId;
 	UIImage *photo = fileId ? [self.photos objectForKey:fileId] : nil;
 	data.avatar = photo ?: [self initialsAvatarForUser:u];
 	return data;
 }
 
-- (UIImage *)initialsAvatarForUser:(NSDictionary *)u {
+- (UIImage *)initialsAvatarForUser:(TDUser *)u {
 	NSString *name = TGContactName(u);
 	NSString *initials = name.length ? TGSafeFirstCharacter(name).uppercaseString : @"?";
-	int64_t colourId = [u[@"id"] longLongValue];
+	int64_t colourId = u.identifier;
 	NSString *key = [NSString stringWithFormat:@"%@|%lld", initials, colourId];
 	UIImage *cached = [self.initialsAvatars objectForKey:key];
 	if (cached)
@@ -153,9 +155,9 @@
 		[self contactLinkTapped];
 }
 
-- (void)openContactUser:(NSDictionary *)u {
+- (void)openContactUser:(TDUser *)u {
 	[self.view endEditing:YES];
-	int64_t userId = [u[@"id"] longLongValue];
+	int64_t userId = u.identifier;
 	NSString *name = TGContactName(u);
 	if (self.onUserPicked) {
 		self.onUserPicked(userId, name);

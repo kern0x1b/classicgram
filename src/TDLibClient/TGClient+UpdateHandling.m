@@ -408,7 +408,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			[self handleUpdateUserFullInfo:obj];
 			break;
 		case TGUpdateGroupContactCloseBirthdays:
-			[self handleUpdateContactCloseBirthdays:obj];
+			[self handleUpdateContactCloseBirthdays:[TDUpdateContactCloseBirthdays objectWithJSON:obj]];
 			break;
 		case TGUpdateGroupNewMessage:
 			[self handleUpdateNewMessage:obj];

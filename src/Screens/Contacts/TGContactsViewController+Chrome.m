@@ -1,3 +1,4 @@
+#import "TDUser.h"
 #import "TDError.h"
 #import "TGContactsViewControllerInternal.h"
 #import "TGActionSheetIndexBuilder.h"
@@ -130,8 +131,8 @@
 		if (!strongSelf)
 			return;
 		NSString *name = @"";
-		for (NSDictionary *u in strongSelf.users) {
-			if ([u[@"id"] longLongValue] == userId) {
+		for (TDUser *u in strongSelf.users) {
+			if (u.identifier == userId) {
 				name = TGContactName(u);
 				break;
 			}

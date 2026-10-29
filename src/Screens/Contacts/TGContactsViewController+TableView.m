@@ -1,3 +1,4 @@
+#import "TDUser.h"
 #import "TGContactsViewControllerInternal.h"
 #import "TGContactRowData.h"
 #import "TGTableSection.h"
@@ -5,7 +6,7 @@
 
 @implementation TGContactsViewController (TableView)
 
-- (NSDictionary *)userAtIndexPath:(NSIndexPath *)indexPath {
+- (TDUser *)userAtIndexPath:(NSIndexPath *)indexPath {
 	NSArray *sections = self.screen.sections;
 	if (indexPath.section < 0 || indexPath.section >= (NSInteger)sections.count)
 		return nil;

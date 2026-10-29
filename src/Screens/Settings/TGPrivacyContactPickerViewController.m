@@ -1,3 +1,4 @@
+#import "TDUser.h"
 #import "TDError.h"
 #import "TGClient+Contacts.h"
 #import "TGPrivacyViewController.h"
@@ -75,10 +76,10 @@
 	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:self.contacts.count];
 	__weak typeof(self) weakSelf = self;
 	NSInteger index = 0;
-	for (NSDictionary *user in self.contacts) {
+	for (TDUser *user in self.contacts) {
 		NSString *identifier = [NSString stringWithFormat:@"contact_%ld", (long)index];
 		index++;
-		NSNumber *userId = [user[@"id"] isKindOfClass:NSNumber.class] ? user[@"id"] : nil;
+		NSNumber *userId = @(user.identifier);
 		TGPrivacyContactPickerData *data = [TGPrivacyContactPickerData dataFromUser:user chosen:self.chosen];
 		TGTableRow *row = [TGTableRow componentRowWithIdentifier:identifier height:44 data:data];
 		if (userId)
