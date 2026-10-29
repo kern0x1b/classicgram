@@ -8,6 +8,10 @@ extern NSString *const TGMessageModelKey;
 
 TDMessage * _Nullable TGMessageModel(id _Nullable message);
 TDPoll *_Nullable TGMessagePoll(id _Nullable message);
+TDFormattedText *_Nullable TGMessageContentFormattedText(TDMessageContent *_Nullable content);
+NSArray<TDTextEntity *> *TGMessageTextEntities(TDMessage *_Nullable message, NSString *_Nullable text);
+NSArray<TDTextEntity *> *TGMessageReplyEntities(TDMessage *_Nullable message);
+NSArray<TDTextEntity *> *TGMessageFactCheckEntities(TDMessage *_Nullable message);
 
 NSDictionary *TGTextEntityTypeJSON(NSString *typeName, NSDictionary *_Nullable fields);
 NSArray<TDTextEntity *> *TGTypedEntitiesFromWire(id _Nullable raw);
