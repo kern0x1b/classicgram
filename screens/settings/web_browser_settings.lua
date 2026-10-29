@@ -1,5 +1,6 @@
 function description()
     return {
+        data_source = "TGWebBrowserSettingsDataSource",
         style = "grouped",
         fidelity = "settings_leading",
         title = {key = "WebBrowser.Title"},

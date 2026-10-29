@@ -8,22 +8,11 @@
 
 @interface TGSavedMessagesViewController ()
 
-@property (nonatomic, strong) TGSavedMessagesDataSource *source;
 @property (nonatomic, strong) id themeChangedObserverToken;
 
 @end
 
 @implementation TGSavedMessagesViewController
-
-- (instancetype)init {
-	TGSavedMessagesDataSource *source = [[TGSavedMessagesDataSource alloc] init];
-	self = [super initWithBuilder:^{ return TGSavedMessagesScreenBuild(source); } style:TGSavedMessagesScreenStyle()];
-	if (self) {
-		self.source = source;
-		source.controller = self;
-	}
-	return self;
-}
 
 - (void)dealloc {
 	if (self.themeChangedObserverToken)

@@ -6,23 +6,12 @@
 
 @interface TGNewContactViewController ()
 
-@property (nonatomic, strong) TGNewContactDataSource *source;
 @property (nonatomic, strong) TGNewContactHeaderView *headerView;
 @property (nonatomic, assign) BOOL didFocusNameField;
 
 @end
 
 @implementation TGNewContactViewController
-
-- (instancetype)init {
-	TGNewContactDataSource *source = [[TGNewContactDataSource alloc] init];
-	self = [super initWithBuilder:^{ return TGNewContactScreenBuild(source); } style:TGNewContactScreenStyle()];
-	if (self) {
-		self.source = source;
-		source.controller = self;
-	}
-	return self;
-}
 
 - (void)viewDidLoad {
 	[super viewDidLoad];

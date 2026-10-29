@@ -1,5 +1,6 @@
 function description()
     return {
+        data_source = "TGSessionsDataSource",
         style = "grouped",
         title = {key = "Settings.Devices"},
         fidelity = "settings_grouped_lines",

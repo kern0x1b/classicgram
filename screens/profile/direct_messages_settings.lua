@@ -1,5 +1,6 @@
 function description()
     return {
+        data_source = "TGDirectMessagesSettingsDataSource",
         style = "grouped",
         fidelity = "settings_leading_lines",
         title = {source = "screenTitle"},

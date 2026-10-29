@@ -34,7 +34,7 @@ local STATUS_FIELDS = {loading = true, loading_text = true, failed = true, faile
 local SCREEN_FIELDS = {style = true, typed = true, title = true, copied = true, sections = true, fidelity = true, done = true, editable = true,
     left = true, right = true, left_items = true, right_items = true, search = true, reveal_checked = true, intro = true,
     refresh = true, section_list = true, table_header = true,
-    section_index = true, segmented = true, bottom_button = true, empty_state = true}
+    section_index = true, segmented = true, bottom_button = true, empty_state = true, data_source = true}
 local SEGMENTED_FIELDS = {items = true, selected = true, select = true, placement = true}
 local SEGMENTED_PLACEMENTS = {header = true, top = true}
 local BOTTOM_BUTTON_FIELDS = {title = true, action = true, enabled = true, visible = true, destructive = true}
@@ -1327,6 +1327,9 @@ function screen(name, source, english, presets, types)
     if source.editable ~= nil and type(source.editable) ~= "boolean" then
         raise(context .. ": editable must be true or false, got '" .. tostring(source.editable) .. "'")
     end
+    if source.data_source ~= nil and (type(source.data_source) ~= "string" or not source.data_source:match("^TG%u%w*DataSource$")) then
+        raise(context .. ": data_source must name the data source class, TG<Name>DataSource, got '" .. tostring(source.data_source) .. "'")
+    end
     local fidelity = fidelity_of(context, source.fidelity, presets)
     local registry = {}
     local style_getter = nil
@@ -1359,6 +1362,7 @@ function screen(name, source, english, presets, types)
         table_style = source.style == "plain" and "TGTableStylePlain" or "TGTableStyleGrouped",
         style_getter = style_getter,
         style_function = class .. "Style",
+        data_source = source.data_source,
         sections = {},
     }
     for _, section in ipairs(source.sections or {}) do

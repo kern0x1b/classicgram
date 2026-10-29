@@ -567,9 +567,18 @@ function implementation(model)
 end
 
 function controller_header(model)
+    local controller = model.class .. "Controller"
     local lines = {'#import "TGTableScreenController.h"', ""}
-    add(lines, "@interface " .. model.class .. "Controller : TGTableScreenController")
+    if model.data_source then
+        add(lines, "@class " .. model.data_source .. ";")
+        add(lines, "")
+    end
+    add(lines, "@interface " .. controller .. " : TGTableScreenController")
     add(lines, "")
+    if model.data_source then
+        add(lines, "@property (nonatomic, strong, readonly) " .. model.data_source .. " *source;")
+        add(lines, "")
+    end
     add(lines, "- (instancetype)init;")
     add(lines, "")
     add(lines, "@end")
@@ -578,18 +587,35 @@ function controller_header(model)
 end
 
 function controller_implementation(model)
-    local source = "id<" .. model.source .. ">"
-    local lines = {'#import "' .. model.class .. 'Controller.h"', '#import "' .. model.class .. '.h"', ""}
-    add(lines, "@implementation " .. model.class .. "Controller")
+    local controller = model.class .. "Controller"
+    local lines = {'#import "' .. controller .. '.h"', '#import "' .. model.class .. '.h"'}
+    if model.data_source then
+        table.insert(lines, '#import "' .. model.data_source .. '.h"')
+    end
     add(lines, "")
-    add(lines, "- (instancetype)init {")
-    add(lines, "\t__block __weak " .. source .. " source = nil;")
-    add(lines, "\tself = [super initWithBuilder:^{ return " .. model.build .. "(source); } style:" .. model.style_function .. "()];")
-    add(lines, "\tif (!self)")
-    add(lines, "\t\treturn nil;")
-    add(lines, "\tsource = (" .. source .. ")self;")
-    add(lines, "\treturn self;")
-    add(lines, "}")
+    add(lines, "@implementation " .. controller)
+    add(lines, "")
+    if model.data_source then
+        add(lines, "- (instancetype)init {")
+        add(lines, "\t" .. model.data_source .. " *source = [[" .. model.data_source .. " alloc] init];")
+        add(lines, "\tself = [super initWithBuilder:^{ return " .. model.build .. "(source); } style:" .. model.style_function .. "()];")
+        add(lines, "\tif (self) {")
+        add(lines, "\t\t_source = source;")
+        add(lines, "\t\tsource.controller = (id)self;")
+        add(lines, "\t}")
+        add(lines, "\treturn self;")
+        add(lines, "}")
+    else
+        local source = "id<" .. model.source .. ">"
+        add(lines, "- (instancetype)init {")
+        add(lines, "\t__block __weak " .. source .. " source = nil;")
+        add(lines, "\tself = [super initWithBuilder:^{ return " .. model.build .. "(source); } style:" .. model.style_function .. "()];")
+        add(lines, "\tif (!self)")
+        add(lines, "\t\treturn nil;")
+        add(lines, "\tsource = (" .. source .. ")self;")
+        add(lines, "\treturn self;")
+        add(lines, "}")
+    end
     add(lines, "")
     add(lines, "@end")
     add(lines, "")

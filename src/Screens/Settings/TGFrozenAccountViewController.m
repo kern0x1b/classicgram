@@ -7,21 +7,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 
-@interface TGFrozenAccountViewController ()
-@property (nonatomic, strong) TGFrozenAccountDataSource *source;
-@end
-
 @implementation TGFrozenAccountViewController
-
-- (instancetype)init {
-	TGFrozenAccountDataSource *source = [[TGFrozenAccountDataSource alloc] init];
-	self = [super initWithBuilder:^{ return TGFrozenAccountScreenBuild(source); } style:TGFrozenAccountScreenStyle()];
-	if (self) {
-		self.source = source;
-		source.controller = self;
-	}
-	return self;
-}
 
 - (void)viewDidLoad {
 	[super viewDidLoad];

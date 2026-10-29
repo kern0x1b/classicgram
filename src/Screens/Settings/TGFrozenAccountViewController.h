@@ -1,6 +1,6 @@
-#import "TGTableScreenController.h"
+#import "TGFrozenAccountScreenController.h"
 
-@interface TGFrozenAccountViewController : TGTableScreenController
+@interface TGFrozenAccountViewController : TGFrozenAccountScreenController
 
 @property (nonatomic, strong) id frozenStateObserverToken;
 
