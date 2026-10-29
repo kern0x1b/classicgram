@@ -1,5 +1,6 @@
 #import "TGClient.h"
 
+@class TDChatInviteLink;
 @class TDError;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -88,17 +89,17 @@ NS_ASSUME_NONNULL_BEGIN
 					  completion:(void (^ _Nullable)(NSString *_Nullable link, TDError *_Nullable error))completion;
 
 - (void)replacePrimaryInviteLinkForChat:(int64_t)chatId
-							 completion:(void (^ _Nullable)(NSDictionary *_Nullable link, TDError *_Nullable error))completion;
+							 completion:(void (^_Nullable)(TDChatInviteLink *_Nullable link, TDError *_Nullable error))completion;
 
 - (void)inviteLinksForChat:(int64_t)chatId revoked:(BOOL)revoked
-				completion:(void (^ _Nullable)(NSArray *links, TDError *_Nullable error))completion;
+				completion:(void (^_Nullable)(NSArray<TDChatInviteLink *> *links, TDError *_Nullable error))completion;
 
 - (void)createInviteLinkForChat:(int64_t)chatId
 						   name:(NSString *)name
 				 expirationDate:(NSInteger)expirationDate
 					memberLimit:(NSInteger)memberLimit
 			   requiresApproval:(BOOL)requiresApproval
-					 completion:(void (^ _Nullable)(NSDictionary *_Nullable link, TDError *_Nullable error))completion;
+					 completion:(void (^_Nullable)(TDChatInviteLink *_Nullable link, TDError *_Nullable error))completion;
 
 - (void)editInviteLink:(NSString *)link
 				inChat:(int64_t)chatId
@@ -106,20 +107,17 @@ NS_ASSUME_NONNULL_BEGIN
 		expirationDate:(NSInteger)expirationDate
 		   memberLimit:(NSInteger)memberLimit
 	  requiresApproval:(BOOL)requiresApproval
-			completion:(void (^ _Nullable)(NSDictionary *_Nullable link, TDError *_Nullable error))completion;
+			completion:(void (^_Nullable)(TDChatInviteLink *_Nullable link, TDError *_Nullable error))completion;
 
 - (void)createSubscriptionInviteLinkForChat:(int64_t)chatId
 									   name:(NSString *)name
 								  starCount:(int64_t)starCount
-								 completion:(void (^ _Nullable)(NSDictionary *_Nullable link, TDError *_Nullable error))completion;
+								 completion:(void (^_Nullable)(TDChatInviteLink *_Nullable link, TDError *_Nullable error))completion;
 
 - (void)editSubscriptionInviteLink:(NSString *)link
 							inChat:(int64_t)chatId
 							  name:(NSString *)name
-						completion:(void (^ _Nullable)(NSDictionary *_Nullable link, TDError *_Nullable error))completion;
-
-- (void)inviteLink:(NSString *)link inChat:(int64_t)chatId
-		completion:(void (^ _Nullable)(NSDictionary *_Nullable info, TDError *_Nullable error))completion;
+						completion:(void (^_Nullable)(TDChatInviteLink *_Nullable link, TDError *_Nullable error))completion;
 
 - (void)revokeInviteLink:(NSString *)link inChat:(int64_t)chatId
 			  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;

@@ -15,12 +15,12 @@
 }
 
 + (void)replacePrimaryInviteLinkForChat:(int64_t)chatId
-							 completion:(void (^)(NSDictionary *link, TDError *error))completion {
+							 completion:(void (^)(TDChatInviteLink *link, TDError *error))completion {
 	[[TGClient shared] replacePrimaryInviteLinkForChat:chatId completion:completion];
 }
 
 + (void)inviteLinksForChat:(int64_t)chatId revoked:(BOOL)revoked
-				completion:(void (^)(NSArray *links, TDError *error))completion {
+				completion:(void (^)(NSArray<TDChatInviteLink *> *links, TDError *error))completion {
 	[[TGClient shared] inviteLinksForChat:chatId revoked:revoked completion:completion];
 }
 
@@ -29,7 +29,7 @@
 				 expirationDate:(NSInteger)expirationDate
 					memberLimit:(NSInteger)memberLimit
 			   requiresApproval:(BOOL)requiresApproval
-					 completion:(void (^)(NSDictionary *link, TDError *error))completion {
+					 completion:(void (^)(TDChatInviteLink *link, TDError *error))completion {
 	[[TGClient shared] createInviteLinkForChat:chatId name:name expirationDate:expirationDate
 								   memberLimit:memberLimit
 							  requiresApproval:requiresApproval
@@ -42,7 +42,7 @@
 		expirationDate:(NSInteger)expirationDate
 		   memberLimit:(NSInteger)memberLimit
 	  requiresApproval:(BOOL)requiresApproval
-			completion:(void (^)(NSDictionary *link, TDError *error))completion {
+			completion:(void (^)(TDChatInviteLink *link, TDError *error))completion {
 	[[TGClient shared] editInviteLink:link inChat:chatId name:name expirationDate:expirationDate
 						  memberLimit:memberLimit
 					 requiresApproval:requiresApproval
@@ -52,7 +52,7 @@
 + (void)createSubscriptionInviteLinkForChat:(int64_t)chatId
 									   name:(NSString *)name
 								  starCount:(int64_t)starCount
-								 completion:(void (^)(NSDictionary *link, TDError *error))completion {
+								 completion:(void (^)(TDChatInviteLink *link, TDError *error))completion {
 	[[TGClient shared] createSubscriptionInviteLinkForChat:chatId name:name starCount:starCount
 												completion:completion];
 }
@@ -60,7 +60,7 @@
 + (void)editSubscriptionInviteLink:(NSString *)link
 							inChat:(int64_t)chatId
 							  name:(NSString *)name
-						completion:(void (^)(NSDictionary *link, TDError *error))completion {
+						completion:(void (^)(TDChatInviteLink *link, TDError *error))completion {
 	[[TGClient shared] editSubscriptionInviteLink:link inChat:chatId name:name completion:completion];
 }
 

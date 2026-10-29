@@ -8,6 +8,7 @@
 #import "TGTableRow.h"
 #import "TGIcons.h"
 #import "TGStringTruncation.h"
+#import "TDLib.h"
 
 @interface TGInviteLinksViewController () <TGInviteLinksScreenSource>
 @end
@@ -95,12 +96,10 @@
 	[self refreshScreen];
 }
 
-- (NSArray *)secondaryLinksFrom:(NSArray *)links {
+- (NSArray<TDChatInviteLink *> *)secondaryLinksFrom:(NSArray<TDChatInviteLink *> *)links {
 	NSMutableArray *result = [NSMutableArray array];
-	for (NSDictionary *link in links) {
-		if (![link isKindOfClass:[NSDictionary class]])
-			continue;
-		if ([link[@"isPrimary"] boolValue])
+	for (TDChatInviteLink *link in links) {
+		if (link.isPrimary)
 			continue;
 		[result addObject:link];
 	}
@@ -164,7 +163,7 @@
 	return rows;
 }
 
-- (TGTableRow *)linkRowWithIdentifier:(NSString *)identifier link:(NSDictionary *)link revoked:(BOOL)revoked {
+- (TGTableRow *)linkRowWithIdentifier:(NSString *)identifier link:(TDChatInviteLink *)link revoked:(BOOL)revoked {
 	__weak typeof(self) weakSelf = self;
 	TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:identifier
 													   title:[self titleForLink:link]
@@ -185,9 +184,7 @@
 - (NSArray *)linkRows {
 	__weak typeof(self) weakSelf = self;
 	NSMutableArray *rows = [NSMutableArray array];
-	[self.links enumerateObjectsUsingBlock:^(NSDictionary *link, NSUInteger index, BOOL *stop) {
-		if (![link isKindOfClass:[NSDictionary class]])
-			return;
+	[self.links enumerateObjectsUsingBlock:^(TDChatInviteLink *link, NSUInteger index, BOOL *stop) {
 		NSString *identifier = [NSString stringWithFormat:@"link.%lu", (unsigned long)index];
 		[rows addObject:[weakSelf linkRowWithIdentifier:identifier link:link revoked:NO]];
 	}];
@@ -202,9 +199,7 @@
 - (NSArray *)revokedRows {
 	__weak typeof(self) weakSelf = self;
 	NSMutableArray *rows = [NSMutableArray array];
-	[self.revokedLinks enumerateObjectsUsingBlock:^(NSDictionary *link, NSUInteger index, BOOL *stop) {
-		if (![link isKindOfClass:[NSDictionary class]])
-			return;
+	[self.revokedLinks enumerateObjectsUsingBlock:^(TDChatInviteLink *link, NSUInteger index, BOOL *stop) {
 		NSString *identifier = [NSString stringWithFormat:@"revoked.%lu", (unsigned long)index];
 		[rows addObject:[weakSelf linkRowWithIdentifier:identifier link:link revoked:YES]];
 	}];

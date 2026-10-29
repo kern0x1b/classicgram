@@ -3,6 +3,7 @@
 #import "TGInviteLinksViewControllerInternal.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TDLib.h"
 
 @implementation TGInviteLinksViewController (Formatting)
 
@@ -18,11 +19,10 @@
 	return text;
 }
 
-- (NSString *)titleForLink:(NSDictionary *)link {
-	NSString *name = link[@"name"];
-	if ([name isKindOfClass:[NSString class]] && name.length)
-		return name;
-	return [self shortLink:link[@"link"]];
+- (NSString *)titleForLink:(TDChatInviteLink *)link {
+	if (link.name.length)
+		return link.name;
+	return [self shortLink:link.inviteLink];
 }
 
 - (NSString *)dateText:(long long)stamp {
@@ -31,28 +31,28 @@
 	return [TGDateUtils stringForShortDate:(int)stamp];
 }
 
-- (NSString *)subtitleForLink:(NSDictionary *)link revoked:(BOOL)revoked {
+- (NSString *)subtitleForLink:(TDChatInviteLink *)link revoked:(BOOL)revoked {
 	NSMutableArray *parts = [NSMutableArray array];
 
-	int64_t starCount = [link[@"subscriptionStarCount"] longLongValue];
+	int64_t starCount = link.subscriptionPricing.starCount;
 	if (starCount > 0)
 		[parts addObject:TGStr_InviteLink_SubscriptionStarsPerMonth((NSInteger)starCount)];
 
-	NSInteger members = [link[@"memberCount"] integerValue];
-	NSInteger limit = [link[@"memberLimit"] integerValue];
+	NSInteger members = link.memberCount;
+	NSInteger limit = link.memberLimit;
 	if (limit > 0)
 		[parts addObject:TGStr_InviteLink_MembersJoinedOfLimit((int)members, (int)limit)];
 	else
 		[parts addObject:TGStr_InviteLink_PeopleJoinedShort(members)];
 
-	NSInteger pending = [link[@"pendingRequests"] integerValue];
+	NSInteger pending = link.pendingJoinRequestCount;
 	if (pending > 0)
 		[parts addObject:TGStr_MemberRequests_PeopleRequestedShort(pending)];
 
 	if (revoked) {
 		[parts addObject:TGStr_InviteLink_Revoked()];
 	} else {
-		long long expires = [link[@"expirationDate"] longLongValue];
+		long long expires = link.expirationDate;
 		if (expires > 0) {
 			NSTimeInterval left = (NSTimeInterval)expires - [[NSDate date] timeIntervalSince1970];
 			if (left <= 0) {

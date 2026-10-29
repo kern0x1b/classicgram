@@ -1,7 +1,6 @@
 #import "TGInviteLinkSubscriptionGuard.h"
+#import "TDLib.h"
 
-BOOL TGInviteLinkIsSubscriptionLink(NSDictionary *link) {
-	if (![link isKindOfClass:[NSDictionary class]])
-		return NO;
-	return [link[@"subscriptionStarCount"] longLongValue] > 0;
+BOOL TGInviteLinkIsSubscriptionLink(TDChatInviteLink *link) {
+	return link.subscriptionPricing.starCount > 0;
 }

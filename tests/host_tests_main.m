@@ -3167,8 +3167,6 @@ int main(void) {
 				TGChatPositionKeyTestZeroThreadKeyDiffersFromNonzeroThreadKey},
 			{"invite_link_subscription_guard_nil_link_is_not_subscription",
 				TGInviteLinkSubscriptionGuardTestNilLinkIsNotSubscription},
-			{"invite_link_subscription_guard_non_dictionary_link_is_not_subscription",
-				TGInviteLinkSubscriptionGuardTestNonDictionaryLinkIsNotSubscription},
 			{"invite_link_subscription_guard_zero_star_count_is_not_subscription",
 				TGInviteLinkSubscriptionGuardTestZeroStarCountIsNotSubscription},
 			{"invite_link_subscription_guard_missing_star_count_is_not_subscription",

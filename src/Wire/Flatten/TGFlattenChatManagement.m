@@ -118,30 +118,6 @@ NSDictionary *TGCMManagementInfo(TDChat *chat, TDSupergroup *supergroup,
 	};
 }
 
-NSDictionary * _Nullable TGCMFlatInviteLink(TDChatInviteLink *link) {
-	if (!link)
-		return nil;
-	NSMutableDictionary *out = [@{
-		@"link" : link.inviteLink ?: @"",
-		@"name" : link.name ?: @"",
-		@"creatorId" : @(link.creatorUserId),
-		@"date" : @(link.date),
-		@"editDate" : @(link.editDate),
-		@"expirationDate" : @(link.expirationDate),
-		@"memberLimit" : @(link.memberLimit),
-		@"memberCount" : @(link.memberCount),
-		@"pendingRequests" : @(link.pendingJoinRequestCount),
-		@"requiresApproval" : @(link.createsJoinRequest),
-		@"isPrimary" : @(link.isPrimary),
-		@"isRevoked" : @(link.isRevoked),
-	} mutableCopy];
-	if (link.subscriptionPricing) {
-		out[@"subscriptionStarCount"] = @(link.subscriptionPricing.starCount);
-		out[@"subscriptionPeriod"] = @(link.subscriptionPricing.period);
-	}
-	return out;
-}
-
 NSDictionary *TGCMFlatAdministrator(TDChatAdministrator *administrator, NSString *name) {
 	return @{
 		@"userId" : @(administrator.userId),

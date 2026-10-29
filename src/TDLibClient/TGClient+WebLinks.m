@@ -383,7 +383,7 @@ static TDError *TGWebLinksFailure(void) {
 #pragma mark - misc t.me
 
 - (void)recentlyVisitedTMeUrlsWithReferrer:(NSString *)referrer
-								completion:(void (^)(NSArray *, TDError *))completion {
+								completion:(void (^)(NSArray<TDTMeUrl *> *, TDError *))completion {
 	[self sendFunction:[[TDGetRecentlyVisitedTMeUrls alloc] initWithReferrer:referrer]
 		typedCompletion:^(TDTMeUrls *result, TDError *error) {
 			if (!completion)
