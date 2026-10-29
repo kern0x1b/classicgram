@@ -336,7 +336,7 @@ static void TGSavedReportFailure(TDError *error, NSString *operation) {
 		}
 		dispatch_group_t group = dispatch_group_create();
 		__block TDError *firstError = nil;
-		for (NSDictionary *message in pinned) {
+		for (NSDictionary *message in [pinned valueForKey:@"flat"]) {
 			int64_t messageId = [message[@"id"] longLongValue];
 			if (!messageId)
 				continue;

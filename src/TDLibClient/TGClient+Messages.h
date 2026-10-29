@@ -1,6 +1,7 @@
 #import "TGClient.h"
 
 @class TDError;
+@class TGMessagePresentation;
 @class TDQuickReplyShortcut;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -310,7 +311,7 @@ NSArray * _Nullable TGWireEntitiesFromFlattened(NSArray * _Nullable flattened);
 		  completion:(void (^ _Nullable)(BOOL ok))completion;
 - (void)messageWithId:(int64_t)messageId
 			   inChat:(int64_t)chatId
-		   completion:(void (^ _Nullable)(NSDictionary *message))completion;
+		   completion:(void (^_Nullable)(TGMessagePresentation *_Nullable presentation))completion;
 - (void)fetchMessageId:(int64_t)messageId
 				 inChat:(int64_t)chatId
 			 completion:(void (^ _Nullable)(NSDictionary *message, BOOL confirmedNotFound))completion;

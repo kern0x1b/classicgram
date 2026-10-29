@@ -50,6 +50,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "sticker_tab_title/tg_sticker_tab_title_tests.h"
 #import "clock_marker/tg_clock_marker_tests.h"
 #import "poll_update_merge/tg_poll_update_merge_tests.h"
+#import "message_presentation/tg_message_presentation_tests.h"
 #import "story_viewers_footer/tg_story_viewers_footer_tests.h"
 #import "calls_empty_text/tg_calls_empty_text_tests.h"
 #import "chat_history_cache_scope/tg_chat_history_cache_scope_tests.h"
@@ -848,6 +849,10 @@ int main(void) {
 				TGPollUpdateMergeTestMissingInputIsHandled},
 			{"poll_update_merge_flattened_poll_carries_its_id",
 				TGPollUpdateMergeTestFlattenedPollCarriesItsId},
+			{"message_presentation_update_new_message_has_a_typed_message",
+				TGMessagePresentationTestUpdateNewMessageHasATypedMessage},
+			{"message_presentation_message_without_type_is_not_typed",
+				TGMessagePresentationTestMessageWithoutTypeIsNotTyped},
 			{"clock_marker_english_marker_is_found",
 				TGClockMarkerTestEnglishMarkerIsFound},
 			{"clock_marker_lowercase_marker_is_found",

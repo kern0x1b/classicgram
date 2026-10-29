@@ -9,6 +9,8 @@
 #import "TGClient+SavedMessages.h"
 #import "TGClient+SecretChats.h"
 #import "TGFlattenMessage.h"
+#import "TGMessageModel.h"
+#import "TGMessagePresentation.h"
 #import "TGFlattenMessages.h"
 #import "TGMessageTopic.h"
 #import "TGBase64.h"
@@ -553,7 +555,7 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 			completion(NO, error);
 			return;
 		}
-		completion(TGMessagesContainsMessageId(pinned, messageId), nil);
+		completion(TGMessagesContainsMessageId([pinned valueForKey:@"flat"], messageId), nil);
 	}];
 }
 
@@ -1344,12 +1346,12 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 
 - (void)messageWithId:(int64_t)messageId
 			   inChat:(int64_t)chatId
-		   completion:(void (^)(NSDictionary *))completion {
+		   completion:(void (^)(TGMessagePresentation *))completion {
 	[self fetchMessageId:messageId inChat:chatId
 			  completion:^(NSDictionary *message, BOOL confirmedNotFound) {
 				  (void)confirmedNotFound;
 				  if (completion)
-					  completion(message);
+					  completion(message ? [[TGMessagePresentation alloc] initWithMessage:TGMessageModel(message) flat:message] : nil);
 			  }];
 }
 

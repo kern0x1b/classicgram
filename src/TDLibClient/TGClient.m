@@ -30,6 +30,7 @@
 #import "TGClient+Gifs.h"
 #import "TGClient+Storage.h"
 #import "TGFlattenMessage.h"
+#import "TGMessagePresentation.h"
 #import "TGCall.h"
 #import "TGBackgroundSession.h"
 #import "TGDiskCache.h"
@@ -119,6 +120,11 @@ static TGClient *gSharedInstanceOverride = nil;
 
 + (void)setSharedInstanceForTesting:(TGClient *_Nullable)override {
 	gSharedInstanceOverride = override;
+}
+
++ (nullable TGMessagePresentation *)presentationOfMessage:(nullable TDMessage *)message {
+	NSDictionary *flat = TGFlattenMessage(message.rawJSON, TGCurrentFlattenContext());
+	return flat ? [[TGMessagePresentation alloc] initWithMessage:message flat:flat] : nil;
 }
 
 + (instancetype)shared {

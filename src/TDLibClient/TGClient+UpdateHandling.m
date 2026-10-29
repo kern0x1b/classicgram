@@ -208,7 +208,7 @@ static NSString *TGChatActionDisplayPhrase(TGClient *client, BOOL isGroup, NSDic
 	return TGComposeChatActionDisplayPhrase(displayNames, allPhrases);
 }
 
-static void TGPostMessageChange(TGClient *client, int64_t chatId, NSDictionary *message, int64_t deletedId) {
+static void TGPostMessageChange(TGClient *client, int64_t chatId, TGMessagePresentation *message, int64_t deletedId) {
 	NSMutableDictionary *info = [NSMutableDictionary dictionary];
 	info[TGMessageChatIdKey] = @(chatId);
 	if (message)
@@ -968,7 +968,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 - (void)handleUpdateNewMessage:(NSDictionary *)obj {
 	NSDictionary *m = obj[@"message"];
 	if (m)
-		TGPostMessageChange(self, [m[@"chat_id"] longLongValue], TGFlattenMessage(m, TGCurrentFlattenContext()), 0);
+		TGPostMessageChange(self, [m[@"chat_id"] longLongValue], [TGClient presentationOfMessage:[TDMessage objectWithJSON:m]], 0);
 }
 
 - (void)handleUpdateMessageSent:(NSDictionary *)obj {
@@ -976,7 +976,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 	int64_t oldId = [obj[@"old_message_id"] longLongValue];
 	if (!m)
 		return;
-	TGPostMessageChange(self, [m[@"chat_id"] longLongValue], TGFlattenMessage(m, TGCurrentFlattenContext()), oldId);
+	TGPostMessageChange(self, [m[@"chat_id"] longLongValue], [TGClient presentationOfMessage:[TDMessage objectWithJSON:m]], oldId);
 }
 
 - (void)handleUpdateMessageContent:(NSDictionary *)obj {
@@ -988,7 +988,8 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[self messageWithId:messageId inChat:chatId completion:^(NSDictionary *flat) {
+	[self messageWithId:messageId inChat:chatId completion:^(TGMessagePresentation *presented) {
+		NSDictionary *flat = presented.flat;
 		TGClient *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -996,7 +997,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			TGPostMessageChange(strongSelf, chatId, nil, 0);
 			return;
 		}
-		TGPostMessageChange(strongSelf, chatId, flat, messageId);
+		TGPostMessageChange(strongSelf, chatId, presented, messageId);
 	}];
 }
 
