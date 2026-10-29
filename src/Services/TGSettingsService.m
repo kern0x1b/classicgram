@@ -115,17 +115,9 @@
 	[[TGClient shared] archiveSettingsWithCompletion:completion];
 }
 
-+ (void)guessedCountryCodeWithCompletion:(void (^)(TDText *text, TDError *error))completion {
-	[[TGClient shared] guessedCountryCodeWithCompletion:completion];
-}
-
 + (void)preferredLanguageForCountry:(NSString *)countryCode
 						 completion:(void (^)(TDText *text, TDError *error))completion {
 	[[TGClient shared] preferredLanguageForCountry:countryCode completion:completion];
-}
-
-+ (void)logOutWithCompletion:(void (^)(TDError *error))completion {
-	[[TGClient shared] logOutWithCompletion:completion];
 }
 
 + (void)clearLocalDatabaseWithCompletion:(void (^)(long long freed, TDError *error))completion {

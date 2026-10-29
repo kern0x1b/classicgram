@@ -1,4 +1,6 @@
 #import "TGLoginViewController.h"
+#import "TGClient.h"
+#import "TGClient+TDSenders.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
@@ -405,7 +407,7 @@
 
 	if (self.currentStep == TGLoginStepPassword) {
 		[self setBusy:YES];
-		[TGLoginService requestAuthenticationPasswordRecoveryWithCompletion:^(TDError *error) {
+		[[TGClient shared] tdRequestAuthenticationPasswordRecoveryWithCompletion:^(__unused TDOk *ok, TDError *error) {
 			TGLoginViewController *strongSelf = weakSelf;
 			if (strongSelf == nil)
 				return;

@@ -14,10 +14,6 @@ static id<TGClientAuthenticating> gLoginServiceClient = nil;
 	return [self client].authState;
 }
 
-+ (void)guessedCountryCodeWithCompletion:(void (^)(TDText *text, TDError *error))completion {
-	[[self client] guessedCountryCodeWithCompletion:completion];
-}
-
 + (void)phoneNumberInfo:(NSString *)phoneNumberPrefix
 			 completion:(void (^)(TDPhoneNumberInfo *info, TDError *error))completion {
 	[[self client] phoneNumberInfo:phoneNumberPrefix completion:completion];
@@ -77,14 +73,6 @@ static id<TGClientAuthenticating> gLoginServiceClient = nil;
 	[[self client] authenticationEmailStateWithCompletion:completion];
 }
 
-+ (void)resetAuthenticationEmailAddressWithCompletion:(void (^)(TDError *error))completion {
-	[[self client] resetAuthenticationEmailAddressWithCompletion:completion];
-}
-
-+ (void)requestAuthenticationPasswordRecoveryWithCompletion:(void (^)(TDError *error))completion {
-	[[self client] requestAuthenticationPasswordRecoveryWithCompletion:completion];
-}
-
 + (void)checkAuthenticationPasswordRecoveryCode:(NSString *)recoveryCode
 									 completion:(void (^)(TDError *error))completion {
 	[[self client] checkAuthenticationPasswordRecoveryCode:recoveryCode completion:completion];
@@ -105,10 +93,6 @@ static id<TGClientAuthenticating> gLoginServiceClient = nil;
 					   password:(NSString *)password
 					 completion:(void (^)(TDError *error))completion {
 	[[self client] deleteAccountWithReason:reason password:password completion:completion];
-}
-
-+ (void)logOutWithCompletion:(void (^)(TDError *error))completion {
-	[[self client] logOutWithCompletion:completion];
 }
 
 @end

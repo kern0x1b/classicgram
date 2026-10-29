@@ -498,7 +498,7 @@
 
 - (void)beginChangeNumber {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] guessedCountryCodeWithCompletion:^(TDText *guessed, TDError *error) {
+	[[TGClient shared] tdGetCountryCodeWithCompletion:^(TDText *guessed, TDError *error) {
 		NSString *countryCode = error ? nil : guessed.text;
 		if (!countryCode.length) {
 			[weakSelf askForNewNumberPrefilled:@"+"];

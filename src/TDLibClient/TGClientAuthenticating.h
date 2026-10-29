@@ -14,8 +14,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 @property (nonatomic, readonly) TGAuthState authState;
 
-- (void)guessedCountryCodeWithCompletion:(void (^ _Nullable)(TDText * _Nullable text, TDError * _Nullable error))completion;
-
 - (void)phoneNumberInfo:(NSString *)phoneNumberPrefix
 			 completion:(void (^ _Nullable)(TDPhoneNumberInfo * _Nullable info, TDError * _Nullable error))completion;
 
@@ -51,10 +49,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)authenticationEmailStateWithCompletion:(void (^ _Nullable)(TDAuthorizationStateWaitEmailCode * _Nullable state, TDError * _Nullable error))completion;
 
-- (void)resetAuthenticationEmailAddressWithCompletion:(void (^ _Nullable)(TDError * _Nullable error))completion;
-
-- (void)requestAuthenticationPasswordRecoveryWithCompletion:(void (^ _Nullable)(TDError * _Nullable error))completion;
-
 - (void)checkAuthenticationPasswordRecoveryCode:(NSString *)recoveryCode
 									 completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
@@ -66,8 +60,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)deleteAccountWithReason:(NSString *)reason
 					   password:(NSString *)password
 					 completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
-
-- (void)logOutWithCompletion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 @end
 

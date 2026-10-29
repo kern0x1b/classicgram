@@ -1,4 +1,6 @@
 #import "TGLoginViewController.h"
+#import "TGClient.h"
+#import "TGClient+TDSenders.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
@@ -33,7 +35,7 @@ static inline NSDictionary *tgDialCodes(void) {
 	self.didPrefillGuessedCountry = YES;
 
 	__weak TGLoginViewController *weakSelf = self;
-	[TGLoginService guessedCountryCodeWithCompletion:^(TDText *text, TDError *error) {
+	[[TGClient shared] tdGetCountryCodeWithCompletion:^(TDText *text, TDError *error) {
 		NSString *countryCode = error ? nil : text.text;
 		TGLoginViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)

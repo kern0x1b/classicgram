@@ -136,14 +136,6 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 	   }];
 }
 
-- (void)guessedCountryCodeWithCompletion:(void (^)(TDText *, TDError *))completion {
-	[self sendFunction:[[TDGetCountryCode alloc] init]
-	   typedCompletion:^(TDText *text, TDError *error) {
-		   if (completion)
-			   completion(text, error);
-	   }];
-}
-
 - (void)phoneNumberInfo:(NSString *)phoneNumberPrefix
 			 completion:(void (^)(TDPhoneNumberInfo *, TDError *))completion {
 	[self sendFunction:[[TDGetPhoneNumberInfo alloc] initWithPhoneNumberPrefix:phoneNumberPrefix ?: @""]
@@ -328,23 +320,7 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 						}];
 }
 
-- (void)resetAuthenticationEmailAddressWithCompletion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDResetAuthenticationEmailAddress alloc] init]
-	   typedCompletion:^(TDOk *result, TDError *error) {
-		   if (completion)
-			   completion(error);
-	   }];
-}
-
 #pragma mark - login: forgotten two-step password
-
-- (void)requestAuthenticationPasswordRecoveryWithCompletion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDRequestAuthenticationPasswordRecovery alloc] init]
-	   typedCompletion:^(TDOk *result, TDError *error) {
-		   if (completion)
-			   completion(error);
-	   }];
-}
 
 - (void)checkAuthenticationPasswordRecoveryCode:(NSString *)recoveryCode
 									 completion:(void (^)(TDError *))completion {
@@ -635,14 +611,6 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 		return;
 	}
 	[self sendFunction:[[TDSetAccountTtl alloc] initWithTtl:[[TDAccountTtl alloc] initWithDays:(int32_t)days]]
-	   typedCompletion:^(TDOk *result, TDError *error) {
-		   if (completion)
-			   completion(error);
-	   }];
-}
-
-- (void)logOutWithCompletion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDLogOut alloc] init]
 	   typedCompletion:^(TDOk *result, TDError *error) {
 		   if (completion)
 			   completion(error);

@@ -41,8 +41,6 @@ extern NSString *const TGTermsOfServiceDidChangeNotification;
 - (void)bioForUser:(int64_t)userId
 		completion:(void (^ _Nullable)(TDFormattedText * _Nullable bio, TDError * _Nullable error))completion;
 
-- (void)guessedCountryCodeWithCompletion:(void (^ _Nullable)(TDText * _Nullable text, TDError * _Nullable error))completion;
-
 - (void)phoneNumberInfo:(NSString *)phoneNumberPrefix
 			 completion:(void (^ _Nullable)(TDPhoneNumberInfo * _Nullable info, TDError * _Nullable error))completion;
 
@@ -80,10 +78,6 @@ extern NSString *const TGTermsOfServiceDidChangeNotification;
 						  completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)authenticationEmailStateWithCompletion:(void (^ _Nullable)(TDAuthorizationStateWaitEmailCode * _Nullable state, TDError * _Nullable error))completion;
-
-- (void)resetAuthenticationEmailAddressWithCompletion:(void (^ _Nullable)(TDError * _Nullable error))completion;
-
-- (void)requestAuthenticationPasswordRecoveryWithCompletion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)checkAuthenticationPasswordRecoveryCode:(NSString *)recoveryCode
 									 completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
@@ -149,8 +143,6 @@ extern NSString *const TGTermsOfServiceDidChangeNotification;
 				   completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)setAccountTtlDays:(NSInteger)days completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
-
-- (void)logOutWithCompletion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)clearLocalDatabaseWithCompletion:(void (^ _Nullable)(long long freed, TDError * _Nullable error))completion;
 

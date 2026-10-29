@@ -37,6 +37,7 @@
 #import "TGClient+AiWriting.h"
 #import "TGClient+SecretChats.h"
 #import "TGClient+Premium.h"
+#import "TGClient+TDSenders.h"
 #import "TGFlattenMessage.h"
 #import "TGCall.h"
 #import "TGBackgroundSession.h"
@@ -1354,7 +1355,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 				postNotificationName:TGClientErrorNotification
 							  object:self
 							userInfo:@{TGClientErrorMessageKey : message}];
-			[self logOutWithCompletion:nil];
+			[self tdLogOutWithCompletion:nil];
 			return;
 		}
 		case TDAuthorizationStateKindAuthorizationStateWaitPhoneNumber:

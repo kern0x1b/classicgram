@@ -15,8 +15,6 @@
 
 + (TGAuthState)authState;
 
-+ (void)guessedCountryCodeWithCompletion:(void (^)(TDText *text, TDError *error))completion;
-
 + (void)phoneNumberInfo:(NSString *)phoneNumberPrefix
 			 completion:(void (^)(TDPhoneNumberInfo *info, TDError *error))completion;
 
@@ -50,10 +48,6 @@
 
 + (void)authenticationEmailStateWithCompletion:(void (^)(TDAuthorizationStateWaitEmailCode *state, TDError *error))completion;
 
-+ (void)resetAuthenticationEmailAddressWithCompletion:(void (^)(TDError *error))completion;
-
-+ (void)requestAuthenticationPasswordRecoveryWithCompletion:(void (^)(TDError *error))completion;
-
 + (void)checkAuthenticationPasswordRecoveryCode:(NSString *)recoveryCode
 									 completion:(void (^)(TDError *error))completion;
 
@@ -65,7 +59,5 @@
 + (void)deleteAccountWithReason:(NSString *)reason
 					   password:(NSString *)password
 					 completion:(void (^)(TDError *error))completion;
-
-+ (void)logOutWithCompletion:(void (^)(TDError *error))completion;
 
 @end
