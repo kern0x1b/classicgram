@@ -1,5 +1,7 @@
 #import <Foundation/Foundation.h>
 
+extern const NSInteger TGChatHistoryCacheFormat;
+
 @interface TGChatHistoryCache : NSObject
 
 + (instancetype)shared;

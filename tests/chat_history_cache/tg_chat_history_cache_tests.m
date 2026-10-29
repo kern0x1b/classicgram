@@ -261,27 +261,69 @@ TGTestOutcome TGChatHistoryCacheTestRemovalAfterQueuedWriteStaysRemoved(void) {
 	return outcome;
 }
 
-TGTestOutcome TGChatHistoryCacheTestRestoredMessagesDropStaleReactionChips(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-	NSString *directory = TGTestCacheDirectory();
+static void TGTestWriteCacheFile(NSString *directory, id contents) {
+	NSData *data = [NSPropertyListSerialization dataWithPropertyList:contents
+															  format:NSPropertyListBinaryFormat_v1_0
+															 options:0
+															   error:NULL];
+	[data writeToFile:TGTestChatHistoryCachePath(directory) atomically:YES];
+}
 
-	NSDictionary *stale = @{@"id" : @1,
+static NSDictionary *TGTestStaleMessageFile(void) {
+	return @{@"100:0" : @[ @{@"id" : @1,
 		@"reactions" : @"\U0001F44D 3",
 		@"reactionChips" : @[ @{@"emoji" : @"\U0001F44D",
 			@"count" : @3,
-			@"chosen" : @YES} ]};
-	[@{@"100:0" : @[ stale ]} writeToFile:TGTestChatHistoryCachePath(directory) atomically:YES];
+			@"chosen" : @YES} ]} ]};
+}
 
+TGTestOutcome TGChatHistoryCacheTestUnversionedFileIsDiscarded(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSString *directory = TGTestCacheDirectory();
+
+	TGTestWriteCacheFile(directory, TGTestStaleMessageFile());
+	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
+
+	TGTestExpectTrue(&outcome, [cache messagesForChat:100 thread:0] == nil,
+		"a cache written before versioning must not restore, since its message shape is unknown");
+	TGTestExpectTrue(&outcome, ![[NSFileManager defaultManager] fileExistsAtPath:TGTestChatHistoryCachePath(directory)],
+		"an unversioned cache file must be removed on start");
+
+	TGTestRemoveCacheDirectory(directory);
+	return outcome;
+}
+
+TGTestOutcome TGChatHistoryCacheTestAnotherFormatIsDiscarded(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSString *directory = TGTestCacheDirectory();
+
+	TGTestWriteCacheFile(directory, @{@"format" : @(TGChatHistoryCacheFormat + 1),
+		@"payload" : TGTestStaleMessageFile()});
+	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
+
+	TGTestExpectTrue(&outcome, [cache messagesForChat:100 thread:0] == nil,
+		"a cache written at a different format must not restore");
+	TGTestExpectTrue(&outcome, ![[NSFileManager defaultManager] fileExistsAtPath:TGTestChatHistoryCachePath(directory)],
+		"a cache at a different format must be removed on start");
+
+	TGTestRemoveCacheDirectory(directory);
+	return outcome;
+}
+
+TGTestOutcome TGChatHistoryCacheTestMatchingFormatRestores(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSString *directory = TGTestCacheDirectory();
+
+	TGTestWriteCacheFile(directory, @{@"format" : @(TGChatHistoryCacheFormat),
+		@"payload" : @{@"100:0" : @[ @{@"id" : @1,
+			@"reactions" : @"\U0001F44D 3"} ]}});
 	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
 	NSArray *restored = [cache messagesForChat:100 thread:0];
 
 	TGTestExpectEqualInteger(&outcome, restored.count, 1,
-		"the message written by an older build must still restore");
-	TGTestExpectTrue(&outcome, restored.firstObject[@"reactionChips"] == nil,
-		"chips written as dictionaries by an older build must be dropped on restore, "
-		"so no reader ever gets a dictionary where it expects a reaction chip");
+		"a cache written at the current format must restore its messages");
 	TGTestExpectTrue(&outcome, [restored.firstObject[@"reactions"] isEqualToString:@"\U0001F44D 3"],
-		"the rest of the message, including its reactions summary, must survive");
+		"the restored message must come back as it was stored");
 
 	TGTestRemoveCacheDirectory(directory);
 	return outcome;

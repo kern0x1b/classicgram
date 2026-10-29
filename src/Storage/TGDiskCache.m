@@ -375,6 +375,26 @@ static void TGDiskCacheStamp(NSString *path, NSTimeInterval when) {
 	return ok;
 }
 
++ (NSDictionary *)versionedEnvelopeForPayload:(id)payload format:(NSInteger)format {
+	return @{@"format" : @(format), @"payload" : payload};
+}
+
++ (id)versionedPayloadAtPath:(NSString *)path format:(NSInteger)format label:(NSString *)label {
+	NSData *data = [NSData dataWithContentsOfFile:path];
+	if (!data.length)
+		return nil;
+	id envelope = [NSPropertyListSerialization propertyListWithData:data options:NSPropertyListImmutable format:NULL error:NULL];
+	NSNumber *found = [envelope isKindOfClass:NSDictionary.class] && [envelope[@"format"] isKindOfClass:NSNumber.class]
+		? envelope[@"format"]
+		: nil;
+	if (found && found.integerValue == format)
+		return envelope[@"payload"];
+	NSLog(@"TGDiskCache: %@ discarded (format %@, expected %ld), starting normally",
+		label, found ? [found stringValue] : @"missing", (long)format);
+	[[NSFileManager defaultManager] removeItemAtPath:path error:NULL];
+	return nil;
+}
+
 + (UIImage *)imageForKey:(NSString *)key scale:(CGFloat)scale {
 	if (!key.length)
 		return nil;
