@@ -100,6 +100,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "rich_text/tg_rich_text_tests.h"
 #import "pure_helpers/tg_pure_helpers_tests.h"
 #import "checklist_tasks/tg_checklist_tasks_tests.h"
+#import "search_chat_hits/tg_search_chat_hits_tests.h"
 #import "chat_row_text/tg_chat_row_text_tests.h"
 #import "date_day_difference/tg_date_day_difference_tests.h"
 #import "saved_messages_text/tg_saved_messages_text_tests.h"
@@ -1334,6 +1335,18 @@ int main(void) {
 				TGChecklistTasksTestNonDictionaryEntriesAreSkippedEverywhere},
 			{"checklist_tasks_replace_and_remove_never_carry_the_done_flag",
 				TGChecklistTasksTestReplaceAndRemoveNeverCarryTheDoneFlag},
+			{"checklist_tasks_menu_offers_only_an_editable_message",
+				TGChecklistTasksTestMenuOffersOnlyAnEditableMessage},
+			{"checklist_tasks_menu_reports_a_failed_answer_rather_than_hiding_it",
+				TGChecklistTasksTestMenuReportsAFailedAnswerRatherThanHidingIt},
+			{"search_chat_hits_local_hits_come_first",
+				TGSearchChatHitsTestLocalHitsComeFirst},
+			{"search_chat_hits_a_chat_appears_once_when_both_searches_find_it",
+				TGSearchChatHitsTestAChatAppearsOnceWhenBothSearchesFindIt},
+			{"search_chat_hits_an_empty_local_list_keeps_the_existing_hits",
+				TGSearchChatHitsTestAnEmptyLocalListKeepsTheExistingHits},
+			{"search_chat_hits_a_row_without_a_chat_id_is_dropped",
+				TGSearchChatHitsTestARowWithoutAChatIdIsDropped},
 			{"web_browser_exception_url_prepends_https_only_when_no_scheme_is_present",
 				TGWebBrowserExceptionURLTestPrependsHttpsOnlyWhenNoSchemeIsPresent},
 			{"chat_row_text_pinned_descriptor_prefers_the_content_kind",
@@ -2258,6 +2271,22 @@ int main(void) {
 				TGFlattenMessagesTestSendFailureMessageFallsBackToRawErrorTextWhenNoRetryAfter},
 			{"flatten_messages_send_failure_message_returns_nil_when_nothing_to_report",
 				TGFlattenMessagesTestSendFailureMessageReturnsNilWhenNothingToReport},
+			{"flatten_messages_quick_reply_carries_the_typed_edit_flag",
+				TGFlattenMessagesTestQuickReplyCarriesTheTypedEditFlag},
+			{"flatten_messages_plain_message_carries_no_edit_flag",
+				TGFlattenMessagesTestPlainMessageCarriesNoEditFlag},
+			{"flatten_messages_poll_voter_user_identity",
+				TGFlattenMessagesTestPollVoterUserIdentity},
+			{"flatten_messages_poll_voter_chat_identity",
+				TGFlattenMessagesTestPollVoterChatIdentity},
+			{"flatten_messages_message_link_target_carries_the_message",
+				TGFlattenMessagesTestMessageLinkTargetCarriesTheMessage},
+			{"flatten_messages_message_link_target_without_message_is_chat_only",
+				TGFlattenMessagesTestMessageLinkTargetWithoutMessageIsChatOnly},
+			{"flatten_messages_public_forwards_maps_each_message_forward",
+				TGFlattenMessagesTestPublicForwardsMapsEachMessageForward},
+			{"flatten_messages_public_forward_without_a_message_is_skipped",
+				TGFlattenMessagesTestPublicForwardWithoutAMessageIsSkipped},
 			{"flatten_network_network_type_for_kind_maps_known_kinds",
 				TGFlattenNetworkTestNetworkTypeForKindMapsKnownKinds},
 			{"flatten_network_network_type_for_kind_maps_unknown_or_nil_to_other",

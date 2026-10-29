@@ -150,6 +150,13 @@
 + (void)forumTopicRowsForChat:(int64_t)chatId
 				   completion:(void (^)(NSArray *topics, TDError *error))completion;
 
++ (void)viewAsTopicsForChat:(int64_t)chatId
+				 completion:(void (^)(BOOL viewAsTopics, TDError *error))completion;
+
++ (void)setViewAsTopics:(BOOL)viewAsTopics
+				forChat:(int64_t)chatId
+			 completion:(void (^)(TDError *error))completion;
+
 + (void)suitableDiscussionChatsWithCompletion:(void (^)(NSArray *chats, TDError *error))completion;
 
 + (void)setDiscussionGroup:(int64_t)discussionChatId
@@ -158,6 +165,9 @@
 
 + (void)similarChatsForChat:(int64_t)chatId
 				 completion:(void (^)(NSArray *chats, NSInteger totalCount, TDError *error))completion;
+
++ (void)similarChatCountForChat:(int64_t)chatId
+					 completion:(void (^)(NSInteger count, TDError *error))completion;
 
 + (void)openSimilarChat:(int64_t)openedChatId fromChat:(int64_t)chatId;
 

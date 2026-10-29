@@ -19,6 +19,13 @@ NS_ASSUME_NONNULL_BEGIN
 					 limit:(NSInteger)limit
 				completion:(void (^_Nullable)(NSArray *topics, TDForumTopics *_Nullable page, NSInteger totalCount, TDError *_Nullable error))completion;
 
+- (void)viewAsTopicsForChat:(int64_t)chatId
+				 completion:(void (^ _Nullable)(BOOL viewAsTopics, TDError *_Nullable error))completion;
+
+- (void)setViewAsTopics:(BOOL)viewAsTopics
+				forChat:(int64_t)chatId
+			 completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
+
 - (void)forumTopicRowsForChat:(int64_t)chatId
 				   completion:(void (^ _Nullable)(NSArray *topics, TDError *_Nullable error))completion;
 

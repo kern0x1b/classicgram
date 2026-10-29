@@ -160,8 +160,7 @@
 }
 
 - (BOOL)dayHeadersOpenTheCalendar {
-	return self.chatId != 0 && self.threadId == 0 && self.savedTopicId == 0 &&
-		self.directMessagesTopicId == 0 &&
+	return self.chatId != 0 && self.threadId == 0 &&
 		!self.selecting && self.messagesBeforePinnedList == nil;
 }
 
@@ -182,6 +181,8 @@
 
 	__weak typeof(self) weakSelf = self;
 	[TGDayCalendarView showForChat:self.chatId
+					  savedTopicId:self.savedTopicId
+			 directMessagesTopicId:self.directMessagesTopicId
 						aroundDate:date
 					   loadedDates:loadedDates
 					reachesPresent:[self historyWindowHoldsTheNewest]
@@ -192,16 +193,21 @@
 
 - (void)jumpToDayFrom:(NSTimeInterval)seek dayStart:(NSTimeInterval)dayStart {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] messageInChat:self.chatId
-					   closestToDate:(NSInteger)seek
-						  completion:^(int64_t messageId, TDError *error) {
-							  TGChatViewController *strongSelf = weakSelf;
-							  if (!strongSelf)
-								  return;
-							  if (error)
-								  return;
-							  [strongSelf landOnDatedMessage:messageId dayStart:dayStart];
-						  }];
+	void (^landed)(int64_t, TDError *) = ^(int64_t messageId, TDError *error) {
+		TGChatViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error)
+			return;
+		[strongSelf landOnDatedMessage:messageId dayStart:dayStart];
+	};
+	TGClient *client = [TGClient shared];
+	if (self.savedTopicId != 0)
+		[client messageInSavedTopic:self.savedTopicId closestToDate:(NSInteger)seek completion:landed];
+	else if (self.directMessagesTopicId != 0)
+		[client messageInDirectMessagesTopic:self.directMessagesTopicId inChat:self.chatId closestToDate:(NSInteger)seek completion:landed];
+	else
+		[client messageInChat:self.chatId closestToDate:(NSInteger)seek completion:landed];
 }
 
 - (int64_t)firstLoadedMessageOnDayStartingAt:(NSTimeInterval)dayStart {
@@ -227,30 +233,30 @@
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] historyForChat:self.chatId
-							   thread:self.threadId
-						aroundMessage:messageId
-								newer:kDayJumpContextRows
-								limit:kHistoryPageLimit
-							onlyLocal:NO
-							 progress:nil
-						   completion:^(NSArray *messages) {
-							   TGChatViewController *strongSelf = weakSelf;
-							   if (!strongSelf)
-								   return;
-							   if (messages.count) {
-								   strongSelf.messages = [strongSelf messagesMerging:messages];
-								   strongSelf.anchorToBottom = NO;
-								   [strongSelf.table reloadData];
-								   [strongSelf fetchMissingImages];
-								   [strongSelf resolveUnknownSenders];
-								   [strongSelf resolveUnknownForwardOrigins];
-								   [strongSelf fetchMissingQuotes];
-							   }
-							   if ([strongSelf scrollToDayStartingAt:dayStart orMessage:messageId])
-								   return;
-							   [strongSelf loadDeeperHistoryAndScrollTo:messageId];
-						   }];
+	TGClient *client = [TGClient shared];
+	void (^loaded)(NSArray *) = ^(NSArray *messages) {
+		TGChatViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (messages.count) {
+			strongSelf.messages = [strongSelf messagesMerging:messages];
+			strongSelf.anchorToBottom = NO;
+			[strongSelf.table reloadData];
+			[strongSelf fetchMissingImages];
+			[strongSelf resolveUnknownSenders];
+			[strongSelf resolveUnknownForwardOrigins];
+			[strongSelf fetchMissingQuotes];
+		}
+		if ([strongSelf scrollToDayStartingAt:dayStart orMessage:messageId])
+			return;
+		[strongSelf loadDeeperHistoryAndScrollTo:messageId];
+	};
+	if (self.savedTopicId != 0)
+		[client historyForSavedTopic:self.savedTopicId aroundMessage:messageId newer:kDayJumpContextRows limit:kHistoryPageLimit completion:loaded];
+	else if (self.directMessagesTopicId != 0)
+		[client historyForDirectMessagesTopic:self.directMessagesTopicId inChat:self.chatId aroundMessage:messageId newer:kDayJumpContextRows limit:kHistoryPageLimit completion:loaded];
+	else
+		[client historyForChat:self.chatId thread:self.threadId aroundMessage:messageId newer:kDayJumpContextRows limit:kHistoryPageLimit onlyLocal:NO progress:nil completion:loaded];
 }
 
 @end

@@ -219,6 +219,17 @@ typedef NS_ENUM(NSInteger, TGConnectionState) {
 				 limit:(NSInteger)limit
 			completion:(void (^_Nullable)(NSArray *messages))completion;
 - (void)historyForSavedTopic:(int64_t)savedTopicId
+			   aroundMessage:(int64_t)anchorMessageId
+					   newer:(NSInteger)newerWanted
+					   limit:(NSInteger)limit
+				  completion:(void (^_Nullable)(NSArray *messages))completion;
+- (void)historyForDirectMessagesTopic:(int64_t)topicId
+							   inChat:(int64_t)chatId
+						aroundMessage:(int64_t)anchorMessageId
+								newer:(NSInteger)newerWanted
+								limit:(NSInteger)limit
+						   completion:(void (^_Nullable)(NSArray *messages))completion;
+- (void)historyForSavedTopic:(int64_t)savedTopicId
 					   limit:(NSInteger)limit
 				  completion:(void (^_Nullable)(NSArray *messages))completion;
 - (void)historyForDirectMessagesTopic:(int64_t)topicId

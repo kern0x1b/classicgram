@@ -644,15 +644,15 @@
 
 	if (section.kind == TDSettingsSectionKindSettingsSectionAskQuestion) {
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] publicChatWithUsername:@"BotSupport" completion:^(TGChatSummary *chat, TDError *error) {
+		[[TGClient shared] supportChatWithCompletion:^(int64_t chatId, NSString *title, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
 			if (error) {
-				[strongSelf showAlertTitle:@"" message:TGStr_Resolve_ChannelErrorNotFound()];
+				[strongSelf showAlertTitle:@"" message:TGStr_Settings_TheSupportChatCouldNotBe()];
 				return;
 			}
-			[strongSelf openChatId:chat.chatId title:chat.title isGroup:NO];
+			[strongSelf openChatId:chatId title:title isGroup:NO];
 		}];
 		return YES;
 	}

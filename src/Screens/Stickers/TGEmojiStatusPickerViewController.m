@@ -10,6 +10,7 @@
 #import "TGClient+UserStatus.h"
 #import "TGImageDecode.h"
 #import "TGPopupMenu.h"
+#import "TGActionSheet.h"
 
 static const CGFloat kThumbSide = 28.0f;
 
@@ -38,6 +39,7 @@ static int64_t TGEmojiStatusThumbFileId(TGEmojiBadge *icon) {
 @property (nonatomic, assign) CGPoint menuPoint;
 @property (nonatomic, strong) id userProfileObserverToken;
 @property (nonatomic, assign) BOOL applyingStatus;
+@property (nonatomic, strong) TGActionSheet *clearSheet;
 @end
 
 @implementation TGEmojiStatusPickerViewController
@@ -199,6 +201,52 @@ static int64_t TGEmojiStatusThumbFileId(TGEmojiBadge *icon) {
 			checkedWhen:emojiId != 0 && emojiId == self.currentCustomEmojiId]];
 	}];
 	return rows;
+}
+
+- (NSArray *)clearRows {
+	__weak typeof(self) weakSelf = self;
+	return @[ [TGTableRow destructiveRowWithIdentifier:@"recent.clear"
+												  title:TGStr_EmojiStatusPicker_ClearRecent()
+												enabled:YES
+												 action:^{ [weakSelf confirmClearRecent]; }] ];
+}
+
+- (void)confirmClearRecent {
+	NSArray *actions = @[
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_EmojiStatusPicker_ClearRecent() action:@"clear"
+											  type:TGActionSheetActionTypeDestructive],
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel"
+											  type:TGActionSheetActionTypeCancel]
+	];
+	__weak typeof(self) weakSelf = self;
+	self.clearSheet = [[TGActionSheet alloc] initWithTitle:nil
+												   actions:actions
+												actionBlock:^(__unused id target, NSString *action) {
+		TGEmojiStatusPickerViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		strongSelf.clearSheet = nil;
+		if ([action isEqualToString:@"clear"])
+			[strongSelf clearRecentStatuses];
+	}
+												   target:self];
+	UIView *host = self.navigationController.view ?: self.view;
+	[self.clearSheet tg_showFromRect:CGRectMake(CGRectGetMidX(host.bounds), CGRectGetMidY(host.bounds), 1, 1)
+							  inView:host];
+}
+
+- (void)clearRecentStatuses {
+	__weak typeof(self) weakSelf = self;
+	[[TGClient shared] clearRecentEmojiStatusesWithCompletion:^(TDError *error) {
+		TGEmojiStatusPickerViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error) {
+			TGEmojiStatusComplain(TGFriendlyErrorText(error.message, TGStr_EmojiStatusPicker_ClearRecentFailed()));
+			return;
+		}
+		[strongSelf reload];
+	}];
 }
 
 - (void)tapNoStatus {

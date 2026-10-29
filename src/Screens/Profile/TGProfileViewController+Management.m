@@ -189,6 +189,8 @@
 }
 
 - (void)appendChannelManageRowsTo:(NSMutableArray *)rows admin:(BOOL)admin {
+	if (self.channelChat && self.similarChannelsCount > 0)
+		[rows addObject:@[ TGStr_PeerInfo_PaneRecommended(self.similarChannelsCount), @"similar", @"" ]];
 	if (self.channelChat && self.signaturesKnown && (TGChatMemberIsOwner(self.myStatus) || TGChatMemberRights(self.myStatus).canChangeInfo)) {
 		[rows addObject:@[ TGStr_Channel_SignMessages(), @"signatures",
 			(self.signMessages ? TGStr_PrivacySettings_PasscodeOn() : TGStr_PrivacySettings_PasscodeOff()) ]];
@@ -249,6 +251,8 @@
 			[rows addObject:@[ TGStr_Stickers_GroupStickers(), @"stickers", @"" ]];
 		if (self.chatOwner)
 			[rows addObject:@[ TGStr_ChatList_Search_FilterTopics(), @"topics", [self forumRowValue] ]];
+			if (self.chatOwner && self.forumChat && self.viewAsTopicsKnown)
+				[rows addObject:@[ TGStr_Topics_ViewAsTopics(), @"viewastopics", @"" ]];
 		[self appendUsernamesManageRowTo:rows];
 		[rows addObject:@[ TGStr_GroupInfo_Permissions_BroadcastConvert(), @"broadcast", @"" ]];
 	} else {
@@ -288,6 +292,14 @@
 		weakSelf.memberCount = count;
 		[weakSelf rebuildManageRows];
 	}];
+	if (self.channelChat)
+		[TGProfileService similarChatCountForChat:self.chatId completion:^(NSInteger count, TDError *error) {
+			if (error || count == weakSelf.similarChannelsCount)
+				return;
+			weakSelf.similarChannelsCount = count;
+			[weakSelf rebuildManageRows];
+		}];
+	[self loadViewAsTopics];
 	[self loadAdministrationSummary];
 
 	[TGProfileService canGetStatisticsForChat:self.chatId completion:^(BOOL canGet, TDError *error) {
@@ -584,6 +596,33 @@
 	return TGStr_GroupInfo_TopicCount(self.forumTopicCount);
 }
 
+- (void)loadViewAsTopics {
+	if (!self.chatId || !self.forumChat || !self.chatOwner)
+		return;
+	__weak typeof(self) weakSelf = self;
+	[TGProfileService viewAsTopicsForChat:self.chatId completion:^(BOOL viewAsTopics, TDError *error) {
+		if (error)
+			return;
+		weakSelf.viewAsTopics = viewAsTopics;
+		weakSelf.viewAsTopicsKnown = YES;
+		[weakSelf rebuildManageRows];
+	}];
+}
+
+- (void)applyViewAsTopics:(BOOL)viewAsTopics {
+	__weak typeof(self) weakSelf = self;
+	[TGProfileService setViewAsTopics:viewAsTopics forChat:self.chatId completion:^(TDError *error) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error)
+			[strongSelf showToast:TGStr_Toast_ViewAsTopicsFailed()];
+		else
+			strongSelf.viewAsTopics = viewAsTopics;
+		[strongSelf rebuildManageRows];
+	}];
+}
+
 - (void)loadForumTopicCount {
 	if (!self.chatId || !self.forumChat)
 		return;
@@ -813,6 +852,11 @@
 	if ([key isEqualToString:@"members"] || [key isEqualToString:@"admins"]) {
 		[self pushGroupMembersInto:navigation
 					   adminsFirst:[key isEqualToString:@"admins"]];
+		return;
+	}
+
+	if ([key isEqualToString:@"similar"]) {
+		[self showSimilarChannels];
 		return;
 	}
 

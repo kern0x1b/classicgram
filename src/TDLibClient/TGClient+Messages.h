@@ -71,6 +71,10 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 					 inChat:(int64_t)chatId
 				 completion:(void (^ _Nullable)(NSDictionary *properties))completion;
 
+- (void)canEditMessage:(int64_t)messageId
+				inChat:(int64_t)chatId
+			completion:(void (^ _Nullable)(BOOL canEdit, TDError *_Nullable error))completion;
+
 - (void)notificationSoundPathForMessage:(int64_t)messageId
 								 inChat:(int64_t)chatId
 							 completion:(void (^ _Nullable)(NSString *path, NSString *error))completion;

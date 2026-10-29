@@ -200,6 +200,8 @@ static NSString *TGStickersDetailCount(NSInteger count) {
 		TGTableSection *recent = [TGTableSection sectionWithIdentifier:@"recent" header:nil footer:nil];
 		[recent addRow:[TGTableRow destructiveRowWithIdentifier:@"recent.clear" title:TGStr_Stickers_ClearRecent() enabled:YES
 			action:[self actionOnController:^(TGStickersViewController *c) { [c clearRecentTapped]; }]]];
+			[recent addRow:[TGTableRow destructiveRowWithIdentifier:@"recent.reactions.clear" title:TGStr_Stickers_ClearRecentReactions() enabled:YES
+				action:[self actionOnController:^(TGStickersViewController *c) { [c clearRecentReactionsTapped]; }]]];
 		[sections addObject:recent];
 	}
 	return sections;

@@ -10,6 +10,7 @@
 #import "TGSearchViewController.h"
 #import "TGSearchViewControllerInternal.h"
 #import "TGSearchAuthorLine.h"
+#import "TGSearchChatHits.h"
 #import "TGSearchCalendarViewController.h"
 #import "TGSearchResultCell.h"
 #import "TGSearchMessageCell.h"
@@ -197,26 +198,6 @@
 	_contactKeys = keys;
 }
 
-- (void)rebuildChatKeys {
-	NSArray *chats = [TGClient shared].chats;
-	if (_chatKeys && chats == _chatKeysBuiltFrom)
-		return;
-	NSMutableArray *keys = [NSMutableArray arrayWithCapacity:chats.count];
-	int64_t savedId = [[TGClient shared] savedMessagesChatId];
-	for (TDChat *c in chats) {
-		NSString *title = c.title;
-		if (!title.length)
-			continue;
-		[keys addObject:@{@"title" : title,
-			@"folded" : [title lowercaseString],
-			@"chatId" : @(c.identifier),
-			@"isGroup" : @(TGChatIsGroup(c)),
-			@"fileId" : (TGChatPhotoFileId(c, savedId) ?: [NSNull null])}];
-	}
-	_chatKeys = keys;
-	_chatKeysBuiltFrom = chats;
-}
-
 - (void)setContacts:(NSArray *)contacts {
 	_contacts = contacts;
 	[self rebuildContactKeys];
@@ -235,19 +216,8 @@
 		? [NSDate timeIntervalSinceReferenceDate]
 		: 0;
 	NSString *needle = [_query lowercaseString];
-	[self rebuildChatKeys];
-
-	NSMutableArray *titles = [NSMutableArray array];
-	for (NSDictionary *c in _chatKeys) {
-		if ([c[@"folded"] rangeOfString:needle].location == NSNotFound)
-			continue;
-		[titles addObject:@{@"title" : c[@"title"],
-			@"subtitle" : @"",
-			@"chatId" : c[@"chatId"],
-			@"isGroup" : c[@"isGroup"],
-			@"fileId" : c[@"fileId"]}];
-	}
-	self.chatHits = titles;
+	self.chatHits = @[];
+	[self searchOwnChatsLocallyForQuery:_query generation:_generation];
 
 	NSMutableArray *people = [NSMutableArray array];
 	for (NSDictionary *u in _contactKeys) {
@@ -268,11 +238,36 @@
 	}
 	self.contactHits = people;
 	if (startedAt > 0)
-		NSLog(@"PERF local search \"%@\" over %lu chats and %lu contacts in %.1f ms",
-			_query, (unsigned long)_chatKeys.count, (unsigned long)_contactKeys.count,
+		NSLog(@"PERF local search \"%@\" over %lu contacts in %.1f ms",
+			_query, (unsigned long)_contactKeys.count,
 			([NSDate timeIntervalSinceReferenceDate] - startedAt) * 1000.0);
 
 	[self rebuildSections];
+}
+
+- (void)searchOwnChatsLocallyForQuery:(NSString *)query generation:(NSUInteger)generation {
+	__weak typeof(self) weakSelf = self;
+	[[TGClient shared] searchOwnChatsWithQuery:query limit:100 completion:^(NSArray<TGChatSummary *> *chats, TDError *error) {
+		TGSearchViewController *strongSelf = weakSelf;
+		if (!strongSelf || generation != strongSelf->_generation)
+			return;
+
+		NSMutableArray *rows = [NSMutableArray array];
+		for (TGChatSummary *chat in error ? @[] : chats) {
+			NSString *title = chat.title;
+			if (!chat.chatId || !title.length)
+				continue;
+			[rows addObject:@{@"title" : title,
+				@"subtitle" : @"",
+				@"chatId" : @(chat.chatId),
+				@"isGroup" : @(chat.isGroup || chat.isChannel),
+				@"fileId" : (chat.photoFileId ? chat.photoFileId : [NSNull null])}];
+		}
+		strongSelf.chatHits = TGSearchChatHitsMerged(rows, strongSelf.chatHits);
+		if (strongSelf->_chatSearchPending == 0)
+			[strongSelf dedupeGlobalHitsAgainstChatHitsIfBothSearchesFinished];
+		[strongSelf rebuildSections];
+	}];
 }
 
 - (NSArray *)recentRows {
@@ -599,6 +594,7 @@ static NSString *TGSearchSenderName(TDMessage *message) {
 			[rows addObject:@{@"title" : [@"#" stringByAppendingString:entryString],
 				@"subtitle" : @"",
 				@"hashtag" : [@"#" stringByAppendingString:entryString],
+				@"usedHashtag" : entryString,
 				@"chatId" : @0,
 				@"isGroup" : @NO,
 				@"fileId" : [NSNull null]}];

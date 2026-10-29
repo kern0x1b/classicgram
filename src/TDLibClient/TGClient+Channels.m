@@ -2,9 +2,13 @@
 #import "TGClient+ChatState.h"
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
+#import "TGClient+TDSenders.h"
+#import "TGClient+Search.h"
 #import "TGClient+Channels.h"
 #import "TGClient+TDSenders.h"
 #import "TGChannelsDerivation.h"
+#import "TGChatSummary.h"
+#import "TGFlattenMessages.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 
@@ -381,6 +385,54 @@ static TDError *TGChFailure(NSString *message) {
 		}];
 }
 
+- (void)publicForwardsOfMessage:(int64_t)messageId
+						 inChat:(int64_t)chatId
+						 offset:(NSString *)offset
+						  limit:(NSInteger)limit
+					 completion:(void (^)(NSArray *forwards, NSString *nextOffset, TDError *error))completion {
+	[self tdGetMessagePublicForwardsStrictWithChatId:chatId
+										   messageId:messageId
+											  offset:offset ?: @""
+											   limit:(int32_t)limit
+										  completion:^(TDPublicForwards *result, TDError *error) {
+		if (!completion)
+			return;
+		if (error) {
+			completion(nil, nil, error);
+			return;
+		}
+		[self tgch_titledPublicForwards:TGFlattenPublicForwards(result) completion:^(NSArray *titled) {
+			completion(titled, result.nextOffset, nil);
+		}];
+	}];
+}
+
+- (void)tgch_titledPublicForwards:(NSArray *)forwards completion:(void (^)(NSArray *titled))completion {
+	NSMutableDictionary *titles = [NSMutableDictionary dictionary];
+	dispatch_group_t group = dispatch_group_create();
+	for (NSDictionary *forward in forwards) {
+		NSNumber *chatId = forward[@"chatId"];
+		if (titles[chatId])
+			continue;
+		titles[chatId] = @"";
+		dispatch_group_enter(group);
+		[self chatSummaryForChatId:chatId.longLongValue completion:^(TGChatSummary *chat, TDError *error) {
+			if (chat.title.length)
+				titles[chatId] = chat.title;
+			dispatch_group_leave(group);
+		}];
+	}
+	dispatch_group_notify(group, dispatch_get_main_queue(), ^{
+		NSMutableArray *titled = [NSMutableArray arrayWithCapacity:forwards.count];
+		for (NSDictionary *forward in forwards) {
+			NSMutableDictionary *row = [forward mutableCopy];
+			row[@"title"] = titles[forward[@"chatId"]];
+			[titled addObject:row];
+		}
+		completion(titled);
+	});
+}
+
 - (void)pollVoteStatisticsForMessage:(int64_t)messageId
 							  inChat:(int64_t)chatId
 							  isDark:(BOOL)isDark
@@ -648,6 +700,19 @@ static TDError *TGChFailure(NSString *message) {
 					}];
 			}
 		}];
+}
+
+- (void)similarChatCountForChat:(int64_t)chatId
+					 completion:(void (^)(NSInteger count, TDError *error))completion {
+	[self tdGetChatSimilarChatCountStrictWithChatId:chatId returnLocal:NO completion:^(TDCount *result, TDError *error) {
+		if (!completion)
+			return;
+		if (error) {
+			completion(0, error);
+			return;
+		}
+		completion(result.countValue, nil);
+	}];
 }
 
 @end

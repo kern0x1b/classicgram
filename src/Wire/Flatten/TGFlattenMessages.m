@@ -6,6 +6,7 @@
 #import "TDLib.h"
 #import "TGMessageModel.h"
 #import "TGFlattenValues.h"
+#import "TGFlattenMessage.h"
 #import <math.h>
 
 static NSDictionary *TGMsgDictOf(id value) {
@@ -246,4 +247,59 @@ NSString *TGSendFailureMessage(NSDictionary *sendingState, BOOL slowModeActiveFo
 	}
 
 	return TGFlattenLength(errorMessage) ? errorMessage : nil;
+}
+
+NSDictionary *TGMessageLinkTargetFromInfo(TDMessageLinkInfo *info) {
+	return @{
+		@"chatId" : @(info.chatId),
+		@"messageId" : @(info.message ? info.message.identifier : 0),
+		@"mediaTimestamp" : @(info.mediaTimestamp),
+	};
+}
+
+BOOL TGPollVoterIsChat(TDPollVoter *voter) {
+	return [voter.voterId isKindOfClass:TDMessageSenderChat.class];
+}
+
+int64_t TGPollVoterId(TDPollVoter *voter) {
+	id sender = voter.voterId;
+	if ([sender isKindOfClass:TDMessageSenderChat.class])
+		return ((TDMessageSenderChat *)sender).chatId;
+	if ([sender isKindOfClass:TDMessageSenderUser.class])
+		return ((TDMessageSenderUser *)sender).userId;
+	return 0;
+}
+
+NSArray *TGFlattenPublicForwards(TDPublicForwards *result) {
+	NSMutableArray *out = [NSMutableArray array];
+	for (TDPublicForward *forward in result.forwards) {
+		if (forward.kind != TDPublicForwardKindPublicForwardMessage)
+			continue;
+		TDMessage *message = ((TDPublicForwardMessage *)forward).message;
+		if (!message)
+			continue;
+		[out addObject:@{@"chatId" : @(message.chatId),
+			@"date" : @(message.date),
+			@"views" : @(message.interactionInfo.viewCount)}];
+	}
+	return out;
+}
+
+NSArray *TGFlattenQuickReplyMessages(NSDictionary *result, TGFlattenContext *context) {
+	NSMutableArray *out = [NSMutableArray array];
+	NSArray *messages = result[@"messages"];
+	if (![messages isKindOfClass:NSArray.class])
+		return out;
+	for (NSDictionary *m in messages) {
+		if (![m isKindOfClass:NSDictionary.class])
+			continue;
+		NSDictionary *flat = TGFlattenMessage(m, context);
+		if (!flat)
+			continue;
+		TDQuickReplyMessage *typed = [TDQuickReplyMessage objectWithJSON:m];
+		NSMutableDictionary *entry = [flat mutableCopy];
+		entry[@"canBeEdited"] = @(typed.canBeEdited);
+		[out addObject:entry];
+	}
+	return out;
 }

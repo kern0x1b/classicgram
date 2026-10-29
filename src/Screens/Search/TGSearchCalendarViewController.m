@@ -43,6 +43,7 @@ static NSInteger TGSearchCalendarDayStart(int32_t date) {
 
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] messageCalendarForChat:_chatId
+										   topic:nil
 									   filter:_calendarFilterName
 								fromMessageId:0
 								   completion:^(TDMessageCalendar *calendar, TDError *error) {

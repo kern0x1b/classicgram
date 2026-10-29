@@ -128,3 +128,25 @@ TGTestOutcome TGChecklistTasksTestReplaceAndRemoveNeverCarryTheDoneFlag(void) {
 
 	return outcome;
 }
+
+TGTestOutcome TGChecklistTasksTestMenuOffersOnlyAnEditableMessage(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectEqualInteger(&outcome, TGChecklistTaskMenuOutcomeFor(NO, YES), TGChecklistTaskMenuOutcomeOffer,
+			"a message TDLib says can be edited opens the edit and delete menu");
+	TGTestExpectEqualInteger(&outcome, TGChecklistTaskMenuOutcomeFor(NO, NO), TGChecklistTaskMenuOutcomeHide,
+			"a message TDLib says cannot be edited offers no menu, and no error either");
+
+	return outcome;
+}
+
+TGTestOutcome TGChecklistTasksTestMenuReportsAFailedAnswerRatherThanHidingIt(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectEqualInteger(&outcome, TGChecklistTaskMenuOutcomeFor(YES, NO), TGChecklistTaskMenuOutcomeFailed,
+			"when the properties cannot be read the user is told, never left with a silently missing menu");
+	TGTestExpectEqualInteger(&outcome, TGChecklistTaskMenuOutcomeFor(YES, YES), TGChecklistTaskMenuOutcomeFailed,
+			"a failed answer wins over any flag it carries, since an error answer has no trustworthy flags");
+
+	return outcome;
+}

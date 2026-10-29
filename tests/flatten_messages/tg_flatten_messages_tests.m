@@ -1,5 +1,6 @@
 #import "tg_flatten_messages_tests.h"
 #import "../../src/Wire/Flatten/TGFlattenMessages.h"
+#import "../support/tg_flatten_message_fixture.h"
 #import "../../src/Wire/Message/TGMessageModel.h"
 #import "TDLib.h"
 #import "../../src/TDLibClient/TGMessagesDerivation.h"
@@ -771,6 +772,184 @@ TGTestOutcome TGFlattenMessagesTestNotificationSoundPathIsNilForVideo(void) {
 	TGTestExpectTrue(&outcome,
 			TGMsgNotificationSoundPathFromRaw(message) == nil,
 			"a video message is never a notification sound, whatever its file looks like");
+
+	return outcome;
+}
+
+TGTestOutcome TGFlattenMessagesTestQuickReplyCarriesTheTypedEditFlag(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	NSDictionary *editable = @{
+		@"@type" : @"quickReplyMessage",
+		@"id" : @1,
+		@"can_be_edited" : @YES,
+		@"content" : @{@"@type" : @"messageText",
+			@"text" : @{@"@type" : @"formattedText", @"text" : @"one"}},
+	};
+	NSDictionary *fixed = @{
+		@"@type" : @"quickReplyMessage",
+		@"id" : @2,
+		@"can_be_edited" : @NO,
+		@"content" : @{@"@type" : @"messageText",
+			@"text" : @{@"@type" : @"formattedText", @"text" : @"two"}},
+	};
+	NSArray *flat = TGFlattenQuickReplyMessages(@{@"messages" : @[editable, fixed]},
+			TGFlattenMessageFixtureContext());
+
+	TGTestExpectEqualInteger(&outcome, (NSInteger)flat.count, 2,
+			"both quick reply messages must reach the list");
+	TGTestExpectTrue(&outcome, [flat[0][@"canBeEdited"] boolValue],
+			"a quick reply message TDLib marks can_be_edited is editable from the list");
+	TGTestExpectEqualLongLong(&outcome, [flat[1][@"id"] longLongValue], 2,
+			"the edit flag must stay on the message it was read from, in list order");
+	TGTestExpectTrue(&outcome, ![flat[1][@"canBeEdited"] boolValue],
+			"a quick reply message TDLib marks can_be_edited false is not editable");
+
+	return outcome;
+}
+
+TGTestOutcome TGFlattenMessagesTestPollVoterUserIdentity(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDPollVoter *voter = [TDPollVoter objectWithJSON:@{
+		@"@type" : @"pollVoter",
+		@"voter_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @42},
+		@"date" : @1700000000,
+	}];
+
+	TGTestExpectTrue(&outcome, !TGPollVoterIsChat(voter),
+			"a user voter must not be read as a chat, or its name would be looked up among chats");
+	TGTestExpectEqualLongLong(&outcome, TGPollVoterId(voter), 42,
+			"a user voter's id is its user_id");
+
+	return outcome;
+}
+
+TGTestOutcome TGFlattenMessagesTestPollVoterChatIdentity(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDPollVoter *voter = [TDPollVoter objectWithJSON:@{
+		@"@type" : @"pollVoter",
+		@"voter_id" : @{@"@type" : @"messageSenderChat", @"chat_id" : @(-1001234)},
+		@"date" : @1700000000,
+	}];
+
+	TGTestExpectTrue(&outcome, TGPollVoterIsChat(voter),
+			"a chat voter must be read as a chat so its title, not a user name, is shown");
+	TGTestExpectEqualLongLong(&outcome, TGPollVoterId(voter), -1001234,
+			"a chat voter's id is its chat_id, which is negative for a supergroup or channel");
+
+	return outcome;
+}
+
+TGTestOutcome TGFlattenMessagesTestMessageLinkTargetCarriesTheMessage(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDMessageLinkInfo *info = [TDMessageLinkInfo objectWithJSON:@{
+		@"@type" : @"messageLinkInfo",
+		@"is_public" : @YES,
+		@"chat_id" : @(-1001234),
+		@"message" : @{@"@type" : @"message", @"id" : @777},
+		@"media_timestamp" : @12,
+	}];
+	NSDictionary *target = TGMessageLinkTargetFromInfo(info);
+
+	TGTestExpectEqualLongLong(&outcome, [target[@"chatId"] longLongValue], -1001234,
+			"a link's chat is the chat_id TDLib resolved, negative for a supergroup");
+	TGTestExpectEqualLongLong(&outcome, [target[@"messageId"] longLongValue], 777,
+			"a link to a message names the message it points at");
+	TGTestExpectEqualInteger(&outcome, [target[@"mediaTimestamp"] integerValue], 12,
+			"a link with a time keeps it");
+
+	return outcome;
+}
+
+TGTestOutcome TGFlattenMessagesTestMessageLinkTargetWithoutMessageIsChatOnly(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDMessageLinkInfo *info = [TDMessageLinkInfo objectWithJSON:@{
+		@"@type" : @"messageLinkInfo",
+		@"is_public" : @YES,
+		@"chat_id" : @(-1001234),
+		@"message" : [NSNull null],
+	}];
+	NSDictionary *target = TGMessageLinkTargetFromInfo(info);
+
+	TGTestExpectEqualLongLong(&outcome, [target[@"chatId"] longLongValue], -1001234,
+			"a link that names only a chat still opens that chat");
+	TGTestExpectEqualLongLong(&outcome, [target[@"messageId"] longLongValue], 0,
+			"with no message the target has message id zero, so the chat opens without a focus message");
+
+	return outcome;
+}
+
+TGTestOutcome TGFlattenMessagesTestPlainMessageCarriesNoEditFlag(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	NSDictionary *message = @{
+		@"@type" : @"message",
+		@"id" : @3,
+		@"date" : @1700000000,
+		@"is_outgoing" : @YES,
+		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @42},
+		@"content" : @{@"@type" : @"messageText",
+			@"text" : @{@"@type" : @"formattedText", @"text" : @"plain"}},
+	};
+	NSDictionary *flat = TGFlattenMessage(message, TGFlattenMessageFixtureContext());
+
+	TGTestExpectTrue(&outcome, flat != nil && flat[@"canBeEdited"] == nil,
+			"a message has no can_be_edited on the wire, so the flat dictionary must not carry an edit flag that would always read NO");
+
+	return outcome;
+}
+
+TGTestOutcome TGFlattenMessagesTestPublicForwardsMapsEachMessageForward(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDPublicForwards *result = [TDPublicForwards objectWithJSON:@{
+		@"@type" : @"publicForwards",
+		@"total_count" : @3,
+		@"forwards" : @[
+			@{@"@type" : @"publicForwardMessage",
+				@"message" : @{@"@type" : @"message", @"chat_id" : @(-1001234), @"date" : @1700000000,
+					@"interaction_info" : @{@"@type" : @"messageInteractionInfo", @"view_count" : @42}}},
+			@{@"@type" : @"publicForwardStory", @"story" : [NSNull null]},
+			@{@"@type" : @"publicForwardMessage",
+				@"message" : @{@"@type" : @"message", @"chat_id" : @(-1005678), @"date" : @1700000100}},
+		],
+		@"next_offset" : @"next",
+	}];
+	NSArray *flat = TGFlattenPublicForwards(result);
+
+	TGTestExpectEqualInteger(&outcome, (NSInteger)flat.count, 2,
+			"a story repost is not a message, so only the two message forwards are listed");
+	TGTestExpectEqualLongLong(&outcome, [flat[0][@"chatId"] longLongValue], -1001234,
+			"each forward names the public chat it was forwarded to");
+	TGTestExpectEqualInteger(&outcome, [flat[0][@"date"] integerValue], 1700000000,
+			"and the date the forwarded copy was posted");
+	TGTestExpectEqualInteger(&outcome, [flat[0][@"views"] integerValue], 42,
+			"and the views the forwarded copy has");
+	TGTestExpectEqualLongLong(&outcome, [flat[1][@"chatId"] longLongValue], -1005678,
+			"the order TDLib returned is kept");
+	TGTestExpectEqualInteger(&outcome, [flat[1][@"views"] integerValue], 0,
+			"a copy without interaction info has no views");
+
+	return outcome;
+}
+
+TGTestOutcome TGFlattenMessagesTestPublicForwardWithoutAMessageIsSkipped(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDPublicForwards *result = [TDPublicForwards objectWithJSON:@{
+		@"@type" : @"publicForwards",
+		@"total_count" : @1,
+		@"forwards" : @[ @{@"@type" : @"publicForwardMessage", @"message" : [NSNull null]} ],
+		@"next_offset" : @"",
+	}];
+	NSArray *flat = TGFlattenPublicForwards(result);
+
+	TGTestExpectEqualInteger(&outcome, (NSInteger)flat.count, 0,
+			"a forward with no message to show has no row to draw");
 
 	return outcome;
 }

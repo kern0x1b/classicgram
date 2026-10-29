@@ -16,6 +16,7 @@ typedef void (^TGSecurityStepBlock)(TGSecurityStepViewController *step, NSString
 @property (nonatomic, assign) BOOL email;
 @property (nonatomic, copy) TGSecurityStepBlock onSubmit;
 @property (nonatomic, copy) dispatch_block_t onSkip;
+@property (nonatomic, copy) dispatch_block_t onCancel;
 - (NSString *)text;
 - (void)setBusy:(BOOL)busy;
 - (void)refuseWithMessage:(NSString *)message;

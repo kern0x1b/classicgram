@@ -347,6 +347,13 @@ static NSMutableArray *TGProfileAccentColorAvailableIdsCache(void) {
 	}];
 }
 
+- (void)clearRecentEmojiStatusesWithCompletion:(void (^)(TDError *error))completion {
+	[self tdClearRecentEmojiStatusesStrictWithCompletion:^(TDOk *result, TDError *error) {
+		if (completion)
+			completion(error);
+	}];
+}
+
 - (void)pickableEmojiStatusIconsWithCompletion:(void (^)(NSArray<TGEmojiBadge *> *))completion {
 	if (!completion)
 		return;

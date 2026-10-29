@@ -2,6 +2,7 @@
 #import "TGStickersViewController.h"
 #import "TGStickersViewControllerInternal.h"
 #import "TGClient+Stickers.h"
+#import "TGClient+Reactions.h"
 #import "TGStrings.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
@@ -58,6 +59,8 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 		[self uninstallSet:set];
 	else if ([action isEqualToString:@"clearRecent"])
 		[self clearRecent];
+		else if ([action isEqualToString:@"clearRecentReactions"])
+			[self clearRecentReactions];
 	else if ([action isEqualToString:@"removeFavourite"])
 		[self removeCurrentFavourite];
 	else if ([action isEqualToString:@"openArchive"])
@@ -478,6 +481,27 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	self.stickers = [NSMutableArray array];
 	self.recentCount = 0;
 	[self refreshScreen];
+}
+
+- (void)clearRecentReactionsTapped {
+	NSArray *actions = @[
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Stickers_ClearRecentReactions() action:@"clearRecentReactions"
+											  type:TGActionSheetActionTypeDestructive],
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel"
+											  type:TGActionSheetActionTypeCancel]
+	];
+	[self presentSheetWithTitle:nil actions:actions];
+}
+
+- (void)clearRecentReactions {
+	__weak typeof(self) weakSelf = self;
+	[[TGClient shared] clearRecentReactionsWithCompletion:^(TDError *error) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error)
+			[strongSelf showAlertWithTitle:TGFriendlyErrorText(error.message, TGStr_Error_RequestDidNotFinish()) message:nil];
+	}];
 }
 
 - (void)removeCurrentFavourite {

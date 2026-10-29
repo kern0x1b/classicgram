@@ -1071,6 +1071,8 @@ EmojiInput.TabStickers
 EmojiInput.TrendingEmoji
 EmojiSearch.SearchEmojiEmptyResult
 EmojiSearch.SearchEmojiPlaceholder
+EmojiStatusPicker.ClearRecent
+EmojiStatusPicker.ClearRecentFailed
 EmojiStickerSettings.Info
 EncryptionKey.Description
 EnterPasscode.EnterCurrentPasscode
@@ -2384,6 +2386,7 @@ Stats.NewMembers
 Stats.NewMembersBySource
 Stats.Notifications
 Stats.PostingMembers
+Stats.PublicForwards
 Stats.Reactions
 Stats.RecentPostMessage
 Stats.RecentPostReactions_1
@@ -2434,6 +2437,7 @@ StickerPacksSettings.TrendingStickers
 StickerSettings.ContextHide
 Stickers.AddToFavorites
 Stickers.ClearRecent
+Stickers.ClearRecentReactions
 Stickers.CouldNotAddToFavorites
 Stickers.CouldNotRemoveFromFavorites
 Stickers.Delete.ForEveryone
@@ -2679,8 +2683,10 @@ Toast.SlowModeWaitFormat
 Toast.SomeMessagesForwardedToChatFormat
 Toast.SomeMessagesNotForwarded
 Toast.StartPageSaved
+Toast.ViewAsTopicsFailed
 Topics.FallbackName
 Topics.Info.GeneralLabel
+Topics.ViewAsTopics
 Tour.Title1
 Tour.Title6
 Translate.Languages.Translation
@@ -2710,6 +2716,7 @@ TwoStepAuth.HintPlaceholder
 TwoStepAuth.PasswordNotChecked
 TwoStepAuth.ReEnterPasswordDescription
 TwoStepAuth.RecoveryCode
+TwoStepAuth.RecoveryEmailCancelFailedMessage
 TwoStepAuth.RecoveryTitle
 TwoStepAuth.RecoveryUnavailableResetAction
 TwoStepAuth.RecoveryUnavailableResetText

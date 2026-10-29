@@ -4,6 +4,7 @@
 #import "TGClient+Messages.h"
 #import "TGClient+Private.h"
 #import "TGClient+MessageContent.h"
+#import "TGClient+TDSenders.h"
 #import "TGMessageTopic.h"
 #import "TGMessagesDerivation.h"
 #import "TGClient+Notifications.h"
@@ -144,12 +145,11 @@ static BOOL TGMCChatIsForum(TGClient *client, int64_t chatId) {
 			completion(@[]);
 		return;
 	}
-	[self request:@{@"@type" : @"getTextEntities", @"text" : text}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			completion(TGResultIsError(result) ? @[] : TGTypedEntitiesFromWire(result[@"entities"]));
-		}];
+	[self tdGetTextEntitiesStrictWithText:text completion:^(TDTextEntities *result, TDError *error) {
+		if (!completion)
+			return;
+		completion(error ? @[] : result.entities);
+	}];
 }
 
 - (void)sendMarkdown:(NSString *)text
@@ -248,26 +248,21 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 - (void)actualAuthorOfMessage:(int64_t)messageId
 					   inChat:(int64_t)chatId
 				   completion:(void (^)(NSString *name, int64_t userId))completion {
-	[self request:@{
-		@"@type" : @"getMessageAuthor",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-	} completion:^(NSDictionary *result) {
+	[self tdGetMessageAuthorStrictWithChatId:chatId messageId:messageId completion:^(TDUser *user, TDError *error) {
 		if (!completion)
 			return;
-		if (TGResultIsError(result) || ![result[@"@type"] isEqualToString:@"user"]) {
+		if (error || !user) {
 			completion(nil, 0);
 			return;
 		}
 
-		int64_t userId = [result[@"id"] longLongValue];
-		NSString *name = [[NSString stringWithFormat:@"%@ %@",
-			TGMCString(result[@"first_name"]), TGMCString(result[@"last_name"])]
+		int64_t userId = user.identifier;
+		NSString *name = [[NSString stringWithFormat:@"%@ %@", user.firstName, user.lastName]
 			stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
 		if (userId && name.length) {
 			[self capUserRegistriesIfNeeded];
 			self.usersById[@(userId)] = name;
-			self.userRecordsById[@(userId)] = [[TDUser alloc] initWithJSON:result];
+			self.userRecordsById[@(userId)] = user;
 		}
 		completion(name.length ? name : nil, userId);
 	}];
@@ -289,9 +284,7 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 }
 
 - (void)openContentOfMessage:(int64_t)messageId inChat:(int64_t)chatId {
-	[self send:@{@"@type" : @"openMessageContent",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId)}];
+	[self tdOpenMessageContentStrictWithChatId:chatId messageId:messageId completion:nil];
 }
 
 - (NSString *)placeholderTextForContentKind:(NSString *)kind {
@@ -782,13 +775,13 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 - (void)stopPoll:(int64_t)messageId
 		  inChat:(int64_t)chatId
 	  completion:(void (^)(BOOL ok))completion {
-	[self request:@{@"@type" : @"stopPoll",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId)}
-		completion:^(NSDictionary *result) {
-			if (completion)
-				completion(!TGResultIsError(result));
-		}];
+	[self tdStopPollStrictWithChatId:chatId
+						   messageId:messageId
+						 replyMarkup:nil
+						  completion:^(TDOk *result, TDError *error) {
+		if (completion)
+			completion(error == nil);
+	}];
 }
 
 - (void)votersForPollOption:(NSInteger)optionIndex
@@ -798,30 +791,23 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 					  limit:(NSInteger)limit
 				 completion:(void (^)(BOOL, NSArray *, NSInteger))completion {
 	__weak TGClient *weakSelf = self;
-	[self request:@{
-		@"@type" : @"getPollVoters",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-		@"option_id" : @(optionIndex),
-		@"offset" : @(offset > 0 ? offset : 0),
-		@"limit" : @(limit > 0 ? limit : 50),
-	} completion:^(NSDictionary *result) {
+	[self tdGetPollVotersStrictWithChatId:chatId
+								messageId:messageId
+								 optionId:(int32_t)optionIndex
+								   offset:(int32_t)(offset > 0 ? offset : 0)
+									limit:(int32_t)(limit > 0 ? limit : 50)
+							   completion:^(TDPollVoters *result, TDError *error) {
 		if (!completion)
 			return;
-		if (TGResultIsError(result)) {
+		if (error) {
 			completion(NO, @[], 0);
 			return;
 		}
 		TGClient *strongSelf = weakSelf;
 		NSMutableArray *out = [NSMutableArray array];
-		for (id item in TGMCArray(result[@"voters"])) {
-			NSDictionary *voter = TGMCDict(item);
-			NSDictionary *sender = TGMCDict(voter[@"voter_id"]);
-			BOOL isChatVoter = TDMessageSenderKindForTypeName(sender[@"@type"]) == TDMessageSenderKindMessageSenderChat;
-			int64_t senderId = isChatVoter
-				? [TGMCNumber(sender[@"chat_id"]) longLongValue]
-				: [TGMCNumber(sender[@"user_id"]) longLongValue];
-			NSString *name = isChatVoter
+		for (TDPollVoter *voter in result.voters) {
+			int64_t senderId = TGPollVoterId(voter);
+			NSString *name = TGPollVoterIsChat(voter)
 				? [strongSelf titleForChatId:senderId]
 				: [strongSelf nameForUserId:senderId];
 			if (!name.length)
@@ -829,7 +815,7 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 			[out addObject:@{@"id" : @(senderId),
 				@"name" : name}];
 		}
-		completion(YES, out, [TGMCNumber(result[@"total_count"]) integerValue]);
+		completion(YES, out, result.totalCount);
 	}];
 }
 
@@ -854,21 +840,16 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 			completion(nil);
 		return;
 	}
-	[self request:@{@"@type" : @"getMessageLinkInfo", @"url" : url}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			if (TGResultIsError(result)) {
-				completion(nil);
-				return;
-			}
-			NSDictionary *message = TGMCDict(result[@"message"]);
-			completion(@{
-				@"chatId" : TGMCNumber(result[@"chat_id"]),
-				@"messageId" : TGMCNumber(message[@"id"]),
-				@"mediaTimestamp" : TGMCNumber(result[@"media_timestamp"]),
-			});
-		}];
+	[self tdGetMessageLinkInfoStrictWithUrl:url
+								 completion:^(TDMessageLinkInfo *result, TDError *error) {
+		if (!completion)
+			return;
+		if (error) {
+			completion(nil);
+			return;
+		}
+		completion(TGMessageLinkTargetFromInfo(result));
+	}];
 }
 
 #pragma mark - odds and ends
@@ -880,26 +861,19 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 			completion(nil, nil);
 		return;
 	}
-	[self request:@{
-		@"@type" : @"getBankCardInfo",
-		@"bank_card_number" : cardNumber,
-	} completion:^(NSDictionary *result) {
+	[self tdGetBankCardInfoStrictWithBankCardNumber:cardNumber completion:^(TDBankCardInfo *info, TDError *error) {
 		if (!completion)
 			return;
-		if (TGResultIsError(result)) {
+		if (error) {
 			completion(nil, nil);
 			return;
 		}
 		NSMutableArray *actions = [NSMutableArray array];
-		for (id entry in TGMCArray(result[@"actions"])) {
-			NSDictionary *action = TGMCDict(entry);
-			NSString *text = TGMCString(action[@"text"]);
-			NSString *url = TGMCString(action[@"url"]);
-			if (text.length && url.length)
-				[actions addObject:@{@"text" : text, @"url" : url}];
+		for (TDBankCardActionOpenUrl *action in info.actions) {
+			if (action.text.length && action.url.length)
+				[actions addObject:@{@"text" : action.text, @"url" : action.url}];
 		}
-		NSString *title = TGMCString(result[@"title"]);
-		completion(title.length ? title : nil, actions);
+		completion(info.title.length ? info.title : nil, actions);
 	}];
 }
 
@@ -922,20 +896,17 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 						  scale:(NSInteger)scale
 						 inChat:(int64_t)chatId
 					 completion:(void (^)(long long))completion {
-	[self request:@{
-		@"@type" : @"getMapThumbnailFile",
-		@"location" : @{@"@type" : @"location",
-			@"latitude" : @(latitude),
-			@"longitude" : @(longitude)},
-		@"zoom" : @(zoom > 0 ? zoom : 16),
-		@"width" : @(width > 0 ? width : 320),
-		@"height" : @(height > 0 ? height : 160),
-		@"scale" : @(scale > 0 ? scale : 1),
-		@"chat_id" : @(chatId),
-	} completion:^(NSDictionary *result) {
+	TDLocation *location = [[TDLocation alloc] initWithLatitude:latitude longitude:longitude horizontalAccuracy:0];
+	[self tdGetMapThumbnailFileStrictWithLocation:location
+											 zoom:(int32_t)zoom
+											width:(int32_t)width
+										   height:(int32_t)height
+											scale:(int32_t)scale
+										   chatId:chatId
+									   completion:^(TDFile *file, TDError *error) {
 		if (!completion)
 			return;
-		completion(TGResultIsError(result) ? 0 : [TGMCNumber(result[@"id"]) longLongValue]);
+		completion(error ? 0 : file.identifier);
 	}];
 }
 
@@ -947,19 +918,16 @@ NSString *const TGAnimatedEmojiClickedIsAnimatedKey = @"isAnimated";
 - (void)clickAnimatedEmojiInMessage:(int64_t)messageId
 							 inChat:(int64_t)chatId
 						 completion:(void (^)(long long, BOOL))completion {
-	[self request:@{@"@type" : @"clickAnimatedEmojiMessage",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId)}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			if (TGResultIsError(result)) {
-				completion(0, NO);
-				return;
-			}
-			BOOL isAnimated = TDStickerFormatKindForTypeName(TGMCString(result[@"format"][@"@type"])) == TDStickerFormatKindStickerFormatTgs;
-			completion([TGMCFileId(result[@"sticker"]) longLongValue], isAnimated);
-		}];
+	[self tdClickAnimatedEmojiMessageStrictWithChatId:chatId messageId:messageId completion:^(TDSticker *sticker, TDError *error) {
+		if (!completion)
+			return;
+		if (error) {
+			completion(0, NO);
+			return;
+		}
+		BOOL isAnimated = sticker.format.kind == TDStickerFormatKindStickerFormatTgs;
+		completion(sticker.sticker.identifier, isAnimated);
+	}];
 }
 
 - (void)storyForMessage:(int64_t)messageId
