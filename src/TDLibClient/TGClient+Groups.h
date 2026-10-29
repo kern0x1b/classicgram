@@ -3,6 +3,7 @@
 NS_ASSUME_NONNULL_BEGIN
 
 @class TDError;
+@class TDUser;
 @class TDCanTransferOwnershipResult;
 @class TDCheckChatUsernameResult;
 @class TDReportChatResult;
@@ -55,7 +56,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)mentionCandidatesInGroup:(int64_t)chatId
 						   query:(NSString *)query
 						   limit:(NSInteger)limit
-					  completion:(void (^ _Nullable)(NSArray *candidates, TDError *_Nullable error))completion;
+					  completion:(void (^_Nullable)(NSArray<TDUser *> *candidates, TDError *_Nullable error))completion;
 
 - (void)memberStatusOfUser:(int64_t)userId
 				   inGroup:(int64_t)chatId

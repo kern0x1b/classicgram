@@ -6,6 +6,8 @@
 #import <EventKitUI/EventKitUI.h>
 #import <AVFoundation/AVFoundation.h>
 #import "TGChatViewController.h"
+@class TDQuickReplyShortcut;
+@class TDUser;
 #import "TGVoiceRecorder.h"
 #import "TGMusicPlayer.h"
 #import "TGAudioMetadata.h"
@@ -1024,7 +1026,7 @@ BOOL TGChatIsPad(void);
 @interface TGChatViewController (QuickReplyAutocomplete)
 
 - (BOOL)updateQuickReplySuggestions;
-- (void)sendQuickReplyCandidate:(NSDictionary *)candidate;
+- (void)sendQuickReplyCandidate:(TDQuickReplyShortcut *)candidate;
 
 @end
 
@@ -1340,7 +1342,7 @@ BOOL TGChatIsPad(void);
 - (void)showMentionCandidates:(NSArray *)candidates;
 - (void)buildMentionSuggestions;
 - (void)clearMentionSuggestions;
-- (void)insertMentionCandidate:(NSDictionary *)candidate;
+- (void)insertMentionCandidate:(TDUser *)candidate;
 
 @end
 
