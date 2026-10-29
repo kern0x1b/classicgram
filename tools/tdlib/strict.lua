@@ -1,6 +1,7 @@
 function strict_header()
     return [==[
 #import <Foundation/Foundation.h>
+#import "TDAnswer.h"
 #import "TDRuntime.h"
 #import "TDRegistry.h"
 
@@ -21,6 +22,7 @@ extern "C" {
 BOOL TDStrictValidateVariant(id _Nullable json, NSString *owner, NSString *typeName, TDError * _Nullable * _Nonnull error);
 Class _Nullable TDStrictVariantClass(id _Nullable json, Class base, TDError * _Nullable * _Nonnull error);
 BOOL TDStrictValidateField(NSDictionary *json, NSString *key, TDValueKind kind, NSUInteger depth, Class _Nullable base, NSString *owner, TDError * _Nullable * _Nonnull error);
+void TDDeliverStrictAnswer(NSDictionary * _Nullable json, Class resultClass, TDAnswerCompletion _Nullable completion);
 
 #ifdef __cplusplus
 }
@@ -172,6 +174,39 @@ BOOL TDStrictValidateField(NSDictionary *json, NSString *key, TDValueKind kind, 
 		}
 	}
 	return YES;
+}
+
+static dispatch_queue_t TDStrictDecodeQueue(void) {
+	static dispatch_queue_t queue = NULL;
+	static dispatch_once_t once;
+	dispatch_once(&once, ^{
+		queue = dispatch_queue_create("TDStrictAnswerDecode", DISPATCH_QUEUE_SERIAL);
+	});
+	return queue;
+}
+
+static id TDStrictDecodeAnswer(NSDictionary *json, Class resultClass, TDError **error) {
+	id type = [json isKindOfClass:NSDictionary.class] ? json[@"@type"] : nil;
+	if (![type isEqual:@"error"])
+		return [resultClass objectWithJSON:json error:error];
+	TDError *decodeError = nil;
+	TDError *failure = [TDError objectWithJSON:json error:&decodeError];
+	*error = failure ?: decodeError;
+	return nil;
+}
+
+void TDDeliverStrictAnswer(NSDictionary *json, Class resultClass, TDAnswerCompletion completion) {
+	if (!completion)
+		return;
+	dispatch_async(TDStrictDecodeQueue(), ^{
+		@autoreleasepool {
+			TDError *error = nil;
+			id result = TDStrictDecodeAnswer(json, resultClass, &error);
+			dispatch_async(dispatch_get_main_queue(), ^{
+				completion(result, error);
+			});
+		}
+	});
 }
 
 @implementation TDObject (StrictDecode)

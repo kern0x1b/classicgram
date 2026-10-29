@@ -1482,6 +1482,8 @@ int main(void) {
 				TGTDLibStrictTestRejectsUnknownVariants},
 			{"tdlib_strict_reports_nested_field_paths",
 				TGTDLibStrictTestReportsNestedFieldPaths},
+			{"tdlib_strict_sender_delivers_decode_errors",
+				TGTDLibStrictTestSenderDeliversDecodeErrors},
 			{"td_models_keeps_an_unknown_variant_as_its_base_type",
 				TGTDModelsTestKeepsAnUnknownVariantAsItsBaseType},
 			{"td_models_keeps_the_decoded_json_of_every_object",

@@ -6,6 +6,15 @@
 #import "TDMessageText.h"
 #import "TDSticker.h"
 #import "TDTextEntity.h"
+#import "../support/tg_client_test_double.h"
+#import "TGClient+TDSenders.h"
+
+static BOOL TGTDLibStrictWait(BOOL (^condition)(void)) {
+	NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:5.0];
+	while (!condition() && [deadline timeIntervalSinceNow] > 0)
+		[[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.005]];
+	return condition();
+}
 
 static TDError *TGTDLibStrictDecode(Class model, id json, id *result) {
 	TDError *error = nil;
@@ -134,6 +143,40 @@ TGTestOutcome TGTDLibStrictTestReportsNestedFieldPaths(void) {
 	error = TGTDLibStrictDecode(TDMessageContent.class, content, &result);
 	TGTestExpectTrue(&outcome, result == nil && [error.message isEqualToString:@"TDMessageText.text: TDFormattedText.entities[0]: TDTextEntity.type expected object, got string"],
 			"a path is built through every level, from the variant down to the bad field");
+
+	return outcome;
+}
+
+TGTestOutcome TGTDLibStrictTestSenderDeliversDecodeErrors(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	TGClient *client = [[TGClient alloc] init];
+	__block BOOL done = NO;
+	__block TDMessage *result = nil;
+	__block TDError *error = nil;
+	[client tdGetMessageStrictWithChatId:1001 messageId:77 completion:^(TDMessage *message, TDError *failure) {
+		result = message;
+		error = failure;
+		done = YES;
+	}];
+	void (^raw)(NSDictionary *) = client.tgTestSentCompletions[0];
+	raw(@{@"@type" : @"message", @"is_outgoing" : @1});
+	TGTestExpectTrue(&outcome, TGTDLibStrictWait(^BOOL{ return done; }), "the strict sender delivers its completion on the main queue");
+	TGTestExpectTrue(&outcome, result == nil && [error.message isEqualToString:@"TDMessage.is_outgoing expected boolean, got number"],
+			"a decode failure reaches the completion as its TDError, with no defaulted object");
+
+	__block BOOL secondDone = NO;
+	__block TDMessage *decoded = nil;
+	__block TDError *secondError = nil;
+	[client tdGetMessageStrictWithChatId:1001 messageId:78 completion:^(TDMessage *message, TDError *failure) {
+		decoded = message;
+		secondError = failure;
+		secondDone = YES;
+	}];
+	void (^second)(NSDictionary *) = client.tgTestSentCompletions[1];
+	second(@{@"@type" : @"message", @"id" : @5000000001, @"is_outgoing" : @YES});
+	TGTestExpectTrue(&outcome, TGTDLibStrictWait(^BOOL{ return secondDone; }), "a valid answer is delivered too");
+	TGTestExpectTrue(&outcome, secondError == nil && decoded.identifier == 5000000001LL && decoded.isOutgoing,
+			"a valid answer arrives as a decoded object with no error");
 
 	return outcome;
 }

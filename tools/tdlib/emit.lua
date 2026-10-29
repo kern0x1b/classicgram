@@ -511,13 +511,14 @@ local function sender_result(m, item)
     return model.element_class(m, model.parse_type(item.result).element)
 end
 
-local function sender_signature(objc, fields, result)
+local function sender_signature(objc, fields, result, strict)
+    local base = sender_base(objc) .. (strict and "Strict" or "")
     if #fields == 0 then
-        return string.format("- (void)%sWithCompletion:%s", sender_base(objc), sender_completion(result))
+        return string.format("- (void)%sWithCompletion:%s", base, sender_completion(result))
     end
     local parts = {}
     for index, field in ipairs(fields) do
-        local label = index == 1 and (sender_base(objc) .. "With" .. model.capitalize(field.name)) or field.name
+        local label = index == 1 and (base .. "With" .. model.capitalize(field.name)) or field.name
         local nullability = field.nullable and "nullable " or ""
         table.insert(parts, string.format("%s:(%s%s)%s", label, nullability, field.type, field.name))
     end
@@ -556,6 +557,7 @@ function senders_header(m)
             table.insert(classes, result)
         end
         table.insert(signatures, sender_signature(objc, fields, result) .. ";")
+        table.insert(signatures, sender_signature(objc, fields, result, true) .. ";")
     end
     table.sort(classes)
     for _, name in ipairs(classes) do
@@ -577,13 +579,17 @@ function senders_header(m)
 end
 
 function senders_implementation(m)
-    local lines = {'#import "TGClient.h"', '#import "TGClient+TDSenders.h"', '#import "TGClient+TypedAnswer.h"', '#import "TDLib.h"', "", "@implementation TGClient (TDSenders)", ""}
+    local lines = {'#import "TGClient.h"', '#import "TGClient+TDSenders.h"', '#import "TGClient+TypedAnswer.h"', '#import "TDLib.h"', '#import "TDStrictDecode.h"', "", "static void TDStrictSend(TGClient *client, TDFunction *function, TDAnswerCompletion completion) {", "\tif (!completion) {", "\t\t[client sendFunction:function completion:nil];", "\t\treturn;", "\t}", "\tClass resultClass = [[function class] resultClass];", "\t[client sendFunction:function completion:^(NSDictionary *answer) {", "\t\tTDDeliverStrictAnswer(answer, resultClass, completion);", "\t}];", "}", "", "@implementation TGClient (TDSenders)", ""}
     for _, item in ipairs(m.functions) do
         local objc = m.fn_class[item.name]
         local fields = object_fields(m, item)
         local result = sender_result(m, item)
         table.insert(lines, sender_signature(objc, fields, result) .. " {")
         table.insert(lines, string.format("\t[self sendFunction:%s typedCompletion:completion];", sender_construction(objc, fields)))
+        table.insert(lines, "}")
+        table.insert(lines, "")
+        table.insert(lines, sender_signature(objc, fields, result, true) .. " {")
+        table.insert(lines, string.format("\tTDStrictSend(self, %s, completion);", sender_construction(objc, fields)))
         table.insert(lines, "}")
         table.insert(lines, "")
     end

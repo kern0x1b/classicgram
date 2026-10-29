@@ -9,5 +9,6 @@ TGTestOutcome TGTDLibStrictTestUsesProtocolDefaultsForAbsentFields(void);
 TGTestOutcome TGTDLibStrictTestAcceptsInt64Strings(void);
 TGTestOutcome TGTDLibStrictTestRejectsUnknownVariants(void);
 TGTestOutcome TGTDLibStrictTestReportsNestedFieldPaths(void);
+TGTestOutcome TGTDLibStrictTestSenderDeliversDecodeErrors(void);
 
 #endif
