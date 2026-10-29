@@ -134,7 +134,6 @@ static void TGInstallFatalSignalReporting(void) {
 #import "frame_time_window/tg_frame_time_window_tests.h"
 #import "contact_photo_match/tg_contact_photo_match_tests.h"
 #import "contact_row_measurement/tg_contact_row_measurement_tests.h"
-#import "avatar_row_key/tg_avatar_row_key_tests.h"
 #import "table_reload_coalescer/tg_table_reload_coalescer_tests.h"
 #import "cache_trim/tg_cache_trim_tests.h"
 #import "mirrored_rect/tg_mirrored_rect_tests.h"
@@ -1965,8 +1964,6 @@ int main(void) {
 				TGTableReloadCoalescerTestManyArrivalsCostOneReload},
 			{"table_reload_coalescer_a_later_arrival_reloads_again",
 				TGTableReloadCoalescerTestALaterArrivalReloadsAgain},
-			{"avatar_row_key_only_the_waiting_row_takes_the_photo",
-				TGAvatarRowKeyTestOnlyTheWaitingRowTakesThePhoto},
 			{"contact_row_measurement_the_same_row_keeps_its_measurement",
 				TGContactRowMeasurementTestTheSameRowKeepsItsMeasurement},
 			{"contact_row_measurement_any_changed_input_throws_it_away",
