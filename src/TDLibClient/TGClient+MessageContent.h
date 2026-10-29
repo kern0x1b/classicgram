@@ -51,9 +51,9 @@ NSDictionary *TGMentionNameEntity(NSInteger offset, NSInteger length, int64_t us
 
 #pragma mark - inspecting media
 
-- (void)mediaInfoForMessage:(int64_t)messageId
-					 inChat:(int64_t)chatId
-				 completion:(void (^ _Nullable)(NSDictionary *info))completion;
+- (void)hasMediaForMessage:(int64_t)messageId
+					inChat:(int64_t)chatId
+				completion:(void (^ _Nullable)(BOOL hasMedia))completion;
 
 - (void)openContentOfMessage:(int64_t)messageId inChat:(int64_t)chatId;
 

@@ -20,17 +20,6 @@ static NSNumber *TGFMCNumber(id value) {
 	return [value isKindOfClass:[NSNumber class]] ? value : @0;
 }
 
-static NSNumber *TGFMCFileId(id file) {
-	NSDictionary *dict = TGFMCDict(file);
-	return dict ? TGFMCNumber(TGFlattenDictOf(dict)[@"id"]) : @0;
-}
-
-static NSNumber *TGFMCThumbId(id owner) {
-	NSDictionary *dict = TGFMCDict(owner);
-	NSDictionary *thumbnail = TGFMCDict(TGFlattenDictOf(dict)[@"thumbnail"]);
-	return TGFMCFileId(TGFlattenDictOf(thumbnail)[@"file"]);
-}
-
 const NSInteger kSelfDestructViewOnce = -1;
 
 TDMessageSelfDestructType *TGMCSelfDestruct(NSInteger seconds) {
@@ -70,120 +59,22 @@ NSArray *TGMCFlattenEntities(id rawEntities) {
 	return out;
 }
 
-NSData *TGMCBase64(id value) {
-	return TGBase64Decode(value);
-}
-
-NSDictionary *TGMCMediaInfo(NSDictionary *message) {
+BOOL TGMCHasMediaInfo(NSDictionary *message) {
 	NSDictionary *content = TGFMCDict(TGFlattenDictOf(message)[@"content"]);
-	NSString *kind = TGFMCString(TGFlattenDictOf(content)[@"@type"]);
 	if (![TGFlattenCollectionOf(content) count])
-		return nil;
-
-	NSMutableDictionary *info = [NSMutableDictionary dictionary];
-	info[@"kind"] = kind;
-	info[@"fileId"] = @0;
-	info[@"thumbId"] = @0;
-	info[@"fileName"] = @"";
-	info[@"mimeType"] = @"";
-	info[@"size"] = @0;
-	info[@"width"] = @0;
-	info[@"height"] = @0;
-	info[@"title"] = @"";
-	info[@"performer"] = @"";
-	info[@"minithumb"] = [NSData data];
-	info[@"hasSpoiler"] = @(TGFlattenBool(TGFlattenDictOf(content)[@"has_spoiler"]));
-	info[@"isSecret"] = @(TGFlattenBool(TGFlattenDictOf(content)[@"is_secret"]));
-	info[@"isViewed"] = @(TGFlattenBool(TGFlattenDictOf(content)[@"is_viewed"]) ||
-		TGFlattenBool(TGFlattenDictOf(content)[@"is_listened"]));
-	info[@"caption"] = TGFMCString(TGFlattenDictOf(TGFMCDict(TGFlattenDictOf(content)[@"caption"]))[@"text"]);
-
-	NSDictionary *media = nil;
-	NSDictionary *mainFile = nil;
-
-	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(kind);
-	switch (contentKind) {
-		case TDMessageContentKindMessagePhoto: {
-			NSArray *sizes = TGFMCArray(TGFlattenDictOf(TGFMCDict(TGFlattenDictOf(content)[@"photo"]))[@"sizes"]);
-			NSDictionary *largest = TGFMCDict([sizes lastObject]);
-			mainFile = TGFMCDict(TGFlattenDictOf(largest)[@"photo"]);
-			info[@"width"] = TGFMCNumber(TGFlattenDictOf(largest)[@"width"]);
-			info[@"height"] = TGFMCNumber(TGFlattenDictOf(largest)[@"height"]);
-			NSDictionary *smallest = TGFMCDict([sizes firstObject]);
-			info[@"thumbId"] = TGFMCFileId(TGFlattenDictOf(smallest)[@"photo"]);
-			media = TGFMCDict(TGFlattenDictOf(content)[@"photo"]);
-			break;
-		}
-		case TDMessageContentKindMessageVideo: {
-			media = TGFMCDict(TGFlattenDictOf(content)[@"video"]);
-			mainFile = TGFMCDict(TGFlattenDictOf(media)[@"video"]);
-			break;
-		}
-		case TDMessageContentKindMessageAnimation: {
-			media = TGFMCDict(TGFlattenDictOf(content)[@"animation"]);
-			mainFile = TGFMCDict(TGFlattenDictOf(media)[@"animation"]);
-			break;
-		}
-		case TDMessageContentKindMessageDocument: {
-			media = TGFMCDict(TGFlattenDictOf(content)[@"document"]);
-			mainFile = TGFMCDict(TGFlattenDictOf(media)[@"document"]);
-			break;
-		}
-		case TDMessageContentKindMessageAudio: {
-			media = TGFMCDict(TGFlattenDictOf(content)[@"audio"]);
-			mainFile = TGFMCDict(TGFlattenDictOf(media)[@"audio"]);
-			info[@"title"] = TGFMCString(TGFlattenDictOf(media)[@"title"]);
-			info[@"performer"] = TGFMCString(TGFlattenDictOf(media)[@"performer"]);
-			NSDictionary *cover = TGFMCDict(TGFlattenDictOf(media)[@"album_cover_thumbnail"]);
-			info[@"thumbId"] = TGFMCFileId(TGFlattenDictOf(cover)[@"file"]);
-			break;
-		}
-		case TDMessageContentKindMessageVoiceNote: {
-			media = TGFMCDict(TGFlattenDictOf(content)[@"voice_note"]);
-			mainFile = TGFMCDict(TGFlattenDictOf(media)[@"voice"]);
-			break;
-		}
-		case TDMessageContentKindMessageVideoNote: {
-			media = TGFMCDict(TGFlattenDictOf(content)[@"video_note"]);
-			mainFile = TGFMCDict(TGFlattenDictOf(media)[@"video"]);
-			info[@"width"] = TGFMCNumber(TGFlattenDictOf(media)[@"length"]);
-			info[@"height"] = TGFMCNumber(TGFlattenDictOf(media)[@"length"]);
-			break;
-		}
+		return NO;
+	switch (TDMessageContentKindForTypeName(TGFMCString(TGFlattenDictOf(content)[@"@type"]))) {
+		case TDMessageContentKindMessagePhoto:
+		case TDMessageContentKindMessageVideo:
+		case TDMessageContentKindMessageAnimation:
+		case TDMessageContentKindMessageDocument:
+		case TDMessageContentKindMessageAudio:
+		case TDMessageContentKindMessageVoiceNote:
+		case TDMessageContentKindMessageVideoNote:
 		case TDMessageContentKindMessageSticker:
-		case TDMessageContentKindMessageAnimatedEmoji: {
-			BOOL isAnimatedEmoji = contentKind == TDMessageContentKindMessageAnimatedEmoji;
-			media = isAnimatedEmoji
-				? TGFMCDict(TGFlattenDictOf(TGFMCDict(TGFlattenDictOf(content)[@"animated_emoji"]))[@"sticker"])
-				: TGFMCDict(TGFlattenDictOf(content)[@"sticker"]);
-			mainFile = TGFMCDict(TGFlattenDictOf(media)[@"sticker"]);
-			info[@"title"] = isAnimatedEmoji
-				? TGFMCString(TGFlattenDictOf(content)[@"emoji"])
-				: TGFMCString(TGFlattenDictOf(media)[@"emoji"]);
-			break;
-		}
+		case TDMessageContentKindMessageAnimatedEmoji:
+			return YES;
 		default:
-			return nil;
+			return NO;
 	}
-
-	if (media) {
-		if (TGFlattenInteger(TGFMCNumber(TGFlattenDictOf(info)[@"width"])) == 0)
-			info[@"width"] = TGFMCNumber(TGFlattenDictOf(media)[@"width"]);
-		if (TGFlattenInteger(TGFMCNumber(TGFlattenDictOf(info)[@"height"])) == 0)
-			info[@"height"] = TGFMCNumber(TGFlattenDictOf(media)[@"height"]);
-		info[@"fileName"] = TGFMCString(TGFlattenDictOf(media)[@"file_name"]);
-		info[@"mimeType"] = TGFMCString(TGFlattenDictOf(media)[@"mime_type"]);
-		if (TGFlattenLongLong(TGFMCNumber(TGFlattenDictOf(info)[@"thumbId"])) == 0)
-			info[@"thumbId"] = TGFMCThumbId(media);
-		NSDictionary *mini = TGFMCDict(TGFlattenDictOf(media)[@"minithumbnail"]);
-		if (mini)
-			info[@"minithumb"] = TGMCBase64(TGFlattenDictOf(mini)[@"data"]);
-	}
-
-	if (mainFile) {
-		info[@"fileId"] = TGFMCNumber(TGFlattenDictOf(mainFile)[@"id"]);
-		info[@"size"] = TGFMCNumber(TGFlattenDictOf(mainFile)[@"size"]);
-	}
-
-	return info;
 }

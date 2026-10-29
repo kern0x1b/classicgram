@@ -146,9 +146,9 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 	__weak typeof(self) weakSelf = self;
 
 	TGClient *client = [TGClient shared];
-	[client mediaInfoForMessage:messageId inChat:chatId completion:^(NSDictionary *info) {
+	[client hasMediaForMessage:messageId inChat:chatId completion:^(BOOL hasMedia) {
 		TGMessageInfoViewController *strongSelf = weakSelf;
-		if (!strongSelf || ![info isKindOfClass:NSDictionary.class])
+		if (!strongSelf || !hasMedia)
 			return;
 		if (!outgoing)
 			return;

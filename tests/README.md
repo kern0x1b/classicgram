@@ -210,9 +210,7 @@ A third pass swept the last handful of category files a prior survey hadn't reac
 Three independent hand-rolled base64 decoders now exist, on purpose left alone rather than silently
 consolidated:
 
-- `TGMCBase64` (`TGFlattenMessageContent.m`) returns an *empty* `NSData` for empty or all-invalid
-  input.
-- `TGFilesDataFromBase64` (`TGFlattenFiles.m`) returns `nil` for the same inputs, unlike `TGMCBase64`.
+- `TGFilesDataFromBase64` (`TGFlattenFiles.m`) returns `nil` for empty or all-invalid inputs.
 
 All three accept the standard alphabet plus URL-safe `-`/`_` and silently skip invalid characters;
 only the nil-vs-empty convention for "nothing decoded" differs. A future consolidation needs to pick
