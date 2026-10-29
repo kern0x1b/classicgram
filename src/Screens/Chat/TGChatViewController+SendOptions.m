@@ -374,7 +374,8 @@
 			return;
 		int64_t messageId = [m[@"id"] longLongValue];
 		int64_t chatId = strongSelf.chatId;
-		[[TGClient shared] messageWithId:messageId inChat:chatId completion:^(NSDictionary *full) {
+		[[TGClient shared] messageWithId:messageId inChat:chatId completion:^(TGMessagePresentation *presented) {
+			NSDictionary *full = presented.flat;
 			TGChatViewController *innerSelf = weakSelf;
 			if (!innerSelf)
 				return;

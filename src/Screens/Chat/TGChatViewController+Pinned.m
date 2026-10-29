@@ -165,7 +165,8 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] messageWithId:messageId inChat:self.chatId
-						  completion:^(NSDictionary *fetched) {
+						  completion:^(TGMessagePresentation *presented) {
+							  NSDictionary *fetched = presented.flat;
 							  TGChatViewController *strongSelf = weakSelf;
 							  if (!strongSelf || ![strongSelf pinnedMessageIsResolved:fetched])
 								  return;

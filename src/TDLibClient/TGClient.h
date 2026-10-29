@@ -2,10 +2,10 @@
 #import "TGAuthState.h"
 #import "TGClientAuthenticating.h"
 #import "TGResultIsError.h"
+#import "TGMessagePresentation.h"
 
 @class TDFunction;
 @class TDMessage;
-@class TGMessagePresentation;
 
 NS_ASSUME_NONNULL_BEGIN
 

@@ -1003,7 +1003,8 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[self messageWithId:messageId inChat:chatId completion:^(NSDictionary *flat) {
+	[self messageWithId:messageId inChat:chatId completion:^(TGMessagePresentation *presented) {
+		NSDictionary *flat = presented.flat;
 		TGClient *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
