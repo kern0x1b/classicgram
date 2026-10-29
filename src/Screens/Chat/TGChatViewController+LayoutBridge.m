@@ -234,7 +234,7 @@
 	resolved.opensNewDay = [self rowOpensNewDay:row];
 	resolved.carriesUnreadBand = (row == [self unreadDividerRow]);
 	long long readTo = [[TGClient shared] lastReadOutgoingMessageInChat:self.chatId];
-	long long thisId = [m[@"id"] longLongValue];
+	long long thisId = TGMessageModel(m).identifier;
 	resolved.deliveryWasRead = thisId != 0 && readTo >= thisId;
 	resolved.dayText = resolved.opensNewDay ? [self dayStringForMessage:m] : nil;
 

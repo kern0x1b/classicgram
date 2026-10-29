@@ -707,7 +707,7 @@ NSString *TGFormatByteCount(long long bytes) {
 		[changed enumerateIndexesUsingBlock:^(NSUInteger index, BOOL *stop) {
 			(void)stop;
 			NSDictionary *message = strongSelf.messages[index];
-			[strongSelf tg_invalidateLayoutForMessageId:[message[@"id"] longLongValue]];
+			[strongSelf tg_invalidateLayoutForMessageId:TGMessageModel(message).identifier];
 		}];
 		[strongSelf.table reloadData];
 	}];

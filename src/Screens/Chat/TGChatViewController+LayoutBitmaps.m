@@ -168,7 +168,7 @@ static UIColor *TGBitmapDiscColour(void) {
 	if (!cell.fileStatus.hidden) {
 		NSDictionary *state = [self fileStateFor:m];
 		BOOL playing = isAudio &&
-			[m[@"id"] longLongValue] == [self playingMessageId] &&
+			TGMessageModel(m).identifier == [self playingMessageId] &&
 			[TGMusicPlayer shared].playing;
 		TGFileStatusKind statusKind = [self statusKindForFileState:state playable:isAudio playing:playing];
 		if (hasCover) {
@@ -191,7 +191,7 @@ static UIColor *TGBitmapDiscColour(void) {
 	}
 
 	if (!cell.audioTime.hidden) {
-		BOOL current = [m[@"id"] longLongValue] == [self playingMessageId];
+		BOOL current = TGMessageModel(m).identifier == [self playingMessageId];
 		cell.audioTime.textColor = [theme fileMetaColour];
 		cell.audioTime.text = [self audioClockTextFor:m current:current];
 
@@ -209,7 +209,7 @@ static UIColor *TGBitmapDiscColour(void) {
 }
 
 - (void)tg_configureVoiceBitmapsForCell:(TGVoiceBubbleCell *)cell message:(NSDictionary *)m {
-	int64_t messageId = [m[@"id"] longLongValue];
+	int64_t messageId = TGMessageModel(m).identifier;
 	BOOL playing = messageId != 0 && messageId == [self playingMessageId];
 	NSDictionary *state = [self fileStateFor:m];
 	BOOL local = [state[@"local"] boolValue];

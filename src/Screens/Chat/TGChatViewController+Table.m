@@ -211,7 +211,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	if (cached)
 		return cached;
 	if (([TGMessageModel(m).content isKindOfClass:TDMessageAudio.class] && ((TDMessageAudio *)TGMessageModel(m).content).audio.audio.local.isDownloadingCompleted) ||
-		[[TGMusicPlayer shared] isCurrentMessage:[m[@"id"] longLongValue] inChat:self.chatId])
+		[[TGMusicPlayer shared] isCurrentMessage:TGMessageModel(m).identifier inChat:self.chatId])
 		[TGAudioMetadata requestForFileId:fileId];
 	return nil;
 }
