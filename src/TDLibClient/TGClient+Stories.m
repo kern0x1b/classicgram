@@ -7,6 +7,7 @@
 #import "TGClient+Stories.h"
 #import "TGClient+Contacts.h"
 #import "TGClient+Storage.h"
+#import "TGClient+TDSenders.h"
 #import "TGAutoDownloadDraft.h"
 #import "TGAutoDownloadSettings.h"
 #import "TDLib.h"
@@ -350,19 +351,9 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 		}];
 }
 
-- (void)openStory:(NSInteger)storyId inChat:(int64_t)chatId {
-	[self sendFunction:[[TDOpenStory alloc] initWithStoryPosterChatId:chatId storyId:(int32_t)storyId]
-		typedCompletion:nil];
-}
-
-- (void)closeStory:(NSInteger)storyId inChat:(int64_t)chatId {
-	[self sendFunction:[[TDCloseStory alloc] initWithStoryPosterChatId:chatId storyId:(int32_t)storyId]
-		typedCompletion:nil];
-}
-
 - (void)markStoryRead:(NSInteger)storyId inChat:(int64_t)chatId {
-	[self openStory:storyId inChat:chatId];
-	[self closeStory:storyId inChat:chatId];
+	[self tdOpenStoryWithStoryPosterChatId:chatId storyId:(int32_t)storyId completion:nil];
+	[self tdCloseStoryWithStoryPosterChatId:chatId storyId:(int32_t)storyId completion:nil];
 }
 
 #pragma mark - interactions
@@ -827,20 +818,6 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 		}];
 }
 
-- (void)deleteStory:(NSInteger)storyId inChat:(int64_t)chatId {
-	[self deleteStory:storyId inChat:chatId completion:nil];
-}
-
-- (void)deleteStory:(NSInteger)storyId
-			 inChat:(int64_t)chatId
-		 completion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDDeleteStory alloc] initWithStoryPosterChatId:chatId storyId:(int32_t)storyId]
-		typedCompletion:^(__unused TDOk *ok, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
 #pragma mark - area placement helpers
 
 - (TDInputStoryArea *)inputStoryAreaWithKind:(NSString *)kind
@@ -1015,20 +992,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 }
 
 - (void)setStory:(NSInteger)storyId inChat:(int64_t)chatId onProfile:(BOOL)onProfile {
-	[self setStory:storyId inChat:chatId onProfile:onProfile completion:nil];
-}
-
-- (void)setStory:(NSInteger)storyId
-		  inChat:(int64_t)chatId
-	   onProfile:(BOOL)onProfile
-	  completion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDToggleStoryIsPostedToChatPage alloc] initWithStoryPosterChatId:chatId
-																				  storyId:(int32_t)storyId
-																	   isPostedToChatPage:onProfile]
-		typedCompletion:^(__unused TDOk *ok, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
+	[self tdToggleStoryIsPostedToChatPageWithStoryPosterChatId:chatId storyId:(int32_t)storyId isPostedToChatPage:onProfile completion:nil];
 }
 
 - (void)setPinnedStories:(NSArray *)storyIds inChat:(int64_t)chatId {
@@ -1104,20 +1068,6 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 															  name:TGStoryText(name)]
 		typedCompletion:^(TDStoryAlbum *album, TDError *error) {
 			[self completeStoryAlbum:album error:error completion:completion];
-		}];
-}
-
-- (void)deleteStoryAlbum:(NSInteger)albumId inChat:(int64_t)chatId {
-	[self deleteStoryAlbum:albumId inChat:chatId completion:nil];
-}
-
-- (void)deleteStoryAlbum:(NSInteger)albumId
-				  inChat:(int64_t)chatId
-			  completion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDDeleteStoryAlbum alloc] initWithChatId:chatId storyAlbumId:(int32_t)albumId]
-		typedCompletion:^(__unused TDOk *ok, TDError *error) {
-			if (completion)
-				completion(error);
 		}];
 }
 
@@ -1288,14 +1238,6 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 
 #pragma mark - stealth mode and statistics
 
-- (void)activateStoryStealthModeWithCompletion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDActivateStoryStealthMode alloc] init]
-		typedCompletion:^(__unused TDOk *ok, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
 - (void)statisticsForStory:(NSInteger)storyId
 					inChat:(int64_t)chatId
 					isDark:(BOOL)isDark
@@ -1318,19 +1260,6 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 			if (reaction)
 				[graphs addObject:reaction];
 			completion(graphs, nil);
-		}];
-}
-
-- (void)editStoryCover:(NSInteger)storyId
-				 inChat:(int64_t)chatId
-	coverFrameTimestamp:(double)timestamp
-			 completion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDEditStoryCover alloc] initWithStoryPosterChatId:chatId
-																   storyId:(int32_t)storyId
-													   coverFrameTimestamp:timestamp]
-		typedCompletion:^(__unused TDOk *ok, TDError *error) {
-			if (completion)
-				completion(error);
 		}];
 }
 
