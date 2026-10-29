@@ -34,7 +34,6 @@
 #import "TGClient+AiWriting.h"
 #import "TGClient+SecretChats.h"
 #import "TGClient+Premium.h"
-#import "TGDownloadsUpdate.h"
 #import "TGFlattenMessage.h"
 #import "TGCall.h"
 #import "TGBackgroundSession.h"
@@ -1108,12 +1107,10 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 }
 
 - (void)handleUpdateDownloads:(NSDictionary *)obj {
-	NSDictionary *summary = TGDownloadsSummaryFromUpdate(obj);
-	NSDictionary *info = summary ? @{TGDownloadsSummaryKey : summary} : nil;
 	[[NSNotificationCenter defaultCenter]
 		postNotificationName:TGDownloadsDidChangeNotification
 					  object:self
-					userInfo:info];
+					userInfo:nil];
 }
 
 - (void)handleUpdateFile:(NSDictionary *)obj {

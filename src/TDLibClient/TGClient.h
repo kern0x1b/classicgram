@@ -84,7 +84,6 @@ extern NSString *const TGMessageDataKey;
 extern NSString *const TGMessageDeletedIdKey;
 
 extern NSString *const TGDownloadsDidChangeNotification;
-extern NSString *const TGDownloadsSummaryKey;
 extern NSString *const TGPollDidChangeNotification;
 extern NSString *const TGPollDataKey;
 

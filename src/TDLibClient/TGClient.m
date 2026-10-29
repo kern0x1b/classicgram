@@ -760,7 +760,6 @@ NSString *const TGChatActionTextKey = @"action";
 NSString *const TGChatActionTopicIdKey = @"topicId";
 NSString *const TGMessageDidChangeNotification = @"TGMessageDidChangeNotification";
 NSString *const TGDownloadsDidChangeNotification = @"TGDownloadsDidChangeNotification";
-NSString *const TGDownloadsSummaryKey = @"downloads";
 NSString *const TGPollDidChangeNotification = @"TGPollDidChangeNotification";
 NSString *const TGPollDataKey = @"poll";
 NSString *const TGMessageChatIdKey = @"chatId";
