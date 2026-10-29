@@ -1,6 +1,6 @@
-#import "TGTableScreenController.h"
+#import "TGFolderIconScreenController.h"
 
-@interface TGFolderIconViewController : TGTableScreenController
+@interface TGFolderIconViewController : TGFolderIconScreenController
 
 - (instancetype)initWithCurrentIcon:(NSString *)currentIcon
 						 completion:(void (^)(NSString *iconName))completion;

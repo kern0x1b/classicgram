@@ -18,11 +18,9 @@
 @implementation TGChatIdPickerViewController
 
 - (id)init {
-	__block __weak TGChatIdPickerViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGChatIdPickerScreenBuild(source); } style:TGChatIdPickerScreenStyle()];
+	self = [super init];
 	if (self == nil)
 		return nil;
-	source = self;
 	return self;
 }
 

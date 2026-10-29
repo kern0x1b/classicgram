@@ -1,7 +1,7 @@
 #import <UIKit/UIKit.h>
-#import "TGTableScreenController.h"
+#import "TGPollComposerScreenController.h"
 
-@interface TGPollComposerViewController : TGTableScreenController
+@interface TGPollComposerViewController : TGPollComposerScreenController
 
 @property (nonatomic, copy) void (^onSend)(NSString *question,
 	NSArray *options,

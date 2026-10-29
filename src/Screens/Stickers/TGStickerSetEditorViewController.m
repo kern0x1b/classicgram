@@ -72,11 +72,9 @@ static long long TGStickerSetEditorFileId(id item) {
 }
 
 - (instancetype)init {
-	__block __weak TGStickerSetEditorViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGStickerSetEditorScreenBuild(source); } style:TGStickerSetEditorScreenStyle()];
+	self = [super init];
 	if (self == nil)
 		return nil;
-	source = self;
 	self.stickers = [NSMutableArray array];
 	return self;
 }

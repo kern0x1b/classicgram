@@ -10,15 +10,6 @@
 
 @implementation TGNotificationToneViewController
 
-- (instancetype)init {
-	__block __weak TGNotificationToneViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGNotificationToneScreenBuild(source); } style:TGNotificationToneScreenStyle()];
-	if (!self)
-		return nil;
-	source = self;
-	return self;
-}
-
 - (NSArray *)toneRows {
 	__weak typeof(self) weakSelf = self;
 	NSArray *ids = [TGNotificationManager builtInToneIds];

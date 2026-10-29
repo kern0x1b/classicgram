@@ -1,6 +1,6 @@
-#import "TGTableScreenController.h"
+#import "TGChatIdPickerScreenController.h"
 
-@interface TGChatIdPickerViewController : TGTableScreenController
+@interface TGChatIdPickerViewController : TGChatIdPickerScreenController
 @property (nonatomic, strong) NSArray *chatIds;
 @property (nonatomic, strong) NSDictionary *titles;
 @property (nonatomic, copy) NSString *prompt;

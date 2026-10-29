@@ -1,5 +1,5 @@
-#import "TGTableScreenController.h"
+#import "TGBusinessLocationScreenController.h"
 
-@interface TGBusinessLocationViewController : TGTableScreenController
+@interface TGBusinessLocationViewController : TGBusinessLocationScreenController
 
 @end

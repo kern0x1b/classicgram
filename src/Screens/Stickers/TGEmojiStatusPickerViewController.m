@@ -45,11 +45,9 @@ static int64_t TGEmojiStatusThumbFileId(TGEmojiBadge *icon) {
 @implementation TGEmojiStatusPickerViewController
 
 - (instancetype)init {
-	__block __weak TGEmojiStatusPickerViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGEmojiStatusPickerScreenBuild(source); } style:TGEmojiStatusPickerScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
 	_icons = [NSArray array];
 	_thumbnails = [NSMutableDictionary dictionary];
 	_thumbnailsRequested = [NSMutableSet set];

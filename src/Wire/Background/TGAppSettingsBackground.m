@@ -1,4 +1,4 @@
-#import "TGFlattenAppSettings.h"
+#import "TGAppSettingsBackground.h"
 #import "TDLib.h"
 
 TDBackgroundFill *TGASBackgroundFill(TDBackground *background) {
@@ -49,17 +49,4 @@ int32_t TGASNormalizedRotationAngle(NSInteger rotation) {
 	if (angle < 0)
 		angle += 360;
 	return (int32_t)((angle / 45) * 45);
-}
-
-NSDictionary *TGASThemeColoursFromSettings(TDThemeSettings *settings) {
-	if (!settings)
-		return nil;
-	NSMutableDictionary *colours = [NSMutableDictionary dictionary];
-	colours[@"accentColour"] = @(settings.accentColor);
-	int32_t top = 0;
-	int32_t bottom = 0;
-	NSInteger rotation = 0;
-	if (TGASFillEnds(settings.outgoingMessageFill, &top, &bottom, &rotation))
-		colours[@"bubbleMineColour"] = @(top);
-	return colours;
 }

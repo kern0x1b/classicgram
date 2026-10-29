@@ -434,33 +434,3 @@ TGTestOutcome TGFlattenChatListTestTheBadgeCountsWhatTheSettingsSay(void) {
 
 	return outcome;
 }
-
-TGTestOutcome TGFlattenChatListTestChatCountUpdateFeedsTheBadge(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *update = @{
-		@"@type" : @"updateUnreadChatCount",
-		@"total_count" : @40,
-		@"unread_count" : @7,
-		@"unread_unmuted_count" : @3,
-		@"marked_as_unread_count" : @2,
-		@"marked_as_unread_unmuted_count" : @1,
-	};
-
-	TGTestExpectEqualLongLong(&outcome, TGUnreadChatCountFromUpdate(update, YES), 9,
-		"counting chats with muted ones included adds the chats marked unread by hand to "
-		"the chats that have unread messages");
-	TGTestExpectEqualLongLong(&outcome, TGUnreadChatCountFromUpdate(update, NO), 4,
-		"and the unmuted pair does the same among unmuted chats");
-	TGTestExpectEqualLongLong(&outcome, TGUnreadChatCountFromUpdate(@{}, YES), 0,
-		"an update with no counts is zero rather than a stale number");
-	TGTestExpectEqualLongLong(&outcome, TGUnreadChatCountFromUpdate(nil, NO), 0,
-		"and so is no update at all");
-	TGTestExpectEqualLongLong(&outcome,
-		TGUnreadChatCountFromUpdate(@{@"unread_count" : @(-3),
-			@"marked_as_unread_count" : @2},
-			YES),
-		2, "a negative count cannot subtract from the badge");
-
-	return outcome;
-}

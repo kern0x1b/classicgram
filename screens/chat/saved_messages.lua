@@ -1,5 +1,6 @@
 function description()
     return {
+        data_source = "TGSavedMessagesDataSource",
         style = "plain",
         fidelity = "plain_rows",
         title = {source = "screenTitle"},

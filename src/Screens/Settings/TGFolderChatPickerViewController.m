@@ -33,11 +33,9 @@
 						limit:(NSInteger)limit
 				   fixedChats:(NSArray *)fixedChats
 				   completion:(void (^)(NSArray *chatIds))completion {
-	__block __weak TGFolderChatPickerViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGFolderChatPickerScreenBuild(source); } style:TGFolderChatPickerScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
 	self.pickerTitle = title.length ? title : TGStr_GlobalAutodeleteSettings_ApplyChatsTitle();
 	self.selection = [NSMutableSet setWithArray:selectedChatIds ?: @[]];
 	self.limit = limit;

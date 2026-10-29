@@ -10,10 +10,8 @@
 - (id)initWithTitle:(NSString *)title
 			  pairs:(NSArray *)pairs
 			comment:(NSString *)comment {
-	__block __weak TGStarsDetailViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGStarsDetailScreenBuild(source); } style:TGStarsDetailScreenStyle()];
+	self = [super init];
 	if (self) {
-		source = self;
 		self.title = title;
 		_pairs = pairs;
 		_comment = comment;

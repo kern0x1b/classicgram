@@ -4,23 +4,7 @@
 #import "TGPopupMenu.h"
 #import "TGTheme.h"
 
-@interface TGGroupMembersViewController ()
-
-@property (nonatomic, strong) TGGroupMembersDataSource *source;
-
-@end
-
 @implementation TGGroupMembersViewController
-
-- (instancetype)init {
-	TGGroupMembersDataSource *source = [[TGGroupMembersDataSource alloc] init];
-	self = [super initWithBuilder:^{ return TGGroupMembersScreenBuild(source); } style:TGGroupMembersScreenStyle()];
-	if (self) {
-		self.source = source;
-		source.controller = self;
-	}
-	return self;
-}
 
 - (void)viewDidLoad {
 	[super viewDidLoad];

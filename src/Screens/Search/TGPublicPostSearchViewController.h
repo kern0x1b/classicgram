@@ -1,4 +1,4 @@
-#import "TGTableScreenController.h"
+#import "TGPublicPostSearchScreenController.h"
 
-@interface TGPublicPostSearchViewController : TGTableScreenController
+@interface TGPublicPostSearchViewController : TGPublicPostSearchScreenController
 @end

@@ -1,6 +1,6 @@
-#import "TGTableScreenController.h"
+#import "TGGroupPublicLinkScreenController.h"
 
-@interface TGGroupPublicLinkViewController : TGTableScreenController
+@interface TGGroupPublicLinkViewController : TGGroupPublicLinkScreenController
 
 @property (nonatomic, copy) void (^onChanged)(void);
 

@@ -29,10 +29,8 @@
 - (instancetype)initWithTitle:(NSString *)title
 					 selected:(NSArray *)selected
 				   completion:(TGPrivacyPickerBlock)completion {
-	__block __weak TGPrivacyContactPickerViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGPrivacyContactPickerScreenBuild(source); } style:TGPrivacyContactPickerScreenStyle()];
+	self = [super init];
 	if (self) {
-		source = self;
 		_screenTitle = [title copy];
 		_chosen = selected ? [selected mutableCopy] : [NSMutableArray array];
 		_completion = [completion copy];

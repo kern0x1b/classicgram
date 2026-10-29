@@ -18,11 +18,9 @@
 - (id)initWithActiveUsernames:(NSArray *)active
 			disabledUsernames:(NSArray *)disabled
 			 editableUsername:(NSString *)editableUsername {
-	__block __weak TGAccountUsernamesViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGAccountUsernamesScreenBuild(source); } style:TGAccountUsernamesScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
 	self.active = [NSMutableArray arrayWithArray:active];
 	self.disabled = [NSMutableArray arrayWithArray:disabled];
 	self.editableUsername = editableUsername.length ? editableUsername : nil;

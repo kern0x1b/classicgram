@@ -1,6 +1,5 @@
 #import "TGFlattenMessages.h"
 #import "TGDisappearingMedia.h"
-#import "TGFlattenSavedMessages.h"
 #import "TGResultIsError.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"

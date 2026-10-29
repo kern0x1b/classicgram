@@ -1,8 +1,6 @@
 #import <UIKit/UIKit.h>
-#import "TGTableScreenController.h"
+#import "TGChatListLayoutScreenController.h"
 
-@interface TGChatListLayoutViewController : TGTableScreenController
-
-- (instancetype)init;
+@interface TGChatListLayoutViewController : TGChatListLayoutScreenController
 
 @end

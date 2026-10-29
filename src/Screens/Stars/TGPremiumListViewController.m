@@ -43,10 +43,8 @@ enum {
 @implementation TGPremiumListViewController
 
 - (id)initWithMode:(NSInteger)mode chatId:(int64_t)chatId title:(NSString *)title {
-	__block __weak TGPremiumListViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGPremiumListScreenBuild(source); } style:TGPremiumListScreenStyle()];
+	self = [super init];
 	if (self) {
-		source = self;
 		_mode = mode;
 		_chatId = chatId;
 		_rows = [[NSMutableArray alloc] init];

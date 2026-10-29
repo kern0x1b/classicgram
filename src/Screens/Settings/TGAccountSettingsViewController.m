@@ -73,15 +73,6 @@
 
 @implementation TGAccountSettingsViewController
 
-- (instancetype)init {
-	__block __weak TGAccountSettingsViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGAccountSettingsScreenBuild(source); } style:TGAccountSettingsScreenStyle()];
-	if (!self)
-		return nil;
-	source = self;
-	return self;
-}
-
 - (void)viewDidLoad {
 	[super viewDidLoad];
 	[self reload];

@@ -6,6 +6,7 @@ local host_sources = {
     "../src/Layout/TGChatMessageLayout.m",
     "../src/Layout/TGMessageLayout.m",
     "../src/Wire/Flatten/TGUserDisplayName.m",
+    "../src/Wire/Background/TGAppSettingsBackground.m",
     "../src/TDLibClient/TGNotificationPushText.m",
     "../src/TDLibClient/TGStickerDerivation.m",
     "../src/TDLibClient/TGChatManagementDerivation.m",
@@ -35,7 +36,6 @@ local host_sources = {
     "../src/TDLibClient/TGForumsDerivation.m",
     "../src/Wire/Flatten/TGFlattenMessageContent.m",
     "../src/Wire/Flatten/TGFlattenMessages.m",
-    "../src/Wire/Flatten/TGFlattenSavedMessages.m",
     "../src/TDLibClient/TGSearchDerivation.m",
     "../src/Wire/Flatten/TGMediaPreviewName.m",
     "../src/Wire/Flatten/TGServiceSharedLine.m",
@@ -247,13 +247,11 @@ local host_sources = {
     "../src/Screens/Groups/TGMembersStatusText.m",
     "../src/Screens/Profile/TGProfileAutoDeleteSubtitle.m",
     "../src/Screens/Settings/TGProxyLinkInText.m",
-    "../src/Wire/Flatten/TGFlattenAppSettings.m",
     "../src/TDLibClient/TGUserStatusDerivation.m",
     "../src/TDLibClient/TGChatDerivation.m",
     "../src/TDLibClient/TGNetworkDerivation.m",
     "../src/Wire/Flatten/TGFlattenContacts.m",
     "../src/TDLibClient/TGPaymentsDerivation.m",
-    "../src/Wire/Flatten/TGFlattenChannels.m",
     "../src/Model/TGBlockedSender.m",
     "../src/Model/TGPrivacyRule.m",
     "../src/Model/TGChatSummary.m",
@@ -496,7 +494,6 @@ local host_tests = {
     "live_location/tg_live_location_expiry_tests.m",
     "live_location_rehydration/tg_live_location_rehydration_tests.m",
     "burn_label_line/tg_burn_label_line_tests.m",
-    "flatten_app_settings/tg_flatten_app_settings_tests.m",
     "flatten_network/tg_flatten_network_tests.m",
     "flatten_premium/tg_flatten_premium_tests.m",
     "flatten_messages/tg_flatten_messages_tests.m",
@@ -506,7 +503,6 @@ local host_tests = {
     "flatten_contacts/tg_flatten_contacts_tests.m",
     "flatten_payments/tg_flatten_payments_tests.m",
     "flatten_search/tg_flatten_search_tests.m",
-    "flatten_channels/tg_flatten_channels_tests.m",
     "privacy_rule/tg_privacy_rule_tests.m",
     "chat_summary/tg_chat_summary_tests.m",
     "flatten_chat_list/tg_flatten_chat_list_tests.m",
@@ -521,7 +517,6 @@ local host_tests = {
     "reaction_notification_draft/tg_reaction_notification_draft_tests.m",
     "flatten_message_content/tg_flatten_message_content_tests.m",
     "forums_derivation/tg_forums_derivation_tests.m",
-    "flatten_saved_messages/tg_flatten_saved_messages_tests.m",
     "direct_messages/tg_direct_messages_tests.m",
     "flatten_chat_state/tg_flatten_chat_state_tests.m",
     "flatten_files/tg_flatten_files_tests.m",
@@ -615,6 +610,7 @@ local host_includes = {
     "../src/Views",
     "../src/Views/Cells",
     "../src/Wire/Types",
+    "../src/Wire/Background",
     "../src/Wire/Flatten",
     "../src/Wire/Message",
     "../src/Screens/Chat/Items",
@@ -685,6 +681,9 @@ target("host-tests")
         import("tools.screens.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), screens)
         target:add("files", path.join(screens, "*.m"))
         target:add("includedirs", screens)
+        local controllers = path.join(os.projectdir(), "build", "generated", "screen_controllers")
+        import("tools.screens.generate", {rootdir = os.projectdir()}).generate_controllers(os.projectdir(), controllers)
+        target:add("includedirs", controllers)
         local gallery = path.join(os.projectdir(), "build", "generated", "gallery")
         import("tools.screens.gallery", {rootdir = os.projectdir()}).generate(os.projectdir(), gallery)
         target:add("files", path.join(gallery, "*.m"))

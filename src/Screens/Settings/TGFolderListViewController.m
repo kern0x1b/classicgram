@@ -37,11 +37,9 @@ static const CGFloat kCaptionInset = 20.0f;
 @implementation TGFolderListViewController
 
 - (instancetype)init {
-	__block __weak TGFolderListViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGFolderListScreenBuild(source); } style:TGFolderListScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
 	_folders = [NSMutableArray array];
 	_counts = [NSMutableDictionary dictionary];
 	_icons = [NSMutableDictionary dictionary];

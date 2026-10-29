@@ -28,15 +28,6 @@ typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
 	NSUInteger _loadGeneration;
 }
 
-- (instancetype)init {
-	__block __weak TGStoryListViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGStoryListScreenBuild(source); } style:TGStoryListScreenStyle()];
-	if (!self)
-		return nil;
-	source = self;
-	return self;
-}
-
 + (void)pushMode:(TGStoryListMode)mode
 		  chatId:(int64_t)chatId
 		   title:(NSString *)title

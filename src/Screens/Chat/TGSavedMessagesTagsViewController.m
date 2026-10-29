@@ -47,10 +47,8 @@ static NSString *TGTagsCountString(NSInteger count) {
 @implementation TGSavedMessagesTagsViewController
 
 - (instancetype)initWithTopicId:(int64_t)topicId {
-	__block __weak TGSavedMessagesTagsViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGSavedMessagesTagsScreenBuild(source); } style:TGSavedMessagesTagsScreenStyle()];
+	self = [super init];
 	if (self) {
-		source = self;
 		_topicId = topicId;
 		_tags = [NSMutableArray array];
 		_counts = [NSMutableDictionary dictionary];

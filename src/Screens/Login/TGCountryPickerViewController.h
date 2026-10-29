@@ -1,5 +1,5 @@
-#import "TGTableScreenController.h"
+#import "TGCountryPickerScreenController.h"
 
-@interface TGCountryPickerViewController : TGTableScreenController
+@interface TGCountryPickerViewController : TGCountryPickerScreenController
 @property (nonatomic, copy) void (^onPick)(NSString *name, NSString *flag, NSString *dialCode);
 @end

@@ -8,7 +8,6 @@
 #import "TGClient+ChatState.h"
 #import "TGClient+Contacts.h"
 #import "TGDateUtils.h"
-#import "TGFlattenChannels.h"
 #import "TGLocalization.h"
 #import "TGMessageStatisticsViewController.h"
 #import "TGProfileStyle.h"
@@ -52,10 +51,8 @@ static NSDictionary *TGStatsEntry(NSArray *list, NSInteger index) {
 @implementation TGProfileStatisticsController
 
 - (instancetype)init {
-	__block __weak TGProfileStatisticsController *source = nil;
-	self = [super initWithBuilder:^{ return TGProfileStatisticsScreenBuild(source); } style:TGProfileStatisticsScreenStyle()];
+	self = [super init];
 	if (self) {
-		source = self;
 		_values = @[];
 		_topSenders = @[];
 		_topAdmins = @[];
@@ -238,7 +235,7 @@ static NSDictionary *TGStatsEntry(NSArray *list, NSInteger index) {
 - (NSDictionary *)pointsFromGraphJson:(NSString *)json {
 	NSNumber *firstX = nil;
 	NSNumber *lastX = nil;
-	NSArray *points = TGChPointsFromGraphJson(json, 30, &firstX, &lastX);
+	NSArray *points = TGChannelsPointsFromGraphJson(json, 30, &firstX, &lastX);
 	if (!points)
 		return nil;
 	return @{

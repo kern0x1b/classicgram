@@ -9,20 +9,9 @@
 @interface TGProfilePermissionsController ()
 @property (nonatomic, assign) BOOL saving;
 @property (nonatomic, strong) UIButton *doneButton;
-@property (nonatomic, strong) TGProfilePermissionsDataSource *source;
 @end
 
 @implementation TGProfilePermissionsController
-
-- (instancetype)init {
-	TGProfilePermissionsDataSource *source = [[TGProfilePermissionsDataSource alloc] init];
-	self = [super initWithBuilder:^{ return TGProfilePermissionsScreenBuild(source); } style:TGProfilePermissionsScreenStyle()];
-	if (self) {
-		self.source = source;
-		source.controller = self;
-	}
-	return self;
-}
 
 - (void)viewDidLoad {
 	[super viewDidLoad];

@@ -46,11 +46,9 @@ static BOOL TGCanSendSMS(void) {
 @implementation TGInviteFriendsViewController
 
 - (instancetype)init {
-	__block __weak TGInviteFriendsViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGInviteFriendsScreenBuild(source); } style:TGInviteFriendsScreenStyle()];
+	self = [super init];
 	if (self == nil)
 		return nil;
-	source = self;
 	_selected = [NSMutableSet set];
 	return self;
 }

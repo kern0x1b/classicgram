@@ -1,7 +1,7 @@
 #import <UIKit/UIKit.h>
-#import "TGTableScreenController.h"
+#import "TGAutoDownloadKindScreenController.h"
 
-@interface TGAutoDownloadKindViewController : TGTableScreenController
+@interface TGAutoDownloadKindViewController : TGAutoDownloadKindScreenController
 
 - (instancetype)initWithNetworkKind:(NSString *)kind;
 

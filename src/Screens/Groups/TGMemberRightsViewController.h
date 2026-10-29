@@ -1,6 +1,6 @@
-#import "TGTableScreenController.h"
+#import "TGMemberRightsScreenController.h"
 
-@interface TGMemberRightsViewController : TGTableScreenController
+@interface TGMemberRightsViewController : TGMemberRightsScreenController
 
 @property (nonatomic, assign) BOOL canTransferOwnership;
 @property (nonatomic, assign) BOOL basicGroupAdmin;

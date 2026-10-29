@@ -46,10 +46,8 @@
 }
 
 - (instancetype)init {
-	__block __weak TGChatFolderLinkPreviewViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGChatFolderLinkPreviewScreenBuild(source); } style:TGChatFolderLinkPreviewScreenStyle()];
+	self = [super init];
 	if (self) {
-		source = self;
 	}
 	return self;
 }

@@ -1,7 +1,7 @@
 #import <UIKit/UIKit.h>
-#import "TGTableScreenController.h"
+#import "TGNotificationsScreenController.h"
 
-@interface TGNotificationSettingsViewController : TGTableScreenController
+@interface TGNotificationSettingsViewController : TGNotificationsScreenController
 
 - (instancetype)init;
 

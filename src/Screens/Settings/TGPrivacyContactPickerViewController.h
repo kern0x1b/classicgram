@@ -1,8 +1,8 @@
-#import "TGTableScreenController.h"
+#import "TGPrivacyContactPickerScreenController.h"
 
 typedef void (^TGPrivacyPickerBlock)(NSArray *userIds);
 
-@interface TGPrivacyContactPickerViewController : TGTableScreenController
+@interface TGPrivacyContactPickerViewController : TGPrivacyContactPickerScreenController
 - (instancetype)initWithTitle:(NSString *)title
 					 selected:(NSArray *)selected
 				   completion:(TGPrivacyPickerBlock)completion;

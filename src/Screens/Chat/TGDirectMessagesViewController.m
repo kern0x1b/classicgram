@@ -41,11 +41,9 @@ static NSString *TGDMTopicPartnerName(TDDirectMessagesChatTopic *topic) {
 @implementation TGDirectMessagesViewController
 
 - (instancetype)init {
-	__block __weak TGDirectMessagesViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGDirectMessagesScreenBuild(source); } style:TGDirectMessagesScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
 	_topics = @[];
 	return self;
 }
