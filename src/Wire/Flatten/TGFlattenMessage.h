@@ -34,8 +34,6 @@ NSArray *TGFlattenEntities(id raw);
 NSString *_Nullable TGMessageContentKindLabel(TDMessageContent *_Nullable content);
 NSString *_Nullable TGMessageKindLabel(NSString *_Nullable kind);
 
-BOOL TGMessageIsScheduled(NSDictionary *message);
-
 NSString *_Nullable TGPinnedDescriptorForContentKind(NSString *kind);
 NSString *_Nullable TGComposePinnedNotice(NSString *actor, NSString *_Nullable descriptor);
 

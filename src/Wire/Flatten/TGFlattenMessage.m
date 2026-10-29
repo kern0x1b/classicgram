@@ -35,10 +35,6 @@ NSTimeInterval TGRemainingSecondsUntilDestruct(NSTimeInterval deadline, NSTimeIn
 	return remaining > 0 ? remaining : 0;
 }
 
-BOOL TGMessageIsScheduled(NSDictionary *message) {
-	return [TGFlattenDictOf(message)[@"scheduling_state"] isKindOfClass:NSDictionary.class];
-}
-
 static NSArray *TGPhotoSizeList(NSArray *sizes) {
 	NSMutableArray *out = [NSMutableArray arrayWithCapacity:[TGFlattenCollectionOf(sizes) count]];
 	for (NSDictionary *size in TGFlattenCollectionOf(sizes)) {
@@ -1981,7 +1977,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"giftCode" : ([TGFlattenDictOf(content)[@"code"] isKindOfClass:NSString.class] ? TGFlattenDictOf(content)[@"code"] : @""),
 		@"date" : TGFlattenDictOf(m)[@"date"] ?: @(0),
 		@"outgoing" : TGFlattenDictOf(m)[@"is_outgoing"] ?: @NO,
-		@"scheduled" : @(TGMessageIsScheduled(m)),
 		@"photoId" : photoFileId ?: [NSNull null],
 		@"photoWidth" : photoW ?: [NSNull null],
 		@"photoHeight" : photoH ?: [NSNull null],

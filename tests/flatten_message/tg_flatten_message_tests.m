@@ -2,6 +2,7 @@
 #import "../../src/Wire/Flatten/TGFlattenMessage.h"
 #import "../../src/Wire/Message/TGMessageModel.h"
 #import "../support/tg_flatten_message_fixture.h"
+#import "TDMessage.h"
 #import "TDMessageContent.h"
 #import <Foundation/Foundation.h>
 
@@ -1374,11 +1375,11 @@ TGTestOutcome TGFlattenMessageTestFlattensSchedulingState(void) {
 		},
 	};
 
-	TGTestExpectTrue(&outcome, TGMessageIsScheduled(scheduled),
-			"a raw message with a populated scheduling_state must be recognised as scheduled");
+	TGTestExpectTrue(&outcome, [TDMessage objectWithJSON:scheduled].schedulingState != nil,
+		"a raw message with a populated scheduling_state must be recognised as scheduled");
 	NSDictionary *scheduledFlat = TGFlattenMessage(scheduled, TGFlattenMessageTestContext());
-	TGTestExpectTrue(&outcome, [scheduledFlat[@"scheduled"] boolValue],
-			"a scheduled message's flattened form must carry a true scheduled flag");
+	TGTestExpectTrue(&outcome, TGMessageModel(scheduledFlat).schedulingState != nil,
+		"a scheduled message's flattened form must carry its scheduling state");
 
 	NSDictionary *ordinary = @{
 		@"@type" : @"message",
@@ -1393,11 +1394,11 @@ TGTestOutcome TGFlattenMessageTestFlattensSchedulingState(void) {
 		},
 	};
 
-	TGTestExpectTrue(&outcome, !TGMessageIsScheduled(ordinary),
-			"a raw message with no scheduling_state must not be recognised as scheduled");
+	TGTestExpectTrue(&outcome, [TDMessage objectWithJSON:ordinary].schedulingState == nil,
+		"a raw message with no scheduling_state must not be recognised as scheduled");
 	NSDictionary *ordinaryFlat = TGFlattenMessage(ordinary, TGFlattenMessageTestContext());
-	TGTestExpectTrue(&outcome, ![ordinaryFlat[@"scheduled"] boolValue],
-			"an ordinary message's flattened form must carry a false scheduled flag");
+	TGTestExpectTrue(&outcome, TGMessageModel(ordinaryFlat).schedulingState == nil,
+		"an ordinary message's flattened form carries no scheduling state");
 
 	return outcome;
 }
