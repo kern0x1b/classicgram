@@ -45,20 +45,20 @@
 
 - (NSArray *)rightsList {
 	return @[
-		@[ @"canReply", TGStr_ChatbotSetup_Rights_ReplyToMessages() ],
-		@[ @"canReadMessages", TGStr_ChatbotSetup_Rights_MarkAsRead() ],
-		@[ @"canDeleteSentMessages", TGStr_ChatbotSetup_Rights_DeleteSentMessages() ],
-		@[ @"canDeleteAllMessages", TGStr_ChatbotSetup_Rights_DeleteReceivedMessages() ],
-		@[ @"canEditName", TGStr_ChatbotSetup_Rights_EditName() ],
-		@[ @"canEditBio", TGStr_ChatbotSetup_Rights_EditBio() ],
-		@[ @"canEditProfilePhoto", TGStr_ChatbotSetup_Rights_EditProfilePhoto() ],
-		@[ @"canEditUsername", TGStr_ChatbotSetup_Rights_EditUsername() ],
-		@[ @"canViewGiftsAndStars", TGStr_ChatbotSetup_Rights_ViewGifts() ],
-		@[ @"canSellGifts", TGStr_ChatbotSetup_Rights_SellGifts() ],
-		@[ @"canChangeGiftSettings", TGStr_ChatbotSetup_Rights_ChangeGiftSettings() ],
-		@[ @"canTransferAndUpgradeGifts", TGStr_ChatbotSetup_Rights_TransferAndUpgradeGifts() ],
-		@[ @"canTransferStars", TGStr_ChatbotSetup_Rights_TransferStars() ],
-		@[ @"canManageStories", TGStr_ChatbotSetup_Rights_ManageStories() ],
+		@[ @"can_reply", TGStr_ChatbotSetup_Rights_ReplyToMessages() ],
+		@[ @"can_read_messages", TGStr_ChatbotSetup_Rights_MarkAsRead() ],
+		@[ @"can_delete_sent_messages", TGStr_ChatbotSetup_Rights_DeleteSentMessages() ],
+		@[ @"can_delete_all_messages", TGStr_ChatbotSetup_Rights_DeleteReceivedMessages() ],
+		@[ @"can_edit_name", TGStr_ChatbotSetup_Rights_EditName() ],
+		@[ @"can_edit_bio", TGStr_ChatbotSetup_Rights_EditBio() ],
+		@[ @"can_edit_profile_photo", TGStr_ChatbotSetup_Rights_EditProfilePhoto() ],
+		@[ @"can_edit_username", TGStr_ChatbotSetup_Rights_EditUsername() ],
+		@[ @"can_view_gifts_and_stars", TGStr_ChatbotSetup_Rights_ViewGifts() ],
+		@[ @"can_sell_gifts", TGStr_ChatbotSetup_Rights_SellGifts() ],
+		@[ @"can_change_gift_settings", TGStr_ChatbotSetup_Rights_ChangeGiftSettings() ],
+		@[ @"can_transfer_and_upgrade_gifts", TGStr_ChatbotSetup_Rights_TransferAndUpgradeGifts() ],
+		@[ @"can_transfer_stars", TGStr_ChatbotSetup_Rights_TransferStars() ],
+		@[ @"can_manage_stories", TGStr_ChatbotSetup_Rights_ManageStories() ],
 	];
 }
 
@@ -103,12 +103,6 @@
 										 excludeSelected:self.recipientExcludeSelected];
 }
 
-- (TDBusinessBotRights *)rightsSetting:(NSString *)key on:(BOOL)on {
-	NSMutableDictionary *flags = [(self.rights.flagDictionary ?: @{}) mutableCopy];
-	flags[key] = @(on);
-	return [TDBusinessBotRights objectWithFlags:flags];
-}
-
 - (NSString *)botDetail {
 	return self.botName.length ? self.botName : TGStr_GroupInfo_SharedMediaNone();
 }
@@ -151,7 +145,11 @@
 		TGTableRow *row = [TGTableRow switchRowWithIdentifier:key
 														title:pair[1]
 														   on:[self.rights.flagDictionary[key] boolValue]
-													  changed:^(BOOL on) { weakSelf.rights = [weakSelf rightsSetting:key on:on]; }];
+													  changed:^(BOOL on) {
+															NSMutableDictionary *flags = [weakSelf.rights.flagDictionary mutableCopy];
+															flags[key] = @(on);
+															weakSelf.rights = [TDBusinessBotRights objectWithFlags:flags];
+														}];
 		[rows addObject:[row wrappingTitleToLines:0]];
 	}
 	return rows;
