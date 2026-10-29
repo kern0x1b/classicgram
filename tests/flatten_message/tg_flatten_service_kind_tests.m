@@ -1,7 +1,9 @@
 #import "tg_flatten_service_kind_tests.h"
 #import "../../src/Wire/Flatten/TGFlattenMessage.h"
 #import "../../src/Wire/Message/TGMessageModel.h"
+#import "../../src/Wire/Message/TGMessageMedia.h"
 #import "../support/tg_flatten_message_fixture.h"
+#import "TDLib.h"
 
 static NSDictionary *TGFlattenServiceKindTestFlat(NSDictionary *content, int64_t senderUserId, int64_t chatId, BOOL outgoing) {
 	NSDictionary *message = @{
@@ -105,7 +107,8 @@ TGTestOutcome TGFlattenServiceKindTestChatChangePhoto(void) {
 	NSDictionary *flat = TGFlattenServiceKindTestFlat(content, 1001, 2001, NO);
 	TGTestExpectTrue(&outcome, [flat[@"text"] isEqualToString:@"Alice changed group photo"],
 		"a group photo change by a named actor must read as the actor changing the group photo");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"photoId"] longLongValue], 333,
+	TDMessage *typedPhoto = [TDMessage objectWithJSON:@{@"@type" : @"message", @"content" : content}];
+	TGTestExpectEqualLongLong(&outcome, [TGMessageMedia mediaOf:typedPhoto].thumbnailFileId.longLongValue, 333,
 		"the new chat photo's file id must carry through as the service message's photoId");
 
 	NSString *channel = TGFlattenServiceKindTestText(content, 1001, 3001, NO);

@@ -23,7 +23,7 @@ static dispatch_queue_t TGChatHistoryCacheIOQueue(void) {
 }
 
 static NSArray *TGChatHistoryVolatileFileIdKeys(void) {
-	return @[ @"photoId", @"docId", @"coverFileId", @"richCoverFileId" ];
+	return @[ @"coverFileId", @"richCoverFileId" ];
 }
 
 static id TGChatHistoryRawWithFileIdsStripped(id raw) {

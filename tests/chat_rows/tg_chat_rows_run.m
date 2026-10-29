@@ -3,6 +3,7 @@
 #import <objc/runtime.h>
 #import "TDLib.h"
 #import "TGMessageModel.h"
+#import "TGMessageMedia.h"
 #import "TGClient.h"
 #import "TGClient+Private.h"
 #import "TGClient+ChatStore.h"
@@ -217,20 +218,8 @@ static TGMessageItemResolvedInputs *TGChatRowsResolvedInputs(TGChatRowsRun *run,
 	[run guardStage:@"resolve" key:@"linkPreviewOptions" work:^{
 		resolved.linkPreview = [flat[@"linkPreviewOptions"] isKindOfClass:NSDictionary.class] ? flat[@"linkPreviewOptions"] : nil;
 	}];
-	[run guardStage:@"resolve" key:@"docId" work:^{
-		if ([flat[@"docId"] isKindOfClass:NSNumber.class])
-			(void)TGIsAnimatedStickerDocName(flat[@"docName"]);
-	}];
 	[run guardStage:@"resolve" key:@"kind" work:^{
 		NSString *rowKind = flat[@"kind"];
-		if ([rowKind isEqualToString:@"messageContact"] || [rowKind isEqualToString:@"messageAudio"] ||
-			[rowKind isEqualToString:@"messageDocument"]) {
-			(void)[flat[@"docName"] length];
-			(void)[flat[@"docSize"] longLongValue];
-			(void)[flat[@"docLocal"] boolValue];
-		}
-		if ([rowKind isEqualToString:@"messageVoiceNote"])
-			(void)[flat[@"waveform"] length];
 		(void)[flat[@"date"] doubleValue];
 	}];
 	return resolved;
@@ -239,7 +228,7 @@ static TGMessageItemResolvedInputs *TGChatRowsResolvedInputs(TGChatRowsRun *run,
 static NSString *TGChatRowsReuseIdentifier(NSDictionary *flat, BOOL isAlbum) {
 	NSString *kind = [flat[@"kind"] isKindOfClass:NSString.class] ? flat[@"kind"] : @"";
 	BOOL isService = [flat[@"service"] boolValue];
-	BOOL isAnimatedSticker = TGIsAnimatedStickerDocName(flat[@"docName"]);
+	BOOL isAnimatedSticker = [TGMessageMedia mediaOf:flat].isAnimatedSticker;
 	BOOL rendersAsSticker = [kind isEqualToString:@"messageSticker"] ||
 		[kind isEqualToString:@"messageAnimatedEmoji"] || [kind isEqualToString:@"messageDice"];
 	BOOL burns = TGMessageModel(flat).selfDestructType.kind == TDMessageSelfDestructTypeKindMessageSelfDestructTypeImmediately;

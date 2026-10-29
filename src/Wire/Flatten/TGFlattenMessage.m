@@ -35,27 +35,6 @@ NSTimeInterval TGRemainingSecondsUntilDestruct(NSTimeInterval deadline, NSTimeIn
 	return remaining > 0 ? remaining : 0;
 }
 
-static NSArray *TGPhotoSizeList(NSArray *sizes) {
-	NSMutableArray *out = [NSMutableArray arrayWithCapacity:[TGFlattenCollectionOf(sizes) count]];
-	for (NSDictionary *size in TGFlattenCollectionOf(sizes)) {
-		NSNumber *fileId = TGFlattenDictOf(TGFlattenDictOf(size)[@"photo"])[@"id"];
-		NSNumber *width = TGFlattenDictOf(size)[@"width"];
-		NSNumber *height = TGFlattenDictOf(size)[@"height"];
-		if (![fileId isKindOfClass:NSNumber.class] || TGFlattenLongLong(fileId) == 0)
-			continue;
-		if (TGFlattenIntValue(width) < 1 || TGFlattenIntValue(height) < 1)
-			continue;
-		[out addObject:@{@"id" : fileId, @"w" : width, @"h" : height}];
-	}
-	[out sortUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
-		int wa = TGFlattenIntValue(TGFlattenDictOf(a)[@"w"]), wb = TGFlattenIntValue(TGFlattenDictOf(b)[@"w"]);
-		if (wa == wb)
-			return NSOrderedSame;
-		return wa < wb ? NSOrderedAscending : NSOrderedDescending;
-	}];
-	return out;
-}
-
 static NSString *TGUnsupportedMessageTextValue(void) {
 	return TGStr_Conversation_UnsupportedMediaPlaceholder();
 }
@@ -1196,7 +1175,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		? TGFlattenDictOf(restrictionInfo)[@"restriction_reason"]
 		: @"";
 	NSDictionary *mainFile = nil;
-	NSString *docMime = nil;
 	NSString *venueTitle = nil, *venueAddress = nil;
 	NSInteger livePeriod = 0, liveExpiresIn = 0;
 	NSTimeInterval liveExpiresAt = 0;
@@ -1206,7 +1184,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	NSString *extra = nil;
 	NSNumber *latitude = nil, *longitude = nil;
 	NSNumber *duration = nil;
-	NSData *waveform = nil;
 	BOOL isService = NO;
 	BOOL invoicePaid = NO;
 	BOOL paidMediaUnlocked = NO;
@@ -1215,10 +1192,7 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	NSString *callTitle = nil;
 	NSInteger callSeconds = 0;
 	NSString *audioTitle = nil, *audioPerformer = nil;
-	NSNumber *photoW = nil, *photoH = nil;
-	NSArray *photoSizes = nil;
 	NSDictionary *minithumb = nil;
-	int64_t stickerSetId = 0;
 	NSArray *richBlocks = nil;
 	NSString *richKicker = nil, *richTitle = nil, *richSubtitle = nil, *richSnippet = nil;
 	NSNumber *richCoverFileId = nil, *richCoverW = nil, *richCoverH = nil;
@@ -1252,11 +1226,7 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		NSDictionary *servicePhoto = TGFlattenDictOf(serviceAction)[@"photo"];
 		NSArray *serviceSizes = TGFlattenDictOf(servicePhoto)[@"sizes"];
 		if ([serviceSizes isKindOfClass:NSArray.class] && [TGFlattenCollectionOf(serviceSizes) count]) {
-			photoFileId = TGFlattenDictOf(TGFlattenDictOf([serviceSizes lastObject])[@"photo"])[@"id"];
-			photoW = TGFlattenDictOf([serviceSizes lastObject])[@"width"];
-			photoH = TGFlattenDictOf([serviceSizes lastObject])[@"height"];
-			photoSizes = TGPhotoSizeList(serviceSizes);
-			minithumb = TGFlattenDictOf(servicePhoto)[@"minithumbnail"];
+			photoFileId = TGFlattenDictOf(TGFlattenDictOf([serviceSizes lastObject])[@"photo"])[@"id"];			minithumb = TGFlattenDictOf(servicePhoto)[@"minithumbnail"];
 		}
 
 	} else {
@@ -1264,24 +1234,16 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 			case TDMessageContentKindMessagePhoto: {
 				NSArray *sizes = TGFlattenDictOf(TGFlattenDictOf(content)[@"photo"])[@"sizes"];
 				if ([TGFlattenCollectionOf(sizes) count]) {
-					photoFileId = TGFlattenDictOf(TGFlattenDictOf([sizes lastObject])[@"photo"])[@"id"];
-					photoW = TGFlattenDictOf([sizes lastObject])[@"width"];
-					photoH = TGFlattenDictOf([sizes lastObject])[@"height"];
-					photoSizes = TGPhotoSizeList(sizes);
-				}
+					photoFileId = TGFlattenDictOf(TGFlattenDictOf([sizes lastObject])[@"photo"])[@"id"];				}
 				minithumb = TGFlattenDictOf(TGFlattenDictOf(content)[@"photo"])[@"minithumbnail"];
 				break;
 			}
 			case TDMessageContentKindMessageVideo: {
 				photoFileId = TGFlattenDictOf(TGFlattenDictOf(TGFlattenDictOf(TGFlattenDictOf(content)[@"video"])[@"thumbnail"])[@"file"])[@"id"];
 				docFileId = TGFlattenDictOf(TGFlattenDictOf(TGFlattenDictOf(content)[@"video"])[@"video"])[@"id"];
-				docName = TGFlattenDictOf(TGFlattenDictOf(content)[@"video"])[@"file_name"];
-				photoW = TGFlattenDictOf(TGFlattenDictOf(content)[@"video"])[@"width"];
-				photoH = TGFlattenDictOf(TGFlattenDictOf(content)[@"video"])[@"height"];
-				duration = TGFlattenDictOf(TGFlattenDictOf(content)[@"video"])[@"duration"];
+				docName = TGFlattenDictOf(TGFlattenDictOf(content)[@"video"])[@"file_name"];				duration = TGFlattenDictOf(TGFlattenDictOf(content)[@"video"])[@"duration"];
 				minithumb = TGFlattenDictOf(TGFlattenDictOf(content)[@"video"])[@"minithumbnail"];
 				mainFile = TGFlattenDictOf(TGFlattenDictOf(content)[@"video"])[@"video"];
-				docMime = TGFlattenDictOf(TGFlattenDictOf(content)[@"video"])[@"mime_type"];
 				break;
 			}
 			case TDMessageContentKindMessageVideoNote: {
@@ -1294,13 +1256,9 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 			case TDMessageContentKindMessageAnimation: {
 				photoFileId = TGFlattenDictOf(TGFlattenDictOf(TGFlattenDictOf(TGFlattenDictOf(content)[@"animation"])[@"thumbnail"])[@"file"])[@"id"];
 				docFileId = TGFlattenDictOf(TGFlattenDictOf(TGFlattenDictOf(content)[@"animation"])[@"animation"])[@"id"];
-				docName = TGFlattenDictOf(TGFlattenDictOf(content)[@"animation"])[@"file_name"];
-				photoW = TGFlattenDictOf(TGFlattenDictOf(content)[@"animation"])[@"width"];
-				photoH = TGFlattenDictOf(TGFlattenDictOf(content)[@"animation"])[@"height"];
-				minithumb = TGFlattenDictOf(TGFlattenDictOf(content)[@"animation"])[@"minithumbnail"];
+				docName = TGFlattenDictOf(TGFlattenDictOf(content)[@"animation"])[@"file_name"];				minithumb = TGFlattenDictOf(TGFlattenDictOf(content)[@"animation"])[@"minithumbnail"];
 				duration = TGFlattenDictOf(TGFlattenDictOf(content)[@"animation"])[@"duration"];
 				mainFile = TGFlattenDictOf(TGFlattenDictOf(content)[@"animation"])[@"animation"];
-				docMime = TGFlattenDictOf(TGFlattenDictOf(content)[@"animation"])[@"mime_type"];
 				break;
 			}
 			case TDMessageContentKindMessageSticker:
@@ -1331,10 +1289,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 						break;
 				}
 
-				photoW = TGFlattenDictOf(sticker)[@"width"];
-				photoH = TGFlattenDictOf(sticker)[@"height"];
-				stickerSetId = TGFlattenLongLong(TGFlattenDictOf(sticker)[@"set_id"]);
-
 				extra = TGFlattenDictOf(content)[@"emoji"] ?: TGFlattenDictOf(sticker)[@"emoji"];
 				break;
 			}
@@ -1343,7 +1297,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 				docFileId = TGFlattenDictOf(TGFlattenDictOf(TGFlattenDictOf(content)[@"document"])[@"document"])[@"id"];
 				docName = TGFlattenDictOf(TGFlattenDictOf(content)[@"document"])[@"file_name"];
 				mainFile = TGFlattenDictOf(TGFlattenDictOf(content)[@"document"])[@"document"];
-				docMime = TGFlattenDictOf(TGFlattenDictOf(content)[@"document"])[@"mime_type"];
 				minithumb = TGFlattenDictOf(TGFlattenDictOf(content)[@"document"])[@"minithumbnail"];
 				extra = TGFlattenLength(docName) ? docName : @"Document";
 				break;
@@ -1353,7 +1306,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 				mainFile = TGFlattenDictOf(TGFlattenDictOf(content)[@"voice_note"])[@"voice"];
 				duration = TGFlattenDictOf(TGFlattenDictOf(content)[@"voice_note"])[@"duration"];
 
-				waveform = TGCliBase64(TGFlattenDictOf(TGFlattenDictOf(content)[@"voice_note"])[@"waveform"]);
 				extra = @"";
 				break;
 			}
@@ -1361,7 +1313,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 				docFileId = TGFlattenDictOf(TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"audio"])[@"id"];
 				docName = TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"file_name"];
 				mainFile = TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"audio"];
-				docMime = TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"mime_type"];
 				duration = TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"duration"];
 				NSString *title = TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"title"];
 				NSString *performer = TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"performer"];
@@ -1453,11 +1404,7 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 						case TDStickerFormatKindUnknown:
 							photoFileId = TGFlattenDictOf(TGFlattenDictOf(TGFlattenDictOf(diceSticker)[@"thumbnail"])[@"file"])[@"id"];
 							break;
-					}
-					photoW = TGFlattenDictOf(diceSticker)[@"width"];
-					photoH = TGFlattenDictOf(diceSticker)[@"height"];
-					stickerSetId = TGFlattenLongLong(TGFlattenDictOf(diceSticker)[@"set_id"]);
-				}
+					}				}
 				extra = [NSString stringWithFormat:@"%@  %@",
 					TGFlattenDictOf(content)[@"emoji"] ?: TGStr_Message_Dice(), TGFlattenDictOf(content)[@"value"] ?: @""];
 				break;
@@ -1733,23 +1680,10 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		}
 	}
 
-	long long docSize = 0, docDownloaded = 0;
-	BOOL docIsLocal = NO, docIsDownloading = NO;
-	NSString *docPath = nil;
 	if ([mainFile isKindOfClass:NSDictionary.class]) {
 		if (context.rememberFileState)
 			context.rememberFileState(mainFile);
-		NSDictionary *fileState = context.fileState ? context.fileState(mainFile) : nil;
-		docSize = TGFlattenLongLong(TGFlattenDictOf(fileState)[@"size"]);
-		docDownloaded = TGFlattenLongLong(TGFlattenDictOf(fileState)[@"downloaded"]);
-		docIsLocal = TGFlattenBool(TGFlattenDictOf(fileState)[@"complete"]);
-		docIsDownloading = TGFlattenBool(TGFlattenDictOf(fileState)[@"active"]);
-		docPath = TGFlattenDictOf(fileState)[@"path"];
 	}
-
-	static NSData *emptyWaveform = nil;
-	if (!emptyWaveform)
-		emptyWaveform = [NSData data];
 
 	NSArray *reactionChips = TGReactionChips(context, m);
 	TDMessageReplyInfo *replyInfo = typedMessage.interactionInfo.replyInfo;
@@ -1830,24 +1764,10 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"kind" : ctype ?: @"",
 		@"giftCode" : ([TGFlattenDictOf(content)[@"code"] isKindOfClass:NSString.class] ? TGFlattenDictOf(content)[@"code"] : @""),
 		@"date" : TGFlattenDictOf(m)[@"date"] ?: @(0),
-		@"outgoing" : TGFlattenDictOf(m)[@"is_outgoing"] ?: @NO,
-		@"photoId" : photoFileId ?: [NSNull null],
-		@"photoWidth" : photoW ?: [NSNull null],
-		@"photoHeight" : photoH ?: [NSNull null],
-		@"photoSizes" : photoSizes ?: @[],
-		@"minithumbnail" : ([minithumb isKindOfClass:NSDictionary.class]
+		@"outgoing" : TGFlattenDictOf(m)[@"is_outgoing"] ?: @NO,		@"minithumbnail" : ([minithumb isKindOfClass:NSDictionary.class]
 				? minithumb
 				: (id)[NSNull null]),
-		@"docId" : docFileId ?: [NSNull null],
-		@"docName" : docName ?: @"",
-		@"stickerSetId" : [NSNumber numberWithLongLong:stickerSetId],
-		@"docMime" : docMime ?: @"",
 		@"caption" : caption ?: @"",
-		@"docSize" : @(docSize),
-		@"docDownloadedSize" : @(docDownloaded),
-		@"docLocal" : @(docIsLocal),
-		@"docDownloading" : @(docIsDownloading),
-		@"docPath" : docPath ?: @"",
 		@"livePeriod" : @(livePeriod),
 		@"liveExpiresAt" : @(liveExpiresAt),
 		@"service" : @(isService),
@@ -1857,8 +1777,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"albumId" : TGFlattenDictOf(m)[@"media_album_id"] ?: @"",
 		@"reactionChips" : reactionChips,
 		@"reactions" : context.reactionSummary ? (context.reactionSummary(reactionChips) ?: @"") : @"",
-		@"duration" : duration ?: @0,
-		@"waveform" : waveform ?: emptyWaveform,
 		@"effectId" : TGFlattenDictOf(m)[@"effect_id"] ?: @0,
 		@"views" : TGFlattenDictOf(TGFlattenDictOf(m)[@"interaction_info"])[@"view_count"] ?: @(0),
 		@"commentCount" : @(replyInfo.replyCount),
