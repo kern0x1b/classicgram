@@ -9,8 +9,11 @@
 #import "TGAlertView.h"
 #import "TGClient+Files.h"
 #import "TGClient+Gifs.h"
+#import "TGGifDerivation.h"
+#import "TGGifEntry.h"
 #import "TGLazyFramework.h"
 #import "TGStickerThumbnailCache.h"
+#import "TDLib.h"
 #import "TGTheme.h"
 
 static const CGFloat kGifCategoryStripHeight = 38.0f;
@@ -23,7 +26,7 @@ static const CGFloat kGifWindowMargin = 220.0f;
 
 @property (nonatomic, strong) UIImageView *imageView;
 @property (nonatomic, strong) UILabel *badge;
-@property (nonatomic, strong) NSDictionary *gif;
+@property (nonatomic, strong) TGGifEntry *gif;
 @property (nonatomic, strong) id imageToken;
 
 @end
@@ -91,7 +94,7 @@ static const CGFloat kGifWindowMargin = 220.0f;
 @property (nonatomic, assign) NSInteger generation;
 @property (nonatomic, assign) BOOL loadingMore;
 @property (nonatomic, assign) CGFloat laidOutWidth;
-@property (nonatomic, strong) NSDictionary *menuGif;
+@property (nonatomic, strong) TGGifEntry *menuGif;
 @property (nonatomic, strong) TGActionSheet *currentActionSheet;
 @property (nonatomic, strong) id keyboardWillShowObserverToken;
 @property (nonatomic, strong) id keyboardWillHideObserverToken;
@@ -353,8 +356,8 @@ static const CGFloat kGifWindowMargin = 220.0f;
 		if (!strongSelf)
 			return;
 		[strongSelf.savedFileIds removeAllObjects];
-		for (NSDictionary *gif in gifs)
-			[strongSelf.savedFileIds addObject:gif[@"fileId"]];
+		for (TGGifEntry *gif in gifs)
+			[strongSelf.savedFileIds addObject:@(gif.animation.animation.identifier)];
 		[strongSelf finishLoadWithGifs:gifs nextOffset:@"" generation:generation
 						 empty:TGStr_GifPicker_NoSavedGifsYet()];
 	}];
@@ -430,9 +433,9 @@ static const CGFloat kGifWindowMargin = 220.0f;
 		columnY[i] = kGifGridSpacing;
 
 	[self.frames removeAllObjects];
-	for (NSDictionary *gif in self.gifs) {
-		CGFloat w = [gif[@"width"] floatValue];
-		CGFloat h = [gif[@"height"] floatValue];
+	for (TGGifEntry *gif in self.gifs) {
+		CGFloat w = gif.animation.width;
+		CGFloat h = gif.animation.height;
 		CGFloat ratio = (w > 0 && h > 0) ? (h / w) : 0.75f;
 		if (ratio < 0.4f)
 			ratio = 0.4f;
@@ -508,23 +511,21 @@ static const CGFloat kGifWindowMargin = 220.0f;
 }
 
 - (void)loadThumbnailForTile:(TGGifTile *)tile {
-	NSDictionary *gif = tile.gif;
+	TDAnimation *animation = tile.gif.animation;
 
-	NSDictionary *mini = gif[@"minithumbnail"];
-	if ([mini isKindOfClass:[NSDictionary class]]) {
-		NSData *bytes = [[TGClient shared] minithumbnailData:mini];
-		UIImage *blur = bytes.length ? [UIImage imageWithData:bytes] : nil;
-		if (blur != nil)
-			tile.imageView.image = blur;
-	}
+	NSData *bytes = animation.minithumbnail.data;
+	UIImage *blur = bytes.length ? [UIImage imageWithData:bytes] : nil;
+	if (blur != nil)
+		tile.imageView.image = blur;
 
-	long long thumbId = [gif[@"thumbId"] longLongValue];
-	if (thumbId <= 0)
+	TDFile *preview = TGGifPreviewFile(animation);
+	if (preview == nil || preview.identifier <= 0)
 		return;
-	NSString *uniqueId = gif[@"thumbUniqueId"];
+	long long thumbId = preview.identifier;
+	NSString *uniqueId = TGGifPreviewUniqueId(animation);
 	CGFloat side = MAX(tile.bounds.size.width, tile.bounds.size.height);
 
-	if ([gif[@"thumbIsVideo"] boolValue]) {
+	if (TGGifPreviewIsVideo(animation)) {
 		[self loadVideoStillForTile:tile fileId:thumbId uniqueId:uniqueId side:side];
 		return;
 	}
@@ -638,7 +639,7 @@ static NSCache *TGGifVideoStillMemory(void) {
 				TGGifTile *strongTile = weakTile;
 				if (!strongSelf || !strongTile || strongTile.superview == nil)
 					return;
-				if (![[strongTile.gif[@"thumbUniqueId"] description] isEqualToString:uniqueId])
+				if (![TGGifPreviewUniqueId(strongTile.gif.animation) isEqualToString:uniqueId])
 					return;
 				strongTile.imageView.image = still;
 			});
@@ -651,11 +652,11 @@ static NSCache *TGGifVideoStillMemory(void) {
 - (void)tileTapped:(TGGifTile *)tile {
 	if (self.finishing)
 		return;
-	NSDictionary *gif = tile.gif;
+	TGGifEntry *gif = tile.gif;
 	if (gif == nil)
 		return;
 	self.finishing = YES;
-	void (^picked)(NSDictionary *) = self.onPicked;
+	void (^picked)(TGGifEntry *) = self.onPicked;
 	[self dismissViewControllerAnimated:YES completion:^{
 		if (picked)
 			picked(gif);
@@ -670,7 +671,7 @@ static NSCache *TGGifVideoStillMemory(void) {
 		return;
 
 	self.menuGif = tile.gif;
-	NSNumber *fileId = tile.gif[@"fileId"];
+	NSNumber *fileId = @(tile.gif.animation.animation.identifier);
 	BOOL saved = [self.savedFileIds containsObject:fileId];
 
 	NSMutableArray *actions = [NSMutableArray array];
@@ -700,12 +701,12 @@ static NSCache *TGGifVideoStillMemory(void) {
 }
 
 - (void)performMenuAction:(NSString *)action {
-	NSDictionary *gif = self.menuGif;
+	TGGifEntry *gif = self.menuGif;
 	self.menuGif = nil;
 	if (gif == nil)
 		return;
-	NSNumber *fileId = gif[@"fileId"];
-	long long identifier = [fileId longLongValue];
+	long long identifier = gif.animation.animation.identifier;
+	NSNumber *fileId = @(identifier);
 
 	__weak TGGifPickerViewController *weakSelf = self;
 	if ([action isEqualToString:@"save"]) {

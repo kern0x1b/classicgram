@@ -3,6 +3,7 @@
 #import "TGStickersDataSource.h"
 #import "TGStickersScreen.h"
 #import "TGClient+Stickers.h"
+#import "TDLib.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 
@@ -158,7 +159,7 @@ void TGStickersApplyDisclosure(UITableViewCell *cell) {
 		case TGStickersPageFavourites:
 			return TGStr_Stickers_FavoriteStickers();
 		case TGStickersPageSet: {
-			NSString *title = self.set[@"title"];
+			NSString *title = [self currentSetTitle];
 			return title.length ? title : TGStr_EmojiInput_TabStickers();
 		}
 		default:
@@ -166,29 +167,40 @@ void TGStickersApplyDisclosure(UITableViewCell *cell) {
 	}
 }
 
+- (NSString *)currentSetTitle {
+	return self.set ? self.set.title : self.setInfo.title;
+}
+
 - (BOOL)currentSetInstalled {
-	return [self.set[@"installed"] boolValue];
+	if (self.installedOverride)
+		return self.installedOverride.boolValue;
+	return self.set ? self.set.isInstalled : self.setInfo.isInstalled;
+}
+
+- (TDStickerTypeKind)currentSetKind {
+	TDStickerType *type = self.set ? self.set.stickerType : self.setInfo.stickerType;
+	return type.kind;
 }
 
 - (BOOL)currentSetIsEditable {
 	return self.page == TGStickersPageSet &&
 		[self currentSetInstalled] &&
-		[self.set[@"owned"] boolValue] &&
-		![self.set[@"isEmoji"] boolValue];
+		(self.set ? self.set.isOwned : self.setInfo.isOwned) &&
+		[self currentSetKind] != TDStickerTypeKindStickerTypeCustomEmoji;
 }
 
 - (NSInteger)setStickerCount {
 	NSInteger count = (NSInteger)self.stickers.count;
 	if (count == 0)
-		count = [self.set[@"count"] integerValue];
+		count = self.set ? (NSInteger)self.set.stickers.count : self.setInfo.size;
 	return count;
 }
 
 - (NSString *)archiveCheckStickerType {
 	if (self.page == TGStickersPageSet) {
-		if ([self.set[@"isMask"] boolValue])
+		if ([self currentSetKind] == TDStickerTypeKindStickerTypeMask)
 			return @"stickerTypeMask";
-		if ([self.set[@"isEmoji"] boolValue])
+		if ([self currentSetKind] == TDStickerTypeKindStickerTypeCustomEmoji)
 			return @"stickerTypeCustomEmoji";
 		return @"stickerTypeRegular";
 	}
@@ -229,9 +241,8 @@ void TGStickersApplyDisclosure(UITableViewCell *cell) {
 		if (!strongSelf || !sets)
 			return;
 		NSMutableSet *ids = [NSMutableSet set];
-		for (NSDictionary *set in sets)
-			if (set[@"id"])
-				[ids addObject:set[@"id"]];
+		for (TDStickerSetInfo *set in sets)
+			[ids addObject:@(set.identifier)];
 		strongSelf.archivedIdsBeforeInstall = ids;
 	};
 	[self fetchArchivedSnapshotOfType:stickerType completion:completion];
@@ -251,11 +262,9 @@ void TGStickersApplyDisclosure(UITableViewCell *cell) {
 
 		NSMutableSet *ids = [NSMutableSet set];
 		BOOL foundNewlyArchived = NO;
-		for (NSDictionary *set in sets) {
-			if (!set[@"id"])
-				continue;
-			[ids addObject:set[@"id"]];
-			if (![before containsObject:set[@"id"]])
+		for (TDStickerSetInfo *set in sets) {
+			[ids addObject:@(set.identifier)];
+			if (![before containsObject:@(set.identifier)])
 				foundNewlyArchived = YES;
 		}
 		strongSelf.archivedIdsBeforeInstall = ids;

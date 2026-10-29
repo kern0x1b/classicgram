@@ -1,6 +1,8 @@
 #import "TGCustomEmojiCache.h"
 #import "TGStickerCatalogService.h"
+#import "TGStickerDerivation.h"
 #import "TGStickerThumbnailCache.h"
+#import "TDLib.h"
 
 NSString *const TGCustomEmojiImagesDidChangeNotification = @"TGCustomEmojiImagesDidChangeNotification";
 
@@ -47,18 +49,12 @@ void TGCustomEmojiRequestImage(long long customEmojiId) {
 	[pending addObject:key];
 
 	[TGStickerCatalogService customEmojiStickersWithIds:@[ key ] completion:^(NSArray *stickers) {
-		NSDictionary *sticker = [stickers isKindOfClass:[NSArray class]] && stickers.count
+		TDSticker *sticker = [stickers isKindOfClass:[NSArray class]] && stickers.count
 			? stickers[0]
 			: nil;
-		long long thumbId = [sticker[@"thumbId"] longLongValue];
-		long long fileId = thumbId > 0 ? thumbId : [sticker[@"fileId"] longLongValue];
-		NSString *uniqueId = thumbId > 0
-			? (([sticker[@"thumbUniqueId"] isKindOfClass:[NSString class]])
-					  ? sticker[@"thumbUniqueId"]
-					  : nil)
-			: (([sticker[@"uniqueId"] isKindOfClass:[NSString class]])
-					  ? sticker[@"uniqueId"]
-					  : nil);
+		long long thumbId = TGStickerThumbId(sticker);
+		long long fileId = thumbId > 0 ? thumbId : TGStickerFileId(sticker);
+		NSString *uniqueId = thumbId > 0 ? TGStickerThumbUniqueId(sticker) : TGStickerUniqueId(sticker);
 
 		if (fileId <= 0) {
 			[pending removeObject:key];

@@ -2,6 +2,7 @@
 
 @class TDError;
 @class TDFormattedText;
+@class TDSticker;
 
 @interface TGBusinessService : NSObject
 
@@ -25,7 +26,7 @@
 
 + (void)setBusinessStartPageTitle:(NSString *)title
 						  message:(NSString *)message
-						  sticker:(NSDictionary *)sticker
+						  sticker:(TDSticker *)sticker
 					   completion:(void (^)(TDError *error))completion;
 
 + (void)businessChatLinksWithCompletion:(void (^)(NSArray *links, TDError *error))completion;

@@ -1,8 +1,15 @@
 #import "TGTopicsViewControllerInternal.h"
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGStrings.h"
 #import "TGClient.h"
 #import "TGClient+Forums.h"
+
+static int64_t TGTopicsIconEmojiId(TDSticker *sticker) {
+	if (sticker.fullType.kind != TDStickerFullTypeKindStickerFullTypeCustomEmoji)
+		return 0;
+	return ((TDStickerFullTypeCustomEmoji *)sticker.fullType).customEmojiId;
+}
 
 @implementation TGTopicsViewController (CreateAndRename)
 
@@ -32,7 +39,7 @@
 	[self.navigationController pushViewController:compose animated:YES];
 }
 
-- (void)askTopicNameForEdit:(NSDictionary *)topic {
+- (void)askTopicNameForEdit:(TDForumTopic *)topic {
 	self.actionTopic = topic;
 	UIAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:TGStr_CreateTopic_EditTitle()
@@ -43,7 +50,7 @@
 	alert.tag = kTopicNameAlertEdit;
 	if ([alert respondsToSelector:@selector(setAlertViewStyle:)]) {
 		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
-		[alert textFieldAtIndex:0].text = TGTopicString(topic, @"name");
+		[alert textFieldAtIndex:0].text = topic.info.name;
 	}
 	[alert show];
 }
@@ -55,7 +62,7 @@
 	}
 
 	if (alertView.tag == kTopicDeleteAlert) {
-		NSDictionary *t = self.actionTopic;
+		TDForumTopic *t = self.actionTopic;
 		self.actionTopic = nil;
 		[self deleteTopic:[self topicIdOf:t]];
 		return;
@@ -77,11 +84,8 @@
 
 - (NSArray *)availableIconChoices {
 	NSMutableArray *clean = [NSMutableArray array];
-	for (id icon in self.iconChoices) {
-		if (![icon isKindOfClass:NSDictionary.class])
-			continue;
-		NSString *emoji = [icon[@"emoji"] isKindOfClass:NSString.class] ? icon[@"emoji"] : nil;
-		if (!emoji.length)
+	for (TDSticker *icon in self.iconChoices) {
+		if (!icon.emoji.length)
 			continue;
 		[clean addObject:icon];
 		if (clean.count >= 8)
@@ -106,9 +110,9 @@
 								  action:@"none"]];
 
 	for (NSInteger i = 0; i < icons.count; i++) {
-		NSDictionary *icon = icons[i];
+		TDSticker *icon = icons[i];
 		[actions addObject:[[TGActionSheetAction alloc]
-							   initWithTitle:icon[@"emoji"]
+							   initWithTitle:icon.emoji
 									  action:[NSString stringWithFormat:@"icon%lu", (unsigned long)i]]];
 	}
 
@@ -144,7 +148,7 @@
 						 else if (![action isEqualToString:@"clear"]) {
 							 NSInteger index = [[action substringFromIndex:4] integerValue];
 							 if (index >= 0 && index < (NSInteger)icons.count)
-								 emojiId = TGTopicLongLong(icons[(NSUInteger)index], @"emojiId");
+								 emojiId = TGTopicsIconEmojiId(icons[(NSUInteger)index]);
 						 }
 
 						 if (editing)
@@ -179,7 +183,7 @@
 										 name:name
 									iconColor:colour
 								  iconEmojiId:emojiId
-								   completion:^(NSDictionary *topic, TDError *error) {
+								   completion:^(TDForumTopicInfo *info, TDError *error) {
 									   if (error)
 										   [weakSelf showError:TGStr_Topics_CouldNotCreate()];
 									   [weakSelf loadFirstPage];
@@ -187,7 +191,7 @@
 }
 
 - (void)commitEditWithName:(NSString *)name changeIcon:(BOOL)changeIcon iconEmojiId:(int64_t)emojiId {
-	NSDictionary *t = self.actionTopic;
+	TDForumTopic *t = self.actionTopic;
 	if (!t)
 		return;
 

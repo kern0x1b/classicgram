@@ -1,5 +1,5 @@
 #import "tg_flatten_premium_tests.h"
-#import "../../src/Wire/Flatten/TGFlattenPremium.h"
+#import "../../src/TDLibClient/TGPremiumDerivation.h"
 #import <Foundation/Foundation.h>
 
 TGTestOutcome TGFlattenPremiumTestHumanizeAllLowercase(void) {

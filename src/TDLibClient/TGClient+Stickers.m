@@ -1,7 +1,6 @@
 #import "TGClient+Private.h"
 #import "TGClient+Stickers.h"
 #import "TGClient+TypedAnswer.h"
-#import "TGFlattenStickers.h"
 #import "TGStickerDerivation.h"
 #import "TDLib.h"
 
@@ -10,27 +9,6 @@ static const int32_t TGStickersFailureCode = 500;
 static TDError *TGStickersFailure(NSString *reason) {
 	NSString *message = [@"stickers " stringByAppendingString:reason];
 	return [[TDError alloc] initWithCode:TGStickersFailureCode message:message];
-}
-
-static NSArray *TGStickerRawObjects(NSArray *objects) {
-	NSMutableArray *raw = [NSMutableArray arrayWithCapacity:objects.count];
-	for (TDObject *object in objects)
-		[raw addObject:object.rawJSON];
-	return raw;
-}
-
-static NSArray *TGStickersFlat(NSArray<TDSticker *> *stickers) {
-	return TGFlattenStickers(TGStickerRawObjects(stickers));
-}
-
-static NSArray *TGStickerSetsFlat(NSArray<TDStickerSetInfo *> *sets) {
-	NSMutableArray *out = [NSMutableArray array];
-	for (TDStickerSetInfo *set in sets) {
-		NSDictionary *flat = TGFlattenStickerSet(set.rawJSON);
-		if (flat)
-			[out addObject:flat];
-	}
-	return out;
 }
 
 static TDStickerType *TGStickerTypeRegular(void) {
@@ -47,14 +25,6 @@ static TDStickerType *TGStickerTypeMask(void) {
 
 static TDInputFile *TGInputFileWithId(long long fileId) {
 	return [[TDInputFileId alloc] initWithIdentifier:(int32_t)fileId];
-}
-
-static TDNewSticker *TGNewStickerObject(NSString *path, NSString *emoji) {
-	return [[TDNewSticker alloc] initWithSticker:[[TDInputFileLocal alloc] initWithPath:path]
-										  format:[[TDStickerFormatWebp alloc] init]
-										  emojis:emoji.length ? emoji : @"🙂"
-									maskPosition:nil
-										keywords:@[]];
 }
 
 @implementation TGClient (Stickers)
@@ -76,7 +46,7 @@ static TDNewSticker *TGNewStickerObject(NSString *path, NSString *emoji) {
 				completion(nil, 0, error);
 				return;
 			}
-			completion(TGStickerSetsFlat(sets.sets), sets.totalCount, nil);
+			completion(sets.sets, sets.totalCount, nil);
 		}];
 }
 
@@ -97,7 +67,7 @@ static TDNewSticker *TGNewStickerObject(NSString *path, NSString *emoji) {
 				completion(nil, 0, error);
 				return;
 			}
-			completion(TGStickerSetsFlat(sets.sets), sets.totalCount, nil);
+			completion(sets.sets, sets.totalCount, nil);
 		}];
 }
 
@@ -135,7 +105,7 @@ static TDNewSticker *TGNewStickerObject(NSString *path, NSString *emoji) {
 	[self sendFunction:[[TDGetInstalledStickerSets alloc] initWithStickerType:TGStickerTypeRegular()]
 		typedCompletion:^(TDStickerSets *sets, TDError *error) {
 			if (completion)
-				completion(error ? nil : TGStickerSetsFlat(sets.sets));
+				completion(error ? nil : sets.sets);
 		}];
 }
 
@@ -143,7 +113,7 @@ static TDNewSticker *TGNewStickerObject(NSString *path, NSString *emoji) {
 	[self sendFunction:[[TDGetInstalledStickerSets alloc] initWithStickerType:TGStickerTypeCustomEmoji()]
 		typedCompletion:^(TDStickerSets *sets, TDError *error) {
 			if (completion)
-				completion(error ? nil : TGStickerSetsFlat(sets.sets));
+				completion(error ? nil : sets.sets);
 		}];
 }
 
@@ -151,7 +121,7 @@ static TDNewSticker *TGNewStickerObject(NSString *path, NSString *emoji) {
 	[self sendFunction:[[TDGetInstalledStickerSets alloc] initWithStickerType:TGStickerTypeMask()]
 		typedCompletion:^(TDStickerSets *sets, TDError *error) {
 			if (completion)
-				completion(error ? nil : TGStickerSetsFlat(sets.sets));
+				completion(error ? nil : sets.sets);
 		}];
 }
 
@@ -195,15 +165,15 @@ static TDNewSticker *TGNewStickerObject(NSString *path, NSString *emoji) {
 	[self sendFunction:[[TDViewTrendingStickerSets alloc] initWithStickerSetIds:ids] typedCompletion:nil];
 }
 
-- (void)stickerSetWithId:(int64_t)setId completion:(void (^ _Nullable)(NSDictionary *set))completion {
+- (void)stickerSetWithId:(int64_t)setId completion:(void (^_Nullable)(TDStickerSet *set))completion {
 	[self sendFunction:[[TDGetStickerSet alloc] initWithSetId:setId]
 		typedCompletion:^(TDStickerSet *set, TDError *error) {
 			if (completion)
-				completion(error ? nil : TGFlattenStickerSet(set.rawJSON));
+				completion(error ? nil : set);
 		}];
 }
 
-- (void)stickerSetWithName:(NSString *)name completion:(void (^ _Nullable)(NSDictionary *set))completion {
+- (void)stickerSetWithName:(NSString *)name completion:(void (^_Nullable)(TDStickerSet *set))completion {
 	if (!name.length) {
 		if (completion)
 			completion(nil);
@@ -213,7 +183,7 @@ static TDNewSticker *TGNewStickerObject(NSString *path, NSString *emoji) {
 	[self sendFunction:[[TDSearchStickerSet alloc] initWithName:name ignoreCache:NO]
 		typedCompletion:^(TDStickerSet *set, TDError *error) {
 			if (completion)
-				completion(error ? nil : TGFlattenStickerSet(set.rawJSON));
+				completion(error ? nil : set);
 		}];
 }
 
@@ -240,7 +210,7 @@ static TDNewSticker *TGNewStickerObject(NSString *path, NSString *emoji) {
 																			limit:(int32_t)limit]
 		typedCompletion:^(TDStickerSets *sets, TDError *error) {
 			if (completion)
-				completion(error ? nil : TGStickerSetsFlat(sets.sets));
+				completion(error ? nil : sets.sets);
 		}];
 }
 
@@ -248,7 +218,7 @@ static TDNewSticker *TGNewStickerObject(NSString *path, NSString *emoji) {
 	[self sendFunction:[[TDSearchStickerSets alloc] initWithStickerType:TGStickerTypeRegular() query:query]
 		typedCompletion:^(TDStickerSets *sets, TDError *error) {
 			if (completion)
-				completion(error ? nil : TGStickerSetsFlat(sets.sets));
+				completion(error ? nil : sets.sets);
 		}];
 }
 
@@ -256,7 +226,7 @@ static TDNewSticker *TGNewStickerObject(NSString *path, NSString *emoji) {
 	[self sendFunction:[[TDGetFavoriteStickers alloc] init]
 		typedCompletion:^(TDStickers *stickers, TDError *error) {
 			if (completion)
-				completion(error ? nil : TGStickersFlat(stickers.stickers));
+				completion(error ? nil : stickers.stickers);
 		}];
 }
 
@@ -305,7 +275,7 @@ static TDNewSticker *TGNewStickerObject(NSString *path, NSString *emoji) {
 															   limit:(int32_t)limit]
 		typedCompletion:^(TDStickers *stickers, TDError *error) {
 			if (completion)
-				completion(error ? nil : TGStickersFlat(stickers.stickers));
+				completion(error ? nil : stickers.stickers);
 		}];
 }
 
@@ -321,7 +291,7 @@ static TDNewSticker *TGNewStickerObject(NSString *path, NSString *emoji) {
 														   chatId:0]
 		typedCompletion:^(TDStickers *stickers, TDError *error) {
 			if (completion)
-				completion(error ? nil : TGStickersFlat(stickers.stickers));
+				completion(error ? nil : stickers.stickers);
 		}];
 }
 
@@ -385,7 +355,7 @@ static TDNewSticker *TGNewStickerObject(NSString *path, NSString *emoji) {
 	[self sendFunction:[[TDGetGreetingStickers alloc] init]
 		typedCompletion:^(TDStickers *stickers, TDError *error) {
 			if (completion)
-				completion(error ? nil : TGStickersFlat(stickers.stickers));
+				completion(error ? nil : stickers.stickers);
 		}];
 }
 
@@ -404,7 +374,7 @@ static TDNewSticker *TGNewStickerObject(NSString *path, NSString *emoji) {
 	[self sendFunction:[[TDGetCustomEmojiStickers alloc] initWithCustomEmojiIds:ids]
 		typedCompletion:^(TDStickers *stickers, TDError *error) {
 			if (completion)
-				completion(error ? nil : TGStickersFlat(stickers.stickers));
+				completion(error ? nil : stickers.stickers);
 		}];
 }
 
@@ -413,7 +383,7 @@ static TDNewSticker *TGNewStickerObject(NSString *path, NSString *emoji) {
 	[self sendFunction:[[TDGetAttachedStickerSets alloc] initWithFileId:(int32_t)fileId]
 		typedCompletion:^(TDStickerSets *sets, TDError *error) {
 			if (completion)
-				completion(error ? nil : TGStickerSetsFlat(sets.sets));
+				completion(error ? nil : sets.sets);
 		}];
 }
 
@@ -433,7 +403,7 @@ static TDNewSticker *TGNewStickerObject(NSString *path, NSString *emoji) {
 	[self sendFunction:[[TDGetRecentStickers alloc] initWithIsAttached:attached]
 		typedCompletion:^(TDStickers *stickers, TDError *error) {
 			if (completion)
-				completion(error ? nil : TGStickersFlat(stickers.stickers));
+				completion(error ? nil : stickers.stickers);
 		}];
 }
 
@@ -448,7 +418,7 @@ static TDNewSticker *TGNewStickerObject(NSString *path, NSString *emoji) {
 																			limit:(int32_t)limit]
 		typedCompletion:^(TDStickerSets *sets, TDError *error) {
 			if (completion)
-				completion(error ? nil : TGStickerSetsFlat(sets.sets));
+				completion(error ? nil : sets.sets);
 		}];
 }
 
@@ -457,7 +427,7 @@ static TDNewSticker *TGNewStickerObject(NSString *path, NSString *emoji) {
 	[self sendFunction:[[TDSearchStickerSets alloc] initWithStickerType:TGStickerTypeCustomEmoji() query:query]
 		typedCompletion:^(TDStickerSets *sets, TDError *error) {
 			if (completion)
-				completion(error ? nil : TGStickerSetsFlat(sets.sets));
+				completion(error ? nil : sets.sets);
 		}];
 }
 
@@ -521,7 +491,7 @@ static TDNewSticker *TGNewStickerObject(NSString *path, NSString *emoji) {
 	[self sendFunction:[[TDGetPremiumStickers alloc] initWithLimit:(int32_t)limit]
 		typedCompletion:^(TDStickers *stickers, TDError *error) {
 			if (completion)
-				completion(error ? nil : TGStickersFlat(stickers.stickers));
+				completion(error ? nil : stickers.stickers);
 		}];
 }
 
@@ -552,7 +522,7 @@ static TDNewSticker *TGNewStickerObject(NSString *path, NSString *emoji) {
 			if (length > limit)
 				length = limit;
 			NSRange range = NSMakeRange((NSUInteger) offset, (NSUInteger) length);
-			completion(TGStickersFlat([all subarrayWithRange:range]), total, nil);
+			completion([all subarrayWithRange:range], total, nil);
 		}];
 }
 
@@ -572,7 +542,7 @@ static TDNewSticker *TGNewStickerObject(NSString *path, NSString *emoji) {
 				completion(nil, 0, error);
 				return;
 			}
-			completion(TGStickerSetsFlat(sets.sets), sets.totalCount, nil);
+			completion(sets.sets, sets.totalCount, nil);
 		}];
 }
 
@@ -597,18 +567,14 @@ static TDNewSticker *TGNewStickerObject(NSString *path, NSString *emoji) {
 - (void)createStickerSetForUser:(int64_t)userId
 						  title:(NSString *)title
 						   name:(NSString *)name
-					   stickers:(NSArray *)stickers
-					 completion:(void (^ _Nullable)(NSDictionary *set, TDError * _Nullable error))completion {
-	NSMutableArray *newStickers = [NSMutableArray arrayWithCapacity:stickers.count];
-	for (NSDictionary *sticker in stickers)
-		[newStickers addObject:TGNewStickerObject(sticker[@"path"], sticker[@"emoji"])];
-
+					   stickers:(NSArray<TDNewSticker *> *)stickers
+					 completion:(void (^_Nullable)(TDStickerSet *set, TDError *_Nullable error))completion {
 	[self sendFunction:[[TDCreateNewStickerSet alloc] initWithUserId:userId
 															   title:title
 																name:name
 														 stickerType:TGStickerTypeRegular()
 													 needsRepainting:NO
-															stickers:newStickers
+															stickers:stickers
 															  source:@""]
 		typedCompletion:^(TDStickerSet *set, TDError *error) {
 			if (!completion)
@@ -617,7 +583,7 @@ static TDNewSticker *TGNewStickerObject(NSString *path, NSString *emoji) {
 				completion(nil, error);
 				return;
 			}
-			completion(TGFlattenStickerSet(set.rawJSON), nil);
+			completion(set, nil);
 		}];
 }
 
@@ -628,7 +594,7 @@ static TDNewSticker *TGNewStickerObject(NSString *path, NSString *emoji) {
 			   completion:(void (^ _Nullable)(TDError * _Nullable error))completion {
 	[self sendFunction:[[TDAddStickerToSet alloc] initWithUserId:userId
 															name:name
-														 sticker:TGNewStickerObject(path, emoji)]
+														 sticker:TGStickerNewStickerObject(path, emoji)]
 		typedCompletion:^(TDOk *ok, TDError *error) {
 			if (completion)
 				completion(error);

@@ -14,17 +14,10 @@ error.
 GNU sed's `0,/pattern/{s/.../.../}` (act on only the first match, not every match) is silently
 **ignored** by BSD sed on macOS — it does not error, it just applies the substitution to every
 matching line instead of only the first, which is a wrong result that looks like success. For
-inserting or replacing at a single specific location in a file, use Python instead of trying to
-craft a portable sed:
-
-```python
-python3 - <<'EOF'
-path = "file.m"
-text = open(path).read()
-text = text.replace(old_snippet, new_snippet, 1)
-open(path, "w").write(text)
-EOF
-```
+inserting or replacing at a single specific location in a file, use the `Edit` tool instead of
+trying to craft a portable sed. `Edit` replaces one exact match and fails when the match is not
+unique. For a scripted edit, write a small Lua script under `build/scratch` and run it with
+`xmake lua`, the way the repository's own tools are written.
 
 The `Edit` tool already does exact-match single replacement correctly — reach for a raw `sed`
 one-liner only for genuinely simple, whole-file, every-occurrence changes.

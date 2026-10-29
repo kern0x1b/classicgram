@@ -1,5 +1,8 @@
 #import "TGClient.h"
 
+@class TDDirectMessagesChatTopic;
+@class TDMessage;
+
 NS_ASSUME_NONNULL_BEGIN
 
 extern NSString *const TGDirectMessagesChatTopicsUpdatedNotification;
@@ -18,11 +21,11 @@ extern NSString *const TGDirectMessagesChatTopicsUpdatedNotification;
 - (void)directMessagesTopicsForChat:(int64_t)chatId
 						 completion:(void (^ _Nullable)(NSArray *topics))completion;
 
-- (NSArray *)cachedDirectMessagesTopicsForChat:(int64_t)chatId;
+- (NSArray<TDDirectMessagesChatTopic *> *)cachedDirectMessagesTopicsForChat:(int64_t)chatId;
 
 - (void)directMessagesTopic:(int64_t)topicId
 					 inChat:(int64_t)chatId
-				 completion:(void (^ _Nullable)(NSDictionary *topic))completion;
+				 completion:(void (^_Nullable)(TDDirectMessagesChatTopic *_Nullable topic))completion;
 
 - (void)setDirectMessagesTopicInChat:(int64_t)chatId
 							   topic:(int64_t)topicId
@@ -44,7 +47,7 @@ extern NSString *const TGDirectMessagesChatTopicsUpdatedNotification;
 			  quoteText:(NSString *)quoteText
 		  quotePosition:(NSInteger)quotePosition
 				options:(NSDictionary *)options
-			 completion:(void (^ _Nullable)(NSDictionary *message))completion;
+			 completion:(void (^_Nullable)(NSDictionary *_Nullable message))completion;
 
 #pragma mark - live updates
 

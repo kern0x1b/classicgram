@@ -2,6 +2,7 @@
 
 @class TDCheckStickerSetNameResult;
 @class TDError;
+@class TDStickerSet;
 
 typedef NS_ENUM(NSInteger, TGStickerSuggestMode) {
 	TGStickerSuggestModeAll = 0,
@@ -41,8 +42,8 @@ TGStickerSuggestMode TGStickersSuggestMode(void);
 								completion:(void (^)(NSArray *sets, NSInteger totalCount, TDError *error))completion;
 + (void)markTrendingStickerSetsViewed:(NSArray *)setIds;
 
-+ (void)stickerSetWithId:(int64_t)setId completion:(void (^)(NSDictionary *set))completion;
-+ (void)stickerSetWithName:(NSString *)name completion:(void (^)(NSDictionary *set))completion;
++ (void)stickerSetWithId:(int64_t)setId completion:(void (^)(TDStickerSet *set))completion;
++ (void)stickerSetWithName:(NSString *)name completion:(void (^)(TDStickerSet *set))completion;
 
 + (void)installStickerSet:(int64_t)setId completion:(void (^)(TDError *error))completion;
 + (void)uninstallStickerSet:(int64_t)setId completion:(void (^)(TDError *error))completion;

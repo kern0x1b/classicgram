@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGMediaFullscreenControllerInternal.h"
 #import "TGMediaPageView.h"
 #import "TGClient+Files.h"
@@ -227,8 +228,8 @@
 
 		strongSelf.stickerSetChoices = sets;
 		NSMutableArray *otherTitles = [NSMutableArray array];
-		for (NSDictionary *set in sets)
-			[otherTitles addObject:[set[@"title"] length] ? set[@"title"] : TGStr_Stickers_UntitledSet()];
+		for (TDStickerSetInfo *set in sets)
+			[otherTitles addObject:set.title.length ? set.title : TGStr_Stickers_UntitledSet()];
 		NSInteger destructiveButtonIndex, cancelButtonIndex;
 		UIActionSheet *sheet = [TGActionSheetIndexBuilder
 					sheetWithTitle:TGStr_Preview_SelectStickerSet()
@@ -243,8 +244,8 @@
 	}];
 }
 
-- (void)openStickerSet:(NSDictionary *)set {
-	int64_t setId = [set[@"id"] longLongValue];
+- (void)openStickerSet:(TDStickerSetInfo *)set {
+	int64_t setId = set.identifier;
 	if (setId == 0 || !self.onOpenStickerSet)
 		return;
 

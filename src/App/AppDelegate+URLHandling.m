@@ -345,7 +345,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 
 - (void)openStickerSetLinkWithName:(NSString *)name {
 	__weak typeof(self) weakSelf = self;
-	[TGStickerCatalogService stickerSetWithName:name completion:^(NSDictionary *set) {
+	[TGStickerCatalogService stickerSetWithName:name completion:^(TDStickerSet *set) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -355,7 +355,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 		}
 		TGStickersViewController *preview = [[TGStickersViewController alloc] initWithPage:TGStickersPageSet];
 		preview.set = set;
-		preview.setId = [set[@"id"] longLongValue];
+		preview.setId = set.identifier;
 		[[strongSelf navigationControllerForPush] pushViewController:preview animated:YES];
 	}];
 }

@@ -1,5 +1,6 @@
 #import "TGTopicsViewControllerInternal.h"
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGFriendlyError.h"
 #import "TGStrings.h"
 #import "TGClient+Forums.h"
@@ -51,7 +52,7 @@
 						  offsetMessageId:0
 							offsetTopicId:0
 									limit:40
-							   completion:^(NSArray *topics, NSDictionary *nextOffset, NSInteger totalCount, TDError *error) {
+							   completion:^(NSArray *topics, TDForumTopics *page, NSInteger totalCount, TDError *error) {
 								   TGTopicsViewController *strongSelf = weakSelf;
 								   if (!strongSelf)
 									   return;
@@ -60,7 +61,7 @@
 									   [strongSelf loadFirstPage];
 									   return;
 								   }
-								   NSArray *latest = [strongSelf cleanedTopics:topics];
+								   NSArray *latest = topics;
 								   NSArray *reconciled = [strongSelf reconcilePinnedOrder:ids withLatestTopics:latest];
 								   if (reconciled.count < 2) {
 									   [strongSelf loadFirstPage];
@@ -76,7 +77,7 @@
 		return;
 
 	NSMutableArray *ordered = [self.topics mutableCopy];
-	NSDictionary *topic = ordered[from];
+	TDForumTopic *topic = ordered[from];
 	[ordered removeObjectAtIndex:from];
 	NSInteger target = MIN(MAX(to, 0), pinned - 1);
 	[ordered insertObject:topic atIndex:target];
@@ -97,8 +98,8 @@
 
 - (NSArray *)pinnedTopicIdsFromTopics:(NSArray *)topics {
 	NSMutableArray *ids = [NSMutableArray array];
-	for (NSDictionary *topic in topics) {
-		if (!TGTopicFlag(topic, @"isPinned"))
+	for (TDForumTopic *topic in topics) {
+		if (!topic.isPinned)
 			continue;
 		int32_t topicId = [self topicIdOf:topic];
 		if (topicId != 0)

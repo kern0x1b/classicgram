@@ -1,0 +1,25 @@
+#ifndef TG_HOST_TESTS_DIRECT_MESSAGES_TESTS_H
+#define TG_HOST_TESTS_DIRECT_MESSAGES_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGDirectMessagesTestPreviewForPhoto(void);
+TGTestOutcome TGDirectMessagesTestPreviewForVideo(void);
+TGTestOutcome TGDirectMessagesTestPreviewForVideoNote(void);
+TGTestOutcome TGDirectMessagesTestPreviewForVoiceNote(void);
+TGTestOutcome TGDirectMessagesTestPreviewForSticker(void);
+TGTestOutcome TGDirectMessagesTestPreviewForDocument(void);
+TGTestOutcome TGDirectMessagesTestPreviewForDocumentUsesFileName(void);
+TGTestOutcome TGDirectMessagesTestPreviewPrefersTextOverKind(void);
+TGTestOutcome TGDirectMessagesTestPreviewFallsBackToCaptionWhenNoText(void);
+TGTestOutcome TGDirectMessagesTestPreviewForAudio(void);
+TGTestOutcome TGDirectMessagesTestPreviewForAudioUsesTitleAndPerformer(void);
+TGTestOutcome TGDirectMessagesTestPreviewForAnimation(void);
+TGTestOutcome TGDirectMessagesTestPreviewForLocation(void);
+TGTestOutcome TGDirectMessagesTestPreviewForContact(void);
+TGTestOutcome TGDirectMessagesTestPreviewForPoll(void);
+TGTestOutcome TGDirectMessagesTestPreviewFallsBackForUnknownKind(void);
+TGTestOutcome TGDirectMessagesTestPreviewFallsBackForNilMessage(void);
+TGTestOutcome TGDirectMessagesTestTopicDecodesRealisticPayload(void);
+
+#endif

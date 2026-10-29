@@ -1,5 +1,8 @@
 #import "TGTableScreenController.h"
 
+@class TDStickerSet;
+@class TDStickerSetInfo;
+
 typedef NS_ENUM(NSInteger, TGStickersPage) {
 	TGStickersPageRoot = 0,
 	TGStickersPageTrending = 1,
@@ -14,7 +17,9 @@ typedef NS_ENUM(NSInteger, TGStickersPage) {
 
 @property (nonatomic, assign) int64_t setId;
 
-@property (nonatomic, strong) NSDictionary *set;
+@property (nonatomic, strong) TDStickerSetInfo *setInfo;
+
+@property (nonatomic, strong) TDStickerSet *set;
 
 - (instancetype)initWithPage:(TGStickersPage)page;
 - (instancetype)init NS_UNAVAILABLE;

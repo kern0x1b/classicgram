@@ -1,6 +1,7 @@
 #import "TGClient.h"
 
 @class TDError;
+@class TDPremiumLimit;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -21,7 +22,7 @@ extern NSString *const TGSpeechRecognitionTrialDidChangeNotification;
 #pragma mark - limits
 
 - (void)premiumLimit:(NSString *)limitType
-		  completion:(void (^ _Nullable)(NSDictionary * _Nullable limit, TDError * _Nullable error))completion;
+		  completion:(void (^_Nullable)(TDPremiumLimit *_Nullable limit, TDError *_Nullable error))completion;
 
 - (void)premiumLimitsWithCompletion:(void (^ _Nullable)(NSArray * _Nullable limits, TDError * _Nullable error))completion;
 

@@ -343,9 +343,9 @@ static NSCache *TGChatTitleCache(void) {
 	BOOL isSecret = !isChannel && !isGroup && !isPrivate;
 
 	int64_t peerUserId = isPrivate ? chatId : (isSecret ? [self secretChatUserIdForChat:chatId] : 0);
-	NSDictionary *peerUser = peerUserId ? self.userRecordsById[@(peerUserId)] : nil;
-	BOOL peerIsBot = [peerUser[@"type"][@"@type"] isEqualToString:@"userTypeBot"];
-	BOOL peerIsContact = [peerUser[@"is_contact"] boolValue];
+	TDUser *peerUser = peerUserId ? self.userRecordsById[@(peerUserId)] : nil;
+	BOOL peerIsBot = peerUser.type.kind == TDUserTypeKindUserTypeBot;
+	BOOL peerIsContact = peerUser.isContact;
 
 	BOOL matchesKind = ([folder[@"includeGroups"] boolValue] && isGroup) ||
 		([folder[@"includeChannels"] boolValue] && isChannel) ||

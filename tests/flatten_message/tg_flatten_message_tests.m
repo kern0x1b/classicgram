@@ -1,5 +1,6 @@
 #import "tg_flatten_message_tests.h"
 #import "../../src/Wire/Flatten/TGFlattenMessage.h"
+#import "../../src/Wire/Message/TGMessageModel.h"
 #import "../support/tg_flatten_message_fixture.h"
 #import <Foundation/Foundation.h>
 
@@ -373,21 +374,28 @@ TGTestOutcome TGFlattenMessageTestPollAllowsRevotingRoundTrips(void) {
 	return outcome;
 }
 
+static NSNumber *TGFlattenMessageTestCorrectOptionId(id correctOptionIds) {
+	NSMutableDictionary *type = [@{@"@type" : @"pollTypeQuiz"} mutableCopy];
+	if (correctOptionIds)
+		type[@"correct_option_ids"] = correctOptionIds;
+	return TGFlattenPollFields(@{@"@type" : @"poll", @"type" : type}, nil)[@"pollCorrectOptionId"];
+}
+
 TGTestOutcome TGFlattenMessageTestPollQuizCorrectOptionIdPicksFirstElement(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectEqualLongLong(&outcome,
-			[TGPollQuizCorrectOptionId(@[ @2, @0 ]) longLongValue], 2,
-			"a quiz's correct option id must be the array's first element, not derived any other way");
+		[TGFlattenMessageTestCorrectOptionId(@[ @2, @0 ]) longLongValue], 2,
+		"a quiz's correct option id must be the array's first element, not derived any other way");
 	TGTestExpectEqualLongLong(&outcome,
-			[TGPollQuizCorrectOptionId(@[]) longLongValue], -1,
-			"an empty correct_option_ids array must fall back to -1, meaning unanswered");
+		[TGFlattenMessageTestCorrectOptionId(@[]) longLongValue], -1,
+		"an empty correct_option_ids array must fall back to -1, meaning unanswered");
 	TGTestExpectEqualLongLong(&outcome,
-			[TGPollQuizCorrectOptionId(nil) longLongValue], -1,
-			"a missing correct_option_ids value must fall back to -1, not crash");
+		[TGFlattenMessageTestCorrectOptionId(nil) longLongValue], -1,
+		"a missing correct_option_ids value must fall back to -1, not crash");
 	TGTestExpectEqualLongLong(&outcome,
-			[TGPollQuizCorrectOptionId(@"not an array") longLongValue], -1,
-			"a malformed correct_option_ids value must fall back to -1, not crash");
+		[TGFlattenMessageTestCorrectOptionId(@"not an array") longLongValue], -1,
+		"a malformed correct_option_ids value must fall back to -1, not crash");
 
 	return outcome;
 }
@@ -632,8 +640,8 @@ TGTestOutcome TGFlattenMessageTestPinMessageDescriptorResolvesByContentKind(void
 
 	TGTestExpectTrue(&outcome, [pinFlat[@"kind"] isEqualToString:@"messagePinMessage"],
 			"a pin action must keep its raw content type as kind");
-	TGTestExpectEqualLongLong(&outcome, [pinFlat[@"pinnedId"] longLongValue], 5000000000,
-			"a pin action must expose the pinned message's id so a downstream lookup can resolve it");
+	TGTestExpectEqualLongLong(&outcome, [TGMessagePinnedTargetId(pinFlat) longLongValue], 5000000000,
+		"a pin action must expose the pinned message's id so a downstream lookup can resolve it");
 	TGTestExpectTrue(&outcome, [pinFlat[@"text"] isEqualToString:@"Alice pinned a message"],
 			"with no resolved target content at flatten time, the pin service line must fall back to the generic wording");
 
@@ -685,12 +693,12 @@ TGTestOutcome TGFlattenMessageTestFlattensChatSetBackgroundOldMessageId(void) {
 
 	TGTestExpectTrue(&outcome, [revertibleFlat[@"kind"] isEqualToString:@"messageChatSetBackground"],
 			"a wallpaper change must keep its raw content type as kind");
-	TGTestExpectEqualLongLong(&outcome, [revertibleFlat[@"oldBackgroundMessageId"] longLongValue], 5000000000,
-			"a wallpaper change that replaced an earlier one must expose that earlier message id so the chat can revert to it");
-	TGTestExpectTrue(&outcome, ![revertibleFlat[@"onlyForSelf"] boolValue],
-			"a background set for both sides must flatten only_for_self as false");
-	TGTestExpectEqualLongLong(&outcome, [revertibleFlat[@"backgroundId"] longLongValue], 900,
-			"the new background's own id must flatten through so the chat can tell whether it is still the current one");
+	TGTestExpectEqualLongLong(&outcome, [TGMessageOldBackgroundId(revertibleFlat) longLongValue], 5000000000,
+		"a wallpaper change that replaced an earlier one must expose that earlier message id so the chat can revert to it");
+	TGTestExpectTrue(&outcome, !TGMessageBackgroundOnlyForSelf(revertibleFlat),
+		"a background set for both sides must flatten only_for_self as false");
+	TGTestExpectEqualLongLong(&outcome, [TGMessageBackgroundId(revertibleFlat) longLongValue], 900,
+		"the new background's own id must flatten through so the chat can tell whether it is still the current one");
 
 	NSDictionary *onlyForSelfMessage = @{
 		@"@type" : @"message",
@@ -712,8 +720,8 @@ TGTestOutcome TGFlattenMessageTestFlattensChatSetBackgroundOldMessageId(void) {
 
 	NSDictionary *onlyForSelfFlat = TGFlattenMessage(onlyForSelfMessage, TGFlattenMessageTestContext());
 
-	TGTestExpectTrue(&outcome, [onlyForSelfFlat[@"onlyForSelf"] boolValue],
-			"a background set only for self must flatten only_for_self as true so the revert action can be gated on it");
+	TGTestExpectTrue(&outcome, TGMessageBackgroundOnlyForSelf(onlyForSelfFlat),
+		"a background set only for self must flatten only_for_self as true so the revert action can be gated on it");
 
 	NSDictionary *firstEverMessage = @{
 		@"@type" : @"message",
@@ -732,8 +740,8 @@ TGTestOutcome TGFlattenMessageTestFlattensChatSetBackgroundOldMessageId(void) {
 
 	NSDictionary *firstEverFlat = TGFlattenMessage(firstEverMessage, TGFlattenMessageTestContext());
 
-	TGTestExpectTrue(&outcome, firstEverFlat[@"oldBackgroundMessageId"] == [NSNull null],
-			"a chat's first-ever wallpaper has nothing to revert to, so oldBackgroundMessageId must flatten to NSNull");
+	TGTestExpectTrue(&outcome, TGMessageOldBackgroundId(firstEverFlat) == nil,
+		"a chat's first-ever wallpaper has nothing to revert to, so its old background message id must be nil");
 
 	return outcome;
 }
@@ -1857,6 +1865,108 @@ TGTestOutcome TGFlattenMessageTestTheSharedKindTableNamesWhatEachSurfaceNeeds(vo
 			"its own wording");
 	TGTestExpectTrue(&outcome, TGMessageContentKindLabel(nil) == nil,
 			"and so does no content at all");
+
+	return outcome;
+}
+
+static NSString *TGFlattenMessageTestPreview(NSDictionary *content) {
+	return TGMessagePreview(@{@"@type" : @"message", @"content" : content}, TGFlattenMessageTestContext());
+}
+
+TGTestOutcome TGFlattenMessageTestPreviewReadsTypedKindTitles(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	NSString *document = TGFlattenMessageTestPreview(@{
+		@"@type" : @"messageDocument",
+		@"document" : @{@"@type" : @"document", @"file_name" : @"Report.pdf"},
+	});
+	TGTestExpectTrue(&outcome, [document isEqualToString:@"Report.pdf"],
+		"a document message must preview as its file name");
+	NSString *unnamedDocument = TGFlattenMessageTestPreview(@{
+		@"@type" : @"messageDocument",
+		@"document" : @{@"@type" : @"document", @"file_name" : @""},
+	});
+	TGTestExpectTrue(&outcome, [unnamedDocument isEqualToString:@"File"],
+		"a document without a file name must preview as the generic file label");
+
+	NSString *audio = TGFlattenMessageTestPreview(@{
+		@"@type" : @"messageAudio",
+		@"audio" : @{@"@type" : @"audio", @"title" : @"Blue in Green"},
+	});
+	TGTestExpectTrue(&outcome, [audio isEqualToString:@"Blue in Green"],
+		"an audio message must preview as its title");
+
+	NSString *poll = TGFlattenMessageTestPreview(@{
+		@"@type" : @"messagePoll",
+		@"poll" : @{@"@type" : @"poll", @"question" : @{@"@type" : @"formattedText", @"text" : @"Lunch?"}},
+	});
+	TGTestExpectTrue(&outcome, [poll isEqualToString:@"Lunch?"],
+		"a poll must preview as its question text");
+
+	NSString *game = TGFlattenMessageTestPreview(@{
+		@"@type" : @"messageGame",
+		@"game" : @{@"@type" : @"game", @"title" : @"Snake"},
+	});
+	TGTestExpectTrue(&outcome, [game isEqualToString:@"Snake"],
+		"a game message must preview as its title");
+
+	NSString *invoice = TGFlattenMessageTestPreview(@{
+		@"@type" : @"messageInvoice",
+		@"product_info" : @{@"@type" : @"productInfo", @"title" : @"Premium Pack"},
+	});
+	TGTestExpectTrue(&outcome, [invoice isEqualToString:@"Premium Pack"],
+		"an invoice must preview as its product title");
+
+	NSString *checklist = TGFlattenMessageTestPreview(@{
+		@"@type" : @"messageChecklist",
+		@"list" : @{@"@type" : @"checklist", @"title" : @{@"@type" : @"formattedText", @"text" : @"Groceries"}},
+	});
+	TGTestExpectTrue(&outcome, [checklist isEqualToString:@"Groceries"],
+		"a checklist must preview as its title text");
+
+	NSString *dice = TGFlattenMessageTestPreview(@{@"@type" : @"messageDice", @"emoji" : @"🎲"});
+	TGTestExpectTrue(&outcome, [dice isEqualToString:@"🎲"],
+		"a dice message must preview as its emoji");
+
+	return outcome;
+}
+
+TGTestOutcome TGFlattenMessageTestKindLabelReadsTypedKindTitles(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	NSString *poll = TGMessageContentKindLabel(@{
+		@"@type" : @"messagePoll",
+		@"poll" : @{@"@type" : @"poll", @"question" : @{@"@type" : @"formattedText", @"text" : @"Lunch?"}},
+	});
+	TGTestExpectTrue(&outcome, [poll isEqualToString:@"Lunch?"],
+		"a poll's kind label must be its question text");
+	NSString *unnamedPoll = TGMessageContentKindLabel(@{@"@type" : @"messagePoll"});
+	TGTestExpectTrue(&outcome, [unnamedPoll isEqualToString:@"Poll"],
+		"a poll without a question must fall back to the generic poll label");
+
+	NSString *invoice = TGMessageContentKindLabel(@{
+		@"@type" : @"messageInvoice",
+		@"product_info" : @{@"@type" : @"productInfo", @"title" : @"Premium Pack"},
+	});
+	TGTestExpectTrue(&outcome, [invoice isEqualToString:@"Premium Pack"],
+		"an invoice's kind label must be its product title");
+	NSString *unnamedInvoice = TGMessageContentKindLabel(@{@"@type" : @"messageInvoice"});
+	TGTestExpectTrue(&outcome, [unnamedInvoice isEqualToString:@"Invoice"],
+		"an invoice without a product title must fall back to the generic invoice label");
+
+	NSString *sticker = TGMessageContentKindLabel(@{
+		@"@type" : @"messageSticker",
+		@"sticker" : @{@"@type" : @"sticker", @"emoji" : @"🙂"},
+	});
+	TGTestExpectTrue(&outcome, [sticker isEqualToString:@"Sticker 🙂"],
+		"a sticker's kind label must name its emoji");
+	NSString *unnamedSticker = TGMessageContentKindLabel(@{@"@type" : @"messageSticker"});
+	TGTestExpectTrue(&outcome, [unnamedSticker isEqualToString:@"Sticker"],
+		"a sticker without an emoji must fall back to the generic sticker label");
+
+	NSString *animatedEmoji = TGMessageContentKindLabel(@{@"@type" : @"messageAnimatedEmoji", @"emoji" : @"👍"});
+	TGTestExpectTrue(&outcome, [animatedEmoji isEqualToString:@"Sticker 👍"],
+		"an animated emoji's kind label must name its emoji the way a sticker's does");
 
 	return outcome;
 }

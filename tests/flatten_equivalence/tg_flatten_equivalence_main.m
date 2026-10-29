@@ -4,17 +4,16 @@
 #import "TGFlattenMessageContent.h"
 #import "TGFlattenMessages.h"
 #import "TGFlattenFiles.h"
-#import "TGFlattenForums.h"
-#import "TDForumTopic.h"
-#import "TGFlattenDirectMessages.h"
+#import "TGForumsDerivation.h"
 #import "TGFlattenSavedMessages.h"
-#import "TGFlattenSearch.h"
+#import "TDLib.h"
+#import "TGSearchDerivation.h"
 #import "TGServiceSharedLine.h"
 #import "TGMediaPreviewName.h"
 #import "TGDisappearingMedia.h"
 #import "TGChatListOutgoingState.h"
 #import "TGFlattenGroups.h"
-#import "TGFlattenStory.h"
+#import "TGStoryDerivation.h"
 #import "../support/tg_flatten_message_fixture.h"
 
 static void TGEquivAppend(NSMutableString *out, id value);
@@ -147,28 +146,19 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 			TGEquivAppend(out, TGQuickReplyContentLabel(ctype));
 			break;
 		case 14:
-			TGEquivAppend(out, TGForumsMessagePreview(m));
-			break;
-		case 15:
-			TGEquivAppend(out, TGDMPreview(m));
+			TGEquivAppend(out, TGForumsMessagePreview([TDMessage objectWithJSON:m]));
 			break;
 		case 16:
 			TGEquivAppend(out, TGSavedPreview(m));
 			break;
 		case 17:
-			TGEquivAppend(out, TGSearchTextForContent(m[@"content"]));
+			TGEquivAppend(out, TGSearchTextForContent([TDMessageContent objectWithJSON:m[@"content"]]));
 			break;
 		case 18:
-			TGEquivAppend(out, TGSearchPhotoIdForContent(m[@"content"]));
+			TGEquivAppend(out, TGSearchPhotoIdForContent([TDMessageContent objectWithJSON:m[@"content"]]));
 			break;
 		case 19:
-			TGEquivAppend(out, TGChatListOutgoingState(m, YES));
-			break;
-		case 20:
-			TGEquivAppend(out, TGDMFlattenTopic(m));
-			break;
-		case 21:
-			TGEquivAppend(out, TGForumsFlattenTopic([TDForumTopic objectWithJSON:m], 2001));
+			TGEquivAppend(out, TGChatListOutgoingState([TDMessage objectWithJSON:m], YES));
 			break;
 		case 22:
 			TGEquivAppend(out, TGStatusName(m[@"@type"]));

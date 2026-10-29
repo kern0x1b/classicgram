@@ -1,7 +1,7 @@
 #import "TGCollectibleInfoDataSource.h"
 #import "TGClient+Collectibles.h"
 #import "TGStrings.h"
-#import "TGFlattenPayments.h"
+#import "TGPaymentsDerivation.h"
 #import "TGLocalization.h"
 #import "TGTableScreenController.h"
 #import "TGWebViewController.h"

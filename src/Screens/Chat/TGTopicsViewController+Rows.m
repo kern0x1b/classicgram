@@ -1,4 +1,5 @@
 #import "TGTopicsViewControllerInternal.h"
+#import "TDLib.h"
 #import "TGStrings.h"
 #import "TGClient+Forums.h"
 #import "TGCustomEmojiCache.h"
@@ -9,7 +10,7 @@
 	NSMutableArray *pinned = [NSMutableArray array];
 	NSMutableArray *rest = [NSMutableArray array];
 	if (self.searchResults) {
-		for (NSDictionary *topic in self.searchResults)
+		for (TDForumTopic *topic in self.searchResults)
 			[rest addObject:[self rowForTopic:topic]];
 	} else {
 		NSInteger pinnedCount = [self pinnedCount];
@@ -25,22 +26,21 @@
 	self.topicRowList = rest;
 }
 
-- (TGTableRow *)rowForTopic:(NSDictionary *)topic {
+- (TGTableRow *)rowForTopic:(TDForumTopic *)topic {
 	int32_t topicId = [self topicIdOf:topic];
-	TGTopicRowData *data = [TGTopicRowData dataForTopic:topic topicId:topicId
-												 avatar:[self avatarForTopic:topic topicId:topicId]];
+	TGTopicRowData *data = [TGTopicRowData dataForTopic:topic avatar:[self avatarForTopic:topic]];
 	TGTableRow *row = [TGTableRow componentRowWithIdentifier:[NSString stringWithFormat:@"topic.%d", topicId]
 													  height:kTopicRowHeight
 														data:data];
 	__weak typeof(self) weakSelf = self;
-	if (TGTopicLongLong(topic, @"threadId") != 0)
+	if (topic.info.forumTopicId != 0)
 		row.action = ^{
 			[weakSelf openTopic:topic];
 		};
 	row.longPressAction = ^{
 		[weakSelf showMenuForTopic:topic topicId:topicId];
 	};
-	if (!self.reordering && !TGTopicFlag(topic, @"isGeneral") && [self canDeleteTopic:topic]) {
+	if (!self.reordering && !topic.info.isGeneral && [self canDeleteTopic:topic]) {
 		row.removeTitle = TGStr_Common_Delete();
 		row.removeAction = ^{
 			[weakSelf confirmDeleteTopic:topic];
@@ -49,12 +49,13 @@
 	return row;
 }
 
-- (UIImage *)avatarForTopic:(NSDictionary *)topic topicId:(int32_t)topicId {
-	BOOL isGeneral = TGTopicFlag(topic, @"isGeneral");
-	NSString *name = TGTopicString(topic, @"name");
+- (UIImage *)avatarForTopic:(TDForumTopic *)topic {
+	TDForumTopicInfo *info = topic.info;
+	BOOL isGeneral = info.isGeneral;
+	NSString *name = info.name;
 	NSString *title = name.length ? name : TGStr_Topics_DefaultName();
 	NSString *initials = TGTopicInitial(title);
-	NSInteger rgb = TGTopicInteger(topic, @"iconColor");
+	NSInteger rgb = info.icon.color;
 
 	UIImage *avatar;
 	if (isGeneral)
@@ -62,9 +63,9 @@
 	else if (rgb > 0)
 		avatar = TGTopicAvatarImage(initials, kTopicAvatar, rgb);
 	else
-		avatar = [TGIcons avatarWithInitials:initials size:kTopicAvatar colourId:topicId];
+		avatar = [TGIcons avatarWithInitials:initials size:kTopicAvatar colourId:info.forumTopicId];
 
-	long long iconEmojiId = isGeneral ? 0 : TGTopicLongLong(topic, @"iconEmojiId");
+	long long iconEmojiId = isGeneral ? 0 : info.icon.customEmojiId;
 	if (iconEmojiId) {
 		UIImage *customEmojiImage = TGCustomEmojiCachedImage(iconEmojiId);
 		if (customEmojiImage)
@@ -75,16 +76,16 @@
 	return avatar;
 }
 
-- (void)openTopic:(NSDictionary *)topic {
+- (void)openTopic:(TDForumTopic *)topic {
 	if (self.reordering)
 		return;
 	[self.view endEditing:YES];
 
-	long long threadId = TGTopicLongLong(topic, @"threadId");
+	int32_t threadId = topic.info.forumTopicId;
 	if (threadId == 0)
 		return;
 
-	NSString *name = TGTopicString(topic, @"name");
+	NSString *name = topic.info.name;
 	TGChatViewController *vc = [[TGChatViewController alloc] init];
 	vc.chatId = self.chatId;
 	vc.threadId = threadId;
@@ -93,7 +94,7 @@
 	[self.navigationController pushViewController:vc animated:YES];
 
 	int32_t topicId = [self topicIdOf:topic];
-	if (topicId != 0 && TGTopicInteger(topic, @"unread") > 0)
+	if (topicId != 0 && topic.unreadCount > 0)
 		[[TGClient shared] markForumTopicReadInChat:self.chatId topic:topicId completion:nil];
 }
 

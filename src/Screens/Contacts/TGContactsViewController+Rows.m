@@ -67,8 +67,8 @@
 		data.primaryBold = YES;
 	}
 
-	NSDictionary *badges = [self cachedBadgesForUserId:userId];
-	BOOL flagged = [badges[@"isScam"] boolValue] || [badges[@"isFake"] boolValue];
+	TGPeerBadges *badges = [self cachedBadgesForUserId:userId];
+	BOOL flagged = badges.isScam || badges.isFake;
 	NSString *phone = TGContactString(u, @"phone");
 	NSString *subtitle = self.pickerMode
 		? (phone.length ? [NSString stringWithFormat:@"+%@", phone] : @"")
@@ -76,18 +76,18 @@
 	data.subtitleOnline = [u[@"isOnline"] boolValue] && !self.pickerMode;
 	data.subtitleFlagged = flagged && !self.pickerMode;
 	if (data.subtitleFlagged) {
-		NSString *mark = [badges[@"isScam"] boolValue]
+		NSString *mark = badges.isScam
 			? TGStr_Message_ScamAccount().uppercaseString
 			: TGStr_Message_FakeAccount().uppercaseString;
 		subtitle = subtitle.length ? [NSString stringWithFormat:@"%@ · %@", mark, subtitle] : mark;
 	}
 	data.subtitle = subtitle;
 
-	data.verified = [badges[@"isVerified"] boolValue];
+	data.verified = badges.isVerified;
 	data.closeFriend = !self.pickerMode && [self isCloseFriend:u];
-	if ([badges[@"isPremium"] boolValue]) {
-		NSDictionary *emojiStatus = [self cachedEmojiStatusForUserId:userId];
-		UIImage *statusImage = emojiStatus.count ? [self cachedEmojiStatusImageForIcon:emojiStatus] : nil;
+	if (badges.isPremium) {
+		TGEmojiBadge *emojiStatus = [self cachedEmojiStatusForUserId:userId];
+		UIImage *statusImage = emojiStatus ? [self cachedEmojiStatusImageForIcon:emojiStatus] : nil;
 		data.premiumImage = statusImage ?: TGContactsScaledImage(@"tgpremiumicon.png", kContactBadgeSide);
 	}
 

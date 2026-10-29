@@ -1,14 +1,15 @@
 #import "tg_chat_title_premium_tests.h"
 #import "../../src/Views/TGChatTitlePremium.h"
+#import "../../src/TDLibClient/TGUserStatusDerivation.h"
 
 TGTestOutcome TGChatTitlePremiumTestWhoGetsTheStar(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectTrue(&outcome, TGChatTitleShowsPremium(@{@"isPremium" : @YES}),
+	TGTestExpectTrue(&outcome, TGChatTitleShowsPremium([TGPeerBadges badgesWithVerified:NO scam:NO fake:NO premium:YES]),
 		"a premium account shows the star beside the name");
-	TGTestExpectTrue(&outcome, !TGChatTitleShowsPremium(@{@"isPremium" : @NO}),
+	TGTestExpectTrue(&outcome, !TGChatTitleShowsPremium([TGPeerBadges badgesWithVerified:NO scam:NO fake:NO premium:NO]),
 		"a non-premium account shows no star");
-	TGTestExpectTrue(&outcome, !TGChatTitleShowsPremium(@{}),
+	TGTestExpectTrue(&outcome, !TGChatTitleShowsPremium([TGPeerBadges badgesWithVerified:NO scam:NO fake:NO premium:NO]),
 		"badges without the flag show no star");
 	TGTestExpectTrue(&outcome, !TGChatTitleShowsPremium(nil),
 		"badges that never arrived show no star");

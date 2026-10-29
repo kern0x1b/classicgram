@@ -15,7 +15,7 @@ What lives here, what loads when, and how to add to it without turning it back i
 | `.claude/clean.sh` | No — gitignored | Never automatically. Run by hand when disk usage looks high or worktrees need pruning. |
 | `.claude/commands/` | No — gitignored | Slash-command definitions (currently `perf-audit.md`); loaded when that command is invoked. |
 | `.claude/settings.json` | **Yes** | Read by Claude Code at session start; wires the `PreToolUse` hook below. |
-| `.claude/hooks/guard-device.py` | **Yes** | Runs before every `Bash` tool call — refuses `killall SpringBoard`/`uicache`/deleting the app bundle/a hard `kill -9` on Telegram/any `telegramdev://send` or `telegramdev://call`. |
+| `.claude/hooks/guard-device.lua` | **Yes** | Runs before every `Bash` tool call — refuses `killall SpringBoard`/`uicache`/deleting the app bundle/a hard `kill -9` on Telegram/any `telegramdev://send` or `telegramdev://call`. |
 
 The gitignore was narrowed deliberately (`fc3a131`) to exactly `../iTgLegacy-notes/`,
 `.claude/screenshots/`, `.claude/clean.sh`, `.claude/commands/`, `.claude/AUDIT-LOG.md` — everything else under `.claude/`,
@@ -38,7 +38,7 @@ incident (a respring, a logged-out user, a reverted design decision)? If yes, an
 *every* task, it belongs in AGENTS.md. If yes, but only to a specific *kind* of task, it belongs in
 a skill. If a rule must hold with zero exceptions no matter what Claude decides, prose in either
 place is a request, not a guarantee — see `code.claude.com/docs/en/hooks` and consider a
-`PreToolUse`/`PostToolUse` hook in `.claude/settings.json` instead, the way `guard-device.py`
+`PreToolUse`/`PostToolUse` hook in `.claude/settings.json` instead, the way `guard-device.lua`
 already blocks a respring, `uicache`, deleting the app bundle, or a hard kill of Telegram before
 the `Bash` tool call that would do it ever runs.
 
@@ -46,7 +46,7 @@ the `Bash` tool call that would do it ever runs.
 
 - **`device-deploy`** — building, SSH access, resigning, stop/start, the debug URL harness, and
   what must never be done to a physical device.
-- **`look-verify`** — running `scripts/check-bubble-geometry.py`, its known false failures, nearest-neighbor
+- **`look-verify`** — running `scripts/check-bubble-geometry.lua`, its known false failures, nearest-neighbor
   zoom, and the look/behavior authority order (2013 original vs. modern Telegram-iOS vs. our own
   code).
 - **`build-and-verify`** — the armv7 build, reading `make` output correctly, worktree symlink

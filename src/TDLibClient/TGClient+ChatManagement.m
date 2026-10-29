@@ -1,6 +1,7 @@
 #import "TDLib.h"
 #import "TGClient+ChatState.h"
 #import "TGFlattenBusiness.h"
+#import "TGUserStatusDerivation.h"
 #import "TGStrings.h"
 #import "TGChatPositions.h"
 #import "TGClient+ChatManagement.h"
@@ -1088,7 +1089,7 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[self forumTopic:(int32_t)topicId inChat:chatId completion:^(NSDictionary *topic, TDError *error) {
+	[self forumTopic:(int32_t)topicId inChat:chatId completion:^(TDForumTopic *topic, TDError *error) {
 		TGClient *strongSelf = weakSelf;
 		if (error || !strongSelf) {
 			if (completion)
@@ -1096,8 +1097,8 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 					error ?: TGCMFailure(@"Client is gone"));
 			return;
 		}
-		BOOL topicClosed = [topic[@"isClosed"] boolValue];
-		BOOL topicIsOutgoing = [topic[@"isOutgoing"] boolValue];
+		BOOL topicClosed = topic.info.isClosed;
+		BOOL topicIsOutgoing = topic.info.isOutgoing;
 		[strongSelf myRightsInChat:chatId completion:^(NSDictionary *rights, TDError *rightsError) {
 			TGClient *innerSelf = weakSelf;
 			if (rightsError || !innerSelf) {
@@ -1461,7 +1462,7 @@ NSString *TGDraftText(id draftMessage) {
 				completion(nil, error);
 				return;
 			}
-			completion(TGUserStatusInfo(user.rawJSON[@"status"])[@"text"], nil);
+			completion([TGUserPresence presenceForStatus:user.status].text, nil);
 		}];
 }
 

@@ -474,7 +474,7 @@
 		if (!name.length)
 			return NO;
 		__weak typeof(self) weakSelf = self;
-		[TGStickerCatalogService stickerSetWithName:name completion:^(NSDictionary *set) {
+		[TGStickerCatalogService stickerSetWithName:name completion:^(TDStickerSet *set) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -484,7 +484,7 @@
 			}
 			TGStickersViewController *preview = [[TGStickersViewController alloc] initWithPage:TGStickersPageSet];
 			preview.set = set;
-			preview.setId = [set[@"id"] longLongValue];
+			preview.setId = set.identifier;
 			[strongSelf.navigationController pushViewController:preview animated:YES];
 		}];
 		return YES;
