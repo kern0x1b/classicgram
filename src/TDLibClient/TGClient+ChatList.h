@@ -1,4 +1,5 @@
 #import "TGClient.h"
+#import "TGClient+TDSenders.h"
 #import "TGChatListId.h"
 
 NS_ASSUME_NONNULL_BEGIN
@@ -133,8 +134,6 @@ extern NSString *const TGUnreadChatCountDidChangeNotification;
 
 - (void)removeTopChat:(int64_t)chatId;
 
-- (void)addRecentlyFoundChat:(int64_t)chatId;
-- (void)removeRecentlyFoundChat:(int64_t)chatId;
 - (void)clearRecentlyFoundChats;
 
 #pragma mark - chat titles

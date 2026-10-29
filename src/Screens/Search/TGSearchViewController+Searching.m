@@ -21,6 +21,7 @@
 #import "TGChatSummary.h"
 #import "TGClient+ChatList.h"
 #import "TGClient+SecretChats.h"
+#import "TGClient+TDSenders.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
@@ -69,7 +70,7 @@
 	[[NSUserDefaults standardUserDefaults] setObject:updated
 											  forKey:[TGAccountManager defaultsKey:kSearchRecentsKey]];
 	[[NSUserDefaults standardUserDefaults] synchronize];
-	[[TGClient shared] addRecentlyFoundChat:[row[@"chatId"] longLongValue]];
+	[[TGClient shared] tdAddRecentlyFoundChatWithChatId:([row[@"chatId"] longLongValue]) completion:nil];
 }
 
 - (void)forgetRecentChat:(int64_t)chatId {
@@ -93,7 +94,7 @@
 		[keptRemote addObject:old];
 	}
 	self.remoteRecents = keptRemote;
-	[[TGClient shared] removeRecentlyFoundChat:chatId];
+	[[TGClient shared] tdRemoveRecentlyFoundChatWithChatId:chatId completion:nil];
 	[self rebuildSections];
 }
 
