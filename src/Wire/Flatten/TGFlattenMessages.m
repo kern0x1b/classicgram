@@ -7,6 +7,7 @@
 #import "TDLib.h"
 #import "TGMessageModel.h"
 #import "TGFlattenValues.h"
+#import "TGFlattenMessage.h"
 #import <math.h>
 
 static NSDictionary *TGMsgDictOf(id value) {
@@ -247,4 +248,23 @@ NSString *TGSendFailureMessage(NSDictionary *sendingState, BOOL slowModeActiveFo
 	}
 
 	return TGFlattenLength(errorMessage) ? errorMessage : nil;
+}
+
+NSArray *TGFlattenQuickReplyMessages(NSDictionary *result, TGFlattenContext *context) {
+	NSMutableArray *out = [NSMutableArray array];
+	NSArray *messages = result[@"messages"];
+	if (![messages isKindOfClass:NSArray.class])
+		return out;
+	for (NSDictionary *m in messages) {
+		if (![m isKindOfClass:NSDictionary.class])
+			continue;
+		NSDictionary *flat = TGFlattenMessage(m, context);
+		if (!flat)
+			continue;
+		TDQuickReplyMessage *typed = [TDQuickReplyMessage objectWithJSON:m];
+		NSMutableDictionary *entry = [flat mutableCopy];
+		entry[@"canBeEdited"] = @(typed.canBeEdited);
+		[out addObject:entry];
+	}
+	return out;
 }

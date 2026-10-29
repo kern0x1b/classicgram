@@ -130,22 +130,6 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 	completion(result.link.length ? result.link : nil, result.isPublic);
 }
 
-static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
-	NSMutableArray *out = [NSMutableArray array];
-	NSArray *messages = result[@"messages"];
-	if (![messages isKindOfClass:NSArray.class])
-		return out;
-	TGFlattenContext *context = TGCurrentFlattenContext();
-	for (NSDictionary *m in messages) {
-		if (![m isKindOfClass:NSDictionary.class])
-			continue;
-		NSDictionary *flat = TGFlattenMessage(m, context);
-		if (flat)
-			[out addObject:flat];
-	}
-	return out;
-}
-
 @implementation TGClient (Messages)
 
 #pragma mark - sending
@@ -1242,7 +1226,7 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 	} else if (updateKind == TDUpdateKindUpdateQuickReplyShortcutMessages) {
 		NSNumber *shortcutId = obj[@"shortcut_id"];
 		if ([shortcutId isKindOfClass:NSNumber.class])
-			TGQuickReplyMessagesStore()[shortcutId] = TGFlattenedQuickReplyMessageList(obj);
+			TGQuickReplyMessagesStore()[shortcutId] = TGFlattenQuickReplyMessages(obj, TGCurrentFlattenContext());
 		[[NSNotificationCenter defaultCenter]
 			postNotificationName:TGQuickReplyShortcutMessagesUpdatedNotification
 						  object:shortcutId];

@@ -23,7 +23,6 @@ static NSDictionary<NSString *, NSArray<Class> *> *TGChatRowsFlatExpectations(vo
 			@"needAnotherReplyQuote": @[NSNumber.class],
 			@"needDropReply": @[NSNumber.class],
 			@"requiredPaidMessageStarCount": @[NSNumber.class],
-			@"canBeEdited": @[NSNumber.class],
 			@"id": @[NSNumber.class],
 			@"text": @[NSString.class],
 			@"captionText": @[NSString.class],

@@ -1,5 +1,6 @@
 #import "tg_flatten_messages_tests.h"
 #import "../../src/Wire/Flatten/TGFlattenMessages.h"
+#import "../support/tg_flatten_message_fixture.h"
 #import "../../src/Wire/Message/TGMessageModel.h"
 #import "TDLib.h"
 #import "../../src/TDLibClient/TGMessagesDerivation.h"
@@ -771,6 +772,58 @@ TGTestOutcome TGFlattenMessagesTestNotificationSoundPathIsNilForVideo(void) {
 	TGTestExpectTrue(&outcome,
 			TGMsgNotificationSoundPathFromRaw(message) == nil,
 			"a video message is never a notification sound, whatever its file looks like");
+
+	return outcome;
+}
+
+TGTestOutcome TGFlattenMessagesTestQuickReplyCarriesTheTypedEditFlag(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	NSDictionary *editable = @{
+		@"@type" : @"quickReplyMessage",
+		@"id" : @1,
+		@"can_be_edited" : @YES,
+		@"content" : @{@"@type" : @"messageText",
+			@"text" : @{@"@type" : @"formattedText", @"text" : @"one"}},
+	};
+	NSDictionary *fixed = @{
+		@"@type" : @"quickReplyMessage",
+		@"id" : @2,
+		@"can_be_edited" : @NO,
+		@"content" : @{@"@type" : @"messageText",
+			@"text" : @{@"@type" : @"formattedText", @"text" : @"two"}},
+	};
+	NSArray *flat = TGFlattenQuickReplyMessages(@{@"messages" : @[editable, fixed]},
+			TGFlattenMessageFixtureContext());
+
+	TGTestExpectEqualInteger(&outcome, (NSInteger)flat.count, 2,
+			"both quick reply messages must reach the list");
+	TGTestExpectTrue(&outcome, [flat[0][@"canBeEdited"] boolValue],
+			"a quick reply message TDLib marks can_be_edited is editable from the list");
+	TGTestExpectEqualLongLong(&outcome, [flat[1][@"id"] longLongValue], 2,
+			"the edit flag must stay on the message it was read from, in list order");
+	TGTestExpectTrue(&outcome, ![flat[1][@"canBeEdited"] boolValue],
+			"a quick reply message TDLib marks can_be_edited false is not editable");
+
+	return outcome;
+}
+
+TGTestOutcome TGFlattenMessagesTestPlainMessageCarriesNoEditFlag(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	NSDictionary *message = @{
+		@"@type" : @"message",
+		@"id" : @3,
+		@"date" : @1700000000,
+		@"is_outgoing" : @YES,
+		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @42},
+		@"content" : @{@"@type" : @"messageText",
+			@"text" : @{@"@type" : @"formattedText", @"text" : @"plain"}},
+	};
+	NSDictionary *flat = TGFlattenMessage(message, TGFlattenMessageFixtureContext());
+
+	TGTestExpectTrue(&outcome, flat != nil && flat[@"canBeEdited"] == nil,
+			"a message has no can_be_edited on the wire, so the flat dictionary must not carry an edit flag that would always read NO");
 
 	return outcome;
 }

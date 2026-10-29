@@ -1677,7 +1677,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"needAnotherReplyQuote" : TGFlattenDictOf(sending)[@"need_another_reply_quote"] ?: @NO,
 		@"needDropReply" : TGFlattenDictOf(sending)[@"need_drop_reply"] ?: @NO,
 		@"requiredPaidMessageStarCount" : @(TGFlattenLongLong(TGFlattenDictOf(sending)[@"required_paid_message_star_count"])),
-		@"canBeEdited" : @(TGFlattenBool(TGFlattenDictOf(m)[@"can_be_edited"])),
 		@"id" : TGFlattenDictOf(m)[@"id"] ?: @(0),
 		@"text" : text,
 		@"captionText" : ((!disappearingText &&

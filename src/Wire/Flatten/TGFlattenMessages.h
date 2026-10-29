@@ -19,4 +19,8 @@ NSArray *TGMentionNameRunsFromEntities(NSArray<TDTextEntity *> * _Nullable entit
 
 NSString * _Nullable TGSendFailureMessage(NSDictionary * _Nullable sendingState, BOOL slowModeActiveForChat);
 
+@class TGFlattenContext;
+
+NSArray *TGFlattenQuickReplyMessages(NSDictionary *result, TGFlattenContext *context);
+
 NS_ASSUME_NONNULL_END
