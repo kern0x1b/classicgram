@@ -1306,7 +1306,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	NSInteger callSeconds = 0;
 	NSString *audioTitle = nil, *audioPerformer = nil;
 	NSNumber *albumCoverId = nil;
-	BOOL audioIsLocal = NO;
 	NSNumber *photoW = nil, *photoH = nil;
 	NSArray *photoSizes = nil;
 	NSDictionary *minithumb = nil;
@@ -1457,7 +1456,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 				if (![albumCoverId isKindOfClass:NSNumber.class])
 					albumCoverId = nil;
 				duration = TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"duration"];
-				audioIsLocal = TGFlattenBool(TGFlattenDictOf(TGFlattenDictOf(TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"audio"])[@"local"])[@"is_downloading_completed"]);
 				NSString *title = TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"title"];
 				NSString *performer = TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"performer"];
 				audioTitle = [title isKindOfClass:NSString.class] ? title : nil;
@@ -1794,7 +1792,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	int64_t forwardChatId = 0;
 	int64_t forwardMessageId = 0;
 	BOOL forwardIsChannel = NO;
-	BOOL forwardIsHiddenUser = NO;
 	switch (origin.kind) {
 		case TDMessageOriginKindMessageOriginUser: {
 			forwardUserId = ((TDMessageOriginUser *)origin).senderUserId;
@@ -1804,7 +1801,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		}
 		case TDMessageOriginKindMessageOriginHiddenUser: {
 			forwardFrom = ((TDMessageOriginHiddenUser *)origin).senderName;
-			forwardIsHiddenUser = YES;
 			break;
 		}
 		case TDMessageOriginKindMessageOriginChannel: {
@@ -1946,7 +1942,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"forwardChatId" : [NSNumber numberWithLongLong:forwardChatId],
 		@"forwardMessageId" : [NSNumber numberWithLongLong:forwardMessageId],
 		@"forwardIsChannel" : @(forwardIsChannel),
-		@"forwardIsHiddenUser" : @(forwardIsHiddenUser),
 		@"viaBotId" : [NSNumber numberWithLongLong:TGFlattenLongLong(TGFlattenDictOf(m)[@"via_bot_user_id"])],
 		@"edited" : @(TGFlattenDouble(TGFlattenDictOf(m)[@"edit_date"]) > 0),
 		@"kind" : ctype ?: @"",
@@ -1982,7 +1977,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"audioTitle" : audioTitle ?: @"",
 		@"audioPerformer" : audioPerformer ?: @"",
 		@"albumCoverId" : albumCoverId ?: [NSNull null],
-		@"audioIsLocal" : @(audioIsLocal),
 		@"service" : @(isService),
 		@"serviceNamesAuthor" : @(serviceNamesAuthor),
 		@"serviceActor" : (isService ? actorName : @""),
@@ -1995,9 +1989,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"transcript" : transcript ?: [NSNull null],
 		@"channelPost" : TGFlattenDictOf(m)[@"is_channel_post"] ?: @NO,
 		@"effectId" : TGFlattenDictOf(m)[@"effect_id"] ?: @0,
-		@"signature" : ([TGFlattenDictOf(m)[@"author_signature"] isKindOfClass:NSString.class]
-				? TGFlattenDictOf(m)[@"author_signature"]
-				: @""),
 		@"views" : TGFlattenDictOf(TGFlattenDictOf(m)[@"interaction_info"])[@"view_count"] ?: @(0),
 		@"commentCount" : @(replyInfo.replyCount),
 		@"commentLastMessageId" : @(replyInfo.lastMessageId),

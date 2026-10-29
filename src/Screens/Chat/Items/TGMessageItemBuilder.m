@@ -327,7 +327,7 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 									date:[flat[@"date"] doubleValue]
 							  isOutgoing:isOutgoing
 						   isChannelPost:[flat[@"channelPost"] boolValue]
-						 authorSignature:flat[@"signature"] ?: @""
+						 authorSignature:TGMessageModel(flat).authorSignature ?: @""
 								isEdited:[flat[@"edited"] boolValue]
 							   isService:isService
 					  serviceNamesAuthor:[flat[@"serviceNamesAuthor"] boolValue]
@@ -372,7 +372,7 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 								  dayText:resolved.dayText
 						senderDisplayName:resolved.senderDisplayName
 					   forwardDisplayName:resolved.forwardDisplayName
-					    viaBotDisplayName:resolved.viaBotDisplayName
+						viaBotDisplayName:resolved.viaBotDisplayName
 				 forwardOriginIsReachable:resolved.forwardOriginIsReachable
 					  forwardAvatarUserId:resolved.forwardAvatarUserId
 					  forwardAvatarChatId:resolved.forwardAvatarChatId
@@ -380,7 +380,7 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 						   bodyRichLayout:resolved.bodyRichLayout
 								stampText:resolved.stampText
 							viewCountText:resolved.viewCountText
-							signatureText:flat[@"signature"] ?: @""
+							signatureText:TGMessageModel(flat).authorSignature ?: @""
 						  serviceLineText:resolved.serviceLineText
 						  quoteAuthorText:resolved.quoteAuthorText
 							quoteBodyText:resolved.quoteBodyText

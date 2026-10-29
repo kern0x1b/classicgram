@@ -365,7 +365,7 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 	if ([m[@"forward"] length] == 0)
 		return NO;
 
-	if ([m[@"forwardIsHiddenUser"] boolValue])
+	if ([TGMessageModel(m).forwardInfo.origin isKindOfClass:TDMessageOriginHiddenUser.class])
 		return NO;
 
 	if ([m[@"forwardIsChannel"] boolValue])
