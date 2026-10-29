@@ -241,7 +241,6 @@ sendGiftPurchaseOffer | not implemented: payments
 processGiftPurchaseOffer | not implemented: payments
 getGiftsForCrafting | not implemented: payments
 getUpgradedGiftsPromotionalAnimation | not implemented: payments
-getSupportUser | not implemented: users
 searchBackground | not implemented: settings
 setCustomLanguagePack | not implemented: settings
 editCustomLanguagePackInfo | not implemented: settings

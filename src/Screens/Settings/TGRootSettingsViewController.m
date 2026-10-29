@@ -12,6 +12,7 @@
 #import "TGCallsViewController.h"
 #import "TGChatViewController.h"
 #import "TGClient+Network.h"
+#import "TGClient+Contacts.h"
 #import "TGDataViewController.h"
 #import "TGEditProfileViewController.h"
 #import "TGFileDownloadService.h"
@@ -632,15 +633,19 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	return chat;
 }
 
+- (void)showSupportChatCouldNotBeOpened {
+	UIAlertView *alert = [UIAlertView alloc];
+	alert = [alert initWithTitle:TGStr_SettingsSearch_Synonyms_Support()
+		message:TGStr_Settings_TheSupportChatCouldNotBe()
+		delegate:nil
+		cancelButtonTitle:TGStr_Common_OK()
+		otherButtonTitles:nil];
+	[alert show];
+}
+
 - (void)openSupportChat:(int64_t)chatId title:(NSString *)title {
 	if (!self.navigationController) {
-		UIAlertView *alert = [UIAlertView alloc];
-		alert = [alert initWithTitle:TGStr_SettingsSearch_Synonyms_Support()
-			message:TGStr_Settings_TheSupportChatCouldNotBe()
-			delegate:nil
-			cancelButtonTitle:TGStr_Common_OK()
-			otherButtonTitles:nil];
-		[alert show];
+		[self showSupportChatCouldNotBeOpened];
 		return;
 	}
 	TGChatViewController *chat = [[TGChatViewController alloc] init];
@@ -725,9 +730,11 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 
 - (void)openSupport {
 	__weak typeof(self) weakSelf = self;
-	[TGSettingsService chatWithUsername:@"BotSupport" completion:^(int64_t chatId, NSString *title) {
-		if (!chatId)
+	[[TGClient shared] supportChatWithCompletion:^(int64_t chatId, NSString *title, TDError *error) {
+		if (error) {
+			[weakSelf showSupportChatCouldNotBeOpened];
 			return;
+		}
 		[weakSelf openSupportChat:chatId title:title];
 	}];
 }

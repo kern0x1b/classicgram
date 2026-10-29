@@ -2,6 +2,7 @@
 #import "TGClient+Private.h"
 #import "TGClient+Contacts.h"
 #import "TGClient+TypedAnswer.h"
+#import "TGClient+TDSenders.h"
 #import "TGContactDerivation.h"
 #import "TGUserStatusDerivation.h"
 #import "TGPerfLogging.h"
@@ -733,6 +734,22 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 					}
 				}];
 		}
+	}];
+}
+
+- (void)supportChatWithCompletion:(void (^)(int64_t chatId, NSString *title, TDError *error))completion {
+	[self tdGetSupportUserStrictWithCompletion:^(TDUser *user, TDError *error) {
+		if (error) {
+			if (completion)
+				completion(0, nil, error);
+			return;
+		}
+		NSString *title = [[NSString stringWithFormat:@"%@ %@", user.firstName, user.lastName]
+			stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+		[self privateChatWithUser:user.identifier completion:^(int64_t chatId, TDError *chatError) {
+			if (completion)
+				completion(chatError ? 0 : chatId, title, chatError);
+		}];
 	}];
 }
 
