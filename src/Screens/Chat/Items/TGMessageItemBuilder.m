@@ -280,16 +280,16 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 			TGVenueContent *venueContent = [TGVenueContent alloc];
 			return [venueContent initWithLatitude:TGFlatDouble(flat, @"lat")
 										longitude:TGFlatDouble(flat, @"lon")
-											title:flat[@"venueTitle"] ?: @""
-										  address:flat[@"venueAddress"] ?: @""];
+											title:((TDMessageVenue *)TGMessageModel(flat).content).venue.title ?: @""
+										  address:((TDMessageVenue *)TGMessageModel(flat).content).venue.address ?: @""];
 		}
 		case TGMessageContentKindLiveLocation: {
 			TGLiveLocationContent *liveLocationContent = [TGLiveLocationContent alloc];
 			return [liveLocationContent initWithLatitude:TGFlatDouble(flat, @"lat")
 											   longitude:TGFlatDouble(flat, @"lon")
 												  period:TGFlatInteger(flat, @"livePeriod")
-											   expiresIn:TGFlatInteger(flat, @"liveExpiresIn")
-												 heading:TGFlatInteger(flat, @"liveHeading")];
+											   expiresIn:((TDMessageLiveLocation *)TGMessageModel(flat).content).expiresIn
+												 heading:((TDMessageLiveLocation *)TGMessageModel(flat).content).location.heading];
 		}
 		case TGMessageContentKindExpiredMedia:
 			return [TGTextContent new];

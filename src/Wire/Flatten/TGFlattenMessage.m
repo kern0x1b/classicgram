@@ -1287,7 +1287,7 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	BOOL supportsStreaming = NO;
 	NSDictionary *contactInfo = nil;
 	NSString *venueTitle = nil, *venueAddress = nil;
-	NSInteger livePeriod = 0, liveExpiresIn = 0, liveHeading = 0;
+	NSInteger livePeriod = 0, liveExpiresIn = 0;
 	NSTimeInterval liveExpiresAt = 0;
 	NSNumber *photoFileId = nil;
 	NSNumber *docFileId = nil;
@@ -1609,7 +1609,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 				latitude = TGFlattenDictOf(loc)[@"latitude"];
 				longitude = TGFlattenDictOf(loc)[@"longitude"];
 				livePeriod = TGFlattenInteger(TGFlattenDictOf(live)[@"live_period"]);
-				liveHeading = TGFlattenInteger(TGFlattenDictOf(live)[@"heading"]);
 				liveExpiresIn = TGFlattenInteger(TGFlattenDictOf(content)[@"expires_in"]);
 				liveExpiresAt = TGDestructDeadlineFromRemaining(liveExpiresIn,
 					[NSDate timeIntervalSinceReferenceDate]);
@@ -1978,12 +1977,8 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"contactPhone" : TGFlattenDictOf(contactInfo)[@"phone_number"] ?: @"",
 		@"contactVcard" : [TGFlattenDictOf(contactInfo)[@"vcard"] isKindOfClass:NSString.class] ? TGFlattenDictOf(contactInfo)[@"vcard"] : @"",
 		@"contactUserId" : TGFlattenDictOf(contactInfo)[@"user_id"] ?: @0,
-		@"venueTitle" : venueTitle ?: @"",
-		@"venueAddress" : venueAddress ?: @"",
 		@"livePeriod" : @(livePeriod),
-		@"liveExpiresIn" : @(liveExpiresIn),
 		@"liveExpiresAt" : @(liveExpiresAt),
-		@"liveHeading" : @(liveHeading),
 		@"audioTitle" : audioTitle ?: @"",
 		@"audioPerformer" : audioPerformer ?: @"",
 		@"albumCoverId" : albumCoverId ?: [NSNull null],
