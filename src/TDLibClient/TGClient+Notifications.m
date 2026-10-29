@@ -416,8 +416,9 @@ NSString *const TGReactionNotificationSoundIdKey = @"TGReactionNotificationSound
 		return [text isKindOfClass:[NSDictionary class]] ? TGNotifString(text, @"text") : @"";
 	}
 
-	NSString *disappearingLabel = TGMediaContentDisappears(content)
-		? TGDisappearingMediaLabel(type)
+	TDMessageContent *typed = [TDMessageContent objectWithJSON:content];
+	NSString *disappearingLabel = TGMediaContentDisappears(typed)
+		? TGDisappearingMediaLabel(typed)
 		: nil;
 	if (disappearingLabel)
 		return disappearingLabel;
@@ -509,7 +510,7 @@ NSString *const TGReactionNotificationSoundIdKey = @"TGReactionNotificationSound
 	if (TDMessageContentKindForTypeName(type) == TDMessageContentKindMessagePinMessage)
 		return TGStr_Message_PinnedGenericMessage(TGNotifActorOrSomeone(actorName));
 
-	NSString *kindLabel = TGMessageContentKindLabel(content);
+	NSString *kindLabel = TGMessageContentKindLabel(typed);
 	if (kindLabel.length)
 		return kindLabel;
 
