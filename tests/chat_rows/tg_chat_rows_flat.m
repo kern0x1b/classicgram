@@ -36,8 +36,6 @@ static NSDictionary<NSString *, NSArray<Class> *> *TGChatRowsFlatExpectations(vo
 			@"date": @[NSNumber.class],
 			@"outgoing": @[NSNumber.class],
 			@"caption": @[NSString.class],
-			@"livePeriod": @[NSNumber.class],
-			@"liveExpiresAt": @[NSNumber.class],
 			@"service": @[NSNumber.class],
 			@"serviceNamesAuthor": @[NSNumber.class],
 			@"serviceActor": @[NSString.class],

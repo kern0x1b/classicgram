@@ -284,8 +284,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 	TGMessagePresentation *tracked = [self trackedLiveLocationMessage];
 	if (!tracked)
 		return NO;
-	return TGLiveLocationHasExpired([tracked.flat[@"livePeriod"] integerValue],
-		[tracked.flat[@"liveExpiresAt"] doubleValue], [NSDate timeIntervalSinceReferenceDate]);
+	return TGLiveLocationHasExpired(tracked.livePeriod, tracked.liveExpiresAt, [NSDate timeIntervalSinceReferenceDate]);
 }
 
 - (void)stopExpiredLiveLocationTracking {
@@ -304,7 +303,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 	for (TGMessagePresentation *m in self.messages) {
 		if (![m.message.content.typeName isEqualToString:@"messageLiveLocation"])
 			continue;
-		if (!TGLiveLocationHasExpired([m.flat[@"livePeriod"] integerValue], [m.flat[@"liveExpiresAt"] doubleValue], now))
+		if (!TGLiveLocationHasExpired(m.livePeriod, m.liveExpiresAt, now))
 			return YES;
 	}
 	return NO;

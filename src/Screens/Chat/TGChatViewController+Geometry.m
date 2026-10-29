@@ -603,10 +603,10 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 }
 
 - (NSString *)liveLocationLineFor:(TGMessagePresentation *)m {
-	NSInteger period = [m.flat[@"livePeriod"] integerValue];
+	NSInteger period = m.livePeriod;
 	if (period <= 0)
 		return nil;
-	NSTimeInterval expiresAt = [m.flat[@"liveExpiresAt"] doubleValue];
+	NSTimeInterval expiresAt = m.liveExpiresAt;
 	NSTimeInterval now = [NSDate timeIntervalSinceReferenceDate];
 	if (TGLiveLocationHasExpired(period, expiresAt, now))
 		return TGStr_Chat_LiveLocationEnded();

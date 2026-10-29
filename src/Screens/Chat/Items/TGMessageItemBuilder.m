@@ -29,11 +29,6 @@
 #import "TGVenueContent.h"
 #import "TGLiveLocationContent.h"
 
-static NSInteger TGFlatInteger(NSDictionary *flat, NSString *key) {
-	id value = flat[key];
-	return [value isKindOfClass:NSNumber.class] ? [value integerValue] : 0;
-}
-
 static TGMessageContentKind TGMessageItemBuilderKind(NSDictionary *flat, NSString *restrictionReason, BOOL isService) {
 	if (isService)
 		return TGMessageContentKindService;
@@ -267,7 +262,7 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TDLocat
 			TGLiveLocationContent *liveLocationContent = [TGLiveLocationContent alloc];
 			return [liveLocationContent initWithLatitude:location.latitude
 											   longitude:location.longitude
-												  period:TGFlatInteger(flat, @"livePeriod")
+												  period:((TDMessageLiveLocation *)TGMessageModel(flat).content).location.livePeriod
 											   expiresIn:((TDMessageLiveLocation *)TGMessageModel(flat).content).expiresIn
 												 heading:((TDMessageLiveLocation *)TGMessageModel(flat).content).location.heading];
 		}

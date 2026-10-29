@@ -11,7 +11,7 @@ int64_t TGOwnActiveLiveLocationMessageId(NSArray<TGMessagePresentation *> *messa
 			continue;
 		if (![m.flat[@"outgoing"] boolValue])
 			continue;
-		if (TGLiveLocationHasExpired([m.flat[@"livePeriod"] integerValue], [m.flat[@"liveExpiresAt"] doubleValue], now))
+		if (TGLiveLocationHasExpired(m.livePeriod, m.liveExpiresAt, now))
 			continue;
 		double date = [m.flat[@"date"] doubleValue];
 		if (bestMessageId != 0 && date <= bestDate)

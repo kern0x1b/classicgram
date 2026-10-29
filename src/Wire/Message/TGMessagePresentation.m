@@ -50,7 +50,10 @@ NSString *TGServiceGroupCallTitle(TDMessageGroupCall *call, BOOL mine) {
 	if (self) {
 		_message = message;
 		_flat = [flat copy];
-		_destructAt = TGDestructDeadlineFromRemaining(message.selfDestructIn, [NSDate timeIntervalSinceReferenceDate]);
+		_destructAt = TGDestructDeadlineFromRemaining(message.selfDestructIn, context.now);
+		_liveExpiresAt = [message.content isKindOfClass:TDMessageLiveLocation.class]
+			? TGDestructDeadlineFromRemaining(((TDMessageLiveLocation *)message.content).expiresIn, context.now)
+			: 0;
 		_hasSpoiler = TGContentHasSpoiler(message.content) ||
 			(message.restrictionInfo.hasSensitiveContent && !context.ignoresSensitiveContentRestrictions);
 	}
@@ -79,6 +82,13 @@ NSString *TGServiceGroupCallTitle(TDMessageGroupCall *call, BOOL mine) {
 		thumbnail = photo.sizes.count ? photo.minithumbnail : nil;
 	}
 	return thumbnail.rawJSON;
+}
+
+- (NSInteger)livePeriod {
+	TDMessageContent *content = self.message.content;
+	if ([content isKindOfClass:TDMessageLiveLocation.class])
+		return ((TDMessageLiveLocation *)content).location.livePeriod;
+	return 0;
 }
 
 - (nullable TDLocation *)location {

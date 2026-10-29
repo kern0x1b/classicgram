@@ -11,6 +11,10 @@ static NSDictionary *TGFlattenMessageFixtureContent(NSDictionary *flat) {
 		content[@"photo"] = @{@"@type" : @"photo", @"sizes" : @[@{@"@type" : @"photoSize", @"type" : @"m",
 			@"photo" : @{@"@type" : @"file", @"id" : flat[@"photoId"] ?: @0},
 			@"width" : flat[@"photoWidth"] ?: @0, @"height" : flat[@"photoHeight"] ?: @0}]};
+	if ([flat[@"kind"] isEqualToString:@"messageLiveLocation"]) {
+		content[@"location"] = @{@"@type" : @"liveLocation", @"live_period" : flat[@"livePeriod"] ?: @0};
+		content[@"expires_in"] = flat[@"expiresIn"] ?: @0;
+	}
 	return content;
 }
 

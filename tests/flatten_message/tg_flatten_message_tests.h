@@ -27,6 +27,7 @@ TGTestOutcome TGFlattenMessageTestFlattensExpiredMediaMessage(void);
 TGTestOutcome TGFlattenMessageTestFlattensExpiredPhotoMessage(void);
 TGTestOutcome TGFlattenMessageTestFlattensChannelPostComments(void);
 TGTestOutcome TGFlattenMessageTestFlattensMessageEffectId(void);
+TGTestOutcome TGFlattenMessageTestPresentationDeadlinesUseContextNow(void);
 TGTestOutcome TGFlattenMessageTestFlattensSlotMachineDice(void);
 TGTestOutcome TGFlattenMessageTestFlattensSenderIdentity(void);
 TGTestOutcome TGFlattenMessageTestFlattensSchedulingState(void);

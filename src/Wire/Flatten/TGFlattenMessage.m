@@ -1121,8 +1121,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		: @"";
 	NSDictionary *mainFile = nil;
 	NSString *venueTitle = nil, *venueAddress = nil;
-	NSInteger livePeriod = 0, liveExpiresIn = 0;
-	NSTimeInterval liveExpiresAt = 0;
 	NSNumber *photoFileId = nil;
 	NSNumber *docFileId = nil;
 	NSString *docName = nil;
@@ -1381,10 +1379,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 					: live;
 				extra = TGStr_Message_LiveLocation();
 				latitude = TGFlattenDictOf(loc)[@"latitude"];
-				livePeriod = TGFlattenInteger(TGFlattenDictOf(live)[@"live_period"]);
-				liveExpiresIn = TGFlattenInteger(TGFlattenDictOf(content)[@"expires_in"]);
-				liveExpiresAt = TGDestructDeadlineFromRemaining(liveExpiresIn,
-					[NSDate timeIntervalSinceReferenceDate]);
 				break;
 			}
 			case TDMessageContentKindMessageInvoice: {
@@ -1624,8 +1618,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"date" : TGFlattenDictOf(m)[@"date"] ?: @(0),
 		@"outgoing" : TGFlattenDictOf(m)[@"is_outgoing"] ?: @NO,
 		@"caption" : caption ?: @"",
-		@"livePeriod" : @(livePeriod),
-		@"liveExpiresAt" : @(liveExpiresAt),
 		@"service" : @(isService),
 		@"serviceNamesAuthor" : @(serviceNamesAuthor),
 		@"serviceActor" : (isService ? actorName : @""),

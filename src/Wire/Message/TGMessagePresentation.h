@@ -18,6 +18,8 @@ NSString *TGServiceGroupCallTitle(TDMessageGroupCall *call, BOOL mine);
 @property (nonatomic, readonly, nullable) NSString *callTitle;
 @property (nonatomic, readonly) NSInteger callDuration;
 @property (nonatomic, readonly) NSTimeInterval destructAt;
+@property (nonatomic, readonly) NSInteger livePeriod;
+@property (nonatomic, readonly) NSTimeInterval liveExpiresAt;
 @property (nonatomic, readonly) BOOL hasSpoiler;
 @property (nonatomic, readonly, nullable) NSString *restrictionReason;
 @property (nonatomic, readonly, nullable) NSDictionary *minithumbnail;

@@ -447,6 +447,8 @@ int main(void) {
 				TGFlattenMessageTestFlattensChannelPostComments},
 			{"flatten_message_flattens_message_effect_id",
 				TGFlattenMessageTestFlattensMessageEffectId},
+			{"flatten_message_presentation_deadlines_use_context_now",
+				TGFlattenMessageTestPresentationDeadlinesUseContextNow},
 			{"flatten_message_flattens_slot_machine_dice",
 				TGFlattenMessageTestFlattensSlotMachineDice},
 			{"flatten_message_flattens_sender_identity",

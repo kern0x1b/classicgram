@@ -1555,6 +1555,34 @@ TGTestOutcome TGFlattenMessageTestFlattensCaptionAboveMediaAndLinkPreviewOptions
 	return outcome;
 }
 
+TGTestOutcome TGFlattenMessageTestPresentationDeadlinesUseContextNow(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGFlattenContext *context = [TGFlattenContext new];
+	context.now = 1000.0;
+	TDMessage *timed = [TDMessage objectWithJSON:@{
+		@"@type" : @"message",
+		@"id" : @5000000060,
+		@"is_outgoing" : @NO,
+		@"date" : @1700000060,
+		@"self_destruct_in" : @300.0,
+		@"content" : @{
+			@"@type" : @"messageLiveLocation",
+			@"location" : @{@"@type" : @"liveLocation", @"live_period" : @900},
+			@"expires_in" : @400,
+		},
+	}];
+	TGMessagePresentation *presented = [TGMessagePresentation presentationOfFlat:@{TGMessageModelKey : timed} context:context];
+	TGTestExpectTrue(&outcome, presented.destructAt == 1300.0,
+		"a self-destruct deadline must be the context's now plus self_destruct_in, not the wall clock");
+	TGTestExpectTrue(&outcome, presented.liveExpiresAt == 1400.0,
+		"a live location's deadline must be the context's now plus expires_in, not the wall clock");
+	TGTestExpectEqualLongLong(&outcome, presented.livePeriod, 900,
+		"a live location's live_period must come from the typed location");
+
+	return outcome;
+}
+
 TGTestOutcome TGFlattenMessageTestSendErrorMessageReadsSlowModeFromChatsById(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

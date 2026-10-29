@@ -809,6 +809,7 @@ TGFlattenContext *TGCurrentFlattenContext(void) {
 	context.ignoresSensitiveContentRestrictions =
 		[TGClient shared].ignoresSensitiveContentRestrictions;
 	context.chatsById = [[TGClient shared] chatsById];
+	context.now = [NSDate timeIntervalSinceReferenceDate];
 	return context;
 }
 
