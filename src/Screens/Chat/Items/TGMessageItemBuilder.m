@@ -177,13 +177,13 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 									  minithumbnail:nil];
 		}
 		case TGMessageContentKindCall: {
-			NSString *state = [flat[@"callState"] isKindOfClass:NSString.class] ? flat[@"callState"] : @"";
+			TDMessageContent *typed = TGMessageModel(flat).content;
+			BOOL isGroupCall = [typed isKindOfClass:TDMessageGroupCall.class];
 			TGCallContentState callState = TGCallContentStateAnswered;
-			if ([state isEqualToString:@"missed"])
-				callState = TGCallContentStateMissed;
-			else if ([state isEqualToString:@"declined"])
+			if (!isGroupCall && ((TDMessageCall *)typed).discardReason.kind == TDCallDiscardReasonKindCallDiscardReasonDeclined)
 				callState = TGCallContentStateDeclined;
-			BOOL isGroupCall = [flat[@"kind"] isEqualToString:@"messageGroupCall"];
+			else if (isGroupCall ? ((TDMessageGroupCall *)typed).wasMissed : ((TDMessageCall *)typed).discardReason.kind == TDCallDiscardReasonKindCallDiscardReasonMissed)
+				callState = TGCallContentStateMissed;
 			return [[TGCallContent alloc] initWithState:callState isGroupCall:isGroupCall];
 		}
 		case TGMessageContentKindRichMessage: {

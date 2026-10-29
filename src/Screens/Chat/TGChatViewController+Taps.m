@@ -156,7 +156,7 @@
 		return;
 
 	if ([kind isEqualToString:@"messageCall"] && !self.group) {
-		[self confirmCallBackWithVideo:[m[@"isVideoCall"] boolValue]];
+		[self confirmCallBackWithVideo:((TDMessageCall *)TGMessageModel(m).content).isVideo];
 		return;
 	}
 

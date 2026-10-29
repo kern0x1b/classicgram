@@ -1302,10 +1302,8 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	BOOL paidMediaUnlocked = NO;
 	NSNumber *paidMediaStarCount = @0;
 	BOOL serviceNamesAuthor = NO;
-	NSString *callState = nil;
 	NSString *callTitle = nil;
 	NSInteger callSeconds = 0;
-	BOOL isVideoCall = NO;
 	NSString *audioTitle = nil, *audioPerformer = nil;
 	NSNumber *albumCoverId = nil;
 	BOOL audioIsLocal = NO;
@@ -1505,8 +1503,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 				extra = TGServiceCallLine(call, TGFlattenBool(TGFlattenDictOf(m)[@"is_outgoing"]));
 				callTitle = TGServiceCallTitle(call, TGFlattenBool(TGFlattenDictOf(m)[@"is_outgoing"]));
 				callSeconds = missed ? 0 : call.duration;
-				callState = declined ? @"declined" : (missed ? @"missed" : @"answered");
-				isVideoCall = call.isVideo;
 				isService = NO;
 				break;
 			}
@@ -1515,7 +1511,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 				extra = TGServiceGroupCallLine(call, TGFlattenBool(TGFlattenDictOf(m)[@"is_outgoing"]));
 				callTitle = TGServiceGroupCallTitle(call, TGFlattenBool(TGFlattenDictOf(m)[@"is_outgoing"]));
 				callSeconds = call.wasMissed || call.isActive ? 0 : call.duration;
-				callState = call.wasMissed ? @"missed" : @"answered";
 				isService = NO;
 				break;
 			}
@@ -2015,10 +2010,8 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"hasCommentThread" : @(replyInfo != nil),
 		@"lat" : latitude ?: [NSNull null],
 		@"lon" : longitude ?: [NSNull null],
-		@"callState" : callState ?: @"",
 		@"callTitle" : callTitle ?: @"",
 		@"callDuration" : @(callSeconds),
-		@"isVideoCall" : @(isVideoCall),
 		@"factCheckText" : factCheckText,
 		@"factCheckEntities" : factCheckEntities,
 		@"invoicePaid" : @(invoicePaid),
