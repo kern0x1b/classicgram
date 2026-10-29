@@ -1,6 +1,6 @@
 #import "tg_web_link_derivation_tests.h"
 #import "../../src/TDLibClient/TGWebLinkDerivation.h"
-#import "../../src/TDLibClient/TGWebPageDerivation.h"
+#import "../../src/Wire/Message/TGPageBlocks.h"
 #import "TDInternalLinkType.h"
 #import "TDLoginUrlInfo.h"
 #import "TDOauthLinkInfo.h"
@@ -114,20 +114,15 @@ TGTestOutcome TGWebLinkDerivationTestPageBlocks(void) {
 			],
 		},
 	}];
-	NSArray *blocks = TGWebPageBlocks(@[ paragraph ]);
-	TGTestExpectTrue(&outcome, blocks.count == 1, "a paragraph block becomes one block");
-	TGTestExpectTrue(&outcome, [blocks[0][@"kind"] isEqualToString:@"paragraph"],
-			"a paragraph block reads as the paragraph kind");
-	TGTestExpectTrue(&outcome, [blocks[0][@"text"] isEqualToString:@"Hello world"],
+	NSArray<TDTextEntity *> *entities = nil;
+	NSString *text = TGPageRichText(TGPageBlockText(paragraph), &entities);
+	TGTestExpectTrue(&outcome, [text isEqualToString:@"Hello world"],
 			"rich text nodes concatenate into the block text");
-	NSArray *runs = blocks[0][@"runs"];
-	TGTestExpectTrue(&outcome, runs.count == 1, "a bold node adds one run");
-	TGTestExpectTrue(&outcome, [runs[0][@"kind"] isEqualToString:@"bold"],
-			"the run takes its kind from the rich text node");
-	TGTestExpectTrue(&outcome, [runs[0][@"offset"] integerValue] == 6 && [runs[0][@"length"] integerValue] == 5,
-			"the run covers the bold text only");
-	TGTestExpectTrue(&outcome, ![runs[0][@"tappable"] boolValue],
-			"a bold run is not tappable");
+	TGTestExpectTrue(&outcome, entities.count == 1, "a bold node adds one entity");
+	TGTestExpectTrue(&outcome, [entities[0].type.typeName isEqualToString:@"textEntityTypeBold"],
+			"the entity takes its type from the rich text node");
+	TGTestExpectTrue(&outcome, entities[0].offset == 6 && entities[0].length == 5,
+			"the entity covers the bold text only");
 
 	TDPageBlock *photo = [TDPageBlock objectWithJSON:@{
 		@"@type" : @"pageBlockPhoto",
@@ -153,16 +148,16 @@ TGTestOutcome TGWebLinkDerivationTestPageBlocks(void) {
 		@"caption" : @{
 			@"@type" : @"pageBlockCaption",
 			@"text" : @{@"@type" : @"richTextPlain", @"text" : @"cap"},
+			@"credit" : @{@"@type" : @"richTextPlain", @"text" : @""},
 		},
 	}];
-	NSDictionary *photoBlock = TGWebPageBlocks(@[ photo ]).firstObject;
-	TGTestExpectTrue(&outcome, [photoBlock[@"kind"] isEqualToString:@"photo"],
-			"a photo block reads as the photo kind");
-	TGTestExpectTrue(&outcome, [photoBlock[@"photoFileId"] longLongValue] == 22,
+	NSInteger width = 0, height = 0;
+	TGPageMediaSize(photo, &width, &height);
+	TGTestExpectTrue(&outcome, [TGPageMediaFileId(photo) longLongValue] == 22,
 			"a photo block takes the largest size");
-	TGTestExpectTrue(&outcome, [photoBlock[@"width"] intValue] == 100,
+	TGTestExpectTrue(&outcome, width == 100,
 			"a photo block carries the size of the chosen photo");
-	TGTestExpectTrue(&outcome, [photoBlock[@"captionText"] isEqualToString:@"cap"],
+	TGTestExpectTrue(&outcome, [TGPageRichText(TGPageMediaCaptionText(photo), nil) isEqualToString:@"cap"],
 			"a photo block carries its caption text");
 
 	TDPageBlock *list = [TDPageBlock objectWithJSON:@{
@@ -176,11 +171,10 @@ TGTestOutcome TGWebLinkDerivationTestPageBlocks(void) {
 			} ],
 		} ],
 	}];
-	NSDictionary *listBlock = TGWebPageBlocks(@[ list ]).firstObject;
-	NSArray *items = listBlock[@"items"];
-	TGTestExpectTrue(&outcome, items.count == 1 && [items[0][@"label"] isEqualToString:@"1"],
+	NSArray<TDPageBlockListItem *> *items = ((TDPageBlockList *)list).items;
+	TGTestExpectTrue(&outcome, items.count == 1 && [items[0].label isEqualToString:@"1"],
 			"a list block keeps each item with its label");
-	TGTestExpectTrue(&outcome, [items[0][@"blocks"] count] == 1,
+	TGTestExpectTrue(&outcome, items[0].blocks.count == 1,
 			"a list item keeps its nested blocks");
 	return outcome;
 }
@@ -199,16 +193,13 @@ TGTestOutcome TGWebLinkDerivationTestInstantView(void) {
 		@"is_rtl" : @NO,
 		@"is_full" : @YES,
 	}];
-	NSDictionary *info = TGWebPageInstantView(view);
-	TGTestExpectTrue(&outcome, [info[@"blocks"] count] == 1,
+	TGTestExpectTrue(&outcome, view.blocks.count == 1,
 			"an instant view keeps its blocks");
-	TGTestExpectTrue(&outcome, [info[@"viewCount"] intValue] == 7,
+	TGTestExpectTrue(&outcome, view.viewCount == 7,
 			"an instant view carries its view count");
-	TGTestExpectTrue(&outcome, [info[@"version"] intValue] == 2,
+	TGTestExpectTrue(&outcome, view.version == 2,
 			"an instant view carries its version");
-	TGTestExpectTrue(&outcome, [info[@"isFull"] boolValue] && ![info[@"isRtl"] boolValue],
+	TGTestExpectTrue(&outcome, view.isFull && !view.isRtl,
 			"an instant view carries its completeness and direction");
-	TGTestExpectTrue(&outcome, TGWebPageInstantView(nil) == nil,
-			"a missing instant view yields no info");
 	return outcome;
 }

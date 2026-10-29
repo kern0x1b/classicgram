@@ -6,24 +6,24 @@
 #import "TGTheme.h"
 #import "TGRichText.h"
 #import "TGHexColour.h"
+#import "TGPageBlocks.h"
+#import "TDLib.h"
 
 static const CGFloat kPreviewBar = 2.0f;
 
 @implementation TGInstantViewItemBuilder
 
-+ (TGInstantViewRowKind)rowKindForBlock:(NSDictionary *)block {
-	NSString *kind = block[@"kind"] ?: @"unsupported";
-	if ([kind isEqualToString:@"divider"])
++ (TGInstantViewRowKind)rowKindForBlock:(TDPageBlock *)block {
+	if (block.kind == TDPageBlockKindPageBlockDivider)
 		return TGInstantViewRowKindDivider;
-	if ([kind isEqualToString:@"photo"] || [kind isEqualToString:@"cover"] ||
-		[kind isEqualToString:@"animation"] || [kind isEqualToString:@"video"])
+	if ([TGInstantViewController blockIsMedia:block])
 		return TGInstantViewRowKindMedia;
-	if (![TGInstantViewController kindIsText:kind])
+	if (![TGInstantViewController blockIsText:block])
 		return TGInstantViewRowKindUnsupported;
 	return TGInstantViewRowKindText;
 }
 
-+ (TGInstantViewItem *)itemFromBlock:(NSDictionary *)block height:(CGFloat)height width:(CGFloat)width {
++ (TGInstantViewItem *)itemFromBlock:(TDPageBlock *)block height:(CGFloat)height width:(CGFloat)width {
 	TGInstantViewRowKind kind = [self rowKindForBlock:block];
 	NSString *reuseIdentifier = [TGInstantViewCellCatalogue reuseIdentifierForKind:kind];
 	Class cellClass = [TGInstantViewCellCatalogue cellClassForKind:kind];
@@ -51,9 +51,9 @@ static const CGFloat kPreviewBar = 2.0f;
 		barColour = [[TGTheme shared] separatorColour];
 		barFrame = CGRectMake(15, 8, width - 30, 1);
 	} else if (kind == TGInstantViewRowKindMedia) {
-		NSNumber *fileId = block[@"photoFileId"];
-		photoFileId = [fileId isKindOfClass:NSNumber.class] ? fileId.longLongValue : 0;
-		NSString *text = block[@"captionText"];
+		NSNumber *fileId = TGPageMediaFileId(block);
+		photoFileId = fileId.longLongValue;
+		NSString *text = TGPageRichText(TGPageMediaCaptionText(block), nil);
 		CGFloat captionH = 0;
 		if (text.length) {
 			CGSize s = [text sizeWithFont:[UIFont systemFontOfSize:13]
@@ -72,37 +72,36 @@ static const CGFloat kPreviewBar = 2.0f;
 		bodyHidden = NO;
 		bodyFont = [UIFont systemFontOfSize:15];
 		bodyTextColour = TGColourFromHex(0x141617);
-		NSString *title = block[@"text"];
+		NSString *title = TGPageRichText(TGPageBlockText(block), nil);
 		bodyText = title.length
 			? TGStr_Chat_TapToOpenInSafari(title)
 			: TGStr_Chat_TapToOpenInSafariGeneric();
 		bodyFrame = CGRectMake(15, 8, width - 30, 50);
 		cellBackgroundColour = TGColourFromHex(0xEEF1F4);
 	} else {
-		NSString *rawKind = block[@"kind"] ?: @"unsupported";
 		NSString *text = [TGInstantViewController textOfBlock:block];
 		CGFloat inset = 15;
-		if ([rawKind isEqualToString:@"blockQuote"] || [rawKind isEqualToString:@"pullQuote"]) {
+		if (block.kind == TDPageBlockKindPageBlockBlockQuote || block.kind == TDPageBlockKindPageBlockPullQuote) {
 			inset += 10;
 			barHidden = NO;
 			barColour = TGColourFromHex(0x0E7ACD);
 			barFrame = CGRectMake(15, 4, kPreviewBar, MAX(0, height - 11));
 		}
-		if ([rawKind isEqualToString:@"list"])
+		if (block.kind == TDPageBlockKindPageBlockList)
 			inset += 20;
 
-		CGFloat top = [rawKind isEqualToString:@"sectionHeading"] ? 12 : 4;
+		CGFloat top = block.kind == TDPageBlockKindPageBlockSectionHeading ? 12 : 4;
 		bodyHidden = NO;
-		bodyFont = [TGInstantViewController fontForKind:rawKind];
-		bodyTextColour = [TGInstantViewController colourForKind:rawKind];
-		bodyText = [rawKind isEqualToString:@"kicker"] ? text.uppercaseString : text;
-		bodyBackgroundColour = [rawKind isEqualToString:@"preformatted"]
+		bodyFont = [TGInstantViewController fontForBlock:block];
+		bodyTextColour = [TGInstantViewController colourForBlock:block];
+		bodyText = block.kind == TDPageBlockKindPageBlockKicker ? text.uppercaseString : text;
+		bodyBackgroundColour = block.kind == TDPageBlockKindPageBlockPreformatted
 			? TGColourFromHex(0xEEF1F4)
 			: [UIColor clearColor];
-		bodyFrame = CGRectMake(inset, top, [TGInstantViewController textWidthForKind:rawKind width:width],
+		bodyFrame = CGRectMake(inset, top, [TGInstantViewController textWidthForBlock:block width:width],
 			MAX(0, height - 11 - (top - 4)));
 
-		NSArray *entities = [TGInstantViewController styledEntitiesForBlock:block kind:rawKind];
+		NSArray<TDTextEntity *> *entities = [TGInstantViewController styledEntitiesForBlock:block];
 		if (entities.count) {
 			TGRichTextPalette *palette = [TGRichTextPalette paletteWithFont:bodyFont
 																	  colour:bodyTextColour
@@ -136,7 +135,7 @@ static const CGFloat kPreviewBar = 2.0f;
 									bodyTextColour:bodyTextColour
 							  bodyBackgroundColour:bodyBackgroundColour
 										 bodyFrame:bodyFrame
-										bodyRichLayout:bodyRichLayout
+									bodyRichLayout:bodyRichLayout
 							  cellBackgroundColour:cellBackgroundColour];
 }
 

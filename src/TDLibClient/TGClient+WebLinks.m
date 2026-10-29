@@ -296,7 +296,7 @@ static TDError *TGWebLinksFailure(void) {
 
 - (void)instantViewForUrl:(NSString *)url
 				onlyLocal:(BOOL)onlyLocal
-			   completion:(void (^)(NSDictionary *, TDError *))completion {
+			   completion:(void (^)(TDWebPageInstantView *, TDError *))completion {
 	if (url.length == 0) {
 		if (completion)
 			completion(nil, TGWebLinksFailure());
@@ -310,14 +310,13 @@ static TDError *TGWebLinksFailure(void) {
 				completion(nil, error);
 				return;
 			}
-			NSMutableDictionary *view = [TGWebPageInstantView(result) mutableCopy];
-			if (!view) {
+			if (!result) {
 				completion(nil, TGWebLinksFailure());
 				return;
 			}
 			TDInternalLinkType *feedback = result.feedbackLink;
 			if (!feedback) {
-				completion(view, nil);
+				completion(result, nil);
 				return;
 			}
 			[self linkForInternalType:feedback
@@ -327,26 +326,25 @@ static TDError *TGWebLinksFailure(void) {
 								   completion(nil, feedbackError);
 								   return;
 							   }
-							   TGWebPageSetString(view, @"feedbackLink", feedbackLink);
-							   completion(view, nil);
+							   completion(result, nil);
 						   }];
 		}];
 }
 
 - (void)instantViewForUrl:(NSString *)url
-			   completion:(void (^)(NSDictionary *, TDError *))completion {
+			   completion:(void (^)(TDWebPageInstantView *, TDError *))completion {
 	if (url.length == 0) {
 		if (completion)
 			completion(nil, TGWebLinksFailure());
 		return;
 	}
-	[self instantViewForUrl:url onlyLocal:YES completion:^(NSDictionary *cached, TDError *cacheError) {
-		if (cached && [cached[@"isFull"] boolValue] && [cached[@"blocks"] count]) {
+	[self instantViewForUrl:url onlyLocal:YES completion:^(TDWebPageInstantView *cached, TDError *cacheError) {
+		if (cached.isFull && cached.blocks.count) {
 			if (completion)
 				completion(cached, nil);
 			return;
 		}
-		[self instantViewForUrl:url onlyLocal:NO completion:^(NSDictionary *fresh, TDError *error) {
+		[self instantViewForUrl:url onlyLocal:NO completion:^(TDWebPageInstantView *fresh, TDError *error) {
 			if (!completion)
 				return;
 			if (error) {
@@ -371,7 +369,7 @@ static TDError *TGWebLinksFailure(void) {
 				completion(nil, NO, error);
 				return;
 			}
-			completion(TGWebPageBlocks(result.blocks), result.isRtl, nil);
+			completion(result.blocks, result.isRtl, nil);
 		}];
 }
 

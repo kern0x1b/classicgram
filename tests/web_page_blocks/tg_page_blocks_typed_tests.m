@@ -188,3 +188,63 @@ TGTestOutcome TGPageBlocksTypedTestPhotoSizeFileIdAndCoverURL(void) {
 
 	return outcome;
 }
+
+TGTestOutcome TGPageBlocksTypedTestLinkAndFormattingKindsMapToEntityTypes(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	NSArray<NSDictionary *> *nodes = @[
+		@{@"@type" : @"richTextEmailAddress", @"email_address" : @"a@b.com",
+		  @"text" : @{@"@type" : @"richTextPlain", @"text" : @"a@b.com"}},
+		@{@"@type" : @"richTextPhoneNumber", @"phone_number" : @"+123456789",
+		  @"text" : @{@"@type" : @"richTextPlain", @"text" : @"+123456789"}},
+		@{@"@type" : @"richTextMention", @"username" : @"durov",
+		  @"text" : @{@"@type" : @"richTextPlain", @"text" : @"@durov"}},
+		@{@"@type" : @"richTextHashtag", @"hashtag" : @"telegram",
+		  @"text" : @{@"@type" : @"richTextPlain", @"text" : @"#telegram"}},
+		@{@"@type" : @"richTextCashtag", @"cashtag" : @"BTC",
+		  @"text" : @{@"@type" : @"richTextPlain", @"text" : @"$BTC"}},
+		@{@"@type" : @"richTextBankCardNumber", @"bank_card_number" : @"4111111111111111",
+		  @"text" : @{@"@type" : @"richTextPlain", @"text" : @"4111 1111 1111 1111"}},
+		@{@"@type" : @"richTextFixed", @"text" : @{@"@type" : @"richTextPlain", @"text" : @"code"}},
+		@{@"@type" : @"richTextStrikethrough", @"text" : @{@"@type" : @"richTextPlain", @"text" : @"s"}},
+		@{@"@type" : @"richTextSpoiler", @"text" : @{@"@type" : @"richTextPlain", @"text" : @"hidden"}},
+		@{@"@type" : @"richTextUnderline", @"text" : @{@"@type" : @"richTextPlain", @"text" : @"u"}},
+		@{@"@type" : @"richTextItalic", @"text" : @{@"@type" : @"richTextPlain", @"text" : @"i"}},
+	];
+	NSArray<NSString *> *types = @[
+		@"textEntityTypeEmailAddress",
+		@"textEntityTypePhoneNumber",
+		@"textEntityTypeMention",
+		@"textEntityTypeHashtag",
+		@"textEntityTypeCashtag",
+		@"textEntityTypeBankCardNumber",
+		@"textEntityTypeCode",
+		@"textEntityTypeStrikethrough",
+		@"textEntityTypeSpoiler",
+		@"textEntityTypeUnderline",
+		@"textEntityTypeItalic",
+	];
+	TGTestExpectEqualInteger(&outcome, nodes.count, types.count, "every kind under test must have an expected entity type");
+	for (NSUInteger i = 0; i < nodes.count; i++) {
+		TDRichText *node = [TDRichText objectWithJSON:nodes[i]];
+		NSArray<TDTextEntity *> *entities = nil;
+		TGPageRichText(node, &entities);
+		TGTestExpectEqualInteger(&outcome, entities.count, 1, "a single rich text node must produce exactly one entity");
+		TGTestExpectTrue(&outcome, [entities.firstObject.type.typeName isEqualToString:types[i]],
+				"a rich text kind must map to its text entity type");
+	}
+
+	return outcome;
+}
+
+TGTestOutcome TGPageBlocksTypedTestNilNodesHaveNoText(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	NSArray<TDTextEntity *> *entities = nil;
+	NSString *text = TGPageRichText(nil, &entities);
+	TGTestExpectTrue(&outcome, text.length == 0, "a nil rich text node must produce no text");
+	TGTestExpectEqualInteger(&outcome, entities.count, 0, "a nil rich text node must produce no entities");
+	TGTestExpectTrue(&outcome, TGPageBlockPlainText(nil).length == 0, "a nil page block must have no plain text");
+
+	return outcome;
+}

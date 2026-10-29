@@ -14,10 +14,10 @@ xmake run host-tests
 
 ## Expect
 
-1711 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
+1695 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
 
 ```
-PASSED: 1711 test case(s), 98110 check(s), 0 failure(s)
+PASSED: 1695 test case(s), 98039 check(s), 0 failure(s)
 ```
 
 The script exits `0` when every case passes and `1` when any check inside any case fails — nothing
@@ -114,7 +114,7 @@ impure file the same way `TGFlattenMessage.m` itself was split out of `TGClient.
   change. `TGPluralSubstituteCount` is also a global, non-positional replace — a pattern with two
   different placeholders would get the same value in both — fine for every string this app actually
   ships today, asserted as current behavior, worth knowing if that ever changes.
-- `tests/flatten_story/` (30 cases), `tests/web_page_blocks/` (22 cases),
+- `tests/flatten_story/` (30 cases), `tests/web_page_blocks/` (7 cases),
   `tests/flatten_chat_management/` (13 cases), `tests/flatten_account/` (12 cases) exercise pure TDLib-JSON-to-app-shape transforms extracted from
   `TGClient+Stories.m`, `+WebLinks.m`, `+ChatManagement.m`, and `+Account.m` respectively
   — each of those category files is otherwise real TDLib RPC code and can't be host-compiled as a
