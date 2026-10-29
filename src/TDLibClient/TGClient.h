@@ -265,7 +265,6 @@ typedef NS_ENUM(NSInteger, TGConnectionState) {
 								   limit:(NSInteger)limit
 							  completion:(void (^_Nullable)(NSArray *messages))completion;
 - (void)resetHistoryPrefetchCachesForAccountSwitch;
-- (void)searchMessages:(NSString *)query completion:(void (^_Nullable)(NSArray *messages))completion;
 - (void)searchInChat:(int64_t)chatId
 				  query:(NSString *)query
 			   threadId:(int64_t)threadId

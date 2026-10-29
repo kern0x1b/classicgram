@@ -179,31 +179,6 @@ static void TGHistoryReply(TDMessages *answer, TDError *error, NSString *source,
 		}];
 }
 
-- (void)searchMessages:(NSString *)query completion:(void (^)(NSArray *))completion {
-	__weak typeof(self) weakSelf = self;
-	[self sendFunction:[[TDSearchMessages alloc] initWithChatList:nil query:query ?: @""
-														   offset:@""
-															limit:50
-														   filter:nil
-												   chatTypeFilter:nil
-														  minDate:0
-														  maxDate:0]
-		typedCompletion:^(TDFoundMessages *answer, TDError *error) {
-			TGClient *strongSelf = weakSelf;
-			NSMutableArray *out = [NSMutableArray array];
-			for (TDMessage *message in answer.messages) {
-				NSMutableDictionary *flat = [TGFlattenMessage(message.rawJSON, TGCurrentFlattenContext()) mutableCopy];
-				if (!flat)
-					continue;
-				flat[@"chatId"] = @(message.chatId);
-				flat[@"chatTitle"] = [strongSelf titleForChat:message.chatId] ?: @"";
-				[out addObject:flat];
-			}
-			if (completion)
-				completion(out);
-		}];
-}
-
 - (void)searchInChat:(int64_t)chatId
 				  query:(NSString *)query
 			   threadId:(int64_t)threadId
@@ -241,10 +216,6 @@ static void TGHistoryReply(TDMessages *answer, TDError *error, NSString *source,
 				return;
 			completion(TGHistoryFlattened(answer.messages), answer.nextOffset ?: @"", answer.totalCount);
 		}];
-}
-
-- (NSString *)titleForChat:(int64_t)chatId {
-	return [self chatForId:chatId].title;
 }
 
 - (void)historyForChat:(int64_t)chatId
