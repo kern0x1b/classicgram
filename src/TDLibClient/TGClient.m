@@ -34,6 +34,7 @@
 #import "TGCall.h"
 #import "TGBackgroundSession.h"
 #import "TGDiskCache.h"
+#import "TGVersionedCache.h"
 #import "TGAccountManager.h"
 #import "TGDatabaseEncryptionKey.h"
 #import "TGRemoteImageView.h"
@@ -859,7 +860,7 @@ static const NSInteger TGFolderSnapshotFormat = 1;
 		if ([folderId isKindOfClass:NSNumber.class] && [title isKindOfClass:NSString.class])
 			[rows addObject:@{@"id" : folderId, @"title" : title}];
 	}
-	NSDictionary *envelope = [TGDiskCache versionedEnvelopeForPayload:rows format:TGFolderSnapshotFormat];
+	NSDictionary *envelope = TGVersionedEnvelopeForPayload(rows, TGFolderSnapshotFormat);
 	NSData *data = [NSPropertyListSerialization dataWithPropertyList:envelope format:NSPropertyListBinaryFormat_v1_0 options:0 error:NULL];
 	[[NSUserDefaults standardUserDefaults] setBool:self.folderTagsEnabled
 											forKey:[TGAccountManager defaultsKey:@"tgFolderTagsEnabled"]];
@@ -881,9 +882,8 @@ static const NSInteger TGFolderSnapshotFormat = 1;
 		integerForKey:[TGAccountManager defaultsKey:@"tgMainChatListPosition"]];
 	if (self.folders.count)
 		return;
-	id plist = [TGDiskCache versionedPayloadAtPath:[TGDiskCache snapshotPathForName:TGFolderSnapshotName]
-											format:TGFolderSnapshotFormat
-											 label:@"folder list"];
+	id plist = TGVersionedPayloadAtPath([TGDiskCache snapshotPathForName:TGFolderSnapshotName],
+		TGFolderSnapshotFormat, @"folder list");
 	if ([plist isKindOfClass:NSArray.class] && [(NSArray *)plist count]) {
 		self.folders = plist;
 		[self refreshFolderTagDefinitions];

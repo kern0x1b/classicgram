@@ -7,6 +7,7 @@
 #import "../../src/TDLibClient/TGClient+Reactions.h"
 #import "../../src/Stores/TGChatHistoryCache.h"
 #import "../../src/Storage/TGDiskCache.h"
+#import "../../src/Stores/TGVersionedCache.h"
 #import "../support/tg_flatten_message_fixture.h"
 #import <Foundation/Foundation.h>
 
@@ -173,8 +174,7 @@ TGTestOutcome TGChatRowReactionsTestRestoredFormatFileRebuildsRowsWithoutDiction
 				@"count" : @1,
 				@"chosen" : @NO},
 		]};
-	NSDictionary *envelope = [TGDiskCache versionedEnvelopeForPayload:@{@"2001:0" : @[ stale ]}
-															   format:TGChatHistoryCacheFormat];
+	NSDictionary *envelope = TGVersionedEnvelopeForPayload(@{@"2001:0" : @[ stale ]}, TGChatHistoryCacheFormat);
 	[envelope writeToFile:[directory stringByAppendingPathComponent:@"chat-history.plist"] atomically:YES];
 
 	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
@@ -224,7 +224,7 @@ TGTestOutcome TGChatRowReactionsTestOldInstalledStateIsDiscarded(void) {
 	[@[ @{@"id" : @1,
 		@"title" : @"Work"} ] writeToFile:foldersPath
 							   atomically:YES];
-	TGTestExpectTrue(&outcome, [TGDiskCache versionedPayloadAtPath:foldersPath format:1 label:@"folder list"] == nil,
+	TGTestExpectTrue(&outcome, TGVersionedPayloadAtPath(foldersPath, 1, @"folder list") == nil,
 		"a folder list written before versioning must not restore");
 	TGTestExpectTrue(&outcome, ![files fileExistsAtPath:foldersPath],
 		"an unversioned folder list must be removed on start");

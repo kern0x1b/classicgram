@@ -1,5 +1,6 @@
 #import "tg_disk_cache_tests.h"
 #import "TGDiskCache.h"
+#import "TGVersionedCache.h"
 #import <Foundation/Foundation.h>
 #include <unistd.h>
 
@@ -389,13 +390,13 @@ TGTestOutcome TGDiskCacheTestVersionedPayloadRoundTripsAtTheCurrentFormat(void) 
 		@"title" : @"Work"} ];
 
 	NSData *data = [NSPropertyListSerialization dataWithPropertyList:
-			[TGDiskCache versionedEnvelopeForPayload:payload format:3]
+			TGVersionedEnvelopeForPayload(payload, 3)
 															  format:NSPropertyListBinaryFormat_v1_0
 															 options:0
 															   error:NULL];
 	[data writeToFile:path atomically:YES];
 
-	TGTestExpectTrue(&outcome, [[TGDiskCache versionedPayloadAtPath:path format:3 label:@"test"] isEqual:payload],
+	TGTestExpectTrue(&outcome, [TGVersionedPayloadAtPath(path, 3, @"test") isEqual:payload],
 		"a file written at the expected format must hand back its payload unchanged");
 	TGTestExpectTrue(&outcome, [[NSFileManager defaultManager] fileExistsAtPath:path],
 		"a file at the expected format must be kept");
@@ -409,13 +410,13 @@ TGTestOutcome TGDiskCacheTestVersionedPayloadDiscardsAnotherFormat(void) {
 	NSString *path = TGTestVersionedPayloadPath(@"other");
 
 	NSData *data = [NSPropertyListSerialization dataWithPropertyList:
-			[TGDiskCache versionedEnvelopeForPayload:@[ @"old" ] format:2]
+			TGVersionedEnvelopeForPayload(@[ @"old" ], 2)
 															  format:NSPropertyListBinaryFormat_v1_0
 															 options:0
 															   error:NULL];
 	[data writeToFile:path atomically:YES];
 
-	TGTestExpectTrue(&outcome, [TGDiskCache versionedPayloadAtPath:path format:3 label:@"test"] == nil,
+	TGTestExpectTrue(&outcome, TGVersionedPayloadAtPath(path, 3, @"test") == nil,
 		"a file written at a different format must not be read");
 	TGTestExpectTrue(&outcome, ![[NSFileManager defaultManager] fileExistsAtPath:path],
 		"a file at a different format must be removed, so the next start is a normal one");
@@ -434,7 +435,7 @@ TGTestOutcome TGDiskCacheTestVersionedPayloadDiscardsAnUnversionedFile(void) {
 															   error:NULL];
 	[data writeToFile:path atomically:YES];
 
-	TGTestExpectTrue(&outcome, [TGDiskCache versionedPayloadAtPath:path format:3 label:@"test"] == nil,
+	TGTestExpectTrue(&outcome, TGVersionedPayloadAtPath(path, 3, @"test") == nil,
 		"a file from before versioning, with no format at all, must not be read");
 	TGTestExpectTrue(&outcome, ![[NSFileManager defaultManager] fileExistsAtPath:path],
 		"an unversioned file must be removed");
