@@ -71,7 +71,7 @@ local function sender_bases(token, into)
             if not at then
                 break
             end
-            into["TD" .. token:sub(3, at - 1)] = true
+            into["TD" .. (token:sub(3, at - 1):gsub("Ok$", ""))] = true
             from = at + 1
         end
     end
