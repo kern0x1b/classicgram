@@ -641,7 +641,7 @@ static long long TGStickerSetEditorFileId(id item) {
 			return;
 		self.pendingName = name;
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] checkStickerSetNameAvailability:name completion:^(TDCheckStickerSetNameResult *result, TDError *error) {
+		[[TGClient shared] tdCheckStickerSetNameWithName:name completion:^(TDCheckStickerSetNameResult *result, TDError *error) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;

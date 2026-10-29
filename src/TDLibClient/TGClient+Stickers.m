@@ -548,15 +548,6 @@ static TDInputFile *TGInputFileWithId(long long fileId) {
 		}];
 }
 
-- (void)checkStickerSetNameAvailability:(NSString *)name
-							 completion:(void (^ _Nullable)(TDCheckStickerSetNameResult * _Nullable result, TDError * _Nullable error))completion {
-	[self sendFunction:[[TDCheckStickerSetName alloc] initWithName:name]
-		typedCompletion:^(TDCheckStickerSetNameResult *result, TDError *error) {
-			if (completion)
-				completion(result, error);
-		}];
-}
-
 - (void)createStickerSetForUser:(int64_t)userId
 						  title:(NSString *)title
 						   name:(NSString *)name

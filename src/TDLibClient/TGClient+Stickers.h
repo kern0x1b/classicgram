@@ -141,9 +141,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)suggestedStickerSetNameForTitle:(NSString *)title
 							 completion:(void (^ _Nullable)(NSString *name))completion;
 
-- (void)checkStickerSetNameAvailability:(NSString *)name
-							 completion:(void (^ _Nullable)(TDCheckStickerSetNameResult * _Nullable result, TDError * _Nullable error))completion;
-
 - (void)createStickerSetForUser:(int64_t)userId
 						  title:(NSString *)title
 						   name:(NSString *)name
