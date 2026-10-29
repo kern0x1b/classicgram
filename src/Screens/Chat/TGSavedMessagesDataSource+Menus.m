@@ -9,6 +9,7 @@
 #import "TGClient+ChatManagement.h"
 #import "TGClient+Messages.h"
 #import "TGClient+SavedMessages.h"
+#import "TGClient+TDSenders.h"
 #import "TGLocalization.h"
 #import "TGPreferenceFlags.h"
 #import "TGSavedMessagesTagsViewController.h"
@@ -289,8 +290,7 @@
 		}
 
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] sendScheduledMessageNow:messageId inChat:chatId
-										completion:^(TDError *error) {
+		[[TGClient shared] tdEditMessageSchedulingStateWithChatId:chatId messageId:messageId schedulingState:nil completion:^(__unused TDOk *ok, TDError *error) {
 											[weakSelf reloadReminders];
 										}];
 	}

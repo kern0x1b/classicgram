@@ -421,16 +421,6 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 
 #pragma mark - suggested posts
 
-- (void)approveSuggestedPost:(int64_t)messageId
-					  inChat:(int64_t)chatId
-				  completion:(void (^)(TDError *error))completion {
-	[self sendFunction:[[TDApproveSuggestedPost alloc] initWithChatId:chatId messageId:messageId sendDate:0]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
 - (void)declineSuggestedPost:(int64_t)messageId
 					  inChat:(int64_t)chatId
 					 comment:(NSString *)comment
@@ -467,31 +457,6 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 }
 
 #pragma mark - pinning a message
-
-- (void)pinMessage:(int64_t)messageId
-			inChat:(int64_t)chatId
-		  silently:(BOOL)silently
-		 onlyForMe:(BOOL)onlyForMe
-		completion:(void (^)(TDError *error))completion {
-	[self sendFunction:[[TDPinChatMessage alloc] initWithChatId:chatId
-													  messageId:messageId
-											disableNotification:silently
-													onlyForSelf:onlyForMe]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
-- (void)unpinMessage:(int64_t)messageId
-			  inChat:(int64_t)chatId
-		  completion:(void (^)(TDError *error))completion {
-	[self sendFunction:[[TDUnpinChatMessage alloc] initWithChatId:chatId messageId:messageId]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
 
 - (void)unpinAllMessagesInChat:(int64_t)chatId
 					completion:(void (^)(TDError *error))completion {
@@ -541,21 +506,6 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 					completion:(void (^)(TDError *error))completion {
 	[self sendFunction:[[TDDeleteChatMessagesBySender alloc] initWithChatId:chatId
 																   senderId:[[TDMessageSenderUser alloc] initWithUserId:userId]]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
-- (void)deleteMessagesInChat:(int64_t)chatId
-					fromDate:(NSTimeInterval)minDate
-					  toDate:(NSTimeInterval)maxDate
-				 forEveryone:(BOOL)forEveryone
-				  completion:(void (^)(TDError *error))completion {
-	[self sendFunction:[[TDDeleteChatMessagesByDate alloc] initWithChatId:chatId
-																  minDate:(int32_t)minDate
-																  maxDate:(int32_t)maxDate
-																   revoke:forEveryone]
 		typedCompletion:^(TDOk *result, TDError *error) {
 			if (completion)
 				completion(error);
@@ -735,16 +685,6 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 		}];
 }
 
-- (void)sendScheduledMessageNow:(int64_t)messageId
-						 inChat:(int64_t)chatId
-					 completion:(void (^)(TDError *error))completion {
-	[self sendFunction:[[TDEditMessageSchedulingState alloc] initWithChatId:chatId messageId:messageId schedulingState:nil]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
 #pragma mark - read state
 
 - (void)markRead:(NSArray *)messageIds
@@ -843,21 +783,6 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 			}
 			completion(out, nil);
 		}];
-}
-
-- (void)sendViewMetricsForMessage:(int64_t)messageId
-						   inChat:(int64_t)chatId
-					 timeInViewMs:(int32_t)timeInViewMs
-			   activeTimeInViewMs:(int32_t)activeTimeInViewMs
-			  heightRatioPerMille:(int32_t)heightRatioPerMille
-				seenRangePerMille:(int32_t)seenRangePerMille {
-	[self sendFunction:[[TDSendMessageViewMetrics alloc] initWithChatId:chatId
-															  messageId:messageId
-														   timeInViewMs:timeInViewMs
-													 activeTimeInViewMs:activeTimeInViewMs
-										  heightToViewportRatioPerMille:heightRatioPerMille
-												 seenRangeRatioPerMille:seenRangePerMille]
-		typedCompletion:nil];
 }
 
 #pragma mark - typing indicator
@@ -1479,17 +1404,6 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 																					   selfDestructType:nil
 																							 hasSpoiler:NO]]
 		typedCompletion:nil];
-}
-
-- (void)votePoll:(int64_t)messageId
-		  inChat:(int64_t)chatId
-		 options:(NSArray *)optionIds
-	  completion:(void (^)(TDError *error))completion {
-	[self sendFunction:[[TDSetPollAnswer alloc] initWithChatId:chatId messageId:messageId optionIds:optionIds]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
 }
 
 - (void)addPollOptionText:(NSString *)text

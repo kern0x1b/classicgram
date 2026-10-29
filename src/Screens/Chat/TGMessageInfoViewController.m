@@ -23,6 +23,7 @@
 #import "TGClient+Translation.h"
 #import "TGFlattenTranslationAnswer.h"
 #import "TGClient+Groups.h"
+#import "TGClient+TDSenders.h"
 #import "TGTheme.h"
 #import "TGAlertView.h"
 #import "TGActionSheet.h"
@@ -526,11 +527,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 										  fromDate:[NSDate dateWithTimeIntervalSince1970:date]];
 	NSTimeInterval start = [[calendar dateFromComponents:parts] timeIntervalSince1970];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] deleteMessagesInChat:self.chatId
-								   fromDate:start
-									 toDate:start + 86399
-								forEveryone:NO
-								 completion:^(TDError *error) {
+	[[TGClient shared] tdDeleteChatMessagesByDateWithChatId:self.chatId minDate:(int32_t)start maxDate:(int32_t)(start + 86399) revoke:NO completion:^(__unused TDOk *ok, TDError *error) {
 									 TGMessageInfoViewController *strongSelf = weakSelf;
 									 if (!strongSelf)
 										 return;

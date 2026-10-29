@@ -3,6 +3,7 @@
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TGClient+MessageContent.h"
+#import "TGClient+TDSenders.h"
 #import "TGMessageModel.h"
 #import "TGAlertView.h"
 #import "TGLocalization.h"
@@ -230,10 +231,7 @@
 	NSNumber *messageKey = @(messageId);
 	[self.pollVotesInFlight addObject:messageKey];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] votePoll:messageId
-						  inChat:self.chatId
-						 options:voteOptions
-					  completion:^(TDError *error) {
+	[[TGClient shared] tdSetPollAnswerWithChatId:self.chatId messageId:messageId optionIds:voteOptions completion:^(__unused TDOk *ok, TDError *error) {
 						  TGChatViewController *strongSelf = weakSelf;
 						  if (!strongSelf)
 							  return;
