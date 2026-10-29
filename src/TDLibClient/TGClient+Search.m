@@ -593,6 +593,28 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 			fromMessageId:(int64_t)fromMessageId
 					limit:(NSInteger)limit
 			   completion:(void (^)(NSDictionary *page, int64_t nextFromMessageId))completion {
+	[self sharedMessagesInChat:chatId topicId:topicId query:query filterName:filterName fromMessageId:fromMessageId limit:limit
+					completion:^(NSArray<TDMessage *> *messages, int64_t nextFromMessageId) {
+						if (!completion)
+							return;
+						if (!messages) {
+							completion(nil, 0);
+							return;
+						}
+						NSMutableArray *raw = [NSMutableArray array];
+						for (TDMessage *message in messages)
+							[raw addObject:message.rawJSON];
+						completion(@{@"messages" : raw}, nextFromMessageId);
+					}];
+}
+
+- (void)sharedMessagesInChat:(int64_t)chatId
+					 topicId:(int64_t)topicId
+					   query:(NSString *)query
+				  filterName:(NSString *)filterName
+			   fromMessageId:(int64_t)fromMessageId
+					   limit:(NSInteger)limit
+				  completion:(void (^)(NSArray<TDMessage *> *messages, int64_t nextFromMessageId))completion {
 	TDMessageTopic *topic = TGSearchTopic(topicId, 0, 0, TGSearchChatIsForum(self, chatId));
 	TDSearchChatMessages *request = [[TDSearchChatMessages alloc] initWithChatId:chatId
 																		 topicId:topic
@@ -609,10 +631,7 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 			completion(nil, 0);
 			return;
 		}
-		NSMutableArray *raw = [NSMutableArray array];
-		for (TDMessage *message in result.messages)
-			[raw addObject:message.rawJSON];
-		completion(@{@"messages" : raw}, result.nextFromMessageId);
+		completion(result.messages ?: @[], result.nextFromMessageId);
 	}];
 }
 

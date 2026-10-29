@@ -13,7 +13,6 @@ TGTestOutcome TGFlattenAccountTestCodeDescriptionAndNextTitleForFirebase(void);
 TGTestOutcome TGFlattenAccountTestCodeDescriptionAndNextTitleFallsBackForUnknownType(void);
 TGTestOutcome TGFlattenAccountTestCodeDescriptionAndNextTitleFallsBackForNilType(void);
 TGTestOutcome TGFlattenAccountTestCodeLengthReadsTypedLength(void);
-TGTestOutcome TGFlattenAccountTestProfileAudioRowsReadFileAndTags(void);
-TGTestOutcome TGFlattenAccountTestGiftRowsPutPinnedFirst(void);
+TGTestOutcome TGFlattenAccountTestGiftsPutPinnedFirst(void);
 
 #endif

@@ -1,8 +1,8 @@
 #import <Foundation/Foundation.h>
 
 @class TDAuthenticationCodeType;
+@class TDReceivedGift;
 @class TDReceivedGifts;
-@class TDAudios;
 @class TDUsernames;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -13,7 +13,6 @@ NSInteger TGAccountCodeLength(TDAuthenticationCodeType *_Nullable type);
 
 TDUsernames *TGAccountUsernamesWithLists(TDUsernames *usernames, NSArray<NSString *> *active, NSArray<NSString *> *disabled);
 
-NSArray *TGAccountProfileAudioRows(TDAudios *audios);
-NSArray *TGAccountGiftRows(TDReceivedGifts *gifts);
+NSArray<TDReceivedGift *> *TGAccountGiftsPinnedFirst(TDReceivedGifts *gifts);
 
 NS_ASSUME_NONNULL_END

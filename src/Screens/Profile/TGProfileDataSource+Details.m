@@ -5,6 +5,7 @@
 #import "TGProfileDetailItemBuilder.h"
 #import "TGProfileDetailRowData.h"
 #import "TGProfileDetailRowHeight.h"
+#import "TDLib.h"
 
 @implementation TGProfileDataSource (Details)
 
@@ -73,7 +74,7 @@
 - (BOOL)isSongPlaying {
 	TGProfileViewController *controller = self.controller;
 	return controller.songPlayer.playing
-		&& controller.songPlayerFileId == [controller.profileAudioInfo[@"fileId"] longLongValue];
+		&& controller.songPlayerFileId == controller.profileAudioInfo.audio.identifier;
 }
 
 - (CGFloat)detailContentWidth {
