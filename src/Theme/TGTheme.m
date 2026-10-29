@@ -297,19 +297,14 @@ static UIColor *rgb(int r, int g, int b) {
 
 #define TG_BAR_BLUE rgb(0x54, 0x7A, 0xA1)
 #define TG_ACTION_BLUE rgb(0x07, 0x79, 0xD0)
-#define TG_BADGE_STEEL rgb(0x92, 0x9F, 0xB0)
 #define TG_BUBBLE_OUT rgb(0xD3, 0xFB, 0xB1)
 #define TG_BUBBLE_IN rgb(0xFB, 0xFB, 0xFB)
 #define TG_LINEN rgb(0xDB, 0xE4, 0xED)
-#define TG_SETTINGS_GROUND rgb(0xC9, 0xD1, 0xDB)
 #define TG_INPUT_PANEL rgb(0xE7, 0xEB, 0xF0)
-#define TG_MUTE_GREY rgb(0xBA, 0xBA, 0xBA)
-#define TG_PRESENCE_TEXT rgb(0x77, 0x86, 0x98)
 #define TG_HAIRLINE rgb(0xE5, 0xE5, 0xE5)
 #define TG_GROUPED_HAIRLINE rgb(0xDF, 0xE3, 0xE8)
 #define TG_TEXT_PRIMARY rgb(0x11, 0x11, 0x11)
 #define TG_TEXT_SECONDARY rgb(0x88, 0x88, 0x88)
-#define TG_MESSAGE_DATE rgb(0x23, 0x2D, 0x37)
 #define TG_CHECKED_TITLE rgb(0x51, 0x66, 0x91)
 #define TG_DESTRUCTIVE rgb(0xC4, 0x36, 0x2F)
 #define TG_FOOTER_CAPTION rgb(0x69, 0x74, 0x87)
@@ -483,10 +478,6 @@ static CGFloat TGGroupedCommentWidth(CGFloat width) {
 }
 
 #pragma mark - grouped section headers
-
-- (CGFloat)groupedHeaderHeightForTitle:(NSString *)title {
-	return TGGroupedHeaderHeight(title);
-}
 
 - (UIView *)groupedHeaderViewWithTitle:(NSString *)title width:(CGFloat)rawWidth {
 	if (!title.length)
@@ -708,14 +699,3 @@ static CGFloat TGGroupedCommentWidth(CGFloat width) {
 }
 
 @end
-
-CGFloat TGGroupedTableFooterHeight(UITableView *tableView, NSString *caption) {
-	CGFloat measured = [[TGTheme shared] groupedCommentHeightForText:caption width:tableView.bounds.size.width];
-	return TGGroupedFooterHeight(caption, measured);
-}
-
-UIView *TGGroupedTableFooterView(UITableView *tableView, NSString *caption) {
-	if (!caption.length)
-		return nil;
-	return [[TGTheme shared] groupedCommentViewWithText:caption width:tableView.bounds.size.width];
-}

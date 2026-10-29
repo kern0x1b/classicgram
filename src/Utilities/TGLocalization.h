@@ -18,8 +18,6 @@ NSString *TGLocalizedPlural(NSString *key, NSInteger count);
 }
 #endif
 
-NSLocale *TGFormatterLocale(void);
-
 NSTextAlignment TGLocalizedLeadingTextAlignment(void);
 
 UIImage *TGLocalizedDirectionalStretchableImage(UIImage *image, NSInteger leftCapWidth);
@@ -29,10 +27,6 @@ UIImage *TGLocalizedDirectionalImage(UIImage *image);
 BOOL TGLocalizedIsRTL(void);
 
 CGRect TGLocalizedMirroredRect(CGRect rect, CGFloat containerWidth);
-
-void TGApplyRTLTableMirroring(UITableView *tableView);
-
-void TGApplyRTLCellMirroring(UITableViewCell *cell);
 
 void TGApplyRTLHeaderMirroring(UIView *headerOrFooterView);
 
