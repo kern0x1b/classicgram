@@ -935,44 +935,6 @@ NSArray *TGFlattenEntities(id raw) {
 	return out;
 }
 
-NSDictionary *TGFlattenPollFields(NSDictionary *poll, NSDictionary *content) {
-	TDPoll *typed = [TDPoll objectWithJSON:poll];
-	if (!typed)
-		return @{};
-
-	NSMutableArray *options = [NSMutableArray arrayWithCapacity:typed.options.count];
-	for (TDPollOption *option in typed.options) {
-		[options addObject:@{
-			@"id" : option.identifier,
-			@"text" : option.text ? @{@"text" : option.text.text} : @"",
-			@"vote_percentage" : @(option.votePercentage),
-			@"voter_count" : @(option.voterCount),
-			@"is_chosen" : @(option.isChosen),
-		}];
-	}
-
-	BOOL isQuiz = typed.type.kind == TDPollTypeKindPollTypeQuiz;
-	TDPollTypeQuiz *quiz = isQuiz ? (TDPollTypeQuiz *)typed.type : nil;
-	NSDictionary *rawExplanation = TGFlattenDictOf(TGFlattenDictOf(poll)[@"type"])[@"explanation"];
-
-	return @{
-		@"pollId" : @(typed.identifier),
-		@"pollOptions" : options,
-		@"pollQuestion" : typed.question.text ?: TGStr_Watch_Message_Poll(),
-		@"pollTotal" : @(typed.totalVoterCount),
-		@"pollClosed" : @(typed.isClosed),
-		@"pollAnonymous" : @(typed.isAnonymous),
-		@"pollCanGetVoters" : @(typed.canGetVoters),
-		@"pollCanAddOption" : TGFlattenDictOf(content)[@"can_add_option"] ?: @NO,
-		@"pollIsQuiz" : @(isQuiz),
-		@"pollAllowsMultipleAnswers" : @(typed.allowsMultipleAnswers),
-		@"pollAllowsRevoting" : @(typed.allowsRevoting),
-		@"pollCorrectOptionId" : quiz.correctOptionIds.firstObject ?: @(-1),
-		@"pollExplanation" : quiz.explanation.text ?: @"",
-		@"pollExplanationEntities" : TGFlattenEntities(TGFlattenDictOf(rawExplanation)[@"entities"]),
-	};
-}
-
 NSString *TGMessageContentKindLabel(TDMessageContent *typed) {
 	NSString *disappearing = TGMediaContentDisappears(typed) ? TGDisappearingMediaLabel(typed) : nil;
 	if (disappearing)
@@ -1305,7 +1267,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	NSString *callTitle = nil;
 	NSInteger callSeconds = 0;
 	NSString *audioTitle = nil, *audioPerformer = nil;
-	NSNumber *albumCoverId = nil;
 	NSNumber *photoW = nil, *photoH = nil;
 	NSArray *photoSizes = nil;
 	NSDictionary *minithumb = nil;
@@ -1455,9 +1416,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 				docName = TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"file_name"];
 				mainFile = TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"audio"];
 				docMime = TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"mime_type"];
-				albumCoverId = TGFlattenDictOf(TGFlattenDictOf(TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"album_cover_thumbnail"])[@"file"])[@"id"];
-				if (![albumCoverId isKindOfClass:NSNumber.class])
-					albumCoverId = nil;
 				duration = TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"duration"];
 				NSString *title = TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"title"];
 				NSString *performer = TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"performer"];
@@ -1858,26 +1816,11 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	NSDictionary *sending = [TGFlattenDictOf(m)[@"sending_state"] isKindOfClass:NSDictionary.class]
 		? TGFlattenDictOf(m)[@"sending_state"]
 		: nil;
-	NSString *sendingType = [TGFlattenDictOf(sending)[@"@type"] isKindOfClass:NSString.class]
-		? TGFlattenDictOf(sending)[@"@type"]
-		: nil;
-	NSString *sendState = @"sent";
-	switch (TDMessageSendingStateKindForTypeName(sendingType)) {
-		case TDMessageSendingStateKindMessageSendingStatePending:
-			sendState = @"pending";
-			break;
-		case TDMessageSendingStateKindMessageSendingStateFailed:
-			sendState = @"failed";
-			break;
-		case TDMessageSendingStateKindUnknown:
-			break;
-	}
 
 	NSDictionary *destructType = [TGFlattenDictOf(m)[@"self_destruct_type"] isKindOfClass:NSDictionary.class]
 		? TGFlattenDictOf(m)[@"self_destruct_type"]
 		: nil;
 	TDMessageSelfDestructTypeKind destructKind = TDMessageSelfDestructTypeKindForTypeName(TGFlattenDictOf(destructType)[@"@type"]);
-	BOOL viewOnce = destructKind == TDMessageSelfDestructTypeKindMessageSelfDestructTypeImmediately;
 	NSInteger destructTimer = destructKind == TDMessageSelfDestructTypeKindMessageSelfDestructTypeTimer
 		? TGFlattenInteger(TGFlattenDictOf(destructType)[@"self_destruct_time"])
 		: 0;
@@ -1905,13 +1848,10 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 
 	NSDictionary *flat = @{
 		TGMessageModelKey : typedMessage ?: (id)[NSNull null],
-		@"sendState" : sendState,
 		@"sendErrorMessage" : TGSendFailureMessage(sending, slowModeActiveForChat) ?: @"",
-		@"viewOnce" : @(viewOnce),
 		@"destructTimer" : @(destructTimer),
 		@"destructIn" : @(destructInRaw),
 		@"destructAt" : @(destructAt),
-		@"secretMedia" : @(TGFlattenBool(TGFlattenDictOf(content)[@"is_secret"])),
 		@"hasSpoiler" : @(hasSpoiler),
 		@"restrictionReason" : restrictionReason ?: @"",
 		@"captionAboveMedia" : @(TGFlattenBool(TGFlattenDictOf(content)[@"show_caption_above_media"])),
@@ -1968,7 +1908,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"liveExpiresAt" : @(liveExpiresAt),
 		@"audioTitle" : audioTitle ?: @"",
 		@"audioPerformer" : audioPerformer ?: @"",
-		@"albumCoverId" : albumCoverId ?: [NSNull null],
 		@"service" : @(isService),
 		@"serviceNamesAuthor" : @(serviceNamesAuthor),
 		@"serviceActor" : (isService ? actorName : @""),
@@ -1983,9 +1922,7 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"effectId" : TGFlattenDictOf(m)[@"effect_id"] ?: @0,
 		@"views" : TGFlattenDictOf(TGFlattenDictOf(m)[@"interaction_info"])[@"view_count"] ?: @(0),
 		@"commentCount" : @(replyInfo.replyCount),
-		@"commentLastMessageId" : @(replyInfo.lastMessageId),
 		@"commentReplierIds" : commentReplierIds,
-		@"hasCommentThread" : @(replyInfo != nil),
 		@"lat" : latitude ?: [NSNull null],
 		@"lon" : longitude ?: [NSNull null],
 		@"callTitle" : callTitle ?: @"",
@@ -2036,7 +1973,8 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	if (![poll isKindOfClass:NSDictionary.class])
 		return flat;
 
+	NSDictionary *rawExplanation = TGFlattenDictOf(TGFlattenDictOf(poll)[@"type"])[@"explanation"];
 	NSMutableDictionary *withPoll = [flat mutableCopy];
-	[withPoll addEntriesFromDictionary:TGFlattenPollFields(poll, content)];
+	withPoll[@"pollExplanationEntities"] = TGFlattenEntities(TGFlattenDictOf(rawExplanation)[@"entities"]);
 	return [withPoll copy];
 }

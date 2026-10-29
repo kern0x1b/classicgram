@@ -24,8 +24,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 NSData *TGCliBase64(id value);
 
-NSDictionary *TGFlattenPollFields(NSDictionary *poll, NSDictionary *_Nullable content);
-
 NSTimeInterval TGDestructDeadlineFromRemaining(NSTimeInterval remainingSeconds, NSTimeInterval now);
 NSTimeInterval TGRemainingSecondsUntilDestruct(NSTimeInterval deadline, NSTimeInterval now);
 

@@ -212,7 +212,7 @@
 	}
 
 	if ([m[@"kind"] isEqualToString:@"messagePoll"]) {
-		resolved.pollQuestionText = m[@"pollQuestion"] ?: TGStr_Watch_Message_Poll();
+		resolved.pollQuestionText = TGMessagePoll(m).question.text ?: TGStr_Watch_Message_Poll();
 		resolved.pollSubtitleText = [self pollSubtitleFor:m];
 	}
 

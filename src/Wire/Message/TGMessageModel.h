@@ -7,6 +7,7 @@ NS_ASSUME_NONNULL_BEGIN
 extern NSString *const TGMessageModelKey;
 
 TDMessage * _Nullable TGMessageModel(id _Nullable message);
+TDPoll *_Nullable TGMessagePoll(id _Nullable message);
 
 NSNumber *_Nullable TGMessagePinnedTargetId(id _Nullable message);
 NSNumber *_Nullable TGMessageOldBackgroundId(id _Nullable message);

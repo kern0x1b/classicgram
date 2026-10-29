@@ -2,6 +2,7 @@
 #import "TGMessageItem.h"
 #import "TGMessageItemBuilder.h"
 #import "TGMessageItemResolvedInputs.h"
+#import "TGMessageModel.h"
 #import "TGChatLayoutContext.h"
 #import "TGMessageLayoutBuilder+Private.h"
 #import <UIKit/UIKit.h>
@@ -42,15 +43,23 @@ static TGMessageItemResolvedInputs *TGTestPhotoInputs(CGSize picture) {
 	return resolved;
 }
 
+static TDMessage *TGTestCommentCarrier(BOOL hasThread) {
+	NSDictionary *json = hasThread
+		? @{@"@type" : @"message",
+			  @"interaction_info" : @{@"@type" : @"messageInteractionInfo", @"reply_info" : @{@"@type" : @"messageReplyInfo"}}}
+		: @{@"@type" : @"message"};
+	return [TDMessage objectWithJSON:json];
+}
+
 static TGMessageItem *TGTestChannelPostItem(NSInteger commentCount) {
 	NSDictionary *flat = @{
-		@"id"           : @9090,
-		@"kind"         : @"messageText",
-		@"outgoing"     : @NO,
-		@"date"         : @1700000000,
-		@"channelPost"  : @YES,
+		@"id" : @9090,
+		@"kind" : @"messageText",
+		@"outgoing" : @NO,
+		@"date" : @1700000000,
+		@"channelPost" : @YES,
 		@"commentCount" : @(commentCount),
-		@"hasCommentThread" : @(commentCount > 0),
+		TGMessageModelKey : TGTestCommentCarrier(commentCount > 0),
 	};
 	TGMessageItemResolvedInputs *resolved = [[TGMessageItemResolvedInputs alloc] init];
 	resolved.bodyText = @"Breaking news from the newsroom.";
@@ -413,16 +422,17 @@ TGTestOutcome TGLayoutBuilderTestItemBuilderCarriesDestructFields(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *flat = @{
-		@"id"            : @6060,
-		@"kind"          : @"messagePhoto",
-		@"outgoing"      : @NO,
-		@"date"          : @1700000000,
-		@"photoId"       : @55,
-		@"photoWidth"    : @400,
-		@"photoHeight"   : @300,
-		@"viewOnce"      : @YES,
+		@"id" : @6060,
+		@"kind" : @"messagePhoto",
+		@"outgoing" : @NO,
+		@"date" : @1700000000,
+		@"photoId" : @55,
+		@"photoWidth" : @400,
+		@"photoHeight" : @300,
+		TGMessageModelKey : [TDMessage objectWithJSON:@{@"@type" : @"message",
+			@"self_destruct_type" : @{@"@type" : @"messageSelfDestructTypeImmediately"}}],
 		@"destructTimer" : @8,
-		@"destructIn"    : @3.5,
+		@"destructIn" : @3.5,
 	};
 	TGMessageItemResolvedInputs *resolved = [[TGMessageItemResolvedInputs alloc] init];
 	resolved.pictureSize = CGSizeMake(150, 200);
@@ -452,14 +462,14 @@ TGTestOutcome TGLayoutBuilderTestAlbumChannelPostShowsCommentsRow(void) {
 	resolved.pictureSize = CGSizeMake(112, 200);
 
 	NSDictionary *flat = @{
-		@"id"           : @9091,
-		@"kind"         : @"messagePhoto",
-		@"outgoing"     : @NO,
-		@"date"         : @1700000000,
-		@"albumId"      : @"9002",
-		@"channelPost"  : @YES,
+		@"id" : @9091,
+		@"kind" : @"messagePhoto",
+		@"outgoing" : @NO,
+		@"date" : @1700000000,
+		@"albumId" : @"9002",
+		@"channelPost" : @YES,
 		@"commentCount" : @4,
-		@"hasCommentThread" : @YES,
+		TGMessageModelKey : TGTestCommentCarrier(YES),
 	};
 	TGMessageItem *item = [TGMessageItemBuilder itemFromFlatMessage:flat
 															 chatId:7
@@ -480,13 +490,13 @@ TGTestOutcome TGLayoutBuilderTestZeroCommentThreadShowsLeaveACommentRow(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *flat = @{
-		@"id"           : @9092,
-		@"kind"         : @"messageText",
-		@"outgoing"     : @NO,
-		@"date"         : @1700000000,
-		@"channelPost"  : @YES,
+		@"id" : @9092,
+		@"kind" : @"messageText",
+		@"outgoing" : @NO,
+		@"date" : @1700000000,
+		@"channelPost" : @YES,
 		@"commentCount" : @0,
-		@"hasCommentThread" : @YES,
+		TGMessageModelKey : TGTestCommentCarrier(YES),
 	};
 	TGMessageItemResolvedInputs *resolved = [[TGMessageItemResolvedInputs alloc] init];
 	resolved.bodyText = @"Nothing said yet.";
@@ -509,26 +519,50 @@ TGTestOutcome TGLayoutBuilderTestZeroCommentThreadShowsLeaveACommentRow(void) {
 }
 
 static TGMessageItem *TGTestPollItem(BOOL closed, BOOL isQuiz, BOOL allowsRevoting) {
+	NSDictionary *typed = @{
+		@"@type" : @"message",
+		@"id" : @9093,
+		@"is_outgoing" : @NO,
+		@"date" : @1700000000,
+		@"content" : @{
+			@"@type" : @"messagePoll",
+			@"poll" : @{
+				@"@type" : @"poll",
+				@"id" : @"1",
+				@"question" : @{@"@type" : @"formattedText", @"text" : @"Pick one"},
+				@"options" : @[
+					@{@"@type" : @"pollOption",
+						@"id" : @"0",
+						@"text" : @{@"@type" : @"formattedText", @"text" : @"First"},
+						@"voter_count" : @1,
+						@"vote_percentage" : @100,
+						@"is_chosen" : @YES},
+					@{@"@type" : @"pollOption",
+						@"id" : @"1",
+						@"text" : @{@"@type" : @"formattedText", @"text" : @"Second"},
+						@"voter_count" : @0,
+						@"vote_percentage" : @0,
+						@"is_chosen" : @NO},
+				],
+				@"total_voter_count" : @1,
+				@"is_anonymous" : @YES,
+				@"is_closed" : @(closed),
+				@"allows_multiple_answers" : @NO,
+				@"allows_revoting" : @(allowsRevoting),
+				@"type" : isQuiz
+					? @{@"@type" : @"pollTypeQuiz", @"correct_option_ids" : @[]}
+					: @{@"@type" : @"pollTypeRegular", @"allow_adding_options" : @NO},
+			},
+			@"can_add_option" : @NO,
+		},
+	};
 	NSDictionary *flat = @{
-		@"id"                        : @9093,
-		@"kind"                      : @"messagePoll",
-		@"outgoing"                  : @NO,
-		@"date"                      : @1700000000,
-		@"pollQuestion"              : @"Pick one",
-		@"pollOptions"               : @[
-			@{@"id" : @"0", @"text" : @"First", @"vote_percentage" : @100, @"is_chosen" : @YES},
-			@{@"id" : @"1", @"text" : @"Second", @"vote_percentage" : @0, @"is_chosen" : @NO},
-		],
-		@"pollTotal"                 : @1,
-		@"pollClosed"                : @(closed),
-		@"pollAnonymous"             : @YES,
-		@"pollCanAddOption"          : @NO,
-		@"pollIsQuiz"                : @(isQuiz),
-		@"pollAllowsMultipleAnswers" : @NO,
-		@"pollAllowsRevoting"        : @(allowsRevoting),
-		@"pollCorrectOptionId"       : @(-1),
-		@"pollExplanation"           : @"",
-		@"pollExplanationEntities"   : @[],
+		TGMessageModelKey : [TDMessage objectWithJSON:typed],
+		@"id" : @9093,
+		@"kind" : @"messagePoll",
+		@"outgoing" : @NO,
+		@"date" : @1700000000,
+		@"pollExplanationEntities" : @[],
 	};
 	return [TGMessageItemBuilder itemFromFlatMessage:flat
 											  chatId:7
