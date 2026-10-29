@@ -48,6 +48,23 @@ local host_sources = {
     "../src/TDLibClient/TGAuthorizationRoute.m",
     "../src/TDLibClient/TGSavedMessagesRoute.m",
     "../src/TDLibClient/TGChatPositions.m",
+    "../src/TDLibClient/TGClient+UpdateHandling.m",
+    "../src/TDLibClient/TGClient+ChatStore.m",
+    "../src/TDLibClient/TGClient+ChatList.m",
+    "../src/TDLibClient/TGClient+ChatState.m",
+    "../src/TDLibClient/TGClient+Network.m",
+    "../src/TDLibClient/TGClient+MessageContent.m",
+    "../src/TDLibClient/TGClient+Notifications.m",
+    "../src/TDLibClient/TGClient+SecretChats.m",
+    "../src/TDLibClient/TGClient+Contacts.m",
+    "../src/TDLibClient/TGClient+AiWriting.m",
+    "../src/TDLibClient/TGClient+Messages.m",
+    "../src/TDLibClient/TGClient+Reactions.m",
+    "../src/TDLibClient/TGClient+ChatManagement.m",
+    "../src/TDLibClient/TGClient+UserStatus.m",
+    "../src/TDLibClient/TGClient+Premium.m",
+    "../src/TDLibClient/TGFloodWaitNotice.m",
+    "../src/Utilities/TGPerfLogging.m",
     "../src/Screens/Chat/TGFailedMessageTitle.m",
     "../src/Theme/TGSectionHeaderTitle.m",
     "../src/Theme/TGListBackground.m",
@@ -515,6 +532,7 @@ local host_tests = {
     "database_encryption_key/tg_database_encryption_key_tests.m",
     "session_text/tg_session_text_tests.m",
     "support/tg_client_test_double.m",
+    "support/tg_update_replay_host_doubles.m",
     "account_manager/tg_account_manager_tests.m",
     "reachability/tg_reachability_tests.m",
     "auto_download/tg_auto_download_tests.m",
@@ -601,6 +619,7 @@ local host_includes = {
     "../src/Screens/Chat",
     "../src/Screens/Contacts",
     "../src/TDLibClient",
+    "../src/Resources/Config",
     "../src/Calls",
     "../src/Stores",
     "../src/Storage",
@@ -651,8 +670,10 @@ target("host-tests")
     add_tests("default")
     on_load(function (target)
         local generated = path.join(os.projectdir(), "build", "generated", "tdlib")
-        import("tools.tdlib.generate", {rootdir = os.projectdir()}).generate(path.join(os.projectdir(), "tdlib", "td_api.tl"), generated, {xmake_lua = path.join(os.projectdir(), "xmake.lua")})
+        local senders = path.join(os.projectdir(), "build", "generated", "tdlib-senders")
+        import("tools.tdlib.generate", {rootdir = os.projectdir()}).generate(path.join(os.projectdir(), "tdlib", "td_api.tl"), generated, {xmake_lua = path.join(os.projectdir(), "xmake.lua"), senders_dir = senders, encode_all = true})
         target:add("files", path.join(generated, "*.m"))
+        target:add("files", path.join(senders, "*.m"))
         target:add("includedirs", generated)
         local screens = path.join(os.projectdir(), "build", "generated", "screens")
         import("tools.screens.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), screens)
@@ -673,6 +694,9 @@ target("host-tests")
         local home = path.absolute(path.join(target:targetdir(), "home"))
         os.mkdir(path.join(home, "Library", "Caches"))
         target:add("runenvs", "HOME", home)
+        local replay = path.join(os.projectdir(), "build", "generated", "update_replay")
+        import("update_replay.globals", {rootdir = path.join(os.projectdir(), "tests")}).generate(os.projectdir(), replay)
+        target:add("files", path.join(replay, "*.m"))
     end)
 target_end()
 
