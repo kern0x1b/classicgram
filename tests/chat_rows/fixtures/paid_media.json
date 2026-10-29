@@ -1,0 +1,15 @@
+{
+  "@type": "message",
+  "id": 30408704,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000003},
+  "chat_id": 7000000002,
+  "is_outgoing": false,
+  "date": 1700002700,
+  "content": {
+    "@type": "messagePaidMedia",
+    "star_count": 25,
+    "media": [{"@type": "paidMediaPreview", "width": 1280, "height": 720, "duration": 0, "minithumbnail": {"@type": "minithumbnail", "width": 8, "height": 4, "data": "/9j/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/2Q=="}}],
+    "caption": {"@type": "formattedText", "text": "Unlock to see more", "entities": []},
+    "show_caption_above_media": false
+  }
+}

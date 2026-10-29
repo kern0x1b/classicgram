@@ -1,0 +1,10 @@
+{
+  "@type": "message",
+  "id": 65011712,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000003},
+  "chat_id": 7000000002,
+  "is_outgoing": false,
+  "date": 1700006100,
+  "restriction_info": {"@type": "restrictionInfo", "restriction_reason": "Restricted in this region", "has_sensitive_content": true},
+  "content": {"@type": "messageText", "text": {"@type": "formattedText", "text": "Sensitive text", "entities": []}, "link_preview": null, "link_preview_options": null}
+}

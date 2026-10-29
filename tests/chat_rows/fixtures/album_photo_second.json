@@ -1,0 +1,21 @@
+{
+  "@type": "message",
+  "id": 61865984,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000002},
+  "chat_id": 7000000002,
+  "is_outgoing": true,
+  "date": 1700005800,
+  "media_album_id": "13835244123456789",
+  "content": {
+    "@type": "messageVideo",
+    "video": {"@type": "video", "duration": 9, "width": 1280, "height": 720, "file_name": "b-roll.mp4", "mime_type": "video/mp4", "has_stickers": false, "supports_streaming": true, "minithumbnail": null, "thumbnail": null, "video": {"@type": "file", "id": 1020, "size": 900000, "expected_size": 900000, "local": {"@type": "localFile", "path": "", "can_be_downloaded": true, "can_be_deleted": false, "is_downloading_active": false, "is_downloading_completed": false, "download_offset": 0, "downloaded_prefix_size": 0, "downloaded_size": 0}, "remote": {"@type": "remoteFile", "id": "BAACAgQAAxal2", "unique_id": "AQADal2", "is_uploading_active": false, "is_uploading_completed": true, "uploaded_size": 0}}},
+    "alternative_videos": [],
+    "storyboards": [],
+    "cover": null,
+    "start_timestamp": 0,
+    "caption": {"@type": "formattedText", "text": "", "entities": []},
+    "show_caption_above_media": false,
+    "has_spoiler": false,
+    "is_secret": false
+  }
+}

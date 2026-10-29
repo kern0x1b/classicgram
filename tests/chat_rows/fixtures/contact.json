@@ -1,0 +1,12 @@
+{
+  "@type": "message",
+  "id": 27262976,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000002},
+  "chat_id": 7000000002,
+  "is_outgoing": true,
+  "date": 1700002400,
+  "content": {
+    "@type": "messageContact",
+    "contact": {"@type": "contact", "phone_number": "+15550100", "first_name": "Grace", "last_name": "Hopper", "vcard": "BEGIN:VCARD\nEND:VCARD", "user_id": 7000000004}
+  }
+}

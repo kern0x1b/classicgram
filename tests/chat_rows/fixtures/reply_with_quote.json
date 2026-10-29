@@ -1,0 +1,25 @@
+{
+  "@type": "message",
+  "id": 4194304,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000003},
+  "chat_id": -1001000000011,
+  "is_outgoing": false,
+  "date": 1700000300,
+  "reply_to": {
+    "@type": "messageReplyToMessage",
+    "chat_id": -1001000000011,
+    "message_id": 2097152,
+    "quote": {"@type": "textQuote", "text": {"@type": "formattedText", "text": "bold italic code", "entities": [{"@type": "textEntity", "offset": 0, "length": 4, "type": {"@type": "textEntityTypeBold"}}]}, "position": 7, "is_manual": true},
+    "checklist_task_id": 0,
+    "poll_option_id": "",
+    "origin": null,
+    "origin_send_date": 0,
+    "content": {"@type": "messageText", "text": {"@type": "formattedText", "text": "bold italic code pre link", "entities": []}, "link_preview": null, "link_preview_options": null}
+  },
+  "content": {
+    "@type": "messageText",
+    "text": {"@type": "formattedText", "text": "Replying with a quote", "entities": []},
+    "link_preview": null,
+    "link_preview_options": null
+  }
+}

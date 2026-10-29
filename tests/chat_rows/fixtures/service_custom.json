@@ -1,0 +1,9 @@
+{
+  "@type": "message",
+  "id": 47185920,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000002},
+  "chat_id": 7000000002,
+  "is_outgoing": false,
+  "date": 1700004300,
+  "content": {"@type": "messageCustomServiceAction", "text": "Custom wording from the service"}
+}

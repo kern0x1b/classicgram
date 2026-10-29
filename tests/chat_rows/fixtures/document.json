@@ -1,0 +1,13 @@
+{
+  "@type": "message",
+  "id": 18874368,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000003},
+  "chat_id": -1001000000011,
+  "is_outgoing": false,
+  "date": 1700001600,
+  "content": {
+    "@type": "messageDocument",
+    "document": {"@type": "document", "file_name": "report-q3.pdf", "mime_type": "application/pdf", "minithumbnail": null, "thumbnail": null, "document": {"@type": "file", "id": 1010, "size": 880000, "expected_size": 880000, "local": {"@type": "localFile", "path": "", "can_be_downloaded": true, "can_be_deleted": false, "is_downloading_active": false, "is_downloading_completed": false, "download_offset": 0, "downloaded_prefix_size": 0, "downloaded_size": 0}, "remote": {"@type": "remoteFile", "id": "BQACAgQAAxdoc", "unique_id": "AQADdoc", "is_uploading_active": false, "is_uploading_completed": true, "uploaded_size": 0}}},
+    "caption": {"@type": "formattedText", "text": "Quarterly numbers", "entities": []}
+  }
+}

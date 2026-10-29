@@ -1,0 +1,9 @@
+{
+  "@type": "message",
+  "id": 45088768,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000002},
+  "chat_id": 7000000002,
+  "is_outgoing": true,
+  "date": 1700004100,
+  "content": {"@type": "messageChatSetMessageAutoDeleteTime", "message_auto_delete_time": 86400, "from_user_id": 7000000002}
+}

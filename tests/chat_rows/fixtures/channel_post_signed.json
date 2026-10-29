@@ -1,0 +1,11 @@
+{
+  "@type": "message",
+  "id": 54525952,
+  "sender_id": {"@type": "messageSenderChat", "chat_id": -1001000000012},
+  "chat_id": -1001000000012,
+  "is_outgoing": false,
+  "is_channel_post": true,
+  "date": 1700005000,
+  "interaction_info": {"@type": "messageInteractionInfo", "view_count": 88, "forward_count": 0, "reply_info": null, "reactions": null},
+  "content": {"@type": "messageText", "text": {"@type": "formattedText", "text": "Signed by the editor", "entities": []}, "link_preview": null, "link_preview_options": null}
+}

@@ -1,0 +1,12 @@
+{
+  "@type": "message",
+  "id": 24117248,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000003},
+  "chat_id": 7000000002,
+  "is_outgoing": false,
+  "date": 1700002100,
+  "content": {
+    "@type": "messageLocation",
+    "location": {"@type": "location", "latitude": 51.5007, "longitude": -0.1246, "horizontal_accuracy": 12.5}
+  }
+}

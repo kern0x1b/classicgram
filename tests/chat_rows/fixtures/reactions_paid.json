@@ -1,0 +1,26 @@
+{
+  "@type": "message",
+  "id": 52428800,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000002},
+  "chat_id": -1001000000011,
+  "is_outgoing": true,
+  "date": 1700004800,
+  "interaction_info": {
+    "@type": "messageInteractionInfo",
+    "view_count": 300,
+    "forward_count": 1,
+    "reply_info": null,
+    "reactions": {
+      "@type": "messageReactions",
+      "reactions": [
+        {"@type": "messageReaction", "type": {"@type": "reactionTypePaid"}, "total_count": 7, "is_chosen": false, "used_sender_id": null, "recent_sender_ids": []}
+      ],
+      "are_tags": false,
+      "paid_reactors": [
+        {"@type": "paidReactor", "sender_id": {"@type": "messageSenderUser", "user_id": 7000000003}, "star_count": 5, "is_top": true, "is_me": false, "is_anonymous": false}
+      ],
+      "can_get_added_reactions": true
+    }
+  },
+  "content": {"@type": "messageText", "text": {"@type": "formattedText", "text": "Paid reactions", "entities": []}, "link_preview": null, "link_preview_options": null}
+}

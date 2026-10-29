@@ -1,0 +1,13 @@
+{
+  "@type": "message",
+  "id": 19922944,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000002},
+  "chat_id": 7000000002,
+  "is_outgoing": true,
+  "date": 1700001700,
+  "content": {
+    "@type": "messageSticker",
+    "sticker": {"@type": "sticker", "id": "5555000111", "set_id": "5555000100", "width": 512, "height": 512, "emoji": "😀", "format": {"@type": "stickerFormatWebp"}, "full_type": {"@type": "stickerFullTypeRegular", "premium_animation": null}, "thumbnail": null, "sticker": {"@type": "file", "id": 1011, "size": 14000, "expected_size": 14000, "local": {"@type": "localFile", "path": "", "can_be_downloaded": true, "can_be_deleted": false, "is_downloading_active": false, "is_downloading_completed": false, "download_offset": 0, "downloaded_prefix_size": 0, "downloaded_size": 0}, "remote": {"@type": "remoteFile", "id": "CAACAgQAAxstick", "unique_id": "AQADstick", "is_uploading_active": false, "is_uploading_completed": true, "uploaded_size": 0}}},
+    "is_premium": false
+  }
+}

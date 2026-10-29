@@ -1,0 +1,11 @@
+{
+  "@type": "message",
+  "id": 59768832,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000002},
+  "chat_id": 7000000002,
+  "is_outgoing": true,
+  "date": 1700005700,
+  "self_destruct_type": {"@type": "messageSelfDestructTypeTimer", "self_destruct_time": 30},
+  "self_destruct_in": 12.5,
+  "content": {"@type": "messageText", "text": {"@type": "formattedText", "text": "Vanishes soon", "entities": []}, "link_preview": null, "link_preview_options": null}
+}

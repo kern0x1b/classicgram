@@ -1,0 +1,13 @@
+{
+  "@type": "message",
+  "id": 22020096,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000002},
+  "chat_id": 7000000002,
+  "is_outgoing": true,
+  "date": 1700001900,
+  "content": {
+    "@type": "messageAnimatedEmoji",
+    "animated_emoji": {"@type": "animatedEmoji", "sticker": {"@type": "sticker", "id": "5555000333", "set_id": "5555000300", "width": 512, "height": 512, "emoji": "👍", "format": {"@type": "stickerFormatTgs"}, "full_type": {"@type": "stickerFullTypeRegular", "premium_animation": null}, "thumbnail": null, "sticker": {"@type": "file", "id": 1013, "size": 7000, "expected_size": 7000, "local": {"@type": "localFile", "path": "", "can_be_downloaded": true, "can_be_deleted": false, "is_downloading_active": false, "is_downloading_completed": false, "download_offset": 0, "downloaded_prefix_size": 0, "downloaded_size": 0}, "remote": {"@type": "remoteFile", "id": "CAACAgQAAxaemo", "unique_id": "AQADaemo", "is_uploading_active": false, "is_uploading_completed": true, "uploaded_size": 0}}}, "sticker_width": 512, "sticker_height": 512, "fitzpatrick_type": 0, "sound": null},
+    "emoji": "👍"
+  }
+}

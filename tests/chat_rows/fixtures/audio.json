@@ -1,0 +1,24 @@
+{
+  "@type": "message",
+  "id": 15728640,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000003},
+  "chat_id": 7000000002,
+  "is_outgoing": false,
+  "date": 1700001300,
+  "content": {
+    "@type": "messageAudio",
+    "audio": {
+      "@type": "audio",
+      "duration": 215,
+      "title": "Nocturne",
+      "performer": "Chopin",
+      "file_name": "nocturne.mp3",
+      "mime_type": "audio/mpeg",
+      "album_cover_minithumbnail": null,
+      "album_cover_thumbnail": null,
+      "external_album_covers": [],
+      "audio": {"@type": "file", "id": 1007, "size": 3400000, "expected_size": 3400000, "local": {"@type": "localFile", "path": "", "can_be_downloaded": true, "can_be_deleted": false, "is_downloading_active": false, "is_downloading_completed": false, "download_offset": 0, "downloaded_prefix_size": 0, "downloaded_size": 0}, "remote": {"@type": "remoteFile", "id": "CQACAgQAAxaudio", "unique_id": "AQADaudio", "is_uploading_active": false, "is_uploading_completed": true, "uploaded_size": 0}}
+    },
+    "caption": {"@type": "formattedText", "text": "", "entities": []}
+  }
+}
