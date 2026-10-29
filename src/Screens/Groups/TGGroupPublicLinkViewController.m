@@ -5,6 +5,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Groups.h"
+#import "TGClient+TDSenders.h"
 #import "TGAlertView.h"
 #import "TGGroupMembersViewControllerInternal.h"
 
@@ -81,9 +82,7 @@
 	self.checkGeneration++;
 	NSInteger generation = self.checkGeneration;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] checkGroupUsername:name
-								  forChat:_chatId
-							   completion:^(TDCheckChatUsernameResult *result, TDError *error) {
+	[[TGClient shared] tdCheckChatUsernameWithChatId:_chatId username:(name ?: @"") completion:^(TDCheckChatUsernameResult *result, TDError *error) {
 								   TGGroupPublicLinkViewController *strongSelf = weakSelf;
 								   if (!strongSelf || strongSelf.checkGeneration != generation)
 									   return;

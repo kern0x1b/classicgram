@@ -1,4 +1,5 @@
 #import "TGClient.h"
+#import "TGClient+TDSenders.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -134,8 +135,6 @@ NS_ASSUME_NONNULL_BEGIN
 						password:(NSString *)password
 					  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
-- (void)canTransferOwnershipWithCompletion:(void (^ _Nullable)(TDCanTransferOwnershipResult *_Nullable result, TDError *_Nullable error))completion;
-
 - (void)ownerAfterLeavingGroup:(int64_t)chatId
 					completion:(void (^ _Nullable)(NSString *_Nullable name, TDError *_Nullable error))completion;
 
@@ -149,10 +148,6 @@ NS_ASSUME_NONNULL_BEGIN
 				   completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 #pragma mark - public groups
-
-- (void)checkGroupUsername:(NSString *)username
-				   forChat:(int64_t)chatId
-				completion:(void (^ _Nullable)(TDCheckChatUsernameResult *_Nullable result, TDError *_Nullable error))completion;
 
 - (void)setGroupChat:(int64_t)chatId username:(NSString *)username
 		  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
