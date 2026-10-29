@@ -234,13 +234,13 @@ static NSDictionary *TGStatsEntry(NSArray *list, NSInteger index) {
 }
 
 - (NSDictionary *)pointsFromGraphJson:(NSString *)json {
-	NSDictionary *resolved = TGChPointsFromGraphJson(json, 30);
-	if (!resolved)
+	NSNumber *firstX = nil;
+	NSNumber *lastX = nil;
+	NSArray *points = TGChPointsFromGraphJson(json, 30, &firstX, &lastX);
+	if (!points)
 		return nil;
-	NSNumber *firstX = [resolved[@"firstX"] isKindOfClass:[NSNumber class]] ? resolved[@"firstX"] : nil;
-	NSNumber *lastX = [resolved[@"lastX"] isKindOfClass:[NSNumber class]] ? resolved[@"lastX"] : nil;
 	return @{
-		@"points" : resolved[@"points"],
+		@"points" : points,
 		@"leftDate" : firstX ? [self dayTextFor:firstX] : @"",
 		@"rightDate" : lastX ? [self dayTextFor:lastX] : @"",
 	};

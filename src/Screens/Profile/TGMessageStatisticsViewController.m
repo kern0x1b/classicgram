@@ -151,16 +151,15 @@
 }
 
 - (void)applyJson:(NSString *)json toChart:(TGProfileChartView *)chart {
-	NSDictionary *resolved = TGChPointsFromGraphJson(json, 30);
-	NSArray *points = [resolved[@"points"] isKindOfClass:[NSArray class]] ? resolved[@"points"] : nil;
+	NSNumber *firstX = nil;
+	NSNumber *lastX = nil;
+	NSArray *points = TGChPointsFromGraphJson(json, 30, &firstX, &lastX);
 	if (!points.count) {
 		[self applyError:TGStr_Stats_Graph_LoadFailed() toChart:chart];
 		return;
 	}
 	chart.errorText = nil;
 	chart.points = points;
-	NSNumber *firstX = [resolved[@"firstX"] isKindOfClass:[NSNumber class]] ? resolved[@"firstX"] : nil;
-	NSNumber *lastX = [resolved[@"lastX"] isKindOfClass:[NSNumber class]] ? resolved[@"lastX"] : nil;
 	chart.leftDate = firstX ? [self dayTextFor:firstX] : nil;
 	chart.rightDate = lastX ? [self dayTextFor:lastX] : nil;
 }
