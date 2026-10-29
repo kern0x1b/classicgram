@@ -6,7 +6,5 @@
 
 extern const TGTestCaseEntry TGUpdateReplayCases[];
 extern const size_t TGUpdateReplayCaseCount;
-extern const TGTestCaseEntry TGUpdateReplayKnownCrashCases[];
-extern const size_t TGUpdateReplayKnownCrashCaseCount;
 
 #endif

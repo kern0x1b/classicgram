@@ -325,27 +325,6 @@ static int TGRunCaseTable(const TGTestCaseEntry *cases, size_t count, int *total
 	return failedCases;
 }
 
-static void TGRunKnownCrashCases(const TGTestCaseEntry *cases, size_t count) {
-	int reproduced = 0;
-	int fixed = 0;
-	for (size_t i = 0; i < count; i++) {
-		strncpy(TGRunningCaseName, cases[i].name, sizeof(TGRunningCaseName) - 1);
-		fprintf(stdout, "RUN  %s\n", cases[i].name);
-		fflush(stdout);
-		TGTestOutcome outcome = cases[i].function();
-		if (outcome.failureCount > 0) {
-			reproduced++;
-			fprintf(stdout, "KNOWN %s (%d/%d checks fail; registered, not gating)\n",
-				cases[i].name, outcome.failureCount, outcome.checkCount);
-		} else {
-			fixed++;
-			fprintf(stdout, "FIXED %s (passes now: move it to TGUpdateReplayCases)\n", cases[i].name);
-		}
-	}
-	fprintf(stdout, "KNOWN CRASHES: %d registered, %d reproduced, %d fixed; not part of the gate\n",
-		(int)count, reproduced, fixed);
-}
-
 int main(void) {
 	@autoreleasepool {
 		TGInstallFatalSignalReporting();
@@ -3661,8 +3640,6 @@ int main(void) {
 		fprintf(stdout, "\n%s: %d test case(s), %d check(s), %d failure(s)\n",
 			failedCaseCount ? "FAILED" : "PASSED",
 			(int)caseCount, totalChecks, totalFailures);
-
-		TGRunKnownCrashCases(TGUpdateReplayKnownCrashCases, TGUpdateReplayKnownCrashCaseCount);
 
 		return failedCaseCount ? 1 : 0;
 	}

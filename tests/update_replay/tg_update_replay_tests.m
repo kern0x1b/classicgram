@@ -28,7 +28,7 @@ static TGTestOutcome TGUpdateReplayFixturesAreTdJsonUpdates(void) {
 	return outcome;
 }
 
-static TGTestOutcome TGUpdateReplayKnownCrashNewChatPrivate(void) {
+static TGTestOutcome TGUpdateReplayRegressionNewChatPrivate(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	TGClient *client = TGReplayNewClient();
 	TGReplayApply(client, TGReplayFixture(@"new_chat_private"), TGReplayInsertThroughHandler,
@@ -39,7 +39,7 @@ static TGTestOutcome TGUpdateReplayKnownCrashNewChatPrivate(void) {
 	return outcome;
 }
 
-static TGTestOutcome TGUpdateReplayKnownCrashUserNameLookup(void) {
+static TGTestOutcome TGUpdateReplayRegressionUserNameLookup(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	TGClient *client = TGReplayNewClient();
 	TGReplayApply(client, TGReplayFixture(@"update_user_ada"), TGReplayInsertThroughHandler,
@@ -51,9 +51,11 @@ static TGTestOutcome TGUpdateReplayKnownCrashUserNameLookup(void) {
 	return outcome;
 }
 
-static TGTestOutcome TGUpdateReplayKnownCrashUserStatusRecord(void) {
+static TGTestOutcome TGUpdateReplayRegressionUserStatusRecord(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	TGClient *client = TGReplayNewClient();
+	TGReplayApply(client, TGReplayFixture(@"update_user_ada"), TGReplayInsertThroughHandler,
+		@[], @[@7000000002], &outcome);
 	TGReplayApply(client, TGReplayFixture(@"user_status_offline"), TGReplayInsertThroughHandler,
 		@[], @[@7000000002], &outcome);
 	TGTestExpectEqualInteger(&outcome, [client userRecordsById][@7000000002].status.kind, TDUserStatusKindUserStatusOffline,
@@ -77,7 +79,7 @@ static void TGUpdateReplayExpectLoginState(TGClient *client, TGTestOutcome *outc
 		"updateUser stores Ada's user record with a first name");
 }
 
-static TGTestOutcome TGUpdateReplayKnownCrashLoginThroughHandler(void) {
+static TGTestOutcome TGUpdateReplayRegressionLoginThroughHandler(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	TGClient *client = TGReplayNewClient();
 	TGReplayApply(client, TGReplayFixture(@"login"), TGReplayInsertThroughHandler,
@@ -98,15 +100,11 @@ static TGTestOutcome TGUpdateReplayLoginWithTypedChatInsert(void) {
 const TGTestCaseEntry TGUpdateReplayCases[] = {
 	{"update_replay_fixtures_are_td_json_updates", TGUpdateReplayFixturesAreTdJsonUpdates},
 	{"update_replay_login_with_typed_chat_insert", TGUpdateReplayLoginWithTypedChatInsert},
+	{"update_replay_new_chat_private_is_stored", TGUpdateReplayRegressionNewChatPrivate},
+	{"update_replay_login_through_handler_stores_chats", TGUpdateReplayRegressionLoginThroughHandler},
+	{"update_replay_user_name_lookup_finds_updated_user", TGUpdateReplayRegressionUserNameLookup},
+	{"update_replay_user_status_moves_stored_record", TGUpdateReplayRegressionUserStatusRecord},
 };
 
 const size_t TGUpdateReplayCaseCount = sizeof(TGUpdateReplayCases) / sizeof(TGUpdateReplayCases[0]);
 
-const TGTestCaseEntry TGUpdateReplayKnownCrashCases[] = {
-	{"known_crash_update_new_chat_private", TGUpdateReplayKnownCrashNewChatPrivate},
-	{"known_crash_login_through_handler", TGUpdateReplayKnownCrashLoginThroughHandler},
-	{"known_crash_update_user_name_lookup", TGUpdateReplayKnownCrashUserNameLookup},
-	{"known_crash_update_user_status_record", TGUpdateReplayKnownCrashUserStatusRecord},
-};
-
-const size_t TGUpdateReplayKnownCrashCaseCount = sizeof(TGUpdateReplayKnownCrashCases) / sizeof(TGUpdateReplayKnownCrashCases[0]);
