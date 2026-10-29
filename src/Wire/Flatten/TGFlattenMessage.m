@@ -1922,7 +1922,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"callDuration" : @(callSeconds),
 		@"factCheckText" : factCheckText,
 		@"factCheckEntities" : factCheckEntities,
-		@"invoicePaid" : @(invoicePaid),
 
 		@"richMessageBlocks" : richBlocks ?: @[],
 		@"richMessageIsFull" : @(richIsFull),
