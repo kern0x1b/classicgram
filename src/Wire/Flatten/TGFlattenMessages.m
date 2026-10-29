@@ -1,6 +1,5 @@
 #import "TGFlattenMessages.h"
 #import "TGDisappearingMedia.h"
-#import "TGResultIsError.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TDLib.h"
@@ -77,17 +76,10 @@ TDMessageSendOptions *TGMsgSendOptions(NSDictionary *options) {
 													   onlyPreview:NO];
 }
 
-BOOL TGMsgCanReactTo(NSDictionary *reactions) {
-	if (TGResultIsError(reactions))
+BOOL TGMsgCanReactTo(TDAvailableReactions *reactions) {
+	if (!reactions || reactions.unavailabilityReason)
 		return NO;
-	if ([TGFlattenDictOf(reactions)[@"unavailability_reason"] isKindOfClass:NSDictionary.class])
-		return NO;
-	for (NSString *key in TGFlattenCollectionOf(@[ @"top_reactions", @"recent_reactions", @"popular_reactions" ])) {
-		NSArray *list = reactions[key];
-		if ([list isKindOfClass:NSArray.class] && [TGFlattenCollectionOf(list) count])
-			return YES;
-	}
-	return NO;
+	return reactions.topReactions.count || reactions.recentReactions.count || reactions.popularReactions.count;
 }
 
 NSDictionary *TGMsgBrief(NSDictionary *m) {

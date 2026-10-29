@@ -13,7 +13,8 @@ NSString * _Nullable TGMsgNotificationSoundPath(TDMessage *message);
 
 TDMessageSendOptions *TGMsgSendOptions(NSDictionary *_Nullable options);
 
-BOOL TGMsgCanReactTo(NSDictionary *reactions);
+@class TDAvailableReactions;
+BOOL TGMsgCanReactTo(TDAvailableReactions * _Nullable reactions);
 
 NSArray *TGCustomEmojiRunsFromEntities(NSArray<TDTextEntity *> * _Nullable entities, NSString *text);
 NSArray *TGMentionNameRunsFromEntities(NSArray<TDTextEntity *> * _Nullable entities, NSString *text);

@@ -373,8 +373,7 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 																					messageId:messageId
 																					  rowSize:7]
 						typedCompletion:^(TDAvailableReactions *reactions, TDError *reactionsError) {
-							NSDictionary *reactionsJSON = reactionsError ? @{} : (reactions.rawJSON ?: @{});
-							out[@"canReactTo"] = @(TGMsgCanReactTo(reactionsJSON));
+							out[@"canReactTo"] = @(!reactionsError && TGMsgCanReactTo(reactions));
 							completion(out);
 						}];
 				}];

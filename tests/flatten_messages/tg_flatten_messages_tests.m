@@ -308,7 +308,7 @@ TGTestOutcome TGFlattenMessagesTestCanReactToTrueWhenReactionsAvailable(void) {
 		@"popular_reactions" : @[],
 	};
 
-	TGTestExpectTrue(&outcome, TGMsgCanReactTo(reactions) == YES,
+	TGTestExpectTrue(&outcome, TGMsgCanReactTo([TDAvailableReactions objectWithJSON:reactions]) == YES,
 			"a non-empty top_reactions list must allow reacting");
 
 	return outcome;
@@ -317,10 +317,9 @@ TGTestOutcome TGFlattenMessagesTestCanReactToTrueWhenReactionsAvailable(void) {
 TGTestOutcome TGFlattenMessagesTestCanReactToFalseWhenUnavailable(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *errorResult = @{@"@type" : @"error", @"code" : @400};
 	NSDictionary *restricted = @{
 		@"@type" : @"availableReactions",
-		@"unavailability_reason" : @{@"@type" : @"chatReactionsAllowedReactionsRestricted"},
+		@"unavailability_reason" : @{@"@type" : @"reactionUnavailabilityReasonRestricted"},
 		@"top_reactions" : @[ @{@"@type" : @"availableReaction"} ],
 	};
 	NSDictionary *empty = @{
@@ -330,11 +329,11 @@ TGTestOutcome TGFlattenMessagesTestCanReactToFalseWhenUnavailable(void) {
 		@"popular_reactions" : @[],
 	};
 
-	TGTestExpectTrue(&outcome, TGMsgCanReactTo(errorResult) == NO,
-			"an error result must never allow reacting");
-	TGTestExpectTrue(&outcome, TGMsgCanReactTo(restricted) == NO,
+	TGTestExpectTrue(&outcome, TGMsgCanReactTo(nil) == NO,
+			"a missing reactions answer must never allow reacting");
+	TGTestExpectTrue(&outcome, TGMsgCanReactTo([TDAvailableReactions objectWithJSON:restricted]) == NO,
 			"a present unavailability_reason must forbid reacting even with reactions listed");
-	TGTestExpectTrue(&outcome, TGMsgCanReactTo(empty) == NO,
+	TGTestExpectTrue(&outcome, TGMsgCanReactTo([TDAvailableReactions objectWithJSON:empty]) == NO,
 			"all-empty reaction lists must forbid reacting");
 
 	return outcome;
