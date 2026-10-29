@@ -40,6 +40,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - reading
 
++ (NSArray *)typedReactionChips:(id)chips;
+
 + (NSArray *)reactionChipsFromMessage:(NSDictionary *)message chatId:(int64_t)chatId;
 
 + (NSArray *)reactionChipsFromInteractionInfo:(NSDictionary *)info chatId:(int64_t)chatId;

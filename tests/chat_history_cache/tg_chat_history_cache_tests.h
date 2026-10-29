@@ -15,5 +15,6 @@ TGTestOutcome TGChatHistoryCacheTestPersistThenFreshInstanceLoadsSameMessages(vo
 TGTestOutcome TGChatHistoryCacheTestPersistWithNoMessagesRemovesStaleFile(void);
 TGTestOutcome TGChatHistoryCacheTestSwitchingAwayAndBackKeepsQueuedWrites(void);
 TGTestOutcome TGChatHistoryCacheTestRemovalAfterQueuedWriteStaysRemoved(void);
+TGTestOutcome TGChatHistoryCacheTestRestoredMessagesDropStaleReactionChips(void);
 
 #endif

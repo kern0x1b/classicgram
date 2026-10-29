@@ -18,15 +18,15 @@ static dispatch_queue_t TGChatHistoryCacheIOQueue(void) {
 	return queue;
 }
 
-static NSArray *TGChatHistoryVolatileFileIdKeys(void) {
-	return @[ @"photoId", @"docId", @"coverFileId", @"richCoverFileId" ];
+static NSArray *TGChatHistoryVolatileKeys(void) {
+	return @[ @"photoId", @"docId", @"coverFileId", @"richCoverFileId", @"reactionChips" ];
 }
 
-static id TGChatHistoryMessageWithFileIdsStripped(id message) {
+static id TGChatHistoryMessageWithVolatileKeysStripped(id message) {
 	if (![message isKindOfClass:NSDictionary.class])
 		return message;
 	NSMutableDictionary *mutable = nil;
-	for (NSString *key in TGChatHistoryVolatileFileIdKeys()) {
+	for (NSString *key in TGChatHistoryVolatileKeys()) {
 		if (!((NSDictionary *)message)[key])
 			continue;
 		if (!mutable)
@@ -208,7 +208,7 @@ static id TGChatHistoryPlistSafe(id value) {
 			break;
 		NSMutableArray *sanitized = [NSMutableArray arrayWithCapacity:messages.count];
 		for (id message in messages)
-			[sanitized addObject:TGChatHistoryMessageWithFileIdsStripped(message)];
+			[sanitized addObject:TGChatHistoryMessageWithVolatileKeysStripped(message)];
 		_messagesByKey[key] = sanitized;
 		[_keysByAge addObject:key];
 	}

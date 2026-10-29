@@ -20,6 +20,7 @@
 #import "TGIcons.h"
 #import "TGChatMessageLayout.h"
 #import "TGClient+ChatList.h"
+#import "TGClient+Reactions.h"
 #import "TGMessageRowCell.h"
 #import "TGAnimatedStickerFormat.h"
 
@@ -129,7 +130,7 @@
 
 	NSNumber *messageIdNumber = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
 	NSArray *fresherChips = messageIdNumber ? self.reactionChips[messageIdNumber] : nil;
-	NSArray *ownChips = [m[@"reactionChips"] isKindOfClass:NSArray.class] ? m[@"reactionChips"] : nil;
+	NSArray *ownChips = [TGClient typedReactionChips:m[@"reactionChips"]];
 	resolved.reactionChips = fresherChips ?: ownChips;
 	resolved.reactionRowSize = [self chipsRowSizeFor:m];
 
