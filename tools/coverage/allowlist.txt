@@ -17,7 +17,6 @@ getTemporaryPasswordState | not implemented: account
 getMessageLocally | not implemented: messages
 getMessages | not implemented: messages
 getPollOptionProperties | not implemented: settings
-getMessageAuthor | not implemented: messages
 getRecommendedChats | not implemented: chats
 getChatSimilarChatCount | not implemented: chats
 getBotSimilarBotCount | not implemented: bots
@@ -79,7 +78,6 @@ removeLoginPasskey | not implemented: account
 getCustomEmojiReactionAnimations | not implemented: messages
 clearRecentReactions | not implemented: messages
 setPaidMessageReactionType | not implemented: payments
-getTextEntities | not implemented: messages
 parseTextEntities | not implemented: messages
 getMarkdownText | not implemented: messages
 getCountryFlagEmoji | not implemented: account
@@ -266,7 +264,6 @@ getGramRevenueStatistics | not implemented: payments
 getGramWithdrawalUrl | not implemented: payments
 getDatabaseStatistics | not implemented: account
 addNetworkStatistics | not implemented: network
-getBankCardInfo | not implemented: other
 getPassportElement | not implemented: account
 getAllPassportElements | not implemented: account
 setPassportElement | not implemented: account
@@ -278,7 +275,6 @@ uploadStickerFile | not implemented: files
 replaceStickerInSet | not implemented: stickers
 setCustomEmojiStickerSetThumbnail | not implemented: files
 setStickerMaskPosition | not implemented: stickers
-getMapThumbnailFile | not implemented: files
 getPremiumStickerExamples | not implemented: premium
 clickPremiumSubscriptionButton | not implemented: premium
 getPremiumGiveawayPaymentOptions | not implemented: premium
