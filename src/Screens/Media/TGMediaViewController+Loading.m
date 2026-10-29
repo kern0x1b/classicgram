@@ -2,7 +2,6 @@
 #import "TGClient+Search.h"
 #import "TGClient+Files.h"
 #import "TGMessageModel.h"
-#import "TDMessage.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"

@@ -10,7 +10,6 @@
 #import "TGMessageInfoViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGMessageModel.h"
-#import "TDMessage.h"
 #import "TGMosaicTileView.h"
 #import "TGChatInputTextView.h"
 #import "TGChatMessageLayout.h"

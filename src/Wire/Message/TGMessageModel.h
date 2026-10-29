@@ -1,6 +1,6 @@
 #import <Foundation/Foundation.h>
 
-@class TDMessage;
+#import "TDLib.h"
 
 NS_ASSUME_NONNULL_BEGIN
 

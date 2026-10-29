@@ -11,7 +11,6 @@
 #import "TGClient+MessageContent.h"
 #import "TGClient+Premium.h"
 #import "TGMessageModel.h"
-#import "TDLib.h"
 #import "TGClient+Notifications.h"
 #import "TGFlattenMessage.h"
 #import "TGFileDownloadService.h"
