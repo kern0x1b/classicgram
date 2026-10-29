@@ -73,7 +73,7 @@ static inline NSDictionary *tgDialCodes(void) {
 	self.lastQueriedPhonePrefix = prefix;
 
 	__weak TGLoginViewController *weakSelf = self;
-	[TGLoginService phoneNumberInfo:prefix completion:^(TDPhoneNumberInfo *info, TDError *error) {
+	[[TGClient shared] tdGetPhoneNumberInfoWithPhoneNumberPrefix:(prefix ?: @"") completion:^(TDPhoneNumberInfo *info, TDError *error) {
 		TGLoginViewController *strongSelf = weakSelf;
 		if (strongSelf == nil || strongSelf.currentStep != TGLoginStepPhone)
 			return;

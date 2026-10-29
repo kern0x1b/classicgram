@@ -164,9 +164,7 @@ static void TGTermsOfServiceComplain(NSString *message) {
 }
 
 - (void)deleteAccountWithPassword:(NSString *)password step:(TGSecurityStepViewController *)step {
-	[[TGClient shared] deleteAccountWithReason:@"Decline ToS update"
-									   password:password
-									 completion:^(TDError *error) {
+	[[TGClient shared] tdDeleteAccountWithReason:((@"Decline ToS update") ?: @"") password:(password ?: @"") completion:^(__unused TDOk *ok, TDError *error) {
 		if (!error)
 			return;
 		if (step)

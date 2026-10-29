@@ -136,15 +136,6 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 	   }];
 }
 
-- (void)phoneNumberInfo:(NSString *)phoneNumberPrefix
-			 completion:(void (^)(TDPhoneNumberInfo *, TDError *))completion {
-	[self sendFunction:[[TDGetPhoneNumberInfo alloc] initWithPhoneNumberPrefix:phoneNumberPrefix ?: @""]
-	   typedCompletion:^(TDPhoneNumberInfo *info, TDError *error) {
-		   if (completion)
-			   completion(info, error);
-	   }];
-}
-
 - (void)preferredLanguageForCountry:(NSString *)countryCode
 						 completion:(void (^)(TDText *, TDError *))completion {
 	[self sendFunction:[[TDGetPreferredCountryLanguage alloc] initWithCountryCode:countryCode ?: @""]
@@ -240,15 +231,6 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 	   }];
 }
 
-- (void)reportAuthenticationCodeMissing:(NSString *)mobileNetworkCode
-							 completion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDReportAuthenticationCodeMissing alloc] initWithMobileNetworkCode:mobileNetworkCode ?: @""]
-	   typedCompletion:^(TDOk *result, TDError *error) {
-		   if (completion)
-			   completion(error);
-	   }];
-}
-
 #pragma mark - login: registration
 
 - (void)registrationTermsWithCompletion:(void (^)(TDTermsOfService *, TDError *))completion {
@@ -267,18 +249,6 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 							}
 							completion(terms, nil);
 						}];
-}
-
-- (void)registerWithFirstName:(NSString *)firstName
-					 lastName:(NSString *)lastName
-				   completion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDRegisterUser alloc] initWithFirstName:firstName ?: @""
-														lastName:lastName ?: @""
-											 disableNotification:NO]
-	   typedCompletion:^(TDOk *result, TDError *error) {
-		   if (completion)
-			   completion(error);
-	   }];
 }
 
 #pragma mark - login: email address as second factor
@@ -321,28 +291,6 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 }
 
 #pragma mark - login: forgotten two-step password
-
-- (void)checkAuthenticationPasswordRecoveryCode:(NSString *)recoveryCode
-									 completion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDCheckAuthenticationPasswordRecoveryCode alloc] initWithRecoveryCode:recoveryCode ?: @""]
-	   typedCompletion:^(TDOk *result, TDError *error) {
-		   if (completion)
-			   completion(error);
-	   }];
-}
-
-- (void)recoverAuthenticationPasswordWithCode:(NSString *)recoveryCode
-								  newPassword:(NSString *)newPassword
-									  newHint:(NSString *)newHint
-								   completion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDRecoverAuthenticationPassword alloc] initWithRecoveryCode:recoveryCode ?: @""
-																	   tdNewPassword:newPassword ?: @""
-																		   tdNewHint:newHint ?: @""]
-	   typedCompletion:^(TDOk *result, TDError *error) {
-		   if (completion)
-			   completion(error);
-	   }];
-}
 
 #pragma mark - changing our own phone number
 
@@ -679,16 +627,6 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 					   nil);
 			   }];
 	}];
-}
-
-- (void)deleteAccountWithReason:(NSString *)reason
-					   password:(NSString *)password
-					 completion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDDeleteAccount alloc] initWithReason:reason ?: @"" password:password ?: @""]
-	   typedCompletion:^(TDOk *result, TDError *error) {
-		   if (completion)
-			   completion(error);
-	   }];
 }
 
 @end

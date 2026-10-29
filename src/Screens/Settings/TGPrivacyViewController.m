@@ -8,6 +8,7 @@
 #import "TGClient+Account.h"
 #import "TGPrivacyRule.h"
 #import "TGClient+Network.h"
+#import "TGClient+TDSenders.h"
 #import "TGCloseFriendsViewController.h"
 #import "TGComplaintAlert.h"
 #import "TGConnectedWebsitesViewController.h"
@@ -361,9 +362,7 @@
 }
 
 - (void)deleteAccountWithPassword:(NSString *)password step:(TGSecurityStepViewController *)step {
-	[[TGClient shared] deleteAccountWithReason:@"Deleted from Settings"
-									  password:password
-									completion:^(TDError *error) {
+	[[TGClient shared] tdDeleteAccountWithReason:((@"Deleted from Settings") ?: @"") password:(password ?: @"") completion:^(__unused TDOk *ok, TDError *error) {
 		if (!error)
 			return;
 		if (step)

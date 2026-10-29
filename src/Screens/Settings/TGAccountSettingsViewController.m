@@ -173,7 +173,7 @@
 		NSString *phone = user.phoneNumber;
 		if (!phone.length)
 			return;
-		[[TGClient shared] phoneNumberInfo:phone completion:^(TDPhoneNumberInfo *number, TDError *error) {
+		[[TGClient shared] tdGetPhoneNumberInfoWithPhoneNumberPrefix:(phone ?: @"") completion:^(TDPhoneNumberInfo *number, TDError *error) {
 			__strong typeof(weakSelf) innerSelf = weakSelf;
 			if (!innerSelf)
 				return;

@@ -41,9 +41,6 @@ extern NSString *const TGTermsOfServiceDidChangeNotification;
 - (void)bioForUser:(int64_t)userId
 		completion:(void (^ _Nullable)(TDFormattedText * _Nullable bio, TDError * _Nullable error))completion;
 
-- (void)phoneNumberInfo:(NSString *)phoneNumberPrefix
-			 completion:(void (^ _Nullable)(TDPhoneNumberInfo * _Nullable info, TDError * _Nullable error))completion;
-
 - (void)preferredLanguageForCountry:(NSString *)countryCode
 						 completion:(void (^ _Nullable)(TDText * _Nullable text, TDError * _Nullable error))completion;
 
@@ -62,14 +59,7 @@ extern NSString *const TGTermsOfServiceDidChangeNotification;
 - (void)resendAuthenticationCodeWithFailureMessage:(NSString *)verificationFailedMessage
 										completion:(void (^ _Nullable)(TDAuthenticationCodeInfo * _Nullable info, TDError * _Nullable error, NSInteger retryAfterSeconds))completion;
 
-- (void)reportAuthenticationCodeMissing:(NSString *)mobileNetworkCode
-							 completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
-
 - (void)registrationTermsWithCompletion:(void (^ _Nullable)(TDTermsOfService * _Nullable terms, TDError * _Nullable error))completion;
-
-- (void)registerWithFirstName:(NSString *)firstName
-					 lastName:(NSString *)lastName
-				   completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)setAuthenticationEmailAddress:(NSString *)emailAddress
 						   completion:(void (^ _Nullable)(TDAuthorizationStateWaitEmailCode * _Nullable state, TDError * _Nullable error))completion;
@@ -78,14 +68,6 @@ extern NSString *const TGTermsOfServiceDidChangeNotification;
 						  completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)authenticationEmailStateWithCompletion:(void (^ _Nullable)(TDAuthorizationStateWaitEmailCode * _Nullable state, TDError * _Nullable error))completion;
-
-- (void)checkAuthenticationPasswordRecoveryCode:(NSString *)recoveryCode
-									 completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
-
-- (void)recoverAuthenticationPasswordWithCode:(NSString *)recoveryCode
-								  newPassword:(NSString *)newPassword
-									  newHint:(NSString *)newHint
-								   completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)sendChangePhoneNumberCode:(NSString *)phoneNumber
 					   completion:(void (^ _Nullable)(TDAuthenticationCodeInfo * _Nullable info, TDError * _Nullable error))completion;
@@ -149,10 +131,6 @@ extern NSString *const TGTermsOfServiceDidChangeNotification;
 - (void)giftsForUser:(int64_t)userId completion:(void (^ _Nullable)(TDReceivedGifts * _Nullable gifts, TDError * _Nullable error))completion;
 
 - (void)premiumStateWithCompletion:(void (^ _Nullable)(NSString * _Nullable state, TDError * _Nullable error))completion;
-
-- (void)deleteAccountWithReason:(NSString *)reason
-					   password:(NSString *)password
-					 completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 @end
 

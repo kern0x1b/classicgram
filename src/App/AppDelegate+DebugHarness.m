@@ -455,7 +455,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 	}
 
 	if ([host isEqualToString:@"signup"] && arg.length) {
-		[[TGClient shared] registerWithFirstName:arg lastName:nil completion:^(TDError *error) {
+		[[TGClient shared] tdRegisterUserWithFirstName:(arg ?: @"") lastName:(nil ?: @"") disableNotification:NO completion:^(__unused TDOk *ok, TDError *error) {
 			NSLog(@"signup %@ error=%@", arg, error.message ?: @"none");
 		}];
 		return YES;

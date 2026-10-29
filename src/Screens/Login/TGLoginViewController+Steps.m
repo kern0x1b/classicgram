@@ -395,7 +395,7 @@
 	__weak TGLoginViewController *weakSelf = self;
 
 	if (self.currentStep == TGLoginStepCode) {
-		[TGLoginService reportAuthenticationCodeMissing:nil completion:^(TDError *error) {
+		[[TGClient shared] tdReportAuthenticationCodeMissingWithMobileNetworkCode:(nil ?: @"") completion:^(__unused TDOk *ok, TDError *error) {
 			TGLoginViewController *strongSelf = weakSelf;
 			if (strongSelf == nil)
 				return;
@@ -465,7 +465,7 @@
 - (void)deleteAccountNow {
 	[self setBusy:YES];
 	__weak TGLoginViewController *weakSelf = self;
-	[TGLoginService deleteAccountWithReason:@"Forgot password" password:nil completion:^(TDError *error) {
+	[[TGClient shared] tdDeleteAccountWithReason:((@"Forgot password") ?: @"") password:(nil ?: @"") completion:^(__unused TDOk *ok, TDError *error) {
 		TGLoginViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;

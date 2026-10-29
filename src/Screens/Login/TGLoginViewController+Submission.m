@@ -1,4 +1,6 @@
 #import "TGLoginViewController.h"
+#import "TGClient.h"
+#import "TGClient+TDSenders.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
@@ -75,7 +77,7 @@
 - (void)submitRegistrationFirstName:(NSString *)text {
 	NSString *lastName = [self.lastNameField.text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 	__weak TGLoginViewController *weakSelf = self;
-	[TGLoginService registerWithFirstName:text lastName:lastName.length > 0 ? lastName : nil completion:^(TDError *error) {
+	[[TGClient shared] tdRegisterUserWithFirstName:(text ?: @"") lastName:((lastName.length > 0 ? lastName : nil) ?: @"") disableNotification:NO completion:^(__unused TDOk *ok, TDError *error) {
 		TGLoginViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
@@ -134,7 +136,7 @@
 
 - (void)submitRecoveryCode:(NSString *)text {
 	__weak TGLoginViewController *weakSelf = self;
-	[TGLoginService checkAuthenticationPasswordRecoveryCode:text completion:^(TDError *error) {
+	[[TGClient shared] tdCheckAuthenticationPasswordRecoveryCodeWithRecoveryCode:(text ?: @"") completion:^(__unused TDOk *ok, TDError *error) {
 		TGLoginViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
@@ -182,7 +184,7 @@
 - (void)finishNewPasswordRecoveryWithHint:(NSString *)hint {
 	__weak TGLoginViewController *weakSelf = self;
 	NSString *password = self.pendingNewPassword;
-	[TGLoginService recoverAuthenticationPasswordWithCode:self.verifiedRecoveryCode newPassword:password newHint:hint completion:^(TDError *error) {
+	[[TGClient shared] tdRecoverAuthenticationPasswordWithRecoveryCode:(self.verifiedRecoveryCode ?: @"") tdNewPassword:(password ?: @"") tdNewHint:(hint ?: @"") completion:^(__unused TDOk *ok, TDError *error) {
 		TGLoginViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;

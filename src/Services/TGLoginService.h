@@ -15,9 +15,6 @@
 
 + (TGAuthState)authState;
 
-+ (void)phoneNumberInfo:(NSString *)phoneNumberPrefix
-			 completion:(void (^)(TDPhoneNumberInfo *info, TDError *error))completion;
-
 + (void)startLoginWithPhoneNumber:(NSString *)phoneNumber
 				  isCurrentNumber:(BOOL)isCurrentNumber
 					   completion:(void (^)(TDError *error, NSInteger retryAfterSeconds))completion;
@@ -31,14 +28,7 @@
 + (void)resendAuthenticationCodeWithFailureMessage:(NSString *)verificationFailedMessage
 										completion:(void (^)(TDAuthenticationCodeInfo *info, TDError *error, NSInteger retryAfterSeconds))completion;
 
-+ (void)reportAuthenticationCodeMissing:(NSString *)mobileNetworkCode
-							 completion:(void (^)(TDError *error))completion;
-
 + (void)registrationTermsWithCompletion:(void (^)(TDTermsOfService *terms, TDError *error))completion;
-
-+ (void)registerWithFirstName:(NSString *)firstName
-					 lastName:(NSString *)lastName
-				   completion:(void (^)(TDError *error))completion;
 
 + (void)setAuthenticationEmailAddress:(NSString *)emailAddress
 						   completion:(void (^)(TDAuthorizationStateWaitEmailCode *state, TDError *error))completion;
@@ -47,17 +37,5 @@
 						  completion:(void (^)(TDError *error))completion;
 
 + (void)authenticationEmailStateWithCompletion:(void (^)(TDAuthorizationStateWaitEmailCode *state, TDError *error))completion;
-
-+ (void)checkAuthenticationPasswordRecoveryCode:(NSString *)recoveryCode
-									 completion:(void (^)(TDError *error))completion;
-
-+ (void)recoverAuthenticationPasswordWithCode:(NSString *)recoveryCode
-								  newPassword:(NSString *)newPassword
-									  newHint:(NSString *)newHint
-								   completion:(void (^)(TDError *error))completion;
-
-+ (void)deleteAccountWithReason:(NSString *)reason
-					   password:(NSString *)password
-					 completion:(void (^)(TDError *error))completion;
 
 @end
