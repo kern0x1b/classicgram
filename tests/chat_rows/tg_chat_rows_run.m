@@ -277,6 +277,7 @@ static void TGChatRowsCheckPresentation(TGChatRowsRun *run, TGMessagePresentatio
 	TGChatRowsCheckFlat(run, flat);
 	TGChatRowsCheckReactionChips(run, flat);
 	TGChatRowsCheckTypedAccessors(run, flat, presentation.message);
+	TGChatRowsCheckMediaFacts(run, flat, presentation.message);
 	TGMessageItemResolvedInputs *resolved = TGChatRowsResolvedInputs(run, flat);
 	TGMessageItem *item = TGChatRowsBuildItem(run, presentation, resolved, flat);
 	if (!item) {

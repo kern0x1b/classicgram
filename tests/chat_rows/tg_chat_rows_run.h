@@ -23,6 +23,7 @@
 
 void TGChatRowsCheckFlat(TGChatRowsRun *run, NSDictionary *flat);
 void TGChatRowsCheckTypedAccessors(TGChatRowsRun *run, NSDictionary *flat, TDMessage *typed);
+void TGChatRowsCheckMediaFacts(TGChatRowsRun *run, NSDictionary *flat, TDMessage *typed);
 void TGChatRowsReadLayout(TGChatRowsRun *run, id layout);
 
 #endif
