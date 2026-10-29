@@ -5,7 +5,6 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 
-const CGFloat kActionButtonHeight = 45.0f;
 const CGFloat kButtonsRowHeight = 43.0f;
 const CGFloat kButtonGutter = 10.0f;
 const CGFloat kGroupedInset = 9.0f;
@@ -18,8 +17,6 @@ const CGFloat kProfileAvatarPhotoOffset = 0.5f;
 const CGFloat kProfileAvatarRadius = 10.0f;
 const CGFloat kProfileNameGap = 15.0f;
 const CGFloat kGroupNameGap = 13.0f;
-const CGFloat kMemberRowHeight = 49.0f;
-const CGFloat kMemberAvatarSide = 36.0f;
 
 CGFloat TGProfileRetinaPixel(void) {
 	return [UIScreen mainScreen].scale > 1.5f ? 0.5f : 0.0f;
