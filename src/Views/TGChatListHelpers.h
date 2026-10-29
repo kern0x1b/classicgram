@@ -52,4 +52,3 @@ UIImage *TGSwipePlateImage(BOOL destructive, BOOL highlighted);
 
 UIImage *TGScopeBarBackgroundImage(void);
 UIImage *TGTitleCaretImage(void);
-UIImage *TGStoryScaledImage(UIImage *source, CGSize bounds);

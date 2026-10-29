@@ -83,20 +83,6 @@
 	}];
 }
 
-- (NSString *)contactLinkSubtitle {
-	NSString *display = [self shareableLink];
-	for (NSString *prefix in @[ @"https://", @"http://" ]) {
-		if ([display hasPrefix:prefix])
-			display = [display substringFromIndex:prefix.length];
-	}
-	NSInteger left = [self contactLinkSecondsRemaining];
-	if (left <= 0)
-		return display;
-	if (left < 60)
-		return TGStr_Contacts_MyLinkSecondsLeftFormat(display, (int)left);
-	return TGStr_Contacts_MyLinkMinutesLeftFormat(display, (int)(left / 60));
-}
-
 - (void)reloadContactLink {
 	if (self.pickerMode || self.contactLinkRequested)
 		return;

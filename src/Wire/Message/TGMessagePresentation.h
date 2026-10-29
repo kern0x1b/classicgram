@@ -10,6 +10,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly, copy) NSDictionary *flat;
 
 - (instancetype)initWithMessage:(TDMessage *)message flat:(NSDictionary *)flat;
++ (nullable instancetype)presentationOfFlat:(nullable NSDictionary *)flat;
 
 @end
 

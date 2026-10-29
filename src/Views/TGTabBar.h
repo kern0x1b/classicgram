@@ -8,7 +8,6 @@ extern const int kTabIndexContacts;
 extern const int kTabIndexCalls;
 extern const int kTabIndexChats;
 extern const int kTabIndexSettings;
-extern const int kTabCount;
 
 extern NSString *const TGCallsTabVisibilityChangedNotification;
 

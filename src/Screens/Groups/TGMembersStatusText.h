@@ -8,5 +8,4 @@ NSString *TGMembersStatusText(NSDictionary *member);
 NSString *TGMembersRoleText(NSDictionary *member);
 BOOL TGMembersStatusIsOnline(NSDictionary *member);
 
-extern const CGFloat kMemberAvatar;
 int64_t TGMembersUserId(NSDictionary *m);

@@ -46,31 +46,3 @@ CGRect TGChatMessageLayoutMakeCenteredDiscFrame(CGFloat pictureX,
 		discSide, discSide);
 }
 
-TGChatMessageContentFrames TGChatMessageLayoutMakeContentFrames(CGFloat x,
-	CGFloat bubbleWidth,
-	CGFloat bubbleHeight,
-	CGFloat senderHeight,
-	CGFloat mediaTopPad,
-	BOOL outgoing,
-	BOOL isSticker,
-	CGFloat artWidth,
-	CGFloat padH,
-	CGFloat avatarSide,
-	CGFloat tailOverhang,
-	CGFloat avatarShift) {
-	CGFloat unshiftedX = x - avatarShift;
-	CGFloat avatarX = unshiftedX - tailOverhang + 4;
-
-	TGChatMessageContentFrames frames;
-	frames.artX = (isSticker && outgoing)
-		? MAX(padH, bubbleWidth - padH - artWidth)
-		: padH;
-	frames.tailFrame = outgoing
-		? CGRectMake(x + bubbleWidth - 1, bubbleHeight - 10, 6, 10)
-		: CGRectMake(x - 5, bubbleHeight - 10, 6, 10);
-	frames.avatarFrame = CGRectMake(avatarX, bubbleHeight - avatarSide - 1,
-		avatarSide, avatarSide);
-	frames.senderFrame = CGRectMake(padH, mediaTopPad,
-		bubbleWidth - 2 * padH, senderHeight - 1);
-	return frames;
-}

@@ -11,6 +11,7 @@
 #import "TGMessageItemBuilder.h"
 #import "TGMessageItemResolvedInputs.h"
 #import "TGMessageModel.h"
+#import "TGMessagePresentation.h"
 #import "TGMessageLayoutBuilder+Private.h"
 #import "TGClient.h"
 #import "TGClient+ChatState.h"
@@ -264,11 +265,11 @@
 	}
 
 	TGMessageItem *item = [TGMessageItemBuilder
-		itemFromFlatMessage:effectiveMessage
-					 chatId:self.chatId
-			reuseIdentifier:reuseIdentifier
-			   albumMembers:@[]
-				   resolved:resolved];
+		itemFromPresentation:[TGMessagePresentation presentationOfFlat:effectiveMessage]
+					  chatId:self.chatId
+			 reuseIdentifier:reuseIdentifier
+				albumMembers:@[]
+					resolved:resolved];
 	self.stableMessageEntries[@(messageId)] = @[ m, @(sideRevision), item, reuseIdentifier ];
 	return item;
 }

@@ -266,17 +266,3 @@ UIImage *TGTitleCaretImage(void) {
 	UIGraphicsEndImageContext();
 	return caret;
 }
-
-UIImage *TGStoryScaledImage(UIImage *source, CGSize bounds) {
-	if (!source || bounds.width < 1 || bounds.height < 1)
-		return source;
-	CGFloat scale = MIN(bounds.width / source.size.width, bounds.height / source.size.height);
-	if (scale >= 1.0f)
-		return source;
-	CGSize target = CGSizeMake((int)(source.size.width * scale), (int)(source.size.height * scale));
-	UIGraphicsBeginImageContextWithOptions(target, YES, 1.0f);
-	[source drawInRect:CGRectMake(0, 0, target.width, target.height)];
-	UIImage *scaled = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
-	return scaled ?: source;
-}

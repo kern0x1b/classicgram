@@ -195,15 +195,6 @@ static NSUInteger TGRemoteImageCost(UIImage *image) {
 	});
 }
 
-- (void)loadPlaceholder:(UIImage *)placeholder {
-	[self cancelLoading];
-	self.loadToken = self.loadToken + 1;
-	self.fileId = nil;
-	self.currentCacheKey = nil;
-	self.placeholderImage = placeholder;
-	self.image = placeholder;
-}
-
 - (void)cancelLoading {
 	self.cancelled = true;
 	self.loadToken = self.loadToken + 1;
