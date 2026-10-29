@@ -135,7 +135,7 @@
 	NSArray<TDPollOption *> *options = TGMessagePoll(m).options;
 	if (index >= options.count)
 		return NO;
-	int64_t messageId = [m[@"id"] longLongValue];
+	int64_t messageId = TGMessageModel(m).identifier;
 	NSMutableSet *pendingSelection = messageId ? self.pollPendingSelections[@(messageId)] : nil;
 	if (pendingSelection)
 		return [pendingSelection containsObject:@(index)];
@@ -162,7 +162,7 @@
 	TDPoll *poll = TGMessagePoll(m);
 	if (poll.isClosed)
 		return;
-	int64_t messageId = [m[@"id"] longLongValue];
+	int64_t messageId = TGMessageModel(m).identifier;
 	if (!messageId)
 		return;
 	NSArray<TDPollOption *> *options = TGMessagePoll(m).options;
@@ -215,7 +215,7 @@
 
 - (void)retractPollVoteForRow:(NSInteger)row {
 	NSDictionary *m = [self messageAtRow:row];
-	int64_t messageId = [m[@"id"] longLongValue];
+	int64_t messageId = TGMessageModel(m).identifier;
 	if (!messageId)
 		return;
 	NSNumber *messageKey = @(messageId);
@@ -254,7 +254,7 @@
 
 - (void)promptAddPollOptionForRow:(NSInteger)row {
 	NSDictionary *m = [self messageAtRow:row];
-	int64_t messageId = [m[@"id"] longLongValue];
+	int64_t messageId = TGMessageModel(m).identifier;
 	if (!messageId)
 		return;
 

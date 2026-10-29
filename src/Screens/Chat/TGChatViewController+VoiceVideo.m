@@ -567,7 +567,7 @@ UIImage *TGRoundNoteMuteBadge(void) {
 						return;
 					[strongSelf videoNoteAudioSessionInterruptionDidChange:note];
 				}];
-	self.videoNoteMessageId = [m[@"id"] longLongValue];
+	self.videoNoteMessageId = TGMessageModel(m).identifier;
 
 	[[TGMusicPlayer shared] attachExternalTrack:[self videoNoteTrackForMessage:m]
 									   delegate:self];

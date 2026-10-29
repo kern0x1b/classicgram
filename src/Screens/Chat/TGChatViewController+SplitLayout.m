@@ -324,7 +324,7 @@
 		NSDictionary *m = [self messageAtRow:path.row];
 		if (!m || ![m[@"outgoing"] boolValue])
 			continue;
-		long long thisId = [m[@"id"] longLongValue];
+		long long thisId = TGMessageModel(m).identifier;
 		if (thisId == 0 || thisId > readTo)
 			continue;
 		[self tg_invalidateLayoutForMessageId:thisId];

@@ -46,7 +46,7 @@
 	NSDictionary *m = self.actionMessage;
 	if (![m[@"id"] isKindOfClass:NSNumber.class])
 		return;
-	int64_t messageId = [m[@"id"] longLongValue];
+	int64_t messageId = TGMessageModel(m).identifier;
 	NSString *bodyText = [self originalTextOf:m];
 	__weak typeof(self) weakSelf = self;
 
@@ -460,7 +460,7 @@
 }
 
 - (void)performDeleteMessage:(NSDictionary *)m forEveryone:(BOOL)forEveryone {
-	int64_t messageId = [m[@"id"] longLongValue];
+	int64_t messageId = TGMessageModel(m).identifier;
 	int64_t chatId = self.chatId;
 
 	NSMutableArray *without = [self.messages mutableCopy];
@@ -845,7 +845,7 @@
 		return;
 
 	NSArray *entities = [self originalEntitiesOf:m];
-	int64_t messageId = [m[@"id"] longLongValue];
+	int64_t messageId = TGMessageModel(m).identifier;
 	NSString *author = [m[@"outgoing"] boolValue]
 		? TGStr_DialogList_You()
 		: [[TGClient shared] nameForUserId:TGMessageSenderUserId(m)];
@@ -897,7 +897,7 @@
 
 	NSDictionary *syncedTranscript = nil;
 	for (NSDictionary *m in self.messages) {
-		if ([m[@"id"] longLongValue] != messageId)
+		if (TGMessageModel(m).identifier != messageId)
 			continue;
 		NSDictionary *transcript = m[@"transcript"];
 		syncedTranscript = [transcript isKindOfClass:NSDictionary.class] ? transcript : nil;

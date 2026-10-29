@@ -1,4 +1,5 @@
 #import "TGChatViewController.h"
+#import "TGMessageModel.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TGLocalization.h"
@@ -101,7 +102,7 @@
 	self.actionMessage = m;
 
 	BOOL mine = [m[@"outgoing"] boolValue];
-	int64_t messageId = [m[@"id"] longLongValue];
+	int64_t messageId = TGMessageModel(m).identifier;
 
 	CGRect rect = [self.table rectForRowAtIndexPath:
 			[NSIndexPath indexPathForRow:row inSection:0]];
@@ -164,7 +165,7 @@
 - (void)beginTextSelectionForMessage:(NSDictionary *)m {
 	if (![m[@"id"] isKindOfClass:NSNumber.class])
 		return;
-	int64_t messageId = [m[@"id"] longLongValue];
+	int64_t messageId = TGMessageModel(m).identifier;
 
 	NSNumber *rowNumber = self.rowByMessageId[@(messageId)];
 	if (![rowNumber isKindOfClass:NSNumber.class])
@@ -274,7 +275,7 @@
 		return;
 	if ([m[@"service"] boolValue] || ![m[@"id"] isKindOfClass:NSNumber.class])
 		return;
-	[self sendQuickReactionToMessage:[m[@"id"] longLongValue]];
+	[self sendQuickReactionToMessage:TGMessageModel(m).identifier];
 }
 
 - (void)sendQuickReactionToMessage:(int64_t)messageId {

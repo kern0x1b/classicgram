@@ -1,4 +1,5 @@
 #import "TGChatViewController.h"
+#import "TGMessageModel.h"
 #import "TGDayWindow.h"
 #import "TGIcons.h"
 #import "TGChatViewControllerInternal.h"
@@ -209,7 +210,7 @@
 			continue;
 		if (!TGTimestampFallsOnDayStartingAt([m[@"date"] doubleValue], dayStart))
 			continue;
-		return [m[@"id"] longLongValue];
+		return TGMessageModel(m).identifier;
 	}
 	return 0;
 }

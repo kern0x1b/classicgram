@@ -161,7 +161,7 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 	for (NSDictionary *m in messages) {
 		if (![m[@"id"] isKindOfClass:NSNumber.class])
 			continue;
-		if ([m[@"id"] longLongValue] > self.openAnchorFetchId)
+		if (TGMessageModel(m).identifier > self.openAnchorFetchId)
 			over = YES;
 		else
 			atOrUnder = YES;
@@ -189,7 +189,7 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 		return 0;
 	if (delta)
 		*delta = top - [self.table rectForRowAtIndexPath:path].origin.y;
-	return [m[@"id"] longLongValue];
+	return TGMessageModel(m).identifier;
 }
 
 - (BOOL)placeRow:(NSInteger)row atTopWithDelta:(CGFloat)delta {
@@ -215,7 +215,7 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 	for (NSInteger i = 0; i < count; i++) {
 		NSDictionary *m = [self messageAtRow:i];
 		if ([m[@"id"] isKindOfClass:NSNumber.class] &&
-			[m[@"id"] longLongValue] >= messageId)
+			TGMessageModel(m).identifier >= messageId)
 			return i;
 	}
 	return NSNotFound;
@@ -484,7 +484,7 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 
 - (BOOL)history:(NSArray *)messages holdsMessageId:(int64_t)messageId {
 	for (NSDictionary *m in messages)
-		if ([m[@"id"] longLongValue] == messageId)
+		if (TGMessageModel(m).identifier == messageId)
 			return YES;
 	return NO;
 }
@@ -1072,7 +1072,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 		: nil;
 	NSString *subtitle = [m[@"richSubtitle"] isKindOfClass:NSString.class] ? m[@"richSubtitle"] : @"";
 	NSString *snippet = [m[@"richSnippet"] isKindOfClass:NSString.class] ? m[@"richSnippet"] : @"";
-	int64_t messageId = [m[@"id"] longLongValue];
+	int64_t messageId = TGMessageModel(m).identifier;
 	return @{
 		@"url" : [NSString stringWithFormat:@"tg-rich-message:%lld", messageId],
 		@"siteName" : m[@"richKicker"] ?: @"",
@@ -1107,7 +1107,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 			continue;
 		[self.imagesRequested addObject:photo];
 
-		int64_t messageId = [m[@"id"] longLongValue];
+		int64_t messageId = TGMessageModel(m).identifier;
 		__weak typeof(self) weakSelf = self;
 		CGFloat limit = [self pictureDecodeLimit];
 		[[TGClient shared] downloadFile:photo.integerValue completion:^(NSString *path) {
@@ -1205,7 +1205,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 			if (!strongSelf || !path)
 				return;
 			strongSelf.lottiePaths[docId] = path;
-			int64_t messageId = [m[@"id"] longLongValue];
+			int64_t messageId = TGMessageModel(m).identifier;
 			if (messageId)
 				[strongSelf tg_invalidateLayoutForMessageId:messageId];
 			[strongSelf setNeedsTableReloadKeepingBottom];
@@ -1499,7 +1499,7 @@ static const CGFloat kEmptyPlateHeight = 116.0f;
 	NSDictionary *last = [self messageAtRow:[self displayRowCount] - 1];
 	if (![last[@"id"] isKindOfClass:NSNumber.class])
 		return YES;
-	return [last[@"id"] longLongValue] >= newest;
+	return TGMessageModel(last).identifier >= newest;
 }
 
 - (BOOL)historyStopsShortOfTheNewest {

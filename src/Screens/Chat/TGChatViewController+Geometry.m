@@ -477,7 +477,7 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 	if (self.selecting)
 		return;
 	NSDictionary *m = [self messageAtRow:row];
-	int64_t messageId = [m[@"id"] longLongValue];
+	int64_t messageId = TGMessageModel(m).identifier;
 	if (!messageId)
 		return;
 	__weak typeof(self) weakSelf = self;
@@ -1433,7 +1433,7 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 			continue;
 		if (![m[@"id"] isKindOfClass:NSNumber.class])
 			continue;
-		if ([m[@"id"] longLongValue] > self.lastReadInboxOnOpen)
+		if (TGMessageModel(m).identifier > self.lastReadInboxOnOpen)
 			return i;
 	}
 	return NSNotFound;
