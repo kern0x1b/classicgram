@@ -23,7 +23,7 @@ int64_t TGStickerThumbnailFileId(TDThumbnail *_Nullable thumbnail);
 NSString *TGStickerThumbnailUniqueId(TDThumbnail *_Nullable thumbnail);
 
 NSArray *TGStickerOutlinePaths(TDOutline *outline);
-NSDictionary *TGStickerEmojiCategoryEntry(TDEmojiCategory *category);
+NSArray<NSString *> *TGStickerEmojiCategoryEmojis(TDEmojiCategory *category);
 NSArray *TGStickerEmojiSuggestionEntries(TDEmojiKeywords *keywords);
 
 NS_ASSUME_NONNULL_END

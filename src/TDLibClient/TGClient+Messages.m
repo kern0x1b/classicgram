@@ -1124,11 +1124,11 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 		}];
 }
 
-- (NSArray *)quickReplyShortcuts {
+- (NSArray<TDQuickReplyShortcut *> *)quickReplyShortcuts {
 	NSMutableArray *ordered = [NSMutableArray array];
 	NSMutableSet *placed = [NSMutableSet set];
 	for (NSNumber *shortcutId in TGQuickReplyOrder()) {
-		NSDictionary *shortcut = TGQuickReplyStore()[shortcutId];
+		TDQuickReplyShortcut *shortcut = TGQuickReplyStore()[shortcutId];
 		if (shortcut) {
 			[ordered addObject:shortcut];
 			[placed addObject:shortcutId];
@@ -1138,9 +1138,8 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 	for (NSNumber *shortcutId in TGQuickReplyStore().allKeys)
 		if (![placed containsObject:shortcutId])
 			[rest addObject:TGQuickReplyStore()[shortcutId]];
-	[rest sortUsingComparator:^NSComparisonResult(id a, id b) {
-		return [((NSDictionary *)a)[@"name"] caseInsensitiveCompare:
-				((NSDictionary *)b)[@"name"] ?: @""];
+	[rest sortUsingComparator:^NSComparisonResult(TDQuickReplyShortcut *a, TDQuickReplyShortcut *b) {
+		return [a.name caseInsensitiveCompare:b.name];
 	}];
 	[ordered addObjectsFromArray:rest];
 	return ordered;
@@ -1250,28 +1249,20 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 - (void)handleQuickReplyUpdate:(NSDictionary *)obj type:(NSString *)type {
 	TDUpdateKind updateKind = TDUpdateKindForTypeName(type);
 	if (updateKind == TDUpdateKindUpdateQuickReplyShortcuts) {
-		NSArray *ids = obj[@"shortcut_ids"];
-		NSMutableSet *keep = [NSMutableSet set];
-		for (NSNumber *shortcutId in ids)
-			if ([shortcutId isKindOfClass:NSNumber.class])
-				[keep addObject:shortcutId];
+		NSArray<NSNumber *> *ids = [TDUpdateQuickReplyShortcuts objectWithJSON:obj].shortcutIds;
+		NSSet *keep = [NSSet setWithArray:ids];
 		for (NSNumber *known in [TGQuickReplyStore().allKeys copy])
 			if (![keep containsObject:known])
 				[TGQuickReplyStore() removeObjectForKey:known];
-		[TGQuickReplyOrder() removeAllObjects];
-		for (NSNumber *shortcutId in ids)
-			if ([shortcutId isKindOfClass:NSNumber.class])
-				[TGQuickReplyOrder() addObject:shortcutId];
+		[TGQuickReplyOrder() setArray:ids];
 	} else if (updateKind == TDUpdateKindUpdateQuickReplyShortcut) {
-		NSDictionary *flat = TGQuickReplyShortcutFromUpdate(obj[@"shortcut"]);
-		if (flat)
-			TGQuickReplyStore()[flat[@"id"]] = flat;
+		TDQuickReplyShortcut *shortcut = [TDUpdateQuickReplyShortcut objectWithJSON:obj].shortcut;
+		if (shortcut)
+			TGQuickReplyStore()[@(shortcut.identifier)] = shortcut;
 	} else if (updateKind == TDUpdateKindUpdateQuickReplyShortcutDeleted) {
-		NSNumber *shortcutId = obj[@"shortcut_id"];
-		if ([shortcutId isKindOfClass:NSNumber.class]) {
-			[TGQuickReplyStore() removeObjectForKey:shortcutId];
-			[TGQuickReplyOrder() removeObject:shortcutId];
-		}
+		NSNumber *shortcutId = @([TDUpdateQuickReplyShortcutDeleted objectWithJSON:obj].shortcutId);
+		[TGQuickReplyStore() removeObjectForKey:shortcutId];
+		[TGQuickReplyOrder() removeObject:shortcutId];
 	} else if (updateKind == TDUpdateKindUpdateQuickReplyShortcutMessages) {
 		NSNumber *shortcutId = obj[@"shortcut_id"];
 		if ([shortcutId isKindOfClass:NSNumber.class])

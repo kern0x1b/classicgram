@@ -1,8 +1,20 @@
 #import "TGMentionSuggestionStrip.h"
 #import "TGTheme.h"
+#import "TDLib.h"
+#import "TGGroupsDerivation.h"
 
 static const CGFloat kMentionSuggestionRowHeight = 44.0f;
 static const NSUInteger kMentionSuggestionMaxVisibleRows = 4;
+
+static NSString *TGMentionStripName(id candidate) {
+	if ([candidate isKindOfClass:TDQuickReplyShortcut.class])
+		return ((TDQuickReplyShortcut *)candidate).name;
+	return TGMentionCandidateName(candidate);
+}
+
+static NSString *TGMentionStripUsername(id candidate) {
+	return [candidate isKindOfClass:TDUser.class] ? TGMentionCandidateUsername(candidate) : @"";
+}
 
 @interface TGMentionSuggestionStrip () <UITableViewDataSource, UITableViewDelegate>
 
@@ -95,10 +107,10 @@ static const NSUInteger kMentionSuggestionMaxVisibleRows = 4;
 									   reuseIdentifier:reuse];
 	[[TGTheme shared] styleCell:cell];
 
-	NSDictionary *candidate = self.candidates[(NSUInteger)indexPath.row];
-	NSString *name = candidate[@"name"];
-	NSString *username = candidate[@"username"];
-	BOOL hasUsername = [username isKindOfClass:NSString.class] && username.length > 0;
+	id candidate = self.candidates[(NSUInteger)indexPath.row];
+	NSString *name = TGMentionStripName(candidate);
+	NSString *username = TGMentionStripUsername(candidate);
+	BOOL hasUsername = username.length > 0;
 
 	cell.textLabel.text = name.length ? name
 		: (hasUsername ? [NSString stringWithFormat:@"@%@", username] : @"");
@@ -116,7 +128,7 @@ static const NSUInteger kMentionSuggestionMaxVisibleRows = 4;
 	[tableView deselectRowAtIndexPath:indexPath animated:YES];
 	if ((NSUInteger)indexPath.row >= self.candidates.count)
 		return;
-	NSDictionary *candidate = self.candidates[(NSUInteger)indexPath.row];
+	id candidate = self.candidates[(NSUInteger)indexPath.row];
 	[self clear];
 	if (self.onCandidatePicked)
 		self.onCandidatePicked(candidate);

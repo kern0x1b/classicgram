@@ -1,4 +1,5 @@
 #import "TGQuickReplyTrigger.h"
+#import "TDQuickReplyShortcut.h"
 
 static BOOL TGQuickReplyNameCharacter(unichar c) {
 	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
@@ -20,26 +21,22 @@ NSRange TGQuickReplyTriggerRangeInText(NSString *text, NSUInteger caret) {
 	return NSMakeRange(0, end);
 }
 
-NSArray *TGQuickReplyMatches(NSArray *shortcuts, NSString *query) {
-	if (![shortcuts isKindOfClass:NSArray.class])
-		return @[];
+NSArray<TDQuickReplyShortcut *> *TGQuickReplyMatches(NSArray<TDQuickReplyShortcut *> *shortcuts, NSString *query) {
 	NSString *needle = [query isKindOfClass:NSString.class] ? query : @"";
 	NSMutableArray *matches = [NSMutableArray array];
-	for (id entry in shortcuts) {
-		if (![entry isKindOfClass:NSDictionary.class])
-			continue;
-		NSString *name = ((NSDictionary *)entry)[@"name"];
-		if (![name isKindOfClass:NSString.class] || !name.length)
+	for (TDQuickReplyShortcut *shortcut in shortcuts) {
+		NSString *name = shortcut.name;
+		if (!name.length)
 			continue;
 		if (!needle.length) {
-			[matches addObject:entry];
+			[matches addObject:shortcut];
 			continue;
 		}
 		if (name.length < needle.length)
 			continue;
 		NSRange prefix = NSMakeRange(0, needle.length);
 		if ([[name substringWithRange:prefix] caseInsensitiveCompare:needle] == NSOrderedSame)
-			[matches addObject:entry];
+			[matches addObject:shortcut];
 	}
 	return matches;
 }

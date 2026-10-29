@@ -2,7 +2,12 @@
 #import "../../src/Wire/Flatten/TGFlattenMessages.h"
 #import "../../src/Wire/Message/TGMessageModel.h"
 #import "TDLib.h"
+#import "../../src/TDLibClient/TGMessagesDerivation.h"
 #import <Foundation/Foundation.h>
+
+static NSString *TGQuickReplyLabelForType(NSString *ctype) {
+	return ctype.length ? TGQuickReplyContentLabel(TDMessageContentKindForTypeName(ctype)) : @"";
+}
 
 TGTestOutcome TGFlattenMessagesTestBriefMapsSentStateWithTextFallback(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
@@ -337,38 +342,38 @@ TGTestOutcome TGFlattenMessagesTestCanReactToFalseWhenUnavailable(void) {
 TGTestOutcome TGFlattenMessagesTestQuickReplyContentLabelForEachKnownKind(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectTrue(&outcome, [TGQuickReplyContentLabel(@"messagePhoto") isEqualToString:@"Photo"],
-			"messagePhoto must label as Photo");
-	TGTestExpectTrue(&outcome, [TGQuickReplyContentLabel(@"messageVideo") isEqualToString:@"Video"],
-			"messageVideo must label as Video");
+	TGTestExpectTrue(&outcome, [TGQuickReplyLabelForType(@"messagePhoto") isEqualToString:@"Photo"],
+		"messagePhoto must label as Photo");
+	TGTestExpectTrue(&outcome, [TGQuickReplyLabelForType(@"messageVideo") isEqualToString:@"Video"],
+		"messageVideo must label as Video");
 	TGTestExpectTrue(&outcome,
-			[TGQuickReplyContentLabel(@"messageAnimation") isEqualToString:@"GIF"],
-			"messageAnimation must label as GIF");
+		[TGQuickReplyLabelForType(@"messageAnimation") isEqualToString:@"GIF"],
+		"messageAnimation must label as GIF");
 	TGTestExpectTrue(&outcome,
-			[TGQuickReplyContentLabel(@"messageSticker") isEqualToString:@"Sticker"],
-			"messageSticker must label as Sticker");
+		[TGQuickReplyLabelForType(@"messageSticker") isEqualToString:@"Sticker"],
+		"messageSticker must label as Sticker");
 	TGTestExpectTrue(&outcome,
-			[TGQuickReplyContentLabel(@"messageVoiceNote") isEqualToString:@"Voice message"],
-			"messageVoiceNote must label as Voice message");
+		[TGQuickReplyLabelForType(@"messageVoiceNote") isEqualToString:@"Voice message"],
+		"messageVoiceNote must label as Voice message");
 	TGTestExpectTrue(&outcome,
-			[TGQuickReplyContentLabel(@"messageVideoNote") isEqualToString:@"Video Message"],
-			"messageVideoNote must label as Video Message");
+		[TGQuickReplyLabelForType(@"messageVideoNote") isEqualToString:@"Video Message"],
+		"messageVideoNote must label as Video Message");
 	TGTestExpectTrue(&outcome,
-			[TGQuickReplyContentLabel(@"messageDocument") isEqualToString:@"File"],
-			"messageDocument must label as File");
-	TGTestExpectTrue(&outcome, [TGQuickReplyContentLabel(@"messageAudio") isEqualToString:@"Audio"],
-			"messageAudio must label as Audio");
+		[TGQuickReplyLabelForType(@"messageDocument") isEqualToString:@"File"],
+		"messageDocument must label as File");
+	TGTestExpectTrue(&outcome, [TGQuickReplyLabelForType(@"messageAudio") isEqualToString:@"Audio"],
+		"messageAudio must label as Audio");
 	TGTestExpectTrue(&outcome,
-			[TGQuickReplyContentLabel(@"messageContact") isEqualToString:@"Contact"],
-			"messageContact must label as Contact");
-	TGTestExpectTrue(&outcome, [TGQuickReplyContentLabel(@"messagePoll") isEqualToString:@"Poll"],
-			"messagePoll must label as Poll");
+		[TGQuickReplyLabelForType(@"messageContact") isEqualToString:@"Contact"],
+		"messageContact must label as Contact");
+	TGTestExpectTrue(&outcome, [TGQuickReplyLabelForType(@"messagePoll") isEqualToString:@"Poll"],
+		"messagePoll must label as Poll");
 	TGTestExpectTrue(&outcome,
-			[TGQuickReplyContentLabel(@"messageLocation") isEqualToString:@"Location"],
-			"messageLocation must label as Location");
+		[TGQuickReplyLabelForType(@"messageLocation") isEqualToString:@"Location"],
+		"messageLocation must label as Location");
 	TGTestExpectTrue(&outcome,
-			[TGQuickReplyContentLabel(@"messageRichMessage") isEqualToString:@"Article"],
-			"messageRichMessage must label as Article");
+		[TGQuickReplyLabelForType(@"messageRichMessage") isEqualToString:@"Article"],
+		"messageRichMessage must label as Article");
 
 	return outcome;
 }
@@ -377,70 +382,48 @@ TGTestOutcome TGFlattenMessagesTestQuickReplyContentLabelFallsBackForUnknownKind
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGQuickReplyContentLabel(@"messageDice") isEqualToString:@"Unsupported Message"],
-			"an unrecognised but named content kind must fall back to the generic Unsupported Message label");
-	TGTestExpectTrue(&outcome, [TGQuickReplyContentLabel(@"") isEqualToString:@""],
-			"an empty content kind must flatten to an empty label, not a generic fallback");
+		[TGQuickReplyLabelForType(@"messageDice") isEqualToString:@"Unsupported Message"],
+		"an unrecognised but named content kind must fall back to the generic Unsupported Message label");
+	TGTestExpectTrue(&outcome, [TGQuickReplyLabelForType(@"") isEqualToString:@""],
+		"an empty content kind must flatten to an empty label, not a generic fallback");
 
 	return outcome;
 }
 
-TGTestOutcome TGFlattenMessagesTestQuickReplyShortcutFromUpdateComposesPreviewFromText(void) {
+TGTestOutcome TGFlattenMessagesTestQuickReplyPreviewUsesFirstMessageText(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *shortcut = @{
-		@"id" : @7,
-		@"name" : @"greeting",
-		@"message_count" : @3,
-		@"first_message" : @{
-			@"content" : @{@"@type" : @"messageText",
-				@"text" : @{@"@type" : @"formattedText", @"text" : @"Hi there"}},
-		},
-	};
+	TDQuickReplyMessage *first = [TDQuickReplyMessage objectWithJSON:@{
+		@"@type" : @"quickReplyMessage",
+		@"content" : @{@"@type" : @"messageText",
+			@"text" : @{@"@type" : @"formattedText", @"text" : @"Hi there"}},
+	}];
 
-	NSDictionary *flat = TGQuickReplyShortcutFromUpdate(shortcut);
-
-	TGTestExpectTrue(&outcome, [flat[@"id"] isEqual:@7],
-			"the shortcut id must round-trip verbatim");
-	TGTestExpectTrue(&outcome, [flat[@"name"] isEqualToString:@"greeting"],
-			"the shortcut name must round-trip verbatim");
-	TGTestExpectEqualInteger(&outcome, [flat[@"messageCount"] integerValue], 3,
-			"the shortcut messageCount must round-trip verbatim");
-	TGTestExpectTrue(&outcome, [flat[@"preview"] isEqualToString:@"Hi there"],
-			"the preview must be the first message's text when it has one");
+	TGTestExpectTrue(&outcome, [TGQuickReplyPreview(first) isEqualToString:@"Hi there"],
+		"the preview must be the first message's text when it has one");
 
 	return outcome;
 }
 
-TGTestOutcome TGFlattenMessagesTestQuickReplyShortcutFromUpdateComposesPreviewFromContentLabel(void) {
+TGTestOutcome TGFlattenMessagesTestQuickReplyPreviewFallsBackToContentLabel(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *shortcut = @{
-		@"id" : @8,
-		@"name" : @"a-photo",
-		@"message_count" : @1,
-		@"first_message" : @{
-			@"content" : @{@"@type" : @"messagePhoto"},
-		},
-	};
+	TDQuickReplyMessage *photo = [TDQuickReplyMessage objectWithJSON:@{
+		@"@type" : @"quickReplyMessage",
+		@"content" : @{@"@type" : @"messagePhoto"},
+	}];
 
-	NSDictionary *flat = TGQuickReplyShortcutFromUpdate(shortcut);
-
-	TGTestExpectTrue(&outcome, [flat[@"preview"] isEqualToString:@"Photo"],
-			"when the first message has no text, the preview must fall back to its content label");
+	TGTestExpectTrue(&outcome, [TGQuickReplyPreview(photo) isEqualToString:@"Photo"],
+		"when the first message has no text, the preview must fall back to its content label");
 
 	return outcome;
 }
 
-TGTestOutcome TGFlattenMessagesTestQuickReplyShortcutFromUpdateReturnsNilForInvalidInput(void) {
+TGTestOutcome TGFlattenMessagesTestQuickReplyPreviewIsEmptyWithoutFirstMessage(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectTrue(&outcome, TGQuickReplyShortcutFromUpdate(nil) == nil,
-			"a nil shortcut update must flatten to nil, not crash");
-	TGTestExpectTrue(&outcome, TGQuickReplyShortcutFromUpdate((NSDictionary *)@"nope") == nil,
-			"a non-dictionary shortcut update must flatten to nil, not crash");
-	TGTestExpectTrue(&outcome, TGQuickReplyShortcutFromUpdate(@{@"name" : @"noId"}) == nil,
-			"a shortcut update missing a numeric id must flatten to nil");
+	TGTestExpectTrue(&outcome, [TGQuickReplyPreview(nil) isEqualToString:@""],
+		"a shortcut without a first message must have an empty preview, not crash");
 
 	return outcome;
 }

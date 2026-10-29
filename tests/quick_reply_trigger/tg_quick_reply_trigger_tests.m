@@ -1,5 +1,6 @@
 #import "tg_quick_reply_trigger_tests.h"
 #import "../../src/Utilities/TGQuickReplyTrigger.h"
+#import "TDLib.h"
 
 TGTestOutcome TGQuickReplyTriggerTestWhenTheSlashCounts(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
@@ -29,18 +30,25 @@ TGTestOutcome TGQuickReplyTriggerTestWhenTheSlashCounts(void) {
 TGTestOutcome TGQuickReplyTriggerTestWhichRepliesMatch(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	NSArray *shortcuts = @[
-		@{@"id" : @(1), @"name" : @"hello"},
-		@{@"id" : @(2), @"name" : @"Help"},
-		@{@"id" : @(3), @"name" : @"bye"},
-		@{@"id" : @(4)},
+		[TDQuickReplyShortcut objectWithJSON:@{@"@type" : @"quickReplyShortcut",
+			@"id" : @1,
+			@"name" : @"hello"}],
+		[TDQuickReplyShortcut objectWithJSON:@{@"@type" : @"quickReplyShortcut",
+			@"id" : @2,
+			@"name" : @"Help"}],
+		[TDQuickReplyShortcut objectWithJSON:@{@"@type" : @"quickReplyShortcut",
+			@"id" : @3,
+			@"name" : @"bye"}],
+		[TDQuickReplyShortcut objectWithJSON:@{@"@type" : @"quickReplyShortcut",
+			@"id" : @4}],
 	];
 
 	TGTestExpectEqualInteger(&outcome, TGQuickReplyMatches(shortcuts, @"").count, 3,
 		"an empty query offers every named reply and skips a nameless one");
-	NSArray *he = TGQuickReplyMatches(shortcuts, @"he");
+	NSArray<TDQuickReplyShortcut *> *he = TGQuickReplyMatches(shortcuts, @"he");
 	TGTestExpectEqualInteger(&outcome, he.count, 2,
 		"a prefix narrows the list");
-	TGTestExpectTrue(&outcome, [he.firstObject[@"name"] isEqualToString:@"hello"],
+	TGTestExpectTrue(&outcome, [he.firstObject.name isEqualToString:@"hello"],
 		"and keeps the order the shortcuts came in");
 	TGTestExpectEqualInteger(&outcome, TGQuickReplyMatches(shortcuts, @"HEL").count, 2,
 		"matching ignores case, the way typing does");

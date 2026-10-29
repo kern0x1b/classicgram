@@ -4,6 +4,7 @@
 #import "TGClient+Messages.h"
 #import "TGMentionSuggestionStrip.h"
 #import "TGQuickReplyTrigger.h"
+#import "TDQuickReplyShortcut.h"
 
 @implementation TGChatViewController (QuickReplyAutocomplete)
 
@@ -26,12 +27,12 @@
 		return NO;
 	}
 
-	NSArray *shortcuts = [[TGClient shared] quickReplyShortcuts];
+	NSArray<TDQuickReplyShortcut *> *shortcuts = [[TGClient shared] quickReplyShortcuts];
 	if (!shortcuts.count) {
 		[[TGClient shared] loadQuickReplyShortcuts];
 		return NO;
 	}
-	NSArray *matches = TGQuickReplyMatches(shortcuts,
+	NSArray<TDQuickReplyShortcut *> *matches = TGQuickReplyMatches(shortcuts,
 		[text substringWithRange:NSMakeRange(1, trigger.length - 1)]);
 	if (!matches.count) {
 		if (self.quickReplySuggestionsActive) {
@@ -41,20 +42,13 @@
 		return NO;
 	}
 
-	NSMutableArray *candidates = [NSMutableArray arrayWithCapacity:matches.count];
-	for (NSDictionary *shortcut in matches)
-		[candidates addObject:@{
-			@"name" : shortcut[@"name"] ?: @"",
-			@"username" : @"",
-			@"quickReplyShortcutId" : shortcut[@"id"] ?: @(0),
-		}];
 	self.quickReplySuggestionsActive = YES;
-	[self showMentionCandidates:candidates];
+	[self showMentionCandidates:matches];
 	return YES;
 }
 
-- (void)sendQuickReplyCandidate:(NSDictionary *)candidate {
-	NSInteger shortcutId = [candidate[@"quickReplyShortcutId"] integerValue];
+- (void)sendQuickReplyCandidate:(TDQuickReplyShortcut *)candidate {
+	NSInteger shortcutId = candidate.identifier;
 	if (shortcutId <= 0 || !self.chatId)
 		return;
 	self.quickReplySuggestionsActive = NO;
