@@ -12,6 +12,7 @@
 #import "TGClient+ChatList.h"
 #import "TGClient+Stories.h"
 #import "TGClient+Sessions.h"
+#import "TGClient+TDSenders.h"
 #import "TGClient+Contacts.h"
 #import "TDLib.h"
 #import "TGClient+Network.h"
@@ -1284,7 +1285,7 @@ static void TGMarkFirstLayoutCommit(void) {
 	if (self.showsArchive)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] activeSessionsWithCompletion:^(TDSessions *sessions, TDError *error) {
+	[[TGClient shared] tdGetActiveSessionsWithCompletion:^(TDSessions *sessions, TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf || error)
 			return;
@@ -1310,7 +1311,7 @@ static void TGMarkFirstLayoutCommit(void) {
 	if (!previousSession)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] confirmSession:previousSession.identifier completion:^(BOOL ok) {
+	[[TGClient shared] tdConfirmSessionOkWithSessionId:previousSession.identifier completion:^(BOOL ok, __unused TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf || ok)
 			return;
@@ -1330,7 +1331,7 @@ static void TGMarkFirstLayoutCommit(void) {
 	if (!previousSession)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] terminateSession:previousSession.identifier completion:^(BOOL ok) {
+	[[TGClient shared] tdTerminateSessionOkWithSessionId:previousSession.identifier completion:^(BOOL ok, __unused TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf || ok)
 			return;

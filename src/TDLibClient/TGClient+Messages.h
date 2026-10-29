@@ -1,4 +1,5 @@
 #import "TGClient.h"
+#import "TGClient+TDSenders.h"
 
 @class TDError;
 @class TDQuickReplyShortcut;
@@ -76,15 +77,6 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 
 #pragma mark - suggested posts
 
-- (void)approveSuggestedPost:(int64_t)messageId
-					  inChat:(int64_t)chatId
-				  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
-- (void)declineSuggestedPost:(int64_t)messageId
-					  inChat:(int64_t)chatId
-					 comment:(NSString *)comment
-				  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
 - (void)addOfferForMessage:(int64_t)messageId
 					inChat:(int64_t)chatId
 				 starCount:(int64_t)starCount
@@ -92,16 +84,6 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 				completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 #pragma mark - pinning a message
-
-- (void)pinMessage:(int64_t)messageId
-			inChat:(int64_t)chatId
-		  silently:(BOOL)silently
-		 onlyForMe:(BOOL)onlyForMe
-		completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
-- (void)unpinMessage:(int64_t)messageId
-			  inChat:(int64_t)chatId
-		  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 - (void)unpinAllMessagesInChat:(int64_t)chatId
 					completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
@@ -120,12 +102,6 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 - (void)deleteMessagesFromUser:(int64_t)userId
 						inChat:(int64_t)chatId
 					completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
-- (void)deleteMessagesInChat:(int64_t)chatId
-					fromDate:(NSTimeInterval)minDate
-					  toDate:(NSTimeInterval)maxDate
-				 forEveryone:(BOOL)forEveryone
-				  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 #pragma mark - forwarding
 
@@ -175,10 +151,6 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 			   whenOnline:(BOOL)whenOnline
 			   completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
-- (void)sendScheduledMessageNow:(int64_t)messageId
-						 inChat:(int64_t)chatId
-					 completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
 #pragma mark - read state
 
 - (void)markRead:(NSArray *)messageIds
@@ -200,13 +172,6 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 - (void)viewersOfMessage:(int64_t)messageId
 				  inChat:(int64_t)chatId
 			  completion:(void (^ _Nullable)(NSArray *viewers, NSString *unavailableReason))completion;
-
-- (void)sendViewMetricsForMessage:(int64_t)messageId
-						   inChat:(int64_t)chatId
-					 timeInViewMs:(int32_t)timeInViewMs
-			   activeTimeInViewMs:(int32_t)activeTimeInViewMs
-			  heightRatioPerMille:(int32_t)heightRatioPerMille
-				seenRangePerMille:(int32_t)seenRangePerMille;
 
 #pragma mark - typing indicator
 
@@ -336,10 +301,6 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 					   toChat:(int64_t)chatId
 					  options:(NSDictionary * _Nullable)options;
 - (void)sendPhotoAtPath:(NSString *)path toChat:(int64_t)chatId;
-- (void)votePoll:(int64_t)messageId
-		  inChat:(int64_t)chatId
-		 options:(NSArray *)optionIds
-	  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 - (void)addPollOptionText:(NSString *)text
 				inMessage:(int64_t)messageId
 					 chat:(int64_t)chatId

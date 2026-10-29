@@ -5,6 +5,7 @@
 #import "TGClient.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Messages.h"
+#import "TGClient+TDSenders.h"
 #import "TGMessageReadSource.h"
 
 @implementation TGChatViewController (ReadState)
@@ -92,12 +93,7 @@
 	int32_t ms = (int32_t)MIN(elapsed * 1000.0, (NSTimeInterval)INT32_MAX);
 	if (ms < 200)
 		return;
-	[[TGClient shared] sendViewMetricsForMessage:messageId.longLongValue
-										  inChat:self.chatId
-									timeInViewMs:ms
-							  activeTimeInViewMs:ms
-							 heightRatioPerMille:heightToViewportRatio
-							   seenRangePerMille:seenRatio];
+	[[TGClient shared] tdSendMessageViewMetricsWithChatId:self.chatId messageId:messageId.longLongValue timeInViewMs:ms activeTimeInViewMs:ms heightToViewportRatioPerMille:heightToViewportRatio seenRangeRatioPerMille:seenRatio completion:nil];
 }
 
 @end

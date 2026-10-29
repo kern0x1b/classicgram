@@ -216,9 +216,6 @@ TDTextEntity *TGMentionNameEntity(NSInteger offset, NSInteger length, int64_t us
 - (void)resolveMessageLink:(NSString *)url
 				completion:(void (^ _Nullable)(NSDictionary *info))completion;
 
-- (void)linkPreviewForText:(NSString *)text
-				completion:(void (^ _Nullable)(NSDictionary *preview))completion;
-
 #pragma mark - odds and ends
 
 - (void)bankCardInfoForNumber:(NSString *)cardNumber

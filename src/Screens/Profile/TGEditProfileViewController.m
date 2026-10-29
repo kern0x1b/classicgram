@@ -9,6 +9,7 @@
 #import "TGStrings.h"
 #import "TGClient+Account.h"
 #import "TGClient+Contacts.h"
+#import "TGClient+TDSenders.h"
 #import "TGTheme.h"
 #import "TGHexColour.h"
 
@@ -246,7 +247,7 @@ static const NSTimeInterval kUsernameCheckDelay = 0.5;
 			return;
 		}
 
-		[[TGClient shared] setUsername:username completion:^(TDError *error) {
+		[[TGClient shared] tdSetUsernameWithUsername:(username ?: @"") completion:^(__unused TDOk *ok, TDError *error) {
 			typeof(self) innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
@@ -269,7 +270,7 @@ static const NSTimeInterval kUsernameCheckDelay = 0.5;
 		}];
 	}
 	if (bioChanged) {
-		[[TGClient shared] setBio:bio completion:^(TDError *error) {
+		[[TGClient shared] tdSetBioWithBio:(bio ?: @"") completion:^(__unused TDOk *ok, TDError *error) {
 			bioOk = !error;
 			pending--;
 			continueSaving();

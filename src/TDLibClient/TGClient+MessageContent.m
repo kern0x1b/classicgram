@@ -14,6 +14,7 @@
 #import "TGStringTruncation.h"
 #import "TDLib.h"
 #import "TGClient+TypedAnswer.h"
+#import "TGClient+TDSenders.h"
 
 static NSDictionary *TGMCDict(id value) {
 	return [value isKindOfClass:[NSDictionary class]] ? value : nil;
@@ -29,12 +30,6 @@ static NSString *TGMCString(id value) {
 
 static NSNumber *TGMCNumber(id value) {
 	return [value isKindOfClass:[NSNumber class]] ? value : @0;
-}
-
-static NSDictionary *TGMCFormattedText(NSString *text) {
-	return @{@"@type" : @"formattedText",
-		@"text" : text ?: @"",
-		@"entities" : @[]};
 }
 
 static TDInputFile *TGMCLocalFile(NSString *path) {
@@ -57,12 +52,6 @@ TDTextEntity *TGMentionNameEntity(NSInteger offset, NSInteger length, int64_t us
 static NSNumber *TGMCFileId(id file) {
 	NSDictionary *dict = TGMCDict(file);
 	return dict ? TGMCNumber(dict[@"id"]) : @0;
-}
-
-static NSNumber *TGMCThumbId(id owner) {
-	NSDictionary *dict = TGMCDict(owner);
-	NSDictionary *thumbnail = TGMCDict(dict[@"thumbnail"]);
-	return TGMCFileId(thumbnail[@"file"]);
 }
 
 @implementation TGClient (MessageContent)
@@ -851,18 +840,10 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 		mediaTimestamp:(NSInteger)mediaTimestamp
 			  forAlbum:(BOOL)forAlbum
 			completion:(void (^)(NSString *))completion {
-	[self request:@{
-		@"@type" : @"getMessageLink",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-		@"media_timestamp" : @(mediaTimestamp > 0 ? mediaTimestamp : 0),
-		@"for_album" : @(forAlbum),
-		@"in_message_thread" : @NO,
-	} completion:^(NSDictionary *result) {
+	[self tdGetMessageLinkStrictWithChatId:chatId messageId:messageId mediaTimestamp:(int32_t)(mediaTimestamp > 0 ? mediaTimestamp : 0) checklistTaskId:0 pollOptionId:@"" forAlbum:forAlbum inMessageThread:NO completion:^(TDMessageLink *result, TDError *error) {
 		if (!completion)
 			return;
-		NSString *link = TGMCString(result[@"link"]);
-		completion((TGResultIsError(result) || !link.length) ? nil : link);
+		completion((error || !result.link.length) ? nil : result.link);
 	}];
 }
 
@@ -888,42 +869,6 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 				@"mediaTimestamp" : TGMCNumber(result[@"media_timestamp"]),
 			});
 		}];
-}
-
-- (void)linkPreviewForText:(NSString *)text
-				completion:(void (^)(NSDictionary *))completion {
-	if (!text.length) {
-		if (completion)
-			completion(nil);
-		return;
-	}
-	[self request:@{
-		@"@type" : @"getLinkPreview",
-		@"text" : TGMCFormattedText(text),
-		@"link_preview_options" : @{@"@type" : @"linkPreviewOptions",
-			@"is_disabled" : @NO},
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(nil);
-			return;
-		}
-		NSDictionary *type = TGMCDict(result[@"type"]);
-		NSNumber *photoId = @0;
-		NSDictionary *photo = TGMCDict(type[@"photo"]);
-		NSArray *sizes = TGMCArray(photo[@"sizes"]);
-		if (sizes.count)
-			photoId = TGMCFileId(TGMCDict([sizes lastObject])[@"photo"]);
-		completion(@{
-			@"url" : TGMCString(result[@"url"]),
-			@"siteName" : TGMCString(result[@"site_name"]),
-			@"title" : TGMCString(result[@"title"]),
-			@"description" : TGMCString(TGMCDict(result[@"description"])[@"text"]),
-			@"kind" : TGMCString(type[@"@type"]),
-			@"photoId" : photoId,
-		});
-	}];
 }
 
 #pragma mark - odds and ends
@@ -962,16 +907,10 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 				  inChat:(int64_t)chatId
 			  toLanguage:(NSString *)languageCode
 			  completion:(void (^)(NSString *))completion {
-	[self request:@{
-		@"@type" : @"translateMessageText",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-		@"to_language_code" : languageCode.length ? languageCode : @"en",
-	} completion:^(NSDictionary *result) {
+	[self tdTranslateMessageTextStrictWithChatId:chatId messageId:messageId toLanguageCode:languageCode.length ? languageCode : @"en" tone:@"" completion:^(TDFormattedText *result, TDError *error) {
 		if (!completion)
 			return;
-		NSString *text = TGMCString(result[@"text"]);
-		completion((TGResultIsError(result) || !text.length) ? nil : text);
+		completion((error || !result.text.length) ? nil : result.text);
 	}];
 }
 
@@ -1027,55 +966,45 @@ NSString *const TGAnimatedEmojiClickedIsAnimatedKey = @"isAnimated";
 				 inChat:(int64_t)chatId
 			 completion:(void (^)(NSDictionary *))completion {
 	__weak TGClient *weakSelf = self;
-	[self request:@{@"@type" : @"getMessage",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId)}
-		completion:^(NSDictionary *message) {
-			TGClient *strongSelf = weakSelf;
-			NSDictionary *content = TGMCDict(message[@"content"]);
-			if (!strongSelf || TGResultIsError(message) ||
-				TDMessageContentKindForTypeName(TGMCString(content[@"@type"])) != TDMessageContentKindMessageStory) {
-				if (completion)
-					completion(nil);
+	[self tdGetMessageStrictWithChatId:chatId messageId:messageId completion:^(TDMessage *message, TDError *error) {
+		TGClient *strongSelf = weakSelf;
+		if (!strongSelf || error || ![message.content isKindOfClass:[TDMessageStory class]]) {
+			if (completion)
+				completion(nil);
+			return;
+		}
+		TDMessageStory *content = (TDMessageStory *)message.content;
+		[strongSelf tdGetStoryStrictWithStoryPosterChatId:content.storyPosterChatId storyId:content.storyId onlyLocal:NO completion:^(TDStory *story, TDError *storyError) {
+			if (!completion)
+				return;
+			if (storyError) {
+				completion(nil);
 				return;
 			}
-			[strongSelf request:@{
-				@"@type" : @"getStory",
-				@"story_poster_chat_id" : TGMCNumber(content[@"story_poster_chat_id"]),
-				@"story_id" : TGMCNumber(content[@"story_id"]),
-				@"only_local" : @NO,
-			} completion:^(NSDictionary *story) {
-				if (!completion)
-					return;
-				if (TGResultIsError(story)) {
-					completion(nil);
-					return;
+			TDStoryContent *storyContent = story.content;
+			BOOL isVideo = [storyContent isKindOfClass:[TDStoryContentVideo class]];
+			NSNumber *fileId = @0;
+			NSNumber *thumbId = @0;
+			if (isVideo) {
+				TDStoryVideo *video = ((TDStoryContentVideo *)storyContent).video;
+				fileId = @(video.video.identifier);
+				thumbId = @(video.thumbnail.file.identifier);
+			} else if ([storyContent isKindOfClass:[TDStoryContentPhoto class]]) {
+				NSArray<TDPhotoSize *> *sizes = ((TDStoryContentPhoto *)storyContent).photo.sizes;
+				if (sizes.count) {
+					fileId = @(sizes.lastObject.photo.identifier);
+					thumbId = @(sizes.firstObject.photo.identifier);
 				}
-				NSDictionary *storyContent = TGMCDict(story[@"content"]);
-				NSString *kind = TGMCString(storyContent[@"@type"]);
-				BOOL isVideo = TDStoryContentKindForTypeName(kind) == TDStoryContentKindStoryContentVideo;
-				NSNumber *fileId = @0;
-				NSNumber *thumbId = @0;
-				if (isVideo) {
-					NSDictionary *video = TGMCDict(storyContent[@"video"]);
-					fileId = TGMCFileId(video[@"video"]);
-					thumbId = TGMCThumbId(video);
-				} else {
-					NSArray *sizes = TGMCArray(TGMCDict(storyContent[@"photo"])[@"sizes"]);
-					if (sizes.count) {
-						fileId = TGMCFileId(TGMCDict([sizes lastObject])[@"photo"]);
-						thumbId = TGMCFileId(TGMCDict([sizes firstObject])[@"photo"]);
-					}
-				}
-				completion(@{
-					@"caption" : TGMCString(TGMCDict(story[@"caption"])[@"text"]),
-					@"date" : TGMCNumber(story[@"date"]),
-					@"isVideo" : @(isVideo),
-					@"fileId" : fileId,
-					@"thumbId" : thumbId,
-				});
-			}];
+			}
+			completion(@{
+				@"caption" : story.caption.text ?: @"",
+				@"date" : @(story.date),
+				@"isVideo" : @(isVideo),
+				@"fileId" : fileId,
+				@"thumbId" : thumbId,
+			});
 		}];
+	}];
 }
 
 @end

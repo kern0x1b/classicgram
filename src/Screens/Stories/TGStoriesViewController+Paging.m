@@ -7,6 +7,7 @@
 
 #import "TGClient+Stories.h"
 #import "TGClient+Files.h"
+#import "TGClient+TDSenders.h"
 #import "TDLib.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
@@ -41,7 +42,7 @@
 		NSInteger storyId = [self currentStoryId];
 		if (storyId != 0) {
 			_openStoryId = storyId;
-			[[TGClient shared] openStory:storyId inChat:_chatId];
+			[[TGClient shared] tdOpenStoryWithStoryPosterChatId:_chatId storyId:(int32_t)storyId completion:nil];
 		}
 	}
 	_onScreen = YES;
@@ -107,7 +108,7 @@
 
 - (void)closeCurrent {
 	if (_openStoryId != 0) {
-		[[TGClient shared] closeStory:_openStoryId inChat:_chatId];
+		[[TGClient shared] tdCloseStoryWithStoryPosterChatId:_chatId storyId:(int32_t)_openStoryId completion:nil];
 		_openStoryId = 0;
 	}
 }
@@ -229,7 +230,7 @@
 
 	[_seen addObject:key];
 	_openStoryId = [key integerValue];
-	[[TGClient shared] openStory:_openStoryId inChat:_chatId];
+	[[TGClient shared] tdOpenStoryWithStoryPosterChatId:_chatId storyId:(int32_t)_openStoryId completion:nil];
 
 	[self resetTimeline];
 	[self updateChrome];

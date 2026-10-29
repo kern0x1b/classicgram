@@ -10,6 +10,7 @@
 #import <MobileCoreServices/MobileCoreServices.h>
 
 #import "TGClient+Stories.h"
+#import "TGClient+TDSenders.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGSnackbar.h"
@@ -508,7 +509,7 @@
 - (void)activateStealthMode {
 	[self setModalPaused:YES];
 	__weak TGStoriesViewController *weakSelf = self;
-	[[TGClient shared] activateStoryStealthModeWithCompletion:^(TDError *error) {
+	[[TGClient shared] tdActivateStoryStealthModeWithCompletion:^(__unused TDOk *ok, TDError *error) {
 		TGStoriesViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
@@ -554,10 +555,7 @@
 							 return;
 						 double timestamp = duration * [[fractions objectAtIndex:index] doubleValue];
 						 TGClient *client = [TGClient shared];
-						 [client editStoryCover:storyId
-										  inChat:chatId
-							 coverFrameTimestamp:timestamp
-									  completion:^(TDError *error) {
+						 [client tdEditStoryCoverWithStoryPosterChatId:chatId storyId:(int32_t)storyId coverFrameTimestamp:timestamp completion:^(__unused TDOk *ok, TDError *error) {
 							 if (error == nil)
 								 return;
 							 [[[TGAlertView alloc] initWithTitle:nil
@@ -676,10 +674,7 @@
 	}
 
 	__weak TGStoriesViewController *weakSelf = self;
-	[[TGClient shared] setStory:storyId
-						  inChat:chatId
-					   onProfile:onProfile
-					  completion:^(TDError *error) {
+	[[TGClient shared] tdToggleStoryIsPostedToChatPageWithStoryPosterChatId:chatId storyId:(int32_t)storyId isPostedToChatPage:onProfile completion:^(__unused TDOk *ok, TDError *error) {
 						  if (error == nil)
 							  return;
 						  TGStoriesViewController *strongSelf = weakSelf;
@@ -707,9 +702,7 @@
 						completionBlock:^(bool okButtonPressed) {
 							if (!okButtonPressed)
 								return;
-							[[TGClient shared] deleteStory:storyId
-													 inChat:chatId
-												 completion:^(TDError *error) {
+							[[TGClient shared] tdDeleteStoryWithStoryPosterChatId:chatId storyId:(int32_t)storyId completion:^(__unused TDOk *ok, TDError *error) {
 								TGStoriesViewController *strongSelf = weakSelf;
 								if (!strongSelf)
 									return;

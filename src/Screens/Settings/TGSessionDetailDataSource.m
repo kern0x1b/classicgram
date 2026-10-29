@@ -5,6 +5,7 @@
 #import "TGActionSheet.h"
 #import "TGSnackbar.h"
 #import "TGClient+Sessions.h"
+#import "TGClient+TDSenders.h"
 #import "TGDateUtils.h"
 #import "TGSessionText.h"
 #import "TGStrings.h"
@@ -60,7 +61,7 @@
 
 - (void)reload {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] activeSessionsWithCompletion:^(TDSessions *sessions, TDError *error) {
+	[[TGClient shared] tdGetActiveSessionsWithCompletion:^(TDSessions *sessions, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || error)
 			return;
@@ -128,7 +129,7 @@
 
 - (void)confirmSession {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] confirmSession:self.session.identifier completion:^(BOOL ok) {
+	[[TGClient shared] tdConfirmSessionOkWithSessionId:self.session.identifier completion:^(BOOL ok, __unused TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -150,7 +151,7 @@
 	TGSessionDetailViewController *controller = self.controller;
 	id<TGSessionDetailDelegate> delegate = controller.detailDelegate;
 	TDSession *session = self.session;
-	[[TGClient shared] terminateSession:session.identifier completion:^(BOOL ok) {
+	[[TGClient shared] tdTerminateSessionOkWithSessionId:session.identifier completion:^(BOOL ok, __unused TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!ok) {
 			if (strongSelf)

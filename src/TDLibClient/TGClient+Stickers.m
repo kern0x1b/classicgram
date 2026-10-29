@@ -1,6 +1,7 @@
 #import "TGClient+Private.h"
 #import "TGClient+Stickers.h"
 #import "TGClient+TypedAnswer.h"
+#import "TGClient+TDSenders.h"
 #import "TGStickerDerivation.h"
 #import "TDLib.h"
 
@@ -547,15 +548,6 @@ static TDInputFile *TGInputFileWithId(long long fileId) {
 		}];
 }
 
-- (void)checkStickerSetNameAvailability:(NSString *)name
-							 completion:(void (^ _Nullable)(TDCheckStickerSetNameResult * _Nullable result, TDError * _Nullable error))completion {
-	[self sendFunction:[[TDCheckStickerSetName alloc] initWithName:name]
-		typedCompletion:^(TDCheckStickerSetNameResult *result, TDError *error) {
-			if (completion)
-				completion(result, error);
-		}];
-}
-
 - (void)createStickerSetForUser:(int64_t)userId
 						  title:(NSString *)title
 						   name:(NSString *)name
@@ -633,16 +625,6 @@ static TDInputFile *TGInputFileWithId(long long fileId) {
 		}];
 }
 
-- (void)renameStickerSetNamed:(NSString *)name
-						title:(NSString *)title
-				   completion:(void (^ _Nullable)(TDError * _Nullable error))completion {
-	[self sendFunction:[[TDSetStickerSetTitle alloc] initWithName:name title:title]
-		typedCompletion:^(TDOk *ok, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
 - (void)setThumbnailForStickerSetNamed:(NSString *)name
 								userId:(int64_t)userId
 								atPath:(NSString *)path
@@ -651,15 +633,6 @@ static TDInputFile *TGInputFileWithId(long long fileId) {
 																   name:name
 															  thumbnail:[[TDInputFileLocal alloc] initWithPath:path]
 																 format:[[TDStickerFormatWebp alloc] init]]
-		typedCompletion:^(TDOk *ok, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
-- (void)deleteStickerSetNamed:(NSString *)name
-				   completion:(void (^ _Nullable)(TDError * _Nullable error))completion {
-	[self sendFunction:[[TDDeleteStickerSet alloc] initWithName:name]
 		typedCompletion:^(TDOk *ok, TDError *error) {
 			if (completion)
 				completion(error);

@@ -499,8 +499,12 @@ function umbrella(names)
     return table.concat(lines, "\n") .. "\n"
 end
 
-local function sender_base(objc)
-    return "td" .. objc:sub(3)
+local function sender_base(objc, suffix)
+    return "td" .. objc:sub(3) .. (suffix or "")
+end
+
+local function sender_ok_completion()
+    return "(nullable void (^)(BOOL ok, TDError *_Nullable error))completion"
 end
 
 local function sender_completion(result)
@@ -511,10 +515,11 @@ local function sender_result(m, item)
     return model.element_class(m, model.parse_type(item.result).element)
 end
 
-local function sender_signature(objc, fields, result, strict)
-    local base = sender_base(objc) .. (strict and "Strict" or "")
+local function sender_signature(objc, fields, result, suffix)
+    local base = sender_base(objc, suffix)
+    local completion = suffix == "Ok" and sender_ok_completion() or sender_completion(result)
     if #fields == 0 then
-        return string.format("- (void)%sWithCompletion:%s", base, sender_completion(result))
+        return string.format("- (void)%sWithCompletion:%s", base, completion)
     end
     local parts = {}
     for index, field in ipairs(fields) do
@@ -522,7 +527,7 @@ local function sender_signature(objc, fields, result, strict)
         local nullability = field.nullable and "nullable " or ""
         table.insert(parts, string.format("%s:(%s%s)%s", label, nullability, field.type, field.name))
     end
-    table.insert(parts, "completion:" .. sender_completion(result))
+    table.insert(parts, "completion:" .. completion)
     return "- (void)" .. table.concat(parts, " ")
 end
 
@@ -557,7 +562,10 @@ function senders_header(m)
             table.insert(classes, result)
         end
         table.insert(signatures, sender_signature(objc, fields, result) .. ";")
-        table.insert(signatures, sender_signature(objc, fields, result, true) .. ";")
+        table.insert(signatures, sender_signature(objc, fields, result, "Strict") .. ";")
+        if result == "TDOk" then
+            table.insert(signatures, sender_signature(objc, fields, result, "Ok") .. ";")
+        end
     end
     table.sort(classes)
     for _, name in ipairs(classes) do
@@ -579,7 +587,7 @@ function senders_header(m)
 end
 
 function senders_implementation(m)
-    local lines = {'#import "TGClient.h"', '#import "TGClient+TDSenders.h"', '#import "TGClient+TypedAnswer.h"', '#import "TDLib.h"', '#import "TDStrictDecode.h"', "", "static void TDStrictSend(TGClient *client, TDFunction *function, TDAnswerCompletion completion) {", "\tif (!completion) {", "\t\t[client sendFunction:function completion:nil];", "\t\treturn;", "\t}", "\tClass resultClass = [[function class] resultClass];", "\t[client sendFunction:function completion:^(NSDictionary *answer) {", "\t\tTDDeliverStrictAnswer(answer, resultClass, completion);", "\t}];", "}", "", "@implementation TGClient (TDSenders)", ""}
+    local lines = {'#import "TGClient.h"', '#import "TGClient+TDSenders.h"', '#import "TGClient+TypedAnswer.h"', '#import "TDLib.h"', '#import "TDStrictDecode.h"', "", "static void TDStrictSend(TGClient *client, TDFunction *function, TDAnswerCompletion completion) {", "\tif (!completion) {", "\t\t[client sendFunction:function completion:nil];", "\t\treturn;", "\t}", "\tClass resultClass = [[function class] resultClass];", "\t[client sendFunction:function completion:^(NSDictionary *answer) {", "\t\tTDDeliverStrictAnswer(answer, resultClass, completion);", "\t}];", "}", "", "static TDAnswerCompletion TDOkCompletion(void (^completion)(BOOL ok, TDError *error)) {", "\tif (!completion)", "\t\treturn nil;", "\treturn ^(id result, TDError *error) {", "\t\tcompletion(!error, error);", "\t};", "}", "", "@implementation TGClient (TDSenders)", ""}
     for _, item in ipairs(m.functions) do
         local objc = m.fn_class[item.name]
         local fields = object_fields(m, item)
@@ -588,10 +596,16 @@ function senders_implementation(m)
         table.insert(lines, string.format("\t[self sendFunction:%s typedCompletion:completion];", sender_construction(objc, fields)))
         table.insert(lines, "}")
         table.insert(lines, "")
-        table.insert(lines, sender_signature(objc, fields, result, true) .. " {")
+        table.insert(lines, sender_signature(objc, fields, result, "Strict") .. " {")
         table.insert(lines, string.format("\tTDStrictSend(self, %s, completion);", sender_construction(objc, fields)))
         table.insert(lines, "}")
         table.insert(lines, "")
+        if result == "TDOk" then
+            table.insert(lines, sender_signature(objc, fields, result, "Ok") .. " {")
+            table.insert(lines, string.format("\t[self sendFunction:%s typedCompletion:TDOkCompletion(completion)];", sender_construction(objc, fields)))
+            table.insert(lines, "}")
+            table.insert(lines, "")
+        end
     end
     table.insert(lines, "@end")
     return table.concat(lines, "\n") .. "\n"

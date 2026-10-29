@@ -108,11 +108,7 @@ static NSString *TGScopeNameOf(TDNotificationSettingsScope *scope) {
 }
 
 - (void)setLanguage:(NSString *)packId {
-	[self send:@{
-		@"@type" : @"setOption",
-		@"name" : @"language_pack_id",
-		@"value" : @{@"@type" : @"optionValueString", @"value" : packId ?: @"en"},
-	}];
+	[self tdSetOptionStrictWithName:@"language_pack_id" value:[[TDOptionValueString alloc] initWithValue:packId ?: @"en"] completion:nil];
 }
 
 - (void)chatWithUsername:(NSString *)username

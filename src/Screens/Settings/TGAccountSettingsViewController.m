@@ -34,6 +34,7 @@
 #import "TGClient+UserStatus.h"
 #import "TGClient+Notifications.h"
 #import "TGClient+Contacts.h"
+#import "TGClient+TDSenders.h"
 #import "TGCapabilities.h"
 #import "TGAccountManager.h"
 #import "TGPhoneFormat.h"
@@ -163,7 +164,7 @@
 		NSString *phone = user.phoneNumber;
 		if (!phone.length)
 			return;
-		[[TGClient shared] phoneNumberInfo:phone completion:^(TDPhoneNumberInfo *number, TDError *error) {
+		[[TGClient shared] tdGetPhoneNumberInfoWithPhoneNumberPrefix:(phone ?: @"") completion:^(TDPhoneNumberInfo *number, TDError *error) {
 			__strong typeof(weakSelf) innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
@@ -488,13 +489,13 @@
 
 - (void)beginChangeNumber {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] guessedCountryCodeWithCompletion:^(TDText *guessed, TDError *error) {
+	[[TGClient shared] tdGetCountryCodeWithCompletion:^(TDText *guessed, TDError *error) {
 		NSString *countryCode = error ? nil : guessed.text;
 		if (!countryCode.length) {
 			[weakSelf askForNewNumberPrefilled:@"+"];
 			return;
 		}
-		[[TGClient shared] countriesWithCompletion:^(TDCountries *known, TDError *countriesError) {
+		[[TGClient shared] tdGetCountriesWithCompletion:^(TDCountries *known, TDError *countriesError) {
 			NSString *prefill = @"+";
 			for (TDCountryInfo *country in known.countries) {
 				if (![country.countryCode isEqualToString:countryCode])
@@ -700,7 +701,7 @@
 	}
 	if ([title isEqualToString:TGStr_Login_HaveNotReceivedCodeInternal()]) {
 		TGClient *client = [TGClient shared];
-		[client reportChangePhoneNumberCodeMissing:nil completion:^(TDError *error) {
+		[client tdReportPhoneNumberCodeMissingWithMobileNetworkCode:@"" completion:^(__unused TDOk *ok, TDError *error) {
 			[weakSelf reportResult:!error title:TGStr_Settings_PhoneNumber()
 						   success:TGStr_Settings_TelegramWasToldTheCodeNeverArrived()
 						   failure:TGFriendlyErrorText(error.message, TGStr_Settings_TelegramWouldNotTakeThatReport())];
@@ -709,7 +710,7 @@
 	}
 	if (!typed.length)
 		return;
-	[[TGClient shared] checkChangePhoneNumberCode:typed completion:^(TDError *error) {
+	[[TGClient shared] tdCheckPhoneNumberCodeWithCode:(typed ?: @"") completion:^(__unused TDOk *ok, TDError *error) {
 		if (!error) {
 			[weakSelf stopNumberCodeCountdown];
 			[weakSelf reload];
@@ -932,7 +933,7 @@
 		return;
 	}
 	long long currentPhotoId = self.photos.firstObject.identifier;
-	[[TGClient shared] deleteProfilePhoto:currentPhotoId completion:^(TDError *error) {
+	[[TGClient shared] tdDeleteProfilePhotoWithProfilePhotoId:currentPhotoId completion:^(__unused TDOk *ok, TDError *error) {
 		if (!error)
 			[weakSelf reload];
 		else
@@ -947,7 +948,7 @@
 		[self showBirthdayDatePickerSheet];
 		return;
 	}
-	[[TGClient shared] clearBirthdateWithCompletion:^(TDError *error) {
+	[[TGClient shared] tdSetBirthdateWithBirthdate:nil completion:^(__unused TDOk *ok, TDError *error) {
 		if (!error)
 			[weakSelf reload];
 		else
@@ -963,7 +964,7 @@
 		NSDictionary *chat = self.chatPicks[index];
 		chatId = [chat[@"id"] longLongValue];
 	}
-	[[TGClient shared] setPersonalChat:chatId completion:^(TDError *error) {
+	[[TGClient shared] tdSetPersonalChatWithChatId:chatId completion:^(__unused TDOk *ok, TDError *error) {
 		if (!error)
 			[weakSelf reload];
 		else

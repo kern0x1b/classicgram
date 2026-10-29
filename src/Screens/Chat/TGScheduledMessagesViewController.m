@@ -7,6 +7,7 @@
 #import "TGTheme.h"
 #import "TGClient.h"
 #import "TGClient+Messages.h"
+#import "TGClient+TDSenders.h"
 #import "TGMessageModel.h"
 #import "TGSnackbar.h"
 #import "TGActionSheetIndexBuilder.h"
@@ -239,7 +240,7 @@ static const NSInteger kItemSheetTag = 71;
 - (void)sendMessageNow:(int64_t)messageId {
 	__weak typeof(self) weakSelf = self;
 	TGClient *client = [TGClient shared];
-	[client sendScheduledMessageNow:messageId inChat:self.chatId completion:^(TDError *error) {
+	[client tdEditMessageSchedulingStateWithChatId:self.chatId messageId:messageId schedulingState:nil completion:^(__unused TDOk *ok, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

@@ -1,4 +1,5 @@
 #import "RootViewController.h"
+#import "TGClient.h"
 #import "TGDevice.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -17,6 +18,7 @@
 #import "TGSettingsService.h"
 #import "TGClient+Account.h"
 #import "TGClient+Notifications.h"
+#import "TGClient+TDSenders.h"
 #import "TGServiceNotificationAlert.h"
 #import "TGFrozenAccountViewController.h"
 #import "TGAgeVerificationViewController.h"
@@ -757,7 +759,7 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 		return;
 	if (buttonIndex == alertView.cancelButtonIndex)
 		return;
-	[TGSettingsService logOutWithCompletion:nil];
+	[[TGClient shared] tdLogOutWithCompletion:nil];
 }
 
 - (void)tabBarSelectedItem:(int)index {

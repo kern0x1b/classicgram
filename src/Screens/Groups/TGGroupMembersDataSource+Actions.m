@@ -14,6 +14,7 @@
 #import "TGClient+ChatManagement.h"
 #import "TGClient+Groups.h"
 #import "TGClient+Privacy.h"
+#import "TGClient+TDSenders.h"
 #import "TGMemberRightsViewController.h"
 #import "TGGroupAddMembersViewController.h"
 #import "TGGroupPublicLinkViewController.h"
@@ -556,7 +557,7 @@
 
 - (void)beginTransferOwnershipToUser:(int64_t)userId name:(NSString *)name {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] canTransferOwnershipWithCompletion:^(TDCanTransferOwnershipResult *result, TDError *error) {
+	[[TGClient shared] tdCanTransferOwnershipWithCompletion:^(TDCanTransferOwnershipResult *result, TDError *error) {
 		TGGroupMembersDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

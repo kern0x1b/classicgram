@@ -2,6 +2,7 @@
 #import "TGClient+Storage.h"
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
+#import "TGClient+TDSenders.h"
 #import "TDLib.h"
 #import "TGClient+ChatList.h"
 #import "TGLocalization.h"
@@ -11,17 +12,8 @@
 #import "TGStorageClearing.h"
 #import "TGStorageCachePolicy.h"
 
-static NSDictionary *TGStorageDictionary(id value) {
-	return [value isKindOfClass:[NSDictionary class]] ? value : nil;
-}
-
 static NSArray *TGStorageArray(id value) {
 	return [value isKindOfClass:[NSArray class]] ? value : [NSArray array];
-}
-
-static BOOL TGStorageFailed(NSDictionary *result) {
-	return !TGStorageDictionary(result) ||
-		[result[@"@type"] isEqualToString:@"error"];
 }
 
 static NSString *const TGStorageAutoDownloadSettingsDefaultsKey = @"TGStorageAutoDownloadSettings";
@@ -460,15 +452,10 @@ static void TGStorageRememberAutoDownload(TDAutoDownloadSettings *settings, TDNe
 - (void)suggestedFileNameForFile:(long long)fileId
 					 inDirectory:(NSString *)directory
 					  completion:(void (^)(NSString *))completion {
-	[self request:@{
-		@"@type" : @"getSuggestedFileName",
-		@"file_id" : @(fileId),
-		@"directory" : directory ?: @"",
-	} completion:^(NSDictionary *result) {
+	[self tdGetSuggestedFileNameStrictWithFileId:(int32_t)fileId directory:directory ?: @"" completion:^(TDText *text, TDError *error) {
 		if (!completion)
 			return;
-		NSString *text = TGStorageFailed(result) ? nil : result[@"text"];
-		completion([text isKindOfClass:[NSString class]] ? text : nil);
+		completion(error ? nil : text.text);
 	}];
 }
 

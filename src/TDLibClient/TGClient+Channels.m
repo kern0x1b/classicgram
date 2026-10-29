@@ -3,6 +3,7 @@
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
 #import "TGClient+Channels.h"
+#import "TGClient+TDSenders.h"
 #import "TGChannelsDerivation.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -647,11 +648,6 @@ static TDError *TGChFailure(NSString *message) {
 					}];
 			}
 		}];
-}
-
-- (void)openSimilarChat:(int64_t)openedChatId fromChat:(int64_t)chatId {
-	[self sendFunction:[[TDOpenChatSimilarChat alloc] initWithChatId:chatId openedChatId:openedChatId]
-		typedCompletion:nil];
 }
 
 @end

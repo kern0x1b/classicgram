@@ -341,7 +341,7 @@ static void TGSavedReportFailure(TDError *error, NSString *operation) {
 			if (!messageId)
 				continue;
 			dispatch_group_enter(group);
-			[self unpinMessage:messageId inChat:chatId completion:^(TDError *unpinError) {
+			[self tdUnpinChatMessageWithChatId:chatId messageId:messageId completion:^(__unused TDOk *ok, TDError *unpinError) {
 				if (unpinError)
 					firstError = firstError ?: unpinError;
 				dispatch_group_leave(group);

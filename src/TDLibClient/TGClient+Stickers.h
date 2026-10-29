@@ -1,4 +1,5 @@
 #import "TGClient.h"
+#import "TGClient+TDSenders.h"
 
 @class TDCheckStickerSetNameResult;
 @class TDEmojiCategory;
@@ -140,9 +141,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)suggestedStickerSetNameForTitle:(NSString *)title
 							 completion:(void (^ _Nullable)(NSString *name))completion;
 
-- (void)checkStickerSetNameAvailability:(NSString *)name
-							 completion:(void (^ _Nullable)(TDCheckStickerSetNameResult * _Nullable result, TDError * _Nullable error))completion;
-
 - (void)createStickerSetForUser:(int64_t)userId
 						  title:(NSString *)title
 						   name:(NSString *)name
@@ -170,17 +168,10 @@ NS_ASSUME_NONNULL_BEGIN
 	forStickerWithFileId:(long long)fileId
 			  completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
-- (void)renameStickerSetNamed:(NSString *)name
-						title:(NSString *)title
-				   completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
-
 - (void)setThumbnailForStickerSetNamed:(NSString *)name
 								userId:(int64_t)userId
 								atPath:(NSString *)path
 							completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
-
-- (void)deleteStickerSetNamed:(NSString *)name
-				   completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 @end
 

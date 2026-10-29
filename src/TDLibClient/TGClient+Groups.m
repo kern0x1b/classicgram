@@ -6,6 +6,7 @@
 #import "TGClient+Groups.h"
 #import "TGClient+ChatList.h"
 #import "TGClient+TypedAnswer.h"
+#import "TGClient+TDSenders.h"
 #import "TGGroupsDerivation.h"
 #import "TGUserStatusDerivation.h"
 
@@ -25,7 +26,6 @@ static NSString *TGString(id value) {
 - (NSDictionary *)grp_flattenMember:(TDChatMember *)member;
 - (NSArray *)grp_flattenMembers:(NSArray<TDChatMember *> *)members;
 - (void)grp_run:(TDFunction *)function completion:(void (^_Nullable)(TDError *error))completion;
-- (void)grp_chat:(int64_t)chatId completion:(void (^)(TDChat *chat, TDError *error))completion;
 - (void)grp_supergroupOfChat:(int64_t)chatId
 				  completion:(void (^)(int64_t supergroupId, TDError *error))completion;
 - (void)grp_withSupergroup:(int64_t)chatId
@@ -109,16 +109,9 @@ static NSString *TGString(id value) {
 	}];
 }
 
-- (void)grp_chat:(int64_t)chatId completion:(void (^)(TDChat *chat, TDError *error))completion {
-	[self sendFunction:[[TDGetChat alloc] initWithChatId:chatId] typedCompletion:^(TDChat *chat, TDError *error) {
-		if (completion)
-			completion(chat, error);
-	}];
-}
-
 - (void)grp_supergroupOfChat:(int64_t)chatId
 				  completion:(void (^)(int64_t supergroupId, TDError *error))completion {
-	[self grp_chat:chatId completion:^(TDChat *chat, TDError *error) {
+	[self tdGetChatWithChatId:chatId completion:^(TDChat *chat, TDError *error) {
 		if (error) {
 			if (completion)
 				completion(0, error);
@@ -226,7 +219,7 @@ static NSString *TGString(id value) {
 
 - (void)groupInfoForChat:(int64_t)chatId
 			  completion:(void (^)(NSDictionary *info, TDError *error))completion {
-	[self grp_chat:chatId completion:^(TDChat *chat, TDError *error) {
+	[self tdGetChatWithChatId:chatId completion:^(TDChat *chat, TDError *error) {
 		if (error) {
 			if (completion)
 				completion(nil, error);
@@ -308,7 +301,7 @@ static NSString *TGString(id value) {
 				 limit:(NSInteger)limit
 			completion:(void (^)(NSArray *members, NSInteger totalCount, TDError *error))completion {
 	NSInteger wanted = limit > 0 ? limit : 50;
-	[self grp_chat:chatId completion:^(TDChat *chat, TDError *error) {
+	[self tdGetChatWithChatId:chatId completion:^(TDChat *chat, TDError *error) {
 		if (error) {
 			if (completion)
 				completion(nil, 0, error);
@@ -774,14 +767,6 @@ static NSString *TGString(id value) {
 		completion:completion];
 }
 
-- (void)canTransferOwnershipWithCompletion:(void (^)(TDCanTransferOwnershipResult *, TDError *))completion {
-	[self sendFunction:[[TDCanTransferOwnership alloc] init]
-		typedCompletion:^(TDCanTransferOwnershipResult *result, TDError *error) {
-			if (completion)
-				completion(result, error);
-		}];
-}
-
 - (void)ownerAfterLeavingGroup:(int64_t)chatId
 					completion:(void (^)(NSString *, TDError *))completion {
 	[self sendFunction:[[TDGetChatOwnerAfterLeaving alloc] initWithChatId:chatId]
@@ -802,7 +787,7 @@ static NSString *TGString(id value) {
 
 - (void)defaultPermissionsInGroup:(int64_t)chatId
 					   completion:(void (^)(NSDictionary *, TDError *))completion {
-	[self grp_chat:chatId completion:^(TDChat *chat, TDError *error) {
+	[self tdGetChatWithChatId:chatId completion:^(TDChat *chat, TDError *error) {
 		if (!completion)
 			return;
 		if (error) {
@@ -826,16 +811,6 @@ static NSString *TGString(id value) {
 }
 
 #pragma mark - public groups
-
-- (void)checkGroupUsername:(NSString *)username
-				   forChat:(int64_t)chatId
-				completion:(void (^)(TDCheckChatUsernameResult *, TDError *))completion {
-	[self sendFunction:[[TDCheckChatUsername alloc] initWithChatId:chatId username:username ?: @""]
-		typedCompletion:^(TDCheckChatUsernameResult *result, TDError *error) {
-			if (completion)
-				completion(result, error);
-		}];
-}
 
 - (void)setGroupChat:(int64_t)chatId username:(NSString *)username
 		  completion:(void (^)(TDError *))completion {

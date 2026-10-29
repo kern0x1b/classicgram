@@ -1,4 +1,5 @@
 #import "TGClient.h"
+#import "TGClient+TDSenders.h"
 #import "TGStoryPeriod.h"
 
 @class TDError;
@@ -30,10 +31,6 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 - (void)storyWithId:(NSInteger)storyId
 			 inChat:(int64_t)chatId
 		 completion:(void (^ _Nullable)(NSDictionary *_Nullable story, TDError *_Nullable error))completion;
-
-- (void)openStory:(NSInteger)storyId inChat:(int64_t)chatId;
-
-- (void)closeStory:(NSInteger)storyId inChat:(int64_t)chatId;
 
 - (void)markStoryRead:(NSInteger)storyId inChat:(int64_t)chatId;
 
@@ -165,12 +162,6 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 		  caption:(NSString *)caption
 	   completion:(nullable void (^)(TDError *_Nullable error))completion;
 
-- (void)deleteStory:(NSInteger)storyId inChat:(int64_t)chatId;
-
-- (void)deleteStory:(NSInteger)storyId
-			 inChat:(int64_t)chatId
-		 completion:(nullable void (^)(TDError *_Nullable error))completion;
-
 #pragma mark - privacy
 
 - (void)setStory:(NSInteger)storyId
@@ -210,11 +201,6 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 
 - (void)setStory:(NSInteger)storyId inChat:(int64_t)chatId onProfile:(BOOL)onProfile;
 
-- (void)setStory:(NSInteger)storyId
-		  inChat:(int64_t)chatId
-	   onProfile:(BOOL)onProfile
-	  completion:(nullable void (^)(TDError *_Nullable error))completion;
-
 - (void)setPinnedStories:(NSArray *)storyIds inChat:(int64_t)chatId;
 
 - (void)setPinnedStories:(NSArray *)storyIds
@@ -232,12 +218,6 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 				  inChat:(int64_t)chatId
 					name:(NSString *)name
 			  completion:(void (^ _Nullable)(NSDictionary *album, TDError *_Nullable error))completion;
-- (void)deleteStoryAlbum:(NSInteger)albumId inChat:(int64_t)chatId;
-
-- (void)deleteStoryAlbum:(NSInteger)albumId
-				   inChat:(int64_t)chatId
-			   completion:(nullable void (^)(TDError *_Nullable error))completion;
-
 - (void)reorderStoryAlbums:(NSArray *)albumIds inChat:(int64_t)chatId;
 
 - (void)reorderStoryAlbums:(NSArray *)albumIds
@@ -293,17 +273,10 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 
 #pragma mark - stealth mode and statistics
 
-- (void)activateStoryStealthModeWithCompletion:(nullable void (^)(TDError *_Nullable error))completion;
-
 - (void)statisticsForStory:(NSInteger)storyId
 					inChat:(int64_t)chatId
 					isDark:(BOOL)isDark
 				completion:(void (^ _Nullable)(NSArray *graphs, TDError *_Nullable error))completion;
-
-- (void)editStoryCover:(NSInteger)storyId
-				 inChat:(int64_t)chatId
-	coverFrameTimestamp:(double)timestamp
-			 completion:(nullable void (^)(TDError *_Nullable error))completion;
 
 #pragma mark - reporting and notifications
 

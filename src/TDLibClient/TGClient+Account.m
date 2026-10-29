@@ -5,6 +5,7 @@
 #import "TGClient+Storage.h"
 #import "TGClient+TypedAnswer.h"
 #import "TGClient+WebLinks.h"
+#import "TGClient+TDSenders.h"
 #import "TGDateUtils.h"
 #import "TGFloodWaitMessage.h"
 #import "TGNetworkDerivation.h"
@@ -117,14 +118,6 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 
 #pragma mark - countries and phone numbers
 
-- (void)countriesWithCompletion:(void (^)(TDCountries *, TDError *))completion {
-	[self sendFunction:[[TDGetCountries alloc] init]
-	   typedCompletion:^(TDCountries *countries, TDError *error) {
-		   if (completion)
-			   completion(countries, error);
-	   }];
-}
-
 - (void)bioForUser:(int64_t)userId
 		completion:(void (^)(TDFormattedText *, TDError *))completion {
 	[self sendFunction:[[TDGetUserFullInfo alloc] initWithUserId:userId]
@@ -140,23 +133,6 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 			   return;
 		   }
 		   completion(info.bio, nil);
-	   }];
-}
-
-- (void)guessedCountryCodeWithCompletion:(void (^)(TDText *, TDError *))completion {
-	[self sendFunction:[[TDGetCountryCode alloc] init]
-	   typedCompletion:^(TDText *text, TDError *error) {
-		   if (completion)
-			   completion(text, error);
-	   }];
-}
-
-- (void)phoneNumberInfo:(NSString *)phoneNumberPrefix
-			 completion:(void (^)(TDPhoneNumberInfo *, TDError *))completion {
-	[self sendFunction:[[TDGetPhoneNumberInfo alloc] initWithPhoneNumberPrefix:phoneNumberPrefix ?: @""]
-	   typedCompletion:^(TDPhoneNumberInfo *info, TDError *error) {
-		   if (completion)
-			   completion(info, error);
 	   }];
 }
 
@@ -255,15 +231,6 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 	   }];
 }
 
-- (void)reportAuthenticationCodeMissing:(NSString *)mobileNetworkCode
-							 completion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDReportAuthenticationCodeMissing alloc] initWithMobileNetworkCode:mobileNetworkCode ?: @""]
-	   typedCompletion:^(TDOk *result, TDError *error) {
-		   if (completion)
-			   completion(error);
-	   }];
-}
-
 #pragma mark - login: registration
 
 - (void)registrationTermsWithCompletion:(void (^)(TDTermsOfService *, TDError *))completion {
@@ -282,26 +249,6 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 							}
 							completion(terms, nil);
 						}];
-}
-
-- (void)registerWithFirstName:(NSString *)firstName
-					 lastName:(NSString *)lastName
-				   completion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDRegisterUser alloc] initWithFirstName:firstName ?: @""
-														lastName:lastName ?: @""
-											 disableNotification:NO]
-	   typedCompletion:^(TDOk *result, TDError *error) {
-		   if (completion)
-			   completion(error);
-	   }];
-}
-
-- (void)acceptTermsOfService:(NSString *)termsId completion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDAcceptTermsOfService alloc] initWithTermsOfServiceId:termsId ?: @""]
-	   typedCompletion:^(TDOk *result, TDError *error) {
-		   if (completion)
-			   completion(error);
-	   }];
 }
 
 #pragma mark - login: email address as second factor
@@ -343,45 +290,7 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 						}];
 }
 
-- (void)resetAuthenticationEmailAddressWithCompletion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDResetAuthenticationEmailAddress alloc] init]
-	   typedCompletion:^(TDOk *result, TDError *error) {
-		   if (completion)
-			   completion(error);
-	   }];
-}
-
 #pragma mark - login: forgotten two-step password
-
-- (void)requestAuthenticationPasswordRecoveryWithCompletion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDRequestAuthenticationPasswordRecovery alloc] init]
-	   typedCompletion:^(TDOk *result, TDError *error) {
-		   if (completion)
-			   completion(error);
-	   }];
-}
-
-- (void)checkAuthenticationPasswordRecoveryCode:(NSString *)recoveryCode
-									 completion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDCheckAuthenticationPasswordRecoveryCode alloc] initWithRecoveryCode:recoveryCode ?: @""]
-	   typedCompletion:^(TDOk *result, TDError *error) {
-		   if (completion)
-			   completion(error);
-	   }];
-}
-
-- (void)recoverAuthenticationPasswordWithCode:(NSString *)recoveryCode
-								  newPassword:(NSString *)newPassword
-									  newHint:(NSString *)newHint
-								   completion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDRecoverAuthenticationPassword alloc] initWithRecoveryCode:recoveryCode ?: @""
-																	   tdNewPassword:newPassword ?: @""
-																		   tdNewHint:newHint ?: @""]
-	   typedCompletion:^(TDOk *result, TDError *error) {
-		   if (completion)
-			   completion(error);
-	   }];
-}
 
 #pragma mark - changing our own phone number
 
@@ -396,29 +305,11 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 	   }];
 }
 
-- (void)checkChangePhoneNumberCode:(NSString *)code
-						completion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDCheckPhoneNumberCode alloc] initWithCode:code ?: @""]
-	   typedCompletion:^(TDOk *result, TDError *error) {
-		   if (completion)
-			   completion(error);
-	   }];
-}
-
 - (void)resendChangePhoneNumberCodeWithCompletion:(void (^)(TDAuthenticationCodeInfo *, TDError *))completion {
 	[self sendFunction:[[TDResendPhoneNumberCode alloc] initWithReason:[[TDResendCodeReasonUserRequest alloc] init]]
 	   typedCompletion:^(TDAuthenticationCodeInfo *info, TDError *error) {
 		   if (completion)
 			   completion(info, error);
-	   }];
-}
-
-- (void)reportChangePhoneNumberCodeMissing:(NSString *)mobileNetworkCode
-								completion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDReportPhoneNumberCodeMissing alloc] initWithMobileNetworkCode:mobileNetworkCode ?: @""]
-	   typedCompletion:^(TDOk *result, TDError *error) {
-		   if (completion)
-			   completion(error);
 	   }];
 }
 
@@ -503,24 +394,6 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 	}];
 }
 
-- (void)setUsername:(NSString *)username
-			 active:(BOOL)active
-		 completion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDToggleUsernameIsActive alloc] initWithUsername:username ?: @"" isActive:active]
-	   typedCompletion:^(TDOk *result, TDError *error) {
-		   if (completion)
-			   completion(error);
-	   }];
-}
-
-- (void)reorderActiveUsernames:(NSArray<NSString *> *)usernames completion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDReorderActiveUsernames alloc] initWithUsernames:usernames ?: @[]]
-	   typedCompletion:^(TDOk *result, TDError *error) {
-		   if (completion)
-			   completion(error);
-	   }];
-}
-
 - (void)setProfilePhotoAtPath:(NSString *)path completion:(void (^)(TDError *))completion {
 	[self setProfilePhotoAtPath:path public:NO completion:completion];
 }
@@ -556,14 +429,6 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 					   completion(photos, photosError);
 			   }];
 	}];
-}
-
-- (void)deleteProfilePhoto:(long long)photoId completion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDDeleteProfilePhoto alloc] initWithProfilePhotoId:photoId]
-	   typedCompletion:^(TDOk *result, TDError *error) {
-		   if (completion)
-			   completion(error);
-	   }];
 }
 
 - (void)publicLinkWithCompletion:(void (^)(NSString *, NSInteger, TDError *))completion {
@@ -610,22 +475,6 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 	   }];
 }
 
-- (void)clearBirthdateWithCompletion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDSetBirthdate alloc] initWithBirthdate:nil]
-	   typedCompletion:^(TDOk *result, TDError *error) {
-		   if (completion)
-			   completion(error);
-	   }];
-}
-
-- (void)setPersonalChat:(int64_t)chatId completion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDSetPersonalChat alloc] initWithChatId:chatId]
-	   typedCompletion:^(TDOk *result, TDError *error) {
-		   if (completion)
-			   completion(error);
-	   }];
-}
-
 - (void)accountInfoWithCompletion:(void (^)(TDUser *, TDError *))completion {
 	[self currentUserWithCompletion:completion];
 }
@@ -660,14 +509,6 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 		return;
 	}
 	[self sendFunction:[[TDSetName alloc] initWithFirstName:firstName lastName:lastName ?: @""]
-	   typedCompletion:^(TDOk *result, TDError *error) {
-		   if (completion)
-			   completion(error);
-	   }];
-}
-
-- (void)setBio:(NSString *)bio completion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDSetBio alloc] initWithBio:bio ?: @""]
 	   typedCompletion:^(TDOk *result, TDError *error) {
 		   if (completion)
 			   completion(error);
@@ -711,25 +552,6 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 	   }];
 }
 
-- (void)removeProfileAudioFileId:(long long)fileId completion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDRemoveProfileAudio alloc] initWithFileId:(int32_t)fileId]
-	   typedCompletion:^(TDOk *result, TDError *error) {
-		   if (completion)
-			   completion(error);
-	   }];
-}
-
-- (void)setProfileAudioFileId:(long long)fileId
-				  afterFileId:(long long)afterFileId
-				   completion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDSetProfileAudioPosition alloc] initWithFileId:(int32_t)fileId
-															 afterFileId:(int32_t)afterFileId]
-	   typedCompletion:^(TDOk *result, TDError *error) {
-		   if (completion)
-			   completion(error);
-	   }];
-}
-
 - (void)setAccountTtlDays:(NSInteger)days completion:(void (^)(TDError *))completion {
 	if (days <= 0) {
 		if (completion)
@@ -737,22 +559,6 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 		return;
 	}
 	[self sendFunction:[[TDSetAccountTtl alloc] initWithTtl:[[TDAccountTtl alloc] initWithDays:(int32_t)days]]
-	   typedCompletion:^(TDOk *result, TDError *error) {
-		   if (completion)
-			   completion(error);
-	   }];
-}
-
-- (void)logOutWithCompletion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDLogOut alloc] init]
-	   typedCompletion:^(TDOk *result, TDError *error) {
-		   if (completion)
-			   completion(error);
-	   }];
-}
-
-- (void)setUsername:(NSString *)username completion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDSetUsername alloc] initWithUsername:username ?: @""]
 	   typedCompletion:^(TDOk *result, TDError *error) {
 		   if (completion)
 			   completion(error);
@@ -821,24 +627,6 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 					   nil);
 			   }];
 	}];
-}
-
-- (void)sendCode:(NSString *)code {
-	[self sendFunction:[[TDCheckAuthenticationCode alloc] initWithCode:code ?: @""] typedCompletion:nil];
-}
-
-- (void)sendPassword:(NSString *)password {
-	[self sendFunction:[[TDCheckAuthenticationPassword alloc] initWithPassword:password ?: @""] typedCompletion:nil];
-}
-
-- (void)deleteAccountWithReason:(NSString *)reason
-					   password:(NSString *)password
-					 completion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDDeleteAccount alloc] initWithReason:reason ?: @"" password:password ?: @""]
-	   typedCompletion:^(TDOk *result, TDError *error) {
-		   if (completion)
-			   completion(error);
-	   }];
 }
 
 @end

@@ -72,13 +72,13 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 	self.tgTestResetForAccountSwitchCallCount++;
 }
 
-- (void)logOutWithCompletion:(void (^)(TDError *error))completion {
-	self.tgTestLogOutCallCount++;
-	if (completion)
-		completion(nil);
-}
-
 - (void)sendFunction:(TDFunction *)function completion:(void (^_Nullable)(NSDictionary *result))completion {
+	if ([function isKindOfClass:[TDLogOut class]]) {
+		self.tgTestLogOutCallCount++;
+		if (completion)
+			completion(@{@"@type" : @"ok"});
+		return;
+	}
 	if (!self.tgTestSentRequests) {
 		self.tgTestSentRequests = [NSMutableArray array];
 		self.tgTestSentCompletions = [NSMutableArray array];

@@ -1,4 +1,5 @@
 #import "TGRootSettingsViewController.h"
+#import "TGClient.h"
 #import "TDLib.h"
 #import "TGNetworkDerivation.h"
 
@@ -12,6 +13,7 @@
 #import "TGCallsViewController.h"
 #import "TGChatViewController.h"
 #import "TGClient+Network.h"
+#import "TGClient+TDSenders.h"
 #import "TGDataViewController.h"
 #import "TGEditProfileViewController.h"
 #import "TGFileDownloadService.h"
@@ -398,7 +400,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 }
 
 - (void)confirmedLogOut {
-	[TGSettingsService logOutWithCompletion:^(TDError *error) {
+	[[TGClient shared] tdLogOutWithCompletion:^(__unused TDOk *ok, TDError *error) {
 		[TGSettingsService forgetAutoDownloadSettingsMirror];
 		[[NSUserDefaults standardUserDefaults]
 			removeObjectForKey:TGSettingsPresetDefaultsKey];

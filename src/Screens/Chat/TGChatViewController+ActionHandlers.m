@@ -40,6 +40,7 @@
 #import "TGAssetPicker.h"
 #import "TGSeenByViewController.h"
 #import "TGClient+ChatList.h"
+#import "TGClient+TDSenders.h"
 #import "TGForwardChunking.h"
 
 @implementation TGChatViewController (ActionHandlers)
@@ -200,8 +201,7 @@
 		[self showPinOptionsForMessage:messageId];
 
 	} else if ([action isEqualToString:TGMessageActionUnpin]) {
-		[[TGClient shared] unpinMessage:messageId inChat:self.chatId
-							 completion:^(TDError *error) {
+		[[TGClient shared] tdUnpinChatMessageWithChatId:self.chatId messageId:messageId completion:^(__unused TDOk *ok, TDError *error) {
 								 TGChatViewController *strongSelf = weakSelf;
 								 if (!strongSelf)
 									 return;
@@ -263,7 +263,7 @@
 		return;
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] approveSuggestedPost:messageId inChat:chatId completion:^(TDError *error) {
+	[[TGClient shared] tdApproveSuggestedPostWithChatId:chatId messageId:messageId sendDate:0 completion:^(__unused TDOk *ok, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -360,8 +360,7 @@
 		return;
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] declineSuggestedPost:messageId inChat:chatId comment:comment
-								 completion:^(TDError *error) {
+	[[TGClient shared] tdDeclineSuggestedPostWithChatId:chatId messageId:messageId comment:(comment ?: @"") completion:^(__unused TDOk *ok, TDError *error) {
 									 TGChatViewController *strongSelf = weakSelf;
 									 if (!strongSelf)
 										 return;
@@ -660,9 +659,7 @@
 	BOOL onlyForMe = [chosen isEqualToString:TGStr_Conversation_PinMessagesForMe()];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] pinMessage:messageId inChat:self.chatId
-						 silently:silently
-						onlyForMe:onlyForMe completion:^(TDError *error) {
+	[[TGClient shared] tdPinChatMessageWithChatId:self.chatId messageId:messageId disableNotification:silently onlyForSelf:onlyForMe completion:^(__unused TDOk *ok, TDError *error) {
 							TGChatViewController *strongSelf = weakSelf;
 							if (!strongSelf)
 								return;
@@ -919,22 +916,20 @@
 
 	__weak typeof(self) weakSelf = self;
 	TGClient *client = [TGClient shared];
-	[client recognizeSpeechInMessage:messageId
-							  inChat:self.chatId
-						  completion:^(TDError *error) {
-							  TGChatViewController *strongSelf = weakSelf;
-							  if (!strongSelf)
-								  return;
-							  if (error != nil) {
-								  [strongSelf.transcriptsPending removeObject:key];
-								  [strongSelf.transcripts removeObjectForKey:key];
-								  [strongSelf tg_invalidateLayoutForMessageId:messageId];
-								  [strongSelf.table reloadData];
-								  [strongSelf showTranscriptionFailureAlertFor:error.message];
-								  return;
-							  }
-							  [strongSelf scheduleTranscriptFallbackCheckForMessage:messageId];
-						  }];
+	[client tdRecognizeSpeechWithChatId:self.chatId messageId:messageId completion:^(__unused TDOk *ok, TDError *error) {
+		TGChatViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error != nil) {
+			[strongSelf.transcriptsPending removeObject:key];
+			[strongSelf.transcripts removeObjectForKey:key];
+			[strongSelf tg_invalidateLayoutForMessageId:messageId];
+			[strongSelf.table reloadData];
+			[strongSelf showTranscriptionFailureAlertFor:error.message];
+			return;
+		}
+		[strongSelf scheduleTranscriptFallbackCheckForMessage:messageId];
+	}];
 }
 
 - (void)scheduleTranscriptFallbackCheckForMessage:(int64_t)messageId {

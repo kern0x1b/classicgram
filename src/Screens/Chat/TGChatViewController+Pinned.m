@@ -8,6 +8,7 @@
 #import "TGClient+Messages.h"
 #import "TGClient+Forums.h"
 #import "TGClient+SavedMessages.h"
+#import "TGClient+TDSenders.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGIcons.h"
@@ -345,8 +346,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 					seconds:5
 					   kind:TGSnackbarKindDestructiveUndo
 				   onCommit:^{
-					   [[TGClient shared] unpinMessage:messageId inChat:chatId
-											 completion:^(TDError *error) {
+					   [[TGClient shared] tdUnpinChatMessageWithChatId:chatId messageId:messageId completion:^(__unused TDOk *ok, TDError *error) {
 												 TGChatViewController *strongSelf = weakSelf;
 												 if (!strongSelf || !error)
 													 return;

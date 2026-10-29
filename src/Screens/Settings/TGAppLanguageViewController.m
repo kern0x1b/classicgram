@@ -4,6 +4,8 @@
 #import "TGInAppNotificationPreferences.h"
 #import "TGListLoadFailure.h"
 #import "TGLocalization.h"
+#import "TGClient.h"
+#import "TGClient+TDSenders.h"
 #import "TGSettingsService.h"
 #import "TGTableRow.h"
 #import "TGTheme.h"
@@ -49,7 +51,7 @@
 		strongSelf.languagesLoaded = YES;
 		[strongSelf refreshScreen];
 	}];
-	[TGSettingsService guessedCountryCodeWithCompletion:^(TDText *text, TDError *error) {
+	[[TGClient shared] tdGetCountryCodeWithCompletion:^(TDText *text, TDError *error) {
 		NSString *countryCode = error ? nil : text.text;
 		if (!countryCode.length)
 			return;

@@ -5,6 +5,7 @@
 #import "TGClient+Private.h"
 #import "TGClient+SecretChats.h"
 #import "TGClient+TypedAnswer.h"
+#import "TGClient+TDSenders.h"
 #import "TGFlattenChatList.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -658,14 +659,6 @@ static NSCache *TGChatTitleCache(void) {
 	[self sendFunction:[[TDRemoveTopChat alloc] initWithCategory:[[TDTopChatCategoryUsers alloc] init]
 														  chatId:chatId]
 		typedCompletion:nil];
-}
-
-- (void)addRecentlyFoundChat:(int64_t)chatId {
-	[self sendFunction:[[TDAddRecentlyFoundChat alloc] initWithChatId:chatId] typedCompletion:nil];
-}
-
-- (void)removeRecentlyFoundChat:(int64_t)chatId {
-	[self sendFunction:[[TDRemoveRecentlyFoundChat alloc] initWithChatId:chatId] typedCompletion:nil];
 }
 
 - (void)clearRecentlyFoundChats {

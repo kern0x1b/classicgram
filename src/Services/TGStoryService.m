@@ -1,5 +1,6 @@
 #import "TGStoryService.h"
 #import "TGClient+Stories.h"
+#import "TGClient+TDSenders.h"
 
 @implementation TGStoryService
 
@@ -19,11 +20,11 @@
 }
 
 + (void)openStory:(NSInteger)storyId inChat:(int64_t)chatId {
-	[[TGClient shared] openStory:storyId inChat:chatId];
+	[[TGClient shared] tdOpenStoryWithStoryPosterChatId:chatId storyId:(int32_t)storyId completion:nil];
 }
 
 + (void)closeStory:(NSInteger)storyId inChat:(int64_t)chatId {
-	[[TGClient shared] closeStory:storyId inChat:chatId];
+	[[TGClient shared] tdCloseStoryWithStoryPosterChatId:chatId storyId:(int32_t)storyId completion:nil];
 }
 
 + (void)markStoryRead:(NSInteger)storyId inChat:(int64_t)chatId {

@@ -42,6 +42,9 @@ flagRecord can_a:Bool can_b:Bool = FlagRecord;
 //@description Gets a holder @id Identifier
 getHolder id:int53 = Holder;
 
+//@description Sets a holder @id Identifier
+setHolder id:int53 = Ok;
+
 //@description Draws a thing. Can be called only by bots
 drawBotThing = Ok;
 ]]
@@ -60,7 +63,7 @@ function main()
     expect(parsed.by_name.holder.fields[1].type == "Shape", "a field must keep its TL type")
     expect(parsed.by_name.shapeCircle.description == "A circle", "the description token must be read")
     expect(parsed.class_docs.Shape == "A shape", "the class description must be read")
-    expect(#parsed.functions == 2, "both functions must parse")
+    expect(#parsed.functions == 3, "all three functions must parse")
     expect(schema.bot_only(parsed.by_name.drawBotThing), "a bots-only description must be recognised")
     expect(not schema.bot_only(parsed.by_name.getHolder), "an ordinary function must not be flagged")
 
@@ -85,7 +88,7 @@ function main()
     expect(m.fn_class.getHolder == "TDGetHolder", "a function maps to a request class")
 
     model.select_roots(m, {})
-    expect(#m.functions == 1, "bot-only functions are left out by default")
+    expect(#m.functions == 2, "bot-only functions are left out by default")
     expect(m.decode.holder and m.decode.shapeCircle and m.decode.shapeBox and m.decode.error, "decoding must reach everything an answer contains")
     expect(table.empty(m.encode),"a request with only scalar parameters encodes no other type")
     local everything = model.build(parsed)
@@ -134,6 +137,10 @@ function main()
     expect(contains(emit.senders_implementation(m), "[self sendFunction:[[TDGetHolder alloc] initWithIdentifier:identifier] typedCompletion:completion];"), "the lenient sender keeps its signature and body")
     expect(contains(emit.senders_implementation(m), "TDStrictSend(self, [[TDGetHolder alloc] initWithIdentifier:identifier], completion);"), "a strict sender hands its request to the strict path")
     expect(contains(emit.senders_implementation(m), "TDDeliverStrictAnswer(answer, resultClass, completion);"), "the strict path delivers decode errors through the completion's TDError")
+    expect(contains(emit.senders_header(m), "- (void)tdSetHolderOkWithIdentifier:") and contains(emit.senders_header(m), "completion:(nullable void (^)(BOOL ok, TDError *_Nullable error))completion;"), "an ok-answer function gets a BOOL sender that reports its error explicitly")
+    expect(not contains(emit.senders_header(m), "tdGetHolderOk"), "an answer that is not ok gets no BOOL sender")
+    expect(contains(emit.senders_implementation(m), "[self sendFunction:[[TDSetHolder alloc] initWithIdentifier:identifier] typedCompletion:TDOkCompletion(completion)];"), "the BOOL sender converts the answer with !error and keeps the TDError")
+    expect(contains(emit.senders_implementation(m), "static TDAnswerCompletion TDOkCompletion(void (^completion)(BOOL ok, TDError *error)) {"), "the BOOL conversion is a static helper in the senders unit")
 
     local flag_header = emit.header(m, parsed.by_name.flagRecord, false)
     expect(contains(flag_header, "+ (NSArray<NSString *> *)flagNames;") and contains(flag_header, "- (NSDictionary<NSString *, NSNumber *> *)flagDictionary;"), "a record of only booleans must declare its flag accessors")

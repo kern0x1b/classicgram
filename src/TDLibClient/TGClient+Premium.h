@@ -1,4 +1,5 @@
 #import "TGClient.h"
+#import "TGClient+TDSenders.h"
 
 @class TDError;
 @class TDPremiumLimit;
@@ -117,10 +118,6 @@ extern NSString *const TGSpeechRecognitionTrialDidChangeNotification;
 							   completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 #pragma mark - voice recognition
-
-- (void)recognizeSpeechInMessage:(int64_t)messageId
-						  inChat:(int64_t)chatId
-					  completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)handleUpdateSpeechRecognitionTrial:(NSDictionary *)update;
 - (void)clearSpeechRecognitionTrialForAccountSwitch;

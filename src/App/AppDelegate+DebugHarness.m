@@ -9,6 +9,7 @@
 #import "TGClient.h"
 #import "TGClient+Account.h"
 #import "TGClient+ChatList.h"
+#import "TGClient+TDSenders.h"
 #import "TDError.h"
 #import "TGBackgroundSession.h"
 #import "TGIcons.h"
@@ -351,13 +352,13 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 
 	if ([host isEqualToString:@"code"] && arg.length) {
 		NSLog(@"code received (%lu chars)", (unsigned long)arg.length);
-		[[TGClient shared] sendCode:arg];
+		[[TGClient shared] tdCheckAuthenticationCodeWithCode:(arg ?: @"") completion:nil];
 		return YES;
 	}
 
 	if ([host isEqualToString:@"password"] && arg.length) {
 		NSLog(@"password received (%lu chars)", (unsigned long)arg.length);
-		[[TGClient shared] sendPassword:arg];
+		[[TGClient shared] tdCheckAuthenticationPasswordWithPassword:(arg ?: @"") completion:nil];
 		return YES;
 	}
 
@@ -454,7 +455,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 	}
 
 	if ([host isEqualToString:@"signup"] && arg.length) {
-		[[TGClient shared] registerWithFirstName:arg lastName:nil completion:^(TDError *error) {
+		[[TGClient shared] tdRegisterUserWithFirstName:(arg ?: @"") lastName:(nil ?: @"") disableNotification:NO completion:^(__unused TDOk *ok, TDError *error) {
 			NSLog(@"signup %@ error=%@", arg, error.message ?: @"none");
 		}];
 		return YES;

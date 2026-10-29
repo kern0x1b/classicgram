@@ -8,6 +8,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Account.h"
+#import "TGClient+TDSenders.h"
 #import "TGAccountDerivation.h"
 #import "TDLib.h"
 #import "TGSnackbar.h"
@@ -261,7 +262,7 @@ static NSString *TGProfileAudioSubtitle(TDAudio *audio) {
 	long long fileId = song.audio.identifier;
 	[self.audios removeObjectAtIndex:(NSUInteger)index];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] removeProfileAudioFileId:fileId completion:^(TDError *error) {
+	[[TGClient shared] tdRemoveProfileAudioWithFileId:(int32_t)fileId completion:^(__unused TDOk *ok, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !error)
 			return;
@@ -283,9 +284,7 @@ static NSString *TGProfileAudioSubtitle(TDAudio *audio) {
 		? self.audios[(NSUInteger)to - 1].audio.identifier
 		: 0;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setProfileAudioFileId:movedFileId
-								 afterFileId:afterFileId
-								  completion:^(TDError *error) {
+	[[TGClient shared] tdSetProfileAudioPositionWithFileId:(int32_t)movedFileId afterFileId:(int32_t)afterFileId completion:^(__unused TDOk *ok, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !error)
 			return;

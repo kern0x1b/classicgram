@@ -37,6 +37,7 @@
 #import "TGClient+AiWriting.h"
 #import "TGClient+SecretChats.h"
 #import "TGClient+Premium.h"
+#import "TGClient+TDSenders.h"
 #import "TGFlattenMessage.h"
 #import "TGCall.h"
 #import "TGBackgroundSession.h"
@@ -882,17 +883,23 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 		return;
 	}
 
-	[self request:@{@"@type" : @"getChat", @"chat_id" : @(chatId)} completion:^(NSDictionary *chat) {
-		NSString *kind = chat[@"type"][@"@type"];
-		if (TDChatTypeKindForTypeName(kind) == TDChatTypeKindChatTypeSupergroup) {
+	[self tdGetChatStrictWithChatId:chatId completion:^(TDChat *chat, TDError *error) {
+		if (error)
+			return;
+		TDChatType *chatType = chat.type;
+		if ([chatType isKindOfClass:[TDChatTypeSupergroup class]]) {
 			[[NSNotificationCenter defaultCenter]
 				postNotificationName:TGUserBlockedStateDidChangeNotification
 							  object:@(chatId)];
 			return;
 		}
-		if (TDChatTypeKindForTypeName(kind) != TDChatTypeKindChatTypePrivate && TDChatTypeKindForTypeName(kind) != TDChatTypeKindChatTypeSecret)
+		int64_t peerUserId = 0;
+		if ([chatType isKindOfClass:[TDChatTypePrivate class]])
+			peerUserId = ((TDChatTypePrivate *)chatType).userId;
+		else if ([chatType isKindOfClass:[TDChatTypeSecret class]])
+			peerUserId = ((TDChatTypeSecret *)chatType).userId;
+		else
 			return;
-		int64_t peerUserId = [chat[@"type"][@"user_id"] longLongValue];
 		if (!peerUserId)
 			return;
 		[[NSNotificationCenter defaultCenter]
@@ -1354,7 +1361,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 				postNotificationName:TGClientErrorNotification
 							  object:self
 							userInfo:@{TGClientErrorMessageKey : message}];
-			[self logOutWithCompletion:nil];
+			[self tdLogOutWithCompletion:nil];
 			return;
 		}
 		case TDAuthorizationStateKindAuthorizationStateWaitPhoneNumber:
@@ -1402,7 +1409,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 	if (s == TGAuthStateReady) {
 		[[NSUserDefaults standardUserDefaults] setBool:YES forKey:@"tgWasSignedIn"];
 		[[NSUserDefaults standardUserDefaults] synchronize];
-		[self send:@{@"@type" : @"getMe"}];
+		[self tdGetMeStrictWithCompletion:nil];
 		[self loadChats];
 		[self loadNotificationScopeDefaults];
 		[self migrateLegacyAutoDownloadMirror];
@@ -1474,11 +1481,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 	parameters[@"system_version"] = dev.systemVersion ?: @"7.1.2";
 	parameters[@"application_version"] = @"1.16.48";
 	[self sendUnguarded:parameters];
-	[self sendUnguarded:@{
-		@"@type" : @"setOption",
-		@"name" : @"localization_target",
-		@"value" : @{@"@type" : @"optionValueString", @"value" : @"ios"},
-	}];
+	[self sendUnguarded:[[TDSetOption alloc] initWithName:@"localization_target" value:[[TDOptionValueString alloc] initWithValue:@"ios"]].jsonRepresentation];
 }
 
 @end

@@ -60,12 +60,8 @@
 
 + (void)archiveSettingsWithCompletion:(void (^)(NSDictionary *settings, TDError *error))completion;
 
-+ (void)guessedCountryCodeWithCompletion:(void (^)(TDText *text, TDError *error))completion;
-
 + (void)preferredLanguageForCountry:(NSString *)countryCode
 						 completion:(void (^)(TDText *text, TDError *error))completion;
-
-+ (void)logOutWithCompletion:(void (^)(TDError *error))completion;
 
 + (void)clearLocalDatabaseWithCompletion:(void (^)(long long freed, TDError *error))completion;
 
