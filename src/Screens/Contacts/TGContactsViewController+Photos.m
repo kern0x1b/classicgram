@@ -1,6 +1,5 @@
 #import "TGContactsViewController.h"
 #import "TGContactsViewControllerInternal.h"
-#import "TGContactPhotoMatch.h"
 #import "TGFlatActionCell.h"
 #import "TGContactRowCell.h"
 #import "TGInviteFriendsViewController.h"

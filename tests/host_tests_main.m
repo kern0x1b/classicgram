@@ -132,7 +132,6 @@ static void TGInstallFatalSignalReporting(void) {
 #import "chat_badge_slots/tg_chat_badge_slots_tests.h"
 #import "chat_list_coalescing/tg_chat_list_coalescing_tests.h"
 #import "frame_time_window/tg_frame_time_window_tests.h"
-#import "contact_photo_match/tg_contact_photo_match_tests.h"
 #import "contact_row_measurement/tg_contact_row_measurement_tests.h"
 #import "table_reload_coalescer/tg_table_reload_coalescer_tests.h"
 #import "cache_trim/tg_cache_trim_tests.h"
@@ -1968,12 +1967,6 @@ int main(void) {
 				TGContactRowMeasurementTestTheSameRowKeepsItsMeasurement},
 			{"contact_row_measurement_any_changed_input_throws_it_away",
 				TGContactRowMeasurementTestAnyChangedInputThrowsItAway},
-			{"contact_photo_match_a_row_wants_its_own_photo",
-				TGContactPhotoMatchTestARowWantsItsOwnPhoto},
-			{"contact_photo_match_anything_else_is_not_a_match",
-				TGContactPhotoMatchTestAnythingElseIsNotAMatch},
-			{"contact_photo_match_a_row_knows_its_own_user",
-				TGContactPhotoMatchTestARowKnowsItsOwnUser},
 			{"frame_time_window_a_steady_run_reports_its_rate",
 				TGFrameTimeWindowTestASteadyRunReportsItsRate},
 			{"frame_time_window_a_late_frame_is_counted_and_kept",
