@@ -6,7 +6,6 @@
 TGTestOutcome TGWebLinkDerivationTestInternalLinkKinds(void);
 TGTestOutcome TGWebLinkDerivationTestLoginUrlInfo(void);
 TGTestOutcome TGWebLinkDerivationTestOauthInfo(void);
-TGTestOutcome TGWebLinkDerivationTestTMeUrls(void);
 TGTestOutcome TGWebLinkDerivationTestLinkPreview(void);
 TGTestOutcome TGWebLinkDerivationTestPageBlocks(void);
 TGTestOutcome TGWebLinkDerivationTestInstantView(void);

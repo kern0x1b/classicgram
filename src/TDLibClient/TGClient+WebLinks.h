@@ -3,6 +3,7 @@
 @class TDError;
 @class TDInternalLinkType;
 @class TDLinkPreviewOptions;
+@class TDTMeUrl;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -92,7 +93,7 @@ NS_ASSUME_NONNULL_BEGIN
 #pragma mark - misc t.me
 
 - (void)recentlyVisitedTMeUrlsWithReferrer:(NSString *)referrer
-								completion:(void (^ _Nullable)(NSArray *_Nullable urls, TDError *_Nullable error))completion;
+								completion:(void (^ _Nullable)(NSArray<TDTMeUrl *> *_Nullable urls, TDError *_Nullable error))completion;
 
 @end
 

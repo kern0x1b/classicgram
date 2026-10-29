@@ -392,7 +392,7 @@ static TDError *TGWebLinksFailure(void) {
 				completion(nil, error);
 				return;
 			}
-			completion(TGWebLinkTMeUrls(result.urls), nil);
+			completion(result.urls, nil);
 		}];
 }
 

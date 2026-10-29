@@ -235,52 +235,6 @@ BOOL TGWebLinkDeepLinkNeedsUpdate(TDDeepLinkInfo *info) {
 	return info.needUpdateApplication;
 }
 
-static NSDictionary *TGWebLinkChatInviteFields(TDTMeUrlTypeChatInvite *type) {
-	TDChatInviteLinkInfo *info = type.info;
-	if (!info)
-		return @{};
-	NSMutableDictionary *out = [NSMutableDictionary dictionary];
-	TGWebPageSetString(out, @"title", info.title);
-	out[@"memberCount"] = @(info.memberCount);
-	if (info.chatId)
-		out[@"chatId"] = @(info.chatId);
-	NSNumber *photoId = TGWebPageFileId(info.photo.small);
-	if (photoId)
-		out[@"photoFileId"] = photoId;
-	return out;
-}
-
-NSArray *TGWebLinkTMeUrls(NSArray<TDTMeUrl *> *urls) {
-	NSMutableArray *out = [NSMutableArray array];
-	for (TDTMeUrl *entry in urls) {
-		TDTMeUrlType *type = entry.type;
-		NSString *kind = TGWebPageKindName(type.typeName, @"tMeUrlType");
-		if (!kind)
-			continue;
-		NSMutableDictionary *flat = [NSMutableDictionary dictionary];
-		TGWebPageSetString(flat, @"url", entry.url);
-		flat[@"kind"] = kind;
-		switch (type.kind) {
-			case TDTMeUrlTypeKindTMeUrlTypeUser:
-				flat[@"userId"] = @(((TDTMeUrlTypeUser *)type).userId);
-				break;
-			case TDTMeUrlTypeKindTMeUrlTypeSupergroup:
-				flat[@"supergroupId"] = @(((TDTMeUrlTypeSupergroup *)type).supergroupId);
-				break;
-			case TDTMeUrlTypeKindTMeUrlTypeStickerSet:
-				flat[@"stickerSetId"] = @(((TDTMeUrlTypeStickerSet *)type).stickerSetId);
-				break;
-			case TDTMeUrlTypeKindTMeUrlTypeChatInvite:
-				[flat addEntriesFromDictionary:TGWebLinkChatInviteFields((TDTMeUrlTypeChatInvite *)type)];
-				break;
-			default:
-				break;
-		}
-		[out addObject:flat];
-	}
-	return out;
-}
-
 static BOOL TGWebLinkPreviewIsPhotoKind(TDLinkPreviewType *type) {
 	switch (type.kind) {
 		case TDLinkPreviewTypeKindLinkPreviewTypeArticle:

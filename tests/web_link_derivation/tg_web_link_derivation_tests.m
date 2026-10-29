@@ -4,7 +4,6 @@
 #import "TDInternalLinkType.h"
 #import "TDLoginUrlInfo.h"
 #import "TDOauthLinkInfo.h"
-#import "TDTMeUrl.h"
 #import "TDLinkPreview.h"
 #import "TDPageBlock.h"
 #import "TDWebPageInstantView.h"
@@ -104,44 +103,6 @@ TGTestOutcome TGWebLinkDerivationTestOauthInfo(void) {
 			"empty match codes are dropped, leaving the two real codes");
 	TGTestExpectTrue(&outcome, TGWebLinkOauthInfo(nil) == nil,
 			"a missing oauth info yields no info");
-	return outcome;
-}
-
-TGTestOutcome TGWebLinkDerivationTestTMeUrls(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TDTMeUrl *user = [TDTMeUrl objectWithJSON:@{
-		@"@type" : @"tMeUrl",
-		@"url" : @"https://t.me/someone",
-		@"type" : @{@"@type" : @"tMeUrlTypeUser", @"user_id" : @5},
-	}];
-	TDTMeUrl *invite = [TDTMeUrl objectWithJSON:@{
-		@"@type" : @"tMeUrl",
-		@"url" : @"https://t.me/+invite",
-		@"type" : @{
-			@"@type" : @"tMeUrlTypeChatInvite",
-			@"info" : @{
-				@"@type" : @"chatInviteLinkInfo",
-				@"chat_id" : @-100,
-				@"title" : @"Group",
-				@"member_count" : @3,
-			},
-		},
-	}];
-	NSArray *urls = TGWebLinkTMeUrls(@[ user, invite ]);
-	TGTestExpectTrue(&outcome, urls.count == 2, "every recognised t.me url is kept, in order");
-	TGTestExpectTrue(&outcome, [urls[0][@"kind"] isEqualToString:@"user"],
-			"a user t.me url reads as the user kind");
-	TGTestExpectTrue(&outcome, [urls[0][@"userId"] longLongValue] == 5,
-			"a user t.me url carries the user id");
-	TGTestExpectTrue(&outcome, [urls[1][@"kind"] isEqualToString:@"chatInvite"],
-			"an invite t.me url reads as the chat invite kind");
-	TGTestExpectTrue(&outcome, [urls[1][@"title"] isEqualToString:@"Group"],
-			"an invite t.me url carries the chat title");
-	TGTestExpectTrue(&outcome, [urls[1][@"memberCount"] intValue] == 3,
-			"an invite t.me url carries the member count");
-	TGTestExpectTrue(&outcome, [urls[1][@"chatId"] longLongValue] == -100,
-			"an invite t.me url carries the chat id it resolves to");
 	return outcome;
 }
 
