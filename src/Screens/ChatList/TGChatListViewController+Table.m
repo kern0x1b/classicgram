@@ -1,3 +1,6 @@
+#import "TGClient+ChatState.h"
+#import "TGChatDerivation.h"
+#import "TDLib.h"
 #import "TGClient+ChatManagement.h"
 #import "TDError.h"
 #import "TGChatListViewControllerInternal.h"
@@ -40,10 +43,10 @@
 	if (self.searchResults || self.tableView.editing || self.multiSelecting)
 		return;
 
-	NSDictionary *chat = [self chatAtIndexPath:path];
+	TDChat *chat = [self chatAtIndexPath:path];
 	if (!chat)
 		return;
-	int64_t chatId = [chat[@"id"] longLongValue];
+	int64_t chatId = chat.identifier;
 
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] chatMarkedAsUnread:chatId completion:^(BOOL marked, TDError *error) {
@@ -53,23 +56,23 @@
 }
 
 - (void)presentActionsForChatAtIndexPath:(NSIndexPath *)path chat:(int64_t)expected markedUnread:(BOOL)markedUnread {
-	NSDictionary *held = [self chatAtIndexPath:path];
-	if (!held || [held[@"id"] longLongValue] != expected)
+	TDChat *held = [self chatAtIndexPath:path];
+	if (!held || held.identifier != expected)
 		return;
 	self.actionChat = held;
 
 	BOOL pinned = self.showsArchive
-		? [self.actionChat[@"isPinnedInArchive"] boolValue]
-		: [self.actionChat[@"isPinned"] boolValue];
-	BOOL muted = [self.actionChat[@"isMuted"] boolValue];
+		? TGChatIsPinnedInArchive(self.actionChat)
+		: TGChatIsPinnedInMain(self.actionChat);
+	BOOL muted = [[TGClient shared] effectiveMutedForChat:self.actionChat];
 	BOOL unread = markedUnread || [self chatIsUnread:self.actionChat];
 	self.actionChatUnread = unread;
-	int64_t heldChatId = [self.actionChat[@"id"] longLongValue];
+	int64_t heldChatId = self.actionChat.identifier;
 	if (muted)
 		[self refreshMuteRemainingForChat:heldChatId];
 
 	BOOL hasFolders = ([self folderList].count > 0);
-	BOOL isGroup = [self.actionChat[@"isGroup"] boolValue];
+	BOOL isGroup = TGChatIsGroup(self.actionChat);
 	NSArray *items = [self rowActionItemsForChat:heldChatId
 										  pinned:pinned
 										   muted:muted
@@ -126,8 +129,8 @@
 }
 
 - (void)runChatAction:(NSInteger)choice {
-	NSDictionary *chat = self.actionChat;
-	int64_t chatId = [chat[@"id"] longLongValue];
+	TDChat *chat = self.actionChat;
+	int64_t chatId = chat.identifier;
 	BOOL unread = self.actionChatUnread;
 	if (choice < 0 || choice >= (NSInteger)self.rowActionKinds.count)
 		return;
@@ -135,13 +138,13 @@
 
 	if ([kind isEqualToString:@"pin"]) {
 		BOOL currentlyPinned = self.showsArchive
-			? [chat[@"isPinnedInArchive"] boolValue]
-			: [chat[@"isPinned"] boolValue];
+			? TGChatIsPinnedInArchive(chat)
+			: TGChatIsPinnedInMain(chat);
 		[self pinChat:chatId pinned:!currentlyPinned];
 	} else if ([kind isEqualToString:@"read"]) {
 		[self setChat:chatId read:unread];
 	} else if ([kind isEqualToString:@"mute"]) {
-		if ([chat[@"isMuted"] boolValue]) {
+		if ([[TGClient shared] effectiveMutedForChat:chat]) {
 			[self setChat:chatId muteForSeconds:0];
 		} else {
 			[self showMuteDurationsForChat:chatId];
@@ -184,7 +187,7 @@
 			if (listId == TGChatListMain || listId == TGChatListArchive)
 				continue;
 			[items addObject:@{@"title" : (TGReplyString(list[@"title"])
-								?: TGStr_ChatListFolder_DefaultTitle()),
+									   ?: TGStr_ChatListFolder_DefaultTitle()),
 				@"icon" : @"folder"}];
 			[ids addObject:@(listId)];
 		}
@@ -233,7 +236,7 @@
 		if (!listId)
 			continue;
 		[items addObject:@{@"title" : (TGReplyString(folder[@"title"])
-							  ?: TGStr_ChatListFolder_DefaultTitle()),
+								   ?: TGStr_ChatListFolder_DefaultTitle()),
 			@"icon" : @"folder"}];
 		[ids addObject:@(listId)];
 	}
@@ -295,8 +298,6 @@
 }
 
 - (void)setChat:(int64_t)chatId read:(BOOL)read {
-	[self.rowDetails removeObjectForKey:@(chatId)];
-	[self.rowDetailsRequested removeObject:@(chatId)];
 	__weak typeof(self) weakSelf = self;
 	if (!read) {
 		[[TGClient shared] setChat:chatId markedAsUnread:YES completion:^(TDError *error) {
@@ -334,12 +335,12 @@
 	}];
 }
 
-- (BOOL)chatIsUnread:(NSDictionary *)chat {
-	if ([chat[@"unread"] integerValue] > 0)
+- (BOOL)chatIsUnread:(TDChat *)chat {
+	if (chat.unreadCount > 0)
 		return YES;
-	if ([chat[@"markedUnread"] boolValue])
+	if (chat.isMarkedAsUnread)
 		return YES;
-	return [[TGClient shared] isChatMarkedAsUnread:[chat[@"id"] longLongValue]];
+	return [[TGClient shared] isChatMarkedAsUnread:chat.identifier];
 }
 
 - (void)showNotificationsAlertWithMessage:(NSString *)message {
@@ -369,7 +370,7 @@
 	[items addObject:@{@"title" : (muted ? [self unmuteTitleForChat:chatId] : TGStr_ChatList_Context_Mute()),
 		@"icon" : (muted ? @"unmute" : @"mute")}];
 	[items addObject:@{@"title" : (preview ? TGStr_Notification_Exceptions_PreviewAlwaysOff()
-									: TGStr_Notification_Exceptions_PreviewAlwaysOn()),
+										   : TGStr_Notification_Exceptions_PreviewAlwaysOn()),
 		@"icon" : @"chat"}];
 	if (!usesDefault)
 		[items addObject:@{@"title" : TGStr_Notifications_ExceptionsResetToDefaults(), @"icon" : @"chat"}];
@@ -379,21 +380,21 @@
 - (void)togglePreviewForChat:(int64_t)chatId currentlyOn:(BOOL)preview {
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] updateChat:chatId
-						   edit:^(TGChatNotificationDraft *draft) {
-							   draft.showPreview = !preview;
-							   draft.useDefaultShowPreview = NO;
-						   }
-					   completion:^(TDError *error) {
-						   TGChatListViewController *strongSelf = weakSelf;
-						   if (!strongSelf)
-							   return;
-						   strongSelf.actionChat = nil;
-						   if (error) {
-							   [strongSelf showNotificationsAlertWithMessage:TGStr_ChatList_SettingCouldNotBeChangedMessage()];
-							   return;
-						   }
-						   [strongSelf reload];
-					   }];
+		edit:^(TGChatNotificationDraft *draft) {
+			draft.showPreview = !preview;
+			draft.useDefaultShowPreview = NO;
+		}
+		completion:^(TDError *error) {
+			TGChatListViewController *strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			strongSelf.actionChat = nil;
+			if (error) {
+				[strongSelf showNotificationsAlertWithMessage:TGStr_ChatList_SettingCouldNotBeChangedMessage()];
+				return;
+			}
+			[strongSelf reload];
+		}];
 }
 
 - (void)applyNotificationMenuKind:(NSString *)kind
@@ -409,33 +410,33 @@
 		[[TGClient shared] setChat:chatId
 					muteForSeconds:0
 						completion:^(TDError *error) {
-			TGChatListViewController *strongSelf = weakSelf;
-			if (!strongSelf)
-				return;
-			if (error) {
-				[strongSelf showNotificationsAlertWithMessage:TGStr_ChatList_SettingCouldNotBeChangedMessage()];
-				return;
-			}
-			[strongSelf.muteRemaining removeObjectForKey:@(chatId)];
-			[strongSelf reload];
-		}];
+							TGChatListViewController *strongSelf = weakSelf;
+							if (!strongSelf)
+								return;
+							if (error) {
+								[strongSelf showNotificationsAlertWithMessage:TGStr_ChatList_SettingCouldNotBeChangedMessage()];
+								return;
+							}
+							[strongSelf.muteRemaining removeObjectForKey:@(chatId)];
+							[strongSelf reload];
+						}];
 		return;
 	}
 	if ([kind isEqualToString:@"default"]) {
 		self.actionChat = nil;
 		__weak typeof(self) weakSelf = self;
 		[[TGClient shared] resetNotificationSettingsForChat:chatId
-												  completion:^(TDError *error) {
-			TGChatListViewController *strongSelf = weakSelf;
-			if (!strongSelf)
-				return;
-			if (error) {
-				[strongSelf showNotificationsAlertWithMessage:TGStr_ChatList_SettingCouldNotBeChangedMessage()];
-				return;
-			}
-			[strongSelf.muteRemaining removeObjectForKey:@(chatId)];
-			[strongSelf reload];
-		}];
+												 completion:^(TDError *error) {
+													 TGChatListViewController *strongSelf = weakSelf;
+													 if (!strongSelf)
+														 return;
+													 if (error) {
+														 [strongSelf showNotificationsAlertWithMessage:TGStr_ChatList_SettingCouldNotBeChangedMessage()];
+														 return;
+													 }
+													 [strongSelf.muteRemaining removeObjectForKey:@(chatId)];
+													 [strongSelf reload];
+												 }];
 		return;
 	}
 	[self togglePreviewForChat:chatId currentlyOn:preview];
@@ -498,16 +499,16 @@
 					  [[TGClient shared] setChat:chatId
 								  muteForSeconds:value
 									  completion:^(TDError *error) {
-						  TGChatListViewController *innerSelf = weakSelf;
-						  if (!innerSelf)
-							  return;
-						  if (error) {
-							  [innerSelf showNotificationsAlertWithMessage:TGStr_ChatList_SettingCouldNotBeChangedMessage()];
-							  return;
-						  }
-						  innerSelf.muteRemaining[@(chatId)] = @(value);
-						  [innerSelf reload];
-					  }];
+										  TGChatListViewController *innerSelf = weakSelf;
+										  if (!innerSelf)
+											  return;
+										  if (error) {
+											  [innerSelf showNotificationsAlertWithMessage:TGStr_ChatList_SettingCouldNotBeChangedMessage()];
+											  return;
+										  }
+										  innerSelf.muteRemaining[@(chatId)] = @(value);
+										  [innerSelf reload];
+									  }];
 				  }];
 }
 
@@ -592,19 +593,19 @@
 	[[TGClient shared] setChat:chatId
 				muteForSeconds:seconds
 					completion:^(TDError *error) {
-		TGChatListViewController *strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		if (error) {
-			[strongSelf showNotificationsAlertWithMessage:TGStr_ChatList_SettingCouldNotBeChangedMessage()];
-			return;
-		}
-		if (seconds > 0)
-			strongSelf.muteRemaining[@(chatId)] = @(seconds);
-		else
-			[strongSelf.muteRemaining removeObjectForKey:@(chatId)];
-		[strongSelf reload];
-	}];
+						TGChatListViewController *strongSelf = weakSelf;
+						if (!strongSelf)
+							return;
+						if (error) {
+							[strongSelf showNotificationsAlertWithMessage:TGStr_ChatList_SettingCouldNotBeChangedMessage()];
+							return;
+						}
+						if (seconds > 0)
+							strongSelf.muteRemaining[@(chatId)] = @(seconds);
+						else
+							[strongSelf.muteRemaining removeObjectForKey:@(chatId)];
+						[strongSelf reload];
+					}];
 }
 
 - (void)alertView:(UIAlertView *)alertView didDismissWithButtonIndex:(NSInteger)buttonIndex {
@@ -658,9 +659,8 @@
 
 - (NSInteger)pinnedChatCount {
 	NSInteger count = 0;
-	NSString *pinnedKey = self.showsArchive ? @"isPinnedInArchive" : @"isPinned";
-	for (NSDictionary *chat in self.chats) {
-		if ([chat[pinnedKey] boolValue])
+	for (TDChat *chat in self.chats) {
+		if (self.showsArchive ? TGChatIsPinnedInArchive(chat) : TGChatIsPinnedInMain(chat))
 			count++;
 	}
 	return count;
@@ -669,9 +669,9 @@
 - (void)showChatPinLimitReachedAlert:(NSInteger)max {
 	NSString *message = TGStr_Premium_MaxPinsFinalText([@(max) stringValue]);
 	TGAlertView *alert = [[TGAlertView alloc]
-		initWithTitle:TGStr_Premium_LimitReached()
-			  message:message
-	  cancelButtonTitle:TGStr_Common_OK()
+			initWithTitle:TGStr_Premium_LimitReached()
+				  message:message
+		cancelButtonTitle:TGStr_Common_OK()
 			okButtonTitle:nil
 		  completionBlock:nil];
 	[alert show];
@@ -704,14 +704,14 @@
 	}];
 }
 
-- (void)confirmDeleteChat:(NSDictionary *)chat {
-	int64_t chatId = [chat[@"id"] longLongValue];
+- (void)confirmDeleteChat:(TDChat *)chat {
+	int64_t chatId = chat.identifier;
 	if (!chatId)
 		return;
 
-	if ([chat[@"isPrivate"] boolValue]) {
+	if (TGChatIsPrivate(chat)) {
 		self.chatPendingDeleteChoice = chat;
-		NSString *name = chat[@"title"] ?: @"";
+		NSString *name = chat.title ?: @"";
 		NSInteger cancelIndex;
 		UIActionSheet *sheet = [TGActionSheetIndexBuilder
 					sheetWithTitle:nil
@@ -731,11 +731,11 @@
 }
 
 - (void)runChatDeleteChoiceAtIndex:(NSInteger)index {
-	NSDictionary *chat = self.chatPendingDeleteChoice;
+	TDChat *chat = self.chatPendingDeleteChoice;
 	self.chatPendingDeleteChoice = nil;
 	if (index < 0 || index > 1)
 		return;
-	int64_t chatId = [chat[@"id"] longLongValue];
+	int64_t chatId = chat.identifier;
 	if (!chatId)
 		return;
 	[self beginDeletingChat:chatId revoke:(index == 1)];
@@ -747,9 +747,9 @@
 	[self refreshScreen];
 
 	BOOL isLeave = NO;
-	for (NSDictionary *chat in self.chats) {
-		if ([chat[@"id"] longLongValue] == chatId) {
-			isLeave = [chat[@"isGroup"] boolValue];
+	for (TDChat *chat in self.chats) {
+		if (chat.identifier == chatId) {
+			isLeave = TGChatIsGroup(chat);
 			break;
 		}
 	}
@@ -757,9 +757,9 @@
 	__weak typeof(self) weakSelf = self;
 	[TGSnackbar showInView:self.navigationController.view
 					  text:(isLeave
-						  ? TGStr_Undo_ChatLeft()
-						  : TGStr_Undo_ChatDeleted())
-				   seconds:5
+								   ? TGStr_Undo_ChatLeft()
+								   : TGStr_Undo_ChatDeleted())
+		seconds:5
 					  kind:TGSnackbarKindDestructiveUndo
 				  onCommit:^{
 					  [[TGClient shared] deleteChat:chatId revoke:revoke completion:^(TDError *error) {
@@ -770,9 +770,9 @@
 						  [innerSelf reload];
 						  if (error) {
 							  [TGSnackbar showInView:innerSelf.navigationController.view
-												 text:TGStr_Login_UnknownError()
-											  seconds:2
-											 onCommit:nil];
+												text:TGStr_Login_UnknownError()
+											 seconds:2
+											onCommit:nil];
 						  }
 					  }];
 				  }];

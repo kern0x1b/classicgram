@@ -38,7 +38,7 @@ static TDCallProtocol *TGCallProtocolObject(void) {
 
 	NSString *name = [self nameForUserId:userId];
 	if (!name.length)
-		name = self.chatsById[@(chatId)][@"title"];
+		name = [self chatForId:chatId].title;
 
 	return [[TGCallHistoryItem alloc] initWithMessageId:message.identifier
 												 chatId:chatId
@@ -55,7 +55,7 @@ static TDCallProtocol *TGCallProtocolObject(void) {
 - (void)callHistoryOnlyMissed:(BOOL)onlyMissed
 					   offset:(NSString *)offset
 						limit:(NSInteger)limit
-				   completion:(void (^ _Nullable)(NSArray<TGCallHistoryItem *> * _Nullable items, NSString * _Nullable nextOffset, TDError * _Nullable error))completion {
+				   completion:(void (^_Nullable)(NSArray<TGCallHistoryItem *> *_Nullable items, NSString *_Nullable nextOffset, TDError *_Nullable error))completion {
 	__weak typeof(self) weakSelf = self;
 	[self sendFunction:[[TDSearchCallMessages alloc] initWithOffset:offset limit:(int32_t)limit onlyMissed:onlyMissed]
 		typedCompletion:^(TDFoundMessages *found, TDError *error) {
@@ -124,8 +124,8 @@ static TDCallProtocol *TGCallProtocolObject(void) {
 #pragma mark - placing and ending a call
 
 - (void)createCallToUserId:(int64_t)userId
-					  video:(BOOL)video
-				 completion:(void (^)(int32_t callId, TDError *error))completion {
+					 video:(BOOL)video
+				completion:(void (^)(int32_t callId, TDError *error))completion {
 	[self sendFunction:[[TDCreateCall alloc] initWithUserId:userId protocol:TGCallProtocolObject() isVideo:video]
 		typedCompletion:^(TDCallId *result, TDError *error) {
 			if (completion)
@@ -144,11 +144,11 @@ static TDCallProtocol *TGCallProtocolObject(void) {
 	   isDisconnected:(BOOL)isDisconnected
 		 connectionId:(int64_t)connectionId {
 	[self sendFunction:[[TDDiscardCall alloc] initWithCallId:callId
-											 isDisconnected:isDisconnected
-												 inviteLink:@""
-												   duration:(int32_t)duration
-													isVideo:video
-											   connectionId:connectionId]
+											  isDisconnected:isDisconnected
+												  inviteLink:@""
+													duration:(int32_t)duration
+													 isVideo:video
+												connectionId:connectionId]
 		typedCompletion:nil];
 }
 

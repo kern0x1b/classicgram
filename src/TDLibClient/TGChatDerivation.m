@@ -1,6 +1,7 @@
 #import "TGChatDerivation.h"
 #import "TDLib.h"
 #import "TGFlattenChatState.h"
+#import "TGBase64.h"
 #import "TGStrings.h"
 
 BOOL TGChatIsPrivate(TDChat *chat) {
@@ -92,4 +93,60 @@ NSString *TGChatDraftText(TDChat *chat) {
 	if (content.kind != TDDraftMessageContentKindDraftMessageContentText)
 		return @"";
 	return ((TDDraftMessageContentText *)content).text.text ?: @"";
+}
+
+NSInteger TGChatUnreadContribution(TDChat *chat) {
+	if (chat.unreadCount > 0)
+		return chat.unreadCount;
+	return chat.isMarkedAsUnread ? 1 : 0;
+}
+
+NSInteger TGChatUnreadBadgeCount(NSArray<TDChat *> *chats, BOOL countsChats, BOOL includesMuted,
+	BOOL (^isMuted)(TDChat *chat)) {
+	NSInteger total = 0;
+	for (TDChat *chat in chats) {
+		if (!includesMuted && isMuted(chat))
+			continue;
+		NSInteger contribution = TGChatUnreadContribution(chat);
+		total += countsChats ? (contribution > 0 ? 1 : 0) : contribution;
+	}
+	return total;
+}
+
+BOOL TGChatFolderExclusionAllows(NSDictionary *folder, TDChat *chat, BOOL muted) {
+	if (![folder isKindOfClass:NSDictionary.class] || !chat)
+		return YES;
+
+	if (chat.unreadMentionCount <= 0) {
+		if ([folder[@"excludeMuted"] boolValue] && muted)
+			return NO;
+		if ([folder[@"excludeRead"] boolValue] && chat.unreadCount <= 0 && !chat.isMarkedAsUnread)
+			return NO;
+	}
+	if ([folder[@"excludeArchived"] boolValue] && TGChatArchiveListOrder(chat) > 0)
+		return NO;
+	return YES;
+}
+
+NSString *_Nullable TGChatMinithumbnailBase64(TDChat *chat) {
+	NSData *data = chat.photo.minithumbnail.data;
+	return data.length ? TGBase64Encode(data) : nil;
+}
+
+BOOL TGChatIsPublicServiceAnnouncement(TDChat *chat) {
+	for (TDChatPosition *position in chat.positions) {
+		if (position.source.kind == TDChatSourceKindChatSourcePublicServiceAnnouncement)
+			return YES;
+	}
+	return NO;
+}
+
+NSString *TGChatPublicServiceAnnouncementText(TDChat *chat) {
+	NSString *text = @"";
+	for (TDChatPosition *position in chat.positions) {
+		TDChatSource *origin = position.source;
+		if (origin.kind == TDChatSourceKindChatSourcePublicServiceAnnouncement)
+			text = ((TDChatSourcePublicServiceAnnouncement *)origin).text ?: @"";
+	}
+	return text;
 }

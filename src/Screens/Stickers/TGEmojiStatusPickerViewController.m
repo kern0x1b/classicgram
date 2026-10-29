@@ -1,5 +1,4 @@
 #import "TGEmojiStatusPickerViewController.h"
-#import "TGFlattenAccount.h"
 #import "TDLib.h"
 #import "TGEmojiStatusPickerScreen.h"
 #import "TGTableRow.h"
@@ -116,8 +115,7 @@ static int64_t TGEmojiStatusThumbFileId(TGEmojiBadge *icon) {
 	}
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] accountInfoWithCompletion:^(TDUser *user, TDError *error) {
-		NSDictionary *account = TGAccountUserRow(user);
-		int64_t myUserId = [account[@"id"] longLongValue];
+		int64_t myUserId = user.identifier;
 		[[TGClient shared] emojiStatusForUser:myUserId completion:^(TGEmojiBadge *current) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (strongSelf)

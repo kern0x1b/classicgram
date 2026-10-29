@@ -1109,16 +1109,6 @@ int main(void) {
 				TGFlattenAccountTestCodeDescriptionAndNextTitleFallsBackForNilType},
 			{"flatten_account_code_length_reads_typed_length",
 				TGFlattenAccountTestCodeLengthReadsTypedLength},
-			{"flatten_account_user_row_composes_name_and_file_ids",
-				TGFlattenAccountTestUserRowComposesNameAndFileIds},
-			{"flatten_account_user_row_is_nil_without_user",
-				TGFlattenAccountTestUserRowIsNilWithoutUser},
-			{"flatten_account_profile_row_adds_bio_birthday_and_personal_chat",
-				TGFlattenAccountTestProfileRowAddsBioBirthdayAndPersonalChat},
-			{"flatten_account_usernames_row_reads_editable_active_and_disabled",
-				TGFlattenAccountTestUsernamesRowReadsEditableActiveAndDisabled},
-			{"flatten_account_profile_photo_rows_pick_largest_and_smallest_sizes",
-				TGFlattenAccountTestProfilePhotoRowsPickLargestAndSmallestSizes},
 			{"flatten_account_profile_audio_rows_read_file_and_tags",
 				TGFlattenAccountTestProfileAudioRowsReadFileAndTags},
 			{"flatten_account_gift_rows_put_pinned_first",
@@ -2164,7 +2154,7 @@ int main(void) {
 			{"flatten_chat_list_unread_contribution_returns_zero_when_neither_unread_nor_marked",
 				TGFlattenChatListTestUnreadContributionReturnsZeroWhenNeitherUnreadNorMarked},
 			{"flatten_chat_list_unread_contribution_handles_non_dictionary_input",
-				TGFlattenChatListTestUnreadContributionHandlesNonDictionaryInput},
+				TGFlattenChatListTestUnreadContributionHandlesNilChat},
 			{"flatten_chat_list_folder_exclusion_excludes_muted_chat_with_no_unread_mention",
 				TGFlattenChatListTestFolderExclusionExcludesMutedChatWithNoUnreadMention},
 			{"flatten_chat_list_folder_exclusion_keeps_muted_chat_with_unread_mention",
@@ -2178,7 +2168,7 @@ int main(void) {
 			{"flatten_chat_list_folder_exclusion_allows_non_excluded_chat",
 				TGFlattenChatListTestFolderExclusionAllowsNonExcludedChat},
 			{"flatten_chat_list_folder_exclusion_handles_non_dictionary_input",
-				TGFlattenChatListTestFolderExclusionHandlesNonDictionaryInput},
+				TGFlattenChatListTestFolderExclusionHandlesNilChat},
 			{"flatten_chat_list_folder_name_for_title_keeps_the_servers_entities",
 				TGFlattenChatListTestFolderNameForTitleKeepsTheServersEntities},
 			{"flatten_chat_list_folder_row_reads_the_servers_folder",
@@ -2793,10 +2783,6 @@ int main(void) {
 				TGFlattenGroupsTestObjectWithFlagsSetsTypeAndReadsEachKeyAsBool},
 			{"flatten_groups_object_with_flags_defaults_missing_keys_to_false",
 				TGFlattenGroupsTestObjectWithFlagsDefaultsMissingKeysToFalse},
-			{"flatten_groups_read_flags_reads_each_key_as_bool_without_type",
-				TGFlattenGroupsTestReadFlagsReadsEachKeyAsBoolWithoutType},
-			{"flatten_groups_read_flags_defaults_missing_source_keys_to_false",
-				TGFlattenGroupsTestReadFlagsDefaultsMissingSourceKeysToFalse},
 			{"flatten_groups_status_name_maps_all_known_statuses",
 				TGFlattenGroupsTestStatusNameMapsAllKnownStatuses},
 			{"flatten_groups_status_name_falls_back_to_left_for_unknown_or_empty_type",
@@ -3690,15 +3676,15 @@ int main(void) {
 			if (outcome.failureCount > 0) {
 				failedCaseCount++;
 				fprintf(stdout, "FAIL %s (%d/%d checks failed)\n",
-						cases[i].name, outcome.failureCount, outcome.checkCount);
+					cases[i].name, outcome.failureCount, outcome.checkCount);
 			} else {
 				fprintf(stdout, "OK   %s (%d checks)\n", cases[i].name, outcome.checkCount);
 			}
 		}
 
 		fprintf(stdout, "\n%s: %d test case(s), %d check(s), %d failure(s)\n",
-				failedCaseCount ? "FAILED" : "PASSED",
-				(int)caseCount, totalChecks, totalFailures);
+			failedCaseCount ? "FAILED" : "PASSED",
+			(int)caseCount, totalChecks, totalFailures);
 
 		return failedCaseCount ? 1 : 0;
 	}

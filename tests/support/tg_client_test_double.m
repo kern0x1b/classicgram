@@ -3,6 +3,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TDObject.h"
+#import "TGChatDerivation.h"
 #import "TGResultIsError.h"
 
 static TGClient *gTGTestSharedInstanceOverride = nil;
@@ -38,6 +39,10 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 	return fallback;
 }
 
+- (BOOL)effectiveMutedForChat:(TDChat *)chat {
+	return TGChatIsMuted(chat, 0);
+}
+
 - (void)saveCachedChats {
 	self.tgTestSaveCachedChatsCallCount++;
 }
@@ -61,7 +66,7 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 		completion(nil);
 }
 
-- (void)sendFunction:(TDFunction *)function completion:(void (^ _Nullable)(NSDictionary *result))completion {
+- (void)sendFunction:(TDFunction *)function completion:(void (^_Nullable)(NSDictionary *result))completion {
 	if (!self.tgTestSentRequests) {
 		self.tgTestSentRequests = [NSMutableArray array];
 		self.tgTestSentCompletions = [NSMutableArray array];
@@ -72,7 +77,7 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 
 - (void)request:(NSDictionary *)request
 	   deadline:(NSTimeInterval)deadline
-	 completion:(void (^ _Nullable)(NSDictionary *))completion {
+	 completion:(void (^_Nullable)(NSDictionary *))completion {
 	if (!self.tgTestSentRequests) {
 		self.tgTestSentRequests = [NSMutableArray array];
 		self.tgTestSentCompletions = [NSMutableArray array];

@@ -1,3 +1,9 @@
+#import "TDLib.h"
+#import "TGChatDerivation.h"
+#import "TGClient+ChatManagement.h"
+#import "TGClient+ChatStore.h"
+#import "TDLib.h"
+#import "TGChatDerivation.h"
 #import "TDError.h"
 #import "TGClient+Contacts.h"
 #import "TGClient+ChatState.h"
@@ -268,21 +274,19 @@ const NSInteger kSheetSender = 4;
 
 - (NSArray *)peerRowsFromChats:(NSArray *)chats {
 	NSMutableArray *rows = [NSMutableArray array];
-	for (NSDictionary *chat in chats) {
-		if (![chat isKindOfClass:NSDictionary.class])
-			continue;
-		int64_t chatId = [chat[@"id"] longLongValue];
-		NSString *title = [chat[@"title"] isKindOfClass:NSString.class] ? chat[@"title"] : @"";
+	for (TDChat *chat in chats) {
+		int64_t chatId = chat.identifier;
+		NSString *title = chat.title;
 		if (!chatId || !title.length)
 			continue;
 		[rows addObject:@{@"title" : title,
 			@"chatId" : @(chatId),
-			@"isGroup" : @([chat[@"isGroup"] boolValue]),
+			@"isGroup" : @(TGChatIsGroup(chat)),
 			@"isTopPeer" : @YES,
-			@"fileId" : ([chat[@"photoFileId"] isKindOfClass:NSNumber.class]
-					? chat[@"photoFileId"]
-					: ([[TGClient shared] photoFileIdForChat:chatId]
-							  ?: [NSNull null]))}];
+			@"fileId" : (TGChatPhotoFileId(chat, [[TGClient shared] savedMessagesChatId])
+					?: [[TGClient shared] photoFileIdForChat:chatId]
+					?
+					: [NSNull null])}];
 		if (rows.count >= 10)
 			break;
 	}

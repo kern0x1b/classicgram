@@ -1,3 +1,9 @@
+#import "TDLib.h"
+#import "TGChatDerivation.h"
+#import "TGClient+ChatManagement.h"
+#import "TGClient+ChatStore.h"
+#import "TDLib.h"
+#import "TGChatDerivation.h"
 #import "TGFolderSupport.h"
 #import "TGClient.h"
 #import "TGClient+ChatList.h"
@@ -24,12 +30,9 @@
 			return;
 		}
 		NSMutableArray *chatIds = [NSMutableArray array];
-		for (NSDictionary *row in chats) {
-			if (![row isKindOfClass:[NSDictionary class]])
-				continue;
-			NSNumber *chatId = row[@"id"];
-			if ([chatId isKindOfClass:[NSNumber class]])
-				[chatIds addObject:chatId];
+		for (TDChat *chat in chats) {
+			if (chat.identifier)
+				[chatIds addObject:@(chat.identifier)];
 		}
 		if (chatIds.count == 0) {
 			if (completion)

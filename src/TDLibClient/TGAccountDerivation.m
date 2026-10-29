@@ -1,4 +1,4 @@
-#import "TGFlattenAccount.h"
+#import "TGAccountDerivation.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGFlattenValues.h"
@@ -67,77 +67,14 @@ NSInteger TGAccountCodeLength(TDAuthenticationCodeType *type) {
 	}
 }
 
-NSDictionary *TGAccountUserRow(TDUser *user) {
-	if (!user)
-		return nil;
-	NSString *first = user.firstName ?: @"";
-	NSString *last = user.lastName ?: @"";
-	NSString *name = last.length ? [NSString stringWithFormat:@"%@ %@", first, last] : first;
-	TDProfilePhoto *photo = user.profilePhoto;
-	return @{
-		@"id" : @(user.identifier),
-		@"firstName" : first,
-		@"lastName" : last,
-		@"name" : name,
-		@"username" : user.usernames.editableUsername ?: @"",
-		@"phoneNumber" : user.phoneNumber ?: @"",
-		@"isPremium" : @(user.isPremium),
-		@"isVerified" : @(user.verificationStatus.isVerified),
-		@"smallFileId" : @(photo.small.identifier),
-		@"bigFileId" : @(photo.big.identifier),
-	};
-}
-
-NSDictionary *TGAccountProfileRow(TDUser *user, TDUserFullInfo *fullInfo) {
-	NSDictionary *base = TGAccountUserRow(user);
-	if (!base)
-		return nil;
-	NSMutableDictionary *row = [NSMutableDictionary dictionaryWithDictionary:base];
-	TDBirthdate *birthdate = fullInfo.birthdate;
-	row[@"bio"] = fullInfo.bio.text ?: @"";
-	row[@"birthdayDay"] = @(birthdate.day);
-	row[@"birthdayMonth"] = @(birthdate.month);
-	row[@"birthdayYear"] = @(birthdate.year);
-	row[@"personalChatId"] = @(fullInfo.personalChatId);
-	return row;
-}
-
-NSDictionary *TGAccountUsernamesRow(TDUsernames *usernames) {
-	return @{
-		@"editable" : usernames.editableUsername ?: @"",
-		@"active" : usernames.activeUsernames ?: @[],
-		@"disabled" : usernames.disabledUsernames ?: @[],
-	};
-}
-
-NSArray *TGAccountProfilePhotoRows(TDChatPhotos *photos) {
-	NSMutableArray *out = [NSMutableArray array];
-	for (TDChatPhoto *photo in photos.photos) {
-		NSNumber *small = nil;
-		NSNumber *big = nil;
-		NSInteger bestWidth = -1;
-		NSInteger smallestWidth = NSIntegerMax;
-		for (TDPhotoSize *size in photo.sizes) {
-			TDFile *file = size.photo;
-			if (!file)
-				continue;
-			if (size.width > bestWidth) {
-				bestWidth = size.width;
-				big = @(file.identifier);
-			}
-			if (size.width < smallestWidth) {
-				smallestWidth = size.width;
-				small = @(file.identifier);
-			}
-		}
-		[out addObject:@{
-			@"id" : @(photo.identifier),
-			@"fileId" : big ?: @0,
-			@"smallFileId" : small ?: @0,
-			@"date" : @(photo.addedDate),
-		}];
-	}
-	return out;
+TDUsernames *TGAccountUsernamesWithLists(TDUsernames *usernames, NSArray<NSString *> *active, NSArray<NSString *> *disabled) {
+	return [TDUsernames objectWithJSON:@{
+		@"@type" : @"usernames",
+		@"active_usernames" : active,
+		@"disabled_usernames" : disabled,
+		@"editable_username" : usernames.editableUsername ?: @"",
+		@"collectible_usernames" : usernames.collectibleUsernames ?: @[],
+	}];
 }
 
 NSArray *TGAccountProfileAudioRows(TDAudios *audios) {

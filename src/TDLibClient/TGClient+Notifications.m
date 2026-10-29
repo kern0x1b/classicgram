@@ -97,7 +97,7 @@ static TDNotificationSettingsScope *TGNotificationSettingsScopeNamed(NSString *s
 		  settings:(TDScopeNotificationSettings *)settings
 		completion:(nullable void (^)(TDError *error))completion {
 	[self sendFunction:[[TDSetScopeNotificationSettings alloc] initWithScope:TGNotificationSettingsScopeNamed(scope)
-												notificationSettings:settings]
+														notificationSettings:settings]
 		typedCompletion:^(TDOk *ok, TDError *error) {
 			if (completion)
 				completion(error);
@@ -182,7 +182,7 @@ static TDNotificationSettingsScope *TGNotificationSettingsScopeNamed(NSString *s
 }
 
 - (void)resetNotificationSettingsForChat:(int64_t)chatId
-							   completion:(nullable void (^)(TDError *error))completion {
+							  completion:(nullable void (^)(TDError *error))completion {
 	[self writeChat:chatId settings:[TGChatNotificationDraft resetSettings] completion:completion];
 }
 
@@ -214,7 +214,7 @@ static TDNotificationSettingsScope *TGNotificationSettingsScopeNamed(NSString *s
 
 - (void)notificationExceptionsForScope:(NSString *)scope
 						  compareSound:(BOOL)compareSound
-							completion:(void (^ _Nullable)(NSArray *chats, TDError * _Nullable error))completion {
+							completion:(void (^_Nullable)(NSArray *chats, TDError *_Nullable error))completion {
 	__weak typeof(self) weakSelf = self;
 	[self exceptionChatIdsForScope:scope compareSound:compareSound completion:^(NSArray *chatIds, TDError *error) {
 		if (error) {
@@ -232,31 +232,31 @@ static TDNotificationSettingsScope *TGNotificationSettingsScopeNamed(NSString *s
 		}
 		for (NSNumber *chatId in chatIds) {
 			[weakSelf sendFunction:[[TDGetChat alloc] initWithChatId:chatId.longLongValue]
-				typedCompletion:^(TDChat *chat, TDError *chatError) {
-					if (!firstError && chatError)
-						firstError = chatError;
-					TGChatNotificationDraft *draft = [TGChatNotificationDraft draftFromSettings:chat.notificationSettings];
-					if (!firstError && !draft)
-						firstError = TGChatNotificationSettingsMissingError(chatId.longLongValue);
-					if (!firstError)
-						[rows addObject:@{
-							@"id" : chatId,
-							@"title" : chat.title,
-							@"muted" : @(draft.muted),
-							@"muteFor" : @(draft.muteFor),
-							@"showPreview" : @(draft.showPreview),
-							@"customSound" : @(!draft.useDefaultSound),
-						}];
-					if (--pending)
-						return;
-					if (!completion)
-						return;
-					if (firstError) {
-						completion(@[], firstError);
-						return;
-					}
-					completion(rows, nil);
-				}];
+				   typedCompletion:^(TDChat *chat, TDError *chatError) {
+					   if (!firstError && chatError)
+						   firstError = chatError;
+					   TGChatNotificationDraft *draft = [TGChatNotificationDraft draftFromSettings:chat.notificationSettings];
+					   if (!firstError && !draft)
+						   firstError = TGChatNotificationSettingsMissingError(chatId.longLongValue);
+					   if (!firstError)
+						   [rows addObject:@{
+							   @"id" : chatId,
+							   @"title" : chat.title,
+							   @"muted" : @(draft.muted),
+							   @"muteFor" : @(draft.muteFor),
+							   @"showPreview" : @(draft.showPreview),
+							   @"customSound" : @(!draft.useDefaultSound),
+						   }];
+					   if (--pending)
+						   return;
+					   if (!completion)
+						   return;
+					   if (firstError) {
+						   completion(@[], firstError);
+						   return;
+					   }
+					   completion(rows, nil);
+				   }];
 		}
 	}];
 }
@@ -336,7 +336,7 @@ NSString *const TGReactionNotificationSoundIdKey = @"TGReactionNotificationSound
 
 #pragma mark - sounds
 
-- (void)savedNotificationSoundsWithCompletion:(void (^ _Nullable)(NSArray *sounds, TDError * _Nullable error))completion {
+- (void)savedNotificationSoundsWithCompletion:(void (^_Nullable)(NSArray *sounds, TDError *_Nullable error))completion {
 	[self sendFunction:[[TDGetSavedNotificationSounds alloc] init]
 		typedCompletion:^(TDNotificationSounds *result, TDError *error) {
 			if (completion)
@@ -345,7 +345,7 @@ NSString *const TGReactionNotificationSoundIdKey = @"TGReactionNotificationSound
 }
 
 - (void)addSavedNotificationSoundAtPath:(NSString *)path
-							 completion:(void (^ _Nullable)(TDNotificationSound *sound, TDError * _Nullable error))completion {
+							 completion:(void (^_Nullable)(TDNotificationSound *sound, TDError *_Nullable error))completion {
 	[self sendFunction:[[TDAddSavedNotificationSound alloc] initWithSound:[[TDInputFileLocal alloc] initWithPath:path]]
 		typedCompletion:^(TDNotificationSound *sound, TDError *error) {
 			if (completion)
@@ -364,7 +364,7 @@ NSString *const TGReactionNotificationSoundIdKey = @"TGReactionNotificationSound
 
 #pragma mark - archive settings
 
-- (void)archiveChatListSettingsWithCompletion:(void (^ _Nullable)(TDArchiveChatListSettings *settings, TDError * _Nullable error))completion {
+- (void)archiveChatListSettingsWithCompletion:(void (^_Nullable)(TDArchiveChatListSettings *settings, TDError *_Nullable error))completion {
 	[self sendFunction:[[TDGetArchiveChatListSettings alloc] init]
 		typedCompletion:^(TDArchiveChatListSettings *settings, TDError *error) {
 			if (completion)
@@ -383,10 +383,10 @@ NSString *const TGReactionNotificationSoundIdKey = @"TGReactionNotificationSound
 			return;
 		}
 		[weakSelf sendFunction:[[TDSetArchiveChatListSettings alloc] initWithSettings:TGArchiveChatListSettingsWithFlag(current, flag, on)]
-			typedCompletion:^(TDOk *ok, TDError *setError) {
-				if (completion)
-					completion(setError);
-			}];
+			   typedCompletion:^(TDOk *ok, TDError *setError) {
+				   if (completion)
+					   completion(setError);
+			   }];
 	}];
 }
 
@@ -516,8 +516,8 @@ NSString *const TGReactionNotificationSoundIdKey = @"TGReactionNotificationSound
 - (NSString *)titleForChatId:(int64_t)chatId {
 	if (!chatId)
 		return nil;
-	id title = self.chatsById[@(chatId)][@"title"];
-	if ([title isKindOfClass:[NSString class]] && [title length])
+	NSString *title = [self chatForId:chatId].title;
+	if (title.length)
 		return title;
 	return [self nameForUserId:chatId];
 }
@@ -540,7 +540,7 @@ NSString *const TGReactionNotificationSoundIdKey = @"TGReactionNotificationSound
 
 	switch (type.kind) {
 		case TDNotificationTypeKindNotificationTypeNewPushMessage: {
-			TDNotificationTypeNewPushMessage *push = (TDNotificationTypeNewPushMessage *) type;
+			TDNotificationTypeNewPushMessage *push = (TDNotificationTypeNewPushMessage *)type;
 			NSString *sender = push.senderName;
 			if (sender.length && !chatName.length)
 				title = sender;
@@ -551,14 +551,14 @@ NSString *const TGReactionNotificationSoundIdKey = @"TGReactionNotificationSound
 			break;
 		}
 		case TDNotificationTypeKindNotificationTypeNewMessage: {
-			TDNotificationTypeNewMessage *newMessage = (TDNotificationTypeNewMessage *) type;
+			TDNotificationTypeNewMessage *newMessage = (TDNotificationTypeNewMessage *)type;
 			TDMessage *message = newMessage.message;
 			if (!message)
 				break;
 			chatId = message.chatId;
 			int64_t senderId = 0;
 			if (message.senderId.kind == TDMessageSenderKindMessageSenderUser)
-				senderId = ((TDMessageSenderUser *) message.senderId).userId;
+				senderId = ((TDMessageSenderUser *)message.senderId).userId;
 			NSString *name = nil;
 			if (senderId)
 				name = [self nameForUserId:senderId];

@@ -1,3 +1,4 @@
+#import "TGClient+ChatStore.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Private.h"
@@ -16,8 +17,7 @@
 #import "TDLib.h"
 
 static BOOL TGReactionsChatIsForum(TGClient *client, int64_t chatId) {
-	id value = client.chatsById[@(chatId)][@"isForum"];
-	return [value isKindOfClass:NSNumber.class] && [value boolValue];
+	return [client isForumChat:[client chatForId:chatId]];
 }
 
 static NSString *const TGReactionPlaceholder = @"\U00002B50";
@@ -210,15 +210,7 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 		return @"";
 	if (senderId > 0)
 		return [client nameForUserId:senderId] ?: @"";
-	for (NSDictionary *c in client.chats) {
-		if ([c[@"id"] longLongValue] == senderId)
-			return c[@"title"] ?: @"";
-	}
-	for (NSDictionary *c in client.archivedChats) {
-		if ([c[@"id"] longLongValue] == senderId)
-			return c[@"title"] ?: @"";
-	}
-	return @"";
+	return [client chatForId:senderId].title ?: @"";
 }
 
 static NSArray *TGReactionChipsFromInfo(TDMessageInteractionInfo *info, int64_t chatId) {
@@ -706,12 +698,12 @@ static NSArray *TGReactionChipsFromInfo(TDMessageInteractionInfo *info, int64_t 
 						limit:(NSInteger)limit
 				   completion:(void (^)(NSArray *messageIds))completion {
 	[self unreadReactionsInChat:chatId
-						 threadId:0
-			  directMessagesTopic:0
-					   savedTopic:0
-					fromMessageId:fromMessageId
-							limit:limit
-					   completion:completion];
+					   threadId:0
+			directMessagesTopic:0
+					 savedTopic:0
+				  fromMessageId:fromMessageId
+						  limit:limit
+					 completion:completion];
 }
 
 - (void)unreadReactionsInChat:(int64_t)chatId

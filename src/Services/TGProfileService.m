@@ -12,7 +12,7 @@
 #import "TGClient+Privacy.h"
 #import "TGClient+Account.h"
 #import "TGClient+Translation.h"
-#import "TGFlattenAccount.h"
+#import "TGAccountDerivation.h"
 
 @implementation TGProfileService
 

@@ -1,6 +1,10 @@
 #import "TGClient.h"
 #import "TGChatPositions.h"
+#import "TGChatDerivation.h"
+#import "TGClient+ChatStore.h"
 
+@class TDChat;
+@class TDSupergroup;
 @class TDUser;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -28,7 +32,9 @@ typedef void (*td_destroy_fn)(void *_Nonnull client);
 @property (nonatomic, assign) BOOL available;
 @property (nonatomic, assign) BOOL running;
 @property (nonatomic, copy, nullable) NSString *pendingPhoneNumber;
-@property (nonatomic, strong) NSMutableDictionary *chatsById;
+@property (nonatomic, strong) NSMutableDictionary<NSNumber *, TDChat *> *chatsById;
+@property (nonatomic, strong) NSMutableDictionary<NSNumber *, NSMutableDictionary *> *chatActionsByChatId;
+@property (nonatomic, strong) NSMutableDictionary<NSNumber *, NSNumber *> *slowModeDelayByChatId;
 @property (nonatomic, strong) NSMutableDictionary *chatActionTimers;
 @property (nonatomic, strong) NSMutableDictionary *usersById;
 @property (nonatomic, strong) NSMutableDictionary *userPhotosById;
@@ -40,19 +46,18 @@ typedef void (*td_destroy_fn)(void *_Nonnull client);
 @property (nonatomic, assign) NSTimeInterval contactsFetchIssuedAt;
 @property (nonatomic, assign) NSTimeInterval contactsFetchStartedAt;
 
-@property (nonatomic, strong) NSMutableDictionary *forumSupergroups;
-@property (nonatomic, strong) NSMutableDictionary *directMessagesSupergroups;
+@property (nonatomic, strong) NSMutableDictionary<NSNumber *, TDSupergroup *> *supergroupsById;
 @property (nonatomic, strong) NSMutableDictionary *scopeMuteForByScope;
 @property (nonatomic, strong) NSMutableDictionary *topicNotificationSettingsByKey;
 @property (nonatomic, assign) int64_t openChatId;
 @property (nonatomic, strong) NSMutableDictionary *autosaveSettingsByScope;
 @property (nonatomic, strong) NSMutableDictionary *autosaveExceptionsByChatId;
-@property (nonatomic, strong) NSArray *archivedChats;
+@property (nonatomic, strong) NSArray<TDChat *> *archivedChats;
 @property (nonatomic, strong) NSArray *folders;
 @property (nonatomic, assign) BOOL folderTagsEnabled;
 @property (nonatomic, assign) NSInteger mainChatListPosition;
 @property (nonatomic, strong) NSMutableDictionary *folderDefinitionsById;
-@property (nonatomic, strong) NSArray *chats;
+@property (nonatomic, strong) NSArray<TDChat *> *chats;
 @property (nonatomic, strong) NSArray *closeBirthdayUsers;
 @property (nonatomic, strong) NSMutableArray *outbox;
 @property (nonatomic, assign) BOOL parametersSent;
@@ -88,10 +93,10 @@ typedef void (*td_destroy_fn)(void *_Nonnull client);
 @property (nonatomic, strong) NSMutableDictionary *bridgeRecvCounts;
 @property (nonatomic, strong) NSLock *bridgeCountsLock;
 
-- (void)request:(NSDictionary *)request completion:(void (^ _Nullable)(NSDictionary *))completion;
+- (void)request:(NSDictionary *)request completion:(void (^_Nullable)(NSDictionary *))completion;
 - (void)request:(NSDictionary *)request
 	   deadline:(NSTimeInterval)deadline
-	 completion:(void (^ _Nullable)(NSDictionary *))completion;
+	 completion:(void (^_Nullable)(NSDictionary *))completion;
 - (void)sendUnguarded:(NSDictionary *)request;
 - (void)flushPendingPhoneNumber;
 - (void)saveCachedFolders;

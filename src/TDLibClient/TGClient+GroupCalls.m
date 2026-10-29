@@ -8,7 +8,7 @@
 @implementation TGClient (GroupCalls)
 
 - (void)groupCallInfo:(int32_t)groupCallId
-		   completion:(void (^ _Nullable)(TGGroupCallInfo * _Nullable info, TDError * _Nullable error))completion {
+		   completion:(void (^_Nullable)(TGGroupCallInfo *_Nullable info, TDError *_Nullable error))completion {
 	if (groupCallId == 0) {
 		if (completion)
 			completion(nil, nil);
@@ -29,7 +29,7 @@
 					return [strongSelf nameForUserId:userId];
 				}
 				chatTitleResolver:^NSString *(int64_t chatId) {
-					return strongSelf.chatsById[@(chatId)][@"title"];
+					return [strongSelf chatForId:chatId].title;
 				}];
 			completion(info, nil);
 		}];
