@@ -25,9 +25,6 @@ extern NSString *const TGDiskCacheAccountScopeChangedNotification;
 + (void)reassertDatabaseProtectionAtPath:(NSString *)path;
 + (BOOL)writeData:(NSData *)data toProtectedPath:(NSString *)path;
 
-+ (NSDictionary *)versionedEnvelopeForPayload:(id)payload format:(NSInteger)format;
-+ (nullable id)versionedPayloadAtPath:(NSString *)path format:(NSInteger)format label:(NSString *)label;
-
 + (void)sweep;
 + (unsigned long long)imageBytesOnDisk;
 

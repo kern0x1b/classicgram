@@ -1,6 +1,7 @@
 #import "TGClient.h"
 
 @class TDLanguagePackInfo;
+@class TDSpeechRecognitionResult;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -54,7 +55,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)speechTranscriptForMessage:(int64_t)messageId
 							inChat:(int64_t)chatId
-						completion:(void (^ _Nullable)(NSDictionary *transcript))completion;
+						completion:(void (^_Nullable)(TDSpeechRecognitionResult *_Nullable transcript))completion;
 
 - (void)rateSpeechRecognitionForMessage:(int64_t)messageId
 								 inChat:(int64_t)chatId

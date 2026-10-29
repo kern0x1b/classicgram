@@ -6,6 +6,7 @@
 #import "TGClient+TypedAnswer.h"
 #import "TGLocalization.h"
 #import "TGSearchDerivation.h"
+#import "TGMessagePresentation.h"
 #import "TGMessageTopic.h"
 #import "TDLib.h"
 #import "TGChatSummary.h"
@@ -72,49 +73,6 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 
 #pragma mark - shaping
 
-- (NSString *)tgs_titleForChat:(int64_t)chatId {
-	return [self chatForId:chatId].title;
-}
-
-- (NSDictionary *)tgs_rowForMessage:(TDMessage *)message {
-	TDMessageContent *content = message.content;
-	int64_t chatId = message.chatId;
-
-	int64_t senderId = 0;
-	NSString *senderName = nil;
-	if ([message.senderId isKindOfClass:TDMessageSenderUser.class]) {
-		senderId = ((TDMessageSenderUser *)message.senderId).userId;
-		senderName = senderId ? [self nameForUserId:senderId] : nil;
-	} else if ([message.senderId isKindOfClass:TDMessageSenderChat.class]) {
-		int64_t senderChatId = ((TDMessageSenderChat *)message.senderId).chatId;
-		if (senderChatId && senderChatId != chatId)
-			senderName = [self tgs_titleForChat:senderChatId];
-	}
-
-	return [NSDictionary dictionaryWithObjectsAndKeys:
-			@(message.identifier), @"id",
-		@(chatId), @"chatId",
-		[self tgs_titleForChat:chatId] ?: @"", @"chatTitle",
-		TGSearchTextForContent(content), @"text",
-		@(message.date), @"date",
-		@(message.isOutgoing), @"outgoing",
-		@(senderId), @"senderId",
-		senderName ?: @"", @"senderName",
-		TGSearchPhotoIdForContent(content) ?: [NSNull null], @"photoId",
-		content.typeName ?: @"", @"kind",
-		nil];
-}
-
-- (NSArray *)tgs_rowsForMessages:(NSArray<TDMessage *> *)messages {
-	NSMutableArray *out = [NSMutableArray array];
-	for (TDMessage *message in messages) {
-		NSDictionary *row = [self tgs_rowForMessage:message];
-		if (row)
-			[out addObject:row];
-	}
-	return out;
-}
-
 - (NSString *)tgs_string:(id)value {
 	return [value isKindOfClass:NSString.class] ? value : @"";
 }
@@ -128,7 +86,7 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 			completion([NSArray array], @"");
 			return;
 		}
-		completion([self tgs_rowsForMessages:result.messages], result.nextOffset);
+		completion([TGClient presentationsOfMessages:result.messages], result.nextOffset);
 	}];
 }
 
@@ -141,7 +99,7 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 			completion([NSArray array], 0, 0);
 			return;
 		}
-		completion([self tgs_rowsForMessages:result.messages], result.nextFromMessageId, result.totalCount);
+		completion([TGClient presentationsOfMessages:result.messages], result.nextFromMessageId, result.totalCount);
 	}];
 }
 
@@ -258,7 +216,7 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 			completion([NSArray array], @"", 0);
 			return;
 		}
-		completion([self tgs_rowsForMessages:result.messages], result.nextOffset, result.totalCount);
+		completion([TGClient presentationsOfMessages:result.messages], result.nextOffset, result.totalCount);
 	}];
 }
 
@@ -273,7 +231,7 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 				completion([NSArray array]);
 				return;
 			}
-			completion([self tgs_rowsForMessages:result.messages]);
+			completion([TGClient presentationsOfMessages:result.messages]);
 		}];
 }
 
@@ -332,7 +290,7 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 			return;
 		}
 		NSDictionary *limits = result.searchLimits ? [self tgs_publicPostSearchLimitsFromLimits:result.searchLimits] : nil;
-		completion([self tgs_rowsForMessages:result.messages], result.nextOffset, limits,
+		completion([TGClient presentationsOfMessages:result.messages], result.nextOffset, limits,
 			result.areLimitsExceeded, nil);
 	}];
 }
@@ -635,6 +593,28 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 			fromMessageId:(int64_t)fromMessageId
 					limit:(NSInteger)limit
 			   completion:(void (^)(NSDictionary *page, int64_t nextFromMessageId))completion {
+	[self sharedMessagesInChat:chatId topicId:topicId query:query filterName:filterName fromMessageId:fromMessageId limit:limit
+					completion:^(NSArray<TDMessage *> *messages, int64_t nextFromMessageId) {
+						if (!completion)
+							return;
+						if (!messages) {
+							completion(nil, 0);
+							return;
+						}
+						NSMutableArray *raw = [NSMutableArray array];
+						for (TDMessage *message in messages)
+							[raw addObject:message.rawJSON];
+						completion(@{@"messages" : raw}, nextFromMessageId);
+					}];
+}
+
+- (void)sharedMessagesInChat:(int64_t)chatId
+					 topicId:(int64_t)topicId
+					   query:(NSString *)query
+				  filterName:(NSString *)filterName
+			   fromMessageId:(int64_t)fromMessageId
+					   limit:(NSInteger)limit
+				  completion:(void (^)(NSArray<TDMessage *> *messages, int64_t nextFromMessageId))completion {
 	TDMessageTopic *topic = TGSearchTopic(topicId, 0, 0, TGSearchChatIsForum(self, chatId));
 	TDSearchChatMessages *request = [[TDSearchChatMessages alloc] initWithChatId:chatId
 																		 topicId:topic
@@ -651,10 +631,7 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 			completion(nil, 0);
 			return;
 		}
-		NSMutableArray *raw = [NSMutableArray array];
-		for (TDMessage *message in result.messages)
-			[raw addObject:message.rawJSON];
-		completion(@{@"messages" : raw}, result.nextFromMessageId);
+		completion(result.messages ?: @[], result.nextFromMessageId);
 	}];
 }
 

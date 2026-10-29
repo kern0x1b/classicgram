@@ -3,10 +3,10 @@
 
 #import "../support/tg_test.h"
 
-TGTestOutcome TGFlattenTranslationTestTranscriptFlattensTextResult(void);
-TGTestOutcome TGFlattenTranslationTestTranscriptFlattensPendingResult(void);
-TGTestOutcome TGFlattenTranslationTestTranscriptFlattensErrorResultWithMessage(void);
-TGTestOutcome TGFlattenTranslationTestTranscriptFallsBackWhenErrorHasNoMessage(void);
-TGTestOutcome TGFlattenTranslationTestTranscriptReturnsNilForUnknownType(void);
+TGTestOutcome TGFlattenTranslationTestTranscriptTextResultReadsItsText(void);
+TGTestOutcome TGFlattenTranslationTestTranscriptPendingResultReadsPartialText(void);
+TGTestOutcome TGFlattenTranslationTestTranscriptErrorResultCarriesItsMessage(void);
+TGTestOutcome TGFlattenTranslationTestTranscriptErrorResultFallsBackWhenItHasNoMessage(void);
+TGTestOutcome TGFlattenTranslationTestTranscriptNilMessageHasNoTranscript(void);
 
 #endif

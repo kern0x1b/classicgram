@@ -297,7 +297,7 @@ static NSArray *TGTrTypedEntities(NSArray *entities) {
 
 - (void)speechTranscriptForMessage:(int64_t)messageId
 							inChat:(int64_t)chatId
-						completion:(void (^)(NSDictionary *))completion {
+						completion:(void (^)(TDSpeechRecognitionResult *))completion {
 	TDGetMessage *request = [[TDGetMessage alloc] initWithChatId:chatId messageId:messageId];
 	[self sendFunction:request
 		typedCompletion:^(TDMessage *message, TDError *error) {
@@ -307,7 +307,7 @@ static NSArray *TGTrTypedEntities(NSArray *entities) {
 				completion(nil);
 				return;
 			}
-			completion(TGFlattenTranslationTranscript(message));
+			completion(TGTranscriptOfMessage(message));
 		}];
 }
 

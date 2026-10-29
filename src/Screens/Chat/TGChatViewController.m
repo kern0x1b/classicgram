@@ -10,6 +10,7 @@
 #import "TGMessageInfoViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGMessageModel.h"
+#import "TGFlattenTranslationAnswer.h"
 #import "TGMosaicTileView.h"
 #import "TGChatInputTextView.h"
 #import "TGChatMessageLayout.h"
@@ -88,18 +89,15 @@ const NSInteger kPinnedBannerCaptionTag = 992;
 const NSInteger kPinnedBannerBodyTag = 993;
 static void TGApplyIncomingTranscript(NSMutableDictionary *transcripts,
 	NSMutableSet *transcriptsPending, NSNumber *messageId, NSDictionary *message) {
-	NSDictionary *transcript = [message[@"transcript"] isKindOfClass:NSDictionary.class]
-		? message[@"transcript"]
-		: nil;
-	NSString *state = [transcript[@"state"] isKindOfClass:NSString.class] ? transcript[@"state"] : nil;
-	if ([state isEqualToString:@"text"]) {
-		NSString *text = [transcript[@"text"] isKindOfClass:NSString.class] ? transcript[@"text"] : @"";
+	TDSpeechRecognitionResult *transcript = TGTranscriptOfMessage(TGMessageModel(message));
+	if (transcript.kind == TDSpeechRecognitionResultKindSpeechRecognitionResultText) {
+		NSString *text = TGTranscriptText(transcript);
 		transcripts[messageId] = text.length ? text : TGStr_Message_AudioTranscription_ErrorEmpty();
 		[transcriptsPending removeObject:messageId];
 		return;
 	}
-	if ([state isEqualToString:@"pending"]) {
-		NSString *partial = [transcript[@"text"] isKindOfClass:NSString.class] ? transcript[@"text"] : @"";
+	if (transcript.kind == TDSpeechRecognitionResultKindSpeechRecognitionResultPending) {
+		NSString *partial = TGTranscriptText(transcript);
 		if (partial.length && ![transcripts[messageId] isEqualToString:partial])
 			transcripts[messageId] = partial;
 		return;

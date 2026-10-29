@@ -3,6 +3,7 @@
 #import "TDAnswer.h"
 #import "TDError.h"
 #import "TDLanguagePackInfo.h"
+#import "TDSpeechRecognitionResult.h"
 #import "TDMessage.h"
 #import "TGClient+Translation.h"
 #import "TGFlattenTranslationAnswer.h"
@@ -248,11 +249,25 @@ static NSDictionary *TGTADriveLanguageStrings(NSDictionary *answer) {
 	return strings;
 }
 
+static NSString *TGTAStateOfTranscript(TDSpeechRecognitionResult *transcript) {
+	switch (transcript.kind) {
+		case TDSpeechRecognitionResultKindSpeechRecognitionResultText:
+			return @"text";
+		case TDSpeechRecognitionResultKindSpeechRecognitionResultPending:
+			return @"pending";
+		default:
+			return @"error";
+	}
+}
+
 static NSDictionary *TGTADriveTranscript(NSDictionary *message) {
 	TGClient *client = [[TGClient alloc] init];
 	__block id ui = nil;
-	[client speechTranscriptForMessage:77 inChat:1001 completion:^(NSDictionary *transcript) {
-		ui = transcript ?: [NSNull null];
+	[client speechTranscriptForMessage:77 inChat:1001 completion:^(TDSpeechRecognitionResult *transcript) {
+		ui = transcript ? @{@"state" : TGTAStateOfTranscript(transcript),
+			@"text" : TGTranscriptText(transcript),
+			@"error" : TGTranscriptErrorText(transcript)}
+						: [NSNull null];
 	}];
 	TGTAAnswerRaw(client, 0, message);
 	TGTAWait(^BOOL{ return ui != nil; });

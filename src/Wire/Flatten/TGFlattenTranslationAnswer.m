@@ -80,34 +80,38 @@ NSArray *TGFlattenTranslationEntities(NSArray<TDTextEntity *> *entities) {
 	return out;
 }
 
-static TDSpeechRecognitionResult *TGFlattenTranslationRecognition(TDMessage *message) {
+TDSpeechRecognitionResult *TGTranscriptOfMessage(TDMessage *message) {
+	TDSpeechRecognitionResult *result = nil;
 	if ([message.content isKindOfClass:TDMessageVoiceNote.class])
-		return ((TDMessageVoiceNote *)message.content).voiceNote.speechRecognitionResult;
-	if ([message.content isKindOfClass:TDMessageVideoNote.class])
-		return ((TDMessageVideoNote *)message.content).videoNote.speechRecognitionResult;
-	return nil;
-}
-
-NSDictionary *TGFlattenTranslationTranscript(TDMessage *message) {
-	TDSpeechRecognitionResult *result = TGFlattenTranslationRecognition(message);
+		result = ((TDMessageVoiceNote *)message.content).voiceNote.speechRecognitionResult;
+	else if ([message.content isKindOfClass:TDMessageVideoNote.class])
+		result = ((TDMessageVideoNote *)message.content).videoNote.speechRecognitionResult;
 	switch (result.kind) {
 		case TDSpeechRecognitionResultKindSpeechRecognitionResultText:
-			return @{@"state" : @"text",
-				@"text" : ((TDSpeechRecognitionResultText *)result).text,
-				@"error" : @""};
 		case TDSpeechRecognitionResultKindSpeechRecognitionResultPending:
-			return @{@"state" : @"pending",
-				@"text" : ((TDSpeechRecognitionResultPending *)result).partialText,
-				@"error" : @""};
-		case TDSpeechRecognitionResultKindSpeechRecognitionResultError: {
-			NSString *failure = ((TDSpeechRecognitionResultError *)result).error.message;
-			return @{@"state" : @"error",
-				@"text" : @"",
-				@"error" : failure.length ? failure : TGStr_Message_AudioTranscription_ErrorEmpty()};
-		}
+		case TDSpeechRecognitionResultKindSpeechRecognitionResultError:
+			return result;
 		default:
 			return nil;
 	}
+}
+
+NSString *TGTranscriptText(TDSpeechRecognitionResult *result) {
+	switch (result.kind) {
+		case TDSpeechRecognitionResultKindSpeechRecognitionResultText:
+			return ((TDSpeechRecognitionResultText *)result).text ?: @"";
+		case TDSpeechRecognitionResultKindSpeechRecognitionResultPending:
+			return ((TDSpeechRecognitionResultPending *)result).partialText ?: @"";
+		default:
+			return @"";
+	}
+}
+
+NSString *TGTranscriptErrorText(TDSpeechRecognitionResult *result) {
+	if (result.kind != TDSpeechRecognitionResultKindSpeechRecognitionResultError)
+		return @"";
+	NSString *failure = ((TDSpeechRecognitionResultError *)result).error.message;
+	return failure.length ? failure : TGStr_Message_AudioTranscription_ErrorEmpty();
 }
 
 NSString *TGFlattenTranslationErrorMessage(TDError *error) {

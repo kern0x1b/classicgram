@@ -1,6 +1,6 @@
 #import "TGChatHistoryCache.h"
 #import "TGChatHistoryCacheFileName.h"
-#import "TGDiskCache.h"
+#import "TGVersionedCache.h"
 #import "TDLib.h"
 #import <UIKit/UIKit.h>
 
@@ -210,7 +210,7 @@ static id TGChatHistoryPlistSafe(id value) {
 	_loadPending = YES;
 	dispatch_group_enter(_loadGroup);
 	dispatch_async(TGChatHistoryCacheIOQueue(), ^{
-		_loadedStored = [TGDiskCache versionedPayloadAtPath:path format:TGChatHistoryCacheFormat label:@"chat history cache"];
+		_loadedStored = TGVersionedPayloadAtPath(path, TGChatHistoryCacheFormat, @"chat history cache");
 		dispatch_group_leave(_loadGroup);
 	});
 }
@@ -268,7 +268,7 @@ static id TGChatHistoryPlistSafe(id value) {
 		if (messages)
 			safe[key] = messages;
 	}
-	NSDictionary *envelope = [TGDiskCache versionedEnvelopeForPayload:safe format:TGChatHistoryCacheFormat];
+	NSDictionary *envelope = TGVersionedEnvelopeForPayload(safe, TGChatHistoryCacheFormat);
 	dispatch_async(TGChatHistoryCacheIOQueue(), ^{
 		if (![envelope writeToFile:path atomically:YES])
 			return;

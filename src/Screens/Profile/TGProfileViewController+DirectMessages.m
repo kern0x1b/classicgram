@@ -1044,8 +1044,8 @@
 - (void)loadMedia {
 	__weak typeof(self) weakSelf = self;
 	if (self.userId) {
-		[TGProfileService giftsForUser:self.userId completion:^(NSArray *gifts, TDError *error) {
-			weakSelf.gifts = [gifts isKindOfClass:[NSArray class]] ? gifts : @[];
+		[TGProfileService giftsForUser:self.userId completion:^(NSArray<TDReceivedGift *> *gifts, TDError *error) {
+			weakSelf.gifts = gifts ?: @[];
 			[weakSelf refreshScreen];
 		}];
 		[TGContactsService isUserBlocked:self.userId completion:^(BOOL blocked, TDError *error) {

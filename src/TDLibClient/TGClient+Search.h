@@ -154,6 +154,14 @@ NS_ASSUME_NONNULL_BEGIN
 					limit:(NSInteger)limit
 			   completion:(void (^ _Nullable)(NSDictionary *page, int64_t nextFromMessageId))completion;
 
+- (void)sharedMessagesInChat:(int64_t)chatId
+					 topicId:(int64_t)topicId
+					   query:(NSString *)query
+				  filterName:(NSString *)filterName
+			   fromMessageId:(int64_t)fromMessageId
+					   limit:(NSInteger)limit
+				  completion:(void (^ _Nullable)(NSArray<TDMessage *> *messages, int64_t nextFromMessageId))completion;
+
 - (void)rawMessageWithId:(int64_t)messageId
 				  inChat:(int64_t)chatId
 			  completion:(void (^ _Nullable)(NSDictionary *rawMessage))completion;

@@ -1,8 +1,7 @@
 #import "tg_flatten_account_tests.h"
 #import "../../src/TDLibClient/TGAccountDerivation.h"
 #import "TDAuthenticationCodeType.h"
-#import "TDAudios.h"
-#import "TDReceivedGifts.h"
+#import "TDLib.h"
 #import <Foundation/Foundation.h>
 
 TGTestOutcome TGFlattenAccountTestCodeDescriptionAndNextTitleForTelegramMessage(void) {
@@ -179,35 +178,7 @@ TGTestOutcome TGFlattenAccountTestCodeLengthReadsTypedLength(void) {
 	return outcome;
 }
 
-TGTestOutcome TGFlattenAccountTestProfileAudioRowsReadFileAndTags(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TDAudios *audios = [TDAudios objectWithJSON:@{
-		@"@type" : @"audios",
-		@"total_count" : @1,
-		@"audios" : @[ @{
-			@"@type" : @"audio",
-			@"duration" : @180,
-			@"title" : @"Song",
-			@"performer" : @"Band",
-			@"file_name" : @"song.mp3",
-			@"mime_type" : @"audio/mpeg",
-			@"audio" : @{@"@type" : @"file", @"id" : @31},
-		} ],
-	}];
-	NSArray *rows = TGAccountProfileAudioRows(audios);
-
-	TGTestExpectEqualInteger(&outcome, rows.count, 1, "every profile audio must produce one row");
-	NSDictionary *row = rows.firstObject;
-	TGTestExpectEqualInteger(&outcome, [row[@"fileId"] longLongValue], 31, "the audio row must carry the audio file id");
-	TGTestExpectTrue(&outcome, [row[@"title"] isEqualToString:@"Song"], "the audio row must carry the title");
-	TGTestExpectTrue(&outcome, [row[@"performer"] isEqualToString:@"Band"], "the audio row must carry the performer");
-	TGTestExpectEqualInteger(&outcome, [row[@"duration"] integerValue], 180, "the audio row must carry the duration");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenAccountTestGiftRowsPutPinnedFirst(void) {
+TGTestOutcome TGFlattenAccountTestGiftsPutPinnedFirst(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TDReceivedGifts *gifts = [TDReceivedGifts objectWithJSON:@{
@@ -233,19 +204,18 @@ TGTestOutcome TGFlattenAccountTestGiftRowsPutPinnedFirst(void) {
 			},
 		],
 	}];
-	NSArray *rows = TGAccountGiftRows(gifts);
+	NSArray<TDReceivedGift *> *ordered = TGAccountGiftsPinnedFirst(gifts);
 
-	TGTestExpectEqualInteger(&outcome, rows.count, 2, "every received gift must produce one row");
-	NSDictionary *pinned = rows.firstObject;
-	NSDictionary *regular = rows.lastObject;
-	TGTestExpectTrue(&outcome, [pinned[@"giftId"] isEqualToString:@"r2"], "the pinned gift must come first");
-	TGTestExpectTrue(&outcome, [pinned[@"isUnique"] boolValue], "an upgraded gift must be marked unique");
-	TGTestExpectTrue(&outcome, [pinned[@"title"] isEqualToString:@"Cap"], "a unique gift's title must come from the upgraded gift");
-	TGTestExpectTrue(&outcome, [pinned[@"valueCurrency"] isEqualToString:@"USD"], "a unique gift must carry its value currency");
-	TGTestExpectEqualInteger(&outcome, [pinned[@"valueAmount"] longLongValue], 900, "a unique gift must carry its value amount");
-	TGTestExpectTrue(&outcome, [regular[@"giftId"] isEqualToString:@"r1"], "the unpinned gift must follow the pinned one");
-	TGTestExpectTrue(&outcome, ![regular[@"isUnique"] boolValue], "a regular gift must not be marked unique");
-	TGTestExpectEqualInteger(&outcome, [regular[@"starCount"] longLongValue], 25, "a regular gift must carry its star count");
+	TGTestExpectEqualInteger(&outcome, ordered.count, 2, "every received gift must stay in the list");
+	TDReceivedGift *pinned = ordered.firstObject;
+	TDReceivedGift *regular = ordered.lastObject;
+	TGTestExpectTrue(&outcome, [pinned.receivedGiftId isEqualToString:@"r2"], "the pinned gift must come first");
+	TGTestExpectTrue(&outcome, pinned.gift.kind == TDSentGiftKindSentGiftUpgraded, "an upgraded gift must stay typed as upgraded");
+	TGTestExpectTrue(&outcome, [((TDSentGiftUpgraded *)pinned.gift).gift.title isEqualToString:@"Cap"],
+		"a unique gift's title must come from the upgraded gift");
+	TGTestExpectTrue(&outcome, [regular.receivedGiftId isEqualToString:@"r1"], "the unpinned gift must follow the pinned one");
+	TGTestExpectEqualInteger(&outcome, ((TDSentGiftRegular *)regular.gift).gift.starCount, 25,
+		"a regular gift must keep its star count");
 
 	return outcome;
 }

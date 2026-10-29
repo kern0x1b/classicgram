@@ -8,6 +8,8 @@
 #import "TGClient+Messages.h"
 #import "TGClient+Reactions.h"
 #import "TGClient+Search.h"
+#import "TGMessagePresentation.h"
+#import "TDLib.h"
 
 @implementation TGChatViewController (Mentions)
 
@@ -29,9 +31,8 @@
 									 if (!strongSelf)
 										 return;
 									 NSMutableArray *ids = [NSMutableArray array];
-									 for (NSDictionary *m in messages)
-										 if ([m[@"id"] isKindOfClass:NSNumber.class])
-											 [ids addObject:m[@"id"]];
+									 for (TGMessagePresentation *presentation in messages)
+										 [ids addObject:@(presentation.message.identifier)];
 									 strongSelf.mentionIds = ids;
 									 [strongSelf updateMentionButton];
 								 }];

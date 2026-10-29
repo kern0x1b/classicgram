@@ -11,7 +11,6 @@
 #import "TGChatDerivation.h"
 #import "TGFlattenMessages.h"
 #import "TGPaymentsDerivation.h"
-#import "TGFlattenTranslation.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TDLib.h"
@@ -1258,7 +1257,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	NSNumber *latitude = nil, *longitude = nil;
 	NSNumber *duration = nil;
 	NSData *waveform = nil;
-	NSDictionary *transcript = nil;
 	BOOL isService = NO;
 	BOOL invoicePaid = NO;
 	BOOL paidMediaUnlocked = NO;
@@ -1341,7 +1339,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 				docFileId = TGFlattenDictOf(TGFlattenDictOf(TGFlattenDictOf(content)[@"video_note"])[@"video"])[@"id"];
 				duration = TGFlattenDictOf(TGFlattenDictOf(content)[@"video_note"])[@"duration"];
 				minithumb = TGFlattenDictOf(TGFlattenDictOf(content)[@"video_note"])[@"minithumbnail"];
-				transcript = TGTrTranscript(TGFlattenDictOf(TGFlattenDictOf(content)[@"video_note"])[@"speech_recognition_result"]);
 				break;
 			}
 			case TDMessageContentKindMessageAnimation: {
@@ -1407,7 +1404,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 				duration = TGFlattenDictOf(TGFlattenDictOf(content)[@"voice_note"])[@"duration"];
 
 				waveform = TGCliBase64(TGFlattenDictOf(TGFlattenDictOf(content)[@"voice_note"])[@"waveform"]);
-				transcript = TGTrTranscript(TGFlattenDictOf(TGFlattenDictOf(content)[@"voice_note"])[@"speech_recognition_result"]);
 				extra = @"";
 				break;
 			}
@@ -1916,7 +1912,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"reactions" : context.reactionSummary ? (context.reactionSummary(reactionChips) ?: @"") : @"",
 		@"duration" : duration ?: @0,
 		@"waveform" : waveform ?: emptyWaveform,
-		@"transcript" : transcript ?: [NSNull null],
 		@"effectId" : TGFlattenDictOf(m)[@"effect_id"] ?: @0,
 		@"views" : TGFlattenDictOf(TGFlattenDictOf(m)[@"interaction_info"])[@"view_count"] ?: @(0),
 		@"commentCount" : @(replyInfo.replyCount),

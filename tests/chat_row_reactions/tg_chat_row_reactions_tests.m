@@ -7,8 +7,13 @@
 #import "../../src/TDLibClient/TGClient+Reactions.h"
 #import "../../src/Stores/TGChatHistoryCache.h"
 #import "../../src/Storage/TGDiskCache.h"
+#import "../../src/Stores/TGVersionedCache.h"
 #import "../support/tg_flatten_message_fixture.h"
 #import <Foundation/Foundation.h>
+
+@interface TGDiskCache (TGChatRowReactionsScopedPath)
++ (NSString *)snapshotPathForName:(NSString *)name scope:(NSString *)scope;
+@end
 
 static NSDictionary *TGChatRowReactionsMessage(void) {
 	return @{
@@ -169,8 +174,7 @@ TGTestOutcome TGChatRowReactionsTestRestoredFormatFileRebuildsRowsWithoutDiction
 				@"count" : @1,
 				@"chosen" : @NO},
 		]};
-	NSDictionary *envelope = [TGDiskCache versionedEnvelopeForPayload:@{@"2001:0" : @[ stale ]}
-															   format:TGChatHistoryCacheFormat];
+	NSDictionary *envelope = TGVersionedEnvelopeForPayload(@{@"2001:0" : @[ stale ]}, TGChatHistoryCacheFormat);
 	[envelope writeToFile:[directory stringByAppendingPathComponent:@"chat-history.plist"] atomically:YES];
 
 	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
@@ -188,5 +192,44 @@ TGTestOutcome TGChatRowReactionsTestRestoredFormatFileRebuildsRowsWithoutDiction
 		"the row rebuilt from the restored message must carry no dictionary chips");
 
 	[[NSFileManager defaultManager] removeItemAtPath:directory error:NULL];
+	return outcome;
+}
+
+TGTestOutcome TGChatRowReactionsTestOldInstalledStateIsDiscarded(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	NSFileManager *files = [NSFileManager defaultManager];
+	NSString *directory = [NSTemporaryDirectory() stringByAppendingPathComponent:
+			[NSString stringWithFormat:@"tg-chat-row-reactions-old-state-%d", (int)getpid()]];
+	[files removeItemAtPath:directory error:NULL];
+	[files createDirectoryAtPath:directory withIntermediateDirectories:YES attributes:nil error:NULL];
+
+	NSDictionary *oldMessage = @{@"id" : @5000000009,
+		@"reactions" : @"\U0001F44D 3",
+		@"reactionChips" : @[
+			@{@"emoji" : @"\U0001F44D",
+				@"count" : @3,
+				@"chosen" : @YES},
+		]};
+	NSString *chatHistoryPath = [directory stringByAppendingPathComponent:@"chat-history.plist"];
+	[@{@"2001:0" : @[ oldMessage ]} writeToFile:chatHistoryPath atomically:YES];
+
+	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
+	TGTestExpectTrue(&outcome, [cache messagesForChat:2001 thread:0] == nil,
+		"a chat history file written before versioning must not restore its dictionary chips");
+	TGTestExpectTrue(&outcome, ![files fileExistsAtPath:chatHistoryPath],
+		"an unversioned chat history file must be removed on start");
+
+	NSString *foldersPath = [TGDiskCache snapshotPathForName:@"folders" scope:@"host-test-old-state"];
+	[@[ @{@"id" : @1,
+		@"title" : @"Work"} ] writeToFile:foldersPath
+							   atomically:YES];
+	TGTestExpectTrue(&outcome, TGVersionedPayloadAtPath(foldersPath, 1, @"folder list") == nil,
+		"a folder list written before versioning must not restore");
+	TGTestExpectTrue(&outcome, ![files fileExistsAtPath:foldersPath],
+		"an unversioned folder list must be removed on start");
+
+	[files removeItemAtPath:foldersPath error:NULL];
+	[files removeItemAtPath:directory error:NULL];
 	return outcome;
 }
