@@ -544,11 +544,20 @@ static NSString *TGString(id value) {
 				completion(nil, NO, 0, error);
 				return;
 			}
-			NSDictionary *restriction = TGGroupsMemberRestriction(member.status);
-			if (![restriction[@"usesChatDefaults"] boolValue]) {
-				completion(TGDict(restriction[@"permissions"]) ?: @{},
-					[restriction[@"isRestricted"] boolValue],
-					[restriction[@"untilDate"] integerValue], nil);
+			TDChatMemberStatus *status = member.status;
+			BOOL restricted = status.kind == TDChatMemberStatusKindChatMemberStatusRestricted;
+			BOOL banned = status.kind == TDChatMemberStatusKindChatMemberStatusBanned;
+			if (restricted || banned) {
+				NSDictionary *permissions = @{};
+				NSInteger untilDate = 0;
+				if (restricted) {
+					TDChatMemberStatusRestricted *current = (TDChatMemberStatusRestricted *)status;
+					permissions = [current.permissions flagDictionary] ?: @{};
+					untilDate = current.restrictedUntilDate;
+				} else {
+					untilDate = ((TDChatMemberStatusBanned *)status).bannedUntilDate;
+				}
+				completion(permissions, YES, untilDate, nil);
 				return;
 			}
 			[self defaultPermissionsInGroup:chatId completion:^(NSDictionary *permissions, TDError *defaultError) {
