@@ -31,7 +31,8 @@ scratch/
 .claude/scheduled_tasks.lock
 
 # local notes and scratch documentation stay out of the repository
-/docs/
+/docs/*
+!/docs/MAINTAINING.md
 
 # fuzzer-grown corpora and crash artifacts stay out of the repository
 tests/fuzz/corpus/
