@@ -1,0 +1,10 @@
+{
+  "@type": "message",
+  "id": 56623104,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000002},
+  "chat_id": 7000000002,
+  "is_outgoing": true,
+  "date": 1700005200,
+  "scheduling_state": {"@type": "messageSchedulingStateSendAtDate", "send_date": 1700100000, "repeat_period": 0},
+  "content": {"@type": "messageText", "text": {"@type": "formattedText", "text": "Scheduled for tomorrow", "entities": []}, "link_preview": null, "link_preview_options": null}
+}

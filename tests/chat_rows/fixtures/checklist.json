@@ -1,0 +1,23 @@
+{
+  "@type": "message",
+  "id": 34603008,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000002},
+  "chat_id": 7000000002,
+  "is_outgoing": true,
+  "date": 1700003100,
+  "content": {
+    "@type": "messageChecklist",
+    "list": {
+      "@type": "checklist",
+      "title": {"@type": "formattedText", "text": "Launch tasks", "entities": []},
+      "tasks": [
+        {"@type": "checklistTask", "id": 1, "text": {"@type": "formattedText", "text": "Write tests", "entities": []}, "completed_by": {"@type": "messageSenderUser", "user_id": 7000000003}, "completion_date": 1700003050},
+        {"@type": "checklistTask", "id": 2, "text": {"@type": "formattedText", "text": "Ship build", "entities": []}, "completed_by": null, "completion_date": 0}
+      ],
+      "others_can_add_tasks": false,
+      "can_add_tasks": true,
+      "others_can_mark_tasks_as_done": true,
+      "can_mark_tasks_as_done": true
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "@type": "message",
+  "id": 49283072,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000002},
+  "chat_id": -1001000000011,
+  "is_outgoing": false,
+  "date": 1700004500,
+  "content": {"@type": "messageVideoChatEnded", "duration": 300}
+}

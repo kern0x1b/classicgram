@@ -1,0 +1,15 @@
+{
+  "@type": "message",
+  "id": 36700160,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000002},
+  "chat_id": -1001000000011,
+  "is_outgoing": false,
+  "date": 1700003300,
+  "content": {
+    "@type": "messageGiveawayCompleted",
+    "giveaway_message_id": 35651584,
+    "winner_count": 3,
+    "is_star_giveaway": false,
+    "unclaimed_prize_count": 0
+  }
+}

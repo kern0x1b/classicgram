@@ -1,0 +1,14 @@
+{
+  "@type": "message",
+  "id": 1048576,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000002},
+  "chat_id": 7000000002,
+  "is_outgoing": false,
+  "date": 1700000000,
+  "content": {
+    "@type": "messageText",
+    "text": {"@type": "formattedText", "text": "Hello, Ada", "entities": []},
+    "link_preview": null,
+    "link_preview_options": null
+  }
+}

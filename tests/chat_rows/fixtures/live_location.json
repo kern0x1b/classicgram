@@ -1,0 +1,13 @@
+{
+  "@type": "message",
+  "id": 26214400,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000002},
+  "chat_id": 7000000002,
+  "is_outgoing": true,
+  "date": 1700002300,
+  "content": {
+    "@type": "messageLiveLocation",
+    "location": {"@type": "liveLocation", "location": {"@type": "location", "latitude": 40.7128, "longitude": -74.006, "horizontal_accuracy": 8.0}, "live_period": 900, "heading": 90, "proximity_alert_radius": 0},
+    "expires_in": 600
+  }
+}

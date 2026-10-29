@@ -1,0 +1,14 @@
+{
+  "@type": "message",
+  "id": 37748736,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000003},
+  "chat_id": 7000000002,
+  "is_outgoing": false,
+  "date": 1700003400,
+  "content": {
+    "@type": "messageStory",
+    "story_poster_chat_id": -1001000000012,
+    "story_id": 4,
+    "via_mention": false
+  }
+}

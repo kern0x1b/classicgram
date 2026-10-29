@@ -1,0 +1,16 @@
+{
+  "@type": "message",
+  "id": 23068672,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000002},
+  "chat_id": 7000000002,
+  "is_outgoing": true,
+  "date": 1700002000,
+  "content": {
+    "@type": "messageDice",
+    "initial_state": {"@type": "diceStickersRegular", "sticker": {"@type": "sticker", "id": "5555000444", "set_id": "5555000400", "width": 512, "height": 512, "emoji": "🎲", "format": {"@type": "stickerFormatTgs"}, "full_type": {"@type": "stickerFullTypeRegular", "premium_animation": null}, "thumbnail": null, "sticker": {"@type": "file", "id": 1014, "size": 5000, "expected_size": 5000, "local": {"@type": "localFile", "path": "", "can_be_downloaded": true, "can_be_deleted": false, "is_downloading_active": false, "is_downloading_completed": false, "download_offset": 0, "downloaded_prefix_size": 0, "downloaded_size": 0}, "remote": {"@type": "remoteFile", "id": "CAACAgQAAxdice1", "unique_id": "AQADdice1", "is_uploading_active": false, "is_uploading_completed": true, "uploaded_size": 0}}}},
+    "final_state": {"@type": "diceStickersRegular", "sticker": {"@type": "sticker", "id": "5555000445", "set_id": "5555000400", "width": 512, "height": 512, "emoji": "🎲", "format": {"@type": "stickerFormatTgs"}, "full_type": {"@type": "stickerFullTypeRegular", "premium_animation": null}, "thumbnail": null, "sticker": {"@type": "file", "id": 1015, "size": 5000, "expected_size": 5000, "local": {"@type": "localFile", "path": "", "can_be_downloaded": true, "can_be_deleted": false, "is_downloading_active": false, "is_downloading_completed": false, "download_offset": 0, "downloaded_prefix_size": 0, "downloaded_size": 0}, "remote": {"@type": "remoteFile", "id": "CAACAgQAAxdice2", "unique_id": "AQADdice2", "is_uploading_active": false, "is_uploading_completed": true, "uploaded_size": 0}}}},
+    "emoji": "🎲",
+    "value": 4,
+    "success_animation_frame_number": 0
+  }
+}

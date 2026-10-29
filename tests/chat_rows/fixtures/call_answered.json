@@ -1,0 +1,15 @@
+{
+  "@type": "message",
+  "id": 39845888,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000002},
+  "chat_id": 7000000002,
+  "is_outgoing": true,
+  "date": 1700003600,
+  "content": {
+    "@type": "messageCall",
+    "unique_id": "7712345678901234568",
+    "is_video": true,
+    "discard_reason": {"@type": "callDiscardReasonHungUp"},
+    "duration": 65
+  }
+}

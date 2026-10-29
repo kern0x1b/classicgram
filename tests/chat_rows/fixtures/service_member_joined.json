@@ -1,0 +1,9 @@
+{
+  "@type": "message",
+  "id": 40894464,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000002},
+  "chat_id": -1001000000011,
+  "is_outgoing": false,
+  "date": 1700003700,
+  "content": {"@type": "messageChatAddMembers", "member_user_ids": [7000000003]}
+}

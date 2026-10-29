@@ -1,0 +1,11 @@
+{
+  "@type": "message",
+  "id": 62914560,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000002},
+  "chat_id": 7000000002,
+  "is_outgoing": true,
+  "date": 1700005900,
+  "effect_id": "5104841245755180586",
+  "paid_message_star_count": 0,
+  "content": {"@type": "messageText", "text": {"@type": "formattedText", "text": "Confetti!", "entities": []}, "link_preview": null, "link_preview_options": null}
+}

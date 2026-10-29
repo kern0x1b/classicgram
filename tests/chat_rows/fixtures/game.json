@@ -1,0 +1,21 @@
+{
+  "@type": "message",
+  "id": 28311552,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000003},
+  "chat_id": 7000000002,
+  "is_outgoing": false,
+  "date": 1700002500,
+  "content": {
+    "@type": "messageGame",
+    "game": {
+      "@type": "game",
+      "id": "5501",
+      "short_name": "tetris",
+      "title": "Tetris",
+      "text": {"@type": "formattedText", "text": "Stack the blocks", "entities": []},
+      "description": "Classic falling blocks",
+      "photo": {"@type": "photo", "has_stickers": false, "minithumbnail": null, "sizes": []},
+      "animation": null
+    }
+  }
+}
