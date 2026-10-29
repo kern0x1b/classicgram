@@ -1,6 +1,7 @@
 #import "TGChatHistoryCache.h"
 #import "TGChatHistoryCacheFileName.h"
 #import "TGVersionedCache.h"
+#import "TDLib.h"
 #import <UIKit/UIKit.h>
 
 const NSInteger TGChatHistoryCacheFormat = 1;
@@ -25,21 +26,42 @@ static NSArray *TGChatHistoryVolatileFileIdKeys(void) {
 	return @[ @"photoId", @"docId", @"coverFileId", @"richCoverFileId" ];
 }
 
-static id TGChatHistoryMessageWithFileIdsStripped(id message) {
+static id TGChatHistoryRawWithFileIdsStripped(id raw) {
+	if ([raw isKindOfClass:NSArray.class]) {
+		NSMutableArray *out = [NSMutableArray arrayWithCapacity:[raw count]];
+		for (id item in raw)
+			[out addObject:TGChatHistoryRawWithFileIdsStripped(item)];
+		return out;
+	}
+	if (![raw isKindOfClass:NSDictionary.class])
+		return raw;
+	BOOL isFile = [TDFile objectWithJSON:raw] != nil;
+	NSMutableDictionary *out = [NSMutableDictionary dictionary];
+	for (NSString *key in raw) {
+		if (isFile && [key isEqualToString:@"id"])
+			continue;
+		out[key] = TGChatHistoryRawWithFileIdsStripped(((NSDictionary *)raw)[key]);
+	}
+	return out;
+}
+
+static id TGChatHistoryMessageRestored(id message) {
 	if (![message isKindOfClass:NSDictionary.class])
 		return message;
-	NSMutableDictionary *mutable = nil;
-	for (NSString *key in TGChatHistoryVolatileFileIdKeys()) {
-		if (!((NSDictionary *)message)[key])
-			continue;
-		if (!mutable)
-			mutable = [message mutableCopy];
+	NSMutableDictionary *mutable = [message mutableCopy];
+	for (NSString *key in TGChatHistoryVolatileFileIdKeys())
 		[mutable removeObjectForKey:key];
+	for (NSString *key in message) {
+		TDMessage *typed = [TDMessage objectWithJSON:message[key]];
+		if (typed)
+			mutable[key] = typed;
 	}
-	return mutable ?: message;
+	return mutable;
 }
 
 static id TGChatHistoryPlistSafe(id value) {
+	if ([value isKindOfClass:TDMessage.class])
+		return TGChatHistoryPlistSafe(TGChatHistoryRawWithFileIdsStripped(((TDMessage *)value).rawJSON));
 	if ([value isKindOfClass:NSDictionary.class]) {
 		NSMutableDictionary *out = [NSMutableDictionary dictionary];
 		for (id key in value) {
@@ -211,7 +233,7 @@ static id TGChatHistoryPlistSafe(id value) {
 			break;
 		NSMutableArray *sanitized = [NSMutableArray arrayWithCapacity:messages.count];
 		for (id message in messages)
-			[sanitized addObject:TGChatHistoryMessageWithFileIdsStripped(message)];
+			[sanitized addObject:TGChatHistoryMessageRestored(message)];
 		_messagesByKey[key] = sanitized;
 		[_keysByAge addObject:key];
 	}

@@ -2,6 +2,7 @@
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
+#import "TGMessageMedia.h"
 #import "TGClient+Files.h"
 #import "TGMessageRowCell.h"
 #import "TGMosaicTileView.h"
@@ -400,9 +401,7 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 - (void)refreshQuotesShowingFile:(NSNumber *)fileId {
 	BOOL matched = NO;
 	for (NSDictionary *original in [self.quotes allValues]) {
-		NSNumber *photoId = [original[@"photoId"] isKindOfClass:NSNumber.class]
-			? original[@"photoId"]
-			: nil;
+		NSNumber *photoId = [TGMessageMedia mediaOf:original].thumbnailFileId;
 		if (!photoId || ![photoId isEqualToNumber:fileId])
 			continue;
 		NSNumber *originalId = [original[@"id"] isKindOfClass:NSNumber.class]
@@ -461,7 +460,7 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 	for (NSDictionary *m in self.messages) {
 		if (![m[@"kind"] isEqualToString:@"messageVoiceNote"])
 			continue;
-		NSNumber *docId = [m[@"docId"] isKindOfClass:NSNumber.class] ? m[@"docId"] : nil;
+		NSNumber *docId = [TGMessageMedia mediaOf:m].fileId;
 		if (!docId || ![docId isEqualToNumber:fileId])
 			continue;
 		NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
@@ -474,7 +473,7 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 - (void)refreshFileStatusForFile:(NSNumber *)fileId {
 	for (NSIndexPath *path in [self.table indexPathsForVisibleRows]) {
 		NSDictionary *m = [self messageAtRow:path.row];
-		NSNumber *docId = [m[@"docId"] isKindOfClass:NSNumber.class] ? m[@"docId"] : nil;
+		NSNumber *docId = [TGMessageMedia mediaOf:m].fileId;
 		if (!docId || ![docId isEqualToNumber:fileId])
 			continue;
 		UITableViewCell *raw = [self.table cellForRowAtIndexPath:path];

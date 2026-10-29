@@ -22,6 +22,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly, copy) NSArray<TGMessageMediaSize *> *sizes;
 @property (nonatomic, readonly, copy) NSString *fileName;
 @property (nonatomic, readonly, copy) NSString *mimeType;
+@property (nonatomic, readonly, copy) NSString *fileExtension;
 @property (nonatomic, readonly, nullable) TDFile *mainFile;
 @property (nonatomic, readonly) NSInteger duration;
 @property (nonatomic, readonly, copy) NSData *waveform;

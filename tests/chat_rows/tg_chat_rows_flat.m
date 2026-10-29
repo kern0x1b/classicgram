@@ -55,7 +55,6 @@ static NSDictionary<NSString *, NSArray<Class> *> *TGChatRowsFlatExpectations(vo
 			@"stickerSetId": @[NSNumber.class],
 			@"docMime": @[NSString.class],
 			@"caption": @[NSString.class],
-			@"docExtension": @[NSString.class],
 			@"docSize": @[NSNumber.class],
 			@"docDownloadedSize": @[NSNumber.class],
 			@"docLocal": @[NSNumber.class],
@@ -63,8 +62,6 @@ static NSDictionary<NSString *, NSArray<Class> *> *TGChatRowsFlatExpectations(vo
 			@"docPath": @[NSString.class],
 			@"livePeriod": @[NSNumber.class],
 			@"liveExpiresAt": @[NSNumber.class],
-			@"audioTitle": @[NSString.class],
-			@"audioPerformer": @[NSString.class],
 			@"service": @[NSNumber.class],
 			@"serviceNamesAuthor": @[NSNumber.class],
 			@"serviceActor": @[NSString.class],
@@ -259,10 +256,6 @@ void TGChatRowsCheckMediaFacts(TGChatRowsRun *run, NSDictionary *flat, TDMessage
 		key:@"duration" reason:@"typed duration differs from the flat duration"];
 	[run expect:[[flat[@"waveform"] isKindOfClass:NSData.class] ? flat[@"waveform"] : [NSData data] isEqualToData:media.waveform]
 		stage:@"media" key:@"waveform" reason:@"typed waveform differs from the flat waveform"];
-	[run expect:[TGChatRowsMediaString(flat[@"audioTitle"]) isEqualToString:media.title] stage:@"media"
-		key:@"audioTitle" reason:@"typed title differs from the flat audioTitle"];
-	[run expect:[TGChatRowsMediaString(flat[@"audioPerformer"]) isEqualToString:media.performer] stage:@"media"
-		key:@"audioPerformer" reason:@"typed performer differs from the flat audioPerformer"];
 	[run expect:TGChatRowsMediaNumber(flat[@"docSize"]) == media.fileSize stage:@"media"
 		key:@"docSize" reason:@"typed fileSize differs from the flat docSize"];
 	[run expect:TGChatRowsMediaNumber(flat[@"docDownloadedSize"]) == media.downloadedSize stage:@"media"

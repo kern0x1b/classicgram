@@ -1,6 +1,7 @@
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGMusicPlayer.h"
+#import "TGMessageMedia.h"
 #import "TGVoiceBubbleCell.h"
 #import "TGFileBubbleCell.h"
 #import "TGTheme.h"
@@ -90,7 +91,7 @@
 		: nil;
 	for (NSDictionary *m in self.messages) {
 		NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
-		NSNumber *docId = [m[@"docId"] isKindOfClass:NSNumber.class] ? m[@"docId"] : nil;
+		NSNumber *docId = [TGMessageMedia mediaOf:m].fileId;
 		if (!messageId || !docId)
 			continue;
 		if (fileId && ![docId isEqualToNumber:fileId])

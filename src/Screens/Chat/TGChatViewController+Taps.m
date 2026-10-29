@@ -11,6 +11,7 @@
 #import "TGClient+MessageContent.h"
 #import "TGClient+Premium.h"
 #import "TGMessageModel.h"
+#import "TGMessageMedia.h"
 #import "TGClient+Notifications.h"
 #import "TGFlattenMessage.h"
 #import "TGFileDownloadService.h"
@@ -62,7 +63,7 @@
 }
 
 - (void)openPhotoMessage:(NSDictionary *)m {
-	NSNumber *fileId = [m[@"photoId"] isKindOfClass:NSNumber.class] ? m[@"photoId"] : nil;
+	NSNumber *fileId = [TGMessageMedia mediaOf:m].thumbnailFileId;
 	if (!fileId)
 		return;
 	[self.photoFilesFailed removeObject:fileId];
@@ -71,8 +72,8 @@
 }
 
 - (void)playMovieMessage:(NSDictionary *)m {
-	NSNumber *docId = m[@"docId"];
-	if (![docId isKindOfClass:NSNumber.class])
+	NSNumber *docId = [TGMessageMedia mediaOf:m].fileId;
+	if (!docId)
 		return;
 	[self beginDownloadHUDForFile:[docId longLongValue]];
 	__weak typeof(self) weakSelf = self;
@@ -168,9 +169,9 @@
 		return;
 	}
 
-	if ([kind isEqualToString:@"messageSticker"] &&
-		[m[@"stickerSetId"] longLongValue] != 0) {
-		[self openStickerSetWithId:[m[@"stickerSetId"] longLongValue]];
+	int64_t stickerSetId = [TGMessageMedia mediaOf:m].stickerSetId;
+	if ([kind isEqualToString:@"messageSticker"] && stickerSetId != 0) {
+		[self openStickerSetWithId:stickerSetId];
 		return;
 	}
 
@@ -209,13 +210,14 @@
 	}
 
 	if ([kind isEqualToString:@"messageDocument"]) {
-		NSNumber *docId = [m[@"docId"] isKindOfClass:NSNumber.class] ? m[@"docId"] : nil;
+		TGMessageMedia *media = [TGMessageMedia mediaOf:m];
+		NSNumber *docId = media.fileId;
 		if (!docId)
 			return;
 		NSNumber *documentMessageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
 		if (!documentMessageId)
 			return;
-		NSString *name = [m[@"docName"] length] ? m[@"docName"] : @"file";
+		NSString *name = media.fileName.length ? media.fileName : @"file";
 		NSDictionary *state = [self fileStateFor:m];
 
 		if ([state[@"active"] boolValue] && ![state[@"local"] boolValue]) {
@@ -252,7 +254,7 @@
 				NSString *documents = [NSSearchPathForDirectoriesInDomains(
 					NSDocumentDirectory, NSUserDomainMask, YES) firstObject];
 				NSString *savedName = name.lastPathComponent;
-				NSString *docExtension = [m[@"docExtension"] isKindOfClass:NSString.class] ? m[@"docExtension"] : nil;
+				NSString *docExtension = [TGMessageMedia mediaOf:m].fileExtension;
 				if (docExtension.length && [[savedName pathExtension] length] == 0)
 					savedName = [savedName stringByAppendingPathExtension:docExtension];
 				NSString *saved = [documents stringByAppendingPathComponent:savedName];
@@ -271,8 +273,8 @@
 	}
 
 	if ([kind isEqualToString:@"messageVideoNote"]) {
-		NSNumber *docId = m[@"docId"];
-		if (![docId isKindOfClass:NSNumber.class])
+		NSNumber *docId = [TGMessageMedia mediaOf:m].fileId;
+		if (!docId)
 			return;
 		[self beginDownloadHUDForFile:[docId longLongValue]];
 		NSInteger videoNoteRow = indexPath.row;
@@ -609,8 +611,9 @@
 	if (!isVideo && ![kind isEqualToString:@"messagePhoto"])
 		return nil;
 
-	NSNumber *pictureId = [m[@"photoId"] isKindOfClass:NSNumber.class] ? m[@"photoId"] : nil;
-	NSNumber *movieId = [m[@"docId"] isKindOfClass:NSNumber.class] ? m[@"docId"] : nil;
+	TGMessageMedia *media = [TGMessageMedia mediaOf:m];
+	NSNumber *pictureId = media.thumbnailFileId;
+	NSNumber *movieId = media.fileId;
 	NSNumber *fullId = isVideo ? movieId : pictureId;
 	if (!fullId || [fullId longLongValue] <= 0)
 		return nil;
@@ -636,7 +639,7 @@
 		@"author" : author,
 		@"date" : m[@"date"] ?: @(0),
 		@"messageId" : m[@"id"] ?: @(0),
-		@"duration" : m[@"duration"] ?: @(0),
+		@"duration" : @(media.duration),
 		@"isVideo" : @(isVideo),
 		@"burns" : @([self messageBurnsOnOpening:m]),
 		@"destructTimer" : m[@"destructTimer"] ?: @0,

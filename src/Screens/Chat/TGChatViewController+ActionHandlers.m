@@ -3,6 +3,7 @@
 #import "TDLib.h"
 #import "TGNetworkDerivation.h"
 #import "TGMessageModel.h"
+#import "TGMessageMedia.h"
 #import "TGFlattenTranslationAnswer.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGTranslationResponseStaleness.h"
@@ -146,7 +147,7 @@
 		[self saveMediaMessageToCameraRoll:m];
 
 	} else if ([action isEqualToString:TGMessageActionSaveGif]) {
-		NSNumber *fileId = [m[@"docId"] isKindOfClass:NSNumber.class] ? m[@"docId"] : nil;
+		NSNumber *fileId = [TGMessageMedia mediaOf:m].fileId;
 		if (fileId) {
 			[[TGClient shared] saveGifWithFileId:[fileId longLongValue] completion:^(BOOL ok) {
 				TGChatViewController *strongSelf = weakSelf;
