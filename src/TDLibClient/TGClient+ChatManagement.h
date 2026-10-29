@@ -2,6 +2,7 @@
 
 @class TDChatInviteLink;
 @class TDChatInviteLinkInfo;
+@class TDChatInviteLinkMember;
 @class TDChatJoinRequest;
 @class TDError;
 
@@ -133,18 +134,17 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)membersJoinedViaInviteLink:(NSString *)link
 							inChat:(int64_t)chatId
 							 limit:(NSInteger)limit
-						completion:(void (^ _Nullable)(NSArray *members, NSInteger total, TDError *_Nullable error))completion;
+						completion:(void (^ _Nullable)(NSArray<TDChatInviteLinkMember *> *members, NSInteger total, TDError *_Nullable error))completion;
 
 - (void)membersJoinedViaInviteLink:(NSString *)link
 							inChat:(int64_t)chatId
-					   afterUserId:(int64_t)afterUserId
-					 afterJoinDate:(NSInteger)afterJoinDate
+					   afterMember:(TDChatInviteLinkMember *_Nullable)afterMember
 							 limit:(NSInteger)limit
-						completion:(void (^ _Nullable)(NSArray *members, NSInteger total, TDError *_Nullable error))completion;
+						completion:(void (^ _Nullable)(NSArray<TDChatInviteLinkMember *> *members, NSInteger total, TDError *_Nullable error))completion;
 
 - (void)membersJoinedViaPrimaryInviteLinkInChat:(int64_t)chatId
 										  limit:(NSInteger)limit
-									 completion:(void (^ _Nullable)(NSArray *members, NSInteger total, TDError *_Nullable error))completion;
+									 completion:(void (^ _Nullable)(NSArray<TDChatInviteLinkMember *> *members, NSInteger total, TDError *_Nullable error))completion;
 
 #pragma mark - joining by link
 

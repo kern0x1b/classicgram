@@ -8,7 +8,6 @@
 @class TDChatAdministratorRights;
 @class TDChatInviteLink;
 @class TDChatInviteLinkInfo;
-@class TDChatInviteLinkMember;
 @class TDChatJoinRequest;
 @class TDChatMemberStatus;
 @class TDChatPermissions;
@@ -27,7 +26,6 @@ NSDictionary *TGCMFlatComposerPermissions(TDChatPermissions * _Nullable memberPe
 NSDictionary *TGCMManagementInfo(TDChat *chat, TDSupergroup * _Nullable supergroup,
 	TDSupergroupFullInfo * _Nullable supergroupFull, TDBasicGroupFullInfo * _Nullable basicGroupFull);
 NSDictionary *TGCMFlatAdministrator(TDChatAdministrator *administrator, NSString *name);
-NSDictionary *TGCMFlatInviteLinkMember(TDChatInviteLinkMember *member, NSString *name);
 NSDictionary *TGCMFlatInactiveChat(TDChat *chat, TDSupergroup *supergroup);
 int64_t TGCMSenderUserId(TDMessageSender *sender);
 NSString *TGCMEventActionName(TDChatEventAction *action);

@@ -549,35 +549,27 @@ static NSDictionary *TGCMDict(id value) {
 - (void)membersJoinedViaInviteLink:(NSString *)link
 							inChat:(int64_t)chatId
 							 limit:(NSInteger)limit
-						completion:(void (^)(NSArray *members, NSInteger total, TDError *error))completion {
+						completion:(void (^)(NSArray<TDChatInviteLinkMember *> *members, NSInteger total, TDError *error))completion {
 	[self membersJoinedViaInviteLink:link
 							  inChat:chatId
-						 afterUserId:0
-					   afterJoinDate:0
+						 afterMember:nil
 							   limit:limit
 						  completion:completion];
 }
 
 - (void)membersJoinedViaInviteLink:(NSString *)link
 							inChat:(int64_t)chatId
-					   afterUserId:(int64_t)afterUserId
-					 afterJoinDate:(NSInteger)afterJoinDate
+					   afterMember:(TDChatInviteLinkMember *)afterMember
 							 limit:(NSInteger)limit
-						completion:(void (^)(NSArray *members, NSInteger total, TDError *error))completion {
+						completion:(void (^)(NSArray<TDChatInviteLinkMember *> *members, NSInteger total, TDError *error))completion {
 	if (!link.length) {
 		if (completion)
 			completion(@[], 0, TGCMFailure(@"Invite link is empty"));
 		return;
 	}
-	TDChatInviteLinkMember *offset = nil;
-	if (afterUserId != 0)
-		offset = [[TDChatInviteLinkMember alloc] initWithUserId:afterUserId joinedChatDate:(int32_t)afterJoinDate
-										viaChatFolderInviteLink:NO
-												 approverUserId:0];
-	__weak typeof(self) weakSelf = self;
 	[self sendFunction:[[TDGetChatInviteLinkMembers alloc] initWithChatId:chatId inviteLink:link
 											  onlyWithExpiredSubscription:NO
-															 offsetMember:offset
+															 offsetMember:afterMember
 																	limit:(int32_t)(limit > 0 ? limit : 50)]
 		typedCompletion:^(TDChatInviteLinkMembers *result, TDError *error) {
 			if (!completion)
@@ -586,16 +578,13 @@ static NSDictionary *TGCMDict(id value) {
 				completion(@[], 0, error);
 				return;
 			}
-			NSMutableArray *out = [NSMutableArray array];
-			for (TDChatInviteLinkMember *member in result.members)
-				[out addObject:TGCMFlatInviteLinkMember(member, [weakSelf nameForUserId:member.userId])];
-			completion(out, result.totalCount, nil);
+			completion(result.members, result.totalCount, nil);
 		}];
 }
 
 - (void)membersJoinedViaPrimaryInviteLinkInChat:(int64_t)chatId
 										  limit:(NSInteger)limit
-									 completion:(void (^)(NSArray *members, NSInteger total, TDError *error))completion {
+									 completion:(void (^)(NSArray<TDChatInviteLinkMember *> *members, NSInteger total, TDError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[self primaryInviteLinkForChat:chatId completion:^(NSString *link, TDError *error) {
 		if (error) {

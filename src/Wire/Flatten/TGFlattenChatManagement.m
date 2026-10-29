@@ -128,15 +128,6 @@ NSDictionary *TGCMFlatAdministrator(TDChatAdministrator *administrator, NSString
 	};
 }
 
-NSDictionary *TGCMFlatInviteLinkMember(TDChatInviteLinkMember *member, NSString *name) {
-	return @{
-		@"userId" : @(member.userId),
-		@"name" : name ?: @"",
-		@"date" : @(member.joinedChatDate),
-		@"approverId" : @(member.approverUserId),
-	};
-}
-
 NSDictionary *TGCMFlatInactiveChat(TDChat *chat, TDSupergroup *supergroup) {
 	return @{
 		@"id" : @(chat.identifier),

@@ -7,6 +7,7 @@
 #import "TGSeenByScreen.h"
 #import "TGLinkJoinsDataSource.h"
 #import "TGLinkJoinsScreen.h"
+#import "TDChatInviteLinkMember.h"
 #import "TGBotSearchDataSource.h"
 #import "TGBotSearchScreen.h"
 #import "TGStoryMessagePickerDataSource.h"
@@ -128,7 +129,7 @@ TGTestOutcome TGScreenSchemaLinkJoinsTestHeader(void) {
 	TGTestExpectTrue(&outcome, [[source headerText] isEqualToString:TGStr_InviteLink_PeopleJoinedShortNone()],
 		"a link nobody has used reads as no joins");
 
-	NSArray *members = @[ @{ @"userId" : @7, @"name" : @"Alice", @"date" : @0 } ];
+	NSArray *members = @[ [[TDChatInviteLinkMember alloc] initWithUserId:7 joinedChatDate:0 viaChatFolderInviteLink:NO approverUserId:0] ];
 	source.members = members;
 	source.total = 3;
 	NSString *latest = TGStr_InviteLink_JoinedShowingLatestFormat(3, 1);

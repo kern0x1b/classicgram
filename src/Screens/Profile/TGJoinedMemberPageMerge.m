@@ -1,27 +1,20 @@
 #import "TGJoinedMemberPageMerge.h"
+#import "TDLib.h"
 
-NSArray *TGJoinedMembersWithPageAppended(NSArray *existing, NSArray *page) {
-	if (![page isKindOfClass:[NSArray class]] || !page.count)
+NSArray<TDChatInviteLinkMember *> *TGJoinedMembersWithPageAppended(NSArray<TDChatInviteLinkMember *> *existing, NSArray<TDChatInviteLinkMember *> *page) {
+	if (!page.count)
 		return nil;
-	NSArray *kept = [existing isKindOfClass:[NSArray class]] ? existing : @[];
+	NSArray *kept = existing ?: @[];
 
 	NSMutableSet *known = [NSMutableSet set];
-	for (id member in kept) {
-		id userId = [member isKindOfClass:[NSDictionary class]] ? ((NSDictionary *)member)[@"userId"] : nil;
-		if ([userId isKindOfClass:[NSNumber class]])
-			[known addObject:userId];
-	}
+	for (TDChatInviteLinkMember *member in kept)
+		[known addObject:@(member.userId)];
 
 	NSMutableArray *fresh = [NSMutableArray array];
-	for (id member in page) {
-		if (![member isKindOfClass:[NSDictionary class]])
+	for (TDChatInviteLinkMember *member in page) {
+		if ([known containsObject:@(member.userId)])
 			continue;
-		id userId = ((NSDictionary *)member)[@"userId"];
-		if ([userId isKindOfClass:[NSNumber class]]) {
-			if ([known containsObject:userId])
-				continue;
-			[known addObject:userId];
-		}
+		[known addObject:@(member.userId)];
 		[fresh addObject:member];
 	}
 	if (!fresh.count)

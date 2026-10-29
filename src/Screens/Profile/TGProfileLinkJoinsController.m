@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TDChatInviteLinkMember.h"
 #import "TGProfileLinkJoinsController.h"
 #import "TGLinkJoinsDataSource.h"
 #import "TGLinkJoinsScreen.h"
@@ -6,6 +7,7 @@
 #import "TGClient+Contacts.h"
 #import "TGClient+Groups.h"
 #import "TGClient+ChatManagement.h"
+#import "TGClient+ChatState.h"
 #import "TGProfileViewController.h"
 #import "TGProfileViewControllerInternal.h"
 #import "TGJoinedMemberPageMerge.h"
@@ -30,7 +32,7 @@ static const NSInteger kJoinsPageLimit = 50;
 		source.onLoadMore = ^{
 			[weakSelf loadMoreJoins];
 		};
-		source.onOpen = ^(NSDictionary *member) {
+		source.onOpen = ^(TDChatInviteLinkMember *member) {
 			[weakSelf openMember:member];
 		};
 	}
@@ -59,21 +61,14 @@ static const NSInteger kJoinsPageLimit = 50;
 	if (self.loadingMore || self.source.exhausted || !self.link.length)
 		return;
 	self.loadingMore = YES;
-	NSDictionary *last = [self.source.members lastObject];
-	int64_t afterUserId = [last[@"userId"] isKindOfClass:[NSNumber class]]
-		? [last[@"userId"] longLongValue]
-		: 0;
-	NSInteger afterJoinDate = [last[@"date"] isKindOfClass:[NSNumber class]]
-		? [last[@"date"] integerValue]
-		: 0;
+	TDChatInviteLinkMember *last = self.source.members.lastObject;
 	NSInteger generation = self.joinsGeneration;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] membersJoinedViaInviteLink:self.link
 										   inChat:self.chatId
-									  afterUserId:afterUserId
-									afterJoinDate:afterJoinDate
+									  afterMember:last
 											limit:kJoinsPageLimit
-									   completion:^(NSArray *members, NSInteger total, TDError *error) {
+									   completion:^(NSArray<TDChatInviteLinkMember *> *members, NSInteger total, TDError *error) {
 										   TGProfileLinkJoinsController *strongSelf = weakSelf;
 										   if (!strongSelf || strongSelf.joinsGeneration != generation)
 											   return;
@@ -93,11 +88,11 @@ static const NSInteger kJoinsPageLimit = 50;
 									   }];
 }
 
-- (void)openMember:(NSDictionary *)member {
-	int64_t userId = TGProfileInt64([member objectForKey:@"userId"]);
+- (void)openMember:(TDChatInviteLinkMember *)member {
+	int64_t userId = member.userId;
 	if (!userId)
 		return;
-	NSString *name = TGProfileText([member objectForKey:@"name"]) ?: @"";
+	NSString *name = [[TGClient shared] nameForUserId:userId] ?: @"";
 	UINavigationController *navigation = self.navigationController;
 	if (!navigation)
 		return;
