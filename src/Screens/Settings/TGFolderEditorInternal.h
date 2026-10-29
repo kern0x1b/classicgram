@@ -1,11 +1,12 @@
 #import "TGFolderEditorViewController.h"
 
+@class TDChatFolder;
 @class TDChatFolderInviteLink;
 
 @interface TGFolderEditorViewController () <UIAlertViewDelegate, UIActionSheetDelegate>
 
 @property (nonatomic, assign, readonly) NSInteger folderId;
-@property (nonatomic, strong) NSMutableDictionary *draft;
+@property (nonatomic, strong) TDChatFolder *draft;
 @property (nonatomic, assign) BOOL draftLoaded;
 @property (nonatomic, assign) BOOL savingDraft;
 @property (nonatomic, assign) NSInteger chosenChatLimit;
@@ -25,7 +26,6 @@
 - (void)loadDraft;
 - (void)commitDraft;
 - (void)refreshDefaultIcon;
-- (NSMutableArray *)mutableIdsFrom:(id)value;
 - (void)loadChosenChatLimit;
 - (void)loadFolderLimit;
 - (BOOL)folderLimitReached;

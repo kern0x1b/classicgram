@@ -1,6 +1,7 @@
 #import <Foundation/Foundation.h>
 
 @class TDChat;
+@class TDChatFolder;
 @class TDMessage;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -32,6 +33,6 @@ NSString *_Nullable TGChatMinithumbnailBase64(TDChat *chat);
 NSInteger TGChatUnreadContribution(TDChat *chat);
 NSInteger TGChatUnreadBadgeCount(NSArray<TDChat *> *chats, BOOL countsChats, BOOL includesMuted,
 	BOOL (^isMuted)(TDChat *chat));
-BOOL TGChatFolderExclusionAllows(NSDictionary *_Nullable folder, TDChat *chat, BOOL muted);
+BOOL TGChatFolderExclusionAllows(TDChatFolder *_Nullable folder, TDChat *_Nullable chat, BOOL muted);
 
 NS_ASSUME_NONNULL_END

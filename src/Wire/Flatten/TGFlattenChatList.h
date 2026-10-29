@@ -9,7 +9,11 @@ NS_ASSUME_NONNULL_BEGIN
 
 TDChatList *TGChatListToTD(TGChatListId list);
 TGChatListId TGChatListIdFromTD(TDChatList *_Nullable list);
+TDChatFolder *TGChatFolderEmpty(void);
 TDChatFolderName *TGChatFolderNameForTitle(TDChatFolderName *_Nullable wireName, NSString *_Nullable title);
-NSDictionary *_Nullable TGChatFolderRow(TDChatFolder *_Nullable folder, NSNumber *_Nullable folderId);
+BOOL TGChatFolderFlag(TDChatFolder *folder, NSString *key);
+TDChatFolder *TGChatFolderWithFlag(TDChatFolder *folder, NSString *key, BOOL on);
+NSArray<NSNumber *> *TGChatFolderChatIds(TDChatFolder *folder, NSString *key);
+TDChatFolder *TGChatFolderWithChatIds(TDChatFolder *folder, NSString *key, NSArray<NSNumber *> *chatIds);
 
 NS_ASSUME_NONNULL_END
