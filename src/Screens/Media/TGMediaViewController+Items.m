@@ -168,7 +168,6 @@ NSDictionary *TGMediaItemFromMessage(NSDictionary *message) {
 
 	NSMutableDictionary *item = [NSMutableDictionary dictionaryWithDictionary:@{
 		@"message" : typed,
-		@"messageId" : @(typed.identifier),
 		@"thumbId" : [thumbId isKindOfClass:NSNumber.class] ? thumbId : (fullId ?: @(0)),
 		@"fullId" : [fullId isKindOfClass:NSNumber.class] ? fullId : (thumbId ?: @(0)),
 		@"duration" : @(duration),
@@ -176,7 +175,6 @@ NSDictionary *TGMediaItemFromMessage(NSDictionary *message) {
 		@"caption" : caption,
 		@"author" : author,
 		@"fileType" : fileType,
-		@"date" : @(typed.date),
 	}];
 	if ([thumbUniqueId isKindOfClass:NSString.class] && thumbUniqueId.length)
 		item[@"thumbUniqueId"] = thumbUniqueId;
@@ -376,7 +374,7 @@ NSDictionary *TGMediaListItemFromMessage(NSDictionary *message, NSInteger scope)
 		return nil;
 
 	NSMutableDictionary *item = [NSMutableDictionary dictionaryWithDictionary:@{
-		@"messageId" : @(typed.identifier),
+		@"message" : typed,
 		@"chatId" : @(typed.chatId),
 		@"title" : fields[@"title"] ?: @"",
 		@"detail" : fields[@"detail"] ?: @"",
@@ -386,7 +384,6 @@ NSDictionary *TGMediaListItemFromMessage(NSDictionary *message, NSInteger scope)
 		@"duration" : fields[@"duration"] ?: @(0),
 		@"mime" : fields[@"mime"] ?: @"",
 		@"fileType" : fields[@"fileType"] ?: TGFileTypeDocument,
-		@"date" : @(typed.date),
 		@"outgoing" : @(typed.isOutgoing),
 		@"senderId" : @(TGMessageSenderUserId(typed)),
 		@"senderName" : TGMediaSenderName(typed),

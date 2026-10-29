@@ -92,7 +92,7 @@ UIImage *TGMediaMinithumbImage(NSDictionary *item) {
 			return TGMediaMinithumbImage(item);
 		};
 		NSString *identifier = [NSString stringWithFormat:@"media.row.%lld",
-			[self.items[base][@"messageId"] longLongValue]];
+			((TDMessage *)self.items[base][@"message"]).identifier];
 		[rows addObject:[TGTableRow componentRowWithIdentifier:identifier
 														height:(NSInteger)kMediaRowHeight
 														  data:data]];
@@ -115,7 +115,7 @@ UIImage *TGMediaMinithumbImage(NSDictionary *item) {
 		}
 
 		NSString *identifier = [NSString stringWithFormat:@"media.item.%lld",
-			[item[@"messageId"] longLongValue]];
+			((TDMessage *)item[@"message"]).identifier];
 		TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:identifier
 														  title:item[@"title"]
 													   subtitle:detail
@@ -218,7 +218,7 @@ UIImage *TGMediaMinithumbImage(NSDictionary *item) {
 	if (index >= (NSInteger)self.items.count)
 		index = (NSInteger)self.items.count - 1;
 
-	NSString *month = TGMediaMonthForDate([self.items[index][@"date"] integerValue]);
+	NSString *month = TGMediaMonthForDate(((TDMessage *)self.items[index][@"message"]).date);
 	if (month.length == 0)
 		return;
 

@@ -135,7 +135,7 @@
 	if (messageId == 0)
 		return;
 	for (NSDictionary *item in self.items) {
-		if ([item[@"messageId"] longLongValue] == messageId)
+		if (((TDMessage *)item[@"message"]).identifier == messageId)
 			return;
 	}
 
@@ -166,7 +166,7 @@
 - (void)prependMatchedMessage:(NSDictionary *)message scope:(NSInteger)scope {
 	int64_t messageId = [message[@"id"] longLongValue];
 	for (NSDictionary *item in self.items) {
-		if ([item[@"messageId"] longLongValue] == messageId)
+		if (((TDMessage *)item[@"message"]).identifier == messageId)
 			return;
 	}
 
@@ -182,7 +182,7 @@
 
 - (NSInteger)indexOfItemWithMessageId:(int64_t)messageId {
 	for (NSInteger i = 0; i < (NSInteger)self.items.count; i++) {
-		if ([self.items[i][@"messageId"] longLongValue] == messageId)
+		if (((TDMessage *)self.items[i][@"message"]).identifier == messageId)
 			return i;
 	}
 	return NSNotFound;

@@ -37,7 +37,7 @@
 		return;
 
 	BOOL burns = [item[@"burns"] boolValue];
-	BOOL hasMessage = self.chatId != 0 && [item[@"messageId"] longLongValue] != 0;
+	BOOL hasMessage = self.chatId != 0 && ((TDMessage *)item[@"message"]).identifier != 0;
 	NSNumber *fileId = item[@"fullId"];
 	BOOL hasFile = [fileId isKindOfClass:[NSNumber class]] && [fileId longLongValue] > 0;
 
@@ -47,7 +47,7 @@
 	}
 
 	int64_t chatId = self.chatId;
-	int64_t messageId = [item[@"messageId"] longLongValue];
+	int64_t messageId = ((TDMessage *)item[@"message"]).identifier;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] propertiesOfMessage:messageId
 									 inChat:chatId
@@ -57,8 +57,8 @@
 										 if (!strongSelf || strongSelf.chatId != chatId)
 											 return;
 										 NSDictionary *stillItem = [strongSelf currentItem];
-										 if (![stillItem[@"messageId"] isKindOfClass:NSNumber.class] ||
-											 [stillItem[@"messageId"] longLongValue] != messageId)
+										 if (
+											 ((TDMessage *)stillItem[@"message"]).identifier != messageId)
 											 return;
 										 BOOL canForward = [properties isKindOfClass:NSDictionary.class] &&
 											 [properties[@"canForward"] boolValue];
@@ -71,7 +71,7 @@
 
 - (void)presentActionsSheetWithItem:(NSDictionary *)item canForward:(BOOL)canForward canSave:(BOOL)canSave hasFile:(BOOL)hasFile {
 	BOOL burns = [item[@"burns"] boolValue];
-	BOOL hasMessage = self.chatId != 0 && [item[@"messageId"] longLongValue] != 0;
+	BOOL hasMessage = self.chatId != 0 && ((TDMessage *)item[@"message"]).identifier != 0;
 
 	NSMutableArray *actions = [NSMutableArray array];
 	if (hasMessage && !burns && canForward)
@@ -115,7 +115,7 @@
 	if (!item)
 		return;
 	int64_t chatId = self.chatId;
-	int64_t messageId = [item[@"messageId"] longLongValue];
+	int64_t messageId = ((TDMessage *)item[@"message"]).identifier;
 	if (chatId == 0 || messageId == 0)
 		return;
 
@@ -128,8 +128,8 @@
 										 if (!strongSelf || strongSelf.chatId != chatId)
 											 return;
 										 NSDictionary *stillItem = [strongSelf currentItem];
-										 if (![stillItem[@"messageId"] isKindOfClass:NSNumber.class] ||
-											 [stillItem[@"messageId"] longLongValue] != messageId)
+										 if (
+											 ((TDMessage *)stillItem[@"message"]).identifier != messageId)
 											 return;
 										 BOOL canDeleteForEveryone = [properties isKindOfClass:NSDictionary.class] &&
 											 [properties[@"canDeleteForEveryone"] boolValue];
@@ -257,7 +257,7 @@
 
 - (void)showCurrentItemInChat {
 	NSDictionary *item = [self currentItem];
-	int64_t messageId = [item[@"messageId"] longLongValue];
+	int64_t messageId = ((TDMessage *)item[@"message"]).identifier;
 	if (messageId == 0 || !self.onShowInChat)
 		return;
 
@@ -329,8 +329,8 @@
 
 - (void)forwardCurrentItem {
 	NSDictionary *item = [self currentItem];
-	NSNumber *messageId = item[@"messageId"];
-	if (![messageId isKindOfClass:NSNumber.class] || [messageId longLongValue] == 0)
+	NSNumber *messageId = @(((TDMessage *)item[@"message"]).identifier);
+	if ([messageId longLongValue] == 0)
 		return;
 
 	self.pendingForwardMessageId = messageId;
@@ -380,8 +380,8 @@
 
 - (void)deleteCurrentItemForEveryone:(BOOL)forEveryone {
 	NSDictionary *item = [self currentItem];
-	NSNumber *messageId = item[@"messageId"];
-	if (![messageId isKindOfClass:NSNumber.class] || [messageId longLongValue] == 0)
+	NSNumber *messageId = @(((TDMessage *)item[@"message"]).identifier);
+	if ([messageId longLongValue] == 0)
 		return;
 
 	int64_t identifier = [messageId longLongValue];

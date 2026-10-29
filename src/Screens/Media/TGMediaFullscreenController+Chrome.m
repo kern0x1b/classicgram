@@ -427,7 +427,7 @@
 	NSString *author = item[@"author"];
 	_captionLabel.text = [caption isKindOfClass:NSString.class] ? caption : @"";
 	_authorLabel.text = [author isKindOfClass:NSString.class] ? author : @"";
-	_dateLabel.text = TGMediaDayForDate([item[@"date"] integerValue]);
+	_dateLabel.text = TGMediaDayForDate(((TDMessage *)item[@"message"]).date);
 	_dateLabel.frame = CGRectMake(_dateLabel.frame.origin.x,
 		_authorLabel.text.length > 0 ? 23.0f : 14.0f,
 		_dateLabel.frame.size.width, _dateLabel.frame.size.height);
@@ -438,7 +438,7 @@
 	_authorLabel.alpha = isVideo ? 0.0f : 1.0f;
 	_dateLabel.alpha = isVideo ? 0.0f : 1.0f;
 	_captionPanel.alpha = (isVideo || _chromeHidden) ? 0.0f : 1.0f;
-	_deleteButton.hidden = (self.chatId == 0 || [item[@"messageId"] longLongValue] == 0);
+	_deleteButton.hidden = (self.chatId == 0 || ((TDMessage *)item[@"message"]).identifier == 0);
 
 	[self updateLoadingChrome];
 }
