@@ -463,15 +463,12 @@ TGTestOutcome TGFlattenMessageTestPollOptionPercentagesSurviveFlatteningWithoutF
 				"every option TDLib sent must survive flattening, none dropped or merged");
 
 		NSInteger directSum = 0;
-		NSInteger floatRoundTripSum = 0;
 		for (NSUInteger i = 0; i < percentages.count; i++) {
 			NSInteger votePercentage = pollOptions[i].votePercentage;
 			TGTestExpectEqualInteger(&outcome, votePercentage, percentages[i].integerValue,
 					"vote_percentage must round-trip through flattening exactly, untouched");
 
 			directSum += votePercentage;
-			CGFloat fraction = votePercentage / 100.0f;
-			floatRoundTripSum += (int)(fraction * 100);
 		}
 
 		TGTestExpectEqualInteger(&outcome, directSum, 100,
