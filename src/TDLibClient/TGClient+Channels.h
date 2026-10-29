@@ -2,6 +2,8 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+@class TDChatBoostLevelFeatures;
+@class TDChatBoostSlot;
 @class TDError;
 
 @interface TGClient (Channels)
@@ -59,11 +61,11 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)boostStatusForChat:(int64_t)chatId
 				completion:(void (^ _Nullable)(NSDictionary *_Nullable status, TDError *_Nullable error))completion;
 
-- (void)channelBoostSlotsWithCompletion:(void (^ _Nullable)(NSArray *_Nullable slots, TDError *_Nullable error))completion;
+- (void)channelBoostSlotsWithCompletion:(void (^_Nullable)(NSArray<TDChatBoostSlot *> *_Nullable slots, TDError *_Nullable error))completion;
 
 - (void)boostChat:(int64_t)chatId
 	  withSlotIds:(NSArray *)slotIds
-	   completion:(void (^ _Nullable)(NSArray *_Nullable slots, TDError *_Nullable error))completion;
+	   completion:(void (^_Nullable)(NSArray<TDChatBoostSlot *> *_Nullable slots, TDError *_Nullable error))completion;
 
 - (void)boostLinkForChat:(int64_t)chatId
 			  completion:(void (^ _Nullable)(NSString *_Nullable link, BOOL isPublic, TDError *_Nullable error))completion;
@@ -81,10 +83,10 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)boostLevelFeaturesForChannel:(BOOL)isChannel
 							   level:(NSInteger)level
-						  completion:(void (^ _Nullable)(NSDictionary *_Nullable features, TDError *_Nullable error))completion;
+						  completion:(void (^_Nullable)(TDChatBoostLevelFeatures *_Nullable features, TDError *_Nullable error))completion;
 
 - (void)boostLevelFeatureTableForChannel:(BOOL)isChannel
-							  completion:(void (^ _Nullable)(NSArray *_Nullable levels, NSDictionary *_Nullable minimums, TDError *_Nullable error))completion;
+							  completion:(void (^_Nullable)(NSArray<TDChatBoostLevelFeatures *> *_Nullable levels, NSDictionary *_Nullable minimums, TDError *_Nullable error))completion;
 
 #pragma mark - similar channels
 

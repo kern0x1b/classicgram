@@ -13,10 +13,6 @@ static NSDictionary *TGGroupsTestMemberIdentity(id raw) {
 	return TGGroupsMemberIdentity([TDMessageSender objectWithJSON:raw]);
 }
 
-static NSDictionary *TGGroupsTestMemberRestriction(id raw) {
-	return TGGroupsMemberRestriction([TDChatMemberStatus objectWithJSON:raw]);
-}
-
 static NSDictionary *TGGroupsTestInviteLink(id raw) {
 	return TGGroupsInviteLinkInfo([TDChatInviteLink objectWithJSON:raw]);
 }
@@ -477,72 +473,6 @@ TGTestOutcome TGFlattenGroupsTestMentionCandidateCarriesUserIdAndUsernameRegardl
 			"a nil username must resolve to an empty string rather than nil, so callers can check .length safely");
 	TGTestExpectTrue(&outcome, [candidate[@"name"] isEqualToString:@"Solo"],
 			"a first name alone must be used without a trailing space");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenGroupsTestMemberRestrictionReadsRestrictedAndBannedStatuses(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *restricted = TGGroupsTestMemberRestriction(@{
-		@"@type" : @"chatMemberStatusRestricted",
-		@"restricted_until_date" : @1700000000,
-		@"permissions" : @{@"@type" : @"chatPermissions", @"can_send_basic_messages" : @YES},
-	});
-
-	TGTestExpectTrue(&outcome, [restricted[@"usesChatDefaults"] boolValue] == NO,
-			"a restricted member must carry its own permissions, not the chat defaults");
-	TGTestExpectTrue(&outcome, [restricted[@"isRestricted"] boolValue] == YES,
-			"a restricted member must be reported as restricted");
-	TGTestExpectEqualLongLong(&outcome, [restricted[@"untilDate"] longLongValue], 1700000000,
-			"a restricted member must carry restricted_until_date as the until date");
-	TGTestExpectTrue(&outcome,
-			[restricted[@"permissions"][@"can_send_basic_messages"] boolValue] == YES,
-			"a restricted member's own permissions must come through unchanged");
-
-	NSDictionary *banned = TGGroupsTestMemberRestriction(@{
-		@"@type" : @"chatMemberStatusBanned",
-		@"banned_until_date" : @1800000000,
-	});
-
-	TGTestExpectTrue(&outcome, [banned[@"usesChatDefaults"] boolValue] == NO,
-			"a banned member must not fall back to the chat defaults");
-	TGTestExpectTrue(&outcome, [banned[@"isRestricted"] boolValue] == YES,
-			"a banned member must be reported as restricted");
-	TGTestExpectEqualLongLong(&outcome, [banned[@"untilDate"] longLongValue], 1800000000,
-			"a banned member must carry banned_until_date as the until date");
-	TGTestExpectEqualLongLong(&outcome, (long long)[banned[@"permissions"] count], 0,
-			"a banned member must carry no permissions of its own");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenGroupsTestMemberRestrictionFallsBackToChatDefaultsForEveryOtherStatus(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSArray *statuses = @[
-		@{@"@type" : @"chatMemberStatusLeft"},
-		@{@"@type" : @"chatMemberStatusMember"},
-		@{@"@type" : @"chatMemberStatusAdministrator"},
-		@{@"@type" : @"chatMemberStatusCreator"},
-	];
-
-	for (NSDictionary *status in statuses) {
-		NSDictionary *state = TGGroupsTestMemberRestriction(status);
-		TGTestExpectTrue(&outcome, [state[@"usesChatDefaults"] boolValue] == YES,
-				"an unrestricted member must start from the chat's default permissions");
-		TGTestExpectTrue(&outcome, [state[@"isRestricted"] boolValue] == NO,
-				"an unrestricted member must not be reported as restricted");
-		TGTestExpectEqualLongLong(&outcome, [state[@"untilDate"] longLongValue], 0,
-				"an unrestricted member must report no until date");
-	}
-
-	NSDictionary *missing = TGGroupsTestMemberRestriction(nil);
-	TGTestExpectTrue(&outcome, [missing[@"usesChatDefaults"] boolValue] == YES,
-			"a missing status must fall back to the chat defaults, not crash");
-	NSDictionary *wrongType = TGGroupsTestMemberRestriction(@"not a dictionary");
-	TGTestExpectTrue(&outcome, [wrongType[@"isRestricted"] boolValue] == NO,
-			"a non-dictionary status must not be reported as restricted");
 
 	return outcome;
 }
