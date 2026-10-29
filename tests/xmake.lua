@@ -451,6 +451,7 @@ local host_tests = {
     "joined_member_page_merge/tg_joined_member_page_merge_tests.m",
     "owned_set_page_merge/tg_owned_set_page_merge_tests.m",
     "td_models/tg_td_models_tests.m",
+    "tdlib_strict/tg_tdlib_strict_tests.m",
     "groups_derivation/tg_groups_derivation_tests.m",
     "channels_derivation/tg_channels_derivation_tests.m",
     "messages_derivation/tg_messages_derivation_tests.m",
@@ -651,9 +652,12 @@ target("host-tests")
     add_tests("default")
     on_load(function (target)
         local generated = path.join(os.projectdir(), "build", "generated", "tdlib")
-        import("tools.tdlib.generate", {rootdir = os.projectdir()}).generate(path.join(os.projectdir(), "tdlib", "td_api.tl"), generated, {xmake_lua = path.join(os.projectdir(), "xmake.lua")})
+        local senders = path.join(os.projectdir(), "build", "generated", "tdlib-senders")
+        import("tools.tdlib.generate", {rootdir = os.projectdir()}).generate(path.join(os.projectdir(), "tdlib", "td_api.tl"), generated, {xmake_lua = path.join(os.projectdir(), "xmake.lua"), encode_all = true, senders_dir = senders})
         target:add("files", path.join(generated, "*.m"))
         target:add("includedirs", generated)
+        target:add("files", path.join(senders, "*.m"))
+        target:add("includedirs", senders)
         local screens = path.join(os.projectdir(), "build", "generated", "screens")
         import("tools.screens.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), screens)
         target:add("files", path.join(screens, "*.m"))
