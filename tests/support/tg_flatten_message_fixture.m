@@ -12,6 +12,8 @@ NSDictionary *TGFlattenMessageFixtureWithTypedMessage(NSDictionary *flat) {
 		@"@type" : @"message",
 		@"id" : flat[@"id"] ?: @0,
 		@"is_outgoing" : flat[@"outgoing"] ?: @NO,
+		@"is_channel_post" : flat[@"channelPost"] ?: @NO,
+		@"via_bot_user_id" : flat[@"viaBotId"] ?: @0,
 		@"date" : flat[@"date"] ?: @0,
 		@"content" : @{@"@type" : flat[@"kind"] ?: @"messageText"},
 	}];

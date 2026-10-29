@@ -47,8 +47,10 @@ static TGMessageItemResolvedInputs *TGTestPhotoInputs(CGSize picture) {
 static TDMessage *TGTestCommentCarrier(BOOL hasThread) {
 	NSDictionary *json = hasThread
 		? @{@"@type" : @"message",
+			  @"is_channel_post" : @YES,
 			  @"interaction_info" : @{@"@type" : @"messageInteractionInfo", @"reply_info" : @{@"@type" : @"messageReplyInfo"}}}
-		: @{@"@type" : @"message"};
+		: @{@"@type" : @"message",
+			  @"is_channel_post" : @YES};
 	return [TDMessage objectWithJSON:json];
 }
 

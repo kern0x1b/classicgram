@@ -339,7 +339,7 @@
 			continue;
 
 		BOOL ownSenderMatches = TGMessageSenderUserId(m) == userId;
-		BOOL viaBotMatches = [m[@"viaBotId"] longLongValue] == userId;
+		BOOL viaBotMatches = TGMessageModel(m).viaBotUserId == userId;
 
 		BOOL quotedSenderMatches = NO;
 		NSNumber *replyId = [m[@"replyId"] isKindOfClass:NSNumber.class] ? m[@"replyId"] : nil;
@@ -388,7 +388,7 @@
 			return;
 		case TGBubbleCellPartDayPlate: {
 			NSDictionary *m = [self messageAtRow:row];
-			[self openDayCalendarAroundDate:[m[@"date"] doubleValue]];
+			[self openDayCalendarAroundDate:TGMessageModel(m).date];
 			return;
 		}
 		case TGBubbleCellPartComments:

@@ -23,7 +23,7 @@
 				[self.readMessageIds addObject:m[@"id"]];
 				[fresh addObject:m[@"id"]];
 			}
-			if ([m[@"channelPost"] boolValue]) {
+			if (TGMessageModel(m).isChannelPost) {
 				NSNumber *messageId = m[@"id"];
 				[currentlyVisibleChannelPostIds addObject:messageId];
 				int32_t seenRatio = rowFrame.size.height > 0

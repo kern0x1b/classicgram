@@ -432,7 +432,7 @@
 
 	self.pendingDeleteMessage = m;
 	self.pendingDeleteForEveryone = forEveryone;
-	NSTimeInterval sentAt = [m[@"date"] doubleValue];
+	NSTimeInterval sentAt = TGMessageModel(m).date;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] optionNamed:@"suggested_post_lifetime_min" completion:^(TDOptionValue *value, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
