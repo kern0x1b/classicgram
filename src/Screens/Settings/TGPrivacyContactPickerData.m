@@ -1,3 +1,5 @@
+#import "TDUser.h"
+#import "TDUsernames.h"
 #import "TGPrivacyContactPickerData.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -11,26 +13,23 @@
 	return data;
 }
 
-+ (instancetype)dataFromUser:(NSDictionary *)user chosen:(NSArray *)chosen {
-	id userId = user[@"id"];
-	BOOL isChosen = userId && [chosen containsObject:userId];
++ (instancetype)dataFromUser:(TDUser *)user chosen:(NSArray *)chosen {
+	BOOL isChosen = [chosen containsObject:@(user.identifier)];
 	return [self dataWithTitle:[self nameOfUser:user] chosen:isChosen];
 }
 
-+ (NSString *)nameOfUser:(NSDictionary *)user {
++ (NSString *)nameOfUser:(TDUser *)user {
 	NSMutableString *name = [NSMutableString string];
-	id first = user[@"first_name"];
-	id last = user[@"last_name"];
-	if ([first isKindOfClass:[NSString class]])
-		[name appendString:first];
-	if ([last isKindOfClass:[NSString class]] && [last length]) {
+	if (user.firstName.length)
+		[name appendString:user.firstName];
+	if (user.lastName.length) {
 		if (name.length)
 			[name appendString:@" "];
-		[name appendString:last];
+		[name appendString:user.lastName];
 	}
 	if (!name.length) {
-		id username = user[@"username"];
-		if ([username isKindOfClass:[NSString class]] && [username length])
+		NSString *username = user.usernames.activeUsernames.firstObject;
+		if (username.length)
 			return username;
 		return TGStr_Contacts_UnknownName();
 	}

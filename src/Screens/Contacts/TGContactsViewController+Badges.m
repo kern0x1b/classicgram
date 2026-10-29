@@ -1,3 +1,4 @@
+#import "TDUser.h"
 #import "TGContactsViewControllerInternal.h"
 #import "TGContactsService.h"
 #import "TGFileDownloadService.h"
@@ -20,9 +21,9 @@
 	return fileId ? [self.emojiStatusImages objectForKey:fileId] : nil;
 }
 
-- (void)loadBadgesForUser:(NSDictionary *)u {
-	NSNumber *userId = [u[@"id"] isKindOfClass:NSNumber.class] ? u[@"id"] : nil;
-	if (!userId || self.badges[userId] || [self.badgesRequested containsObject:userId])
+- (void)loadBadgesForUser:(TDUser *)u {
+	NSNumber *userId = @(u.identifier);
+	if (self.badges[userId] || [self.badgesRequested containsObject:userId])
 		return;
 	[self.badgesRequested addObject:userId];
 
@@ -39,9 +40,9 @@
 						  }];
 }
 
-- (void)loadEmojiStatusForUser:(NSDictionary *)u {
-	NSNumber *userId = [u[@"id"] isKindOfClass:NSNumber.class] ? u[@"id"] : nil;
-	if (!userId || self.emojiStatusIcons[userId] || [self.emojiStatusIconsRequested containsObject:userId])
+- (void)loadEmojiStatusForUser:(TDUser *)u {
+	NSNumber *userId = @(u.identifier);
+	if (self.emojiStatusIcons[userId] || [self.emojiStatusIconsRequested containsObject:userId])
 		return;
 	[self.emojiStatusIconsRequested addObject:userId];
 

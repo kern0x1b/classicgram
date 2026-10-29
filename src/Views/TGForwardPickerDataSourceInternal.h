@@ -28,7 +28,7 @@
 
 @interface TGForwardPickerDataSource (Picking)
 
-- (void)pickRow:(NSDictionary *)row;
+- (void)pickRow:(id)row;
 - (void)finishMultiplePicks;
 
 @end

@@ -1,18 +1,16 @@
 #import "TGContactsViewControllerInternal.h"
 #import "TGContactsService.h"
+#import "TDUser.h"
+#import "TDUsernames.h"
 
 @implementation TGContactsViewController (Filtering)
 
-- (BOOL)matchesQuery:(NSDictionary *)u query:(NSString *)query {
+- (BOOL)matchesQuery:(TDUser *)u query:(NSString *)query {
 	if ([TGContactName(u) rangeOfString:query options:NSCaseInsensitiveSearch].length)
 		return YES;
-	if ([TGContactString(u, @"username") rangeOfString:query
-											   options:NSCaseInsensitiveSearch]
-			.length)
+	if ([u.usernames.activeUsernames.firstObject rangeOfString:query options:NSCaseInsensitiveSearch].length)
 		return YES;
-	if ([TGContactString(u, @"phone") rangeOfString:query
-											options:NSCaseInsensitiveSearch]
-			.length)
+	if ([u.phoneNumber rangeOfString:query options:NSCaseInsensitiveSearch].length)
 		return YES;
 	return NO;
 }
@@ -26,17 +24,15 @@
 	}
 	NSMutableArray *out = [NSMutableArray array];
 	NSMutableSet *seen = [NSMutableSet set];
-	for (NSDictionary *u in self.users) {
+	for (TDUser *u in self.users) {
 		if (![self matchesQuery:u query:query])
 			continue;
 		[out addObject:u];
-		[seen addObject:@([u[@"id"] longLongValue])];
+		[seen addObject:@(u.identifier)];
 	}
 	if ([self.serverQuery isEqualToString:query]) {
-		for (NSDictionary *u in self.serverUsers) {
-			if (![u isKindOfClass:NSDictionary.class])
-				continue;
-			NSNumber *key = @([u[@"id"] longLongValue]);
+		for (TDUser *u in self.serverUsers) {
+			NSNumber *key = @(u.identifier);
 			if (key.longLongValue == 0 || [seen containsObject:key])
 				continue;
 			[seen addObject:key];

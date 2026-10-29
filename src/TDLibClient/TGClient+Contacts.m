@@ -27,18 +27,6 @@ static NSArray *TGArray(id value) {
 	return [value isKindOfClass:NSArray.class] ? value : nil;
 }
 
-static NSDictionary *TGContactFlatUserRecord(NSDictionary *wire) {
-	NSDictionary *flat = TGFlatUser(wire);
-	if (!flat)
-		return nil;
-	TGUserPresence *status = [TGUserPresence presenceForStatus:[TDUserStatus objectWithJSON:wire[@"status"]]];
-	NSMutableDictionary *merged = [flat mutableCopy];
-	merged[@"isOnline"] = @(status.isOnline);
-	merged[@"statusText"] = status.text;
-	merged[@"statusRank"] = @(status.rank);
-	return merged;
-}
-
 static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 	NSMutableArray *out = [NSMutableArray array];
 	for (NSDictionary *entry in contacts) {
@@ -79,11 +67,7 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 					if (!firstError)
 						firstError = error;
 				} else {
-					NSDictionary *row = TGContactFlatUserRecord(user.rawJSON);
-					if (row)
-						[slots replaceObjectAtIndex:index withObject:row];
-					else if (!firstError)
-						firstError = TGContactsFailure(TGStr_Login_UnknownError());
+					[slots replaceObjectAtIndex:index withObject:user];
 				}
 				if (--left > 0)
 					return;
@@ -665,23 +649,6 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 
 #pragma mark - moved from TGClient.m core
 
-- (NSDictionary *)contactRowFromUser:(TDUser *)u {
-	TGUserPresence *status = [TGUserPresence presenceForStatus:u.status];
-	TDFile *photo = u.profilePhoto.small;
-	return @{
-		@"id" : @(u.identifier),
-		@"first_name" : u.firstName ?: @"",
-		@"last_name" : u.lastName ?: @"",
-		@"phone" : u.phoneNumber ?: @"",
-		@"username" : TGActiveUsername(u) ?: @"",
-		@"photoFileId" : photo ? @(photo.identifier) : [NSNull null],
-		@"photoUniqueId" : photo.remote.uniqueId ?: [NSNull null],
-		@"isOnline" : @(status.isOnline),
-		@"statusText" : status.text,
-		@"statusRank" : @(status.rank),
-	};
-}
-
 - (void)deliverContacts:(NSArray *)users error:(TDError *)error {
 	if (self.contactsFetchStartedAt > 0) {
 		NSLog(@"PERF contacts %lu rows to %lu callers in %.0f ms",
@@ -732,7 +699,7 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 		for (NSNumber *uid in ids) {
 			TDUser *known = strongSelf.userRecordsById[uid];
 			if (known)
-				[users addObject:[strongSelf contactRowFromUser:known]];
+				[users addObject:known];
 			else
 				[missing addObject:uid];
 		}
@@ -759,7 +726,7 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 						[innerSelf capUserRegistriesIfNeeded];
 						innerSelf.userRecordsById[@(user.identifier)] = user;
 						[innerSelf cacheProfilePhoto:user.rawJSON];
-						[users addObject:[innerSelf contactRowFromUser:user]];
+						[users addObject:user];
 					}
 					if (--left == 0 && innerSelf) {
 						if (firstError)

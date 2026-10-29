@@ -170,12 +170,10 @@
 
 - (void)rebuildContactKeys {
 	NSMutableArray *keys = [NSMutableArray arrayWithCapacity:self.contacts.count];
-	for (NSDictionary *u in self.contacts) {
-		if (![u isKindOfClass:NSDictionary.class])
-			continue;
-		NSString *first = [u[@"first_name"] isKindOfClass:NSString.class] ? u[@"first_name"] : @"";
-		NSString *last = [u[@"last_name"] isKindOfClass:NSString.class] ? u[@"last_name"] : @"";
-		NSString *username = [u[@"username"] isKindOfClass:NSString.class] ? u[@"username"] : @"";
+	for (TDUser *u in self.contacts) {
+		NSString *first = u.firstName ?: @"";
+		NSString *last = u.lastName ?: @"";
+		NSString *username = u.usernames.activeUsernames.firstObject ?: @"";
 		NSString *name = [[first stringByAppendingString:
 				(last.length ? [@" " stringByAppendingString:last] : @"")]
 			stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
@@ -183,7 +181,7 @@
 			name = username;
 		if (!name.length)
 			continue;
-		int64_t userId = [u[@"id"] longLongValue];
+		int64_t userId = u.identifier;
 		if (!userId)
 			continue;
 		[keys addObject:@{@"name" : name,

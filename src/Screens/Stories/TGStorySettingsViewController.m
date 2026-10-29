@@ -1,3 +1,4 @@
+#import "TDUser.h"
 #import "TDError.h"
 #import "TGStorySettingsViewController.h"
 #import "TGStorySettingsScreen.h"
@@ -199,10 +200,8 @@
 		}
 
 		NSMutableArray *current = [[NSMutableArray alloc] init];
-		for (NSDictionary *user in users) {
-			if ([user isKindOfClass:[NSDictionary class]])
-				[current addObject:[NSNumber numberWithLongLong:TGStoryChatId(user, @"id")]];
-		}
+		for (TDUser *user in users)
+			[current addObject:@(user.identifier)];
 
 		[TGStoryContactPicker presentFrom:strongSelf
 									title:TGStr_PrivacySettings_LastSeenCloseFriends()

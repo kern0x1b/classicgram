@@ -1,3 +1,4 @@
+#import "TDUser.h"
 #import "TGContactsViewControllerInternal.h"
 #import "TGContactBannerData.h"
 #import "TGContactDividerData.h"
@@ -66,7 +67,7 @@ static const NSUInteger kContactIndexTitleMinimum = 10;
 		}
 	} else {
 		NSMutableDictionary *indexForLetter = [NSMutableDictionary dictionary];
-		for (NSDictionary *u in self.users) {
+		for (TDUser *u in self.users) {
 			NSString *letter = TGContactSectionLetter(u, self.sortByFirstName);
 			NSNumber *existing = indexForLetter[letter];
 			if (!existing) {

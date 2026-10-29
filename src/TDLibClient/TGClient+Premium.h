@@ -13,8 +13,6 @@ extern NSString *const TGSpeechRecognitionTrialDidChangeNotification;
 
 - (BOOL)isPremiumAccount;
 
-+ (BOOL)isPremiumUser:(NSDictionary *)user;
-
 - (void)premiumSubscriptionWithCompletion:(void (^ _Nullable)(NSDictionary * _Nullable info, TDError * _Nullable error))completion;
 
 - (void)premiumOptionsWithCompletion:(void (^ _Nullable)(NSDictionary * _Nullable options, TDError * _Nullable error))completion;

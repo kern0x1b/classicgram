@@ -5,6 +5,7 @@
 #import "TGContactName.h"
 #import "TGContactRowMetrics.h"
 #import "TGUserStatusDerivation.h"
+#import "TDUser.h"
 
 @class TGContactsProgressWindow;
 @class TGContactRowData;
@@ -26,8 +27,8 @@ BOOL TGContactsTabletLayout(void);
 BOOL TGContactsShowInDetailPane(UIViewController *sender, UIViewController *target);
 CGFloat TGContactsScreenWidth(void);
 UIImage *TGContactsScaledImage(NSString *name, CGFloat side);
-NSString *TGContactSortKey(NSDictionary *u, BOOL byFirstName);
-NSString *TGContactSectionLetter(NSDictionary *u, BOOL byFirstName);
+NSString *TGContactSortKey(TDUser *u, BOOL byFirstName);
+NSString *TGContactSectionLetter(TDUser *u, BOOL byFirstName);
 
 @interface TGContactsViewController () <TGContactsScreenSource, UIActionSheetDelegate, UIAlertViewDelegate>
 @property (nonatomic, strong) NSArray *users;
@@ -52,7 +53,7 @@ NSString *TGContactSectionLetter(NSDictionary *u, BOOL byFirstName);
 @property (nonatomic, strong) NSMutableSet *emojiStatusImagesRequested;
 @property (nonatomic, assign) NSInteger importedCount;
 @property (nonatomic, assign) BOOL importedCountKnown;
-@property (nonatomic, strong) NSDictionary *actionUser;
+@property (nonatomic, strong) TDUser *actionUser;
 @property (nonatomic, strong) NSString *actionBirthdate;
 @property (nonatomic, assign) BOOL actionSheetShown;
 @property (nonatomic, strong) NSMutableDictionary *birthdays;
@@ -72,9 +73,9 @@ NSString *TGContactSectionLetter(NSDictionary *u, BOOL byFirstName);
 @property (nonatomic, copy) NSString *serverQuery;
 @property (nonatomic, strong) UIDatePicker *birthdayPicker;
 @property (nonatomic, strong) UIActionSheet *birthdaySheet;
-@property (nonatomic, strong) NSDictionary *birthdayUser;
-@property (nonatomic, strong) NSDictionary *phoneShareUser;
-@property (nonatomic, strong) NSDictionary *pendingDeleteUser;
+@property (nonatomic, strong) TDUser *birthdayUser;
+@property (nonatomic, strong) TDUser *phoneShareUser;
+@property (nonatomic, strong) TDUser *pendingDeleteUser;
 @property (nonatomic, assign) BOOL creatingChannel;
 @property (nonatomic, copy) NSString *myUsernameLink;
 @property (nonatomic, assign) BOOL sortByFirstName;
@@ -90,7 +91,7 @@ NSString *TGContactSectionLetter(NSDictionary *u, BOOL byFirstName);
 @property (nonatomic, assign) ABAddressBookRef addressBookRef;
 - (void)updateContactSortOrder;
 - (void)sortUsers;
-- (BOOL)isCloseFriend:(NSDictionary *)u;
+- (BOOL)isCloseFriend:(TDUser *)u;
 - (void)reloadCloseFriends;
 - (void)addressBookOrderMayHaveChanged;
 @end
@@ -108,11 +109,11 @@ NSString *TGContactSectionLetter(NSDictionary *u, BOOL byFirstName);
 @interface TGContactsViewController (Rows)
 
 - (NSArray *)contactRowsForUsers:(NSArray *)users;
-- (TGContactRowData *)contactRowDataForUser:(NSDictionary *)u;
-- (UIImage *)initialsAvatarForUser:(NSDictionary *)u;
+- (TGContactRowData *)contactRowDataForUser:(TDUser *)u;
+- (UIImage *)initialsAvatarForUser:(TDUser *)u;
 - (TGTableRow *)actionRowForIdentifier:(NSString *)identifier;
 - (void)runActionForIdentifier:(NSString *)identifier;
-- (void)openContactUser:(NSDictionary *)u;
+- (void)openContactUser:(TDUser *)u;
 
 @end
 
@@ -122,15 +123,15 @@ NSString *TGContactSectionLetter(NSDictionary *u, BOOL byFirstName);
 - (TGPeerBadges *)cachedBadgesForUserId:(NSNumber *)userId;
 - (TGEmojiBadge *)cachedEmojiStatusForUserId:(NSNumber *)userId;
 - (UIImage *)cachedEmojiStatusImageForIcon:(TGEmojiBadge *)icon;
-- (void)loadBadgesForUser:(NSDictionary *)u;
-- (void)loadEmojiStatusForUser:(NSDictionary *)u;
+- (void)loadBadgesForUser:(TDUser *)u;
+- (void)loadEmojiStatusForUser:(TDUser *)u;
 - (void)loadEmojiStatusImageForIcon:(TGEmojiBadge *)icon;
 
 @end
 
 @interface TGContactsViewController (TableView)
 
-- (NSDictionary *)userAtIndexPath:(NSIndexPath *)indexPath;
+- (TDUser *)userAtIndexPath:(NSIndexPath *)indexPath;
 
 @end
 
@@ -206,14 +207,14 @@ NSString *TGContactSectionLetter(NSDictionary *u, BOOL byFirstName);
 @interface TGContactsViewController (Birthdays)
 
 - (NSString *)birthdayTextFrom:(NSDictionary *)birthdate;
-- (void)showBirthdayPickerForUser:(NSDictionary *)u;
+- (void)showBirthdayPickerForUser:(TDUser *)u;
 
 @end
 
 @interface TGContactsViewController (Actions)
 
-- (void)showActionsForUser:(NSDictionary *)u;
-- (void)deleteContact:(NSDictionary *)u;
+- (void)showActionsForUser:(TDUser *)u;
+- (void)deleteContact:(TDUser *)u;
 - (void)newChannelTapped;
 - (void)openTarget:(UIViewController *)target;
 
@@ -221,8 +222,8 @@ NSString *TGContactSectionLetter(NSDictionary *u, BOOL byFirstName);
 
 @interface TGContactsViewController (Photos)
 
-- (void)requestPhotoForUser:(NSDictionary *)u;
-- (void)releasePhotoForUser:(NSDictionary *)u;
+- (void)requestPhotoForUser:(TDUser *)u;
+- (void)releasePhotoForUser:(TDUser *)u;
 - (void)fetchMissingPhotos;
 
 @end

@@ -88,26 +88,33 @@ TGTestOutcome TGItemBuildersTestConnectedWebsitesDetailJoinsOnlyThePartsThatAppl
 	return outcome;
 }
 
+static TDUser *TGItemBuildersTestUser(NSDictionary *fields) {
+	NSMutableDictionary *json = [@{@"@type" : @"user",
+		@"id" : @1} mutableCopy];
+	[json addEntriesFromDictionary:fields];
+	return [TDUser objectWithJSON:json];
+}
+
 TGTestOutcome TGItemBuildersTestPrivacyContactPickerComposesAName(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[[TGPrivacyContactPickerData nameOfUser:(@{@"first_name" : @"Ada", @"last_name" : @"Lovelace"})]
-					isEqualToString:@"Ada Lovelace"],
-			"both names are joined by one space");
+		[[TGPrivacyContactPickerData nameOfUser:TGItemBuildersTestUser(@{@"first_name" : @"Ada", @"last_name" : @"Lovelace"})]
+			isEqualToString:@"Ada Lovelace"],
+		"both names are joined by one space");
 	TGTestExpectTrue(&outcome,
-			[[TGPrivacyContactPickerData nameOfUser:@{@"first_name" : @"Ada"}] isEqualToString:@"Ada"],
-			"a first name alone carries no trailing space");
+		[[TGPrivacyContactPickerData nameOfUser:TGItemBuildersTestUser(@{@"first_name" : @"Ada"})] isEqualToString:@"Ada"],
+		"a first name alone carries no trailing space");
 	TGTestExpectTrue(&outcome,
-			[[TGPrivacyContactPickerData nameOfUser:@{@"last_name" : @"Lovelace"}] isEqualToString:@"Lovelace"],
-			"a last name alone carries no leading space");
+		[[TGPrivacyContactPickerData nameOfUser:TGItemBuildersTestUser(@{@"last_name" : @"Lovelace"})] isEqualToString:@"Lovelace"],
+		"a last name alone carries no leading space");
 	TGTestExpectTrue(&outcome,
-			[[TGPrivacyContactPickerData nameOfUser:(@{@"first_name" : @"", @"last_name" : @"", @"username" : @"ada"})]
-					isEqualToString:@"ada"],
-			"a nameless contact falls back to its username");
+		[[TGPrivacyContactPickerData nameOfUser:TGItemBuildersTestUser(@{@"usernames" : @{@"@type" : @"usernames", @"active_usernames" : @[ @"ada" ]}})]
+			isEqualToString:@"ada"],
+		"a nameless contact falls back to its username");
 	TGTestExpectTrue(&outcome,
-			[[TGPrivacyContactPickerData nameOfUser:@{}] isEqualToString:@"Unknown"],
-			"a contact with nothing to show reads as unknown");
+		[[TGPrivacyContactPickerData nameOfUser:TGItemBuildersTestUser(@{})] isEqualToString:@"Unknown"],
+		"a contact with nothing to show reads as unknown");
 
 	return outcome;
 }
@@ -117,14 +124,14 @@ TGTestOutcome TGItemBuildersTestPrivacyContactPickerMarksOnlyTheChosenIds(void) 
 
 	NSArray *chosen = @[ @11, @13 ];
 	TGTestExpectTrue(&outcome,
-			[TGPrivacyContactPickerData dataFromUser:@{@"id" : @11} chosen:chosen].chosen,
-			"a listed id is chosen");
+		[TGPrivacyContactPickerData dataFromUser:TGItemBuildersTestUser(@{@"id" : @11}) chosen:chosen].chosen,
+		"a listed id is chosen");
 	TGTestExpectTrue(&outcome,
-			![TGPrivacyContactPickerData dataFromUser:@{@"id" : @12} chosen:chosen].chosen,
-			"an unlisted id is not chosen");
+		![TGPrivacyContactPickerData dataFromUser:TGItemBuildersTestUser(@{@"id" : @12}) chosen:chosen].chosen,
+		"an unlisted id is not chosen");
 	TGTestExpectTrue(&outcome,
-			![TGPrivacyContactPickerData dataFromUser:@{} chosen:chosen].chosen,
-			"a user with no id is never chosen, however long the list");
+		![TGPrivacyContactPickerData dataFromUser:TGItemBuildersTestUser(@{@"id" : @0}) chosen:chosen].chosen,
+		"a user with no id is never chosen, however long the list");
 
 	return outcome;
 }

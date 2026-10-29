@@ -1,3 +1,4 @@
+#import "TDUser.h"
 #import "TGContactsViewController.h"
 #import "TGContactsViewControllerInternal.h"
 #import "TGFlatActionCell.h"
@@ -36,7 +37,7 @@
 	return TGBirthdateIsToday(birthdate);
 }
 
-- (void)showBirthdayPickerForUser:(NSDictionary *)u {
+- (void)showBirthdayPickerForUser:(TDUser *)u {
 	self.birthdayUser = u;
 	[self showBirthdayPickerWithDoneTitle:TGStr_UserInfo_SuggestPhoto_AlertSuggest()
 								   action:@selector(sendBirthdaySuggestion)
@@ -102,7 +103,7 @@
 }
 
 - (void)sendBirthdaySuggestion {
-	NSDictionary *u = self.birthdayUser;
+	TDUser *u = self.birthdayUser;
 	NSDate *date = self.birthdayPicker.date;
 	[self.birthdaySheet dismissWithClickedButtonIndex:-1 animated:YES];
 	self.birthdaySheet = nil;
@@ -114,7 +115,7 @@
 		components:(NSDayCalendarUnit | NSMonthCalendarUnit | NSYearCalendarUnit)
 		  fromDate:date];
 	__weak typeof(self) weakSelf = self;
-	[TGContactsService suggestBirthdateToUser:[u[@"id"] longLongValue]
+	[TGContactsService suggestBirthdateToUser:u.identifier
 										  day:parts.day
 										month:parts.month
 										 year:parts.year

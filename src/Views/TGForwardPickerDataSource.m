@@ -15,6 +15,8 @@
 #import "TGTableChatRowData.h"
 #import "TGTableMessageRowData.h"
 #import "TGTableRow.h"
+#import "TGContactName.h"
+#import "TGUserStatusDerivation.h"
 #import "TGTableSection.h"
 
 static const NSInteger kTGForwardChatRowHeight = 73;
@@ -25,6 +27,14 @@ static const CGFloat kTGForwardHeaderHeight = 25.0f;
 static const CGFloat kTGForwardEmptyInset = 88.0f;
 static const CGFloat kTGForwardEmptyMinimumHeight = 160.0f;
 static const NSUInteger kFrequentRowLimit = 5;
+
+static int64_t TGForwardRowId(id row) {
+	return [row isKindOfClass:TDUser.class] ? ((TDUser *)row).identifier : [row[@"id"] longLongValue];
+}
+
+static NSNumber *TGForwardRowPhotoFileId(id row) {
+	return [row isKindOfClass:TDUser.class] ? TGContactPhotoFileId(row) : row[@"photoFileId"];
+}
 
 static NSString *TGForwardWeekdayShort(int wday) {
 	if (wday < 0)
@@ -201,7 +211,7 @@ static NSString *TGForwardDateString(NSTimeInterval unix) {
 		self.visibleRows = source;
 	} else {
 		NSMutableArray *filtered = [NSMutableArray arrayWithCapacity:source.count];
-		for (NSDictionary *row in source) {
+		for (id row in source) {
 			if ([self row:row matchesQuery:query])
 				[filtered addObject:row];
 		}
@@ -259,7 +269,7 @@ static NSString *TGForwardDateString(NSTimeInterval unix) {
 	}
 
 	NSMutableArray *rest = [NSMutableArray arrayWithCapacity:self.visibleRows.count];
-	for (NSDictionary *row in self.visibleRows) {
+	for (id row in self.visibleRows) {
 		if (![frequent containsObject:row])
 			[rest addObject:row];
 	}
@@ -298,7 +308,7 @@ static NSString *TGForwardDateString(NSTimeInterval unix) {
 	NSMutableArray *groups = [NSMutableArray array];
 	NSString *currentLetter = nil;
 	NSMutableArray *current = nil;
-	for (NSDictionary *row in self.visibleRows) {
+	for (id row in self.visibleRows) {
 		NSString *letter = [self letterForRow:row];
 		if (!currentLetter || ![letter isEqualToString:currentLetter]) {
 			currentLetter = letter;
@@ -310,7 +320,7 @@ static NSString *TGForwardDateString(NSTimeInterval unix) {
 	return groups;
 }
 
-- (NSString *)letterForRow:(NSDictionary *)row {
+- (NSString *)letterForRow:(id)row {
 	NSString *name = [self titleForRow:row];
 	NSString *letter = name.length ? [TGSafeFirstCharacter(name) uppercaseString] : @"#";
 	unichar first = [letter characterAtIndex:0];
@@ -324,8 +334,8 @@ static NSString *TGForwardDateString(NSTimeInterval unix) {
 		return nil;
 	NSMutableArray *frequent = [NSMutableArray array];
 	for (NSNumber *chatId in self.frequentChatIds) {
-		for (NSDictionary *row in self.visibleRows) {
-			if ([row[@"id"] isEqual:chatId]) {
+		for (id row in self.visibleRows) {
+			if (TGForwardRowId(row) == chatId.longLongValue) {
 				[frequent addObject:row];
 				break;
 			}
@@ -345,8 +355,8 @@ static NSString *TGForwardDateString(NSTimeInterval unix) {
 	NSInteger height = (self.mode == 1) ? kTGForwardContactRowHeight : kTGForwardChatRowHeight;
 	NSMutableArray *result = [NSMutableArray arrayWithCapacity:rows.count];
 	__weak typeof(self) weakSelf = self;
-	for (NSDictionary *row in rows) {
-		NSString *identifier = [NSString stringWithFormat:@"%@_%lld", prefix, [row[@"id"] longLongValue]];
+	for (id row in rows) {
+		NSString *identifier = [NSString stringWithFormat:@"%@_%lld", prefix, TGForwardRowId(row)];
 		TGTableRow *tableRow = [TGTableRow componentRowWithIdentifier:identifier height:height data:[self rowDataFor:row]];
 		[result addObject:[tableRow tappedWith:^{
 			[weakSelf pickRow:row];
@@ -355,29 +365,30 @@ static NSString *TGForwardDateString(NSTimeInterval unix) {
 	return result;
 }
 
-- (TGTableChatRowData *)rowDataFor:(NSDictionary *)row {
+- (TGTableChatRowData *)rowDataFor:(id)row {
 	BOOL contact = self.mode == 1;
-	NSNumber *fileId = row[@"photoFileId"];
+	NSNumber *fileId = TGForwardRowPhotoFileId(row);
 	NSString *title = [self titleForRow:row];
 
 	TGTableChatRowData *data = [[TGTableChatRowData alloc] init];
 	data.compact = contact;
 	data.title = title;
 	data.initials = title.length ? [TGSafeFirstCharacter(title) uppercaseString] : @"?";
-	data.colourId = [row[@"id"] longLongValue];
+	data.colourId = TGForwardRowId(row);
 	data.photo = [fileId isKindOfClass:NSNumber.class] ? self.avatars[fileId] : nil;
 	data.checked = self.controller.allowsMultiplePicks && [self isRowPicked:row];
 
 	if (contact) {
-		NSString *first = [row[@"first_name"] isKindOfClass:NSString.class] ? row[@"first_name"] : @"";
-		NSString *last = [row[@"last_name"] isKindOfClass:NSString.class] ? row[@"last_name"] : @"";
+		TDUser *user = row;
+		NSString *first = user.firstName ?: @"";
+		NSString *last = user.lastName ?: @"";
 		if (first.length && last.length) {
 			data.title = first;
 			data.titleSecond = last;
 		}
-		NSString *status = row[@"statusText"];
-		data.preview = [status isKindOfClass:NSString.class] ? status : @"";
-		data.previewStyle = [row[@"isOnline"] boolValue] ? TGTableChatRowPreviewAccent : TGTableChatRowPreviewMuted;
+		TGUserPresence *presence = [TGUserPresence presenceForStatus:user.status];
+		data.preview = presence.text ?: @"";
+		data.previewStyle = presence.isOnline ? TGTableChatRowPreviewAccent : TGTableChatRowPreviewMuted;
 	} else {
 		NSString *text = row[@"text"];
 		data.preview = [text isKindOfClass:NSString.class] ? text : @"";
@@ -397,18 +408,15 @@ static NSString *TGForwardDateString(NSTimeInterval unix) {
 	return (self.mode == 1) ? self.pickedUserIds : self.pickedChatIds;
 }
 
-- (BOOL)isRowPicked:(NSDictionary *)row {
-	NSNumber *rowId = [row[@"id"] isKindOfClass:NSNumber.class] ? row[@"id"] : nil;
-	if (!rowId)
-		return NO;
-	return [[self pickedListForCurrentMode] containsObject:rowId];
+- (BOOL)isRowPicked:(id)row {
+	return [[self pickedListForCurrentMode] containsObject:@(TGForwardRowId(row))];
 }
 
 - (void)fetchMissingAvatars {
 	__weak typeof(self) weakSelf = self;
 	CGFloat side = (self.mode == 0) ? kTGForwardChatAvatarSide : kTGForwardContactAvatarSide;
-	for (NSDictionary *row in self.visibleRows) {
-		NSNumber *fileId = row[@"photoFileId"];
+	for (id row in self.visibleRows) {
+		NSNumber *fileId = TGForwardRowPhotoFileId(row);
 		if (![fileId isKindOfClass:NSNumber.class])
 			continue;
 		if (self.avatars[fileId] || [self.avatarsRequested containsObject:fileId])
@@ -439,20 +447,15 @@ static NSString *TGForwardDateString(NSTimeInterval unix) {
 	}
 }
 
-- (BOOL)row:(NSDictionary *)row matchesQuery:(NSString *)query {
+- (BOOL)row:(id)row matchesQuery:(NSString *)query {
 	if (query.length == 0)
 		return YES;
 
 	NSMutableArray *fields = [NSMutableArray array];
 	[fields addObject:[self titleForRow:row]];
 	if (self.mode == 1) {
-		NSArray *keys = [NSArray arrayWithObjects:@"first_name", @"last_name",
-			@"username", @"phone", nil];
-		for (NSString *key in keys) {
-			id value = row[key];
-			if ([value isKindOfClass:NSString.class])
-				[fields addObject:value];
-		}
+		TDUser *user = row;
+		[fields addObjectsFromArray:@[ user.firstName ?: @"", user.lastName ?: @"", user.usernames.activeUsernames.firstObject ?: @"", user.phoneNumber ?: @"" ]];
 	}
 	for (id field in fields) {
 		if (![field isKindOfClass:NSString.class] || [field length] == 0)
@@ -512,18 +515,18 @@ static NSDictionary *TGForwardPickerRowForChat(TDChat *chat, int64_t savedId) {
 		return [NSArray array];
 
 	NSMutableArray *clean = [NSMutableArray arrayWithCapacity:users.count];
-	for (NSDictionary *user in users) {
-		if ([user isKindOfClass:NSDictionary.class] && [user[@"id"] longLongValue] != 0)
+	for (TDUser *user in users) {
+		if (user.identifier != 0)
 			[clean addObject:user];
 	}
-	[clean sortUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
+	[clean sortUsingComparator:^NSComparisonResult(TDUser *a, TDUser *b) {
 		NSString *left = [self titleForContact:a];
 		NSString *right = [self titleForContact:b];
 		NSComparisonResult order = [left localizedCaseInsensitiveCompare:right];
 		if (order != NSOrderedSame)
 			return order;
-		int64_t leftId = [a[@"id"] longLongValue];
-		int64_t rightId = [b[@"id"] longLongValue];
+		int64_t leftId = a.identifier;
+		int64_t rightId = b.identifier;
 		if (leftId == rightId)
 			return NSOrderedSame;
 		return (leftId < rightId) ? NSOrderedAscending : NSOrderedDescending;
@@ -531,10 +534,10 @@ static NSDictionary *TGForwardPickerRowForChat(TDChat *chat, int64_t savedId) {
 	return clean;
 }
 
-- (NSString *)titleForRow:(NSDictionary *)row {
+- (NSString *)titleForRow:(id)row {
 	if (self.mode == 0) {
 		int64_t savedId = [[TGClient shared] savedMessagesChatId];
-		if (savedId != 0 && [row[@"id"] longLongValue] == savedId)
+		if (savedId != 0 && TGForwardRowId(row) == savedId)
 			return TGSavedMessagesTitle();
 		NSString *title = row[@"title"];
 		return [title isKindOfClass:NSString.class] && title.length ? title : TGStr_ChatList_UnnamedChat();
@@ -542,15 +545,15 @@ static NSDictionary *TGForwardPickerRowForChat(TDChat *chat, int64_t savedId) {
 	return [self titleForContact:row];
 }
 
-- (NSString *)titleForContact:(NSDictionary *)row {
-	NSString *first = [row[@"first_name"] isKindOfClass:NSString.class] ? row[@"first_name"] : @"";
-	NSString *last = [row[@"last_name"] isKindOfClass:NSString.class] ? row[@"last_name"] : @"";
+- (NSString *)titleForContact:(TDUser *)user {
+	NSString *first = user.firstName ?: @"";
+	NSString *last = user.lastName ?: @"";
 	if (first.length == 0 && last.length == 0) {
-		NSString *username = row[@"username"];
-		if ([username isKindOfClass:NSString.class] && username.length)
+		NSString *username = user.usernames.activeUsernames.firstObject;
+		if (username.length)
 			return [NSString stringWithFormat:@"@%@", username];
-		NSString *phone = row[@"phone"];
-		if ([phone isKindOfClass:NSString.class] && phone.length)
+		NSString *phone = user.phoneNumber;
+		if (phone.length)
 			return phone;
 		return TGStr_Attachment_Contact();
 	}

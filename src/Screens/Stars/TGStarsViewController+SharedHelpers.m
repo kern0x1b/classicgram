@@ -1,3 +1,5 @@
+#import "TDUser.h"
+#import "TDUsernames.h"
 #import "TGStarsViewController.h"
 #import "TGStarsViewControllerInternal.h"
 #import "TGLocalization.h"
@@ -159,21 +161,19 @@ static const char *TGStarsPromptFieldLengthLimiterKey = "TGStarsPromptFieldLengt
 	[alert show];
 }
 
-- (NSString *)nameFromUser:(NSDictionary *)user {
+- (NSString *)nameFromUser:(TDUser *)user {
 	NSMutableString *name = [NSMutableString string];
-	NSString *first = user[@"first_name"];
-	NSString *last = user[@"last_name"];
-	if ([first isKindOfClass:[NSString class]] && first.length)
-		[name appendString:first];
-	if ([last isKindOfClass:[NSString class]] && last.length) {
+	if (user.firstName.length)
+		[name appendString:user.firstName];
+	if (user.lastName.length) {
 		if (name.length)
 			[name appendString:@" "];
-		[name appendString:last];
+		[name appendString:user.lastName];
 	}
 	if (name.length)
 		return name;
-	NSString *username = user[@"username"];
-	if ([username isKindOfClass:[NSString class]] && username.length)
+	NSString *username = user.usernames.activeUsernames.firstObject;
+	if (username.length)
 		return [NSString stringWithFormat:@"@%@", username];
 	return TGStr_Stars_SharedHelpers_User();
 }
@@ -195,14 +195,12 @@ static const char *TGStarsPromptFieldLengthLimiterKey = "TGStarsPromptFieldLengt
 							   if (!strongSelf || !strongList)
 								   return;
 							   if ([users isKindOfClass:[NSArray class]]) {
-								   for (NSDictionary *user in users) {
-									   if (![user isKindOfClass:[NSDictionary class]])
-										   continue;
-									   int64_t userId = [user[@"id"] longLongValue];
+								   for (TDUser *user in users) {
+									   int64_t userId = user.identifier;
 									   if (!userId)
 										   continue;
 									   NSString *name = [strongSelf nameFromUser:user];
-									   NSString *badge = [TGClient isPremiumUser:user] ? TGStr_Premium_Premium() : nil;
+									   NSString *badge = user.isPremium ? TGStr_Premium_Premium() : nil;
 									   [strongList appendRow:TGStarsBadgeRow(name, badge, nil, ^{
 										   typeof(self) innerSelf = weakSelf;
 										   if (!innerSelf)

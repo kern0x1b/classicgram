@@ -1,3 +1,5 @@
+#import "TDUser.h"
+#import "TDUsernames.h"
 #import "TDError.h"
 #import "TGGroupAddMembersViewController.h"
 #import "TGGroupAddMembersScreen.h"
@@ -88,25 +90,23 @@
 						   }];
 }
 
-- (NSString *)nameOfUser:(NSDictionary *)user {
-	NSString *first = TGMembersString(user, @"first_name");
-	NSString *last = TGMembersString(user, @"last_name");
+- (NSString *)nameOfUser:(TDUser *)user {
+	NSString *first = user.firstName ?: @"";
+	NSString *last = user.lastName ?: @"";
 	NSString *name = last.length
 		? (first.length ? [NSString stringWithFormat:@"%@ %@", first, last] : last)
 		: first;
 	if (!name.length)
-		name = TGMembersString(user, @"username");
+		name = user.usernames.activeUsernames.firstObject ?: @"";
 	return name.length ? name : TGStr_Contacts_UnknownName();
 }
 
 - (NSArray *)userRows {
 	__weak typeof(self) weakSelf = self;
 	NSMutableArray *rows = [NSMutableArray array];
-	[self.users enumerateObjectsUsingBlock:^(NSDictionary *user, NSUInteger index, BOOL *stop) {
-		if (![user isKindOfClass:NSDictionary.class])
-			return;
-		int64_t userId = TGMembersUserId(user);
-		NSString *username = TGMembersString(user, @"username");
+	[self.users enumerateObjectsUsingBlock:^(TDUser *user, NSUInteger index, BOOL *stop) {
+		int64_t userId = user.identifier;
+		NSString *username = user.usernames.activeUsernames.firstObject;
 		NSString *subtitle = username.length ? [NSString stringWithFormat:@"@%@", username] : nil;
 		TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:[NSString stringWithFormat:@"user.%lu", (unsigned long)index]
 														  title:[self nameOfUser:user]
@@ -121,8 +121,8 @@
 	return rows;
 }
 
-- (void)toggleUser:(NSDictionary *)user {
-	int64_t userId = TGMembersUserId(user);
+- (void)toggleUser:(TDUser *)user {
+	int64_t userId = user.identifier;
 	if (userId == 0)
 		return;
 	NSNumber *key = [NSNumber numberWithLongLong:userId];

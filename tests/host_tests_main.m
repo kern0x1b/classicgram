@@ -132,7 +132,6 @@ static void TGInstallFatalSignalReporting(void) {
 #import "chat_badge_slots/tg_chat_badge_slots_tests.h"
 #import "chat_list_coalescing/tg_chat_list_coalescing_tests.h"
 #import "frame_time_window/tg_frame_time_window_tests.h"
-#import "contact_photo_match/tg_contact_photo_match_tests.h"
 #import "contact_row_measurement/tg_contact_row_measurement_tests.h"
 #import "avatar_row_key/tg_avatar_row_key_tests.h"
 #import "table_reload_coalescer/tg_table_reload_coalescer_tests.h"
@@ -882,8 +881,6 @@ int main(void) {
 				TGContactNameTestBlankNameAndUsernameFallsThroughToPhone},
 			{"contact_name_everything_missing_returns_empty_string",
 				TGContactNameTestEverythingMissingReturnsEmptyString},
-			{"contact_name_wrong_type_value_does_not_crash",
-				TGContactNameTestWrongTypeValueDoesNotCrash},
 			{"contact_name_returns_empty_for_missing_or_wrong_type_key",
 				TGContactStringTestReturnsEmptyForMissingOrWrongTypeKey},
 			{"mention_trigger_at_start_of_text_is_a_trigger",
@@ -1992,12 +1989,6 @@ int main(void) {
 				TGContactRowMeasurementTestTheSameRowKeepsItsMeasurement},
 			{"contact_row_measurement_any_changed_input_throws_it_away",
 				TGContactRowMeasurementTestAnyChangedInputThrowsItAway},
-			{"contact_photo_match_a_row_wants_its_own_photo",
-				TGContactPhotoMatchTestARowWantsItsOwnPhoto},
-			{"contact_photo_match_anything_else_is_not_a_match",
-				TGContactPhotoMatchTestAnythingElseIsNotAMatch},
-			{"contact_photo_match_a_row_knows_its_own_user",
-				TGContactPhotoMatchTestARowKnowsItsOwnUser},
 			{"frame_time_window_a_steady_run_reports_its_rate",
 				TGFrameTimeWindowTestASteadyRunReportsItsRate},
 			{"frame_time_window_a_late_frame_is_counted_and_kept",
@@ -2154,16 +2145,6 @@ int main(void) {
 				TGFlattenContactsTestBirthdateRejectsInvalidMonth},
 			{"flatten_contacts_birthdate_rejects_non_dictionary_input",
 				TGFlattenContactsTestBirthdateRejectsNonDictionaryInput},
-			{"flatten_contacts_flat_user_composes_realistic_payload",
-				TGFlattenContactsTestFlatUserComposesRealisticPayload},
-			{"flatten_contacts_flat_user_rejects_wrong_type",
-				TGFlattenContactsTestFlatUserRejectsWrongType},
-			{"flatten_contacts_first_username_prefers_active_username",
-				TGFlattenContactsTestFirstUsernamePrefersActiveUsername},
-			{"flatten_contacts_first_username_falls_back_to_editable_username",
-				TGFlattenContactsTestFirstUsernameFallsBackToEditableUsername},
-			{"flatten_contacts_first_username_empty_when_no_usernames",
-				TGFlattenContactsTestFirstUsernameEmptyWhenNoUsernames},
 			{"flatten_contacts_birthdate_is_today_matches_todays_day_and_month",
 				TGFlattenContactsTestBirthdateIsTodayMatchesTodaysDayAndMonth},
 			{"flatten_contacts_birthdate_is_today_rejects_a_different_month",

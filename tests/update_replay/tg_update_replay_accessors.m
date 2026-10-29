@@ -252,8 +252,8 @@ static void TGReplayAddUserReads(NSMutableArray *list) {
 	TGReplayAdd(list, @"TGActiveUsername", TGReplayScopeUser, ^id(TGClient *c, int64_t i) {
 		return TGActiveUsername(c.userRecordsById[@(i)]);
 	});
-	TGReplayAdd(list, @"isPremiumUser(rawJSON)", TGReplayScopeUser, ^id(TGClient *c, int64_t i) {
-		return @([TGClient isPremiumUser:c.userRecordsById[@(i)].rawJSON]);
+	TGReplayAdd(list, @"isPremium", TGReplayScopeUser, ^id(TGClient *c, int64_t i) {
+		return @(c.userRecordsById[@(i)].isPremium);
 	});
 }
 

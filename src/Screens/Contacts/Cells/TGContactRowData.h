@@ -1,9 +1,11 @@
 #import <UIKit/UIKit.h>
 #import "TGTableSlot.h"
 
+@class TDUser;
+
 @interface TGContactRowData : NSObject <TGTableSlotData>
 
-@property (nonatomic, strong) NSDictionary *user;
+@property (nonatomic, strong) TDUser *user;
 @property (nonatomic, assign) int64_t userId;
 @property (nonatomic, copy) NSString *primaryName;
 @property (nonatomic, copy) NSString *secondaryName;

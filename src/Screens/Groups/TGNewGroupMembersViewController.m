@@ -1,3 +1,4 @@
+#import "TDUser.h"
 #import "TDError.h"
 #import "TGNewGroupMembersViewController.h"
 #import "TGNewGroupMembersScreen.h"
@@ -62,8 +63,8 @@
 	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:self.contacts.count];
 	__weak typeof(self) weakSelf = self;
 	NSInteger index = 0;
-	for (NSDictionary *user in self.contacts) {
-		NSNumber *userId = [user[@"id"] isKindOfClass:NSNumber.class] ? user[@"id"] : nil;
+	for (TDUser *user in self.contacts) {
+		NSNumber *userId = @(user.identifier);
 		NSString *identifier = [NSString stringWithFormat:@"contact_%ld", (long)index];
 		index++;
 		BOOL selected = userId && [self.selected containsObject:userId];
@@ -143,8 +144,8 @@
 							   if (failed.count == 0)
 								   return;
 							   NSMutableDictionary *names = [NSMutableDictionary dictionaryWithCapacity:failed.count];
-							   for (NSDictionary *user in strongSelf.contacts) {
-								   NSNumber *userId = [user[@"id"] isKindOfClass:NSNumber.class] ? user[@"id"] : nil;
+							   for (TDUser *user in strongSelf.contacts) {
+								   NSNumber *userId = @(user.identifier);
 								   if (userId)
 									   [names setObject:TGContactName(user) forKey:userId];
 							   }
