@@ -1,16 +1,6 @@
 #import "TGFlattenChannels.h"
 #import "TGFlattenValues.h"
 
-NSDictionary *TGChBoostSlot(long long currentlyBoostedChatId, long long cooldownUntilDate, NSTimeInterval now) {
-	BOOL isFree = currentlyBoostedChatId == 0;
-	BOOL isAvailable = (double)cooldownUntilDate <= now;
-	return @{
-		@"is_free" : @(isFree),
-		@"is_available" : @(isAvailable),
-		@"is_reassignable" : @(!isFree && isAvailable),
-	};
-}
-
 NSDictionary *TGChPointsFromGraphJson(NSString *json, NSUInteger maxPoints) {
 	NSData *data = [json dataUsingEncoding:NSUTF8StringEncoding];
 	if (!TGFlattenLength(data))
