@@ -4,6 +4,7 @@
 #import "TGClient+TypedAnswer.h"
 #import "TGClient+Notifications.h"
 #import "TGClient+Payments.h"
+#import "TGClient+TDSenders.h"
 #import "TGPremiumDerivation.h"
 #import "TGPaymentsDerivation.h"
 #import "TGLocalization.h"
@@ -1042,16 +1043,6 @@ static int64_t TGPremiumPrizeStars(TDGiveawayPrize *prize) {
 }
 
 #pragma mark - voice recognition
-
-- (void)recognizeSpeechInMessage:(int64_t)messageId
-						  inChat:(int64_t)chatId
-					  completion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDRecognizeSpeech alloc] initWithChatId:chatId messageId:messageId]
-		typedCompletion:^(__unused TDOk *ok, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
 
 - (void)handleUpdateSpeechRecognitionTrial:(NSDictionary *)update {
 	NSDictionary *body = TGPremiumDict(update);

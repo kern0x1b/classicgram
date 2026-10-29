@@ -917,22 +917,20 @@
 
 	__weak typeof(self) weakSelf = self;
 	TGClient *client = [TGClient shared];
-	[client recognizeSpeechInMessage:messageId
-							  inChat:self.chatId
-						  completion:^(TDError *error) {
-							  TGChatViewController *strongSelf = weakSelf;
-							  if (!strongSelf)
-								  return;
-							  if (error != nil) {
-								  [strongSelf.transcriptsPending removeObject:key];
-								  [strongSelf.transcripts removeObjectForKey:key];
-								  [strongSelf tg_invalidateLayoutForMessageId:messageId];
-								  [strongSelf.table reloadData];
-								  [strongSelf showTranscriptionFailureAlertFor:error.message];
-								  return;
-							  }
-							  [strongSelf scheduleTranscriptFallbackCheckForMessage:messageId];
-						  }];
+	[client tdRecognizeSpeechWithChatId:self.chatId messageId:messageId completion:^(__unused TDOk *ok, TDError *error) {
+		TGChatViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error != nil) {
+			[strongSelf.transcriptsPending removeObject:key];
+			[strongSelf.transcripts removeObjectForKey:key];
+			[strongSelf tg_invalidateLayoutForMessageId:messageId];
+			[strongSelf.table reloadData];
+			[strongSelf showTranscriptionFailureAlertFor:error.message];
+			return;
+		}
+		[strongSelf scheduleTranscriptFallbackCheckForMessage:messageId];
+	}];
 }
 
 - (void)scheduleTranscriptFallbackCheckForMessage:(int64_t)messageId {
