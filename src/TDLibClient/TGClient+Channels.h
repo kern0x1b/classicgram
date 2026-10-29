@@ -1,4 +1,5 @@
 #import "TGClient.h"
+#import "TGClient+TDSenders.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -93,8 +94,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)similarChatsForChat:(int64_t)chatId
 				 completion:(void (^ _Nullable)(NSArray *_Nullable chats, NSInteger totalCount, TDError *_Nullable error))completion;
-
-- (void)openSimilarChat:(int64_t)openedChatId fromChat:(int64_t)chatId;
 
 @end
 

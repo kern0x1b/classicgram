@@ -12,6 +12,7 @@
 #import "TGClient+Privacy.h"
 #import "TGClient+Account.h"
 #import "TGClient+Translation.h"
+#import "TGClient+TDSenders.h"
 #import "TGAccountDerivation.h"
 
 @implementation TGProfileService
@@ -265,7 +266,7 @@
 }
 
 + (void)openSimilarChat:(int64_t)openedChatId fromChat:(int64_t)chatId {
-	[[TGClient shared] openSimilarChat:openedChatId fromChat:chatId];
+	[[TGClient shared] tdOpenChatSimilarChatWithChatId:chatId openedChatId:openedChatId completion:nil];
 }
 
 + (void)setGroup:(int64_t)chatId
