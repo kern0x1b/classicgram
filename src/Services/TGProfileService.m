@@ -312,14 +312,14 @@
 	[[TGClient shared] profileAudiosForUser:userId offset:offset limit:limit
 								 completion:^(TDAudios *audios, TDError *error) {
 									 if (completion)
-										 completion(error ? nil : TGAccountProfileAudioRows(audios), error);
+										 completion(error ? nil : audios.audios ?: @[], error);
 								 }];
 }
 
-+ (void)giftsForUser:(int64_t)userId completion:(void (^)(NSArray *gifts, TDError *error))completion {
++ (void)giftsForUser:(int64_t)userId completion:(void (^)(NSArray<TDReceivedGift *> *gifts, TDError *error))completion {
 	[[TGClient shared] giftsForUser:userId completion:^(TDReceivedGifts *gifts, TDError *error) {
 		if (completion)
-			completion(error ? nil : TGAccountGiftRows(gifts), error);
+			completion(error ? nil : TGAccountGiftsPinnedFirst(gifts), error);
 	}];
 }
 

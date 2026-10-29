@@ -3,6 +3,7 @@
 #import "TDLib.h"
 #import "TGNetworkDerivation.h"
 #import "TGMessageModel.h"
+#import "TGFlattenTranslationAnswer.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGTranslationResponseStaleness.h"
 #import "TGTranslationLanguageCode.h"
@@ -895,16 +896,15 @@
 	if ([self.transcriptsPending containsObject:key])
 		return;
 
-	NSDictionary *syncedTranscript = nil;
+	TDSpeechRecognitionResult *syncedTranscript = nil;
 	for (NSDictionary *m in self.messages) {
 		if (TGMessageModel(m).identifier != messageId)
 			continue;
-		NSDictionary *transcript = m[@"transcript"];
-		syncedTranscript = [transcript isKindOfClass:NSDictionary.class] ? transcript : nil;
+		syncedTranscript = TGTranscriptOfMessage(TGMessageModel(m));
 		break;
 	}
-	if ([syncedTranscript[@"state"] isEqualToString:@"text"]) {
-		NSString *text = [syncedTranscript[@"text"] isKindOfClass:NSString.class] ? syncedTranscript[@"text"] : @"";
+	if (syncedTranscript.kind == TDSpeechRecognitionResultKindSpeechRecognitionResultText) {
+		NSString *text = TGTranscriptText(syncedTranscript);
 		self.transcripts[key] = text.length ? text : TGStr_Message_AudioTranscription_ErrorEmpty();
 		[self tg_invalidateLayoutForMessageId:messageId];
 		[self.table reloadData];
@@ -948,29 +948,21 @@
 			TGClient *client = [TGClient shared];
 			[client speechTranscriptForMessage:messageId
 										inChat:strongSelf.chatId
-									completion:^(NSDictionary *transcript) {
+									completion:^(TDSpeechRecognitionResult *transcript) {
 										TGChatViewController *innerSelf = weakSelf;
 										if (!innerSelf || ![innerSelf.transcriptsPending containsObject:key])
 											return;
 
-										NSString *state = [transcript[@"state"] isKindOfClass:NSString.class]
-											? transcript[@"state"]
-											: @"none";
-
-										if ([state isEqualToString:@"text"]) {
-											NSString *text = [transcript[@"text"] isKindOfClass:NSString.class]
-												? transcript[@"text"]
-												: @"";
+										if (transcript.kind == TDSpeechRecognitionResultKindSpeechRecognitionResultText) {
+											NSString *text = TGTranscriptText(transcript);
 											[innerSelf.transcriptsPending removeObject:key];
 											innerSelf.transcripts[key] = text.length ? text : TGStr_Message_AudioTranscription_ErrorEmpty();
 											[innerSelf tg_invalidateLayoutForMessageId:messageId];
 											[innerSelf.table reloadData];
 											return;
 										}
-										if ([state isEqualToString:@"error"]) {
-											NSString *reason = [transcript[@"error"] isKindOfClass:NSString.class]
-												? transcript[@"error"]
-												: @"";
+										if (transcript.kind == TDSpeechRecognitionResultKindSpeechRecognitionResultError) {
+											NSString *reason = TGTranscriptErrorText(transcript);
 											[innerSelf.transcriptsPending removeObject:key];
 											[innerSelf.transcripts removeObjectForKey:key];
 											[innerSelf tg_invalidateLayoutForMessageId:messageId];

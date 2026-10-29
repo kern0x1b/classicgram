@@ -77,46 +77,15 @@ TDUsernames *TGAccountUsernamesWithLists(TDUsernames *usernames, NSArray<NSStrin
 	}];
 }
 
-NSArray *TGAccountProfileAudioRows(TDAudios *audios) {
-	NSMutableArray *out = [NSMutableArray array];
-	for (TDAudio *audio in audios.audios) {
-		[out addObject:@{
-			@"fileId" : @(audio.audio.identifier),
-			@"title" : audio.title ?: @"",
-			@"performer" : audio.performer ?: @"",
-			@"duration" : @(audio.duration),
-		}];
-	}
-	return out;
-}
-
-NSArray *TGAccountGiftRows(TDReceivedGifts *gifts) {
-	NSMutableArray *pinnedRows = [NSMutableArray array];
-	NSMutableArray *otherRows = [NSMutableArray array];
+NSArray<TDReceivedGift *> *TGAccountGiftsPinnedFirst(TDReceivedGifts *gifts) {
+	NSMutableArray<TDReceivedGift *> *pinned = [NSMutableArray array];
+	NSMutableArray<TDReceivedGift *> *others = [NSMutableArray array];
 	for (TDReceivedGift *received in gifts.gifts) {
-		TDSentGift *sent = received.gift;
-		BOOL isUnique = sent.kind == TDSentGiftKindSentGiftUpgraded;
-		NSMutableDictionary *row = [NSMutableDictionary dictionaryWithDictionary:@{
-			@"giftId" : received.receivedGiftId ?: @"",
-			@"title" : TGStr_GiftLink_Gift(),
-			@"isUnique" : @(isUnique),
-			@"isSaved" : @(received.isSaved),
-			@"isPinned" : @(received.isPinned),
-		}];
-		if (isUnique) {
-			TDUpgradedGift *upgraded = ((TDSentGiftUpgraded *)sent).gift;
-			row[@"title"] = upgraded.title ?: TGStr_GiftLink_Gift();
-			row[@"starCount"] = @0;
-			row[@"valueCurrency"] = upgraded.valueCurrency ?: @"";
-			row[@"valueAmount"] = @(upgraded.valueAmount);
-		} else {
-			row[@"starCount"] = @(((TDSentGiftRegular *)sent).gift.starCount);
-		}
 		if (received.isPinned)
-			[pinnedRows addObject:row];
+			[pinned addObject:received];
 		else
-			[otherRows addObject:row];
+			[others addObject:received];
 	}
-	[pinnedRows addObjectsFromArray:otherRows];
-	return pinnedRows;
+	[pinned addObjectsFromArray:others];
+	return pinned;
 }

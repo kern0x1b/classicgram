@@ -1,7 +1,9 @@
 #import "tg_flatten_message_tests.h"
 #import "../../src/Wire/Flatten/TGFlattenMessage.h"
 #import "../../src/Wire/Message/TGMessageModel.h"
+#import "../../src/Wire/Flatten/TGFlattenTranslationAnswer.h"
 #import "../support/tg_flatten_message_fixture.h"
+#import "TDLib.h"
 #import "TDMessage.h"
 #import "TDMessageContent.h"
 #import <Foundation/Foundation.h>
@@ -202,9 +204,10 @@ TGTestOutcome TGFlattenMessageTestFlattensVoiceNoteTranscript(void) {
 
 	NSDictionary *flatWithText = TGFlattenMessage(withText, TGFlattenMessageTestContext());
 
-	TGTestExpectTrue(&outcome, [flatWithText[@"transcript"][@"state"] isEqualToString:@"text"],
-		"a voice note with a finished speech_recognition_result must flatten with transcript state \"text\"");
-	TGTestExpectTrue(&outcome, [flatWithText[@"transcript"][@"text"] isEqualToString:@"hello there"],
+	TDSpeechRecognitionResult *textResult = TGTranscriptOfMessage(TGMessageModel(flatWithText));
+	TGTestExpectTrue(&outcome, textResult.kind == TDSpeechRecognitionResultKindSpeechRecognitionResultText,
+		"a voice note with a finished speech_recognition_result must carry a text transcript");
+	TGTestExpectTrue(&outcome, [TGTranscriptText(textResult) isEqualToString:@"hello there"],
 		"a voice note's recognized text must survive flattening verbatim");
 
 	NSDictionary *withoutResult = @{
@@ -227,8 +230,8 @@ TGTestOutcome TGFlattenMessageTestFlattensVoiceNoteTranscript(void) {
 
 	NSDictionary *flatWithoutResult = TGFlattenMessage(withoutResult, TGFlattenMessageTestContext());
 
-	TGTestExpectTrue(&outcome, flatWithoutResult[@"transcript"] == [NSNull null],
-		"a voice note with no speech_recognition_result must flatten its transcript to NSNull, not crash or fabricate one");
+	TGTestExpectTrue(&outcome, TGTranscriptOfMessage(TGMessageModel(flatWithoutResult)) == nil,
+		"a voice note with no speech_recognition_result must have no transcript, not crash or fabricate one");
 
 	NSDictionary *videoNoteWithPending = @{
 		@"@type" : @"message",
@@ -254,9 +257,10 @@ TGTestOutcome TGFlattenMessageTestFlattensVoiceNoteTranscript(void) {
 
 	NSDictionary *flatVideoNote = TGFlattenMessage(videoNoteWithPending, TGFlattenMessageTestContext());
 
-	TGTestExpectTrue(&outcome, [flatVideoNote[@"transcript"][@"state"] isEqualToString:@"pending"],
-		"a video note mid-recognition must flatten with transcript state \"pending\"");
-	TGTestExpectTrue(&outcome, [flatVideoNote[@"transcript"][@"text"] isEqualToString:@"hello th"],
+	TDSpeechRecognitionResult *pendingResult = TGTranscriptOfMessage(TGMessageModel(flatVideoNote));
+	TGTestExpectTrue(&outcome, pendingResult.kind == TDSpeechRecognitionResultKindSpeechRecognitionResultPending,
+		"a video note mid-recognition must carry a pending transcript");
+	TGTestExpectTrue(&outcome, [TGTranscriptText(pendingResult) isEqualToString:@"hello th"],
 		"a pending video note transcript must carry its partial text");
 
 	return outcome;

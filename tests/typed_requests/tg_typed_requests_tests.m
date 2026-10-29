@@ -2,7 +2,6 @@
 #import <Foundation/Foundation.h>
 #import "../support/tg_client_test_double.h"
 #import "TGClient+Translation.h"
-#import "TGFlattenTranslation.h"
 
 typedef NSArray *(*TGTypedRequestsCapture)(void);
 

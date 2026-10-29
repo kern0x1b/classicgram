@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGProfileViewController.h"
 #import "TGProfileViewControllerInternal.h"
 #import "TGProfileDetailRowHeight.h"
@@ -93,17 +94,20 @@
 }
 
 - (NSString *)detailGiftValueAtIndex:(NSInteger)giftIndex {
-	id gift = giftIndex < (NSInteger)self.gifts.count ? self.gifts[giftIndex] : nil;
-	NSDictionary *giftDict = [gift isKindOfClass:[NSDictionary class]] ? gift : nil;
-	NSString *giftTitle = TGProfileText(giftDict[@"title"]);
-	if (giftTitle && [giftDict[@"isUnique"] boolValue]) {
-		NSString *currency = giftDict[@"valueCurrency"];
-		long long valueAmount = [giftDict[@"valueAmount"] longLongValue];
-		return ([currency isKindOfClass:[NSString class]] && currency.length && valueAmount > 0)
+	TDReceivedGift *received = giftIndex < (NSInteger)self.gifts.count ? self.gifts[giftIndex] : nil;
+	if (!received)
+		return TGStr_Attachment_Gift();
+	BOOL isUnique = received.gift.kind == TDSentGiftKindSentGiftUpgraded;
+	TDUpgradedGift *upgraded = isUnique ? ((TDSentGiftUpgraded *)received.gift).gift : nil;
+	NSString *giftTitle = TGProfileText(isUnique ? (upgraded.title ?: TGStr_GiftLink_Gift()) : TGStr_GiftLink_Gift());
+	if (giftTitle && isUnique) {
+		NSString *currency = upgraded.valueCurrency;
+		long long valueAmount = upgraded.valueAmount;
+		return (currency.length && valueAmount > 0)
 			? [NSString stringWithFormat:@"%@ - %.2f %@", giftTitle, valueAmount / 100.0, currency]
 			: giftTitle;
 	}
-	NSInteger starCount = [giftDict[@"starCount"] integerValue];
+	NSInteger starCount = isUnique ? 0 : ((TDSentGiftRegular *)received.gift).gift.starCount;
 	if (giftTitle && starCount > 0)
 		return [NSString stringWithFormat:@"%@ - %@", giftTitle,
 			TGStr_Premium_Gift_Stars(starCount)];

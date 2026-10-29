@@ -22,6 +22,8 @@ extern const CGFloat kOverlayPagerHeight;
 @class TGProfileDataSource;
 @class TGUserPresence;
 @class TGEmojiBadge;
+@class TDAudio;
+@class TDReceivedGift;
 @class TGPeerBadges;
 
 @interface TGProfileViewController () <UIActionSheetDelegate, UIAlertViewDelegate,
@@ -39,7 +41,7 @@ extern const CGFloat kOverlayPagerHeight;
 @property (nonatomic, assign) NSInteger photoCount;
 @property (nonatomic, assign) NSInteger fileCount;
 @property (nonatomic, strong) NSArray *members;
-@property (nonatomic, strong) NSArray *gifts;
+@property (nonatomic, strong) NSArray<TDReceivedGift *> *gifts;
 @property (nonatomic, assign) BOOL blocked;
 @property (nonatomic, strong) UIImageView *avatarView;
 @property (nonatomic, strong) UILabel *statusLabel;
@@ -136,7 +138,7 @@ extern const CGFloat kOverlayPagerHeight;
 @property (nonatomic, strong) id chatSlowModeDelayObserverToken;
 @property (nonatomic, strong) id chatPendingJoinRequestsObserverToken;
 @property (nonatomic, strong) NSString *botVerificationDetail;
-@property (nonatomic, strong) NSDictionary *profileAudioInfo;
+@property (nonatomic, strong) TDAudio *profileAudioInfo;
 @property (nonatomic, strong) AVAudioPlayer *songPlayer;
 @property (nonatomic, assign) long long songPlayerFileId;
 @property (nonatomic, assign) BOOL songDownloading;

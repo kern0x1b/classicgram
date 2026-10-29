@@ -1,8 +1,10 @@
 #import <Foundation/Foundation.h>
 
+@class TDAudio;
 @class TDChatInviteLinkMember;
 @class TDChatMemberStatus;
 @class TDError;
+@class TDReceivedGift;
 @class TDReportChatResult;
 
 @interface TGProfileService : NSObject
@@ -185,9 +187,9 @@
 + (void)profileAudiosForUser:(int64_t)userId
 					  offset:(NSInteger)offset
 					   limit:(NSInteger)limit
-				  completion:(void (^)(NSArray *audios, TDError *error))completion;
+				  completion:(void (^)(NSArray<TDAudio *> *audios, TDError *error))completion;
 
-+ (void)giftsForUser:(int64_t)userId completion:(void (^)(NSArray *gifts, TDError *error))completion;
++ (void)giftsForUser:(int64_t)userId completion:(void (^)(NSArray<TDReceivedGift *> *gifts, TDError *error))completion;
 
 + (void)chatProfile:(int64_t)chatId completion:(void (^)(NSDictionary *info, TDError *error))completion;
 

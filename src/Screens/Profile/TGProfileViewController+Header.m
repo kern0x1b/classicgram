@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGListBackground.h"
 #import "TGProfileViewController.h"
 #import "TGProfileViewControllerInternal.h"
@@ -348,8 +349,7 @@
 }
 
 - (void)toggleSongPlayback {
-	NSDictionary *audio = self.profileAudioInfo;
-	long long fileId = [audio[@"fileId"] longLongValue];
+	long long fileId = self.profileAudioInfo.audio.identifier;
 	if (!fileId)
 		return;
 
@@ -456,16 +456,16 @@
 				}];
 
 	[TGProfileService profileAudiosForUser:self.userId offset:0 limit:1
-								completion:^(NSArray *audios, TDError *error) {
+								completion:^(NSArray<TDAudio *> *audios, TDError *error) {
 									TGProfileViewController *strongSelf = weakSelf;
 									if (!strongSelf)
 										return;
-									NSDictionary *first = audios.count ? audios[0] : nil;
+									TDAudio *first = audios.firstObject;
 									strongSelf.profileAudioInfo = first;
 									if (!first)
 										return;
-									NSString *title = TGProfileText(first[@"title"]);
-									NSString *performer = TGProfileText(first[@"performer"]);
+									NSString *title = TGProfileText(first.title);
+									NSString *performer = TGProfileText(first.performer);
 									NSString *value = (title.length && performer.length)
 										? [NSString stringWithFormat:@"%@ - %@", performer, title]
 										: (title.length ? title : (performer.length ? performer
