@@ -7,6 +7,8 @@
 #import "TGIcons.h"
 #import "TGLocalization.h"
 #import "TGSavedMessagesText.h"
+#import "TGMessagePresentation.h"
+#import "TGSearchDerivation.h"
 #import "TGSingleLinePreview.h"
 #import "TGStrings.h"
 #import "TGStringTruncation.h"
@@ -205,8 +207,8 @@ NSString *TGSavedTopicTitle(TDSavedMessagesTopic *topic) {
 - (TGTableSection *)messageSection {
 	NSString *header = self.messageHits.count ? TGStr_DialogList_SearchSectionMessages() : nil;
 	TGTableSection *section = [TGTableSection sectionWithIdentifier:@"messages" header:header footer:nil];
-	for (NSDictionary *message in self.messageHits)
-		[section addRow:[self rowForMessage:message]];
+	for (TGMessagePresentation *presentation in self.messageHits)
+		[section addRow:[self rowForMessage:presentation]];
 	section.hasMore = self.messagesCanLoadMore;
 	section.loadMoreAction = ^{
 		[self loadMoreMessages];
@@ -278,18 +280,19 @@ NSString *TGSavedTopicTitle(TDSavedMessagesTopic *topic) {
 	}];
 }
 
-- (TGTableRow *)rowForMessage:(NSDictionary *)message {
-	int64_t messageId = [message[@"id"] longLongValue];
+- (TGTableRow *)rowForMessage:(TGMessagePresentation *)presentation {
+	TDMessage *message = presentation.message;
+	int64_t messageId = message.identifier;
 	NSString *identifier = [NSString stringWithFormat:@"message.%lld", messageId];
 
-	NSString *text = message[@"text"];
-	NSString *kindLabel = TGSavedKindLabel(message[@"kind"]);
-	BOOL hasText = [text isKindOfClass:NSString.class] && text.length;
+	NSString *text = TGSearchTextForContent(message.content);
+	NSString *kindLabel = TGSavedKindLabel(message.content.typeName ?: @"");
+	BOOL hasText = text.length > 0;
 	NSString *title = hasText
 		? text
 		: (kindLabel.length ? kindLabel : TGStr_PeerInfo_PaneMedia());
 
-	NSString *stamp = TGSavedDate([message[@"date"] doubleValue]);
+	NSString *stamp = TGSavedDate(message.date);
 	NSString *detail = (kindLabel.length && ![kindLabel isEqualToString:title]) ? kindLabel : @"";
 	NSString *subtitle = (detail.length && stamp.length)
 		? [NSString stringWithFormat:@"%@  %@", detail, stamp]

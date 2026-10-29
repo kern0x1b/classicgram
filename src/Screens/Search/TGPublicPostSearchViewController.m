@@ -9,6 +9,10 @@
 #import "TGDateUtils.h"
 #import "TGAlertView.h"
 #import "TGTableRow.h"
+#import "TGMessagePresentation.h"
+#import "TGSearchDerivation.h"
+#import "TDLib.h"
+#import "TGClient+ChatStore.h"
 
 @interface TGPublicPostSearchViewController () <TGPublicPostSearchScreenSource>
 @property (nonatomic, strong) NSMutableArray *posts;
@@ -219,10 +223,11 @@
 - (NSArray *)postRows {
 	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:self.posts.count];
 	__weak typeof(self) weakSelf = self;
-	[self.posts enumerateObjectsUsingBlock:^(NSDictionary *post, NSUInteger index, BOOL *stop) {
-		NSString *chatTitle = [post[@"chatTitle"] isKindOfClass:NSString.class] ? post[@"chatTitle"] : @"";
-		NSString *text = [post[@"text"] isKindOfClass:NSString.class] ? post[@"text"] : @"";
-		NSInteger date = [post[@"date"] integerValue];
+	[self.posts enumerateObjectsUsingBlock:^(TGMessagePresentation *presentation, NSUInteger index, BOOL *stop) {
+		TDMessage *post = presentation.message;
+		NSString *chatTitle = [[TGClient shared] chatForId:post.chatId].title ?: @"";
+		NSString *text = TGSearchTextForContent(post.content) ?: @"";
+		NSInteger date = post.date;
 		NSString *snippet = text.length ? text : TGStr_Business_Links_ItemNoText();
 		NSString *detail = date > 0
 			? [NSString stringWithFormat:@"%@ · %@", [TGDateUtils stringForMessageListDate:(int)date], snippet]
@@ -240,9 +245,9 @@
 	return rows;
 }
 
-- (void)openPost:(NSDictionary *)post {
-	int64_t chatId = [post[@"chatId"] longLongValue];
-	int64_t messageId = [post[@"id"] longLongValue];
+- (void)openPost:(TDMessage *)post {
+	int64_t chatId = post.chatId;
+	int64_t messageId = post.identifier;
 	if (!chatId)
 		return;
 

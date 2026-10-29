@@ -16,6 +16,8 @@
 #import "AppDelegate.h"
 #import "TGImageDecode.h"
 #import "TGClient+Search.h"
+#import "TGFlattenSavedMessages.h"
+#import "TGSearchDerivation.h"
 #import "TGChatSummary.h"
 #import "TGClient+ChatList.h"
 #import "TGClient+SecretChats.h"
@@ -349,32 +351,45 @@
 				 : [TGDateUtils stringForDayOfMonth:seconds dayOfMonth:NULL];
 }
 
-- (NSArray *)rowsForMessages:(NSArray *)messages inChat:(BOOL)inChat {
+static NSString *TGSearchSenderName(TDMessage *message) {
+	TDMessageSender *sender = message.senderId;
+	if ([sender isKindOfClass:TDMessageSenderUser.class]) {
+		int64_t userId = ((TDMessageSenderUser *)sender).userId;
+		return userId ? [[TGClient shared] nameForUserId:userId] : nil;
+	}
+	if ([sender isKindOfClass:TDMessageSenderChat.class]) {
+		int64_t senderChatId = ((TDMessageSenderChat *)sender).chatId;
+		if (senderChatId && senderChatId != message.chatId)
+			return [[TGClient shared] chatForId:senderChatId].title;
+	}
+	return nil;
+}
+
+- (NSArray *)rowsForMessages:(NSArray<TGMessagePresentation *> *)presentations inChat:(BOOL)inChat saved:(BOOL)saved {
 	NSMutableArray *rows = [NSMutableArray array];
-	for (NSDictionary *m in messages) {
-		if (![m isKindOfClass:NSDictionary.class])
-			continue;
-		int64_t chatId = [m[@"chatId"] longLongValue];
+	for (TGMessagePresentation *presentation in presentations) {
+		TDMessage *m = presentation.message;
+		int64_t chatId = saved ? (m.chatId ?: _scopedChatId) : m.chatId;
 		if (!chatId)
 			continue;
-		NSString *chatTitle = [m[@"chatTitle"] isKindOfClass:NSString.class] ? m[@"chatTitle"] : @"";
-		NSString *sender = [m[@"senderName"] isKindOfClass:NSString.class] ? m[@"senderName"] : @"";
-		NSString *text = [m[@"text"] isKindOfClass:NSString.class] ? m[@"text"] : @"";
+		NSString *chatTitle = saved ? (_scopedChatTitle ?: @"") : ([[TGClient shared] chatForId:chatId].title ?: @"");
+		NSString *sender = saved ? @"" : (TGSearchSenderName(m) ?: @"");
+		NSString *text = saved ? TGSavedPreview(m) : TGSearchTextForContent(m.content);
+		BOOL outgoing = !saved && m.isOutgoing;
 		NSString *title = inChat
 			? (sender.length ? sender : (chatTitle.length ? chatTitle : TGStr_Watch_MessageView_Title()))
 			: (chatTitle.length ? chatTitle : (sender.length ? sender : TGStr_ChatList_UnnamedChat()));
-		BOOL outgoing = [m[@"outgoing"] boolValue];
 		NSString *author = TGSearchResultShowsAuthorLine(chatTitle, sender, outgoing, inChat)
 			? (outgoing ? TGStr_DialogList_You() : sender)
 			: @"";
 		[rows addObject:@{@"title" : title,
 			@"subtitle" : text,
 			@"author" : author,
-			@"date" : [self shortDateFor:m[@"date"]],
+			@"date" : [self shortDateFor:@(m.date)],
 			@"chatId" : @(chatId),
-			@"messageId" : @([m[@"id"] longLongValue]),
-			@"isGroup" : @([m[@"isGroup"] boolValue]),
-			@"unknownType" : @(m[@"isGroup"] == nil),
+			@"messageId" : @(m.identifier),
+			@"isGroup" : @NO,
+			@"unknownType" : @YES,
 			@"fileId" : ([[TGClient shared] photoFileIdForChat:chatId] ?: [NSNull null])}];
 	}
 	return rows;
@@ -473,7 +488,7 @@
 		TGSearchViewController *strongSelf = weakSelf;
 		if (!strongSelf || generation != strongSelf->_generation)
 			return;
-		[strongSelf appendMessageRows:[strongSelf rowsForMessages:messages inChat:NO]];
+		[strongSelf appendMessageRows:[strongSelf rowsForMessages:messages inChat:NO saved:NO]];
 		strongSelf->_messagesOffset = [nextOffset isKindOfClass:NSString.class] ? nextOffset : @"";
 		strongSelf->_loadingMore = NO;
 		if (strongSelf->_pending > 0)
@@ -517,7 +532,7 @@
 											   TGSearchViewController *strongSelf = weakSelf;
 											   if (!strongSelf || generation != strongSelf->_generation)
 												   return;
-											   [strongSelf appendMessageRows:[strongSelf rowsForMessages:messages inChat:YES]];
+											   [strongSelf appendMessageRows:[strongSelf rowsForMessages:messages inChat:YES saved:NO]];
 											   strongSelf->_messagesOffset = [nextOffset isKindOfClass:NSString.class]
 												   ? nextOffset
 												   : @"";
@@ -541,7 +556,7 @@
 									 TGSearchViewController *strongSelf = weakSelf;
 									 if (!strongSelf || generation != strongSelf->_generation)
 										 return;
-									 [strongSelf appendMessageRows:[strongSelf rowsForMessages:messages inChat:YES]];
+									 [strongSelf appendMessageRows:[strongSelf rowsForMessages:messages inChat:YES saved:NO]];
 									 strongSelf->_messagesFromId = nextFromMessageId;
 									 strongSelf->_loadingMore = NO;
 									 if (strongSelf->_pending > 0)
@@ -560,7 +575,7 @@
 											TGSearchViewController *strongSelf = weakSelf;
 											if (!strongSelf || generation != strongSelf->_generation)
 												return;
-											[strongSelf appendMessageRows:[strongSelf rowsForMessages:messages inChat:NO]];
+											[strongSelf appendMessageRows:[strongSelf rowsForMessages:messages inChat:NO saved:NO]];
 											strongSelf->_messagesOffset = [nextOffset isKindOfClass:NSString.class] ? nextOffset : @"";
 											strongSelf->_loadingMore = NO;
 											if (strongSelf->_pending > 0)

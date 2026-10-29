@@ -5,6 +5,7 @@
 #import "TGTableSection.h"
 #import "TGTableRow.h"
 #import "TGTableCategoryHeaderData.h"
+#import "TGMessagePresentation.h"
 
 @class TDSavedMessagesTag;
 @class TGChatSummary;
@@ -131,7 +132,7 @@ extern const NSUInteger kSearchRecentsLimit;
 - (NSArray *)recentRows;
 - (void)matchRecentsForQuery:(NSString *)query generation:(NSUInteger)generation;
 - (NSString *)shortDateFor:(NSNumber *)stamp;
-- (NSArray *)rowsForMessages:(NSArray *)messages inChat:(BOOL)inChat;
+- (NSArray *)rowsForMessages:(NSArray<TGMessagePresentation *> *)presentations inChat:(BOOL)inChat saved:(BOOL)saved;
 - (void)appendMessageRows:(NSArray *)rows;
 - (void)centreSnippetsFrom:(NSUInteger)start generation:(NSUInteger)generation;
 - (void)runServerSearch:(NSString *)query generation:(NSUInteger)generation;

@@ -127,6 +127,16 @@ static TGClient *gSharedInstanceOverride = nil;
 	return flat ? [[TGMessagePresentation alloc] initWithMessage:message flat:flat] : nil;
 }
 
++ (NSArray<TGMessagePresentation *> *)presentationsOfMessages:(NSArray<TDMessage *> *)messages {
+	NSMutableArray *out = [NSMutableArray array];
+	for (TDMessage *message in messages) {
+		TGMessagePresentation *presentation = [self presentationOfMessage:message];
+		if (presentation)
+			[out addObject:presentation];
+	}
+	return out;
+}
+
 + (instancetype)shared {
 	if (gSharedInstanceOverride)
 		return gSharedInstanceOverride;

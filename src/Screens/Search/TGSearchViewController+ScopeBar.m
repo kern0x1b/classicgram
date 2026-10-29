@@ -19,7 +19,6 @@
 #import "UIView+SafeTint.h"
 #import "UIButton+TGScopeButtonStyle.h"
 #import "TDLib.h"
-#import "TGFlattenSavedMessages.h"
 #import "TGSavedMessagesText.h"
 
 @implementation TGSearchViewController (ScopeBar)
@@ -282,7 +281,7 @@
 											 TGSearchViewController *strongSelf = weakSelf;
 											 if (!strongSelf || strongSelf->_scopedChatId != chatId)
 												 return;
-											 strongSelf.liveLocations = [strongSelf rowsForMessages:messages inChat:YES];
+											 strongSelf.liveLocations = [strongSelf rowsForMessages:messages inChat:YES saved:NO];
 											 if (![strongSelf hasActiveQuery])
 												 [strongSelf rebuildSections];
 										 }];
@@ -489,22 +488,6 @@
 	[self restartSearch];
 }
 
-- (NSArray *)flattenSavedMessages:(NSArray<TDMessage *> *)messages {
-	NSMutableArray *rows = [NSMutableArray array];
-	for (TDMessage *m in messages) {
-		NSString *text = TGSavedPreview(m);
-		int64_t chatId = m.chatId;
-		if (!chatId)
-			chatId = _scopedChatId;
-		[rows addObject:@{@"chatId" : @(chatId),
-			@"chatTitle" : (_scopedChatTitle ?: @""),
-			@"senderName" : @"",
-			@"text" : text,
-			@"date" : @(m.date)}];
-	}
-	return rows;
-}
-
 - (void)loadTaggedSavedMessagesPage:(NSString *)query generation:(NSUInteger)generation {
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] searchSavedMessagesWithQuery:query
@@ -517,7 +500,7 @@
 											 TGSearchViewController *strongSelf = weakSelf;
 											 if (!strongSelf || generation != strongSelf->_generation)
 												 return;
-											 [strongSelf appendMessageRows:[strongSelf rowsForMessages:[strongSelf flattenSavedMessages:messages] inChat:YES]];
+											 [strongSelf appendMessageRows:[strongSelf rowsForMessages:[TGClient presentationsOfMessages:messages] inChat:YES saved:YES]];
 											 strongSelf->_messagesFromId = nextFromMessageId;
 											 if (messages.count < 40)
 												 strongSelf->_messagesFromId = 0;

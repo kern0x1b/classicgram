@@ -2798,6 +2798,8 @@ int main(void) {
 				TGChatRowReactionsTestStaleDictionaryChipsNeverReachAReader},
 			{"chat_row_reactions_restored_format_file_rebuilds_rows_without_dictionaries",
 				TGChatRowReactionsTestRestoredFormatFileRebuildsRowsWithoutDictionaries},
+			{"chat_row_reactions_old_installed_state_is_discarded",
+				TGChatRowReactionsTestOldInstalledStateIsDiscarded},
 			{"disk_cache_database_directory_differs_by_scope",
 				TGDiskCacheTestDatabaseDirectoryDiffersByScope},
 			{"disk_cache_database_directory_lives_in_lockable_caches",
