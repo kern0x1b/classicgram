@@ -61,14 +61,14 @@ TGTestOutcome TGFlattenMessageTestFlattensTextMessage(void) {
 		"the raw TDLib content @type must be preserved verbatim as kind");
 	TGTestExpectTrue(&outcome, [flat[@"service"] boolValue] == NO,
 		"a plain text message must never be classified as a service message");
-	TGTestExpectEqualInteger(&outcome, [flat[@"entities"] count], 2,
+	TGTestExpectEqualInteger(&outcome, [TGMessageTextEntities(TGMessageModel(flat), flat[@"text"]) count], 2,
 		"both formatted text entities on the message body must survive flattening");
-	TGTestExpectTrue(&outcome, ((TDTextEntity *)flat[@"entities"][0]).type.kind == TDTextEntityTypeKindTextEntityTypeBold,
+	TGTestExpectTrue(&outcome, ((TDTextEntity *)TGMessageTextEntities(TGMessageModel(flat), flat[@"text"])[0]).type.kind == TDTextEntityTypeKindTextEntityTypeBold,
 		"textEntityTypeBold must stay a typed bold entity in the flat message");
-	TGTestExpectTrue(&outcome, ((TDTextEntity *)flat[@"entities"][1]).type.kind == TDTextEntityTypeKindTextEntityTypeDateTime,
+	TGTestExpectTrue(&outcome, ((TDTextEntity *)TGMessageTextEntities(TGMessageModel(flat), flat[@"text"])[1]).type.kind == TDTextEntityTypeKindTextEntityTypeDateTime,
 		"textEntityTypeDateTime must stay a typed date-time entity in the flat message");
 	TGTestExpectEqualLongLong(&outcome,
-		((TDTextEntityTypeDateTime *)((TDTextEntity *)flat[@"entities"][1]).type).unixTime, 1700000000,
+		((TDTextEntityTypeDateTime *)((TDTextEntity *)TGMessageTextEntities(TGMessageModel(flat), flat[@"text"])[1]).type).unixTime, 1700000000,
 		"a DateTime entity's unix_time must round-trip into its typed type");
 	TGTestExpectEqualLongLong(&outcome, [flat[@"id"] longLongValue], 5000000001,
 		"the message id must round-trip through flattening unchanged");
@@ -328,9 +328,9 @@ TGTestOutcome TGFlattenMessageTestFlattensQuizPollWithCorrectOptionAndExplanatio
 		"the quiz's correct option index must round-trip from the poll type");
 	TGTestExpectTrue(&outcome, [TGFlattenMessageTestQuizType(flat).explanation.text isEqualToString:@"Basic math"],
 		"the quiz's explanation text must round-trip from the poll type");
-	TGTestExpectEqualInteger(&outcome, [flat[@"pollExplanationEntities"] count], 1,
+	TGTestExpectEqualInteger(&outcome, [TGMessagePollExplanationEntities(flat) count], 1,
 		"the quiz explanation's formatting entities must survive flattening");
-	TGTestExpectTrue(&outcome, ((TDTextEntity *)flat[@"pollExplanationEntities"][0]).type.kind == TDTextEntityTypeKindTextEntityTypeBold,
+	TGTestExpectTrue(&outcome, ((TDTextEntity *)TGMessagePollExplanationEntities(flat)[0]).type.kind == TDTextEntityTypeKindTextEntityTypeBold,
 		"the quiz explanation's entity kind must stay typed like any other formatted text");
 	TGTestExpectTrue(&outcome, [TGMessagePoll(flat).question.text isEqualToString:@"2+2=?"],
 		"the poll question must round-trip from its formatted text");

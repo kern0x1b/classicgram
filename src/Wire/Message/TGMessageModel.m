@@ -1,4 +1,5 @@
 #import "TGMessageModel.h"
+#import "TGDisappearingMedia.h"
 #import "TDLib.h"
 
 NSString *const TGMessageModelKey = @"typedMessage";
@@ -104,4 +105,73 @@ int64_t TGMessageSenderChatId(id message) {
 TDPoll *TGMessagePoll(id message) {
 	TDMessageContent *content = TGMessageModel(message).content;
 	return [content isKindOfClass:TDMessagePoll.class] ? ((TDMessagePoll *)content).poll : nil;
+}
+
+TDFormattedText *TGMessageContentFormattedText(TDMessageContent *content) {
+	if ([content isKindOfClass:TDMessageText.class])
+		return ((TDMessageText *)content).text;
+	if ([content isKindOfClass:TDMessagePhoto.class])
+		return ((TDMessagePhoto *)content).caption;
+	if ([content isKindOfClass:TDMessageVideo.class])
+		return ((TDMessageVideo *)content).caption;
+	if ([content isKindOfClass:TDMessageAnimation.class])
+		return ((TDMessageAnimation *)content).caption;
+	if ([content isKindOfClass:TDMessageAudio.class])
+		return ((TDMessageAudio *)content).caption;
+	if ([content isKindOfClass:TDMessageDocument.class])
+		return ((TDMessageDocument *)content).caption;
+	if ([content isKindOfClass:TDMessageVoiceNote.class])
+		return ((TDMessageVoiceNote *)content).caption;
+	if ([content isKindOfClass:TDMessagePaidMedia.class])
+		return ((TDMessagePaidMedia *)content).caption;
+	if ([content isKindOfClass:TDMessageGift.class])
+		return ((TDMessageGift *)content).text;
+	if ([content isKindOfClass:TDMessageGiftedPremium.class])
+		return ((TDMessageGiftedPremium *)content).text;
+	if ([content isKindOfClass:TDMessageUpgradedGift.class])
+		return ((TDMessageUpgradedGift *)content).text;
+	if ([content isKindOfClass:TDMessagePremiumGiftCode.class])
+		return ((TDMessagePremiumGiftCode *)content).text;
+	if ([content isKindOfClass:TDMessagePollOptionAdded.class])
+		return ((TDMessagePollOptionAdded *)content).text;
+	if ([content isKindOfClass:TDMessagePollOptionDeleted.class])
+		return ((TDMessagePollOptionDeleted *)content).text;
+	return nil;
+}
+
+static NSArray<TDTextEntity *> *TGMessageTypedEntities(NSArray<TDTextEntity *> *entities) {
+	NSMutableArray<TDTextEntity *> *out = [NSMutableArray arrayWithCapacity:entities.count];
+	for (TDTextEntity *entity in entities)
+		if (entity.type)
+			[out addObject:entity];
+	return out;
+}
+
+NSArray<TDTextEntity *> *TGMessageTextEntities(TDMessage *message, NSString *text) {
+	TDFormattedText *formatted = TGMessageContentFormattedText(message.content);
+	BOOL keeps = formatted.text.length && [text isEqualToString:formatted.text];
+	return keeps ? TGMessageTypedEntities(formatted.entities) : @[];
+}
+
+NSArray<TDTextEntity *> *TGMessageReplyEntities(TDMessage *message) {
+	TDMessageReplyTo *replyTo = message.replyTo;
+	if (![replyTo isKindOfClass:TDMessageReplyToMessage.class])
+		return @[];
+	TDMessageReplyToMessage *reply = (TDMessageReplyToMessage *)replyTo;
+	if (reply.quote.text.text.length)
+		return TGMessageTypedEntities(reply.quote.text.entities);
+	if (!reply.content || TGMediaContentDisappears(reply.content))
+		return @[];
+	TDFormattedText *body = TGMessageContentFormattedText(reply.content);
+	return body.text.length ? TGMessageTypedEntities(body.entities) : @[];
+}
+
+NSArray<TDTextEntity *> *TGMessageFactCheckEntities(TDMessage *message) {
+	return TGMessageTypedEntities(message.factCheck.text.entities);
+}
+
+NSArray<TDTextEntity *> *TGMessagePollExplanationEntities(id message) {
+	TDPoll *poll = TGMessagePoll(message);
+	TDPollTypeQuiz *quiz = poll.type.kind == TDPollTypeKindPollTypeQuiz ? (TDPollTypeQuiz *)poll.type : nil;
+	return TGMessageTypedEntities(quiz.explanation.entities);
 }

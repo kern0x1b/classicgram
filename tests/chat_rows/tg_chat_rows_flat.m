@@ -28,12 +28,10 @@ static NSDictionary<NSString *, NSArray<Class> *> *TGChatRowsFlatExpectations(vo
 			@"canBeEdited": @[NSNumber.class],
 			@"id": @[NSNumber.class],
 			@"text": @[NSString.class],
-			@"entities": @[NSArray.class],
 			@"captionText": @[NSString.class],
 			@"replyId": @[NSNumber.class, NSNull.class],
 			@"replyChatId": @[NSNumber.class],
 			@"replyText": @[NSString.class],
-			@"replyEntities": @[NSArray.class],
 			@"replyKindLabel": @[NSString.class],
 			@"replyAuthor": @[NSString.class],
 			@"replyIsFragment": @[NSNumber.class],
@@ -64,7 +62,6 @@ static NSDictionary<NSString *, NSArray<Class> *> *TGChatRowsFlatExpectations(vo
 			@"callTitle": @[NSString.class],
 			@"callDuration": @[NSNumber.class],
 			@"factCheckText": @[NSString.class],
-			@"factCheckEntities": @[NSArray.class],
 			@"richMessageBlocks": @[NSArray.class],
 			@"richMessageIsFull": @[NSNumber.class],
 			@"richMessageIsRtl": @[NSNumber.class],
@@ -81,7 +78,6 @@ static NSDictionary<NSString *, NSArray<Class> *> *TGChatRowsFlatExpectations(vo
 			@"checklistCanMark": @[NSNumber.class],
 			@"checklistOthersCanAdd": @[NSNumber.class],
 			@"checklistOthersCanMark": @[NSNumber.class],
-			@"pollExplanationEntities": @[NSArray.class],
 		};
 	});
 	return table;

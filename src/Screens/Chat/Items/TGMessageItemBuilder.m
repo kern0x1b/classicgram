@@ -234,9 +234,7 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 								  allowsRevoting:poll.allowsRevoting
 								 correctOptionId:correctOptionId
 									 explanation:quiz.explanation.text ?: @""
-							 explanationEntities:[flat[@"pollExplanationEntities"] isKindOfClass:NSArray.class]
-					? flat[@"pollExplanationEntities"]
-					: @[]];
+							 explanationEntities:TGMessagePollExplanationEntities(flat)];
 		}
 		case TGMessageContentKindChecklist: {
 			NSArray *rawTasks = [flat[@"checklistTasks"] isKindOfClass:NSArray.class]

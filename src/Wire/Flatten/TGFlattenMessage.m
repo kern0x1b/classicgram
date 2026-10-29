@@ -1529,25 +1529,12 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		isService = NO;
 	}
 
-	NSDictionary *formatted = [TGFlattenDictOf(content)[@"text"] isKindOfClass:NSDictionary.class]
-		? TGFlattenDictOf(content)[@"text"]
-		: ([TGFlattenDictOf(content)[@"caption"] isKindOfClass:NSDictionary.class]
-				  ? TGFlattenDictOf(content)[@"caption"]
-				  : nil);
-	NSString *formattedBody = [TGFlattenDictOf(formatted)[@"text"] isKindOfClass:NSString.class]
-		? TGFlattenDictOf(formatted)[@"text"]
-		: nil;
-	NSArray *entities = (TGFlattenLength(formattedBody) && [TGFlattenStringOf(text) isEqualToString:formattedBody])
-		? TGTypedEntitiesFromWire(TGFlattenDictOf(formatted)[@"entities"])
-		: @[];
-
 	TDMessage *typedMessage = [TDMessage objectWithJSON:m];
 	TDMessageReplyTo *typedReplyTo = typedMessage.replyTo;
 	NSDictionary *replyTo = TGFlattenDictOf(m)[@"reply_to"];
 	NSNumber *replyId = nil;
 	int64_t replyChatId = 0;
 	NSString *replyText = nil;
-	NSArray *replyEntities = @[];
 	NSString *replyKindLabel = nil;
 	NSString *replyAuthor = nil;
 	BOOL replyIsFragment = NO;
@@ -1559,7 +1546,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 
 			replyText = reply.quote.text.text;
 			if (TGFlattenLength(replyText)) {
-				replyEntities = TGTypedEntitiesFromWire(TGFlattenDictOf(TGFlattenDictOf(TGFlattenDictOf(replyTo)[@"quote"])[@"text"])[@"entities"]);
 				replyIsFragment = reply.quote.isManual;
 			}
 
@@ -1580,7 +1566,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 						: nil;
 					if (TGFlattenLength(replyBody)) {
 						replyText = replyBody;
-						replyEntities = TGTypedEntitiesFromWire(TGFlattenDictOf(replyFormatted)[@"entities"]);
 					}
 				}
 			}
@@ -1682,7 +1667,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	NSString *factCheckText = [TGFlattenDictOf(factCheckBody)[@"text"] isKindOfClass:NSString.class]
 		? TGFlattenDictOf(factCheckBody)[@"text"]
 		: @"";
-	NSArray *factCheckEntities = TGTypedEntitiesFromWire(TGFlattenDictOf(factCheckBody)[@"entities"]);
 
 	BOOL slowModeActiveForChat =
 		TGFlattenInteger(context.slowModeDelayByChatId[TGFlattenDictOf(m)[@"chat_id"]]) > 0;
@@ -1706,7 +1690,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"canBeEdited" : @(TGFlattenBool(TGFlattenDictOf(m)[@"can_be_edited"])),
 		@"id" : TGFlattenDictOf(m)[@"id"] ?: @(0),
 		@"text" : text,
-		@"entities" : entities,
 		@"captionText" : ((!disappearingText &&
 							  [TGFlattenDictOf(TGFlattenDictOf(content)[@"caption"])[@"text"] isKindOfClass:NSString.class])
 				? TGFlattenDictOf(TGFlattenDictOf(content)[@"caption"])[@"text"]
@@ -1714,7 +1697,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"replyId" : replyId ?: [NSNull null],
 		@"replyChatId" : [NSNumber numberWithLongLong:replyChatId],
 		@"replyText" : replyText ?: @"",
-		@"replyEntities" : replyEntities,
 		@"replyKindLabel" : replyKindLabel ?: @"",
 		@"replyAuthor" : replyAuthor ?: @"",
 		@"replyIsFragment" : @(replyIsFragment),
@@ -1747,7 +1729,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"callTitle" : callTitle ?: @"",
 		@"callDuration" : @(callSeconds),
 		@"factCheckText" : factCheckText,
-		@"factCheckEntities" : factCheckEntities,
 
 		@"richMessageBlocks" : richBlocks ?: @[],
 		@"richMessageIsFull" : @(richIsFull),
@@ -1787,12 +1768,5 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		return [withChecklist copy];
 	}
 
-	NSDictionary *poll = TGFlattenDictOf(content)[@"poll"];
-	if (![poll isKindOfClass:NSDictionary.class])
-		return flat;
-
-	NSDictionary *rawExplanation = TGFlattenDictOf(TGFlattenDictOf(poll)[@"type"])[@"explanation"];
-	NSMutableDictionary *withPoll = [flat mutableCopy];
-	withPoll[@"pollExplanationEntities"] = TGTypedEntitiesFromWire(TGFlattenDictOf(rawExplanation)[@"entities"]);
-	return [withPoll copy];
+	return flat;
 }

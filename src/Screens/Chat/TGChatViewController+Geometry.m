@@ -167,8 +167,8 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 		: nil;
 	if (!fragment.length)
 		return nil;
-	NSArray *entities = m[@"replyEntities"];
-	return [entities isKindOfClass:NSArray.class] && entities.count ? entities : nil;
+	NSArray *entities = TGMessageReplyEntities(TGMessageModel(m));
+	return entities.count ? entities : nil;
 }
 
 - (BOOL)quoteIsVideoNoteFor:(NSDictionary *)m {
@@ -737,8 +737,8 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 		return nil;
 	if (messageId && self.translations[messageId])
 		return self.translationEntities[messageId] ?: nil;
-	NSArray *entities = m[@"entities"];
-	NSArray *base = [entities isKindOfClass:NSArray.class] && entities.count ? entities : nil;
+	NSArray *entities = TGMessageTextEntities(TGMessageModel(m), m[@"text"]);
+	NSArray *base = entities.count ? entities : nil;
 
 	if (![self bubbleTextUsesPlainMessageText:m])
 		return base;
@@ -758,9 +758,7 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 			TGTextEntityTypeJSON(@"textEntityTypeBlockQuote", nil))];
 		NSInteger factCheckStart = quoteRange.location
 			+ (NSInteger)[[NSString stringWithFormat:@"%@\n", TGStr_Message_FactCheck()] length];
-		NSArray *factCheckEntities = [m[@"factCheckEntities"] isKindOfClass:NSArray.class]
-			? m[@"factCheckEntities"]
-			: nil;
+		NSArray *factCheckEntities = TGMessageFactCheckEntities(TGMessageModel(m));
 		[out addObjectsFromArray:TGShiftedTypedEntities(factCheckEntities, factCheckStart)];
 	}
 	if (postRange.location != NSNotFound) {
