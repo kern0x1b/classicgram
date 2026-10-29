@@ -29,6 +29,8 @@ CGFloat TGMediaStatusBarInset(void);
 UIImage *TGMediaPauseGlyph(CGSize size);
 CGFloat TGMediaFullScreenWidth(void);
 NSMutableDictionary *TGMediaPhotoFields(TDPhoto *photo, CGFloat scale);
+TDPhoto *TGMediaPhotoForItem(NSDictionary *item);
+NSNumber *TGMediaPhotoFileIdForItem(NSDictionary *item, CGFloat width, CGFloat scale);
 NSMutableDictionary *TGMediaMovingImageFields(TDThumbnail *thumbnail, TDFile *file,
 	TDMinithumbnail *minithumbnail, int32_t duration, NSString *fileType);
 NSDictionary *TGMediaItemFromMessage(NSDictionary *message);

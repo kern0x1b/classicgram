@@ -252,27 +252,22 @@ static TDError *TGFilesFailure(NSString *reason) {
 
 #pragma mark - thumbnails
 
-- (void)downloadPhotoSizes:(NSArray *)sizes
-				  forWidth:(CGFloat)width
-					 scale:(CGFloat)scale
-				completion:(void (^)(NSString *, NSDictionary *))completion {
-	NSDictionary *size = TGBestPhotoSizeInSizesForWidthScale(sizes, width, scale);
-	if (!size) {
+- (void)downloadPhoto:(TDPhoto *)photo
+			 forWidth:(CGFloat)width
+				scale:(CGFloat)scale
+		   completion:(void (^)(NSString *path))completion {
+	TDFile *file = TGBestPhotoSizeForWidthScale(photo.sizes, width, scale).photo;
+	if (!file) {
 		if (completion)
-			completion(nil, nil);
+			completion(nil);
 		return;
 	}
-	NSString *ready = size[@"path"];
-	if ([size[@"isDownloaded"] boolValue] && [ready isKindOfClass:NSString.class] &&
-		ready.length) {
+	if (file.local.isDownloadingCompleted && file.local.path.length) {
 		if (completion)
-			completion(ready, size);
+			completion(file.local.path);
 		return;
 	}
-	[self downloadFile:[size[@"fileId"] longLongValue] completion:^(NSString *path) {
-		if (completion)
-			completion(path, size);
-	}];
+	[self downloadFile:file.identifier completion:completion];
 }
 
 - (NSData *)minithumbnailData:(NSDictionary *)minithumbnail {

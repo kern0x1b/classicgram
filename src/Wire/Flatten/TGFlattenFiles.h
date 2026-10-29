@@ -4,7 +4,8 @@
 NS_ASSUME_NONNULL_BEGIN
 
 NSData * _Nullable TGFilesDataFromBase64(id _Nullable value);
-NSDictionary * _Nullable TGBestPhotoSizeInSizesForWidthScale(NSArray * _Nullable sizes, CGFloat width, CGFloat scale);
+@class TDPhotoSize;
+TDPhotoSize *_Nullable TGBestPhotoSizeForWidthScale(NSArray<TDPhotoSize *> *_Nullable sizes, CGFloat width, CGFloat scale);
 NSDictionary * _Nullable TGDecodableThumbnail(NSDictionary * _Nullable thumbnail);
 
 NS_ASSUME_NONNULL_END

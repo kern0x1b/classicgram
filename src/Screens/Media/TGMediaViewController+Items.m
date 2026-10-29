@@ -61,24 +61,28 @@ CGFloat TGMediaFullScreenWidth(void) {
 	return MAX(screen.width, screen.height);
 }
 
+TDPhoto *TGMediaPhotoForItem(NSDictionary *item) {
+	TDMessage *message = item[@"message"];
+	return [message.content isKindOfClass:TDMessagePhoto.class] ? ((TDMessagePhoto *)message.content).photo : nil;
+}
+
+NSNumber *TGMediaPhotoFileIdForItem(NSDictionary *item, CGFloat width, CGFloat scale) {
+	TDPhotoSize *chosen = TGBestPhotoSizeForWidthScale(TGMediaPhotoForItem(item).sizes, width, scale);
+	return chosen ? @(chosen.photo.identifier) : nil;
+}
+
 NSMutableDictionary *TGMediaPhotoFields(TDPhoto *photo, CGFloat scale) {
-	NSArray *sizes = photo.rawJSON[@"sizes"];
-	if (![sizes isKindOfClass:NSArray.class] || sizes.count == 0)
+	if (photo.sizes.count == 0)
 		return nil;
-	NSDictionary *small = TGBestPhotoSizeInSizesForWidthScale(sizes, kMediaTileSide, scale);
-	NSDictionary *large = TGBestPhotoSizeInSizesForWidthScale(sizes, TGMediaFullScreenWidth(), scale);
+	TDPhotoSize *small = TGBestPhotoSizeForWidthScale(photo.sizes, kMediaTileSide, scale);
+	TDPhotoSize *large = TGBestPhotoSizeForWidthScale(photo.sizes, TGMediaFullScreenWidth(), scale);
 
 	NSMutableDictionary *fields = [NSMutableDictionary dictionary];
-	id thumbId = small[@"fileId"];
-	if (thumbId)
-		fields[@"thumbId"] = thumbId;
-	NSString *thumbUnique = small[@"uniqueId"];
-	if ([thumbUnique isKindOfClass:NSString.class] && thumbUnique.length)
+	fields[@"thumbId"] = @(small.photo.identifier);
+	NSString *thumbUnique = small.photo.remote.uniqueId;
+	if (thumbUnique.length)
 		fields[@"thumbUniqueId"] = thumbUnique;
-	id fullId = large[@"fileId"] ?: [sizes lastObject][@"photo"][@"id"];
-	if (fullId)
-		fields[@"fullId"] = fullId;
-	fields[@"sizes"] = sizes;
+	fields[@"fullId"] = @(large.photo.identifier);
 	NSDictionary *minithumb = photo.minithumbnail.rawJSON;
 	if (minithumb)
 		fields[@"minithumb"] = minithumb;
@@ -155,7 +159,6 @@ NSDictionary *TGMediaItemFromMessage(NSDictionary *message) {
 	NSNumber *fullId = fields[@"fullId"];
 	NSInteger duration = [fields[@"duration"] integerValue];
 	BOOL isVideo = [fields[@"isVideo"] boolValue];
-	NSArray *photoSizes = fields[@"sizes"];
 	NSDictionary *minithumb = fields[@"minithumb"];
 	NSString *fileType = fields[@"fileType"];
 	NSString *thumbUniqueId = fields[@"thumbUniqueId"];
@@ -167,6 +170,7 @@ NSDictionary *TGMediaItemFromMessage(NSDictionary *message) {
 	NSString *author = typed.isOutgoing ? @"" : TGMediaSenderName(typed);
 
 	NSMutableDictionary *item = [NSMutableDictionary dictionaryWithDictionary:@{
+		@"message" : typed,
 		@"messageId" : @(typed.identifier),
 		@"thumbId" : [thumbId isKindOfClass:NSNumber.class] ? thumbId : (fullId ?: @(0)),
 		@"fullId" : [fullId isKindOfClass:NSNumber.class] ? fullId : (thumbId ?: @(0)),
@@ -179,8 +183,6 @@ NSDictionary *TGMediaItemFromMessage(NSDictionary *message) {
 	}];
 	if ([thumbUniqueId isKindOfClass:NSString.class] && thumbUniqueId.length)
 		item[@"thumbUniqueId"] = thumbUniqueId;
-	if ([photoSizes isKindOfClass:NSArray.class])
-		item[@"sizes"] = photoSizes;
 	if ([minithumb isKindOfClass:NSDictionary.class])
 		item[@"minithumb"] = minithumb;
 	return item;

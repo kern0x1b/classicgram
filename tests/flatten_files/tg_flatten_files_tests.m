@@ -1,6 +1,15 @@
 #import "tg_flatten_files_tests.h"
 #import "../../src/Wire/Flatten/TGFlattenFiles.h"
+#import "TDLib.h"
 #import <Foundation/Foundation.h>
+
+static TDPhotoSize *TGFlattenFilesTestPhotoSize(int32_t fileId, int32_t width) {
+	return [TDPhotoSize objectWithJSON:@{@"@type" : @"photoSize",
+		@"type" : @"s",
+		@"width" : @(width),
+		@"height" : @(width),
+		@"photo" : @{@"@type" : @"file", @"id" : @(fileId)}}];
+}
 
 TGTestOutcome TGFlattenFilesTestBase64DecodeValidInput(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
@@ -52,21 +61,19 @@ TGTestOutcome TGFlattenFilesTestBestPhotoSizeInSizesForWidthScalePicksSmallestSi
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSArray *sizes = @[
-		@{@"photo" : @{@"id" : @1}, @"width" : @100, @"height" : @100, @"type" : @"s"},
-		@{@"photo" : @{@"id" : @2}, @"width" : @320, @"height" : @320, @"type" : @"m"},
-		@{@"photo" : @{@"id" : @3}, @"width" : @800, @"height" : @800, @"type" : @"x"},
+		TGFlattenFilesTestPhotoSize(1, 100),
+		TGFlattenFilesTestPhotoSize(2, 320),
+		TGFlattenFilesTestPhotoSize(3, 800),
 	];
 
-	NSDictionary *chosen = TGBestPhotoSizeInSizesForWidthScale(sizes, 300, 1);
+	TDPhotoSize *chosen = TGBestPhotoSizeForWidthScale(sizes, 300, 1);
 
 	TGTestExpectTrue(&outcome, chosen != nil, "a non-empty sizes array must produce a chosen size, not nil");
-	TGTestExpectEqualInteger(&outcome, [chosen[@"fileId"] integerValue], 2,
-			"the smallest size whose width is still >= the wanted width (300) must be chosen over both the "
-			"too-small 100-wide entry and the needlessly large 800-wide entry");
-	TGTestExpectEqualInteger(&outcome, [chosen[@"width"] integerValue], 320,
-			"the chosen size's width must be the raw width of the picked entry");
-	TGTestExpectTrue(&outcome, [chosen[@"type"] isEqualToString:@"m"],
-			"the chosen size's type must be the raw type of the picked entry");
+	TGTestExpectEqualInteger(&outcome, chosen.photo.identifier, 2,
+		"the smallest size whose width is still >= the wanted width (300) must be chosen over both the "
+		"too-small 100-wide entry and the needlessly large 800-wide entry");
+	TGTestExpectEqualInteger(&outcome, chosen.width, 320,
+		"the chosen size's width must be the width of the picked entry");
 
 	return outcome;
 }
@@ -75,16 +82,16 @@ TGTestOutcome TGFlattenFilesTestBestPhotoSizeInSizesForWidthScaleFallsBackToLarg
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSArray *sizes = @[
-		@{@"photo" : @{@"id" : @1}, @"width" : @100, @"height" : @100, @"type" : @"s"},
-		@{@"photo" : @{@"id" : @2}, @"width" : @320, @"height" : @320, @"type" : @"m"},
+		TGFlattenFilesTestPhotoSize(1, 100),
+		TGFlattenFilesTestPhotoSize(2, 320),
 	];
 
-	NSDictionary *chosen = TGBestPhotoSizeInSizesForWidthScale(sizes, 2000, 2);
+	TDPhotoSize *chosen = TGBestPhotoSizeForWidthScale(sizes, 2000, 2);
 
 	TGTestExpectTrue(&outcome, chosen != nil,
 			"even when no size reaches the wanted width, the largest available size must still be returned");
-	TGTestExpectEqualInteger(&outcome, [chosen[@"fileId"] integerValue], 2,
-			"the largest size (320 wide) must be the fallback when the wanted width (4000 at scale 2) exceeds everything");
+	TGTestExpectEqualInteger(&outcome, chosen.photo.identifier, 2,
+		"the largest size (320 wide) must be the fallback when the wanted width (4000 at scale 2) exceeds everything");
 
 	return outcome;
 }
@@ -92,10 +99,10 @@ TGTestOutcome TGFlattenFilesTestBestPhotoSizeInSizesForWidthScaleFallsBackToLarg
 TGTestOutcome TGFlattenFilesTestBestPhotoSizeInSizesForWidthScaleHandlesEmptyArray(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectTrue(&outcome, TGBestPhotoSizeInSizesForWidthScale(@[], 300, 1) == nil,
-			"an empty sizes array must produce nil, not crash");
-	TGTestExpectTrue(&outcome, TGBestPhotoSizeInSizesForWidthScale(nil, 300, 1) == nil,
-			"a nil sizes value must produce nil, not crash");
+	TGTestExpectTrue(&outcome, TGBestPhotoSizeForWidthScale(@[], 300, 1) == nil,
+		"an empty sizes array must produce nil, not crash");
+	TGTestExpectTrue(&outcome, TGBestPhotoSizeForWidthScale(nil, 300, 1) == nil,
+		"a nil sizes value must produce nil, not crash");
 
 	return outcome;
 }
@@ -103,17 +110,17 @@ TGTestOutcome TGFlattenFilesTestBestPhotoSizeInSizesForWidthScaleHandlesEmptyArr
 TGTestOutcome TGFlattenFilesTestBestPhotoSizeInSizesForWidthScaleHandlesSingleEntry(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSArray *sizes = @[@{@"photo" : @{@"id" : @9}, @"width" : @480, @"height" : @480, @"type" : @"y"}];
+	NSArray *sizes = @[ TGFlattenFilesTestPhotoSize(9, 480) ];
 
-	NSDictionary *smallWanted = TGBestPhotoSizeInSizesForWidthScale(sizes, 100, 1);
-	NSDictionary *largeWanted = TGBestPhotoSizeInSizesForWidthScale(sizes, 5000, 1);
+	TDPhotoSize *smallWanted = TGBestPhotoSizeForWidthScale(sizes, 100, 1);
+	TDPhotoSize *largeWanted = TGBestPhotoSizeForWidthScale(sizes, 5000, 1);
 
 	TGTestExpectTrue(&outcome, smallWanted != nil && largeWanted != nil,
 			"a single-entry sizes array must always produce that one entry, regardless of the wanted width");
-	TGTestExpectEqualInteger(&outcome, [smallWanted[@"fileId"] integerValue], 9,
-			"the single entry must be chosen when the wanted width is well below it");
-	TGTestExpectEqualInteger(&outcome, [largeWanted[@"fileId"] integerValue], 9,
-			"the single entry must also be the fallback when the wanted width is well above it");
+	TGTestExpectEqualInteger(&outcome, smallWanted.photo.identifier, 9,
+		"the single entry must be chosen when the wanted width is well below it");
+	TGTestExpectEqualInteger(&outcome, largeWanted.photo.identifier, 9,
+		"the single entry must also be the fallback when the wanted width is well above it");
 
 	return outcome;
 }
