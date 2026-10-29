@@ -1,4 +1,5 @@
 #import "tg_message_layout_cache_tests.h"
+#import "../support/tg_flatten_message_fixture.h"
 #import "TGMessageItem.h"
 #import "TGMessageItemBuilder.h"
 #import "TGMessageItemResolvedInputs.h"
@@ -27,7 +28,7 @@ static TGMessageItem *TGCacheTestItem(int64_t messageId) {
 	TGMessageItemResolvedInputs *resolved = [[TGMessageItemResolvedInputs alloc] init];
 	resolved.bodyText = @"A line of text in a bubble.";
 	resolved.stampText = @"19:38";
-	return [TGMessageItemBuilder itemFromFlatMessage:flat
+	return [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(flat)
 											  chatId:7
 									 reuseIdentifier:@"TGBubbleCell.Text"
 										albumMembers:nil

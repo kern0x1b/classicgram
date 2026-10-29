@@ -1,6 +1,22 @@
 #import "TDChat.h"
 #import "tg_flatten_message_fixture.h"
 #import "TGFlattenValues.h"
+#import "TDLib.h"
+#import "TGMessageModel.h"
+
+NSDictionary *TGFlattenMessageFixtureWithTypedMessage(NSDictionary *flat) {
+	if (flat[TGMessageModelKey])
+		return flat;
+	NSMutableDictionary *withTyped = [flat mutableCopy];
+	withTyped[TGMessageModelKey] = [TDMessage objectWithJSON:@{
+		@"@type" : @"message",
+		@"id" : flat[@"id"] ?: @0,
+		@"is_outgoing" : flat[@"outgoing"] ?: @NO,
+		@"date" : flat[@"date"] ?: @0,
+		@"content" : @{@"@type" : flat[@"kind"] ?: @"messageText"},
+	}];
+	return withTyped;
+}
 
 TGFlattenContext *TGFlattenMessageFixtureContext(void) {
 	TGFlattenContext *context = [TGFlattenContext new];
