@@ -45,7 +45,7 @@
 #import "TGAccountManager.h"
 #import "TGRemoteImageView.h"
 #import "AppDelegate.h"
-#import "TGFlattenAppSettings.h"
+#import "TGAppSettingsBackground.h"
 #import "TGTheme.h"
 #import <UIKit/UIKit.h>
 #import "TGBase64.h"

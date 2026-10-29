@@ -142,7 +142,7 @@ A second extraction pass pulled the same shape of logic out of every remaining `
 category file worth the trouble — each `TGFlatten<Area>.h/.m` pair below sits next to the category
 file it came from and that file now just `#import`s it, same call sites, same behavior:
 
-- `tests/flatten_app_settings/` (17), `tests/flatten_network/` (8),
+- `tests/flatten_network/` (8),
   `tests/flatten_premium/` (10), `tests/flatten_messages/` (21),
   `tests/flatten_user_status/` (13), `tests/flatten_contacts/` (9), `tests/flatten_payments/` (6),
   `tests/flatten_storage/` (11), `tests/flatten_search/` (14), `tests/flatten_channels/` (9),

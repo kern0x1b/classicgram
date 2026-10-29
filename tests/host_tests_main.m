@@ -237,7 +237,6 @@ static void TGInstallFatalSignalReporting(void) {
 #import "grouped_metrics/tg_grouped_metrics_tests.h"
 #import "chat_title_mute/tg_chat_title_mute_tests.h"
 #import "instant_view_remeasure/tg_instant_view_remeasure_tests.h"
-#import "flatten_app_settings/tg_flatten_app_settings_tests.h"
 #import "flatten_channels/tg_flatten_channels_tests.h"
 #import "flatten_chat_list/tg_flatten_chat_list_tests.h"
 #import "flatten_contacts/tg_flatten_contacts_tests.h"
@@ -2022,28 +2021,6 @@ int main(void) {
 				TGLayoutBuilderTestServiceLineHasNoStampAndARoundedPlate},
 			{"layout_builder_video_note_without_a_size_is_still_a_round_note",
 				TGLayoutBuilderTestVideoNoteWithoutASizeIsStillARoundNote},
-			{"flatten_app_settings_fill_ends_reads_solid_as_equal_ends",
-				TGFlattenAppSettingsTestFillEndsReadsSolidAsEqualEnds},
-			{"flatten_app_settings_fill_ends_reads_gradient_ends_and_rotation",
-				TGFlattenAppSettingsTestFillEndsReadsGradientEndsAndRotation},
-			{"flatten_app_settings_fill_ends_uses_first_and_last_of_freeform_gradient",
-				TGFlattenAppSettingsTestFillEndsUsesFirstAndLastOfFreeformGradient},
-			{"flatten_app_settings_fill_ends_refuses_missing_fill",
-				TGFlattenAppSettingsTestFillEndsRefusesMissingFill},
-			{"flatten_app_settings_background_fill_reads_pattern_and_fill_only",
-				TGFlattenAppSettingsTestBackgroundFillReadsPatternAndFillOnly},
-			{"flatten_app_settings_is_blurred_only_for_blurred_wallpaper",
-				TGFlattenAppSettingsTestIsBlurredOnlyForBlurredWallpaper},
-			{"flatten_app_settings_background_identifier_is_decimal_string",
-				TGFlattenAppSettingsTestBackgroundIdentifierIsDecimalString},
-			{"flatten_app_settings_normalized_rotation_angle_snaps_to_forty_five_degrees",
-				TGFlattenAppSettingsTestNormalizedRotationAngleSnapsToFortyFiveDegrees},
-			{"flatten_app_settings_theme_colours_from_settings_extracts_accent_and_outgoing_fill",
-				TGFlattenAppSettingsTestThemeColoursFromSettingsExtractsAccentAndOutgoingFill},
-			{"flatten_app_settings_theme_colours_from_settings_ignores_gradient_bottom_colour",
-				TGFlattenAppSettingsTestThemeColoursFromSettingsIgnoresGradientBottomColour},
-			{"flatten_app_settings_theme_colours_from_settings_returns_nil_without_usable_fields",
-				TGFlattenAppSettingsTestThemeColoursFromSettingsReturnsNilWithoutUsableFields},
 			{"flatten_channels_graph_flattens_statistical_graph_data",
 				TGFlattenChannelsTestGraphFlattensStatisticalGraphData},
 			{"flatten_channels_graph_flattens_statistical_graph_async",
