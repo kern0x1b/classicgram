@@ -1,5 +1,7 @@
 #import <UIKit/UIKit.h>
 
+@class TDChat;
+
 extern const CGFloat kRowHeight;
 extern const CGFloat kAvatar;
 extern const CGFloat kAvatarRadius;
@@ -26,7 +28,6 @@ extern const CGFloat kFolderChipGap;
 extern const CGFloat kLoginBannerHeight;
 extern const CGFloat kFolderBannerHeight;
 extern const CGFloat kBirthdayBannerHeight;
-extern const NSUInteger kRowDetailCacheLimit;
 extern const NSInteger kAvatarPrefetchRows;
 extern const NSInteger kAvatarRetainRows;
 extern const CGFloat kArchivePullThreshold;
@@ -39,9 +40,8 @@ UIColor *TGChatListAuthorColour(void);
 NSDictionary *TGReplyDictionary(id value);
 NSArray *TGReplyArray(id value);
 NSString *TGReplyString(id value);
-NSArray *TGChatRows(id value);
 
-void TGChatListPrefetchFirstAvatars(NSArray *chats);
+void TGChatListPrefetchFirstAvatars(NSArray<TDChat *> *chats);
 
 UIImage *TGDialogListBadgeImage(BOOL highlighted);
 UIImage *TGDialogListPinBadgeImage(BOOL highlighted);

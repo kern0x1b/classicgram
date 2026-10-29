@@ -2,6 +2,7 @@ import("schema", {rootdir = os.scriptdir()})
 import("model", {rootdir = os.scriptdir()})
 import("emit", {rootdir = os.scriptdir()})
 import("pin", {rootdir = os.scriptdir()})
+import("strict", {rootdir = os.scriptdir()})
 
 local CHUNK = 50
 
@@ -14,7 +15,7 @@ local function write_if_changed(file, content)
 end
 
 local function chunk_text(units, index)
-    local imports, seen = {'#import "TDRuntime.h"'}, {}
+    local imports, seen = {'#import "TDRuntime.h"', '#import "TDStrictDecode.h"'}, {}
     local bodies = {}
     for _, unit in ipairs(units) do
         for _, name in ipairs(unit.imports) do
@@ -98,6 +99,8 @@ function generate(schema_path, out_dir, options)
         index = index + 1
     end
     outputs["TDRegistry.m"] = emit.registry(m, registry_pairs)
+    outputs["TDStrictDecode.h"] = strict.strict_header()
+    outputs["TDStrictDecode.m"] = strict.strict_implementation()
     outputs["TGClient+TDSenders.h"] = emit.senders_header(m)
     outputs["TDObject+TypeName.h"] = emit.type_name_header()
     outputs["TDObject+TypeName.m"] = emit.type_name_implementation()

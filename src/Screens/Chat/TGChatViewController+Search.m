@@ -1,5 +1,7 @@
+#import "TGChatDerivation.h"
 #import "TGClient+ChatManagement.h"
 #import "TGStringTruncation.h"
+#import "TGMessageModel.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
@@ -66,7 +68,7 @@ static const NSTimeInterval kChatSearchDebounce = 0.35;
 		[self.table reloadData];
 		if (self.chatSearchRestoreAtBottom || self.chatSearchRestoreMessageId == 0 ||
 			![self placeRow:[self rowAtOrAfterMessageId:self.chatSearchRestoreMessageId]
-				 atTopWithDelta:self.chatSearchRestoreDelta])
+				atTopWithDelta:self.chatSearchRestoreDelta])
 			[self scrollToBottomAnimated:NO];
 	}
 	self.chatSearchRestoreMessageId = 0;
@@ -130,23 +132,23 @@ static const NSTimeInterval kChatSearchDebounce = 0.35;
 	if ([[TGClient shared] isSecretChat:self.chatId]) {
 		NSString *offset = append ? (self.chatSearchNextOffset ?: @"") : @"";
 		[[TGClient shared] searchInSecretChat:self.chatId
-										 query:query
-										offset:offset
-										 limit:kChatSearchPageSize
-									completion:^(NSArray *found, NSString *nextOffset, NSInteger total) {
-			TGChatViewController *strongSelf = weakSelf;
-			if (!strongSelf || strongSelf.chatSearchGeneration != generation ||
-				![strongSelf.chatSearchBar.text isEqualToString:query])
-				return;
-			strongSelf.chatSearchNextOffset = nextOffset;
-			strongSelf.chatSearchExhausted = !nextOffset.length;
-			if (!found.count && !strongSelf.chatSearchExhausted) {
-				[strongSelf runChatSearchQuery:query append:YES];
-				return;
-			}
-			strongSelf.chatSearchLoadingMore = NO;
-			[strongSelf applyChatSearchMessages:found total:total append:append];
-		}];
+										query:query
+									   offset:offset
+										limit:kChatSearchPageSize
+								   completion:^(NSArray *found, NSString *nextOffset, NSInteger total) {
+									   TGChatViewController *strongSelf = weakSelf;
+									   if (!strongSelf || strongSelf.chatSearchGeneration != generation ||
+										   ![strongSelf.chatSearchBar.text isEqualToString:query])
+										   return;
+									   strongSelf.chatSearchNextOffset = nextOffset;
+									   strongSelf.chatSearchExhausted = !nextOffset.length;
+									   if (!found.count && !strongSelf.chatSearchExhausted) {
+										   [strongSelf runChatSearchQuery:query append:YES];
+										   return;
+									   }
+									   strongSelf.chatSearchLoadingMore = NO;
+									   [strongSelf applyChatSearchMessages:found total:total append:append];
+								   }];
 		return;
 	}
 
@@ -154,24 +156,24 @@ static const NSTimeInterval kChatSearchDebounce = 0.35;
 	[[TGClient shared] searchInChat:self.chatId
 							  query:query
 						   threadId:self.threadId
-			   directMessagesTopic:self.directMessagesTopicId
+				directMessagesTopic:self.directMessagesTopicId
 						 savedTopic:self.savedTopicId
 					  fromMessageId:fromMessageId
 							  limit:kChatSearchPageSize
 						 completion:^(NSArray *found, int64_t next, NSInteger total) {
-		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf || strongSelf.chatSearchGeneration != generation ||
-			![strongSelf.chatSearchBar.text isEqualToString:query])
-			return;
-		strongSelf.chatSearchNextFromMessageId = next;
-		strongSelf.chatSearchExhausted = (next == 0);
-		if (!found.count && !strongSelf.chatSearchExhausted) {
-			[strongSelf runChatSearchQuery:query append:YES];
-			return;
-		}
-		strongSelf.chatSearchLoadingMore = NO;
-		[strongSelf applyChatSearchMessages:found total:total append:append];
-	}];
+							 TGChatViewController *strongSelf = weakSelf;
+							 if (!strongSelf || strongSelf.chatSearchGeneration != generation ||
+								 ![strongSelf.chatSearchBar.text isEqualToString:query])
+								 return;
+							 strongSelf.chatSearchNextFromMessageId = next;
+							 strongSelf.chatSearchExhausted = (next == 0);
+							 if (!found.count && !strongSelf.chatSearchExhausted) {
+								 [strongSelf runChatSearchQuery:query append:YES];
+								 return;
+							 }
+							 strongSelf.chatSearchLoadingMore = NO;
+							 [strongSelf applyChatSearchMessages:found total:total append:append];
+						 }];
 }
 
 - (void)searchBar:(UISearchBar *)searchBar textDidChange:(NSString *)query {
@@ -354,8 +356,8 @@ static const NSTimeInterval kChatSearchDebounce = 0.35;
 }
 
 - (void)tableView:(UITableView *)tableView
-	willDisplayCell:(UITableViewCell *)cell
-  forRowAtIndexPath:(NSIndexPath *)indexPath {
+	  willDisplayCell:(UITableViewCell *)cell
+	forRowAtIndexPath:(NSIndexPath *)indexPath {
 	if (!self.chatSearchBar.text.length)
 		return;
 	if (indexPath.row > 2)
@@ -386,7 +388,7 @@ static const NSTimeInterval kChatSearchDebounce = 0.35;
 			}
 		}
 
-		int64_t contactUserId = [m[@"contactUserId"] longLongValue];
+		int64_t contactUserId = [TGMessageModel(m).content isKindOfClass:TDMessageContact.class] ? ((TDMessageContact *)TGMessageModel(m).content).contact.userId : 0;
 		if (contactUserId == userId && [raw isKindOfClass:[TGFileBubbleCell class]]) {
 			TGFileBubbleCell *fileCell = (TGFileBubbleCell *)raw;
 			if (!fileCell.picture.hidden) {
@@ -425,7 +427,7 @@ static CGFloat TGSenderAvatarScale(void) {
 }
 
 static NSString *TGChatAvatarDiskKey(int64_t chatId) {
-	NSString *photoKey = [[TGClient shared] chatInfoForId:chatId][@"photoKey"];
+	NSString *photoKey = TGChatPhotoKey([[TGClient shared] chatInfoForId:chatId]);
 	if (![photoKey isKindOfClass:[NSString class]] || !photoKey.length)
 		return nil;
 	return TGSenderAvatarDiskKey(photoKey);

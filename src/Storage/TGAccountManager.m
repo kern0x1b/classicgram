@@ -1,3 +1,6 @@
+#import "TGClient+ChatState.h"
+#import "TDLib.h"
+#import "TGChatDerivation.h"
 #import "TGAccountManager.h"
 #import "TGClient+Private.h"
 #import "TGClient+Account.h"
@@ -159,18 +162,10 @@ static NSString *const TGAccountCurrentSlotKey = @"TGAccountCurrentSlot";
 	[self save];
 }
 
-#pragma mark - bookkeeping
-
-- (NSInteger)unreadInList:(NSArray *)chats {
-	NSInteger total = 0;
-	for (id entry in chats ?: @[]) {
-		if (![entry isKindOfClass:[NSDictionary class]])
-			continue;
-		if ([entry[@"isMuted"] boolValue])
-			continue;
-		total += [entry[@"unread"] integerValue];
-	}
-	return total;
+- (NSInteger)unreadInList:(NSArray<TDChat *> *)chats {
+	return TGChatUnreadBadgeCount(chats, NO, NO, ^BOOL(TDChat *chat) {
+		return [[TGClient shared] effectiveMutedForChat:chat];
+	});
 }
 
 - (void)rememberCurrentAccount {

@@ -7,6 +7,7 @@
 #import "TGTheme.h"
 #import "TGClient.h"
 #import "TGClient+Messages.h"
+#import "TGMessageModel.h"
 #import "TGSnackbar.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGActionSheet.h"
@@ -81,7 +82,7 @@ static const NSInteger kItemSheetTag = 71;
 			? note.userInfo[TGMessageDataKey]
 			: nil;
 		int64_t deletedId = [note.userInfo[TGMessageDeletedIdKey] longLongValue];
-		if (message && [message[@"scheduled"] boolValue]) {
+		if (message && TGMessageModel(message).schedulingState) {
 			[strongSelf upsertScheduledMessage:message replacingId:deletedId];
 			return;
 		}

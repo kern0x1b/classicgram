@@ -1,6 +1,7 @@
 #import "tg_message_disappears_tests.h"
 
 #import "../../src/Wire/Flatten/TGDisappearingMedia.h"
+#import "TDMessageContent.h"
 #import "../../src/Wire/Flatten/TGFlattenSavedMessages.h"
 
 #import <Foundation/Foundation.h>
@@ -21,8 +22,8 @@ TGTestOutcome TGMessageDisappearsTestTheMessageCarriesTheTimer(void) {
 			"TDLib puts self_destruct_type on the message, not on the content, so asking "
 			"the content alone could never see a photo sent to be seen once");
 	TGTestExpectTrue(&outcome,
-			!TGMediaContentDisappears(TGTestSelfDestructing(@"messagePhoto", @"x")[@"content"]),
-			"and the content on its own says nothing about it");
+		!TGMediaContentDisappears([TDMessageContent objectWithJSON:TGTestSelfDestructing(@"messagePhoto", @"x")[@"content"]]),
+		"and the content on its own says nothing about it");
 
 	return outcome;
 }

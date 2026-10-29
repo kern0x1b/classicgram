@@ -1,3 +1,4 @@
+#import "TGClient+ChatStore.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Search.h"
@@ -17,8 +18,7 @@ static TDError *TGSearchFailure(NSString *reason) {
 }
 
 static BOOL TGSearchChatIsForum(TGClient *client, int64_t chatId) {
-	id value = client.chatsById[@(chatId)][@"isForum"];
-	return [value isKindOfClass:NSNumber.class] && [value boolValue];
+	return [client isForumChat:[client chatForId:chatId]];
 }
 
 static TDSearchMessagesFilter *TGSearchFilterNamed(NSString *name) {
@@ -73,22 +73,7 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 #pragma mark - shaping
 
 - (NSString *)tgs_titleForChat:(int64_t)chatId {
-	NSArray *lists = [NSArray arrayWithObjects:
-			self.chats ?: [NSArray array], self.archivedChats ?: [NSArray array], nil];
-	for (NSArray *list in lists) {
-		if (![list isKindOfClass:NSArray.class])
-			continue;
-		for (NSDictionary *c in list) {
-			if (![c isKindOfClass:NSDictionary.class])
-				continue;
-			if ([c[@"id"] longLongValue] == chatId) {
-				NSString *title = c[@"title"];
-				return [title isKindOfClass:NSString.class] ? title : nil;
-			}
-		}
-	}
-	NSString *cachedTitle = self.chatsById[@(chatId)][@"title"];
-	return [cachedTitle isKindOfClass:NSString.class] ? cachedTitle : nil;
+	return [self chatForId:chatId].title;
 }
 
 - (NSDictionary *)tgs_rowForMessage:(TDMessage *)message {
@@ -185,13 +170,13 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 					 completion:(void (^)(NSArray *, NSString *))completion {
 	TDChatList *chatList = archiveOnly ? [[TDChatListArchive alloc] init] : nil;
 	TDSearchMessages *request = [[TDSearchMessages alloc] initWithChatList:chatList
-																	query:[self tgs_string:query]
-																   offset:[self tgs_string:offset]
-																	limit:(int32_t)limit
-																   filter:TGSearchFilterOrEmpty(filter)
-														   chatTypeFilter:TGSearchChatTypeFilterNamed(chatType)
-																  minDate:(int32_t)minDate
-																  maxDate:(int32_t)maxDate];
+																	 query:[self tgs_string:query]
+																	offset:[self tgs_string:offset]
+																	 limit:(int32_t)limit
+																	filter:TGSearchFilterOrEmpty(filter)
+															chatTypeFilter:TGSearchChatTypeFilterNamed(chatType)
+																   minDate:(int32_t)minDate
+																   maxDate:(int32_t)maxDate];
 	[self tgs_foundMessages:request completion:completion];
 }
 
@@ -220,15 +205,15 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 					   limit:(NSInteger)limit
 				  completion:(void (^)(NSArray *, int64_t, NSInteger))completion {
 	[self searchMessagesInChat:chatId
-						  query:query
-				   senderUserId:senderUserId
-						 filter:filter
-					   threadId:0
-			directMessagesTopic:0
-					 savedTopic:0
-				  fromMessageId:fromMessageId
-						  limit:limit
-					 completion:completion];
+						 query:query
+				  senderUserId:senderUserId
+						filter:filter
+					  threadId:0
+		   directMessagesTopic:0
+					savedTopic:0
+				 fromMessageId:fromMessageId
+						 limit:limit
+					completion:completion];
 }
 
 - (void)searchMessagesInChat:(int64_t)chatId
@@ -245,22 +230,22 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 	TDMessageTopic *topic = TGSearchTopic(threadId, directMessagesTopicId, savedTopicId,
 		TGSearchChatIsForum(self, chatId));
 	TDSearchChatMessages *request = [[TDSearchChatMessages alloc] initWithChatId:chatId
-																		  topicId:topic
-																			query:[self tgs_string:query]
-																		 senderId:sender
-																	fromMessageId:fromMessageId
-																		   offset:0
-																			limit:(int32_t)limit
-																		   filter:TGSearchFilterOrEmpty(filter)];
+																		 topicId:topic
+																		   query:[self tgs_string:query]
+																		senderId:sender
+																   fromMessageId:fromMessageId
+																		  offset:0
+																		   limit:(int32_t)limit
+																		  filter:TGSearchFilterOrEmpty(filter)];
 	[self tgs_foundChatMessages:request completion:completion];
 }
 
 - (void)searchSecretMessagesInChat:(int64_t)chatId
-							  query:(NSString *)query
-							 filter:(NSString *)filter
-							 offset:(NSString *)offset
-							  limit:(NSInteger)limit
-						 completion:(void (^)(NSArray *, NSString *, NSInteger))completion {
+							 query:(NSString *)query
+							filter:(NSString *)filter
+							offset:(NSString *)offset
+							 limit:(NSInteger)limit
+						completion:(void (^)(NSArray *, NSString *, NSInteger))completion {
 	TDSearchSecretMessages *request = [[TDSearchSecretMessages alloc] initWithChatId:chatId
 																			   query:[self tgs_string:query]
 																			  offset:[self tgs_string:offset]
@@ -336,9 +321,9 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 							 limit:(NSInteger)limit
 						completion:(void (^)(NSArray *, NSString *, NSDictionary *, BOOL, NSString *))completion {
 	TDSearchPublicPosts *request = [[TDSearchPublicPosts alloc] initWithQuery:[self tgs_string:query]
-																		offset:[self tgs_string:offset]
-																		 limit:(int32_t)limit
-																	 starCount:starCount];
+																	   offset:[self tgs_string:offset]
+																		limit:(int32_t)limit
+																	starCount:starCount];
 	[self sendFunction:request typedCompletion:^(TDFoundPublicPosts *result, TDError *error) {
 		if (!completion)
 			return;
@@ -591,8 +576,9 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 		return;
 	}
 	[self sendFunction:[[TDGetChatSparseMessagePositions alloc] initWithChatId:chatId filter:searchFilter
-																	fromMessageId:fromMessageId limit:(int32_t)limit
-															 savedMessagesTopicId:0]
+																 fromMessageId:fromMessageId
+																		 limit:(int32_t)limit
+														  savedMessagesTopicId:0]
 		typedCompletion:^(TDMessagePositions *positions, TDError *error) {
 			if (!completion)
 				return;
@@ -651,13 +637,13 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 			   completion:(void (^)(NSDictionary *page, int64_t nextFromMessageId))completion {
 	TDMessageTopic *topic = TGSearchTopic(topicId, 0, 0, TGSearchChatIsForum(self, chatId));
 	TDSearchChatMessages *request = [[TDSearchChatMessages alloc] initWithChatId:chatId
-																		  topicId:topic
-																			query:[self tgs_string:query]
-																		 senderId:nil
-																	fromMessageId:fromMessageId
-																		   offset:0
-																			limit:(int32_t)limit
-																		   filter:TGSearchFilterOrEmpty(filterName)];
+																		 topicId:topic
+																		   query:[self tgs_string:query]
+																		senderId:nil
+																   fromMessageId:fromMessageId
+																		  offset:0
+																		   limit:(int32_t)limit
+																		  filter:TGSearchFilterOrEmpty(filterName)];
 	[self sendFunction:request typedCompletion:^(TDFoundChatMessages *result, TDError *error) {
 		if (!completion)
 			return;

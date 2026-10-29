@@ -51,10 +51,10 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	if (original) {
 		if ([original[@"outgoing"] boolValue])
 			return TGStr_DialogList_You();
-		int64_t senderChatId = [original[@"senderChatId"] longLongValue];
+		int64_t senderChatId = TGMessageSenderChatId(original);
 		NSString *known = senderChatId != 0
 			? [[TGClient shared] cachedTitleForChatId:senderChatId]
-			: [[TGClient shared] nameForUserId:[original[@"senderId"] longLongValue]];
+			: [[TGClient shared] nameForUserId:TGMessageSenderUserId(original)];
 		if (known.length)
 			return known;
 	}
@@ -315,7 +315,7 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 	if (!stamps)
 		stamps = [NSMutableDictionary dictionary];
 
-	BOOL edited = [m[@"edited"] boolValue];
+	BOOL edited = TGMessageModel(m).editDate > 0;
 	long long minute = (long long)floor([m[@"date"] doubleValue] / 60.0);
 	NSNumber *key = @(edited ? -minute - 1 : minute);
 	NSString *known = stamps[key];
@@ -366,10 +366,10 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 	if ([m[@"forward"] length] == 0)
 		return NO;
 
-	if ([m[@"forwardIsHiddenUser"] boolValue])
+	if ([TGMessageModel(m).forwardInfo.origin isKindOfClass:TDMessageOriginHiddenUser.class])
 		return NO;
 
-	if ([m[@"forwardIsChannel"] boolValue])
+	if ([TGMessageModel(m).forwardInfo.origin isKindOfClass:TDMessageOriginChannel.class])
 		return [m[@"forwardChatId"] longLongValue] != 0 &&
 			[m[@"forwardMessageId"] longLongValue] != 0;
 
@@ -392,11 +392,11 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 	if ([m[@"outgoing"] boolValue]) {
 		w -= kBubbleOutgoingTrim;
 	} else if (self.group) {
-		int64_t senderChatId = [m[@"senderChatId"] longLongValue];
+		int64_t senderChatId = TGMessageSenderChatId(m);
 		BOOL isChannelPost = [m[@"channelPost"] boolValue];
 		NSString *senderName = (senderChatId != 0 && !isChannelPost)
 			? [[TGClient shared] cachedTitleForChatId:senderChatId]
-			: [[TGClient shared] nameForUserId:[m[@"senderId"] longLongValue]];
+			: [[TGClient shared] nameForUserId:TGMessageSenderUserId(m)];
 		if (senderName.length)
 			w -= kBubbleAvatarTrim;
 	} else if ([self rowCarriesForwardAvatar:m]) {
@@ -980,7 +980,7 @@ static const CGFloat kCaptionMinWrapWidth = 120.0f;
 								 state:(NSDictionary *)state {
 	if ([state[@"active"] boolValue] && ![state[@"local"] boolValue])
 		return TGFileStatusKindProgress;
-	if ([state[@"local"] boolValue] || [m[@"supportsStreaming"] boolValue])
+	if ([state[@"local"] boolValue] || ([TGMessageModel(m).content isKindOfClass:TDMessageVideo.class] && ((TDMessageVideo *)TGMessageModel(m).content).video.supportsStreaming))
 		return TGFileStatusKindPlay;
 	if ([state[@"size"] longLongValue] > 0)
 		return TGFileStatusKindDownload;

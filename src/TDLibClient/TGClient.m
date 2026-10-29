@@ -129,14 +129,15 @@ static TGClient *gSharedInstanceOverride = nil;
 	dispatch_once(&once, ^{
 		s = [[TGClient alloc] init];
 		s.chatsById = [NSMutableDictionary dictionary];
+		s.chatActionsByChatId = [NSMutableDictionary dictionary];
+		s.slowModeDelayByChatId = [NSMutableDictionary dictionary];
 		s.chatActionTimers = [NSMutableDictionary dictionary];
 		s.usersById = [NSMutableDictionary dictionary];
 		s.userPhotosById = [NSMutableDictionary dictionary];
 		s.userPhotoKeysById = [NSMutableDictionary dictionary];
 		s.userRecordsById = [NSMutableDictionary dictionary];
 		s.contactWaiters = [NSMutableArray array];
-		s.forumSupergroups = [NSMutableDictionary dictionary];
-		s.directMessagesSupergroups = [NSMutableDictionary dictionary];
+		s.supergroupsById = [NSMutableDictionary dictionary];
 		s.scopeMuteForByScope = [NSMutableDictionary dictionary];
 		s.topicNotificationSettingsByKey = [NSMutableDictionary dictionary];
 		s.autosaveSettingsByScope = [NSMutableDictionary dictionary];
@@ -322,12 +323,13 @@ static TGClient *gSharedInstanceOverride = nil;
 
 	[self invalidateAllChatActionTimers];
 	[self.chatsById removeAllObjects];
+	[self.chatActionsByChatId removeAllObjects];
+	[self.slowModeDelayByChatId removeAllObjects];
 	[self.usersById removeAllObjects];
 	[self.userPhotosById removeAllObjects];
 	[self.userPhotoKeysById removeAllObjects];
 	[self.userRecordsById removeAllObjects];
-	[self.forumSupergroups removeAllObjects];
-	[self.directMessagesSupergroups removeAllObjects];
+	[self.supergroupsById removeAllObjects];
 	[self.folderDefinitionsById removeAllObjects];
 	[self.scopeMuteForByScope removeAllObjects];
 	[self.topicNotificationSettingsByKey removeAllObjects];
@@ -386,10 +388,8 @@ static TGClient *gSharedInstanceOverride = nil;
 }
 
 - (void)capSupergroupFlagRegistriesIfNeeded {
-	if (self.forumSupergroups.count > 2000 || self.directMessagesSupergroups.count > 2000) {
-		[self.forumSupergroups removeAllObjects];
-		[self.directMessagesSupergroups removeAllObjects];
-	}
+	if (self.supergroupsById.count > 2000)
+		[self.supergroupsById removeAllObjects];
 }
 
 - (void)tearDownClient:(void *)client {
@@ -668,7 +668,7 @@ static const NSUInteger kInboxHighWater = 512;
 	[self startPendingSweepTimer];
 }
 
-- (void)sendFunction:(TDFunction *)function completion:(void (^ _Nullable)(NSDictionary *result))completion {
+- (void)sendFunction:(TDFunction *)function completion:(void (^_Nullable)(NSDictionary *result))completion {
 	[self request:[function jsonRepresentation] completion:completion];
 }
 
@@ -712,7 +712,6 @@ NSString *const TGChatVideoChatDidChangeNotification = @"TGChatVideoChatDidChang
 NSString *const TGGroupCallDidChangeNotification = @"TGGroupCallDidChangeNotification";
 NSString *const TGChatMessageAutoDeleteTimeDidChangeNotification = @"TGChatMessageAutoDeleteTimeDidChangeNotification";
 NSString *const TGChatBackgroundDidChangeNotification = @"TGChatBackgroundDidChangeNotification";
-NSString *const TGDefaultBackgroundRowKey = @"defaultBackgroundRow";
 NSString *const TGChatHasScheduledMessagesDidChangeNotification = @"TGChatHasScheduledMessagesDidChangeNotification";
 NSString *const TGChatMemberDidChangeNotification = @"TGChatMemberDidChangeNotification";
 NSString *const TGChatMemberUserIdKey = @"userId";
@@ -799,12 +798,14 @@ TGFlattenContext *TGCurrentFlattenContext(void) {
 	context.ignoresSensitiveContentRestrictions =
 		[TGClient shared].ignoresSensitiveContentRestrictions;
 	context.chatsById = [[TGClient shared] chatsById];
+	context.slowModeDelayByChatId = [[TGClient shared] slowModeDelayByChatId];
 	return context;
 }
 
 #pragma mark - chat list snapshot
 
-static NSString *const TGChatSnapshotName = @"chatlist";
+static NSString *const TGChatSnapshotName = @"chatlist-v2";
+static NSString *const TGChatLegacySnapshotName = @"chatlist";
 static const NSUInteger kChatSnapshotLimit = 200;
 static const NSTimeInterval kChatSnapshotInterval = 10.0;
 static const NSTimeInterval kChatSnapshotQuiet = 2.0;
@@ -832,20 +833,6 @@ static unsigned long long TGChatSnapshotDigestOf(NSData *data) {
 	return hash ^ (unsigned long long)length;
 }
 
-static NSDictionary *TGPlistSafeChat(NSDictionary *chat) {
-	NSMutableDictionary *out = [NSMutableDictionary dictionaryWithCapacity:chat.count];
-	for (NSString *key in chat) {
-		id value = chat[key];
-		if (![key isKindOfClass:NSString.class])
-			continue;
-		if ([key isEqualToString:@"photoFileId"])
-			continue;
-		if ([value isKindOfClass:NSString.class] || [value isKindOfClass:NSNumber.class])
-			out[key] = value;
-	}
-	return [out[@"id"] isKindOfClass:NSNumber.class] ? out : nil;
-}
-
 static NSString *const TGFolderSnapshotName = @"folders";
 
 - (void)saveCachedFolders {
@@ -860,7 +847,7 @@ static NSString *const TGFolderSnapshotName = @"folders";
 	[[NSUserDefaults standardUserDefaults] setBool:self.folderTagsEnabled
 											forKey:[TGAccountManager defaultsKey:@"tgFolderTagsEnabled"]];
 	[[NSUserDefaults standardUserDefaults] setInteger:self.mainChatListPosition
-												forKey:[TGAccountManager defaultsKey:@"tgMainChatListPosition"]];
+											   forKey:[TGAccountManager defaultsKey:@"tgMainChatListPosition"]];
 	[[NSUserDefaults standardUserDefaults] synchronize];
 	if (!data.length)
 		return;
@@ -894,27 +881,34 @@ static NSString *const TGFolderSnapshotName = @"folders";
 	self.cachedChatsLoaded = YES;
 	[self loadCachedFolders];
 
-	NSData *data = [NSData dataWithContentsOfFile:
-			[TGDiskCache snapshotPathForName:TGChatSnapshotName]];
+	NSFileManager *files = [NSFileManager defaultManager];
+	NSString *legacyPath = [TGDiskCache snapshotPathForName:TGChatLegacySnapshotName];
+	if ([files fileExistsAtPath:legacyPath]) {
+		NSLog(@"TGClient: chat snapshot discarded (old format), starting normally");
+		[files removeItemAtPath:legacyPath error:NULL];
+	}
+
+	NSData *data = [NSData dataWithContentsOfFile:[TGDiskCache snapshotPathForName:TGChatSnapshotName]];
 	if (!data.length)
 		return;
 
-	id plist = [NSPropertyListSerialization propertyListWithData:data options:NSPropertyListImmutable format:NULL error:NULL];
-	if (![plist isKindOfClass:NSArray.class])
+	id json = [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL];
+	if (![json isKindOfClass:NSArray.class]) {
+		NSLog(@"TGClient: chat snapshot discarded (unreadable), starting normally");
 		return;
-	for (id entry in (NSArray *)plist) {
-		if (![entry isKindOfClass:NSDictionary.class])
-			continue;
-		NSDictionary *chat = TGPlistSafeChat(entry);
-		NSNumber *chatId = chat[@"id"];
-		if (!chatId || self.chatsById[chatId])
-			continue;
-		NSMutableDictionary *restored = [chat mutableCopy];
-		[restored removeObjectForKey:@"photoFileId"];
-		restored[@"action"] = @"";
-		if ([restored[@"isSaved"] boolValue])
-			restored[@"title"] = TGSavedMessagesTitle();
-		self.chatsById[chatId] = restored;
+	}
+	NSMutableArray<TDChat *> *restored = [NSMutableArray arrayWithCapacity:[(NSArray *)json count]];
+	for (id entry in (NSArray *)json) {
+		TDChat *chat = [entry isKindOfClass:NSDictionary.class] ? [TDChat objectWithJSON:entry] : nil;
+		if (!chat.identifier) {
+			NSLog(@"TGClient: chat snapshot discarded (unreadable entry), starting normally");
+			return;
+		}
+		[restored addObject:chat];
+	}
+	for (TDChat *chat in restored) {
+		if (!self.chatsById[@(chat.identifier)])
+			self.chatsById[@(chat.identifier)] = chat;
 	}
 	NSLog(@"TGClient: %lu chats restored from disk", (unsigned long)self.chatsById.count);
 	[self rebuildChats];
@@ -938,12 +932,12 @@ static NSString *const TGFolderSnapshotName = @"folders";
 		return;
 	self.lastChatSnapshotSave = [NSDate timeIntervalSinceReferenceDate];
 
-	NSMutableArray *pending = [NSMutableArray arrayWithCapacity:kChatSnapshotLimit];
-	for (NSArray *list in @[ self.chats ?: @[], self.archivedChats ?: @[] ]) {
-		for (NSDictionary *chat in list) {
+	NSMutableArray<TDChat *> *pending = [NSMutableArray arrayWithCapacity:kChatSnapshotLimit];
+	for (NSArray<TDChat *> *list in @[ self.chats ?: @[], self.archivedChats ?: @[] ]) {
+		for (TDChat *chat in list) {
 			if (pending.count >= kChatSnapshotLimit)
 				break;
-			[pending addObject:[chat copy]];
+			[pending addObject:chat];
 		}
 	}
 	if (!pending.count)
@@ -953,14 +947,14 @@ static NSString *const TGFolderSnapshotName = @"folders";
 	dispatch_async(TGChatSnapshotQueue(), ^{
 		@autoreleasepool {
 			NSMutableArray *rows = [NSMutableArray arrayWithCapacity:pending.count];
-			for (NSDictionary *chat in pending) {
-				NSDictionary *safe = TGPlistSafeChat(chat);
-				if (safe)
-					[rows addObject:safe];
+			for (TDChat *chat in pending) {
+				NSDictionary *json = chat.jsonRepresentation;
+				if (json)
+					[rows addObject:json];
 			}
 			if (!rows.count)
 				return;
-			NSData *data = [NSPropertyListSerialization dataWithPropertyList:rows format:NSPropertyListBinaryFormat_v1_0 options:0 error:NULL];
+			NSData *data = [NSJSONSerialization dataWithJSONObject:rows options:0 error:NULL];
 			if (!data.length)
 				return;
 			unsigned long long digest = TGChatSnapshotDigestOf(data);
@@ -980,11 +974,13 @@ static NSString *const TGFolderSnapshotName = @"folders";
 - (void)clearCachedChats {
 	self.lastChatSnapshotSave = 0;
 	NSString *path = [TGDiskCache snapshotPathForName:TGChatSnapshotName];
+	NSString *legacy = [TGDiskCache snapshotPathForName:TGChatLegacySnapshotName];
 	NSString *folders = [TGDiskCache snapshotPathForName:TGFolderSnapshotName];
 	[[NSFileManager defaultManager] removeItemAtPath:path error:NULL];
 	dispatch_async(TGChatSnapshotQueue(), ^{
 		TGChatSnapshotDigest = 0;
 		[[NSFileManager defaultManager] removeItemAtPath:path error:NULL];
+		[[NSFileManager defaultManager] removeItemAtPath:legacy error:NULL];
 		[[NSFileManager defaultManager] removeItemAtPath:folders error:NULL];
 	});
 }

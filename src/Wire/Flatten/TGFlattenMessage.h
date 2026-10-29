@@ -2,11 +2,14 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+@class TDChat;
+
 @interface TGFlattenContext : NSObject
 
 @property (nonatomic, assign) int64_t myUserId;
 @property (nonatomic, assign) BOOL ignoresSensitiveContentRestrictions;
-@property (nonatomic, copy) NSDictionary *chatsById;
+@property (nonatomic, copy) NSDictionary<NSNumber *, TDChat *> *chatsById;
+@property (nonatomic, copy) NSDictionary<NSNumber *, NSNumber *> *slowModeDelayByChatId;
 
 @property (nonatomic, copy) NSString * (^userName)(int64_t userId);
 @property (nonatomic, copy) NSString * (^botServiceText)(NSDictionary *message);
@@ -21,7 +24,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 NSData *TGCliBase64(id value);
 
-NSDictionary *TGFlattenPollFields(NSDictionary *poll, NSDictionary * _Nullable content);
+NSDictionary *TGFlattenPollFields(NSDictionary *poll, NSDictionary *_Nullable content);
 
 NSTimeInterval TGDestructDeadlineFromRemaining(NSTimeInterval remainingSeconds, NSTimeInterval now);
 NSTimeInterval TGRemainingSecondsUntilDestruct(NSTimeInterval deadline, NSTimeInterval now);
@@ -30,10 +33,9 @@ NSDictionary *TGFlattenMessage(NSDictionary *message, TGFlattenContext *context)
 NSString *TGMessagePreview(NSDictionary *message, TGFlattenContext *context);
 NSArray *TGFlattenEntities(id raw);
 
-NSString *_Nullable TGMessageContentKindLabel(NSDictionary *_Nullable content);
+@class TDMessageContent;
+NSString *_Nullable TGMessageContentKindLabel(TDMessageContent *_Nullable content);
 NSString *_Nullable TGMessageKindLabel(NSString *_Nullable kind);
-
-BOOL TGMessageIsScheduled(NSDictionary *message);
 
 NSString *_Nullable TGPinnedDescriptorForContentKind(NSString *kind);
 NSString *_Nullable TGComposePinnedNotice(NSString *actor, NSString *_Nullable descriptor);

@@ -11,6 +11,8 @@
 #import "TGTableRow.h"
 #import "TGTableTimePickerData.h"
 #import "TGTimeZonePickerViewController.h"
+#import "TGBusinessOpeningDay.h"
+#import "TDLib.h"
 
 static const CGFloat kTGOHPickerHeight = 216;
 
@@ -40,7 +42,7 @@ static NSString *TGOHTimeText(NSInteger minute) {
 
 @interface TGBusinessOpeningHoursViewController () <TGBusinessOpeningHoursScreenSource>
 
-@property (nonatomic, strong) NSMutableArray *days;
+@property (nonatomic, strong) NSMutableArray<TGBusinessOpeningDay *> *days;
 @property (nonatomic, copy) NSString *timeZoneId;
 @property (nonatomic, assign) BOOL loaded;
 @property (nonatomic, assign) BOOL loadFailed;
@@ -59,13 +61,7 @@ static NSString *TGOHTimeText(NSInteger minute) {
 	self = [super initWithBuilder:^{ return TGBusinessOpeningHoursScreenBuild(source); } style:TGBusinessOpeningHoursScreenStyle()];
 	if (self) {
 		source = self;
-		_days = [NSMutableArray array];
-		for (NSInteger i = 0; i < 7; i++)
-			[_days addObject:[NSMutableDictionary dictionaryWithDictionary:@{
-				@"open" : @NO,
-				@"startMinute" : @(9 * 60),
-				@"endMinute" : @(18 * 60),
-			}]];
+		_days = [TGBusinessOpeningDay weekFromOpeningHours:nil];
 		_expandedDay = -1;
 		_expandedField = -1;
 	}
@@ -76,7 +72,7 @@ static NSString *TGOHTimeText(NSInteger minute) {
 	[super viewDidLoad];
 
 	__weak typeof(self) weakSelf = self;
-	[TGBusinessService businessSettingsWithCompletion:^(NSDictionary *settings, TDError *error) {
+	[TGBusinessService businessSettingsWithCompletion:^(TDBusinessInfo *info, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -89,16 +85,10 @@ static NSString *TGOHTimeText(NSInteger minute) {
 						  onCommit:nil];
 			return;
 		}
-		NSDictionary *hours = settings[@"hours"];
-		NSArray *loadedDays = hours[@"days"];
-		if ([loadedDays isKindOfClass:NSArray.class] && loadedDays.count == 7) {
-			NSMutableArray *days = [NSMutableArray arrayWithCapacity:7];
-			for (NSDictionary *day in loadedDays)
-				[days addObject:[day mutableCopy]];
-			strongSelf.days = days;
-		}
-		strongSelf.timeZoneId = [hours[@"timeZoneId"] length] ? hours[@"timeZoneId"] : [[NSTimeZone localTimeZone] name];
-		strongSelf.readOnly = [hours[@"hasComplexSchedule"] boolValue];
+		TDBusinessOpeningHours *hours = info.openingHours;
+		strongSelf.days = [TGBusinessOpeningDay weekFromOpeningHours:hours];
+		strongSelf.timeZoneId = hours.timeZoneId.length ? hours.timeZoneId : [[NSTimeZone localTimeZone] name];
+		strongSelf.readOnly = [TGBusinessOpeningDay weekHasComplexSchedule:strongSelf.days];
 		strongSelf.loaded = YES;
 		[strongSelf refreshScreen];
 		if (strongSelf.readOnly)
@@ -135,13 +125,11 @@ static NSString *TGOHTimeText(NSInteger minute) {
 	__weak typeof(self) weakSelf = self;
 	NSMutableArray *rows = [NSMutableArray array];
 	for (NSInteger index = 0; index < (NSInteger)self.days.count; index++) {
-		NSMutableDictionary *day = self.days[(NSUInteger)index];
-		BOOL open = [day[@"open"] boolValue];
-		NSInteger startMinute = [day[@"startMinute"] integerValue];
-		NSInteger endMinute = [day[@"endMinute"] integerValue];
-		NSInteger extraIntervals = [day[@"intervals"] isKindOfClass:NSArray.class]
-			? (NSInteger)[day[@"intervals"] count] - 1
-			: 0;
+		TGBusinessOpeningDay *day = self.days[(NSUInteger)index];
+		BOOL open = day.open;
+		NSInteger startMinute = day.startMinute;
+		NSInteger endMinute = day.endMinute;
+		NSInteger extraIntervals = day.intervalCount > 1 ? day.intervalCount - 1 : 0;
 		NSString *rangeText = open
 			? [NSString stringWithFormat:@"%@ – %@", TGOHTimeText(startMinute), TGOHTimeText(endMinute)]
 			: TGStr_BusinessHoursSetup_DayClosed();
@@ -198,8 +186,8 @@ static NSString *TGOHTimeText(NSInteger minute) {
 }
 
 - (void)setDay:(NSInteger)day open:(BOOL)open {
-	NSMutableDictionary *entry = self.days[(NSUInteger)day];
-	entry[@"open"] = @(open);
+	TGBusinessOpeningDay *entry = self.days[(NSUInteger)day];
+	entry.open = open;
 	if (!open && self.expandedDay == day) {
 		self.expandedDay = -1;
 		self.expandedField = -1;
@@ -208,15 +196,15 @@ static NSString *TGOHTimeText(NSInteger minute) {
 }
 
 - (void)setDay:(NSInteger)day field:(NSInteger)field minute:(NSInteger)minute {
-	NSMutableDictionary *entry = self.days[(NSUInteger)day];
+	TGBusinessOpeningDay *entry = self.days[(NSUInteger)day];
 	if (field == 0) {
-		entry[@"startMinute"] = @(minute);
-		if ([entry[@"endMinute"] integerValue] <= minute)
-			entry[@"endMinute"] = @(MIN(minute + 60, 24 * 60));
+		entry.startMinute = minute;
+		if (entry.endMinute <= minute)
+			entry.endMinute = MIN(minute + 60, 24 * 60);
 		[self refreshScreen];
 		return;
 	}
-	if (minute <= [entry[@"startMinute"] integerValue]) {
+	if (minute <= entry.startMinute) {
 		if (!self.endInvalid) {
 			self.endInvalid = YES;
 			[self showAlert:TGStr_BusinessHoursSetup_OvernightNotSupported()];
@@ -224,7 +212,7 @@ static NSString *TGOHTimeText(NSInteger minute) {
 		return;
 	}
 	self.endInvalid = NO;
-	entry[@"endMinute"] = @(minute);
+	entry.endMinute = minute;
 	[self refreshScreen];
 }
 
@@ -248,7 +236,8 @@ static NSString *TGOHTimeText(NSInteger minute) {
 	self.saving = YES;
 	[self refreshScreen];
 	__weak typeof(self) weakSelf = self;
-	[TGBusinessService setBusinessOpeningHoursTimeZoneId:self.timeZoneId days:self.days completion:^(TDError *error) {
+	TDBusinessOpeningHours *hours = [TGBusinessOpeningDay openingHoursFromWeek:self.days timeZoneId:self.timeZoneId];
+	[TGBusinessService setBusinessOpeningHours:hours completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

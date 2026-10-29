@@ -228,7 +228,7 @@
 								   existing:m[@"factCheckText"]];
 
 	} else if ([action isEqualToString:TGMessageActionApprovePost]) {
-		NSString *senderName = [[TGClient shared] nameForUserId:[m[@"senderId"] longLongValue]];
+		NSString *senderName = [[TGClient shared] nameForUserId:TGMessageSenderUserId(m)];
 		[self confirmApproveSuggestedPost:messageId price:TGMessageSuggestedPostPrice(m) senderName:senderName];
 
 	} else if ([action isEqualToString:TGMessageActionDeclinePost]) {
@@ -496,7 +496,7 @@
 - (void)offerModerationForMessage:(NSDictionary *)m {
 	if (!self.group || [m[@"outgoing"] boolValue])
 		return;
-	int64_t senderId = [m[@"senderId"] longLongValue];
+	int64_t senderId = TGMessageSenderUserId(m);
 	if (senderId <= 0)
 		return;
 	if (!self.view.window)
@@ -848,7 +848,7 @@
 	int64_t messageId = [m[@"id"] longLongValue];
 	NSString *author = [m[@"outgoing"] boolValue]
 		? TGStr_DialogList_You()
-		: [[TGClient shared] nameForUserId:[m[@"senderId"] longLongValue]];
+		: [[TGClient shared] nameForUserId:TGMessageSenderUserId(m)];
 
 	TGQuotePickerViewController *picker =
 		[[TGQuotePickerViewController alloc] initWithText:whole entities:entities author:author];

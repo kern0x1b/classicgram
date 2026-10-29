@@ -1,6 +1,7 @@
 #import <UIKit/UIKit.h>
 #import "TGChatListScreen.h"
 
+@class TDChat;
 @class TGChatListViewController;
 @class TGChatListRowData;
 
@@ -8,7 +9,7 @@
 
 @property (nonatomic, weak) TGChatListViewController *controller;
 
-- (TGChatListRowData *)dataForChat:(NSDictionary *)chat search:(BOOL)search;
+- (TGChatListRowData *)dataForChat:(TDChat *)chat search:(BOOL)search;
 - (TGChatListRowData *)dataForHeaderKind:(NSString *)kind plain:(BOOL)plain;
 
 @end

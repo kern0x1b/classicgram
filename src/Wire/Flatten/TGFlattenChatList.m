@@ -21,17 +21,6 @@ TGChatListId TGChatListIdFromTD(TDChatList *list) {
 	}
 }
 
-TGChatListId TGChatListIdFromObject(id object) {
-	if (![object isKindOfClass:NSDictionary.class])
-		return TGChatListMain;
-	NSString *type = TGFlattenStringOf(TGFlattenDictOf(object)[@"@type"]);
-	if (TDChatListKindForTypeName(type) == TDChatListKindChatListArchive)
-		return TGChatListArchive;
-	if (TDChatListKindForTypeName(type) == TDChatListKindChatListFolder)
-		return (TGChatListId)TGFlattenInteger(TGFlattenDictOf(object)[@"chat_folder_id"]);
-	return TGChatListMain;
-}
-
 TDChatFolderName *TGChatFolderNameForTitle(TDChatFolderName *wireName, NSString *title) {
 	NSString *text = title ?: @"";
 	if ([wireName isKindOfClass:TDChatFolderName.class] && [wireName.text.text isEqualToString:text])
@@ -70,68 +59,6 @@ NSDictionary *TGChatFolderRow(TDChatFolder *folder, NSNumber *folderId) {
 	return row;
 }
 
-NSDictionary *TGChatFolderInviteLinkRow(TDChatFolderInviteLink *link) {
-	if (!link)
-		return nil;
-	return @{@"link" : link.inviteLink,
-		@"name" : link.name,
-		@"chatIds" : link.chatIds};
-}
-
-NSDictionary *TGChatFolderInviteLinkInfoRow(TDChatFolderInviteLinkInfo *info) {
-	if (!info)
-		return nil;
-	TDChatFolderInfo *folder = info.chatFolderInfo;
-	return @{@"title" : TGChatFolderNameText(folder.name),
-		@"icon" : folder.icon.name ?: @"",
-		@"folderId" : @(folder.identifier),
-		@"missingChatIds" : info.missingChatIds,
-		@"addedChatIds" : info.addedChatIds};
-}
-
-static NSString *TGChatListDraftText(TDDraftMessage *draft) {
-	TDDraftMessageContent *content = draft.content;
-	if (content.kind != TDDraftMessageContentKindDraftMessageContentText)
-		return @"";
-	return ((TDDraftMessageContentText *)content).text.text ?: @"";
-}
-
-NSDictionary *TGChatListDetailRow(TDChat *chat) {
-	if (!chat)
-		return nil;
-	BOOL pinned = NO;
-	NSString *source = @"";
-	NSString *sourceText = @"";
-	for (TDChatPosition *position in chat.positions) {
-		if (position.list.kind == TDChatListKindChatListMain)
-			pinned = position.isPinned;
-		TDChatSource *origin = position.source;
-		if (origin.kind == TDChatSourceKindChatSourcePublicServiceAnnouncement) {
-			source = @"psa";
-			sourceText = ((TDChatSourcePublicServiceAnnouncement *)origin).text;
-		} else if (origin.kind == TDChatSourceKindChatSourceMtprotoProxy) {
-			source = @"proxy";
-		}
-	}
-	BOOL muted = chat.notificationSettings.muteFor > 0;
-	return @{@"draft" : TGChatListDraftText(chat.draftMessage),
-		@"markedUnread" : @(chat.isMarkedAsUnread),
-		@"unread" : @(chat.unreadCount),
-		@"isPinned" : @(pinned),
-		@"isMuted" : @(muted),
-		@"source" : source,
-		@"sourceText" : sourceText};
-}
-
-NSInteger TGUnreadContributionForChatRow(NSDictionary *chat) {
-	if (![chat isKindOfClass:NSDictionary.class])
-		return 0;
-	NSInteger unread = TGFlattenInteger(TGFlattenDictOf(chat)[@"unread"]);
-	if (unread > 0)
-		return unread;
-	return TGFlattenBool(TGFlattenDictOf(chat)[@"markedUnread"]) ? 1 : 0;
-}
-
 NSInteger TGUnreadChatCountFromUpdate(NSDictionary *update, BOOL includesMuted) {
 	if (![update isKindOfClass:NSDictionary.class])
 		return 0;
@@ -145,42 +72,4 @@ NSInteger TGUnreadChatCountFromUpdate(NSDictionary *update, BOOL includesMuted) 
 		? TGFlattenInteger(update[withMark])
 		: 0;
 	return MAX((NSInteger)0, unread) + MAX((NSInteger)0, marked);
-}
-
-NSInteger TGUnreadBadgeCountInChatRows(NSArray *chats, BOOL countsChats, BOOL includesMuted) {
-	if (![chats isKindOfClass:NSArray.class])
-		return 0;
-	NSInteger total = 0;
-	for (id entry in TGFlattenCollectionOf(chats)) {
-		if (![entry isKindOfClass:NSDictionary.class])
-			continue;
-		NSDictionary *chat = (NSDictionary *)entry;
-		if (TGFlattenBool(TGFlattenDictOf(chat)[@"isMuted"]) && !includesMuted)
-			continue;
-		NSInteger contribution = TGUnreadContributionForChatRow(chat);
-		if (countsChats)
-			total += contribution > 0 ? 1 : 0;
-		else
-			total += contribution;
-	}
-	return total;
-}
-
-BOOL TGChatFolderExclusionAllowsChat(NSDictionary *folder, NSDictionary *chat) {
-	if (![folder isKindOfClass:NSDictionary.class] || ![chat isKindOfClass:NSDictionary.class])
-		return YES;
-
-	BOOL hasUnreadMention = TGFlattenInteger(TGFlattenDictOf(chat)[@"unreadMentionCount"]) > 0;
-	if (!hasUnreadMention) {
-		if (TGFlattenBool(TGFlattenDictOf(folder)[@"excludeMuted"]) && TGFlattenBool(TGFlattenDictOf(chat)[@"isMuted"]))
-			return NO;
-		if (TGFlattenBool(TGFlattenDictOf(folder)[@"excludeRead"])) {
-			BOOL unread = TGFlattenInteger(TGFlattenDictOf(chat)[@"unread"]) > 0 || TGFlattenBool(TGFlattenDictOf(chat)[@"markedUnread"]);
-			if (!unread)
-				return NO;
-		}
-	}
-	if (TGFlattenBool(TGFlattenDictOf(folder)[@"excludeArchived"]) && TGFlattenLongLong(TGFlattenDictOf(chat)[@"archiveOrder"]) > 0)
-		return NO;
-	return YES;
 }

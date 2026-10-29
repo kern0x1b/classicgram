@@ -195,11 +195,6 @@ NS_ASSUME_NONNULL_BEGIN
 				 inGroup:(int64_t)chatId
 			  completion:(void (^ _Nullable)(NSDictionary *_Nullable link, TDError *_Nullable error))completion;
 
-- (void)membersJoinedViaInviteLink:(NSString *)inviteLink
-						   inGroup:(int64_t)chatId
-							 limit:(NSInteger)limit
-						completion:(void (^ _Nullable)(NSArray *members, TDError *_Nullable error))completion;
-
 - (void)inviteLinkCountsInGroup:(int64_t)chatId
 					 completion:(void (^ _Nullable)(NSArray *counts, TDError *_Nullable error))completion;
 

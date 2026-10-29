@@ -1,3 +1,5 @@
+#import "TGChatDerivation.h"
+#import "TDLib.h"
 #import "TGChatListDataSource.h"
 #import "TGChatListViewControllerInternal.h"
 #import "TGChatListHelpers.h"
@@ -26,7 +28,7 @@ static TGTableSection *TGChatListSection(NSString *identifier) {
 		return @[];
 	if (controller.searchResults) {
 		TGTableSection *section = TGChatListSection(@"search");
-		for (NSDictionary *chat in controller.searchResults)
+		for (TDChat *chat in controller.searchResults)
 			[section addRow:[self rowForChat:chat search:YES]];
 		return @[ section ];
 	}
@@ -42,7 +44,7 @@ static TGTableSection *TGChatListSection(NSString *identifier) {
 
 	NSArray *chats = [controller visibleChats];
 	NSInteger pinned = 0;
-	while (pinned < (NSInteger)chats.count && [chats[pinned][@"isPinned"] boolValue])
+	while (pinned < (NSInteger)chats.count && TGChatIsPinnedInMain(chats[pinned]))
 		pinned++;
 	NSInteger limit = controller.firstScreenRowLimit > 0
 		? controller.firstScreenRowLimit
@@ -79,8 +81,8 @@ static TGTableSection *TGChatListSection(NSString *identifier) {
 	}];
 }
 
-- (TGTableRow *)rowForChat:(NSDictionary *)chat search:(BOOL)search {
-	NSString *identifier = [NSString stringWithFormat:@"chat.%lld", [chat[@"id"] longLongValue]];
+- (TGTableRow *)rowForChat:(TDChat *)chat search:(BOOL)search {
+	NSString *identifier = [NSString stringWithFormat:@"chat.%lld", chat.identifier];
 	TGTableRow *row = [TGTableRow componentRowWithIdentifier:identifier
 													  height:(NSInteger)kRowHeight
 														data:[self dataForChat:chat search:search]];
@@ -90,7 +92,7 @@ static TGTableSection *TGChatListSection(NSString *identifier) {
 	}];
 	TGChatListViewController *controller = self.controller;
 	if (!search && controller.tableView.editing) {
-		row.removeTitle = [chat[@"isGroup"] boolValue] ? TGStr_PeerInfo_AlertLeaveAction() : TGStr_Common_Delete();
+		row.removeTitle = TGChatIsGroup(chat) ? TGStr_PeerInfo_AlertLeaveAction() : TGStr_Common_Delete();
 		row.removeAction = ^{
 			[weakSelf.controller confirmDeleteChat:chat];
 		};

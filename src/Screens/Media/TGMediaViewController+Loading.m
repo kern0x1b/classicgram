@@ -1,6 +1,7 @@
 #import "TGMediaViewControllerInternal.h"
 #import "TGClient+Search.h"
 #import "TGClient+Files.h"
+#import "TGMessageModel.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -95,7 +96,7 @@
 		NSDictionary *message = note.userInfo[TGMessageDataKey];
 		if (![message isKindOfClass:NSDictionary.class])
 			message = nil;
-		if ([message[@"scheduled"] boolValue])
+		if (TGMessageModel(message).schedulingState)
 			return;
 
 		if (!message) {

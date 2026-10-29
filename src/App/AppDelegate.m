@@ -1,3 +1,4 @@
+#import "TGClient+ChatStore.h"
 #import "TDError.h"
 #import "TGFloodWaitNotice.h"
 #import "TGFloodWaitText.h"
@@ -33,6 +34,8 @@
 #import "TGClient+Bots.h"
 #import "TGClient+ChatList.h"
 #import "TGClient+ChatState.h"
+#import "TGChatDerivation.h"
+#import "TDLib.h"
 #import "TGTheme.h"
 #import "TGSnackbar.h"
 #import "TGChatListHelpers.h"
@@ -743,11 +746,11 @@ static void TGWatchForIncomingCalls(void) {
 	} else {
 		TGTDLibStartPending = YES;
 		[[NSNotificationCenter defaultCenter] addObserverForName:TGChatListFirstLayoutCommittedNotification
-			object:nil
-			 queue:nil
-		usingBlock:^(NSNotification *__unused note) {
-			[self startTDLibAfterFirstLayout];
-		}];
+														  object:nil
+														   queue:nil
+													  usingBlock:^(NSNotification *__unused note) {
+														  [self startTDLibAfterFirstLayout];
+													  }];
 	}
 	[TGDiskCache releaseDatabaseProtectionAtPath:databaseDirectory];
 
@@ -896,7 +899,7 @@ static void TGWatchForIncomingCalls(void) {
 }
 
 - (void)applicationDidBecomeActive:(UIApplication *)application {
-		[[TGPasscodeLock shared] applicationDidBecomeActive];
+	[[TGPasscodeLock shared] applicationDidBecomeActive];
 	[[TGNotificationManager shared] applicationDidBecomeActive];
 	[self openPendingNotificationChat];
 
@@ -1039,7 +1042,7 @@ static void TGWatchForIncomingCalls(void) {
 			if (!nc)
 				return;
 			[TGChatFolderLinkPreviewViewController presentForInviteLink:inviteLink
-					fromNavigationController:nc];
+											   fromNavigationController:nc];
 		});
 	}];
 }
@@ -1073,8 +1076,8 @@ static void TGWatchForIncomingCalls(void) {
 }
 
 - (void)openChatFromNotification:(int64_t)chatId
-				   focusMessageId:(int64_t)messageId
-						 threadId:(int64_t)threadId {
+				  focusMessageId:(int64_t)messageId
+						threadId:(int64_t)threadId {
 	if (!chatId)
 		return;
 	if ([[TGPasscodeLock shared] isLocked]) {
@@ -1090,23 +1093,23 @@ static void TGWatchForIncomingCalls(void) {
 			return;
 		}
 
-		NSDictionary *found = [[TGClient shared] chatInfoForId:chatId];
+		TDChat *found = [[TGClient shared] chatInfoForId:chatId];
 
 		tabs.selectedIndex = kTabIndexChats;
 		UINavigationController *nc = tabs.viewControllers[kTabIndexChats];
 		[nc popToRootViewControllerAnimated:NO];
 
-		if ([found[@"isForum"] boolValue] && !threadId) {
+		if ([[TGClient shared] isForumChat:found] && !threadId) {
 			TGTopicsViewController *topics = [[TGTopicsViewController alloc] init];
 			topics.chatId = chatId;
-			topics.chatTitle = found[@"title"];
+			topics.chatTitle = found.title;
 			if (![RootViewController presentInDetail:topics])
 				[nc pushViewController:topics animated:NO];
 		} else {
 			TGChatViewController *vc = [[TGChatViewController alloc] init];
 			vc.chatId = chatId;
-			vc.chatTitle = found[@"title"] ?: TGStr_ChatList_UnnamedChat();
-			vc.group = [found[@"isGroup"] boolValue];
+			vc.chatTitle = found.title.length ? found.title : TGStr_ChatList_UnnamedChat();
+			vc.group = TGChatIsGroup(found);
 			vc.focusMessageId = messageId;
 			vc.threadId = threadId;
 			if (![RootViewController presentInDetail:vc])
@@ -1136,40 +1139,40 @@ static void TGWatchForIncomingCalls(void) {
 					object:nil
 					 queue:[NSOperationQueue mainQueue]
 				usingBlock:^(NSNotification *note) {
-		AppDelegate *strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		[strongSelf applyAuthState:(TGAuthState)[note.userInfo[TGAuthStateKey] integerValue]];
-	}];
+					AppDelegate *strongSelf = weakSelf;
+					if (!strongSelf)
+						return;
+					[strongSelf applyAuthState:(TGAuthState)[note.userInfo[TGAuthStateKey] integerValue]];
+				}];
 
 	self.clientErrorObserverToken = [[NSNotificationCenter defaultCenter]
 		addObserverForName:TGClientErrorNotification
 					object:nil
 					 queue:[NSOperationQueue mainQueue]
 				usingBlock:^(NSNotification *note) {
-		AppDelegate *strongSelf = weakSelf;
-		NSString *msg = note.userInfo[TGClientErrorMessageKey];
-		[strongSelf.loginCoordinator.loginViewController setBusy:NO];
-		if ([note.userInfo[TGClientErrorResetsLocalDataKey] boolValue])
-				[strongSelf confirmResetLocalDataWithMessage:msg];
-			else
-				[strongSelf showMessage:msg];
-	}];
+					AppDelegate *strongSelf = weakSelf;
+					NSString *msg = note.userInfo[TGClientErrorMessageKey];
+					[strongSelf.loginCoordinator.loginViewController setBusy:NO];
+					if ([note.userInfo[TGClientErrorResetsLocalDataKey] boolValue])
+						[strongSelf confirmResetLocalDataWithMessage:msg];
+					else
+						[strongSelf showMessage:msg];
+				}];
 
 	self.floodWaitObserverToken = [[NSNotificationCenter defaultCenter]
 		addObserverForName:TGClientFloodWaitNotification
 					object:nil
 					 queue:[NSOperationQueue mainQueue]
 				usingBlock:^(NSNotification *note) {
-		AppDelegate *strongSelf = weakSelf;
-		NSString *text = TGFloodWaitNoticeText([note.userInfo[TGClientFloodWaitSecondsKey] integerValue]);
-		if (!text.length || !strongSelf.window.rootViewController.view)
-			return;
-		[TGSnackbar showInView:strongSelf.window.rootViewController.view
-						  text:text
-					   seconds:3
-					  onCommit:nil];
-	}];
+					AppDelegate *strongSelf = weakSelf;
+					NSString *text = TGFloodWaitNoticeText([note.userInfo[TGClientFloodWaitSecondsKey] integerValue]);
+					if (!text.length || !strongSelf.window.rootViewController.view)
+						return;
+					[TGSnackbar showInView:strongSelf.window.rootViewController.view
+									  text:text
+								   seconds:3
+								  onCommit:nil];
+				}];
 
 	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
 		BOOL started = [tg start];
@@ -1438,10 +1441,10 @@ static void TGWatchForIncomingCalls(void) {
 
 - (void)confirmResetLocalDataWithMessage:(NSString *)msg {
 	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:@"" message:msg cancelButtonTitle:TGStr_Common_Cancel()
-		otherButtonTitles:@[TGStr_Login_ResetLocalData()] completionBlock:^(bool okButtonPressed) {
-		if (okButtonPressed)
-			[[TGClient shared] resetLocalDatabaseAfterRejectedKey];
-	}];
+										  otherButtonTitles:@[ TGStr_Login_ResetLocalData() ] completionBlock:^(bool okButtonPressed) {
+											  if (okButtonPressed)
+												  [[TGClient shared] resetLocalDatabaseAfterRejectedKey];
+										  }];
 	[alert show];
 }
 

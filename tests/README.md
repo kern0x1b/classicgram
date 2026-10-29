@@ -14,10 +14,10 @@ xmake run host-tests
 
 ## Expect
 
-1672 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
+1652 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
 
 ```
-PASSED: 1723 test case(s), 10247 check(s), 0 failure(s)
+PASSED: 1652 test case(s), 9952 check(s), 0 failure(s)
 ```
 
 The script exits `0` when every case passes and `1` when any check inside any case fails — nothing
@@ -142,7 +142,7 @@ A second extraction pass pulled the same shape of logic out of every remaining `
 category file worth the trouble — each `TGFlatten<Area>.h/.m` pair below sits next to the category
 file it came from and that file now just `#import`s it, same call sites, same behavior:
 
-- `tests/flatten_business/` (14), `tests/flatten_app_settings/` (17), `tests/flatten_network/` (8),
+- `tests/flatten_app_settings/` (17), `tests/flatten_network/` (8),
   `tests/flatten_premium/` (10), `tests/flatten_messages/` (21),
   `tests/flatten_user_status/` (13), `tests/flatten_contacts/` (10), `tests/flatten_payments/` (6),
   `tests/flatten_storage/` (11), `tests/flatten_search/` (14), `tests/flatten_channels/` (9),
@@ -165,16 +165,17 @@ file it came from and that file now just `#import`s it, same call sites, same be
   the input area kinds, the statistics graph entries, and the sender and list selection that the story screens use.
 - `tests/premium_derivation/` (2 cases) exercises `TGPremiumDerivation`: the boost progress clamped to the level
   range, and whether a boost slot can be reassigned once its cooldown has ended.
-- `tests/business_derivation/` (4 cases) exercises `TGBusinessDerivation`: the opening hours minute arithmetic and
-  the dropped empty intervals, the away message schedule kinds, the recipients and bot rights inputs, and the start
-  page and location inputs.
+- `tests/business_derivation/` (1 case) exercises `TGBusinessDerivation`: the start page and location inputs.
+- `tests/business_opening_days/` (8 cases) exercises `TGBusinessOpeningDay`: the opening hours minute arithmetic, the
+  day boundary and overnight wrap, the complex schedule flag, the closed-by-default week and the round trip back to
+  opening hours.
 - `tests/contact_derivation/` (4 cases) exercises `TGContactDerivation`: the username check kinds, the gift and premium
   gift acceptance, the block list state, and the block reason for sending a message.
 - `tests/secret_chat_derivation/` (5 cases) exercises `TGSecretChatDerivation`: the state names, the secret chat id and
   peer read from a chat type, the status for a state, the info dictionary built from a secret chat, and the key grid
   cells cut from a key hash.
-- `tests/web_link_derivation/` (7 cases) exercises `TGWebLinkDerivation` and `TGWebPageDerivation`: the internal link
-  kinds and their fields, the login URL and OAuth request infos, the deep link text and the t.me URL kinds, the link
+- `tests/web_link_derivation/` (4 cases) exercises `TGWebLinkDerivation` and `TGWebPageDerivation`: the internal link
+  kinds and their fields, the deep link text, the link
   preview kinds and media, the page blocks with their rich text, and the instant view built from a web page.
 - `tests/bot_derivation/` (7 cases) exercises `TGBotDerivation`: the bot info and commands, the admin rights in both
   directions, the start link info, the inline query results and their file identifiers, the verification target and
@@ -194,12 +195,12 @@ A third pass swept the last handful of category files a prior survey hadn't reac
   `TGClient+Files.m`, plus two instance methods
   (`bestPhotoSizeIn:forWidth:scale:`, `decodableThumbnail:`) converted to plain functions since
   neither touched `self` or instance state.
-- `tests/flatten_groups/` (28 cases) covers the helpers that `TGGroupsDerivation.m` now owns (the former
+- `tests/flatten_groups/` (23 cases) covers the helpers that `TGGroupsDerivation.m` now owns (the former
   `TGFlattenGroups.m` was deleted; the title tables, mention candidate, status name, profile tab name and
   administrator right keys moved there, the status and profile tab helpers now take typed TD objects).
   It was the single largest cluster of extraction candidates found in the earlier pass.
-- `tests/flatten_translation/` (5 cases) extracts `TGTrTranscript` from `TGFlattenTranslation.m`,
-  which reads its localized text through a generated accessor
+- `tests/flatten_translation/` (15 cases) extracts five functions from `TGClient+Translation.m`,
+  including one (`TGTrTranscript`) that reads its localized text through a generated accessor
   (`TGStr_*`, from `build/generated/strings`) — already host-linkable for free, since
   `src/Utilities/TGLocalization.m` is a host source and `TGLocalization.h`'s only iOS dependency
   (`UIKit.h`) already resolves through the existing host

@@ -10,6 +10,7 @@
 #import "TGClient+Messages.h"
 #import "TGClient+MessageContent.h"
 #import "TGClient+Premium.h"
+#import "TGMessageModel.h"
 #import "TGClient+Notifications.h"
 #import "TGFlattenMessage.h"
 #import "TGFileDownloadService.h"
@@ -155,7 +156,7 @@
 		return;
 
 	if ([kind isEqualToString:@"messageCall"] && !self.group) {
-		[self confirmCallBackWithVideo:[m[@"isVideoCall"] boolValue]];
+		[self confirmCallBackWithVideo:((TDMessageCall *)TGMessageModel(m).content).isVideo];
 		return;
 	}
 
@@ -182,9 +183,9 @@
 		return;
 	}
 
-	if ([kind isEqualToString:@"messagePaidMedia"] && [m[@"id"] isKindOfClass:NSNumber.class] && ![m[@"paidMediaUnlocked"] boolValue]) {
+	if ([kind isEqualToString:@"messagePaidMedia"] && [m[@"id"] isKindOfClass:NSNumber.class] && !TGMessagePaidMediaUnlocked(TGMessageModel(m).content)) {
 		int64_t paidMessageId = [m[@"id"] longLongValue];
-		int64_t stars = [m[@"paidMediaStarCount"] longLongValue];
+		int64_t stars = ((TDMessagePaidMedia *)TGMessageModel(m).content).starCount;
 		[TGStarsViewController
 			presentPaidMediaUnlockForMessage:paidMessageId
 										chat:self.chatId
@@ -299,7 +300,7 @@
 	}
 
 	if ([kind isEqualToString:@"messageContact"]) {
-		int64_t contactId = [m[@"contactUserId"] longLongValue];
+		int64_t contactId = ((TDMessageContact *)TGMessageModel(m).content).contact.userId;
 		if (contactId != 0) {
 			[self openProfileForUserId:contactId];
 			return;
@@ -311,8 +312,8 @@
 		CGPoint where = [self.table convertPoint:CGPointMake(CGRectGetMidX(rowRect), CGRectGetMidY(rowRect))
 										   toView:self.view];
 		[self showPhoneMenuFor:phone atPoint:where
-					  firstName:m[@"contactFirstName"]
-					   lastName:m[@"contactLastName"]];
+					 firstName:((TDMessageContact *)TGMessageModel(m).content).contact.firstName
+					  lastName:((TDMessageContact *)TGMessageModel(m).content).contact.lastName];
 		return;
 	}
 
@@ -615,8 +616,8 @@
 
 	NSNumber *thumbId = [self pictureFileIdFor:m] ?: (pictureId ?: fullId);
 	NSString *caption = [m[@"text"] isKindOfClass:NSString.class] ? m[@"text"] : @"";
-	int64_t senderUserId = [m[@"senderId"] longLongValue];
-	int64_t senderChatId = [m[@"senderChatId"] longLongValue];
+	int64_t senderUserId = TGMessageSenderUserId(m);
+	int64_t senderChatId = TGMessageSenderChatId(m);
 	NSString *author = [m[@"outgoing"] boolValue]
 		? @""
 		: (senderUserId != 0

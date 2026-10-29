@@ -1,3 +1,7 @@
+#import "TDLib.h"
+#import "TGChatDerivation.h"
+#import "TGClient+ChatManagement.h"
+#import "TGClient+ChatStore.h"
 #import "TGStoriesViewController.h"
 #import "TGLocalization.h"
 #import "TGLazyFramework.h"
@@ -57,14 +61,12 @@
 	__block NSInteger pending = 0;
 	__weak TGStoriesViewController *weakSelf = self;
 
-	for (NSDictionary *chat in chats) {
-		if (![chat isKindOfClass:[NSDictionary class]])
-			continue;
-		int64_t chatId = TGStoryChatId(chat, @"id");
+	for (TDChat *chat in chats) {
+		int64_t chatId = chat.identifier;
 		if (chatId == 0 || chatId == _chatId)
 			continue;
 
-		NSString *title = TGStoryString(chat, @"title");
+		NSString *title = TGChatTitle(chat, [[TGClient shared] savedMessagesChatId]) ?: @"";
 		pending++;
 		[[TGClient shared] activeStoriesForChat:chatId completion:^(NSDictionary *active, TDError *error) {
 			TGStoriesViewController *strongSelf = weakSelf;

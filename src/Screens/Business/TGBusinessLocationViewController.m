@@ -7,6 +7,7 @@
 #import "TGAlertView.h"
 #import "TGSnackbar.h"
 #import "TGBusinessLocationPickerViewController.h"
+#import "TDLib.h"
 
 @interface TGBusinessLocationViewController () <TGBusinessLocationScreenSource>
 @property (nonatomic, copy) NSString *addressText;
@@ -32,7 +33,7 @@
 - (void)viewDidLoad {
 	[super viewDidLoad];
 	__weak typeof(self) weakSelf = self;
-	[TGBusinessService businessSettingsWithCompletion:^(NSDictionary *settings, TDError *error) {
+	[TGBusinessService businessSettingsWithCompletion:^(TDBusinessInfo *info, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -45,13 +46,11 @@
 						  onCommit:nil];
 			return;
 		}
-		NSDictionary *location = settings[@"location"];
-		strongSelf.addressText = [location[@"address"] isKindOfClass:NSString.class]
-			? location[@"address"]
-			: @"";
-		strongSelf.hasPoint = [location[@"hasPoint"] boolValue];
-		strongSelf.latitude = [location[@"latitude"] doubleValue];
-		strongSelf.longitude = [location[@"longitude"] doubleValue];
+		TDBusinessLocation *location = info.location;
+		strongSelf.addressText = location.address ?: @"";
+		strongSelf.hasPoint = location.location != nil;
+		strongSelf.latitude = location.location.latitude;
+		strongSelf.longitude = location.location.longitude;
 		[strongSelf refreshScreen];
 	}];
 }

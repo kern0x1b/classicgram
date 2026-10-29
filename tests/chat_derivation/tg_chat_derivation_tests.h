@@ -8,5 +8,6 @@ TGTestOutcome TGChatDerivationTestSavedMessagesOverridesTitleAndPhoto(void);
 TGTestOutcome TGChatDerivationTestOrderAndPinFollowTheChatList(void);
 TGTestOutcome TGChatDerivationTestMuteUsesTheChatOrTheScopeDefault(void);
 TGTestOutcome TGChatDerivationTestPhotoAndDraftAreRead(void);
+TGTestOutcome TGChatDerivationTestNewChatUpdateYieldsTypedChat(void);
 
 #endif

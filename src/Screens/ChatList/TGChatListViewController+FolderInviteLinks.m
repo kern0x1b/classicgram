@@ -1,3 +1,4 @@
+#import "TDLib.h"
 #import "TGUnreadSummaryKey.h"
 #import "TDError.h"
 #import "TGStringTruncation.h"
@@ -19,6 +20,7 @@
 #import "TGClient+Stories.h"
 #import "TGClient+Files.h"
 #import "TGClient+SecretChats.h"
+#import "TGChatDerivation.h"
 #import "TGFolderListViewController.h"
 #import "TGStoryComposer.h"
 #import "TGTheme.h"
@@ -37,10 +39,13 @@
 #import "TGImageDecode.h"
 #import "AppDelegate.h"
 #import <QuartzCore/QuartzCore.h>
+
 #import "TGAlertView.h"
 #import "TGChatListHelpers.h"
 #import "TGChatCell.h"
 #import "TGStoriesViewController.h"
+
+static NSString *TGAvatarKeyForPoster(NSDictionary *poster);
 
 typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 	TGFirstAvatarLookupNone,
@@ -104,7 +109,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 
 - (void)checkFolderInviteLink:(NSString *)link {
 	[TGChatFolderLinkPreviewViewController presentForInviteLink:link
-			fromNavigationController:self.navigationController];
+									   fromNavigationController:self.navigationController];
 }
 
 - (UIView *)folderStripWithWidth:(CGFloat)width top:(CGFloat)top {
@@ -339,7 +344,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 	avatar.layer.cornerRadius = 5;
 	avatar.clipsToBounds = YES;
 	avatar.contentMode = UIViewContentModeScaleAspectFill;
-	NSString *posterKey = TGAvatarKeyForChat(poster);
+	NSString *posterKey = TGAvatarKeyForPoster(poster);
 	UIImage *photo = posterKey.length ? self.avatars[posterKey] : nil;
 	if (!photo) {
 		NSString *title = TGReplyString(poster[@"title"]) ?: @"";
@@ -400,8 +405,8 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 		candidates = [candidates subarrayWithRange:NSMakeRange(0, 40)];
 
 	NSMutableSet *probed = [NSMutableSet set];
-	for (NSDictionary *chat in candidates)
-		[probed addObject:@([chat[@"id"] longLongValue])];
+	for (TDChat *chat in candidates)
+		[probed addObject:@(chat.identifier)];
 	NSMutableDictionary *kept = [NSMutableDictionary dictionary];
 	for (NSNumber *known in self.storyPostersById) {
 		if (![probed containsObject:known])
@@ -516,7 +521,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 	[self reportFirstRows];
 	[self refreshUnconfirmedSession];
 	if (self.showsArchive) {
-		self.chats = TGChatRows([TGClient shared].archivedChats);
+		self.chats = [TGClient shared].archivedChats;
 		[self refreshScreen];
 		[self pinHeaderIfSearchBarClipped];
 		[self applyInitialScrollOffset];
@@ -536,7 +541,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 								strongSelf.loadingMore = NO;
 								if (error)
 									return;
-								strongSelf.chats = TGChatRows(reply);
+								strongSelf.chats = reply;
 								[strongSelf refreshScreen];
 								[strongSelf pinHeaderIfSearchBarClipped];
 								[strongSelf refreshUnreadCounters];
@@ -549,7 +554,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 		return;
 	}
 
-	self.chats = TGChatRows([TGClient shared].chats);
+	self.chats = [TGClient shared].chats;
 	self.loadingMore = NO;
 	BOOL firstScreen = !firstScreenBuilt;
 	firstScreenBuilt = YES;
@@ -640,14 +645,9 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 				return;
 			if ([strongSelf.listUnreadIsNative containsObject:@(listId)])
 				return;
-			NSInteger total = 0;
-			for (id item in (TGReplyArray(reply) ?: @[])) {
-				NSDictionary *chat = TGReplyDictionary(item);
-				if ([chat[@"isMuted"] boolValue] && !includeMuted)
-					continue;
-				NSInteger contribution = TGUnreadContributionForChatRow(chat);
-				total += countChats ? (contribution > 0 ? 1 : 0) : contribution;
-			}
+			NSInteger total = [[TGClient shared] unreadBadgeCountForChats:(TGReplyArray(reply) ?: @[])
+															  countsChats:countChats
+															includesMuted:includeMuted];
 			if ([strongSelf.listUnread[@(listId)] integerValue] == total)
 				return;
 			strongSelf.listUnread[@(listId)] = @(total);
@@ -935,12 +935,12 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] setArchiveChatListFlag:(TGArchiveChatListFlag)flag.integerValue on:on
 								   completion:^(TDError *error) {
-		(void)error;
-		TGChatListViewController *strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		[strongSelf showArchiveSettings];
-	}];
+									   (void)error;
+									   TGChatListViewController *strongSelf = weakSelf;
+									   if (!strongSelf)
+										   return;
+									   [strongSelf showArchiveSettings];
+								   }];
 }
 
 static UIImage *TGRoundedAvatarImageOfSide(UIImage *source, CGFloat side, CGFloat scale) {
@@ -1013,19 +1013,18 @@ static UIImage *TGRoundedMiniAvatarImage(UIImage *source) {
 
 - (void)didReceiveMemoryWarning {
 	[super didReceiveMemoryWarning];
-	[self pruneRowDetails];
 	[self evictAvatarsOutsideRows:0];
 }
 
 - (NSSet *)avatarKeysWithinRows:(NSInteger)margin {
 	NSMutableSet *wanted = [NSMutableSet set];
-	for (NSDictionary *chat in [self chatsWithinRows:margin]) {
+	for (TDChat *chat in [self chatsWithinRows:margin]) {
 		NSString *avatarKey = TGAvatarKeyForChat(chat);
 		if (avatarKey.length)
 			[wanted addObject:avatarKey];
 	}
 	for (NSDictionary *poster in (self.storyPosters ?: @[])) {
-		NSString *avatarKey = TGAvatarKeyForChat(poster);
+		NSString *avatarKey = TGAvatarKeyForPoster(poster);
 		if (avatarKey.length)
 			[wanted addObject:avatarKey];
 	}
@@ -1034,13 +1033,8 @@ static UIImage *TGRoundedMiniAvatarImage(UIImage *source) {
 
 - (NSSet *)minithumbnailKeysWithinRows:(NSInteger)margin {
 	NSMutableSet *wanted = [NSMutableSet set];
-	for (NSDictionary *chat in [self chatsWithinRows:margin]) {
-		NSString *encoded = chat[@"photoMini"];
-		if ([encoded isKindOfClass:[NSString class]] && encoded.length)
-			[wanted addObject:encoded];
-	}
-	for (NSDictionary *poster in (self.storyPosters ?: @[])) {
-		NSString *encoded = poster[@"photoMini"];
+	for (TDChat *chat in [self chatsWithinRows:margin]) {
+		NSString *encoded = TGChatMinithumbnailBase64(chat);
 		if ([encoded isKindOfClass:[NSString class]] && encoded.length)
 			[wanted addObject:encoded];
 	}
@@ -1053,17 +1047,17 @@ static UIImage *TGRoundedMiniAvatarImage(UIImage *source) {
 
 - (BOOL)storyPostersUseAvatarKey:(NSString *)avatarKey {
 	for (NSDictionary *poster in (self.storyPosters ?: @[]))
-		if ([avatarKey isEqualToString:(TGAvatarKeyForChat(poster) ?: @"")])
+		if ([avatarKey isEqualToString:(TGAvatarKeyForPoster(poster) ?: @"")])
 			return YES;
 	return NO;
 }
 
-- (NSDictionary *)chatShownByCell:(TGChatCell *)cell {
+- (TDChat *)chatShownByCell:(TGChatCell *)cell {
 	long long chatId = cell.chatId;
 	if (!chatId)
 		return nil;
-	for (NSDictionary *c in [self visibleChats]) {
-		if ([c[@"id"] longLongValue] == chatId)
+	for (TDChat *c in [self visibleChats]) {
+		if (c.identifier == chatId)
 			return c;
 	}
 	return nil;
@@ -1071,9 +1065,10 @@ static UIImage *TGRoundedMiniAvatarImage(UIImage *source) {
 
 - (void)applyArrivedAvatars:(NSSet *)avatarKeys {
 	BOOL shownInRows = NO;
-	for (NSDictionary *c in [self visibleChats]) {
+	int64_t savedId = [[TGClient shared] savedMessagesChatId];
+	for (TDChat *c in [self visibleChats]) {
 		if ([avatarKeys containsObject:(TGAvatarKeyForChat(c) ?: @"")] &&
-			![c[@"isSaved"] boolValue]) {
+			!TGChatIsSavedMessages(c, savedId)) {
 			shownInRows = YES;
 			break;
 		}
@@ -1095,12 +1090,12 @@ static UIImage *TGRoundedMiniAvatarImage(UIImage *source) {
 	if (!self.avatarArrivals) {
 		__weak typeof(self) weakSelf = self;
 		self.avatarArrivals = [[TGAvatarArrivalCoalescer alloc]
-				initWithSchedule:^(dispatch_block_t block) {
-					dispatch_async(dispatch_get_main_queue(), block);
-				}
-						   flush:^(NSSet *avatarKeys) {
-							   [weakSelf applyArrivedAvatars:avatarKeys];
-						   }];
+			initWithSchedule:^(dispatch_block_t block) {
+				dispatch_async(dispatch_get_main_queue(), block);
+			}
+			flush:^(NSSet *avatarKeys) {
+				[weakSelf applyArrivedAvatars:avatarKeys];
+			}];
 	}
 	[self.avatarArrivals noteArrivalForKey:avatarKey];
 }
@@ -1128,11 +1123,18 @@ static NSString *TGAvatarDiskKey(NSString *avatarKey) {
 
 const NSTimeInterval kChatListDeferredActionDelay = 1.0;
 
-NSString *TGAvatarKeyForChat(NSDictionary *chat) {
-	NSString *stable = chat[@"photoKey"];
-	if ([stable isKindOfClass:[NSString class]] && stable.length)
+NSString *TGAvatarKeyForChat(TDChat *chat) {
+	NSString *stable = TGChatPhotoKey(chat);
+	if (stable.length)
 		return stable;
-	NSNumber *fileId = chat[@"photoFileId"];
+	NSNumber *fileId = TGChatPhotoFileId(chat, [[TGClient shared] savedMessagesChatId]);
+	if (fileId)
+		return [NSString stringWithFormat:@"session%@", fileId];
+	return nil;
+}
+
+static NSString *TGAvatarKeyForPoster(NSDictionary *poster) {
+	NSNumber *fileId = poster[@"photoFileId"];
 	if ([fileId isKindOfClass:[NSNumber class]])
 		return [NSString stringWithFormat:@"session%@", fileId];
 	return nil;
@@ -1143,12 +1145,11 @@ static CGFloat TGAvatarScale(void) {
 	return scale < 1.0f ? 1.0f : scale;
 }
 
-void TGChatListPrefetchFirstAvatars(NSArray *chats) {
-	NSArray *rows = TGChatRows(chats);
-	NSUInteger limit = MIN(rows.count, (NSUInteger)(kAvatarPrefetchRows + 4));
+void TGChatListPrefetchFirstAvatars(NSArray<TDChat *> *chats) {
+	NSUInteger limit = MIN(chats.count, (NSUInteger)(kAvatarPrefetchRows + 4));
 	NSMutableArray *avatarKeys = [NSMutableArray arrayWithCapacity:limit];
 	for (NSUInteger i = 0; i < limit; i++) {
-		NSString *avatarKey = TGAvatarKeyForChat(rows[i]);
+		NSString *avatarKey = TGAvatarKeyForChat(chats[i]);
 		if (TGAvatarDiskKey(avatarKey).length)
 			[avatarKeys addObject:avatarKey];
 	}
@@ -1203,8 +1204,8 @@ static void TGFirstAvatarWhenPrefetched(dispatch_block_t block) {
 	dispatch_async(dispatch_get_main_queue(), block);
 }
 
-- (UIImage *)blurredAvatarPlaceholderForChat:(NSDictionary *)chat {
-	NSString *encoded = chat[@"photoMini"];
+- (UIImage *)blurredAvatarPlaceholderForChat:(TDChat *)chat {
+	NSString *encoded = TGChatMinithumbnailBase64(chat);
 	if (![encoded isKindOfClass:[NSString class]] || !encoded.length)
 		return nil;
 	id cached = self.avatarMinis[encoded];
@@ -1232,8 +1233,8 @@ static void TGFirstAvatarWhenPrefetched(dispatch_block_t block) {
 
 - (void)warmAvatarPlaceholders {
 	NSMutableArray *pending = [NSMutableArray array];
-	for (NSDictionary *c in [self visibleChats]) {
-		NSString *encoded = c[@"photoMini"];
+	for (TDChat *c in [self visibleChats]) {
+		NSString *encoded = TGChatMinithumbnailBase64(c);
 		if (![encoded isKindOfClass:[NSString class]] || !encoded.length)
 			continue;
 		if (self.avatarMinis[encoded])
@@ -1270,12 +1271,13 @@ static void TGFirstAvatarWhenPrefetched(dispatch_block_t block) {
 }
 
 - (NSNumber *)avatarFileIdForKey:(NSString *)avatarKey {
-	for (NSDictionary *c in [self visibleChats]) {
+	int64_t savedId = [[TGClient shared] savedMessagesChatId];
+	for (TDChat *c in [self visibleChats]) {
 		if ([avatarKey isEqualToString:(TGAvatarKeyForChat(c) ?: @"")])
-			return c[@"photoFileId"];
+			return TGChatPhotoFileId(c, savedId);
 	}
 	for (NSDictionary *poster in (self.storyPosters ?: @[])) {
-		if ([avatarKey isEqualToString:(TGAvatarKeyForChat(poster) ?: @"")])
+		if ([avatarKey isEqualToString:(TGAvatarKeyForPoster(poster) ?: @"")])
 			return poster[@"photoFileId"];
 	}
 	return nil;
@@ -1448,10 +1450,10 @@ UIColor *TGSecretChatColour(void) {
 	return colour;
 }
 
-- (NSString *)secretHandshakeTextForChat:(NSDictionary *)chat {
+- (NSString *)secretHandshakeTextForChat:(TDChat *)chat {
 	if (self.searchResults)
 		return nil;
-	int64_t chatId = [chat[@"id"] longLongValue];
+	int64_t chatId = chat.identifier;
 	if (!chatId || [[TGClient shared] secretChatIdForChat:chatId] == 0)
 		return nil;
 

@@ -38,10 +38,3 @@ void TGStyleTextFieldOverDarkness(UITextField *field) {
 	field.borderStyle = UITextBorderStyleNone;
 	TGPaintPlaceholder(field, [UIColor colorWithWhite:1.0f alpha:0.6f]);
 }
-
-void TGStyleSearchField(UITextField *field) {
-	if (![field isKindOfClass:[UITextField class]])
-		return;
-	field.borderStyle = UITextBorderStyleNone;
-	TGPaintPlaceholder(field, TGColourFromHex(0x8d9298));
-}

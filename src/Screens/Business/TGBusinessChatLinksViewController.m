@@ -10,6 +10,7 @@
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGSnackbar.h"
+#import "TDLib.h"
 
 static const NSInteger kBusinessChatLinkDefaultLimit = 5;
 
@@ -36,8 +37,8 @@ static const NSInteger kBusinessChatLinkDefaultLimit = 5;
 		source.onLinkTapped = ^(NSInteger index) {
 			[weakSelf showActionsForLinkAtIndex:index];
 		};
-		source.onDelete = ^(NSDictionary *link) {
-			[weakSelf deleteLink:link[@"link"]];
+		source.onDelete = ^(TDBusinessChatLink *link) {
+			[weakSelf deleteLink:link.link];
 		};
 	}
 	return self;
@@ -62,7 +63,7 @@ static const NSInteger kBusinessChatLinkDefaultLimit = 5;
 
 - (void)reload {
 	__weak typeof(self) weakSelf = self;
-	[TGBusinessService businessChatLinksWithCompletion:^(NSArray *links, TDError *error) {
+	[TGBusinessService businessChatLinksWithCompletion:^(NSArray<TDBusinessChatLink *> *links, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -76,7 +77,7 @@ static const NSInteger kBusinessChatLinkDefaultLimit = 5;
 - (void)showActionsForLinkAtIndex:(NSInteger)index {
 	if (index < 0 || index >= (NSInteger)self.source.links.count)
 		return;
-	NSDictionary *link = self.source.links[(NSUInteger)index];
+	TDBusinessChatLink *link = self.source.links[(NSUInteger)index];
 	NSMutableArray *actions = [NSMutableArray array];
 	[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_PeerInfo_Gifts_Context_CopyLink() action:@"copy"]];
 	[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Edit() action:@"edit"]];
@@ -90,7 +91,7 @@ static const NSInteger kBusinessChatLinkDefaultLimit = 5;
 							action:@"cancel"
 							  type:TGActionSheetActionTypeCancel];
 	[actions addObject:cancel];
-	NSString *sheetTitle = [link[@"title"] length] ? link[@"title"] : link[@"link"];
+	NSString *sheetTitle = link.title.length ? link.title : link.link;
 	__weak typeof(self) weakSelf = self;
 	TGActionSheet *sheet = [TGActionSheet alloc];
 	sheet = [sheet initWithTitle:sheetTitle
@@ -100,12 +101,12 @@ static const NSInteger kBusinessChatLinkDefaultLimit = 5;
 						 if (!strongSelf)
 							 return;
 						 if ([action isEqualToString:@"copy"]) {
-							 [UIPasteboard generalPasteboard].string = link[@"link"];
+							 [UIPasteboard generalPasteboard].string = link.link;
 							 [TGSnackbar showInView:strongSelf.view text:TGStr_Story_ToastLinkCopied() seconds:2 onCommit:nil];
 						 } else if ([action isEqualToString:@"edit"]) {
 							 [strongSelf pushEditorForLink:link];
 						 } else if ([action isEqualToString:@"delete"]) {
-							 [strongSelf deleteLink:link[@"link"]];
+							 [strongSelf deleteLink:link.link];
 						 }
 					 }
 						  target:self];
@@ -116,7 +117,7 @@ static const NSInteger kBusinessChatLinkDefaultLimit = 5;
 	[sheet tg_showFromRect:anchorRect inView:self.tableView];
 }
 
-- (void)pushEditorForLink:(NSDictionary *)link {
+- (void)pushEditorForLink:(TDBusinessChatLink *)link {
 	TGBusinessChatLinkEditViewController *editor = [[TGBusinessChatLinkEditViewController alloc] initWithLink:link];
 	__weak typeof(self) weakSelf = self;
 	editor.onSaved = ^{

@@ -1,6 +1,7 @@
 #import <UIKit/UIKit.h>
 #import "TGTableSlot.h"
 
+@class TDChat;
 @class TGChatListViewController;
 
 @interface TGChatListRowData : NSObject <TGTableSlotData>
@@ -37,7 +38,7 @@
 @property (nonatomic, strong) UIImage *avatar;
 @property (nonatomic, assign) BOOL multiSelecting;
 @property (nonatomic, assign) BOOL selected;
-@property (nonatomic, copy) NSDictionary *chat;
+@property (nonatomic, strong) TDChat *chat;
 @property (nonatomic, copy) NSArray *swipeActions;
 @property (nonatomic, weak) TGChatListViewController *controller;
 

@@ -1,17 +1,17 @@
 #import "TGChatSwipeActions.h"
+#import "TDLib.h"
 
-NSArray *TGChatSwipeActionKinds(NSDictionary *chat,
+NSArray *TGChatSwipeActionKinds(TDChat *chat,
+	BOOL muted,
 	BOOL showingSearchResults,
 	BOOL multiSelecting,
 	BOOL showingArchive) {
 	if (showingSearchResults || multiSelecting)
 		return nil;
-	if (![chat isKindOfClass:[NSDictionary class]])
-		return nil;
-	if (![chat[@"id"] longLongValue])
+	if (!chat.identifier)
 		return nil;
 
-	NSString *mute = [chat[@"isMuted"] boolValue] ? @"unmute" : @"mute";
+	NSString *mute = muted ? @"unmute" : @"mute";
 	NSString *archive = showingArchive ? @"unarchive" : @"archive";
 	return @[ mute, archive, @"delete" ];
 }
