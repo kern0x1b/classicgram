@@ -5,6 +5,7 @@
 #import "TGPollOptionVotersScreen.h"
 #import "TGPollVoteStatisticsScreen.h"
 #import "TGMessageInfoRatingData.h"
+#import "TGMessageModel.h"
 #import "TGTableRow.h"
 #import "TGTableSection.h"
 #import "TGStringTruncation.h"
@@ -216,23 +217,19 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 		[kind isEqualToString:@"messageVideoNote"])
 		[self loadTranscript];
 
-	NSArray *options = [self.message[@"pollOptions"] isKindOfClass:NSArray.class]
-		? self.message[@"pollOptions"]
-		: nil;
-	BOOL pollCanGetVoters = [self.message[@"pollCanGetVoters"] boolValue];
+	TDPoll *poll = TGMessagePoll(self.message);
+	NSArray<TDPollOption *> *options = poll.options;
+	BOOL pollCanGetVoters = poll.canGetVoters;
 	for (NSInteger i = 0; i < options.count; i++) {
-		NSDictionary *option = options[i];
-		id text = option[@"text"];
-		NSString *label = [text isKindOfClass:NSDictionary.class]
-			? [self stringOf:text[@"text"]]
-			: [self stringOf:text];
+		TDPollOption *option = options[i];
+		NSString *label = [self stringOf:option.text.text];
 		[self addRow:(label ?: TGStr_CreatePoll_OptionPlaceholder())
 			  detail:[NSString stringWithFormat:@"%ld%%",
-						 (long)[option[@"vote_percentage"] integerValue]]
+						 (long)option.votePercentage]
 			  action:(pollCanGetVoters ? [NSString stringWithFormat:@"voters:%lu", (unsigned long)i] : nil)
-				  to:@"Poll"];
+			to:@"Poll"];
 	}
-	BOOL pollClosed = [self.message[@"pollClosed"] boolValue];
+	BOOL pollClosed = poll.isClosed;
 	if (options.count)
 		[[TGClient shared] propertiesOfMessage:messageId inChat:chatId
 									completion:^(NSDictionary *properties) {

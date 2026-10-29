@@ -3,6 +3,7 @@
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TGClient+MessageContent.h"
+#import "TGMessageModel.h"
 #import "TGAlertView.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -101,58 +102,56 @@
 	pollOptionTitleAtIndex:(NSUInteger)index
 					 atRow:(NSInteger)row {
 	NSDictionary *m = [self messageAtRow:row];
-	NSArray *options = m[@"pollOptions"];
+	NSArray<TDPollOption *> *options = TGMessagePoll(m).options;
 	if (index >= options.count)
 		return @"";
-	id optionText = options[index][@"text"];
-	if ([optionText isKindOfClass:NSDictionary.class])
-		optionText = optionText[@"text"];
-	return [optionText isKindOfClass:NSString.class] ? optionText : @"";
+	return options[index].text.text ?: @"";
 }
 
 - (CGFloat)bubbleCell:(TGMessageRowCell *)__unused cell
 	pollOptionFractionAtIndex:(NSUInteger)index
 						atRow:(NSInteger)row {
 	NSDictionary *m = [self messageAtRow:row];
-	NSArray *options = m[@"pollOptions"];
+	NSArray<TDPollOption *> *options = TGMessagePoll(m).options;
 	if (index >= options.count)
 		return 0;
-	return [options[index][@"vote_percentage"] integerValue] / 100.0f;
+	return options[index].votePercentage / 100.0f;
 }
 
 - (NSInteger)bubbleCell:(TGMessageRowCell *)__unused cell
 	pollOptionPercentValueAtIndex:(NSUInteger)index
 							atRow:(NSInteger)row {
 	NSDictionary *m = [self messageAtRow:row];
-	NSArray *options = m[@"pollOptions"];
+	NSArray<TDPollOption *> *options = TGMessagePoll(m).options;
 	if (index >= options.count)
 		return 0;
-	return [options[index][@"vote_percentage"] integerValue];
+	return options[index].votePercentage;
 }
 
 - (BOOL)bubbleCell:(TGMessageRowCell *)__unused cell
 	pollOptionIsChosenAtIndex:(NSUInteger)index
 						atRow:(NSInteger)row {
 	NSDictionary *m = [self messageAtRow:row];
-	NSArray *options = m[@"pollOptions"];
+	NSArray<TDPollOption *> *options = TGMessagePoll(m).options;
 	if (index >= options.count)
 		return NO;
 	int64_t messageId = [m[@"id"] longLongValue];
 	NSMutableSet *pendingSelection = messageId ? self.pollPendingSelections[@(messageId)] : nil;
 	if (pendingSelection)
 		return [pendingSelection containsObject:@(index)];
-	return [options[index][@"is_chosen"] boolValue];
+	return options[index].isChosen;
 }
 
 - (NSString *)pollSubtitleFor:(NSDictionary *)m {
-	BOOL closed = [m[@"pollClosed"] boolValue];
-	NSInteger total = [m[@"pollTotal"] integerValue];
+	TDPoll *poll = TGMessagePoll(m);
+	BOOL closed = poll.isClosed;
+	NSInteger total = poll.totalVoterCount;
 	NSString *count = total == 0
 		? (closed ? TGStr_Chat_Poll_NoVotes() : TGStr_Chat_Poll_NoVotesYet())
 		: TGStr_Chat_Poll_VotedCount(total);
 	if (closed)
 		return TGStr_Chat_Poll_FinalResults(count);
-	NSString *kind = [m[@"pollAnonymous"] boolValue] ? TGStr_Chat_Poll_Anonymous() : TGStr_Chat_Poll_Public();
+	NSString *kind = poll.isAnonymous ? TGStr_Chat_Poll_Anonymous() : TGStr_Chat_Poll_Public();
 	return [NSString stringWithFormat:@"%@  ·  %@", kind, count];
 }
 
@@ -160,12 +159,13 @@
 	didTapPollOptionAtIndex:(NSUInteger)index
 					  atRow:(NSInteger)row {
 	NSDictionary *m = [self messageAtRow:row];
-	if ([m[@"pollClosed"] boolValue])
+	TDPoll *poll = TGMessagePoll(m);
+	if (poll.isClosed)
 		return;
 	int64_t messageId = [m[@"id"] longLongValue];
 	if (!messageId)
 		return;
-	NSArray *options = m[@"pollOptions"];
+	NSArray<TDPollOption *> *options = TGMessagePoll(m).options;
 	if (index >= options.count)
 		return;
 
@@ -178,11 +178,11 @@
 		return;
 	}
 
-	BOOL isQuiz = [m[@"pollIsQuiz"] boolValue];
-	BOOL allowsRevoting = [m[@"pollAllowsRevoting"] boolValue];
+	BOOL isQuiz = poll.type.kind == TDPollTypeKindPollTypeQuiz;
+	BOOL allowsRevoting = poll.allowsRevoting;
 	BOOL alreadyAnswered = NO;
-	for (NSDictionary *option in options) {
-		if ([option[@"is_chosen"] boolValue]) {
+	for (TDPollOption *option in options) {
+		if (option.isChosen) {
 			alreadyAnswered = YES;
 			break;
 		}
@@ -191,12 +191,12 @@
 		return;
 
 	NSArray *voteOptions;
-	if ([m[@"pollAllowsMultipleAnswers"] boolValue]) {
+	if (poll.allowsMultipleAnswers) {
 		NSMutableSet *selected = self.pollPendingSelections[messageKey];
 		if (!selected) {
 			selected = [NSMutableSet set];
 			for (NSUInteger i = 0; i < options.count; i++) {
-				if ([options[i][@"is_chosen"] boolValue])
+				if (options[i].isChosen)
 					[selected addObject:@(i)];
 			}
 		}

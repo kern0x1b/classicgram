@@ -62,3 +62,8 @@ int64_t TGMessageSenderChatId(id message) {
 	TDMessageSender *sender = TGMessageModel(message).senderId;
 	return [sender isKindOfClass:TDMessageSenderChat.class] ? ((TDMessageSenderChat *)sender).chatId : 0;
 }
+
+TDPoll *TGMessagePoll(id message) {
+	TDMessageContent *content = TGMessageModel(message).content;
+	return [content isKindOfClass:TDMessagePoll.class] ? ((TDMessagePoll *)content).poll : nil;
+}

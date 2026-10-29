@@ -6,6 +6,11 @@
 #import "TDMessageContent.h"
 #import <Foundation/Foundation.h>
 
+static TDPollTypeQuiz *TGFlattenMessageTestQuizType(NSDictionary *flat) {
+	TDPollType *type = TGMessagePoll(flat).type;
+	return type.kind == TDPollTypeKindPollTypeQuiz ? (TDPollTypeQuiz *)type : nil;
+}
+
 static NSString *TGTestKindLabel(NSDictionary *content) {
 	return TGMessageContentKindLabel([TDMessageContent objectWithJSON:content]);
 }
@@ -309,23 +314,23 @@ TGTestOutcome TGFlattenMessageTestFlattensQuizPollWithCorrectOptionAndExplanatio
 
 	NSDictionary *flat = TGFlattenMessage(message, TGFlattenMessageTestContext());
 
-	TGTestExpectTrue(&outcome, [flat[@"pollIsQuiz"] boolValue] == YES,
-		"a poll with a pollTypeQuiz type must flatten with pollIsQuiz set");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"pollCorrectOptionId"] longLongValue], 1,
+	TGTestExpectTrue(&outcome, TGMessagePoll(flat).type.kind == TDPollTypeKindPollTypeQuiz,
+		"a poll with a pollTypeQuiz type must flatten as a quiz");
+	TGTestExpectEqualLongLong(&outcome, [TGFlattenMessageTestQuizType(flat).correctOptionIds.firstObject longLongValue], 1,
 		"the quiz's correct option index must round-trip from the poll type");
-	TGTestExpectTrue(&outcome, [flat[@"pollExplanation"] isEqualToString:@"Basic math"],
+	TGTestExpectTrue(&outcome, [TGFlattenMessageTestQuizType(flat).explanation.text isEqualToString:@"Basic math"],
 		"the quiz's explanation text must round-trip from the poll type");
 	TGTestExpectEqualInteger(&outcome, [flat[@"pollExplanationEntities"] count], 1,
 		"the quiz explanation's formatting entities must survive flattening");
 	TGTestExpectTrue(&outcome, [flat[@"pollExplanationEntities"][0][@"kind"] isEqualToString:@"Bold"],
 		"the quiz explanation's entity kind must be flattened like any other formatted text");
-	TGTestExpectTrue(&outcome, [flat[@"pollQuestion"] isEqualToString:@"2+2=?"],
+	TGTestExpectTrue(&outcome, [TGMessagePoll(flat).question.text isEqualToString:@"2+2=?"],
 		"the poll question must round-trip from its formatted text");
-	TGTestExpectEqualInteger(&outcome, [flat[@"pollOptions"] count], 2,
+	TGTestExpectEqualInteger(&outcome, TGMessagePoll(flat).options.count, 2,
 		"both poll options must survive flattening");
-	TGTestExpectEqualInteger(&outcome, [flat[@"pollTotal"] integerValue], 4,
+	TGTestExpectEqualInteger(&outcome, TGMessagePoll(flat).totalVoterCount, 4,
 		"the poll's total voter count must round-trip");
-	TGTestExpectTrue(&outcome, [flat[@"pollCanGetVoters"] boolValue] == NO,
+	TGTestExpectTrue(&outcome, TGMessagePoll(flat).canGetVoters == NO,
 		"the poll's can_get_voters flag must round-trip from TDLib, not be re-derived");
 	TGTestExpectTrue(&outcome, [flat[@"text"] hasPrefix:@"2+2=?\n"],
 		"the poll's rendered summary text must start with the question");
@@ -380,17 +385,17 @@ TGTestOutcome TGFlattenMessageTestPollAllowsRevotingRoundTrips(void) {
 
 	NSDictionary *revotable = TGFlattenMessageTestPollMessageWithAllowsRevoting(@YES);
 	NSDictionary *revotableFlat = TGFlattenMessage(revotable, TGFlattenMessageTestContext());
-	TGTestExpectTrue(&outcome, [revotableFlat[@"pollAllowsRevoting"] boolValue] == YES,
+	TGTestExpectTrue(&outcome, TGMessagePoll(revotableFlat).allowsRevoting == YES,
 		"a poll with allows_revoting true must flatten with pollAllowsRevoting set");
 
 	NSDictionary *locked = TGFlattenMessageTestPollMessageWithAllowsRevoting(@NO);
 	NSDictionary *lockedFlat = TGFlattenMessage(locked, TGFlattenMessageTestContext());
-	TGTestExpectTrue(&outcome, [lockedFlat[@"pollAllowsRevoting"] boolValue] == NO,
+	TGTestExpectTrue(&outcome, TGMessagePoll(lockedFlat).allowsRevoting == NO,
 		"a poll with allows_revoting false must flatten with pollAllowsRevoting cleared");
 
 	NSDictionary *missing = TGFlattenMessageTestPollMessageWithAllowsRevoting(nil);
 	NSDictionary *missingFlat = TGFlattenMessage(missing, TGFlattenMessageTestContext());
-	TGTestExpectTrue(&outcome, [missingFlat[@"pollAllowsRevoting"] boolValue] == NO,
+	TGTestExpectTrue(&outcome, TGMessagePoll(missingFlat).allowsRevoting == NO,
 		"a poll missing allows_revoting entirely must default pollAllowsRevoting to false");
 
 	return outcome;
@@ -400,7 +405,8 @@ static NSNumber *TGFlattenMessageTestCorrectOptionId(id correctOptionIds) {
 	NSMutableDictionary *type = [@{@"@type" : @"pollTypeQuiz"} mutableCopy];
 	if (correctOptionIds)
 		type[@"correct_option_ids"] = correctOptionIds;
-	return TGFlattenPollFields(@{@"@type" : @"poll", @"type" : type}, nil)[@"pollCorrectOptionId"];
+	TDPoll *poll = [TDPoll objectWithJSON:@{@"@type" : @"poll", @"type" : type}];
+	return ((TDPollTypeQuiz *)poll.type).correctOptionIds.firstObject;
 }
 
 TGTestOutcome TGFlattenMessageTestPollQuizCorrectOptionIdPicksFirstElement(void) {
@@ -409,15 +415,12 @@ TGTestOutcome TGFlattenMessageTestPollQuizCorrectOptionIdPicksFirstElement(void)
 	TGTestExpectEqualLongLong(&outcome,
 		[TGFlattenMessageTestCorrectOptionId(@[ @2, @0 ]) longLongValue], 2,
 		"a quiz's correct option id must be the array's first element, not derived any other way");
-	TGTestExpectEqualLongLong(&outcome,
-		[TGFlattenMessageTestCorrectOptionId(@[]) longLongValue], -1,
-		"an empty correct_option_ids array must fall back to -1, meaning unanswered");
-	TGTestExpectEqualLongLong(&outcome,
-		[TGFlattenMessageTestCorrectOptionId(nil) longLongValue], -1,
-		"a missing correct_option_ids value must fall back to -1, not crash");
-	TGTestExpectEqualLongLong(&outcome,
-		[TGFlattenMessageTestCorrectOptionId(@"not an array") longLongValue], -1,
-		"a malformed correct_option_ids value must fall back to -1, not crash");
+	TGTestExpectTrue(&outcome, TGFlattenMessageTestCorrectOptionId(@[]) == nil,
+		"an empty correct_option_ids array has no first element to carry");
+	TGTestExpectTrue(&outcome, TGFlattenMessageTestCorrectOptionId(nil) == nil,
+		"a missing correct_option_ids value has no first element to carry");
+	TGTestExpectTrue(&outcome, TGFlattenMessageTestCorrectOptionId(@"not an array") == nil,
+		"a malformed correct_option_ids value has no first element to carry, and must not crash");
 
 	return outcome;
 }
@@ -470,7 +473,7 @@ TGTestOutcome TGFlattenMessageTestPollOptionPercentagesSurviveFlatteningWithoutF
 	for (NSArray<NSNumber *> *percentages in distributions) {
 		NSDictionary *message = TGFlattenMessageTestPollMessageWithPercentages(percentages, 3);
 		NSDictionary *flat = TGFlattenMessage(message, TGFlattenMessageTestContext());
-		NSArray *pollOptions = flat[@"pollOptions"];
+		NSArray<TDPollOption *> *pollOptions = TGMessagePoll(flat).options;
 
 		TGTestExpectEqualInteger(&outcome, pollOptions.count, percentages.count,
 			"every option TDLib sent must survive flattening, none dropped or merged");
@@ -478,7 +481,7 @@ TGTestOutcome TGFlattenMessageTestPollOptionPercentagesSurviveFlatteningWithoutF
 		NSInteger directSum = 0;
 		NSInteger floatRoundTripSum = 0;
 		for (NSUInteger i = 0; i < percentages.count; i++) {
-			NSInteger votePercentage = [pollOptions[i][@"vote_percentage"] integerValue];
+			NSInteger votePercentage = pollOptions[i].votePercentage;
 			TGTestExpectEqualInteger(&outcome, votePercentage, percentages[i].integerValue,
 				"vote_percentage must round-trip through flattening exactly, untouched");
 
@@ -494,10 +497,10 @@ TGTestOutcome TGFlattenMessageTestPollOptionPercentagesSurviveFlatteningWithoutF
 
 	NSDictionary *message = TGFlattenMessageTestPollMessageWithPercentages(@[ @53, @47 ], 19);
 	NSDictionary *flat = TGFlattenMessage(message, TGFlattenMessageTestContext());
-	NSArray *pollOptions = flat[@"pollOptions"];
+	NSArray<TDPollOption *> *pollOptions = TGMessagePoll(flat).options;
 	NSInteger floatRoundTripSum = 0;
 	for (NSUInteger i = 0; i < pollOptions.count; i++) {
-		NSInteger votePercentage = [pollOptions[i][@"vote_percentage"] integerValue];
+		NSInteger votePercentage = pollOptions[i].votePercentage;
 		CGFloat fraction = votePercentage / 100.0f;
 		floatRoundTripSum += (int)(fraction * 100);
 	}
@@ -1178,9 +1181,9 @@ TGTestOutcome TGFlattenMessageTestFlattensChannelPostComments(void) {
 
 	TGTestExpectEqualLongLong(&outcome, [flat[@"commentCount"] longLongValue], 7,
 		"a channel post's reply_count must round-trip into commentCount");
-	TGTestExpectTrue(&outcome, [flat[@"hasCommentThread"] boolValue],
+	TGTestExpectTrue(&outcome, TGMessageModel(flat).interactionInfo.replyInfo != nil,
 		"a channel post carrying reply_info has a linked discussion thread");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"commentLastMessageId"] longLongValue], 5000000099,
+	TGTestExpectEqualLongLong(&outcome, TGMessageModel(flat).interactionInfo.replyInfo.lastMessageId, 5000000099,
 		"the discussion thread's last_message_id must round-trip into commentLastMessageId");
 	NSArray *repliers = flat[@"commentReplierIds"];
 	TGTestExpectEqualLongLong(&outcome, (long long)repliers.count, 2,
@@ -1205,7 +1208,7 @@ TGTestOutcome TGFlattenMessageTestFlattensChannelPostComments(void) {
 	NSDictionary *bareFlat = TGFlattenMessage(withoutDiscussion, TGFlattenMessageTestContext());
 	TGTestExpectEqualLongLong(&outcome, [bareFlat[@"commentCount"] longLongValue], 0,
 		"a channel post with no reply_info at all must flatten to zero comments, not crash");
-	TGTestExpectTrue(&outcome, ![bareFlat[@"hasCommentThread"] boolValue],
+	TGTestExpectTrue(&outcome, TGMessageModel(bareFlat).interactionInfo.replyInfo == nil,
 		"a channel post with no linked discussion group carries no comment thread");
 
 	NSDictionary *freshDiscussion = @{
@@ -1235,7 +1238,7 @@ TGTestOutcome TGFlattenMessageTestFlattensChannelPostComments(void) {
 	NSDictionary *freshFlat = TGFlattenMessage(freshDiscussion, TGFlattenMessageTestContext());
 	TGTestExpectEqualLongLong(&outcome, [freshFlat[@"commentCount"] longLongValue], 0,
 		"a linked discussion group with no comments yet still flattens to zero, not a missing field");
-	TGTestExpectTrue(&outcome, [freshFlat[@"hasCommentThread"] boolValue],
+	TGTestExpectTrue(&outcome, TGMessageModel(freshFlat).interactionInfo.replyInfo != nil,
 		"a channel post with a linked discussion group has a thread even before the first comment arrives");
 
 	return outcome;
