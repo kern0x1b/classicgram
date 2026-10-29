@@ -305,45 +305,6 @@ TGTestOutcome TGFlattenAppSettingsTestBackgroundTypeForKindFallsBackToWallpaperT
 	return outcome;
 }
 
-TGTestOutcome TGFlattenAppSettingsTestWebDomainExceptionsParsesRealisticList(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSArray *raw = @[
-		[TDWebDomainException objectWithJSON:@{@"@type" : @"webDomainException",
-			@"domain" : @"example.com", @"url" : @"https://example.com", @"title" : @"Example"}],
-		[TDWebDomainException objectWithJSON:@{@"@type" : @"webDomainException",
-			@"domain" : @"foo.example.org", @"url" : @"https://foo.example.org", @"title" : @"Foo"}],
-		[TDWebDomainException objectWithJSON:@{@"@type" : @"webDomainException",
-			@"url" : @"https://no-domain.example.com", @"title" : @"Missing"}],
-	];
-
-	NSArray *exceptions = TGASWebDomainExceptions(raw);
-
-	TGTestExpectEqualInteger(&outcome, exceptions.count, 2,
-			"an entry missing a domain must be skipped");
-	TGTestExpectTrue(&outcome, [exceptions[0][@"domain"] isEqualToString:@"example.com"],
-			"the first surviving exception's domain must round-trip verbatim");
-	TGTestExpectTrue(&outcome, [exceptions[0][@"url"] isEqualToString:@"https://example.com"],
-			"the first surviving exception's url must round-trip verbatim");
-	TGTestExpectTrue(&outcome, [exceptions[0][@"title"] isEqualToString:@"Example"],
-			"the first surviving exception's title must round-trip verbatim");
-	TGTestExpectTrue(&outcome, [exceptions[1][@"domain"] isEqualToString:@"foo.example.org"],
-			"the second surviving exception's domain must round-trip verbatim");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenAppSettingsTestWebDomainExceptionsReturnsEmptyForEmptyInput(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectEqualInteger(&outcome, TGASWebDomainExceptions(nil).count, 0,
-			"a nil exception list must flatten to an empty array, not nil or a crash");
-	TGTestExpectEqualInteger(&outcome, TGASWebDomainExceptions(@[]).count, 0,
-			"an already-empty exception list must flatten to an empty array");
-
-	return outcome;
-}
-
 TGTestOutcome TGFlattenAppSettingsTestThemeColoursFromSettingsExtractsAccentAndOutgoingFill(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

@@ -7,6 +7,7 @@
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGStringTruncation.h"
+#import "TDLib.h"
 
 static const NSInteger kInviteRenameAlertTag = 7812;
 static const NSInteger kInviteUsesAlertTag = 7814;
@@ -27,8 +28,8 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 
 #pragma mark - editing a link
 
-- (NSArray *)editSheetActionsForLink:(NSDictionary *)link {
-	BOOL requiresApproval = [link[@"requiresApproval"] boolValue];
+- (NSArray *)editSheetActionsForLink:(TDChatInviteLink *)link {
+	BOOL requiresApproval = link.createsJoinRequest;
 	BOOL isSubscription = TGInviteLinkIsSubscriptionLink(link);
 	NSMutableArray *actions = [NSMutableArray array];
 	TGActionSheetAction *sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_VoiceChat_ChangeName() action:@"name"];
@@ -53,10 +54,10 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 	return actions;
 }
 
-- (void)applyEditAction:(NSString *)action toLink:(NSDictionary *)editing {
-	NSInteger expires = [editing[@"expirationDate"] integerValue];
-	NSInteger limit = [editing[@"memberLimit"] integerValue];
-	BOOL requiresApproval = [editing[@"requiresApproval"] boolValue];
+- (void)applyEditAction:(NSString *)action toLink:(TDChatInviteLink *)editing {
+	NSInteger expires = editing.expirationDate;
+	NSInteger limit = editing.memberLimit;
+	BOOL requiresApproval = editing.createsJoinRequest;
 	if ([action isEqualToString:@"never"])
 		expires = 0;
 	else if ([action isEqualToString:@"nolimit"])
@@ -71,9 +72,9 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 		 requiresApproval:requiresApproval];
 }
 
-- (void)showEditSheetForLink:(NSDictionary *)link {
-	NSString *url = link[@"link"];
-	if (![url isKindOfClass:[NSString class]] || !url.length)
+- (void)showEditSheetForLink:(TDChatInviteLink *)link {
+	NSString *url = link.inviteLink;
+	if (!url.length)
 		return;
 	self.editingLink = link;
 
@@ -84,7 +85,7 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 		  actionBlock:^(__unused id target, NSString *action) {
 			  __strong typeof(weakSelf) strongSelf = weakSelf;
 			  strongSelf.currentActionSheet = nil;
-			  NSDictionary *editing = strongSelf.editingLink;
+			  TDChatInviteLink *editing = strongSelf.editingLink;
 			  if (!editing || [action isEqualToString:@"cancel"]) {
 				  strongSelf.editingLink = nil;
 				  return;
@@ -114,14 +115,13 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 	});
 }
 
-- (NSString *)nameOfLink:(NSDictionary *)link {
-	NSString *name = link[@"name"];
-	return [name isKindOfClass:[NSString class]] ? name : @"";
+- (NSString *)nameOfLink:(TDChatInviteLink *)link {
+	return link.name ?: @"";
 }
 
-- (void)askUsesForLink:(NSDictionary *)link {
+- (void)askUsesForLink:(TDChatInviteLink *)link {
 	self.editingLink = link;
-	NSInteger limit = [link[@"memberLimit"] integerValue];
+	NSInteger limit = link.memberLimit;
 	UIAlertView *alert = [[TGAlertView alloc]
 			initWithTitle:TGStr_InviteLink_Create_UsersLimit()
 				  message:TGStr_InviteLink_Create_UsersLimitInfo()
@@ -142,7 +142,7 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 	});
 }
 
-- (void)presentExpiryPickerForLink:(NSDictionary *)link {
+- (void)presentExpiryPickerForLink:(TDChatInviteLink *)link {
 	if (self.expiryPanel)
 		return;
 	self.editingLink = link;
@@ -173,7 +173,7 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 	bar.items = @[ cancel, space, done ];
 	[panel addSubview:bar];
 
-	NSInteger existing = [link[@"expirationDate"] integerValue];
+	NSInteger existing = link.expirationDate;
 	UIDatePicker *picker = [[UIDatePicker alloc] initWithFrame:
 			CGRectMake(0, 44, b.size.width, panelHeight - 44)];
 	picker.datePickerMode = UIDatePickerModeDateAndTime;
@@ -213,7 +213,7 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 }
 
 - (void)commitExpiryPicker {
-	NSDictionary *link = self.editingLink;
+	TDChatInviteLink *link = self.editingLink;
 	NSDate *chosen = self.expiryPicker.date;
 	UIView *panel = self.expiryPanel;
 	self.expiryPanel = nil;
@@ -231,11 +231,11 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 	[self applyEditToLink:link
 					 name:[self nameOfLink:link]
 		   expirationDate:TGInviteLinkExpiryTimestamp(chosen)
-			  memberLimit:[link[@"memberLimit"] integerValue]
-		 requiresApproval:[link[@"requiresApproval"] boolValue]];
+			  memberLimit:link.memberLimit
+		 requiresApproval:link.createsJoinRequest];
 }
 
-- (void)askNameForLink:(NSDictionary *)link {
+- (void)askNameForLink:(TDChatInviteLink *)link {
 	self.editingLink = link;
 	UIAlertView *alert = [[TGAlertView alloc]
 			initWithTitle:TGStr_InviteLink_Create_LinkNameTitle()
@@ -265,7 +265,7 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 	}
 
 	if (alertView.tag == kInviteUsesAlertTag) {
-		NSDictionary *link = self.editingLink;
+		TDChatInviteLink *link = self.editingLink;
 		self.editingLink = nil;
 		if (buttonIndex == alertView.cancelButtonIndex)
 			return;
@@ -280,15 +280,15 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 		}
 		[self applyEditToLink:link
 						 name:[self nameOfLink:link]
-			   expirationDate:[link[@"expirationDate"] integerValue]
+			   expirationDate:link.expirationDate
 				  memberLimit:uses
-			 requiresApproval:[link[@"requiresApproval"] boolValue]];
+			 requiresApproval:link.createsJoinRequest];
 		return;
 	}
 
 	if (alertView.tag != kInviteRenameAlertTag)
 		return;
-	NSDictionary *link = self.editingLink;
+	TDChatInviteLink *link = self.editingLink;
 	self.editingLink = nil;
 	if (buttonIndex == alertView.cancelButtonIndex || !link)
 		return;
@@ -308,19 +308,19 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 	}
 	[self applyEditToLink:link
 					 name:name
-		   expirationDate:[link[@"expirationDate"] integerValue]
-			  memberLimit:[link[@"memberLimit"] integerValue]
-		 requiresApproval:[link[@"requiresApproval"] boolValue]];
+		   expirationDate:link.expirationDate
+			  memberLimit:link.memberLimit
+		 requiresApproval:link.createsJoinRequest];
 }
 
-- (void)applySubscriptionRenameToLink:(NSDictionary *)link name:(NSString *)name {
-	NSString *url = link[@"link"];
-	if (![url isKindOfClass:[NSString class]] || !url.length || self.busy)
+- (void)applySubscriptionRenameToLink:(TDChatInviteLink *)link name:(NSString *)name {
+	NSString *url = link.inviteLink;
+	if (!url.length || self.busy)
 		return;
 	self.busy = YES;
 	__weak typeof(self) weakSelf = self;
 	[TGInviteLinkService editSubscriptionInviteLink:url inChat:self.chatId name:name ?: @""
-										 completion:^(NSDictionary *updated, TDError *error) {
+										 completion:^(TDChatInviteLink *updated, TDError *error) {
 											 __strong typeof(weakSelf) strongSelf = weakSelf;
 											 strongSelf.busy = NO;
 											 if (error) {
@@ -331,13 +331,13 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 										 }];
 }
 
-- (void)applyEditToLink:(NSDictionary *)link
+- (void)applyEditToLink:(TDChatInviteLink *)link
 				   name:(NSString *)name
 		 expirationDate:(NSInteger)expirationDate
 			memberLimit:(NSInteger)memberLimit
 	   requiresApproval:(BOOL)requiresApproval {
-	NSString *url = link[@"link"];
-	if (![url isKindOfClass:[NSString class]] || !url.length)
+	NSString *url = link.inviteLink;
+	if (!url.length)
 		return;
 	if (self.busy)
 		return;
@@ -353,7 +353,7 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 						 expirationDate:expirationDate
 							memberLimit:memberLimit
 					   requiresApproval:requiresApproval
-							 completion:^(NSDictionary *updated, TDError *error) {
+							 completion:^(TDChatInviteLink *updated, TDError *error) {
 								 __strong typeof(weakSelf) strongSelf = weakSelf;
 								 strongSelf.busy = NO;
 								 if (error) {

@@ -399,7 +399,7 @@
 		if (!invite.length)
 			return NO;
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] previewInviteLink:invite completion:^(NSDictionary *info, TDError *error) {
+		[[TGClient shared] previewInviteLink:invite completion:^(TDChatInviteLinkInfo *info, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -407,11 +407,11 @@
 				[strongSelf showAlertTitle:@"" message:TGStr_InviteLinks_InviteLinkExpired()];
 				return;
 			}
-			int64_t known = [info[@"chatId"] longLongValue];
+			int64_t known = info.chatId;
 			if (known) {
 				[strongSelf openChatId:known
-								  title:(info[@"title"] ?: TGStr_ChatList_UnnamedChat())
-					isGroup:YES];
+								 title:info.title
+							   isGroup:YES];
 				return;
 			}
 			[strongSelf confirmJoinChatByInviteLink:invite info:info];

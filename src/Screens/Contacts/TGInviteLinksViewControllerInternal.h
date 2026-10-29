@@ -2,6 +2,9 @@
 #import "TGInviteLinksViewController.h"
 #import "TGActionSheet.h"
 
+@class TDChatInviteLink;
+@class TDChatJoinRequest;
+
 static const NSInteger kInviteSubscriptionPriceAlertTag = 7813;
 
 extern const NSInteger kInviteRequestPageLimit;
@@ -9,17 +12,17 @@ extern const NSInteger kInviteRequestPageLimit;
 @interface TGInviteLinksViewController () <UIAlertViewDelegate, UIActionSheetDelegate>
 @property (nonatomic, strong) UIActionSheet *createSheet;
 @property (nonatomic, strong) NSString *primaryLink;
-@property (nonatomic, strong) NSArray *links;
-@property (nonatomic, strong) NSArray *revokedLinks;
-@property (nonatomic, strong) NSArray *requests;
+@property (nonatomic, strong) NSArray<TDChatInviteLink *> *links;
+@property (nonatomic, strong) NSArray<TDChatInviteLink *> *revokedLinks;
+@property (nonatomic, strong) NSArray<TDChatJoinRequest *> *requests;
 @property (nonatomic, assign) NSInteger requestTotal;
 @property (nonatomic, strong) TGActionSheet *currentActionSheet;
-@property (nonatomic, strong) NSDictionary *pendingLink;
-@property (nonatomic, strong) NSDictionary *pendingRequest;
-@property (nonatomic, strong) NSDictionary *editingLink;
+@property (nonatomic, strong) TDChatInviteLink *pendingLink;
+@property (nonatomic, strong) TDChatJoinRequest *pendingRequest;
+@property (nonatomic, strong) TDChatInviteLink *editingLink;
 @property (nonatomic, strong) UIView *expiryPanel;
 @property (nonatomic, strong) UIDatePicker *expiryPicker;
-@property (nonatomic, strong) NSDictionary *nextRequestOffset;
+@property (nonatomic, strong) TDChatJoinRequest *nextRequestOffset;
 @property (nonatomic, strong) id pendingJoinRequestsObserverToken;
 @property (nonatomic, assign) BOOL canManage;
 @property (nonatomic, assign) BOOL loadingMoreRequests;
@@ -30,7 +33,7 @@ extern const NSInteger kInviteRequestPageLimit;
 @property (nonatomic, assign) BOOL busy;
 
 - (void)stepFinishedWithFailure:(BOOL)failure;
-- (NSArray *)secondaryLinksFrom:(NSArray *)links;
+- (NSArray<TDChatInviteLink *> *)secondaryLinksFrom:(NSArray<TDChatInviteLink *> *)links;
 - (UIView *)sheetHostView;
 @end
 
@@ -45,9 +48,9 @@ extern const NSInteger kInviteRequestPageLimit;
 @interface TGInviteLinksViewController (Formatting)
 
 - (NSString *)shortLink:(NSString *)link;
-- (NSString *)titleForLink:(NSDictionary *)link;
-- (NSString *)subtitleForLink:(NSDictionary *)link revoked:(BOOL)revoked;
-- (NSString *)subtitleForRequest:(NSDictionary *)request;
+- (NSString *)titleForLink:(TDChatInviteLink *)link;
+- (NSString *)subtitleForLink:(TDChatInviteLink *)link revoked:(BOOL)revoked;
+- (NSString *)subtitleForRequest:(TDChatJoinRequest *)request;
 
 @end
 
@@ -56,14 +59,14 @@ extern const NSInteger kInviteRequestPageLimit;
 - (void)copyLink:(NSString *)link;
 - (void)shareLink:(NSString *)link;
 - (void)showSheetForPrimaryLink;
-- (void)showSheetForLink:(NSDictionary *)link revoked:(BOOL)revoked;
+- (void)showSheetForLink:(TDChatInviteLink *)link revoked:(BOOL)revoked;
 - (void)failedWithMessage:(NSString *)message;
 - (void)replacePrimaryLink;
-- (void)revokeLink:(NSDictionary *)link;
-- (void)deleteRevokedLink:(NSDictionary *)link;
+- (void)revokeLink:(TDChatInviteLink *)link;
+- (void)deleteRevokedLink:(TDChatInviteLink *)link;
 - (void)confirmDeleteAllRevoked;
-- (void)showSheetForRequest:(NSDictionary *)request;
-- (void)processRequest:(NSDictionary *)request approve:(BOOL)approve;
+- (void)showSheetForRequest:(TDChatJoinRequest *)request;
+- (void)processRequest:(TDChatJoinRequest *)request approve:(BOOL)approve;
 
 @end
 
@@ -80,18 +83,18 @@ extern const NSInteger kInviteRequestPageLimit;
 
 @interface TGInviteLinksViewController (Editing)
 
-- (NSArray *)editSheetActionsForLink:(NSDictionary *)link;
-- (void)applyEditAction:(NSString *)action toLink:(NSDictionary *)editing;
-- (void)showEditSheetForLink:(NSDictionary *)link;
-- (NSString *)nameOfLink:(NSDictionary *)link;
-- (void)askUsesForLink:(NSDictionary *)link;
-- (void)presentExpiryPickerForLink:(NSDictionary *)link;
+- (NSArray *)editSheetActionsForLink:(TDChatInviteLink *)link;
+- (void)applyEditAction:(NSString *)action toLink:(TDChatInviteLink *)editing;
+- (void)showEditSheetForLink:(TDChatInviteLink *)link;
+- (NSString *)nameOfLink:(TDChatInviteLink *)link;
+- (void)askUsesForLink:(TDChatInviteLink *)link;
+- (void)presentExpiryPickerForLink:(TDChatInviteLink *)link;
 - (void)dismissExpiryPicker;
 - (void)commitExpiryPicker;
-- (void)askNameForLink:(NSDictionary *)link;
+- (void)askNameForLink:(TDChatInviteLink *)link;
 - (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex;
-- (void)applySubscriptionRenameToLink:(NSDictionary *)link name:(NSString *)name;
-- (void)applyEditToLink:(NSDictionary *)link
+- (void)applySubscriptionRenameToLink:(TDChatInviteLink *)link name:(NSString *)name;
+- (void)applyEditToLink:(TDChatInviteLink *)link
 				   name:(NSString *)name
 		 expirationDate:(NSInteger)expirationDate
 			memberLimit:(NSInteger)memberLimit

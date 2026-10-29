@@ -1,5 +1,19 @@
 #import "tg_invite_link_subscription_guard_tests.h"
 #import "../../src/Screens/Contacts/TGInviteLinkSubscriptionGuard.h"
+#import "TDChatInviteLink.h"
+
+static TDChatInviteLink *TGInviteLinkSubscriptionGuardTestLink(NSNumber *starCount) {
+	NSMutableDictionary *json = [@{
+		@"@type" : @"chatInviteLink",
+		@"invite_link" : @"https://t.me/+abc",
+		@"name" : @"",
+	} mutableCopy];
+	if (starCount)
+		json[@"subscription_pricing"] = @{@"@type" : @"starSubscriptionPricing",
+			@"period" : @2592000,
+			@"star_count" : starCount};
+	return [TDChatInviteLink objectWithJSON:json];
+}
 
 TGTestOutcome TGInviteLinkSubscriptionGuardTestNilLinkIsNotSubscription(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
@@ -10,19 +24,10 @@ TGTestOutcome TGInviteLinkSubscriptionGuardTestNilLinkIsNotSubscription(void) {
 	return outcome;
 }
 
-TGTestOutcome TGInviteLinkSubscriptionGuardTestNonDictionaryLinkIsNotSubscription(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectTrue(&outcome, !TGInviteLinkIsSubscriptionLink((NSDictionary *)@"not a dictionary"),
-			"a non-dictionary link must never be treated as a paid subscription link");
-
-	return outcome;
-}
-
 TGTestOutcome TGInviteLinkSubscriptionGuardTestZeroStarCountIsNotSubscription(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *link = @{ @"subscriptionStarCount" : @0 };
+	TDChatInviteLink *link = TGInviteLinkSubscriptionGuardTestLink(@0);
 	TGTestExpectTrue(&outcome, !TGInviteLinkIsSubscriptionLink(link),
 			"a zero star count must not offer expiry/uses/approval editing as a subscription link");
 
@@ -32,9 +37,9 @@ TGTestOutcome TGInviteLinkSubscriptionGuardTestZeroStarCountIsNotSubscription(vo
 TGTestOutcome TGInviteLinkSubscriptionGuardTestMissingStarCountIsNotSubscription(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *link = @{ @"link" : @"https://t.me/joinchat/abc" };
+	TDChatInviteLink *link = TGInviteLinkSubscriptionGuardTestLink(nil);
 	TGTestExpectTrue(&outcome, !TGInviteLinkIsSubscriptionLink(link),
-			"an ordinary link with no subscription field must edit via editChatInviteLink");
+		"an ordinary link with no subscription pricing must edit via editChatInviteLink");
 
 	return outcome;
 }
@@ -42,7 +47,7 @@ TGTestOutcome TGInviteLinkSubscriptionGuardTestMissingStarCountIsNotSubscription
 TGTestOutcome TGInviteLinkSubscriptionGuardTestPositiveStarCountIsSubscription(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *link = @{ @"subscriptionStarCount" : @10 };
+	TDChatInviteLink *link = TGInviteLinkSubscriptionGuardTestLink(@10);
 	TGTestExpectTrue(&outcome, TGInviteLinkIsSubscriptionLink(link),
 			"a link with a positive subscription star count must never offer expiry/uses/approval editing, per td_api.tl's editChatInviteLink note that expiration_date, member_limit and creates_join_request must not be used for a subscription link");
 
@@ -52,7 +57,7 @@ TGTestOutcome TGInviteLinkSubscriptionGuardTestPositiveStarCountIsSubscription(v
 TGTestOutcome TGInviteLinkSubscriptionGuardTestNegativeStarCountIsNotSubscription(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *link = @{ @"subscriptionStarCount" : @(-1) };
+	TDChatInviteLink *link = TGInviteLinkSubscriptionGuardTestLink(@(-1));
 	TGTestExpectTrue(&outcome, !TGInviteLinkIsSubscriptionLink(link),
 			"a negative star count is not a valid subscription price and must not be treated as one");
 

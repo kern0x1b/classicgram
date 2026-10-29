@@ -423,11 +423,8 @@ static NSDictionary *TGCMDict(id value) {
 #pragma mark - invite links
 
 - (void)cm_linkRequest:(TDFunction *)function
-			completion:(void (^)(NSDictionary *link, TDError *error))completion {
-	[self sendFunction:function typedCompletion:^(TDChatInviteLink *link, TDError *error) {
-		if (completion)
-			completion(TGCMFlatInviteLink(link), error);
-	}];
+			completion:(void (^)(TDChatInviteLink *link, TDError *error))completion {
+	[self sendFunction:function typedCompletion:completion];
 }
 
 - (void)primaryInviteLinkForChat:(int64_t)chatId
@@ -439,12 +436,12 @@ static NSDictionary *TGCMDict(id value) {
 }
 
 - (void)replacePrimaryInviteLinkForChat:(int64_t)chatId
-							 completion:(void (^)(NSDictionary *link, TDError *error))completion {
+							 completion:(void (^)(TDChatInviteLink *link, TDError *error))completion {
 	[self cm_linkRequest:[[TDReplacePrimaryChatInviteLink alloc] initWithChatId:chatId] completion:completion];
 }
 
 - (void)inviteLinksForChat:(int64_t)chatId revoked:(BOOL)revoked
-				completion:(void (^)(NSArray *links, TDError *error))completion {
+				completion:(void (^)(NSArray<TDChatInviteLink *> *links, TDError *error))completion {
 	if (!completion)
 		return;
 	int64_t creatorId = [self.me[@"id"] longLongValue];
@@ -458,10 +455,7 @@ static NSDictionary *TGCMDict(id value) {
 				completion(@[], error);
 				return;
 			}
-			NSMutableArray *out = [NSMutableArray array];
-			for (TDChatInviteLink *link in result.inviteLinks)
-				[out addObject:TGCMFlatInviteLink(link)];
-			completion(out, nil);
+			completion(result.inviteLinks, nil);
 		}];
 }
 
@@ -470,7 +464,7 @@ static NSDictionary *TGCMDict(id value) {
 				 expirationDate:(NSInteger)expirationDate
 					memberLimit:(NSInteger)memberLimit
 			   requiresApproval:(BOOL)requiresApproval
-					 completion:(void (^)(NSDictionary *link, TDError *error))completion {
+					 completion:(void (^)(TDChatInviteLink *link, TDError *error))completion {
 	NSInteger limit = requiresApproval ? 0 : memberLimit;
 	[self cm_linkRequest:[[TDCreateChatInviteLink alloc] initWithChatId:chatId name:name ?: @""
 														 expirationDate:(int32_t)expirationDate
@@ -485,7 +479,7 @@ static NSDictionary *TGCMDict(id value) {
 		expirationDate:(NSInteger)expirationDate
 		   memberLimit:(NSInteger)memberLimit
 	  requiresApproval:(BOOL)requiresApproval
-			completion:(void (^)(NSDictionary *link, TDError *error))completion {
+			completion:(void (^)(TDChatInviteLink *link, TDError *error))completion {
 	if (!link.length) {
 		if (completion)
 			completion(nil, TGCMFailure(@"Invite link is empty"));
@@ -502,7 +496,7 @@ static NSDictionary *TGCMDict(id value) {
 - (void)createSubscriptionInviteLinkForChat:(int64_t)chatId
 									   name:(NSString *)name
 								  starCount:(int64_t)starCount
-								 completion:(void (^)(NSDictionary *link, TDError *error))completion {
+								 completion:(void (^)(TDChatInviteLink *link, TDError *error))completion {
 	TDStarSubscriptionPricing *pricing = [[TDStarSubscriptionPricing alloc] initWithPeriod:2592000
 																				 starCount:starCount];
 	[self cm_linkRequest:[[TDCreateChatSubscriptionInviteLink alloc] initWithChatId:chatId name:name ?: @""
@@ -513,7 +507,7 @@ static NSDictionary *TGCMDict(id value) {
 - (void)editSubscriptionInviteLink:(NSString *)link
 							inChat:(int64_t)chatId
 							  name:(NSString *)name
-						completion:(void (^)(NSDictionary *link, TDError *error))completion {
+						completion:(void (^)(TDChatInviteLink *link, TDError *error))completion {
 	if (!link.length) {
 		if (completion)
 			completion(nil, TGCMFailure(@"Invite link is empty"));
@@ -522,16 +516,6 @@ static NSDictionary *TGCMDict(id value) {
 	[self cm_linkRequest:[[TDEditChatSubscriptionInviteLink alloc] initWithChatId:chatId inviteLink:link
 																			 name:name ?: @""]
 			  completion:completion];
-}
-
-- (void)inviteLink:(NSString *)link inChat:(int64_t)chatId
-		completion:(void (^)(NSDictionary *info, TDError *error))completion {
-	if (!link.length) {
-		if (completion)
-			completion(nil, TGCMFailure(@"Invite link is empty"));
-		return;
-	}
-	[self cm_linkRequest:[[TDGetChatInviteLink alloc] initWithChatId:chatId inviteLink:link] completion:completion];
 }
 
 - (void)revokeInviteLink:(NSString *)link inChat:(int64_t)chatId
@@ -565,35 +549,27 @@ static NSDictionary *TGCMDict(id value) {
 - (void)membersJoinedViaInviteLink:(NSString *)link
 							inChat:(int64_t)chatId
 							 limit:(NSInteger)limit
-						completion:(void (^)(NSArray *members, NSInteger total, TDError *error))completion {
+						completion:(void (^)(NSArray<TDChatInviteLinkMember *> *members, NSInteger total, TDError *error))completion {
 	[self membersJoinedViaInviteLink:link
 							  inChat:chatId
-						 afterUserId:0
-					   afterJoinDate:0
+						 afterMember:nil
 							   limit:limit
 						  completion:completion];
 }
 
 - (void)membersJoinedViaInviteLink:(NSString *)link
 							inChat:(int64_t)chatId
-					   afterUserId:(int64_t)afterUserId
-					 afterJoinDate:(NSInteger)afterJoinDate
+					   afterMember:(TDChatInviteLinkMember *)afterMember
 							 limit:(NSInteger)limit
-						completion:(void (^)(NSArray *members, NSInteger total, TDError *error))completion {
+						completion:(void (^)(NSArray<TDChatInviteLinkMember *> *members, NSInteger total, TDError *error))completion {
 	if (!link.length) {
 		if (completion)
 			completion(@[], 0, TGCMFailure(@"Invite link is empty"));
 		return;
 	}
-	TDChatInviteLinkMember *offset = nil;
-	if (afterUserId != 0)
-		offset = [[TDChatInviteLinkMember alloc] initWithUserId:afterUserId joinedChatDate:(int32_t)afterJoinDate
-										viaChatFolderInviteLink:NO
-												 approverUserId:0];
-	__weak typeof(self) weakSelf = self;
 	[self sendFunction:[[TDGetChatInviteLinkMembers alloc] initWithChatId:chatId inviteLink:link
 											  onlyWithExpiredSubscription:NO
-															 offsetMember:offset
+															 offsetMember:afterMember
 																	limit:(int32_t)(limit > 0 ? limit : 50)]
 		typedCompletion:^(TDChatInviteLinkMembers *result, TDError *error) {
 			if (!completion)
@@ -602,16 +578,13 @@ static NSDictionary *TGCMDict(id value) {
 				completion(@[], 0, error);
 				return;
 			}
-			NSMutableArray *out = [NSMutableArray array];
-			for (TDChatInviteLinkMember *member in result.members)
-				[out addObject:TGCMFlatInviteLinkMember(member, [weakSelf nameForUserId:member.userId])];
-			completion(out, result.totalCount, nil);
+			completion(result.members, result.totalCount, nil);
 		}];
 }
 
 - (void)membersJoinedViaPrimaryInviteLinkInChat:(int64_t)chatId
 										  limit:(NSInteger)limit
-									 completion:(void (^)(NSArray *members, NSInteger total, TDError *error))completion {
+									 completion:(void (^)(NSArray<TDChatInviteLinkMember *> *members, NSInteger total, TDError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[self primaryInviteLinkForChat:chatId completion:^(NSString *link, TDError *error) {
 		if (error) {
@@ -626,7 +599,7 @@ static NSDictionary *TGCMDict(id value) {
 #pragma mark - joining by link
 
 - (void)previewInviteLink:(NSString *)link
-			   completion:(void (^)(NSDictionary *info, TDError *error))completion {
+			   completion:(void (^)(TDChatInviteLinkInfo *info, TDError *error))completion {
 	if (!link.length) {
 		if (completion)
 			completion(nil, TGCMFailure(@"Invite link is empty"));
@@ -640,7 +613,7 @@ static NSDictionary *TGCMDict(id value) {
 				completion(nil, error);
 				return;
 			}
-			completion(TGCMFlatInviteLinkPreview(info), nil);
+			completion(info, nil);
 		}];
 }
 
@@ -743,15 +716,9 @@ static NSDictionary *TGCMDict(id value) {
 - (void)joinRequestsForChat:(int64_t)chatId
 				 inviteLink:(NSString *)inviteLink
 					  query:(NSString *)query
-			  offsetRequest:(NSDictionary *)offsetRequest
+			  offsetRequest:(TDChatJoinRequest *)offset
 					  limit:(NSInteger)limit
-				 completion:(void (^)(NSArray *requests, NSInteger total, NSDictionary *nextOffset, TDError *error))completion {
-	TDChatJoinRequest *offset = nil;
-	if (offsetRequest)
-		offset = [[TDChatJoinRequest alloc] initWithUserId:[offsetRequest[@"userId"] longLongValue]
-													  date:[offsetRequest[@"date"] intValue]
-													   bio:offsetRequest[@"bio"] ?: @""];
-	__weak typeof(self) weakSelf = self;
+				 completion:(void (^)(NSArray<TDChatJoinRequest *> *requests, NSInteger total, TDChatJoinRequest *nextOffset, TDError *error))completion {
 	[self sendFunction:[[TDGetChatJoinRequests alloc] initWithChatId:chatId inviteLink:inviteLink ?: @""
 															   query:query ?: @""
 													   offsetRequest:offset
@@ -763,10 +730,7 @@ static NSDictionary *TGCMDict(id value) {
 				completion(@[], 0, nil, error);
 				return;
 			}
-			NSMutableArray *out = [NSMutableArray array];
-			for (TDChatJoinRequest *request in result.requests)
-				[out addObject:TGCMFlatJoinRequest(request, [weakSelf nameForUserId:request.userId])];
-			completion(out, result.totalCount, out.lastObject, nil);
+			completion(result.requests, result.totalCount, result.requests.lastObject, nil);
 		}];
 }
 

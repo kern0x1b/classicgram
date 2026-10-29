@@ -970,34 +970,6 @@ static NSString *TGString(id value) {
 		completion:completion];
 }
 
-- (void)membersJoinedViaInviteLink:(NSString *)inviteLink
-						   inGroup:(int64_t)chatId
-							 limit:(NSInteger)limit
-						completion:(void (^)(NSArray *, TDError *))completion {
-	[self sendFunction:[[TDGetChatInviteLinkMembers alloc] initWithChatId:chatId inviteLink:inviteLink ?: @""
-											  onlyWithExpiredSubscription:NO
-															 offsetMember:nil
-																	limit:(int32_t)(limit > 0 ? limit : 50)]
-		typedCompletion:^(TDChatInviteLinkMembers *result, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, error);
-				return;
-			}
-			NSMutableArray *out = [NSMutableArray array];
-			for (TDChatInviteLinkMember *member in result.members) {
-				[out addObject:@{
-					@"id" : @(member.userId),
-					@"name" : [self nameForUserId:member.userId] ?: @"",
-					@"joinedDate" : @(member.joinedChatDate),
-					@"approverUserId" : @(member.approverUserId),
-				}];
-			}
-			completion(out, nil);
-		}];
-}
-
 - (void)inviteLinkCountsInGroup:(int64_t)chatId
 					 completion:(void (^)(NSArray *, TDError *))completion {
 	[self sendFunction:[[TDGetChatInviteLinkCounts alloc] initWithChatId:chatId]

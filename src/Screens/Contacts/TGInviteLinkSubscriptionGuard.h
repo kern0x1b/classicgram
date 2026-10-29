@@ -1,7 +1,9 @@
 #import <Foundation/Foundation.h>
 
+@class TDChatInviteLink;
+
 NS_ASSUME_NONNULL_BEGIN
 
-BOOL TGInviteLinkIsSubscriptionLink(NSDictionary *_Nullable link);
+BOOL TGInviteLinkIsSubscriptionLink(TDChatInviteLink *_Nullable link);
 
 NS_ASSUME_NONNULL_END

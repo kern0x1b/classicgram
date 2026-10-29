@@ -127,17 +127,3 @@ NSDictionary *TGASThemeColoursFromSettings(TDThemeSettings *settings) {
 		colours[@"bubbleMineColour"] = fillRow[@"topColor"];
 	return colours;
 }
-
-NSArray *TGASWebDomainExceptions(NSArray<TDWebDomainException *> *exceptions) {
-	NSMutableArray *out = [NSMutableArray array];
-	for (TDWebDomainException *exception in exceptions) {
-		if (!exception.domain.length)
-			continue;
-		[out addObject:@{
-			@"url" : exception.url ?: @"",
-			@"domain" : exception.domain,
-			@"title" : exception.title ?: @"",
-		}];
-	}
-	return out;
-}

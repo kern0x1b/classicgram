@@ -2,11 +2,10 @@
 #import "TGTableRow.h"
 #import "TGStrings.h"
 #import "TGDateUtils.h"
+#import "TDLib.h"
+#import "TGClient+ChatState.h"
 
-static NSString *TGLinkJoinDateText(id value) {
-	if (![value isKindOfClass:[NSNumber class]])
-		return @"";
-	NSTimeInterval seconds = [value doubleValue];
+static NSString *TGLinkJoinDateText(int32_t seconds) {
 	if (seconds <= 0)
 		return @"";
 	return [TGDateUtils stringForFullDateAndTime:(int)seconds];
@@ -36,21 +35,19 @@ static NSString *TGLinkJoinDateText(id value) {
 - (NSArray *)joinRows {
 	NSMutableArray *rows = [NSMutableArray array];
 	__weak typeof(self) weakSelf = self;
-	for (id raw in self.members) {
-		NSDictionary *member = [raw isKindOfClass:[NSDictionary class]] ? raw : @{};
-		NSString *name = [member[@"name"] isKindOfClass:[NSString class]] ? member[@"name"] : @"";
-		int64_t userId = [member[@"userId"] longLongValue];
-		NSString *identifier = [NSString stringWithFormat:@"join.%lld", userId];
-		NSString *when = TGLinkJoinDateText(member[@"date"]);
+	for (TDChatInviteLinkMember *member in self.members) {
+		NSString *name = [[TGClient shared] nameForUserId:member.userId] ?: @"";
+		NSString *identifier = [NSString stringWithFormat:@"join.%lld", member.userId];
+		NSString *when = TGLinkJoinDateText(member.joinedChatDate);
 		[rows addObject:[TGTableRow avatarRowWithIdentifier:identifier
-			title:name
-			subtitle:when
-			userId:userId
-			action:^{
-				TGLinkJoinsDataSource *strongSelf = weakSelf;
-				if (strongSelf.onOpen)
-					strongSelf.onOpen(member);
-			}]];
+													  title:name
+												   subtitle:when
+													 userId:member.userId
+													 action:^{
+														 TGLinkJoinsDataSource *strongSelf = weakSelf;
+														 if (strongSelf.onOpen)
+															 strongSelf.onOpen(member);
+													 }]];
 	}
 	return rows;
 }

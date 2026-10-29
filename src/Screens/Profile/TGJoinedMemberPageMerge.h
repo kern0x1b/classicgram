@@ -3,6 +3,8 @@
 
 #import <Foundation/Foundation.h>
 
-NSArray *TGJoinedMembersWithPageAppended(NSArray *existing, NSArray *page);
+@class TDChatInviteLinkMember;
+
+NSArray<TDChatInviteLinkMember *> *TGJoinedMembersWithPageAppended(NSArray<TDChatInviteLinkMember *> *existing, NSArray<TDChatInviteLinkMember *> *page);
 
 #endif
