@@ -2,6 +2,7 @@
 #import "tg_chat_rows_tests.h"
 #import <objc/runtime.h>
 #import "TDLib.h"
+#import "TGMessageModel.h"
 #import "TGClient.h"
 #import "TGClient+Private.h"
 #import "TGClient+ChatStore.h"
@@ -170,7 +171,7 @@ static TGMessageItemResolvedInputs *TGChatRowsResolvedInputs(TGChatRowsRun *run,
 	__block int64_t senderId = 0;
 	[run guardStage:@"resolve" key:@"outgoing" work:^{
 		mine = [flat[@"outgoing"] boolValue];
-		isChannelPost = [flat[@"channelPost"] boolValue];
+		isChannelPost = TGMessageModel(flat).isChannelPost;
 	}];
 	[run guardStage:@"resolve" key:@"senderChatId" work:^{
 		senderId = TGMessageSenderUserId(flat);
@@ -191,7 +192,7 @@ static TGMessageItemResolvedInputs *TGChatRowsResolvedInputs(TGChatRowsRun *run,
 		}
 	}];
 	[run guardStage:@"resolve" key:@"viaBotId" work:^{
-		int64_t viaBotId = [flat[@"viaBotId"] longLongValue];
+		int64_t viaBotId = TGMessageModel(flat).viaBotUserId;
 		if (viaBotId != 0) {
 			NSString *username = [[TGClient shared] usernameForUserId:viaBotId];
 			resolved.viaBotDisplayName = username.length ? [@"@" stringByAppendingString:username] : nil;
