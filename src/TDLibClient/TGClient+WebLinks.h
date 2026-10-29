@@ -3,6 +3,7 @@
 @class TDError;
 @class TDInternalLinkType;
 @class TDLinkPreviewOptions;
+@class TDLoginUrlInfo;
 @class TDTMeUrl;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -24,7 +25,7 @@ NS_ASSUME_NONNULL_BEGIN
 #pragma mark - external links
 
 - (void)externalLinkInfoForUrl:(NSString *)url
-					completion:(void (^ _Nullable)(NSDictionary *_Nullable info, TDError *_Nullable error))completion;
+					completion:(void (^ _Nullable)(TDLoginUrlInfo *_Nullable info, TDError *_Nullable error))completion;
 
 - (void)externalLinkForUrl:(NSString *)url
 		  allowWriteAccess:(BOOL)allowWriteAccess
@@ -33,7 +34,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)loginUrlInfoForButton:(int64_t)buttonId
 					inMessage:(int64_t)messageId
 					   inChat:(int64_t)chatId
-				   completion:(void (^ _Nullable)(NSDictionary *_Nullable info, TDError *_Nullable error))completion;
+				   completion:(void (^ _Nullable)(TDLoginUrlInfo *_Nullable info, TDError *_Nullable error))completion;
 
 - (void)loginUrlForButton:(int64_t)buttonId
 				inMessage:(int64_t)messageId

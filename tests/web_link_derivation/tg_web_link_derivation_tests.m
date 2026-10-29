@@ -45,42 +45,6 @@ TGTestOutcome TGWebLinkDerivationTestInternalLinkKinds(void) {
 	return outcome;
 }
 
-TGTestOutcome TGWebLinkDerivationTestLoginUrlInfo(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TDLoginUrlInfo *open = [TDLoginUrlInfo objectWithJSON:@{
-		@"@type" : @"loginUrlInfoOpen",
-		@"url" : @"https://open.example",
-		@"skip_confirmation" : @YES,
-	}];
-	NSDictionary *openInfo = TGWebLinkLoginUrlInfo(open);
-	TGTestExpectTrue(&outcome, [openInfo[@"url"] isEqualToString:@"https://open.example"],
-			"an open login url carries its url");
-	TGTestExpectTrue(&outcome, ![openInfo[@"needsConfirmation"] boolValue],
-			"a skipped confirmation needs no confirmation");
-
-	TDLoginUrlInfo *confirm = [TDLoginUrlInfo objectWithJSON:@{
-		@"@type" : @"loginUrlInfoRequestConfirmation",
-		@"url" : @"https://confirm.example",
-		@"domain" : @"example.com",
-		@"bot_user_id" : @42,
-		@"request_write_access" : @YES,
-	}];
-	NSDictionary *confirmInfo = TGWebLinkLoginUrlInfo(confirm);
-	TGTestExpectTrue(&outcome, [confirmInfo[@"needsConfirmation"] boolValue],
-			"a login url that requests confirmation needs confirmation");
-	TGTestExpectTrue(&outcome, [confirmInfo[@"domain"] isEqualToString:@"example.com"],
-			"a confirmation login url carries its domain");
-	TGTestExpectTrue(&outcome, [confirmInfo[@"botUserId"] longLongValue] == 42,
-			"a confirmation login url carries its bot user id");
-	TGTestExpectTrue(&outcome, [confirmInfo[@"requestWriteAccess"] boolValue],
-			"a confirmation login url carries the write access request");
-
-	TGTestExpectTrue(&outcome, TGWebLinkLoginUrlInfo(nil) == nil,
-			"a missing login url info yields no info");
-	return outcome;
-}
-
 TGTestOutcome TGWebLinkDerivationTestOauthInfo(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

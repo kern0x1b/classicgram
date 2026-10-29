@@ -851,16 +851,26 @@
 
 - (void)confirmExternalLink:(NSString *)url {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] externalLinkInfoForUrl:url completion:^(NSDictionary *info, TDError *error) {
+	[[TGClient shared] externalLinkInfoForUrl:url completion:^(TDLoginUrlInfo *info, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		NSString *target = info[@"url"] ?: url;
-		if (info && ![info[@"needsConfirmation"] boolValue]) {
+		NSString *target = url;
+		BOOL needsConfirmation = YES;
+		NSString *domain = nil;
+		if (info.kind == TDLoginUrlInfoKindLoginUrlInfoOpen) {
+			TDLoginUrlInfoOpen *open = (TDLoginUrlInfoOpen *)info;
+			target = open.url.length ? open.url : url;
+			needsConfirmation = !open.skipConfirmation;
+		} else if (info.kind == TDLoginUrlInfoKindLoginUrlInfoRequestConfirmation) {
+			TDLoginUrlInfoRequestConfirmation *confirmation = (TDLoginUrlInfoRequestConfirmation *)info;
+			target = confirmation.url.length ? confirmation.url : url;
+			domain = confirmation.domain;
+		}
+		if (!needsConfirmation) {
 			[strongSelf openExternalLink:target];
 			return;
 		}
-		NSString *domain = info[@"domain"];
 		if (!domain.length)
 			domain = [[NSURL URLWithString:url] host] ?: url;
 

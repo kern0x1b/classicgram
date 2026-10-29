@@ -174,31 +174,6 @@ NSDictionary *TGWebLinkInternalInfo(TDInternalLinkType *type, NSString *original
 	return out;
 }
 
-NSDictionary *TGWebLinkLoginUrlInfo(TDLoginUrlInfo *info) {
-	if (!info)
-		return nil;
-	NSMutableDictionary *out = [NSMutableDictionary dictionary];
-	switch (info.kind) {
-		case TDLoginUrlInfoKindLoginUrlInfoOpen: {
-			TDLoginUrlInfoOpen *open = (TDLoginUrlInfoOpen *)info;
-			TGWebPageSetString(out, @"url", open.url);
-			out[@"needsConfirmation"] = @(!open.skipConfirmation);
-			return out;
-		}
-		case TDLoginUrlInfoKindLoginUrlInfoRequestConfirmation: {
-			TDLoginUrlInfoRequestConfirmation *confirmation = (TDLoginUrlInfoRequestConfirmation *)info;
-			TGWebPageSetString(out, @"url", confirmation.url);
-			out[@"needsConfirmation"] = @YES;
-			TGWebPageSetString(out, @"domain", confirmation.domain);
-			out[@"botUserId"] = @(confirmation.botUserId);
-			out[@"requestWriteAccess"] = @(confirmation.requestWriteAccess);
-			return out;
-		}
-		default:
-			return nil;
-	}
-}
-
 NSDictionary *TGWebLinkOauthInfo(TDOauthLinkInfo *info) {
 	if (!info)
 		return nil;

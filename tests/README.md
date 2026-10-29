@@ -14,10 +14,10 @@ xmake run host-tests
 
 ## Expect
 
-1656 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
+1655 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
 
 ```
-PASSED: 1656 test case(s), 9997 check(s), 0 failure(s)
+PASSED: 1655 test case(s), 9990 check(s), 0 failure(s)
 ```
 
 The script exits `0` when every case passes and `1` when any check inside any case fails — nothing
@@ -174,8 +174,8 @@ file it came from and that file now just `#import`s it, same call sites, same be
 - `tests/secret_chat_derivation/` (5 cases) exercises `TGSecretChatDerivation`: the state names, the secret chat id and
   peer read from a chat type, the status for a state, the info dictionary built from a secret chat, and the key grid
   cells cut from a key hash.
-- `tests/web_link_derivation/` (6 cases) exercises `TGWebLinkDerivation` and `TGWebPageDerivation`: the internal link
-  kinds and their fields, the login URL and OAuth request infos, the deep link text, the link
+- `tests/web_link_derivation/` (5 cases) exercises `TGWebLinkDerivation` and `TGWebPageDerivation`: the internal link
+  kinds and their fields, the OAuth request info, the deep link text, the link
   preview kinds and media, the page blocks with their rich text, and the instant view built from a web page.
 - `tests/bot_derivation/` (7 cases) exercises `TGBotDerivation`: the bot info and commands, the admin rights in both
   directions, the start link info, the inline query results and their file identifiers, the verification target and
