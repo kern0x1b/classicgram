@@ -20,16 +20,18 @@ TGTestOutcome TGSharedMediaVisibilityTestOrdinaryMediaIsListed(void) {
 TGTestOutcome TGSharedMediaVisibilityTestViewOnceMediaIsNot(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectTrue(&outcome, !TGSharedMediaShowsContent(@{
-			@"@type" : @"messagePhoto",
-			@"self_destruct_type" : @{@"@type" : @"messageSelfDestructTypeImmediately"},
-		}), "a photo meant to be seen once must not sit in Shared Media afterwards, "
-			"where its thumbnail can be opened again");
-	TGTestExpectTrue(&outcome, !TGSharedMediaShowsContent(@{
-			@"@type" : @"messageVideo",
-			@"self_destruct_type" : @{@"@type" : @"messageSelfDestructTypeTimer",
-				@"self_destruct_time" : @30},
-		}), "and neither does a video on a timer");
+	TGTestExpectTrue(&outcome, !TGSharedMediaShowsMessage(@{
+		@"self_destruct_type" : @{@"@type" : @"messageSelfDestructTypeImmediately"},
+		@"content" : @{@"@type" : @"messagePhoto"},
+	}),
+		"a photo meant to be seen once must not sit in Shared Media afterwards, "
+		"where its thumbnail can be opened again");
+	TGTestExpectTrue(&outcome, !TGSharedMediaShowsMessage(@{
+		@"self_destruct_type" : @{@"@type" : @"messageSelfDestructTypeTimer",
+			@"self_destruct_time" : @30},
+		@"content" : @{@"@type" : @"messageVideo"},
+	}),
+		"and neither does a video on a timer");
 
 	return outcome;
 }

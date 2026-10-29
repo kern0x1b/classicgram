@@ -2,7 +2,12 @@
 #import "../../src/Wire/Flatten/TGFlattenMessage.h"
 #import "../../src/Wire/Message/TGMessageModel.h"
 #import "../support/tg_flatten_message_fixture.h"
+#import "TDMessageContent.h"
 #import <Foundation/Foundation.h>
+
+static NSString *TGTestKindLabel(NSDictionary *content) {
+	return TGMessageContentKindLabel([TDMessageContent objectWithJSON:content]);
+}
 
 static TGFlattenContext *TGFlattenMessageTestContext(void) {
 	return TGFlattenMessageFixtureContext();
@@ -1645,8 +1650,8 @@ TGTestOutcome TGFlattenMessageTestDisappearingMediaSaysSoInTheChatList(void) {
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000072,
-		@"content" : @{@"@type" : @"messageVideo",
-			@"self_destruct_type" : @{@"@type" : @"messageSelfDestructTypeImmediately"}},
+		@"self_destruct_type" : @{@"@type" : @"messageSelfDestructTypeImmediately"},
+		@"content" : @{@"@type" : @"messageVideo"},
 	};
 	TGTestExpectTrue(&outcome,
 			[TGMessagePreview(viewOnceVideo, TGFlattenMessageTestContext())
@@ -1690,9 +1695,9 @@ TGTestOutcome TGFlattenMessageTestADisappearingCaptionNeverLeavesTheChat(void) {
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000080,
+		@"self_destruct_type" : @{@"@type" : @"messageSelfDestructTypeImmediately"},
 		@"content" : @{@"@type" : @"messagePhoto",
-			@"caption" : @{@"text" : @"the words meant to be seen once"},
-			@"self_destruct_type" : @{@"@type" : @"messageSelfDestructTypeImmediately"}},
+			@"caption" : @{@"text" : @"the words meant to be seen once"}},
 	};
 	NSDictionary *flat = TGFlattenMessage(viewOncePhoto, TGFlattenMessageTestContext());
 
@@ -1718,6 +1723,7 @@ TGTestOutcome TGFlattenMessageTestADisappearingCaptionNeverLeavesTheChat(void) {
 			"and alongside it");
 
 	NSDictionary *replyToSecret = @{
+		@"@type" : @"message",
 		@"id" : @9303,
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
@@ -1747,6 +1753,7 @@ TGTestOutcome TGFlattenMessageTestAReplyNamesEveryKindItCanQuote(void) {
 
 	NSDictionary *(^replyTo)(NSDictionary *) = ^NSDictionary *(NSDictionary *repliedContent) {
 		return @{
+			@"@type" : @"message",
 			@"id" : @9401,
 			@"chat_id" : @2001,
 			@"is_outgoing" : @NO,
@@ -1824,6 +1831,7 @@ TGTestOutcome TGFlattenMessageTestPaidAndUnsupportedKindsAreNamedEverywhere(void
 			"a kind this build cannot draw says so in the chat list");
 
 	NSDictionary *replyToPaid = @{
+		@"@type" : @"message",
 		@"id" : @9503,
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
@@ -1848,23 +1856,24 @@ TGTestOutcome TGFlattenMessageTestTheSharedKindTableNamesWhatEachSurfaceNeeds(vo
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGMessageContentKindLabel(@{@"@type" : @"messageChecklist"})
-					isEqualToString:@"Checklist"],
-			"the table every surface now falls through to names a checklist");
+		[TGTestKindLabel(@{@"@type" : @"messageChecklist"})
+			isEqualToString:@"Checklist"],
+		"the table every surface now falls through to names a checklist");
 	TGTestExpectTrue(&outcome,
-			[TGMessageContentKindLabel(@{@"@type" : @"messageExpiredVideoNote"})
-					isEqualToString:@"Expired video message"],
-			"and an expired round note");
+		[TGTestKindLabel(@{@"@type" : @"messageExpiredVideoNote"})
+			isEqualToString:@"Expired video message"],
+		"and an expired round note");
 	TGTestExpectTrue(&outcome,
-			[TGMessageContentKindLabel(@{@"@type" : @"messagePhoto", @"is_secret" : @YES})
-					isEqualToString:@"Disappearing Photo"],
-			"and names a disappearing photo before anything reaches for its caption");
+		[TGTestKindLabel(@{@"@type" : @"messagePhoto",
+			@"is_secret" : @YES})
+			isEqualToString:@"Disappearing Photo"],
+		"and names a disappearing photo before anything reaches for its caption");
 	TGTestExpectTrue(&outcome,
-			TGMessageContentKindLabel(@{@"@type" : @"messageSomethingTelegramAddedLater"}) == nil,
-			"a kind it has never heard of returns nothing, which is each caller's cue to use "
-			"its own wording");
-	TGTestExpectTrue(&outcome, TGMessageContentKindLabel(nil) == nil,
-			"and so does no content at all");
+		TGTestKindLabel(@{@"@type" : @"messageSomethingTelegramAddedLater"}) == nil,
+		"a kind it has never heard of returns nothing, which is each caller's cue to use "
+		"its own wording");
+	TGTestExpectTrue(&outcome, TGTestKindLabel(nil) == nil,
+		"and so does no content at all");
 
 	return outcome;
 }
@@ -1934,37 +1943,37 @@ TGTestOutcome TGFlattenMessageTestPreviewReadsTypedKindTitles(void) {
 TGTestOutcome TGFlattenMessageTestKindLabelReadsTypedKindTitles(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSString *poll = TGMessageContentKindLabel(@{
+	NSString *poll = TGTestKindLabel(@{
 		@"@type" : @"messagePoll",
 		@"poll" : @{@"@type" : @"poll", @"question" : @{@"@type" : @"formattedText", @"text" : @"Lunch?"}},
 	});
 	TGTestExpectTrue(&outcome, [poll isEqualToString:@"Lunch?"],
 		"a poll's kind label must be its question text");
-	NSString *unnamedPoll = TGMessageContentKindLabel(@{@"@type" : @"messagePoll"});
+	NSString *unnamedPoll = TGTestKindLabel(@{@"@type" : @"messagePoll"});
 	TGTestExpectTrue(&outcome, [unnamedPoll isEqualToString:@"Poll"],
 		"a poll without a question must fall back to the generic poll label");
 
-	NSString *invoice = TGMessageContentKindLabel(@{
+	NSString *invoice = TGTestKindLabel(@{
 		@"@type" : @"messageInvoice",
 		@"product_info" : @{@"@type" : @"productInfo", @"title" : @"Premium Pack"},
 	});
 	TGTestExpectTrue(&outcome, [invoice isEqualToString:@"Premium Pack"],
 		"an invoice's kind label must be its product title");
-	NSString *unnamedInvoice = TGMessageContentKindLabel(@{@"@type" : @"messageInvoice"});
+	NSString *unnamedInvoice = TGTestKindLabel(@{@"@type" : @"messageInvoice"});
 	TGTestExpectTrue(&outcome, [unnamedInvoice isEqualToString:@"Invoice"],
 		"an invoice without a product title must fall back to the generic invoice label");
 
-	NSString *sticker = TGMessageContentKindLabel(@{
+	NSString *sticker = TGTestKindLabel(@{
 		@"@type" : @"messageSticker",
 		@"sticker" : @{@"@type" : @"sticker", @"emoji" : @"🙂"},
 	});
 	TGTestExpectTrue(&outcome, [sticker isEqualToString:@"Sticker 🙂"],
 		"a sticker's kind label must name its emoji");
-	NSString *unnamedSticker = TGMessageContentKindLabel(@{@"@type" : @"messageSticker"});
+	NSString *unnamedSticker = TGTestKindLabel(@{@"@type" : @"messageSticker"});
 	TGTestExpectTrue(&outcome, [unnamedSticker isEqualToString:@"Sticker"],
 		"a sticker without an emoji must fall back to the generic sticker label");
 
-	NSString *animatedEmoji = TGMessageContentKindLabel(@{@"@type" : @"messageAnimatedEmoji", @"emoji" : @"👍"});
+	NSString *animatedEmoji = TGTestKindLabel(@{@"@type" : @"messageAnimatedEmoji", @"emoji" : @"👍"});
 	TGTestExpectTrue(&outcome, [animatedEmoji isEqualToString:@"Sticker 👍"],
 		"an animated emoji's kind label must name its emoji the way a sticker's does");
 

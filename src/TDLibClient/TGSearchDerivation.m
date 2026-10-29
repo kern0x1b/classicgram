@@ -9,8 +9,8 @@
 NSString *TGSearchTextForContent(TDMessageContent *content) {
 	if (!content)
 		return @"";
-	if (TGMediaContentDisappears(content.rawJSON)) {
-		NSString *disappearing = TGDisappearingMediaLabel(content.typeName);
+	if (TGMediaContentDisappears(content)) {
+		NSString *disappearing = TGDisappearingMediaLabel(content);
 		if (disappearing)
 			return disappearing;
 	}
@@ -55,7 +55,7 @@ NSString *TGSearchTextForContent(TDMessageContent *content) {
 		default:
 			break;
 	}
-	return TGMessageContentKindLabel(content.rawJSON) ?: @"";
+	return TGMessageContentKindLabel(content) ?: @"";
 }
 
 NSNumber *TGSearchPhotoIdForContent(TDMessageContent *content) {
