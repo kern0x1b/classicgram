@@ -23,6 +23,9 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 @synthesize chats = _tgTestChats;
 @synthesize archivedChats = _tgTestArchivedChats;
 @synthesize authState = _tgTestAuthState;
+@synthesize chatsById = _tgTestChatsById;
+@synthesize userRecordsById = _tgTestUserRecordsById;
+@synthesize pendingRequests = _tgTestPendingRequests;
 
 + (void)setSharedInstanceForTesting:(TGClient *)override {
 	gTGTestSharedInstanceOverride = override;
@@ -101,7 +104,3 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 }
 
 @end
-
-NSString *TGResultErrorMessage(NSDictionary *result) {
-	return TGResultIsError(result) ? @"request failed" : nil;
-}

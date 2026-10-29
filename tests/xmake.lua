@@ -48,6 +48,23 @@ local host_sources = {
     "../src/TDLibClient/TGAuthorizationRoute.m",
     "../src/TDLibClient/TGSavedMessagesRoute.m",
     "../src/TDLibClient/TGChatPositions.m",
+    "../src/TDLibClient/TGClient+UpdateHandling.m",
+    "../src/TDLibClient/TGClient+ChatStore.m",
+    "../src/TDLibClient/TGClient+ChatList.m",
+    "../src/TDLibClient/TGClient+ChatState.m",
+    "../src/TDLibClient/TGClient+Network.m",
+    "../src/TDLibClient/TGClient+MessageContent.m",
+    "../src/TDLibClient/TGClient+Notifications.m",
+    "../src/TDLibClient/TGClient+SecretChats.m",
+    "../src/TDLibClient/TGClient+Contacts.m",
+    "../src/TDLibClient/TGClient+AiWriting.m",
+    "../src/TDLibClient/TGClient+Messages.m",
+    "../src/TDLibClient/TGClient+Reactions.m",
+    "../src/TDLibClient/TGClient+ChatManagement.m",
+    "../src/TDLibClient/TGClient+UserStatus.m",
+    "../src/TDLibClient/TGClient+Premium.m",
+    "../src/TDLibClient/TGFloodWaitNotice.m",
+    "../src/Utilities/TGPerfLogging.m",
     "../src/Screens/Chat/TGFailedMessageTitle.m",
     "../src/Theme/TGSectionHeaderTitle.m",
     "../src/Theme/TGListBackground.m",
@@ -456,6 +473,9 @@ local host_tests = {
     "channels_derivation/tg_channels_derivation_tests.m",
     "messages_derivation/tg_messages_derivation_tests.m",
     "update_routing/tg_update_routing_tests.m",
+    "update_replay/tg_update_replay_tests.m",
+    "update_replay/tg_update_replay_harness.m",
+    "update_replay/tg_update_replay_accessors.m",
     "typed_requests/tg_typed_requests_tests.m",
     "typed_answer/tg_typed_answer_tests.m",
     "translation_answer/tg_translation_answer_tests.m",
@@ -516,6 +536,7 @@ local host_tests = {
     "database_encryption_key/tg_database_encryption_key_tests.m",
     "session_text/tg_session_text_tests.m",
     "support/tg_client_test_double.m",
+    "support/tg_update_replay_host_doubles.m",
     "account_manager/tg_account_manager_tests.m",
     "reachability/tg_reachability_tests.m",
     "auto_download/tg_auto_download_tests.m",
@@ -602,6 +623,7 @@ local host_includes = {
     "../src/Screens/Chat",
     "../src/Screens/Contacts",
     "../src/TDLibClient",
+    "../src/Resources/Config",
     "../src/Calls",
     "../src/Stores",
     "../src/Storage",
@@ -655,6 +677,7 @@ target("host-tests")
         local senders = path.join(os.projectdir(), "build", "generated", "tdlib-senders")
         import("tools.tdlib.generate", {rootdir = os.projectdir()}).generate(path.join(os.projectdir(), "tdlib", "td_api.tl"), generated, {xmake_lua = path.join(os.projectdir(), "xmake.lua"), encode_all = true, senders_dir = senders})
         target:add("files", path.join(generated, "*.m"))
+        target:add("files", path.join(senders, "*.m"))
         target:add("includedirs", generated)
         target:add("files", path.join(senders, "*.m"))
         target:add("includedirs", senders)
@@ -677,6 +700,11 @@ target("host-tests")
         local home = path.absolute(path.join(target:targetdir(), "home"))
         os.mkdir(path.join(home, "Library", "Caches"))
         target:add("runenvs", "HOME", home)
+        local replay = path.join(os.projectdir(), "build", "generated", "update_replay")
+        import("update_replay.globals", {rootdir = path.join(os.projectdir(), "tests")}).generate(os.projectdir(), replay)
+        import("update_replay.fixtures", {rootdir = path.join(os.projectdir(), "tests")}).generate(os.projectdir(), replay)
+        target:add("files", path.join(replay, "*.m"))
+        target:add("includedirs", replay, path.join(os.projectdir(), "tests", "update_replay"))
     end)
 target_end()
 

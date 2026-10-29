@@ -56,19 +56,19 @@ TGTestOutcome TGFlattenChatListTestChatListToTDRoundTripsFolder(void) {
 	return outcome;
 }
 
-TGTestOutcome TGFlattenChatListTestChatListIdFromObjectStillReadsUpdates(void) {
+TGTestOutcome TGFlattenChatListTestChatListIdFromTDReadsUpdates(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *folder = @{@"@type" : @"chatListFolder",
-		@"chat_folder_id" : @(7)};
-	TGTestExpectEqualInteger(&outcome, TGChatListIdFromObject(folder), 7,
-		"an update's chatListFolder dictionary must still read its folder id");
+	TDChatList *folder = [TDChatList objectWithJSON:@{@"@type" : @"chatListFolder",
+		@"chat_folder_id" : @(7)}];
+	TGTestExpectEqualInteger(&outcome, TGChatListIdFromTD(folder), 7,
+		"an update's chatListFolder must still read its folder id");
 
-	NSDictionary *unknown = @{@"@type" : @"chatListSomethingElse"};
-	TGTestExpectEqualInteger(&outcome, TGChatListIdFromObject(unknown), TGChatListMain,
-		"an unrecognised chat list object must fall back to TGChatListMain");
-	TGTestExpectEqualInteger(&outcome, TGChatListIdFromObject(nil), TGChatListMain,
-		"a nil chat list object must fall back to TGChatListMain, not crash");
+	TDChatList *unknown = [TDChatList objectWithJSON:@{@"@type" : @"chatListSomethingElse"}];
+	TGTestExpectEqualInteger(&outcome, TGChatListIdFromTD(unknown), TGChatListMain,
+		"an unrecognised chat list must fall back to TGChatListMain");
+	TGTestExpectEqualInteger(&outcome, TGChatListIdFromTD([TDChatList objectWithJSON:nil]), TGChatListMain,
+		"a nil chat list must fall back to TGChatListMain, not crash");
 
 	return outcome;
 }

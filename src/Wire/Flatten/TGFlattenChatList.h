@@ -11,7 +11,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 TDChatList *TGChatListToTD(TGChatListId list);
 TGChatListId TGChatListIdFromTD(TDChatList *_Nullable list);
-TGChatListId TGChatListIdFromObject(id _Nullable object);
 TDChatFolderName *TGChatFolderNameForTitle(TDChatFolderName *_Nullable wireName, NSString *_Nullable title);
 NSDictionary *_Nullable TGChatFolderRow(TDChatFolder *_Nullable folder, NSNumber *_Nullable folderId);
 NSDictionary *_Nullable TGChatFolderInviteLinkRow(TDChatFolderInviteLink *_Nullable link);
