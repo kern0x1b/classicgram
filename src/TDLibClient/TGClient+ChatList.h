@@ -4,6 +4,8 @@
 NS_ASSUME_NONNULL_BEGIN
 
 @class TDChat;
+@class TDChatFolderInviteLink;
+@class TDChatFolderInviteLinkInfo;
 @class TDError;
 
 extern NSString *const TGChatFoldersDidChangeNotification;
@@ -87,26 +89,26 @@ extern NSString *const TGUnreadChatCountDidChangeNotification;
 
 #pragma mark - shared folders
 
-- (void)inviteLinksForFolder:(NSInteger)folderId completion:(void (^_Nullable)(NSArray *_Nullable links, TDError *_Nullable error))completion;
+- (void)inviteLinksForFolder:(NSInteger)folderId completion:(void (^_Nullable)(NSArray<TDChatFolderInviteLink *> *_Nullable links, TDError *_Nullable error))completion;
 
 - (void)shareableChatsInFolder:(NSInteger)folderId completion:(void (^_Nullable)(NSArray *_Nullable chats, TDError *_Nullable error))completion;
 
 - (void)createInviteLinkForFolder:(NSInteger)folderId
 							 name:(NSString *)name
 						  chatIds:(NSArray *)chatIds
-					   completion:(void (^_Nullable)(NSDictionary *_Nullable link, TDError *_Nullable error))completion;
+					   completion:(void (^_Nullable)(TDChatFolderInviteLink *_Nullable link, TDError *_Nullable error))completion;
 
 - (void)editInviteLink:(NSString *)link
 			 forFolder:(NSInteger)folderId
 				  name:(NSString *)name
 			   chatIds:(NSArray *)chatIds
-			completion:(void (^_Nullable)(NSDictionary *_Nullable updated, TDError *_Nullable error))completion;
+			completion:(void (^_Nullable)(TDChatFolderInviteLink *_Nullable updated, TDError *_Nullable error))completion;
 
 - (void)deleteInviteLink:(NSString *)link
 			   forFolder:(NSInteger)folderId
 			  completion:(void (^_Nullable)(TDError *_Nullable error))completion;
 
-- (void)checkFolderInviteLink:(NSString *)link completion:(void (^_Nullable)(NSDictionary *_Nullable info, TDError *_Nullable error))completion;
+- (void)checkFolderInviteLink:(NSString *)link completion:(void (^_Nullable)(TDChatFolderInviteLinkInfo *_Nullable info, TDError *_Nullable error))completion;
 
 - (void)joinFolderByInviteLink:(NSString *)link
 					   chatIds:(nullable NSArray *)chatIds

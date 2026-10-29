@@ -70,25 +70,6 @@ NSDictionary *TGChatFolderRow(TDChatFolder *folder, NSNumber *folderId) {
 	return row;
 }
 
-NSDictionary *TGChatFolderInviteLinkRow(TDChatFolderInviteLink *link) {
-	if (!link)
-		return nil;
-	return @{@"link" : link.inviteLink,
-		@"name" : link.name,
-		@"chatIds" : link.chatIds};
-}
-
-NSDictionary *TGChatFolderInviteLinkInfoRow(TDChatFolderInviteLinkInfo *info) {
-	if (!info)
-		return nil;
-	TDChatFolderInfo *folder = info.chatFolderInfo;
-	return @{@"title" : TGChatFolderNameText(folder.name),
-		@"icon" : folder.icon.name ?: @"",
-		@"folderId" : @(folder.identifier),
-		@"missingChatIds" : info.missingChatIds,
-		@"addedChatIds" : info.addedChatIds};
-}
-
 NSInteger TGUnreadChatCountFromUpdate(NSDictionary *update, BOOL includesMuted) {
 	if (![update isKindOfClass:NSDictionary.class])
 		return 0;

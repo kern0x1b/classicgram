@@ -14,10 +14,10 @@ xmake run host-tests
 
 ## Expect
 
-1652 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
+1657 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
 
 ```
-PASSED: 1652 test case(s), 9978 check(s), 0 failure(s)
+PASSED: 1657 test case(s), 9994 check(s), 0 failure(s)
 ```
 
 The script exits `0` when every case passes and `1` when any check inside any case fails — nothing
