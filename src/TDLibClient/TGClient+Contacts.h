@@ -4,6 +4,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 @class TDUser;
 @class TDError;
+@class TDBirthdate;
+@class TDUpdateContactCloseBirthdays;
 
 extern NSString *const TGContactsDidChangeNotification;
 extern NSString *const TGCloseBirthdaysDidChangeNotification;
@@ -108,10 +110,10 @@ extern NSString *const TGCloseBirthdaysDidChangeNotification;
 					completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)birthdateForUser:(int64_t)userId
-			  completion:(void (^ _Nullable)(NSDictionary * _Nullable birthdate, TDError * _Nullable error))completion;
+			  completion:(void (^ _Nullable)(TDBirthdate * _Nullable birthdate, TDError * _Nullable error))completion;
 
 - (void)hideContactCloseBirthdays;
-- (void)handleUpdateContactCloseBirthdays:(NSDictionary *)update;
+- (void)handleUpdateContactCloseBirthdays:(TDUpdateContactCloseBirthdays *)update;
 
 #pragma mark - profile extras
 

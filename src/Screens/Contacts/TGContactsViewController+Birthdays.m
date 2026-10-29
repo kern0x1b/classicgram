@@ -24,17 +24,13 @@
 
 @implementation TGContactsViewController (Birthdays)
 
-- (NSString *)birthdayTextFrom:(NSDictionary *)birthdate {
-	NSString *text = birthdate[@"text"];
-	if (![text isKindOfClass:NSString.class] || !text.length)
+- (NSString *)birthdayTextFrom:(TDBirthdate *)birthdate {
+	NSString *text = TGBirthdateText(birthdate);
+	if (!text.length)
 		return nil;
-	return [self isBirthdayToday:birthdate]
+	return TGBirthdateIsToday(birthdate)
 		? TGStr_Contacts_BirthdayToday(text)
 		: text;
-}
-
-- (BOOL)isBirthdayToday:(NSDictionary *)birthdate {
-	return TGBirthdateIsToday(birthdate);
 }
 
 - (void)showBirthdayPickerForUser:(TDUser *)u {

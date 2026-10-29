@@ -1,6 +1,7 @@
 #import <Foundation/Foundation.h>
 
 @class TDError;
+@class TDBirthdate;
 @class TDUser;
 @class TGEmojiBadge;
 @class TGPeerBadges;
@@ -75,7 +76,7 @@
 					completion:(void (^)(TDError *error))completion;
 
 + (void)birthdateForUser:(int64_t)userId
-			  completion:(void (^)(NSDictionary *birthdate, TDError *error))completion;
+			  completion:(void (^)(TDBirthdate *birthdate, TDError *error))completion;
 
 + (void)badgesForUser:(int64_t)userId
 		   completion:(void (^)(TGPeerBadges *badges))completion;

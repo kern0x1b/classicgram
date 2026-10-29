@@ -17,7 +17,7 @@ xmake run host-tests
 1646 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
 
 ```
-PASSED: 1646 test case(s), 24773 check(s), 0 failure(s)
+PASSED: 1646 test case(s), 24765 check(s), 0 failure(s)
 ```
 
 The script exits `0` when every case passes and `1` when any check inside any case fails — nothing

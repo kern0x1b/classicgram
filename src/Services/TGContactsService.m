@@ -159,7 +159,7 @@
 }
 
 + (void)birthdateForUser:(int64_t)userId
-			  completion:(void (^)(NSDictionary *birthdate, TDError *error))completion {
+			  completion:(void (^)(TDBirthdate *birthdate, TDError *error))completion {
 	[[TGClient shared] birthdateForUser:userId completion:completion];
 }
 

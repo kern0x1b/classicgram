@@ -527,7 +527,7 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 }
 
 - (void)birthdateForUser:(int64_t)userId
-			  completion:(void (^)(NSDictionary *, TDError *))completion {
+			  completion:(void (^)(TDBirthdate *, TDError *))completion {
 	[self tg_userFull:userId completion:^(TDUserFullInfo *full, TDError *error) {
 		if (!completion)
 			return;
@@ -535,7 +535,7 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 			completion(nil, error);
 			return;
 		}
-		completion(TGBirthdateInfo(full.rawJSON[@"birthdate"]), nil);
+		completion(full.birthdate, nil);
 	}];
 }
 
@@ -547,18 +547,15 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 					  object:nil];
 }
 
-- (void)handleUpdateContactCloseBirthdays:(NSDictionary *)update {
-	NSArray *raw = TGArray(update[@"close_birthday_users"]);
-	NSMutableArray *users = [NSMutableArray arrayWithCapacity:raw.count];
-	for (id entry in raw) {
-		NSDictionary *dict = TGDict(entry);
-		int64_t userId = [dict[@"user_id"] longLongValue];
+- (void)handleUpdateContactCloseBirthdays:(TDUpdateContactCloseBirthdays *)update {
+	NSMutableArray *users = [NSMutableArray arrayWithCapacity:update.closeBirthdayUsers.count];
+	for (TDCloseBirthdayUser *entry in update.closeBirthdayUsers) {
+		int64_t userId = entry.userId;
 		if (!userId)
 			continue;
-		NSDictionary *birthdate = TGBirthdateInfo(dict[@"birthdate"]);
-		[users addObject:birthdate
-			? @{@"userId" : @(userId), @"birthdate" : birthdate}
-			: @{@"userId" : @(userId)}];
+		[users addObject:entry.birthdate
+				? @{@"userId" : @(userId), @"birthdate" : entry.birthdate}
+				: @{@"userId" : @(userId)}];
 	}
 	self.closeBirthdayUsers = users;
 	[[NSNotificationCenter defaultCenter]

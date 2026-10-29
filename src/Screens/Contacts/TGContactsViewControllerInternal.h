@@ -6,6 +6,7 @@
 #import "TGContactRowMetrics.h"
 #import "TGUserStatusDerivation.h"
 #import "TDUser.h"
+#import "TDBirthdate.h"
 
 @class TGContactsProgressWindow;
 @class TGContactRowData;
@@ -206,7 +207,7 @@ NSString *TGContactSectionLetter(TDUser *u, BOOL byFirstName);
 
 @interface TGContactsViewController (Birthdays)
 
-- (NSString *)birthdayTextFrom:(NSDictionary *)birthdate;
+- (NSString *)birthdayTextFrom:(TDBirthdate *)birthdate;
 - (void)showBirthdayPickerForUser:(TDUser *)u;
 
 @end

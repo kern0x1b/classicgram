@@ -47,7 +47,7 @@
 	NSNumber *userId = @(u.identifier);
 	id cached = self.birthdays[userId];
 	if (cached) {
-		if ([cached isKindOfClass:NSDictionary.class])
+		if ([cached isKindOfClass:TDBirthdate.class])
 			self.actionBirthdate = [self birthdayTextFrom:cached];
 		self.actionBirthdateReady = YES;
 	}
@@ -72,17 +72,17 @@
 	__weak typeof(self) weakSelf = self;
 	if (!self.actionBirthdateReady) {
 		[TGContactsService birthdateForUser:u.identifier
-								 completion:^(NSDictionary *birthdate, TDError *error) {
+								 completion:^(TDBirthdate *birthdate, TDError *error) {
 									 TGContactsViewController *strongSelf = weakSelf;
 									 if (!strongSelf)
 										 return;
 									 if (userId)
-										 strongSelf.birthdays[userId] = [birthdate isKindOfClass:NSDictionary.class]
+										 strongSelf.birthdays[userId] = birthdate
 											 ? birthdate
 											 : (id)[NSNull null];
 									 if (strongSelf.actionUser != u)
 										 return;
-									 NSString *text = [birthdate isKindOfClass:NSDictionary.class]
+									 NSString *text = birthdate
 										 ? [strongSelf birthdayTextFrom:birthdate]
 										 : nil;
 									 if (text.length)
