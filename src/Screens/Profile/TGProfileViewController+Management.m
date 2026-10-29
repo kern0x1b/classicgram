@@ -773,7 +773,7 @@
 	int64_t targetId = [chat[@"id"] longLongValue];
 	if (!targetId)
 		return;
-	[TGProfileService tdOpenChatSimilarChatWithChatId:self.chatId openedChatId:targetId completion:nil];
+	[TGProfileService openSimilarChat:targetId fromChat:self.chatId];
 	[self openChatId:targetId title:TGProfileText(chat[@"title"])];
 }
 
