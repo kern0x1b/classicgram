@@ -32,25 +32,6 @@ UIImage *TGLocalizedDirectionalImage(UIImage *image) {
 	return TGHorizontallyFlipped(image);
 }
 
-void TGApplyRTLTableMirroring(UITableView *tableView) {
-	tableView.transform = TGLocalizedIsRTL()
-		? CGAffineTransformMakeScale(-1, 1)
-		: CGAffineTransformIdentity;
-}
-
-void TGApplyRTLCellMirroring(UITableViewCell *cell) {
-	CGAffineTransform t = TGLocalizedIsRTL()
-		? CGAffineTransformMakeScale(-1, 1)
-		: CGAffineTransformIdentity;
-	cell.imageView.transform = t;
-	cell.textLabel.transform = t;
-	cell.detailTextLabel.transform = t;
-	if (TGLocalizedIsRTL()) {
-		cell.textLabel.textAlignment = NSTextAlignmentRight;
-		cell.detailTextLabel.textAlignment = NSTextAlignmentRight;
-	}
-}
-
 void TGApplyRTLHeaderMirroring(UIView *headerOrFooterView) {
 	if (!headerOrFooterView)
 		return;

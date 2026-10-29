@@ -38,15 +38,6 @@ static NSString *TGLocalizationPackFilePath(void) {
 	return [dir stringByAppendingPathComponent:@"CustomPack.plist"];
 }
 
-NSLocale *TGFormatterLocale(void) {
-	static NSLocale *locale = nil;
-	static dispatch_once_t onceToken;
-	dispatch_once(&onceToken, ^{
-		locale = [[NSLocale alloc] initWithLocaleIdentifier:@"en_US_POSIX"];
-	});
-	return locale;
-}
-
 static NSArray *TGLocalizationPluralCategories(void) {
 	return @[@"zero", @"one", @"two", @"few", @"many", @"other"];
 }
