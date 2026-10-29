@@ -2,6 +2,8 @@
 #import <UIKit/UIKit.h>
 #import "TDLib.h"
 #import "TGMessageModel.h"
+#import "TGMessageMedia.h"
+#import "TGAnimatedStickerFormat.h"
 #import "TGMessageLayout.h"
 #import "TGDisappearingMedia.h"
 
@@ -216,6 +218,64 @@ void TGChatRowsCheckTypedAccessors(TGChatRowsRun *run, NSDictionary *flat, TDMes
 	[run guardStage:@"accessors" key:@"TGMessagePaidMediaUnlocked" work:^{
 		(void)TGMessagePaidMediaUnlocked(TGMessageModel(flat).content);
 	}];
+}
+
+static long long TGChatRowsMediaNumber(id value) {
+	return [value isKindOfClass:NSNumber.class] ? [value longLongValue] : 0;
+}
+
+static NSString *TGChatRowsMediaString(id value) {
+	return [value isKindOfClass:NSString.class] ? value : @"";
+}
+
+void TGChatRowsCheckMediaFacts(TGChatRowsRun *run, NSDictionary *flat, TDMessage *typed) {
+	TGMessageMedia *media = [TGMessageMedia mediaOf:typed];
+	[run expect:TGChatRowsMediaNumber(flat[@"docId"]) == media.fileId.longLongValue stage:@"media"
+		key:@"docId" reason:@"typed fileId differs from the flat docId"];
+	[run expect:TGChatRowsMediaNumber(flat[@"photoId"]) == media.thumbnailFileId.longLongValue stage:@"media"
+		key:@"photoId" reason:@"typed thumbnailFileId differs from the flat photoId"];
+	[run expect:TGChatRowsMediaNumber(flat[@"photoWidth"]) == media.width.longLongValue stage:@"media"
+		key:@"photoWidth" reason:@"typed width differs from the flat photoWidth"];
+	[run expect:TGChatRowsMediaNumber(flat[@"photoHeight"]) == media.height.longLongValue stage:@"media"
+		key:@"photoHeight" reason:@"typed height differs from the flat photoHeight"];
+	NSArray *flatSizes = [flat[@"photoSizes"] isKindOfClass:NSArray.class] ? flat[@"photoSizes"] : @[];
+	NSArray<TGMessageMediaSize *> *typedSizes = media.sizes;
+	BOOL sizesMatch = flatSizes.count == typedSizes.count;
+	for (NSUInteger index = 0; sizesMatch && index < flatSizes.count; index++) {
+		NSDictionary *size = flatSizes[index];
+		sizesMatch = TGChatRowsMediaNumber(size[@"id"]) == typedSizes[index].fileId &&
+			TGChatRowsMediaNumber(size[@"w"]) == typedSizes[index].width &&
+			TGChatRowsMediaNumber(size[@"h"]) == typedSizes[index].height;
+	}
+	[run expect:sizesMatch stage:@"media" key:@"photoSizes" reason:@"typed sizes differ from the flat photoSizes"];
+	BOOL flatAnimated = TGIsAnimatedStickerDocName(flat[@"docName"]);
+	[run expect:flatAnimated == media.isAnimatedSticker stage:@"media" key:@"docName"
+		reason:@"typed isAnimatedSticker differs from the flat docName marker"];
+	if (!flatAnimated)
+		[run expect:[TGChatRowsMediaString(flat[@"docName"]) isEqualToString:media.fileName] stage:@"media"
+			key:@"docName" reason:@"typed fileName differs from the flat docName"];
+	[run expect:[TGChatRowsMediaString(flat[@"docMime"]) isEqualToString:media.mimeType] stage:@"media"
+		key:@"docMime" reason:@"typed mimeType differs from the flat docMime"];
+	[run expect:TGChatRowsMediaNumber(flat[@"duration"]) == media.duration stage:@"media"
+		key:@"duration" reason:@"typed duration differs from the flat duration"];
+	[run expect:[[flat[@"waveform"] isKindOfClass:NSData.class] ? flat[@"waveform"] : [NSData data] isEqualToData:media.waveform]
+		stage:@"media" key:@"waveform" reason:@"typed waveform differs from the flat waveform"];
+	[run expect:[TGChatRowsMediaString(flat[@"audioTitle"]) isEqualToString:media.title] stage:@"media"
+		key:@"audioTitle" reason:@"typed title differs from the flat audioTitle"];
+	[run expect:[TGChatRowsMediaString(flat[@"audioPerformer"]) isEqualToString:media.performer] stage:@"media"
+		key:@"audioPerformer" reason:@"typed performer differs from the flat audioPerformer"];
+	[run expect:TGChatRowsMediaNumber(flat[@"docSize"]) == media.fileSize stage:@"media"
+		key:@"docSize" reason:@"typed fileSize differs from the flat docSize"];
+	[run expect:TGChatRowsMediaNumber(flat[@"docDownloadedSize"]) == media.downloadedSize stage:@"media"
+		key:@"docDownloadedSize" reason:@"typed downloadedSize differs from the flat docDownloadedSize"];
+	[run expect:TGChatRowsMediaNumber(flat[@"docLocal"]) != 0 == media.isDownloaded stage:@"media"
+		key:@"docLocal" reason:@"typed isDownloaded differs from the flat docLocal"];
+	[run expect:TGChatRowsMediaNumber(flat[@"docDownloading"]) != 0 == media.isDownloading stage:@"media"
+		key:@"docDownloading" reason:@"typed isDownloading differs from the flat docDownloading"];
+	[run expect:[TGChatRowsMediaString(flat[@"docPath"]) isEqualToString:media.localPath] stage:@"media"
+		key:@"docPath" reason:@"typed localPath differs from the flat docPath"];
+	[run expect:TGChatRowsMediaNumber(flat[@"stickerSetId"]) == media.stickerSetId stage:@"media"
+		key:@"stickerSetId" reason:@"typed stickerSetId differs from the flat stickerSetId"];
 }
 
 #define TGChatRowsReadRect(run, layout, path) \

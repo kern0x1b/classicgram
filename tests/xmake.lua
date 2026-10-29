@@ -28,6 +28,7 @@ local host_sources = {
     "../src/Wire/Flatten/TGFlattenMessage.m",
     "../src/Wire/Message/TGMessageModel.m",
     "../src/Wire/Message/TGMessagePresentation.m",
+    "../src/Wire/Message/TGMessageMedia.m",
     "../src/Wire/Flatten/TGDisappearingMedia.m",
     "../src/Wire/Flatten/TGFlattenFiles.m",
     "../src/TDLibClient/TGForumsDerivation.m",
