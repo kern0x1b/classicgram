@@ -5,6 +5,7 @@
 #import "TGProfileStyle.h"
 
 @class TDBusinessOpeningHours;
+@class TDChatMemberStatus;
 
 extern const NSInteger kPickerModeChatPhoto;
 extern const NSInteger kPickerModeStory;
@@ -60,7 +61,7 @@ extern const CGFloat kOverlayPagerHeight;
 @property (nonatomic, strong) NSArray *manageRows;
 @property (nonatomic, assign) BOOL canEditChat;
 @property (nonatomic, assign) BOOL chatAdmin;
-@property (nonatomic, strong) NSDictionary *myRights;
+@property (nonatomic, strong) TDChatMemberStatus *myStatus;
 @property (nonatomic, assign) BOOL channelChat;
 @property (nonatomic, assign) BOOL supergroupChat;
 @property (nonatomic, assign) NSInteger slowModeDelay;

@@ -175,7 +175,7 @@
 }
 
 + (void)myAdministratorRightsForChat:(int64_t)chatId
-						  completion:(void (^)(NSDictionary *rights, TDError *error))completion {
+						  completion:(void (^)(TDChatMemberStatus *status, TDError *error))completion {
 	[[TGClient shared] myRightsInChat:chatId completion:completion];
 }
 

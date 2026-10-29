@@ -1,6 +1,7 @@
 #import <Foundation/Foundation.h>
 
 @class TDChatInviteLinkMember;
+@class TDChatMemberStatus;
 @class TDError;
 @class TDReportChatResult;
 
@@ -101,7 +102,7 @@
 				   completion:(void (^)(NSArray *admins, TDError *error))completion;
 
 + (void)myAdministratorRightsForChat:(int64_t)chatId
-						  completion:(void (^)(NSDictionary *rights, TDError *error))completion;
+						  completion:(void (^)(TDChatMemberStatus *status, TDError *error))completion;
 
 + (void)inviteLinkCountsInGroup:(int64_t)chatId
 					 completion:(void (^)(NSArray *counts, TDError *error))completion;

@@ -1,6 +1,7 @@
 #import "TGClient.h"
 
 @class TDChatAdministrator;
+@class TDChatMemberStatus;
 @class TDChatInviteLink;
 @class TDChatInviteLinkInfo;
 @class TDChatInviteLinkMember;
@@ -35,7 +36,7 @@ NS_ASSUME_NONNULL_BEGIN
 				   completion:(void (^_Nullable)(NSArray<TDChatAdministrator *> *administrators, TDError *_Nullable error))completion;
 
 - (void)myRightsInChat:(int64_t)chatId
-			completion:(void (^ _Nullable)(NSDictionary *_Nullable rights, TDError *_Nullable error))completion;
+			completion:(void (^_Nullable)(TDChatMemberStatus *_Nullable status, TDError *_Nullable error))completion;
 
 - (void)canManageInviteLinksInChat:(int64_t)chatId
 						completion:(void (^ _Nullable)(BOOL canManage, TDError *_Nullable error))completion;

@@ -1,4 +1,5 @@
 #import "TGChatDerivation.h"
+#import "TGChatManagementDerivation.h"
 #import "TGClient+ChatStore.h"
 #import "TDLib.h"
 #import "TGClient+ChatState.h"
@@ -367,7 +368,7 @@ static NSDictionary *TGCMDict(id value) {
 }
 
 - (void)myRightsInChat:(int64_t)chatId
-			completion:(void (^)(NSDictionary *rights, TDError *error))completion {
+			completion:(void (^)(TDChatMemberStatus *status, TDError *error))completion {
 	int64_t myId = [self.me[@"id"] longLongValue];
 	if (!myId) {
 		if (completion)
@@ -383,36 +384,20 @@ static NSDictionary *TGCMDict(id value) {
 				completion(nil, error);
 				return;
 			}
-			TDChatMemberStatus *status = member.status;
-			NSString *title = member.tag ?: @"";
-			if (status.kind == TDChatMemberStatusKindChatMemberStatusCreator) {
-				completion(TGCMFlatRights(nil, YES, YES, ((TDChatMemberStatusCreator *)status).isAnonymous, title), nil);
-				return;
-			}
-			if (status.kind == TDChatMemberStatusKindChatMemberStatusAdministrator) {
-				completion(TGCMFlatRights(((TDChatMemberStatusAdministrator *)status).rights, NO, YES, NO, title), nil);
-				return;
-			}
-			BOOL isMember = status.kind == TDChatMemberStatusKindChatMemberStatusMember ||
-				status.kind == TDChatMemberStatusKindChatMemberStatusRestricted;
-			NSMutableDictionary *out = [TGCMFlatRights(nil, NO, NO, NO, title) mutableCopy];
-			out[@"isMember"] = @(isMember);
-			completion(out, nil);
+			completion(member.status, nil);
 		}];
 }
 
 - (void)canManageInviteLinksInChat:(int64_t)chatId
 						completion:(void (^)(BOOL canManage, TDError *error))completion {
-	[self myRightsInChat:chatId completion:^(NSDictionary *rights, TDError *error) {
+	[self myRightsInChat:chatId completion:^(TDChatMemberStatus *status, TDError *error) {
 		if (!completion)
 			return;
 		if (error) {
 			completion(NO, error);
 			return;
 		}
-		BOOL owner = [rights[@"isOwner"] boolValue];
-		BOOL invite = [rights[@"canInviteUsers"] boolValue];
-		completion(owner || invite, nil);
+		completion(TGChatMemberIsOwner(status) || TGChatMemberRights(status).canInviteUsers, nil);
 	}];
 }
 
@@ -992,24 +977,24 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 			return;
 		}
 
-		[strongSelf myRightsInChat:chatId completion:^(NSDictionary *rights, TDError *rightsError) {
+		[strongSelf myRightsInChat:chatId completion:^(TDChatMemberStatus *status, TDError *rightsError) {
 			TGClient *innerSelf = weakSelf;
 			if (rightsError || !innerSelf) {
 				completion(NO, isChannel, TGCMFlatComposerPermissions(nil, NO, YES, 0, 0),
 					rightsError ?: TGCMFailure(@"Client is gone"));
 				return;
 			}
-			if ([rights[@"isOwner"] boolValue]) {
+			if (TGChatMemberIsOwner(status)) {
 				completion(YES, isChannel, TGCMFlatComposerPermissions(nil, YES, YES, 0, 0), nil);
 				return;
 			}
-			if ([rights[@"isAdministrator"] boolValue]) {
-				BOOL canSend = isChannel ? [rights[@"canPostMessages"] boolValue] : YES;
+			if (TGChatMemberIsAdministrator(status)) {
+				BOOL canSend = isChannel ? TGChatMemberRights(status).canPostMessages : YES;
 				completion(canSend, isChannel, TGCMFlatComposerPermissions(nil, canSend, YES, 0, 0), nil);
 				return;
 			}
 
-			BOOL isMember = [rights[@"isMember"] boolValue];
+			BOOL isMember = TGChatMemberIsMember(status);
 			int64_t myId = [innerSelf.me[@"id"] longLongValue];
 			[innerSelf permissionsOfUser:myId
 								 inGroup:chatId
@@ -1067,7 +1052,7 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 		}
 		BOOL topicClosed = topic.info.isClosed;
 		BOOL topicIsOutgoing = topic.info.isOutgoing;
-		[strongSelf myRightsInChat:chatId completion:^(NSDictionary *rights, TDError *rightsError) {
+		[strongSelf myRightsInChat:chatId completion:^(TDChatMemberStatus *status, TDError *rightsError) {
 			TGClient *innerSelf = weakSelf;
 			if (rightsError || !innerSelf) {
 				if (completion)
@@ -1075,7 +1060,7 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 						rightsError ?: TGCMFailure(@"Client is gone"));
 				return;
 			}
-			BOOL canManageTopics = [rights[@"canManageTopics"] boolValue];
+			BOOL canManageTopics = TGChatMemberIsOwner(status) || TGChatMemberRights(status).canManageTopics;
 			[innerSelf canSendInChat:chatId completion:^(BOOL canSend, BOOL isChannel, NSDictionary *permissions, TDError *sendError) {
 				if (sendError) {
 					if (completion)

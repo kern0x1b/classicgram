@@ -14,33 +14,6 @@ NSString *TGCMStatusName(TDChatMemberStatus *status) {
 	return @"member";
 }
 
-NSDictionary *TGCMFlatRights(TDChatAdministratorRights *rights, BOOL isOwner,
-	BOOL isAdministrator, BOOL isAnonymous, NSString *customTitle) {
-	return @{
-		@"canManageChat" : @(isOwner || rights.canManageChat),
-		@"canChangeInfo" : @(isOwner || rights.canChangeInfo),
-		@"canPostMessages" : @(isOwner || rights.canPostMessages),
-		@"canEditMessages" : @(isOwner || rights.canEditMessages),
-		@"canDeleteMessages" : @(isOwner || rights.canDeleteMessages),
-		@"canInviteUsers" : @(isOwner || rights.canInviteUsers),
-		@"canRestrictMembers" : @(isOwner || rights.canRestrictMembers),
-		@"canPinMessages" : @(isOwner || rights.canPinMessages),
-		@"canManageTopics" : @(isOwner || rights.canManageTopics),
-		@"canPromoteMembers" : @(isOwner || rights.canPromoteMembers),
-		@"canManageVideoChats" : @(isOwner || rights.canManageVideoChats),
-		@"canPostStories" : @(isOwner || rights.canPostStories),
-		@"canEditStories" : @(isOwner || rights.canEditStories),
-		@"canDeleteStories" : @(isOwner || rights.canDeleteStories),
-		@"canManageDirectMessages" : @(isOwner || rights.canManageDirectMessages),
-		@"canManageTags" : @(isOwner || rights.canManageTags),
-		@"isAnonymous" : @(isOwner ? isAnonymous : rights.isAnonymous),
-		@"isOwner" : @(isOwner),
-		@"isAdministrator" : @(isOwner || isAdministrator),
-		@"isMember" : @(isOwner || isAdministrator),
-		@"customTitle" : customTitle ?: @"",
-	};
-}
-
 NSDictionary *TGCMFlatPermissions(TDChatPermissions *permissions) {
 	return @{
 		@"sendMessages" : @(permissions.canSendBasicMessages),
@@ -193,8 +166,15 @@ static NSInteger TGCMRightsDiffCount(NSDictionary *before, NSDictionary *after) 
 }
 
 static NSInteger TGCMAdminRightsDiffCount(TDChatAdministratorRights *oldRights, TDChatAdministratorRights *newRights) {
-	return TGCMRightsDiffCount(TGCMFlatRights(oldRights, NO, YES, NO, @""),
-		TGCMFlatRights(newRights, NO, YES, NO, @""));
+	return (oldRights.canManageChat != newRights.canManageChat) + (oldRights.canChangeInfo != newRights.canChangeInfo) +
+		(oldRights.canPostMessages != newRights.canPostMessages) + (oldRights.canEditMessages != newRights.canEditMessages) +
+		(oldRights.canDeleteMessages != newRights.canDeleteMessages) + (oldRights.canInviteUsers != newRights.canInviteUsers) +
+		(oldRights.canRestrictMembers != newRights.canRestrictMembers) + (oldRights.canPinMessages != newRights.canPinMessages) +
+		(oldRights.canManageTopics != newRights.canManageTopics) + (oldRights.canPromoteMembers != newRights.canPromoteMembers) +
+		(oldRights.canManageVideoChats != newRights.canManageVideoChats) + (oldRights.canPostStories != newRights.canPostStories) +
+		(oldRights.canEditStories != newRights.canEditStories) + (oldRights.canDeleteStories != newRights.canDeleteStories) +
+		(oldRights.canManageDirectMessages != newRights.canManageDirectMessages) + (oldRights.canManageTags != newRights.canManageTags) +
+		(oldRights.isAnonymous != newRights.isAnonymous);
 }
 
 static NSInteger TGCMPermissionsDiffCount(TDChatPermissions *oldPermissions, TDChatPermissions *newPermissions) {

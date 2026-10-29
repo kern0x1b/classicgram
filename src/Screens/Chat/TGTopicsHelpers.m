@@ -37,11 +37,6 @@ NSString *TGTopicDate(NSTimeInterval unix) {
 	return [TGDateUtils stringForMessageListDate:(int)unix] ?: @"";
 }
 
-BOOL TGTopicFlag(NSDictionary *topic, NSString *key) {
-	id value = [topic isKindOfClass:[NSDictionary class]] ? topic[key] : nil;
-	return [value isKindOfClass:[NSNumber class]] && [value boolValue];
-}
-
 NSString *TGTopicInitial(NSString *name) {
 	if (!name.length)
 		return @"?";
