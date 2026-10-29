@@ -21,6 +21,30 @@ The diff is the list of what Telegram changed. Then point the `tdlib` package in
 and build. A new variant falls through the `default` of a `switch` without a warning, so `tools/tdlib/variants.lua`
 and its host test (see Checks) say which new variants no flatten source names.
 
+## Strict decoding
+
+Every decodable class has two entry points. `objectWithJSON:` is lenient: a wrong-typed field reads as 0, NO, `@""`
+or nil, and it stays exactly as it is for existing callers. `objectWithJSON:error:` is strict and returns nil with an
+error for the first problem it finds, so a caller never receives a value that was defaulted silently.
+
+The rule the strict entry point applies, in the order it checks:
+
+- The object must be a JSON object whose `@type` is the class's constructor name, or an abstract type's known variant.
+  An abstract type whose `@type` is missing or unknown fails with `<Type> unsupported variant <name>`.
+- A field that is absent from the JSON takes the default TDLib defines for its type: 0, false, an empty string or
+  bytes, an empty array, or no object. Absence is valid, so a strict decoder never requires a field to be present.
+- A field that is present must have the JSON type of its schema type: `int32`, `int53` and `double` are numbers;
+  `int64` is a decimal string, because TDLib writes 64-bit ids as strings, and a number is rejected; `Bool` is a
+  boolean; `string` and `bytes` are strings; a vector is an array of its element type, checked element by element;
+  an object-typed field is an object.
+- JSON `null` in an object-typed field is absent, because TDLib writes `null` for an absent optional object. A `null`
+  anywhere else is a wrong type.
+- A nested object is checked by its own strict decoder, and its error is wrapped with the parent field's path, so
+  the message reads from the outside in: `TDFormattedText.entities[0]: TDTextEntity.type expected object, got string`.
+
+An error is a `TDError` with code 500 and a message that names the type, the field path, the expected JSON type and
+the actual JSON type. The strict check covers JSON types only; it does not check that an `int32` fits in 32 bits.
+
 ## Typed answers
 
 `[client sendFunction:request typedCompletion:^(id result, TDError *error) { ... }]` sends the same raw request as
