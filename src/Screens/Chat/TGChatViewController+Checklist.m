@@ -134,15 +134,39 @@
 	NSArray *tasks = m[@"checklistTasks"];
 	if (!messageId || index >= tasks.count)
 		return;
-	if (![m[@"canBeEdited"] boolValue])
-		return;
 
 	NSDictionary *task = tasks[index];
+	int32_t taskId = [task[@"id"] intValue];
 	id text = task[@"text"];
+	NSString *taskText = [text isKindOfClass:NSString.class] ? text : @"";
 
+	__weak typeof(self) weakSelf = self;
+	[[TGClient shared] canEditMessage:messageId
+							   inChat:self.chatId
+						   completion:^(BOOL canEdit, TDError *error) {
+		TGChatViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		switch (TGChecklistTaskMenuOutcomeFor(error != nil, canEdit)) {
+			case TGChecklistTaskMenuOutcomeOffer:
+				[strongSelf presentChecklistTaskMenuForMessage:messageId taskId:taskId text:taskText];
+				break;
+			case TGChecklistTaskMenuOutcomeHide:
+				break;
+			case TGChecklistTaskMenuOutcomeFailed:
+				[TGSnackbar showInView:strongSelf.view
+								   text:TGStr_Toast_CouldNotEditChecklistTask()
+								seconds:3
+							   onCommit:nil];
+				break;
+		}
+	}];
+}
+
+- (void)presentChecklistTaskMenuForMessage:(int64_t)messageId taskId:(int32_t)taskId text:(NSString *)text {
 	self.checklistMenuMessageId = messageId;
-	self.checklistMenuTaskId = [task[@"id"] intValue];
-	self.checklistMenuTaskText = [text isKindOfClass:NSString.class] ? text : @"";
+	self.checklistMenuTaskId = taskId;
+	self.checklistMenuTaskText = text;
 
 	UIActionSheet *sheetAlloc = [UIActionSheet alloc];
 	UIActionSheet *sheet = [sheetAlloc initWithTitle:nil
@@ -153,7 +177,7 @@
 		TGStr_Chat_Todo_ContextMenu_DeleteTask(), nil];
 	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.tag = kChecklistTaskMenuSheetTag;
-	NSIndexPath *path = [NSIndexPath indexPathForRow:row inSection:0];
+	NSIndexPath *path = [NSIndexPath indexPathForRow:[self rowForMessageId:messageId] inSection:0];
 	UITableViewCell *cell = [self.table cellForRowAtIndexPath:path];
 	[sheet tg_showFromRect:cell.frame inView:self.table];
 }

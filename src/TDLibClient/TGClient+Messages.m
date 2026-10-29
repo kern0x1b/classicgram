@@ -309,6 +309,22 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 
 #pragma mark - editing
 
+- (void)canEditMessage:(int64_t)messageId
+				inChat:(int64_t)chatId
+			completion:(void (^)(BOOL canEdit, TDError *error))completion {
+	[self tdGetMessagePropertiesStrictWithChatId:chatId
+									   messageId:messageId
+									  completion:^(TDMessageProperties *properties, TDError *error) {
+		if (!completion)
+			return;
+		if (error) {
+			completion(NO, error);
+			return;
+		}
+		completion(properties.canBeEdited, nil);
+	}];
+}
+
 - (void)propertiesOfMessage:(int64_t)messageId
 					 inChat:(int64_t)chatId
 				 completion:(void (^)(NSDictionary *))completion {
