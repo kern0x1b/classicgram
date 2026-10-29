@@ -159,9 +159,3 @@ extern const NSUInteger kSearchRecentsLimit;
 - (void)presentRowActionsForRow:(NSDictionary *)row identifier:(NSString *)identifier;
 - (void)removeModelRow:(NSDictionary *)row;
 @end
-
-@interface TGSearchViewController (Internal)
-
-- (void)loadOutgoingDocuments:(NSUInteger)generation;
-
-@end
