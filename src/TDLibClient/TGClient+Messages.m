@@ -552,7 +552,7 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 			completion(NO, error);
 			return;
 		}
-		completion(TGMessagesContainsMessageId(pinned, messageId), nil);
+		completion(TGMessagesContainsMessageId([pinned valueForKey:@"flat"], messageId), nil);
 	}];
 }
 

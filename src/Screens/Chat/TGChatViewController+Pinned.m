@@ -60,7 +60,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 		if (!strongSelf || error)
 			return;
 		if (found.count || strongSelf.threadId != 0 || strongSelf.savedTopicId != 0) {
-			[strongSelf adoptPinnedMessages:found];
+			[strongSelf adoptPinnedMessages:[found valueForKey:@"flat"]];
 			return;
 		}
 		[[TGClient shared] pinnedMessageForChat:strongSelf.chatId completion:^(NSDictionary *m, TDError *innerError) {
