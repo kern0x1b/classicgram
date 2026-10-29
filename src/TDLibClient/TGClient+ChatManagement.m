@@ -15,6 +15,7 @@
 #import "TGClient+Private.h"
 #import "TGClient+SecretChats.h"
 #import "TGClient+TypedAnswer.h"
+#import "TGClient+TDSenders.h"
 #import "TGDateUtils.h"
 #import "TGFlattenChatManagement.h"
 #import "TGFlattenContacts.h"
@@ -1125,28 +1126,8 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 		}];
 }
 
-- (void)userProfile:(int64_t)userId completion:(void (^)(NSDictionary *info, TDError *error))completion {
-	[self sendFunction:[[TDGetUserFullInfo alloc] initWithUserId:userId]
-		typedCompletion:^(TDUserFullInfo *full, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, error);
-				return;
-			}
-			NSString *birthday = TGBirthdateText(full.birthdate) ?: @"";
-			completion(@{@"bio" : full.bio.text ?: @"",
-				@"bioEntities" : full.bio.entities ?: @[],
-				@"commonGroups" : @(full.groupInCommonCount),
-				@"birthday" : birthday,
-
-				@"canCall" : @(full.canBeCalled),
-				@"canVideoCall" : @(full.supportsVideoCalls),
-				@"hasPersonalPhoto" : @(full.personalPhoto != nil),
-				@"businessHours" : full.businessInfo.openingHours ?: [NSNull null],
-			},
-				nil);
-		}];
+- (void)userProfile:(int64_t)userId completion:(void (^)(TDUserFullInfo *info, TDError *error))completion {
+	[self tdGetUserFullInfoWithUserId:userId completion:completion];
 }
 
 - (void)chatProfile:(int64_t)chatId completion:(void (^)(NSDictionary *info, TDError *error))completion {

@@ -348,7 +348,7 @@
 	[[TGClient shared] userInfo:userId completion:completion];
 }
 
-+ (void)userProfile:(int64_t)userId completion:(void (^)(NSDictionary *info, TDError *error))completion {
++ (void)userProfile:(int64_t)userId completion:(void (^)(TDUserFullInfo *info, TDError *error))completion {
 	[[TGClient shared] userProfile:userId completion:completion];
 }
 

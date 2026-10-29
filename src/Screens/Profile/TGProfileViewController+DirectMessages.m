@@ -15,6 +15,7 @@
 #import "TGStrings.h"
 #import "TGProfileService.h"
 #import "TGContactsService.h"
+#import "TGFlattenContacts.h"
 #import "TGFileDownloadService.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
@@ -906,21 +907,17 @@
 
 - (void)loadFullUserProfile {
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService userProfile:self.userId completion:^(NSDictionary *info, TDError *error) {
-		if (error || ![info isKindOfClass:[NSDictionary class]])
+	[TGProfileService userProfile:self.userId completion:^(TDUserFullInfo *info, TDError *error) {
+		if (error)
 			return;
-		weakSelf.profileBio = TGProfileText(info[@"bio"]);
-		weakSelf.profileBioEntities = [info[@"bioEntities"] isKindOfClass:[NSArray class]]
-			? info[@"bioEntities"]
-			: @[];
-		weakSelf.profileBirthdayText = TGProfileText(info[@"birthday"]);
-		weakSelf.profileCommonGroupCount =
-			TGProfileNumberText(info[@"commonGroups"]).integerValue;
-		weakSelf.personalPhoto = TGProfileBool(info[@"hasPersonalPhoto"]);
-		weakSelf.canCall = TGProfileBool(info[@"canCall"]);
-		weakSelf.canVideoCall = TGProfileBool(info[@"canVideoCall"]);
-		id hours = info[@"businessHours"];
-		weakSelf.businessHours = [hours isKindOfClass:TDBusinessOpeningHours.class] ? hours : nil;
+		weakSelf.profileBio = TGProfileText(info.bio.text);
+		weakSelf.profileBioEntities = info.bio.entities ?: @[];
+		weakSelf.profileBirthdayText = TGProfileText(TGBirthdateText(info.birthdate));
+		weakSelf.profileCommonGroupCount = info.groupInCommonCount;
+		weakSelf.personalPhoto = info.personalPhoto != nil;
+		weakSelf.canCall = info.canBeCalled;
+		weakSelf.canVideoCall = info.supportsVideoCalls;
+		weakSelf.businessHours = info.businessInfo.openingHours;
 		weakSelf.fullProfileLoaded = YES;
 		[weakSelf rebuildDetailRows];
 	}];
