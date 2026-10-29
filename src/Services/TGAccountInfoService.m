@@ -1,7 +1,7 @@
 #import "TGAccountInfoService.h"
 #import "TGClient+Account.h"
 #import "TGClient+Premium.h"
-#import "TGFlattenAccount.h"
+#import "TGAccountDerivation.h"
 #import "TDLib.h"
 
 @implementation TGAccountInfoService

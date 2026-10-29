@@ -1,5 +1,5 @@
 #import "TGEmojiStatusPickerViewController.h"
-#import "TGFlattenAccount.h"
+#import "TGAccountDerivation.h"
 #import "TDLib.h"
 #import "TGEmojiStatusPickerScreen.h"
 #import "TGTableRow.h"

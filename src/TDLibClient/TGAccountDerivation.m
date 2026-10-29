@@ -1,4 +1,4 @@
-#import "TGFlattenAccount.h"
+#import "TGAccountDerivation.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGFlattenValues.h"

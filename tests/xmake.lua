@@ -218,7 +218,7 @@ local host_sources = {
     "../src/Utilities/TGStringTruncation.m",
     "../src/Wire/Flatten/TGFlattenWebLinks.m",
     "../src/Wire/Flatten/TGFlattenChatManagement.m",
-    "../src/Wire/Flatten/TGFlattenAccount.m",
+    "../src/TDLibClient/TGAccountDerivation.m",
     "../src/Screens/Chat/TGTopicMuteText.m",
     "../src/Screens/Chat/TGLiveLocationExpiry.m",
     "../src/Screens/Chat/TGBurnLabelLine.m",

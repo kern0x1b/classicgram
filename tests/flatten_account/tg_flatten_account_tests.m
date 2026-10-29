@@ -1,5 +1,5 @@
 #import "tg_flatten_account_tests.h"
-#import "../../src/Wire/Flatten/TGFlattenAccount.h"
+#import "../../src/TDLibClient/TGAccountDerivation.h"
 #import "TDAuthenticationCodeType.h"
 #import "TDChatPhotos.h"
 #import "TDAudios.h"

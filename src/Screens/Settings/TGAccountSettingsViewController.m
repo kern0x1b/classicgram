@@ -1,5 +1,5 @@
 #import "TGSnackbar.h"
-#import "TGFlattenAccount.h"
+#import "TGAccountDerivation.h"
 #import "TDLib.h"
 #import "TGGroupedCaption.h"
 #import "TGListBackground.h"
