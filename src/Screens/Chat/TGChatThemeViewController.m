@@ -111,9 +111,8 @@ static void TGCTComplain(NSString *message) {
 	[rows addObject:[[none tappedWith:^{ [weakSelf applyTheme:@""]; }]
 		checkedWhen:self.currentLoaded && !self.currentThemeName.length]];
 
-	NSArray *themes = [[TGClient shared] emojiChatThemeRows];
-	[themes enumerateObjectsUsingBlock:^(NSDictionary *theme, NSUInteger index, BOOL *stop) {
-		NSString *name = theme[@"name"];
+	NSArray<NSString *> *names = [[TGClient shared] emojiChatThemeNames];
+	[names enumerateObjectsUsingBlock:^(NSString *name, NSUInteger index, BOOL *stop) {
 		TGTableRow *row = [[TGTableRow subtitleRowWithIdentifier:[NSString stringWithFormat:@"theme.%lu", (unsigned long)index]
 														   title:name
 														subtitle:nil

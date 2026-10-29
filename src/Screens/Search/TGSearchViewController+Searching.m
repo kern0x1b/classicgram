@@ -16,7 +16,7 @@
 #import "AppDelegate.h"
 #import "TGImageDecode.h"
 #import "TGClient+Search.h"
-#import "TGFlattenSavedMessages.h"
+#import "TGMessageModel.h"
 #import "TGSearchDerivation.h"
 #import "TGChatSummary.h"
 #import "TGClient+ChatList.h"

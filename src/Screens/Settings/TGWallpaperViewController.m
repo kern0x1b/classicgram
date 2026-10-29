@@ -20,7 +20,7 @@
 #import "TGThemeGeometry.h"
 #import "TDError.h"
 #import "TDLib.h"
-#import "TGFlattenAppSettings.h"
+#import "TGAppSettingsBackground.h"
 
 static NSArray *TGWallpaperBuiltinNames(void) {
 	return @[ TGStr_WallpaperPreview_Pattern(),

@@ -9,7 +9,7 @@
 #import "TGClient+Premium.h"
 #import "TDError.h"
 #import "TDLib.h"
-#import "TGFlattenAppSettings.h"
+#import "TGAppSettingsBackground.h"
 #import "TGHexColour.h"
 
 static void TGCBComplain(NSString *message) {

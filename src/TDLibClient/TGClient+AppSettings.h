@@ -4,6 +4,7 @@
 @class TDError;
 @class TDUpdateEmojiChatThemes;
 @class TDUpdateWebBrowserSettings;
+@class TDThemeSettings;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -78,13 +79,13 @@ NS_ASSUME_NONNULL_BEGIN
 				 forChat:(int64_t)chatId
 			  completion:(void (^ _Nullable)(TDError *error))completion;
 
-- (NSArray *)emojiChatThemeRows;
+- (NSArray<NSString *> *)emojiChatThemeNames;
 
 - (void)chatThemeEmojiForChat:(int64_t)chatId
 				   completion:(void (^ _Nullable)(NSString *emoji, TDError *error))completion;
 
-- (void)chatThemeColoursForChat:(int64_t)chatId
-					 completion:(void (^ _Nullable)(NSDictionary *colours, TDError *error))completion;
+- (void)chatThemeSettingsForChat:(int64_t)chatId
+					  completion:(void (^ _Nullable)(TDThemeSettings *_Nullable settings, BOOL unresolved, TDError *_Nullable error))completion;
 
 - (void)handleUpdateEmojiChatThemes:(TDUpdateEmojiChatThemes *)update;
 
