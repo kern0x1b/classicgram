@@ -504,7 +504,7 @@
 			[weakSelf askForNewNumberPrefilled:@"+"];
 			return;
 		}
-		[[TGClient shared] countriesWithCompletion:^(TDCountries *known, TDError *countriesError) {
+		[[TGClient shared] tdGetCountriesWithCompletion:^(TDCountries *known, TDError *countriesError) {
 			NSString *prefill = @"+";
 			for (TDCountryInfo *country in known.countries) {
 				if (![country.countryCode isEqualToString:countryCode])
@@ -710,7 +710,7 @@
 	}
 	if ([title isEqualToString:TGStr_Login_HaveNotReceivedCodeInternal()]) {
 		TGClient *client = [TGClient shared];
-		[client reportChangePhoneNumberCodeMissing:nil completion:^(TDError *error) {
+		[client tdReportPhoneNumberCodeMissingWithMobileNetworkCode:@"" completion:^(__unused TDOk *ok, TDError *error) {
 			[weakSelf reportResult:!error title:TGStr_Settings_PhoneNumber()
 						   success:TGStr_Settings_TelegramWasToldTheCodeNeverArrived()
 						   failure:TGFriendlyErrorText(error.message, TGStr_Settings_TelegramWouldNotTakeThatReport())];
@@ -719,7 +719,7 @@
 	}
 	if (!typed.length)
 		return;
-	[[TGClient shared] checkChangePhoneNumberCode:typed completion:^(TDError *error) {
+	[[TGClient shared] tdCheckPhoneNumberCodeWithCode:(typed ?: @"") completion:^(__unused TDOk *ok, TDError *error) {
 		if (!error) {
 			[weakSelf stopNumberCodeCountdown];
 			[weakSelf reload];

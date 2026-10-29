@@ -3,6 +3,7 @@
 #import "TGCountryPickerRowData.h"
 #import "TGStringTruncation.h"
 #import "TGClient+Account.h"
+#import "TGClient+TDSenders.h"
 #import "TDLib.h"
 #import "TGTheme.h"
 #import "TGTableRow.h"
@@ -95,7 +96,7 @@ static NSArray *TGPhoneCountries(void) {
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] countriesWithCompletion:^(TDCountries *known, TDError *error) {
+	[[TGClient shared] tdGetCountriesWithCompletion:^(TDCountries *known, TDError *error) {
 		if (error)
 			return;
 		NSMutableArray *countries = [NSMutableArray array];

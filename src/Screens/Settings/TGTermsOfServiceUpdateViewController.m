@@ -5,6 +5,7 @@
 #import "TGClient.h"
 #import "TGClient+Account.h"
 #import "TGClient+Privacy.h"
+#import "TGClient+TDSenders.h"
 #import "TDLib.h"
 #import "TGTheme.h"
 #import "TGSecurityStepViewController.h"
@@ -84,7 +85,7 @@ static void TGTermsOfServiceComplain(NSString *message) {
 	[self refreshScreen];
 	NSString *termsId = self.termsId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] acceptTermsOfService:termsId completion:^(TDError *error) {
+	[[TGClient shared] tdAcceptTermsOfServiceWithTermsOfServiceId:(termsId ?: @"") completion:^(__unused TDOk *ok, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

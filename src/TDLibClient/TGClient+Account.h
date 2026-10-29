@@ -38,8 +38,6 @@ extern NSString *const TGTermsOfServiceDidChangeNotification;
 - (void)handleUpdateTermsOfService:(TDUpdateTermsOfService *)update;
 - (void)clearPendingTermsOfService;
 
-- (void)countriesWithCompletion:(void (^ _Nullable)(TDCountries * _Nullable countries, TDError * _Nullable error))completion;
-
 - (void)bioForUser:(int64_t)userId
 		completion:(void (^ _Nullable)(TDFormattedText * _Nullable bio, TDError * _Nullable error))completion;
 
@@ -75,8 +73,6 @@ extern NSString *const TGTermsOfServiceDidChangeNotification;
 					 lastName:(NSString *)lastName
 				   completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
-- (void)acceptTermsOfService:(NSString *)termsId completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
-
 - (void)setAuthenticationEmailAddress:(NSString *)emailAddress
 						   completion:(void (^ _Nullable)(TDAuthorizationStateWaitEmailCode * _Nullable state, TDError * _Nullable error))completion;
 
@@ -100,13 +96,7 @@ extern NSString *const TGTermsOfServiceDidChangeNotification;
 - (void)sendChangePhoneNumberCode:(NSString *)phoneNumber
 					   completion:(void (^ _Nullable)(TDAuthenticationCodeInfo * _Nullable info, TDError * _Nullable error))completion;
 
-- (void)checkChangePhoneNumberCode:(NSString *)code
-						completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
-
 - (void)resendChangePhoneNumberCodeWithCompletion:(void (^ _Nullable)(TDAuthenticationCodeInfo * _Nullable info, TDError * _Nullable error))completion;
-
-- (void)reportChangePhoneNumberCodeMissing:(nullable NSString *)mobileNetworkCode
-								completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)setLoginEmailAddress:(NSString *)emailAddress
 				  completion:(void (^ _Nullable)(TDEmailAddressAuthenticationCodeInfo * _Nullable info, TDError * _Nullable error))completion;
@@ -123,12 +113,6 @@ extern NSString *const TGTermsOfServiceDidChangeNotification;
 - (void)checkEmailAddressVerificationCode:(NSString *)code completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)usernamesWithCompletion:(void (^ _Nullable)(TDUsernames * _Nullable usernames, TDError * _Nullable error))completion;
-
-- (void)setUsername:(NSString *)username
-			 active:(BOOL)active
-		 completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
-
-- (void)reorderActiveUsernames:(NSArray<NSString *> *)usernames completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)setProfilePhotoAtPath:(NSString *)path completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
@@ -153,8 +137,6 @@ extern NSString *const TGTermsOfServiceDidChangeNotification;
 			lastName:(NSString *)lastName
 		  completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
-- (void)setBio:(NSString *)bio completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
-
 - (void)profileAudiosForUser:(int64_t)userId
 					  offset:(NSInteger)offset
 					   limit:(NSInteger)limit
@@ -170,17 +152,11 @@ extern NSString *const TGTermsOfServiceDidChangeNotification;
 
 - (void)logOutWithCompletion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
-- (void)setUsername:(NSString *)username completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
-
 - (void)clearLocalDatabaseWithCompletion:(void (^ _Nullable)(long long freed, TDError * _Nullable error))completion;
 
 - (void)giftsForUser:(int64_t)userId completion:(void (^ _Nullable)(TDReceivedGifts * _Nullable gifts, TDError * _Nullable error))completion;
 
 - (void)premiumStateWithCompletion:(void (^ _Nullable)(NSString * _Nullable state, TDError * _Nullable error))completion;
-
-- (void)sendCode:(NSString *)code;
-
-- (void)sendPassword:(NSString *)password;
 
 - (void)deleteAccountWithReason:(NSString *)reason
 					   password:(NSString *)password
