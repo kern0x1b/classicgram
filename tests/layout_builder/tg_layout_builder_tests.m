@@ -519,26 +519,50 @@ TGTestOutcome TGLayoutBuilderTestZeroCommentThreadShowsLeaveACommentRow(void) {
 }
 
 static TGMessageItem *TGTestPollItem(BOOL closed, BOOL isQuiz, BOOL allowsRevoting) {
+	NSDictionary *typed = @{
+		@"@type" : @"message",
+		@"id" : @9093,
+		@"is_outgoing" : @NO,
+		@"date" : @1700000000,
+		@"content" : @{
+			@"@type" : @"messagePoll",
+			@"poll" : @{
+				@"@type" : @"poll",
+				@"id" : @"1",
+				@"question" : @{@"@type" : @"formattedText", @"text" : @"Pick one"},
+				@"options" : @[
+					@{@"@type" : @"pollOption",
+						@"id" : @"0",
+						@"text" : @{@"@type" : @"formattedText", @"text" : @"First"},
+						@"voter_count" : @1,
+						@"vote_percentage" : @100,
+						@"is_chosen" : @YES},
+					@{@"@type" : @"pollOption",
+						@"id" : @"1",
+						@"text" : @{@"@type" : @"formattedText", @"text" : @"Second"},
+						@"voter_count" : @0,
+						@"vote_percentage" : @0,
+						@"is_chosen" : @NO},
+				],
+				@"total_voter_count" : @1,
+				@"is_anonymous" : @YES,
+				@"is_closed" : @(closed),
+				@"allows_multiple_answers" : @NO,
+				@"allows_revoting" : @(allowsRevoting),
+				@"type" : isQuiz
+					? @{@"@type" : @"pollTypeQuiz", @"correct_option_ids" : @[]}
+					: @{@"@type" : @"pollTypeRegular", @"allow_adding_options" : @NO},
+			},
+			@"can_add_option" : @NO,
+		},
+	};
 	NSDictionary *flat = @{
-		@"id"                        : @9093,
-		@"kind"                      : @"messagePoll",
-		@"outgoing"                  : @NO,
-		@"date"                      : @1700000000,
-		@"pollQuestion"              : @"Pick one",
-		@"pollOptions"               : @[
-			@{@"id" : @"0", @"text" : @"First", @"vote_percentage" : @100, @"is_chosen" : @YES},
-			@{@"id" : @"1", @"text" : @"Second", @"vote_percentage" : @0, @"is_chosen" : @NO},
-		],
-		@"pollTotal"                 : @1,
-		@"pollClosed"                : @(closed),
-		@"pollAnonymous"             : @YES,
-		@"pollCanAddOption"          : @NO,
-		@"pollIsQuiz"                : @(isQuiz),
-		@"pollAllowsMultipleAnswers" : @NO,
-		@"pollAllowsRevoting"        : @(allowsRevoting),
-		@"pollCorrectOptionId"       : @(-1),
-		@"pollExplanation"           : @"",
-		@"pollExplanationEntities"   : @[],
+		TGMessageModelKey : [TDMessage objectWithJSON:typed],
+		@"id" : @9093,
+		@"kind" : @"messagePoll",
+		@"outgoing" : @NO,
+		@"date" : @1700000000,
+		@"pollExplanationEntities" : @[],
 	};
 	return [TGMessageItemBuilder itemFromFlatMessage:flat
 											  chatId:7

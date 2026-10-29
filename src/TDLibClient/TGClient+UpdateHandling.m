@@ -1016,13 +1016,13 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 }
 
 - (void)handleUpdatePoll:(NSDictionary *)obj {
-	NSDictionary *fields = TGFlattenPollFields(obj[@"poll"], nil);
-	if (![fields[@"pollId"] longLongValue])
+	TDPoll *poll = [TDPoll objectWithJSON:obj[@"poll"]];
+	if (!poll.identifier)
 		return;
 	[[NSNotificationCenter defaultCenter]
 		postNotificationName:TGPollDidChangeNotification
 					  object:self
-					userInfo:@{TGPollDataKey : fields}];
+					userInfo:@{TGPollDataKey : poll}];
 }
 
 - (void)handleUpdateDeleteMessages:(NSDictionary *)obj {

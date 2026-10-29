@@ -1,4 +1,7 @@
 #import <Foundation/Foundation.h>
 
-NSArray *TGMessagesWithUpdatedPoll(NSArray *messages, NSDictionary *pollFields,
-		NSIndexSet **changedIndexes);
+@class TDMessage;
+@class TDPoll;
+
+TDMessage *TGMessagePollUpdated(TDMessage *message, TDPoll *poll);
+NSArray *TGMessagesWithUpdatedPoll(NSArray *messages, TDPoll *poll, NSIndexSet **changedIndexes);

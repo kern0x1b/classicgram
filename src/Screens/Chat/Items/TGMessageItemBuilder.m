@@ -215,40 +215,33 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 											 coverHeight:coverH ? coverH.integerValue : 0];
 		}
 		case TGMessageContentKindPoll: {
-			NSArray *rawOptions = [flat[@"pollOptions"] isKindOfClass:NSArray.class]
-				? flat[@"pollOptions"]
-				: @[];
-			NSMutableArray<TGPollOption *> *options = [NSMutableArray arrayWithCapacity:rawOptions.count];
-			for (NSDictionary *option in rawOptions) {
-				if (![option isKindOfClass:NSDictionary.class])
-					continue;
-				id optionText = option[@"text"];
-				if ([optionText isKindOfClass:NSDictionary.class])
-					optionText = optionText[@"text"];
-				NSString *optionId = [option[@"id"] isKindOfClass:NSString.class]
-					? option[@"id"]
-					: [option[@"id"] description];
+			TDPoll *poll = TGMessagePoll(flat);
+			TDMessagePoll *messagePoll = [TGMessageModel(flat).content isKindOfClass:TDMessagePoll.class]
+				? (TDMessagePoll *)TGMessageModel(flat).content
+				: nil;
+			TDPollTypeQuiz *quiz = poll.type.kind == TDPollTypeKindPollTypeQuiz ? (TDPollTypeQuiz *)poll.type : nil;
+			NSInteger correctOptionId = quiz.correctOptionIds.firstObject ? quiz.correctOptionIds.firstObject.integerValue : -1;
+			NSMutableArray<TGPollOption *> *options = [NSMutableArray arrayWithCapacity:poll.options.count];
+			for (TDPollOption *option in poll.options) {
 				TGPollOption *pollOption = [TGPollOption alloc];
-				pollOption = [pollOption initWithOptionId:optionId ?: @""
-													 text:[optionText isKindOfClass:NSString.class] ? optionText : @""
-										   votePercentage:[option[@"vote_percentage"] integerValue]
-												 isChosen:[option[@"is_chosen"] boolValue]];
+				pollOption = [pollOption initWithOptionId:option.identifier ?: @""
+													 text:option.text.text ?: @""
+										   votePercentage:option.votePercentage
+												 isChosen:option.isChosen];
 				[options addObject:pollOption];
 			}
 			TGPollContent *pollContent = [TGPollContent alloc];
-			return [pollContent initWithQuestion:flat[@"pollQuestion"] ?: @""
+			return [pollContent initWithQuestion:poll.question.text ?: @""
 										 options:options
-								 totalVoterCount:[flat[@"pollTotal"] integerValue]
-										isClosed:[flat[@"pollClosed"] boolValue]
-									 isAnonymous:[flat[@"pollAnonymous"] boolValue]
-									canAddOption:[flat[@"pollCanAddOption"] boolValue]
-										  isQuiz:[flat[@"pollIsQuiz"] boolValue]
-						   allowsMultipleAnswers:[flat[@"pollAllowsMultipleAnswers"] boolValue]
-							  allowsRevoting:[flat[@"pollAllowsRevoting"] boolValue]
-								 correctOptionId:[flat[@"pollCorrectOptionId"] integerValue]
-									 explanation:[flat[@"pollExplanation"] isKindOfClass:NSString.class]
-					? flat[@"pollExplanation"]
-					: @""
+								 totalVoterCount:poll.totalVoterCount
+										isClosed:poll.isClosed
+									 isAnonymous:poll.isAnonymous
+									canAddOption:messagePoll.canAddOption
+										  isQuiz:quiz != nil
+						   allowsMultipleAnswers:poll.allowsMultipleAnswers
+								  allowsRevoting:poll.allowsRevoting
+								 correctOptionId:correctOptionId
+									 explanation:quiz.explanation.text ?: @""
 							 explanationEntities:[flat[@"pollExplanationEntities"] isKindOfClass:NSArray.class]
 					? flat[@"pollExplanationEntities"]
 					: @[]];

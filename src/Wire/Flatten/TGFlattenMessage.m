@@ -933,44 +933,6 @@ NSArray *TGFlattenEntities(id raw) {
 	return out;
 }
 
-NSDictionary *TGFlattenPollFields(NSDictionary *poll, NSDictionary *content) {
-	TDPoll *typed = [TDPoll objectWithJSON:poll];
-	if (!typed)
-		return @{};
-
-	NSMutableArray *options = [NSMutableArray arrayWithCapacity:typed.options.count];
-	for (TDPollOption *option in typed.options) {
-		[options addObject:@{
-			@"id" : option.identifier,
-			@"text" : option.text ? @{@"text" : option.text.text} : @"",
-			@"vote_percentage" : @(option.votePercentage),
-			@"voter_count" : @(option.voterCount),
-			@"is_chosen" : @(option.isChosen),
-		}];
-	}
-
-	BOOL isQuiz = typed.type.kind == TDPollTypeKindPollTypeQuiz;
-	TDPollTypeQuiz *quiz = isQuiz ? (TDPollTypeQuiz *)typed.type : nil;
-	NSDictionary *rawExplanation = TGFlattenDictOf(TGFlattenDictOf(poll)[@"type"])[@"explanation"];
-
-	return @{
-		@"pollId" : @(typed.identifier),
-		@"pollOptions" : options,
-		@"pollQuestion" : typed.question.text ?: TGStr_Watch_Message_Poll(),
-		@"pollTotal" : @(typed.totalVoterCount),
-		@"pollClosed" : @(typed.isClosed),
-		@"pollAnonymous" : @(typed.isAnonymous),
-		@"pollCanGetVoters" : @(typed.canGetVoters),
-		@"pollCanAddOption" : TGFlattenDictOf(content)[@"can_add_option"] ?: @NO,
-		@"pollIsQuiz" : @(isQuiz),
-		@"pollAllowsMultipleAnswers" : @(typed.allowsMultipleAnswers),
-		@"pollAllowsRevoting" : @(typed.allowsRevoting),
-		@"pollCorrectOptionId" : quiz.correctOptionIds.firstObject ?: @(-1),
-		@"pollExplanation" : quiz.explanation.text ?: @"",
-		@"pollExplanationEntities" : TGFlattenEntities(TGFlattenDictOf(rawExplanation)[@"entities"]),
-	};
-}
-
 NSString *TGMessageContentKindLabel(TDMessageContent *typed) {
 	NSString *disappearing = TGMediaContentDisappears(typed) ? TGDisappearingMediaLabel(typed) : nil;
 	if (disappearing)
@@ -2005,7 +1967,8 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	if (![poll isKindOfClass:NSDictionary.class])
 		return flat;
 
+	NSDictionary *rawExplanation = TGFlattenDictOf(TGFlattenDictOf(poll)[@"type"])[@"explanation"];
 	NSMutableDictionary *withPoll = [flat mutableCopy];
-	[withPoll addEntriesFromDictionary:TGFlattenPollFields(poll, content)];
+	withPoll[@"pollExplanationEntities"] = TGFlattenEntities(TGFlattenDictOf(rawExplanation)[@"entities"]);
 	return [withPoll copy];
 }

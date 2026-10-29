@@ -868,16 +868,12 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 		NSInteger total = parts.count > 1 ? [parts[1] integerValue] : 0;
 		if (!pollId)
 			return YES;
-		NSDictionary *fields = @{
-			@"pollId" : @(pollId),
-			@"pollTotal" : @(total),
-			@"pollClosed" : @(parts.count > 2 && [parts[2] isEqualToString:@"closed"]),
-		};
+		TDPoll *poll = [[TDPoll alloc] initWithIdentifier:pollId question:nil options:@[] totalVoterCount:(int32_t)total recentVoterIds:@[] canGetVoters:NO canSeeResults:NO isAnonymous:NO allowsMultipleAnswers:NO allowsRevoting:NO membersOnly:NO countryCodes:@[] optionOrder:@[] type:nil openPeriod:0 closeDate:0 isClosed:(parts.count > 2 && [parts[2] isEqualToString:@"closed"]) voteRestrictionReason:nil];
 		dispatch_async(dispatch_get_main_queue(), ^{
 			[[NSNotificationCenter defaultCenter]
 				postNotificationName:TGPollDidChangeNotification
 							  object:[TGClient shared]
-							userInfo:@{TGPollDataKey : fields}];
+							userInfo:@{TGPollDataKey : poll}];
 			NSLog(@"pollupdate: poll %lld now shows %ld votes", pollId, (long)total);
 		});
 		return YES;
