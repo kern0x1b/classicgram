@@ -14,10 +14,10 @@ xmake run host-tests
 
 ## Expect
 
-1652 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
+1715 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
 
 ```
-PASSED: 1652 test case(s), 46609 check(s), 0 failure(s)
+PASSED: 1715 test case(s), 96588 check(s), 0 failure(s)
 ```
 
 The script exits `0` when every case passes and `1` when any check inside any case fails — nothing
@@ -199,8 +199,9 @@ A third pass swept the last handful of category files a prior survey hadn't reac
   `TGFlattenGroups.m` was deleted; the title tables, mention candidate, status name, profile tab name and
   administrator right keys moved there, the status and profile tab helpers now take typed TD objects).
   It was the single largest cluster of extraction candidates found in the earlier pass.
-- `tests/flatten_translation/` (15 cases) extracts five functions from `TGClient+Translation.m`,
-  including one (`TGTrTranscript`) that reads its localized text through a generated accessor
+- `tests/flatten_translation/` (5 cases) covers the typed transcript readers in
+  `TGFlattenTranslationAnswer.m` (`TGTranscriptOfMessage`, `TGTranscriptText`, `TGTranscriptErrorText`),
+  one of which reads its localized text through a generated accessor
   (`TGStr_*`, from `build/generated/strings`) — already host-linkable for free, since
   `src/Utilities/TGLocalization.m` is a host source and `TGLocalization.h`'s only iOS dependency
   (`UIKit.h`) already resolves through the existing host

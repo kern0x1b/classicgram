@@ -21,6 +21,7 @@
 #import "TGClient+Messages.h"
 #import "TGClient+WebLinks.h"
 #import "TGClient+Translation.h"
+#import "TGFlattenTranslationAnswer.h"
 #import "TGClient+Groups.h"
 #import "TGTheme.h"
 #import "TGAlertView.h"
@@ -278,24 +279,23 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 - (void)loadTranscript {
 	__weak typeof(self) weakSelf = self;
 	TGClient *client = [TGClient shared];
-	[client speechTranscriptForMessage:self.messageId inChat:self.chatId completion:^(NSDictionary *transcript) {
+	[client speechTranscriptForMessage:self.messageId inChat:self.chatId completion:^(TDSpeechRecognitionResult *transcript) {
 		TGMessageInfoViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		[strongSelf clearSection:@"Voice"];
 		NSString *voice = @"Voice";
-		if (![transcript isKindOfClass:NSDictionary.class]) {
+		if (!transcript) {
 			[strongSelf addRow:TGStr_Chat_Transcript() detail:TGStr_Chat_NoneYet() action:nil to:voice];
 			return;
 		}
-		NSString *state = [strongSelf stringOf:transcript[@"state"]] ?: @"";
-		NSString *text = [strongSelf stringOf:transcript[@"text"]] ?: @"";
-		if ([state isEqualToString:@"error"]) {
-			NSString *why = [strongSelf stringOf:transcript[@"error"]] ?: TGStr_Chat_Failed();
+		NSString *text = TGTranscriptText(transcript);
+		if (transcript.kind == TDSpeechRecognitionResultKindSpeechRecognitionResultError) {
+			NSString *why = TGTranscriptErrorText(transcript);
 			[strongSelf addRow:TGStr_Chat_Transcript() detail:why action:nil to:voice];
 			return;
 		}
-		if ([state isEqualToString:@"pending"]) {
+		if (transcript.kind == TDSpeechRecognitionResultKindSpeechRecognitionResultPending) {
 			[strongSelf addRow:TGStr_Chat_Transcript() detail:TGStr_Chat_InProgress() action:@"reloadTranscript" to:voice];
 			return;
 		}

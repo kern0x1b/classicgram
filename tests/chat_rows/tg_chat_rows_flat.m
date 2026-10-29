@@ -72,7 +72,6 @@ static NSDictionary<NSString *, NSArray<Class> *> *TGChatRowsFlatExpectations(vo
 			@"reactions": @[NSString.class],
 			@"duration": @[NSNumber.class],
 			@"waveform": @[NSData.class],
-			@"transcript": @[NSDictionary.class, NSNull.class],
 			@"channelPost": @[NSNumber.class],
 			@"effectId": @[NSNumber.class, NSString.class],
 			@"views": @[NSNumber.class],
