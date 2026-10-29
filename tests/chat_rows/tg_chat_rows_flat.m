@@ -53,13 +53,7 @@ static NSDictionary<NSString *, NSArray<Class> *> *TGChatRowsFlatExpectations(vo
 			@"docId": @[NSNumber.class, NSNull.class],
 			@"docName": @[NSString.class],
 			@"stickerSetId": @[NSNumber.class],
-			@"docMime": @[NSString.class],
 			@"caption": @[NSString.class],
-			@"docSize": @[NSNumber.class],
-			@"docDownloadedSize": @[NSNumber.class],
-			@"docLocal": @[NSNumber.class],
-			@"docDownloading": @[NSNumber.class],
-			@"docPath": @[NSString.class],
 			@"livePeriod": @[NSNumber.class],
 			@"liveExpiresAt": @[NSNumber.class],
 			@"service": @[NSNumber.class],
@@ -250,22 +244,10 @@ void TGChatRowsCheckMediaFacts(TGChatRowsRun *run, NSDictionary *flat, TDMessage
 	if (!flatAnimated)
 		[run expect:[TGChatRowsMediaString(flat[@"docName"]) isEqualToString:media.fileName] stage:@"media"
 			key:@"docName" reason:@"typed fileName differs from the flat docName"];
-	[run expect:[TGChatRowsMediaString(flat[@"docMime"]) isEqualToString:media.mimeType] stage:@"media"
-		key:@"docMime" reason:@"typed mimeType differs from the flat docMime"];
 	[run expect:TGChatRowsMediaNumber(flat[@"duration"]) == media.duration stage:@"media"
 		key:@"duration" reason:@"typed duration differs from the flat duration"];
 	[run expect:[[flat[@"waveform"] isKindOfClass:NSData.class] ? flat[@"waveform"] : [NSData data] isEqualToData:media.waveform]
 		stage:@"media" key:@"waveform" reason:@"typed waveform differs from the flat waveform"];
-	[run expect:TGChatRowsMediaNumber(flat[@"docSize"]) == media.fileSize stage:@"media"
-		key:@"docSize" reason:@"typed fileSize differs from the flat docSize"];
-	[run expect:TGChatRowsMediaNumber(flat[@"docDownloadedSize"]) == media.downloadedSize stage:@"media"
-		key:@"docDownloadedSize" reason:@"typed downloadedSize differs from the flat docDownloadedSize"];
-	[run expect:TGChatRowsMediaNumber(flat[@"docLocal"]) != 0 == media.isDownloaded stage:@"media"
-		key:@"docLocal" reason:@"typed isDownloaded differs from the flat docLocal"];
-	[run expect:TGChatRowsMediaNumber(flat[@"docDownloading"]) != 0 == media.isDownloading stage:@"media"
-		key:@"docDownloading" reason:@"typed isDownloading differs from the flat docDownloading"];
-	[run expect:[TGChatRowsMediaString(flat[@"docPath"]) isEqualToString:media.localPath] stage:@"media"
-		key:@"docPath" reason:@"typed localPath differs from the flat docPath"];
 	[run expect:TGChatRowsMediaNumber(flat[@"stickerSetId"]) == media.stickerSetId stage:@"media"
 		key:@"stickerSetId" reason:@"typed stickerSetId differs from the flat stickerSetId"];
 }

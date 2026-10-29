@@ -1,6 +1,7 @@
 #import "tg_flatten_message_tests.h"
 #import "../../src/Wire/Flatten/TGFlattenMessage.h"
 #import "../../src/Wire/Message/TGMessageModel.h"
+#import "../../src/Wire/Message/TGMessageMedia.h"
 #import "../../src/Wire/Flatten/TGFlattenTranslationAnswer.h"
 #import "../support/tg_flatten_message_fixture.h"
 #import "TDLib.h"
@@ -169,9 +170,10 @@ TGTestOutcome TGFlattenMessageTestFlattensVoiceNoteWaveform(void) {
 		"the voice note's duration in seconds must round-trip");
 	TGTestExpectTrue(&outcome, [flat[@"text"] isEqualToString:@""],
 		"a voice note with no caption must flatten to empty text, not a placeholder");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"docSize"] longLongValue], 34500,
-		"the voice note file's size must flow through the injected file-state resolver");
-	TGTestExpectTrue(&outcome, [flat[@"docLocal"] boolValue] == NO,
+	TGMessageMedia *media = [TGMessageMedia mediaOf:[TDMessage objectWithJSON:message]];
+	TGTestExpectEqualLongLong(&outcome, media.fileSize, 34500,
+		"the voice note file's size must come from its typed file");
+	TGTestExpectTrue(&outcome, media.isDownloaded == NO,
 		"a voice note file not yet downloaded must not be reported as local");
 
 	return outcome;

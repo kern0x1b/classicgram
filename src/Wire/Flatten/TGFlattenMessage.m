@@ -1234,7 +1234,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		? TGFlattenDictOf(restrictionInfo)[@"restriction_reason"]
 		: @"";
 	NSDictionary *mainFile = nil;
-	NSString *docMime = nil;
 	NSString *venueTitle = nil, *venueAddress = nil;
 	NSInteger livePeriod = 0, liveExpiresIn = 0;
 	NSTimeInterval liveExpiresAt = 0;
@@ -1319,7 +1318,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 				duration = TGFlattenDictOf(TGFlattenDictOf(content)[@"video"])[@"duration"];
 				minithumb = TGFlattenDictOf(TGFlattenDictOf(content)[@"video"])[@"minithumbnail"];
 				mainFile = TGFlattenDictOf(TGFlattenDictOf(content)[@"video"])[@"video"];
-				docMime = TGFlattenDictOf(TGFlattenDictOf(content)[@"video"])[@"mime_type"];
 				break;
 			}
 			case TDMessageContentKindMessageVideoNote: {
@@ -1338,7 +1336,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 				minithumb = TGFlattenDictOf(TGFlattenDictOf(content)[@"animation"])[@"minithumbnail"];
 				duration = TGFlattenDictOf(TGFlattenDictOf(content)[@"animation"])[@"duration"];
 				mainFile = TGFlattenDictOf(TGFlattenDictOf(content)[@"animation"])[@"animation"];
-				docMime = TGFlattenDictOf(TGFlattenDictOf(content)[@"animation"])[@"mime_type"];
 				break;
 			}
 			case TDMessageContentKindMessageSticker:
@@ -1381,7 +1378,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 				docFileId = TGFlattenDictOf(TGFlattenDictOf(TGFlattenDictOf(content)[@"document"])[@"document"])[@"id"];
 				docName = TGFlattenDictOf(TGFlattenDictOf(content)[@"document"])[@"file_name"];
 				mainFile = TGFlattenDictOf(TGFlattenDictOf(content)[@"document"])[@"document"];
-				docMime = TGFlattenDictOf(TGFlattenDictOf(content)[@"document"])[@"mime_type"];
 				minithumb = TGFlattenDictOf(TGFlattenDictOf(content)[@"document"])[@"minithumbnail"];
 				extra = TGFlattenLength(docName) ? docName : @"Document";
 				break;
@@ -1399,7 +1395,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 				docFileId = TGFlattenDictOf(TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"audio"])[@"id"];
 				docName = TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"file_name"];
 				mainFile = TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"audio"];
-				docMime = TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"mime_type"];
 				duration = TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"duration"];
 				NSString *title = TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"title"];
 				NSString *performer = TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"performer"];
@@ -1771,18 +1766,9 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		}
 	}
 
-	long long docSize = 0, docDownloaded = 0;
-	BOOL docIsLocal = NO, docIsDownloading = NO;
-	NSString *docPath = nil;
 	if ([mainFile isKindOfClass:NSDictionary.class]) {
 		if (context.rememberFileState)
 			context.rememberFileState(mainFile);
-		NSDictionary *fileState = context.fileState ? context.fileState(mainFile) : nil;
-		docSize = TGFlattenLongLong(TGFlattenDictOf(fileState)[@"size"]);
-		docDownloaded = TGFlattenLongLong(TGFlattenDictOf(fileState)[@"downloaded"]);
-		docIsLocal = TGFlattenBool(TGFlattenDictOf(fileState)[@"complete"]);
-		docIsDownloading = TGFlattenBool(TGFlattenDictOf(fileState)[@"active"]);
-		docPath = TGFlattenDictOf(fileState)[@"path"];
 	}
 
 	static NSData *emptyWaveform = nil;
@@ -1879,13 +1865,7 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"docId" : docFileId ?: [NSNull null],
 		@"docName" : docName ?: @"",
 		@"stickerSetId" : [NSNumber numberWithLongLong:stickerSetId],
-		@"docMime" : docMime ?: @"",
 		@"caption" : caption ?: @"",
-		@"docSize" : @(docSize),
-		@"docDownloadedSize" : @(docDownloaded),
-		@"docLocal" : @(docIsLocal),
-		@"docDownloading" : @(docIsDownloading),
-		@"docPath" : docPath ?: @"",
 		@"livePeriod" : @(livePeriod),
 		@"liveExpiresAt" : @(liveExpiresAt),
 		@"service" : @(isService),

@@ -226,8 +226,6 @@ static TGMessageItemResolvedInputs *TGChatRowsResolvedInputs(TGChatRowsRun *run,
 		if ([rowKind isEqualToString:@"messageContact"] || [rowKind isEqualToString:@"messageAudio"] ||
 			[rowKind isEqualToString:@"messageDocument"]) {
 			(void)[flat[@"docName"] length];
-			(void)[flat[@"docSize"] longLongValue];
-			(void)[flat[@"docLocal"] boolValue];
 		}
 		if ([rowKind isEqualToString:@"messageVoiceNote"])
 			(void)[flat[@"waveform"] length];
