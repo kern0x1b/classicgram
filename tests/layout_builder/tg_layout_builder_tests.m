@@ -566,7 +566,6 @@ static TGMessageItem *TGTestPollItem(BOOL closed, BOOL isQuiz, BOOL allowsRevoti
 		@"kind" : @"messagePoll",
 		@"outgoing" : @NO,
 		@"date" : @1700000000,
-		@"pollExplanationEntities" : @[],
 	};
 	return [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(flat)
 											  chatId:7

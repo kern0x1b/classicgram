@@ -1694,7 +1694,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"canBeEdited" : @(TGFlattenBool(TGFlattenDictOf(m)[@"can_be_edited"])),
 		@"id" : TGFlattenDictOf(m)[@"id"] ?: @(0),
 		@"text" : text,
-		@"entities" : TGMessageTextEntities(typedMessage, text),
 		@"captionText" : ((!disappearingText &&
 							  [TGFlattenDictOf(TGFlattenDictOf(content)[@"caption"])[@"text"] isKindOfClass:NSString.class])
 				? TGFlattenDictOf(TGFlattenDictOf(content)[@"caption"])[@"text"]
@@ -1702,7 +1701,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"replyId" : replyId ?: [NSNull null],
 		@"replyChatId" : [NSNumber numberWithLongLong:replyChatId],
 		@"replyText" : replyText ?: @"",
-		@"replyEntities" : TGMessageReplyEntities(typedMessage),
 		@"replyKindLabel" : replyKindLabel ?: @"",
 		@"replyAuthor" : replyAuthor ?: @"",
 		@"replyIsFragment" : @(replyIsFragment),
@@ -1735,7 +1733,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"callTitle" : callTitle ?: @"",
 		@"callDuration" : @(callSeconds),
 		@"factCheckText" : factCheckText,
-		@"factCheckEntities" : TGMessageFactCheckEntities(typedMessage),
 
 		@"richMessageBlocks" : richBlocks ?: @[],
 		@"richMessageIsFull" : @(richIsFull),
@@ -1775,12 +1772,5 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		return [withChecklist copy];
 	}
 
-	NSDictionary *poll = TGFlattenDictOf(content)[@"poll"];
-	if (![poll isKindOfClass:NSDictionary.class])
-		return flat;
-
-	NSDictionary *rawExplanation = TGFlattenDictOf(TGFlattenDictOf(poll)[@"type"])[@"explanation"];
-	NSMutableDictionary *withPoll = [flat mutableCopy];
-	withPoll[@"pollExplanationEntities"] = TGTypedEntitiesFromWire(TGFlattenDictOf(rawExplanation)[@"entities"]);
-	return [withPoll copy];
+	return flat;
 }
