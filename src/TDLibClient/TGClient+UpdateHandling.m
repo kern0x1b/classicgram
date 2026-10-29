@@ -423,7 +423,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			[self handleUpdateDeleteMessages:obj];
 			break;
 		case TGUpdateGroupNewChat:
-			[self mergeChat:obj[@"chat"]];
+			[self mergeChat:TGChatFromNewChatUpdate(obj)];
 			break;
 		case TGUpdateGroupChatState:
 			[self applyChatUpdate:obj];

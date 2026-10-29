@@ -2665,6 +2665,8 @@ int main(void) {
 				TGChatDerivationTestMuteUsesTheChatOrTheScopeDefault},
 			{"chat_derivation_photo_and_draft_are_read",
 				TGChatDerivationTestPhotoAndDraftAreRead},
+			{"chat_derivation_new_chat_update_yields_typed_chat",
+				TGChatDerivationTestNewChatUpdateYieldsTypedChat},
 			{"phone_strip_keeps_only_digits_from_letters_spaces_and_dashes",
 				TGPhoneStripTestKeepsOnlyDigitsFromLettersSpacesAndDashes},
 			{"phone_strip_keeps_leading_plus",
