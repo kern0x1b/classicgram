@@ -128,30 +128,25 @@ TGTestOutcome TGFlattenFilesTestBestPhotoSizeInSizesForWidthScaleHandlesSingleEn
 TGTestOutcome TGFlattenFilesTestDecodableThumbnailAcceptsJpegAndPng(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *jpeg = @{
+	TDThumbnail *jpeg = [TDThumbnail objectWithJSON:@{
+		@"@type" : @"thumbnail",
 		@"format" : @{@"@type" : @"thumbnailFormatJpeg"},
-		@"file" : @{@"id" : @30},
+		@"file" : @{@"@type" : @"file", @"id" : @30},
 		@"width" : @90,
 		@"height" : @90,
-	};
-	NSDictionary *png = @{
+	}];
+	TDThumbnail *png = [TDThumbnail objectWithJSON:@{
+		@"@type" : @"thumbnail",
 		@"format" : @{@"@type" : @"thumbnailFormatPng"},
-		@"file" : @{@"id" : @31},
+		@"file" : @{@"@type" : @"file", @"id" : @31},
 		@"width" : @90,
 		@"height" : @90,
-	};
+	}];
 
-	NSDictionary *jpegFlat = TGDecodableThumbnail(jpeg);
-	NSDictionary *pngFlat = TGDecodableThumbnail(png);
-
-	TGTestExpectTrue(&outcome, jpegFlat != nil, "a thumbnailFormatJpeg thumbnail must be decodable");
-	TGTestExpectEqualInteger(&outcome, [jpegFlat[@"fileId"] integerValue], 30,
-			"the decodable jpeg thumbnail's fileId must come from file.id");
-	TGTestExpectTrue(&outcome, [jpegFlat[@"type"] isEqualToString:@"thumbnailFormatJpeg"],
-			"the decodable jpeg thumbnail's type must be the raw format type name");
-	TGTestExpectTrue(&outcome, pngFlat != nil, "a thumbnailFormatPng thumbnail must also be decodable");
-	TGTestExpectEqualInteger(&outcome, [pngFlat[@"fileId"] integerValue], 31,
-			"the decodable png thumbnail's fileId must come from file.id");
+	TGTestExpectEqualInteger(&outcome, TGDecodableThumbnailFile(jpeg).identifier, 30,
+		"a thumbnailFormatJpeg thumbnail must be decodable, and its file must be the thumbnail's file");
+	TGTestExpectEqualInteger(&outcome, TGDecodableThumbnailFile(png).identifier, 31,
+		"a thumbnailFormatPng thumbnail must also be decodable");
 
 	return outcome;
 }
@@ -159,14 +154,15 @@ TGTestOutcome TGFlattenFilesTestDecodableThumbnailAcceptsJpegAndPng(void) {
 TGTestOutcome TGFlattenFilesTestDecodableThumbnailRejectsUnsupportedFormat(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *webp = @{
+	TDThumbnail *webp = [TDThumbnail objectWithJSON:@{
+		@"@type" : @"thumbnail",
 		@"format" : @{@"@type" : @"thumbnailFormatWebp"},
-		@"file" : @{@"id" : @32},
-	};
+		@"file" : @{@"@type" : @"file", @"id" : @32},
+	}];
 
-	TGTestExpectTrue(&outcome, TGDecodableThumbnail(webp) == nil,
-			"a thumbnail whose format isn't jpeg or png must not be reported as decodable, since the client "
-			"cannot render it directly");
+	TGTestExpectTrue(&outcome, TGDecodableThumbnailFile(webp) == nil,
+		"a thumbnail whose format isn't jpeg or png must not be reported as decodable, since the client "
+		"cannot render it directly");
 
 	return outcome;
 }
@@ -174,14 +170,15 @@ TGTestOutcome TGFlattenFilesTestDecodableThumbnailRejectsUnsupportedFormat(void)
 TGTestOutcome TGFlattenFilesTestDecodableThumbnailReturnsNilForMissingFile(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *noFile = @{@"format" : @{@"@type" : @"thumbnailFormatJpeg"}};
+	TDThumbnail *noFile = [TDThumbnail objectWithJSON:@{
+		@"@type" : @"thumbnail",
+		@"format" : @{@"@type" : @"thumbnailFormatJpeg"},
+	}];
 
-	TGTestExpectTrue(&outcome, TGDecodableThumbnail(noFile) == nil,
-			"a thumbnail with a supported format but no file object must compose to nil, not crash");
-	TGTestExpectTrue(&outcome, TGDecodableThumbnail(nil) == nil,
-			"a nil thumbnail must compose to nil, not crash");
-	TGTestExpectTrue(&outcome, TGDecodableThumbnail((NSDictionary *)@"not a dictionary") == nil,
-			"a non-dictionary thumbnail must compose to nil, not crash");
+	TGTestExpectTrue(&outcome, TGDecodableThumbnailFile(noFile) == nil,
+		"a thumbnail with a supported format but no file object must compose to nil, not crash");
+	TGTestExpectTrue(&outcome, TGDecodableThumbnailFile(nil) == nil,
+		"a nil thumbnail must compose to nil, not crash");
 
 	return outcome;
 }

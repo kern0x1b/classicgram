@@ -92,14 +92,13 @@ NSMutableDictionary *TGMediaPhotoFields(TDPhoto *photo, CGFloat scale) {
 
 NSMutableDictionary *TGMediaMovingImageFields(TDThumbnail *thumbnail, TDFile *file,
 	TDMinithumbnail *minithumbnail, int32_t duration, NSString *fileType) {
-	NSDictionary *thumb = TGDecodableThumbnail(thumbnail.rawJSON);
+	TDFile *thumbFile = TGDecodableThumbnailFile(thumbnail);
 
 	NSMutableDictionary *fields = [NSMutableDictionary dictionary];
-	id thumbId = thumb[@"fileId"];
-	if (thumbId)
-		fields[@"thumbId"] = thumbId;
-	NSString *thumbUnique = thumb[@"uniqueId"];
-	if ([thumbUnique isKindOfClass:NSString.class] && thumbUnique.length)
+	if (thumbFile)
+		fields[@"thumbId"] = @(thumbFile.identifier);
+	NSString *thumbUnique = thumbFile.remote.uniqueId;
+	if (thumbUnique.length)
 		fields[@"thumbUniqueId"] = thumbUnique;
 	if (file)
 		fields[@"fullId"] = @(file.identifier);
