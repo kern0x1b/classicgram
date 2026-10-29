@@ -29,6 +29,11 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly, copy) NSString *performer;
 @property (nonatomic, readonly) int64_t stickerSetId;
 @property (nonatomic, readonly) BOOL isAnimatedSticker;
+@property (nonatomic, readonly) long long fileSize;
+@property (nonatomic, readonly) long long downloadedSize;
+@property (nonatomic, readonly) BOOL isDownloaded;
+@property (nonatomic, readonly) BOOL isDownloading;
+@property (nonatomic, readonly, copy) NSString *localPath;
 
 + (instancetype)mediaOf:(nullable id)message;
 

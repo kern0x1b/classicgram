@@ -267,6 +267,16 @@ void TGChatRowsCheckMediaFacts(TGChatRowsRun *run, NSDictionary *flat, TDMessage
 		key:@"audioTitle" reason:@"typed title differs from the flat audioTitle"];
 	[run expect:[TGChatRowsMediaString(flat[@"audioPerformer"]) isEqualToString:media.performer] stage:@"media"
 		key:@"audioPerformer" reason:@"typed performer differs from the flat audioPerformer"];
+	[run expect:TGChatRowsMediaNumber(flat[@"docSize"]) == media.fileSize stage:@"media"
+		key:@"docSize" reason:@"typed fileSize differs from the flat docSize"];
+	[run expect:TGChatRowsMediaNumber(flat[@"docDownloadedSize"]) == media.downloadedSize stage:@"media"
+		key:@"docDownloadedSize" reason:@"typed downloadedSize differs from the flat docDownloadedSize"];
+	[run expect:TGChatRowsMediaNumber(flat[@"docLocal"]) != 0 == media.isDownloaded stage:@"media"
+		key:@"docLocal" reason:@"typed isDownloaded differs from the flat docLocal"];
+	[run expect:TGChatRowsMediaNumber(flat[@"docDownloading"]) != 0 == media.isDownloading stage:@"media"
+		key:@"docDownloading" reason:@"typed isDownloading differs from the flat docDownloading"];
+	[run expect:[TGChatRowsMediaString(flat[@"docPath"]) isEqualToString:media.localPath] stage:@"media"
+		key:@"docPath" reason:@"typed localPath differs from the flat docPath"];
 	[run expect:TGChatRowsMediaNumber(flat[@"stickerSetId"]) == media.stickerSetId stage:@"media"
 		key:@"stickerSetId" reason:@"typed stickerSetId differs from the flat stickerSetId"];
 }

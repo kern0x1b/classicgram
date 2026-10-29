@@ -32,6 +32,11 @@
 @property (nonatomic, readwrite, copy) NSString *performer;
 @property (nonatomic, readwrite) int64_t stickerSetId;
 @property (nonatomic, readwrite) BOOL isAnimatedSticker;
+@property (nonatomic, readwrite) long long fileSize;
+@property (nonatomic, readwrite) long long downloadedSize;
+@property (nonatomic, readwrite) BOOL isDownloaded;
+@property (nonatomic, readwrite) BOOL isDownloading;
+@property (nonatomic, readwrite, copy) NSString *localPath;
 
 @end
 
@@ -190,6 +195,12 @@ static void TGMessageMediaSetSticker(TGMessageMedia *media, TDSticker *sticker) 
 		default:
 			break;
 	}
+	TDFile *file = media.mainFile;
+	media.fileSize = file.size > 0 ? file.size : file.expectedSize;
+	media.downloadedSize = file.local.downloadedSize;
+	media.isDownloaded = file.local.isDownloadingCompleted;
+	media.isDownloading = file.local.isDownloadingActive;
+	media.localPath = file.local.path ?: @"";
 	return media;
 }
 

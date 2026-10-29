@@ -4,6 +4,7 @@
 #import "TGMessageItem.h"
 #import "TGMessageItemResolvedInputs.h"
 #import "TGMessageModel.h"
+#import "TGMessageMedia.h"
 #import "TGMessagePresentation.h"
 #import "TGDisappearingMedia.h"
 #import "TGBubbleCellCatalogue.h"
@@ -85,76 +86,68 @@ static TGMessageContentKind TGMessageItemBuilderKind(NSDictionary *flat, BOOL is
 	return TGMessageContentKindUnsupported;
 }
 
-static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessageContentKind kind) {
+static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessageContentKind kind, TGMessageMedia *media) {
 	switch (kind) {
 		case TGMessageContentKindText:
 			return [TGTextContent new];
 		case TGMessageContentKindPhoto: {
-			NSNumber *fileId = [flat[@"photoId"] isKindOfClass:NSNumber.class] ? flat[@"photoId"] : nil;
 			TGPhotoContent *photoContent = [TGPhotoContent alloc];
-			return [photoContent initWithFileId:fileId ? fileId.longLongValue : 0
-										  width:TGFlatInteger(flat, @"photoWidth")
-										 height:TGFlatInteger(flat, @"photoHeight")
+			return [photoContent initWithFileId:media.thumbnailFileId.longLongValue
+										  width:media.width.integerValue
+										 height:media.height.integerValue
 										  sizes:@[]
 								  minithumbnail:nil];
 		}
 		case TGMessageContentKindVideo: {
-			NSNumber *fileId = [flat[@"docId"] isKindOfClass:NSNumber.class] ? flat[@"docId"] : nil;
-			NSNumber *thumbId = [flat[@"photoId"] isKindOfClass:NSNumber.class] ? flat[@"photoId"] : nil;
 			TGVideoContent *videoContent = [TGVideoContent alloc];
-			return [videoContent initWithFileId:fileId ? fileId.longLongValue : 0
-								thumbnailFileId:thumbId ? thumbId.longLongValue : 0
-									   fileName:flat[@"docName"] ?: @""
-									   mimeType:flat[@"docMime"] ?: @""
-										  width:TGFlatInteger(flat, @"photoWidth")
-										 height:TGFlatInteger(flat, @"photoHeight")
-									   duration:[flat[@"duration"] integerValue]
+			return [videoContent initWithFileId:media.fileId.longLongValue
+								thumbnailFileId:media.thumbnailFileId.longLongValue
+									   fileName:media.fileName
+									   mimeType:media.mimeType
+										  width:media.width.integerValue
+										 height:media.height.integerValue
+									   duration:media.duration
 								  minithumbnail:nil
 							  supportsStreaming:((TDMessageVideo *)TGMessageModel(flat).content).video.supportsStreaming];
 		}
 		case TGMessageContentKindAnimation: {
-			NSNumber *fileId = [flat[@"docId"] isKindOfClass:NSNumber.class] ? flat[@"docId"] : nil;
-			NSNumber *thumbId = [flat[@"photoId"] isKindOfClass:NSNumber.class] ? flat[@"photoId"] : nil;
 			TGAnimationContent *animationContent = [TGAnimationContent alloc];
-			return [animationContent initWithFileId:fileId ? fileId.longLongValue : 0
-									thumbnailFileId:thumbId ? thumbId.longLongValue : 0
-										   fileName:flat[@"docName"] ?: @""
-										   mimeType:flat[@"docMime"] ?: @""
-											  width:TGFlatInteger(flat, @"photoWidth")
-											 height:TGFlatInteger(flat, @"photoHeight")
-										   duration:[flat[@"duration"] integerValue]
+			return [animationContent initWithFileId:media.fileId.longLongValue
+									thumbnailFileId:media.thumbnailFileId.longLongValue
+										   fileName:media.fileName
+										   mimeType:media.mimeType
+											  width:media.width.integerValue
+											 height:media.height.integerValue
+										   duration:media.duration
 									  minithumbnail:nil];
 		}
 		case TGMessageContentKindDocument: {
-			NSNumber *fileId = [flat[@"docId"] isKindOfClass:NSNumber.class] ? flat[@"docId"] : nil;
-			NSNumber *thumbId = [flat[@"photoId"] isKindOfClass:NSNumber.class] ? flat[@"photoId"] : nil;
 			TGDocumentContent *documentContent = [TGDocumentContent alloc];
-			return [documentContent initWithFileId:fileId ? fileId.longLongValue : 0
-								   thumbnailFileId:thumbId ? thumbId.longLongValue : 0
-										  fileName:flat[@"docName"] ?: @""
-										  mimeType:flat[@"docMime"] ?: @""
+			return [documentContent initWithFileId:media.fileId.longLongValue
+								   thumbnailFileId:media.thumbnailFileId.longLongValue
+										  fileName:media.fileName
+										  mimeType:media.mimeType
 									 fileExtension:flat[@"docExtension"] ?: @""
-											  size:[flat[@"docSize"] longLongValue]
-									downloadedSize:[flat[@"docDownloadedSize"] longLongValue]
-									  isDownloaded:[flat[@"docLocal"] boolValue]
-									 isDownloading:[flat[@"docDownloading"] boolValue]
-										 localPath:flat[@"docPath"] ?: @""
+											  size:media.fileSize
+									downloadedSize:media.downloadedSize
+									  isDownloaded:media.isDownloaded
+									 isDownloading:media.isDownloading
+										 localPath:media.localPath
 									 minithumbnail:nil];
 		}
 		case TGMessageContentKindAudio: {
-			NSNumber *fileId = [flat[@"docId"] isKindOfClass:NSNumber.class] ? flat[@"docId"] : nil;
 			TDMessageContent *typed = TGMessageModel(flat).content;
 			int64_t coverId = [typed isKindOfClass:TDMessageAudio.class] ? ((TDMessageAudio *)typed).audio.albumCoverThumbnail.file.identifier : 0;
 			TGAudioContent *audioContent = [TGAudioContent alloc];
-			return [audioContent initWithFileId:fileId ? fileId.longLongValue : 0
-									   fileName:flat[@"docName"] ?: @""
-									   mimeType:flat[@"docMime"] ?: @""
+			return [audioContent initWithFileId:media.fileId.longLongValue
+									   fileName:media.fileName
+									   mimeType:media.mimeType
 							   albumCoverFileId:coverId
-										   size:[flat[@"docSize"] longLongValue]
-										isLocal:[flat[@"docLocal"] boolValue]
-										  title:flat[@"audioTitle"] ?: @""
-									  performer:flat[@"audioPerformer"] ?: @""
-									   duration:[flat[@"duration"] integerValue]];
+										   size:media.fileSize
+										isLocal:media.isDownloaded
+										  title:media.title
+									  performer:media.performer
+									   duration:media.duration];
 		}
 		case TGMessageContentKindContact: {
 			TGContactContent *contactContent = [TGContactContent alloc];
@@ -166,18 +159,16 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 											   vcard:contact.vcard ?: @""];
 		}
 		case TGMessageContentKindVoiceNote: {
-			NSData *waveform = [flat[@"waveform"] isKindOfClass:NSData.class] ? flat[@"waveform"] : nil;
 			TGVoiceNoteContent *voiceNoteContent = [TGVoiceNoteContent alloc];
-			return [voiceNoteContent initWithFileId:[flat[@"docId"] longLongValue]
-										   duration:[flat[@"duration"] integerValue]
-										   waveform:waveform];
+			return [voiceNoteContent initWithFileId:media.fileId.longLongValue
+										   duration:media.duration
+										   waveform:media.waveform];
 		}
 		case TGMessageContentKindVideoNote: {
-			NSNumber *thumbId = [flat[@"photoId"] isKindOfClass:NSNumber.class] ? flat[@"photoId"] : nil;
 			TGVideoNoteContent *videoNoteContent = [TGVideoNoteContent alloc];
-			return [videoNoteContent initWithFileId:[flat[@"docId"] longLongValue]
-									thumbnailFileId:thumbId ? thumbId.longLongValue : 0
-										   duration:[flat[@"duration"] integerValue]
+			return [videoNoteContent initWithFileId:media.fileId.longLongValue
+									thumbnailFileId:media.thumbnailFileId.longLongValue
+										   duration:media.duration
 									  minithumbnail:nil];
 		}
 		case TGMessageContentKindCall: {
@@ -323,7 +314,8 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 	BOOL isOutgoing = typed.isOutgoing;
 
 	TGMessageContentKind kind = TGMessageItemBuilderKind(flat, isService);
-	TGMessageContent *content = TGMessageItemBuilderContent(flat, kind);
+	TGMessageMedia *media = [TGMessageMedia mediaOf:typed];
+	TGMessageContent *content = TGMessageItemBuilderContent(flat, kind, media);
 
 	NSString *reactionsSummaryText = [flat[@"reactions"] isKindOfClass:NSString.class]
 		? flat[@"reactions"]
