@@ -13,6 +13,7 @@
 #import "TGClient+ChatState.h"
 #import "TGClient+ChatManagement.h"
 #import "TGFlattenChatState.h"
+#import "TGTDLibInt64.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGChatActionPhraseComposer.h"
@@ -912,12 +913,12 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			NSLog(@"TGClient: user %@ arrived without accent_color_id, using the default accent", u[@"id"]);
 		[self capUserRegistriesIfNeeded];
 		if (name.length)
-			self.usersById[u[@"id"]] = name;
+			self.usersById[@(user.identifier)] = name;
 		TDUser *previous = self.userRecordsById[@(user.identifier)];
 		if (previous && (previous.isContact != user.isContact || previous.isMutualContact != user.isMutualContact))
 			contactStatusChanged = YES;
 		self.userRecordsById[@(user.identifier)] = user;
-		if (self.me[@"id"] && [self.me[@"id"] isEqual:u[@"id"]])
+		if (self.me[@"id"] && TGTDLibInt64(self.me[@"id"]) == user.identifier)
 			[self handleMeUser:u];
 	}
 	[self cacheProfilePhoto:u];
@@ -1280,9 +1281,9 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 
 	int64_t statusUserId = [obj[@"user_id"] longLongValue];
 	BOOL wasOnline = [self cachedPresenceForUserId:statusUserId].isOnline;
-	TDUser *record = obj[@"user_id"] ? self.userRecordsById[obj[@"user_id"]] : nil;
+	TDUser *record = obj[@"user_id"] ? self.userRecordsById[@(statusUserId)] : nil;
 	if (record && obj[@"status"])
-		self.userRecordsById[obj[@"user_id"]] = [record withStatus:[TDUserStatus objectWithJSON:obj[@"status"]]];
+		self.userRecordsById[@(statusUserId)] = [record withStatus:[TDUserStatus objectWithJSON:obj[@"status"]]];
 
 	[[NSNotificationCenter defaultCenter]
 		postNotificationName:TGUserStatusDidChangeNotification
