@@ -1,7 +1,6 @@
 #import "tg_screen_schema_migrated_screens_tests.h"
 #import <Foundation/Foundation.h>
 #import "TDBusinessChatLink.h"
-#import "TDFormattedText.h"
 #import "TGChatLinksDataSource.h"
 #import "TGChatLinksScreen.h"
 #import "TGSeenByDataSource.h"
@@ -16,10 +15,10 @@
 #import "TGTableRow.h"
 #import "TGTableScreen.h"
 
-static TDBusinessChatLink *TGScreenSchemaChatLink(NSString *link, NSString *text) {
-	NSMutableDictionary *json = [@{@"@type" : @"businessChatLink", @"link" : link, @"title" : @"", @"view_count" : @0} mutableCopy];
+static TDBusinessChatLink *TGScreenSchemaChatLink(NSString *link, NSString *text, NSString *title) {
+	NSMutableDictionary *json = [@{ @"@type" : @"businessChatLink", @"link" : link, @"title" : title, @"view_count" : @0 } mutableCopy];
 	if (text)
-		json[@"text"] = @{@"@type" : @"formattedText", @"text" : text, @"entities" : @[]};
+		json[@"text"] = @{ @"@type" : @"formattedText", @"text" : text, @"entities" : @[] };
 	return [TDBusinessChatLink objectWithJSON:json];
 }
 
@@ -41,7 +40,7 @@ TGTestOutcome TGScreenSchemaChatLinksTestScreen(void) {
 	TGTestExpectTrue(&outcome, ![failed isLoading] && [failed loadFailed],
 		"chat links that did not load are failed, not loading");
 
-	NSArray *links = @[ TGScreenSchemaChatLink(@"t.me/+a", @"Hi") ];
+	NSArray *links = @[ TGScreenSchemaChatLink(@"t.me/+a", @"Hi", @"") ];
 	TGChatLinksDataSource *listed = [[TGChatLinksDataSource alloc] init];
 	listed.links = links;
 	listed.loaded = YES;
@@ -57,8 +56,7 @@ TGTestOutcome TGScreenSchemaChatLinksTestScreen(void) {
 TGTestOutcome TGScreenSchemaChatLinksTestRemoveAndLimit(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSArray *links = @[ TGScreenSchemaChatLink(@"t.me/+a", nil),
-		TGScreenSchemaChatLink(@"t.me/+b", nil) ];
+	NSArray *links = @[ TGScreenSchemaChatLink(@"t.me/+a", nil, @""), TGScreenSchemaChatLink(@"t.me/+b", nil, @"") ];
 	TGChatLinksDataSource *source = [[TGChatLinksDataSource alloc] init];
 	source.links = links;
 	source.loaded = YES;

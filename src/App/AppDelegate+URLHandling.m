@@ -85,32 +85,31 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 - (void)resolveAndHandleTelegramLinkURL:(NSURL *)url {
 	NSString *link = url.absoluteString;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] resolveLink:link completion:^(NSDictionary *info, TDError *error) {
+	[[TGClient shared] resolveLink:link completion:^(TDInternalLinkType *info, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		NSString *kind = info[@"kind"];
-		if ([kind isEqualToString:@"botStart"] || [kind isEqualToString:@"botStartInGroup"]) {
+		if (info.kind == TDInternalLinkTypeKindInternalLinkTypeBotStart || info.kind == TDInternalLinkTypeKindInternalLinkTypeBotStartInGroup) {
 			[strongSelf handleBotStartLinkURL:url];
 			return;
 		}
-		if ([kind isEqualToString:@"publicChat"]) {
-			[strongSelf openPublicChatLinkWithInfo:info];
+		if (info.kind == TDInternalLinkTypeKindInternalLinkTypePublicChat) {
+			[strongSelf openPublicChatLinkWithInfo:(TDInternalLinkTypePublicChat *)info];
 			return;
 		}
-		if ([kind isEqualToString:@"message"]) {
+		if (info.kind == TDInternalLinkTypeKindInternalLinkTypeMessage) {
 			[strongSelf openMessageLinkURL:link];
 			return;
 		}
-		if ([kind isEqualToString:@"chatBoost"]) {
-			NSString *infoUrl = info[@"url"];
+		if (info.kind == TDInternalLinkTypeKindInternalLinkTypeChatBoost) {
+			NSString *infoUrl = ((TDInternalLinkTypeChatBoost *)info).url;
 			NSString *boostUrl = infoUrl.length ? infoUrl : link;
 			[strongSelf openChatBoostLinkURL:boostUrl];
 			return;
 		}
-		if ([kind isEqualToString:@"chatInvite"]) {
-			NSString *inviteLink = info[@"inviteLink"];
-			NSString *invite = inviteLink.length ? inviteLink : info[@"link"];
+		if (info.kind == TDInternalLinkTypeKindInternalLinkTypeChatInvite) {
+			NSString *inviteLink = ((TDInternalLinkTypeChatInvite *)info).inviteLink;
+			NSString *invite = inviteLink.length ? inviteLink : link;
 			if (invite.length) {
 				[strongSelf openChatInviteLinkURL:invite];
 				return;
@@ -118,8 +117,8 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 			[strongSelf showLinkCouldNotBeOpenedToast];
 			return;
 		}
-		if ([kind isEqualToString:@"userToken"]) {
-			NSString *token = info[@"token"];
+		if (info.kind == TDInternalLinkTypeKindInternalLinkTypeUserToken) {
+			NSString *token = ((TDInternalLinkTypeUserToken *)info).token;
 			if (token.length) {
 				[strongSelf openUserTokenLinkURL:token];
 				return;
@@ -282,13 +281,13 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 	}];
 }
 
-- (void)openPublicChatLinkWithInfo:(NSDictionary *)info {
-	NSString *username = info[@"username"];
+- (void)openPublicChatLinkWithInfo:(TDInternalLinkTypePublicChat *)info {
+	NSString *username = info.chatUsername;
 	if (!username.length) {
 		[self showLinkCouldNotBeOpenedToast];
 		return;
 	}
-	BOOL openProfile = [info[@"openProfile"] boolValue];
+	BOOL openProfile = info.openProfile;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] publicChatWithUsername:username completion:^(TGChatSummary *chat, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
@@ -329,13 +328,12 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 - (void)resolveAndHandleStickerSetLinkURL:(NSURL *)url {
 	NSString *link = url.absoluteString;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] resolveLink:link completion:^(NSDictionary *info, TDError *error) {
+	[[TGClient shared] resolveLink:link completion:^(TDInternalLinkType *info, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		NSString *kind = info[@"kind"];
-		NSString *name = info[@"stickerSetName"];
-		if (![kind isEqualToString:@"stickerSet"] || !name.length) {
+		NSString *name = info.kind == TDInternalLinkTypeKindInternalLinkTypeStickerSet ? ((TDInternalLinkTypeStickerSet *)info).stickerSetName : nil;
+		if (!name.length) {
 			[strongSelf showLinkCouldNotBeOpenedToast];
 			return;
 		}
@@ -378,13 +376,12 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 - (void)resolveAndHandleLanguagePackLinkURL:(NSURL *)url {
 	NSString *link = url.absoluteString;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] resolveLink:link completion:^(NSDictionary *info, TDError *error) {
+	[[TGClient shared] resolveLink:link completion:^(TDInternalLinkType *info, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		NSString *kind = info[@"kind"];
-		NSString *packId = info[@"languagePackId"];
-		if (![kind isEqualToString:@"languagePack"] || !packId.length) {
+		NSString *packId = info.kind == TDInternalLinkTypeKindInternalLinkTypeLanguagePack ? ((TDInternalLinkTypeLanguagePack *)info).languagePackId : nil;
+		if (!packId.length) {
 			[strongSelf showLinkCouldNotBeOpenedToast];
 			return;
 		}

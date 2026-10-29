@@ -10,6 +10,9 @@
 #import "TGMusicPlayer.h"
 #import "TGAudioMetadata.h"
 #import "TGChatComposerState.h"
+#import "TDOauthLinkInfo.h"
+@class TDInternalLinkType;
+@class TDSettingsSection;
 #import "TGFileStatusView.h"
 #import "TGRichText.h"
 #import "TGChatLayoutBridge.h"
@@ -953,13 +956,13 @@ BOOL TGChatIsPad(void);
 - (BOOL)handleRichTapInRow:(NSInteger)row;
 - (void)reloadRow:(NSInteger)row;
 - (void)resolveAndOpenLink:(NSString *)url;
-- (BOOL)routeInternalLink:(NSDictionary *)link;
-- (BOOL)routeSettingsLink:(NSDictionary *)link;
+- (BOOL)routeInternalLink:(TDInternalLinkType *)link originalUrl:(NSString *)originalUrl;
+- (BOOL)routeSettingsLink:(TDSettingsSection *)section;
 - (void)presentOauthLoginForUrl:(NSString *)url;
 - (void)presentOauthMatchCodePickerForUrl:(NSString *)url
-									 info:(NSDictionary *)info
+									 info:(TDOauthLinkInfo *)info
 									codes:(NSArray *)codes;
-- (void)presentOauthConfirmForUrl:(NSString *)url info:(NSDictionary *)info matchCode:(NSString *)matchCode;
+- (void)presentOauthConfirmForUrl:(NSString *)url info:(TDOauthLinkInfo *)info matchCode:(NSString *)matchCode;
 - (void)explainUnsupportedLink:(NSString *)url;
 - (void)openChatId:(int64_t)targetChatId title:(NSString *)title isGroup:(BOOL)isGroup;
 - (void)openChatId:(int64_t)targetChatId
