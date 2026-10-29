@@ -8,6 +8,8 @@
 @class TDChatInviteLinkMember;
 @class TDChatJoinRequest;
 @class TDError;
+@class TDUser;
+@class TDUserFullInfo;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -217,8 +219,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (int64_t)savedMessagesChatId;
 - (NSNumber *)photoFileIdForUserId:(int64_t)userId;
 - (NSString *)photoKeyForUserId:(int64_t)userId;
-- (void)cacheProfilePhoto:(NSDictionary *)user;
-- (void)userProfile:(int64_t)userId completion:(void (^ _Nullable)(NSDictionary *info, TDError *_Nullable error))completion;
+- (void)cacheProfilePhoto:(TDUser *)user;
+- (void)userProfile:(int64_t)userId completion:(void (^ _Nullable)(TDUserFullInfo *info, TDError *_Nullable error))completion;
 - (void)chatProfile:(int64_t)chatId completion:(void (^ _Nullable)(NSDictionary *info, TDError *_Nullable error))completion;
 
 #pragma mark - send gate

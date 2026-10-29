@@ -1,6 +1,8 @@
 #import "TGClient.h"
 
 @class TDChat;
+@class TDError;
+@class TDUser;
 @class TGPeerBadges;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -19,7 +21,7 @@ extern NSString *const TGChatProtectedContentDidChangeNotification;
 - (nullable TDChat *)chatInfoForId:(int64_t)chatId;
 - (BOOL)cachedPremiumForChatId:(int64_t)chatId;
 - (nullable TGPeerBadges *)cachedCredibilityForChatId:(int64_t)chatId;
-- (void)userInfo:(int64_t)userId completion:(void (^_Nullable)(NSDictionary *))completion;
+- (void)userInfo:(int64_t)userId completion:(void (^_Nullable)(TDUser *_Nullable user, TDError *_Nullable error))completion;
 - (void)messageCountInChat:(int64_t)chatId filter:(NSString *)filter
 				completion:(void (^_Nullable)(NSInteger))completion;
 - (NSString *)nameForUserId:(int64_t)userId;

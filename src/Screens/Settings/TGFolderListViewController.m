@@ -1,5 +1,6 @@
 #import "TGFolderListViewController.h"
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGFolderListScreen.h"
 #import "TGFolderSupport.h"
 #import "TGFolderEditorViewController.h"
@@ -169,11 +170,11 @@ static const CGFloat kCaptionInset = 20.0f;
 		if (self.counts[identifier])
 			continue;
 		[[TGClient shared] folderWithId:identifier.integerValue
-							 completion:^(NSDictionary *definition, TDError *error) {
-								 if (error || ![definition isKindOfClass:[NSDictionary class]])
+							 completion:^(TDChatFolder *definition, TDError *error) {
+								 if (error || !definition)
 									 return;
-								 NSString *icon = definition[@"icon"];
-								 if ([icon isKindOfClass:[NSString class]] && icon.length)
+								 NSString *icon = definition.icon.name;
+								 if (icon.length)
 									 weakSelf.icons[identifier] = icon;
 								 [[TGClient shared] chatCountForFolder:definition completion:^(NSInteger count, TDError *countError) {
 									 TGFolderListViewController *strongSelf = weakSelf;
@@ -209,19 +210,7 @@ static const CGFloat kCaptionInset = 20.0f;
 		TGFolderListViewController *strongSelf = weakSelf;
 		if (!strongSelf || error)
 			return;
-		NSMutableArray *kept = [NSMutableArray array];
-		if ([entries isKindOfClass:[NSArray class]]) {
-			for (NSDictionary *entry in entries) {
-				if (![entry isKindOfClass:[NSDictionary class]])
-					continue;
-				if (![entry[@"folder"] isKindOfClass:[NSDictionary class]])
-					continue;
-				[kept addObject:entry];
-			}
-		}
-		if (kept.count == strongSelf.recommended.count && [kept isEqualToArray:strongSelf.recommended])
-			return;
-		strongSelf.recommended = kept;
+		strongSelf.recommended = entries ?: @[];
 		[strongSelf refreshScreen];
 	}];
 }
@@ -233,18 +222,10 @@ static const CGFloat kCaptionInset = 20.0f;
 		[TGFolderSupport showFolderLimitAlertForLimit:self.folderLimit];
 		return;
 	}
-	NSDictionary *entry = self.recommended[(NSUInteger)index];
-	NSMutableDictionary *definition = [entry[@"folder"] mutableCopy];
-	[definition removeObjectForKey:@"id"];
-	NSString *title = entry[@"title"];
-	if ([title isKindOfClass:[NSString class]] && title.length)
-		definition[@"title"] = title;
-	NSString *icon = entry[@"icon"];
-	if ([icon isKindOfClass:[NSString class]] && icon.length)
-		definition[@"icon"] = icon;
+	TDRecommendedChatFolder *entry = self.recommended[(NSUInteger)index];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] saveFolder:definition completion:^(NSInteger savedId, TDError *error) {
+	[[TGClient shared] saveFolder:entry.folder folderId:0 completion:^(NSInteger savedId, TDError *error) {
 		TGFolderListViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -502,11 +483,11 @@ static const CGFloat kCaptionInset = 20.0f;
 	__weak typeof(self) weakSelf = self;
 	NSMutableArray *rows = [NSMutableArray array];
 	for (NSInteger index = 0; index < (NSInteger)self.recommended.count; index++) {
-		NSDictionary *entry = self.recommended[(NSUInteger)index];
-		NSString *title = entry[@"title"];
-		if (![title isKindOfClass:[NSString class]] || !title.length)
+		TDRecommendedChatFolder *entry = self.recommended[(NSUInteger)index];
+		NSString *title = entry.folder.name.text.text;
+		if (!title.length)
 			title = TGStr_ChatListFolder_DefaultTitle();
-		NSString *glyph = [TGFolderSupport glyphForIconName:entry[@"icon"]];
+		NSString *glyph = [TGFolderSupport glyphForIconName:entry.folder.icon.name];
 		TGTableRow *row = [TGTableRow valueRowWithIdentifier:[NSString stringWithFormat:@"recommended.%ld", (long)index]
 													   title:(glyph ? [NSString stringWithFormat:@"%@  %@", glyph, title] : title)
 													  detail:TGStr_Contacts_AddContact()

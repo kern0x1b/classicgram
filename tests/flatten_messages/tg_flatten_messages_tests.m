@@ -308,7 +308,7 @@ TGTestOutcome TGFlattenMessagesTestCanReactToTrueWhenReactionsAvailable(void) {
 		@"popular_reactions" : @[],
 	};
 
-	TGTestExpectTrue(&outcome, TGMsgCanReactTo(reactions) == YES,
+	TGTestExpectTrue(&outcome, TGMsgCanReactTo([TDAvailableReactions objectWithJSON:reactions]) == YES,
 			"a non-empty top_reactions list must allow reacting");
 
 	return outcome;
@@ -317,10 +317,9 @@ TGTestOutcome TGFlattenMessagesTestCanReactToTrueWhenReactionsAvailable(void) {
 TGTestOutcome TGFlattenMessagesTestCanReactToFalseWhenUnavailable(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *errorResult = @{@"@type" : @"error", @"code" : @400};
 	NSDictionary *restricted = @{
 		@"@type" : @"availableReactions",
-		@"unavailability_reason" : @{@"@type" : @"chatReactionsAllowedReactionsRestricted"},
+		@"unavailability_reason" : @{@"@type" : @"reactionUnavailabilityReasonRestricted"},
 		@"top_reactions" : @[ @{@"@type" : @"availableReaction"} ],
 	};
 	NSDictionary *empty = @{
@@ -330,11 +329,11 @@ TGTestOutcome TGFlattenMessagesTestCanReactToFalseWhenUnavailable(void) {
 		@"popular_reactions" : @[],
 	};
 
-	TGTestExpectTrue(&outcome, TGMsgCanReactTo(errorResult) == NO,
-			"an error result must never allow reacting");
-	TGTestExpectTrue(&outcome, TGMsgCanReactTo(restricted) == NO,
+	TGTestExpectTrue(&outcome, TGMsgCanReactTo(nil) == NO,
+			"a missing reactions answer must never allow reacting");
+	TGTestExpectTrue(&outcome, TGMsgCanReactTo([TDAvailableReactions objectWithJSON:restricted]) == NO,
 			"a present unavailability_reason must forbid reacting even with reactions listed");
-	TGTestExpectTrue(&outcome, TGMsgCanReactTo(empty) == NO,
+	TGTestExpectTrue(&outcome, TGMsgCanReactTo([TDAvailableReactions objectWithJSON:empty]) == NO,
 			"all-empty reaction lists must forbid reacting");
 
 	return outcome;
@@ -740,11 +739,11 @@ TGTestOutcome TGFlattenMessagesTestBriefKeepsADisappearingCaptionBack(void) {
 TGTestOutcome TGFlattenMessagesTestNotificationSoundPathFromDocument(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *file = @{@"size" : @1000, @"local" : @{@"is_downloading_completed" : @YES, @"path" : @"/downloads/song.mp3"}};
-	NSDictionary *message = @{@"content" : @{@"@type" : @"messageDocument",
-		@"document" : @{@"mime_type" : @"audio/mpeg", @"file_name" : @"song.mp3", @"duration" : @10, @"document" : file}}};
+	NSDictionary *file = @{@"@type" : @"file", @"size" : @1000, @"local" : @{@"@type" : @"localFile", @"is_downloading_completed" : @YES, @"path" : @"/downloads/song.mp3"}};
+	NSDictionary *message = @{@"@type" : @"message", @"content" : @{@"@type" : @"messageDocument",
+		@"document" : @{@"@type" : @"document", @"mime_type" : @"audio/mpeg", @"file_name" : @"song.mp3", @"document" : file}}};
 	TGTestExpectTrue(&outcome,
-			[TGMsgNotificationSoundPathFromRaw(message) isEqualToString:@"/downloads/song.mp3"],
+			[TGMsgNotificationSoundPath([TDMessage objectWithJSON:message]) isEqualToString:@"/downloads/song.mp3"],
 			"a downloaded small mp3 document must be a notification sound and give its local path");
 
 	return outcome;
@@ -753,11 +752,11 @@ TGTestOutcome TGFlattenMessagesTestNotificationSoundPathFromDocument(void) {
 TGTestOutcome TGFlattenMessagesTestNotificationSoundPathFromAudio(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *file = @{@"size" : @1000, @"local" : @{@"is_downloading_completed" : @YES, @"path" : @"/downloads/song.mp3"}};
-	NSDictionary *message = @{@"content" : @{@"@type" : @"messageAudio",
-		@"audio" : @{@"mime_type" : @"audio/mpeg", @"file_name" : @"song.mp3", @"duration" : @10, @"audio" : file}}};
+	NSDictionary *file = @{@"@type" : @"file", @"size" : @1000, @"local" : @{@"@type" : @"localFile", @"is_downloading_completed" : @YES, @"path" : @"/downloads/song.mp3"}};
+	NSDictionary *message = @{@"@type" : @"message", @"content" : @{@"@type" : @"messageAudio",
+		@"audio" : @{@"@type" : @"audio", @"mime_type" : @"audio/mpeg", @"file_name" : @"song.mp3", @"duration" : @10, @"audio" : file}}};
 	TGTestExpectTrue(&outcome,
-			[TGMsgNotificationSoundPathFromRaw(message) isEqualToString:@"/downloads/song.mp3"],
+			[TGMsgNotificationSoundPath([TDMessage objectWithJSON:message]) isEqualToString:@"/downloads/song.mp3"],
 			"a downloaded small mp3 audio message must be a notification sound and give its local path");
 
 	return outcome;
@@ -766,11 +765,11 @@ TGTestOutcome TGFlattenMessagesTestNotificationSoundPathFromAudio(void) {
 TGTestOutcome TGFlattenMessagesTestNotificationSoundPathIsNilForVideo(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *file = @{@"size" : @1000, @"local" : @{@"is_downloading_completed" : @YES, @"path" : @"/downloads/song.mp3"}};
-	NSDictionary *message = @{@"content" : @{@"@type" : @"messageVideo",
-		@"video" : @{@"mime_type" : @"audio/mpeg", @"file_name" : @"song.mp3", @"duration" : @10, @"video" : file}}};
+	NSDictionary *file = @{@"@type" : @"file", @"size" : @1000, @"local" : @{@"@type" : @"localFile", @"is_downloading_completed" : @YES, @"path" : @"/downloads/song.mp3"}};
+	NSDictionary *message = @{@"@type" : @"message", @"content" : @{@"@type" : @"messageVideo",
+		@"video" : @{@"@type" : @"video", @"mime_type" : @"audio/mpeg", @"file_name" : @"song.mp3", @"duration" : @10, @"video" : file}}};
 	TGTestExpectTrue(&outcome,
-			TGMsgNotificationSoundPathFromRaw(message) == nil,
+			TGMsgNotificationSoundPath([TDMessage objectWithJSON:message]) == nil,
 			"a video message is never a notification sound, whatever its file looks like");
 
 	return outcome;

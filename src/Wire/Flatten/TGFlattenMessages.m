@@ -1,6 +1,5 @@
 #import "TGFlattenMessages.h"
 #import "TGDisappearingMedia.h"
-#import "TGResultIsError.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TDLib.h"
@@ -23,39 +22,28 @@ BOOL TGMsgLooksLikeMp3(NSString *mimeType, NSString *fileName) {
 	return [TGFlattenStringOf(fileName.pathExtension.lowercaseString) isEqualToString:@"mp3"];
 }
 
-NSString *TGMsgNotificationSoundPathFromRaw(NSDictionary *message) {
-	NSDictionary *content = TGMsgDictOf(TGFlattenDictOf(message)[@"content"]);
-	NSString *kind = TGMsgStringOf(TGFlattenDictOf(content)[@"@type"]);
-	NSDictionary *media = nil;
-	NSString *fileKey = nil;
-	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(kind);
-	if (contentKind == TDMessageContentKindMessageAudio) {
-		media = TGMsgDictOf(TGFlattenDictOf(content)[@"audio"]);
-		fileKey = @"audio";
-	} else if (contentKind == TDMessageContentKindMessageDocument) {
-		media = TGMsgDictOf(TGFlattenDictOf(content)[@"document"]);
-		fileKey = @"document";
+NSString *TGMsgNotificationSoundPath(TDMessage *message) {
+	NSString *mimeType = nil;
+	NSString *fileName = nil;
+	int32_t duration = 0;
+	TDFile *file = nil;
+	if ([message.content isKindOfClass:TDMessageAudio.class]) {
+		TDAudio *audio = ((TDMessageAudio *)message.content).audio;
+		mimeType = audio.mimeType;
+		fileName = audio.fileName;
+		duration = audio.duration;
+		file = audio.audio;
+	} else if ([message.content isKindOfClass:TDMessageDocument.class]) {
+		TDDocument *document = ((TDMessageDocument *)message.content).document;
+		mimeType = document.mimeType;
+		fileName = document.fileName;
+		file = document.document;
 	} else {
 		return nil;
 	}
-	if (!media)
+	if (!TGMsgLooksLikeMp3(mimeType, fileName) || duration >= 60 || file.size >= 1024 * 1024 || !file.local.isDownloadingCompleted)
 		return nil;
-
-	NSString *mimeType = TGMsgStringOf(TGFlattenDictOf(media)[@"mime_type"]);
-	NSString *fileName = TGMsgStringOf(TGFlattenDictOf(media)[@"file_name"]);
-	if (!TGMsgLooksLikeMp3(mimeType, fileName))
-		return nil;
-	if (TGFlattenDouble(TGFlattenDictOf(media)[@"duration"]) >= 60)
-		return nil;
-
-	NSDictionary *file = TGMsgDictOf(media[fileKey]);
-	if (TGFlattenLongLong(TGFlattenDictOf(file)[@"size"]) >= 1024 * 1024)
-		return nil;
-	NSDictionary *local = TGMsgDictOf(TGFlattenDictOf(file)[@"local"]);
-	if (!TGFlattenBool(TGFlattenDictOf(local)[@"is_downloading_completed"]))
-		return nil;
-	NSString *path = TGMsgStringOf(TGFlattenDictOf(local)[@"path"]);
-	return TGFlattenLength(path) ? path : nil;
+	return file.local.path.length ? file.local.path : nil;
 }
 
 TDMessageSendOptions *TGMsgSendOptions(NSDictionary *options) {
@@ -88,17 +76,10 @@ TDMessageSendOptions *TGMsgSendOptions(NSDictionary *options) {
 													   onlyPreview:NO];
 }
 
-BOOL TGMsgCanReactTo(NSDictionary *reactions) {
-	if (TGResultIsError(reactions))
+BOOL TGMsgCanReactTo(TDAvailableReactions *reactions) {
+	if (!reactions || reactions.unavailabilityReason)
 		return NO;
-	if ([TGFlattenDictOf(reactions)[@"unavailability_reason"] isKindOfClass:NSDictionary.class])
-		return NO;
-	for (NSString *key in TGFlattenCollectionOf(@[ @"top_reactions", @"recent_reactions", @"popular_reactions" ])) {
-		NSArray *list = reactions[key];
-		if ([list isKindOfClass:NSArray.class] && [TGFlattenCollectionOf(list) count])
-			return YES;
-	}
-	return NO;
+	return reactions.topReactions.count || reactions.recentReactions.count || reactions.popularReactions.count;
 }
 
 NSDictionary *TGMsgBrief(NSDictionary *m) {

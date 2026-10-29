@@ -367,14 +367,13 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 						? flat[@"text"]
 						: @"";
 					out[@"canTranslate"] = @(text.length > 0 && ![self isSecretChat:chatId]);
-					out[@"canSetAsNotificationSound"] = @(TGMsgNotificationSoundPathFromRaw(raw) != nil);
+					out[@"canSetAsNotificationSound"] = @(TGMsgNotificationSoundPath(message) != nil);
 
 					[self sendFunction:[[TDGetMessageAvailableReactions alloc] initWithChatId:chatId
 																					messageId:messageId
 																					  rowSize:7]
 						typedCompletion:^(TDAvailableReactions *reactions, TDError *reactionsError) {
-							NSDictionary *reactionsJSON = reactionsError ? @{} : (reactions.rawJSON ?: @{});
-							out[@"canReactTo"] = @(TGMsgCanReactTo(reactionsJSON));
+							out[@"canReactTo"] = @(!reactionsError && TGMsgCanReactTo(reactions));
 							completion(out);
 						}];
 				}];
@@ -410,7 +409,7 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 				completion(nil, TGStr_NotificationSound_NeedsMp3());
 				return;
 			}
-			NSString *path = TGMsgNotificationSoundPathFromRaw(message.rawJSON ?: @{});
+			NSString *path = TGMsgNotificationSoundPath(message);
 			if (!path.length) {
 				completion(nil, TGStr_NotificationSound_StillDownloading());
 				return;

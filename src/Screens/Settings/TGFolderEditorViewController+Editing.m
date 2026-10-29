@@ -1,5 +1,7 @@
 #import "TGFolderEditorInternal.h"
 #import "TDError.h"
+#import "TDLib.h"
+#import "TGFlattenChatList.h"
 #import "TGFolderChatPickerViewController.h"
 #import "TGFolderIconViewController.h"
 #import "TGFolderSupport.h"
@@ -16,18 +18,12 @@
 #pragma mark - draft
 
 - (NSString *)trimmedTitle {
-	NSString *title = self.draft[@"title"];
-	if (![title isKindOfClass:[NSString class]])
-		return @"";
-	return [title stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+	return [self.draft.name.text.text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 }
 
 - (void)loadDraft {
 	if (!self.folderId) {
-		self.draft = [NSMutableDictionary dictionary];
-		self.draft[@"title"] = @"";
-		self.draft[@"includedChatIds"] = [NSMutableArray array];
-		self.draft[@"excludedChatIds"] = [NSMutableArray array];
+		self.draft = TGChatFolderEmpty();
 		self.draftLoaded = YES;
 		[self showStatus:nil];
 		[self refreshScreen];
@@ -37,19 +33,15 @@
 
 	[self showStatus:TGStr_Channel_NotificationLoading()];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] folderWithId:self.folderId completion:^(NSDictionary *definition, TDError *error) {
+	[[TGClient shared] folderWithId:self.folderId completion:^(TDChatFolder *folder, TDError *error) {
 		TGFolderEditorViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (error || ![definition isKindOfClass:[NSDictionary class]] || definition.count == 0) {
+		if (error || !folder) {
 			[strongSelf showStatus:TGStr_Folders_TheFolderCouldNotBeLoaded()];
 			return;
 		}
-		strongSelf.draft = [definition mutableCopy];
-		strongSelf.draft[@"includedChatIds"] =
-			[strongSelf mutableIdsFrom:definition[@"includedChatIds"]];
-		strongSelf.draft[@"excludedChatIds"] =
-			[strongSelf mutableIdsFrom:definition[@"excludedChatIds"]];
+		strongSelf.draft = folder;
 		strongSelf.draftLoaded = YES;
 		[strongSelf showStatus:nil];
 		[strongSelf refreshScreen];
@@ -63,19 +55,13 @@
 	NSString *title = [self trimmedTitle];
 	if (title.length == 0)
 		return;
-	self.draft[@"title"] = title;
-
-	NSMutableDictionary *payload = [self.draft mutableCopy];
-	if (self.folderId)
-		payload[@"id"] = @(self.folderId);
-	else
-		[payload removeObjectForKey:@"id"];
+	self.draft = [self.draft withName:TGChatFolderNameForTitle(self.draft.name, title)];
 
 	self.savingDraft = YES;
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] saveFolder:payload completion:^(NSInteger savedId, TDError *error) {
+	[[TGClient shared] saveFolder:self.draft folderId:self.folderId completion:^(NSInteger savedId, TDError *error) {
 		TGFolderEditorViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -103,30 +89,18 @@
 - (void)refreshDefaultIcon {
 	if (!self.draftLoaded)
 		return;
-	NSString *icon = self.draft[@"icon"];
-	if ([icon isKindOfClass:[NSString class]] && icon.length)
+	if (self.draft.icon.name.length)
 		return;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] defaultIconNameForFolder:self.draft completion:^(NSString *iconName, TDError *error) {
 		TGFolderEditorViewController *strongSelf = weakSelf;
-		if (!strongSelf || error || ![iconName isKindOfClass:[NSString class]])
+		if (!strongSelf || error || !iconName)
 			return;
 		if ([strongSelf.defaultIconName isEqualToString:iconName])
 			return;
 		strongSelf.defaultIconName = iconName;
 		[strongSelf refreshScreen];
 	}];
-}
-
-- (NSMutableArray *)mutableIdsFrom:(id)value {
-	NSMutableArray *result = [NSMutableArray array];
-	if ([value isKindOfClass:[NSArray class]]) {
-		for (id entry in value) {
-			if ([entry isKindOfClass:[NSNumber class]])
-				[result addObject:entry];
-		}
-	}
-	return result;
 }
 
 #pragma mark - folder limits
@@ -181,12 +155,11 @@
 }
 
 - (BOOL)draftHasExcludeOrFilterSet {
-	NSArray *excludedChatIds = self.draft[@"excludedChatIds"];
-	if ([excludedChatIds isKindOfClass:[NSArray class]] && excludedChatIds.count > 0)
+	if (self.draft.excludedChatIds.count > 0)
 		return YES;
 	NSArray *keys = [[self includeKeys] arrayByAddingObjectsFromArray:[self excludeKeys]];
 	for (NSString *key in keys)
-		if ([self.draft[key] boolValue])
+		if (TGChatFolderFlag(self.draft, key))
 			return YES;
 	return NO;
 }
@@ -203,13 +176,13 @@
 		NSString *flag = flags[index];
 		[rows addObject:[TGTableRow switchRowWithIdentifier:[NSString stringWithFormat:@"%@.%@", prefix, flag]
 													  title:titles[index]
-														 on:[self.draft[flag] boolValue]
+														 on:TGChatFolderFlag(self.draft, flag)
 													changed:^(BOOL on) {
 														[weakSelf setFlag:flag on:on];
 													}]];
 	}
 
-	NSArray *chatIds = self.draft[key];
+	NSArray *chatIds = TGChatFolderChatIds(self.draft, key);
 	for (NSNumber *chatId in chatIds) {
 		TGTableRow *row = [TGTableRow chatAvatarRowWithIdentifier:[NSString stringWithFormat:@"%@.chat.%@", prefix, chatId]
 															title:[self titleForChatId:chatId]
@@ -233,23 +206,25 @@
 }
 
 - (void)setFlag:(NSString *)flag on:(BOOL)on {
-	if (on && [self.draft[@"isShareable"] boolValue]) {
+	if (on && self.draft.isShareable) {
 		[self showInviteLinkFiltersUnsupportedAlert];
 		[self.tableView reloadData];
 		return;
 	}
-	self.draft[flag] = @(on);
+	self.draft = TGChatFolderWithFlag(self.draft, flag, on);
 	[self refreshDefaultIcon];
 	[self refreshScreen];
 }
 
 - (void)removeChatId:(NSNumber *)chatId fromKey:(NSString *)key {
-	[self.draft[key] removeObject:chatId];
+	NSMutableArray *chatIds = [TGChatFolderChatIds(self.draft, key) mutableCopy];
+	[chatIds removeObject:chatId];
+	self.draft = TGChatFolderWithChatIds(self.draft, key, chatIds);
 	[self refreshScreen];
 }
 
 - (void)addChatsToKey:(NSString *)key included:(BOOL)included {
-	if (!included && [self.draft[@"isShareable"] boolValue]) {
+	if (!included && self.draft.isShareable) {
 		[self showInviteLinkFiltersUnsupportedAlert];
 		return;
 	}
@@ -258,7 +233,7 @@
 }
 
 - (void)nameChanged:(NSString *)text {
-	self.draft[@"title"] = text ?: @"";
+	self.draft = [self.draft withName:TGChatFolderNameForTitle(self.draft.name, text)];
 	[self refreshScreen];
 }
 
@@ -268,14 +243,14 @@
 	__weak typeof(self) weakSelf = self;
 	TGFolderChatPickerViewController *picker = [[TGFolderChatPickerViewController alloc]
 			initWithTitle:title
-				selection:self.draft[key]
+				selection:TGChatFolderChatIds(self.draft, key)
 					limit:self.chosenChatLimit
 			   fixedChats:nil
 			   completion:^(NSArray *chatIds) {
 				   TGFolderEditorViewController *strongSelf = weakSelf;
 				   if (!strongSelf)
 					   return;
-				   strongSelf.draft[key] = [chatIds mutableCopy];
+				   strongSelf.draft = TGChatFolderWithChatIds(strongSelf.draft, key, chatIds);
 				   [strongSelf refreshDefaultIcon];
 				   [strongSelf refreshScreen];
 			   }];
@@ -296,27 +271,18 @@
 }
 
 - (NSString *)titleForChatId:(NSNumber *)identifier {
-	NSArray *pools = @[ [TGClient shared].chats ?: @[], [TGClient shared].archivedChats ?: @[] ];
-	for (NSArray *pool in pools) {
-		if (![pool isKindOfClass:[NSArray class]])
-			continue;
-		for (NSDictionary *row in pool) {
-			if (![row isKindOfClass:[NSDictionary class]])
-				continue;
-			if ([row[@"id"] isEqual:identifier]) {
-				NSString *title = row[@"title"];
-				if ([title isKindOfClass:[NSString class]] && title.length)
-					return title;
-			}
+	for (NSArray<TDChat *> *pool in @[ [TGClient shared].chats ?: @[], [TGClient shared].archivedChats ?: @[] ]) {
+		for (TDChat *chat in pool) {
+			if (chat.identifier == identifier.longLongValue && chat.title.length)
+				return chat.title;
 		}
 	}
 	return TGStr_ChatList_UnnamedChat();
 }
 
 - (NSString *)iconDetail {
-	NSString *icon = self.draft[@"icon"];
-	BOOL explicit = [icon isKindOfClass:[NSString class]] && icon.length;
-	NSString *shown = explicit ? icon : self.defaultIconName;
+	NSString *icon = self.draft.icon.name;
+	NSString *shown = icon.length ? icon : self.defaultIconName;
 	if (!shown.length)
 		return TGStr_UserInfo_NotificationsDefault();
 	NSString *glyph = [TGFolderSupport glyphForIconName:shown];
@@ -325,15 +291,14 @@
 
 - (void)pushIconPicker {
 	[self.view endEditing:YES];
-	NSString *icon = self.draft[@"icon"];
 	__weak typeof(self) weakSelf = self;
 	TGFolderIconViewController *picker = [[TGFolderIconViewController alloc]
-			initWithCurrentIcon:[icon isKindOfClass:[NSString class]] ? icon : @""
+			initWithCurrentIcon:self.draft.icon.name ?: @""
 					 completion:^(NSString *iconName) {
 						 TGFolderEditorViewController *strongSelf = weakSelf;
 						 if (!strongSelf)
 							 return;
-						 strongSelf.draft[@"icon"] = iconName ?: @"";
+						 strongSelf.draft = [strongSelf.draft withIcon:[[TDChatFolderIcon alloc] initWithName:iconName ?: @""]];
 						 [strongSelf refreshScreen];
 					 }];
 	[self.navigationController pushViewController:picker animated:YES];
@@ -342,15 +307,12 @@
 #pragma mark - tag colour
 
 - (NSInteger)draftColourId {
-	NSNumber *value = self.draft[@"colorId"];
-	if (![value isKindOfClass:[NSNumber class]])
-		return -1;
-	NSInteger colourId = value.integerValue;
+	NSInteger colourId = self.draft.colorId;
 	return (colourId >= 0 && colourId < 7) ? colourId : -1;
 }
 
 - (void)selectColourId:(NSInteger)colourId {
-	self.draft[@"colorId"] = @(colourId);
+	self.draft = [self.draft withColorId:(int32_t)colourId];
 	[self refreshScreen];
 }
 

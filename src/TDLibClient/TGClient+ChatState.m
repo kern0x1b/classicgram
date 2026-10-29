@@ -167,12 +167,8 @@ static NSString *TGScopeNameOf(TDNotificationSettingsScope *scope) {
 	}];
 }
 
-- (void)userInfo:(int64_t)userId completion:(void (^)(NSDictionary *))completion {
-	[self request:@{@"@type" : @"getUser", @"user_id" : @(userId)}
-		completion:^(NSDictionary *u) {
-			if (completion)
-				completion([u[@"@type"] isEqualToString:@"user"] ? u : nil);
-		}];
+- (void)userInfo:(int64_t)userId completion:(void (^)(TDUser *user, TDError *error))completion {
+	[self tdGetUserWithUserId:userId completion:completion];
 }
 
 - (void)messageCountInChat:(int64_t)chatId filter:(NSString *)filter
@@ -249,12 +245,11 @@ static NSString *TGScopeNameOf(TDNotificationSettingsScope *scope) {
 		TGClient *strongSelf = weakSelf;
 		if (strongSelf && u) {
 			[strongSelf capUserRegistriesIfNeeded];
-			NSDictionary *wire = u.rawJSON;
-			NSString *name = TGUserDisplayName(wire);
+			NSString *name = TGUserDisplayName(u.rawJSON);
 			if (name.length)
 				strongSelf.usersById[@(userId)] = name;
 			strongSelf.userRecordsById[@(userId)] = u;
-			[strongSelf cacheProfilePhoto:wire];
+			[strongSelf cacheProfilePhoto:u];
 		}
 		if (completion)
 			completion();

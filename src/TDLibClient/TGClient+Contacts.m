@@ -723,7 +723,7 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 					} else {
 						[innerSelf capUserRegistriesIfNeeded];
 						innerSelf.userRecordsById[@(user.identifier)] = user;
-						[innerSelf cacheProfilePhoto:user.rawJSON];
+						[innerSelf cacheProfilePhoto:user];
 						[users addObject:user];
 					}
 					if (--left == 0 && innerSelf) {

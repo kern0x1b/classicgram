@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGClient+ChatManagement.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
@@ -330,12 +331,12 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 - (void)actionBarAddContact {
 	int64_t userId = [self resolvedActionBarUserId];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] userInfo:userId completion:^(NSDictionary *user) {
+	[[TGClient shared] userInfo:userId completion:^(TDUser *user, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf)
+		if (!strongSelf || error)
 			return;
-		NSString *firstName = [user[@"first_name"] isKindOfClass:[NSString class]] ? user[@"first_name"] : @"";
-		NSString *lastName = [user[@"last_name"] isKindOfClass:[NSString class]] ? user[@"last_name"] : @"";
+		NSString *firstName = user.firstName;
+		NSString *lastName = user.lastName;
 		TGNewContactViewController *form = [[TGNewContactViewController alloc] init];
 		form.peerUserId = userId;
 		form.prefillFirstName = firstName.length ? firstName : (strongSelf.chatTitle ?: @"");

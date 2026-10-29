@@ -168,7 +168,7 @@
 	}
 
 	if ([chosen isEqualToString:TGStr_Chat_BotMenuButton()]) {
-		[[TGClient shared] menuButtonForBot:botId completion:^(NSDictionary *button, TDError *error) {
+		[[TGClient shared] menuButtonForBot:botId completion:^(TDBotMenuButton *button, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -176,7 +176,7 @@
 				[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 				return;
 			}
-			NSString *url = button[@"url"];
+			NSString *url = button.url;
 			if (!url.length) {
 				[strongSelf runBotMenu:TGStr_Chat_Commands()];
 				return;

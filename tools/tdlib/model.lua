@@ -2,6 +2,8 @@ import("schema", {rootdir = os.scriptdir()})
 
 local PRIMITIVE = {int32 = "Int32", int53 = "Int53", int64 = "Int64", double = "Double", Bool = "Bool", string = "String", bytes = "Bytes"}
 
+local USER_BOT_FUNCTIONS = {getMenuButton = true}
+
 local RESERVED = {}
 for word in ([[auto break case char const continue default do double else enum extern float for goto if inline int long register restrict
     return short signed sizeof static struct switch typedef union unsigned void volatile while bool nil Nil id self super in out inout bycopy byref oneway
@@ -139,7 +141,7 @@ function select_roots(model, options)
     local decode, encode = {}, {}
     local functions = {}
     for _, item in ipairs(parsed.functions) do
-        if options.bots or not schema.bot_only(item) then
+        if options.bots or not schema.bot_only(item) or USER_BOT_FUNCTIONS[item.name] then
             table.insert(functions, item)
             mark_type(model, decode, item.result)
             for _, field in ipairs(item.fields) do

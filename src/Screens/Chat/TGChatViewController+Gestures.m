@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGClient+Contacts.h"
 #import "TGMessageModel.h"
 #import "TGChatViewController.h"
@@ -120,9 +121,9 @@ static UIImage *TGReplySwipeArrowImage(void) {
 
 - (void)insertMentionOfUser:(int64_t)userId name:(NSString *)name {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] userInfo:userId completion:^(NSDictionary *user) {
+	[[TGClient shared] userInfo:userId completion:^(TDUser *user, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf)
+		if (!strongSelf || error)
 			return;
 		NSString *username = [strongSelf publicUsernameIn:user];
 		NSString *mentionText = nil;
@@ -159,23 +160,12 @@ static UIImage *TGReplySwipeArrowImage(void) {
 	}];
 }
 
-- (NSString *)publicUsernameIn:(NSDictionary *)user {
-	if (![user isKindOfClass:NSDictionary.class])
-		return nil;
-	NSString *plain = user[@"username"];
-	if ([plain isKindOfClass:NSString.class] && plain.length)
-		return plain;
-	NSDictionary *usernames = user[@"usernames"];
-	if (![usernames isKindOfClass:NSDictionary.class])
-		return nil;
-	NSArray *active = usernames[@"active_usernames"];
-	if ([active isKindOfClass:NSArray.class]) {
-		NSString *first = [active firstObject];
-		if ([first isKindOfClass:NSString.class] && first.length)
-			return first;
-	}
-	NSString *editable = usernames[@"editable_username"];
-	return ([editable isKindOfClass:NSString.class] && editable.length) ? editable : nil;
+- (NSString *)publicUsernameIn:(TDUser *)user {
+	NSString *active = user.usernames.activeUsernames.firstObject;
+	if (active.length)
+		return active;
+	NSString *editable = user.usernames.editableUsername;
+	return editable.length ? editable : nil;
 }
 
 - (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)recognizer {

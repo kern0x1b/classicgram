@@ -76,16 +76,11 @@ NSString *TGCMEventActionName(TDChatEventAction *action) {
 
 TDMessage *TGCMEventMessage(TDChatEventAction *action) {
 	switch (action.kind) {
-		case TDChatEventActionKindChatEventMessageDeleted:
-			return ((TDChatEventMessageDeleted *)action).message;
-		case TDChatEventActionKindChatEventMessagePinned:
-			return ((TDChatEventMessagePinned *)action).message;
-		case TDChatEventActionKindChatEventMessageUnpinned:
-			return ((TDChatEventMessageUnpinned *)action).message;
-		case TDChatEventActionKindChatEventPollStopped:
-			return ((TDChatEventPollStopped *)action).message;
-		case TDChatEventActionKindChatEventMessageEdited:
-			return ((TDChatEventMessageEdited *)action).tdNewMessage;
+		case TDChatEventActionKindChatEventMessageDeleted: return ((TDChatEventMessageDeleted *)action).message;
+		case TDChatEventActionKindChatEventMessagePinned: return ((TDChatEventMessagePinned *)action).message;
+		case TDChatEventActionKindChatEventMessageUnpinned: return ((TDChatEventMessageUnpinned *)action).message;
+		case TDChatEventActionKindChatEventPollStopped: return ((TDChatEventPollStopped *)action).message;
+		case TDChatEventActionKindChatEventMessageEdited: return ((TDChatEventMessageEdited *)action).tdNewMessage;
 		default:
 			return nil;
 	}
@@ -99,14 +94,10 @@ BOOL TGCMEventCanReportNotSpam(TDChatEventAction *action) {
 
 int64_t TGCMEventTargetUserId(TDChatEventAction *action) {
 	switch (action.kind) {
-		case TDChatEventActionKindChatEventMemberInvited:
-			return ((TDChatEventMemberInvited *)action).userId;
-		case TDChatEventActionKindChatEventMemberPromoted:
-			return ((TDChatEventMemberPromoted *)action).userId;
-		case TDChatEventActionKindChatEventMemberTagChanged:
-			return ((TDChatEventMemberTagChanged *)action).userId;
-		case TDChatEventActionKindChatEventMemberRestricted:
-			return TGCMSenderUserId(((TDChatEventMemberRestricted *)action).memberId);
+		case TDChatEventActionKindChatEventMemberInvited: return ((TDChatEventMemberInvited *)action).userId;
+		case TDChatEventActionKindChatEventMemberPromoted: return ((TDChatEventMemberPromoted *)action).userId;
+		case TDChatEventActionKindChatEventMemberTagChanged: return ((TDChatEventMemberTagChanged *)action).userId;
+		case TDChatEventActionKindChatEventMemberRestricted: return TGCMSenderUserId(((TDChatEventMemberRestricted *)action).memberId);
 		case TDChatEventActionKindChatEventVideoChatParticipantIsMutedToggled:
 			return TGCMSenderUserId(((TDChatEventVideoChatParticipantIsMutedToggled *)action).participantId);
 		case TDChatEventActionKindChatEventVideoChatParticipantVolumeLevelChanged:
@@ -207,35 +198,24 @@ NSString *TGCMEventText(TDChatEventAction *action, NSString *who, NSString *targ
 				return TGStr_ChatEvents_DeletedAMessageWithText(who, text);
 			return TGStr_ChatEvents_DeletedAMessage(who);
 		}
-		case TDChatEventActionKindChatEventMessagePinned:
-			return TGStr_ChatEvents_PinnedAMessage(who);
-		case TDChatEventActionKindChatEventMessageUnpinned:
-			return TGStr_ChatEvents_UnpinnedAMessage(who);
-		case TDChatEventActionKindChatEventPollStopped:
-			return TGStr_ChatEvents_StoppedAPoll(who);
-		case TDChatEventActionKindChatEventMemberJoined:
-			return TGStr_ChatEvents_Joined(who);
-		case TDChatEventActionKindChatEventMemberJoinedByInviteLink:
-			return TGStr_ChatEvents_JoinedViaAnInviteLink(who);
-		case TDChatEventActionKindChatEventMemberJoinedByRequest:
-			return TGStr_ChatEvents_JoinedAfterApproval(who);
-		case TDChatEventActionKindChatEventMemberLeft:
-			return TGStr_ChatEvents_Left(who);
-		case TDChatEventActionKindChatEventMemberInvited:
-			return TGStr_ChatEvents_Invited(who, targetName);
+		case TDChatEventActionKindChatEventMessagePinned: return TGStr_ChatEvents_PinnedAMessage(who);
+		case TDChatEventActionKindChatEventMessageUnpinned: return TGStr_ChatEvents_UnpinnedAMessage(who);
+		case TDChatEventActionKindChatEventPollStopped: return TGStr_ChatEvents_StoppedAPoll(who);
+		case TDChatEventActionKindChatEventMemberJoined: return TGStr_ChatEvents_Joined(who);
+		case TDChatEventActionKindChatEventMemberJoinedByInviteLink: return TGStr_ChatEvents_JoinedViaAnInviteLink(who);
+		case TDChatEventActionKindChatEventMemberJoinedByRequest: return TGStr_ChatEvents_JoinedAfterApproval(who);
+		case TDChatEventActionKindChatEventMemberLeft: return TGStr_ChatEvents_Left(who);
+		case TDChatEventActionKindChatEventMemberInvited: return TGStr_ChatEvents_Invited(who, targetName);
 		case TDChatEventActionKindChatEventMemberPromoted:
 			return TGCMMemberPromotedText((TDChatEventMemberPromoted *)action, who, targetName);
 		case TDChatEventActionKindChatEventMemberRestricted:
 			return TGCMMemberRestrictedText((TDChatEventMemberRestricted *)action, who, targetName);
 		case TDChatEventActionKindChatEventTitleChanged:
 			return TGStr_ChatEvents_ChangedTheTitleTo(who, ((TDChatEventTitleChanged *)action).tdNewTitle ?: @"");
-		case TDChatEventActionKindChatEventDescriptionChanged:
-			return TGStr_ChatEvents_ChangedTheDescription(who);
-		case TDChatEventActionKindChatEventPhotoChanged:
-			return TGStr_ChatEvents_ChangedThePhoto(who);
+		case TDChatEventActionKindChatEventDescriptionChanged: return TGStr_ChatEvents_ChangedTheDescription(who);
+		case TDChatEventActionKindChatEventPhotoChanged: return TGStr_ChatEvents_ChangedThePhoto(who);
 		case TDChatEventActionKindChatEventUsernameChanged:
-		case TDChatEventActionKindChatEventActiveUsernamesChanged:
-			return TGStr_ChatEvents_ChangedThePublicLink(who);
+		case TDChatEventActionKindChatEventActiveUsernamesChanged: return TGStr_ChatEvents_ChangedThePublicLink(who);
 		case TDChatEventActionKindChatEventPermissionsChanged: {
 			TDChatEventPermissionsChanged *event = (TDChatEventPermissionsChanged *)action;
 			NSInteger changed = TGCMPermissionsDiffCount(event.oldPermissions, event.tdNewPermissions);
@@ -246,34 +226,20 @@ NSString *TGCMEventText(TDChatEventAction *action, NSString *who, NSString *targ
 		case TDChatEventActionKindChatEventSlowModeDelayChanged:
 			return TGStr_ChatEvents_ChangedSlowModeToS(who,
 				[@(((TDChatEventSlowModeDelayChanged *)action).tdNewSlowModeDelay) stringValue]);
-		case TDChatEventActionKindChatEventInvitesToggled:
-			return TGStr_ChatEvents_ChangedWhoMayInvite(who);
-		case TDChatEventActionKindChatEventSignMessagesToggled:
-			return TGStr_ChatEvents_ChangedSignatures(who);
-		case TDChatEventActionKindChatEventIsAllHistoryAvailableToggled:
-			return TGStr_ChatEvents_ChangedHistoryVisibility(who);
-		case TDChatEventActionKindChatEventHasProtectedContentToggled:
-			return TGStr_ChatEvents_ChangedContentProtection(who);
-		case TDChatEventActionKindChatEventHasAggressiveAntiSpamEnabledToggled:
-			return TGStr_ChatEvents_ChangedAntiSpam(who);
-		case TDChatEventActionKindChatEventInviteLinkEdited:
-			return TGStr_ChatEvents_EditedAnInviteLink(who);
-		case TDChatEventActionKindChatEventInviteLinkRevoked:
-			return TGStr_ChatEvents_RevokedAnInviteLink(who);
-		case TDChatEventActionKindChatEventInviteLinkDeleted:
-			return TGStr_ChatEvents_DeletedAnInviteLink(who);
-		case TDChatEventActionKindChatEventLinkedChatChanged:
-			return TGStr_ChatEvents_ChangedTheLinkedChat(who);
-		case TDChatEventActionKindChatEventLocationChanged:
-			return TGStr_ChatEvents_ChangedTheLocation(who);
-		case TDChatEventActionKindChatEventStickerSetChanged:
-			return TGStr_ChatEvents_ChangedTheStickerSet(who);
-		case TDChatEventActionKindChatEventAvailableReactionsChanged:
-			return TGStr_ChatEvents_ChangedTheReactions(who);
-		case TDChatEventActionKindChatEventIsForumToggled:
-			return TGStr_ChatEvents_ChangedTopics(who);
-		case TDChatEventActionKindChatEventMessageAutoDeleteTimeChanged:
-			return TGStr_ChatEvents_ChangedTheAutoDeleteTimer(who);
+		case TDChatEventActionKindChatEventInvitesToggled: return TGStr_ChatEvents_ChangedWhoMayInvite(who);
+		case TDChatEventActionKindChatEventSignMessagesToggled: return TGStr_ChatEvents_ChangedSignatures(who);
+		case TDChatEventActionKindChatEventIsAllHistoryAvailableToggled: return TGStr_ChatEvents_ChangedHistoryVisibility(who);
+		case TDChatEventActionKindChatEventHasProtectedContentToggled: return TGStr_ChatEvents_ChangedContentProtection(who);
+		case TDChatEventActionKindChatEventHasAggressiveAntiSpamEnabledToggled: return TGStr_ChatEvents_ChangedAntiSpam(who);
+		case TDChatEventActionKindChatEventInviteLinkEdited: return TGStr_ChatEvents_EditedAnInviteLink(who);
+		case TDChatEventActionKindChatEventInviteLinkRevoked: return TGStr_ChatEvents_RevokedAnInviteLink(who);
+		case TDChatEventActionKindChatEventInviteLinkDeleted: return TGStr_ChatEvents_DeletedAnInviteLink(who);
+		case TDChatEventActionKindChatEventLinkedChatChanged: return TGStr_ChatEvents_ChangedTheLinkedChat(who);
+		case TDChatEventActionKindChatEventLocationChanged: return TGStr_ChatEvents_ChangedTheLocation(who);
+		case TDChatEventActionKindChatEventStickerSetChanged: return TGStr_ChatEvents_ChangedTheStickerSet(who);
+		case TDChatEventActionKindChatEventAvailableReactionsChanged: return TGStr_ChatEvents_ChangedTheReactions(who);
+		case TDChatEventActionKindChatEventIsForumToggled: return TGStr_ChatEvents_ChangedTopics(who);
+		case TDChatEventActionKindChatEventMessageAutoDeleteTimeChanged: return TGStr_ChatEvents_ChangedTheAutoDeleteTimer(who);
 		case TDChatEventActionKindChatEventMemberTagChanged: {
 			NSString *newTag = ((TDChatEventMemberTagChanged *)action).tdNewTag;
 			if (newTag.length)
@@ -298,18 +264,12 @@ NSString *TGCMEventText(TDChatEventAction *action, NSString *who, NSString *targ
 			return ((TDChatEventCustomEmojiStickerSetChanged *)action).tdNewStickerSetId
 				? TGStr_ChatEvents_ChangedTheCustomEmojiStickerSet(who)
 				: TGStr_ChatEvents_RemovedTheCustomEmojiStickerSet(who);
-		case TDChatEventActionKindChatEventAccentColorChanged:
-			return TGStr_ChatEvents_ChangedTheAccentColor(who);
-		case TDChatEventActionKindChatEventProfileAccentColorChanged:
-			return TGStr_ChatEvents_ChangedTheProfileColor(who);
-		case TDChatEventActionKindChatEventShowMessageSenderToggled:
-			return TGStr_ChatEvents_ChangedMessageSenderVisibility(who);
-		case TDChatEventActionKindChatEventAutomaticTranslationToggled:
-			return TGStr_ChatEvents_ChangedAutomaticTranslation(who);
-		case TDChatEventActionKindChatEventVideoChatCreated:
-			return TGStr_ChatEvents_StartedAVoiceChat(who);
-		case TDChatEventActionKindChatEventVideoChatEnded:
-			return TGStr_ChatEvents_EndedTheVoiceChat(who);
+		case TDChatEventActionKindChatEventAccentColorChanged: return TGStr_ChatEvents_ChangedTheAccentColor(who);
+		case TDChatEventActionKindChatEventProfileAccentColorChanged: return TGStr_ChatEvents_ChangedTheProfileColor(who);
+		case TDChatEventActionKindChatEventShowMessageSenderToggled: return TGStr_ChatEvents_ChangedMessageSenderVisibility(who);
+		case TDChatEventActionKindChatEventAutomaticTranslationToggled: return TGStr_ChatEvents_ChangedAutomaticTranslation(who);
+		case TDChatEventActionKindChatEventVideoChatCreated: return TGStr_ChatEvents_StartedAVoiceChat(who);
+		case TDChatEventActionKindChatEventVideoChatEnded: return TGStr_ChatEvents_EndedTheVoiceChat(who);
 		case TDChatEventActionKindChatEventVideoChatMuteNewParticipantsToggled:
 			return TGStr_ChatEvents_ChangedNewParticipantMuting(who);
 		case TDChatEventActionKindChatEventVideoChatParticipantIsMutedToggled:
@@ -349,16 +309,6 @@ NSString *TGCMEventText(TDChatEventAction *action, NSString *who, NSString *targ
 				return TGStr_ChatEvents_PinnedTheTopic(who, event.tdNewTopicInfo.name ?: @"");
 			return TGStr_ChatEvents_UnpinnedTheTopic(who, event.oldTopicInfo.name ?: @"");
 		}
-		default: {
-			NSMutableString *words = [NSMutableString string];
-			NSString *name = TGCMEventActionName(action);
-			for (NSInteger i = 0; i < name.length; i++) {
-				unichar c = [name characterAtIndex:i];
-				if (i && c >= 'A' && c <= 'Z')
-					[words appendString:@" "];
-				[words appendFormat:@"%C", c];
-			}
-			return TGStr_ChatEvents_Text(who, [words lowercaseString]);
-		}
+		case TDChatEventActionKindUnknown: return TGStr_ChatEvents_UnknownAction();
 	}
 }
