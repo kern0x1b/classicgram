@@ -1,6 +1,7 @@
 #import "TDError.h"
 #import "TGClient+UpdateHandling.h"
 #import "TGMessageModel.h"
+#import "TGMessageMedia.h"
 #import "TGClient+ChatState.h"
 #import "TGSelectionActionAvailability.h"
 #import "TGChatViewController.h"
@@ -484,9 +485,7 @@
 		return NO;
 	NSString *kind = [m[@"kind"] isKindOfClass:NSString.class] ? m[@"kind"] : @"";
 	if ([kind isEqualToString:@"messagePhoto"]) {
-		NSNumber *fileId = [m[@"photoId"] isKindOfClass:NSNumber.class]
-			? m[@"photoId"]
-			: nil;
+		NSNumber *fileId = [TGMessageMedia mediaOf:m].thumbnailFileId;
 		if (!fileId)
 			return NO;
 		__weak typeof(self) weakForPhoto = self;
@@ -513,7 +512,7 @@
 	}
 	if ([kind isEqualToString:@"messageVideo"] ||
 		[kind isEqualToString:@"messageVideoNote"]) {
-		NSNumber *docId = [m[@"docId"] isKindOfClass:NSNumber.class] ? m[@"docId"] : nil;
+		NSNumber *docId = [TGMessageMedia mediaOf:m].fileId;
 		if (!docId)
 			return NO;
 		__weak typeof(self) weakSelf = self;
@@ -541,9 +540,8 @@
 	NSString *category = TGAutosaveCategoryForKind(kind);
 	if (!category)
 		return;
-	NSNumber *fileId = [category isEqualToString:TGAutosaveCategoryPhoto]
-		? ([m[@"photoId"] isKindOfClass:[NSNumber class]] ? m[@"photoId"] : nil)
-		: ([m[@"docId"] isKindOfClass:[NSNumber class]] ? m[@"docId"] : nil);
+	TGMessageMedia *media = [TGMessageMedia mediaOf:m];
+	NSNumber *fileId = [category isEqualToString:TGAutosaveCategoryPhoto] ? media.thumbnailFileId : media.fileId;
 	if (!fileId)
 		return;
 

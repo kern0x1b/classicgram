@@ -12,6 +12,7 @@
 #import "TGMessageItemBuilder.h"
 #import "TGMessageItemResolvedInputs.h"
 #import "TGMessageModel.h"
+#import "TGMessageMedia.h"
 #import "TGMessagePresentation.h"
 #import "TGMessageLayoutBuilder+Private.h"
 #import "TGClient.h"
@@ -150,9 +151,9 @@
 	resolved.pictureLoadFailed = [self pictureFailedFor:m] && ![self imageFor:m];
 	resolved.mediaBadgeText = [self mediaBadgeTextFor:m];
 
-	NSNumber *lottieDocId = [m[@"docId"] isKindOfClass:NSNumber.class] ? m[@"docId"] : nil;
-	if (lottieDocId && TGIsAnimatedStickerDocName(m[@"docName"]))
-		resolved.lottiePath = self.lottiePaths[lottieDocId];
+	TGMessageMedia *media = [TGMessageMedia mediaOf:m];
+	if (media.fileId && media.isAnimatedSticker)
+		resolved.lottiePath = self.lottiePaths[media.fileId];
 
 	NSString *rowKind = m[@"kind"];
 	BOOL isContactRow = [rowKind isEqualToString:@"messageContact"];
@@ -180,12 +181,12 @@
 	}
 
 	if ([rowKind isEqualToString:@"messageVoiceNote"]) {
-		resolved.voiceDurationText = [self clockTextForSeconds:[m[@"duration"] integerValue]];
+		resolved.voiceDurationText = [self clockTextForSeconds:[TGMessageMedia mediaOf:m].duration];
 		resolved.transcriptText = [self transcriptFor:m];
 	}
 
 	if ([rowKind isEqualToString:@"messageVideoNote"])
-		resolved.roundNoteDurationText = [self clockTextForSeconds:[m[@"duration"] integerValue]];
+		resolved.roundNoteDurationText = [self clockTextForSeconds:[TGMessageMedia mediaOf:m].duration];
 
 	NSArray *album = [self albumAtRow:row];
 	if (album.count > 1) {

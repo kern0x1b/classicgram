@@ -2,6 +2,7 @@
 #import "TGChatViewControllerInternal.h"
 #import "TGMessageRowCell.h"
 #import "TGMessageModel.h"
+#import "TGMessageMedia.h"
 #import "TGBubbleCellBase.h"
 #import "TGQuoteBadgeView.h"
 #import "TGPhotoBubbleCell.h"
@@ -227,7 +228,7 @@ static UIColor *TGBitmapDiscColour(void) {
 	}
 
 	if (!cell.wave.hidden) {
-		NSData *waveform = [m[@"waveform"] isKindOfClass:NSData.class] ? m[@"waveform"] : nil;
+		NSData *waveform = [TGMessageMedia mediaOf:m].waveform;
 		cell.waveformData = waveform;
 		CGFloat played = playing ? [self playedFraction] : 0;
 		cell.wave.image = [TGIcons waveform:waveform

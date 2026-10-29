@@ -3,6 +3,7 @@
 #import "TGStickerDerivation.h"
 #import "TGClient+Contacts.h"
 #import "TGMessageModel.h"
+#import "TGMessageMedia.h"
 #import "TGDisappearingMedia.h"
 #import "TGQuoteBodyText.h"
 #import "TGDurationText.h"
@@ -104,12 +105,9 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	if ([kind hasPrefix:@"messageExpired"])
 		return TGStr_Chat_ExpiredMediaQuoteLabel();
 	if ([kind isEqualToString:@"messageAudio"]) {
-		NSString *title = [original[@"audioTitle"] isKindOfClass:NSString.class]
-			? original[@"audioTitle"]
-			: @"";
-		NSString *performer = [original[@"audioPerformer"] isKindOfClass:NSString.class]
-			? original[@"audioPerformer"]
-			: @"";
+		TGMessageMedia *media = [TGMessageMedia mediaOf:original];
+		NSString *title = media.title;
+		NSString *performer = media.performer;
 		if (title.length && performer.length)
 			return [NSString stringWithFormat:@"%@ — %@", performer, title];
 		if (title.length)
@@ -117,9 +115,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 		return TGStr_RichTextPreview_Music();
 	}
 	if ([kind isEqualToString:@"messageDocument"]) {
-		NSString *name = [original[@"docName"] isKindOfClass:NSString.class]
-			? original[@"docName"]
-			: @"";
+		NSString *name = [TGMessageMedia mediaOf:original].fileName;
 		return name.length ? name : TGStr_Message_File();
 	}
 	if ([kind isEqualToString:@"messageSticker"] ||
@@ -196,8 +192,8 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	if ([kind isEqualToString:@"messageSticker"] ||
 		[kind isEqualToString:@"messageAnimatedEmoji"])
 		return nil;
-	NSNumber *fileId = original[@"photoId"];
-	UIImage *loaded = [fileId isKindOfClass:NSNumber.class] ? self.images[fileId] : nil;
+	NSNumber *fileId = [TGMessageMedia mediaOf:original].thumbnailFileId;
+	UIImage *loaded = fileId ? self.images[fileId] : nil;
 	return loaded ?: [self minithumbnailImageFor:original];
 }
 
@@ -931,12 +927,13 @@ static const CGFloat kCaptionMinWrapWidth = 120.0f;
 }
 
 - (NSNumber *)pictureFileIdFor:(NSDictionary *)m {
-	NSNumber *fileId = m[@"photoId"];
-	if (![fileId isKindOfClass:NSNumber.class] || [fileId longLongValue] == 0)
+	TGMessageMedia *media = [TGMessageMedia mediaOf:m];
+	NSNumber *fileId = media.thumbnailFileId;
+	if (!fileId)
 		return nil;
 
-	NSArray *sizes = m[@"photoSizes"];
-	if (![sizes isKindOfClass:NSArray.class] || sizes.count < 2)
+	NSArray<TGMessageMediaSize *> *sizes = media.sizes;
+	if (sizes.count < 2)
 		return fileId;
 
 	CGSize drawn = [self drawnPointSizeFor:m];
@@ -946,9 +943,9 @@ static const CGFloat kCaptionMinWrapWidth = 120.0f;
 	CGFloat screen = [UIScreen mainScreen].scale;
 	CGFloat needW = drawn.width * screen;
 	CGFloat needH = drawn.height * screen;
-	for (NSDictionary *size in sizes) {
-		if ([size[@"w"] floatValue] >= needW && [size[@"h"] floatValue] >= needH)
-			return size[@"id"];
+	for (TGMessageMediaSize *size in sizes) {
+		if (size.width >= needW && size.height >= needH)
+			return @(size.fileId);
 	}
 	return fileId;
 }
@@ -968,13 +965,10 @@ static const CGFloat kCaptionMinWrapWidth = 120.0f;
 }
 
 - (CGSize)declaredPixelSizeFor:(NSDictionary *)m {
-	NSNumber *w = m[@"photoWidth"];
-	NSNumber *h = m[@"photoHeight"];
-	if (![w isKindOfClass:NSNumber.class] || ![h isKindOfClass:NSNumber.class])
+	TGMessageMedia *media = [TGMessageMedia mediaOf:m];
+	if (media.width.floatValue < 1 || media.height.floatValue < 1)
 		return CGSizeZero;
-	if ([w floatValue] < 1 || [h floatValue] < 1)
-		return CGSizeZero;
-	return CGSizeMake([w floatValue], [h floatValue]);
+	return CGSizeMake(media.width.floatValue, media.height.floatValue);
 }
 
 - (TGFileStatusKind)mediaStatusKindFor:(NSDictionary *)m
@@ -998,7 +992,7 @@ static const CGFloat kCaptionMinWrapWidth = 120.0f;
 	if (isGif) {
 		[parts addObject:TGStr_Message_Animation()];
 	} else {
-		NSInteger seconds = [m[@"duration"] integerValue];
+		NSInteger seconds = [TGMessageMedia mediaOf:m].duration;
 		if (seconds > 0)
 			[parts addObject:TGDurationText(seconds)];
 	}
@@ -1022,11 +1016,8 @@ static const CGFloat kCaptionMinWrapWidth = 120.0f;
 - (BOOL)animatedEmojiWithoutSticker:(NSDictionary *)m {
 	if (![m[@"kind"] isEqualToString:@"messageAnimatedEmoji"])
 		return NO;
-	if ([m[@"photoId"] isKindOfClass:NSNumber.class] &&
-		[m[@"photoId"] longLongValue] != 0)
-		return NO;
-	if ([m[@"docId"] isKindOfClass:NSNumber.class] &&
-		[m[@"docId"] longLongValue] != 0)
+	TGMessageMedia *media = [TGMessageMedia mediaOf:m];
+	if (media.thumbnailFileId || media.fileId)
 		return NO;
 	return [self textOf:m].length > 0;
 }
@@ -1034,11 +1025,8 @@ static const CGFloat kCaptionMinWrapWidth = 120.0f;
 - (BOOL)messageDiceHasFinalArtwork:(NSDictionary *)m {
 	if (![m[@"kind"] isEqualToString:@"messageDice"])
 		return NO;
-	if ([m[@"photoId"] isKindOfClass:NSNumber.class] &&
-		[m[@"photoId"] longLongValue] != 0)
-		return YES;
-	return [m[@"docId"] isKindOfClass:NSNumber.class] &&
-		[m[@"docId"] longLongValue] != 0;
+	TGMessageMedia *media = [TGMessageMedia mediaOf:m];
+	return media.thumbnailFileId != nil || media.fileId != nil;
 }
 
 - (BOOL)messageIsSticker:(NSDictionary *)m {
@@ -1322,8 +1310,9 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 		[kind isEqualToString:@"messageAnimatedEmoji"];
 	if (!isSticker)
 		return nil;
-	NSNumber *fileId = [m[@"photoId"] isKindOfClass:NSNumber.class] ? m[@"photoId"] : nil;
-	if (!fileId || !fileId.longLongValue)
+	TGMessageMedia *media = [TGMessageMedia mediaOf:m];
+	NSNumber *fileId = media.thumbnailFileId;
+	if (!fileId)
 		return nil;
 
 	NSString *key = [NSString stringWithFormat:@"%lld:%dx%d", fileId.longLongValue,
@@ -1335,8 +1324,8 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 		return nil;
 	[self.stickerOutlinesRequested addObject:key];
 
-	CGFloat width = [m[@"photoWidth"] doubleValue];
-	CGFloat height = [m[@"photoHeight"] doubleValue];
+	CGFloat width = media.width.doubleValue;
+	CGFloat height = media.height.doubleValue;
 	if (width <= 0 || height <= 0) {
 		width = 512;
 		height = 512;

@@ -11,6 +11,7 @@
 #import "TGRichText.h"
 #import "TGMusicPlayer.h"
 #import "TGMessageModel.h"
+#import "TGMessageMedia.h"
 #import "TGAudioMetadata.h"
 #import "TGMessageLayoutBuilder+Private.h"
 #import "TGStringTruncation.h"
@@ -83,12 +84,13 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (NSDictionary *)fileStateFor:(NSDictionary *)m {
-	NSNumber *docId = [m[@"docId"] isKindOfClass:NSNumber.class] ? m[@"docId"] : nil;
-	long long size = [m[@"docSize"] longLongValue];
-	long long got = [m[@"docDownloadedSize"] longLongValue];
-	BOOL local = [m[@"docLocal"] boolValue];
-	BOOL active = [m[@"docDownloading"] boolValue];
-	NSString *path = [m[@"docPath"] isKindOfClass:NSString.class] ? m[@"docPath"] : @"";
+	TGMessageMedia *media = [TGMessageMedia mediaOf:m];
+	NSNumber *docId = media.fileId;
+	long long size = media.fileSize;
+	long long got = media.downloadedSize;
+	BOOL local = media.isDownloaded;
+	BOOL active = media.isDownloading;
+	NSString *path = media.localPath;
 
 	NSDictionary *live = docId ? [[TGClient shared] knownStateOfFile:[docId longLongValue]]
 							   : nil;
@@ -123,10 +125,9 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 			TGFormatByteCount(size)];
 
 	if ([kind isEqualToString:@"messageAudio"]) {
-		NSString *performer = [m[@"audioPerformer"] isKindOfClass:NSString.class]
-			? m[@"audioPerformer"]
-			: @"";
-		NSInteger seconds = [m[@"duration"] integerValue];
+		TGMessageMedia *media = [TGMessageMedia mediaOf:m];
+		NSString *performer = media.performer;
+		NSInteger seconds = media.duration;
 		NSString *length = seconds > 0 ? TGDurationText(seconds) : @"";
 		if (performer.length && length.length)
 			return [NSString stringWithFormat:@"%@ • %@", performer, length];
@@ -141,13 +142,11 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 - (NSString *)fileTitleFor:(NSDictionary *)m {
 	NSString *kind = m[@"kind"];
 	if ([kind isEqualToString:@"messageAudio"]) {
-		NSString *title = [m[@"audioTitle"] isKindOfClass:NSString.class]
-			? m[@"audioTitle"]
-			: @"";
+		NSString *title = [TGMessageMedia mediaOf:m].title;
 		if (title.length)
 			return title;
 	}
-	NSString *name = [m[@"docName"] isKindOfClass:NSString.class] ? m[@"docName"] : @"";
+	NSString *name = [TGMessageMedia mediaOf:m].fileName;
 	if (name.length)
 		return name;
 	return [kind isEqualToString:@"messageAudio"]
@@ -178,8 +177,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 - (BOOL)fileCellShowsThumbnailFor:(NSDictionary *)m {
 	if (![m[@"kind"] isEqualToString:@"messageDocument"])
 		return NO;
-	NSNumber *thumbId = [m[@"photoId"] isKindOfClass:NSNumber.class] ? m[@"photoId"] : nil;
-	if (thumbId && [thumbId longLongValue] != 0)
+	if ([TGMessageMedia mediaOf:m].thumbnailFileId)
 		return YES;
 	return [m[@"minithumbnail"] isKindOfClass:NSDictionary.class];
 }
@@ -204,7 +202,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (TGAudioMetadata *)audioTagsFor:(NSDictionary *)m {
-	int64_t fileId = [m[@"docId"] longLongValue];
+	int64_t fileId = [TGMessageMedia mediaOf:m].fileId.longLongValue;
 	if (!fileId)
 		return nil;
 	TGAudioMetadata *cached = [TGAudioMetadata cachedForFileId:fileId];
@@ -217,12 +215,13 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (NSString *)audioTitleFor:(NSDictionary *)m tags:(TGAudioMetadata *)tags {
-	NSString *name = m[@"docName"];
+	TGMessageMedia *media = [TGMessageMedia mediaOf:m];
+	NSString *name = media.fileName;
 	NSString *bare = name.length
 		? [name.lastPathComponent stringByDeletingPathExtension]
 		: nil;
 
-	NSString *tagged = [m[@"audioTitle"] length] ? m[@"audioTitle"] : tags.title;
+	NSString *tagged = media.title.length ? media.title : tags.title;
 	if (tagged.length) {
 		if (name.length && ([tagged isEqualToString:name] || [tagged isEqualToString:name.lastPathComponent]))
 			return bare.length ? bare : tagged;
@@ -232,8 +231,9 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (NSString *)audioPerformerFor:(NSDictionary *)m tags:(TGAudioMetadata *)tags {
-	if ([m[@"audioPerformer"] length])
-		return m[@"audioPerformer"];
+	NSString *performer = [TGMessageMedia mediaOf:m].performer;
+	if (performer.length)
+		return performer;
 	if (tags.performer.length)
 		return tags.performer;
 	return TGStr_MediaPlayer_UnknownArtist();
@@ -259,14 +259,14 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (NSString *)audioClockTextFor:(NSDictionary *)m current:(BOOL)current {
-	NSInteger total = [m[@"duration"] integerValue];
+	NSInteger total = [TGMessageMedia mediaOf:m].duration;
 	if (!current)
 		return [self clockTextForSeconds:total];
 	return [self audioLiveClockTextWithDuration:total];
 }
 
 - (NSString *)audioClockTemplateFor:(NSDictionary *)m {
-	NSString *total = [self clockTextForSeconds:[m[@"duration"] integerValue]];
+	NSString *total = [self clockTextForSeconds:[TGMessageMedia mediaOf:m].duration];
 	NSMutableString *elapsed = [NSMutableString stringWithCapacity:total.length];
 	for (NSInteger i = 0; i < total.length; i++) {
 		unichar c = [total characterAtIndex:i];
@@ -318,9 +318,8 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 		return @"TGBubbleCell.Empty";
 	BOOL isAlbum = [self albumAtRow:indexPath.row] != nil &&
 		[self mosaicForRow:indexPath.row] != nil;
-	NSString *animatedStickerPath = TGIsAnimatedStickerDocName(m[@"docName"])
-		? self.lottiePaths[m[@"docId"]]
-		: nil;
+	TGMessageMedia *media = [TGMessageMedia mediaOf:m];
+	NSString *animatedStickerPath = media.isAnimatedSticker ? self.lottiePaths[media.fileId] : nil;
 	return TGBubbleReuseIdentifierForKind(m[@"kind"], isAlbum, [m[@"service"] boolValue],
 		animatedStickerPath != nil, [self messageIsSticker:m], [self messageBurnsOnOpening:m]);
 }

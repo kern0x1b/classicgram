@@ -5,6 +5,7 @@
 #import "TGChatViewControllerInternal.h"
 #import "TGChatHistoryMerge.h"
 #import "TGMessageModel.h"
+#import "TGMessageMedia.h"
 #import "TGTheme.h"
 #import "TGClient.h"
 #import "TGClient+ChatState.h"
@@ -886,7 +887,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	for (NSDictionary *m in self.messages) {
 		if (![m[@"kind"] isEqualToString:@"messageVoiceNote"])
 			continue;
-		NSNumber *docId = [m[@"docId"] isKindOfClass:NSNumber.class] ? m[@"docId"] : nil;
+		NSNumber *docId = [TGMessageMedia mediaOf:m].fileId;
 		if (!docId)
 			continue;
 		NSDictionary *state = [self fileStateFor:m];
@@ -1191,10 +1192,11 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	[self fetchMissingRichMessageCovers];
 
 	for (NSDictionary *m in self.messages) {
-		if (!TGIsAnimatedStickerDocName(m[@"docName"]))
+		TGMessageMedia *media = [TGMessageMedia mediaOf:m];
+		if (!media.isAnimatedSticker)
 			continue;
-		NSNumber *docId = m[@"docId"];
-		if (![docId isKindOfClass:NSNumber.class] || self.lottiePaths[docId])
+		NSNumber *docId = media.fileId;
+		if (!docId || self.lottiePaths[docId])
 			continue;
 		if ([self.imagesRequested containsObject:docId])
 			continue;
