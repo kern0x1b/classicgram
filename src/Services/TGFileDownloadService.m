@@ -15,19 +15,19 @@
 	[[TGClient shared] reportAudioListened:fileId durationSeconds:seconds];
 }
 
-+ (void)fileInfo:(long long)fileId completion:(void (^)(NSDictionary *file))completion {
++ (void)fileInfo:(long long)fileId completion:(void (^)(TDFile *file))completion {
 	[[TGClient shared] fileInfo:fileId completion:completion];
 }
 
 + (void)resolveRemoteFileId:(NSString *)remoteId
 					   type:(NSString *)type
-				 completion:(void (^)(NSDictionary *file))completion {
+				 completion:(void (^)(TDFile *file))completion {
 	[[TGClient shared] resolveRemoteFileId:remoteId type:type completion:completion];
 }
 
 + (void)startDownloadingFile:(long long)fileId
 					priority:(NSInteger)priority
-				  completion:(void (^)(NSDictionary *file))completion {
+				  completion:(void (^)(TDFile *file))completion {
 	[[TGClient shared] startDownloadingFile:fileId priority:priority completion:completion];
 }
 

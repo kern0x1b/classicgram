@@ -80,44 +80,6 @@ NSArray *TGFlattenTranslationEntities(NSArray<TDTextEntity *> *entities) {
 	return out;
 }
 
-static NSDictionary *TGFlattenTranslationPack(TDLanguagePackInfo *pack) {
-	if (!pack.identifier.length)
-		return nil;
-	NSString *name = pack.name;
-	if (!name.length)
-		name = pack.nativeName;
-	if (!name.length)
-		name = pack.identifier;
-	NSString *nativeName = pack.nativeName;
-	if (!nativeName.length)
-		nativeName = name;
-	return @{
-		@"id" : pack.identifier,
-		@"name" : name,
-		@"nativeName" : nativeName,
-		@"baseId" : pack.baseLanguagePackId,
-		@"pluralCode" : pack.pluralCode,
-		@"official" : @(pack.isOfficial),
-		@"rtl" : @(pack.isRtl),
-		@"beta" : @(pack.isBeta),
-		@"installed" : @(pack.isInstalled),
-		@"totalStrings" : @(pack.totalStringCount),
-		@"translatedStrings" : @(pack.translatedStringCount),
-		@"localStrings" : @(pack.localStringCount),
-		@"translationUrl" : pack.translationUrl,
-	};
-}
-
-NSArray *TGFlattenTranslationPacks(TDLocalizationTargetInfo *target) {
-	NSMutableArray *out = [NSMutableArray arrayWithCapacity:target.languagePacks.count];
-	for (TDLanguagePackInfo *item in target.languagePacks) {
-		NSDictionary *pack = TGFlattenTranslationPack(item);
-		if (pack)
-			[out addObject:pack];
-	}
-	return out;
-}
-
 static TDSpeechRecognitionResult *TGFlattenTranslationRecognition(TDMessage *message) {
 	if ([message.content isKindOfClass:TDMessageVoiceNote.class])
 		return ((TDMessageVoiceNote *)message.content).voiceNote.speechRecognitionResult;

@@ -388,7 +388,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 			[strongSelf showLinkCouldNotBeOpenedToast];
 			return;
 		}
-		[[TGClient shared] languagePackInfoForId:packId completion:^(NSDictionary *pack) {
+		[[TGClient shared] languagePackInfoForId:packId completion:^(TDLanguagePackInfo *pack) {
 			AppDelegate *innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
@@ -396,11 +396,11 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 				[innerSelf showLinkCouldNotBeOpenedToast];
 				return;
 			}
-			NSString *name = pack[@"nativeName"];
-			if (!name.length)
-				name = pack[@"name"];
-			if (!name.length)
-				name = packId;
+			NSString *name = pack.nativeName;
+			if (!name.length) {
+				NSLog(@"language pack %@ has no native name", packId);
+				name = TGStr_Settings_AppLanguage();
+			}
 			innerSelf.pendingLanguagePackId = packId;
 			UIAlertView *ask = [UIAlertView alloc];
 			ask = [ask initWithTitle:name

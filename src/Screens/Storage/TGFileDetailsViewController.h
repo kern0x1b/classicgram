@@ -1,5 +1,7 @@
 #import "TGTableScreenController.h"
 
+@class TDFile;
+
 @interface TGFileDetailsViewController : TGTableScreenController <UIActionSheetDelegate, UIDocumentInteractionControllerDelegate>
 
 @property (nonatomic, assign) long long fileId;
@@ -8,7 +10,7 @@
 @property (nonatomic, copy) NSString *mimeType;
 @property (nonatomic, assign) int64_t chatId;
 @property (nonatomic, assign) int64_t messageId;
-@property (nonatomic, strong) NSDictionary *file;
+@property (nonatomic, strong) TDFile *file;
 @property (nonatomic, copy) NSString *extension;
 @property (nonatomic, assign) long long prefixSize;
 @property (nonatomic, assign) BOOL busy;

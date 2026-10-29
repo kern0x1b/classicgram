@@ -3,16 +3,10 @@
 
 #import "../support/tg_test.h"
 
-TGTestOutcome TGFlattenTranslationTestPackFlattensRealisticPayload(void);
-TGTestOutcome TGFlattenTranslationTestPackReturnsNilWithoutId(void);
-TGTestOutcome TGFlattenTranslationTestPackNameFallsBackWhenNativeNameMissing(void);
 TGTestOutcome TGFlattenTranslationTestTranscriptFlattensTextResult(void);
 TGTestOutcome TGFlattenTranslationTestTranscriptFlattensPendingResult(void);
 TGTestOutcome TGFlattenTranslationTestTranscriptFlattensErrorResultWithMessage(void);
 TGTestOutcome TGFlattenTranslationTestTranscriptFallsBackWhenErrorHasNoMessage(void);
 TGTestOutcome TGFlattenTranslationTestTranscriptReturnsNilForUnknownType(void);
-TGTestOutcome TGFlattenTranslationTestStringValueReturnsOrdinaryString(void);
-TGTestOutcome TGFlattenTranslationTestStringValueBuildsPluralDictFromPresentForms(void);
-TGTestOutcome TGFlattenTranslationTestStringValueReturnsNilForUnknownType(void);
 
 #endif

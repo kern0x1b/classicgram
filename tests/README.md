@@ -190,15 +190,15 @@ A third pass swept the last handful of category files a prior survey hadn't reac
   pulled out of `TGClient+UpdateHandling.m` and turned into a plain function; a second, previously
   unnoticed call site for the same method inside `TGClient.m` itself was found and updated to match
   while extracting it.
-- `tests/flatten_files/` (12 cases) extracts `TGFilesDataFromBase64` and `TGFileInfo` from
+- `tests/flatten_files/` (10 cases) extracts `TGFilesDataFromBase64` from
   `TGClient+Files.m`, plus two instance methods
   (`bestPhotoSizeIn:forWidth:scale:`, `decodableThumbnail:`) converted to plain functions since
   neither touched `self` or instance state.
 - `tests/flatten_groups/` (25 cases) extracts eleven functions plus two converted instance methods
   (`titleForAdministratorRightKey:`, `titleForMemberPermissionKey:`) from `TGClient+Groups.m`
   (1602 → 1438 lines), the single largest cluster of extraction candidates found in this pass.
-- `tests/flatten_translation/` (15 cases) extracts five functions from `TGClient+Translation.m`,
-  including one (`TGTrTranscript`) that reads its localized text through a generated accessor
+- `tests/flatten_translation/` (5 cases) extracts `TGTrTranscript` from `TGFlattenTranslation.m`,
+  which reads its localized text through a generated accessor
   (`TGStr_*`, from `build/generated/strings`) — already host-linkable for free, since
   `src/Utilities/TGLocalization.m` is a host source and `TGLocalization.h`'s only iOS dependency
   (`UIKit.h`) already resolves through the existing host
