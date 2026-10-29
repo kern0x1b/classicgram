@@ -5,6 +5,8 @@
 #import "../../src/Screens/Chat/Items/TGMessageItemResolvedInputs.h"
 #import "../../src/Model/TGReactionModels.h"
 #import "../../src/TDLibClient/TGClient+Reactions.h"
+#import "../../src/Stores/TGChatHistoryCache.h"
+#import "../../src/Storage/TGDiskCache.h"
 #import "../support/tg_flatten_message_fixture.h"
 #import <Foundation/Foundation.h>
 
@@ -73,7 +75,7 @@ TGTestOutcome TGChatRowReactionsTestEveryChipAccessorReadsTheTypedChip(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *flat = TGFlattenMessage(TGChatRowReactionsMessage(), TGChatRowReactionsContext());
-	NSArray *chips = [TGClient typedReactionChips:flat[@"reactionChips"]];
+	NSArray *chips = TGReactionTypedElements(flat[@"reactionChips"], TGReactionChip.class);
 
 	TGTestExpectEqualInteger(&outcome, chips.count, 2,
 		"both reactions of a flattened message must come back as chips");
@@ -101,7 +103,7 @@ TGTestOutcome TGChatRowReactionsTestItemBuilderKeepsTheTypedChips(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *flat = TGFlattenMessage(TGChatRowReactionsMessage(), TGChatRowReactionsContext());
-	TGMessageItem *item = TGChatRowReactionsItem(flat, [TGClient typedReactionChips:flat[@"reactionChips"]]);
+	TGMessageItem *item = TGChatRowReactionsItem(flat, TGReactionTypedElements(flat[@"reactionChips"], TGReactionChip.class));
 
 	TGTestExpectEqualInteger(&outcome, item.reactionChips.count, 2,
 		"the item the chat row builds must carry both chips");
@@ -139,9 +141,52 @@ TGTestOutcome TGChatRowReactionsTestStaleDictionaryChipsNeverReachAReader(void) 
 	TGTestExpectEqualInteger(&outcome, resolved.count, 0,
 		"the layout path must drop the stale dictionaries too");
 
-	TGMessageItem *item = TGChatRowReactionsItem(stale, [TGClient typedReactionChips:stale[@"reactionChips"]]);
+	TGMessageItem *item = TGChatRowReactionsItem(stale, TGReactionTypedElements(stale[@"reactionChips"], TGReactionChip.class));
 	TGTestExpectEqualInteger(&outcome, item.reactionChips.count, 0,
 		"the row built from a stale message must have no chips rather than dictionaries");
+	TGTestExpectTrue(&outcome, [TGReactionChip summaryOfChips:stale[@"reactionChips"]].length == 0,
+		"the summary line must not be built from dictionaries");
+	TGTestExpectEqualInteger(&outcome, TGReactionTypedElements(@[ @{@"emoji" : @"\U0001F44D"} ], TGReactionReactor.class).count, 0,
+		"a reactor list with a dictionary in it must not reach the reactor rows");
 
+	return outcome;
+}
+
+TGTestOutcome TGChatRowReactionsTestRestoredFormatFileRebuildsRowsWithoutDictionaries(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	NSString *directory = [NSTemporaryDirectory() stringByAppendingPathComponent:
+			[NSString stringWithFormat:@"tg-chat-row-reactions-host-test-%d", (int)getpid()]];
+	[[NSFileManager defaultManager] createDirectoryAtPath:directory withIntermediateDirectories:YES attributes:nil error:NULL];
+
+	NSDictionary *stale = @{@"id" : @5000000008,
+		@"reactions" : @"\U0001F44D 3  \U00002764 1",
+		@"reactionChips" : @[
+			@{@"emoji" : @"\U0001F44D",
+				@"count" : @3,
+				@"chosen" : @YES},
+			@{@"emoji" : @"\U00002764",
+				@"count" : @1,
+				@"chosen" : @NO},
+		]};
+	NSDictionary *envelope = [TGDiskCache versionedEnvelopeForPayload:@{@"2001:0" : @[ stale ]}
+															   format:TGChatHistoryCacheFormat];
+	[envelope writeToFile:[directory stringByAppendingPathComponent:@"chat-history.plist"] atomically:YES];
+
+	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
+	NSArray *restored = [cache messagesForChat:2001 thread:0];
+	TGTestExpectEqualInteger(&outcome, restored.count, 1,
+		"a file at the current format must restore the message it holds");
+
+	NSDictionary *restoredMessage = restored.firstObject;
+	NSArray *restoredChips = TGReactionTypedElements(restoredMessage[@"reactionChips"], TGReactionChip.class);
+	TGTestExpectEqualInteger(&outcome, restoredChips.count, 0,
+		"the restored message's chips must not be read as chips, since they are dictionaries");
+
+	TGMessageItem *item = TGChatRowReactionsItem(restoredMessage, restoredChips);
+	TGTestExpectEqualInteger(&outcome, item.reactionChips.count, 0,
+		"the row rebuilt from the restored message must carry no dictionary chips");
+
+	[[NSFileManager defaultManager] removeItemAtPath:directory error:NULL];
 	return outcome;
 }

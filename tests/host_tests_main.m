@@ -2804,6 +2804,8 @@ int main(void) {
 				TGChatRowReactionsTestItemBuilderKeepsTheTypedChips},
 			{"chat_row_reactions_stale_dictionary_chips_never_reach_a_reader",
 				TGChatRowReactionsTestStaleDictionaryChipsNeverReachAReader},
+			{"chat_row_reactions_restored_format_file_rebuilds_rows_without_dictionaries",
+				TGChatRowReactionsTestRestoredFormatFileRebuildsRowsWithoutDictionaries},
 			{"disk_cache_database_directory_differs_by_scope",
 				TGDiskCacheTestDatabaseDirectoryDiffersByScope},
 			{"disk_cache_database_directory_lives_in_lockable_caches",

@@ -1,4 +1,5 @@
 #import "TGClient+ChatManagement.h"
+#import "TGReactionModels.h"
 #import "TGClient+UserStatus.h"
 #import "TGSenderNameColour.h"
 #import "TGDurationText.h"
@@ -130,7 +131,7 @@
 
 	NSNumber *messageIdNumber = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
 	NSArray *fresherChips = messageIdNumber ? self.reactionChips[messageIdNumber] : nil;
-	NSArray *ownChips = [TGClient typedReactionChips:m[@"reactionChips"]];
+	NSArray *ownChips = TGReactionTypedElements(m[@"reactionChips"], TGReactionChip.class);
 	resolved.reactionChips = fresherChips ?: ownChips;
 	resolved.reactionRowSize = [self chipsRowSizeFor:m];
 

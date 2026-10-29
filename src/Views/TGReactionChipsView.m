@@ -49,8 +49,9 @@
 	return kChipHeight;
 }
 
-+ (CGSize)sizeForChips:(NSArray *)chips width:(CGFloat)width {
-	if (![chips isKindOfClass:[NSArray class]] || chips.count == 0)
++ (CGSize)sizeForChips:(NSArray *)input width:(CGFloat)width {
+	NSArray *chips = TGReactionTypedElements(input, TGReactionChip.class);
+	if (chips.count == 0)
 		return CGSizeZero;
 	if (width < kChipMinRowWidth)
 		width = kChipMinRowWidth;
@@ -107,9 +108,9 @@
 	[self setChips:chips animated:NO];
 }
 
-- (void)setChips:(NSArray *)chips animated:(BOOL)animated {
+- (void)setChips:(NSArray *)input animated:(BOOL)animated {
 	NSMutableArray *usable = [[NSMutableArray alloc] init];
-	for (TGReactionChip *chip in chips) {
+	for (TGReactionChip *chip in TGReactionTypedElements(input, TGReactionChip.class)) {
 		if (chip.emoji.length == 0)
 			continue;
 		[usable addObject:chip];
