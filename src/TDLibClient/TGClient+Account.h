@@ -1,5 +1,6 @@
 #import "TGClient.h"
 #import "TGClientAuthenticating.h"
+#import "TGClient+TDSenders.h"
 
 @class TDAudios;
 @class TDAuthenticationCodeInfo;
@@ -137,18 +138,12 @@ extern NSString *const TGTermsOfServiceDidChangeNotification;
 
 - (void)profilePhotosWithCompletion:(void (^ _Nullable)(TDChatPhotos * _Nullable photos, TDError * _Nullable error))completion;
 
-- (void)deleteProfilePhoto:(long long)photoId completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
-
 - (void)publicLinkWithCompletion:(void (^ _Nullable)(NSString * _Nullable url, NSInteger expiresIn, TDError * _Nullable error))completion;
 
 - (void)setBirthdateDay:(NSInteger)day
 				  month:(NSInteger)month
 				   year:(NSInteger)year
 			 completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
-
-- (void)clearBirthdateWithCompletion:(void (^ _Nullable)(TDError * _Nullable error))completion;
-
-- (void)setPersonalChat:(int64_t)chatId completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)accountInfoWithCompletion:(void (^ _Nullable)(TDUser * _Nullable user, TDError * _Nullable error))completion;
 
@@ -169,12 +164,6 @@ extern NSString *const TGTermsOfServiceDidChangeNotification;
 						title:(NSString *)title
 					performer:(NSString *)performer
 					 duration:(NSInteger)duration
-				   completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
-
-- (void)removeProfileAudioFileId:(long long)fileId completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
-
-- (void)setProfileAudioFileId:(long long)fileId
-				  afterFileId:(long long)afterFileId
 				   completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)setAccountTtlDays:(NSInteger)days completion:(void (^ _Nullable)(TDError * _Nullable error))completion;

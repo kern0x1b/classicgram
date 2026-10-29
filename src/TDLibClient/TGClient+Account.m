@@ -5,6 +5,7 @@
 #import "TGClient+Storage.h"
 #import "TGClient+TypedAnswer.h"
 #import "TGClient+WebLinks.h"
+#import "TGClient+TDSenders.h"
 #import "TGDateUtils.h"
 #import "TGFloodWaitMessage.h"
 #import "TGNetworkDerivation.h"
@@ -558,14 +559,6 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 	}];
 }
 
-- (void)deleteProfilePhoto:(long long)photoId completion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDDeleteProfilePhoto alloc] initWithProfilePhotoId:photoId]
-	   typedCompletion:^(TDOk *result, TDError *error) {
-		   if (completion)
-			   completion(error);
-	   }];
-}
-
 - (void)publicLinkWithCompletion:(void (^)(NSString *, NSInteger, TDError *))completion {
 	[self sendFunction:[[TDGetUserLink alloc] init]
 	   typedCompletion:^(TDUserLink *link, TDError *error) {
@@ -604,22 +597,6 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 	[self sendFunction:[[TDSetBirthdate alloc] initWithBirthdate:[[TDBirthdate alloc] initWithDay:(int32_t)day
 																							month:(int32_t)month
 																							 year:(int32_t)year]]
-	   typedCompletion:^(TDOk *result, TDError *error) {
-		   if (completion)
-			   completion(error);
-	   }];
-}
-
-- (void)clearBirthdateWithCompletion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDSetBirthdate alloc] initWithBirthdate:nil]
-	   typedCompletion:^(TDOk *result, TDError *error) {
-		   if (completion)
-			   completion(error);
-	   }];
-}
-
-- (void)setPersonalChat:(int64_t)chatId completion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDSetPersonalChat alloc] initWithChatId:chatId]
 	   typedCompletion:^(TDOk *result, TDError *error) {
 		   if (completion)
 			   completion(error);
@@ -705,25 +682,6 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 														title:title ?: @""
 													performer:performer ?: @""];
 	[self sendFunction:[[TDAddProfileAudio alloc] initWithAudio:audio]
-	   typedCompletion:^(TDOk *result, TDError *error) {
-		   if (completion)
-			   completion(error);
-	   }];
-}
-
-- (void)removeProfileAudioFileId:(long long)fileId completion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDRemoveProfileAudio alloc] initWithFileId:(int32_t)fileId]
-	   typedCompletion:^(TDOk *result, TDError *error) {
-		   if (completion)
-			   completion(error);
-	   }];
-}
-
-- (void)setProfileAudioFileId:(long long)fileId
-				  afterFileId:(long long)afterFileId
-				   completion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDSetProfileAudioPosition alloc] initWithFileId:(int32_t)fileId
-															 afterFileId:(int32_t)afterFileId]
 	   typedCompletion:^(TDOk *result, TDError *error) {
 		   if (completion)
 			   completion(error);

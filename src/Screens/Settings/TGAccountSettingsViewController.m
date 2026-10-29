@@ -34,6 +34,7 @@
 #import "TGClient+UserStatus.h"
 #import "TGClient+Notifications.h"
 #import "TGClient+Contacts.h"
+#import "TGClient+TDSenders.h"
 #import "TGCapabilities.h"
 #import "TGAccountManager.h"
 #import "TGPhoneFormat.h"
@@ -941,7 +942,7 @@
 		return;
 	}
 	long long currentPhotoId = self.photos.firstObject.identifier;
-	[[TGClient shared] deleteProfilePhoto:currentPhotoId completion:^(TDError *error) {
+	[[TGClient shared] tdDeleteProfilePhotoWithProfilePhotoId:currentPhotoId completion:^(__unused TDOk *ok, TDError *error) {
 		if (!error)
 			[weakSelf reload];
 		else
@@ -956,7 +957,7 @@
 		[self showBirthdayDatePickerSheet];
 		return;
 	}
-	[[TGClient shared] clearBirthdateWithCompletion:^(TDError *error) {
+	[[TGClient shared] tdSetBirthdateWithBirthdate:nil completion:^(__unused TDOk *ok, TDError *error) {
 		if (!error)
 			[weakSelf reload];
 		else
@@ -972,7 +973,7 @@
 		NSDictionary *chat = self.chatPicks[index];
 		chatId = [chat[@"id"] longLongValue];
 	}
-	[[TGClient shared] setPersonalChat:chatId completion:^(TDError *error) {
+	[[TGClient shared] tdSetPersonalChatWithChatId:chatId completion:^(__unused TDOk *ok, TDError *error) {
 		if (!error)
 			[weakSelf reload];
 		else
