@@ -71,8 +71,7 @@
 }
 
 - (NSArray *)originalEntitiesOf:(NSDictionary *)m {
-	NSArray *entities = m[@"entities"];
-	return [entities isKindOfClass:NSArray.class] ? entities : @[];
+	return TGMessageTextEntities(TGMessageModel(m), m[@"text"]);
 }
 
 - (BOOL)messageHasQuotableText:(NSDictionary *)m {

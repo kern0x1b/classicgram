@@ -169,3 +169,9 @@ NSArray<TDTextEntity *> *TGMessageReplyEntities(TDMessage *message) {
 NSArray<TDTextEntity *> *TGMessageFactCheckEntities(TDMessage *message) {
 	return TGMessageTypedEntities(message.factCheck.text.entities);
 }
+
+NSArray<TDTextEntity *> *TGMessagePollExplanationEntities(id message) {
+	TDPoll *poll = TGMessagePoll(message);
+	TDPollTypeQuiz *quiz = poll.type.kind == TDPollTypeKindPollTypeQuiz ? (TDPollTypeQuiz *)poll.type : nil;
+	return TGMessageTypedEntities(quiz.explanation.entities);
+}
