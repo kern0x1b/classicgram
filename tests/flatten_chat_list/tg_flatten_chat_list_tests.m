@@ -341,60 +341,6 @@ TGTestOutcome TGFlattenChatListTestFolderRowIsNilWithoutAFolder(void) {
 	return outcome;
 }
 
-TGTestOutcome TGFlattenChatListTestInviteLinkRowCarriesLinkNameAndChats(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TDChatFolderInviteLink *link = [TDChatFolderInviteLink objectWithJSON:@{@"@type" : @"chatFolderInviteLink",
-		@"invite_link" : @"https://t.me/addlist/abc",
-		@"name" : @"Friends",
-		@"chat_ids" : @[ @11, @12 ]}];
-
-	NSDictionary *row = TGChatFolderInviteLinkRow(link);
-
-	TGTestExpectTrue(&outcome, [row[@"link"] isEqualToString:@"https://t.me/addlist/abc"],
-		"the row carries the invite link");
-	TGTestExpectTrue(&outcome, [row[@"name"] isEqualToString:@"Friends"],
-		"the row carries the link's name");
-	TGTestExpectEqualInteger(&outcome, [row[@"chatIds"] count], 2,
-		"the row carries the chats the link adds");
-	TGTestExpectTrue(&outcome, TGChatFolderInviteLinkRow(nil) == nil,
-		"no link gives no row");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenChatListTestInviteLinkInfoRowReadsFolderAndChatIds(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TDChatFolderInviteLinkInfo *info = [TDChatFolderInviteLinkInfo objectWithJSON:@{@"@type" : @"chatFolderInviteLinkInfo",
-		@"chat_folder_info" : @{@"@type" : @"chatFolderInfo",
-			@"id" : @9,
-			@"name" : @{@"@type" : @"chatFolderName",
-				@"text" : @{@"@type" : @"formattedText", @"text" : @"Friends", @"entities" : @[]}},
-			@"icon" : @{@"@type" : @"chatFolderIcon", @"name" : @"Cat"},
-			@"color_id" : @2,
-			@"is_shareable" : @YES},
-		@"missing_chat_ids" : @[ @3 ],
-		@"added_chat_ids" : @[ @4, @5 ]}];
-
-	NSDictionary *row = TGChatFolderInviteLinkInfoRow(info);
-
-	TGTestExpectTrue(&outcome, [row[@"title"] isEqualToString:@"Friends"],
-		"the preview carries the folder's name");
-	TGTestExpectTrue(&outcome, [row[@"icon"] isEqualToString:@"Cat"],
-		"the preview carries the folder's icon");
-	TGTestExpectTrue(&outcome, [row[@"folderId"] isEqualToNumber:@9],
-		"the preview carries the folder id, so joining can be matched to it");
-	TGTestExpectEqualInteger(&outcome, [row[@"missingChatIds"] count], 1,
-		"the preview lists the chats the folder cannot add");
-	TGTestExpectEqualInteger(&outcome, [row[@"addedChatIds"] count], 2,
-		"the preview lists the chats the folder would add");
-	TGTestExpectTrue(&outcome, TGChatFolderInviteLinkInfoRow(nil) == nil,
-		"no info gives no preview");
-
-	return outcome;
-}
-
 TGTestOutcome TGFlattenChatListTestDetailRowReadsDraftPinAndMute(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

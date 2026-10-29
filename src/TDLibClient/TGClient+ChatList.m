@@ -474,7 +474,7 @@ static NSCache *TGChatTitleCache(void) {
 
 #pragma mark - shared folders
 
-- (void)inviteLinksForFolder:(NSInteger)folderId completion:(void (^)(NSArray *, TDError *))completion {
+- (void)inviteLinksForFolder:(NSInteger)folderId completion:(void (^)(NSArray<TDChatFolderInviteLink *> *, TDError *))completion {
 	[self sendFunction:[[TDGetChatFolderInviteLinks alloc] initWithChatFolderId:(int32_t)folderId]
 		typedCompletion:^(TDChatFolderInviteLinks *result, TDError *error) {
 			if (!completion)
@@ -483,10 +483,7 @@ static NSCache *TGChatTitleCache(void) {
 				completion(nil, error);
 				return;
 			}
-			NSMutableArray *out = [NSMutableArray array];
-			for (TDChatFolderInviteLink *link in result.inviteLinks)
-				[out addObject:TGChatFolderInviteLinkRow(link)];
-			completion(out, nil);
+			completion(result.inviteLinks, nil);
 		}];
 }
 
@@ -498,7 +495,7 @@ static NSCache *TGChatTitleCache(void) {
 - (void)createInviteLinkForFolder:(NSInteger)folderId
 							 name:(NSString *)name
 						  chatIds:(NSArray *)chatIds
-					   completion:(void (^)(NSDictionary *, TDError *))completion {
+					   completion:(void (^)(TDChatFolderInviteLink *, TDError *))completion {
 	[self sendFunction:[[TDCreateChatFolderInviteLink alloc] initWithChatFolderId:(int32_t)folderId
 																			 name:name ?: @""
 																		  chatIds:TGNumberArray(chatIds)]
@@ -509,7 +506,7 @@ static NSCache *TGChatTitleCache(void) {
 				completion(nil, error);
 				return;
 			}
-			completion(TGChatFolderInviteLinkRow(link), nil);
+			completion(link, nil);
 		}];
 }
 
@@ -517,7 +514,7 @@ static NSCache *TGChatTitleCache(void) {
 			 forFolder:(NSInteger)folderId
 				  name:(NSString *)name
 			   chatIds:(NSArray *)chatIds
-			completion:(void (^)(NSDictionary *, TDError *))completion {
+			completion:(void (^)(TDChatFolderInviteLink *, TDError *))completion {
 	if (link.length == 0) {
 		if (completion)
 			completion(nil, TGCLFailure(@"the invite link is empty"));
@@ -534,7 +531,7 @@ static NSCache *TGChatTitleCache(void) {
 				completion(nil, error);
 				return;
 			}
-			completion(TGChatFolderInviteLinkRow(updated), nil);
+			completion(updated, nil);
 		}];
 }
 
@@ -554,7 +551,7 @@ static NSCache *TGChatTitleCache(void) {
 		}];
 }
 
-- (void)checkFolderInviteLink:(NSString *)link completion:(void (^)(NSDictionary *, TDError *))completion {
+- (void)checkFolderInviteLink:(NSString *)link completion:(void (^)(TDChatFolderInviteLinkInfo *, TDError *))completion {
 	if (link.length == 0) {
 		if (completion)
 			completion(nil, TGCLFailure(@"the invite link is empty"));
@@ -572,7 +569,7 @@ static NSCache *TGChatTitleCache(void) {
 				completion(nil, TGCLFailure(@"the invite link came without its folder"));
 				return;
 			}
-			completion(TGChatFolderInviteLinkInfoRow(info), nil);
+			completion(info, nil);
 		}];
 }
 

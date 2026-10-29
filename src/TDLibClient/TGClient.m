@@ -712,7 +712,6 @@ NSString *const TGChatVideoChatDidChangeNotification = @"TGChatVideoChatDidChang
 NSString *const TGGroupCallDidChangeNotification = @"TGGroupCallDidChangeNotification";
 NSString *const TGChatMessageAutoDeleteTimeDidChangeNotification = @"TGChatMessageAutoDeleteTimeDidChangeNotification";
 NSString *const TGChatBackgroundDidChangeNotification = @"TGChatBackgroundDidChangeNotification";
-NSString *const TGDefaultBackgroundRowKey = @"defaultBackgroundRow";
 NSString *const TGChatHasScheduledMessagesDidChangeNotification = @"TGChatHasScheduledMessagesDidChangeNotification";
 NSString *const TGChatMemberDidChangeNotification = @"TGChatMemberDidChangeNotification";
 NSString *const TGChatMemberUserIdKey = @"userId";
