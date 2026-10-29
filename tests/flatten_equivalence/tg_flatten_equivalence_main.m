@@ -5,7 +5,7 @@
 #import "TGFlattenMessages.h"
 #import "TGFlattenFiles.h"
 #import "TGForumsDerivation.h"
-#import "TGFlattenSavedMessages.h"
+#import "../../src/Wire/Message/TGMessageModel.h"
 #import "TDLib.h"
 #import "../../src/TDLibClient/TGMessagesDerivation.h"
 #import "TGSearchDerivation.h"

@@ -147,7 +147,7 @@ file it came from and that file now just `#import`s it, same call sites, same be
   `tests/flatten_user_status/` (13), `tests/flatten_contacts/` (9), `tests/flatten_payments/` (6),
   `tests/flatten_storage/` (11), `tests/flatten_search/` (14),  `tests/privacy_rule/` (11), `tests/chat_summary/` (7), `tests/flatten_chat_list/` (24), `tests/history_derivation/` (8),
   `tests/flatten_message_content/` (19), `tests/forums_derivation/` (18),
-  `tests/flatten_saved_messages/` (21) extract from
+  extract from
   `TGClient+Business.m`, `+AppSettings.m`, `+Network.m`, `+Stickers.m`, `+Premium.m`, `+Messages.m`
   (the largest category file, 2043 lines), `+UserStatus.m`, `+Contacts.m`, `+Payments.m`,
   `+Storage.m`, `+Search.m`, `+Channels.m`, `+Privacy.m`, `+ChatList.m`, `+History.m`, `+Gifs.m`,

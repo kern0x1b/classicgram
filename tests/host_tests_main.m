@@ -255,7 +255,6 @@ static void TGInstallFatalSignalReporting(void) {
 #import "flatten_premium/tg_flatten_premium_tests.h"
 #import "privacy_rule/tg_privacy_rule_tests.h"
 #import "chat_summary/tg_chat_summary_tests.h"
-#import "flatten_saved_messages/tg_flatten_saved_messages_tests.h"
 #import "flatten_search/tg_flatten_search_tests.h"
 #import "user_status/tg_user_status_tests.h"
 #import "tdlib_copy/tg_tdlib_copy_tests.h"
@@ -2428,34 +2427,6 @@ int main(void) {
 				TGChatSummaryTestSavedChatUsesSavedTitleAndDropsPhoto},
 			{"chat_summary_zero_saved_chat_id_marks_nothing_saved",
 				TGChatSummaryTestZeroSavedChatIdMarksNothingSaved},
-			{"flatten_saved_messages_preview_for_photo",
-				TGFlattenSavedMessagesTestPreviewForPhoto},
-			{"flatten_saved_messages_preview_for_video",
-				TGFlattenSavedMessagesTestPreviewForVideo},
-			{"flatten_saved_messages_preview_for_video_note",
-				TGFlattenSavedMessagesTestPreviewForVideoNote},
-			{"flatten_saved_messages_preview_for_voice_note",
-				TGFlattenSavedMessagesTestPreviewForVoiceNote},
-			{"flatten_saved_messages_preview_for_audio",
-				TGFlattenSavedMessagesTestPreviewForAudio},
-			{"flatten_saved_messages_preview_for_document",
-				TGFlattenSavedMessagesTestPreviewForDocument},
-			{"flatten_saved_messages_preview_for_sticker",
-				TGFlattenSavedMessagesTestPreviewForSticker},
-			{"flatten_saved_messages_preview_for_animation",
-				TGFlattenSavedMessagesTestPreviewForAnimation},
-			{"flatten_saved_messages_preview_for_location",
-				TGFlattenSavedMessagesTestPreviewForLocation},
-			{"flatten_saved_messages_preview_for_venue",
-				TGFlattenSavedMessagesTestPreviewForVenue},
-			{"flatten_saved_messages_preview_for_contact",
-				TGFlattenSavedMessagesTestPreviewForContact},
-			{"flatten_saved_messages_preview_for_poll",
-				TGFlattenSavedMessagesTestPreviewForPoll},
-			{"flatten_saved_messages_preview_falls_back_for_unknown_kind",
-				TGFlattenSavedMessagesTestPreviewFallsBackForUnknownKind},
-			{"flatten_saved_messages_topic_rows_name_every_kind",
-				TGFlattenSavedMessagesTestTopicRowsNameEveryKind},
 			{"flatten_search_text_for_content_prefers_message_text",
 				TGFlattenSearchTestTextForContentPrefersMessageText},
 			{"flatten_search_text_for_content_prefers_non_empty_caption",

@@ -3,7 +3,7 @@
 #import "../../src/Wire/Flatten/TGDisappearingMedia.h"
 #import "TDMessageContent.h"
 #import "TDMessage.h"
-#import "../../src/Wire/Flatten/TGFlattenSavedMessages.h"
+#import "../../src/Wire/Message/TGMessageModel.h"
 
 #import <Foundation/Foundation.h>
 
