@@ -89,10 +89,8 @@ NSDictionary *TGMCMediaInfo(NSDictionary *message) {
 	info[@"size"] = @0;
 	info[@"width"] = @0;
 	info[@"height"] = @0;
-	info[@"duration"] = @0;
 	info[@"title"] = @"";
 	info[@"performer"] = @"";
-	info[@"waveform"] = [NSData data];
 	info[@"minithumb"] = [NSData data];
 	info[@"hasSpoiler"] = @(TGFlattenBool(TGFlattenDictOf(content)[@"has_spoiler"]));
 	info[@"isSecret"] = @(TGFlattenBool(TGFlattenDictOf(content)[@"is_secret"]));
@@ -143,7 +141,6 @@ NSDictionary *TGMCMediaInfo(NSDictionary *message) {
 		case TDMessageContentKindMessageVoiceNote: {
 			media = TGFMCDict(TGFlattenDictOf(content)[@"voice_note"]);
 			mainFile = TGFMCDict(TGFlattenDictOf(media)[@"voice"]);
-			info[@"waveform"] = TGMCBase64(TGFlattenDictOf(media)[@"waveform"]);
 			break;
 		}
 		case TDMessageContentKindMessageVideoNote: {
@@ -174,7 +171,6 @@ NSDictionary *TGMCMediaInfo(NSDictionary *message) {
 			info[@"width"] = TGFMCNumber(TGFlattenDictOf(media)[@"width"]);
 		if (TGFlattenInteger(TGFMCNumber(TGFlattenDictOf(info)[@"height"])) == 0)
 			info[@"height"] = TGFMCNumber(TGFlattenDictOf(media)[@"height"]);
-		info[@"duration"] = TGFMCNumber(TGFlattenDictOf(media)[@"duration"]);
 		info[@"fileName"] = TGFMCString(TGFlattenDictOf(media)[@"file_name"]);
 		info[@"mimeType"] = TGFMCString(TGFlattenDictOf(media)[@"mime_type"]);
 		if (TGFlattenLongLong(TGFMCNumber(TGFlattenDictOf(info)[@"thumbId"])) == 0)

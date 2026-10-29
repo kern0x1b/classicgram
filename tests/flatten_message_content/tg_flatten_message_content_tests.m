@@ -74,8 +74,6 @@ TGTestOutcome TGFlattenMessageContentTestMediaInfoForVideo(void) {
 			"messageVideo must take width from the shared media fields");
 	TGTestExpectEqualInteger(&outcome, [info[@"height"] integerValue], 480,
 			"messageVideo must take height from the shared media fields");
-	TGTestExpectEqualInteger(&outcome, [info[@"duration"] integerValue], 30,
-			"messageVideo must take duration from the shared media fields");
 	TGTestExpectTrue(&outcome, [info[@"fileName"] isEqualToString:@"clip.mp4"],
 			"messageVideo must take fileName from the shared media fields");
 	TGTestExpectTrue(&outcome, [info[@"mimeType"] isEqualToString:@"video/mp4"],
@@ -113,8 +111,6 @@ TGTestOutcome TGFlattenMessageContentTestMediaInfoForAnimation(void) {
 			"messageAnimation must take size from animation.animation.size");
 	TGTestExpectEqualInteger(&outcome, [info[@"width"] integerValue], 480,
 			"messageAnimation must take width from the shared media fields");
-	TGTestExpectEqualInteger(&outcome, [info[@"duration"] integerValue], 5,
-			"messageAnimation must take duration from the shared media fields");
 	TGTestExpectTrue(&outcome, [info[@"fileName"] isEqualToString:@"loop.gif"],
 			"messageAnimation must take fileName from the shared media fields");
 	TGTestExpectTrue(&outcome, [info[@"mimeType"] isEqualToString:@"image/gif"],
@@ -178,8 +174,6 @@ TGTestOutcome TGFlattenMessageContentTestMediaInfoForAudio(void) {
 			"messageAudio must take fileId from audio.audio.id");
 	TGTestExpectEqualInteger(&outcome, [info[@"size"] integerValue], 55555,
 			"messageAudio must take size from audio.audio.size");
-	TGTestExpectEqualInteger(&outcome, [info[@"duration"] integerValue], 180,
-			"messageAudio must take duration from the shared media fields");
 	TGTestExpectTrue(&outcome, [info[@"title"] isEqualToString:@"Song Title"],
 			"messageAudio must set title from audio.title");
 	TGTestExpectTrue(&outcome, [info[@"performer"] isEqualToString:@"Artist Name"],
@@ -206,17 +200,10 @@ TGTestOutcome TGFlattenMessageContentTestMediaInfoForVoiceNote(void) {
 
 	NSDictionary *info = TGMCMediaInfo(message);
 
-	unsigned char expectedWaveformBytes[3] = {'f', 'o', 'o'};
-	NSData *expectedWaveform = [NSData dataWithBytes:expectedWaveformBytes length:3];
-
 	TGTestExpectEqualInteger(&outcome, [info[@"fileId"] integerValue], 901,
 			"messageVoiceNote must take fileId from voice_note.voice.id");
 	TGTestExpectEqualInteger(&outcome, [info[@"size"] integerValue], 2222,
 			"messageVoiceNote must take size from voice_note.voice.size");
-	TGTestExpectEqualInteger(&outcome, [info[@"duration"] integerValue], 12,
-			"messageVoiceNote must take duration from the shared media fields");
-	TGTestExpectTrue(&outcome, [info[@"waveform"] isEqualToData:expectedWaveform],
-			"messageVoiceNote must decode its base64 waveform through the same base64 decoder");
 
 	return outcome;
 }
@@ -245,8 +232,6 @@ TGTestOutcome TGFlattenMessageContentTestMediaInfoForVideoNote(void) {
 			"messageVideoNote must set both width and height from its own length field");
 	TGTestExpectEqualInteger(&outcome, [info[@"height"] integerValue], 240,
 			"messageVideoNote must set both width and height from its own length field");
-	TGTestExpectEqualInteger(&outcome, [info[@"duration"] integerValue], 9,
-			"messageVideoNote must take duration from the shared media fields");
 
 	return outcome;
 }
