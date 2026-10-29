@@ -1,35 +1,22 @@
 #import "TGMediaPreviewName.h"
-#import "TDMessageContent.h"
-#import "TGFlattenValues.h"
+#import "TDLib.h"
 
-static NSString *TGMediaPreviewString(id value) {
-	return [value isKindOfClass:[NSString class]] && [value length] ? value : nil;
-}
-
-NSString *TGMediaPreviewName(NSDictionary *content) {
-	if (![content isKindOfClass:[NSDictionary class]])
-		return nil;
-	NSString *type = TGMediaPreviewString(TGFlattenDictOf(content)[@"@type"]);
-	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(type);
-	if (contentKind == TDMessageContentKindMessageDocument) {
-		NSDictionary *document = TGFlattenDictOf(content)[@"document"];
-		if (![document isKindOfClass:[NSDictionary class]])
-			return nil;
-		return TGMediaPreviewString(TGFlattenDictOf(document)[@"file_name"]);
+NSString *TGMediaPreviewName(TDMessageContent *content) {
+	if (content.kind == TDMessageContentKindMessageDocument) {
+		NSString *fileName = ((TDMessageDocument *)content).document.fileName;
+		return fileName.length ? fileName : nil;
 	}
-	if (contentKind == TDMessageContentKindMessageAudio) {
-		NSDictionary *audio = TGFlattenDictOf(content)[@"audio"];
-		if (![audio isKindOfClass:[NSDictionary class]])
-			return nil;
-		NSString *title = TGMediaPreviewString(TGFlattenDictOf(audio)[@"title"]);
-		NSString *performer = TGMediaPreviewString(TGFlattenDictOf(audio)[@"performer"]);
+	if (content.kind == TDMessageContentKindMessageAudio) {
+		TDAudio *audio = ((TDMessageAudio *)content).audio;
+		NSString *title = audio.title.length ? audio.title : nil;
+		NSString *performer = audio.performer.length ? audio.performer : nil;
 		if (title && performer)
 			return [NSString stringWithFormat:@"%@ — %@", title, performer];
 		if (title)
 			return title;
 		if (performer)
 			return performer;
-		return TGMediaPreviewString(TGFlattenDictOf(audio)[@"file_name"]);
+		return audio.fileName.length ? audio.fileName : nil;
 	}
 	return nil;
 }
