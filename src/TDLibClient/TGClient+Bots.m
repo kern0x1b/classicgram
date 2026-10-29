@@ -437,19 +437,8 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 	}];
 }
 
-- (void)menuButtonForBot:(int64_t)userId completion:(void (^)(NSDictionary *, TDError *))completion {
-	[self request:@{@"@type" : @"getMenuButton", @"user_id" : @(userId)}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			if (TGResultIsError(result)) {
-				completion(nil, TGBotsFailure(TGResultErrorMessage(result)));
-				return;
-			}
-			completion(@{@"text" : TGBString(result[@"text"]),
-				@"url" : TGBString(result[@"url"])},
-				nil);
-		}];
+- (void)menuButtonForBot:(int64_t)userId completion:(void (^)(TDBotMenuButton *, TDError *))completion {
+	[self tdGetMenuButtonWithUserId:userId completion:completion];
 }
 
 #pragma mark - starting a bot

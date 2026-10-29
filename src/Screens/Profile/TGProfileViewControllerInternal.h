@@ -6,6 +6,7 @@
 
 @class TDBusinessOpeningHours;
 @class TDChatMemberStatus;
+@class TDUser;
 
 extern const NSInteger kPickerModeChatPhoto;
 extern const NSInteger kPickerModeStory;
@@ -372,12 +373,12 @@ extern const CGFloat kOverlayPagerHeight;
 - (void)loadDetails;
 - (void)loadGroupDetailRows;
 - (void)loadUserDetailRows;
-- (void)appendPhoneRowTo:(NSMutableArray *)rows fromUser:(NSDictionary *)user;
+- (void)appendPhoneRowTo:(NSMutableArray *)rows fromUser:(TDUser *)user;
 - (void)applyFallbackNameFromUser;
-- (void)appendUsernameRowTo:(NSMutableArray *)rows fromUser:(NSDictionary *)user;
+- (void)appendUsernameRowTo:(NSMutableArray *)rows fromUser:(TDUser *)user;
 - (NSString *)businessHoursText;
 - (void)loadFullUserProfile;
-- (void)loadAvatarFromUserRecord:(NSDictionary *)user;
+- (void)loadAvatarFromUserRecord:(TDUser *)user;
 - (void)rebuildDetailRows;
 - (void)loadNoteAndCommonGroups;
 - (void)editNote;

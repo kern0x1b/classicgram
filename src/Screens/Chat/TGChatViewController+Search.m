@@ -1,3 +1,4 @@
+#import "TDLib.h"
 #import "TGChatDerivation.h"
 #import "TGClient+ChatManagement.h"
 #import "TGStringTruncation.h"
@@ -488,13 +489,12 @@ static NSString *TGChatAvatarDiskKey(int64_t chatId) {
 			fetch(cachedFile);
 			return;
 		}
-		[[TGClient shared] userInfo:userId completion:^(NSDictionary *user) {
-			if (user)
-				[[TGClient shared] cacheProfilePhoto:user];
-			id photo = user[@"profile_photo"];
-			id small = [photo isKindOfClass:[NSDictionary class]] ? photo[@"small"] : nil;
-			id photoId = [small isKindOfClass:[NSDictionary class]] ? small[@"id"] : nil;
-			fetch(photoId);
+		[[TGClient shared] userInfo:userId completion:^(TDUser *user, TDError *error) {
+			if (error)
+				return;
+			[[TGClient shared] cacheProfilePhoto:user];
+			TDFile *small = user.profilePhoto.small;
+			fetch(small.identifier ? @(small.identifier) : nil);
 		}];
 	};
 

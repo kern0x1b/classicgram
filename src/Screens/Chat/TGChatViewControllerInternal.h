@@ -998,7 +998,7 @@ BOOL TGChatIsPad(void);
 - (void)attachPeerGesturesToRowCell:(TGMessageRowCell *)cell;
 - (void)refreshPeerGesturesInCell:(TGMessageRowCell *)cell;
 - (void)insertMentionOfUser:(int64_t)userId name:(NSString *)name;
-- (NSString *)publicUsernameIn:(NSDictionary *)user;
+- (NSString *)publicUsernameIn:(TDUser *)user;
 - (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)recognizer;
 - (BOOL)hasDismissableInput;
 - (BOOL)canReplyToRow:(NSInteger)row;

@@ -15,6 +15,7 @@
 #import "TGClient+Private.h"
 #import "TGClient+SecretChats.h"
 #import "TGClient+TypedAnswer.h"
+#import "TGClient+TDSenders.h"
 #import "TGDateUtils.h"
 #import "TGFlattenChatManagement.h"
 #import "TGFlattenContacts.h"
@@ -1125,28 +1126,8 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 		}];
 }
 
-- (void)userProfile:(int64_t)userId completion:(void (^)(NSDictionary *info, TDError *error))completion {
-	[self sendFunction:[[TDGetUserFullInfo alloc] initWithUserId:userId]
-		typedCompletion:^(TDUserFullInfo *full, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, error);
-				return;
-			}
-			NSString *birthday = TGBirthdateText(full.birthdate) ?: @"";
-			completion(@{@"bio" : full.bio.text ?: @"",
-				@"bioEntities" : full.bio.entities ?: @[],
-				@"commonGroups" : @(full.groupInCommonCount),
-				@"birthday" : birthday,
-
-				@"canCall" : @(full.canBeCalled),
-				@"canVideoCall" : @(full.supportsVideoCalls),
-				@"hasPersonalPhoto" : @(full.personalPhoto != nil),
-				@"businessHours" : full.businessInfo.openingHours ?: [NSNull null],
-			},
-				nil);
-		}];
+- (void)userProfile:(int64_t)userId completion:(void (^)(TDUserFullInfo *info, TDError *error))completion {
+	[self tdGetUserFullInfoWithUserId:userId completion:completion];
 }
 
 - (void)chatProfile:(int64_t)chatId completion:(void (^)(NSDictionary *info, TDError *error))completion {
@@ -1346,20 +1327,17 @@ NSString *TGDraftText(id draftMessage) {
 	return [text isKindOfClass:NSString.class] ? text : @"";
 }
 
-- (void)cacheProfilePhoto:(NSDictionary *)user {
+- (void)cacheProfilePhoto:(TDUser *)user {
 	if (self.userPhotosById.count > 2000 || self.userPhotoKeysById.count > 2000) {
 		[self.userPhotosById removeAllObjects];
 		[self.userPhotoKeysById removeAllObjects];
 	}
 
-	NSDictionary *small = TGCMDict(TGCMDict(user[@"profile_photo"])[@"small"]);
-	NSNumber *fileId = small[@"id"];
-	if (user[@"id"] && fileId)
-		self.userPhotosById[user[@"id"]] = fileId;
-
-	NSString *uniqueId = TGCMDict(small[@"remote"])[@"unique_id"];
-	if (user[@"id"] && [uniqueId isKindOfClass:NSString.class] && uniqueId.length)
-		self.userPhotoKeysById[user[@"id"]] = uniqueId;
+	TDFile *small = user.profilePhoto.small;
+	if (small.identifier)
+		self.userPhotosById[@(user.identifier)] = @(small.identifier);
+	if (small.remote.uniqueId.length)
+		self.userPhotoKeysById[@(user.identifier)] = small.remote.uniqueId;
 }
 
 - (int64_t)savedMessagesChatId {
@@ -1409,7 +1387,7 @@ NSString *TGDraftText(id draftMessage) {
 				completion(nil, error);
 				return;
 			}
-			[strongSelf cacheProfilePhoto:user.rawJSON];
+			[strongSelf cacheProfilePhoto:user];
 			completion(strongSelf.userPhotosById[@(userId)], nil);
 		}];
 }

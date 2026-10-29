@@ -1,5 +1,6 @@
 #import "TGClient.h"
 
+@class TDBotMenuButton;
 @class TDError;
 @class TDMessage;
 
@@ -48,7 +49,7 @@ NS_ASSUME_NONNULL_BEGIN
 			matchingPrefix:(NSString *)prefix
 				completion:(void (^ _Nullable)(NSArray *_Nullable commands, TDError *_Nullable error))completion;
 
-- (void)menuButtonForBot:(int64_t)userId completion:(void (^ _Nullable)(NSDictionary *_Nullable button, TDError *_Nullable error))completion;
+- (void)menuButtonForBot:(int64_t)userId completion:(void (^ _Nullable)(TDBotMenuButton *_Nullable button, TDError *_Nullable error))completion;
 
 - (void)botCommandsInGroup:(int64_t)chatId completion:(void (^ _Nullable)(NSArray *_Nullable bots, TDError *_Nullable error))completion;
 

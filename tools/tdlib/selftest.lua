@@ -47,6 +47,9 @@ setHolder id:int53 = Ok;
 
 //@description Draws a thing. Can be called only by bots
 drawBotThing = Ok;
+
+//@description Returns the menu button; for bots only @user_id Identifier of the user
+getMenuButton user_id:int53 = Holder;
 ]]
 
 local function expect(condition, message)
@@ -63,8 +66,9 @@ function main()
     expect(parsed.by_name.holder.fields[1].type == "Shape", "a field must keep its TL type")
     expect(parsed.by_name.shapeCircle.description == "A circle", "the description token must be read")
     expect(parsed.class_docs.Shape == "A shape", "the class description must be read")
-    expect(#parsed.functions == 3, "all three functions must parse")
+    expect(#parsed.functions == 4, "all four functions must parse")
     expect(schema.bot_only(parsed.by_name.drawBotThing), "a bots-only description must be recognised")
+    expect(schema.bot_only(parsed.by_name.getMenuButton), "the menu button description is bots-only")
     expect(not schema.bot_only(parsed.by_name.getHolder), "an ordinary function must not be flagged")
 
     expect(model.property_name("chat_id") == "chatId", "snake case must become camel case")
@@ -88,7 +92,12 @@ function main()
     expect(m.fn_class.getHolder == "TDGetHolder", "a function maps to a request class")
 
     model.select_roots(m, {})
-    expect(#m.functions == 2, "bot-only functions are left out by default")
+    expect(#m.functions == 3, "bot-only functions are left out by default")
+    local listed = {}
+    for _, item in ipairs(m.functions) do
+        listed[item.name] = true
+    end
+    expect(listed.getMenuButton and not listed.drawBotThing, "the user client keeps getMenuButton and nothing else bots-only")
     expect(m.decode.holder and m.decode.shapeCircle and m.decode.shapeBox and m.decode.error, "decoding must reach everything an answer contains")
     expect(table.empty(m.encode),"a request with only scalar parameters encodes no other type")
     local everything = model.build(parsed)
