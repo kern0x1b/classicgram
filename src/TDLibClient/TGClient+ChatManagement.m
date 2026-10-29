@@ -1,4 +1,5 @@
 #import "TGChatDerivation.h"
+#import "TGMessageModel.h"
 #import "TGChatManagementDerivation.h"
 #import "TGClient+ChatStore.h"
 #import "TDLib.h"
@@ -1136,7 +1137,7 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 			NSDictionary *wire = full.rawJSON;
 			NSString *birthday = TGBirthdateText(full.birthdate) ?: @"";
 			completion(@{@"bio" : full.bio.text ?: @"",
-				@"bioEntities" : TGFlattenEntities(wire[@"bio"][@"entities"]),
+				@"bioEntities" : TGTypedEntitiesFromWire(wire[@"bio"][@"entities"]),
 				@"commonGroups" : @(full.groupInCommonCount),
 				@"birthday" : birthday,
 

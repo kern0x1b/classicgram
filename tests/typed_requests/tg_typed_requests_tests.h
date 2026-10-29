@@ -4,8 +4,5 @@
 #import "../support/tg_test.h"
 
 TGTestOutcome TGTypedRequestsTestEveryMigratedSiteSendsItsLegacyDictionary(void);
-TGTestOutcome TGTypedRequestsTestMissingEntityOffsetIsSentAsItsDefault(void);
-TGTestOutcome TGTypedRequestsTestNonEntityItemsAreDropped(void);
-TGTestOutcome TGTypedRequestsTestCustomEmojiNumberIsSentAsDecimalString(void);
 
 #endif

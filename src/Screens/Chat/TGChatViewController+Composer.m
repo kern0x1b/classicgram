@@ -1,4 +1,5 @@
 #import "TGChatViewController.h"
+#import "TGMessageModel.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
@@ -676,16 +677,15 @@ static NSMutableArray *TGShiftPendingRuns(NSArray *runs, NSRange range, NSIntege
 
 - (void)seedPendingStyleEntitiesFromMessage:(NSDictionary *)m {
 	NSMutableArray *runs = [NSMutableArray array];
-	for (NSDictionary *entity in [self originalEntitiesOf:m]) {
-		if (![entity isKindOfClass:NSDictionary.class])
+	for (TDTextEntity *entity in [self originalEntitiesOf:m]) {
+		if (![entity isKindOfClass:TDTextEntity.class])
 			continue;
-		NSInteger offset = [entity[@"offset"] integerValue];
-		NSInteger length = [entity[@"length"] integerValue];
-		if (length <= 0)
+		if (entity.length <= 0)
 			continue;
-		NSMutableDictionary *run = [entity mutableCopy];
-		run[@"range"] = [NSValue valueWithRange:NSMakeRange((NSUInteger)offset, (NSUInteger)length)];
-		[runs addObject:run];
+		[runs addObject:@{
+			@"range" : [NSValue valueWithRange:NSMakeRange((NSUInteger)entity.offset, (NSUInteger)entity.length)],
+			@"entity" : entity,
+		}];
 	}
 	self.pendingStyleEntities = runs;
 }
@@ -694,8 +694,8 @@ static NSMutableArray *TGShiftPendingRuns(NSArray *runs, NSRange range, NSIntege
 	self.pendingStyleEntities = TGShiftPendingRuns(self.pendingStyleEntities, range, newLength);
 }
 
-- (NSArray *)styleEntitiesForOriginalText:(NSString *)original
-								sentAsText:(NSString *)sent {
+- (NSArray<TDTextEntity *> *)styleEntitiesForOriginalText:(NSString *)original
+											   sentAsText:(NSString *)sent {
 	if (self.pendingStyleEntities.count == 0 || !original.length || !sent.length)
 		return nil;
 
@@ -705,7 +705,7 @@ static NSMutableArray *TGShiftPendingRuns(NSArray *runs, NSRange range, NSIntege
 		[trimSet characterIsMember:[original characterAtIndex:leadingTrim]])
 		leadingTrim++;
 
-	NSMutableArray *flattened = [NSMutableArray array];
+	NSMutableArray<TDTextEntity *> *flattened = [NSMutableArray array];
 	for (NSDictionary *entry in self.pendingStyleEntities) {
 		NSRange range = [entry[@"range"] rangeValue];
 		if (NSMaxRange(range) > original.length || range.location < leadingTrim)
@@ -715,11 +715,11 @@ static NSMutableArray *TGShiftPendingRuns(NSArray *runs, NSRange range, NSIntege
 		if (NSMaxRange(shifted) > sent.length)
 			continue;
 
-		NSMutableDictionary *entity = [entry mutableCopy];
-		entity[@"offset"] = @(shifted.location);
-		entity[@"length"] = @(shifted.length);
-		[entity removeObjectForKey:@"range"];
-		[flattened addObject:entity];
+		TDTextEntity *entity = entry[@"entity"];
+		TDTextEntity *moved = TGTypedEntityMake((NSInteger)shifted.location, (NSInteger)shifted.length,
+			entity.type.rawJSON);
+		if (moved)
+			[flattened addObject:moved];
 	}
 	return flattened.count ? flattened : nil;
 }
@@ -735,14 +735,14 @@ static NSMutableArray *TGShiftPendingRuns(NSArray *runs, NSRange range, NSIntege
 }
 
 static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray *mentionEntities,
-	NSArray *styleWireEntities) {
+	NSArray *styleEntities) {
 	NSMutableArray *combinedEntities = [NSMutableArray array];
 	if (customEmojiEntities.count > 0)
 		[combinedEntities addObjectsFromArray:customEmojiEntities];
 	if (mentionEntities.count > 0)
 		[combinedEntities addObjectsFromArray:mentionEntities];
-	if (styleWireEntities.count > 0)
-		[combinedEntities addObjectsFromArray:styleWireEntities];
+	if (styleEntities.count > 0)
+		[combinedEntities addObjectsFromArray:styleEntities];
 	return combinedEntities;
 }
 
@@ -787,8 +787,7 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 
 	NSArray *customEmojiEntities = [self customEmojiEntitiesForOriginalText:original sentAsText:text];
 	NSArray *mentionEntities = [self mentionNameEntitiesForOriginalText:original sentAsText:text];
-	NSArray *styleWireEntities =
-		TGWireEntitiesFromFlattened([self styleEntitiesForOriginalText:original sentAsText:text]);
+	NSArray *styleEntities = [self styleEntitiesForOriginalText:original sentAsText:text];
 	self.input.text = @"";
 	[self.pendingCustomEmojiRuns removeAllObjects];
 	[self.pendingMentionRuns removeAllObjects];
@@ -818,7 +817,7 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 						  onCommit:nil];
 		};
 		NSArray *combinedEntities = TGCombinedComposerEntities(customEmojiEntities, mentionEntities,
-			styleWireEntities);
+			styleEntities);
 
 		if (self.editingIsCaption) {
 			if (self.markdownComposing && combinedEntities.count > 0)

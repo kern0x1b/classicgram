@@ -9,6 +9,11 @@ extern NSString *const TGMessageModelKey;
 TDMessage * _Nullable TGMessageModel(id _Nullable message);
 TDPoll *_Nullable TGMessagePoll(id _Nullable message);
 
+NSDictionary *TGTextEntityTypeJSON(NSString *typeName, NSDictionary *_Nullable fields);
+NSArray<TDTextEntity *> *TGTypedEntitiesFromWire(id _Nullable raw);
+NSArray<TDTextEntity *> *TGShiftedTypedEntities(NSArray<TDTextEntity *> *entities, NSInteger shift);
+TDTextEntity *_Nullable TGTypedEntityMake(NSInteger offset, NSInteger length, NSDictionary *typeJSON);
+
 NSNumber *_Nullable TGMessagePinnedTargetId(id _Nullable message);
 NSNumber *_Nullable TGMessageOldBackgroundId(id _Nullable message);
 NSNumber *_Nullable TGMessageBackgroundId(id _Nullable message);

@@ -1,6 +1,5 @@
 #import "TGClient+ChatStore.h"
 #import "TGClient+Private.h"
-#import "TGMessageReply.h"
 #import "TGClient+Gifs.h"
 #import "TGClient+Stickers.h"
 #import "TGFlattenMessages.h"

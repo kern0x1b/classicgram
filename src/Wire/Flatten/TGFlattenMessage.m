@@ -896,44 +896,6 @@ static NSArray *TGReactionChips(TGFlattenContext *context, NSDictionary *m) {
 	return context.reactionChips ? context.reactionChips(TGFlattenDictOf(TGFlattenDictOf(m)[@"interaction_info"]), chatId) : @[];
 }
 
-static NSString *TGEntityKindName(id typeName) {
-	NSString *name = [typeName isKindOfClass:NSString.class] ? typeName : @"";
-	return [name hasPrefix:@"textEntityType"] ? [name substringFromIndex:14] : name;
-}
-
-NSArray *TGFlattenEntities(id raw) {
-	if (![raw isKindOfClass:NSArray.class])
-		return @[];
-	NSMutableArray *out = [NSMutableArray array];
-	for (id item in TGFlattenCollectionOf(raw)) {
-		if (![item isKindOfClass:NSDictionary.class])
-			continue;
-		NSDictionary *entity = item;
-		NSDictionary *type = [TGFlattenDictOf(entity)[@"type"] isKindOfClass:NSDictionary.class]
-			? TGFlattenDictOf(entity)[@"type"]
-			: nil;
-		NSString *kind = TGEntityKindName(TGFlattenDictOf(type)[@"@type"]);
-		if (!TGFlattenLength(kind))
-			continue;
-		[out addObject:@{
-			@"kind" : kind,
-			@"offset" : TGFlattenDictOf(entity)[@"offset"] ?: @0,
-			@"length" : TGFlattenDictOf(entity)[@"length"] ?: @0,
-			@"url" : [TGFlattenDictOf(type)[@"url"] isKindOfClass:NSString.class]
-				? TGFlattenDictOf(type)[@"url"]
-				: @"",
-			@"userId" : TGFlattenDictOf(type)[@"user_id"] ?: @0,
-			@"language" : [TGFlattenDictOf(type)[@"language"] isKindOfClass:NSString.class]
-				? TGFlattenDictOf(type)[@"language"]
-				: @"",
-			@"timestamp" : TGFlattenDictOf(type)[@"media_timestamp"] ?: TGFlattenDictOf(type)[@"unix_time"] ?
-																											: @0,
-			@"customEmojiId" : @(TGFlattenLongLong(TGFlattenDictOf(type)[@"custom_emoji_id"])),
-		}];
-	}
-	return out;
-}
-
 NSString *TGMessageContentKindLabel(TDMessageContent *typed) {
 	NSString *disappearing = TGMediaContentDisappears(typed) ? TGDisappearingMediaLabel(typed) : nil;
 	if (disappearing)
@@ -1680,7 +1642,7 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		? TGFlattenDictOf(formatted)[@"text"]
 		: nil;
 	NSArray *entities = (TGFlattenLength(formattedBody) && [TGFlattenStringOf(text) isEqualToString:formattedBody])
-		? TGFlattenEntities(TGFlattenDictOf(formatted)[@"entities"])
+		? TGTypedEntitiesFromWire(TGFlattenDictOf(formatted)[@"entities"])
 		: @[];
 
 	TDMessage *typedMessage = [TDMessage objectWithJSON:m];
@@ -1701,7 +1663,7 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 
 			replyText = reply.quote.text.text;
 			if (TGFlattenLength(replyText)) {
-				replyEntities = TGFlattenEntities(TGFlattenDictOf(TGFlattenDictOf(TGFlattenDictOf(replyTo)[@"quote"])[@"text"])[@"entities"]);
+				replyEntities = TGTypedEntitiesFromWire(TGFlattenDictOf(TGFlattenDictOf(TGFlattenDictOf(replyTo)[@"quote"])[@"text"])[@"entities"]);
 				replyIsFragment = reply.quote.isManual;
 			}
 
@@ -1722,7 +1684,7 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 						: nil;
 					if (TGFlattenLength(replyBody)) {
 						replyText = replyBody;
-						replyEntities = TGFlattenEntities(TGFlattenDictOf(replyFormatted)[@"entities"]);
+						replyEntities = TGTypedEntitiesFromWire(TGFlattenDictOf(replyFormatted)[@"entities"]);
 					}
 				}
 			}
@@ -1837,7 +1799,7 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	NSString *factCheckText = [TGFlattenDictOf(factCheckBody)[@"text"] isKindOfClass:NSString.class]
 		? TGFlattenDictOf(factCheckBody)[@"text"]
 		: @"";
-	NSArray *factCheckEntities = TGFlattenEntities(TGFlattenDictOf(factCheckBody)[@"entities"]);
+	NSArray *factCheckEntities = TGTypedEntitiesFromWire(TGFlattenDictOf(factCheckBody)[@"entities"]);
 
 	BOOL slowModeActiveForChat =
 		TGFlattenInteger(context.slowModeDelayByChatId[TGFlattenDictOf(m)[@"chat_id"]]) > 0;
@@ -1967,6 +1929,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 
 	NSDictionary *rawExplanation = TGFlattenDictOf(TGFlattenDictOf(poll)[@"type"])[@"explanation"];
 	NSMutableDictionary *withPoll = [flat mutableCopy];
-	withPoll[@"pollExplanationEntities"] = TGFlattenEntities(TGFlattenDictOf(rawExplanation)[@"entities"]);
+	withPoll[@"pollExplanationEntities"] = TGTypedEntitiesFromWire(TGFlattenDictOf(rawExplanation)[@"entities"]);
 	return [withPoll copy];
 }

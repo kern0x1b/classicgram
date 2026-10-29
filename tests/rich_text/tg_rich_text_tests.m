@@ -1,5 +1,6 @@
 #import "tg_rich_text_tests.h"
 #import "../../src/Utilities/TGRichText.h"
+#import "TDLib.h"
 
 static TGRichTextPalette *TGRichTextTestPalette(void) {
 	return [TGRichTextPalette paletteWithFont:[UIFont systemFontOfSize:15]
@@ -8,8 +9,13 @@ static TGRichTextPalette *TGRichTextTestPalette(void) {
 								 accentColour:[UIColor blueColor]];
 }
 
-static NSDictionary *TGRichTextTestEntity(NSString *kind, NSInteger offset, NSInteger length) {
-	return @{@"kind" : kind, @"offset" : @(offset), @"length" : @(length)};
+static TDTextEntity *TGRichTextTestEntity(NSString *typeName, NSInteger offset, NSInteger length,
+	NSDictionary *typeFields) {
+	NSMutableDictionary *type = [@{@"@type" : typeName} mutableCopy];
+	[type addEntriesFromDictionary:typeFields ?: @{}];
+	NSDictionary *json = @{@"@type" : @"textEntity", @"offset" : @(offset), @"length" : @(length), @"type" : type};
+	TDError *error = nil;
+	return [TDTextEntity objectWithJSON:json error:&error];
 }
 
 static NSDictionary *TGRichTextTestLinkAt(NSAttributedString *string, NSInteger index) {
@@ -51,7 +57,7 @@ TGTestOutcome TGRichTextTestUrlEntityCarriesTheUrlItSpans(void) {
 
 	NSString *text = @"go to telegram.org now";
 	NSAttributedString *built = TGRichTextBuild(text,
-			@[ TGRichTextTestEntity(@"url", 6, 12) ], TGRichTextTestPalette(), NO);
+			@[ TGRichTextTestEntity(@"textEntityTypeUrl", 6, 12, nil) ], TGRichTextTestPalette(), NO);
 	NSDictionary *link = TGRichTextTestLinkAt(built, 6);
 
 	TGTestExpectTrue(&outcome, [link[TGRichLinkKindKey] isEqualToString:@"url"],
@@ -69,8 +75,8 @@ TGTestOutcome TGRichTextTestUrlEntityCarriesTheUrlItSpans(void) {
 TGTestOutcome TGRichTextTestTextUrlEntityCarriesTheEntitysOwnUrlNotTheSpannedText(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSMutableDictionary *entity = [TGRichTextTestEntity(@"textUrl", 0, 4) mutableCopy];
-	entity[@"url"] = @"https://telegram.org/faq";
+	TDTextEntity *entity = TGRichTextTestEntity(@"textEntityTypeTextUrl", 0, 4,
+			@{@"url" : @"https://telegram.org/faq"});
 	NSAttributedString *built = TGRichTextBuild(@"here", @[ entity ], TGRichTextTestPalette(), NO);
 	NSDictionary *link = TGRichTextTestLinkAt(built, 0);
 
@@ -84,7 +90,7 @@ TGTestOutcome TGRichTextTestEmailEntityGetsMailtoScheme(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSAttributedString *built = TGRichTextBuild(@"a@b.co",
-			@[ TGRichTextTestEntity(@"emailAddress", 0, 6) ], TGRichTextTestPalette(), NO);
+			@[ TGRichTextTestEntity(@"textEntityTypeEmailAddress", 0, 6, nil) ], TGRichTextTestPalette(), NO);
 	NSDictionary *link = TGRichTextTestLinkAt(built, 0);
 
 	TGTestExpectTrue(&outcome, [link[TGRichLinkKindKey] isEqualToString:@"url"],
@@ -98,8 +104,8 @@ TGTestOutcome TGRichTextTestEmailEntityGetsMailtoScheme(void) {
 TGTestOutcome TGRichTextTestMentionNameEntityCarriesTheUserId(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSMutableDictionary *entity = [TGRichTextTestEntity(@"mentionName", 0, 4) mutableCopy];
-	entity[@"userId"] = @(777000123456789LL);
+	TDTextEntity *entity = TGRichTextTestEntity(@"textEntityTypeMentionName", 0, 4,
+			@{@"user_id" : @777000123456789LL});
 	NSAttributedString *built = TGRichTextBuild(@"Alex", @[ entity ], TGRichTextTestPalette(), NO);
 	NSDictionary *link = TGRichTextTestLinkAt(built, 0);
 
@@ -114,7 +120,7 @@ TGTestOutcome TGRichTextTestMentionNameEntityCarriesTheUserId(void) {
 TGTestOutcome TGRichTextTestSpoilerEntityMarksItsRangeAndHidesItUntilRevealed(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSArray *entities = @[ TGRichTextTestEntity(@"spoiler", 0, 6) ];
+	NSArray *entities = @[ TGRichTextTestEntity(@"textEntityTypeSpoiler", 0, 6, nil) ];
 	NSAttributedString *hiddenBuild = TGRichTextBuild(@"secret", entities, TGRichTextTestPalette(), NO);
 	NSAttributedString *revealedBuild = TGRichTextBuild(@"secret", entities, TGRichTextTestPalette(), YES);
 
@@ -144,8 +150,8 @@ TGTestOutcome TGRichTextTestSpoilerEntityMarksItsRangeAndHidesItUntilRevealed(vo
 TGTestOutcome TGRichTextTestCustomEmojiEntityCarriesItsIdAsLongLong(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSMutableDictionary *entity = [TGRichTextTestEntity(@"customEmoji", 0, 1) mutableCopy];
-	entity[@"customEmojiId"] = @(5350305076663608320LL);
+	TDTextEntity *entity = TGRichTextTestEntity(@"textEntityTypeCustomEmoji", 0, 1,
+			@{@"custom_emoji_id" : @"5350305076663608320"});
 	NSAttributedString *built = TGRichTextBuild(@"x", @[ entity ], TGRichTextTestPalette(), NO);
 	id carried = [built attribute:TGRichCustomEmojiAttribute atIndex:0 effectiveRange:NULL];
 
@@ -154,8 +160,8 @@ TGTestOutcome TGRichTextTestCustomEmojiEntityCarriesItsIdAsLongLong(void) {
 	TGTestExpectEqualInteger(&outcome, [carried longLongValue], 5350305076663608320LL,
 			"a custom-emoji id is an int64 document id: it must survive whole, not be narrowed on the way in");
 
-	NSMutableDictionary *zeroed = [TGRichTextTestEntity(@"customEmoji", 0, 1) mutableCopy];
-	zeroed[@"customEmojiId"] = @0;
+	TDTextEntity *zeroed = TGRichTextTestEntity(@"textEntityTypeCustomEmoji", 0, 1,
+			@{@"custom_emoji_id" : @"0"});
 	NSAttributedString *withoutId = TGRichTextBuild(@"x", @[ zeroed ], TGRichTextTestPalette(), NO);
 	TGTestExpectTrue(&outcome,
 			[withoutId attribute:TGRichCustomEmojiAttribute atIndex:0 effectiveRange:NULL] == nil,
@@ -168,7 +174,7 @@ TGTestOutcome TGRichTextTestEntityRunningPastTheEndIsClampedNotDropped(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSAttributedString *built = TGRichTextBuild(@"abc",
-			@[ TGRichTextTestEntity(@"url", 1, 99) ], TGRichTextTestPalette(), NO);
+			@[ TGRichTextTestEntity(@"textEntityTypeUrl", 1, 99, nil) ], TGRichTextTestPalette(), NO);
 	NSDictionary *link = TGRichTextTestLinkAt(built, 2);
 
 	TGTestExpectTrue(&outcome, link != nil,
@@ -183,19 +189,17 @@ TGTestOutcome TGRichTextTestOutOfRangeAndMalformedEntitiesAreIgnored(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSArray *entities = @[
-		TGRichTextTestEntity(@"url", -1, 3),
-		TGRichTextTestEntity(@"url", 0, 0),
-		TGRichTextTestEntity(@"url", 9, 2),
-		@{@"offset" : @0, @"length" : @3},
-		@"not a dictionary",
+		TGRichTextTestEntity(@"textEntityTypeUrl", -1, 3, nil),
+		TGRichTextTestEntity(@"textEntityTypeUrl", 0, 0, nil),
+		TGRichTextTestEntity(@"textEntityTypeUrl", 9, 2, nil),
 	];
 	NSAttributedString *built = TGRichTextBuild(@"abc", entities, TGRichTextTestPalette(), NO);
 
 	TGTestExpectTrue(&outcome, [built.string isEqualToString:@"abc"],
 			"malformed entities must leave the text itself untouched");
 	TGTestExpectTrue(&outcome, TGRichTextTestLinkAt(built, 0) == nil,
-			"a negative offset, a zero length, an offset past the end, a missing kind and a non-dictionary "
-			"entry must each be skipped rather than crashing or producing a link");
+			"a negative offset, a zero length, an offset past the end must each be skipped "
+			"rather than crashing or producing a link");
 
 	return outcome;
 }
@@ -205,7 +209,7 @@ TGTestOutcome TGRichTextTestEntityOffsetsAreUtf16UnitsNotCharacters(void) {
 
 	NSString *text = @"🙂 telegram.org";
 	NSAttributedString *built = TGRichTextBuild(text,
-			@[ TGRichTextTestEntity(@"url", 3, 12) ], TGRichTextTestPalette(), NO);
+			@[ TGRichTextTestEntity(@"textEntityTypeUrl", 3, 12, nil) ], TGRichTextTestPalette(), NO);
 	NSDictionary *link = TGRichTextTestLinkAt(built, 3);
 
 	TGTestExpectTrue(&outcome, [link[TGRichLinkValueKey] isEqualToString:@"telegram.org"],
@@ -220,8 +224,8 @@ TGTestOutcome TGRichTextTestBlockquoteEntityMarksItsRangeAndNumbersBlocks(void) 
 
 	NSString *text = @"one\ntwo";
 	NSAttributedString *built = TGRichTextBuild(text,
-			@[ TGRichTextTestEntity(@"blockquote", 0, 3),
-			   TGRichTextTestEntity(@"expandableBlockquote", 4, 3) ],
+			@[ TGRichTextTestEntity(@"textEntityTypeBlockQuote", 0, 3, nil),
+			   TGRichTextTestEntity(@"textEntityTypeExpandableBlockQuote", 4, 3, nil) ],
 			TGRichTextTestPalette(), NO);
 
 	id first = [built attribute:TGRichBlockAttribute atIndex:0 effectiveRange:NULL];

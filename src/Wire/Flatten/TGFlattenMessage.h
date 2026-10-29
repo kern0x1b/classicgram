@@ -29,7 +29,6 @@ NSTimeInterval TGRemainingSecondsUntilDestruct(NSTimeInterval deadline, NSTimeIn
 
 NSDictionary *TGFlattenMessage(NSDictionary *message, TGFlattenContext *context);
 NSString *TGMessagePreview(NSDictionary *message, TGFlattenContext *context);
-NSArray *TGFlattenEntities(id raw);
 
 @class TDMessageContent;
 NSString *_Nullable TGMessageContentKindLabel(TDMessageContent *_Nullable content);

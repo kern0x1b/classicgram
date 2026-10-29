@@ -4,7 +4,6 @@
 #import "TGBotAdminRights.h"
 #import "TGBase64.h"
 #import "TGClient+ChatState.h"
-#import "TGMessageReply.h"
 #import "TGClient+Bots.h"
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"

@@ -230,9 +230,9 @@
 	}];
 }
 
-- (NSString *)fragmentOfBio:(NSString *)text entity:(NSDictionary *)entity {
-	NSInteger offset = [entity[@"offset"] integerValue];
-	NSInteger length = [entity[@"length"] integerValue];
+- (NSString *)fragmentOfBio:(NSString *)text entity:(TDTextEntity *)entity {
+	NSInteger offset = entity.offset;
+	NSInteger length = entity.length;
 	if (offset < 0 || length <= 0 || offset + length > (NSInteger)text.length)
 		return @"";
 	return [text substringWithRange:NSMakeRange((NSUInteger)offset, (NSUInteger)length)];
@@ -268,32 +268,31 @@
 
 - (void)openBioEntityIfAny {
 	NSString *text = self.profileBio ?: @"";
-	for (NSDictionary *entity in self.profileBioEntities) {
-		if (![entity isKindOfClass:[NSDictionary class]])
+	for (TDTextEntity *entity in self.profileBioEntities) {
+		if (![entity isKindOfClass:TDTextEntity.class])
 			continue;
-		NSString *kind = [([entity[@"kind"] isKindOfClass:[NSString class]]
-				? entity[@"kind"]
-				: @"") lowercaseString];
-		if ([kind isEqualToString:@"url"]) {
+		TDTextEntityType *type = entity.type;
+		TDTextEntityTypeKind kind = type.kind;
+		if (kind == TDTextEntityTypeKindTextEntityTypeUrl) {
 			NSString *fragment = [self fragmentOfBio:text entity:entity];
 			if (fragment.length) {
 				[TGWebViewController openURLString:fragment fromViewController:self];
 				return;
 			}
-		} else if ([kind isEqualToString:@"texturl"]) {
-			NSString *url = [entity[@"url"] isKindOfClass:[NSString class]] ? entity[@"url"] : @"";
+		} else if (kind == TDTextEntityTypeKindTextEntityTypeTextUrl) {
+			NSString *url = ((TDTextEntityTypeTextUrl *)type).url ?: @"";
 			if (url.length) {
 				[TGWebViewController openURLString:url fromViewController:self];
 				return;
 			}
-		} else if ([kind isEqualToString:@"mention"]) {
+		} else if (kind == TDTextEntityTypeKindTextEntityTypeMention) {
 			NSString *fragment = [self fragmentOfBio:text entity:entity];
 			if (fragment.length > 1) {
 				[self openBioMentionUsername:[fragment substringFromIndex:1]];
 				return;
 			}
-		} else if ([kind isEqualToString:@"mentionname"]) {
-			[self openBioMentionName:[entity[@"userId"] longLongValue]];
+		} else if (kind == TDTextEntityTypeKindTextEntityTypeMentionName) {
+			[self openBioMentionName:((TDTextEntityTypeMentionName *)type).userId];
 			return;
 		}
 	}

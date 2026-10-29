@@ -1,4 +1,5 @@
 #import "TGChatViewController.h"
+#import "TDLib.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TGLocalization.h"
@@ -230,20 +231,20 @@
 	}
 }
 
-- (void)showFormattingPreview:(NSString *)plainText markup:(NSArray *)markup {
+- (void)showFormattingPreview:(NSString *)plainText markup:(NSArray<TDTextEntity *> *)markup {
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] entitiesInText:plainText completion:^(NSArray *detected) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		NSMutableArray *lines = [NSMutableArray array];
-		for (NSDictionary *entity in markup)
+		for (TDTextEntity *entity in markup)
 			[lines addObject:[NSString stringWithFormat:@"%@ %@",
-								 (entity[@"kind"] ?: @"text"),
+								 [strongSelf entityKindNameOf:entity],
 								 [strongSelf fragmentOf:plainText entity:entity]]];
-		for (NSDictionary *entity in detected)
+		for (TDTextEntity *entity in detected)
 			[lines addObject:[NSString stringWithFormat:@"%@ %@",
-								 (entity[@"kind"] ?: @"text"),
+								 [strongSelf entityKindNameOf:entity],
 								 [strongSelf fragmentOf:plainText entity:entity]]];
 		[strongSelf showAlertTitle:plainText
 				   message:(lines.count ? [lines componentsJoinedByString:@"\n"]
@@ -251,12 +252,18 @@
 	}];
 }
 
-- (NSString *)fragmentOf:(NSString *)text entity:(NSDictionary *)entity {
-	NSInteger offset = (NSUInteger)[entity[@"offset"] integerValue];
-	NSInteger length = (NSUInteger)[entity[@"length"] integerValue];
-	if (offset + length > text.length || length == 0)
+- (NSString *)entityKindNameOf:(TDTextEntity *)entity {
+	NSString *name = entity.type.typeName;
+	if ([name hasPrefix:@"textEntityType"])
+		name = [name substringFromIndex:14];
+	return name.length ? name : @"text";
+}
+
+- (NSString *)fragmentOf:(NSString *)text entity:(TDTextEntity *)entity {
+	NSInteger offset = entity.offset;
+	NSInteger length = entity.length;
+	if (offset < 0 || length <= 0 || offset + length > text.length)
 		return @"";
 	return [text substringWithRange:NSMakeRange(offset, length)];
 }
-
 @end

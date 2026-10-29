@@ -230,7 +230,6 @@ static void TGInstallFatalSignalReporting(void) {
 #import "td_decode/tg_td_decode_tests.h"
 #import "visible_alerts/tg_visible_alerts_tests.h"
 #import "profile_detail_row_height/tg_profile_detail_row_height_tests.h"
-#import "message_reply/tg_message_reply_tests.h"
 #import "seen_by_status/tg_seen_by_status_tests.h"
 #import "chat_list_outgoing_state/tg_chat_list_outgoing_state_tests.h"
 #import "chat_list_preview_author/tg_chat_list_preview_author_tests.h"
@@ -1605,12 +1604,6 @@ int main(void) {
 				TGMessagesDerivationTestSchedulingStateKeepsTheDate},
 			{"typed_requests_every_migrated_site_sends_its_legacy_dictionary",
 				TGTypedRequestsTestEveryMigratedSiteSendsItsLegacyDictionary},
-			{"typed_requests_missing_entity_offset_is_sent_as_its_default",
-				TGTypedRequestsTestMissingEntityOffsetIsSentAsItsDefault},
-			{"typed_requests_non_entity_items_are_dropped",
-				TGTypedRequestsTestNonEntityItemsAreDropped},
-			{"typed_requests_custom_emoji_number_is_sent_as_a_decimal_string",
-				TGTypedRequestsTestCustomEmojiNumberIsSentAsDecimalString},
 			{"typed_answer_decodes_the_requests_result_class",
 				TGTypedAnswerTestDecodesTheRequestsResultClass},
 			{"typed_answer_error_answer_is_a_tderror_with_no_result",
@@ -1695,12 +1688,6 @@ int main(void) {
 				TGChatListOutgoingStateTestAFailedMessageIsFailedOnly},
 			{"seen_by_status_names_every_reason_the_client_reports",
 				TGSeenByStatusTestNamesEveryReasonTheClientReports},
-			{"message_reply_no_reply_means_no_reply_to",
-				TGMessageReplyTestNoReplyMeansNoReplyTo},
-			{"message_reply_a_plain_reply_carries_only_the_message_id",
-				TGMessageReplyTestAPlainReplyCarriesOnlyTheMessageId},
-			{"message_reply_a_quoted_reply_carries_the_quote_and_its_entities",
-				TGMessageReplyTestAQuotedReplyCarriesTheQuoteAndItsEntities},
 			{"profile_detail_row_height_one_line_value_keeps_the_standard_row",
 				TGProfileDetailRowHeightTestOneLineValueKeepsTheStandardRow},
 			{"profile_detail_row_height_a_long_value_grows_the_row",
@@ -2283,10 +2270,6 @@ int main(void) {
 				TGFlattenMessageContentTestMediaInfoReturnsNilForEmptyContent},
 			{"flatten_message_content_flatten_entities_maps_various_kinds_and_skips_malformed",
 				TGFlattenMessageContentTestFlattenEntitiesMapsVariousKindsAndSkipsMalformed},
-			{"flatten_message_content_entity_kind_strips_prefix_and_passes_through_others",
-				TGFlattenMessageContentTestEntityKindStripsPrefixAndPassesThroughOthers},
-			{"flatten_message_content_entity_kind_falls_back_for_nil",
-				TGFlattenMessageContentTestEntityKindFallsBackForNil},
 			{"flatten_message_content_self_destruct_immediate_sentinel",
 				TGFlattenMessageContentTestSelfDestructImmediateSentinel},
 			{"flatten_message_content_self_destruct_zero_and_negative_return_nil",

@@ -10,6 +10,44 @@ TDMessage *TGMessageModel(id message) {
 	return [model isKindOfClass:TDMessage.class] ? model : nil;
 }
 
+TDTextEntity *TGTypedEntityMake(NSInteger offset, NSInteger length, NSDictionary *typeJSON) {
+	NSDictionary *json = @{@"@type" : @"textEntity", @"offset" : @((int32_t)offset),
+		@"length" : @((int32_t)length), @"type" : typeJSON};
+	return [TDTextEntity objectWithJSON:json];
+}
+
+NSDictionary *TGTextEntityTypeJSON(NSString *typeName, NSDictionary *fields) {
+	NSMutableDictionary *json = [fields mutableCopy] ?: [NSMutableDictionary dictionary];
+	json[@"@type"] = typeName;
+	return json;
+}
+
+NSArray<TDTextEntity *> *TGTypedEntitiesFromWire(id raw) {
+	if (![raw isKindOfClass:NSArray.class])
+		return @[];
+	NSMutableArray<TDTextEntity *> *out = [NSMutableArray array];
+	for (id item in raw) {
+		TDTextEntity *entity = [item isKindOfClass:NSDictionary.class] ? [TDTextEntity objectWithJSON:item] : nil;
+		if (entity.type)
+			[out addObject:entity];
+	}
+	return out;
+}
+
+NSArray<TDTextEntity *> *TGShiftedTypedEntities(NSArray<TDTextEntity *> *entities, NSInteger shift) {
+	NSMutableArray<TDTextEntity *> *out = [NSMutableArray arrayWithCapacity:entities.count];
+	for (TDTextEntity *entity in entities) {
+		NSMutableDictionary *json = [entity.rawJSON mutableCopy];
+		if (!json)
+			continue;
+		json[@"offset"] = @((int32_t)(entity.offset + shift));
+		TDTextEntity *moved = [TDTextEntity objectWithJSON:json];
+		if (moved)
+			[out addObject:moved];
+	}
+	return out;
+}
+
 NSNumber *TGMessagePinnedTargetId(id message) {
 	TDMessageContent *content = TGMessageModel(message).content;
 	int64_t target = [content isKindOfClass:TDMessagePinMessage.class] ? ((TDMessagePinMessage *)content).messageId : 0;

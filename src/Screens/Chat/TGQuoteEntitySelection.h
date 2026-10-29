@@ -1,3 +1,5 @@
 #import <Foundation/Foundation.h>
 
-NSArray *TGQuoteEntitiesForSelectedRange(NSArray *entities, NSRange range);
+@class TDTextEntity;
+
+NSArray<TDTextEntity *> *TGQuoteEntitiesForSelectedRange(NSArray<TDTextEntity *> *entities, NSRange range);

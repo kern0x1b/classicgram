@@ -8,13 +8,14 @@ BOOL TGMsgLooksLikeMp3(NSString *mimeType, NSString *fileName);
 NSString * _Nullable TGMsgNotificationSoundPathFromRaw(NSDictionary *message);
 
 @class TDMessageSendOptions;
+@class TDTextEntity;
 
 TDMessageSendOptions *TGMsgSendOptions(NSDictionary *_Nullable options);
 
 BOOL TGMsgCanReactTo(NSDictionary *reactions);
 
-NSArray *TGCustomEmojiRunsFromEntities(NSArray * _Nullable entities, NSString *text);
-NSArray *TGMentionNameRunsFromEntities(NSArray * _Nullable entities, NSString *text);
+NSArray *TGCustomEmojiRunsFromEntities(NSArray<TDTextEntity *> * _Nullable entities, NSString *text);
+NSArray *TGMentionNameRunsFromEntities(NSArray<TDTextEntity *> * _Nullable entities, NSString *text);
 
 NSString * _Nullable TGSendFailureMessage(NSDictionary * _Nullable sendingState, BOOL slowModeActiveForChat);
 

@@ -433,15 +433,15 @@ TGTestOutcome TGFlattenMessagesTestCustomEmojiRunsValidRange(void) {
 
 	NSString *text = @"Hello";
 	NSArray *entities = @[
-		@{@"type" : @{@"@type" : @"textEntityTypeBold"}, @"offset" : @0, @"length" : @2},
-		@{@"type" : @{@"@type" : @"textEntityTypeCustomEmoji", @"custom_emoji_id" : @777},
+		@{@"@type" : @"textEntity", @"type" : @{@"@type" : @"textEntityTypeBold"}, @"offset" : @0, @"length" : @2},
+		@{@"@type" : @"textEntity", @"type" : @{@"@type" : @"textEntityTypeCustomEmoji", @"custom_emoji_id" : @"777"},
 			@"offset" : @1, @"length" : @2},
 		@"not a dictionary",
-		@{@"type" : @{@"@type" : @"textEntityTypeCustomEmoji", @"custom_emoji_id" : @0},
+		@{@"@type" : @"textEntity", @"type" : @{@"@type" : @"textEntityTypeCustomEmoji", @"custom_emoji_id" : @"0"},
 			@"offset" : @0, @"length" : @1},
 	];
 
-	NSArray *runs = TGCustomEmojiRunsFromEntities(entities, text);
+	NSArray *runs = TGCustomEmojiRunsFromEntities(TGTypedEntitiesFromWire(entities), text);
 
 	TGTestExpectEqualInteger(&outcome, runs.count, 1,
 			"only the well-formed custom emoji entity must produce a run");
@@ -461,11 +461,11 @@ TGTestOutcome TGFlattenMessagesTestCustomEmojiRunsOutOfBoundsRange(void) {
 
 	NSString *text = @"Hello";
 	NSArray *entities = @[
-		@{@"type" : @{@"@type" : @"textEntityTypeCustomEmoji", @"custom_emoji_id" : @1},
+		@{@"@type" : @"textEntity", @"type" : @{@"@type" : @"textEntityTypeCustomEmoji", @"custom_emoji_id" : @"1"},
 			@"offset" : @4, @"length" : @5},
 	];
 
-	NSArray *runs = TGCustomEmojiRunsFromEntities(entities, text);
+	NSArray *runs = TGCustomEmojiRunsFromEntities(TGTypedEntitiesFromWire(entities), text);
 
 	TGTestExpectEqualInteger(&outcome, runs.count, 0,
 			"a range whose end exceeds the text length must be rejected, not clamped");
@@ -478,11 +478,11 @@ TGTestOutcome TGFlattenMessagesTestCustomEmojiRunsAtTextLengthBoundary(void) {
 
 	NSString *text = @"Hello";
 	NSArray *entities = @[
-		@{@"type" : @{@"@type" : @"textEntityTypeCustomEmoji", @"custom_emoji_id" : @42},
+		@{@"@type" : @"textEntity", @"type" : @{@"@type" : @"textEntityTypeCustomEmoji", @"custom_emoji_id" : @"42"},
 			@"offset" : @3, @"length" : @2},
 	];
 
-	NSArray *runs = TGCustomEmojiRunsFromEntities(entities, text);
+	NSArray *runs = TGCustomEmojiRunsFromEntities(TGTypedEntitiesFromWire(entities), text);
 
 	TGTestExpectEqualInteger(&outcome, runs.count, 1,
 			"a range whose end lands exactly on the text length must be accepted");
@@ -497,15 +497,15 @@ TGTestOutcome TGFlattenMessagesTestMentionNameRunsValidRange(void) {
 
 	NSString *text = @"Hi John, welcome";
 	NSArray *entities = @[
-		@{@"type" : @{@"@type" : @"textEntityTypeBold"}, @"offset" : @0, @"length" : @2},
-		@{@"type" : @{@"@type" : @"textEntityTypeMentionName", @"user_id" : @555},
+		@{@"@type" : @"textEntity", @"type" : @{@"@type" : @"textEntityTypeBold"}, @"offset" : @0, @"length" : @2},
+		@{@"@type" : @"textEntity", @"type" : @{@"@type" : @"textEntityTypeMentionName", @"user_id" : @555},
 			@"offset" : @3, @"length" : @4},
 		@"not a dictionary",
-		@{@"type" : @{@"@type" : @"textEntityTypeMentionName", @"user_id" : @0},
+		@{@"@type" : @"textEntity", @"type" : @{@"@type" : @"textEntityTypeMentionName", @"user_id" : @0},
 			@"offset" : @0, @"length" : @1},
 	];
 
-	NSArray *runs = TGMentionNameRunsFromEntities(entities, text);
+	NSArray *runs = TGMentionNameRunsFromEntities(TGTypedEntitiesFromWire(entities), text);
 
 	TGTestExpectEqualInteger(&outcome, runs.count, 1,
 			"only the well-formed mention name entity must produce a run");
@@ -525,11 +525,11 @@ TGTestOutcome TGFlattenMessagesTestMentionNameRunsOutOfBoundsRange(void) {
 
 	NSString *text = @"Hi John";
 	NSArray *entities = @[
-		@{@"type" : @{@"@type" : @"textEntityTypeMentionName", @"user_id" : @1},
+		@{@"@type" : @"textEntity", @"type" : @{@"@type" : @"textEntityTypeMentionName", @"user_id" : @1},
 			@"offset" : @5, @"length" : @9},
 	];
 
-	NSArray *runs = TGMentionNameRunsFromEntities(entities, text);
+	NSArray *runs = TGMentionNameRunsFromEntities(TGTypedEntitiesFromWire(entities), text);
 
 	TGTestExpectEqualInteger(&outcome, runs.count, 0,
 			"a range whose end exceeds the text length must be rejected, not clamped");
@@ -542,11 +542,11 @@ TGTestOutcome TGFlattenMessagesTestMentionNameRunsAtTextLengthBoundary(void) {
 
 	NSString *text = @"Hi John";
 	NSArray *entities = @[
-		@{@"type" : @{@"@type" : @"textEntityTypeMentionName", @"user_id" : @42},
+		@{@"@type" : @"textEntity", @"type" : @{@"@type" : @"textEntityTypeMentionName", @"user_id" : @42},
 			@"offset" : @3, @"length" : @4},
 	];
 
-	NSArray *runs = TGMentionNameRunsFromEntities(entities, text);
+	NSArray *runs = TGMentionNameRunsFromEntities(TGTypedEntitiesFromWire(entities), text);
 
 	TGTestExpectEqualInteger(&outcome, runs.count, 1,
 			"a range whose end lands exactly on the text length must be accepted");

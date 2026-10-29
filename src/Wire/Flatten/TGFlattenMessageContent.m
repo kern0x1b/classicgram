@@ -41,35 +41,6 @@ TDMessageSelfDestructType *TGMCSelfDestruct(NSInteger seconds) {
 	return [[TDMessageSelfDestructTypeTimer alloc] initWithSelfDestructTime:(int32_t)seconds];
 }
 
-NSString *TGMCEntityKind(NSString *typeName) {
-	if ([typeName hasPrefix:@"textEntityType"])
-		return [typeName substringFromIndex:14];
-	return typeName ?: @"";
-}
-
-NSArray *TGMCFlattenEntities(id rawEntities) {
-	NSArray *entities = TGFMCArray(rawEntities);
-	NSMutableArray *out = [NSMutableArray array];
-	for (id item in TGFlattenCollectionOf(entities)) {
-		NSDictionary *entity = TGFMCDict(item);
-		NSDictionary *type = TGFMCDict(TGFlattenDictOf(entity)[@"type"]);
-		if (!entity || !type)
-			continue;
-		[out addObject:@{
-			@"offset" : TGFMCNumber(TGFlattenDictOf(entity)[@"offset"]),
-			@"length" : TGFMCNumber(TGFlattenDictOf(entity)[@"length"]),
-			@"kind" : TGMCEntityKind(TGFMCString(TGFlattenDictOf(type)[@"@type"])),
-			@"url" : TGFMCString(TGFlattenDictOf(type)[@"url"]),
-			@"userId" : TGFMCNumber(TGFlattenDictOf(type)[@"user_id"]),
-			@"language" : TGFMCString(TGFlattenDictOf(type)[@"language"]),
-			@"timestamp" : TGFMCNumber(TGFlattenDictOf(type)[@"media_timestamp"]),
-			@"unixTime" : TGFMCNumber(TGFlattenDictOf(type)[@"unix_time"]),
-			@"customEmojiId" : @(TGFlattenLongLong(TGFlattenDictOf(type)[@"custom_emoji_id"])),
-		}];
-	}
-	return out;
-}
-
 NSData *TGMCBase64(id value) {
 	return TGBase64Decode(value);
 }

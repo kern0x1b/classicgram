@@ -105,41 +105,35 @@
 		if (!strongSelf)
 			return;
 		NSMutableArray *targets = [NSMutableArray array];
-		for (NSDictionary *entity in entities) {
-			if (![entity isKindOfClass:NSDictionary.class])
-				continue;
-			NSString *kind = [([entity[@"kind"] isKindOfClass:NSString.class]
-					? entity[@"kind"]
-					: @"") lowercaseString];
+		for (TDTextEntity *entity in entities) {
+			TDTextEntityTypeKind kind = entity.type.kind;
 			NSString *fragment = [strongSelf fragmentOf:text entity:entity];
 			if (!fragment.length)
 				continue;
-			if ([kind isEqualToString:@"url"]) {
+			if (kind == TDTextEntityTypeKindTextEntityTypeUrl) {
 				[targets addObject:@{@"label" : fragment, @"url" : fragment}];
-			} else if ([kind isEqualToString:@"texturl"]) {
-				NSString *href = [entity[@"url"] isKindOfClass:NSString.class]
-					? entity[@"url"]
-					: nil;
+			} else if (kind == TDTextEntityTypeKindTextEntityTypeTextUrl) {
+				NSString *href = ((TDTextEntityTypeTextUrl *)entity.type).url;
 				if (href.length)
 					[targets addObject:@{@"label" : fragment, @"url" : href}];
-			} else if ([kind isEqualToString:@"mention"] && fragment.length > 1) {
+			} else if (kind == TDTextEntityTypeKindTextEntityTypeMention && fragment.length > 1) {
 				[targets addObject:@{@"label" : fragment,
 					@"mention" : [fragment substringFromIndex:1]}];
-			} else if ([kind isEqualToString:@"mentionname"]) {
-				int64_t mentioned = [entity[@"userId"] longLongValue];
+			} else if (kind == TDTextEntityTypeKindTextEntityTypeMentionName) {
+				int64_t mentioned = ((TDTextEntityTypeMentionName *)entity.type).userId;
 				if (mentioned > 0)
 					[targets addObject:@{@"label" : fragment,
 						@"userId" : @(mentioned)}];
-			} else if (([kind isEqualToString:@"hashtag"] ||
-						   [kind isEqualToString:@"cashtag"]) &&
+			} else if ((kind == TDTextEntityTypeKindTextEntityTypeHashtag ||
+						   kind == TDTextEntityTypeKindTextEntityTypeCashtag) &&
 				fragment.length > 1) {
 				[targets addObject:@{@"label" : fragment, @"hashtag" : fragment}];
-			} else if ([kind isEqualToString:@"botcommand"] && fragment.length > 1) {
+			} else if (kind == TDTextEntityTypeKindTextEntityTypeBotCommand && fragment.length > 1) {
 				[targets addObject:@{@"label" : fragment, @"command" : fragment}];
-			} else if ([kind isEqualToString:@"phonenumber"]) {
+			} else if (kind == TDTextEntityTypeKindTextEntityTypePhoneNumber) {
 				[targets addObject:@{@"label" : fragment,
 					@"url" : [@"tel:" stringByAppendingString:fragment]}];
-			} else if ([kind isEqualToString:@"emailaddress"]) {
+			} else if (kind == TDTextEntityTypeKindTextEntityTypeEmailAddress) {
 				[targets addObject:@{@"label" : fragment,
 					@"url" : [@"mailto:" stringByAppendingString:fragment]}];
 			}

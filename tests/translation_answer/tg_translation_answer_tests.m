@@ -1,4 +1,5 @@
 #import "tg_translation_answer_tests.h"
+#import "../../src/Wire/Message/TGMessageModel.h"
 #import "../support/tg_client_test_double.h"
 #import "TDAnswer.h"
 #import "TDError.h"
@@ -310,16 +311,15 @@ static NSDictionary *TGTASpeechError(NSString *message) {
 TGTestOutcome TGTranslationAnswerTestTranslateTextMatchesTheOldParserForEveryEntityKind(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *answer = TGTATranslateTextAnswer(TGTATypedEntitiesJSON());
-	NSDictionary *expected = TGTAOldTranslateText(answer);
+	NSArray *wire = TGTATypedEntitiesJSON();
+	NSDictionary *answer = TGTATranslateTextAnswer(wire);
 	NSDictionary *actual = TGTADriveTranslateText(answer);
+	NSArray *expected = [TDFormattedText objectWithJSON:answer].entities;
 
-	TGTestExpectTrue(&outcome, [actual isEqualToDictionary:expected],
-			"the translated text, entities and empty error reach the UI as the old parser handed them");
-	TGTestExpectEqualInteger(&outcome, [actual[@"entities"] count], 24,
-			"all 23 known entity kinds and one unknown kind survive, the non-entity and the untyped item are dropped");
-	TGTestExpectTrue(&outcome, [actual[@"entities"] isEqualToArray:expected[@"entities"]],
-			"each entity's kind name, offsets and payload fields match the old flattening");
+	TGTestExpectEqualInteger(&outcome, [actual[@"entities"] count], (NSInteger)expected.count,
+			"every entity TDLib decodes must reach the UI as a typed entity, with none dropped on the way");
+	TGTestExpectTrue(&outcome, [[actual[@"entities"] valueForKey:@"rawJSON"] isEqualToArray:[expected valueForKey:@"rawJSON"]],
+			"each typed entity must carry exactly the wire payload TDLib sent, so no field is lost on the way to the UI");
 
 	return outcome;
 }

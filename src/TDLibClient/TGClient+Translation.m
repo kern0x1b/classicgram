@@ -1,4 +1,5 @@
 #import "TGClient+ChatState.h"
+#import "TGMessageModel.h"
 #import "TGClient+Private.h"
 #import "TGClient+Translation.h"
 #import "TGClient+TypedAnswer.h"
@@ -44,16 +45,6 @@ static id TGTrStringValue(TDLanguagePackStringValue *value) {
 	return out.count ? out : nil;
 }
 
-static NSArray *TGTrTypedEntities(NSArray *entities) {
-	NSMutableArray *typed = [NSMutableArray arrayWithCapacity:entities.count];
-	for (id entity in entities) {
-		TDTextEntity *value = [TDTextEntity objectWithJSON:entity];
-		if (value)
-			[typed addObject:value];
-	}
-	return typed;
-}
-
 @implementation TGClient (Translation)
 
 #pragma mark - translating text
@@ -75,13 +66,13 @@ static NSArray *TGTrTypedEntities(NSArray *entities) {
 			return;
 		}
 		NSString *text = TGTrString(result[@"text"]);
-		NSArray *entities = TGFlattenEntities(result[@"entities"]);
+		NSArray *entities = TGTypedEntitiesFromWire(result[@"entities"]);
 		completion(text.length ? text : nil, entities, @"");
 	}];
 }
 
 - (void)translateText:(NSString *)text
-			 entities:(NSArray *)entities
+			 entities:(NSArray<TDTextEntity *> *)entities
 		   toLanguage:(NSString *)languageCode
 				 tone:(NSString *)tone
 		   completion:(void (^)(NSString *, NSArray *, NSString *))completion {
@@ -91,7 +82,7 @@ static NSArray *TGTrTypedEntities(NSArray *entities) {
 		return;
 	}
 
-	TDFormattedText *formatted = [[TDFormattedText alloc] initWithText:text entities:TGTrTypedEntities(entities)];
+	TDFormattedText *formatted = [[TDFormattedText alloc] initWithText:text entities:entities ?: @[]];
 	TDTranslateText *request = [[TDTranslateText alloc] initWithText:formatted
 													  toLanguageCode:languageCode.length ? languageCode : @"en"
 																tone:tone ?: @""];
@@ -103,7 +94,7 @@ static NSArray *TGTrTypedEntities(NSArray *entities) {
 			return;
 		}
 		NSString *out = answer.text;
-		NSArray *outEntities = TGFlattenTranslationEntities(answer.entities);
+		NSArray *outEntities = answer.entities;
 		completion(out.length ? out : nil, outEntities, @"");
 	}];
 }
