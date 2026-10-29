@@ -1,3 +1,5 @@
+#import "TGChatDerivation.h"
+#import "TGClient+ChatStore.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+ChatList.h"
 #import "TGClient+Private.h"
@@ -52,22 +54,9 @@ NSString *const TGChatFoldersDidChangeNotification = @"TGChatFoldersDidChangeNot
 NSString *const TGUnreadMessageCountDidChangeNotification = @"TGUnreadMessageCountDidChangeNotification";
 NSString *const TGUnreadChatCountDidChangeNotification = @"TGUnreadChatCountDidChangeNotification";
 
-static NSMutableSet *TGMarkedUnreadChatIds(void) {
-	static NSMutableSet *set = nil;
-	if (!set)
-		set = [[NSMutableSet alloc] init];
-	return set;
-}
-
 static void TGSetMarkedUnread(TGClient *client, int64_t chatId, BOOL marked) {
-	NSNumber *key = @(chatId);
-	if (marked)
-		[TGMarkedUnreadChatIds() addObject:key];
-	else
-		[TGMarkedUnreadChatIds() removeObject:key];
-	NSMutableDictionary *info = client.chatsById[key];
-	if ([info isKindOfClass:NSMutableDictionary.class])
-		info[@"markedUnread"] = @(marked);
+	[client replaceChatId:chatId with:^TDChat *(TDChat *chat) { return [chat withIsMarkedAsUnread:marked]; }];
+	[client rebuildChats];
 }
 
 static NSCache *TGChatTitleCache(void) {
@@ -120,18 +109,12 @@ static NSCache *TGChatTitleCache(void) {
 
 #pragma mark - shared helpers
 
-- (NSArray *)tgcl_rowsForChatIds:(NSArray *)chatIds {
+- (NSArray<TDChat *> *)tgcl_chatsForIds:(NSArray *)chatIds {
 	NSMutableArray *out = [NSMutableArray array];
 	for (NSNumber *chatId in TGNumberArray(chatIds)) {
-		NSDictionary *info = self.chatsById[chatId];
-		if (info) {
-			NSMutableDictionary *row = [info mutableCopy];
-			if (![row[@"markedUnread"] isKindOfClass:NSNumber.class])
-				row[@"markedUnread"] = @([TGMarkedUnreadChatIds() containsObject:chatId]);
-			[out addObject:row];
-		} else {
-			[out addObject:@{@"id" : chatId, @"title" : @"", @"unread" : @(0)}];
-		}
+		TDChat *chat = self.chatsById[chatId];
+		if (chat)
+			[out addObject:chat];
 	}
 	return out;
 }
@@ -144,7 +127,7 @@ static NSCache *TGChatTitleCache(void) {
 			completion(nil, error);
 			return;
 		}
-		completion([self tgcl_rowsForChatIds:chats.chatIds], nil);
+		completion([self tgcl_chatsForIds:chats.chatIds], nil);
 	}];
 }
 
@@ -185,28 +168,32 @@ static NSCache *TGChatTitleCache(void) {
 }
 
 - (NSDictionary *)unreadSummaryForList:(TGChatListId)list {
-	NSArray *rows = (list == TGChatListArchive) ? self.archivedChats : self.chats;
-	NSInteger chats = 0, unmutedChats = 0, messages = 0, unmutedMessages = 0;
-	for (NSDictionary *row in rows) {
-		if (![row isKindOfClass:NSDictionary.class])
-			continue;
-		NSInteger unread = [row[@"unread"] integerValue];
-		BOOL marked = [row[@"markedUnread"] boolValue];
-		BOOL muted = [row[@"isMuted"] boolValue];
+	NSArray<TDChat *> *chats = (list == TGChatListArchive) ? self.archivedChats : self.chats;
+	NSInteger chatCount = 0, unmutedChats = 0, messages = 0, unmutedMessages = 0;
+	for (TDChat *chat in chats) {
+		NSInteger unread = chat.unreadCount;
+		BOOL marked = chat.isMarkedAsUnread;
+		BOOL muted = [self effectiveMutedForChat:chat];
 		if (unread <= 0 && !marked)
 			continue;
-		NSInteger contribution = TGUnreadContributionForChatRow(row);
-		chats++;
+		NSInteger contribution = TGChatUnreadContribution(chat);
+		chatCount++;
 		messages += contribution;
 		if (!muted) {
 			unmutedChats++;
 			unmutedMessages += contribution;
 		}
 	}
-	return @{@"chats" : @(chats),
+	return @{@"chats" : @(chatCount),
 		@"unmutedChats" : @(unmutedChats),
 		@"messages" : @(messages),
 		@"unmutedMessages" : @(unmutedMessages)};
+}
+
+- (NSInteger)unreadBadgeCountForChats:(NSArray<TDChat *> *)chats countsChats:(BOOL)countsChats includesMuted:(BOOL)includesMuted {
+	return TGChatUnreadBadgeCount(chats, countsChats, includesMuted, ^BOOL(TDChat *chat) {
+		return [self effectiveMutedForChat:chat];
+	});
 }
 
 - (void)setChat:(int64_t)chatId markedAsUnread:(BOOL)marked completion:(void (^)(TDError *))completion {
@@ -324,7 +311,7 @@ static NSCache *TGChatTitleCache(void) {
 			[self.folderDefinitionsById removeObjectForKey:key];
 }
 
-- (BOOL)tgcl_chat:(NSDictionary *)chat matchesFolderDefinition:(NSDictionary *)folder
+- (BOOL)tgcl_chat:(TDChat *)chat matchesFolderDefinition:(NSDictionary *)folder
 					 chatId:(int64_t)chatId {
 	NSNumber *cid = @(chatId);
 	NSArray *excluded = folder[@"excludedChatIds"];
@@ -337,9 +324,9 @@ static NSCache *TGChatTitleCache(void) {
 		([pinned isKindOfClass:NSArray.class] && [pinned containsObject:cid]))
 		return YES;
 
-	BOOL isChannel = [chat[@"isChannel"] boolValue];
-	BOOL isGroup = [chat[@"isGroup"] boolValue] && !isChannel;
-	BOOL isPrivate = [chat[@"isPrivate"] boolValue];
+	BOOL isChannel = TGChatIsChannel(chat);
+	BOOL isGroup = TGChatIsGroup(chat) && !isChannel;
+	BOOL isPrivate = TGChatIsPrivate(chat);
 	BOOL isSecret = !isChannel && !isGroup && !isPrivate;
 
 	int64_t peerUserId = isPrivate ? chatId : (isSecret ? [self secretChatUserIdForChat:chatId] : 0);
@@ -355,14 +342,14 @@ static NSCache *TGChatTitleCache(void) {
 	if (!matchesKind)
 		return NO;
 
-	return TGChatFolderExclusionAllowsChat(folder, chat);
+	return TGChatFolderExclusionAllows(folder, chat, [self effectiveMutedForChat:chat]);
 }
 
 - (NSDictionary *)primaryFolderTagForChatId:(int64_t)chatId {
 	if (!self.folderTagsEnabled)
 		return nil;
-	NSDictionary *chat = self.chatsById[@(chatId)];
-	if (![chat isKindOfClass:NSDictionary.class])
+	TDChat *chat = [self chatForId:chatId];
+	if (!chat)
 		return nil;
 
 	for (NSDictionary *summary in self.folders) {
@@ -403,7 +390,7 @@ static NSCache *TGChatTitleCache(void) {
 		leavingChats:(NSArray *)chatIds
 		  completion:(void (^)(TDError *))completion {
 	[self sendFunction:[[TDDeleteChatFolder alloc] initWithChatFolderId:(int32_t)folderId
-														  leaveChatIds:TGNumberArray(chatIds)]
+														   leaveChatIds:TGNumberArray(chatIds)]
 		typedCompletion:^(TDOk *result, TDError *error) {
 			if (completion)
 				completion(error);
@@ -450,10 +437,10 @@ static NSCache *TGChatTitleCache(void) {
 }
 
 - (void)reorderFolders:(NSArray *)folderIds
-	   mainListPosition:(NSInteger)position
-			 completion:(void (^)(TDError *))completion {
+	  mainListPosition:(NSInteger)position
+			completion:(void (^)(TDError *))completion {
 	[self sendFunction:[[TDReorderChatFolders alloc] initWithChatFolderIds:TGNumberArray(folderIds)
-												  mainChatListPosition:(int32_t)position]
+													  mainChatListPosition:(int32_t)position]
 		typedCompletion:^(TDOk *result, TDError *error) {
 			if (completion)
 				completion(error);
@@ -513,8 +500,8 @@ static NSCache *TGChatTitleCache(void) {
 						  chatIds:(NSArray *)chatIds
 					   completion:(void (^)(NSDictionary *, TDError *))completion {
 	[self sendFunction:[[TDCreateChatFolderInviteLink alloc] initWithChatFolderId:(int32_t)folderId
-																		   name:name ?: @""
-																		chatIds:TGNumberArray(chatIds)]
+																			 name:name ?: @""
+																		  chatIds:TGNumberArray(chatIds)]
 		typedCompletion:^(TDChatFolderInviteLink *link, TDError *error) {
 			if (!completion)
 				return;
@@ -657,7 +644,8 @@ static NSCache *TGChatTitleCache(void) {
 			}
 			completion(@{@"archiveUnknownSenders" : @(settings.archiveAndMuteNewChatsFromUnknownUsers),
 				@"keepUnmutedArchived" : @(settings.keepUnmutedChatsArchived),
-				@"keepFoldersArchived" : @(settings.keepChatsFromFoldersArchived)}, nil);
+				@"keepFoldersArchived" : @(settings.keepChatsFromFoldersArchived)},
+				nil);
 		}];
 }
 
@@ -687,21 +675,6 @@ static NSCache *TGChatTitleCache(void) {
 	[self sendFunction:[[TDClearRecentlyFoundChats alloc] init] typedCompletion:nil];
 }
 
-#pragma mark - row rendering
-
-- (void)rowDetailForChat:(int64_t)chatId completion:(void (^)(NSDictionary *, TDError *))completion {
-	[self sendFunction:[[TDGetChat alloc] initWithChatId:chatId]
-		typedCompletion:^(TDChat *chat, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, error);
-				return;
-			}
-			completion(TGChatListDetailRow(chat), nil);
-		}];
-}
-
 #pragma mark - per-chat read state
 
 - (void)markChatAsRead:(int64_t)chatId completion:(void (^)(TDError *))completion {
@@ -720,16 +693,12 @@ static NSCache *TGChatTitleCache(void) {
 				if (!failure) {
 					if (chat.isMarkedAsUnread)
 						[self setChat:chatId markedAsUnread:NO completion:nil];
-					else
-						[TGMarkedUnreadChatIds() removeObject:@(chatId)];
 
-					NSMutableDictionary *info = self.chatsById[@(chatId)];
-					if ([info isKindOfClass:NSMutableDictionary.class]) {
-						info[@"unread"] = @(0);
-						info[@"markedUnread"] = @(NO);
-						if (lastMessageId != 0)
-							info[@"lastReadInboxId"] = @(lastMessageId);
-					}
+					[self replaceChatId:chatId with:^TDChat *(TDChat *current) {
+						TDChat *next = [[current withUnreadCount:0] withIsMarkedAsUnread:NO];
+						return lastMessageId ? [next withLastReadInboxMessageId:lastMessageId] : next;
+					}];
+					[self rebuildChats];
 				}
 				if (completion)
 					completion(failure);
@@ -740,9 +709,9 @@ static NSCache *TGChatTitleCache(void) {
 				return;
 			}
 			[self sendFunction:[[TDViewMessages alloc] initWithChatId:chatId
-														  messageIds:@[ @(lastMessageId) ]
-															  source:[[TDMessageSourceChatList alloc] init]
-														   forceRead:YES]
+														   messageIds:@[ @(lastMessageId) ]
+															   source:[[TDMessageSourceChatList alloc] init]
+															forceRead:YES]
 				typedCompletion:^(TDOk *result, TDError *viewError) {
 					finish(viewError);
 				}];
@@ -754,10 +723,7 @@ static NSCache *TGChatTitleCache(void) {
 }
 
 - (BOOL)isChatMarkedAsUnread:(int64_t)chatId {
-	NSDictionary *info = self.chatsById[@(chatId)];
-	if ([info[@"markedUnread"] isKindOfClass:NSNumber.class])
-		return [info[@"markedUnread"] boolValue];
-	return [TGMarkedUnreadChatIds() containsObject:@(chatId)];
+	return [self chatForId:chatId].isMarkedAsUnread;
 }
 
 - (void)chatMarkedAsUnread:(int64_t)chatId completion:(void (^)(BOOL, TDError *))completion {
@@ -778,23 +744,10 @@ static NSCache *TGChatTitleCache(void) {
 #pragma mark - chat titles
 
 - (NSString *)cachedTitleForChatId:(int64_t)chatId {
-	NSNumber *key = @(chatId);
-	NSDictionary *info = self.chatsById[key];
-	if ([info[@"title"] isKindOfClass:NSString.class] && [info[@"title"] length] > 0)
-		return info[@"title"];
-	for (NSDictionary *row in self.chats) {
-		if ([row isKindOfClass:NSDictionary.class] &&
-			[row[@"id"] longLongValue] == chatId &&
-			[row[@"title"] isKindOfClass:NSString.class])
-			return row[@"title"];
-	}
-	for (NSDictionary *row in self.archivedChats) {
-		if ([row isKindOfClass:NSDictionary.class] &&
-			[row[@"id"] longLongValue] == chatId &&
-			[row[@"title"] isKindOfClass:NSString.class])
-			return row[@"title"];
-	}
-	NSString *remembered = [TGChatTitleCache() objectForKey:key];
+	NSString *title = [self chatForId:chatId].title;
+	if (title.length > 0)
+		return title;
+	NSString *remembered = [TGChatTitleCache() objectForKey:@(chatId)];
 	return [remembered isKindOfClass:NSString.class] ? remembered : nil;
 }
 
@@ -855,7 +808,6 @@ static NSCache *TGChatTitleCache(void) {
 #pragma mark - account switch
 
 - (void)resetChatListCachesForAccountSwitch {
-	[TGMarkedUnreadChatIds() removeAllObjects];
 	[TGChatTitleCache() removeAllObjects];
 }
 

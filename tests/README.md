@@ -17,7 +17,7 @@ xmake run host-tests
 1672 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
 
 ```
-PASSED: 1672 test case(s), 10138 check(s), 0 failure(s)
+PASSED: 1723 test case(s), 10247 check(s), 0 failure(s)
 ```
 
 The script exits `0` when every case passes and `1` when any check inside any case fails — nothing
@@ -115,7 +115,7 @@ impure file the same way `TGFlattenMessage.m` itself was split out of `TGClient.
   different placeholders would get the same value in both — fine for every string this app actually
   ships today, asserted as current behavior, worth knowing if that ever changes.
 - `tests/flatten_story/` (30 cases), `tests/flatten_weblinks/` (17 cases),
-  `tests/flatten_chat_management/` (13 cases), `tests/flatten_account/` (17 cases) exercise pure TDLib-JSON-to-app-shape transforms extracted from
+  `tests/flatten_chat_management/` (13 cases), `tests/flatten_account/` (12 cases) exercise pure TDLib-JSON-to-app-shape transforms extracted from
   `TGClient+Stories.m`, `+WebLinks.m`, `+ChatManagement.m`, and `+Account.m` respectively
   — each of those category files is otherwise real TDLib RPC code and can't be host-compiled as a
   whole, but the parsing/formatting logic inside them (story-area/rich-text/page-block flattening,
@@ -195,11 +195,12 @@ A third pass swept the last handful of category files a prior survey hadn't reac
   `TGClient+Files.m`, plus two instance methods
   (`bestPhotoSizeIn:forWidth:scale:`, `decodableThumbnail:`) converted to plain functions since
   neither touched `self` or instance state.
-- `tests/flatten_groups/` (25 cases) extracts eleven functions plus two converted instance methods
-  (`titleForAdministratorRightKey:`, `titleForMemberPermissionKey:`) from `TGClient+Groups.m`
-  (1602 → 1438 lines), the single largest cluster of extraction candidates found in this pass.
-- `tests/flatten_translation/` (5 cases) extracts `TGTrTranscript` from `TGFlattenTranslation.m`,
-  which reads its localized text through a generated accessor
+- `tests/flatten_groups/` (23 cases) covers the helpers that `TGGroupsDerivation.m` now owns (the former
+  `TGFlattenGroups.m` was deleted; the title tables, mention candidate, status name, profile tab name and
+  administrator right keys moved there, the status and profile tab helpers now take typed TD objects).
+  It was the single largest cluster of extraction candidates found in the earlier pass.
+- `tests/flatten_translation/` (15 cases) extracts five functions from `TGClient+Translation.m`,
+  including one (`TGTrTranscript`) that reads its localized text through a generated accessor
   (`TGStr_*`, from `build/generated/strings`) — already host-linkable for free, since
   `src/Utilities/TGLocalization.m` is a host source and `TGLocalization.h`'s only iOS dependency
   (`UIKit.h`) already resolves through the existing host

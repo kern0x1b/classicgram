@@ -1,3 +1,5 @@
+#import "TGChatDerivation.h"
+#import "TGClient+ChatStore.h"
 #import "TGBotAdminRights.h"
 #import "TGBase64.h"
 #import "TGClient+ChatState.h"
@@ -32,8 +34,7 @@ static NSNumber *TGBNumber(id value) {
 }
 
 static BOOL TGBotsChatIsForum(TGClient *client, int64_t chatId) {
-	id value = client.chatsById[@(chatId)][@"isForum"];
-	return [value isKindOfClass:NSNumber.class] && [value boolValue];
+	return [client isForumChat:[client chatForId:chatId]];
 }
 
 static TDError *TGBotsFailure(NSString *message) {
@@ -352,15 +353,15 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 }
 
 - (void)botCommandsInGroup:(int64_t)chatId completion:(void (^)(NSArray *, TDError *))completion {
-	NSDictionary *known = self.chatsById[@(chatId)];
-	NSNumber *basicGroupId = known[@"basicGroupId"];
-	NSNumber *supergroupId = known[@"supergroupId"];
+	TDChat *known = [self chatForId:chatId];
+	int64_t basicGroupId = TGChatBasicGroupId(known);
+	int64_t supergroupId = TGChatSupergroupId(known);
 	if (basicGroupId) {
-		[self tgb_botCommandsForBasicGroupId:basicGroupId.longLongValue completion:completion];
+		[self tgb_botCommandsForBasicGroupId:basicGroupId completion:completion];
 		return;
 	}
 	if (supergroupId) {
-		[self tgb_botCommandsForSupergroupId:supergroupId.longLongValue completion:completion];
+		[self tgb_botCommandsForSupergroupId:supergroupId completion:completion];
 		return;
 	}
 	[self sendFunction:[[TDGetChat alloc] initWithChatId:chatId]
@@ -446,7 +447,8 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 				return;
 			}
 			completion(@{@"text" : TGBString(result[@"text"]),
-				@"url" : TGBString(result[@"url"])}, nil);
+				@"url" : TGBString(result[@"url"])},
+				nil);
 		}];
 }
 
@@ -482,19 +484,17 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 		return;
 
 	NSMutableArray *out = [NSMutableArray array];
-	for (id key in self.chatsById) {
-		NSDictionary *chat = TGBDict(self.chatsById[key]);
-		NSDictionary *type = TGBDict(chat[@"type"]);
-		TDChatTypeKind kind = [TDChatType objectWithJSON:type].kind;
+	for (TDChat *chat in self.chatsById.allValues) {
+		TDChatTypeKind kind = chat.type.kind;
 		BOOL supergroup = kind == TDChatTypeKindChatTypeSupergroup;
-		BOOL channel = supergroup && [TGBNumber(type[@"is_channel"]) boolValue];
+		BOOL channel = TGChatIsChannel(chat);
 		BOOL basicGroup = kind == TDChatTypeKindChatTypeBasicGroup;
 		if (channelsOnly ? !channel : !(basicGroup || (supergroup && !channel)))
 			continue;
-		int64_t chatId = [TGBNumber(chat[@"id"]) longLongValue];
+		int64_t chatId = chat.identifier;
 		if (chatId == 0)
 			continue;
-		[out addObject:@{@"chatId" : @(chatId), @"title" : TGBString(chat[@"title"])}];
+		[out addObject:@{@"chatId" : @(chatId), @"title" : TGBString(chat.title)}];
 	}
 	[out sortUsingComparator:^NSComparisonResult(NSDictionary *left, NSDictionary *right) {
 		return [left[@"title"] localizedCaseInsensitiveCompare:right[@"title"]];
@@ -503,10 +503,10 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 }
 
 - (void)addBot:(int64_t)botUserId
-			toChat:(int64_t)chatId
+				 toChat:(int64_t)chatId
 	administratorRights:(NSDictionary *)rights
-		 parameter:(NSString *)parameter
-		completion:(void (^)(int64_t, TDError *))completion {
+			  parameter:(NSString *)parameter
+			 completion:(void (^)(int64_t, TDError *))completion {
 	if (botUserId == 0 || chatId == 0) {
 		if (completion)
 			completion(0, TGBotsFailure(@"notFound"));
@@ -558,7 +558,7 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 		return;
 	}
 
-	TDChatTypeKind chatKind = [TDChatType objectWithJSON:TGBDict(TGBDict(self.chatsById[@(chatId)])[@"type"])].kind;
+	TDChatTypeKind chatKind = [self chatForId:chatId].type.kind;
 	if (chatKind != TDChatTypeKindChatTypeBasicGroup) {
 		promote(chatId);
 		return;
@@ -798,7 +798,7 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 	}
 
 	if (type == TDMessageContentKindMessageUsersShared) {
-		NSString *botName = TGBString(TGBDict(self.chatsById[m[@"chat_id"]])[@"title"]);
+		NSString *botName = TGBString(self.chatsById[m[@"chat_id"]].title);
 		NSMutableArray *names = [NSMutableArray array];
 		for (NSDictionary *rawUser in TGBArray(content[@"users"])) {
 			NSDictionary *user = TGBDict(rawUser);
@@ -815,7 +815,7 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 	}
 
 	if (type == TDMessageContentKindMessageChatShared) {
-		NSString *botName = TGBString(TGBDict(self.chatsById[m[@"chat_id"]])[@"title"]);
+		NSString *botName = TGBString(self.chatsById[m[@"chat_id"]].title);
 		NSString *sharedChatTitle = TGBString(TGBDict(content[@"chat"])[@"title"]);
 		return TGStr_Notification_RequestedPeer(sharedChatTitle, botName);
 	}
@@ -877,8 +877,8 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 		   customDescription:(NSString *)customDescription
 				  completion:(void (^)(TDError *))completion {
 	[self sendFunction:[[TDSetMessageSenderBotVerification alloc] initWithBotUserId:botUserId
-																	   verifiedId:TGBotVerifiedSender(targetId, targetIsChat)
-															   customDescription:customDescription ?: @""]
+																		 verifiedId:TGBotVerifiedSender(targetId, targetIsChat)
+																  customDescription:customDescription ?: @""]
 		typedCompletion:^(TDOk *result, TDError *error) {
 			if (completion)
 				completion(error);
@@ -886,11 +886,11 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 }
 
 - (void)revokeBotVerification:(int64_t)botUserId
-				fromTargetId:(int64_t)targetId
-				targetIsChat:(BOOL)targetIsChat
+				 fromTargetId:(int64_t)targetId
+				 targetIsChat:(BOOL)targetIsChat
 				   completion:(void (^)(TDError *))completion {
 	[self sendFunction:[[TDRemoveMessageSenderBotVerification alloc] initWithBotUserId:botUserId
-																		  verifiedId:TGBotVerifiedSender(targetId, targetIsChat)]
+																			verifiedId:TGBotVerifiedSender(targetId, targetIsChat)]
 		typedCompletion:^(TDOk *result, TDError *error) {
 			if (completion)
 				completion(error);

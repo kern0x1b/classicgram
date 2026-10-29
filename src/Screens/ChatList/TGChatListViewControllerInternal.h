@@ -7,16 +7,17 @@
 @class TGChatListDataSource;
 @class TGAvatarArrivalCoalescer;
 @class TDSession;
+@class TDChat;
 
 extern const NSTimeInterval kChatListDeferredActionDelay;
 
-NSString *TGAvatarKeyForChat(NSDictionary *chat);
+NSString *TGAvatarKeyForChat(TDChat *chat);
 UIColor *TGSecretChatColour(void);
 NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 
 @interface TGChatListViewController () <UISearchBarDelegate, UIAlertViewDelegate, UIActionSheetDelegate>
 @property (nonatomic, strong) TGChatListDataSource *source;
-@property (nonatomic, strong) NSArray *chats;
+@property (nonatomic, strong) NSArray<TDChat *> *chats;
 @property (nonatomic, assign) BOOL showsArchive;
 @property (nonatomic, assign) NSInteger folderId;
 @property (nonatomic, strong) NSMutableDictionary *avatars;
@@ -27,9 +28,9 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 @property (nonatomic, assign) NSTimeInterval lastAvatarSweep;
 @property (nonatomic, strong) UISearchBar *searchBar;
 @property (nonatomic, strong) NSArray *searchResults;
-@property (nonatomic, strong) NSDictionary *actionChat;
+@property (nonatomic, strong) TDChat *actionChat;
 @property (nonatomic, strong) NSMutableSet<NSNumber *> *chatsPendingDeletion;
-@property (nonatomic, strong) NSDictionary *chatPendingDeleteChoice;
+@property (nonatomic, strong) TDChat *chatPendingDeleteChoice;
 @property (nonatomic, assign) CGFloat headerHeight;
 @property (nonatomic, assign) CGFloat headerBuiltWidth;
 @property (nonatomic, copy) NSString *headerSignature;
@@ -83,8 +84,6 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 @property (nonatomic, strong) UIDatePicker *mutePicker;
 @property (nonatomic, strong) NSArray *folderNewChats;
 @property (nonatomic, assign) NSInteger folderNewChatsFolderId;
-@property (nonatomic, strong) NSMutableDictionary *rowDetails;
-@property (nonatomic, strong) NSMutableSet *rowDetailsRequested;
 @property (nonatomic, strong) NSArray *listsToAddIds;
 @property (nonatomic, assign) BOOL actionChatUnread;
 @property (nonatomic, strong) id folderObserver;
@@ -121,7 +120,7 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 
 - (void)beginMultiSelectWithChat:(int64_t)chatId;
 - (void)endMultiSelect;
-- (void)toggleMultiSelectForChat:(NSDictionary *)chat;
+- (void)toggleMultiSelectForChat:(TDChat *)chat;
 - (void)updateMultiSelectChrome;
 - (void)buildBatchPanel;
 
@@ -184,10 +183,10 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 - (NSSet *)minithumbnailKeysWithinRows:(NSInteger)margin;
 - (NSSet *)avatarKeysWanted;
 - (BOOL)storyPostersUseAvatarKey:(NSString *)avatarKey;
-- (NSDictionary *)chatShownByCell:(TGChatCell *)cell;
+- (TDChat *)chatShownByCell:(TGChatCell *)cell;
 - (void)applyArrivedAvatarForKey:(NSString *)avatarKey;
 - (void)reportFirstRows;
-- (UIImage *)blurredAvatarPlaceholderForChat:(NSDictionary *)chat;
+- (UIImage *)blurredAvatarPlaceholderForChat:(TDChat *)chat;
 - (void)warmAvatarPlaceholders;
 - (NSNumber *)avatarFileIdForKey:(NSString *)avatarKey;
 - (void)startAvatarLoadForKey:(NSString *)avatarKey;
@@ -197,7 +196,7 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 - (void)avatarFailed:(NSString *)avatarKey;
 - (void)fetchMissingAvatars;
 - (void)fetchMissingAvatarsThrottled;
-- (NSString *)secretHandshakeTextForChat:(NSDictionary *)chat;
+- (NSString *)secretHandshakeTextForChat:(TDChat *)chat;
 - (void)secretChatStateNotificationReceived:(NSNotification *)note;
 
 @end
@@ -219,7 +218,7 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 - (void)showAllFoldersForChat:(int64_t)chatId;
 - (void)toggleChat:(int64_t)chatId inFolder:(NSInteger)folderId;
 - (void)setChat:(int64_t)chatId read:(BOOL)read;
-- (BOOL)chatIsUnread:(NSDictionary *)chat;
+- (BOOL)chatIsUnread:(TDChat *)chat;
 - (void)showNotificationsAlertWithMessage:(NSString *)message;
 - (NSArray *)notificationMenuKindsForChatMuted:(BOOL)muted usesDefault:(BOOL)usesDefault;
 - (NSArray *)notificationMenuItemsForChat:(int64_t)chatId
@@ -242,7 +241,7 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 - (NSInteger)pinnedChatCount;
 - (void)showChatPinLimitReachedAlert:(NSInteger)max;
 - (void)pinChat:(int64_t)chatId pinned:(BOOL)pinned;
-- (void)confirmDeleteChat:(NSDictionary *)chat;
+- (void)confirmDeleteChat:(TDChat *)chat;
 - (void)runChatDeleteChoiceAtIndex:(NSInteger)index;
 - (void)beginDeletingChat:(int64_t)chatId revoke:(BOOL)revoke;
 
@@ -253,20 +252,18 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 - (void)searchBarSearchButtonClicked:(UISearchBar *)searchBar;
 - (void)searchBarCancelButtonClicked:(UISearchBar *)searchBar;
 - (NSArray *)visibleChats;
-- (NSDictionary *)chatAtIndexPath:(NSIndexPath *)path;
+- (TDChat *)chatAtIndexPath:(NSIndexPath *)path;
 - (NSArray *)chatsWithinRows:(NSInteger)margin;
-- (void)fetchRowDetailForChat:(NSDictionary *)chat;
-- (void)pruneRowDetails;
-- (NSArray *)swipeActionsForChat:(NSDictionary *)chat;
+- (NSArray *)swipeActionsForChat:(TDChat *)chat;
 - (void)closeOpenSwipeCellAnimated:(BOOL)animated;
 - (void)runSwipeAction:(NSString *)kind forCell:(TGChatCell *)cell;
 - (void)headerRowTapped:(NSString *)kind;
-- (void)chatRowTapped:(NSDictionary *)chat;
+- (void)chatRowTapped:(TDChat *)chat;
 - (void)reorderPinnedChatFrom:(NSInteger)from to:(NSInteger)to;
 - (void)tableView:(UITableView *)tableView willDisplayCell:(UITableViewCell *)cell
 	forRowAtIndexPath:(NSIndexPath *)indexPath;
 - (void)tableView:(UITableView *)tableView didEndDisplayingCell:(UITableViewCell *)cell
-		   forRowAtIndexPath:(NSIndexPath *)indexPath;
+	   forRowAtIndexPath:(NSIndexPath *)indexPath;
 - (void)prefetchOpenHistoryForChat:(int64_t)chatId;
 
 @end

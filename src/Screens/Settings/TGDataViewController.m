@@ -1,6 +1,6 @@
 #import "TDLib.h"
 #import "TGDataViewController.h"
-#import "TGFlattenNetwork.h"
+#import "TGNetworkDerivation.h"
 #import "TGDataScreen.h"
 #import "TGAutoDownloadPresets.h"
 #import "TGAutoDownloadSettings.h"

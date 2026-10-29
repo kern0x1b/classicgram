@@ -18,8 +18,8 @@ static NSString *TGForumsTopicSettingsKey(int64_t chatId, int32_t topicId) {
 
 - (void)cacheForumTopicNotificationSettingsForChat:(int64_t)chatId
 											 topic:(int32_t)topicId
-										 useDefault:(BOOL)useDefault
-											muteFor:(long long)muteFor {
+										useDefault:(BOOL)useDefault
+										   muteFor:(long long)muteFor {
 	if (!topicId)
 		return;
 	self.topicNotificationSettingsByKey[TGForumsTopicSettingsKey(chatId, topicId)] = @{
@@ -33,9 +33,9 @@ static NSString *TGForumsTopicSettingsKey(int64_t chatId, int32_t topicId) {
 	if (!topicId)
 		return;
 	[self cacheForumTopicNotificationSettingsForChat:chatId
-												topic:topicId
-										   useDefault:topic.notificationSettings.useDefaultMuteFor
-											  muteFor:topic.notificationSettings.muteFor];
+											   topic:topicId
+										  useDefault:topic.notificationSettings.useDefaultMuteFor
+											 muteFor:topic.notificationSettings.muteFor];
 }
 
 - (BOOL)isForumTopicMuted:(int32_t)topicId inChat:(int64_t)chatId {
@@ -46,7 +46,7 @@ static NSString *TGForumsTopicSettingsKey(int64_t chatId, int32_t topicId) {
 		return NO;
 	if (![settings[@"useDefaultMuteFor"] boolValue])
 		return [settings[@"muteFor"] longLongValue] > 0;
-	return [self effectiveMutedForChatInfo:[self chatInfoForId:chatId]];
+	return [self effectiveMutedForChat:[self chatForId:chatId]];
 }
 
 - (void)runForumOk:(TDFunction *)function completion:(void (^)(TDError *error))completion {
@@ -191,10 +191,10 @@ static NSString *TGForumsTopicSettingsKey(int64_t chatId, int32_t topicId) {
 				 iconEmojiId:(int64_t)iconEmojiId
 				  completion:(void (^)(TDError *))completion {
 	[self runForumOk:[[TDEditForumTopic alloc] initWithChatId:chatId
-												forumTopicId:topicId
-														name:name ?: @""
-										 editIconCustomEmoji:changeIcon
-										   iconCustomEmojiId:changeIcon ? iconEmojiId : 0]
+												 forumTopicId:topicId
+														 name:name ?: @""
+										  editIconCustomEmoji:changeIcon
+											iconCustomEmojiId:changeIcon ? iconEmojiId : 0]
 		  completion:completion];
 }
 
@@ -274,8 +274,8 @@ static NSString *TGForumsTopicSettingsKey(int64_t chatId, int32_t topicId) {
 		draft.useDefaultMuteFor = useDefault;
 		draft.muteFor = useDefault ? 0 : (int32_t)seconds;
 		[strongSelf runForumOk:[[TDSetForumTopicNotificationSettings alloc] initWithChatId:chatId
-																			forumTopicId:topicId
-																	notificationSettings:draft.settings]
+																			  forumTopicId:topicId
+																	  notificationSettings:draft.settings]
 					completion:completion];
 	}];
 }
@@ -362,7 +362,7 @@ static NSString *TGForumsTopicSettingsKey(int64_t chatId, int32_t topicId) {
 			  hasTabs:(BOOL)hasTabs
 		   completion:(void (^)(TDError *))completion {
 	[self runForumOk:[[TDToggleSupergroupIsForum alloc] initWithSupergroupId:supergroupId
-																	isForum:isForum
+																	 isForum:isForum
 																hasForumTabs:hasTabs]
 		  completion:completion];
 }

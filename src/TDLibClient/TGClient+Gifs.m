@@ -1,3 +1,4 @@
+#import "TGClient+ChatStore.h"
 #import "TGClient+Private.h"
 #import "TGMessageReply.h"
 #import "TGClient+Gifs.h"
@@ -10,8 +11,7 @@
 #import "TGClient+TypedAnswer.h"
 
 static BOOL TGGifChatIsForum(TGClient *client, int64_t chatId) {
-	id value = client.chatsById[@(chatId)][@"isForum"];
-	return [value isKindOfClass:NSNumber.class] && [value boolValue];
+	return [client isForumChat:[client chatForId:chatId]];
 }
 
 @implementation TGClient (Gifs)

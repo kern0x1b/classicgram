@@ -1,6 +1,9 @@
 #import <Foundation/Foundation.h>
 
-NSArray *TGChatSwipeActionKinds(NSDictionary *chat,
+@class TDChat;
+
+NSArray *TGChatSwipeActionKinds(TDChat *chat,
+	BOOL muted,
 	BOOL showingSearchResults,
 	BOOL multiSelecting,
 	BOOL showingArchive);

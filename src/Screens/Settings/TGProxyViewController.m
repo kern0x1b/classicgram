@@ -12,7 +12,7 @@
 #import "TGQRViewController.h"
 #import "TGProxyLinkInText.h"
 #import "TDLib.h"
-#import "TGFlattenNetwork.h"
+#import "TGNetworkDerivation.h"
 
 static NSString *TGProxyTypeTitle(NSString *type) {
 	if ([type isEqualToString:@"mtproto"])

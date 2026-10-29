@@ -1,12 +1,8 @@
 #import "tg_flatten_account_tests.h"
-#import "../../src/Wire/Flatten/TGFlattenAccount.h"
+#import "../../src/TDLibClient/TGAccountDerivation.h"
 #import "TDAuthenticationCodeType.h"
-#import "TDChatPhotos.h"
 #import "TDAudios.h"
 #import "TDReceivedGifts.h"
-#import "TDUser.h"
-#import "TDUserFullInfo.h"
-#import "TDUsernames.h"
 #import <Foundation/Foundation.h>
 
 TGTestOutcome TGFlattenAccountTestCodeDescriptionAndNextTitleForTelegramMessage(void) {
@@ -179,134 +175,6 @@ TGTestOutcome TGFlattenAccountTestCodeLengthReadsTypedLength(void) {
 			"an unknown code type must report no length, so the caller applies its default");
 	TGTestExpectEqualInteger(&outcome, TGAccountCodeLength(nil), 0,
 			"a nil code type must report no length");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenAccountTestUserRowComposesNameAndFileIds(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TDUser *user = [TDUser objectWithJSON:@{
-		@"@type" : @"user",
-		@"id" : @42,
-		@"first_name" : @"Ada",
-		@"last_name" : @"Lovelace",
-		@"phone_number" : @"+1234567890",
-		@"is_premium" : @YES,
-		@"usernames" : @{
-			@"@type" : @"usernames",
-			@"editable_username" : @"ada",
-			@"active_usernames" : @[ @"ada" ],
-			@"disabled_usernames" : @[],
-			@"collectible_usernames" : @[],
-		},
-		@"verification_status" : @{@"@type" : @"verificationStatus", @"is_verified" : @YES},
-		@"profile_photo" : @{
-			@"@type" : @"profilePhoto",
-			@"id" : @7,
-			@"small" : @{@"@type" : @"file", @"id" : @11},
-			@"big" : @{@"@type" : @"file", @"id" : @12},
-		},
-	}];
-	NSDictionary *row = TGAccountUserRow(user);
-
-	TGTestExpectEqualInteger(&outcome, [row[@"id"] longLongValue], 42,
-			"the user row must carry the TDLib user id");
-	TGTestExpectTrue(&outcome, [row[@"name"] isEqualToString:@"Ada Lovelace"],
-			"the user row's name must join first and last name with a space");
-	TGTestExpectTrue(&outcome, [row[@"username"] isEqualToString:@"ada"],
-			"the user row's username must be the editable username");
-	TGTestExpectTrue(&outcome, [row[@"phoneNumber"] isEqualToString:@"+1234567890"],
-			"the user row's phone number must come from the user");
-	TGTestExpectTrue(&outcome, [row[@"isPremium"] boolValue], "the user row must report premium status");
-	TGTestExpectTrue(&outcome, [row[@"isVerified"] boolValue], "the user row must report verification status");
-	TGTestExpectEqualInteger(&outcome, [row[@"smallFileId"] longLongValue], 11,
-			"the user row's small file id must come from the profile photo's small file");
-	TGTestExpectEqualInteger(&outcome, [row[@"bigFileId"] longLongValue], 12,
-			"the user row's big file id must come from the profile photo's big file");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenAccountTestUserRowIsNilWithoutUser(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectTrue(&outcome, TGAccountUserRow(nil) == nil,
-			"a nil user must produce no row, not a row of empty values");
-	TGTestExpectTrue(&outcome, TGAccountProfileRow(nil, nil) == nil,
-			"a nil user must produce no profile row, even with full info");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenAccountTestProfileRowAddsBioBirthdayAndPersonalChat(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TDUser *user = [TDUser objectWithJSON:@{@"@type" : @"user", @"id" : @42, @"first_name" : @"Ada"}];
-	TDUserFullInfo *fullInfo = [TDUserFullInfo objectWithJSON:@{
-		@"@type" : @"userFullInfo",
-		@"bio" : @{@"@type" : @"formattedText", @"text" : @"Hello"},
-		@"birthdate" : @{@"@type" : @"birthdate", @"day" : @3, @"month" : @4, @"year" : @1990},
-		@"personal_chat_id" : @99,
-	}];
-	NSDictionary *row = TGAccountProfileRow(user, fullInfo);
-
-	TGTestExpectTrue(&outcome, [row[@"bio"] isEqualToString:@"Hello"], "the profile row must carry the bio text");
-	TGTestExpectEqualInteger(&outcome, [row[@"birthdayDay"] integerValue], 3, "the profile row must carry the birthday day");
-	TGTestExpectEqualInteger(&outcome, [row[@"birthdayMonth"] integerValue], 4, "the profile row must carry the birthday month");
-	TGTestExpectEqualInteger(&outcome, [row[@"birthdayYear"] integerValue], 1990, "the profile row must carry the birthday year");
-	TGTestExpectEqualInteger(&outcome, [row[@"personalChatId"] longLongValue], 99,
-			"the profile row must carry the personal chat id");
-	TGTestExpectTrue(&outcome, [row[@"name"] isEqualToString:@"Ada"], "the profile row must keep the user's name fields");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenAccountTestUsernamesRowReadsEditableActiveAndDisabled(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TDUsernames *usernames = [TDUsernames objectWithJSON:@{
-		@"@type" : @"usernames",
-		@"editable_username" : @"ada",
-		@"active_usernames" : @[ @"ada", @"lovelace" ],
-		@"disabled_usernames" : @[ @"old" ],
-		@"collectible_usernames" : @[],
-	}];
-	NSDictionary *row = TGAccountUsernamesRow(usernames);
-
-	TGTestExpectTrue(&outcome, [row[@"editable"] isEqualToString:@"ada"], "the usernames row must carry the editable username");
-	TGTestExpectEqualInteger(&outcome, [row[@"active"] count], 2, "the usernames row must carry every active username");
-	TGTestExpectEqualInteger(&outcome, [row[@"disabled"] count], 1, "the usernames row must carry every disabled username");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenAccountTestProfilePhotoRowsPickLargestAndSmallestSizes(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TDChatPhotos *photos = [TDChatPhotos objectWithJSON:@{
-		@"@type" : @"chatPhotos",
-		@"total_count" : @1,
-		@"photos" : @[ @{
-			@"@type" : @"chatPhoto",
-			@"id" : @5,
-			@"added_date" : @1000,
-			@"sizes" : @[
-				@{@"@type" : @"photoSize", @"type" : @"s", @"photo" : @{@"@type" : @"file", @"id" : @21}, @"width" : @90, @"height" : @90, @"progressive_sizes" : @[]},
-				@{@"@type" : @"photoSize", @"type" : @"x", @"photo" : @{@"@type" : @"file", @"id" : @22}, @"width" : @640, @"height" : @640, @"progressive_sizes" : @[]},
-			],
-		} ],
-	}];
-	NSArray *rows = TGAccountProfilePhotoRows(photos);
-
-	TGTestExpectEqualInteger(&outcome, rows.count, 1, "every profile photo must produce one row");
-	NSDictionary *row = rows.firstObject;
-	TGTestExpectEqualInteger(&outcome, [row[@"id"] longLongValue], 5, "the photo row must carry the photo id");
-	TGTestExpectEqualInteger(&outcome, [row[@"fileId"] longLongValue], 22,
-			"the photo row's full-size file must be the widest size");
-	TGTestExpectEqualInteger(&outcome, [row[@"smallFileId"] longLongValue], 21,
-			"the photo row's small file must be the narrowest size");
-	TGTestExpectEqualInteger(&outcome, [row[@"date"] integerValue], 1000, "the photo row must carry the added date");
 
 	return outcome;
 }

@@ -8,7 +8,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Account.h"
-#import "TGFlattenAccount.h"
+#import "TGAccountDerivation.h"
 #import "TDLib.h"
 #import "TGSnackbar.h"
 #import "TGTableRow.h"
