@@ -1346,20 +1346,17 @@ NSString *TGDraftText(id draftMessage) {
 	return [text isKindOfClass:NSString.class] ? text : @"";
 }
 
-- (void)cacheProfilePhoto:(NSDictionary *)user {
+- (void)cacheProfilePhoto:(TDUser *)user {
 	if (self.userPhotosById.count > 2000 || self.userPhotoKeysById.count > 2000) {
 		[self.userPhotosById removeAllObjects];
 		[self.userPhotoKeysById removeAllObjects];
 	}
 
-	NSDictionary *small = TGCMDict(TGCMDict(user[@"profile_photo"])[@"small"]);
-	NSNumber *fileId = small[@"id"];
-	if (user[@"id"] && fileId)
-		self.userPhotosById[user[@"id"]] = fileId;
-
-	NSString *uniqueId = TGCMDict(small[@"remote"])[@"unique_id"];
-	if (user[@"id"] && [uniqueId isKindOfClass:NSString.class] && uniqueId.length)
-		self.userPhotoKeysById[user[@"id"]] = uniqueId;
+	TDFile *small = user.profilePhoto.small;
+	if (small.identifier)
+		self.userPhotosById[@(user.identifier)] = @(small.identifier);
+	if (small.remote.uniqueId.length)
+		self.userPhotoKeysById[@(user.identifier)] = small.remote.uniqueId;
 }
 
 - (int64_t)savedMessagesChatId {
@@ -1409,7 +1406,7 @@ NSString *TGDraftText(id draftMessage) {
 				completion(nil, error);
 				return;
 			}
-			[strongSelf cacheProfilePhoto:user.rawJSON];
+			[strongSelf cacheProfilePhoto:user];
 			completion(strongSelf.userPhotosById[@(userId)], nil);
 		}];
 }

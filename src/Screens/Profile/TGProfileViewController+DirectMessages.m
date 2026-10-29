@@ -844,17 +844,17 @@
 
 - (void)loadUserDetailRows {
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService userInfo:self.userId completion:^(NSDictionary *user) {
-		if (![user isKindOfClass:[NSDictionary class]])
+	[TGProfileService userInfo:self.userId completion:^(TDUser *user, TDError *error) {
+		if (error)
 			return;
 		NSMutableArray *rows = [NSMutableArray array];
 		[weakSelf appendPhoneRowTo:rows fromUser:user];
-		weakSelf.firstName = TGProfileText(user[@"first_name"]);
-		weakSelf.lastName = TGProfileText(user[@"last_name"]);
-		weakSelf.contact = TGProfileBool(user[@"is_contact"]) || TGProfileBool(user[@"is_mutual_contact"]);
+		weakSelf.firstName = TGProfileText(user.firstName);
+		weakSelf.lastName = TGProfileText(user.lastName);
+		weakSelf.contact = user.isContact || user.isMutualContact;
 		[weakSelf applyFallbackNameFromUser];
 		[weakSelf appendUsernameRowTo:rows fromUser:user];
-		if (TGProfileBool(user[@"is_premium"]))
+		if (user.isPremium)
 			[rows addObject:@[ @"subscription", TGStr_Premium_Title() ]];
 		weakSelf.baseDetailRows = rows;
 		[weakSelf rebuildDetailRows];
@@ -867,8 +867,8 @@
 	}];
 }
 
-- (void)appendPhoneRowTo:(NSMutableArray *)rows fromUser:(NSDictionary *)user {
-	NSString *phone = TGProfileText(user[@"phone_number"]);
+- (void)appendPhoneRowTo:(NSMutableArray *)rows fromUser:(TDUser *)user {
+	NSString *phone = TGProfileText(user.phoneNumber);
 	if (phone) {
 		[rows addObject:@[ @"mobile", [@"+" stringByAppendingString:phone] ]];
 		self.phoneNumber = phone;
@@ -895,22 +895,11 @@
 		[self showPlaceholderAvatarPlate];
 }
 
-- (void)appendUsernameRowTo:(NSMutableArray *)rows fromUser:(NSDictionary *)user {
-	NSString *username = nil;
-	id usernames = user[@"usernames"];
-	NSArray *collectible = nil;
-	if ([usernames isKindOfClass:[NSDictionary class]]) {
-		id active = usernames[@"active_usernames"];
-		if ([active isKindOfClass:[NSArray class]] && [active count])
-			username = TGProfileText([active objectAtIndex:0]);
-		if ([usernames[@"collectible_usernames"] isKindOfClass:[NSArray class]])
-			collectible = usernames[@"collectible_usernames"];
-	}
-	if (!username)
-		username = TGProfileText(user[@"username"]);
+- (void)appendUsernameRowTo:(NSMutableArray *)rows fromUser:(TDUser *)user {
+	NSString *username = TGProfileText(user.usernames.activeUsernames.firstObject);
 	if (username) {
 		[rows addObject:@[ @"username", [@"@" stringByAppendingString:username] ]];
-		self.usernameIsCollectible = [collectible containsObject:username];
+		self.usernameIsCollectible = [user.usernames.collectibleUsernames containsObject:username];
 		self.collectibleUsername = self.usernameIsCollectible ? username : nil;
 	}
 }
@@ -937,17 +926,14 @@
 	}];
 }
 
-- (void)loadAvatarFromUserRecord:(NSDictionary *)user {
-	id photo = user[@"profile_photo"];
-	id small = [photo isKindOfClass:[NSDictionary class]] ? photo[@"small"] : nil;
-	id photoId = [small isKindOfClass:[NSDictionary class]] ? small[@"id"] : nil;
+- (void)loadAvatarFromUserRecord:(TDUser *)user {
 	if (self.avatarImage)
 		return;
-	if ([photo isKindOfClass:[NSDictionary class]])
-		[self showPlaceholderAvatarFromData:
-				[TGFileDownloadService minithumbnailData:photo[@"minithumbnail"]]];
-	if ([photoId isKindOfClass:[NSNumber class]])
-		[self loadAvatarFile:[photoId longLongValue]];
+	TDFile *small = user.profilePhoto.small;
+	if (user.profilePhoto)
+		[self showPlaceholderAvatarFromData:user.profilePhoto.minithumbnail.data];
+	if (small.identifier)
+		[self loadAvatarFile:small.identifier];
 }
 
 - (NSString *)businessHoursText {

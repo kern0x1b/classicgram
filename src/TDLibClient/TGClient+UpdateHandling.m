@@ -923,10 +923,10 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 		if (previous && (previous.isContact != user.isContact || previous.isMutualContact != user.isMutualContact))
 			contactStatusChanged = YES;
 		self.userRecordsById[@(user.identifier)] = user;
+		[self cacheProfilePhoto:user];
 		if (self.me[@"id"] && TGTDLibInt64(self.me[@"id"]) == user.identifier)
 			[self handleMeUser:u];
 	}
-	[self cacheProfilePhoto:u];
 
 	if (u[@"id"]) {
 		[[NSNotificationCenter defaultCenter]

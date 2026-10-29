@@ -6,6 +6,7 @@
 @class TDError;
 @class TDReceivedGift;
 @class TDReportChatResult;
+@class TDUser;
 
 @interface TGProfileService : NSObject
 
@@ -203,7 +204,7 @@
 
 + (void)chatProfile:(int64_t)chatId completion:(void (^)(NSDictionary *info, TDError *error))completion;
 
-+ (void)userInfo:(int64_t)userId completion:(void (^)(NSDictionary *user))completion;
++ (void)userInfo:(int64_t)userId completion:(void (^)(TDUser *user, TDError *error))completion;
 
 + (void)userProfile:(int64_t)userId completion:(void (^)(NSDictionary *info, TDError *error))completion;
 
