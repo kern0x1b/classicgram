@@ -350,7 +350,6 @@ NSString *TGFormatByteCount(long long bytes) {
 	self.reactionChipsRequested = [NSMutableSet set];
 	self.quickReactionRequestsInFlight = [NSMutableSet set];
 	self.chipsRowSizes = [NSMutableDictionary dictionary];
-	self.commentCounts = [NSMutableDictionary dictionary];
 	self.viewCounts = [NSMutableDictionary dictionary];
 	self.linkPreviews = [NSMutableDictionary dictionary];
 	self.linkPreviewsRequested = [NSMutableSet set];

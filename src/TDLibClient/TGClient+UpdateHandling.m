@@ -949,16 +949,12 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 		: nil;
 	int64_t chatId = [obj[@"chat_id"] longLongValue];
 	NSArray *chips = [TGClient reactionChipsFromInteractionInfo:info chatId:chatId];
-	NSDictionary *replyInfo = [info[@"reply_info"] isKindOfClass:NSDictionary.class]
-		? info[@"reply_info"]
-		: nil;
 	NSDictionary *payload = @{
 		@"chatId" : obj[@"chat_id"] ?: @(0),
 		@"messageId" : obj[@"message_id"] ?: @(0),
 		@"chips" : chips,
 		@"reactions" : [TGClient reactionSummaryFromChips:chips],
 		@"views" : info[@"view_count"] ?: @(0),
-		@"commentCount" : replyInfo[@"reply_count"] ?: @(0),
 	};
 	[[NSNotificationCenter defaultCenter]
 		postNotificationName:TGMessageInteractionInfoDidChangeNotification

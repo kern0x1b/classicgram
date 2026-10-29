@@ -99,7 +99,8 @@ static NSArray *TGEquivArray(id value) {
 static NSDictionary *TGEquivWithoutRetiredKeys(NSDictionary *flat) {
 	NSMutableDictionary *kept = [flat mutableCopy];
 	for (NSString *key in @[ @"typedMessage", @"replyMarkup", @"audioSize", @"invoiceReceiptMessageId", @"entities",
-			 @"replyEntities", @"factCheckEntities", @"pollExplanationEntities" ])
+			 @"replyEntities", @"factCheckEntities", @"pollExplanationEntities", @"views", @"commentCount",
+			 @"destructTimer", @"destructIn" ])
 		[kept removeObjectForKey:key];
 	return kept;
 }

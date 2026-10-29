@@ -423,7 +423,6 @@ BOOL TGChatIsPad(void);
 @property (nonatomic, strong) NSMutableSet *reactionChipsRequested;
 @property (nonatomic, strong) NSMutableSet *quickReactionRequestsInFlight;
 @property (nonatomic, strong) NSMutableDictionary *chipsRowSizes;
-@property (nonatomic, strong) NSMutableDictionary *commentCounts;
 @property (nonatomic, strong) NSMutableDictionary *viewCounts;
 @property (nonatomic, strong) NSMutableDictionary *linkPreviews;
 @property (nonatomic, strong) NSMutableSet *linkPreviewsRequested;

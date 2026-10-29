@@ -61,7 +61,6 @@ static TGMessageItem *TGTestChannelPostItem(NSInteger commentCount) {
 		@"outgoing" : @NO,
 		@"date" : @1700000000,
 		@"channelPost" : @YES,
-		@"commentCount" : @(commentCount),
 		TGMessageModelKey : TGTestCommentCarrier(commentCount, commentCount > 0),
 	};
 	TGMessageItemResolvedInputs *resolved = [[TGMessageItemResolvedInputs alloc] init];
@@ -435,8 +434,6 @@ TGTestOutcome TGLayoutBuilderTestItemBuilderCarriesDestructFields(void) {
 		TGMessageModelKey : [TDMessage objectWithJSON:@{@"@type" : @"message",
 			@"self_destruct_type" : @{@"@type" : @"messageSelfDestructTypeImmediately"},
 			@"self_destruct_in" : @3.5}],
-		@"destructTimer" : @8,
-		@"destructIn" : @3.5,
 	};
 	TGMessageItemResolvedInputs *resolved = [[TGMessageItemResolvedInputs alloc] init];
 	resolved.pictureSize = CGSizeMake(150, 200);
@@ -448,8 +445,12 @@ TGTestOutcome TGLayoutBuilderTestItemBuilderCarriesDestructFields(void) {
 
 	TGTestExpectTrue(&outcome, item.message.viewOnce == YES,
 			"a view-once photo's viewOnce flag must survive from the flattened message into TGMessage, not be hardcoded off");
-	TGTestExpectEqualLongLong(&outcome, (long long)item.message.destructTimer, 8,
-			"the self-destruct timer duration must round-trip into TGMessage");
+	TGTestExpectEqualLongLong(&outcome, (long long)item.message.destructTimer, 0,
+			"an immediately-destructing photo carries no timer duration");
+	TDMessage *timed = [TDMessage objectWithJSON:@{@"@type" : @"message",
+		@"self_destruct_type" : @{@"@type" : @"messageSelfDestructTypeTimer", @"self_destruct_time" : @8}}];
+	TGTestExpectEqualLongLong(&outcome, TGMessageDestructTimer(timed), 8,
+			"the self-destruct timer duration must come from the typed self-destruct type");
 	TGTestExpectEqualDouble(&outcome, item.message.destructIn, 3.5, 0.01,
 			"the live self-destruct countdown must round-trip into TGMessage");
 
@@ -472,7 +473,6 @@ TGTestOutcome TGLayoutBuilderTestAlbumChannelPostShowsCommentsRow(void) {
 		@"date" : @1700000000,
 		@"albumId" : @"9002",
 		@"channelPost" : @YES,
-		@"commentCount" : @4,
 		TGMessageModelKey : TGTestCommentCarrier(4, YES),
 	};
 	TGMessageItem *item = [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(flat)
@@ -499,7 +499,6 @@ TGTestOutcome TGLayoutBuilderTestZeroCommentThreadShowsLeaveACommentRow(void) {
 		@"outgoing" : @NO,
 		@"date" : @1700000000,
 		@"channelPost" : @YES,
-		@"commentCount" : @0,
 		TGMessageModelKey : TGTestCommentCarrier(0, YES),
 	};
 	TGMessageItemResolvedInputs *resolved = [[TGMessageItemResolvedInputs alloc] init];

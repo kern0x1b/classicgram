@@ -216,7 +216,7 @@ static NSString *TGCompactCount(long long count) {
 - (NSString *)viewCountTextFor:(NSDictionary *)m {
 	NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
 	NSNumber *fresherViews = messageId ? self.viewCounts[messageId] : nil;
-	long long views = fresherViews ? fresherViews.longLongValue : [m[@"views"] longLongValue];
+	long long views = fresherViews ? fresherViews.longLongValue : TGMessageModel(m).interactionInfo.viewCount;
 	return views > 0 ? TGCompactCount(views) : nil;
 }
 
@@ -628,7 +628,7 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 	if (![self messageBurnsOnOpening:m])
 		return nil;
 	NSString *kind = [m[@"kind"] isKindOfClass:NSString.class] ? m[@"kind"] : @"";
-	NSInteger timer = [m[@"destructTimer"] integerValue];
+	NSInteger timer = TGMessageDestructTimer(m);
 	NSString *line = TGBurnLabelLineForKind(kind, TGMessageModel(m).isOutgoing, timer);
 
 	NSString *caption = [m[@"text"] isKindOfClass:NSString.class] ? m[@"text"] : nil;

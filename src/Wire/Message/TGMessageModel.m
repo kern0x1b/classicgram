@@ -74,6 +74,11 @@ BOOL TGMessageBackgroundOnlyForSelf(id message) {
 	return TGMessageBackgroundChange(message).onlyForSelf;
 }
 
+NSInteger TGMessageDestructTimer(id message) {
+	TDMessageSelfDestructType *type = TGMessageModel(message).selfDestructType;
+	return [type isKindOfClass:TDMessageSelfDestructTypeTimer.class] ? ((TDMessageSelfDestructTypeTimer *)type).selfDestructTime : 0;
+}
+
 NSString *TGMessageSuggestedPostPrice(id message) {
 	TDSuggestedPostPrice *price = TGMessageModel(message).suggestedPostInfo.price;
 	if (price.kind == TDSuggestedPostPriceKindSuggestedPostPriceStar)
