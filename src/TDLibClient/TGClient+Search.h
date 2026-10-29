@@ -2,6 +2,7 @@
 
 @class TDError;
 @class TDMessageCalendar;
+@class TDMessageTopic;
 @class TDMessagePositions;
 @class TGChatSummary;
 
@@ -130,7 +131,17 @@ NS_ASSUME_NONNULL_BEGIN
 		closestToDate:(NSInteger)date
 		   completion:(void (^ _Nullable)(int64_t messageId, TDError *error))completion;
 
+- (void)messageInSavedTopic:(int64_t)savedTopicId
+			  closestToDate:(NSInteger)date
+				 completion:(void (^ _Nullable)(int64_t messageId, TDError *error))completion;
+
+- (void)messageInDirectMessagesTopic:(int64_t)topicId
+							  inChat:(int64_t)chatId
+					   closestToDate:(NSInteger)date
+						  completion:(void (^ _Nullable)(int64_t messageId, TDError *error))completion;
+
 - (void)messageCalendarForChat:(int64_t)chatId
+						 topic:(TDMessageTopic *)topic
 						filter:(NSString *)filter
 				 fromMessageId:(int64_t)fromMessageId
 					completion:(void (^ _Nullable)(TDMessageCalendar *calendar, TDError *error))completion;

@@ -2,6 +2,7 @@
 #import "TGClient+ChatManagement.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Search.h"
+#import "TGClient+TDSenders.h"
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
 #import "TGLocalization.h"
@@ -521,7 +522,37 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 		}];
 }
 
+- (void)messageInSavedTopic:(int64_t)savedTopicId
+			  closestToDate:(NSInteger)date
+				 completion:(void (^)(int64_t, TDError *))completion {
+	[self tdGetSavedMessagesTopicMessageByDateStrictWithSavedMessagesTopicId:savedTopicId date:(int32_t)date completion:^(TDMessage *message, TDError *error) {
+		if (!completion)
+			return;
+		if (error) {
+			completion(0, error);
+			return;
+		}
+		completion(message.identifier, nil);
+	}];
+}
+
+- (void)messageInDirectMessagesTopic:(int64_t)topicId
+							  inChat:(int64_t)chatId
+					   closestToDate:(NSInteger)date
+						  completion:(void (^)(int64_t, TDError *))completion {
+	[self tdGetDirectMessagesChatTopicMessageByDateStrictWithChatId:chatId topicId:topicId date:(int32_t)date completion:^(TDMessage *message, TDError *error) {
+		if (!completion)
+			return;
+		if (error) {
+			completion(0, error);
+			return;
+		}
+		completion(message.identifier, nil);
+	}];
+}
+
 - (void)messageCalendarForChat:(int64_t)chatId
+						 topic:(TDMessageTopic *)topic
 						filter:(NSString *)filter
 				 fromMessageId:(int64_t)fromMessageId
 					completion:(void (^)(TDMessageCalendar *, TDError *))completion {
@@ -531,7 +562,7 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 			completion(nil, TGSearchFailure(@"has an unknown filter"));
 		return;
 	}
-	[self sendFunction:[[TDGetChatMessageCalendar alloc] initWithChatId:chatId topicId:nil filter:searchFilter fromMessageId:fromMessageId]
+	[self sendFunction:[[TDGetChatMessageCalendar alloc] initWithChatId:chatId topicId:topic filter:searchFilter fromMessageId:fromMessageId]
 		typedCompletion:^(TDMessageCalendar *calendar, TDError *error) {
 			if (!completion)
 				return;

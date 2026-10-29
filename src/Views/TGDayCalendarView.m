@@ -7,6 +7,7 @@
 #import <QuartzCore/QuartzCore.h>
 
 #import "TGMessageCalendarService.h"
+#import "TGMessageTopic.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGDevice.h"
@@ -213,10 +214,10 @@ static UIImage *TGCalendarChevronImage(BOOL pointsLeft, BOOL faded) {
 
 static NSMutableDictionary *sCalendarCachesByChat = nil;
 
-static TGDayCalendarChatCache *TGCalendarCacheForChat(int64_t chatId) {
+static TGDayCalendarChatCache *TGCalendarCacheForScope(int64_t chatId, int64_t savedTopicId, int64_t directMessagesTopicId) {
 	if (!sCalendarCachesByChat)
 		sCalendarCachesByChat = [NSMutableDictionary dictionary];
-	NSNumber *key = [NSNumber numberWithLongLong:chatId];
+	NSString *key = [NSString stringWithFormat:@"%lld/%lld/%lld", chatId, savedTopicId, directMessagesTopicId];
 	TGDayCalendarChatCache *cache = [sCalendarCachesByChat objectForKey:key];
 	if (!cache) {
 		cache = [[TGDayCalendarChatCache alloc] init];
@@ -231,6 +232,8 @@ static UIWindow *sPreviousKeyWindow = nil;
 
 @implementation TGDayCalendarView {
 	int64_t _chatId;
+	int64_t _savedTopicId;
+	int64_t _directMessagesTopicId;
 	void (^_pick)(NSTimeInterval, NSTimeInterval);
 
 	NSCalendar *_calendar;
@@ -270,6 +273,8 @@ static UIWindow *sPreviousKeyWindow = nil;
 }
 
 + (void)showForChat:(int64_t)chatId
+	   savedTopicId:(int64_t)savedTopicId
+directMessagesTopicId:(int64_t)directMessagesTopicId
 		 aroundDate:(NSTimeInterval)date
 		loadedDates:(NSArray *)loadedMessageDates
 	 reachesPresent:(BOOL)reachesPresent
@@ -282,6 +287,8 @@ static UIWindow *sPreviousKeyWindow = nil;
 	CGRect bounds = [[UIScreen mainScreen] bounds];
 	TGDayCalendarView *view = [[TGDayCalendarView alloc] initWithFrame:bounds];
 	view->_chatId = chatId;
+	view->_savedTopicId = savedTopicId;
+	view->_directMessagesTopicId = directMessagesTopicId;
 	view->_pick = [pick copy];
 	[view buildAroundDate:date loadedDates:loadedMessageDates reachesPresent:reachesPresent];
 
@@ -446,7 +453,7 @@ static UIWindow *sPreviousKeyWindow = nil;
 - (void)buildAroundDate:(NSTimeInterval)date loadedDates:(NSArray *)loadedMessageDates
 		 reachesPresent:(BOOL)reachesPresent {
 	_calendar = [NSCalendar currentCalendar];
-	_cache = TGCalendarCacheForChat(_chatId);
+	_cache = TGCalendarCacheForScope(_chatId, _savedTopicId, _directMessagesTopicId);
 	_dayButtons = [NSMutableArray array];
 	_weekdayLabels = [NSMutableArray array];
 
@@ -747,7 +754,7 @@ static UIWindow *sPreviousKeyWindow = nil;
 		strongSelf->_loading = NO;
 		[strongSelf refreshChrome];
 	};
-	[TGMessageCalendarService messageCalendarForChat:_chatId filter:@"searchMessagesFilterPhotoAndVideo" fromMessageId:fromMessageId completion:apply];
+	[TGMessageCalendarService messageCalendarForChat:_chatId topic:TGTopicMessageTopic(0, _directMessagesTopicId, _savedTopicId, NO) filter:@"searchMessagesFilterPhotoAndVideo" fromMessageId:fromMessageId completion:apply];
 }
 
 - (void)applyCalendarBatch:(NSArray<TDMessageCalendarDay *> *)days {

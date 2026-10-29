@@ -21,13 +21,11 @@ getChatSimilarChatCount | not implemented: chats
 getBotSimilarBotCount | not implemented: bots
 getRecentlyOpenedChats | deliberately not implemented: the empty-query Recent section already matches the original client, and this list has no removal call, so a row the user removed from Recent would come back
 checkCreatedPublicChatsLimit | not implemented: chats
-getDirectMessagesChatTopicMessageByDate | not implemented: messages
 deleteDirectMessagesChatTopicHistory | not implemented: messages
 deleteDirectMessagesChatTopicMessagesByDate | not implemented: messages
 unpinAllDirectMessagesChatTopicMessages | not implemented: messages
 readAllDirectMessagesChatTopicReactions | not implemented: messages
 getDirectMessagesChatTopicRevenue | not implemented: payments
-getSavedMessagesTopicMessageByDate | not implemented: messages
 loadCommunityFullInfo | not implemented: groups
 createCommunity | not implemented: groups
 setCommunityName | not implemented: groups

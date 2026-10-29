@@ -139,6 +139,46 @@ static void TGHistoryReply(TDMessages *answer, TDError *error, NSString *source,
 		}];
 }
 
+- (void)historyForSavedTopic:(int64_t)savedTopicId
+			   aroundMessage:(int64_t)anchorMessageId
+					   newer:(NSInteger)newerWanted
+					   limit:(NSInteger)limit
+				  completion:(void (^)(NSArray *))completion {
+	if (anchorMessageId == 0 || savedTopicId == 0) {
+		[self historyForSavedTopic:savedTopicId limit:limit completion:completion];
+		return;
+	}
+	NSInteger newer = MIN(MAX(newerWanted, 0), MAX(limit - 1, 0));
+	[self sendFunction:[[TDGetSavedMessagesTopicHistory alloc] initWithSavedMessagesTopicId:savedTopicId
+																			  fromMessageId:anchorMessageId
+																					 offset:-(int32_t)newer
+																					  limit:(int32_t)limit]
+		typedCompletion:^(TDMessages *answer, TDError *error) {
+			TGHistoryReply(answer, error, @"getSavedMessagesTopicHistory", completion);
+		}];
+}
+
+- (void)historyForDirectMessagesTopic:(int64_t)topicId
+							   inChat:(int64_t)chatId
+						aroundMessage:(int64_t)anchorMessageId
+								newer:(NSInteger)newerWanted
+								limit:(NSInteger)limit
+						   completion:(void (^)(NSArray *))completion {
+	if (anchorMessageId == 0 || topicId == 0 || chatId == 0) {
+		[self historyForDirectMessagesTopic:topicId inChat:chatId limit:limit completion:completion];
+		return;
+	}
+	NSInteger newer = MIN(MAX(newerWanted, 0), MAX(limit - 1, 0));
+	[self sendFunction:[[TDGetDirectMessagesChatTopicHistory alloc] initWithChatId:chatId
+																		   topicId:topicId
+																	 fromMessageId:anchorMessageId
+																			offset:-(int32_t)newer
+																			 limit:(int32_t)limit]
+		typedCompletion:^(TDMessages *answer, TDError *error) {
+			TGHistoryReply(answer, error, @"getDirectMessagesChatTopicHistory", completion);
+		}];
+}
+
 - (void)searchMessages:(NSString *)query completion:(void (^)(NSArray *))completion {
 	__weak typeof(self) weakSelf = self;
 	[self sendFunction:[[TDSearchMessages alloc] initWithChatList:nil query:query ?: @""
