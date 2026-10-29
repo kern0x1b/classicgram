@@ -250,6 +250,14 @@ NSString *TGSendFailureMessage(NSDictionary *sendingState, BOOL slowModeActiveFo
 	return TGFlattenLength(errorMessage) ? errorMessage : nil;
 }
 
+NSDictionary *TGMessageLinkTargetFromInfo(TDMessageLinkInfo *info) {
+	return @{
+		@"chatId" : @(info.chatId),
+		@"messageId" : @(info.message ? info.message.identifier : 0),
+		@"mediaTimestamp" : @(info.mediaTimestamp),
+	};
+}
+
 BOOL TGPollVoterIsChat(TDPollVoter *voter) {
 	return [voter.voterId isKindOfClass:TDMessageSenderChat.class];
 }

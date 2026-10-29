@@ -50,7 +50,6 @@ clickVideoMessageAdvertisement | deliberately never implemented: no advertising,
 reportVideoMessageAdvertisement | deliberately never implemented: no advertising, see AGENTS.md
 removeNotification | not implemented: settings
 getMessageEmbeddingCode | not implemented: messages
-getMessageLinkInfo | not implemented: messages
 createTextCompositionStyle | not implemented: messages
 editTextCompositionStyle | not implemented: messages
 deleteTextCompositionStyle | not implemented: messages

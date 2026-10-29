@@ -57,5 +57,7 @@ TGTestOutcome TGFlattenMessagesTestQuickReplyCarriesTheTypedEditFlag(void);
 TGTestOutcome TGFlattenMessagesTestPlainMessageCarriesNoEditFlag(void);
 TGTestOutcome TGFlattenMessagesTestPollVoterUserIdentity(void);
 TGTestOutcome TGFlattenMessagesTestPollVoterChatIdentity(void);
+TGTestOutcome TGFlattenMessagesTestMessageLinkTargetCarriesTheMessage(void);
+TGTestOutcome TGFlattenMessagesTestMessageLinkTargetWithoutMessageIsChatOnly(void);
 
 #endif

@@ -21,6 +21,9 @@ NSString * _Nullable TGSendFailureMessage(NSDictionary * _Nullable sendingState,
 
 @class TGFlattenContext;
 @class TDPollVoter;
+@class TDMessageLinkInfo;
+
+NSDictionary *TGMessageLinkTargetFromInfo(TDMessageLinkInfo *info);
 
 NSArray *TGFlattenQuickReplyMessages(NSDictionary *result, TGFlattenContext *context);
 

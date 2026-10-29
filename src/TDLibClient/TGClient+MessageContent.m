@@ -867,21 +867,16 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 			completion(nil);
 		return;
 	}
-	[self request:@{@"@type" : @"getMessageLinkInfo", @"url" : url}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			if (TGResultIsError(result)) {
-				completion(nil);
-				return;
-			}
-			NSDictionary *message = TGMCDict(result[@"message"]);
-			completion(@{
-				@"chatId" : TGMCNumber(result[@"chat_id"]),
-				@"messageId" : TGMCNumber(message[@"id"]),
-				@"mediaTimestamp" : TGMCNumber(result[@"media_timestamp"]),
-			});
-		}];
+	[self tdGetMessageLinkInfoStrictWithUrl:url
+								 completion:^(TDMessageLinkInfo *result, TDError *error) {
+		if (!completion)
+			return;
+		if (error) {
+			completion(nil);
+			return;
+		}
+		completion(TGMessageLinkTargetFromInfo(result));
+	}];
 }
 
 - (void)linkPreviewForText:(NSString *)text
