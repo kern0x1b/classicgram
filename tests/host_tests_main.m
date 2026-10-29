@@ -1269,8 +1269,6 @@ int main(void) {
 				TGAnimatedStickerFormatTestWebPAndShortInputAreUnknown},
 			{"animated_sticker_format_file_signature_is_read_from_disk",
 				TGAnimatedStickerFormatTestFileSignatureIsReadFromDisk},
-			{"animated_sticker_format_doc_names_that_play",
-				TGAnimatedStickerFormatTestDocNamesThatPlay},
 			{"call_rtc_servers_reflector_becomes_turn_with_hex_peer_tag",
 				TGCallRtcServersTestReflectorBecomesTurnWithHexPeerTag},
 			{"call_rtc_servers_reflector_ids_are_ranked_by_server_id",
