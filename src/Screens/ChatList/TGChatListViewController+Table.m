@@ -258,34 +258,22 @@
 
 - (void)toggleChat:(int64_t)chatId inFolder:(NSInteger)folderId {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] folderWithId:folderId completion:^(NSDictionary *reply, TDError *error) {
+	[[TGClient shared] folderWithId:folderId completion:^(TDChatFolder *folder, TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
-		NSDictionary *folder = TGReplyDictionary(reply);
 		if (!strongSelf || error || !folder)
 			return;
 
-		NSMutableDictionary *edited = [folder mutableCopy];
-		NSMutableArray *included = [(TGReplyArray(folder[@"includedChatIds"]) ?: @[]) mutableCopy];
-		NSMutableArray *excluded = [(TGReplyArray(folder[@"excludedChatIds"]) ?: @[]) mutableCopy];
 		NSNumber *key = @(chatId);
-
-		BOOL wasIn = NO;
-		for (NSNumber *entry in [included copy]) {
-			if ([entry longLongValue] == chatId) {
-				wasIn = YES;
-				[included removeObject:entry];
-			}
-		}
-		for (NSNumber *entry in [excluded copy]) {
-			if ([entry longLongValue] == chatId)
-				[excluded removeObject:entry];
-		}
+		NSMutableArray *included = [folder.includedChatIds mutableCopy];
+		NSMutableArray *excluded = [folder.excludedChatIds mutableCopy];
+		BOOL wasIn = [included containsObject:key];
+		[included removeObject:key];
+		[excluded removeObject:key];
 		if (!wasIn)
 			[included addObject:key];
 
-		edited[@"includedChatIds"] = included;
-		edited[@"excludedChatIds"] = excluded;
-		[[TGClient shared] saveFolder:edited completion:^(NSInteger saved, TDError *error) {
+		TDChatFolder *edited = [[folder withIncludedChatIds:included] withExcludedChatIds:excluded];
+		[[TGClient shared] saveFolder:edited folderId:folderId completion:^(NSInteger saved, TDError *error) {
 			TGChatListViewController *innerSelf = weakSelf;
 			if (!innerSelf)
 				return;

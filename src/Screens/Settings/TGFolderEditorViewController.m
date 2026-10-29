@@ -1,4 +1,5 @@
 #import "TGFolderEditorInternal.h"
+#import "TDLib.h"
 #import "TGFolderEditorScreen.h"
 #import "TGTableColourSwatchData.h"
 #import "TGTableRow.h"
@@ -64,10 +65,10 @@ static const unsigned int kFolderTagColours[7] = {
 	if (!self.draftLoaded)
 		return @[];
 	__weak typeof(self) weakSelf = self;
-	NSString *title = self.draft[@"title"];
+	NSString *title = self.draft.name.text.text;
 	TGTableRow *name = [TGTableRow textRowWithIdentifier:@"details.name"
 												   title:nil
-													text:[title isKindOfClass:[NSString class]] ? title : @""
+													text:title ?: @""
 											 placeholder:TGStr_ChatListFolder_NamePlaceholder()
 												 numeric:NO
 												  secure:NO
