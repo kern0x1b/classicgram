@@ -21,9 +21,10 @@ Every screen is one spec and one controller. The split holds for every screen, w
   into `build/generated/screens/TG<Name>Screen.{h,m}` at build time (not committed). Its header declares the
   `TG<Name>ScreenSource` protocol: the getters and actions the controller must implement.
 - The controller, `src/Screens/<area>/TG<Name>ViewController.{h,m}`, is hand-written and holds all the logic:
-  loading, saving, state, validation and what happens on an error. It subclasses the generated
-  `TG<Name>ScreenController` (the base the generator emits unless the spec's style is a getter) and implements
-  the protocol. A data source that the controller owns is part of the controller.
+  loading, saving, state, validation and what happens on an error. It implements the protocol, either as a
+  subclass of the generated `TG<Name>ScreenController` (the base the generator emits unless the spec's style is a
+  getter; the base makes the controller the table's source) or by building the table with `TG<Name>ScreenBuild`
+  itself. A data source that the controller owns is part of the controller.
 
 Rules for the logic:
 
@@ -37,7 +38,7 @@ How to add a screen:
 1. Copy a spec of the same shape from `screens/<area>/` to `screens/<area>/<name>.lua`. `tools/screens/describe.lua`
    checks every field and every text key.
 2. Build once and read `build/generated/screens/TG<Name>Screen.h` for the protocol.
-3. Write `TG<Name>ViewController.h/.m` with a method for each protocol entry. Keep pure rules in a
+3. Write `TG<Name>ViewController.h/.m` with a method for each protocol entry, subclassing `TG<Name>ScreenController` or building with `TG<Name>ScreenBuild`. Keep pure rules in a
    Foundation-only helper and host-test it under `tests/`.
 4. Run the gates: `xmakew build -P . -y host-tests`, `xmakew run -P . -y host-tests`,
    `xmakew build -P . -y Telegram-harness`, `xmakew check -P .`. The check gate runs `screens-self-test`
