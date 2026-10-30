@@ -29,6 +29,20 @@ static BOOL TGChatStoreIsListPosition(TDChatPosition *position) {
 		position.list.kind == TDChatListKindChatListArchive;
 }
 
+static NSDictionary<NSNumber *, NSString *> *TGChatStoreChangeNotifications(void) {
+	static NSDictionary *notifications = nil;
+	if (!notifications)
+		notifications = @{
+			@(TDUpdateKindUpdateChatReadOutbox) : TGChatReadOutboxDidChangeNotification,
+			@(TDUpdateKindUpdateChatDraftMessage) : TGChatDraftDidChangeNotification,
+			@(TDUpdateKindUpdateChatVideoChat) : TGChatVideoChatDidChangeNotification,
+			@(TDUpdateKindUpdateChatEmojiStatus) : TGChatEmojiStatusDidChangeNotification,
+			@(TDUpdateKindUpdateChatNotificationSettings) : TGChatNotificationSettingsDidChangeNotification,
+			@(TDUpdateKindUpdateChatIsTranslatable) : TGChatIsTranslatableDidChangeNotification,
+		};
+	return notifications;
+}
+
 @implementation TGClient (ChatStore)
 
 - (TDChat *)chatForId:(int64_t)chatId {
@@ -97,137 +111,32 @@ static BOOL TGChatStoreIsListPosition(TDChatPosition *position) {
 }
 
 - (void)applyChatUpdate:(NSDictionary *)update {
-	NSNumber *chatId = update[@"chat_id"];
-	if (!chatId)
+	int64_t chatIdValue = [update[@"chat_id"] longLongValue];
+	if (!chatIdValue)
 		return;
+	NSNumber *chatId = @(chatIdValue);
 
 	if (!self.chatsConfirmedByServer)
 		self.chatsConfirmedByServer = [NSMutableSet set];
 	[self.chatsConfirmedByServer addObject:chatId];
 
 	TDUpdate *typed = [TDUpdate objectWithJSON:update];
-	NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
-	BOOL changed = YES;
-	switch (typed.kind) {
-		case TDUpdateKindUpdateChatTitle: {
-			TDUpdateChatTitle *u = (TDUpdateChatTitle *)typed;
-			[self replaceChatId:u.chatId with:^TDChat *(TDChat *c) { return [c withTitle:u.title]; }];
-			break;
-		}
-		case TDUpdateKindUpdateChatPhoto: {
-			TDUpdateChatPhoto *u = (TDUpdateChatPhoto *)typed;
-			[self replaceChatId:u.chatId with:^TDChat *(TDChat *c) { return [c withPhoto:u.photo]; }];
-			break;
-		}
-		case TDUpdateKindUpdateChatLastMessage: {
-			TDUpdateChatLastMessage *u = (TDUpdateChatLastMessage *)typed;
-			[self replaceChatId:u.chatId with:^TDChat *(TDChat *c) {
-				TDChat *next = [c withLastMessage:u.lastMessage];
-				return u.positions.count ? [next withPositions:u.positions] : next;
-			}];
-			break;
-		}
-		case TDUpdateKindUpdateChatPosition: {
-			TDUpdateChatPosition *u = (TDUpdateChatPosition *)typed;
-			if (!TGChatStoreIsListPosition(u.position)) {
-				changed = NO;
-				break;
-			}
-			[self replaceChatId:u.chatId with:^TDChat *(TDChat *c) {
-				return [c withPositions:TGChatStoreReplacingPosition(c.positions, u.position)];
-			}];
-			break;
-		}
-		case TDUpdateKindUpdateChatReadInbox: {
-			TDUpdateChatReadInbox *u = (TDUpdateChatReadInbox *)typed;
-			[self replaceChatId:u.chatId with:^TDChat *(TDChat *c) {
-				return [[c withLastReadInboxMessageId:u.lastReadInboxMessageId] withUnreadCount:u.unreadCount];
-			}];
-			break;
-		}
-		case TDUpdateKindUpdateChatReadOutbox: {
-			TDUpdateChatReadOutbox *u = (TDUpdateChatReadOutbox *)typed;
-			[self replaceChatId:u.chatId with:^TDChat *(TDChat *c) {
-				return [c withLastReadOutboxMessageId:u.lastReadOutboxMessageId];
-			}];
-			[center postNotificationName:TGChatReadOutboxDidChangeNotification object:chatId];
-			break;
-		}
-		case TDUpdateKindUpdateChatDraftMessage: {
-			TDUpdateChatDraftMessage *u = (TDUpdateChatDraftMessage *)typed;
-			[self replaceChatId:u.chatId with:^TDChat *(TDChat *c) {
-				TDChat *next = [c withDraftMessage:u.draftMessage];
-				return u.positions.count ? [next withPositions:u.positions] : next;
-			}];
-			[center postNotificationName:TGChatDraftDidChangeNotification object:chatId];
-			break;
-		}
-		case TDUpdateKindUpdateChatVideoChat: {
-			TDUpdateChatVideoChat *u = (TDUpdateChatVideoChat *)typed;
-			[self replaceChatId:u.chatId with:^TDChat *(TDChat *c) { return [c withVideoChat:u.videoChat]; }];
-			[center postNotificationName:TGChatVideoChatDidChangeNotification object:chatId];
-			break;
-		}
-		case TDUpdateKindUpdateChatEmojiStatus: {
-			TDUpdateChatEmojiStatus *u = (TDUpdateChatEmojiStatus *)typed;
-			[self replaceChatId:u.chatId with:^TDChat *(TDChat *c) { return [c withEmojiStatus:u.emojiStatus]; }];
-			[center postNotificationName:TGChatEmojiStatusDidChangeNotification object:chatId];
-			break;
-		}
-		case TDUpdateKindUpdateChatNotificationSettings: {
-			TDUpdateChatNotificationSettings *u = (TDUpdateChatNotificationSettings *)typed;
-			[self replaceChatId:u.chatId with:^TDChat *(TDChat *c) {
-				return [c withNotificationSettings:u.notificationSettings];
-			}];
-			[center postNotificationName:TGChatNotificationSettingsDidChangeNotification object:chatId];
-			break;
-		}
-		case TDUpdateKindUpdateChatIsMarkedAsUnread: {
-			TDUpdateChatIsMarkedAsUnread *u = (TDUpdateChatIsMarkedAsUnread *)typed;
-			[self replaceChatId:u.chatId with:^TDChat *(TDChat *c) { return [c withIsMarkedAsUnread:u.isMarkedAsUnread]; }];
-			break;
-		}
-		case TDUpdateKindUpdateChatIsTranslatable: {
-			TDUpdateChatIsTranslatable *u = (TDUpdateChatIsTranslatable *)typed;
-			[self replaceChatId:u.chatId with:^TDChat *(TDChat *c) { return [c withIsTranslatable:u.isTranslatable]; }];
-			[center postNotificationName:TGChatIsTranslatableDidChangeNotification object:chatId];
-			break;
-		}
-		case TDUpdateKindUpdateChatUnreadMentionCount: {
-			TDUpdateChatUnreadMentionCount *u = (TDUpdateChatUnreadMentionCount *)typed;
-			[self replaceChatId:u.chatId with:^TDChat *(TDChat *c) { return [c withUnreadMentionCount:u.unreadMentionCount]; }];
-			break;
-		}
-		case TDUpdateKindUpdateChatUnreadReactionCount: {
-			TDUpdateChatUnreadReactionCount *u = (TDUpdateChatUnreadReactionCount *)typed;
-			[self replaceChatId:u.chatId with:^TDChat *(TDChat *c) { return [c withUnreadReactionCount:u.unreadReactionCount]; }];
-			break;
-		}
-		case TDUpdateKindUpdateChatMessageAutoDeleteTime: {
-			TDUpdateChatMessageAutoDeleteTime *u = (TDUpdateChatMessageAutoDeleteTime *)typed;
-			[self replaceChatId:u.chatId with:^TDChat *(TDChat *c) {
-				return [c withMessageAutoDeleteTime:u.messageAutoDeleteTime];
-			}];
-			break;
-		}
-		case TDUpdateKindUpdateChatPermissions: {
-			TDUpdateChatPermissions *u = (TDUpdateChatPermissions *)typed;
-			[self replaceChatId:u.chatId with:^TDChat *(TDChat *c) { return [c withPermissions:u.permissions]; }];
-			break;
-		}
-		case TDUpdateKindUpdateChatHasProtectedContent: {
-			TDUpdateChatHasProtectedContent *u = (TDUpdateChatHasProtectedContent *)typed;
-			[self replaceChatId:u.chatId with:^TDChat *(TDChat *c) {
-				return [c withHasProtectedContent:u.hasProtectedContent];
-			}];
-			break;
-		}
-		default:
-			changed = NO;
-			break;
+	TDChat *chat = self.chatsById[chatId];
+	if (typed.kind == TDUpdateKindUpdateChatPosition) {
+		TDUpdateChatPosition *u = (TDUpdateChatPosition *)typed;
+		if (!TGChatStoreIsListPosition(u.position))
+			return;
+		if (chat)
+			self.chatsById[chatId] = [chat withPositions:TGChatStoreReplacingPosition(chat.positions, u.position)];
+	} else {
+		TDChat *changed = chat ? [TDChatRepository applyUpdate:typed toChat:chat] : nil;
+		if (changed)
+			self.chatsById[chatId] = changed;
+		NSString *notification = TGChatStoreChangeNotifications()[@(typed.kind)];
+		if (notification)
+			[[NSNotificationCenter defaultCenter] postNotificationName:notification object:chatId];
 	}
-	if (changed)
-		[self rebuildChats];
+	[self rebuildChats];
 }
 
 - (NSString *)previewTextForChat:(TDChat *)chat {
