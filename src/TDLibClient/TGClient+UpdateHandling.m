@@ -469,6 +469,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupPendingJoinRequests: {
+			[self applyChatUpdate:obj];
 			NSDictionary *info = [obj[@"pending_join_requests"] isKindOfClass:NSDictionary.class]
 				? obj[@"pending_join_requests"]
 				: nil;
@@ -480,9 +481,11 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupBlockList:
+			[self applyChatUpdate:obj];
 			[self handleUpdateChatBlockList:obj];
 			break;
 		case TGUpdateGroupChatBackground:
+			[self applyChatUpdate:obj];
 			[[NSNotificationCenter defaultCenter]
 				postNotificationName:TGChatBackgroundDidChangeNotification
 							  object:obj[@"chat_id"]];
@@ -500,11 +503,13 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupChatTheme:
+			[self applyChatUpdate:obj];
 			[[NSNotificationCenter defaultCenter]
 				postNotificationName:TGChatThemeDidChangeNotification
 							  object:obj[@"chat_id"]];
 			break;
 		case TGUpdateGroupChatMessageSender: {
+			[self applyChatUpdate:obj];
 			NSNumber *senderChatId = obj[@"chat_id"];
 			int64_t senderId = 0;
 			BOOL isChat = NO;
@@ -518,6 +523,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupChatHasScheduledMessages:
+			[self applyChatUpdate:obj];
 			[[NSNotificationCenter defaultCenter]
 				postNotificationName:TGChatHasScheduledMessagesDidChangeNotification
 							  object:obj[@"chat_id"]];
@@ -648,6 +654,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupChatActionBar:
+			[self applyChatUpdate:obj];
 			[[NSNotificationCenter defaultCenter]
 				postNotificationName:TGChatActionBarDidChangeNotification
 							  object:obj[@"chat_id"]
@@ -913,13 +920,14 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 	NSString *name = TGUserDisplayName(u);
 	BOOL contactStatusChanged = NO;
 	if (u[@"id"]) {
-		TDUser *user = [[TDUser alloc] initWithJSON:u];
+		TDUpdateUser *update = (TDUpdateUser *)[TDUpdate objectWithJSON:obj];
 		if (!u[@"accent_color_id"])
 			NSLog(@"TGClient: user %@ arrived without accent_color_id, using the default accent", u[@"id"]);
 		[self capUserRegistriesIfNeeded];
 		if (name.length)
-			self.usersById[@(user.identifier)] = name;
-		TDUser *previous = self.userRecordsById[@(user.identifier)];
+			self.usersById[@(update.user.identifier)] = name;
+		TDUser *previous = self.userRecordsById[@(update.user.identifier)];
+		TDUser *user = [TDUserRepository applyUser:update toUser:previous];
 		if (previous && (previous.isContact != user.isContact || previous.isMutualContact != user.isMutualContact))
 			contactStatusChanged = YES;
 		self.userRecordsById[@(user.identifier)] = user;
@@ -1247,10 +1255,11 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 }
 
 - (void)handleUpdateSupergroup:(NSDictionary *)obj {
-	NSDictionary *group = obj[@"supergroup"];
-	if (!group[@"id"])
+	TDUpdateSupergroup *update = (TDUpdateSupergroup *)[TDUpdate objectWithJSON:obj];
+	if (!update.supergroup.identifier)
 		return;
-	[self storeSupergroup:[[TDSupergroup alloc] initWithJSON:group]];
+	TDSupergroup *previous = self.supergroupsById[@(update.supergroup.identifier)];
+	[self storeSupergroup:[TDSupergroupRepository applySupergroup:update toSupergroup:previous]];
 }
 
 - (void)handleUpdateSupergroupFullInfo:(NSDictionary *)obj {
@@ -1283,7 +1292,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 	BOOL wasOnline = [self cachedPresenceForUserId:statusUserId].isOnline;
 	TDUser *record = obj[@"user_id"] ? self.userRecordsById[@(statusUserId)] : nil;
 	if (record && obj[@"status"])
-		self.userRecordsById[@(statusUserId)] = [record withStatus:[TDUserStatus objectWithJSON:obj[@"status"]]];
+		self.userRecordsById[@(statusUserId)] = [TDUserRepository applyUserStatus:(TDUpdateUserStatus *)[TDUpdate objectWithJSON:obj] toUser:record];
 
 	[[NSNotificationCenter defaultCenter]
 		postNotificationName:TGUserStatusDidChangeNotification
