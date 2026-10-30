@@ -3972,3 +3972,4 @@ Você pode usar letras de a a z, números de 0 a 9 e sublinhados. O tamanho mín
 "Stickers.ClearRecentReactions" = "Clear Recent Reactions";
 "Toast.ViewAsTopicsFailed" = "The Topics view could not be changed.";
 "Topics.ViewAsTopics" = "View as Topics";
+"ChatEvents.UnknownMemberName" = "a member";

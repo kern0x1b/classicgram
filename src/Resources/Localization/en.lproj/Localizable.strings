@@ -773,6 +773,7 @@ on your other device";
 "ChatEvents.UnhidTheTopic" = "%@ unhid the topic \"%@\"";
 "ChatEvents.UnknownAction" = "Unknown action";
 "ChatEvents.UnknownAdminName" = "Admin";
+"ChatEvents.UnknownMemberName" = "a member";
 "ChatEvents.UnmutedInTheVoiceChat" = "%@ unmuted %@ in the voice chat";
 "ChatEvents.UnpinnedAMessage" = "%@ unpinned a message";
 "ChatEvents.UnpinnedTheTopic" = "%@ unpinned the topic \"%@\"";
