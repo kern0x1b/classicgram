@@ -35,8 +35,19 @@ local SCREEN_FIELDS = {style = true, typed = true, title = true, copied = true, 
     left = true, right = true, left_items = true, right_items = true, search = true, reveal_checked = true, intro = true,
     refresh = true, section_list = true, table_header = true,
     section_index = true, segmented = true, bottom_button = true, empty_state = true, data_source = true}
-local SEGMENTED_FIELDS = {items = true, selected = true, select = true, placement = true}
-local SEGMENTED_PLACEMENTS = {header = true, top = true}
+local SEGMENTED_FIELDS = {items = true, selected = true, select = true, placement = true, style = true, divided = true,
+    background = true, inset = true, shown_above = true, touch = true}
+local SEGMENTED_PLACEMENTS = {header = true, top = true, bar = true}
+local SEGMENTED_BACKGROUNDS = {
+    plate = "TGSegmentedBarBackgroundPlate",
+    list = "TGSegmentedBarBackgroundList",
+    scope = "TGSegmentedBarBackgroundScope",
+}
+local SEGMENTED_STYLES = {
+    buttonGroup = "TGSegmentedStyleButtonGroup",
+    scopePlates = "TGSegmentedStyleScopePlates",
+    pillTabs = "TGSegmentedStylePillTabs",
+}
 local BOTTOM_BUTTON_FIELDS = {title = true, action = true, enabled = true, visible = true, destructive = true}
 local EMPTY_STATE_FIELDS = {title = true, text = true, button = true}
 local EMPTY_BUTTON_FIELDS = {title = true, action = true}
@@ -1468,12 +1479,40 @@ function screen(name, source, english, presets, types)
         end
         check_fields(context .. " segmented", source.segmented, SEGMENTED_FIELDS)
         local segmented = source.segmented
-        if segmented.items == nil or segmented.selected == nil or segmented.select == nil then
-            raise(context .. " segmented: a segmented bar needs items, selected and select")
+        if segmented.items == nil or segmented.selected == nil or segmented.select == nil or segmented.style == nil then
+            raise(context .. " segmented: a segmented bar needs items, selected, select and style")
+        end
+        local style_symbol = SEGMENTED_STYLES[segmented.style]
+        if style_symbol == nil then
+            raise(context .. " segmented: style must be buttonGroup, scopePlates or pillTabs, got '" .. tostring(segmented.style) .. "'")
+        end
+        if segmented.divided ~= nil and type(segmented.divided) ~= "boolean" then
+            raise(context .. " segmented: divided must be true or false")
+        end
+        if segmented.divided == true and segmented.style ~= "scopePlates" then
+            raise(context .. " segmented: divided only applies to scopePlates")
+        end
+        if segmented.touch ~= "down" and segmented.touch ~= "up" then
+            raise(context .. " segmented: touch must be down or up, got '" .. tostring(segmented.touch) .. "'")
         end
         local placement = segmented.placement or "header"
         if not SEGMENTED_PLACEMENTS[placement] then
-            raise(context .. " segmented: placement must be header or top, got '" .. tostring(placement) .. "'")
+            raise(context .. " segmented: placement must be header, top or bar, got '" .. tostring(placement) .. "'")
+        end
+        local in_bar = placement == "bar"
+        if in_bar then
+            if SEGMENTED_BACKGROUNDS[segmented.background] == nil then
+                raise(context .. " segmented: a bar needs background plate, list or scope, got '" .. tostring(segmented.background) .. "'")
+            end
+            if type(segmented.inset) ~= "number" or segmented.inset < 0 then
+                raise(context .. " segmented: a bar needs an inset of zero points or more")
+            end
+        elseif segmented.background ~= nil or segmented.inset ~= nil or segmented.shown_above ~= nil then
+            raise(context .. " segmented: background, inset and shown_above only apply to a bar placement")
+        end
+        if segmented.shown_above ~= nil and (type(segmented.shown_above) ~= "number"
+            or segmented.shown_above < 0 or segmented.shown_above ~= math.floor(segmented.shown_above)) then
+            raise(context .. " segmented: shown_above must be a whole number of segments zero or more")
         end
         model.segmented = {
             items = register(registry, context .. " segmented", selector(context .. " segmented", "items", segmented.items, GETTER,
@@ -1483,6 +1522,13 @@ function screen(name, source, english, presets, types)
             select = register(registry, context .. " segmented", selector(context .. " segmented", "select", segmented.select, SETTER,
                 "a setter taking one integer, ending in a colon like selectTab:"), "integer_setter"),
             top = placement == "top",
+            bar = in_bar,
+            background = SEGMENTED_BACKGROUNDS[segmented.background],
+            inset = segmented.inset,
+            shown_above = segmented.shown_above,
+            touch_down = segmented.touch == "down",
+            style = style_symbol,
+            divided = segmented.divided == true,
         }
     end
     if source.bottom_button ~= nil then

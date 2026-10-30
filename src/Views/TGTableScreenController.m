@@ -1,4 +1,5 @@
 #import "TGTableScreenController.h"
+#import "TGSegmentedSwitch.h"
 #import "TGGroupedCaption.h"
 #import "TGIcons.h"
 #import "TGListBackground.h"
@@ -33,7 +34,8 @@
 @property (nonatomic, strong) UILabel *tableSearchStatusLabel;
 @property (nonatomic, strong) UIView *tableEmptyView;
 @property (nonatomic, assign) CGFloat tableHeaderHeight;
-@property (nonatomic, strong) UISegmentedControl *tableSegmentedControl;
+@property (nonatomic, strong) TGSegmentedSwitch *tableSegmentedControl;
+@property (nonatomic, strong) UIView *tableSegmentedBar;
 @property (nonatomic, strong) UIView *tableHeaderContainer;
 @property (nonatomic, strong) UIView *tableBottomBar;
 @property (nonatomic, strong) UIView *tableBottomBarLine;
@@ -241,12 +243,13 @@ static CGFloat TGTableScreenDetailLineHeight(TGTableTextStyle style) {
 
 	[self updateSegmentedControl];
 	UIView *header = lower;
-	if (self.tableSegmentedControl && !self.screen.segmentedInTop) {
+	if (self.tableSegmentedControl && !self.screen.segmentedInTop && !self.screen.segmentedInBar) {
 		if (!self.tableHeaderContainer)
 			self.tableHeaderContainer = [[UIView alloc] init];
 		UIView *container = self.tableHeaderContainer;
 		container.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-		self.tableSegmentedControl.frame = CGRectMake(8, 6, width - 16, 32);
+		CGFloat switchHeight = [self.tableSegmentedControl sizeThatFits:CGSizeZero].height;
+		self.tableSegmentedControl.frame = CGRectMake(8, (44 - switchHeight) / 2, width - 16, switchHeight);
 		self.tableSegmentedControl.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 		lower.frame = CGRectMake(0, 44, width, lower.frame.size.height);
 		lower.autoresizingMask = UIViewAutoresizingFlexibleWidth;
@@ -289,23 +292,83 @@ static CGFloat TGTableScreenDetailLineHeight(TGTableTextStyle style) {
 		self.tableSegmentedControl = nil;
 		if (self.screen.segmentedInTop)
 			self.navigationItem.titleView = nil;
+		[self layoutSegmentedBar];
 		return;
 	}
 	if (!self.tableSegmentedControl) {
-		self.tableSegmentedControl = [[UISegmentedControl alloc] initWithItems:@[]];
+		self.tableSegmentedControl = [[TGSegmentedSwitch alloc] initWithStyle:self.screen.segmentedStyle divided:self.screen.segmentedDivided];
+		self.tableSegmentedControl.firesOnTouchDown = self.screen.segmentedTouchDown;
 		[self.tableSegmentedControl addTarget:self action:@selector(segmentedChanged:) forControlEvents:UIControlEventValueChanged];
 	}
-	[self.tableSegmentedControl removeAllSegments];
-	for (NSUInteger index = 0; index < titles.count; index++)
-		[self.tableSegmentedControl insertSegmentWithTitle:titles[index] atIndex:index animated:NO];
+	self.tableSegmentedControl.titles = titles;
 	self.tableSegmentedControl.selectedSegmentIndex = self.screen.segmentedSelected;
 	if (self.screen.segmentedInTop) {
-		self.tableSegmentedControl.frame = CGRectMake(0, 0, 260, 30);
+		CGSize size = [self.tableSegmentedControl sizeThatFits:CGSizeZero];
+		self.tableSegmentedControl.frame = CGRectMake(0, 0, size.width, size.height);
 		self.navigationItem.titleView = self.tableSegmentedControl;
+	}
+	if (self.screen.segmentedInBar) {
+		if (!self.tableSegmentedBar)
+			[self buildSegmentedBar];
+		self.tableSegmentedControl.inset = self.screen.segmentedBarInset;
+		[self.tableSegmentedBar addSubview:self.tableSegmentedControl];
+	}
+	[self layoutSegmentedBar];
+}
+
+- (void)buildSegmentedBar {
+	CGFloat height = TGSegmentedBarHeight(self.screen.segmentedStyle);
+	self.tableSegmentedBar = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 0, height)];
+	self.tableSegmentedBar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+	self.tableSegmentedBar.clipsToBounds = YES;
+	switch (self.screen.segmentedBarBackground) {
+		case TGSegmentedBarBackgroundPlate: {
+			UIImage *plate = [[UIImage imageNamed:@"Footer.png"] stretchableImageWithLeftCapWidth:1 topCapHeight:0];
+			self.tableSegmentedBar.backgroundColor = [UIColor colorWithPatternImage:plate];
+			break;
+		}
+		case TGSegmentedBarBackgroundList:
+			self.tableSegmentedBar.backgroundColor = [[TGTheme shared] listBackgroundColour];
+			break;
+		case TGSegmentedBarBackgroundScope: {
+			UIImageView *plate = [[UIImageView alloc] initWithFrame:self.tableSegmentedBar.bounds];
+			plate.image = [UIImage imageNamed:@"SearchBarScopeBarBackground.png"];
+			plate.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+			[self.tableSegmentedBar addSubview:plate];
+			break;
+		}
+	}
+	if (self.screen.segmentedBarBackground != TGSegmentedBarBackgroundScope) {
+		UIView *hairline = [[UIView alloc] initWithFrame:CGRectMake(0, height - 1, 0, 1)];
+		hairline.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleTopMargin;
+		hairline.backgroundColor = [[TGTheme shared] separatorColour];
+		[self.tableSegmentedBar addSubview:hairline];
 	}
 }
 
-- (void)segmentedChanged:(UISegmentedControl *)control {
+- (void)layoutSegmentedBar {
+	UIView *host = self.tableView.superview;
+	if (!host)
+		return;
+	BOOL shown = self.screen.segmentedInBar && self.tableSegmentedControl &&
+		self.screen.segmentedTitles.count > (NSUInteger)self.screen.segmentedShownAbove;
+	BOOL wasShown = self.tableSegmentedBar.superview == host;
+	if (!shown && !wasShown)
+		return;
+	CGFloat width = CGRectGetWidth(host.bounds);
+	CGFloat top = 0;
+	if (shown) {
+		top = TGSegmentedBarHeight(self.screen.segmentedStyle);
+		[host addSubview:self.tableSegmentedBar];
+		self.tableSegmentedBar.frame = CGRectMake(0, 0, width, top);
+		self.tableSegmentedControl.frame = TGSegmentedControlFrame(self.screen.segmentedStyle, width);
+	} else {
+		[self.tableSegmentedBar removeFromSuperview];
+	}
+	self.tableView.frame = CGRectMake(0, top, width, CGRectGetHeight(host.bounds) - top);
+}
+
+- (void)segmentedChanged:(TGSegmentedSwitch *)control {
 	if (self.screen.segmentedAction)
 		self.screen.segmentedAction(control.selectedSegmentIndex);
 }
@@ -370,6 +433,7 @@ static CGFloat TGTableScreenDetailLineHeight(TGTableTextStyle style) {
 - (void)viewDidLayoutSubviews {
 	[super viewDidLayoutSubviews];
 	[self layoutTableEmptyState];
+	[self layoutSegmentedBar];
 	[self layoutBottomBar];
 }
 

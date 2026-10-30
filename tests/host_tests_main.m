@@ -234,6 +234,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "chat_list_outgoing_state/tg_chat_list_outgoing_state_tests.h"
 #import "chat_list_preview_author/tg_chat_list_preview_author_tests.h"
 #import "profile_section_metrics/tg_profile_section_metrics_tests.h"
+#import "segmented_metrics/tg_segmented_metrics_tests.h"
 #import "grouped_metrics/tg_grouped_metrics_tests.h"
 #import "chat_title_mute/tg_chat_title_mute_tests.h"
 #import "instant_view_remeasure/tg_instant_view_remeasure_tests.h"
@@ -1673,6 +1674,22 @@ int main(void) {
 				TGProfileSectionMetricsTestUserProfileGapsFollowTheOriginal},
 			{"profile_section_metrics_group_and_empty_sections",
 				TGProfileSectionMetricsTestGroupAndEmptySections},
+			{"segmented_metrics_natural_size_is_sixty_eight_per_segment",
+				TGSegmentedMetricsTestNaturalSizeIsSixtyEightPerSegment},
+			{"segmented_metrics_two_segments_match_the_calls_switch",
+				TGSegmentedMetricsTestTwoSegmentsMatchTheCallsSwitch},
+			{"segmented_metrics_segments_tile_the_width_for_every_style",
+				TGSegmentedMetricsTestSegmentsTileTheWidth},
+			{"segmented_metrics_shared_width_rounds_down_like_the_original",
+				TGSegmentedMetricsTestSharedWidthRoundsDownLikeTheOriginal},
+			{"segmented_metrics_scope_plates_sit_inset_six_with_no_gaps",
+				TGSegmentedMetricsTestScopePlatesSitInsetSixWithNoGaps},
+			{"segmented_metrics_pill_tabs_keep_six_point_gaps",
+				TGSegmentedMetricsTestPillTabsKeepSixPointGaps},
+			{"segmented_metrics_control_heights_follow_the_originals",
+				TGSegmentedMetricsTestControlHeights},
+			{"segmented_metrics_bar_heights_and_control_frames_follow_the_originals",
+				TGSegmentedMetricsTestBarFrames},
 			{"chat_list_preview_author_names_who_spoke_in_a_group",
 				TGChatListPreviewAuthorTestNamesWhoSpokeInAGroup},
 			{"chat_list_preview_author_leaves_every_other_chat_alone",

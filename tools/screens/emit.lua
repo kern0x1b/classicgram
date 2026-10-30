@@ -477,6 +477,21 @@ function implementation(model)
         if model.segmented.top then
             add(lines, "\tscreen.segmentedInTop = YES;")
         end
+        if model.segmented.bar then
+            add(lines, "\tscreen.segmentedInBar = YES;")
+            add(lines, "\tscreen.segmentedBarBackground = " .. model.segmented.background .. ";")
+            add(lines, "\tscreen.segmentedBarInset = " .. tostring(model.segmented.inset) .. ";")
+            if model.segmented.shown_above then
+                add(lines, "\tscreen.segmentedShownAbove = " .. tostring(model.segmented.shown_above) .. ";")
+            end
+        end
+        add(lines, "\tscreen.segmentedStyle = " .. model.segmented.style .. ";")
+        if model.segmented.divided then
+            add(lines, "\tscreen.segmentedDivided = YES;")
+        end
+        if model.segmented.touch_down then
+            add(lines, "\tscreen.segmentedTouchDown = YES;")
+        end
     end
     if model.bottom_button then
         add(lines, "\tscreen.bottomButtonTitle = " .. getter(model.bottom_button.title) .. ";")

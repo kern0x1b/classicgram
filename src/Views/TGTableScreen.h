@@ -1,4 +1,5 @@
 #import <Foundation/Foundation.h>
+#import "TGSegmentedMetrics.h"
 #import "TGTableSection.h"
 
 @class UIImage;
@@ -8,6 +9,12 @@ typedef NS_ENUM(NSInteger, TGTableSeparatorStyle) {
 	TGTableSeparatorSystem,
 	TGTableSeparatorGrouped,
 	TGTableSeparatorNone
+};
+
+typedef NS_ENUM(NSInteger, TGSegmentedBarBackground) {
+	TGSegmentedBarBackgroundPlate,
+	TGSegmentedBarBackgroundList,
+	TGSegmentedBarBackgroundScope
 };
 
 typedef NS_ENUM(NSInteger, TGTableAlignmentStyle) {
@@ -94,6 +101,13 @@ typedef NS_ENUM(NSInteger, TGTableKeyboard) {
 @property (nonatomic, assign) NSInteger segmentedSelected;
 @property (nonatomic, copy) void (^segmentedAction)(NSInteger value);
 @property (nonatomic, assign) BOOL segmentedInTop;
+@property (nonatomic, assign) BOOL segmentedInBar;
+@property (nonatomic, assign) TGSegmentedBarBackground segmentedBarBackground;
+@property (nonatomic, assign) CGFloat segmentedBarInset;
+@property (nonatomic, assign) NSInteger segmentedShownAbove;
+@property (nonatomic, assign) TGSegmentedStyle segmentedStyle;
+@property (nonatomic, assign) BOOL segmentedDivided;
+@property (nonatomic, assign) BOOL segmentedTouchDown;
 @property (nonatomic, copy) NSString *bottomButtonTitle;
 @property (nonatomic, assign) BOOL bottomButtonEnabled;
 @property (nonatomic, assign) BOOL bottomButtonHidden;
