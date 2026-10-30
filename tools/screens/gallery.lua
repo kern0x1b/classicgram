@@ -177,7 +177,7 @@ local function description(lib)
         section_list = SAMPLE_GETTER.sections,
         section_index = SAMPLE_GETTER.index_titles,
         segmented = {items = SAMPLE_GETTER.segment_items, selected = SAMPLE_GETTER.segment_selected,
-            select = "gallerySelectSegment:"},
+            select = "gallerySelectSegment:", style = "buttonGroup"},
         bottom_button = {title = "galleryBottomTitle", action = "galleryBottomPressed", enabled = SAMPLE_GETTER.enabled,
             visible = SAMPLE_GETTER.on},
     }

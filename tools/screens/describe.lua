@@ -35,8 +35,13 @@ local SCREEN_FIELDS = {style = true, typed = true, title = true, copied = true, 
     left = true, right = true, left_items = true, right_items = true, search = true, reveal_checked = true, intro = true,
     refresh = true, section_list = true, table_header = true,
     section_index = true, segmented = true, bottom_button = true, empty_state = true, data_source = true}
-local SEGMENTED_FIELDS = {items = true, selected = true, select = true, placement = true}
+local SEGMENTED_FIELDS = {items = true, selected = true, select = true, placement = true, style = true, divided = true}
 local SEGMENTED_PLACEMENTS = {header = true, top = true}
+local SEGMENTED_STYLES = {
+    buttonGroup = "TGSegmentedStyleButtonGroup",
+    scopePlates = "TGSegmentedStyleScopePlates",
+    pillTabs = "TGSegmentedStylePillTabs",
+}
 local BOTTOM_BUTTON_FIELDS = {title = true, action = true, enabled = true, visible = true, destructive = true}
 local EMPTY_STATE_FIELDS = {title = true, text = true, button = true}
 local EMPTY_BUTTON_FIELDS = {title = true, action = true}
@@ -1468,8 +1473,18 @@ function screen(name, source, english, presets, types)
         end
         check_fields(context .. " segmented", source.segmented, SEGMENTED_FIELDS)
         local segmented = source.segmented
-        if segmented.items == nil or segmented.selected == nil or segmented.select == nil then
-            raise(context .. " segmented: a segmented bar needs items, selected and select")
+        if segmented.items == nil or segmented.selected == nil or segmented.select == nil or segmented.style == nil then
+            raise(context .. " segmented: a segmented bar needs items, selected, select and style")
+        end
+        local style_symbol = SEGMENTED_STYLES[segmented.style]
+        if style_symbol == nil then
+            raise(context .. " segmented: style must be buttonGroup, scopePlates or pillTabs, got '" .. tostring(segmented.style) .. "'")
+        end
+        if segmented.divided ~= nil and type(segmented.divided) ~= "boolean" then
+            raise(context .. " segmented: divided must be true or false")
+        end
+        if segmented.divided == true and segmented.style ~= "scopePlates" then
+            raise(context .. " segmented: divided only applies to scopePlates")
         end
         local placement = segmented.placement or "header"
         if not SEGMENTED_PLACEMENTS[placement] then
@@ -1483,6 +1498,8 @@ function screen(name, source, english, presets, types)
             select = register(registry, context .. " segmented", selector(context .. " segmented", "select", segmented.select, SETTER,
                 "a setter taking one integer, ending in a colon like selectTab:"), "integer_setter"),
             top = placement == "top",
+            style = style_symbol,
+            divided = segmented.divided == true,
         }
     end
     if source.bottom_button ~= nil then

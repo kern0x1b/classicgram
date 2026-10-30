@@ -11,7 +11,7 @@ function description()
             changed = "searchTextChanged:",
             status = "searchStatusText",
         },
-        segmented = {items = "scopeSegments", selected = "scopeIndex", select = "selectScope:", placement = "header"},
+        segmented = {items = "scopeSegments", selected = "scopeIndex", select = "selectScope:", placement = "header", style = "scopePlates", divided = true},
         section_list = "searchSections",
     }
 end

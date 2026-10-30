@@ -1,5 +1,5 @@
 #import "TGTableScreenController.h"
-#import "TGButtonGroupSwitch.h"
+#import "TGSegmentedSwitch.h"
 #import "TGGroupedCaption.h"
 #import "TGIcons.h"
 #import "TGListBackground.h"
@@ -34,7 +34,7 @@
 @property (nonatomic, strong) UILabel *tableSearchStatusLabel;
 @property (nonatomic, strong) UIView *tableEmptyView;
 @property (nonatomic, assign) CGFloat tableHeaderHeight;
-@property (nonatomic, strong) TGButtonGroupSwitch *tableSegmentedControl;
+@property (nonatomic, strong) TGSegmentedSwitch *tableSegmentedControl;
 @property (nonatomic, strong) UIView *tableHeaderContainer;
 @property (nonatomic, strong) UIView *tableBottomBar;
 @property (nonatomic, strong) UIView *tableBottomBarLine;
@@ -294,7 +294,7 @@ static CGFloat TGTableScreenDetailLineHeight(TGTableTextStyle style) {
 		return;
 	}
 	if (!self.tableSegmentedControl) {
-		self.tableSegmentedControl = [[TGButtonGroupSwitch alloc] initWithFrame:CGRectZero];
+		self.tableSegmentedControl = [[TGSegmentedSwitch alloc] initWithStyle:self.screen.segmentedStyle divided:self.screen.segmentedDivided];
 		[self.tableSegmentedControl addTarget:self action:@selector(segmentedChanged:) forControlEvents:UIControlEventValueChanged];
 	}
 	self.tableSegmentedControl.titles = titles;
@@ -306,7 +306,7 @@ static CGFloat TGTableScreenDetailLineHeight(TGTableTextStyle style) {
 	}
 }
 
-- (void)segmentedChanged:(TGButtonGroupSwitch *)control {
+- (void)segmentedChanged:(TGSegmentedSwitch *)control {
 	if (self.screen.segmentedAction)
 		self.screen.segmentedAction(control.selectedSegmentIndex);
 }

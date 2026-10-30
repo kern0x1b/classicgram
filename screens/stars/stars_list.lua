@@ -3,7 +3,7 @@ function description()
         style = "grouped",
         fidelity = "settings_grouped",
         title = {source = "listTitle"},
-        segmented = {items = "tabTitles", selected = "selectedTab", select = "selectTab:", placement = "top"},
+        segmented = {items = "tabTitles", selected = "selectedTab", select = "selectTab:", placement = "top", style = "pillTabs"},
         sections = {
             {
                 id = "rows",
