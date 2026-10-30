@@ -1,5 +1,6 @@
 #import "TGDayCalendarView.h"
 #import "TGDateUtils.h"
+#import "TGNotificationCatalog.h"
 #import "TDLib.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -309,16 +310,12 @@ directMessagesTopicId:(int64_t)directMessagesTopicId
 	sOpenCalendar = view;
 
 	__weak TGDayCalendarView *weakView = view;
-	view->_backgroundDismissObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:UIApplicationDidEnterBackgroundNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong TGDayCalendarView *strongView = weakView;
-					if (!strongView)
-						return;
-					[strongView externalDismiss];
-				}];
+	view->_backgroundDismissObserverToken = [TGApplicationDidEnterBackground observe:^{
+		__strong TGDayCalendarView *strongView = weakView;
+		if (!strongView)
+			return;
+		[strongView externalDismiss];
+	}];
 	[view present];
 }
 

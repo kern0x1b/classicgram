@@ -1,5 +1,6 @@
 #import "TGSnackbar.h"
 #import "TGLocalization.h"
+#import "TGNotificationCatalog.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
@@ -121,26 +122,18 @@ static TGSnackbar *sOpenBar = nil;
 	[[NSRunLoop mainRunLoop] addTimer:bar->_tick forMode:NSRunLoopCommonModes];
 
 	__weak TGSnackbar *weakBar = bar;
-	bar->_backgroundLeavingObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:UIApplicationDidEnterBackgroundNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong TGSnackbar *strongBar = weakBar;
-					if (!strongBar)
-						return;
-					[strongBar appLeaving];
-				}];
-	bar->_terminateLeavingObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:UIApplicationWillTerminateNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong TGSnackbar *strongBar = weakBar;
-					if (!strongBar)
-						return;
-					[strongBar appLeaving];
-				}];
+	bar->_backgroundLeavingObserverToken = [TGApplicationDidEnterBackground observe:^{
+		__strong TGSnackbar *strongBar = weakBar;
+		if (!strongBar)
+			return;
+		[strongBar appLeaving];
+	}];
+	bar->_terminateLeavingObserverToken = [TGApplicationWillTerminate observe:^{
+		__strong TGSnackbar *strongBar = weakBar;
+		if (!strongBar)
+			return;
+		[strongBar appLeaving];
+	}];
 }
 
 - (void)appLeaving {

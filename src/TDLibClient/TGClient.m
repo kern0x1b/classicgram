@@ -1,5 +1,6 @@
 #import "TGResultIsError.h"
 #import "TGAuthorizationRoute.h"
+#import "TGNotificationCatalog.h"
 #import "TGFloodWaitMessage.h"
 #import "TGRedactedRequestForLogging.h"
 #import "TGClient+Private.h"
@@ -454,23 +455,17 @@ static TGClient *gSharedInstanceOverride = nil;
 	self.applicationStateWatched = YES;
 	__weak typeof(self) weakSelf = self;
 	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
-	[centre addObserverForName:UIApplicationDidEnterBackgroundNotification object:nil
-						 queue:[NSOperationQueue mainQueue]
-					usingBlock:^(NSNotification *__unused note) {
-						weakSelf.idlePolling = YES;
-						[weakSelf setSelfOnline:NO];
-					}];
-	[centre addObserverForName:UIApplicationWillEnterForegroundNotification object:nil
-						 queue:[NSOperationQueue mainQueue]
-					usingBlock:^(NSNotification *__unused note) {
-						weakSelf.idlePolling = NO;
-						[weakSelf setSelfOnline:YES];
-					}];
-	[centre addObserverForName:UIApplicationDidBecomeActiveNotification object:nil
-						 queue:[NSOperationQueue mainQueue]
-					usingBlock:^(NSNotification *__unused note) {
-						[weakSelf replayDeferredChatListUpdate];
-					}];
+	[TGApplicationDidEnterBackground observeOnMainQueue:^{
+		weakSelf.idlePolling = YES;
+		[weakSelf setSelfOnline:NO];
+	}];
+	[TGApplicationWillEnterForeground observeOnMainQueue:^{
+		weakSelf.idlePolling = NO;
+		[weakSelf setSelfOnline:YES];
+	}];
+	[TGApplicationDidBecomeActive observeOnMainQueue:^{
+		[weakSelf replayDeferredChatListUpdate];
+	}];
 }
 
 - (void)replayDeferredChatListUpdate {

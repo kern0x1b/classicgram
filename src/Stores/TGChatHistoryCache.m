@@ -1,5 +1,6 @@
 #import "TGChatHistoryCache.h"
 #import "TGChatHistoryCacheFileName.h"
+#import "TGNotificationCatalog.h"
 #import "TGVersionedCache.h"
 #import "TDLib.h"
 #import <UIKit/UIKit.h>
@@ -122,26 +123,18 @@ static id TGChatHistoryPlistSafe(id value) {
 	_keysByAge = [NSMutableArray array];
 	_loadGroup = dispatch_group_create();
 	__weak typeof(self) weakSelf = self;
-	_memoryWarningObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:UIApplicationDidReceiveMemoryWarningNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf clear];
-				}];
-	_didEnterBackgroundObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:UIApplicationDidEnterBackgroundNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf persist];
-				}];
+	_memoryWarningObserverToken = [TGApplicationDidReceiveMemoryWarning observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf clear];
+	}];
+	_didEnterBackgroundObserverToken = [TGApplicationDidEnterBackground observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf persist];
+	}];
 	[self scheduleLoad];
 	return self;
 }

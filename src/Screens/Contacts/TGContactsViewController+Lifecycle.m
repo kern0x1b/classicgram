@@ -1,5 +1,6 @@
 #import "TDError.h"
 #import "TGContactsViewControllerInternal.h"
+#import "TGNotificationCatalog.h"
 #import "TGContactsService.h"
 #import "TGTheme.h"
 
@@ -24,16 +25,12 @@
 						return;
 					[strongSelf userStatusChanged:note];
 				}];
-	self.addressBookOrderMayHaveChangedObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:UIApplicationWillEnterForegroundNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf addressBookOrderMayHaveChanged];
-				}];
+	self.addressBookOrderMayHaveChangedObserverToken = [TGApplicationWillEnterForeground observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf addressBookOrderMayHaveChanged];
+	}];
 	self.contactsDidChangeObserverToken = [[NSNotificationCenter defaultCenter]
 		addObserverForName:[TGContactsService contactsDidChangeNotificationName]
 					object:nil

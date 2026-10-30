@@ -1,5 +1,6 @@
 #import "TDError.h"
 #import "TDLib.h"
+#import "TGNotificationCatalog.h"
 #import "TGMediaFullscreenControllerInternal.h"
 #import "TGMediaPageView.h"
 #import "TGClient+Files.h"
@@ -433,16 +434,12 @@
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	_backgroundObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:UIApplicationDidEnterBackgroundNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					typeof(self) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf stopInlinePlayer];
-				}];
+	_backgroundObserverToken = [TGApplicationDidEnterBackground observe:^{
+		typeof(self) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf stopInlinePlayer];
+	}];
 }
 
 - (void)removeBackgroundObserver {

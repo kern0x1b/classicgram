@@ -1,5 +1,6 @@
 #import "TGVideoStickerView.h"
 #import "TGWebMStickerDecoder.h"
+#import "TGNotificationCatalog.h"
 
 static dispatch_queue_t TGVideoStickerDecodeQueue(void) {
 	static dispatch_queue_t queue;
@@ -57,17 +58,11 @@ static dispatch_queue_t TGVideoStickerDecodeQueue(void) {
 
 	__weak typeof(self) weakSelf = self;
 	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
-	self.didEnterBackgroundObserverToken = [centre addObserverForName:UIApplicationDidEnterBackgroundNotification
-															   object:nil
-																queue:nil
-														   usingBlock:^(NSNotification *note) {
+	self.didEnterBackgroundObserverToken = [TGApplicationDidEnterBackground observe:^{
 		weakSelf.appActive = NO;
 		[weakSelf updatePlaybackState];
 	}];
-	self.willEnterForegroundObserverToken = [centre addObserverForName:UIApplicationWillEnterForegroundNotification
-																object:nil
-																 queue:nil
-															usingBlock:^(NSNotification *note) {
+	self.willEnterForegroundObserverToken = [TGApplicationWillEnterForeground observe:^{
 		weakSelf.appActive = YES;
 		[weakSelf updatePlaybackState];
 	}];

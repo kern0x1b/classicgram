@@ -1,5 +1,6 @@
 #import "TGGifPickerViewController.h"
 #import "TGIcons.h"
+#import "TGNotificationCatalog.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 
@@ -562,20 +563,12 @@ static NSCache *TGGifVideoStillMemory(void) {
 		cache = [[NSCache alloc] init];
 		cache.countLimit = 40;
 		cache.totalCostLimit = 4 * 1024 * 1024;
-		[[NSNotificationCenter defaultCenter]
-			addObserverForName:UIApplicationDidReceiveMemoryWarningNotification
-						object:nil
-						 queue:[NSOperationQueue mainQueue]
-					usingBlock:^(NSNotification *__unused note) {
-						[cache removeAllObjects];
-					}];
-		[[NSNotificationCenter defaultCenter]
-			addObserverForName:UIApplicationDidEnterBackgroundNotification
-						object:nil
-						 queue:[NSOperationQueue mainQueue]
-					usingBlock:^(NSNotification *__unused note) {
-						[cache removeAllObjects];
-					}];
+		[TGApplicationDidReceiveMemoryWarning observeOnMainQueue:^{
+			[cache removeAllObjects];
+		}];
+		[TGApplicationDidEnterBackground observeOnMainQueue:^{
+			[cache removeAllObjects];
+		}];
 	});
 	return cache;
 }

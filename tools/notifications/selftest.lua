@@ -51,6 +51,8 @@ if header:find("TGMovie", 1, true) then raise("an unsupported name gets no class
 
 expect(source, "#import \"TDPoll.h\"", "an object class's header is imported")
 expect(source, "static NSString *const TGAlphaDidChangeName = @\"TGAlphaDidChangeNotification\";", "the name constant holds the catalog name")
+expect(source, "addObserverForName:UIApplicationDidBecomeActiveNotification", "a system name is observed by the platform's own constant")
+if source:find("TGApplicationDidBecomeActiveName", 1, true) then raise("a system name gets no alias constant") end
 expect(source, "info[@\"chatId\"] = @(chatId);", "a required scalar is boxed into the payload")
 expect(source, "if (text)\n\t\tinfo[@\"action\"] = text;", "an optional field is written only when present")
 expect(source, "info[@\"action\"]", "a field posts under its key")

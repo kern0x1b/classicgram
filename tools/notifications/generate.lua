@@ -128,7 +128,7 @@ local function entry_model(entry, problems, declared)
         payload = payload,
         system = entry.system == true,
         fields = fields,
-        constant = class .. "Name",
+        constant = entry.system and name or (class .. "Name"),
     }
 end
 
@@ -229,7 +229,7 @@ end
 local function constants(models)
     local out = {}
     for _, model in ipairs(models) do
-        if not model.unsupported then
+        if not model.unsupported and not model.system then
             out[#out + 1] = "static NSString *const " .. model.constant .. " = @\"" .. model.name .. "\";"
         end
     end
