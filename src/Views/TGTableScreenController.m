@@ -161,7 +161,7 @@ static CGFloat TGTableScreenDetailLineHeight(TGTableTextStyle style) {
 			[right insertObject:item atIndex:0];
 	}
 	if (right.count == 0 && self.screen.editable)
-		[right addObject:self.editButtonItem];
+		[right addObject:[self editBarItem]];
 	self.navigationItem.rightBarButtonItems = right.count ? right : nil;
 }
 
@@ -180,6 +180,22 @@ static CGFloat TGTableScreenDetailLineHeight(TGTableTextStyle style) {
 	UIActivityIndicatorView *spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray];
 	[spinner startAnimating];
 	return [[UIBarButtonItem alloc] initWithCustomView:spinner];
+}
+
+- (UIBarButtonItem *)editBarItem {
+	BOOL editing = self.isEditing;
+	return [TGIcons headerBarButtonItemWithTitle:(editing ? TGStr_Common_Done() : TGStr_Common_Edit())
+											bold:editing target:self action:@selector(editToggled)];
+}
+
+- (void)editToggled {
+	[self setEditing:!self.isEditing animated:YES];
+}
+
+- (void)setEditing:(BOOL)editing animated:(BOOL)animated {
+	[super setEditing:editing animated:animated];
+	if (self.isViewLoaded)
+		[self updateBarItems];
 }
 
 - (void)updateRefreshControl {
