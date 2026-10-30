@@ -1,6 +1,7 @@
 #import "tg_preference_flags_tests.h"
 #import "../../src/Utilities/TGPreferenceFlags.h"
 #import "../../src/Utilities/TGPreferenceFaultNotice.h"
+#import "../../src/Services/TGStickerSuggestMode.h"
 #import "TGPreferences.h"
 #import "TGStrings.h"
 
@@ -232,6 +233,44 @@ TGTestOutcome TGPreferenceFlagsTestResetNoticeMessageText(void) {
 
 	TGTestExpectTrue(&outcome, [TGStr_Toast_SettingReset(@"Chat List") isEqualToString:@"Setting Chat List was invalid and has been reset"],
 			"the notice names the setting and says it was reset");
+	return outcome;
+}
+
+TGTestOutcome TGPreferenceFlagsTestStickersSuggestModeCases(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	TGPreferenceFlagsCaptureNotices();
+	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+
+	TGPreferenceFlagsForget(@"TGStickerSuggestMode");
+	TGTestExpectEqualInteger(&outcome, TGStickersSuggestMode(), TGStickerSuggestModeAll,
+			"a suggest mode that was never set is all sets");
+	TGTestExpectTrue(&outcome, [defaults objectForKey:@"TGStickerSuggestMode"] == nil,
+			"and reading it writes nothing");
+	TGTestExpectEqualInteger(&outcome, TGPreferenceFlagsNoticeCount, 0,
+			"and shows no notice");
+
+	[TGPreferences setStickersSuggestMode:TGStickerSuggestModeInstalled];
+	TGTestExpectEqualInteger(&outcome, TGStickersSuggestMode(), TGStickerSuggestModeInstalled,
+			"a mode in the list is read back");
+
+	[defaults setInteger:7 forKey:@"TGStickerSuggestMode"];
+	TGTestExpectEqualInteger(&outcome, TGStickersSuggestMode(), TGStickerSuggestModeAll,
+			"an out-of-range stored mode reads as the declared default once it is reset");
+	TGTestExpectTrue(&outcome, [defaults objectForKey:@"TGStickerSuggestMode"] == nil,
+			"and the stored value is removed");
+	TGTestExpectEqualInteger(&outcome, TGPreferenceFlagsNoticeCount, 1,
+			"the user is told once");
+	TGTestExpectTrue(&outcome, [TGPreferenceFlagsNoticeText isEqualToString:TGStr_Toast_SettingReset(TGStr_Stickers_SuggestStickers())],
+			"with the title of the setting");
+	TGStickersSuggestMode();
+	TGTestExpectEqualInteger(&outcome, TGPreferenceFlagsNoticeCount, 1,
+			"and not again on the next read");
+
+	TGTestExpectTrue(&outcome, TGPreferenceFlagsSetterRaises(^{ [TGPreferences setStickersSuggestMode:3]; }),
+			"a suggest mode outside its list raises instead of being stored");
+	TGTestExpectTrue(&outcome, [defaults objectForKey:@"TGStickerSuggestMode"] == nil,
+			"and nothing is written for it");
+	TGPreferenceFlagsForget(@"TGStickerSuggestMode");
 	return outcome;
 }
 

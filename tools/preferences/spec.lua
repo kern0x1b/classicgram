@@ -50,6 +50,7 @@ function preferences()
             {name = "reactionNotificationSoundId", key = "TGReactionNotificationSoundId", type = "int64", default = 0, scope = "account"},
             {name = "chatListLayout", key = "TGChatListLayout", type = "string", default = "b", valid = {"a", "b"}},
             {name = "voicePlaybackRate", key = "TGVoicePlaybackRate", type = "double", default = 1.0, valid = {1.0, 1.5, 2.0}},
+            {name = "stickersSuggestMode", key = "TGStickerSuggestMode", type = "int", default = 0, valid = {0, 1, 2}},
         },
     }
 end
@@ -57,7 +58,6 @@ end
 function exceptions()
     return {
         {key = "TGStoriesEnabled", files = {"src/Utilities/TGPreferenceFlags.m"}, reason = "the never-set default is the device tier, decided at runtime"},
-        {key = "TGStickerSuggestMode", files = {"src/Services/TGStickerCatalogService.m", "src/Screens/Stickers/TGStickersViewController+Actions.m", "src/Screens/Stickers/TGStickersViewController+Loading.m"}, reason = "validated enum: an out-of-range value falls back to all, and the screen writes all on first read"},
         {key = "messageFontSize", files = {"src/Theme/TGTheme.m"}, reason = "clamped to the font size table; a non-positive stored value falls back to the default size"},
         {key = "TGNotificationToneId", files = {"src/Storage/TGNotificationManager.m"}, reason = "validated against the built-in tones: an unknown value falls back to the system tone, and an unknown tone is removed on set"},
         {key = "TGStoryReactionSource", files = {"src/Screens/Stories/TGStorySettingsViewController.m", "src/TDLibClient/TGClient+Notifications.m"}, reason = "never-set means all in story settings and contacts in the notification draft; one stored key cannot carry both defaults"},

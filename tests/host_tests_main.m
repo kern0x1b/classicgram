@@ -1668,6 +1668,8 @@ int main(void) {
 				TGPreferenceFlagsTestResetNoticeMessageText},
 			{"preference_flags_notice_waits_for_a_window_then_presents_once",
 				TGPreferenceFlagsTestNoticeWaitsForAWindowThenPresentsOnce},
+			{"preference_flags_stickers_suggest_mode_cases",
+				TGPreferenceFlagsTestStickersSuggestModeCases},
 			{"internal_link_username_reads_public_chat_links",
 				TGInternalLinkUsernameTestReadsPublicChatLinks},
 			{"plain_emoji_text_drops_what_the_system_cannot_draw",
