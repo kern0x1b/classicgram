@@ -766,6 +766,7 @@ check("nofallback", {"xmake", "lua", "tools/strings/nofallback.lua", "--check"},
 check("nofallback-self-test", {"xmake", "lua", "tools/strings/nofallback.lua", "--self-test"}, {})
 check("table-controller-properties", {"xmake", "lua", "tools/screens/hierarchy_check.lua"}, {})
 check("screens-self-test", {"xmake", "lua", "tools/screens/selftest.lua"}, {})
+check("screen-selectors", {"xmake", "lua", "tools/screens/selector_check.lua"}, {})
 check("service-facade", {"xmake", "lua", "tools/lint/lint.lua", "service-facade"}, {"src/Services/**.h", "src/Services/**.m", "src/TDLibClient/TGClient*.h", "services/**.lua", "tools/services/**.lua", "tools/lint/service_facade.lua"})
 check("feature-coverage", {"xmake", "lua", "tools/coverage/coverage.lua", "--check"}, {"src/**.m", "src/**.mm", "src/**.h", "tdlib/td_api.tl", "tools/coverage/allowlist.txt"})
 check("feature-repository",{"xmake", "lua", "tools/tdlib/repository.lua", "--check"}, {"tdlib/td_api.tl", "src/TDLibClient/TGUpdateRoute.m", "tools/tdlib/repository.lua", "tools/tdlib/repository_spec.lua"})
