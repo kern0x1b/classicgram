@@ -234,6 +234,7 @@ local host_sources = {
     "../src/Utilities/TGPreferenceFlags.m",
     "../src/Utilities/TGPreferenceFaultNotice.m",
     "../src/Services/TGStickerSuggestMode.m",
+    "../src/Storage/TGNotificationTone.m",
     "../src/Utilities/TGDevice.m",
     "../src/Utilities/TGByteFormat.m",
     "../src/Utilities/TGContactName.m",

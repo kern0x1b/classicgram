@@ -14,5 +14,6 @@ TGTestOutcome TGPreferenceFlagsTestSettersRejectValuesOutsideTheirLists(void);
 TGTestOutcome TGPreferenceFlagsTestResetNoticeMessageText(void);
 TGTestOutcome TGPreferenceFlagsTestNoticeWaitsForAWindowThenPresentsOnce(void);
 TGTestOutcome TGPreferenceFlagsTestStickersSuggestModeCases(void);
+TGTestOutcome TGPreferenceFlagsTestNotificationToneCases(void);
 
 #endif

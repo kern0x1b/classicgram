@@ -7,6 +7,7 @@
 #import "TGClient+Notifications.h"
 #import "TGNotificationExceptionsViewController.h"
 #import "TGNotificationManager.h"
+#import "TGNotificationTone.h"
 #import "TGNotificationSoundsViewController.h"
 #import "TGNotificationToneViewController.h"
 #import "TGPreferenceFlags.h"
@@ -412,7 +413,7 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 	__weak typeof(self) weakSelf = self;
 	TGTableRow *tone = [TGTableRow disclosureRowWithIdentifier:@"sounds.tone"
 		title:TGStr_Notifications_TextTone()
-		detail:[TGNotificationManager nameForToneId:[TGNotificationManager selectedToneId]]
+		detail:[TGNotificationTone nameForToneId:[TGNotificationTone selectedToneId]]
 		action:^{
 			[weakSelf openNotificationTone];
 		}];

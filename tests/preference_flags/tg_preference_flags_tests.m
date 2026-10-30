@@ -2,6 +2,8 @@
 #import "../../src/Utilities/TGPreferenceFlags.h"
 #import "../../src/Utilities/TGPreferenceFaultNotice.h"
 #import "../../src/Services/TGStickerSuggestMode.h"
+#import "../../src/Storage/TGNotificationTone.h"
+#import "TGAccountManager.h"
 #import "TGPreferences.h"
 #import "TGStrings.h"
 
@@ -271,6 +273,53 @@ TGTestOutcome TGPreferenceFlagsTestStickersSuggestModeCases(void) {
 	TGTestExpectTrue(&outcome, [defaults objectForKey:@"TGStickerSuggestMode"] == nil,
 			"and nothing is written for it");
 	TGPreferenceFlagsForget(@"TGStickerSuggestMode");
+	return outcome;
+}
+
+TGTestOutcome TGPreferenceFlagsTestNotificationToneCases(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	TGPreferenceFlagsCaptureNotices();
+	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+	NSString *key = [TGAccountManager defaultsKey:@"TGNotificationToneId"];
+
+	[defaults removeObjectForKey:key];
+	TGTestExpectEqualLongLong(&outcome, [TGNotificationTone selectedToneId], TGNotificationToneSystem,
+			"a tone that was never chosen is the system tone");
+	TGTestExpectTrue(&outcome, [defaults objectForKey:key] == nil,
+			"and reading it writes nothing");
+	TGTestExpectEqualInteger(&outcome, TGPreferenceFlagsNoticeCount, 0,
+			"and shows no notice");
+
+	[TGNotificationTone setSelectedToneId:5];
+	TGTestExpectEqualLongLong(&outcome, [TGNotificationTone selectedToneId], 5,
+			"a built-in tone is read back");
+	TGTestExpectTrue(&outcome, [[TGNotificationTone nameForToneId:5] isEqualToString:TGStr_NotificationsSound_Bell()],
+			"and named from the built-in list");
+
+	[TGNotificationTone setSelectedToneId:TGNotificationToneSystem];
+	TGTestExpectEqualLongLong(&outcome, [TGNotificationTone selectedToneId], TGNotificationToneSystem,
+			"the system tone is stored and read back");
+	TGTestExpectTrue(&outcome, [[TGNotificationTone nameForToneId:TGNotificationToneSystem] isEqualToString:TGStr_UserInfo_NotificationsDefault()],
+			"and named as the default");
+
+	[defaults setObject:@42 forKey:key];
+	TGTestExpectEqualLongLong(&outcome, [TGNotificationTone selectedToneId], TGNotificationToneSystem,
+			"a tone that is not in the list reads as the system tone once it is reset");
+	TGTestExpectTrue(&outcome, [defaults objectForKey:key] == nil,
+			"and the stored value is removed");
+	TGTestExpectEqualInteger(&outcome, TGPreferenceFlagsNoticeCount, 1,
+			"the user is told once");
+	TGTestExpectTrue(&outcome, [TGPreferenceFlagsNoticeText isEqualToString:TGStr_Toast_SettingReset(TGStr_Notifications_TextTone())],
+			"with the title of the setting");
+	[TGNotificationTone selectedToneId];
+	TGTestExpectEqualInteger(&outcome, TGPreferenceFlagsNoticeCount, 1,
+			"and not again on the next read");
+
+	TGTestExpectTrue(&outcome, TGPreferenceFlagsSetterRaises(^{ [TGNotificationTone setSelectedToneId:42]; }),
+			"a tone outside the list raises instead of being stored");
+	TGTestExpectTrue(&outcome, [defaults objectForKey:key] == nil,
+			"and nothing is written for it");
+	[defaults removeObjectForKey:key];
 	return outcome;
 }
 

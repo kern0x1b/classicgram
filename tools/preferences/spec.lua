@@ -51,6 +51,7 @@ function preferences()
             {name = "chatListLayout", key = "TGChatListLayout", type = "string", default = "b", valid = {"a", "b"}},
             {name = "voicePlaybackRate", key = "TGVoicePlaybackRate", type = "double", default = 1.0, valid = {1.0, 1.5, 2.0}},
             {name = "stickersSuggestMode", key = "TGStickerSuggestMode", type = "int", default = 0, valid = {0, 1, 2}},
+            {name = "notificationToneId", key = "TGNotificationToneId", type = "int64", default = -1, scope = "account", valid = {-1, 0, 3, 4, 5, 6, 7, 8, 9}},
         },
     }
 end
@@ -59,7 +60,6 @@ function exceptions()
     return {
         {key = "TGStoriesEnabled", files = {"src/Utilities/TGPreferenceFlags.m"}, reason = "the never-set default is the device tier, decided at runtime"},
         {key = "messageFontSize", files = {"src/Theme/TGTheme.m"}, reason = "clamped to the font size table; a non-positive stored value falls back to the default size"},
-        {key = "TGNotificationToneId", files = {"src/Storage/TGNotificationManager.m"}, reason = "validated against the built-in tones: an unknown value falls back to the system tone, and an unknown tone is removed on set"},
         {key = "TGStoryReactionSource", files = {"src/Screens/Stories/TGStorySettingsViewController.m", "src/TDLibClient/TGClient+Notifications.m"}, reason = "never-set means all in story settings and contacts in the notification draft; one stored key cannot carry both defaults"},
         {key = "TGChatScrollPositions", files = {"src/Screens/ChatList/TGChatListViewController+Search.m", "src/Screens/Chat/TGChatViewController+Data.m"}, reason = "a dictionary of chat positions keyed by chat id, read by the chat list and written by the chat"},
         {key = "TGSearchRecentPeers", files = {"src/Screens/Search/TGSearchViewController.m", "src/Screens/Search/TGSearchViewController+Searching.m"}, reason = "an array of recent peer records"},
