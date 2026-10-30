@@ -602,10 +602,10 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupChatMember: {
-			NSNumber *memberChatId = obj[@"chat_id"];
-			int64_t affectedUserId = [obj[@"new_chat_member"][@"member_id"][@"user_id"] longLongValue];
-			if (memberChatId && affectedUserId)
-				[TGChatMemberDidChange postObject:memberChatId chatId:memberChatId.longLongValue userId:affectedUserId];
+			TDUpdateChatMember *update = [TDUpdateChatMember objectWithJSON:obj];
+			TDMessageSender *member = update.tdNewChatMember.memberId;
+			int64_t affectedUserId = member.kind == TDMessageSenderKindMessageSenderUser ? ((TDMessageSenderUser *)member).userId : 0;
+			[TGChatMemberDidChange postObject:@(update.chatId) chatId:update.chatId userId:affectedUserId];
 			break;
 		}
 		case TGUpdateGroupChatPermissions: {
@@ -648,13 +648,9 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupChatActionBar: {
-			NSNumber *actionBarChatId = obj[@"chat_id"];
+			TDUpdateChatActionBar *update = [TDUpdateChatActionBar objectWithJSON:obj];
 			[self applyChatUpdate:obj];
-			NSDictionary *actionBar = TGChatActionBarInfo(obj[@"action_bar"]);
-			if (actionBarChatId)
-				[TGChatActionBarDidChange postObject:actionBarChatId
-											  chatId:actionBarChatId.longLongValue
-										   actionBar:[actionBar isKindOfClass:NSDictionary.class] ? actionBar : nil];
+			[TGChatActionBarDidChange postObject:@(update.chatId) chatId:update.chatId actionBar:TGChatActionBarInfo(obj[@"action_bar"])];
 			break;
 		}
 		case TGUpdateGroupConnectionState:

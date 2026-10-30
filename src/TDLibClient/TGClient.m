@@ -71,10 +71,10 @@ static const NSTimeInterval kRequestDeadline = 300.0;
 
 NSDictionary *TGChatActionBarInfo(id actionBar) {
 	if (![actionBar isKindOfClass:NSDictionary.class])
-		return (NSDictionary *)[NSNull null];
+		return nil;
 	NSString *kind = actionBar[@"@type"];
 	if (![kind isKindOfClass:NSString.class])
-		return (NSDictionary *)[NSNull null];
+		return nil;
 	NSMutableDictionary *info = [NSMutableDictionary dictionaryWithDictionary:actionBar];
 	info[@"kind"] = kind;
 	return info;
