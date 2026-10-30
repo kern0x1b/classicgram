@@ -444,6 +444,9 @@ function implementation(model)
     if model.editable then
         add(lines, "\tscreen.editable = YES;")
     end
+    if model.editable_left then
+        add(lines, "\tscreen.editableLeft = YES;")
+    end
     emit_bar_items(lines, "left", model.bar_left_items)
     emit_bar_items(lines, "right", model.bar_right_items)
     if model.reveals_checked then

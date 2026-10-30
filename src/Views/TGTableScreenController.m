@@ -152,6 +152,8 @@ static CGFloat TGTableScreenDetailLineHeight(TGTableTextStyle style) {
 	}
 	if (self.screen.closesWithDone && self.screen.leftBarItems.count == 0)
 		[left addObject:[TGIcons headerBarButtonItemWithTitle:TGStr_Common_Done() bold:YES target:self action:@selector(doneTapped)]];
+	if (left.count == 0 && self.screen.editable && self.screen.editableLeft)
+		[left addObject:[self editBarItem]];
 	self.navigationItem.leftBarButtonItems = left.count ? left : nil;
 
 	NSMutableArray *right = [NSMutableArray array];
@@ -160,7 +162,7 @@ static CGFloat TGTableScreenDetailLineHeight(TGTableTextStyle style) {
 		if (item)
 			[right insertObject:item atIndex:0];
 	}
-	if (right.count == 0 && self.screen.editable)
+	if (right.count == 0 && self.screen.editable && !self.screen.editableLeft)
 		[right addObject:[self editBarItem]];
 	self.navigationItem.rightBarButtonItems = right.count ? right : nil;
 }

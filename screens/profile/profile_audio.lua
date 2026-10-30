@@ -2,6 +2,7 @@ function description()
     return {
         style = "grouped",
         fidelity = "media_list",
+        editable = "left",
         title = {key = "Attachment.ProfileMusic"},
         right = {title = {key = "Common.Add"}, action = "addTapped", bold = false},
         sections = {

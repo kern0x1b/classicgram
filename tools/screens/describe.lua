@@ -1338,8 +1338,8 @@ function screen(name, source, english, presets, types)
     if source.done ~= nil and type(source.done) ~= "boolean" then
         raise(context .. ": done must be true or false, got '" .. tostring(source.done) .. "'")
     end
-    if source.editable ~= nil and type(source.editable) ~= "boolean" then
-        raise(context .. ": editable must be true or false, got '" .. tostring(source.editable) .. "'")
+    if source.editable ~= nil and source.editable ~= true and source.editable ~= false and source.editable ~= "left" then
+        raise(context .. ": editable must be true, false or left, got '" .. tostring(source.editable) .. "'")
     end
     if source.data_source ~= nil and (type(source.data_source) ~= "string" or not source.data_source:match("^TG%u%w*DataSource$")) then
         raise(context .. ": data_source must name the data source class, TG<Name>DataSource, got '" .. tostring(source.data_source) .. "'")
@@ -1372,7 +1372,8 @@ function screen(name, source, english, presets, types)
         copied = copied,
         fidelity = fidelity,
         closes = source.done == true,
-        editable = source.editable == true,
+        editable = source.editable == true or source.editable == "left",
+        editable_left = source.editable == "left",
         table_style = source.style == "plain" and "TGTableStylePlain" or "TGTableStyleGrouped",
         style_getter = style_getter,
         style_function = class .. "Style",
@@ -1467,6 +1468,9 @@ function screen(name, source, english, presets, types)
     end
     if #model.bar_right_items > 0 and source.editable == true then
         raise(context .. ": a right bar item replaces the edit button, give editable or right, not both")
+    end
+    if #model.bar_left_items > 0 and source.editable == "left" then
+        raise(context .. ": a left bar item replaces the edit button, give editable left or left, not both")
     end
     if source.section_list ~= nil then
         model.section_list = register(registry, context, selector(context, "section_list", source.section_list, GETTER,

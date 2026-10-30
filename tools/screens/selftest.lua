@@ -1188,11 +1188,30 @@ refuses("a remove names a setter taking the index", "device", with_dynamic({id =
     {"section 'tiers' remove", "setter must name a setter of the data source taking one row index"})
 refuses("a remove names its swipe title", "device", with_dynamic({id = "tiers", dynamic = "capabilityRows",
     remove = {setter = "removeRowAt:"}}), {"section 'tiers'", "needs a title for the swipe button"})
-refuses("editable is true or false", "device", (function ()
+refuses("editable is true, false or left", "device", (function ()
     local source = base()
     source.editable = "yes"
     return source
-end)(), {"editable must be true or false, got 'yes'"})
+end)(), {"editable must be true, false or left, got 'yes'"})
+local left_edit = accepts("an edit button can sit on the left beside a right item", "device", (function ()
+    local source = base()
+    source.editable = "left"
+    source.right = {title = {key = "Device.Model"}, action = "forget"}
+    return source
+end)())
+if left_edit then
+    local implementation = emit.implementation(left_edit)
+    check(string.find(implementation, "screen.editableLeft = YES;", 1, true) ~= nil,
+        "an edit button on the left is emitted as the left edit")
+    check(string.find(implementation, "screen.editable = YES;", 1, true) ~= nil,
+        "an edit button on the left is still an editable screen")
+end
+refuses("an edit button on the left needs no left bar item", "device", (function ()
+    local source = base()
+    source.editable = "left"
+    source.left = {title = {key = "Device.Tier"}, action = "reset"}
+    return source
+end)(), {"a left bar item replaces the edit button"})
 local checked_row = accepts("a value row shows a checkmark when its getter says so", "device", with_row({id = "model", kind = "value",
     title = {key = "Device.Model"}, value = "modelName", checked = "isNotifying"}))
 if checked_row then

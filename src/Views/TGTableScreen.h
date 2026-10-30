@@ -85,6 +85,7 @@ typedef NS_ENUM(NSInteger, TGTableKeyboard) {
 @property (nonatomic, strong, readonly) NSArray *sections;
 @property (nonatomic, assign) BOOL closesWithDone;
 @property (nonatomic, assign) BOOL editable;
+@property (nonatomic, assign) BOOL editableLeft;
 @property (nonatomic, copy) NSArray *leftBarItems;
 @property (nonatomic, copy) NSArray *rightBarItems;
 @property (nonatomic, copy) NSString *searchPlaceholder;
