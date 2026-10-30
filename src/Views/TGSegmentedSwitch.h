@@ -10,5 +10,6 @@
 @property (nonatomic, copy) NSArray *titles;
 @property (nonatomic, assign) NSInteger selectedSegmentIndex;
 @property (nonatomic, assign) CGFloat inset;
+@property (nonatomic, assign) BOOL firesOnTouchDown;
 
 @end

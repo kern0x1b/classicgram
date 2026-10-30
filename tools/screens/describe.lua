@@ -36,7 +36,7 @@ local SCREEN_FIELDS = {style = true, typed = true, title = true, copied = true, 
     refresh = true, section_list = true, table_header = true,
     section_index = true, segmented = true, bottom_button = true, empty_state = true, data_source = true}
 local SEGMENTED_FIELDS = {items = true, selected = true, select = true, placement = true, style = true, divided = true,
-    background = true, inset = true, shown_above = true}
+    background = true, inset = true, shown_above = true, touch = true}
 local SEGMENTED_PLACEMENTS = {header = true, top = true, bar = true}
 local SEGMENTED_BACKGROUNDS = {
     plate = "TGSegmentedBarBackgroundPlate",
@@ -1492,6 +1492,9 @@ function screen(name, source, english, presets, types)
         if segmented.divided == true and segmented.style ~= "scopePlates" then
             raise(context .. " segmented: divided only applies to scopePlates")
         end
+        if segmented.touch ~= "down" and segmented.touch ~= "up" then
+            raise(context .. " segmented: touch must be down or up, got '" .. tostring(segmented.touch) .. "'")
+        end
         local placement = segmented.placement or "header"
         if not SEGMENTED_PLACEMENTS[placement] then
             raise(context .. " segmented: placement must be header, top or bar, got '" .. tostring(placement) .. "'")
@@ -1523,6 +1526,7 @@ function screen(name, source, english, presets, types)
             background = SEGMENTED_BACKGROUNDS[segmented.background],
             inset = segmented.inset,
             shown_above = segmented.shown_above,
+            touch_down = segmented.touch == "down",
             style = style_symbol,
             divided = segmented.divided == true,
         }

@@ -55,6 +55,18 @@ static UIView *TGSegmentedMakeGroupDivider(void) {
 	[self updateSegments];
 }
 
+- (void)setFiresOnTouchDown:(BOOL)firesOnTouchDown {
+	_firesOnTouchDown = firesOnTouchDown;
+	for (UIButton *button in self.segmentButtons) {
+		[button removeTarget:self action:@selector(segmentTapped:) forControlEvents:UIControlEventAllTouchEvents];
+		[button addTarget:self action:@selector(segmentTapped:) forControlEvents:[self segmentEvents]];
+	}
+}
+
+- (UIControlEvents)segmentEvents {
+	return self.firesOnTouchDown ? UIControlEventTouchDown : UIControlEventTouchUpInside;
+}
+
 - (BOOL)hasDividers {
 	if (self.style == TGSegmentedStyleButtonGroup)
 		return YES;
@@ -84,7 +96,7 @@ static UIView *TGSegmentedMakeGroupDivider(void) {
 	button.tag = (NSInteger)index;
 	button.adjustsImageWhenDisabled = NO;
 	button.adjustsImageWhenHighlighted = NO;
-	[button addTarget:self action:@selector(segmentTapped:) forControlEvents:UIControlEventTouchUpInside];
+	[button addTarget:self action:@selector(segmentTapped:) forControlEvents:[self segmentEvents]];
 	switch (self.style) {
 		case TGSegmentedStyleButtonGroup:
 			[self styleGroupButton:button];

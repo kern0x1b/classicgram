@@ -297,6 +297,7 @@ static CGFloat TGTableScreenDetailLineHeight(TGTableTextStyle style) {
 	}
 	if (!self.tableSegmentedControl) {
 		self.tableSegmentedControl = [[TGSegmentedSwitch alloc] initWithStyle:self.screen.segmentedStyle divided:self.screen.segmentedDivided];
+		self.tableSegmentedControl.firesOnTouchDown = self.screen.segmentedTouchDown;
 		[self.tableSegmentedControl addTarget:self action:@selector(segmentedChanged:) forControlEvents:UIControlEventValueChanged];
 	}
 	self.tableSegmentedControl.titles = titles;

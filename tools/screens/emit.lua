@@ -489,6 +489,9 @@ function implementation(model)
         if model.segmented.divided then
             add(lines, "\tscreen.segmentedDivided = YES;")
         end
+        if model.segmented.touch_down then
+            add(lines, "\tscreen.segmentedTouchDown = YES;")
+        end
     end
     if model.bottom_button then
         add(lines, "\tscreen.bottomButtonTitle = " .. getter(model.bottom_button.title) .. ";")
