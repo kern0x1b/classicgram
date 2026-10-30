@@ -210,8 +210,8 @@ static TGMessageItemResolvedInputs *TGChatRowsResolvedInputs(TGChatRowsRun *run,
 		}
 	}];
 	[run guardStage:@"resolve" key:@"service" work:^{
-		if ([flat[@"service"] boolValue])
-			resolved.serviceLineText = flat[@"serviceActor"];
+		if (presentation.isService)
+			resolved.serviceLineText = presentation.serviceActor;
 	}];
 	[run guardStage:@"resolve" key:@"reactionChips" work:^{
 		resolved.reactionChips = presentation.reactionChips;
@@ -225,9 +225,9 @@ static TGMessageItemResolvedInputs *TGChatRowsResolvedInputs(TGChatRowsRun *run,
 	return resolved;
 }
 
-static NSString *TGChatRowsReuseIdentifier(NSDictionary *flat, BOOL isAlbum) {
+static NSString *TGChatRowsReuseIdentifier(NSDictionary *flat, TGMessagePresentation *presentation, BOOL isAlbum) {
 	NSString *kind = [flat[@"kind"] isKindOfClass:NSString.class] ? flat[@"kind"] : @"";
-	BOOL isService = [flat[@"service"] boolValue];
+	BOOL isService = presentation.isService;
 	BOOL isAnimatedSticker = [TGMessageMedia mediaOf:TGMessageModel(flat)].isAnimatedSticker;
 	BOOL rendersAsSticker = [kind isEqualToString:@"messageSticker"] ||
 		[kind isEqualToString:@"messageAnimatedEmoji"] || [kind isEqualToString:@"messageDice"];
@@ -239,7 +239,7 @@ static TGMessageItem *TGChatRowsBuildItem(TGChatRowsRun *run, TGMessagePresentat
 	TGMessageItemResolvedInputs *resolved, NSDictionary *flat) {
 	__block TGMessageItem *item = nil;
 	BOOL isAlbum = presentation.albumId.length > 0;
-	NSString *reuse = TGChatRowsReuseIdentifier(flat, isAlbum);
+	NSString *reuse = TGChatRowsReuseIdentifier(flat, presentation, isAlbum);
 	[run guardStage:@"item" key:@"itemFromPresentation" work:^{
 		item = [TGMessageItemBuilder itemFromPresentation:presentation chatId:run.chatId
 			reuseIdentifier:reuse albumMembers:@[] resolved:resolved];

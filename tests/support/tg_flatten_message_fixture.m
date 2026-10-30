@@ -79,14 +79,14 @@ TGFlattenContext *TGFlattenMessageFixtureContext(void) {
 			return @"Bob";
 		return nil;
 	};
-	context.botServiceText = ^NSString *(NSDictionary *message) {
+	context.botServiceText = ^NSString *(TDMessage *message) {
 		return nil;
 	};
-	context.secretServiceText = ^NSString *(NSDictionary *message) {
-		NSString *kind = TGFlattenDictOf(TGFlattenDictOf(message)[@"content"])[@"@type"];
-		if ([kind isEqualToString:@"messageScreenshotTaken"])
+	context.secretServiceText = ^NSString *(TDMessage *message) {
+		TDMessageContentKind kind = message.content.kind;
+		if (kind == TDMessageContentKindMessageScreenshotTaken)
 			return @"Secret wording: screenshot taken";
-		if ([kind isEqualToString:@"messageChatSetMessageAutoDeleteTime"])
+		if (kind == TDMessageContentKindMessageChatSetMessageAutoDeleteTime)
 			return @"Secret wording: self-destruct timer changed";
 		return nil;
 	};

@@ -996,7 +996,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	__weak typeof(self) weakSelf = self;
 	for (TGMessagePresentation *m in self.messages) {
 		NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
-		if (!messageId || [m.flat[@"service"] boolValue])
+		if (!messageId || m.isService)
 			continue;
 		if (![m.message.content.typeName isEqualToString:@"messageText"])
 			continue;
@@ -1141,7 +1141,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 }
 
 - (NSArray *)chipsFor:(TGMessagePresentation *)m {
-	if ([m.flat[@"service"] boolValue])
+	if (m.isService)
 		return nil;
 	NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
 	NSArray *fresher = messageId ? self.reactionChips[messageId] : nil;

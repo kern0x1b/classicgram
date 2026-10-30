@@ -83,7 +83,7 @@
 	TGMessagePresentation *m = [self messageAtRow:row];
 	if (!m)
 		return;
-	if ([m.flat[@"service"] boolValue])
+	if (m.isService)
 		return;
 	if (![m.flat[@"id"] isKindOfClass:NSNumber.class])
 		return;
@@ -270,7 +270,7 @@
 	TGMessagePresentation *m = path ? [self messageAtRow:path.row] : nil;
 	if (!m)
 		return;
-	if ([m.flat[@"service"] boolValue] || ![m.flat[@"id"] isKindOfClass:NSNumber.class])
+	if (m.isService || ![m.flat[@"id"] isKindOfClass:NSNumber.class])
 		return;
 	[self sendQuickReactionToMessage:m.message.identifier];
 }

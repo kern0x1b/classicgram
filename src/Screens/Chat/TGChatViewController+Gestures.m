@@ -225,7 +225,7 @@ static UIImage *TGReplySwipeArrowImage(void) {
 	TGMessagePresentation *m = [self messageAtRow:row];
 	if (!m)
 		return NO;
-	if ([m.flat[@"service"] boolValue] || ![m.flat[@"id"] isKindOfClass:NSNumber.class])
+	if (m.isService || ![m.flat[@"id"] isKindOfClass:NSNumber.class])
 		return NO;
 	return (m.message.identifier != 0);
 }

@@ -384,18 +384,15 @@ NSString *TGComposePinnedNotice(NSString *actor, NSString *descriptor) {
 	return TGStr_Chat_PinnedNoticeFormat(actor, descriptor);
 }
 
-static NSDictionary *TGServiceAction(TGFlattenContext *context, NSDictionary *m,
-	NSDictionary *content, NSString *ctype,
+NSString *TGServiceLine(TGFlattenContext *context, TDMessage *message, NSString *ctype,
 	NSString *actor, BOOL named, BOOL mine,
 	BOOL isChannel, BOOL isSecretChat) {
 	if (!TGFlattenLength(ctype) || TGDrawableMessageKind(ctype))
 		return nil;
 
 	NSString *line = nil;
-	NSDictionary *photo = nil;
 
-	TDMessageContent *typed = [TDMessageContent objectWithJSON:content];
-	TDMessage *message = TGMessageModel(m) ?: [TDMessage objectWithJSON:m];
+	TDMessageContent *typed = message.content;
 	TDMessageContentKind contentKind = typed.kind;
 	switch (contentKind) {
 		case TDMessageContentKindMessageBasicGroupChatCreate:
@@ -419,10 +416,7 @@ static NSDictionary *TGServiceAction(TGFlattenContext *context, NSDictionary *m,
 			break;
 		}
 		case TDMessageContentKindMessageChatChangePhoto: {
-			NSDictionary *chatPhoto = [TGFlattenDictOf(content)[@"photo"] isKindOfClass:NSDictionary.class]
-				? TGFlattenDictOf(content)[@"photo"]
-				: nil;
-			BOOL animated = [TGFlattenDictOf(chatPhoto)[@"animation"] isKindOfClass:NSDictionary.class];
+			BOOL animated = ((TDMessageChatChangePhoto *)typed).photo.animation != nil;
 			if (isChannel)
 				line = animated ? TGStr_Channel_MessageVideoUpdated()
 								: TGStr_Channel_MessagePhotoUpdated();
@@ -433,7 +427,6 @@ static NSDictionary *TGServiceAction(TGFlattenContext *context, NSDictionary *m,
 			else
 				line = animated ? TGStr_Group_MessageVideoUpdated()
 								: TGStr_Group_MessagePhotoUpdated();
-			photo = chatPhoto;
 			break;
 		}
 		case TDMessageContentKindMessageChatDeletePhoto:
@@ -537,7 +530,7 @@ static NSDictionary *TGServiceAction(TGFlattenContext *context, NSDictionary *m,
 			break;
 		case TDMessageContentKindMessageScreenshotTaken:
 			if (isSecretChat && context.secretServiceText)
-				line = context.secretServiceText(m);
+				line = context.secretServiceText(message);
 			if (!TGFlattenLength(line))
 				line = mine
 					? TGStr_Notification_SecretChatMessageScreenshotSelf()
@@ -567,7 +560,7 @@ static NSDictionary *TGServiceAction(TGFlattenContext *context, NSDictionary *m,
 		}
 		case TDMessageContentKindMessageChatSetMessageAutoDeleteTime: {
 			if (isSecretChat && context.secretServiceText)
-				line = context.secretServiceText(m);
+				line = context.secretServiceText(message);
 			NSInteger seconds = ((TDMessageChatSetMessageAutoDeleteTime *)typed).messageAutoDeleteTime;
 			int64_t fromUser = ((TDMessageChatSetMessageAutoDeleteTime *)typed).fromUserId;
 			if (!TGFlattenLength(line) && isChannel) {
@@ -731,9 +724,6 @@ static NSDictionary *TGServiceAction(TGFlattenContext *context, NSDictionary *m,
 		}
 		case TDMessageContentKindMessageSuggestProfilePhoto: {
 			line = TGStr_Notification_SuggestedProfilePhoto();
-			photo = [TGFlattenDictOf(content)[@"photo"] isKindOfClass:NSDictionary.class]
-				? TGFlattenDictOf(content)[@"photo"]
-				: nil;
 			break;
 		}
 		case TDMessageContentKindMessageSuggestBirthdate: {
@@ -824,11 +814,11 @@ static NSDictionary *TGServiceAction(TGFlattenContext *context, NSDictionary *m,
 			line = TGServiceGiftLine(context, typed, actor, mine);
 	}
 	if (!TGFlattenLength(line))
-		line = context.botServiceText ? context.botServiceText(m) : nil;
+		line = context.botServiceText ? context.botServiceText(message) : nil;
 	if (!TGFlattenLength(line))
 		return nil;
 
-	return photo ? @{@"line" : line, @"photo" : photo} : @{@"line" : line};
+	return line;
 }
 
 NSString *TGMessageContentKindLabel(TDMessageContent *typed) {
@@ -1019,12 +1009,12 @@ NSString *TGMessagePreview(NSDictionary *message, TGFlattenContext *context) {
 	if (!TGFlattenLength(previewActor))
 		previewActor = TGServiceTitleForChat(context, previewActorId);
 	TDChat *previewChat = context.chatsById[TGFlattenDictOf(message)[@"chat_id"]];
-	NSDictionary *action = TGServiceAction(context, message, content, ctype,
+	NSString *serviceLine = TGServiceLine(context, [TDMessage objectWithJSON:message], ctype,
 		TGFlattenLength(previewActor) ? previewActor : TGStr_Premium_GiftedTitle_Someone(),
 		TGFlattenLength(previewActor) > 0, TGFlattenBool(TGFlattenDictOf(message)[@"is_outgoing"]),
 		TGChatIsChannel(previewChat), TGChatIsSecret(previewChat));
-	if (TGFlattenDictOf(action)[@"line"])
-		return TGFlattenDictOf(action)[@"line"];
+	if (serviceLine)
+		return serviceLine;
 
 	return TGFlattenLength(ctype) ? TGUnsupportedMessageTextValue() : @"";
 }
@@ -1050,7 +1040,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	BOOL invoicePaid = NO;
 	BOOL paidMediaUnlocked = NO;
 	NSNumber *paidMediaStarCount = @0;
-	BOOL serviceNamesAuthor = NO;
 	NSString *audioTitle = nil, *audioPerformer = nil;
 
 	int64_t actorId = TGServiceSenderId(TGFlattenDictOf(m)[@"sender_id"]);
@@ -1067,18 +1056,13 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	BOOL isSecretChat = TGChatIsSecret(chatInfo);
 
 	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(ctype);
-	NSDictionary *serviceAction = TGServiceAction(context, m, content, ctype, actorName,
+	TDMessage *typedMessage = [TDMessage objectWithJSON:m];
+	NSString *serviceLine = TGServiceLine(context, typedMessage, ctype, actorName,
 		namedActor, TGFlattenBool(TGFlattenDictOf(m)[@"is_outgoing"]), isChannelChat, isSecretChat);
 
-	if (serviceAction) {
-		extra = TGFlattenDictOf(serviceAction)[@"line"];
+	if (serviceLine) {
+		extra = serviceLine;
 		isService = YES;
-		serviceNamesAuthor = YES;
-		NSDictionary *servicePhoto = TGFlattenDictOf(serviceAction)[@"photo"];
-		NSArray *serviceSizes = TGFlattenDictOf(servicePhoto)[@"sizes"];
-		if ([serviceSizes isKindOfClass:NSArray.class] && [TGFlattenCollectionOf(serviceSizes) count]) {
-			photoFileId = TGFlattenDictOf(TGFlattenDictOf([serviceSizes lastObject])[@"photo"])[@"id"];		}
-
 	} else {
 		switch (contentKind) {
 			case TDMessageContentKindMessagePhoto: {
@@ -1378,8 +1362,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		isService = NO;
 	}
 
-	TDMessage *typedMessage = [TDMessage objectWithJSON:m];
-
 	if ([mainFile isKindOfClass:NSDictionary.class]) {
 		if (context.rememberFileState)
 			context.rememberFileState(mainFile);
@@ -1398,9 +1380,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"date" : TGFlattenDictOf(m)[@"date"] ?: @(0),
 		@"outgoing" : TGFlattenDictOf(m)[@"is_outgoing"] ?: @NO,
 		@"caption" : caption ?: @"",
-		@"service" : @(isService),
-		@"serviceNamesAuthor" : @(serviceNamesAuthor),
-		@"serviceActor" : (isService ? actorName : @""),
 
 	};
 

@@ -60,7 +60,7 @@
 
 	NSInteger unread = 0;
 	for (TGMessagePresentation *m in self.messages) {
-		if (m.message.isOutgoing || [m.flat[@"service"] boolValue])
+		if (m.message.isOutgoing || m.isService)
 			continue;
 		NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
 		if (!messageId || [messageId longLongValue] <= self.lastReadInboxOnOpen)

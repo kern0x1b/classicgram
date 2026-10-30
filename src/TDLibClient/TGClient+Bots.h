@@ -113,7 +113,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)viaBotForMessage:(NSDictionary *)message
 			  completion:(void (^ _Nullable)(NSString *_Nullable username, TDError *_Nullable error))completion;
 
-- (NSString *)botServiceTextForMessage:(NSDictionary *)message;
+- (NSString *)botServiceTextForMessage:(TDMessage *)message;
 
 #pragma mark - verification granting
 

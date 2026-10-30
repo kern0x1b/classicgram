@@ -542,7 +542,7 @@ static BOOL TGIsEmojiPiece(NSString *piece) {
 	if (![m.message.content.typeName isEqualToString:@"messageText"] &&
 		![self animatedEmojiWithoutSticker:m])
 		return 0;
-	if ([m.flat[@"service"] boolValue])
+	if (m.isService)
 		return 0;
 	NSString *text = [([self textOf:m] ?: @"")
 		stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
@@ -1383,7 +1383,7 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 	NSInteger count = [self displayRowCount];
 	for (NSInteger i = 0; i < count; i++) {
 		TGMessagePresentation *m = [self messageAtRow:i];
-		if (m.message.isOutgoing || [m.flat[@"service"] boolValue])
+		if (m.message.isOutgoing || m.isService)
 			continue;
 		if (![m.flat[@"id"] isKindOfClass:NSNumber.class])
 			continue;
@@ -1398,7 +1398,7 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 	NSInteger row = NSNotFound;
 	for (NSInteger i = [self displayRowCount] - 1; i >= 0; i--) {
 		TGMessagePresentation *m = [self messageAtRow:i];
-		if (m.message.isOutgoing || [m.flat[@"service"] boolValue])
+		if (m.message.isOutgoing || m.isService)
 			continue;
 		row = i;
 		remaining -= (NSInteger)[self messagesAtRow:i].count;

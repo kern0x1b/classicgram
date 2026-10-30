@@ -63,9 +63,8 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	NSDictionary *target = [self pinnedTargetFor:m];
 	if (!target)
 		return nil;
-	NSString *who = [m.flat[@"serviceActor"] isKindOfClass:NSString.class] &&
-			[m.flat[@"serviceActor"] length]
-		? m.flat[@"serviceActor"]
+	NSString *who = m.serviceActor.length
+		? m.serviceActor
 		: TGStr_Community_Request_UnknownRequester();
 	return TGComposePinnedNotice(who, [self pinnedDescriptorFor:target]);
 }
@@ -75,9 +74,9 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	if (pinned.length)
 		return pinned;
 
-	NSString *who = [m.flat[@"serviceActor"] isKindOfClass:NSString.class] ? m.flat[@"serviceActor"] : nil;
+	NSString *who = m.serviceActor;
 	NSString *body = [self textOf:m] ?: @"";
-	BOOL alreadyNamed = [m.flat[@"serviceNamesAuthor"] boolValue];
+	BOOL alreadyNamed = m.serviceNamesAuthor;
 	return (who.length && !alreadyNamed)
 		? [NSString stringWithFormat:@"%@ %@", who, body]
 		: body;
@@ -313,7 +312,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 		[self mosaicForRow:indexPath.row] != nil;
 	TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];
 	NSString *animatedStickerPath = media.isAnimatedSticker ? self.lottiePaths[media.fileId] : nil;
-	return TGBubbleReuseIdentifierForKind(m.flat[@"kind"], isAlbum, [m.flat[@"service"] boolValue],
+	return TGBubbleReuseIdentifierForKind(m.flat[@"kind"], isAlbum, m.isService,
 		animatedStickerPath != nil, [self messageIsSticker:m], [self messageBurnsOnOpening:m]);
 }
 

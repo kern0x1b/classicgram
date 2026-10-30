@@ -14,7 +14,7 @@
 @implementation TGChatViewController (Albums)
 
 - (BOOL)messageCanTile:(TGMessagePresentation *)m {
-	if ([m.flat[@"service"] boolValue])
+	if (m.isService)
 		return NO;
 	NSString *album = m.albumId;
 	if (!album.length)

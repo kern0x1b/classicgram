@@ -3,6 +3,7 @@
 NS_ASSUME_NONNULL_BEGIN
 
 @class TDChat;
+@class TDMessage;
 @class TDMessageInteractionInfo;
 
 @interface TGFlattenContext : NSObject
@@ -14,8 +15,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, copy) NSDictionary<NSNumber *, NSNumber *> *slowModeDelayByChatId;
 
 @property (nonatomic, copy) NSString * (^userName)(int64_t userId);
-@property (nonatomic, copy) NSString * (^botServiceText)(NSDictionary *message);
-@property (nonatomic, copy) NSString * (^secretServiceText)(NSDictionary *message);
+@property (nonatomic, copy) NSString * (^botServiceText)(TDMessage *message);
+@property (nonatomic, copy) NSString * (^secretServiceText)(TDMessage *message);
 @property (nonatomic, copy) void (^rememberFileState)(NSDictionary *file);
 @property (nonatomic, copy) NSArray * (^reactionChips)(TDMessageInteractionInfo *interactionInfo, int64_t chatId);
 @property (nonatomic, copy) NSString * (^reactionSummary)(NSArray *chips);
@@ -30,6 +31,8 @@ NSTimeInterval TGRemainingSecondsUntilDestruct(NSTimeInterval deadline, NSTimeIn
 NSDictionary *TGFlattenMessage(NSDictionary *message, TGFlattenContext *context);
 NSString *TGServiceUserName(TGFlattenContext *context, int64_t userId);
 NSString *TGServiceTitleForChat(TGFlattenContext *context, int64_t chatId);
+NSString *TGServiceLine(TGFlattenContext *context, TDMessage *message, NSString *ctype,
+	NSString *actor, BOOL named, BOOL mine, BOOL isChannel, BOOL isSecretChat);
 NSString *TGMessagePreview(NSDictionary *message, TGFlattenContext *context);
 
 @class TDMessageContent;

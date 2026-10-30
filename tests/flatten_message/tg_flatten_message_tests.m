@@ -61,7 +61,7 @@ TGTestOutcome TGFlattenMessageTestFlattensTextMessage(void) {
 		"a plain text message's body must come from content.text.text");
 	TGTestExpectTrue(&outcome, [flat[@"kind"] isEqualToString:@"messageText"],
 		"the raw TDLib content @type must be preserved verbatim as kind");
-	TGTestExpectTrue(&outcome, [flat[@"service"] boolValue] == NO,
+	TGTestExpectTrue(&outcome, [TGMessagePresentation presentationOfFlat:flat context:TGFlattenMessageTestContext()].isService == NO,
 		"a plain text message must never be classified as a service message");
 	TGTestExpectEqualInteger(&outcome, [TGMessageTextEntities(TGMessageModel(flat), flat[@"text"]) count], 2,
 		"both formatted text entities on the message body must survive flattening");
@@ -618,11 +618,11 @@ TGTestOutcome TGFlattenMessageTestFlattensServiceActions(void) {
 
 	NSDictionary *joinFlat = TGFlattenMessage(joinMessage, TGFlattenMessageTestContext());
 
-	TGTestExpectTrue(&outcome, [joinFlat[@"service"] boolValue] == YES,
+	TGTestExpectTrue(&outcome, [TGMessagePresentation presentationOfFlat:joinFlat context:TGFlattenMessageTestContext()].isService == YES,
 		"a member-add service message must flatten with service set");
 	TGTestExpectTrue(&outcome, [joinFlat[@"text"] isEqualToString:@"Alice joined the group"],
 		"a member joining who is also the sole added user must read as self-join, not an invite");
-	TGTestExpectTrue(&outcome, [joinFlat[@"serviceActor"] isEqualToString:@"Alice"],
+	TGTestExpectTrue(&outcome, [[TGMessagePresentation presentationOfFlat:joinFlat context:TGFlattenMessageTestContext()].serviceActor isEqualToString:@"Alice"],
 		"the resolved actor name must be exposed as serviceActor for a service message");
 
 	NSDictionary *photoMessage = @{
@@ -649,7 +649,7 @@ TGTestOutcome TGFlattenMessageTestFlattensServiceActions(void) {
 
 	NSDictionary *photoFlat = TGFlattenMessage(photoMessage, TGFlattenMessageTestContext());
 
-	TGTestExpectTrue(&outcome, [photoFlat[@"service"] boolValue] == YES,
+	TGTestExpectTrue(&outcome, [TGMessagePresentation presentationOfFlat:photoFlat context:TGFlattenMessageTestContext()].isService == YES,
 		"a chat photo change must flatten as a service message");
 	TGTestExpectTrue(&outcome, [photoFlat[@"text"] isEqualToString:@"Alice changed group photo"],
 		"a named actor changing a non-channel's photo must read as \"<actor> changed group photo\"");
@@ -1113,7 +1113,7 @@ TGTestOutcome TGFlattenMessageTestFlattensExpiredMediaMessage(void) {
 
 	TGTestExpectTrue(&outcome, [flat[@"kind"] isEqualToString:@"messageExpiredVideo"],
 		"an expired video message must keep messageExpiredVideo as its flattened kind");
-	TGTestExpectTrue(&outcome, [flat[@"service"] boolValue] == NO,
+	TGTestExpectTrue(&outcome, [TGMessagePresentation presentationOfFlat:flat context:TGFlattenMessageTestContext()].isService == NO,
 		"an expired video is a real bubble message, not a system service line");
 	TGTestExpectTrue(&outcome, [flat[@"text"] isEqualToString:@"Video has expired"],
 		"an expired video must flatten to the fixed \"Video has expired\" placeholder text");
@@ -1144,7 +1144,7 @@ TGTestOutcome TGFlattenMessageTestFlattensExpiredPhotoMessage(void) {
 
 	TGTestExpectTrue(&outcome, [flat[@"kind"] isEqualToString:@"messageExpiredPhoto"],
 		"an expired photo message must keep messageExpiredPhoto as its flattened kind");
-	TGTestExpectTrue(&outcome, [flat[@"service"] boolValue] == NO,
+	TGTestExpectTrue(&outcome, [TGMessagePresentation presentationOfFlat:flat context:TGFlattenMessageTestContext()].isService == NO,
 		"an expired photo is a real bubble message, not a system service line");
 	TGTestExpectTrue(&outcome, [flat[@"text"] isEqualToString:@"Photo has expired"],
 		"an expired photo must flatten to the fixed \"Photo has expired\" placeholder text");

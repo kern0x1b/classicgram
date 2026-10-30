@@ -33,7 +33,7 @@
 	TGMessagePresentation *m = [self messageAtRow:row];
 	BOOL nonForwardable = [m.flat[@"id"] isKindOfClass:NSNumber.class] &&
 		[self.nonForwardableMessageIds containsObject:m.flat[@"id"]];
-	BOOL hidden = !self.selecting || [m.flat[@"service"] boolValue] || nonForwardable;
+	BOOL hidden = !self.selecting || m.isService || nonForwardable;
 	BOOL checked = !hidden && [m.flat[@"id"] isKindOfClass:NSNumber.class] &&
 		[self.selectedIds containsObject:m.flat[@"id"]];
 	[cell setSelectionChecked:checked
@@ -86,7 +86,7 @@
 
 - (void)toggleSelectionOfRow:(NSInteger)row {
 	TGMessagePresentation *m = [self messageAtRow:row];
-	if (!m || [m.flat[@"service"] boolValue] || ![m.flat[@"id"] isKindOfClass:NSNumber.class])
+	if (!m || m.isService || ![m.flat[@"id"] isKindOfClass:NSNumber.class])
 		return;
 	if ([self.nonForwardableMessageIds containsObject:m.flat[@"id"]])
 		return;
@@ -301,7 +301,7 @@
 	__weak typeof(self) weakSelf = self;
 	for (TGMessagePresentation *m in self.messages) {
 		NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
-		if (!messageId || [m.flat[@"service"] boolValue] || [self.selectionPermissionsRequested containsObject:messageId])
+		if (!messageId || m.isService || [self.selectionPermissionsRequested containsObject:messageId])
 			continue;
 		[self.selectionPermissionsRequested addObject:messageId];
 

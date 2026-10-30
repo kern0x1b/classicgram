@@ -273,7 +273,7 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 	int64_t messageId = typed.identifier;
 	int64_t senderId = TGMessageSenderUserId(typed);
 	int64_t senderChatId = resolved.senderChatId;
-	BOOL isService = [flat[@"service"] boolValue];
+	BOOL isService = presentation.isService;
 	BOOL isOutgoing = typed.isOutgoing;
 
 	TGMessageContentKind kind = TGMessageItemBuilderKind(flat, presentation.restrictionReason, isService);
@@ -293,8 +293,8 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 						 authorSignature:TGMessageModel(flat).authorSignature ?: @""
 								isEdited:TGMessageModel(flat).editDate > 0
 							   isService:isService
-					  serviceNamesAuthor:[flat[@"serviceNamesAuthor"] boolValue]
-						serviceActorName:flat[@"serviceActor"] ?: @""
+					  serviceNamesAuthor:presentation.serviceNamesAuthor
+						serviceActorName:presentation.serviceActor
 				   pinnedTargetMessageId:TGMessagePinnedTargetId(flat).longLongValue
 				  oldBackgroundMessageId:TGMessageOldBackgroundId(flat).longLongValue
 									text:flat[@"text"] ?: @""

@@ -787,10 +787,10 @@ TGFlattenContext *TGCurrentFlattenContext(void) {
 	context.userName = ^NSString *(int64_t userId) {
 		return [[TGClient shared] nameForUserId:userId];
 	};
-	context.botServiceText = ^NSString *(NSDictionary *message) {
+	context.botServiceText = ^NSString *(TDMessage *message) {
 		return [[TGClient shared] botServiceTextForMessage:message];
 	};
-	context.secretServiceText = ^NSString *(NSDictionary *message) {
+	context.secretServiceText = ^NSString *(TDMessage *message) {
 		return [[TGClient shared] secretServiceTextForMessage:message];
 	};
 	context.rememberFileState = ^(NSDictionary *file) {

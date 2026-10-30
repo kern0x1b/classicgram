@@ -130,7 +130,7 @@
 		resolved.quoteRichLayout = [self quoteLayoutFor:m text:quoteBody width:quoteW];
 	}
 
-	resolved.serviceLineText = [m.flat[@"service"] boolValue] ? [self serviceLineFor:m] : nil;
+	resolved.serviceLineText = m.isService ? [self serviceLineFor:m] : nil;
 
 	NSNumber *messageIdNumber = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
 	NSArray *fresherChips = messageIdNumber ? self.reactionChips[messageIdNumber] : nil;

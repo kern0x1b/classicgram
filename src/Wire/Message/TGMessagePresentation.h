@@ -57,6 +57,9 @@ NSString *_Nullable TGSendFailureMessage(TDMessageSendingState *_Nullable sendin
 @property (nonatomic, readonly) int64_t forwardMessageId;
 @property (nonatomic, readonly) NSArray *reactionChips;
 @property (nonatomic, readonly) NSString *reactions;
+@property (nonatomic, readonly) BOOL isService;
+@property (nonatomic, readonly) BOOL serviceNamesAuthor;
+@property (nonatomic, readonly) NSString *serviceActor;
 @property (nonatomic, readonly) BOOL hasSpoiler;
 @property (nonatomic, readonly, nullable) NSString *restrictionReason;
 @property (nonatomic, readonly, nullable) NSDictionary *minithumbnail;

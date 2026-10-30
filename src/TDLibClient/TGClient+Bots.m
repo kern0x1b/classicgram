@@ -772,27 +772,25 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 		}];
 }
 
-- (NSString *)botServiceTextForMessage:(NSDictionary *)message {
-	NSDictionary *m = TGBDict(message);
-	NSDictionary *content = TGBDict(m[@"content"]) ?: m;
-	TDMessageContentKind type = [TDMessageContent objectWithJSON:TGBDict(m[@"content"])].kind;
+- (NSString *)botServiceTextForMessage:(TDMessage *)message {
+	TDMessageContent *content = message.content;
+	TDMessageContentKind type = content.kind;
 
 	if (type == TDMessageContentKindMessageBotWriteAccessAllowed) {
-		TDBotWriteAccessAllowReasonKind reason = [TDBotWriteAccessAllowReason objectWithJSON:TGBDict(content[@"reason"])].kind;
-		if (reason == TDBotWriteAccessAllowReasonKindBotWriteAccessAllowReasonLaunchedWebApp) {
-			NSString *appTitle = TGBString(TGBDict(TGBDict(content[@"reason"])[@"web_app"])[@"title"]);
+		TDBotWriteAccessAllowReason *reason = ((TDMessageBotWriteAccessAllowed *)content).reason;
+		if (reason.kind == TDBotWriteAccessAllowReasonKindBotWriteAccessAllowReasonLaunchedWebApp) {
+			NSString *appTitle = ((TDBotWriteAccessAllowReasonLaunchedWebApp *)reason).webApp.title;
 			return TGStr_AuthSessions_MessageApp(appTitle);
 		}
 		return TGStr_Notification_BotWriteAllowedRequest();
 	}
 
 	if (type == TDMessageContentKindMessageUsersShared) {
-		NSString *botName = TGBString(self.chatsById[m[@"chat_id"]].title);
+		NSString *botName = self.chatsById[@(message.chatId)].title;
 		NSMutableArray *names = [NSMutableArray array];
-		for (NSDictionary *rawUser in TGBArray(content[@"users"])) {
-			NSDictionary *user = TGBDict(rawUser);
+		for (TDSharedUser *user in ((TDMessageUsersShared *)content).users) {
 			NSString *full = [[NSString stringWithFormat:@"%@ %@",
-				TGBString(user[@"first_name"]), TGBString(user[@"last_name"])]
+				user.firstName, user.lastName]
 				stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
 			if (full.length)
 				[names addObject:full];
@@ -804,14 +802,16 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 	}
 
 	if (type == TDMessageContentKindMessageChatShared) {
-		NSString *botName = TGBString(self.chatsById[m[@"chat_id"]].title);
-		NSString *sharedChatTitle = TGBString(TGBDict(content[@"chat"])[@"title"]);
+		NSString *botName = self.chatsById[@(message.chatId)].title;
+		NSString *sharedChatTitle = ((TDMessageChatShared *)content).chat.title;
 		return TGStr_Notification_RequestedPeer(sharedChatTitle, botName);
 	}
 
 	if (type == TDMessageContentKindMessageWebAppDataSent ||
 		type == TDMessageContentKindMessageWebAppDataReceived) {
-		NSString *buttonText = TGBString(content[@"button_text"]);
+		NSString *buttonText = type == TDMessageContentKindMessageWebAppDataSent
+			? ((TDMessageWebAppDataSent *)content).buttonText
+			: ((TDMessageWebAppDataReceived *)content).buttonText;
 		return TGStr_Notification_WebAppSentData(buttonText);
 	}
 

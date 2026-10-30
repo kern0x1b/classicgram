@@ -6,6 +6,7 @@
 #import "TGPageBlocks.h"
 #import "TGMessagesDerivation.h"
 #import "TGDisappearingMedia.h"
+#import "TGChatDerivation.h"
 #import <math.h>
 
 static TDChecklist *TGChecklistOf(TDMessageContent *content) {
@@ -189,6 +190,7 @@ static NSString *TGReplyOriginName(TGFlattenContext *context, TDMessageOrigin *o
 
 - (void)deriveReplyWithContext:(TGFlattenContext *)context;
 - (void)deriveForwardWithContext:(TGFlattenContext *)context;
+- (void)deriveServiceWithContext:(TGFlattenContext *)context;
 
 @end
 
@@ -236,6 +238,7 @@ static NSString *TGReplyOriginName(TGFlattenContext *context, TDMessageOrigin *o
 		[self deriveForwardWithContext:context];
 		_reactionChips = context.reactionChips ? context.reactionChips(message.interactionInfo, message.chatId) : @[];
 		_reactions = context.reactionSummary ? (context.reactionSummary(_reactionChips) ?: @"") : @"";
+		[self deriveServiceWithContext:context];
 		_hasSpoiler = TGContentHasSpoiler(message.content) ||
 			(message.restrictionInfo.hasSensitiveContent && !context.ignoresSensitiveContentRestrictions);
 	}
@@ -315,6 +318,21 @@ static NSString *TGReplyOriginName(TGFlattenContext *context, TDMessageOrigin *o
 			_forwardMessageId = forwardSource.messageId;
 		}
 	}
+}
+
+- (void)deriveServiceWithContext:(TGFlattenContext *)context {
+	int64_t actorId = TGPresentationSenderId(self.message.senderId);
+	NSString *knownActor = actorId ? (context.userName ? context.userName(actorId) : nil) : nil;
+	if (!knownActor.length)
+		knownActor = TGServiceTitleForChat(context, actorId);
+	BOOL namedActor = knownActor.length > 0;
+	NSString *actorName = namedActor ? knownActor : @"Someone";
+	TDChat *chat = context.chatsById[@(self.message.chatId)];
+	NSString *line = TGServiceLine(context, self.message, self.flat[@"kind"], actorName, namedActor,
+		self.message.isOutgoing, TGChatIsChannel(chat), TGChatIsSecret(chat));
+	_serviceNamesAuthor = line != nil;
+	_isService = line != nil && !self.restrictionReason.length;
+	_serviceActor = _isService ? actorName : @"";
 }
 
 - (nullable NSString *)restrictionReason {
