@@ -43,8 +43,8 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	if (loadedRow == NSNotFound)
 		return nil;
 	for (TGMessagePresentation *candidate in [self messagesAtRow:loadedRow])
-		if ([candidate.flat[@"id"] isKindOfClass:NSNumber.class] &&
-			[candidate.flat[@"id"] longLongValue] == [targetId longLongValue])
+		if ([candidate.messageId isKindOfClass:NSNumber.class] &&
+			[candidate.messageId longLongValue] == [targetId longLongValue])
 			return candidate.flat;
 	return nil;
 }
@@ -116,7 +116,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (NSString *)fileSubtitleFor:(TGMessagePresentation *)m state:(NSDictionary *)state {
-	NSString *kind = m.flat[@"kind"];
+	NSString *kind = m.kind;
 	long long size = [state[@"size"] longLongValue];
 	if ([state[@"active"] boolValue] && ![state[@"local"] boolValue] && size > 0)
 		return [NSString stringWithFormat:@"%@ / %@",
@@ -139,7 +139,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (NSString *)fileTitleFor:(TGMessagePresentation *)m {
-	NSString *kind = m.flat[@"kind"];
+	NSString *kind = m.kind;
 	if ([kind isEqualToString:@"messageAudio"]) {
 		NSString *title = [TGMessageMedia mediaOf:m.message].title;
 		if (title.length)
@@ -174,7 +174,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (BOOL)fileCellShowsThumbnailFor:(TGMessagePresentation *)m {
-	if (![m.flat[@"kind"] isEqualToString:@"messageDocument"])
+	if (![m.kind isEqualToString:@"messageDocument"])
 		return NO;
 	if ([TGMessageMedia mediaOf:m.message].thumbnailFileId)
 		return YES;
@@ -312,7 +312,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 		[self mosaicForRow:indexPath.row] != nil;
 	TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];
 	NSString *animatedStickerPath = media.isAnimatedSticker ? self.lottiePaths[media.fileId] : nil;
-	return TGBubbleReuseIdentifierForKind(m.flat[@"kind"], isAlbum, m.isService,
+	return TGBubbleReuseIdentifierForKind(m.kind, isAlbum, m.isService,
 		animatedStickerPath != nil, [self messageIsSticker:m], [self messageBurnsOnOpening:m]);
 }
 

@@ -104,7 +104,7 @@
 			return;
 		}
 
-		int64_t newId = [message[@"id"] longLongValue];
+		int64_t newId = TGMessageModel(message).identifier;
 		int64_t existingId = 0;
 		if (deletedId && [strongSelf indexOfItemWithMessageId:deletedId] != NSNotFound)
 			existingId = deletedId;
@@ -164,7 +164,7 @@
 }
 
 - (void)prependMatchedMessage:(NSDictionary *)message scope:(NSInteger)scope {
-	int64_t messageId = [message[@"id"] longLongValue];
+	int64_t messageId = TGMessageModel(message).identifier;
 	for (NSDictionary *item in self.items) {
 		if (((TDMessage *)item[@"message"]).identifier == messageId)
 			return;

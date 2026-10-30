@@ -34,7 +34,7 @@
 	NSString *text = [message[@"text"] isKindOfClass:[NSString class]] ? message[@"text"] : nil;
 	if (text.length)
 		return text;
-	return [message[@"kind"] isKindOfClass:[NSString class]] ? message[@"kind"] : TGStr_Call_Message();
+	return TGMessageModel(message).content.typeName ?: TGStr_Call_Message();
 }
 
 - (NSArray *)messageRows {

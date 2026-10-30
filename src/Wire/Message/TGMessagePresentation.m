@@ -205,6 +205,9 @@ static NSString *TGReplyOriginName(TGFlattenContext *context, TDMessageOrigin *o
 	if (self) {
 		_message = message;
 		_flat = [flat copy];
+		_messageId = @(message.identifier);
+		_kind = message.content.typeName ?: @"";
+		_date = @(message.date);
 		_destructAt = TGDestructDeadlineFromRemaining(message.selfDestructIn, context.now);
 		_liveExpiresAt = [message.content isKindOfClass:TDMessageLiveLocation.class]
 			? TGDestructDeadlineFromRemaining(((TDMessageLiveLocation *)message.content).expiresIn, context.now)
@@ -328,7 +331,7 @@ static NSString *TGReplyOriginName(TGFlattenContext *context, TDMessageOrigin *o
 	BOOL namedActor = knownActor.length > 0;
 	NSString *actorName = namedActor ? knownActor : @"Someone";
 	TDChat *chat = context.chatsById[@(self.message.chatId)];
-	NSString *line = TGServiceLine(context, self.message, self.flat[@"kind"], actorName, namedActor,
+	NSString *line = TGServiceLine(context, self.message, self.kind, actorName, namedActor,
 		self.message.isOutgoing, TGChatIsChannel(chat), TGChatIsSecret(chat));
 	_serviceNamesAuthor = line != nil;
 	_isService = line != nil && !self.restrictionReason.length;

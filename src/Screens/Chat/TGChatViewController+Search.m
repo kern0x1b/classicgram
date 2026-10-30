@@ -212,7 +212,7 @@ static const NSTimeInterval kChatSearchDebounce = 0.35;
 		return;
 	self.chatSearchCurrentIndex = index;
 	TGMessagePresentation *m = self.messages[(NSUInteger)index];
-	int64_t messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? [m.flat[@"id"] longLongValue] : 0;
+	int64_t messageId = [m.messageId isKindOfClass:NSNumber.class] ? [m.messageId longLongValue] : 0;
 	if (messageId != 0)
 		[self scrollToMessageId:messageId];
 	[self updateChatSearchNavDisplay];

@@ -132,7 +132,7 @@ static UIColor *TGBitmapDiscColour(void) {
 
 - (void)tg_configureFileBitmapsForCell:(TGFileBubbleCell *)cell message:(TGMessagePresentation *)m {
 	TGTheme *theme = [TGTheme shared];
-	NSString *kind = m.flat[@"kind"];
+	NSString *kind = m.kind;
 	BOOL isContact = [kind isEqualToString:@"messageContact"];
 	BOOL isAudio = [kind isEqualToString:@"messageAudio"];
 	BOOL mine = m.message.isOutgoing;

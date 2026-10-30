@@ -121,11 +121,7 @@ NSDictionary *TGMsgBrief(NSDictionary *m) {
 
 	TDMessage *typedMessage = [TDMessage objectWithJSON:m];
 	return @{
-		@"id" : TGFlattenDictOf(m)[@"id"] ?: @0,
 		@"text" : text,
-		@"kind" : typedContent.typeName ?: @"",
-		@"date" : TGFlattenDictOf(m)[@"date"] ?: @0,
-		@"outgoing" : TGFlattenDictOf(m)[@"is_outgoing"] ?: @NO,
 		TGMessageModelKey : typedMessage ?: (id)[NSNull null],
 		@"sendingState" : sendingStatus,
 		@"canRetry" : @(canRetry),
@@ -220,7 +216,9 @@ NSArray *TGFlattenQuickReplyMessages(NSDictionary *result, TGFlattenContext *con
 	for (NSDictionary *m in messages) {
 		if (![m isKindOfClass:NSDictionary.class])
 			continue;
-		NSDictionary *flat = TGFlattenMessage(m, context);
+		NSMutableDictionary *asMessage = [m mutableCopy];
+		asMessage[@"@type"] = @"message";
+		NSDictionary *flat = TGFlattenMessage(asMessage, context);
 		if (!flat)
 			continue;
 		TDQuickReplyMessage *typed = [TDQuickReplyMessage objectWithJSON:m];

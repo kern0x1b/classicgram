@@ -4,9 +4,10 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGStringTruncation.h"
+#import "TGMessageModel.h"
 
 NSString *TGPinnedDescriptor(NSDictionary *target) {
-	NSString *kind = [target isKindOfClass:[NSDictionary class]] ? target[@"kind"] : nil;
+	NSString *kind = [target isKindOfClass:[NSDictionary class]] ? TGMessageModel(target).content.typeName : nil;
 	NSString *descriptor = TGPinnedDescriptorForContentKind(kind);
 	if (descriptor.length)
 		return descriptor;

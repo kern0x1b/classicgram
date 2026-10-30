@@ -928,10 +928,10 @@ NSString *TGFormatByteCount(long long bytes) {
 			NSArray *members = [messages subarrayWithRange:NSMakeRange(index, run)];
 			albums[row] = members;
 			for (TGMessagePresentation *member in members)
-				if ([member.flat[@"id"] isKindOfClass:NSNumber.class])
-					rowById[member.flat[@"id"]] = row;
-		} else if ([head.flat[@"id"] isKindOfClass:NSNumber.class]) {
-			rowById[head.flat[@"id"]] = row;
+				if ([member.messageId isKindOfClass:NSNumber.class])
+					rowById[member.messageId] = row;
+		} else if ([head.messageId isKindOfClass:NSNumber.class]) {
+			rowById[head.messageId] = row;
 		}
 		index += run;
 	}

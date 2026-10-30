@@ -7,6 +7,7 @@
 static NSDictionary *TGWallpaperRevertEligibilityTestMessage(BOOL outgoing, BOOL onlyForSelf,
 		long long oldBackgroundMessageId, long long backgroundId) {
 	TDMessage *model = [TDMessage objectWithJSON:@{
+		@"is_outgoing" : @(outgoing),
 		@"@type" : @"message",
 		@"content" : @{
 			@"@type" : @"messageChatSetBackground",
@@ -19,8 +20,6 @@ static NSDictionary *TGWallpaperRevertEligibilityTestMessage(BOOL outgoing, BOOL
 		},
 	}];
 	return @{
-		@"kind" : @"messageChatSetBackground",
-		@"outgoing" : @(outgoing),
 		TGMessageModelKey : model,
 	};
 }

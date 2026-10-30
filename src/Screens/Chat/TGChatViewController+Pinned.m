@@ -133,7 +133,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	if (!m.flat)
 		return TGPinnedBannerLoadingText();
 
-	NSString *kind = [m.flat[@"kind"] isKindOfClass:NSString.class] ? m.flat[@"kind"] : @"";
+	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : @"";
 	NSString *text = TGFirstLineOfText([m.flat[@"text"] isKindOfClass:NSString.class]
 			? m.flat[@"text"]
 			: nil);
@@ -158,7 +158,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 		return NO;
 	if ([m.flat[@"text"] isKindOfClass:NSString.class] && [m.flat[@"text"] length])
 		return YES;
-	return [m.flat[@"kind"] isKindOfClass:NSString.class] && [m.flat[@"kind"] length];
+	return [m.kind isKindOfClass:NSString.class] && [m.kind length];
 }
 
 - (void)resolvePinnedMessageAtIndex:(NSInteger)index {

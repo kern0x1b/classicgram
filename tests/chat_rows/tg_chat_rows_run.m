@@ -172,7 +172,7 @@ static TGMessageItemResolvedInputs *TGChatRowsResolvedInputs(TGChatRowsRun *run,
 	__block BOOL isChannelPost = NO;
 	__block int64_t senderId = 0;
 	[run guardStage:@"resolve" key:@"outgoing" work:^{
-		mine = [flat[@"outgoing"] boolValue];
+		mine = TGMessageModel(flat).isOutgoing;
 		isChannelPost = TGMessageModel(flat).isChannelPost;
 	}];
 	[run guardStage:@"resolve" key:@"senderChatId" work:^{
@@ -220,13 +220,13 @@ static TGMessageItemResolvedInputs *TGChatRowsResolvedInputs(TGChatRowsRun *run,
 		resolved.linkPreview = presentation.linkPreviewOptions;
 	}];
 	[run guardStage:@"resolve" key:@"kind" work:^{
-		(void)[flat[@"date"] doubleValue];
+		(void)TGMessageModel(flat).date;
 	}];
 	return resolved;
 }
 
 static NSString *TGChatRowsReuseIdentifier(NSDictionary *flat, TGMessagePresentation *presentation, BOOL isAlbum) {
-	NSString *kind = [flat[@"kind"] isKindOfClass:NSString.class] ? flat[@"kind"] : @"";
+	NSString *kind = TGMessageModel(flat).content.typeName ?: @"";
 	BOOL isService = presentation.isService;
 	BOOL isAnimatedSticker = [TGMessageMedia mediaOf:TGMessageModel(flat)].isAnimatedSticker;
 	BOOL rendersAsSticker = [kind isEqualToString:@"messageSticker"] ||

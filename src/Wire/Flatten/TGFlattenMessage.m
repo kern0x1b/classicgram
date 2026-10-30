@@ -1370,15 +1370,11 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	NSDictionary *flat = @{
 		TGMessageModelKey : typedMessage ?: (id)[NSNull null],
 		@"captionAboveMedia" : @(TGFlattenBool(TGFlattenDictOf(content)[@"show_caption_above_media"])),
-		@"id" : TGFlattenDictOf(m)[@"id"] ?: @(0),
 		@"text" : text,
 		@"captionText" : ((!disappearingText &&
 							  [TGFlattenDictOf(TGFlattenDictOf(content)[@"caption"])[@"text"] isKindOfClass:NSString.class])
 				? TGFlattenDictOf(TGFlattenDictOf(content)[@"caption"])[@"text"]
 				: @""),
-		@"kind" : ctype ?: @"",
-		@"date" : TGFlattenDictOf(m)[@"date"] ?: @(0),
-		@"outgoing" : TGFlattenDictOf(m)[@"is_outgoing"] ?: @NO,
 		@"caption" : caption ?: @"",
 
 	};

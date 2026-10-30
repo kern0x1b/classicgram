@@ -90,7 +90,7 @@
 		? note.userInfo[TGAudioMetadataFileIdKey]
 		: nil;
 	for (TGMessagePresentation *m in self.messages) {
-		NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+		NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 		NSNumber *docId = [TGMessageMedia mediaOf:m.message].fileId;
 		if (!messageId || !docId)
 			continue;

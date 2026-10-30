@@ -1044,7 +1044,7 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 				NSSet *removed = [NSSet setWithArray:messageIds];
 				NSPredicate *keep = [NSPredicate
 					predicateWithBlock:^BOOL(NSDictionary *m, NSDictionary *bindings) {
-						return ![removed containsObject:m[@"id"]];
+						return ![removed containsObject:@(TGMessageModel(m).identifier)];
 					}];
 				[remaining filterUsingPredicate:keep];
 				TGQuickReplyMessagesStore()[@(shortcutId)] = remaining;

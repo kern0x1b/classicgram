@@ -24,7 +24,7 @@
 	if (caption.length)
 		return caption;
 
-	NSString *kind = [m.flat[@"kind"] isKindOfClass:NSString.class] ? m.flat[@"kind"] : @"";
+	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : @"";
 	if ([kind isEqualToString:@"messagePhoto"])
 		return TGStr_Message_Photo();
 	if ([kind isEqualToString:@"messageVideo"])
@@ -49,7 +49,7 @@
 }
 
 - (NSString *)stampForMessage:(TGMessagePresentation *)m {
-	double when = [m.flat[@"date"] isKindOfClass:NSNumber.class] ? [m.flat[@"date"] doubleValue] : 0;
+	double when = [m.date isKindOfClass:NSNumber.class] ? [m.date doubleValue] : 0;
 	if (when <= 0)
 		return @"";
 	return [TGDateUtils stringForFullDateAndTime:(int)when];
@@ -59,8 +59,8 @@
 	NSMutableArray *rows = [NSMutableArray array];
 	__weak typeof(self) weakSelf = self;
 	for (TGMessagePresentation *m in self.messages) {
-		BOOL hasId = [m.flat[@"id"] isKindOfClass:NSNumber.class];
-		int64_t messageId = hasId ? [m.flat[@"id"] longLongValue] : 0;
+		BOOL hasId = [m.messageId isKindOfClass:NSNumber.class];
+		int64_t messageId = hasId ? [m.messageId longLongValue] : 0;
 		NSString *identifier = [NSString stringWithFormat:@"storyPicker.%lu", (unsigned long)rows.count];
 		TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:identifier
 			title:[self previewForMessage:m]

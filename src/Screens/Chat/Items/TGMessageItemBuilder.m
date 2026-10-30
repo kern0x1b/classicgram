@@ -29,12 +29,11 @@
 #import "TGVenueContent.h"
 #import "TGLiveLocationContent.h"
 
-static TGMessageContentKind TGMessageItemBuilderKind(NSDictionary *flat, NSString *restrictionReason, BOOL isService) {
+static TGMessageContentKind TGMessageItemBuilderKind(NSString *kind, NSString *restrictionReason, BOOL isService) {
 	if (isService)
 		return TGMessageContentKindService;
 	if ([restrictionReason isKindOfClass:NSString.class] && restrictionReason.length)
 		return TGMessageContentKindText;
-	NSString *kind = flat[@"kind"];
 	if ([kind isEqualToString:@"messageText"])
 		return TGMessageContentKindText;
 	if ([kind isEqualToString:@"messagePhoto"])
@@ -276,7 +275,7 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 	BOOL isService = presentation.isService;
 	BOOL isOutgoing = typed.isOutgoing;
 
-	TGMessageContentKind kind = TGMessageItemBuilderKind(flat, presentation.restrictionReason, isService);
+	TGMessageContentKind kind = TGMessageItemBuilderKind(presentation.kind, presentation.restrictionReason, isService);
 	TGMessageMedia *media = [TGMessageMedia mediaOf:typed];
 	TGMessageContent *content = TGMessageItemBuilderContent(flat, presentation, kind, media);
 

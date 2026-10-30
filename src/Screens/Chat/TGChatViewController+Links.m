@@ -213,8 +213,8 @@
 		NSTimeInterval seconds = [value doubleValue];
 		if (![self openMediaTimestamp:seconds forRow:row]) {
 			TGMessagePresentation *m = [self messageAtRow:row];
-			if ([m.flat[@"kind"] isEqualToString:@"messageVoiceNote"] ||
-				[m.flat[@"kind"] isEqualToString:@"messageAudio"])
+			if ([m.kind isEqualToString:@"messageVoiceNote"] ||
+				[m.kind isEqualToString:@"messageAudio"])
 				[self playAudioMessage:m fromSeconds:seconds];
 		}
 		return;
@@ -240,7 +240,7 @@
 							  fromView:raw.contentView];
 	CGRect box = body.bounds;
 	TGMessagePresentation *m = [self messageAtRow:row];
-	NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 
 	NSDictionary *link = [layout linkAtPoint:point inRect:box];
 	if (link) {
@@ -924,7 +924,7 @@
 	NSArray *blocks = m.richMessageBlocks;
 	NSString *title = m.richTitle;
 
-	if (m.richMessageIsFull || ![m.flat[@"id"] isKindOfClass:NSNumber.class]) {
+	if (m.richMessageIsFull || ![m.messageId isKindOfClass:NSNumber.class]) {
 		[self pushRichMessageReaderWithBlocks:blocks title:title];
 		return;
 	}
@@ -985,13 +985,13 @@
 	int64_t replyChatId = m.replyChatId;
 	if (replyTo && (!replyChatId || replyChatId == self.chatId)) {
 		for (TGMessagePresentation *candidate in self.messages)
-			if ([candidate.flat[@"id"] isEqual:replyTo])
+			if ([candidate.messageId isEqual:replyTo])
 				target = candidate;
 	}
 	if (!target)
 		return NO;
 
-	NSString *kind = target.flat[@"kind"];
+	NSString *kind = target.kind;
 	if (![@"messageVoiceNote" isEqualToString:kind] &&
 		![@"messageAudio" isEqualToString:kind])
 		return NO;

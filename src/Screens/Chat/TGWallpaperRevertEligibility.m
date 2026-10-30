@@ -4,9 +4,9 @@
 
 NSNumber *TGWallpaperRevertTarget(TGMessagePresentation *presented, NSString *currentBackgroundId) {
 	NSDictionary *message = presented.flat;
-	if (![message[@"kind"] isEqualToString:@"messageChatSetBackground"])
+	if (![presented.kind isEqualToString:@"messageChatSetBackground"])
 		return nil;
-	if ([message[@"outgoing"] boolValue])
+	if (presented.message.isOutgoing)
 		return nil;
 	if (TGMessageBackgroundOnlyForSelf(message))
 		return nil;
@@ -21,7 +21,7 @@ NSNumber *TGWallpaperRevertTarget(TGMessagePresentation *presented, NSString *cu
 	if (oldId && [oldId longLongValue])
 		return oldId;
 
-	NSNumber *messageId = [message[@"id"] isKindOfClass:NSNumber.class] ? message[@"id"] : nil;
+	NSNumber *messageId = presented.messageId;
 	if (!messageId || ![messageId longLongValue])
 		return nil;
 	return messageId;

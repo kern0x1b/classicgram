@@ -205,7 +205,7 @@ static NSString *TGCompactCount(long long count) {
 }
 
 - (NSString *)viewCountTextFor:(TGMessagePresentation *)m {
-	NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	NSNumber *fresherViews = messageId ? self.viewCounts[messageId] : nil;
 	long long views = fresherViews ? fresherViews.longLongValue : m.message.interactionInfo.viewCount;
 	return views > 0 ? TGCompactCount(views) : nil;
@@ -586,7 +586,7 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 	NSInteger emoji = [self largeEmojiCountFor:m];
 	if (emoji > 0)
 		return [UIFont systemFontOfSize:TGLargeEmojiFontSize(emoji)];
-	if ([m.flat[@"kind"] isEqualToString:@"messageDice"] && ![self messageIsSticker:m])
+	if ([m.kind isEqualToString:@"messageDice"] && ![self messageIsSticker:m])
 		return [UIFont systemFontOfSize:TGLargeEmojiFontSize(1)];
 	return [UIFont systemFontOfSize:TGMessageBaseFontSize()];
 }
@@ -607,7 +607,7 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 - (BOOL)messageBurnsOnOpening:(TGMessagePresentation *)m {
 	if (m.message.selfDestructType.kind != TDMessageSelfDestructTypeKindMessageSelfDestructTypeImmediately && !TGMediaContentDisappears(m.message.content))
 		return NO;
-	NSString *kind = [m.flat[@"kind"] isKindOfClass:NSString.class] ? m.flat[@"kind"] : @"";
+	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : @"";
 	return [kind isEqualToString:@"messagePhoto"] ||
 		[kind isEqualToString:@"messageVideo"] ||
 		[kind isEqualToString:@"messageVideoNote"] ||
@@ -617,7 +617,7 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 - (NSString *)burnLabelFor:(TGMessagePresentation *)m {
 	if (![self messageBurnsOnOpening:m])
 		return nil;
-	NSString *kind = [m.flat[@"kind"] isKindOfClass:NSString.class] ? m.flat[@"kind"] : @"";
+	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : @"";
 	NSInteger timer = TGMessageDestructTimer(m);
 	NSString *line = TGBurnLabelLineForKind(kind, m.message.isOutgoing, timer);
 
@@ -719,7 +719,7 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 - (NSArray<TDTextEntity *> *)entitiesOf:(TGMessagePresentation *)m {
 	if ([self messageBurnsOnOpening:m])
 		return nil;
-	NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	if (messageId && self.aiSummaries[messageId])
 		return nil;
 	if (messageId && self.translations[messageId])
@@ -771,7 +771,7 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 static const CGFloat kCaptionMinWrapWidth = 120.0f;
 
 - (CGFloat)captionWidthCapFor:(TGMessagePresentation *)m {
-	NSString *kind = m.flat[@"kind"];
+	NSString *kind = m.kind;
 	BOOL captioned = [kind isEqualToString:@"messagePhoto"] ||
 		[kind isEqualToString:@"messageVideo"] ||
 		[kind isEqualToString:@"messageAnimation"];
@@ -793,7 +793,7 @@ static const CGFloat kCaptionMinWrapWidth = 120.0f;
 	CGFloat cap = [self captionWidthCapFor:m];
 	if (cap > 0)
 		maxW = MIN(maxW, cap);
-	NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	BOOL revealed = messageId && [self.revealedSpoilers containsObject:messageId];
 	NSSet *expanded = messageId ? self.expandedQuotes[messageId] : nil;
 	NSString *key = [NSString stringWithFormat:@"%@|%.0f|%.1f|%d|%lu|%lu",
@@ -839,7 +839,7 @@ static const CGFloat kCaptionMinWrapWidth = 120.0f;
 }
 
 - (NSString *)pictureKindOf:(TGMessagePresentation *)m {
-	return [m.flat[@"kind"] isKindOfClass:NSString.class] ? m.flat[@"kind"] : @"";
+	return [m.kind isKindOfClass:NSString.class] ? m.kind : @"";
 }
 
 - (CGFloat)mediaMaxSide {
@@ -948,7 +948,7 @@ static const CGFloat kCaptionMinWrapWidth = 120.0f;
 }
 
 - (NSString *)mediaBadgeTextFor:(TGMessagePresentation *)m {
-	NSString *kind = m.flat[@"kind"];
+	NSString *kind = m.kind;
 	BOOL isGif = [kind isEqualToString:@"messageAnimation"];
 	if (!isGif && ![kind isEqualToString:@"messageVideo"])
 		return nil;
@@ -979,7 +979,7 @@ static const CGFloat kCaptionMinWrapWidth = 120.0f;
 }
 
 - (BOOL)animatedEmojiWithoutSticker:(TGMessagePresentation *)m {
-	if (![m.flat[@"kind"] isEqualToString:@"messageAnimatedEmoji"])
+	if (![m.kind isEqualToString:@"messageAnimatedEmoji"])
 		return NO;
 	TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];
 	if (media.thumbnailFileId || media.fileId)
@@ -988,7 +988,7 @@ static const CGFloat kCaptionMinWrapWidth = 120.0f;
 }
 
 - (BOOL)messageDiceHasFinalArtwork:(TGMessagePresentation *)m {
-	if (![m.flat[@"kind"] isEqualToString:@"messageDice"])
+	if (![m.kind isEqualToString:@"messageDice"])
 		return NO;
 	TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];
 	return media.thumbnailFileId != nil || media.fileId != nil;
@@ -1046,7 +1046,7 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 }
 
 - (UIImage *)minithumbnailImageFor:(TGMessagePresentation *)m {
-	NSNumber *key = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+	NSNumber *key = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	if (!key)
 		return nil;
 	id cached = self.minithumbnails[key];
@@ -1056,7 +1056,7 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 - (void)warmMinithumbnailsFor:(NSArray *)messages {
 	NSMutableArray *pending = [NSMutableArray array];
 	for (TGMessagePresentation *m in messages) {
-		NSNumber *key = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+		NSNumber *key = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 		id raw = m.minithumbnail;
 		if (!key || !raw || self.minithumbnails[key])
 			continue;
@@ -1210,7 +1210,7 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 - (BOOL)mediaSpoilerActiveForMessage:(TGMessagePresentation *)m {
 	if (!m.hasSpoiler)
 		return NO;
-	NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	return !messageId || ![self.revealedMediaSpoilers containsObject:messageId];
 }
 
@@ -1270,7 +1270,7 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 }
 
 - (UIImage *)stickerOutlineImageForMessage:(TGMessagePresentation *)m atSize:(CGSize)points {
-	NSString *kind = m.flat[@"kind"];
+	NSString *kind = m.kind;
 	BOOL isSticker = [kind isEqualToString:@"messageSticker"] ||
 		[kind isEqualToString:@"messageAnimatedEmoji"];
 	if (!isSticker)
@@ -1385,7 +1385,7 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 		TGMessagePresentation *m = [self messageAtRow:i];
 		if (m.message.isOutgoing || m.isService)
 			continue;
-		if (![m.flat[@"id"] isKindOfClass:NSNumber.class])
+		if (![m.messageId isKindOfClass:NSNumber.class])
 			continue;
 		if (m.message.identifier > self.lastReadInboxOnOpen)
 			return i;

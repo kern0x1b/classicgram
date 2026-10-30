@@ -137,14 +137,13 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 }
 
 - (NSTimeInterval)messageDate {
-	id date = self.message[@"date"];
-	return [date isKindOfClass:NSNumber.class] ? [date doubleValue] : 0;
+	return TGMessageModel(self.message).date;
 }
 
 - (void)loadEverything {
 	int64_t messageId = self.messageId;
 	int64_t chatId = self.chatId;
-	NSString *kind = [self stringOf:self.message[@"kind"]] ?: @"message";
+	NSString *kind = TGMessageModel(self.message).content.typeName ?: @"message";
 	BOOL outgoing = TGMessageModel(self.message).isOutgoing;
 	__weak typeof(self) weakSelf = self;
 

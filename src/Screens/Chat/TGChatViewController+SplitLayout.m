@@ -129,8 +129,8 @@
 	NSMutableSet *keepSenders = [NSMutableSet set];
 	for (NSIndexPath *path in [self.table indexPathsForVisibleRows]) {
 		for (TGMessagePresentation *m in [self messagesAtRow:path.row]) {
-			if ([m.flat[@"id"] isKindOfClass:NSNumber.class])
-				[keep addObject:m.flat[@"id"]];
+			if ([m.messageId isKindOfClass:NSNumber.class])
+				[keep addObject:m.messageId];
 			if (m.replyId)
 				[keepReplies addObject:m.replyId];
 			[keepSenders addObject:@(TGMessageSenderUserId(m))];

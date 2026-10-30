@@ -23,9 +23,9 @@ static NSString *TGCarriedSendState(TGMessagePresentation *message) {
 @implementation TGChatViewController (SendState)
 
 - (NSString *)sendStateForMessage:(TGMessagePresentation *)m {
-	if (![m.flat[@"id"] isKindOfClass:NSNumber.class] || !m.message.isOutgoing)
+	if (![m.messageId isKindOfClass:NSNumber.class] || !m.message.isOutgoing)
 		return @"sent";
-	NSNumber *messageId = m.flat[@"id"];
+	NSNumber *messageId = m.messageId;
 	NSString *known = self.sendStates[messageId];
 	if (known)
 		return known;

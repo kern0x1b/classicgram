@@ -132,7 +132,7 @@
 
 	resolved.serviceLineText = m.isService ? [self serviceLineFor:m] : nil;
 
-	NSNumber *messageIdNumber = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+	NSNumber *messageIdNumber = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	NSArray *fresherChips = messageIdNumber ? self.reactionChips[messageIdNumber] : nil;
 	NSArray *ownChips = m.reactionChips;
 	resolved.reactionChips = fresherChips ?: ownChips;
@@ -155,7 +155,7 @@
 	if (media.fileId && media.isAnimatedSticker)
 		resolved.lottiePath = self.lottiePaths[media.fileId];
 
-	NSString *rowKind = m.flat[@"kind"];
+	NSString *rowKind = m.kind;
 	BOOL isContactRow = [rowKind isEqualToString:@"messageContact"];
 	BOOL isAudioRow = [rowKind isEqualToString:@"messageAudio"];
 	if (isContactRow || isAudioRow || [rowKind isEqualToString:@"messageDocument"]) {
@@ -318,7 +318,7 @@
 			(pinnedId && pinnedId.longLongValue == originId);
 		if (!referencesOrigin)
 			continue;
-		NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+		NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 		if (messageId)
 			[self tg_invalidateLayoutForMessageId:messageId.longLongValue];
 	}
@@ -326,7 +326,7 @@
 
 - (void)tg_invalidateLayoutForSenderNameArrived:(int64_t)userId {
 	for (TGMessagePresentation *m in self.messages) {
-		NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+		NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 		if (!messageId)
 			continue;
 

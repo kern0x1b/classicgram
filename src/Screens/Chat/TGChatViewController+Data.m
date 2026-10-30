@@ -160,7 +160,7 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 		return YES;
 	BOOL atOrUnder = NO, over = NO;
 	for (TGMessagePresentation *m in messages) {
-		if (![m.flat[@"id"] isKindOfClass:NSNumber.class])
+		if (![m.messageId isKindOfClass:NSNumber.class])
 			continue;
 		if (m.message.identifier > self.openAnchorFetchId)
 			over = YES;
@@ -186,7 +186,7 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 		return 0;
 
 	TGMessagePresentation *m = [self messageAtRow:path.row];
-	if (![m.flat[@"id"] isKindOfClass:NSNumber.class])
+	if (![m.messageId isKindOfClass:NSNumber.class])
 		return 0;
 	if (delta)
 		*delta = top - [self.table rectForRowAtIndexPath:path].origin.y;
@@ -215,7 +215,7 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 	NSInteger count = [self displayRowCount];
 	for (NSInteger i = 0; i < count; i++) {
 		TGMessagePresentation *m = [self messageAtRow:i];
-		if ([m.flat[@"id"] isKindOfClass:NSNumber.class] &&
+		if ([m.messageId isKindOfClass:NSNumber.class] &&
 			m.message.identifier >= messageId)
 			return i;
 	}
@@ -649,7 +649,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 - (UIImage *)mapCardFor:(TGMessagePresentation *)m {
 	if (![self messageCarriesMapCard:m])
 		return nil;
-	NSNumber *key = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+	NSNumber *key = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	UIImage *card = key ? self.maps[key] : nil;
 	if (card)
 		return card;
@@ -665,7 +665,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 - (void)invalidateMapCacheForMessage:(TGMessagePresentation *)message {
 	if (![message.message.content.typeName isEqualToString:@"messageLiveLocation"])
 		return;
-	NSNumber *key = [message.flat[@"id"] isKindOfClass:NSNumber.class] ? message.flat[@"id"] : nil;
+	NSNumber *key = [message.messageId isKindOfClass:NSNumber.class] ? message.messageId : nil;
 	if (!key)
 		return;
 	[self.maps removeObjectForKey:key];
@@ -673,7 +673,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 }
 
 - (void)invalidateLinkPreviewForMessage:(TGMessagePresentation *)message {
-	NSNumber *key = [message.flat[@"id"] isKindOfClass:NSNumber.class] ? message.flat[@"id"] : nil;
+	NSNumber *key = [message.messageId isKindOfClass:NSNumber.class] ? message.messageId : nil;
 	if (!key)
 		return;
 	[self.linkPreviews removeObjectForKey:key];
@@ -813,7 +813,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 			for (TGMessagePresentation *m in strongSelf.messages) {
 				if (m.forwardChatId != originChatId.longLongValue)
 					continue;
-				NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+				NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 				if (messageId)
 					[strongSelf tg_invalidateLayoutForMessageId:messageId.longLongValue];
 			}
@@ -883,7 +883,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 - (void)fetchMissingVoiceFiles {
 	__weak typeof(self) weakSelf = self;
 	for (TGMessagePresentation *m in self.messages) {
-		if (![m.flat[@"kind"] isEqualToString:@"messageVoiceNote"])
+		if (![m.kind isEqualToString:@"messageVoiceNote"])
 			continue;
 		NSNumber *docId = [TGMessageMedia mediaOf:m.message].fileId;
 		if (!docId)
@@ -900,7 +900,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 			if (!strongSelf)
 				return;
 			[strongSelf.voiceFilesRequested removeObject:docId];
-			NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+			NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 			if (path.length && messageId)
 				[strongSelf tg_invalidateLayoutForMessageId:messageId.longLongValue];
 			[strongSelf setNeedsTableReload];
@@ -936,7 +936,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	[self.reactionChipsRequested removeAllObjects];
 	[self.chipsRowSizes removeAllObjects];
 	for (TGMessagePresentation *m in self.messages) {
-		NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+		NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 		if (!messageId)
 			continue;
 		BOOL hasChips = self.reactionChips[messageId] || m.reactionChips.count;
@@ -949,7 +949,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 - (void)fetchMissingReactionChips {
 	__weak typeof(self) weakSelf = self;
 	for (TGMessagePresentation *m in self.messages) {
-		NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+		NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 		if (!messageId || !m.reactions.length)
 			continue;
 		if (m.reactionChips.count)
@@ -976,7 +976,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 - (void)savedMessagesTagLabelsChanged {
 	NSMutableArray *affected = [NSMutableArray array];
 	for (TGMessagePresentation *m in self.messages) {
-		NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+		NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 		if (messageId && self.reactionChips[messageId])
 			[affected addObject:messageId];
 	}
@@ -995,7 +995,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 		return;
 	__weak typeof(self) weakSelf = self;
 	for (TGMessagePresentation *m in self.messages) {
-		NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+		NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 		if (!messageId || m.isService)
 			continue;
 		if (![m.message.content.typeName isEqualToString:@"messageText"])
@@ -1082,7 +1082,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 - (NSDictionary *)previewFor:(TGMessagePresentation *)m {
 	if ([m.message.content.typeName isEqualToString:@"messageRichMessage"])
 		return [self richPreviewDictFor:m];
-	NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	return messageId ? self.linkPreviews[messageId] : nil;
 }
 
@@ -1143,7 +1143,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 - (NSArray *)chipsFor:(TGMessagePresentation *)m {
 	if (m.isService)
 		return nil;
-	NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	NSArray *fresher = messageId ? self.reactionChips[messageId] : nil;
 	if (fresher)
 		return [TGClient resolvedChips:fresher];
@@ -1160,7 +1160,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	if (maxW < floorW)
 		maxW = floorW;
 
-	NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	NSArray *cached = messageId ? self.chipsRowSizes[messageId] : nil;
 	if (cached.count == 2 && fabs([cached[0] floatValue] - maxW) < 0.5f)
 		return [cached[1] CGSizeValue];
@@ -1487,7 +1487,7 @@ static const CGFloat kEmptyPlateHeight = 116.0f;
 		self.directMessagesTopicId != 0)
 		return YES;
 	TGMessagePresentation *last = [self messageAtRow:[self displayRowCount] - 1];
-	if (![last.flat[@"id"] isKindOfClass:NSNumber.class])
+	if (![last.messageId isKindOfClass:NSNumber.class])
 		return YES;
 	return last.message.identifier >= newest;
 }
@@ -1547,8 +1547,8 @@ static const CGFloat kEmptyPlateHeight = 116.0f;
 		return;
 	if (self.chatSearchBar || !self.messages.count)
 		return;
-	NSNumber *anchor = [[self.messages firstObject].flat[@"id"] isKindOfClass:NSNumber.class]
-		? [self.messages firstObject].flat[@"id"]
+	NSNumber *anchor = [[self.messages firstObject].messageId isKindOfClass:NSNumber.class]
+		? [self.messages firstObject].messageId
 		: nil;
 	if (!anchor)
 		return;

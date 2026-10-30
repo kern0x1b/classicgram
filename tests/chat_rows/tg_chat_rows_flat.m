@@ -14,12 +14,8 @@ static NSDictionary<NSString *, NSArray<Class> *> *TGChatRowsFlatExpectations(vo
 		table = @{
 			@"typedMessage": @[TDMessage.class, NSNull.class],
 			@"captionAboveMedia": @[NSNumber.class],
-			@"id": @[NSNumber.class],
 			@"text": @[NSString.class],
 			@"captionText": @[NSString.class],
-			@"kind": @[NSString.class],
-			@"date": @[NSNumber.class],
-			@"outgoing": @[NSNumber.class],
 			@"caption": @[NSString.class],
 		};
 	});

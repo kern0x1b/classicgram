@@ -234,8 +234,8 @@ static const NSInteger kAddMessageAlertTag = 5;
 	NSArray *group = [self.layoutHost messagesAtRow:indexPath.row];
 	NSMutableArray *retryIds = [NSMutableArray array];
 	for (NSDictionary *m in group)
-		if ([m[@"canRetry"] boolValue] && [m[@"id"] isKindOfClass:NSNumber.class])
-			[retryIds addObject:m[@"id"]];
+		if ([m[@"canRetry"] boolValue] && TGMessageModel(m).identifier)
+			[retryIds addObject:@(TGMessageModel(m).identifier)];
 	if (retryIds.count) {
 		NSString *shortcutName = self.shortcutName;
 		TGClient *client = [TGClient shared];
@@ -256,7 +256,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 	if (group.count != 1)
 		return;
 	NSDictionary *message = group.firstObject;
-	if (![message[@"id"] isKindOfClass:NSNumber.class])
+	if (!TGMessageModel(message).identifier)
 		return;
 	if (![message[@"canBeEdited"] boolValue])
 		return;
@@ -388,8 +388,8 @@ static const NSInteger kAddMessageAlertTag = 5;
 	NSArray *group = [self.layoutHost messagesAtRow:indexPath.row];
 	NSMutableArray *ids = [NSMutableArray arrayWithCapacity:group.count];
 	for (NSDictionary *m in group)
-		if ([m[@"id"] isKindOfClass:NSNumber.class])
-			[ids addObject:m[@"id"]];
+		if (TGMessageModel(m).identifier)
+			[ids addObject:@(TGMessageModel(m).identifier)];
 	if (!ids.count)
 		return;
 

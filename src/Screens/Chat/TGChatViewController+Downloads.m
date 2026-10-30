@@ -171,7 +171,7 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 				CGFloat limit = [self decodeLimitFor:m];
 				if (limit > [limits[fileId] floatValue])
 					limits[fileId] = @(limit);
-				kinds[fileId] = m.flat[@"kind"];
+				kinds[fileId] = m.kind;
 				messagesByFileId[fileId] = m;
 				if ([wanted containsObject:fileId])
 					continue;
@@ -190,7 +190,7 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 		CGFloat limit = [self decodeLimitFor:quoted];
 		if (limit > [limits[fileId] floatValue])
 			limits[fileId] = @(limit);
-		kinds[fileId] = quoted.flat[@"kind"];
+		kinds[fileId] = quoted.kind;
 		if (![wanted containsObject:fileId]) {
 			[wanted addObject:fileId];
 			[byProximity insertObject:fileId atIndex:0];
@@ -461,12 +461,12 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 	[self refreshFileStatusForFile:fileId];
 
 	for (TGMessagePresentation *m in self.messages) {
-		if (![m.flat[@"kind"] isEqualToString:@"messageVoiceNote"])
+		if (![m.kind isEqualToString:@"messageVoiceNote"])
 			continue;
 		NSNumber *docId = [TGMessageMedia mediaOf:m.message].fileId;
 		if (!docId || ![docId isEqualToNumber:fileId])
 			continue;
-		NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+		NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 		if (messageId)
 			[self tg_invalidateLayoutForMessageId:messageId.longLongValue];
 	}

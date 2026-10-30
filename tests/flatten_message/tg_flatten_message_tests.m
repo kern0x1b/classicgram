@@ -59,7 +59,7 @@ TGTestOutcome TGFlattenMessageTestFlattensTextMessage(void) {
 		"a well-formed raw TDLib text message must flatten to a dictionary, not nil");
 	TGTestExpectTrue(&outcome, [flat[@"text"] isEqualToString:@"hello world"],
 		"a plain text message's body must come from content.text.text");
-	TGTestExpectTrue(&outcome, [flat[@"kind"] isEqualToString:@"messageText"],
+	TGTestExpectTrue(&outcome, [TGMessageModel(flat).content.typeName isEqualToString:@"messageText"],
 		"the raw TDLib content @type must be preserved verbatim as kind");
 	TGTestExpectTrue(&outcome, [TGMessagePresentation presentationOfFlat:flat context:TGFlattenMessageTestContext()].isService == NO,
 		"a plain text message must never be classified as a service message");
@@ -72,7 +72,7 @@ TGTestOutcome TGFlattenMessageTestFlattensTextMessage(void) {
 	TGTestExpectEqualLongLong(&outcome,
 		((TDTextEntityTypeDateTime *)((TDTextEntity *)TGMessageTextEntities(TGMessageModel(flat), flat[@"text"])[1]).type).unixTime, 1700000000,
 		"a DateTime entity's unix_time must round-trip into its typed type");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"id"] longLongValue], 5000000001,
+	TGTestExpectEqualLongLong(&outcome, TGMessageModel(flat).identifier, 5000000001,
 		"the message id must round-trip through flattening unchanged");
 
 	return outcome;
@@ -123,7 +123,7 @@ TGTestOutcome TGFlattenMessageTestFlattensPhotoWithCaption(void) {
 		"the largest photo size's height must be exposed as the typed height");
 	TGTestExpectTrue(&outcome, [TGMessagePresentation presentationOfFlat:flat context:TGFlattenMessageTestContext()].minithumbnail == nil,
 		"a photo with no minithumbnail key must have no thumbnail, not crash or fabricate one");
-	TGTestExpectTrue(&outcome, [flat[@"outgoing"] boolValue] == YES,
+	TGTestExpectTrue(&outcome, TGMessageModel(flat).isOutgoing == YES,
 		"an outgoing photo message must flatten with outgoing set");
 
 	return outcome;
@@ -549,7 +549,7 @@ TGTestOutcome TGFlattenMessageTestFlattensDice(void) {
 
 	NSDictionary *flat = TGFlattenMessage(message, TGFlattenMessageTestContext());
 
-	TGTestExpectTrue(&outcome, [flat[@"kind"] isEqualToString:@"messageDice"],
+	TGTestExpectTrue(&outcome, [TGMessageModel(flat).content.typeName isEqualToString:@"messageDice"],
 		"a dice message must keep messageDice as its flattened kind");
 	TGMessageMedia *media = [TGMessageMedia mediaOf:[TDMessage objectWithJSON:message]];
 	TGTestExpectEqualLongLong(&outcome, media.thumbnailFileId.longLongValue, 999,
@@ -677,7 +677,7 @@ TGTestOutcome TGFlattenMessageTestPinMessageDescriptorResolvesByContentKind(void
 
 	NSDictionary *pinFlat = TGFlattenMessage(pinMessage, TGFlattenMessageTestContext());
 
-	TGTestExpectTrue(&outcome, [pinFlat[@"kind"] isEqualToString:@"messagePinMessage"],
+	TGTestExpectTrue(&outcome, [TGMessageModel(pinFlat).content.typeName isEqualToString:@"messagePinMessage"],
 			"a pin action must keep its raw content type as kind");
 	TGTestExpectEqualLongLong(&outcome, [TGMessagePinnedTargetId(pinFlat) longLongValue], 5000000000,
 		"a pin action must expose the pinned message's id so a downstream lookup can resolve it");
@@ -730,7 +730,7 @@ TGTestOutcome TGFlattenMessageTestFlattensChatSetBackgroundOldMessageId(void) {
 
 	NSDictionary *revertibleFlat = TGFlattenMessage(revertibleMessage, TGFlattenMessageTestContext());
 
-	TGTestExpectTrue(&outcome, [revertibleFlat[@"kind"] isEqualToString:@"messageChatSetBackground"],
+	TGTestExpectTrue(&outcome, [TGMessageModel(revertibleFlat).content.typeName isEqualToString:@"messageChatSetBackground"],
 			"a wallpaper change must keep its raw content type as kind");
 	TGTestExpectEqualLongLong(&outcome, [TGMessageOldBackgroundId(revertibleFlat) longLongValue], 5000000000,
 		"a wallpaper change that replaced an earlier one must expose that earlier message id so the chat can revert to it");
@@ -1111,7 +1111,7 @@ TGTestOutcome TGFlattenMessageTestFlattensExpiredMediaMessage(void) {
 
 	NSDictionary *flat = TGFlattenMessage(message, TGFlattenMessageTestContext());
 
-	TGTestExpectTrue(&outcome, [flat[@"kind"] isEqualToString:@"messageExpiredVideo"],
+	TGTestExpectTrue(&outcome, [TGMessageModel(flat).content.typeName isEqualToString:@"messageExpiredVideo"],
 		"an expired video message must keep messageExpiredVideo as its flattened kind");
 	TGTestExpectTrue(&outcome, [TGMessagePresentation presentationOfFlat:flat context:TGFlattenMessageTestContext()].isService == NO,
 		"an expired video is a real bubble message, not a system service line");
@@ -1142,7 +1142,7 @@ TGTestOutcome TGFlattenMessageTestFlattensExpiredPhotoMessage(void) {
 
 	NSDictionary *flat = TGFlattenMessage(message, TGFlattenMessageTestContext());
 
-	TGTestExpectTrue(&outcome, [flat[@"kind"] isEqualToString:@"messageExpiredPhoto"],
+	TGTestExpectTrue(&outcome, [TGMessageModel(flat).content.typeName isEqualToString:@"messageExpiredPhoto"],
 		"an expired photo message must keep messageExpiredPhoto as its flattened kind");
 	TGTestExpectTrue(&outcome, [TGMessagePresentation presentationOfFlat:flat context:TGFlattenMessageTestContext()].isService == NO,
 		"an expired photo is a real bubble message, not a system service line");
@@ -1358,7 +1358,7 @@ TGTestOutcome TGFlattenMessageTestFlattensSlotMachineDice(void) {
 
 	NSDictionary *flat = TGFlattenMessage(message, TGFlattenMessageTestContext());
 
-	TGTestExpectTrue(&outcome, [flat[@"kind"] isEqualToString:@"messageDice"],
+	TGTestExpectTrue(&outcome, [TGMessageModel(flat).content.typeName isEqualToString:@"messageDice"],
 		"a slot-machine dice must still flatten to the messageDice kind");
 	TGTestExpectEqualLongLong(&outcome, [TGMessageMedia mediaOf:[TDMessage objectWithJSON:message]].thumbnailFileId.longLongValue, 904,
 		"a slot-machine result must show its center_reel sticker, not the background or an empty slot");

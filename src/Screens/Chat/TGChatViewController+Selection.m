@@ -31,11 +31,11 @@
 
 - (void)configureSelectionForCell:(TGMessageRowCell *)cell atRow:(NSInteger)row {
 	TGMessagePresentation *m = [self messageAtRow:row];
-	BOOL nonForwardable = [m.flat[@"id"] isKindOfClass:NSNumber.class] &&
-		[self.nonForwardableMessageIds containsObject:m.flat[@"id"]];
+	BOOL nonForwardable = [m.messageId isKindOfClass:NSNumber.class] &&
+		[self.nonForwardableMessageIds containsObject:m.messageId];
 	BOOL hidden = !self.selecting || m.isService || nonForwardable;
-	BOOL checked = !hidden && [m.flat[@"id"] isKindOfClass:NSNumber.class] &&
-		[self.selectedIds containsObject:m.flat[@"id"]];
+	BOOL checked = !hidden && [m.messageId isKindOfClass:NSNumber.class] &&
+		[self.selectedIds containsObject:m.messageId];
 	[cell setSelectionChecked:checked
 						image:(hidden ? nil : [self selectionGlyphChecked:checked])
 		hidden:hidden
@@ -86,13 +86,13 @@
 
 - (void)toggleSelectionOfRow:(NSInteger)row {
 	TGMessagePresentation *m = [self messageAtRow:row];
-	if (!m || m.isService || ![m.flat[@"id"] isKindOfClass:NSNumber.class])
+	if (!m || m.isService || ![m.messageId isKindOfClass:NSNumber.class])
 		return;
-	if ([self.nonForwardableMessageIds containsObject:m.flat[@"id"]])
+	if ([self.nonForwardableMessageIds containsObject:m.messageId])
 		return;
-	BOOL picked = [self.selectedIds containsObject:m.flat[@"id"]];
+	BOOL picked = [self.selectedIds containsObject:m.messageId];
 	for (TGMessagePresentation *member in [self messagesAtRow:row]) {
-		NSNumber *messageId = member.flat[@"id"];
+		NSNumber *messageId = member.messageId;
 		if (![messageId isKindOfClass:NSNumber.class])
 			continue;
 		if (picked)
@@ -300,7 +300,7 @@
 - (void)fetchMissingSelectionPermissions {
 	__weak typeof(self) weakSelf = self;
 	for (TGMessagePresentation *m in self.messages) {
-		NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+		NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 		if (!messageId || m.isService || [self.selectionPermissionsRequested containsObject:messageId])
 			continue;
 		[self.selectionPermissionsRequested addObject:messageId];
@@ -421,7 +421,7 @@
 - (void)openInfoForMessageId:(int64_t)messageId section:(NSString *)section {
 	TGMessagePresentation *found = nil;
 	for (TGMessagePresentation *m in self.messages) {
-		if ([m.flat[@"id"] isKindOfClass:NSNumber.class] &&
+		if ([m.messageId isKindOfClass:NSNumber.class] &&
 			m.message.identifier == messageId) {
 			found = m;
 			break;
@@ -466,9 +466,9 @@
 	}
 	NSMutableArray *lines = [NSMutableArray array];
 	for (TGMessagePresentation *m in self.messages) {
-		if (![m.flat[@"id"] isKindOfClass:NSNumber.class] ||
-			![self.selectedIds containsObject:m.flat[@"id"]] ||
-			[self.nonCopyableMessageIds containsObject:m.flat[@"id"]])
+		if (![m.messageId isKindOfClass:NSNumber.class] ||
+			![self.selectedIds containsObject:m.messageId] ||
+			[self.nonCopyableMessageIds containsObject:m.messageId])
 			continue;
 		NSString *body = [self originalTextOf:m];
 		if (body.length)
@@ -481,10 +481,10 @@
 - (BOOL)saveMediaMessageToCameraRoll:(TGMessagePresentation *)m {
 	if ([self messageBurnsOnOpening:m])
 		return NO;
-	NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	if (self.chatHasProtectedContent || (messageId && [self.nonSaveableMessageIds containsObject:messageId]))
 		return NO;
-	NSString *kind = [m.flat[@"kind"] isKindOfClass:NSString.class] ? m.flat[@"kind"] : @"";
+	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : @"";
 	if ([kind isEqualToString:@"messagePhoto"]) {
 		NSNumber *fileId = [TGMessageMedia mediaOf:m.message].thumbnailFileId;
 		if (!fileId)
@@ -537,7 +537,7 @@
 - (void)autosaveMessageIfNeeded:(TGMessagePresentation *)m {
 	if (m.message.isOutgoing)
 		return;
-	NSString *kind = [m.flat[@"kind"] isKindOfClass:[NSString class]] ? m.flat[@"kind"] : @"";
+	NSString *kind = [m.kind isKindOfClass:[NSString class]] ? m.kind : @"";
 	NSString *category = TGAutosaveCategoryForKind(kind);
 	if (!category)
 		return;
@@ -553,7 +553,7 @@
 	if (!TGShouldAutosaveFile(scopeSettings, exception, category, knownSize))
 		return;
 
-	NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	if (!messageId)
 		return;
 	int64_t chatId = self.chatId;
@@ -572,8 +572,8 @@
 - (void)saveSelectedToCameraRoll {
 	NSMutableArray *wanted = [NSMutableArray array];
 	for (TGMessagePresentation *m in self.messages)
-		if ([m.flat[@"id"] isKindOfClass:NSNumber.class] &&
-			[self.selectedIds containsObject:m.flat[@"id"]])
+		if ([m.messageId isKindOfClass:NSNumber.class] &&
+			[self.selectedIds containsObject:m.messageId])
 			[wanted addObject:m];
 
 	for (TGMessagePresentation *m in wanted)
@@ -625,7 +625,7 @@
 
 	NSMutableArray *left = [NSMutableArray array];
 	for (TGMessagePresentation *m in self.messages)
-		if (![m.flat[@"id"] isKindOfClass:NSNumber.class] || ![ids containsObject:m.flat[@"id"]])
+		if (![m.messageId isKindOfClass:NSNumber.class] || ![ids containsObject:m.messageId])
 			[left addObject:m];
 	self.messages = left;
 	[self endSelection];

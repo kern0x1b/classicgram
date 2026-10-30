@@ -19,6 +19,9 @@ NSString *_Nullable TGSendFailureMessage(TDMessageSendingState *_Nullable sendin
 
 @property (nonatomic, readonly) TDMessage *message;
 @property (nonatomic, readonly, copy) NSDictionary *flat;
+@property (nonatomic, readonly) NSNumber *messageId;
+@property (nonatomic, readonly) NSString *kind;
+@property (nonatomic, readonly) NSNumber *date;
 @property (nonatomic, readonly, nullable) NSString *callTitle;
 @property (nonatomic, readonly) NSInteger callDuration;
 @property (nonatomic, readonly) NSTimeInterval destructAt;

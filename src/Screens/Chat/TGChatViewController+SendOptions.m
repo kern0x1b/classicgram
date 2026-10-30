@@ -372,7 +372,7 @@
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (![m[@"id"] isKindOfClass:NSNumber.class])
+		if (!TGMessageModel(m).identifier)
 			return;
 		int64_t messageId = TGMessageModel(m).identifier;
 		int64_t chatId = strongSelf.chatId;
@@ -391,7 +391,7 @@
 	[self setComposeMode:TGComposeModeEdit messageId:messageId];
 	TGMessagePresentation *presented = [TGMessagePresentation presentationOfFlat:m context:TGCurrentFlattenContext()];
 	self.editingIsCaption = [@[ @"messagePhoto", @"messageVideo", @"messageAnimation",
-		@"messageDocument", @"messageAudio", @"messageVoiceNote" ] containsObject:m[@"kind"]];
+		@"messageDocument", @"messageAudio", @"messageVoiceNote" ] containsObject:presented.kind];
 	self.editingCaptionAboveMedia = [m[@"captionAboveMedia"] boolValue];
 	self.editingLinkPreviewOptions = presented.linkPreviewOptions;
 	self.preEditDraftText = self.input.text;

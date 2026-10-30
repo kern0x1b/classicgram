@@ -30,9 +30,9 @@ TGTestOutcome TGFlattenMessagesTestBriefMapsSentStateWithTextFallback(void) {
 			"a well-formed message must flatten to a dictionary, not nil");
 	TGTestExpectTrue(&outcome, [flat[@"text"] isEqualToString:@"Hello there"],
 			"text must be read from content.text.text when it is present");
-	TGTestExpectTrue(&outcome, [flat[@"kind"] isEqualToString:@"messageText"],
+	TGTestExpectTrue(&outcome, [TGMessageModel(flat).content.typeName isEqualToString:@"messageText"],
 			"kind must be the raw content type");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"id"] longLongValue], 1001,
+	TGTestExpectEqualLongLong(&outcome, TGMessageModel(flat).identifier, 1001,
 			"id must round-trip verbatim");
 	TGTestExpectEqualLongLong(&outcome, TGMessageSenderUserId(flat), 42,
 		"senderId must come from sender_id.user_id");
@@ -800,7 +800,7 @@ TGTestOutcome TGFlattenMessagesTestQuickReplyCarriesTheTypedEditFlag(void) {
 			"both quick reply messages must reach the list");
 	TGTestExpectTrue(&outcome, [flat[0][@"canBeEdited"] boolValue],
 			"a quick reply message TDLib marks can_be_edited is editable from the list");
-	TGTestExpectEqualLongLong(&outcome, [flat[1][@"id"] longLongValue], 2,
+	TGTestExpectEqualLongLong(&outcome, TGMessageModel(flat[1]).identifier, 2,
 			"the edit flag must stay on the message it was read from, in list order");
 	TGTestExpectTrue(&outcome, ![flat[1][@"canBeEdited"] boolValue],
 			"a quick reply message TDLib marks can_be_edited false is not editable");

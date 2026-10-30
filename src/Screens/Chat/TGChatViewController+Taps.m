@@ -43,7 +43,7 @@
 			(long)row, (long)[self displayRowCount]);
 		return;
 	}
-	NSLog(@"tap: row %ld, kind %@", (long)row, tapped.flat[@"kind"]);
+	NSLog(@"tap: row %ld, kind %@", (long)row, tapped.kind);
 	[self tableView:self.table
 		didSelectRowAtIndexPath:[NSIndexPath indexPathForRow:row inSection:0]];
 }
@@ -94,7 +94,7 @@
 - (BOOL)revealMediaSpoilerIfActiveForMessage:(TGMessagePresentation *)m row:(NSInteger)row {
 	if (![self mediaSpoilerActiveForMessage:m])
 		return NO;
-	NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	if (!messageId)
 		return NO;
 	[self.revealedMediaSpoilers addObject:messageId];
@@ -107,7 +107,7 @@
 	TGMessagePresentation *m = [self messageAtRow:indexPath.row];
 	if (!m)
 		return;
-	NSString *kind = m.flat[@"kind"];
+	NSString *kind = m.kind;
 
 	if (self.selecting) {
 		[self toggleSelectionOfRow:indexPath.row];
@@ -122,7 +122,7 @@
 
 	if (m.message.isOutgoing &&
 		[self canResendMessage:m] &&
-		[m.flat[@"id"] isKindOfClass:NSNumber.class]) {
+		[m.messageId isKindOfClass:NSNumber.class]) {
 		[self offerResendOfMessage:m.message.identifier];
 		return;
 	}
@@ -147,7 +147,7 @@
 	}
 
 	if (([kind isEqualToString:@"messageGiveaway"] || [kind isEqualToString:@"messageGiveawayWinners"]) &&
-			[m.flat[@"id"] isKindOfClass:NSNumber.class]) {
+			[m.messageId isKindOfClass:NSNumber.class]) {
 		[self showGiveawayStatusForMessage:m];
 		return;
 	}
@@ -175,7 +175,7 @@
 		return;
 	}
 
-	if ([kind isEqualToString:@"messageInvoice"] && [m.flat[@"id"] isKindOfClass:NSNumber.class]) {
+	if ([kind isEqualToString:@"messageInvoice"] && [m.messageId isKindOfClass:NSNumber.class]) {
 		int64_t messageId = m.message.identifier;
 		if ([m.message.content isKindOfClass:TDMessageInvoice.class] &&
 			((TDMessageInvoice *)m.message.content).receiptMessageId != 0)
@@ -185,7 +185,7 @@
 		return;
 	}
 
-	if ([kind isEqualToString:@"messagePaidMedia"] && [m.flat[@"id"] isKindOfClass:NSNumber.class] && !TGMessagePaidMediaUnlocked(m.message.content)) {
+	if ([kind isEqualToString:@"messagePaidMedia"] && [m.messageId isKindOfClass:NSNumber.class] && !TGMessagePaidMediaUnlocked(m.message.content)) {
 		int64_t paidMessageId = m.message.identifier;
 		int64_t stars = ((TDMessagePaidMedia *)m.message.content).starCount;
 		[TGStarsViewController
@@ -199,12 +199,12 @@
 	if ([kind isEqualToString:@"messageVoiceNote"] || [kind isEqualToString:@"messageAudio"] ||
 		[kind isEqualToString:@"messageVideoNote"] || [kind isEqualToString:@"messageVideo"] ||
 		[kind isEqualToString:@"messagePhoto"]) {
-		if ([m.flat[@"id"] isKindOfClass:NSNumber.class])
+		if ([m.messageId isKindOfClass:NSNumber.class])
 			[[TGClient shared] openContentOfMessage:m.message.identifier
 											 inChat:self.chatId];
 	}
 
-	if ([m.flat[@"id"] isKindOfClass:NSNumber.class] && [self largeEmojiCountFor:m] > 0) {
+	if ([m.messageId isKindOfClass:NSNumber.class] && [self largeEmojiCountFor:m] > 0) {
 		[self playAnimatedEmojiEffectFor:m.message.identifier];
 		return;
 	}
@@ -214,7 +214,7 @@
 		NSNumber *docId = media.fileId;
 		if (!docId)
 			return;
-		NSNumber *documentMessageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+		NSNumber *documentMessageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 		if (!documentMessageId)
 			return;
 		NSString *name = media.fileName.length ? media.fileName : @"file";
@@ -376,7 +376,7 @@
 	if (replyTo && (!replyChatId || replyChatId == self.chatId) &&
 		[self scrollToMessageId:replyTo.longLongValue])
 		return;
-	if (![m.flat[@"id"] isKindOfClass:NSNumber.class]) {
+	if (![m.messageId isKindOfClass:NSNumber.class]) {
 		[self touchedMessageBackground];
 		return;
 	}
@@ -606,7 +606,7 @@
 }
 
 - (NSDictionary *)galleryItemForMessage:(TGMessagePresentation *)m {
-	NSString *kind = [m.flat[@"kind"] isKindOfClass:NSString.class] ? m.flat[@"kind"] : @"";
+	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : @"";
 	BOOL isVideo = [kind isEqualToString:@"messageVideo"];
 	if (!isVideo && ![kind isEqualToString:@"messagePhoto"])
 		return nil;
@@ -637,8 +637,8 @@
 		@"thumbId" : thumbId,
 		@"caption" : caption,
 		@"author" : author,
-		@"date" : m.flat[@"date"] ?: @(0),
-		@"messageId" : m.flat[@"id"] ?: @(0),
+		@"date" : m.date ?: @(0),
+		@"messageId" : m.messageId ?: @(0),
 		@"duration" : @(media.duration),
 		@"isVideo" : @(isVideo),
 		@"burns" : @([self messageBurnsOnOpening:m]),

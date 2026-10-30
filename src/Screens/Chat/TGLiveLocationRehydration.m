@@ -7,13 +7,13 @@ int64_t TGOwnActiveLiveLocationMessageId(NSArray<TGMessagePresentation *> *messa
 	int64_t bestMessageId = 0;
 	double bestDate = -1;
 	for (TGMessagePresentation *m in messages) {
-		if (![m.flat[@"kind"] isEqualToString:@"messageLiveLocation"])
+		if (![m.kind isEqualToString:@"messageLiveLocation"])
 			continue;
-		if (![m.flat[@"outgoing"] boolValue])
+		if (!m.message.isOutgoing)
 			continue;
 		if (TGLiveLocationHasExpired(m.livePeriod, m.liveExpiresAt, now))
 			continue;
-		double date = [m.flat[@"date"] doubleValue];
+		double date = [m.date doubleValue];
 		if (bestMessageId != 0 && date <= bestDate)
 			continue;
 		bestMessageId = m.message.identifier;
