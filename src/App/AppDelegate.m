@@ -650,12 +650,12 @@ static void TGWatchForIncomingCalls(void) {
 - (BOOL)application:(UIApplication *)application
 	didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
 	TGMarkLaunchStage(@"didFinishLaunching");
-	[TGPreferenceFaultNotice setPresenter:^(NSString *text) {
-		dispatch_async(dispatch_get_main_queue(), ^{
-			UIView *host = [UIApplication sharedApplication].keyWindow.rootViewController.view;
-			if (host)
-				[TGSnackbar showInView:host text:text seconds:3 onCommit:nil];
-		});
+	[TGPreferenceFaultNotice setPresenter:^BOOL(NSString *text) {
+		UIView *host = [UIApplication sharedApplication].keyWindow.rootViewController.view;
+		if (!host)
+			return NO;
+		[TGSnackbar showInView:host text:text seconds:3 onCommit:nil];
+		return YES;
 	}];
 	[[TGPasscodeLock shared] prefetchRecordInBackground];
 	TGInstallCrashLogging();
@@ -913,6 +913,7 @@ static void TGWatchForIncomingCalls(void) {
 	[[TGPasscodeLock shared] applicationDidBecomeActive];
 	[[TGNotificationManager shared] applicationDidBecomeActive];
 	[self openPendingNotificationChat];
+	[TGPreferenceFaultNotice presentPending];
 
 	if (TGTDLibStartDeferred) {
 		TGTDLibStartDeferred = NO;

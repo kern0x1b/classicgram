@@ -12,5 +12,6 @@ TGTestOutcome TGPreferenceFlagsTestChatListLayoutFaultResetsAndNotifiesOnce(void
 TGTestOutcome TGPreferenceFlagsTestVoicePlaybackRateCases(void);
 TGTestOutcome TGPreferenceFlagsTestSettersRejectValuesOutsideTheirLists(void);
 TGTestOutcome TGPreferenceFlagsTestResetNoticeMessageText(void);
+TGTestOutcome TGPreferenceFlagsTestNoticeWaitsForAWindowThenPresentsOnce(void);
 
 #endif

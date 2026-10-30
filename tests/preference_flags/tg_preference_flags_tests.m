@@ -14,9 +14,10 @@ static NSInteger TGPreferenceFlagsNoticeCount = 0;
 static void TGPreferenceFlagsCaptureNotices(void) {
 	TGPreferenceFlagsNoticeText = nil;
 	TGPreferenceFlagsNoticeCount = 0;
-	[TGPreferenceFaultNotice setPresenter:^(NSString *text) {
+	[TGPreferenceFaultNotice setPresenter:^BOOL(NSString *text) {
 		TGPreferenceFlagsNoticeText = text;
 		TGPreferenceFlagsNoticeCount++;
+		return YES;
 	}];
 }
 
@@ -231,5 +232,57 @@ TGTestOutcome TGPreferenceFlagsTestResetNoticeMessageText(void) {
 
 	TGTestExpectTrue(&outcome, [TGStr_Toast_SettingReset(@"Chat List") isEqualToString:@"Setting Chat List was invalid and has been reset"],
 			"the notice names the setting and says it was reset");
+	return outcome;
+}
+
+TGTestOutcome TGPreferenceFlagsTestNoticeWaitsForAWindowThenPresentsOnce(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	__block NSMutableArray *shown = [[NSMutableArray alloc] init];
+	__block BOOL hasWindow = NO;
+
+	[TGPreferenceFaultNotice setPresenter:^BOOL(NSString *text) {
+		if (!hasWindow)
+			return NO;
+		[shown addObject:text];
+		return YES;
+	}];
+	[TGPreferenceFaultNotice reportResetOfSetting:@"Alpha"];
+	TGTestExpectEqualInteger(&outcome, [shown count], 0,
+			"without a window the notice is not shown");
+
+	[TGPreferenceFaultNotice presentPending];
+	TGTestExpectEqualInteger(&outcome, [shown count], 0,
+			"and presenting again with no window still shows nothing");
+
+	hasWindow = YES;
+	[TGPreferenceFaultNotice presentPending];
+	TGTestExpectEqualInteger(&outcome, [shown count], 1,
+			"the pending notice is shown once a window exists");
+	TGTestExpectTrue(&outcome, [[shown firstObject] isEqualToString:TGStr_Toast_SettingReset(@"Alpha")],
+			"with its text");
+
+	[TGPreferenceFaultNotice presentPending];
+	TGTestExpectEqualInteger(&outcome, [shown count], 1,
+			"and is not shown a second time");
+
+	hasWindow = NO;
+	[TGPreferenceFaultNotice reportResetOfSetting:@"Beta"];
+	TGTestExpectEqualInteger(&outcome, [shown count], 1,
+			"a notice reported without a window waits");
+
+	hasWindow = YES;
+	[TGPreferenceFaultNotice setPresenter:^BOOL(NSString *text) {
+		[shown addObject:text];
+		return YES;
+	}];
+	TGTestExpectEqualInteger(&outcome, [shown count], 2,
+			"installing a presenter shows what is waiting");
+	TGTestExpectTrue(&outcome, [[shown lastObject] isEqualToString:TGStr_Toast_SettingReset(@"Beta")],
+			"and it is the notice that waited");
+
+	[TGPreferenceFaultNotice presentPending];
+	TGTestExpectEqualInteger(&outcome, [shown count], 2,
+			"nothing is left to show after it");
+	[TGPreferenceFaultNotice setPresenter:nil];
 	return outcome;
 }

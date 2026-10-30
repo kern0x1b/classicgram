@@ -1666,6 +1666,8 @@ int main(void) {
 				TGPreferenceFlagsTestSettersRejectValuesOutsideTheirLists},
 			{"preference_flags_reset_notice_message_text",
 				TGPreferenceFlagsTestResetNoticeMessageText},
+			{"preference_flags_notice_waits_for_a_window_then_presents_once",
+				TGPreferenceFlagsTestNoticeWaitsForAWindowThenPresentsOnce},
 			{"internal_link_username_reads_public_chat_links",
 				TGInternalLinkUsernameTestReadsPublicChatLinks},
 			{"plain_emoji_text_drops_what_the_system_cannot_draw",

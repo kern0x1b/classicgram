@@ -2,7 +2,8 @@
 
 @interface TGPreferenceFaultNotice : NSObject
 
-+ (void)setPresenter:(void (^)(NSString *text))presenter;
++ (void)setPresenter:(BOOL (^)(NSString *text))presenter;
 + (void)reportResetOfSetting:(NSString *)title;
++ (void)presentPending;
 
 @end

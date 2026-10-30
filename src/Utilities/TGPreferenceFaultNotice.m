@@ -1,35 +1,49 @@
 #import "TGPreferenceFaultNotice.h"
 #import "TGStrings.h"
 
-static void (^TGPreferenceFaultPresenter)(NSString *text) = nil;
+static BOOL (^TGPreferenceFaultPresenter)(NSString *text) = nil;
 static NSMutableArray *TGPreferenceFaultPending = nil;
 
 @implementation TGPreferenceFaultNotice
 
-+ (void)setPresenter:(void (^)(NSString *))presenter {
-	NSArray *pending = nil;
++ (void)setPresenter:(BOOL (^)(NSString *))presenter {
 	@synchronized ([TGPreferenceFaultNotice class]) {
 		TGPreferenceFaultPresenter = [presenter copy];
-		pending = TGPreferenceFaultPending;
-		TGPreferenceFaultPending = nil;
 	}
-	for (NSString *text in pending)
-		presenter(text);
+	[self presentPending];
 }
 
 + (void)reportResetOfSetting:(NSString *)title {
-	NSString *text = TGStr_Toast_SettingReset(title);
-	void (^presenter)(NSString *text) = nil;
+	@synchronized ([TGPreferenceFaultNotice class]) {
+		if (!TGPreferenceFaultPending)
+			TGPreferenceFaultPending = [[NSMutableArray alloc] init];
+		[TGPreferenceFaultPending addObject:TGStr_Toast_SettingReset(title)];
+	}
+	[self presentPending];
+}
+
++ (void)presentPending {
+	if (![NSThread isMainThread]) {
+		dispatch_async(dispatch_get_main_queue(), ^{
+			[self presentPending];
+		});
+		return;
+	}
+	BOOL (^presenter)(NSString *text) = nil;
 	@synchronized ([TGPreferenceFaultNotice class]) {
 		presenter = TGPreferenceFaultPresenter;
-		if (!presenter) {
-			if (!TGPreferenceFaultPending)
-				TGPreferenceFaultPending = [[NSMutableArray alloc] init];
-			[TGPreferenceFaultPending addObject:text];
+	}
+	while (presenter) {
+		NSString *text = nil;
+		@synchronized ([TGPreferenceFaultNotice class]) {
+			text = [TGPreferenceFaultPending firstObject];
+		}
+		if (!text || !presenter(text))
 			return;
+		@synchronized ([TGPreferenceFaultNotice class]) {
+			[TGPreferenceFaultPending removeObjectAtIndex:0];
 		}
 	}
-	presenter(text);
 }
 
 @end
