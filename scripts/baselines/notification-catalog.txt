@@ -11,9 +11,8 @@ src/Screens/Business/TGBusinessMessageViewController.m 1 0
 src/Screens/Calls/TGCallViewController.m 4 4
 src/Screens/Calls/TGGroupCallViewController.m 1 0
 src/Screens/Chat/TGChatEventsViewController.m 1 0
-src/Screens/Chat/TGChatViewController+ChatActionBar.m 0 1
 src/Screens/Chat/TGChatViewController+Downloads.m 1 4
-src/Screens/Chat/TGChatViewController+Header.m 18 5
+src/Screens/Chat/TGChatViewController+Header.m 17 5
 src/Screens/Chat/TGChatViewController+Playback.m 0 2
 src/Screens/Chat/TGChatViewController+Taps.m 1 3
 src/Screens/Chat/TGChatViewController+VoiceVideo.m 2 2
@@ -74,7 +73,7 @@ src/TDLibClient/TGClient+Privacy.m 2 0
 src/TDLibClient/TGClient+Reactions.m 1 0
 src/TDLibClient/TGClient+SavedMessages.m 1 0
 src/TDLibClient/TGClient+Stories.m 1 0
-src/TDLibClient/TGClient+UpdateHandling.m 51 0
+src/TDLibClient/TGClient+UpdateHandling.m 50 0
 src/TDLibClient/TGClient+UserStatus.m 2 0
 src/TDLibClient/TGClient.m 2 0
 src/Theme/TGTheme.m 3 0

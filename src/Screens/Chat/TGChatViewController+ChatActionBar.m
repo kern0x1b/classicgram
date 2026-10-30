@@ -34,12 +34,10 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	}];
 }
 
-- (void)chatActionBarChanged:(NSNotification *)note {
-	if (![note.object respondsToSelector:@selector(longLongValue)] ||
-		[(NSNumber *)note.object longLongValue] != self.chatId)
+- (void)chatActionBarChanged:(TGChatActionBarDidChangePayload *)payload {
+	if (payload.chatId != self.chatId)
 		return;
-	NSDictionary *actionBar = note.userInfo[@"action_bar"];
-	[self setChatActionBarInfo:[actionBar isKindOfClass:[NSDictionary class]] ? actionBar : nil];
+	[self setChatActionBarInfo:payload.actionBar];
 }
 
 - (void)setChatActionBarInfo:(NSDictionary *)info {

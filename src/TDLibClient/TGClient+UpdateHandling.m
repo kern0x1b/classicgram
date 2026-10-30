@@ -647,13 +647,16 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			TGPostForumTopicChange(self, topicChatId, topicId);
 			break;
 		}
-		case TGUpdateGroupChatActionBar:
+		case TGUpdateGroupChatActionBar: {
+			NSNumber *actionBarChatId = obj[@"chat_id"];
 			[self applyChatUpdate:obj];
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGChatActionBarDidChangeNotification
-							  object:obj[@"chat_id"]
-							userInfo:@{@"action_bar" : TGChatActionBarInfo(obj[@"action_bar"])}];
+			NSDictionary *actionBar = TGChatActionBarInfo(obj[@"action_bar"]);
+			if (actionBarChatId)
+				[TGChatActionBarDidChange postObject:actionBarChatId
+											  chatId:actionBarChatId.longLongValue
+										   actionBar:[actionBar isKindOfClass:NSDictionary.class] ? actionBar : nil];
 			break;
+		}
 		case TGUpdateGroupConnectionState:
 			[self handleUpdateConnectionState:obj];
 			break;

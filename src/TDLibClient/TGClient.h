@@ -17,7 +17,6 @@ extern NSString *const TGChatReadOutboxDidChangeNotification;
 extern NSString *const TGChatIsTranslatableDidChangeNotification;
 extern NSString *const TGChatPinnedMessagesDidChangeNotification;
 extern NSString *const TGChatAppearanceCatalogDidChangeNotification;
-extern NSString *const TGChatActionBarDidChangeNotification;
 extern NSString *const TGChatPermissionsDidChangeNotification;
 extern NSString *const TGUserBlockedStateDidChangeNotification;
 extern NSString *const TGChatVideoChatDidChangeNotification;

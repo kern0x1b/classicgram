@@ -718,7 +718,6 @@ NSString *const TGChatIsTranslatableDidChangeNotification = @"TGChatIsTranslatab
 NSString *const TGChatPinnedMessagesDidChangeNotification = @"TGChatPinnedMessagesDidChangeNotification";
 NSString *const TGChatAppearanceCatalogDidChangeNotification = @"TGChatAppearanceCatalogDidChangeNotification";
 NSString *const TGWebBrowserSettingsDidChangeNotification = @"TGWebBrowserSettingsDidChangeNotification";
-NSString *const TGChatActionBarDidChangeNotification = @"TGChatActionBarDidChangeNotification";
 NSString *const TGChatPermissionsDidChangeNotification = @"TGChatPermissionsDidChangeNotification";
 NSString *const TGUserBlockedStateDidChangeNotification = @"TGUserBlockedStateDidChangeNotification";
 NSString *const TGChatVideoChatDidChangeNotification = @"TGChatVideoChatDidChangeNotification";

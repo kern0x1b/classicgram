@@ -9,6 +9,7 @@
 @class TDBackground;
 @class TDQuickReplyShortcut;
 @class TDUser;
+@class TGChatActionBarDidChangePayload;
 @class TGChatMemberDidChangePayload;
 @class TGChatMessageSenderDidChangePayload;
 #import "TGMessagePresentation.h"
@@ -692,7 +693,7 @@ BOOL TGChatIsPad(void);
 - (void)chatMemberChanged:(TGChatMemberDidChangePayload *)payload;
 - (void)chatMuteStateChanged:(NSNotification *)note;
 - (void)secretChatStateNotificationReceived:(NSNotification *)note;
-- (void)chatActionBarChanged:(NSNotification *)note;
+- (void)chatActionBarChanged:(TGChatActionBarDidChangePayload *)payload;
 - (void)removeChannelActionBar;
 - (void)buildChannelActionBar;
 - (void)updateChannelActionTitle;

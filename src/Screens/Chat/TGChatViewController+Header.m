@@ -201,16 +201,12 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 						return;
 					[strongSelf pinnedMessagesChanged:note];
 				}];
-	self.chatActionBarObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatActionBarDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf chatActionBarChanged:note];
-				}];
+	self.chatActionBarObserverToken = [TGChatActionBarDidChange observe:^(TGChatActionBarDidChangePayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf chatActionBarChanged:payload];
+	}];
 	self.composerPermissionsObserverToken = [[NSNotificationCenter defaultCenter]
 		addObserverForName:TGChatPermissionsDidChangeNotification
 					object:nil
