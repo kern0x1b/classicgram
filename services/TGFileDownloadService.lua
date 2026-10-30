@@ -1,0 +1,15 @@
+function facade()
+    return {
+        "downloadFile:completion:",
+        "cancelDownloadOfFile:onlyIfPending:",
+        "reportAudioListened:durationSeconds:",
+        "fileInfo:completion:",
+        "resolveRemoteFileId:type:completion:",
+        "startDownloadingFile:priority:completion:",
+        "downloadedPrefixSizeForFile:offset:completion:",
+        "fileExtensionForMimeType:completion:",
+        "readFile:offset:count:completion:",
+        "streamFile:offset:count:completion:",
+        "minithumbnailData:",
+    }
+end
