@@ -19,7 +19,7 @@
 #import "TGDateUtils.h"
 #import "TGFlattenChatManagement.h"
 #import "TGFlattenContacts.h"
-#import "TGFlattenMessage.h"
+#import "TGFlattenMessages.h"
 #import "TGLocalization.h"
 #import "TGTDLibInt64.h"
 

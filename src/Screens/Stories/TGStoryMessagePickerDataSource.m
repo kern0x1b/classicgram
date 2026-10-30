@@ -1,7 +1,7 @@
 #import "TGStoryMessagePickerDataSource.h"
 #import "TGMessagePresentation.h"
 #import "TGTableRow.h"
-#import "TGFlattenMessage.h"
+#import "TGMessagePreview.h"
 #import "TGDateUtils.h"
 #import "TGStrings.h"
 

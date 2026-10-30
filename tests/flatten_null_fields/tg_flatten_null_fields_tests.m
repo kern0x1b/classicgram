@@ -1,6 +1,7 @@
 #import "tg_flatten_null_fields_tests.h"
 
 #import "../support/tg_flatten_message_fixture.h"
+#import "../../src/Wire/Flatten/TGFlattenMessages.h"
 #import "TGMessageModel.h"
 
 static void TGFlattenNullFieldsSet(NSMutableDictionary *dict, NSString *key, id value) {

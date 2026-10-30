@@ -12,7 +12,7 @@
 #import "TGClient+ChatList.h"
 #import "TGClient+ChatState.h"
 #import "TGAnimatedStickerFormat.h"
-#import "TGFlattenMessage.h"
+#import "TGFlattenMessages.h"
 #import "TGReactionModels.h"
 #import "TGMessageModel.h"
 #import "TGMessagePresentation.h"

@@ -16,7 +16,7 @@
 #import "TGAudioMetadata.h"
 #import "TGMessageLayoutBuilder+Private.h"
 #import "TGStringTruncation.h"
-#import "TGFlattenMessage.h"
+#import "TGServiceLine.h"
 #import "TGWallpaperRevertEligibility.h"
 #import "TGChatRowText.h"
 #import "TGAnimatedStickerFormat.h"

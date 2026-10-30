@@ -1,4 +1,5 @@
-#import "TGFlattenMessage.h"
+#import "TGServiceLine.h"
+#import "TGFlattenContext.h"
 #import "TGDisappearingMedia.h"
 #import "TGStringTruncation.h"
 #import "TGDurationText.h"
@@ -10,7 +11,6 @@
 #import "TGClient+MessageContent.h"
 #import "TGChatDerivation.h"
 #import "TGPageBlocks.h"
-#import "TGFlattenMessages.h"
 #import "TGPaymentsDerivation.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -19,24 +19,6 @@
 #import "TGMessageModel.h"
 #import "TGMessagePresentation.h"
 #import "TGMessagesDerivation.h"
-
-@implementation TGFlattenContext
-@end
-
-NSData *TGCliBase64(id value) {
-	return TGBase64Decode(value);
-}
-
-NSTimeInterval TGDestructDeadlineFromRemaining(NSTimeInterval remainingSeconds, NSTimeInterval now) {
-	return remainingSeconds > 0 ? now + remainingSeconds : 0;
-}
-
-NSTimeInterval TGRemainingSecondsUntilDestruct(NSTimeInterval deadline, NSTimeInterval now) {
-	if (deadline <= 0)
-		return 0;
-	NSTimeInterval remaining = deadline - now;
-	return remaining > 0 ? remaining : 0;
-}
 
 NSString *TGUnsupportedMessageTextValue(void) {
 	return TGStr_Conversation_UnsupportedMediaPlaceholder();
@@ -98,15 +80,6 @@ NSString *TGServiceUserName(TGFlattenContext *context, int64_t userId) {
 		return name;
 	name = TGServiceTitleForChat(context, userId);
 	return TGFlattenLength(name) ? name : TGStr_Premium_GiftedTitle_Someone();
-}
-
-static int64_t TGServiceSenderId(id sender) {
-	if (![sender isKindOfClass:NSDictionary.class])
-		return 0;
-	int64_t user = TGTDLibInt64(TGFlattenDictOf(((NSDictionary *)sender))[@"user_id"]);
-	if (user)
-		return user;
-	return TGTDLibInt64(TGFlattenDictOf(((NSDictionary *)sender))[@"chat_id"]);
 }
 
 static NSString *TGServiceUserList(TGFlattenContext *context, NSArray<NSNumber *> *userIds) {
@@ -287,7 +260,7 @@ static NSString *TGServiceTopicLine(TDMessageContent *content, NSString *actor, 
 	return nil;
 }
 
-static int64_t TGServiceTypedSenderId(TDMessageSender *sender) {
+int64_t TGServiceTypedSenderId(TDMessageSender *sender) {
 	if ([sender isKindOfClass:TDMessageSenderChat.class])
 		return ((TDMessageSenderChat *)sender).chatId;
 	return [sender isKindOfClass:TDMessageSenderUser.class] ? ((TDMessageSenderUser *)sender).userId : 0;
@@ -820,216 +793,4 @@ NSString *TGServiceLine(TGFlattenContext *context, TDMessage *message, NSString 
 		return nil;
 
 	return line;
-}
-
-NSString *TGMessageContentKindLabel(TDMessageContent *typed) {
-	NSString *disappearing = TGMediaContentDisappears(typed) ? TGDisappearingMediaLabel(typed) : nil;
-	if (disappearing)
-		return disappearing;
-	TDMessageContentKind contentKind = typed.kind;
-	switch (contentKind) {
-		case TDMessageContentKindMessagePhoto:
-			return TGStr_Message_Photo();
-		case TDMessageContentKindMessageVideo:
-			return TGStr_Message_Video();
-		case TDMessageContentKindMessageAnimation:
-			return TGStr_Message_Animation();
-		case TDMessageContentKindMessageVoiceNote:
-			return TGStr_Message_Audio();
-		case TDMessageContentKindMessageVideoNote:
-			return TGStr_Message_VideoMessage();
-		case TDMessageContentKindMessageContact:
-			return TGStr_Message_Contact();
-		case TDMessageContentKindMessagePoll: {
-			NSString *question = ((TDMessagePoll *)typed).poll.question.text;
-			return TGFlattenLength(question) ? question : TGStr_Watch_Message_Poll();
-		}
-		case TDMessageContentKindMessageLocation:
-		case TDMessageContentKindMessageVenue:
-			return TGStr_Message_Location();
-		case TDMessageContentKindMessageLiveLocation:
-			return TGStr_Message_LiveLocation();
-		case TDMessageContentKindMessageChecklist:
-			return TGStr_Attachment_Todo();
-		case TDMessageContentKindMessageCall:
-			return TGServiceCallTitle((TDMessageCall *)typed, NO);
-		case TDMessageContentKindMessageGroupCall:
-			return TGServiceGroupCallTitle((TDMessageGroupCall *)typed, NO);
-		case TDMessageContentKindMessageStory:
-			return TGStr_Message_Story();
-		case TDMessageContentKindMessageGame:
-			return TGStr_Message_Game();
-		case TDMessageContentKindMessageInvoice: {
-			NSString *productTitle = ((TDMessageInvoice *)typed).productInfo.title;
-			return TGFlattenLength(productTitle) ? productTitle : TGStr_Watch_Message_Invoice();
-		}
-		case TDMessageContentKindMessageDice:
-			return ((TDMessageDice *)typed).emoji ?: TGStr_Message_Dice();
-		case TDMessageContentKindMessageRichMessage:
-			return TGStr_Attachment_Article();
-		case TDMessageContentKindMessageExpiredPhoto:
-			return TGStr_Message_ImageExpired();
-		case TDMessageContentKindMessageExpiredVideo:
-			return TGStr_Message_VideoExpired();
-		case TDMessageContentKindMessageExpiredVoiceNote:
-			return TGStr_Message_VoiceMessageExpired();
-		case TDMessageContentKindMessageExpiredVideoNote:
-			return TGStr_Message_VideoMessageExpired();
-		case TDMessageContentKindMessageDocument:
-		case TDMessageContentKindMessageAudio:
-			return TGMediaPreviewName(typed) ?: TGStr_Message_File();
-		case TDMessageContentKindMessageSticker:
-		case TDMessageContentKindMessageAnimatedEmoji: {
-			NSString *emoji = contentKind == TDMessageContentKindMessageSticker
-				? ((TDMessageSticker *)typed).sticker.emoji
-				: ((TDMessageAnimatedEmoji *)typed).emoji;
-			if (TGFlattenLength(emoji))
-				return TGStr_Message_StickerText(emoji);
-			return TGStr_Message_Sticker();
-		}
-		case TDMessageContentKindMessagePaidMedia:
-			return TGStr_Message_PaidMedia();
-		case TDMessageContentKindMessageUnsupported:
-			return TGUnsupportedMessageTextValue();
-		default:
-			break;
-	}
-	return nil;
-}
-
-NSString *TGMessageKindLabel(NSString *kind) {
-	if (![kind isKindOfClass:NSString.class] || !TGFlattenLength(kind))
-		return nil;
-	return TGMessageContentKindLabel([TDMessageContent objectWithJSON:@{@"@type" : kind}]);
-}
-
-NSString *TGMessagePreview(TDMessage *message, TGFlattenContext *context) {
-	TDMessageContent *typed = message.content;
-	NSString *ctype = typed.typeName ?: @"";
-	TDMessageContentKind contentKind = typed.kind;
-	if (TGFlattenLength(message.restrictionInfo.restrictionReason))
-		return message.restrictionInfo.restrictionReason;
-	if (contentKind == TDMessageContentKindMessageText)
-		return ((TDMessageText *)typed).text.text ?: @"";
-
-	NSString *disappearingLabel = TGMessageDisappearsTyped(message) ? TGDisappearingMediaLabel(typed) : nil;
-	if (disappearingLabel)
-		return disappearingLabel;
-
-	NSString *caption = TGMessageContentCaption(typed).text;
-	if (TGFlattenLength(caption))
-		return caption;
-
-	switch (contentKind) {
-		case TDMessageContentKindMessagePhoto:
-			return TGStr_Message_Photo();
-		case TDMessageContentKindMessageVideo:
-			return TGStr_Message_Video();
-		case TDMessageContentKindMessageVoiceNote:
-			return TGStr_Message_Audio();
-		case TDMessageContentKindMessageVideoNote:
-			return TGStr_Message_VideoMessage();
-		case TDMessageContentKindMessageSticker:
-			return TGStr_Message_Sticker();
-		case TDMessageContentKindMessageDocument: {
-			NSString *name = ((TDMessageDocument *)typed).document.fileName;
-			return TGFlattenLength(name) ? name : TGStr_Message_File();
-		}
-		case TDMessageContentKindMessageAudio: {
-			NSString *title = ((TDMessageAudio *)typed).audio.title;
-			return TGFlattenLength(title) ? title : TGStr_SharedMedia_CategoryOther();
-		}
-		case TDMessageContentKindMessageAnimation:
-			return TGStr_Message_Animation();
-		case TDMessageContentKindMessagePaidMedia:
-			return TGStr_Message_PaidMedia();
-		case TDMessageContentKindMessageUnsupported:
-			return TGUnsupportedMessageTextValue();
-		case TDMessageContentKindMessageAnimatedEmoji:
-			return ((TDMessageAnimatedEmoji *)typed).emoji ?: TGStr_Message_Emoji();
-		case TDMessageContentKindMessageContact:
-			return TGStr_Message_Contact();
-		case TDMessageContentKindMessageVenue:
-			return TGStr_Message_Location();
-		case TDMessageContentKindMessageLocation:
-			return TGStr_Message_Location();
-		case TDMessageContentKindMessageLiveLocation:
-			return TGStr_Message_LiveLocation();
-		case TDMessageContentKindMessageCall:
-			return TGServiceCallLine((TDMessageCall *)typed, message.isOutgoing);
-		case TDMessageContentKindMessageGroupCall:
-			return TGServiceGroupCallLine((TDMessageGroupCall *)typed, message.isOutgoing);
-		case TDMessageContentKindMessagePoll: {
-			NSString *question = ((TDMessagePoll *)typed).poll.question.text;
-			return TGFlattenLength(question) ? question : TGStr_Watch_Message_Poll();
-		}
-		case TDMessageContentKindMessageRichMessage:
-			return TGStr_Attachment_Article();
-		case TDMessageContentKindMessageDice: {
-			NSString *emoji = ((TDMessageDice *)typed).emoji;
-			return TGFlattenLength(emoji) ? emoji : TGStr_Message_Dice();
-		}
-		case TDMessageContentKindMessageGame: {
-			NSString *title = ((TDMessageGame *)typed).game.title;
-			return TGFlattenLength(title) ? title : TGStr_Message_Game();
-		}
-		case TDMessageContentKindMessageInvoice: {
-			NSString *productTitle = ((TDMessageInvoice *)typed).productInfo.title;
-			return TGFlattenLength(productTitle) ? productTitle : TGStr_Watch_Message_Invoice();
-		}
-		case TDMessageContentKindMessageStory:
-			return TGStr_Message_Story();
-		case TDMessageContentKindMessageChecklist: {
-			NSString *title = ((TDMessageChecklist *)typed).list.title.text;
-			return TGFlattenLength(title) ? title : TGStr_Attachment_Todo();
-		}
-		case TDMessageContentKindMessageExpiredPhoto:
-		case TDMessageContentKindMessageExpiredVideo:
-		case TDMessageContentKindMessageExpiredVoiceNote:
-		case TDMessageContentKindMessageExpiredVideoNote:
-			return [[TGClient shared] placeholderTextForContentKind:ctype];
-		default:
-			break;
-	}
-
-	int64_t previewActorId = TGServiceTypedSenderId(message.senderId);
-	NSString *previewActor = previewActorId
-		? (context.userName ? context.userName(previewActorId) : nil)
-		: nil;
-	if (!TGFlattenLength(previewActor))
-		previewActor = TGServiceTitleForChat(context, previewActorId);
-	TDChat *previewChat = context.chatsById[@(message.chatId)];
-	NSString *serviceLine = TGServiceLine(context, message, ctype,
-		TGFlattenLength(previewActor) ? previewActor : TGStr_Premium_GiftedTitle_Someone(),
-		TGFlattenLength(previewActor) > 0, message.isOutgoing,
-		TGChatIsChannel(previewChat), TGChatIsSecret(previewChat));
-	if (serviceLine)
-		return serviceLine;
-
-	return TGFlattenLength(ctype) ? TGUnsupportedMessageTextValue() : @"";
-}
-
-static TDFile *TGMessageMainFile(TDMessageContent *content) {
-	switch (content.kind) {
-		case TDMessageContentKindMessageVideo:
-			return ((TDMessageVideo *)content).video.video;
-		case TDMessageContentKindMessageAnimation:
-			return ((TDMessageAnimation *)content).animation.animation;
-		case TDMessageContentKindMessageDocument:
-			return ((TDMessageDocument *)content).document.document;
-		case TDMessageContentKindMessageVoiceNote:
-			return ((TDMessageVoiceNote *)content).voiceNote.voice;
-		case TDMessageContentKindMessageAudio:
-			return ((TDMessageAudio *)content).audio.audio;
-		default:
-			return nil;
-	}
-}
-
-NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
-	TDMessage *message = [TDMessage objectWithJSON:m];
-	TDFile *mainFile = TGMessageMainFile(message.content);
-	if (mainFile && context.rememberFileState)
-		context.rememberFileState(mainFile.rawJSON);
-	return @{TGMessageModelKey : message ?: (id)[NSNull null]};
 }

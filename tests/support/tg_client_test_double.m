@@ -7,7 +7,8 @@
 #import "TGResultIsError.h"
 #import "TDLib.h"
 #import "TGMessagePresentation.h"
-#import "TGFlattenMessage.h"
+#import "TGFlattenContext.h"
+#import "TGFlattenMessages.h"
 #import "tg_flatten_message_fixture.h"
 
 static TGClient *gTGTestSharedInstanceOverride = nil;

@@ -1,7 +1,7 @@
 #import "TGNotificationPushText.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGFlattenMessage.h"
+#import "TGServiceLine.h"
 #import "TDLib.h"
 
 int32_t TGNotificationForumTopicId(TDNotification *notification) {

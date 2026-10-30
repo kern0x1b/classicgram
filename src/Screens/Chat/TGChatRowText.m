@@ -1,6 +1,6 @@
 #import "TGChatRowText.h"
 #import "TGDurationText.h"
-#import "TGFlattenMessage.h"
+#import "TGServiceLine.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGStringTruncation.h"

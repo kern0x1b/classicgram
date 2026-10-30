@@ -8,7 +8,7 @@
 #import "TGClient+Privacy.h"
 #import "TGClient+SavedMessages.h"
 #import "TGClient+SecretChats.h"
-#import "TGFlattenMessage.h"
+#import "TGFlattenMessages.h"
 #import "TGMessageModel.h"
 #import "TGMessagePresentation.h"
 #import "TGFlattenMessages.h"

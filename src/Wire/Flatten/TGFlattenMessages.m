@@ -5,7 +5,8 @@
 #import "TDLib.h"
 #import "TGMessageModel.h"
 #import "TGFlattenValues.h"
-#import "TGFlattenMessage.h"
+#import "TGFlattenContext.h"
+#import "TGMessagesDerivation.h"
 #import "TGMessagePresentation.h"
 #import <math.h>
 
@@ -85,17 +86,10 @@ NSDictionary *TGMsgBrief(NSDictionary *m) {
 	TDMessageContent *typedContent = [TDMessageContent objectWithJSON:content];
 
 	NSString *text = @"";
-	if (TGMessageDisappears(m)) {
+	if (TGMessageDisappears(m))
 		text = TGDisappearingMediaLabel(typedContent) ?: @"";
-	} else {
-		NSDictionary *body = [TGFlattenDictOf(content)[@"text"] isKindOfClass:NSDictionary.class]
-			? TGFlattenDictOf(content)[@"text"]
-			: ([TGFlattenDictOf(content)[@"caption"] isKindOfClass:NSDictionary.class]
-					  ? TGFlattenDictOf(content)[@"caption"]
-					  : nil);
-		if ([TGFlattenDictOf(body)[@"text"] isKindOfClass:NSString.class])
-			text = TGFlattenDictOf(body)[@"text"];
-	}
+	else
+		text = TGMessageContentText(typedContent).text ?: TGMessageContentCaption(typedContent).text ?: @"";
 
 	NSDictionary *sendingState = [TGFlattenDictOf(m)[@"sending_state"] isKindOfClass:NSDictionary.class]
 		? TGFlattenDictOf(m)[@"sending_state"]
@@ -227,4 +221,29 @@ NSArray *TGFlattenQuickReplyMessages(NSDictionary *result, TGFlattenContext *con
 		[out addObject:entry];
 	}
 	return out;
+}
+
+static TDFile *TGMessageMainFile(TDMessageContent *content) {
+	switch (content.kind) {
+		case TDMessageContentKindMessageVideo:
+			return ((TDMessageVideo *)content).video.video;
+		case TDMessageContentKindMessageAnimation:
+			return ((TDMessageAnimation *)content).animation.animation;
+		case TDMessageContentKindMessageDocument:
+			return ((TDMessageDocument *)content).document.document;
+		case TDMessageContentKindMessageVoiceNote:
+			return ((TDMessageVoiceNote *)content).voiceNote.voice;
+		case TDMessageContentKindMessageAudio:
+			return ((TDMessageAudio *)content).audio.audio;
+		default:
+			return nil;
+	}
+}
+
+NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
+	TDMessage *message = [TDMessage objectWithJSON:m];
+	TDFile *mainFile = TGMessageMainFile(message.content);
+	if (mainFile && context.rememberFileState)
+		context.rememberFileState(mainFile.rawJSON);
+	return @{TGMessageModelKey : message ?: (id)[NSNull null]};
 }

@@ -1,5 +1,6 @@
 #import "tg_chat_row_reactions_tests.h"
-#import "../../src/Wire/Flatten/TGFlattenMessage.h"
+#import "../../src/Wire/Flatten/TGFlattenContext.h"
+#import "../../src/Wire/Flatten/TGFlattenMessages.h"
 #import "../../src/Wire/Message/TGMessagePresentation.h"
 #import "../../src/Screens/Chat/Items/TGMessageItem.h"
 #import "../../src/Screens/Chat/Items/TGMessageItemBuilder.h"

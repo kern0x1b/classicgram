@@ -1,6 +1,9 @@
 #import <Foundation/Foundation.h>
 #import <string.h>
-#import "TGFlattenMessage.h"
+#import "TGFlattenContext.h"
+#import "TGServiceLine.h"
+#import "TGMessagePreview.h"
+#import "TGFlattenMessages.h"
 #import "TGFlattenMessageContent.h"
 #import "TGFlattenMessages.h"
 #import "../../src/Wire/Message/TGMessagePresentation.h"

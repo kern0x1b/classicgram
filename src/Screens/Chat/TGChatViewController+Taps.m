@@ -13,7 +13,7 @@
 #import "TGMessageModel.h"
 #import "TGMessageMedia.h"
 #import "TGClient+Notifications.h"
-#import "TGFlattenMessage.h"
+#import "TGFlattenContext.h"
 #import "TGFileDownloadService.h"
 #import "TGUserDisplayNameStore.h"
 #import "TGLocalization.h"

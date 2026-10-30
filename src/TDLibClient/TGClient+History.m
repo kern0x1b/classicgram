@@ -4,7 +4,6 @@
 #import "TGClient+TypedAnswer.h"
 #import "TDLib.h"
 #import "TGLocalization.h"
-#import "TGFlattenMessage.h"
 #import "TGHistoryDerivation.h"
 #import "TGMessageTopic.h"
 #import "AppDelegate.h"

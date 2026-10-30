@@ -28,6 +28,8 @@ NSArray *TGFlattenPublicForwards(TDPublicForwards *result);
 
 NSDictionary *TGMessageLinkTargetFromInfo(TDMessageLinkInfo *info);
 
+NSDictionary *TGFlattenMessage(NSDictionary *message, TGFlattenContext *context);
+
 NSArray *TGFlattenQuickReplyMessages(NSDictionary *result, TGFlattenContext *context);
 
 BOOL TGPollVoterIsChat(TDPollVoter *voter);

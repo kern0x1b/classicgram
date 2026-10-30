@@ -9,7 +9,7 @@
 #import "TGChatDerivation.h"
 #import "TGChatListOutgoingState.h"
 #import "TGChatListPreviewAuthor.h"
-#import "TGFlattenMessage.h"
+#import "TGMessagePreview.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 

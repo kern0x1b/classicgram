@@ -1,6 +1,6 @@
 #import "TGSavedMessagesText.h"
 #import "TDLib.h"
-#import "TGFlattenMessage.h"
+#import "TGMessagePreview.h"
 #import "TGMessagePresentation.h"
 #import "TGClient+Private.h"
 #import "TGLocalization.h"

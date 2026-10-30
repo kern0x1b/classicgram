@@ -1,5 +1,5 @@
 #import "tg_flatten_service_kind_tests.h"
-#import "../../src/Wire/Flatten/TGFlattenMessage.h"
+#import "../../src/Wire/Flatten/TGFlattenMessages.h"
 #import "../../src/Wire/Message/TGMessageModel.h"
 #import "../../src/Wire/Message/TGMessageMedia.h"
 #import "../support/tg_flatten_message_fixture.h"

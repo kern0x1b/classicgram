@@ -5,7 +5,6 @@
 #import "TGClient+TypedAnswer.h"
 #import "TGLocalization.h"
 #import "TGFlattenTranslationAnswer.h"
-#import "TGFlattenMessage.h"
 #import "TDLib.h"
 
 static NSString *TGTrString(id value) {
