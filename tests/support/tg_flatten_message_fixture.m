@@ -4,6 +4,7 @@
 #import "TDLib.h"
 #import "TGMessageModel.h"
 #import "TGMessagePresentation.h"
+#import "../../src/TDLibClient/TGClient+Reactions.h"
 
 static NSDictionary *TGFlattenMessageFixtureContent(NSDictionary *flat) {
 	NSMutableDictionary *content = [@{@"@type" : flat[@"kind"] ?: @"messageText"} mutableCopy];
@@ -91,26 +92,11 @@ TGFlattenContext *TGFlattenMessageFixtureContext(void) {
 	};
 	context.rememberFileState = ^(NSDictionary *file) {
 	};
-	context.reactionChips = ^NSArray *(NSDictionary *interactionInfo, int64_t __unused chatId) {
-		NSArray *reactions = TGFlattenDictOf(TGFlattenDictOf(interactionInfo)[@"reactions"])[@"reactions"];
-		if (![reactions isKindOfClass:NSArray.class])
-			return @[];
-		NSMutableArray *chips = [NSMutableArray array];
-		for (NSDictionary *r in reactions) {
-			[chips addObject:@{
-				@"emoji" : TGFlattenDictOf(TGFlattenDictOf(r)[@"type"])[@"emoji"] ?: @"",
-				@"count" : TGFlattenDictOf(r)[@"total_count"] ?: @0,
-				@"chosen" : @([TGFlattenDictOf(r)[@"is_chosen"] respondsToSelector:@selector(boolValue)] && [TGFlattenDictOf(r)[@"is_chosen"] boolValue]),
-			}];
-		}
-		return chips;
+	context.reactionChips = ^NSArray *(TDMessageInteractionInfo *interactionInfo, int64_t chatId) {
+		return [TGClient reactionChipsFromTypedInfo:interactionInfo chatId:chatId];
 	};
 	context.reactionSummary = ^NSString *(NSArray *chips) {
-		NSMutableArray *parts = [NSMutableArray array];
-		for (NSDictionary *chip in chips)
-			[parts addObject:[NSString stringWithFormat:@"%@ %ld",
-								 TGFlattenDictOf(chip)[@"emoji"], (long)[TGFlattenDictOf(chip)[@"count"] integerValue]]];
-		return [parts componentsJoinedByString:@"  "];
+		return [TGClient reactionSummaryFromChips:chips];
 	};
 	return context;
 }

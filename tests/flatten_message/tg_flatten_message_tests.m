@@ -2,6 +2,7 @@
 #import "../../src/Wire/Flatten/TGFlattenMessage.h"
 #import "../../src/Wire/Message/TGMessageModel.h"
 #import "../../src/Wire/Message/TGMessagePresentation.h"
+#import "../../src/Model/TGReactionModels.h"
 #import "../../src/Wire/Message/TGMessageMedia.h"
 #import "../../src/Wire/Flatten/TGFlattenTranslationAnswer.h"
 #import "../support/tg_flatten_message_fixture.h"
@@ -871,10 +872,12 @@ TGTestOutcome TGFlattenMessageTestFlattensReactionChips(void) {
 			@"reactions" : @{
 				@"@type" : @"messageReactions",
 				@"reactions" : @[
-					@{@"type" : @{@"@type" : @"reactionTypeEmoji", @"emoji" : @"\U0001F44D"},
+					@{@"@type" : @"messageReaction",
+						@"type" : @{@"@type" : @"reactionTypeEmoji", @"emoji" : @"\U0001F44D"},
 						@"total_count" : @3,
 						@"is_chosen" : @YES},
-					@{@"type" : @{@"@type" : @"reactionTypeEmoji", @"emoji" : @"\U00002764"},
+					@{@"@type" : @"messageReaction",
+						@"type" : @{@"@type" : @"reactionTypeEmoji", @"emoji" : @"\U00002764"},
 						@"total_count" : @1,
 						@"is_chosen" : @NO},
 				],
@@ -884,15 +887,17 @@ TGTestOutcome TGFlattenMessageTestFlattensReactionChips(void) {
 
 	NSDictionary *flat = TGFlattenMessage(message, TGFlattenMessageTestContext());
 
-	TGTestExpectEqualInteger(&outcome, [flat[@"reactionChips"] count], 2,
-		"both reactions on the message must survive flattening into reactionChips");
+	TGMessagePresentation *reacted = [TGMessagePresentation presentationOfFlat:flat context:TGFlattenMessageTestContext()];
+	TGTestExpectEqualInteger(&outcome, reacted.reactionChips.count, 2,
+		"both reactions on the message must survive presentation into reactionChips");
+	TGReactionChip *thumb = reacted.reactionChips[0];
 	TGTestExpectTrue(&outcome,
-		[flat[@"reactionChips"][0][@"emoji"] isEqualToString:@"\U0001F44D"],
+		[thumb.emoji isEqualToString:@"\U0001F44D"],
 		"the first reaction chip's emoji must round-trip unchanged");
-	TGTestExpectTrue(&outcome, [flat[@"reactionChips"][0][@"chosen"] boolValue] == YES,
+	TGTestExpectTrue(&outcome, thumb.chosen == YES,
 		"a reaction the account itself picked must round-trip as chosen");
 	TGTestExpectTrue(&outcome,
-		[flat[@"reactions"] isEqualToString:@"\U0001F44D 3  \U00002764 1"],
+		[reacted.reactions isEqualToString:@"\U0001F44D 3  \U00002764 1"],
 		"the reactions summary string must be built from the same chips, in order");
 
 	return outcome;

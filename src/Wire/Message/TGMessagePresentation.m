@@ -234,6 +234,8 @@ static NSString *TGReplyOriginName(TGFlattenContext *context, TDMessageOrigin *o
 		_sendErrorMessage = TGSendFailureMessage(message.sendingState, slowModeActiveForChat) ?: @"";
 		[self deriveReplyWithContext:context];
 		[self deriveForwardWithContext:context];
+		_reactionChips = context.reactionChips ? context.reactionChips(message.interactionInfo, message.chatId) : @[];
+		_reactions = context.reactionSummary ? (context.reactionSummary(_reactionChips) ?: @"") : @"";
 		_hasSpoiler = TGContentHasSpoiler(message.content) ||
 			(message.restrictionInfo.hasSensitiveContent && !context.ignoresSensitiveContentRestrictions);
 	}

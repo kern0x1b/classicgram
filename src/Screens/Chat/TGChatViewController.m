@@ -787,12 +787,12 @@ NSString *TGFormatByteCount(long long bytes) {
 					[strongSelf invalidateMapCacheForMessage:message];
 					[strongSelf invalidateLinkPreviewForMessage:message];
 					[strongSelf fetchMissingImages];
-					NSArray *swappedChips = [TGClient reactionChipsFromMessage:message.flat chatId:strongSelf.chatId];
+					NSArray *swappedChips = message.reactionChips;
 					if (swappedChips.count) {
 						strongSelf.reactionChips[newId] = swappedChips;
 						[strongSelf.chipsRowSizes removeObjectForKey:newId];
 						[strongSelf.reactionChipsRequested addObject:newId];
-					} else if (![message.flat[@"reactions"] length]) {
+					} else if (!message.reactions.length) {
 						[strongSelf.reactionChips removeObjectForKey:newId];
 						[strongSelf.chipsRowSizes removeObjectForKey:newId];
 						[strongSelf.reactionChipsRequested removeObject:newId];
@@ -806,7 +806,7 @@ NSString *TGFormatByteCount(long long bytes) {
 				if ([newId longLongValue] == deletedId)
 					return;
 			}
-			NSArray *liveChips = [TGClient reactionChipsFromMessage:message.flat chatId:strongSelf.chatId];
+			NSArray *liveChips = message.reactionChips;
 			if (newId && liveChips.count) {
 				strongSelf.reactionChips[newId] = liveChips;
 				[strongSelf.chipsRowSizes removeObjectForKey:newId];

@@ -939,9 +939,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 		NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
 		if (!messageId)
 			continue;
-		BOOL hasChips = self.reactionChips[messageId] ||
-			([m.flat[@"reactionChips"] isKindOfClass:NSArray.class] &&
-				[m.flat[@"reactionChips"] count]);
+		BOOL hasChips = self.reactionChips[messageId] || m.reactionChips.count;
 		if (hasChips)
 			[self tg_invalidateLayoutForMessageId:messageId.longLongValue];
 	}
@@ -952,10 +950,9 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	__weak typeof(self) weakSelf = self;
 	for (TGMessagePresentation *m in self.messages) {
 		NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
-		if (!messageId || ![m.flat[@"reactions"] length])
+		if (!messageId || !m.reactions.length)
 			continue;
-		if ([m.flat[@"reactionChips"] isKindOfClass:NSArray.class] &&
-			[m.flat[@"reactionChips"] count])
+		if (m.reactionChips.count)
 			continue;
 		if (self.reactionChips[messageId] ||
 			[self.reactionChipsRequested containsObject:messageId])
@@ -1150,8 +1147,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	NSArray *fresher = messageId ? self.reactionChips[messageId] : nil;
 	if (fresher)
 		return [TGClient resolvedChips:fresher];
-	id own = m.flat[@"reactionChips"];
-	return [own isKindOfClass:NSArray.class] ? [TGClient resolvedChips:own] : nil;
+	return [TGClient resolvedChips:m.reactionChips];
 }
 
 - (CGSize)chipsRowSizeFor:(TGMessagePresentation *)m {

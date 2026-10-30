@@ -831,11 +831,6 @@ static NSDictionary *TGServiceAction(TGFlattenContext *context, NSDictionary *m,
 	return photo ? @{@"line" : line, @"photo" : photo} : @{@"line" : line};
 }
 
-static NSArray *TGReactionChips(TGFlattenContext *context, NSDictionary *m) {
-	int64_t chatId = TGFlattenLongLong(TGFlattenDictOf(m)[@"chat_id"]);
-	return context.reactionChips ? context.reactionChips(TGFlattenDictOf(TGFlattenDictOf(m)[@"interaction_info"]), chatId) : @[];
-}
-
 NSString *TGMessageContentKindLabel(TDMessageContent *typed) {
 	NSString *disappearing = TGMediaContentDisappears(typed) ? TGDisappearingMediaLabel(typed) : nil;
 	if (disappearing)
@@ -1390,8 +1385,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 			context.rememberFileState(mainFile);
 	}
 
-	NSArray *reactionChips = TGReactionChips(context, m);
-
 	NSDictionary *flat = @{
 		TGMessageModelKey : typedMessage ?: (id)[NSNull null],
 		@"captionAboveMedia" : @(TGFlattenBool(TGFlattenDictOf(content)[@"show_caption_above_media"])),
@@ -1409,8 +1402,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"serviceNamesAuthor" : @(serviceNamesAuthor),
 		@"serviceActor" : (isService ? actorName : @""),
 
-		@"reactionChips" : reactionChips,
-		@"reactions" : context.reactionSummary ? (context.reactionSummary(reactionChips) ?: @"") : @"",
 	};
 
 	return flat;

@@ -414,18 +414,11 @@ static NSArray *TGReactionChipsFromInfo(TDMessageInteractionInfo *info, int64_t 
 #pragma mark - reading
 
 + (NSArray *)reactionChipsFromInteractionInfo:(NSDictionary *)info chatId:(int64_t)chatId {
-	return TGReactionChipsFromInfo([TDMessageInteractionInfo objectWithJSON:info], chatId);
+	return [self reactionChipsFromTypedInfo:[TDMessageInteractionInfo objectWithJSON:info] chatId:chatId];
 }
 
-+ (NSArray *)reactionChipsFromMessage:(NSDictionary *)message chatId:(int64_t)chatId {
-	if (![message isKindOfClass:NSDictionary.class])
-		return @[];
-
-	id ready = message[@"reactionChips"];
-	if ([ready isKindOfClass:NSArray.class])
-		return TGReactionTypedElements(ready, TGReactionChip.class);
-
-	return TGReactionChipsFromInfo(TGMessageModel(message).interactionInfo, chatId);
++ (NSArray *)reactionChipsFromTypedInfo:(TDMessageInteractionInfo *)info chatId:(int64_t)chatId {
+	return TGReactionChipsFromInfo(info, chatId);
 }
 
 + (NSArray *)resolvedChips:(NSArray *)input {

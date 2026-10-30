@@ -280,9 +280,7 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 	TGMessageMedia *media = [TGMessageMedia mediaOf:typed];
 	TGMessageContent *content = TGMessageItemBuilderContent(flat, presentation, kind, media);
 
-	NSString *reactionsSummaryText = [flat[@"reactions"] isKindOfClass:NSString.class]
-		? flat[@"reactions"]
-		: @"";
+	NSString *reactionsSummaryText = presentation.reactions;
 
 	TGMessage *message = [TGMessage alloc];
 	message = [message initWithMessageId:messageId

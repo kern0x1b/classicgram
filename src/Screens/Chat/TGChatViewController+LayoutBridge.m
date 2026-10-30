@@ -134,7 +134,7 @@
 
 	NSNumber *messageIdNumber = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
 	NSArray *fresherChips = messageIdNumber ? self.reactionChips[messageIdNumber] : nil;
-	NSArray *ownChips = TGReactionTypedElements(m.flat[@"reactionChips"], TGReactionChip.class);
+	NSArray *ownChips = m.reactionChips;
 	resolved.reactionChips = fresherChips ?: ownChips;
 	resolved.reactionRowSize = [self chipsRowSizeFor:m];
 

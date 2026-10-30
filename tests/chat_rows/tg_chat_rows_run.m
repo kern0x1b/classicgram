@@ -143,8 +143,7 @@ static TGClient *TGChatRowsNewClient(void) {
 	return client;
 }
 
-static void TGChatRowsCheckReactionChips(TGChatRowsRun *run, NSDictionary *flat) {
-	NSArray *chips = flat[@"reactionChips"];
+static void TGChatRowsCheckReactionChips(TGChatRowsRun *run, NSArray *chips) {
 	[run expect:[chips isKindOfClass:NSArray.class] stage:@"reactions" key:@"reactionChips"
 		reason:@"reactionChips is not an array"];
 	if (![chips isKindOfClass:NSArray.class])
@@ -215,7 +214,7 @@ static TGMessageItemResolvedInputs *TGChatRowsResolvedInputs(TGChatRowsRun *run,
 			resolved.serviceLineText = flat[@"serviceActor"];
 	}];
 	[run guardStage:@"resolve" key:@"reactionChips" work:^{
-		resolved.reactionChips = [flat[@"reactionChips"] isKindOfClass:NSArray.class] ? flat[@"reactionChips"] : nil;
+		resolved.reactionChips = presentation.reactionChips;
 	}];
 	[run guardStage:@"resolve" key:@"linkPreviewOptions" work:^{
 		resolved.linkPreview = presentation.linkPreviewOptions;
@@ -264,7 +263,7 @@ static void TGChatRowsCheckPresentation(TGChatRowsRun *run, TGMessagePresentatio
 	if (![flat isKindOfClass:NSDictionary.class])
 		return;
 	TGChatRowsCheckFlat(run, flat);
-	TGChatRowsCheckReactionChips(run, flat);
+	TGChatRowsCheckReactionChips(run, presentation.reactionChips);
 	TGChatRowsCheckTypedAccessors(run, flat, presentation.message);
 	TGMessageItemResolvedInputs *resolved = TGChatRowsResolvedInputs(run, flat, presentation);
 	TGMessageItem *item = TGChatRowsBuildItem(run, presentation, resolved, flat);
@@ -372,7 +371,7 @@ TGTestOutcome TGChatRowsRunFixture(NSString *name) {
 		[run expect:[payload isKindOfClass:NSDictionary.class] stage:@"interaction" key:@"TGMessageInteractionInfoDidChangeNotification"
 			reason:@"interaction info update posted no payload"];
 		if ([payload isKindOfClass:NSDictionary.class]) {
-			TGChatRowsCheckReactionChips(run, @{@"reactionChips": payload[@"chips"] ?: @[]});
+			TGChatRowsCheckReactionChips(run, payload[@"chips"] ?: @[]);
 			[run guardStage:@"interaction" key:@"views" work:^{ (void)[payload[@"views"] longLongValue]; }];
 			[run guardStage:@"interaction" key:@"reactions" work:^{ (void)[payload[@"reactions"] length]; }];
 		}

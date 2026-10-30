@@ -24,8 +24,6 @@ static NSDictionary<NSString *, NSArray<Class> *> *TGChatRowsFlatExpectations(vo
 			@"service": @[NSNumber.class],
 			@"serviceNamesAuthor": @[NSNumber.class],
 			@"serviceActor": @[NSString.class],
-			@"reactionChips": @[NSArray.class],
-			@"reactions": @[NSString.class],
 		};
 	});
 	return table;
