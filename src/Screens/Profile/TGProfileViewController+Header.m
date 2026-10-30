@@ -525,18 +525,14 @@
 	[self refreshAccountBadges];
 
 	__weak typeof(self) weakSelf = self;
-	self.chatEmojiStatusObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatEmojiStatusDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					TGProfileViewController *strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					if (![note.object isEqual:@(strongSelf.chatId)])
-						return;
-					[strongSelf reloadChatEmojiStatus];
-				}];
+	self.chatEmojiStatusObserverToken = [TGChatEmojiStatusDidChange observeOnMainQueue:^(TGChatEmojiStatusDidChangePayload *payload) {
+		TGProfileViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (payload.chatId != strongSelf.chatId)
+			return;
+		[strongSelf reloadChatEmojiStatus];
+	}];
 
 	self.chatVerificationObserverToken = [[NSNotificationCenter defaultCenter]
 		addObserverForName:TGChatPermissionsDidChangeNotification

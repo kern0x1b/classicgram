@@ -25,8 +25,8 @@
 	[self fetchAndApplyDraftIfComposerEmpty];
 }
 
-- (void)chatDraftChanged:(NSNotification *)note {
-	if (note.object && ![note.object isEqual:@(self.chatId)])
+- (void)chatDraftChanged:(TGChatDraftDidChangePayload *)payload {
+	if (payload.chatId != self.chatId)
 		return;
 	[self fetchAndApplyDraftIfComposerEmpty];
 }

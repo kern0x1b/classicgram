@@ -13,22 +13,16 @@ NS_ASSUME_NONNULL_BEGIN
 
 extern NSString *const TGUserStatusDidChangeNotification;
 extern NSString *const TGUserProfileDidChangeNotification;
-extern NSString *const TGChatReadOutboxDidChangeNotification;
-extern NSString *const TGChatIsTranslatableDidChangeNotification;
 extern NSString *const TGChatPinnedMessagesDidChangeNotification;
 extern NSString *const TGChatAppearanceCatalogDidChangeNotification;
 extern NSString *const TGChatPermissionsDidChangeNotification;
 extern NSString *const TGUserBlockedStateDidChangeNotification;
-extern NSString *const TGChatVideoChatDidChangeNotification;
 extern NSString *const TGGroupCallDidChangeNotification;
 extern NSString *const TGChatMessageAutoDeleteTimeDidChangeNotification;
 extern NSString *const TGWebBrowserSettingsDidChangeNotification;
 extern NSString *const TGChatBackgroundDidChangeNotification;
 extern NSString *const TGChatHasScheduledMessagesDidChangeNotification;
-extern NSString *const TGChatNotificationSettingsDidChangeNotification;
-extern NSString *const TGChatDraftDidChangeNotification;
 extern NSString *const TGChatThemeDidChangeNotification;
-extern NSString *const TGChatEmojiStatusDidChangeNotification;
 extern NSString *const TGInstalledStickerSetsDidChangeNotification;
 extern NSString *const TGInstalledStickerSetsTypeKey;
 extern NSString *const TGTrendingStickerSetsDidChangeNotification;

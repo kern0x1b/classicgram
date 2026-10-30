@@ -1,4 +1,5 @@
 #import "TGChatViewController.h"
+#import "TGNotificationCatalog.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGChatHistoryCache.h"
 #import "TGClient.h"
@@ -287,16 +288,16 @@
 	[self refreshComposerCustomEmojiOverlay];
 }
 
-- (void)outgoingReadStateChanged:(NSNotification *)note {
-	if ([note.object longLongValue] != self.chatId)
+- (void)outgoingReadStateChanged:(TGChatReadOutboxDidChangePayload *)payload {
+	if (payload.chatId != self.chatId)
 		return;
 	dispatch_async(dispatch_get_main_queue(), ^{
 		[self reloadTicksInVisibleRows];
 	});
 }
 
-- (void)isTranslatableChanged:(NSNotification *)note {
-	if ([note.object longLongValue] != self.chatId)
+- (void)isTranslatableChanged:(TGChatIsTranslatableDidChangePayload *)payload {
+	if (payload.chatId != self.chatId)
 		return;
 	dispatch_async(dispatch_get_main_queue(), ^{
 		if ([[TGClient shared] isChatTranslatable:self.chatId])

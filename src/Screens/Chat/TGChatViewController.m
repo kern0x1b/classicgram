@@ -508,16 +508,12 @@ NSString *TGFormatByteCount(long long bytes) {
 						return;
 					[strongSelf flushDraftOnAppState:note];
 				}];
-	self.chatDraftObserverToken = [centre
-		addObserverForName:TGChatDraftDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf chatDraftChanged:note];
-				}];
+	self.chatDraftObserverToken = [TGChatDraftDidChange observe:^(TGChatDraftDidChangePayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf chatDraftChanged:payload];
+	}];
 
 	self.musicPlayerStateObserverToken = [centre
 		addObserverForName:TGMusicPlayerStateChangedNotification

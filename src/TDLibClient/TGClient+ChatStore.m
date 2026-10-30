@@ -10,6 +10,7 @@
 #import "TGChatListOutgoingState.h"
 #import "TGChatListPreviewAuthor.h"
 #import "TGMessagePreview.h"
+#import "TGNotificationCatalog.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 
@@ -29,18 +30,29 @@ static BOOL TGChatStoreIsListPosition(TDChatPosition *position) {
 		position.list.kind == TDChatListKindChatListArchive;
 }
 
-static NSDictionary<NSNumber *, NSString *> *TGChatStoreChangeNotifications(void) {
-	static NSDictionary *notifications = nil;
-	if (!notifications)
-		notifications = @{
-			@(TDUpdateKindUpdateChatReadOutbox) : TGChatReadOutboxDidChangeNotification,
-			@(TDUpdateKindUpdateChatDraftMessage) : TGChatDraftDidChangeNotification,
-			@(TDUpdateKindUpdateChatVideoChat) : TGChatVideoChatDidChangeNotification,
-			@(TDUpdateKindUpdateChatEmojiStatus) : TGChatEmojiStatusDidChangeNotification,
-			@(TDUpdateKindUpdateChatNotificationSettings) : TGChatNotificationSettingsDidChangeNotification,
-			@(TDUpdateKindUpdateChatIsTranslatable) : TGChatIsTranslatableDidChangeNotification,
-		};
-	return notifications;
+static void TGChatStorePostChangeNotification(TDUpdateKind kind, int64_t chatId) {
+	switch (kind) {
+		case TDUpdateKindUpdateChatReadOutbox:
+			[TGChatReadOutboxDidChange postObject:@(chatId) chatId:chatId];
+			break;
+		case TDUpdateKindUpdateChatDraftMessage:
+			[TGChatDraftDidChange postObject:@(chatId) chatId:chatId];
+			break;
+		case TDUpdateKindUpdateChatVideoChat:
+			[TGChatVideoChatDidChange postObject:@(chatId) chatId:chatId];
+			break;
+		case TDUpdateKindUpdateChatEmojiStatus:
+			[TGChatEmojiStatusDidChange postObject:@(chatId) chatId:chatId];
+			break;
+		case TDUpdateKindUpdateChatNotificationSettings:
+			[TGChatNotificationSettingsDidChange postObject:@(chatId) chatId:chatId];
+			break;
+		case TDUpdateKindUpdateChatIsTranslatable:
+			[TGChatIsTranslatableDidChange postObject:@(chatId) chatId:chatId];
+			break;
+		default:
+			break;
+	}
 }
 
 @implementation TGClient (ChatStore)
@@ -83,9 +95,7 @@ static NSDictionary<NSNumber *, NSString *> *TGChatStoreChangeNotifications(void
 	TDChat *previous = self.chatsById[chatId];
 	self.chatsById[chatId] = chat;
 	if (!previous || previous.lastReadOutboxMessageId != chat.lastReadOutboxMessageId)
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGChatReadOutboxDidChangeNotification
-						  object:chatId];
+		[TGChatReadOutboxDidChange postObject:chatId chatId:chat.identifier];
 
 	[self mergeForumFlagForChat:chat];
 	[self rebuildChats];
@@ -132,9 +142,7 @@ static NSDictionary<NSNumber *, NSString *> *TGChatStoreChangeNotifications(void
 		TDChat *changed = chat ? [TDChatRepository applyUpdate:typed toChat:chat] : nil;
 		if (changed)
 			self.chatsById[chatId] = changed;
-		NSString *notification = TGChatStoreChangeNotifications()[@(typed.kind)];
-		if (notification)
-			[[NSNotificationCenter defaultCenter] postNotificationName:notification object:chatId];
+		TGChatStorePostChangeNotification(typed.kind, chatIdValue);
 	}
 	[self rebuildChats];
 }

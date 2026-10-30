@@ -10,8 +10,14 @@
 @class TDQuickReplyShortcut;
 @class TDUser;
 @class TGChatActionBarDidChangePayload;
+@class TGChatDraftDidChangePayload;
+@class TGChatEmojiStatusDidChangePayload;
+@class TGChatIsTranslatableDidChangePayload;
 @class TGChatMemberDidChangePayload;
 @class TGChatMessageSenderDidChangePayload;
+@class TGChatNotificationSettingsDidChangePayload;
+@class TGChatReadOutboxDidChangePayload;
+@class TGChatVideoChatDidChangePayload;
 #import "TGMessagePresentation.h"
 #import "TGVoiceRecorder.h"
 #import "TGMusicPlayer.h"
@@ -691,7 +697,7 @@ BOOL TGChatIsPad(void);
 - (void)composerPermissionsChanged:(NSNotification *)note;
 - (void)frozenAccountStateChanged:(NSNotification *)note;
 - (void)chatMemberChanged:(TGChatMemberDidChangePayload *)payload;
-- (void)chatMuteStateChanged:(NSNotification *)note;
+- (void)chatMuteStateChanged:(TGChatNotificationSettingsDidChangePayload *)payload;
 - (void)secretChatStateNotificationReceived:(NSNotification *)note;
 - (void)chatActionBarChanged:(TGChatActionBarDidChangePayload *)payload;
 - (void)removeChannelActionBar;
@@ -727,15 +733,15 @@ BOOL TGChatIsPad(void);
 
 @interface TGChatViewController (SplitLayout)
 
-- (void)outgoingReadStateChanged:(NSNotification *)note;
-- (void)isTranslatableChanged:(NSNotification *)note;
+- (void)outgoingReadStateChanged:(TGChatReadOutboxDidChangePayload *)payload;
+- (void)isTranslatableChanged:(TGChatIsTranslatableDidChangePayload *)payload;
 - (void)pinnedMessagesChanged:(NSNotification *)note;
 
 @end
 
 @interface TGChatViewController (Header)
 
-- (void)videoChatDidChange:(NSNotification *)note;
+- (void)videoChatDidChange:(TGChatVideoChatDidChangePayload *)payload;
 - (void)muteFromChat:(UIButton *)button;
 - (void)layoutTitleView;
 - (void)buildTitleView;
@@ -945,7 +951,7 @@ BOOL TGChatIsPad(void);
 - (void)restoreDraft;
 - (void)flushDraftOnAppState:(NSNotification *)note;
 - (void)saveDraft;
-- (void)chatDraftChanged:(NSNotification *)note;
+- (void)chatDraftChanged:(TGChatDraftDidChangePayload *)payload;
 - (void)sendHeld:(UILongPressGestureRecognizer *)hold;
 - (void)loadAvailableSenders;
 - (void)chatMessageSenderChanged:(TGChatMessageSenderDidChangePayload *)payload;

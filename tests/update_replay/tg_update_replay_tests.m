@@ -285,7 +285,7 @@ static TGTestOutcome TGUpdateReplayChatGapPostsItsChangeNotifications(void) {
 	TGClient *readOutbox = TGReplayNewClient();
 	TGReplayApply(readOutbox, TGReplayFixture(@"login"), TGReplayInsertThroughHandler,
 		TGUpdateReplayChatIds(), TGUpdateReplayUserIds(), &outcome);
-	TGTestExpectEqualInteger(&outcome, TGUpdateReplayPostsDuring(TGChatReadOutboxDidChangeNotification, lines, readOutbox, &outcome), 1,
+	TGTestExpectEqualInteger(&outcome, TGUpdateReplayPostsDuring(@"TGChatReadOutboxDidChangeNotification", lines, readOutbox, &outcome), 1,
 		"updateChatReadOutbox posts its change notification once");
 	TGClient *theme = TGReplayNewClient();
 	TGReplayApply(theme, TGReplayFixture(@"login"), TGReplayInsertThroughHandler,

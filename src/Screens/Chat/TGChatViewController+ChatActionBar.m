@@ -661,8 +661,8 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 							  forState:UIControlStateNormal];
 }
 
-- (void)chatMuteStateChanged:(NSNotification *)note {
-	if (![note.object isEqual:@(self.chatId)])
+- (void)chatMuteStateChanged:(TGChatNotificationSettingsDidChangePayload *)payload {
+	if (payload.chatId != self.chatId)
 		return;
 	[self layoutTitleView];
 	if (!self.channelActionButton || !self.postingBlocked)
