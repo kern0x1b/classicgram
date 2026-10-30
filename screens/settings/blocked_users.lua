@@ -3,7 +3,7 @@ function description()
         style = "plain",
         fidelity = "settings_grouped",
         title = {key = "Settings.BlockedUsers"},
-        right = {title = {key = "Common.Add"}, action = "addSender"},
+        right = {title = {key = "Common.Add"}, action = "addSender", bold = false},
         sections = {
             {
                 id = "senders",

@@ -4,7 +4,7 @@ function description()
         fidelity = "plain_rows",
         title = {key = "Common.Search"},
         right_items = {
-            {title = {key = "Common.Cancel"}, action = "cancel"},
+            {title = {key = "Common.Cancel"}, action = "cancel", bold = false},
         },
         search = {
             placeholder = {source = "searchPlaceholder"},

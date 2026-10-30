@@ -3,7 +3,7 @@ function description()
         style = "plain",
         fidelity = "settings_grouped",
         title = {key = "Group.Members.AddMembers"},
-        right = {title = {key = "Contacts.AddContact"}, action = "addPicked", enabled = "canAdd"},
+        right = {title = {key = "Contacts.AddContact"}, action = "addPicked", enabled = "canAdd", bold = false},
         search = {placeholder = {key = "Common.Search"}, changed = "setSearchText:"},
         sections = {
             {

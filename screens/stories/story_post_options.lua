@@ -4,7 +4,7 @@ function description()
         fidelity = "settings_grouped",
         title = {key = "Notification.LockScreenStoryPlaceholder"},
         left = {title = {key = "Common.Cancel"}, action = "cancelPressed"},
-        right = {title = {key = "Stars.Transaction.Reaction.Post"}, action = "postPressed"},
+        right = {title = {key = "Stars.Transaction.Reaction.Post"}, action = "postPressed", bold = false},
         sections = {
             {
                 id = "caption",
