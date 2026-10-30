@@ -21,10 +21,15 @@ Every screen is one spec and one controller. The split holds for every screen, w
   into `build/generated/screens/TG<Name>Screen.{h,m}` at build time (not committed). Its header declares the
   `TG<Name>ScreenSource` protocol: the getters and actions the controller must implement.
 - The controller, `src/Screens/<area>/TG<Name>ViewController.{h,m}`, is hand-written and holds all the logic:
-  loading, saving, state, validation and what happens on an error. It implements the protocol, either as a
-  subclass of the generated `TG<Name>ScreenController` (the base the generator emits unless the spec's style is a
-  getter; the base makes the controller the table's source) or by building the table with `TG<Name>ScreenBuild`
-  itself. A data source that the controller owns is part of the controller.
+  loading, saving, state, validation and what happens on an error. A data source that the controller owns is
+  part of the controller.
+- There are two ways to attach the controller to the generated structure. Both are hand-written choices of how
+  the controller is wired, and neither is generated logic:
+  - subclass the generated `TG<Name>ScreenController` (emitted unless the spec's style is a getter); its init
+    makes the controller the table's source;
+  - build the table with `TG<Name>ScreenBuild(source)` from the controller's own init, the source being the
+    controller or a data source it owns.
+  Either way the controller implements the `TG<Name>ScreenSource` protocol.
 
 Rules for the logic:
 
