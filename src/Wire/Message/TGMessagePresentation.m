@@ -7,6 +7,8 @@
 #import "TGMessagesDerivation.h"
 #import "TGDisappearingMedia.h"
 #import "TGChatDerivation.h"
+#import "TGClient+MessageContent.h"
+#import "TGDurationText.h"
 #import <math.h>
 
 static TDChecklist *TGChecklistOf(TDMessageContent *content) {
@@ -186,18 +188,198 @@ static NSString *TGReplyOriginName(TGFlattenContext *context, TDMessageOrigin *o
 	return signature.length ? signature : nil;
 }
 
+static BOOL TGPresentationShowsCaptionAboveMedia(TDMessageContent *content) {
+	switch (content.kind) {
+		case TDMessageContentKindMessagePhoto:
+			return ((TDMessagePhoto *)content).showCaptionAboveMedia;
+		case TDMessageContentKindMessageVideo:
+			return ((TDMessageVideo *)content).showCaptionAboveMedia;
+		case TDMessageContentKindMessageAnimation:
+			return ((TDMessageAnimation *)content).showCaptionAboveMedia;
+		case TDMessageContentKindMessagePaidMedia:
+			return ((TDMessagePaidMedia *)content).showCaptionAboveMedia;
+		default:
+			return NO;
+	}
+}
+
+static void TGPresentationStickerFiles(TDSticker *sticker, BOOL *hasPhoto, BOOL *hasDocOrLocation) {
+	switch (sticker.format.kind) {
+		case TDStickerFormatKindStickerFormatTgs:
+		case TDStickerFormatKindStickerFormatWebm:
+			*hasDocOrLocation = sticker.sticker != nil;
+			*hasPhoto = sticker.thumbnail.file != nil;
+			break;
+		case TDStickerFormatKindStickerFormatWebp:
+			*hasPhoto = sticker.sticker != nil;
+			break;
+		case TDStickerFormatKindUnknown:
+			*hasPhoto = sticker.thumbnail.file != nil;
+			break;
+	}
+}
+
+static NSString *TGPresentationBodyText(TDMessage *message, BOOL *hasPhoto, BOOL *hasDocOrLocation) {
+	TDMessageContent *content = message.content;
+	switch (content.kind) {
+		case TDMessageContentKindMessagePhoto:
+			*hasPhoto = ((TDMessagePhoto *)content).photo.sizes.lastObject.photo != nil;
+			return nil;
+		case TDMessageContentKindMessageVideo: {
+			TDVideo *video = ((TDMessageVideo *)content).video;
+			*hasPhoto = video.thumbnail.file != nil;
+			*hasDocOrLocation = video.video != nil;
+			return nil;
+		}
+		case TDMessageContentKindMessageVideoNote: {
+			TDVideoNote *videoNote = ((TDMessageVideoNote *)content).videoNote;
+			*hasPhoto = videoNote.thumbnail.file != nil;
+			*hasDocOrLocation = videoNote.video != nil;
+			return nil;
+		}
+		case TDMessageContentKindMessageAnimation: {
+			TDAnimation *animation = ((TDMessageAnimation *)content).animation;
+			*hasPhoto = animation.thumbnail.file != nil;
+			*hasDocOrLocation = animation.animation != nil;
+			return nil;
+		}
+		case TDMessageContentKindMessageSticker:
+		case TDMessageContentKindMessageAnimatedEmoji: {
+			BOOL isSticker = content.kind == TDMessageContentKindMessageSticker;
+			TDSticker *sticker = isSticker
+				? ((TDMessageSticker *)content).sticker
+				: ((TDMessageAnimatedEmoji *)content).animatedEmoji.sticker;
+			TGPresentationStickerFiles(sticker, hasPhoto, hasDocOrLocation);
+			return isSticker ? sticker.emoji : (((TDMessageAnimatedEmoji *)content).emoji ?: sticker.emoji);
+		}
+		case TDMessageContentKindMessageDocument: {
+			TDDocument *document = ((TDMessageDocument *)content).document;
+			*hasPhoto = document.thumbnail.file != nil;
+			*hasDocOrLocation = document.document != nil;
+			return document.fileName.length ? document.fileName : @"Document";
+		}
+		case TDMessageContentKindMessageVoiceNote:
+			*hasDocOrLocation = ((TDMessageVoiceNote *)content).voiceNote.voice != nil;
+			return @"";
+		case TDMessageContentKindMessageAudio: {
+			TDAudio *audio = ((TDMessageAudio *)content).audio;
+			*hasDocOrLocation = audio.audio != nil;
+			NSString *shownTitle = audio.title.length
+				? audio.title
+				: (audio.fileName.length ? audio.fileName.lastPathComponent : TGStr_SharedMedia_CategoryOther());
+			NSMutableString *lines = [NSMutableString stringWithString:shownTitle];
+			if (audio.performer.length)
+				[lines appendFormat:@"\n%@", audio.performer];
+			if (audio.duration > 0)
+				[lines appendFormat:@"%@%@", audio.performer.length ? @", " : @"\n", TGDurationText(audio.duration)];
+			return lines;
+		}
+		case TDMessageContentKindMessageContact: {
+			TDContact *contact = ((TDMessageContact *)content).contact;
+			NSString *name = [[NSString stringWithFormat:@"%@ %@", contact.firstName ?: @"", contact.lastName ?: @""]
+				stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+			return [NSString stringWithFormat:@"%@\n%@", name, contact.phoneNumber ?: @""];
+		}
+		case TDMessageContentKindMessageVenue: {
+			TDVenue *venue = ((TDMessageVenue *)content).venue;
+			*hasDocOrLocation = venue.location != nil;
+			return [NSString stringWithFormat:@"%@\n%@", venue.title ?: @"", venue.address ?: @""];
+		}
+		case TDMessageContentKindMessageCall:
+			return TGServiceCallLine((TDMessageCall *)content, message.isOutgoing);
+		case TDMessageContentKindMessageGroupCall:
+			return TGServiceGroupCallLine((TDMessageGroupCall *)content, message.isOutgoing);
+		case TDMessageContentKindMessageDice: {
+			TDMessageDice *dice = (TDMessageDice *)content;
+			TDSticker *diceSticker = nil;
+			switch (dice.finalState.kind) {
+				case TDDiceStickersKindDiceStickersRegular:
+					diceSticker = ((TDDiceStickersRegular *)dice.finalState).sticker;
+					break;
+				case TDDiceStickersKindDiceStickersSlotMachine:
+					diceSticker = ((TDDiceStickersSlotMachine *)dice.finalState).centerReel;
+					break;
+				case TDDiceStickersKindUnknown:
+					break;
+			}
+			if (diceSticker)
+				TGPresentationStickerFiles(diceSticker, hasPhoto, hasDocOrLocation);
+			return [NSString stringWithFormat:@"%@  %@", dice.emoji ?: TGStr_Message_Dice(), @(dice.value).stringValue];
+		}
+		case TDMessageContentKindMessageGame:
+			return TGStr_Message_GameWithTitle(((TDMessageGame *)content).game.title ?: @"");
+		case TDMessageContentKindMessageUnsupported:
+			return TGUnsupportedMessageTextValue();
+		case TDMessageContentKindMessageExpiredPhoto:
+		case TDMessageContentKindMessageExpiredVideo:
+		case TDMessageContentKindMessageExpiredVoiceNote:
+		case TDMessageContentKindMessageExpiredVideoNote:
+			return [[TGClient shared] placeholderTextForContentKind:content.typeName];
+		case TDMessageContentKindMessagePoll: {
+			TDPoll *poll = ((TDMessagePoll *)content).poll;
+			NSMutableString *lines = [NSMutableString stringWithFormat:@"%@\n", poll.question.text ?: TGStr_Watch_Message_Poll()];
+			for (TDPollOption *option in poll.options)
+				[lines appendFormat:@"%@  %@  %ld%%\n",
+					option.isChosen ? @"◉" : @"○", option.text.text ?: @"", (long)option.votePercentage];
+			[lines appendString:TGStr_MessagePoll_VotedCount(poll.totalVoterCount)];
+			return lines;
+		}
+		case TDMessageContentKindMessageLocation:
+			*hasDocOrLocation = ((TDMessageLocation *)content).location != nil;
+			return nil;
+		case TDMessageContentKindMessageLiveLocation:
+			*hasDocOrLocation = ((TDMessageLiveLocation *)content).location.location != nil;
+			return TGStr_Message_LiveLocation();
+		case TDMessageContentKindMessageInvoice: {
+			TDMessageInvoice *invoice = (TDMessageInvoice *)content;
+			NSString *currency = invoice.currency ?: @"";
+			NSString *invoiceTitle = invoice.productInfo.title ?: TGStr_Watch_Message_Invoice();
+			NSString *amountLine = invoice.totalAmount > 0
+				? [NSString stringWithFormat:@"%.2f %@", invoice.totalAmount / 100.0, currency]
+				: nil;
+			if (!amountLine.length)
+				return invoiceTitle;
+			return [NSString stringWithFormat:@"%@\n%@%@", invoiceTitle, amountLine,
+				invoice.receiptMessageId != 0 ? TGStr_Message_InvoicePaidSuffix() : @""];
+		}
+		case TDMessageContentKindMessageStory:
+			return TGStr_Message_Story();
+		case TDMessageContentKindMessagePaidMedia: {
+			TDMessagePaidMedia *paid = (TDMessagePaidMedia *)content;
+			BOOL unlocked = TGMessagePaidMediaUnlocked(content);
+			return TGStr_Message_PaidMediaSummary([@(paid.starCount) stringValue],
+				unlocked ? TGStr_Message_PaidMediaUnlockedSuffix() : @"");
+		}
+		case TDMessageContentKindMessageRichMessage: {
+			NSString *richTitle = TGRichMessageTitle(content);
+			return richTitle.length ? richTitle : TGStr_Attachment_Article();
+		}
+		case TDMessageContentKindMessageChecklist: {
+			TDChecklist *list = ((TDMessageChecklist *)content).list;
+			NSMutableString *lines = [NSMutableString stringWithFormat:@"%@\n", list.title.text ?: TGStr_Attachment_Todo()];
+			for (TDChecklistTask *task in list.tasks)
+				[lines appendFormat:@"%@ %@\n", task.completedBy ? @"☑" : @"☐", task.text.text ?: @""];
+			return [lines stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+		}
+		default:
+			return nil;
+	}
+}
+
 @interface TGMessagePresentation ()
 
 - (void)deriveReplyWithContext:(TGFlattenContext *)context;
 - (void)deriveForwardWithContext:(TGFlattenContext *)context;
-- (void)deriveServiceWithContext:(TGFlattenContext *)context;
+- (nullable NSString *)deriveServiceWithContext:(TGFlattenContext *)context;
+- (void)deriveTextWithContext:(TGFlattenContext *)context serviceLine:(nullable NSString *)serviceLine;
 
 @end
 
 @implementation TGMessagePresentation
 
 + (nullable instancetype)presentationOfFlat:(nullable NSDictionary *)flat context:(TGFlattenContext *)context {
-	return flat ? [[self alloc] initWithMessage:TGMessageModel(flat) flat:flat context:context] : nil;
+	TDMessage *message = flat ? TGMessageModel(flat) : nil;
+	return message ? [[self alloc] initWithMessage:message flat:flat context:context] : nil;
 }
 
 - (instancetype)initWithMessage:(TDMessage *)message flat:(NSDictionary *)flat context:(TGFlattenContext *)context {
@@ -241,7 +423,8 @@ static NSString *TGReplyOriginName(TGFlattenContext *context, TDMessageOrigin *o
 		[self deriveForwardWithContext:context];
 		_reactionChips = context.reactionChips ? context.reactionChips(message.interactionInfo, message.chatId) : @[];
 		_reactions = context.reactionSummary ? (context.reactionSummary(_reactionChips) ?: @"") : @"";
-		[self deriveServiceWithContext:context];
+		NSString *serviceLine = [self deriveServiceWithContext:context];
+		[self deriveTextWithContext:context serviceLine:serviceLine];
 		_hasSpoiler = TGContentHasSpoiler(message.content) ||
 			(message.restrictionInfo.hasSensitiveContent && !context.ignoresSensitiveContentRestrictions);
 	}
@@ -323,7 +506,7 @@ static NSString *TGReplyOriginName(TGFlattenContext *context, TDMessageOrigin *o
 	}
 }
 
-- (void)deriveServiceWithContext:(TGFlattenContext *)context {
+- (nullable NSString *)deriveServiceWithContext:(TGFlattenContext *)context {
 	int64_t actorId = TGPresentationSenderId(self.message.senderId);
 	NSString *knownActor = actorId ? (context.userName ? context.userName(actorId) : nil) : nil;
 	if (!knownActor.length)
@@ -336,6 +519,37 @@ static NSString *TGReplyOriginName(TGFlattenContext *context, TDMessageOrigin *o
 	_serviceNamesAuthor = line != nil;
 	_isService = line != nil && !self.restrictionReason.length;
 	_serviceActor = _isService ? actorName : @"";
+	return line;
+}
+
+- (void)deriveTextWithContext:(TGFlattenContext *)context serviceLine:(nullable NSString *)serviceLine {
+	TDMessageContent *content = self.message.content;
+	BOOL hasPhoto = NO, hasDocOrLocation = NO;
+	NSString *extra = serviceLine ?: TGPresentationBodyText(self.message, &hasPhoto, &hasDocOrLocation);
+	NSString *disappearingText = TGMessageDisappearsTyped(self.message) ? TGDisappearingMediaLabel(content) : nil;
+	NSString *captionString = disappearingText ? @"" : (TGMessageContentCaption(content).text ?: @"");
+	BOOL restricted = self.restrictionReason.length > 0;
+	NSString *text;
+	if (disappearingText)
+		text = disappearingText;
+	else if (captionString.length)
+		text = captionString;
+	else if (extra.length)
+		text = extra;
+	else if (hasPhoto || content.kind == TDMessageContentKindMessageVoiceNote)
+		text = @"";
+	else
+		text = TGMessagePreview(self.message, context);
+	if (!serviceLine && !hasPhoto && !hasDocOrLocation && !TGDrawableMessageKind(content.typeName))
+		text = TGUnsupportedMessageTextValue();
+	if (!text.length && !hasPhoto && !hasDocOrLocation && content.kind != TDMessageContentKindMessageText)
+		text = TGUnsupportedMessageTextValue();
+	if (restricted)
+		text = self.restrictionReason;
+	_text = text;
+	_caption = (restricted || disappearingText) ? @"" : captionString;
+	_captionText = disappearingText ? @"" : captionString;
+	_captionAboveMedia = TGPresentationShowsCaptionAboveMedia(content);
 }
 
 - (nullable NSString *)restrictionReason {

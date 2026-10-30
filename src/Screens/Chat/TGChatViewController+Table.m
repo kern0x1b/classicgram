@@ -4,6 +4,7 @@
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
+#import "TGClient+Private.h"
 #import "TGIcons.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
@@ -28,7 +29,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	return [self displayRowCount];
 }
 
-- (NSDictionary *)pinnedTargetFor:(TGMessagePresentation *)m {
+- (TGMessagePresentation *)pinnedTargetFor:(TGMessagePresentation *)m {
 	NSNumber *targetId = TGMessagePinnedTargetId(m);
 	if (!targetId)
 		targetId = m.replyId;
@@ -36,7 +37,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 		return nil;
 	NSDictionary *fetched = self.quotes[targetId];
 	if (fetched)
-		return fetched;
+		return [TGMessagePresentation presentationOfFlat:fetched context:TGCurrentFlattenContext()];
 	if ([self.quotesMissing containsObject:targetId])
 		return nil;
 	NSInteger loadedRow = [self rowForMessageId:[targetId longLongValue]];
@@ -45,7 +46,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	for (TGMessagePresentation *candidate in [self messagesAtRow:loadedRow])
 		if ([candidate.messageId isKindOfClass:NSNumber.class] &&
 			[candidate.messageId longLongValue] == [targetId longLongValue])
-			return candidate.flat;
+			return candidate;
 	return nil;
 }
 
@@ -53,14 +54,14 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	return TGWallpaperRevertTarget(m, self.chatBackgroundId);
 }
 
-- (NSString *)pinnedDescriptorFor:(NSDictionary *)target {
+- (NSString *)pinnedDescriptorFor:(TGMessagePresentation *)target {
 	return TGPinnedDescriptor(target);
 }
 
 - (NSString *)pinnedNoticeFor:(TGMessagePresentation *)m {
 	if (![m.message.content.typeName isEqualToString:@"messagePinMessage"])
 		return nil;
-	NSDictionary *target = [self pinnedTargetFor:m];
+	TGMessagePresentation *target = [self pinnedTargetFor:m];
 	if (!target)
 		return nil;
 	NSString *who = m.serviceActor.length
@@ -184,7 +185,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 - (NSString *)fileCaptionFor:(TGMessagePresentation *)m {
 	if ([m.message.content.typeName isEqualToString:@"messageContact"])
 		return nil;
-	if (![m.flat[@"caption"] isKindOfClass:NSString.class] || ![m.flat[@"caption"] length])
+	if (!m.caption.length)
 		return nil;
 	NSString *text = [self textOf:m];
 	return text.length ? text : nil;

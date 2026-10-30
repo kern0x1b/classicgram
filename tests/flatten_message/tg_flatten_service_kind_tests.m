@@ -19,7 +19,7 @@ static NSDictionary *TGFlattenServiceKindTestFlat(NSDictionary *content, int64_t
 }
 
 static NSString *TGFlattenServiceKindTestText(NSDictionary *content, int64_t senderUserId, int64_t chatId, BOOL outgoing) {
-	return TGFlattenServiceKindTestFlat(content, senderUserId, chatId, outgoing)[@"text"];
+	return TGFlattenMessageFixturePresentation(TGFlattenServiceKindTestFlat(content, senderUserId, chatId, outgoing)).text;
 }
 
 TGTestOutcome TGFlattenServiceKindTestBasicGroupChatCreate(void) {
@@ -105,7 +105,7 @@ TGTestOutcome TGFlattenServiceKindTestChatChangePhoto(void) {
 		},
 	};
 	NSDictionary *flat = TGFlattenServiceKindTestFlat(content, 1001, 2001, NO);
-	TGTestExpectTrue(&outcome, [flat[@"text"] isEqualToString:@"Alice changed group photo"],
+	TGTestExpectTrue(&outcome, [TGFlattenMessageFixturePresentation(flat).text isEqualToString:@"Alice changed group photo"],
 		"a group photo change by a named actor must read as the actor changing the group photo");
 	TDMessage *typedPhoto = [TDMessage objectWithJSON:@{@"@type" : @"message", @"content" : content}];
 	TGTestExpectEqualLongLong(&outcome, [TGMessageMedia mediaOf:typedPhoto].thumbnailFileId.longLongValue, 333,
@@ -376,7 +376,7 @@ TGTestOutcome TGFlattenServiceKindTestPinMessage(void) {
 		@"message_id" : @5000000000,
 	},
 		1001, 2001, NO);
-	TGTestExpectTrue(&outcome, [flat[@"text"] isEqualToString:@"Alice pinned a message"],
+	TGTestExpectTrue(&outcome, [TGFlattenMessageFixturePresentation(flat).text isEqualToString:@"Alice pinned a message"],
 		"a pin action with no resolved target must fall back to the generic pinned wording");
 	TGTestExpectEqualLongLong(&outcome, [TGMessagePinnedTargetId(flat) longLongValue], 5000000000,
 		"a pin action must carry the pinned message's id through the carrier");
@@ -434,7 +434,7 @@ TGTestOutcome TGFlattenServiceKindTestChatSetBackground(void) {
 		@"only_for_self" : @NO,
 	};
 	NSDictionary *flat = TGFlattenServiceKindTestFlat(content, 1001, 2001, NO);
-	TGTestExpectTrue(&outcome, [flat[@"text"] isEqualToString:@"Alice set a new wallpaper for this chat"],
+	TGTestExpectTrue(&outcome, [TGFlattenMessageFixturePresentation(flat).text isEqualToString:@"Alice set a new wallpaper for this chat"],
 		"a wallpaper change by another member must name the actor");
 	TGTestExpectEqualLongLong(&outcome, [TGMessageBackgroundId(flat) longLongValue], 900,
 		"a TDLib background id sent as an int64 string must still reach the carrier as its number");

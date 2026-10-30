@@ -42,7 +42,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	if (![replyId isKindOfClass:NSNumber.class])
 		return nil;
 	NSDictionary *fetched = self.quotes[replyId];
-	return TGQuoteBodyText(m.replyText, fetched[@"text"],
+	return TGQuoteBodyText(m.replyText, [TGMessagePresentation presentationOfFlat:fetched context:TGCurrentFlattenContext()].text,
 		[self.quotesMissing containsObject:replyId]);
 }
 
@@ -117,8 +117,8 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	}
 	if ([kind isEqualToString:@"messageSticker"] ||
 		[kind isEqualToString:@"messageAnimatedEmoji"]) {
-		NSString *text = original[@"text"];
-		return [text isKindOfClass:NSString.class] && text.length
+		NSString *text = [TGMessagePresentation presentationOfFlat:original context:TGCurrentFlattenContext()].text;
+		return text.length
 			? TGStr_Message_StickerText(text)
 			: TGStr_Message_Sticker();
 	}
@@ -133,17 +133,14 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	NSNumber *replyId = m.replyId;
 	NSDictionary *original = replyId ? self.quotes[replyId] : nil;
 	if (original) {
-		NSString *caption = [original[@"captionText"] isKindOfClass:NSString.class]
-			? original[@"captionText"]
-			: @"";
+		TGMessagePresentation *quote = [TGMessagePresentation presentationOfFlat:original context:TGCurrentFlattenContext()];
+		NSString *caption = quote.captionText;
 		if (caption.length)
 			return TGFoldLineBreaks(caption);
 		NSString *label = [self quoteKindLabelFor:original];
 		if (label.length)
 			return label;
-		NSString *text = [original[@"text"] isKindOfClass:NSString.class]
-			? original[@"text"]
-			: @"";
+		NSString *text = quote.text;
 		if (text.length)
 			return TGFoldLineBreaks(text);
 	}
@@ -621,7 +618,7 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 	NSInteger timer = TGMessageDestructTimer(m);
 	NSString *line = TGBurnLabelLineForKind(kind, m.message.isOutgoing, timer);
 
-	NSString *caption = [m.flat[@"text"] isKindOfClass:NSString.class] ? m.flat[@"text"] : nil;
+	NSString *caption = m.text;
 	if (!caption.length)
 		return line;
 	return [NSString stringWithFormat:@"%@\n%@", line, caption];
@@ -724,7 +721,7 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 		return nil;
 	if (messageId && self.translations[messageId])
 		return self.translationEntities[messageId] ?: nil;
-	NSArray *entities = TGMessageTextEntities(m.message, m.flat[@"text"]);
+	NSArray *entities = TGMessageTextEntities(m.message, m.text);
 	NSArray *base = entities.count ? entities : nil;
 
 	if (![self bubbleTextUsesPlainMessageText:m])

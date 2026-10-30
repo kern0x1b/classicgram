@@ -6,6 +6,8 @@
 #import "TGClient.h"
 #import "TGClient+Messages.h"
 #import "TGClient+MessageContent.h"
+#import "TGClient+Private.h"
+#import "TGMessagePresentation.h"
 #import "TGTheme.h"
 #import "TGSnackbar.h"
 #import "TGAlertView.h"
@@ -267,7 +269,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 
 - (void)presentEditMessageAlertWithMessage:(NSDictionary *)message {
 	self.editingMessageId = TGMessageModel(message).identifier;
-	NSString *text = [message[@"text"] isKindOfClass:NSString.class] ? message[@"text"] : @"";
+	NSString *text = [TGMessagePresentation presentationOfFlat:message context:TGCurrentFlattenContext()].text ?: @"";
 	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:TGStr_Conversation_EditCurrentMessage()
 						 message:nil

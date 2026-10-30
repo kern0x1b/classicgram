@@ -28,7 +28,7 @@ TGTestOutcome TGFlattenMessagesTestBriefMapsSentStateWithTextFallback(void) {
 
 	TGTestExpectTrue(&outcome, flat != nil,
 			"a well-formed message must flatten to a dictionary, not nil");
-	TGTestExpectTrue(&outcome, [flat[@"text"] isEqualToString:@"Hello there"],
+	TGTestExpectTrue(&outcome, [TGFlattenMessageFixturePresentation(flat).text isEqualToString:@"Hello there"],
 			"text must be read from content.text.text when it is present");
 	TGTestExpectTrue(&outcome, [TGMessageModel(flat).content.typeName isEqualToString:@"messageText"],
 			"kind must be the raw content type");

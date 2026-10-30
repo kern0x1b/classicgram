@@ -392,7 +392,7 @@
 	TGMessagePresentation *presented = [TGMessagePresentation presentationOfFlat:m context:TGCurrentFlattenContext()];
 	self.editingIsCaption = [@[ @"messagePhoto", @"messageVideo", @"messageAnimation",
 		@"messageDocument", @"messageAudio", @"messageVoiceNote" ] containsObject:presented.kind];
-	self.editingCaptionAboveMedia = [m[@"captionAboveMedia"] boolValue];
+	self.editingCaptionAboveMedia = presented.captionAboveMedia;
 	self.editingLinkPreviewOptions = presented.linkPreviewOptions;
 	self.preEditDraftText = self.input.text;
 	[self seedPendingStyleEntitiesFromMessage:presented];

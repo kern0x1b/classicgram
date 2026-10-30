@@ -17,10 +17,10 @@
 }
 
 - (NSString *)previewForMessage:(TGMessagePresentation *)m {
-	NSString *text = [m.flat[@"text"] isKindOfClass:NSString.class] ? m.flat[@"text"] : @"";
+	NSString *text = m.text;
 	if (text.length)
 		return text;
-	NSString *caption = [m.flat[@"captionText"] isKindOfClass:NSString.class] ? m.flat[@"captionText"] : @"";
+	NSString *caption = m.captionText;
 	if (caption.length)
 		return caption;
 

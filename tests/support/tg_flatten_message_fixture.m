@@ -16,7 +16,19 @@ static NSDictionary *TGFlattenMessageFixtureContent(NSDictionary *flat) {
 		content[@"location"] = @{@"@type" : @"liveLocation", @"live_period" : flat[@"livePeriod"] ?: @0};
 		content[@"expires_in"] = flat[@"expiresIn"] ?: @0;
 	}
+	if ([flat[@"text"] isKindOfClass:NSString.class])
+		content[@"text"] = @{@"@type" : @"formattedText", @"text" : flat[@"text"], @"entities" : @[]};
+	NSString *caption = flat[@"captionText"] ?: flat[@"caption"];
+	if (caption)
+		content[@"caption"] = @{@"@type" : @"formattedText", @"text" : caption, @"entities" : @[]};
+	content[@"show_caption_above_media"] = flat[@"captionAboveMedia"] ?: @NO;
 	return content;
+}
+
+TDMessage *TGFlattenMessageFixtureMessage(NSDictionary *json) {
+	NSMutableDictionary *message = [json mutableCopy];
+	message[@"@type"] = @"message";
+	return [TDMessage objectWithJSON:message];
 }
 
 NSDictionary *TGFlattenMessageFixtureWithTypedMessage(NSDictionary *flat) {

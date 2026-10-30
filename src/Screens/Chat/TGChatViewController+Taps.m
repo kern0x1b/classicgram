@@ -619,7 +619,7 @@
 		return nil;
 
 	NSNumber *thumbId = [self pictureFileIdFor:m] ?: (pictureId ?: fullId);
-	NSString *caption = [m.flat[@"text"] isKindOfClass:NSString.class] ? m.flat[@"text"] : @"";
+	NSString *caption = m.text;
 	int64_t senderUserId = TGMessageSenderUserId(m);
 	int64_t senderChatId = TGMessageSenderChatId(m);
 	NSString *author = m.message.isOutgoing

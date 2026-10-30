@@ -9,6 +9,7 @@
 
 TGFlattenContext *TGFlattenMessageFixtureContext(void);
 NSDictionary *TGFlattenMessageFixtureWithTypedMessage(NSDictionary *flat);
+TDMessage *TGFlattenMessageFixtureMessage(NSDictionary *json);
 TGMessagePresentation *TGFlattenMessageFixturePresentation(NSDictionary *flat);
 
 @interface TGMessageItemBuilder (TGFlatFixture)

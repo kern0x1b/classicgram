@@ -58,7 +58,7 @@
 }
 
 - (NSString *)originalTextOf:(TGMessagePresentation *)m {
-	NSString *text = m.flat[@"text"];
+	NSString *text = m.text;
 	if ([text isKindOfClass:NSString.class] && text.length)
 		return text;
 	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
@@ -71,11 +71,11 @@
 }
 
 - (NSArray *)originalEntitiesOf:(TGMessagePresentation *)m {
-	return TGMessageTextEntities(m.message, m.flat[@"text"]);
+	return TGMessageTextEntities(m.message, m.text);
 }
 
 - (BOOL)messageHasQuotableText:(TGMessagePresentation *)m {
-	NSString *text = m.flat[@"text"];
+	NSString *text = m.text;
 	return [text isKindOfClass:NSString.class] && text.length > 0;
 }
 

@@ -106,7 +106,7 @@
 		[self setComposeMode:TGComposeModeEdit messageId:messageId];
 		self.editingIsCaption = [@[ @"messagePhoto", @"messageVideo", @"messageAnimation",
 			@"messageDocument", @"messageAudio", @"messageVoiceNote" ] containsObject:m.kind];
-		self.editingCaptionAboveMedia = [m.flat[@"captionAboveMedia"] boolValue];
+		self.editingCaptionAboveMedia = m.captionAboveMedia;
 		self.editingLinkPreviewOptions = m.linkPreviewOptions;
 		self.preEditDraftText = self.input.text;
 		[self seedPendingStyleEntitiesFromMessage:m];

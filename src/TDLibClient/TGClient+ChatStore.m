@@ -141,7 +141,7 @@ static NSDictionary<NSNumber *, NSString *> *TGChatStoreChangeNotifications(void
 
 - (NSString *)previewTextForChat:(TDChat *)chat {
 	TDMessage *last = chat.lastMessage;
-	NSString *text = TGMessagePreview(last.rawJSON, TGCurrentFlattenContext());
+	NSString *text = TGMessagePreview(last, TGCurrentFlattenContext());
 	BOOL isGroup = TGChatIsGroup(chat);
 	BOOL isChannelPost = last.isChannelPost;
 	if (!isGroup || isChannelPost)

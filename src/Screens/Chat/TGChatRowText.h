@@ -1,6 +1,8 @@
 #import <Foundation/Foundation.h>
 #import "TGFileStatusView.h"
 
-NSString *TGPinnedDescriptor(NSDictionary *target);
+@class TGMessagePresentation;
+
+NSString *TGPinnedDescriptor(TGMessagePresentation *target);
 TGFileStatusKind TGFileStatusKindForState(NSDictionary *state, BOOL playable, BOOL playing);
 NSString *TGClockText(NSInteger seconds);

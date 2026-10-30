@@ -4,17 +4,14 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGStringTruncation.h"
-#import "TGMessageModel.h"
+#import "TGMessagePresentation.h"
 
-NSString *TGPinnedDescriptor(NSDictionary *target) {
-	NSString *kind = [target isKindOfClass:[NSDictionary class]] ? TGMessageModel(target).content.typeName : nil;
-	NSString *descriptor = TGPinnedDescriptorForContentKind(kind);
+NSString *TGPinnedDescriptor(TGMessagePresentation *target) {
+	NSString *descriptor = TGPinnedDescriptorForContentKind(target.kind);
 	if (descriptor.length)
 		return descriptor;
 
-	NSString *body = [target[@"text"] isKindOfClass:NSString.class]
-		? target[@"text"]
-		: @"";
+	NSString *body = target.text ?: @"";
 	body = [[body componentsSeparatedByCharactersInSet:
 			[NSCharacterSet newlineCharacterSet]] componentsJoinedByString:@" "];
 	body = [body stringByTrimmingCharactersInSet:

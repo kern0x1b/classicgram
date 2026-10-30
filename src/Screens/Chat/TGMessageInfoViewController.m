@@ -8,6 +8,7 @@
 #import "TGMessageInfoRatingData.h"
 #import "TGMessageModel.h"
 #import "TGMessagePresentation.h"
+#import "TGClient+Private.h"
 #import "TGTableRow.h"
 #import "TGTableSection.h"
 #import "TGStringTruncation.h"
@@ -501,7 +502,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 	TGClient *client = [TGClient shared];
 	[client editCaptionOfMessage:self.messageId inChat:self.chatId caption:caption
 						 entities:nil
-		  showCaptionAboveMedia:[self.message[@"captionAboveMedia"] boolValue]
+		  showCaptionAboveMedia:[TGMessagePresentation presentationOfFlat:self.message context:TGCurrentFlattenContext()].captionAboveMedia
 					  completion:nil];
 }
 

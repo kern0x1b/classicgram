@@ -1,5 +1,7 @@
 #import "TGScheduledMessagesDataSource.h"
 #import "TGMessageModel.h"
+#import "TGMessagePresentation.h"
+#import "TGClient+Private.h"
 #import "TGScheduledFooterText.h"
 #import "TGDateUtils.h"
 #import "TGLocalization.h"
@@ -31,7 +33,7 @@
 		if (made.length)
 			return made;
 	}
-	NSString *text = [message[@"text"] isKindOfClass:[NSString class]] ? message[@"text"] : nil;
+	NSString *text = [TGMessagePresentation presentationOfFlat:message context:TGCurrentFlattenContext()].text;
 	if (text.length)
 		return text;
 	return TGMessageModel(message).content.typeName ?: TGStr_Call_Message();

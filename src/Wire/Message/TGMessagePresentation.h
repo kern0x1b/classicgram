@@ -22,6 +22,10 @@ NSString *_Nullable TGSendFailureMessage(TDMessageSendingState *_Nullable sendin
 @property (nonatomic, readonly) NSNumber *messageId;
 @property (nonatomic, readonly) NSString *kind;
 @property (nonatomic, readonly) NSNumber *date;
+@property (nonatomic, readonly) NSString *text;
+@property (nonatomic, readonly) NSString *caption;
+@property (nonatomic, readonly) NSString *captionText;
+@property (nonatomic, readonly) BOOL captionAboveMedia;
 @property (nonatomic, readonly, nullable) NSString *callTitle;
 @property (nonatomic, readonly) NSInteger callDuration;
 @property (nonatomic, readonly) NSTimeInterval destructAt;

@@ -57,20 +57,20 @@ TGTestOutcome TGFlattenMessageTestFlattensTextMessage(void) {
 
 	TGTestExpectTrue(&outcome, flat != nil,
 		"a well-formed raw TDLib text message must flatten to a dictionary, not nil");
-	TGTestExpectTrue(&outcome, [flat[@"text"] isEqualToString:@"hello world"],
+	TGTestExpectTrue(&outcome, [TGFlattenMessageFixturePresentation(flat).text isEqualToString:@"hello world"],
 		"a plain text message's body must come from content.text.text");
 	TGTestExpectTrue(&outcome, [TGMessageModel(flat).content.typeName isEqualToString:@"messageText"],
 		"the raw TDLib content @type must be preserved verbatim as kind");
 	TGTestExpectTrue(&outcome, [TGMessagePresentation presentationOfFlat:flat context:TGFlattenMessageTestContext()].isService == NO,
 		"a plain text message must never be classified as a service message");
-	TGTestExpectEqualInteger(&outcome, [TGMessageTextEntities(TGMessageModel(flat), flat[@"text"]) count], 2,
+	TGTestExpectEqualInteger(&outcome, [TGMessageTextEntities(TGMessageModel(flat), TGFlattenMessageFixturePresentation(flat).text) count], 2,
 		"both formatted text entities on the message body must survive flattening");
-	TGTestExpectTrue(&outcome, ((TDTextEntity *)TGMessageTextEntities(TGMessageModel(flat), flat[@"text"])[0]).type.kind == TDTextEntityTypeKindTextEntityTypeBold,
+	TGTestExpectTrue(&outcome, ((TDTextEntity *)TGMessageTextEntities(TGMessageModel(flat), TGFlattenMessageFixturePresentation(flat).text)[0]).type.kind == TDTextEntityTypeKindTextEntityTypeBold,
 		"textEntityTypeBold must stay a typed bold entity in the flat message");
-	TGTestExpectTrue(&outcome, ((TDTextEntity *)TGMessageTextEntities(TGMessageModel(flat), flat[@"text"])[1]).type.kind == TDTextEntityTypeKindTextEntityTypeDateTime,
+	TGTestExpectTrue(&outcome, ((TDTextEntity *)TGMessageTextEntities(TGMessageModel(flat), TGFlattenMessageFixturePresentation(flat).text)[1]).type.kind == TDTextEntityTypeKindTextEntityTypeDateTime,
 		"textEntityTypeDateTime must stay a typed date-time entity in the flat message");
 	TGTestExpectEqualLongLong(&outcome,
-		((TDTextEntityTypeDateTime *)((TDTextEntity *)TGMessageTextEntities(TGMessageModel(flat), flat[@"text"])[1]).type).unixTime, 1700000000,
+		((TDTextEntityTypeDateTime *)((TDTextEntity *)TGMessageTextEntities(TGMessageModel(flat), TGFlattenMessageFixturePresentation(flat).text)[1]).type).unixTime, 1700000000,
 		"a DateTime entity's unix_time must round-trip into its typed type");
 	TGTestExpectEqualLongLong(&outcome, TGMessageModel(flat).identifier, 5000000001,
 		"the message id must round-trip through flattening unchanged");
@@ -110,11 +110,11 @@ TGTestOutcome TGFlattenMessageTestFlattensPhotoWithCaption(void) {
 
 	NSDictionary *flat = TGFlattenMessage(message, TGFlattenMessageTestContext());
 
-	TGTestExpectTrue(&outcome, [flat[@"text"] isEqualToString:@"look at this"],
+	TGTestExpectTrue(&outcome, [TGFlattenMessageFixturePresentation(flat).text isEqualToString:@"look at this"],
 		"a photo's caption must become the flattened text when present");
-	TGTestExpectTrue(&outcome, [flat[@"caption"] isEqualToString:@"look at this"],
+	TGTestExpectTrue(&outcome, [TGFlattenMessageFixturePresentation(flat).caption isEqualToString:@"look at this"],
 		"the caption must also be exposed separately under its own key");
-	TGMessageMedia *media = [TGMessageMedia mediaOf:[TDMessage objectWithJSON:message]];
+	TGMessageMedia *media = [TGMessageMedia mediaOf:TGFlattenMessageFixtureMessage(message)];
 	TGTestExpectEqualLongLong(&outcome, media.thumbnailFileId.longLongValue, 555,
 		"the largest photo size's file id must become the typed thumbnail file id");
 	TGTestExpectEqualInteger(&outcome, media.width.integerValue, 800,
@@ -166,14 +166,14 @@ TGTestOutcome TGFlattenMessageTestFlattensVoiceNoteWaveform(void) {
 
 	NSDictionary *flat = TGFlattenMessage(message, TGFlattenMessageTestContext());
 
-	TGMessageMedia *media = [TGMessageMedia mediaOf:[TDMessage objectWithJSON:message]];
+	TGMessageMedia *media = [TGMessageMedia mediaOf:TGFlattenMessageFixtureMessage(message)];
 	TGTestExpectTrue(&outcome, [media.waveform isEqualToData:expectedWaveform],
 		"the voice note's base64 waveform must decode to the exact original bytes");
 	TGTestExpectEqualLongLong(&outcome, media.fileId.longLongValue, 777,
 		"a voice note carries its audio file id as its typed file id, not photoId");
 	TGTestExpectEqualInteger(&outcome, media.duration, 12,
 		"the voice note's duration in seconds must round-trip");
-	TGTestExpectTrue(&outcome, [flat[@"text"] isEqualToString:@""],
+	TGTestExpectTrue(&outcome, [TGFlattenMessageFixturePresentation(flat).text isEqualToString:@""],
 		"a voice note with no caption must flatten to empty text, not a placeholder");
 	TGTestExpectEqualLongLong(&outcome, media.fileSize, 34500,
 		"the voice note file's size must come from its typed file");
@@ -342,9 +342,9 @@ TGTestOutcome TGFlattenMessageTestFlattensQuizPollWithCorrectOptionAndExplanatio
 		"the poll's total voter count must round-trip");
 	TGTestExpectTrue(&outcome, TGMessagePoll(flat).canGetVoters == NO,
 		"the poll's can_get_voters flag must round-trip from TDLib, not be re-derived");
-	TGTestExpectTrue(&outcome, [flat[@"text"] hasPrefix:@"2+2=?\n"],
+	TGTestExpectTrue(&outcome, [TGFlattenMessageFixturePresentation(flat).text hasPrefix:@"2+2=?\n"],
 		"the poll's rendered summary text must start with the question");
-	TGTestExpectTrue(&outcome, [flat[@"text"] rangeOfString:@"4 voted"].location != NSNotFound,
+	TGTestExpectTrue(&outcome, [TGFlattenMessageFixturePresentation(flat).text rangeOfString:@"4 voted"].location != NSNotFound,
 		"the poll's rendered summary text must end with the voter count line");
 
 	return outcome;
@@ -551,12 +551,12 @@ TGTestOutcome TGFlattenMessageTestFlattensDice(void) {
 
 	TGTestExpectTrue(&outcome, [TGMessageModel(flat).content.typeName isEqualToString:@"messageDice"],
 		"a dice message must keep messageDice as its flattened kind");
-	TGMessageMedia *media = [TGMessageMedia mediaOf:[TDMessage objectWithJSON:message]];
+	TGMessageMedia *media = [TGMessageMedia mediaOf:TGFlattenMessageFixtureMessage(message)];
 	TGTestExpectEqualLongLong(&outcome, media.thumbnailFileId.longLongValue, 999,
 		"a webp dice sticker's file id must become the typed thumbnail file id");
-	TGTestExpectEqualLongLong(&outcome, [TGMessageMedia mediaOf:[TDMessage objectWithJSON:message]].stickerSetId, 123,
+	TGTestExpectEqualLongLong(&outcome, [TGMessageMedia mediaOf:TGFlattenMessageFixtureMessage(message)].stickerSetId, 123,
 		"the dice sticker's set id must round-trip");
-	TGTestExpectTrue(&outcome, [flat[@"text"] rangeOfString:@"4"].location != NSNotFound,
+	TGTestExpectTrue(&outcome, [TGFlattenMessageFixturePresentation(flat).text rangeOfString:@"4"].location != NSNotFound,
 		"the dice's rolled value must appear in the flattened text");
 
 	return outcome;
@@ -587,14 +587,14 @@ TGTestOutcome TGFlattenMessageTestFlattensVideoSticker(void) {
 		},
 	};
 
-	TGMessageMedia *media = [TGMessageMedia mediaOf:[TDMessage objectWithJSON:message]];
+	TGMessageMedia *media = [TGMessageMedia mediaOf:TGFlattenMessageFixtureMessage(message)];
 	TGTestExpectTrue(&outcome, media.isAnimatedSticker,
 		"a WebM sticker is marked as the playable webm kind, not left a still picture");
 	TGTestExpectEqualLongLong(&outcome, media.fileId.longLongValue, 777,
 		"the video file itself must be the document the chat downloads and plays");
 	TGTestExpectEqualLongLong(&outcome, media.thumbnailFileId.longLongValue, 778,
 		"the still thumbnail stays the picture shown until the video is ready");
-	TGTestExpectEqualLongLong(&outcome, [TGMessageMedia mediaOf:[TDMessage objectWithJSON:message]].stickerSetId, 321,
+	TGTestExpectEqualLongLong(&outcome, [TGMessageMedia mediaOf:TGFlattenMessageFixtureMessage(message)].stickerSetId, 321,
 		"the sticker's set id must round-trip");
 
 	return outcome;
@@ -620,7 +620,7 @@ TGTestOutcome TGFlattenMessageTestFlattensServiceActions(void) {
 
 	TGTestExpectTrue(&outcome, [TGMessagePresentation presentationOfFlat:joinFlat context:TGFlattenMessageTestContext()].isService == YES,
 		"a member-add service message must flatten with service set");
-	TGTestExpectTrue(&outcome, [joinFlat[@"text"] isEqualToString:@"Alice joined the group"],
+	TGTestExpectTrue(&outcome, [TGFlattenMessageFixturePresentation(joinFlat).text isEqualToString:@"Alice joined the group"],
 		"a member joining who is also the sole added user must read as self-join, not an invite");
 	TGTestExpectTrue(&outcome, [[TGMessagePresentation presentationOfFlat:joinFlat context:TGFlattenMessageTestContext()].serviceActor isEqualToString:@"Alice"],
 		"the resolved actor name must be exposed as serviceActor for a service message");
@@ -651,9 +651,9 @@ TGTestOutcome TGFlattenMessageTestFlattensServiceActions(void) {
 
 	TGTestExpectTrue(&outcome, [TGMessagePresentation presentationOfFlat:photoFlat context:TGFlattenMessageTestContext()].isService == YES,
 		"a chat photo change must flatten as a service message");
-	TGTestExpectTrue(&outcome, [photoFlat[@"text"] isEqualToString:@"Alice changed group photo"],
+	TGTestExpectTrue(&outcome, [TGFlattenMessageFixturePresentation(photoFlat).text isEqualToString:@"Alice changed group photo"],
 		"a named actor changing a non-channel's photo must read as \"<actor> changed group photo\"");
-	TGTestExpectEqualLongLong(&outcome, [TGMessageMedia mediaOf:[TDMessage objectWithJSON:photoMessage]].thumbnailFileId.longLongValue, 333,
+	TGTestExpectEqualLongLong(&outcome, [TGMessageMedia mediaOf:TGFlattenMessageFixtureMessage(photoMessage)].thumbnailFileId.longLongValue, 333,
 		"the new chat photo's file id must carry through as the typed thumbnail file id");
 
 	return outcome;
@@ -681,7 +681,7 @@ TGTestOutcome TGFlattenMessageTestPinMessageDescriptorResolvesByContentKind(void
 			"a pin action must keep its raw content type as kind");
 	TGTestExpectEqualLongLong(&outcome, [TGMessagePinnedTargetId(pinFlat) longLongValue], 5000000000,
 		"a pin action must expose the pinned message's id so a downstream lookup can resolve it");
-	TGTestExpectTrue(&outcome, [pinFlat[@"text"] isEqualToString:@"Alice pinned a message"],
+	TGTestExpectTrue(&outcome, [TGFlattenMessageFixturePresentation(pinFlat).text isEqualToString:@"Alice pinned a message"],
 		"with no resolved target content at flatten time, the pin service line must fall back to the generic wording");
 
 	NSString *photoDescriptor = TGPinnedDescriptorForContentKind(@"messagePhoto");
@@ -805,7 +805,7 @@ TGTestOutcome TGFlattenMessageTestSecretChatAutoDeleteServiceMessageUsesSecretWo
 	};
 
 	NSDictionary *secretFlat = TGFlattenMessage(secretMessage, TGFlattenMessageTestContext());
-	TGTestExpectTrue(&outcome, [secretFlat[@"text"] isEqualToString:@"Secret wording: self-destruct timer changed"],
+	TGTestExpectTrue(&outcome, [TGFlattenMessageFixturePresentation(secretFlat).text isEqualToString:@"Secret wording: self-destruct timer changed"],
 		"a self-destruct-timer service message inside a secret chat must use the secret-specific wording");
 
 	NSDictionary *groupMessage = @{
@@ -819,7 +819,7 @@ TGTestOutcome TGFlattenMessageTestSecretChatAutoDeleteServiceMessageUsesSecretWo
 	};
 
 	NSDictionary *groupFlat = TGFlattenMessage(groupMessage, TGFlattenMessageTestContext());
-	TGTestExpectTrue(&outcome, [groupFlat[@"text"] isEqualToString:@"Alice set messages to automatically delete after 1 minute"],
+	TGTestExpectTrue(&outcome, [TGFlattenMessageFixturePresentation(groupFlat).text isEqualToString:@"Alice set messages to automatically delete after 1 minute"],
 		"the same content in a non-secret chat must keep the existing generic auto-delete wording");
 
 	return outcome;
@@ -1115,11 +1115,11 @@ TGTestOutcome TGFlattenMessageTestFlattensExpiredMediaMessage(void) {
 		"an expired video message must keep messageExpiredVideo as its flattened kind");
 	TGTestExpectTrue(&outcome, [TGMessagePresentation presentationOfFlat:flat context:TGFlattenMessageTestContext()].isService == NO,
 		"an expired video is a real bubble message, not a system service line");
-	TGTestExpectTrue(&outcome, [flat[@"text"] isEqualToString:@"Video has expired"],
+	TGTestExpectTrue(&outcome, [TGFlattenMessageFixturePresentation(flat).text isEqualToString:@"Video has expired"],
 		"an expired video must flatten to the fixed \"Video has expired\" placeholder text");
-	TGTestExpectTrue(&outcome, [TGMessageMedia mediaOf:[TDMessage objectWithJSON:message]].thumbnailFileId == nil,
+	TGTestExpectTrue(&outcome, [TGMessageMedia mediaOf:TGFlattenMessageFixtureMessage(message)].thumbnailFileId == nil,
 		"an expired video carries no retrievable photo file id");
-	TGTestExpectTrue(&outcome, [TGMessageMedia mediaOf:[TDMessage objectWithJSON:message]].fileId == nil,
+	TGTestExpectTrue(&outcome, [TGMessageMedia mediaOf:TGFlattenMessageFixtureMessage(message)].fileId == nil,
 		"an expired video carries no retrievable document file id");
 
 	return outcome;
@@ -1146,11 +1146,11 @@ TGTestOutcome TGFlattenMessageTestFlattensExpiredPhotoMessage(void) {
 		"an expired photo message must keep messageExpiredPhoto as its flattened kind");
 	TGTestExpectTrue(&outcome, [TGMessagePresentation presentationOfFlat:flat context:TGFlattenMessageTestContext()].isService == NO,
 		"an expired photo is a real bubble message, not a system service line");
-	TGTestExpectTrue(&outcome, [flat[@"text"] isEqualToString:@"Photo has expired"],
+	TGTestExpectTrue(&outcome, [TGFlattenMessageFixturePresentation(flat).text isEqualToString:@"Photo has expired"],
 		"an expired photo must flatten to the fixed \"Photo has expired\" placeholder text");
-	TGTestExpectTrue(&outcome, [TGMessageMedia mediaOf:[TDMessage objectWithJSON:message]].thumbnailFileId == nil,
+	TGTestExpectTrue(&outcome, [TGMessageMedia mediaOf:TGFlattenMessageFixtureMessage(message)].thumbnailFileId == nil,
 		"an expired photo carries no retrievable photo file id");
-	TGTestExpectTrue(&outcome, [TGMessageMedia mediaOf:[TDMessage objectWithJSON:message]].fileId == nil,
+	TGTestExpectTrue(&outcome, [TGMessageMedia mediaOf:TGFlattenMessageFixtureMessage(message)].fileId == nil,
 		"an expired photo carries no retrievable document file id");
 
 	return outcome;
@@ -1360,7 +1360,7 @@ TGTestOutcome TGFlattenMessageTestFlattensSlotMachineDice(void) {
 
 	TGTestExpectTrue(&outcome, [TGMessageModel(flat).content.typeName isEqualToString:@"messageDice"],
 		"a slot-machine dice must still flatten to the messageDice kind");
-	TGTestExpectEqualLongLong(&outcome, [TGMessageMedia mediaOf:[TDMessage objectWithJSON:message]].thumbnailFileId.longLongValue, 904,
+	TGTestExpectEqualLongLong(&outcome, [TGMessageMedia mediaOf:TGFlattenMessageFixtureMessage(message)].thumbnailFileId.longLongValue, 904,
 		"a slot-machine result must show its center_reel sticker, not the background or an empty slot");
 
 	return outcome;
@@ -1427,7 +1427,7 @@ TGTestOutcome TGFlattenMessageTestFlattensSchedulingState(void) {
 		},
 	};
 
-	TGTestExpectTrue(&outcome, [TDMessage objectWithJSON:scheduled].schedulingState != nil,
+	TGTestExpectTrue(&outcome, TGFlattenMessageFixtureMessage(scheduled).schedulingState != nil,
 		"a raw message with a populated scheduling_state must be recognised as scheduled");
 	NSDictionary *scheduledFlat = TGFlattenMessage(scheduled, TGFlattenMessageTestContext());
 	TGTestExpectTrue(&outcome, TGMessageModel(scheduledFlat).schedulingState != nil,
@@ -1446,7 +1446,7 @@ TGTestOutcome TGFlattenMessageTestFlattensSchedulingState(void) {
 		},
 	};
 
-	TGTestExpectTrue(&outcome, [TDMessage objectWithJSON:ordinary].schedulingState == nil,
+	TGTestExpectTrue(&outcome, TGFlattenMessageFixtureMessage(ordinary).schedulingState == nil,
 		"a raw message with no scheduling_state must not be recognised as scheduled");
 	NSDictionary *ordinaryFlat = TGFlattenMessage(ordinary, TGFlattenMessageTestContext());
 	TGTestExpectTrue(&outcome, TGMessageModel(ordinaryFlat).schedulingState == nil,
@@ -1483,7 +1483,7 @@ TGTestOutcome TGFlattenMessageTestFlattensCaptionAboveMediaAndLinkPreviewOptions
 	};
 
 	NSDictionary *aboveFlat = TGFlattenMessage(photoAboveMedia, TGFlattenMessageTestContext());
-	TGTestExpectTrue(&outcome, [aboveFlat[@"captionAboveMedia"] boolValue],
+	TGTestExpectTrue(&outcome, TGFlattenMessageFixturePresentation(aboveFlat).captionAboveMedia,
 		"a photo whose caption was placed above the media must flatten captionAboveMedia true, "
 		"so an unrelated edit can preserve it instead of silently moving the caption below");
 
@@ -1511,7 +1511,7 @@ TGTestOutcome TGFlattenMessageTestFlattensCaptionAboveMediaAndLinkPreviewOptions
 	};
 
 	NSDictionary *belowFlat = TGFlattenMessage(photoBelowMedia, TGFlattenMessageTestContext());
-	TGTestExpectTrue(&outcome, ![belowFlat[@"captionAboveMedia"] boolValue],
+	TGTestExpectTrue(&outcome, !TGFlattenMessageFixturePresentation(belowFlat).captionAboveMedia,
 		"a photo with no show_caption_above_media key must flatten captionAboveMedia false, not crash or default true");
 
 	NSDictionary *textWithCustomPreview = @{
@@ -1765,8 +1765,8 @@ TGTestOutcome TGFlattenMessageTestSendErrorMessageReadsSlowModeFromChatsById(voi
 	TGFlattenContext *slowModeContext = TGFlattenMessageTestContext();
 	slowModeContext.slowModeDelayByChatId = @{@2001 : @300};
 
-	TGMessagePresentation *inSlowModeChat = [TGMessagePresentation presentationOfFlat:@{TGMessageModelKey : [TDMessage objectWithJSON:messageInSlowModeChat]} context:slowModeContext];
-	TGMessagePresentation *withoutSlowMode = [TGMessagePresentation presentationOfFlat:@{TGMessageModelKey : [TDMessage objectWithJSON:messageInSlowModeChat]} context:TGFlattenMessageTestContext()];
+	TGMessagePresentation *inSlowModeChat = [TGMessagePresentation presentationOfFlat:@{TGMessageModelKey : TGFlattenMessageFixtureMessage(messageInSlowModeChat)} context:slowModeContext];
+	TGMessagePresentation *withoutSlowMode = [TGMessagePresentation presentationOfFlat:@{TGMessageModelKey : TGFlattenMessageFixtureMessage(messageInSlowModeChat)} context:TGFlattenMessageTestContext()];
 
 	TGTestExpectTrue(&outcome,
 		inSlowModeChat.sendErrorMessage.length > 0,
@@ -1862,7 +1862,7 @@ TGTestOutcome TGFlattenMessageTestDisappearingMediaSaysSoInTheChatList(void) {
 		@"content" : @{@"@type" : @"messagePhoto"},
 	};
 	TGTestExpectTrue(&outcome,
-		[TGMessagePreview(ordinaryPhoto, TGFlattenMessageTestContext())
+		[TGMessagePreview(TGFlattenMessageFixtureMessage(ordinaryPhoto), TGFlattenMessageTestContext())
 			isEqualToString:@"Photo"],
 		"an ordinary photo reads as a photo in the chat list");
 
@@ -1874,7 +1874,7 @@ TGTestOutcome TGFlattenMessageTestDisappearingMediaSaysSoInTheChatList(void) {
 		@"content" : @{@"@type" : @"messagePhoto", @"is_secret" : @YES},
 	};
 	TGTestExpectTrue(&outcome,
-		[TGMessagePreview(secretPhoto, TGFlattenMessageTestContext())
+		[TGMessagePreview(TGFlattenMessageFixtureMessage(secretPhoto), TGFlattenMessageTestContext())
 			isEqualToString:@"Disappearing Photo"],
 		"a photo that disappears says so, the way the notification for it already did");
 
@@ -1887,7 +1887,7 @@ TGTestOutcome TGFlattenMessageTestDisappearingMediaSaysSoInTheChatList(void) {
 		@"content" : @{@"@type" : @"messageVideo"},
 	};
 	TGTestExpectTrue(&outcome,
-		[TGMessagePreview(viewOnceVideo, TGFlattenMessageTestContext())
+		[TGMessagePreview(TGFlattenMessageFixtureMessage(viewOnceVideo), TGFlattenMessageTestContext())
 			isEqualToString:@"Disappearing Video"],
 		"a view-once video does too, whether the server marks it secret or self-destructing");
 
@@ -1896,10 +1896,10 @@ TGTestOutcome TGFlattenMessageTestDisappearingMediaSaysSoInTheChatList(void) {
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000073,
-		@"content" : @{@"@type" : @"messagePhoto", @"is_secret" : @YES, @"caption" : @{@"text" : @"look at this"}},
+		@"content" : @{@"@type" : @"messagePhoto", @"is_secret" : @YES, @"caption" : @{@"@type" : @"formattedText", @"text" : @"look at this"}},
 	};
 	TGTestExpectTrue(&outcome,
-		[TGMessagePreview(captionedSecretPhoto, TGFlattenMessageTestContext())
+		[TGMessagePreview(TGFlattenMessageFixtureMessage(captionedSecretPhoto), TGFlattenMessageTestContext())
 			isEqualToString:@"Disappearing Photo"],
 		"and its caption stays inside the chat rather than being repeated in the list, "
 		"where a passer-by would read what the sender meant to show once");
@@ -1909,10 +1909,10 @@ TGTestOutcome TGFlattenMessageTestDisappearingMediaSaysSoInTheChatList(void) {
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000074,
-		@"content" : @{@"@type" : @"messagePhoto", @"caption" : @{@"text" : @"look at this"}},
+		@"content" : @{@"@type" : @"messagePhoto", @"caption" : @{@"@type" : @"formattedText", @"text" : @"look at this"}},
 	};
 	TGTestExpectTrue(&outcome,
-		[TGMessagePreview(captionedPhoto, TGFlattenMessageTestContext())
+		[TGMessagePreview(TGFlattenMessageFixtureMessage(captionedPhoto), TGFlattenMessageTestContext())
 			isEqualToString:@"look at this"],
 		"an ordinary photo still previews by its caption");
 
@@ -1923,35 +1923,37 @@ TGTestOutcome TGFlattenMessageTestADisappearingCaptionNeverLeavesTheChat(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *viewOncePhoto = @{
+		@"@type" : @"message",
 		@"id" : @9301,
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000080,
 		@"self_destruct_type" : @{@"@type" : @"messageSelfDestructTypeImmediately"},
 		@"content" : @{@"@type" : @"messagePhoto",
-			@"caption" : @{@"text" : @"the words meant to be seen once"}},
+			@"caption" : @{@"@type" : @"formattedText", @"text" : @"the words meant to be seen once"}},
 	};
 	NSDictionary *flat = TGFlattenMessage(viewOncePhoto, TGFlattenMessageTestContext());
 
-	TGTestExpectTrue(&outcome, [flat[@"text"] isEqualToString:@"Disappearing Photo"],
+	TGTestExpectTrue(&outcome, [TGFlattenMessageFixturePresentation(flat).text isEqualToString:@"Disappearing Photo"],
 		"the row's own text names the kind, where the caption used to stand in for it and "
 		"was then repeated by the reply bar, the pinned banner and every search result");
-	TGTestExpectTrue(&outcome, [flat[@"captionText"] isEqualToString:@""],
+	TGTestExpectTrue(&outcome, [TGFlattenMessageFixturePresentation(flat).captionText isEqualToString:@""],
 		"and the caption is not carried alongside it either");
 
 	NSDictionary *ordinaryPhoto = @{
+		@"@type" : @"message",
 		@"id" : @9302,
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000081,
 		@"content" : @{@"@type" : @"messagePhoto",
-			@"caption" : @{@"text" : @"an ordinary caption"}},
+			@"caption" : @{@"@type" : @"formattedText", @"text" : @"an ordinary caption"}},
 	};
 	NSDictionary *ordinary = TGFlattenMessage(ordinaryPhoto, TGFlattenMessageTestContext());
 
-	TGTestExpectTrue(&outcome, [ordinary[@"text"] isEqualToString:@"an ordinary caption"],
+	TGTestExpectTrue(&outcome, [TGFlattenMessageFixturePresentation(ordinary).text isEqualToString:@"an ordinary caption"],
 		"an ordinary photo still carries its caption as its text");
-	TGTestExpectTrue(&outcome, [ordinary[@"captionText"] isEqualToString:@"an ordinary caption"],
+	TGTestExpectTrue(&outcome, [TGFlattenMessageFixturePresentation(ordinary).captionText isEqualToString:@"an ordinary caption"],
 		"and alongside it");
 
 	NSDictionary *replyToSecret = @{
@@ -1965,7 +1967,7 @@ TGTestOutcome TGFlattenMessageTestADisappearingCaptionNeverLeavesTheChat(void) {
 		@"reply_to" : @{@"@type" : @"messageReplyToMessage",
 			@"message_id" : @9301,
 			@"chat_id" : @2001,
-			@"content" : @{@"@type" : @"messagePhoto", @"is_secret" : @YES, @"caption" : @{@"text" : @"the words meant to be seen once"}}},
+			@"content" : @{@"@type" : @"messagePhoto", @"is_secret" : @YES, @"caption" : @{@"@type" : @"formattedText", @"text" : @"the words meant to be seen once"}}},
 	};
 	TGMessagePresentation *reply = [TGMessagePresentation presentationOfFlat:TGFlattenMessage(replyToSecret, TGFlattenMessageTestContext()) context:TGFlattenMessageTestContext()];
 
@@ -2045,7 +2047,7 @@ TGTestOutcome TGFlattenMessageTestPaidAndUnsupportedKindsAreNamedEverywhere(void
 		@"content" : @{@"@type" : @"messagePaidMedia", @"star_count" : @50},
 	};
 	TGTestExpectTrue(&outcome,
-		[TGMessagePreview(paid, TGFlattenMessageTestContext())
+		[TGMessagePreview(TGFlattenMessageFixtureMessage(paid), TGFlattenMessageTestContext())
 			isEqualToString:@"Paid media"],
 		"a paid post names itself in the chat list rather than falling through to the "
 		"unsupported line");
@@ -2058,7 +2060,7 @@ TGTestOutcome TGFlattenMessageTestPaidAndUnsupportedKindsAreNamedEverywhere(void
 		@"content" : @{@"@type" : @"messageUnsupported"},
 	};
 	TGTestExpectTrue(&outcome,
-		[TGMessagePreview(unsupported, TGFlattenMessageTestContext())
+		[TGMessagePreview(TGFlattenMessageFixtureMessage(unsupported), TGFlattenMessageTestContext())
 			rangeOfString:@"not supported"]
 				.location != NSNotFound,
 		"a kind this build cannot draw says so in the chat list");
@@ -2112,7 +2114,7 @@ TGTestOutcome TGFlattenMessageTestTheSharedKindTableNamesWhatEachSurfaceNeeds(vo
 }
 
 static NSString *TGFlattenMessageTestPreview(NSDictionary *content) {
-	return TGMessagePreview(@{@"@type" : @"message", @"content" : content}, TGFlattenMessageTestContext());
+	return TGMessagePreview([TDMessage objectWithJSON:@{@"@type" : @"message", @"content" : content}], TGFlattenMessageTestContext());
 }
 
 TGTestOutcome TGFlattenMessageTestPreviewReadsTypedKindTitles(void) {
@@ -2224,7 +2226,7 @@ TGTestOutcome TGFlattenMessageTestGiftsReadTDLibIntegerShapes(void) {
 		@"is_outgoing" : @NO,
 		@"content" : @{@"@type" : @"messageGiftedStars", @"gifter_user_id" : @"1001", @"receiver_user_id" : @"1002", @"star_count" : @"150"},
 	};
-	NSString *starsLine = TGMessagePreview(stars, TGFlattenMessageTestContext());
+	NSString *starsLine = TGMessagePreview(TGFlattenMessageFixtureMessage(stars), TGFlattenMessageTestContext());
 	TGTestExpectTrue(&outcome, [starsLine containsString:@"150"],
 		"an int64 star count sent as a JSON string, which is how TDLib writes it, reads as its "
 		"number");
@@ -2237,7 +2239,7 @@ TGTestOutcome TGFlattenMessageTestGiftsReadTDLibIntegerShapes(void) {
 		@"is_outgoing" : @NO,
 		@"content" : @{@"@type" : @"messageGiftedPremium", @"gifter_user_id" : @"1001", @"receiver_user_id" : @"1002", @"month_count" : @3, @"day_count" : @0},
 	};
-	NSString *premiumLine = TGMessagePreview(premium, TGFlattenMessageTestContext());
+	NSString *premiumLine = TGMessagePreview(TGFlattenMessageFixtureMessage(premium), TGFlattenMessageTestContext());
 	TGTestExpectTrue(&outcome, [premiumLine containsString:@"3"],
 		"an int32 month count sent as a JSON number reads as its number");
 

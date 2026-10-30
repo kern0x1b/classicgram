@@ -116,7 +116,7 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 			TGEquivAppend(out, TGEquivWithoutRetiredKeys(TGFlattenMessage(m, context)));
 			break;
 		case 1:
-			TGEquivAppend(out, TGMessagePreview(m, context));
+			TGEquivAppend(out, TGMessagePreview([TDMessage objectWithJSON:m], context));
 			break;
 		case 2:
 			TGEquivAppend(out, TGMessageContentKindLabel(m[@"content"]));
@@ -128,7 +128,12 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 			TGEquivAppend(out, TGPinnedDescriptorForContentKind(ctype));
 			break;
 		case 5:
-			TGEquivAppend(out, TGFlattenMessage(m, context)[@"text"]);
+			{
+				TGMessagePresentation *presented = [TGMessagePresentation presentationOfFlat:TGFlattenMessage(m, context) context:context];
+				TGEquivAppend(out, presented.text);
+				TGEquivAppend(out, presented.caption);
+				TGEquivAppend(out, presented.captionText);
+			}
 			break;
 		case 6:
 			TGEquivAppend(out, TGDisappearingMediaLabel(ctype));

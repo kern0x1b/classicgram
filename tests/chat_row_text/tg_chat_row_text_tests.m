@@ -3,7 +3,7 @@
 #import "../support/tg_flatten_message_fixture.h"
 
 static NSString *TGChatRowTextPinned(NSDictionary *flat) {
-	return TGPinnedDescriptor(TGFlattenMessageFixtureWithTypedMessage(flat));
+	return TGPinnedDescriptor(TGFlattenMessageFixturePresentation(flat));
 }
 
 TGTestOutcome TGChatRowTextTestPinnedDescriptorPrefersTheContentKind(void) {

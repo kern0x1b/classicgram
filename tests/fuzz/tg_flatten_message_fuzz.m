@@ -12,7 +12,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
 			return 0;
 		TGFlattenContext *context = TGFlattenMessageFixtureContext();
 		TGFlattenMessage((NSDictionary *)parsed, context);
-		TGMessagePreview((NSDictionary *)parsed, context);
+		TGMessagePreview([TDMessage objectWithJSON:(NSDictionary *)parsed], context);
 	}
 	return 0;
 }

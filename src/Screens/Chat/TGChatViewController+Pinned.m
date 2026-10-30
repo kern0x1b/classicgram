@@ -134,9 +134,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 		return TGPinnedBannerLoadingText();
 
 	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : @"";
-	NSString *text = TGFirstLineOfText([m.flat[@"text"] isKindOfClass:NSString.class]
-			? m.flat[@"text"]
-			: nil);
+	NSString *text = TGFirstLineOfText(m.text);
 
 	if ([kind isEqualToString:@"messageSticker"] ||
 		[kind isEqualToString:@"messageAnimatedEmoji"])
@@ -156,7 +154,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 - (BOOL)pinnedMessageIsResolved:(TGMessagePresentation *)m {
 	if (!m.flat)
 		return NO;
-	if ([m.flat[@"text"] isKindOfClass:NSString.class] && [m.flat[@"text"] length])
+	if (m.text.length)
 		return YES;
 	return [m.kind isKindOfClass:NSString.class] && [m.kind length];
 }

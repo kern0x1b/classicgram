@@ -1000,7 +1000,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 			continue;
 		if (![m.message.content.typeName isEqualToString:@"messageText"])
 			continue;
-		NSString *text = m.flat[@"text"];
+		NSString *text = m.text;
 		if (!TGLinkPreviewFetchCandidateText(text))
 			continue;
 		NSDictionary *linkPreviewOptions = m.linkPreviewOptions;

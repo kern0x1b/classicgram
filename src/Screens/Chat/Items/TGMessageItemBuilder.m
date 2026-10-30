@@ -296,9 +296,9 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 						serviceActorName:presentation.serviceActor
 				   pinnedTargetMessageId:TGMessagePinnedTargetId(flat).longLongValue
 				  oldBackgroundMessageId:TGMessageOldBackgroundId(flat).longLongValue
-									text:flat[@"text"] ?: @""
+									text:presentation.text
 								entities:@[]
-							 captionText:flat[@"caption"] ?: @""
+							 captionText:presentation.caption
 								 albumId:@""
 							   viewCount:typed.interactionInfo.viewCount
 							   reactions:@[]
