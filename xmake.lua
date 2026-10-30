@@ -778,6 +778,7 @@ check("feature-repository-self-test", {"xmake", "lua", "tools/tdlib/repository_s
 check("chat-events",{"xmake", "lua", "-P", ".", "tools/chat_events/generate.lua", "--check"},{"tdlib/td_api.tl", "tools/chat_events/**.lua", "src/Resources/Localization/en.lproj/Localizable.strings"})
 check("chat-events-self-test", {"xmake", "lua", "tools/chat_events/selftest.lua"}, {"tools/chat_events/**.lua"})
 check("preferences-spec", {"xmake", "lua", "-P", ".", "tools/preferences/generate.lua", "--check"}, {"tools/preferences/**.lua"})
+check("preferences", {"xmake", "lua", "tools/lint/lint.lua", "preferences"}, {"src/**.m", "src/**.mm", "src/**.h", "tools/preferences/**.lua", "tools/lint/preferences.lua"})
 check("guard-device-self-test", {"xmake", "lua", ".claude/hooks/guard-device.lua", "--self-test"}, {".claude/hooks/**.lua"})
 
 includes("tests")

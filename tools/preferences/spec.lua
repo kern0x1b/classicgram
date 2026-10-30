@@ -62,7 +62,7 @@ function exceptions()
         {key = "TGNotificationToneId", files = {"src/Storage/TGNotificationManager.m"}, reason = "validated against the built-in tones: an unknown value falls back to the system tone, and an unknown tone is removed on set"},
         {key = "TGStoryReactionSource", files = {"src/Screens/Stories/TGStorySettingsViewController.m", "src/TDLibClient/TGClient+Notifications.m"}, reason = "never-set means all in story settings and contacts in the notification draft; one stored key cannot carry both defaults"},
         {key = "TGChatScrollPositions", files = {"src/Screens/ChatList/TGChatListViewController+Search.m", "src/Screens/Chat/TGChatViewController+Data.m"}, reason = "a dictionary of chat positions keyed by chat id, read by the chat list and written by the chat"},
-        {key = "TGSearchRecentPeers", files = {"src/Screens/Search/TGSearchViewController+Searching.m"}, reason = "an array of recent peer records"},
+        {key = "TGSearchRecentPeers", files = {"src/Screens/Search/TGSearchViewController.m", "src/Screens/Search/TGSearchViewController+Searching.m"}, reason = "an array of recent peer records"},
         {key = "TGStorageCachePolicy", files = {"src/TDLibClient/TGClient+Storage.m"}, reason = "a dictionary decoded by TGStorageCachePolicy"},
         {key = "TGStorageAutoDownloadSettings", files = {"src/TDLibClient/TGClient+Storage.m"}, reason = "a dictionary of auto-download settings per network"},
         {key = "TGStorageAutoDownloadMirror", files = {"src/TDLibClient/TGClient+Storage.m"}, reason = "a legacy dictionary, migrated once into TGStorageAutoDownloadSettings"},
