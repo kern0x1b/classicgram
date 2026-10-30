@@ -15,4 +15,7 @@ TGTestOutcome TGFlattenChatManagementTestSlowModeSecondsLeftRoundsUpAndClamps(vo
 
 TGTestOutcome TGFlattenChatManagementTestEventLogCountsOnlyRightsThatActuallyChanged(void);
 
+TGTestOutcome TGFlattenChatManagementTestEveryCoveredActionMapsToItsKey(void);
+TGTestOutcome TGFlattenChatManagementTestUnsupportedAndFutureActionsShowTheDeclaredUnknownText(void);
+
 #endif

@@ -9,6 +9,17 @@
 | `build/generated/tdlib` (models, senders, registry) | no | `tools/tdlib`, at build time |
 | `tools/coverage/allowlist.txt` | yes | you, or `--adopt` once |
 | `build/coverage/COVERAGE.md` | no | `tools/coverage`, on every check |
+| `tools/chat_events/spec.lua` | yes | you |
+| `build/generated/chat_events` (`TGCMEventText`, coverage rows) | no | `tools/chat_events`, at build time |
+
+## Chat event text
+
+`TGCMEventText` is generated from `tools/chat_events/spec.lua`. Every `chatEventAction` class of the schema
+is either covered there (a string key with the actor, target or field arguments it needs, a `choose` pair
+on a field, or a named hand-written helper in `src/Wire/Flatten/TGFlattenChatManagement.m`) or listed under
+`unsupported` with a reason. `xmake lua tools/chat_events/generate.lua --check` fails for a new action that is
+in neither list, for a key whose arguments do not match `en.lproj`, and for a field the schema lacks.
+Unsupported and unknown actions render the declared `ChatEvents.UnknownAction` text.
 
 ## From schema to coverage
 
