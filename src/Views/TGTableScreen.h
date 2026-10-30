@@ -11,6 +11,12 @@ typedef NS_ENUM(NSInteger, TGTableSeparatorStyle) {
 	TGTableSeparatorNone
 };
 
+typedef NS_ENUM(NSInteger, TGSegmentedBarBackground) {
+	TGSegmentedBarBackgroundPlate,
+	TGSegmentedBarBackgroundList,
+	TGSegmentedBarBackgroundScope
+};
+
 typedef NS_ENUM(NSInteger, TGTableAlignmentStyle) {
 	TGTableAlignmentSystem,
 	TGTableAlignmentLeading
@@ -95,6 +101,10 @@ typedef NS_ENUM(NSInteger, TGTableKeyboard) {
 @property (nonatomic, assign) NSInteger segmentedSelected;
 @property (nonatomic, copy) void (^segmentedAction)(NSInteger value);
 @property (nonatomic, assign) BOOL segmentedInTop;
+@property (nonatomic, assign) BOOL segmentedInBar;
+@property (nonatomic, assign) TGSegmentedBarBackground segmentedBarBackground;
+@property (nonatomic, assign) CGFloat segmentedBarInset;
+@property (nonatomic, assign) NSInteger segmentedShownAbove;
 @property (nonatomic, assign) TGSegmentedStyle segmentedStyle;
 @property (nonatomic, assign) BOOL segmentedDivided;
 @property (nonatomic, copy) NSString *bottomButtonTitle;

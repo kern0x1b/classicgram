@@ -3,7 +3,7 @@ function description()
         style = "plain",
         fidelity = "media_list",
         title = {key = "Stats.Statistics"},
-        segmented = {items = "modeTitles", selected = "modeIndex", select = "selectMode:", placement = "top", style = "buttonGroup"},
+        segmented = {items = "modeTitles", selected = "modeIndex", select = "selectMode:", placement = "bar", background = "plate", inset = 10, style = "buttonGroup"},
         section_list = "statisticsSections",
     }
 end

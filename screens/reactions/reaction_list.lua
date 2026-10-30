@@ -4,7 +4,7 @@ function description()
         fidelity = "plain_rows",
         title = {source = "reactorsTitle"},
         right = {title = {key = "Common.Done"}, action = "close"},
-        segmented = {items = "filterTitles", selected = "selectedFilterIndex", select = "selectFilter:", style = "buttonGroup"},
+        segmented = {items = "filterTitles", selected = "selectedFilterIndex", select = "selectFilter:", placement = "bar", background = "plate", inset = 8, shown_above = 2, style = "buttonGroup"},
         sections = {
             {
                 id = "reactors",

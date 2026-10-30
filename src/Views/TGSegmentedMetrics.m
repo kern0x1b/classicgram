@@ -23,6 +23,21 @@ CGFloat TGSegmentedControlHeight(TGSegmentedStyle style) {
 	}
 }
 
+CGFloat TGSegmentedBarHeight(TGSegmentedStyle style) {
+	switch (style) {
+		case TGSegmentedStyleButtonGroup:
+		case TGSegmentedStyleScopePlates:
+			return 44.0f;
+		case TGSegmentedStylePillTabs:
+			return 36.0f;
+	}
+}
+
+CGRect TGSegmentedControlFrame(TGSegmentedStyle style, CGFloat barWidth) {
+	CGFloat top = floor((TGSegmentedBarHeight(style) - TGSegmentedControlHeight(style)) / 2);
+	return CGRectMake(0, top, barWidth, TGSegmentedControlHeight(style));
+}
+
 static CGFloat TGSegmentedEachWidth(TGSegmentedStyle style, NSUInteger segmentCount, CGSize size, CGFloat inset) {
 	CGFloat gaps = (CGFloat)(segmentCount - 1) * TGSegmentedGap(style);
 	return floor((size.width - 2 * inset - gaps) / (CGFloat)segmentCount);

@@ -1888,9 +1888,9 @@ check(string.find(emit.header(bar), "- (void)selectTab:(NSInteger)value;", 1, tr
 refuses("a segmented bar needs its select setter", "device",
     segmented_source({items = "tabTitles", selected = "selectedTab", style = "buttonGroup"}),
     {"a segmented bar needs items, selected, select and style"})
-refuses("a segmented bar is placed in the header or the top bar", "device",
+refuses("a segmented bar is placed in the header, the top bar or the body bar", "device",
     segmented_source({items = "tabTitles", selected = "selectedTab", select = "selectTab:", placement = "bottom", style = "buttonGroup"}),
-    {"placement must be header or top"})
+    {"placement must be header, top or bar"})
 refuses("a segmented select must name a setter", "device",
     segmented_source({items = "tabTitles", selected = "selectedTab", select = "selectTab", style = "buttonGroup"}), {"select must name a setter"})
 local scope_bar = accepts("a screen can take scope plates, divided", "device",
@@ -1910,6 +1910,37 @@ refuses("a segmented bar needs a style", "device",
 refuses("only scope plates may be divided", "device",
     segmented_source({items = "tabTitles", selected = "selectedTab", select = "selectTab:", style = "buttonGroup", divided = true}),
     {"divided only applies to scopePlates"})
+local body_bar = accepts("a screen can take a segmented bar above its table", "device",
+    segmented_source({items = "tabTitles", selected = "selectedTab", select = "selectTab:", placement = "bar", background = "plate", inset = 10, style = "buttonGroup"}))
+check(string.find(emit.implementation(body_bar), "screen.segmentedInBar = YES;", 1, true) ~= nil,
+    "a body bar segmented control is marked for the table screen's bar")
+check(string.find(emit.implementation(body_bar), "screen.segmentedBarBackground = TGSegmentedBarBackgroundPlate;", 1, true) ~= nil,
+    "the body bar background is named by its constant")
+check(string.find(emit.implementation(body_bar), "screen.segmentedBarInset = 10;", 1, true) ~= nil,
+    "the body bar inset is declared by the screen")
+check(string.find(emit.implementation(body_bar), "screen.segmentedShownAbove", 1, true) == nil,
+    "a body bar without shown_above is always shown")
+check(string.find(emit.implementation(body_bar), "screen.segmentedInTop", 1, true) == nil,
+    "a body bar is not moved to the navigation bar")
+local filtered_bar = accepts("a body bar can declare the segment count it shows above", "device",
+    segmented_source({items = "tabTitles", selected = "selectedTab", select = "selectTab:", placement = "bar", background = "plate", inset = 8, shown_above = 2, style = "buttonGroup"}))
+check(string.find(emit.implementation(filtered_bar), "screen.segmentedShownAbove = 2;", 1, true) ~= nil,
+    "the shown_above count is declared for the table screen")
+refuses("a body bar needs a background", "device",
+    segmented_source({items = "tabTitles", selected = "selectedTab", select = "selectTab:", placement = "bar", inset = 10, style = "buttonGroup"}),
+    {"a bar needs background plate, list or scope, got 'nil'"})
+refuses("a body bar background is one of the closed list", "device",
+    segmented_source({items = "tabTitles", selected = "selectedTab", select = "selectTab:", placement = "bar", background = "chrome", inset = 10, style = "buttonGroup"}),
+    {"a bar needs background plate, list or scope, got 'chrome'"})
+refuses("a body bar needs an inset", "device",
+    segmented_source({items = "tabTitles", selected = "selectedTab", select = "selectTab:", placement = "bar", background = "plate", style = "buttonGroup"}),
+    {"a bar needs an inset of zero points or more"})
+refuses("a background only applies to a body bar", "device",
+    segmented_source({items = "tabTitles", selected = "selectedTab", select = "selectTab:", background = "plate", style = "buttonGroup"}),
+    {"background, inset and shown_above only apply to a bar placement"})
+refuses("shown_above is a whole number", "device",
+    segmented_source({items = "tabTitles", selected = "selectedTab", select = "selectTab:", placement = "bar", background = "plate", inset = 8, shown_above = 1.5, style = "buttonGroup"}),
+    {"shown_above must be a whole number of segments zero or more"})
 
 local function bottom_source(bottom)
     local source = base()

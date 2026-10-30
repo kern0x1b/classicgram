@@ -1688,6 +1688,8 @@ int main(void) {
 				TGSegmentedMetricsTestPillTabsKeepSixPointGaps},
 			{"segmented_metrics_control_heights_follow_the_originals",
 				TGSegmentedMetricsTestControlHeights},
+			{"segmented_metrics_bar_heights_and_control_frames_follow_the_originals",
+				TGSegmentedMetricsTestBarFrames},
 			{"chat_list_preview_author_names_who_spoke_in_a_group",
 				TGChatListPreviewAuthorTestNamesWhoSpokeInAGroup},
 			{"chat_list_preview_author_leaves_every_other_chat_alone",

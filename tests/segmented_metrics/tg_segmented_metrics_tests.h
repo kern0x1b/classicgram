@@ -10,5 +10,6 @@ TGTestOutcome TGSegmentedMetricsTestSharedWidthRoundsDownLikeTheOriginal(void);
 TGTestOutcome TGSegmentedMetricsTestScopePlatesSitInsetSixWithNoGaps(void);
 TGTestOutcome TGSegmentedMetricsTestPillTabsKeepSixPointGaps(void);
 TGTestOutcome TGSegmentedMetricsTestControlHeights(void);
+TGTestOutcome TGSegmentedMetricsTestBarFrames(void);
 
 #endif

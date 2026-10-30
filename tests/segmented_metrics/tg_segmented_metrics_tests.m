@@ -135,3 +135,20 @@ TGTestOutcome TGSegmentedMetricsTestControlHeights(void) {
 
 	return outcome;
 }
+
+TGTestOutcome TGSegmentedMetricsTestBarFrames(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectEqualDouble(&outcome, TGSegmentedBarHeight(TGSegmentedStyleButtonGroup), 44, 0.0001,
+		"the button group bar is 44 points high, as the profile and member bars were");
+	TGTestExpectEqualDouble(&outcome, TGSegmentedBarHeight(TGSegmentedStyleScopePlates), 44, 0.0001,
+		"the scope bar is 44 points high, as the search and saved scope bars were");
+	TGTestExpectEqualDouble(&outcome, TGSegmentedBarHeight(TGSegmentedStylePillTabs), 36, 0.0001,
+		"the pill strip is 36 points high, as the stars tab strip was");
+	TGTestExpectTrue(&outcome, CGRectEqualToRect(TGSegmentedControlFrame(TGSegmentedStyleButtonGroup, 320), CGRectMake(0, 7, 320, 30)),
+		"the button group sits 7 points down in its 44 point bar");
+	TGTestExpectTrue(&outcome, CGRectEqualToRect(TGSegmentedControlFrame(TGSegmentedStylePillTabs, 320), CGRectMake(0, 4, 320, 27)),
+		"the pill tabs sit 4 points down in their 36 point strip");
+
+	return outcome;
+}
