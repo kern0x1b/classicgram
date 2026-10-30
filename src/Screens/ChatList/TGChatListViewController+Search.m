@@ -337,7 +337,7 @@ static const NSInteger kTGOpenHistoryPageLimit = 60;
 static const NSInteger kTGOpenUnreadContextRows = 12;
 static const NSInteger kTGOpenRestoreContextRows = 25;
 static const NSInteger kTGOpenUnreadSlack = 4;
-static NSString *const kTGChatScrollPositionsKey = @"TGChatScrollPositions";
+extern NSString *const TGChatScrollPositionsKey;
 
 - (void)prefetchOpenHistoryForChat:(int64_t)chatId {
 	if (!chatId)
@@ -358,7 +358,7 @@ static NSString *const kTGChatScrollPositionsKey = @"TGChatScrollPositions";
 		newerWanted = newer;
 	} else {
 		NSDictionary *known = [[NSUserDefaults standardUserDefaults]
-			dictionaryForKey:[TGAccountManager defaultsKey:kTGChatScrollPositionsKey]];
+			dictionaryForKey:[TGAccountManager defaultsKey:TGChatScrollPositionsKey]];
 		NSDictionary *stored = known[[NSString stringWithFormat:@"%lld", chatId]];
 		int64_t remembered = [stored[@"m"] longLongValue];
 		if (remembered != 0) {

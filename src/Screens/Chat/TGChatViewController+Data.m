@@ -66,19 +66,19 @@
 	self.historySpinner = nil;
 }
 
-static NSString *const TGChatPositionsKey = @"TGChatScrollPositions";
+NSString *const TGChatScrollPositionsKey = @"TGChatScrollPositions";
 static const NSUInteger kChatPositionsLimit = 64;
 
 static NSDictionary *TGStoredChatPosition(int64_t chatId, int64_t threadId) {
 	NSDictionary *all = [[NSUserDefaults standardUserDefaults]
-		dictionaryForKey:[TGAccountManager defaultsKey:TGChatPositionsKey]];
+		dictionaryForKey:[TGAccountManager defaultsKey:TGChatScrollPositionsKey]];
 	id entry = all[TGChatPositionKey(chatId, threadId)];
 	return [entry isKindOfClass:NSDictionary.class] ? entry : nil;
 }
 
 static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t messageId, CGFloat delta) {
 	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	NSDictionary *known = [defaults dictionaryForKey:[TGAccountManager defaultsKey:TGChatPositionsKey]];
+	NSDictionary *known = [defaults dictionaryForKey:[TGAccountManager defaultsKey:TGChatScrollPositionsKey]];
 	NSString *key = TGChatPositionKey(chatId, threadId);
 	NSDictionary *entry = [known[key] isKindOfClass:NSDictionary.class] ? known[key] : nil;
 
@@ -114,7 +114,7 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 		[all removeObjectForKey:oldest];
 	}
 
-	[defaults setObject:all forKey:[TGAccountManager defaultsKey:TGChatPositionsKey]];
+	[defaults setObject:all forKey:[TGAccountManager defaultsKey:TGChatScrollPositionsKey]];
 	[defaults synchronize];
 }
 

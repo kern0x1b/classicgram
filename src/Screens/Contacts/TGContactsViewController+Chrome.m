@@ -1,4 +1,5 @@
 #import "TDUser.h"
+#import "TGPreferences.h"
 #import "TDError.h"
 #import "TGContactsViewControllerInternal.h"
 #import "TGActionSheetIndexBuilder.h"
@@ -53,9 +54,7 @@
 }
 
 - (void)loadContactSortMode {
-	id stored = [[NSUserDefaults standardUserDefaults]
-		objectForKey:TGContactsSortByLastSeenKey];
-	self.sortByLastSeen = stored ? [stored boolValue] : YES;
+	self.sortByLastSeen = [TGPreferences contactsSortByLastSeen];
 }
 
 - (void)presentSortSheet {
@@ -79,9 +78,7 @@
 	if (index != 0 && index != 1)
 		return;
 	BOOL byLastSeen = (index == 1);
-	[[NSUserDefaults standardUserDefaults] setBool:byLastSeen
-											forKey:TGContactsSortByLastSeenKey];
-	[[NSUserDefaults standardUserDefaults] synchronize];
+	[TGPreferences setContactsSortByLastSeen:byLastSeen];
 	if (byLastSeen == self.sortByLastSeen)
 		return;
 	self.sortByLastSeen = byLastSeen;

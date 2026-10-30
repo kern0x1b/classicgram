@@ -1,4 +1,5 @@
 #import "TGRowColours.h"
+#import "TGPreferences.h"
 #import "TGGroupedCaption.h"
 #import "TGTheme.h"
 #import "TGGroupedMetrics.h"
@@ -119,8 +120,6 @@ static const char kTGStyleGenerationKey = 0;
 @end
 
 static NSString *const kFontKey = @"messageFontSize";
-static NSString *const kBuiltinKey = @"themeBuiltinWallpaper";
-static NSString *const kDefaultBackgroundIdKey = @"themeDefaultBackgroundId";
 
 @implementation TGTheme {
 	UIImage *_wallpaper;
@@ -246,33 +245,25 @@ static UIImage *TGThemeScaledWallpaper(UIImage *image) {
 - (NSString *)builtinWallpaperName {
 	if (![[NSFileManager defaultManager] fileExistsAtPath:[self wallpaperPath]])
 		return nil;
-	return [NSUserDefaults.standardUserDefaults stringForKey:kBuiltinKey];
+	return [TGPreferences builtinWallpaperName];
 }
 
 - (void)setBuiltinWallpaperName:(NSString *)name {
-	if (name.length)
-		[NSUserDefaults.standardUserDefaults setObject:name forKey:kBuiltinKey];
-	else
-		[NSUserDefaults.standardUserDefaults removeObjectForKey:kBuiltinKey];
-	[NSUserDefaults.standardUserDefaults synchronize];
+	[TGPreferences setBuiltinWallpaperName:name.length ? name : nil];
 }
 
 - (NSString *)defaultBackgroundId {
-	return [NSUserDefaults.standardUserDefaults stringForKey:kDefaultBackgroundIdKey];
+	return [TGPreferences defaultBackgroundId];
 }
 
 - (void)setDefaultBackgroundId:(NSString *)backgroundId {
-	if (backgroundId.length)
-		[NSUserDefaults.standardUserDefaults setObject:backgroundId forKey:kDefaultBackgroundIdKey];
-	else
-		[NSUserDefaults.standardUserDefaults removeObjectForKey:kDefaultBackgroundIdKey];
-	[NSUserDefaults.standardUserDefaults synchronize];
+	[TGPreferences setDefaultBackgroundId:backgroundId.length ? backgroundId : nil];
 }
 
 + (void)resetDefaultBackgroundIdForAccountSwitch {
-	[NSUserDefaults.standardUserDefaults removeObjectForKey:kDefaultBackgroundIdKey];
+	[TGPreferences setDefaultBackgroundId:nil];
 	[[TGTheme shared] setWallpaperImage:nil];
-	[NSUserDefaults.standardUserDefaults synchronize];
+	[TGPreferences flush];
 }
 
 - (BOOL)applyBuiltinWallpaperNamed:(NSString *)name {

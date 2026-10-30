@@ -1,19 +1,10 @@
 #import "TGChatListArchiveVisibility.h"
-#import "TGAccountManager.h"
-
-static NSString *const TGChatListArchiveHiddenKey = @"TGArchiveHiddenByDefault";
-
-static NSString *TGChatListArchiveHiddenDefaultsKey(void) {
-	return [TGAccountManager defaultsKey:TGChatListArchiveHiddenKey];
-}
+#import "TGPreferences.h"
 
 BOOL TGArchiveHiddenByDefault(void) {
-	id stored = [[NSUserDefaults standardUserDefaults] objectForKey:TGChatListArchiveHiddenDefaultsKey()];
-	return stored ? [stored boolValue] : YES;
+	return [TGPreferences archiveHiddenByDefault];
 }
 
 void TGSetArchiveHiddenByDefault(BOOL hidden) {
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	[defaults setBool:hidden forKey:TGChatListArchiveHiddenDefaultsKey()];
-	[defaults synchronize];
+	[TGPreferences setArchiveHiddenByDefault:hidden];
 }

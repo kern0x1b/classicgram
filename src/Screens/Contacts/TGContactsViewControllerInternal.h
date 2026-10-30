@@ -16,7 +16,6 @@ extern const NSUInteger kContactPhotoCacheCount;
 extern const NSUInteger kContactPhotoCacheBytes;
 extern const NSUInteger kContactInitialsCacheCount;
 
-extern NSString *const TGContactsSortByLastSeenKey;
 NSString *TGContactsSortedByPresenceTitle(void);
 extern NSString *const TGContactActionInvite;
 extern NSString *const TGContactActionNewGroup;

@@ -32,7 +32,6 @@ NSUInteger TGContactPhotoCost(UIImage *image) {
 	return (NSUInteger)(CGImageGetWidth(bitmap) * CGImageGetHeight(bitmap) * 4);
 }
 
-NSString *const TGContactsSortByLastSeenKey = @"TGContactsSortByLastSeen";
 NSString *const TGContactActionInvite = @"invite";
 NSString *const TGContactActionNewGroup = @"newGroup";
 NSString *const TGContactActionNewChannel = @"newChannel";
