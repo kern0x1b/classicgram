@@ -43,7 +43,7 @@ TGTestOutcome TGNotificationCatalogTestMissingFieldSkipsBlockAndReports(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	__block BOOL delivered = NO;
 	__block NSString *reportedField = nil;
-	TGNotificationCatalogSetFaultHandler(^(NSString *notification, NSString *field, NSString *reason) {
+	TGNotificationCatalogSetFaultHandler(^(TGNotificationCatalogFaultKind kind, NSString *notification, NSString *field, NSString *reason) {
 		reportedField = field;
 	});
 	id token = [TGKeyboardWillShow observe:^(TGKeyboardWillShowPayload *payload) {
@@ -65,7 +65,7 @@ TGTestOutcome TGNotificationCatalogTestMistypedFieldSkipsBlockAndReports(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	__block BOOL delivered = NO;
 	__block NSString *reportedField = nil;
-	TGNotificationCatalogSetFaultHandler(^(NSString *notification, NSString *field, NSString *reason) {
+	TGNotificationCatalogSetFaultHandler(^(TGNotificationCatalogFaultKind kind, NSString *notification, NSString *field, NSString *reason) {
 		reportedField = field;
 	});
 	id token = [TGKeyboardWillShow observe:^(TGKeyboardWillShowPayload *payload) {

@@ -183,6 +183,8 @@ local function class_methods(model)
         end
         out[#out + 1] = signature("+", "void", parts) .. ";"
         out[#out + 1] = ""
+        out[#out + 1] = signature("+", "void", {{kw = "reportDecodeFault", type = "NSString *", name = "reason"}}) .. ";"
+        out[#out + 1] = ""
     end
     out[#out + 1] = signature("+", "id<NSObject>", {{kw = "observe", type = block, name = "block"}}) .. ";"
     out[#out + 1] = ""
@@ -201,7 +203,12 @@ end
 
 local function header(models)
     local out = header_lines(models)
-    out[#out + 1] = "typedef void (^TGNotificationCatalogFaultHandler)(NSString *notification, NSString *field, NSString *reason);"
+    out[#out + 1] = "typedef NS_ENUM(NSInteger, TGNotificationCatalogFaultKind) {"
+    out[#out + 1] = "\tTGNotificationCatalogFaultPayload,"
+    out[#out + 1] = "\tTGNotificationCatalogFaultDecode,"
+    out[#out + 1] = "};"
+    out[#out + 1] = ""
+    out[#out + 1] = "typedef void (^TGNotificationCatalogFaultHandler)(TGNotificationCatalogFaultKind kind, NSString *notification, NSString *field, NSString *reason);"
     out[#out + 1] = "extern void TGNotificationCatalogSetFaultHandler(TGNotificationCatalogFaultHandler handler);"
     out[#out + 1] = ""
     for _, model in ipairs(models) do
@@ -246,9 +253,13 @@ local CATALOG_VALUE = table.concat({
     "\tTGNotificationCatalogFaults = [handler copy];",
     "}",
     "",
-    "static void TGCatalogFault(NSString *notification, NSString *field, NSString *reason) {",
+    "static void TGCatalogFault(TGNotificationCatalogFaultKind kind, NSString *notification, NSString *field, NSString *reason) {",
     "\tif (TGNotificationCatalogFaults) {",
-    "\t\tTGNotificationCatalogFaults(notification, field, reason);",
+    "\t\tTGNotificationCatalogFaults(kind, notification, field, reason);",
+    "\t\treturn;",
+    "\t}",
+    "\tif (kind == TGNotificationCatalogFaultDecode) {",
+    '\t\tNSLog(@"%@: update failed to decode: %@", notification, reason);',
     "\t\treturn;",
     "\t}",
     '\tNSLog(@"%@: payload field %@ is %@", notification, field, reason);',
@@ -260,7 +271,7 @@ local CATALOG_VALUE = table.concat({
     "\t\treturn nil;",
     "\tif (![value isKindOfClass:kind]) {",
     "\t\t*faulted = YES;",
-    '\t\tTGCatalogFault(notification, key, value ? [NSString stringWithFormat:@"%@, expected %@", NSStringFromClass([value class]), NSStringFromClass(kind)] : @"missing");',
+    '\t\tTGCatalogFault(TGNotificationCatalogFaultPayload, notification, key, value ? [NSString stringWithFormat:@"%@, expected %@", NSStringFromClass([value class]), NSStringFromClass(kind)] : @"missing");',
     "\t\treturn nil;",
     "\t}",
     "\treturn value;",
@@ -359,10 +370,20 @@ local function observer_implementation(model)
     return out
 end
 
+local function decode_fault_implementation(model)
+    return {
+        signature("+", "void", {{kw = "reportDecodeFault", type = "NSString *", name = "reason"}}) .. " {",
+        "\tTGCatalogFault(TGNotificationCatalogFaultDecode, " .. model.constant .. ', @"update", reason);',
+        "}",
+        "",
+    }
+end
+
 local function class_implementation(model)
     local out = {"@implementation " .. model.class, ""}
     if not model.system then
         for _, line in ipairs(post_implementation(model)) do out[#out + 1] = line end
+        for _, line in ipairs(decode_fault_implementation(model)) do out[#out + 1] = line end
     end
     for _, line in ipairs(observer_implementation(model)) do out[#out + 1] = line end
     out[#out + 1] = "@end"

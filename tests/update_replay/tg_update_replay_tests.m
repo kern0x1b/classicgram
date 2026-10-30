@@ -4,6 +4,7 @@
 #import "TGClient+Private.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+ChatStore.h"
+#import "TGNotificationCatalog.h"
 
 static NSArray<NSNumber *> *TGUpdateReplayChatIds(void) {
 	return @[@7000000002, @7000000003, @(-300000001), @(-1001000000011), @(-1001000000012), @4294967313];
@@ -318,6 +319,31 @@ static TGTestOutcome TGUpdateReplaySupergroupReplaceKeepsTheCarriedRawJSON(void)
 	return outcome;
 }
 
+static TGTestOutcome TGUpdateReplayMalformedChatUpdatesAreReported(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSArray<NSString *> *lines = TGReplayFixture(@"malformed_chat_updates");
+	__block NSMutableArray<NSString *> *decodeFaults = [NSMutableArray array];
+	TGNotificationCatalogSetFaultHandler(^(TGNotificationCatalogFaultKind kind, NSString *notification, NSString *field, NSString *reason) {
+		if (kind == TGNotificationCatalogFaultDecode)
+			[decodeFaults addObject:notification];
+	});
+	TGClient *client = TGReplayNewClient();
+	TGReplayApply(client, TGReplayFixture(@"login"), TGReplayInsertThroughHandler,
+		TGUpdateReplayChatIds(), TGUpdateReplayUserIds(), &outcome);
+	TGTestExpectEqualInteger(&outcome, TGUpdateReplayPostsDuring(@"TGChatActionBarDidChangeNotification", lines, client, &outcome), 0,
+		"a malformed updateChatActionBar posts nothing");
+	TGTestExpectEqualInteger(&outcome, TGUpdateReplayPostsDuring(@"TGChatMemberDidChangeNotification", lines, client, &outcome), 0,
+		"a malformed updateChatMember posts nothing");
+	TGNotificationCatalogSetFaultHandler(nil);
+	TGTestExpectEqualInteger(&outcome, [decodeFaults count], 4,
+		"each malformed update is reported as a decode fault on every replay of the fixture");
+	TGTestExpectTrue(&outcome, [decodeFaults containsObject:@"TGChatActionBarDidChangeNotification"],
+		"the malformed action bar is reported under its notification");
+	TGTestExpectTrue(&outcome, [decodeFaults containsObject:@"TGChatMemberDidChangeNotification"],
+		"the malformed member update is reported under its notification");
+	return outcome;
+}
+
 const TGTestCaseEntry TGUpdateReplayCases[] = {
 	{"update_replay_fixtures_are_td_json_updates", TGUpdateReplayFixturesAreTdJsonUpdates},
 	{"update_replay_login_with_typed_chat_insert", TGUpdateReplayLoginWithTypedChatInsert},
@@ -338,6 +364,7 @@ const TGTestCaseEntry TGUpdateReplayCases[] = {
 	{"update_replay_chat_gap_posts_its_change_notifications", TGUpdateReplayChatGapPostsItsChangeNotifications},
 	{"update_replay_user_replace_keeps_the_carried_raw_json", TGUpdateReplayUserReplaceKeepsTheCarriedRawJSON},
 	{"update_replay_supergroup_replace_keeps_the_carried_raw_json", TGUpdateReplaySupergroupReplaceKeepsTheCarriedRawJSON},
+	{"update_replay_malformed_chat_updates_are_reported", TGUpdateReplayMalformedChatUpdatesAreReported},
 };
 
 const size_t TGUpdateReplayCaseCount = sizeof(TGUpdateReplayCases) / sizeof(TGUpdateReplayCases[0]);

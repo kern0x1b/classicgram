@@ -21,8 +21,11 @@
 `userInfo` payload. `tools/notifications/generate.lua` turns it into `TGNotificationCatalog.{h,m}` at build time: a class
 per name with `postObject:` (one keyword per field), `observe:`, `observeOnMainQueue:` and `observeObject:queue:block:`,
 and a `…Payload` class with a readonly property per field. A missing or mistyped field is never substituted: the
-observer does not call its block, and the fault goes to `TGNotificationCatalogSetFaultHandler` (an `NSLog` line when no
-handler is set). A nil object passed for a required field fails at the post, inside `NSMutableDictionary`.
+observer does not call its block, and the fault goes to `TGNotificationCatalogSetFaultHandler` with the kind
+`TGNotificationCatalogFaultPayload` (an `NSLog` line when no handler is set). A nil object passed for a required field
+fails at the post, inside `NSMutableDictionary`. A TDLib update that fails its strict decode is reported the same way,
+with the kind `TGNotificationCatalogFaultDecode`, through the posting class's `+reportDecodeFault:` (the post itself is
+not sent).
 
 - A name the app does not model yet is declared `unsupported = "<reason>"`; a system name the app observes is declared
   `system = true` with its own `class`.

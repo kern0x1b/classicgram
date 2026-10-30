@@ -42,6 +42,9 @@ expect(header, "@property (nonatomic, readonly) TDPoll *poll;", "an object field
 expect(header, "@property (nonatomic, readonly) NSString *text;", "an optional string is a typed readonly property")
 expect(header, "@class TDPoll;", "an object class is forward declared")
 expect(header, "extern void TGNotificationCatalogSetFaultHandler(TGNotificationCatalogFaultHandler handler);", "the fault hook is declared")
+expect(header, "typedef void (^TGNotificationCatalogFaultHandler)(TGNotificationCatalogFaultKind kind, NSString *notification, NSString *field, NSString *reason);",
+    "the fault hook takes the fault kind first")
+expect(header, "+ (void)reportDecodeFault:(NSString *)reason;", "a posting class reports an update that failed to decode")
 expect(header, "@interface TGAlphaDidChangePayload : NSObject", "a payload has its own class")
 expect(header, "+ (id<NSObject>)observeObject:(id)object\n\tqueue:(NSOperationQueue *)queue\n\tblock:(void (^)(TGAlphaDidChangePayload *payload))block;",
     "an observer takes an object filter, a queue and a payload block")
@@ -66,7 +69,8 @@ expect(source, "id poll = TGCatalogValue(TGAlphaDidChangeName, info, @\"poll\", 
     "an object field is checked against its class")
 expect(source, "if (faulted)\n\t\treturn nil;", "a payload with a missing or mistyped field is not built")
 expect(source, "*faulted = YES;", "a fault is recorded for the payload")
-expect(source, "TGCatalogFault(notification, key,", "a fault is reported through the hook")
+expect(source, "TGCatalogFault(TGNotificationCatalogFaultPayload, notification, key,", "a payload fault is reported through the hook with the payload kind")
+expect(source, "TGCatalogFault(TGNotificationCatalogFaultDecode, TGAlphaDidChangeName, @\"update\", reason);", "a decode fault is reported through the hook with the decode kind")
 expect(source, "void TGNotificationCatalogSetFaultHandler(TGNotificationCatalogFaultHandler handler) {", "the fault hook is set by the app")
 if source:find("NSException", 1, true) then raise("a fault is reported, never raised") end
 expect(source, "if (payload)\n\t\t\tblock(payload);", "the block runs only with a complete payload")

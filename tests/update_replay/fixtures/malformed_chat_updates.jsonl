@@ -1,0 +1,2 @@
+{"@type":"updateChatActionBar","chat_id":"not-a-chat","action_bar":{"@type":"chatActionBarReportSpam","can_unarchive":false,"title":"Spam"}}
+{"@type":"updateChatMember","chat_id":"not-a-chat","new_chat_member":{"member_id":{"@type":"messageSenderUser","user_id":7000000002}}}

@@ -602,7 +602,12 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupChatMember: {
-			TDUpdateChatMember *update = [TDUpdateChatMember objectWithJSON:obj];
+			TDError *decodeError = nil;
+			TDUpdateChatMember *update = [TDUpdateChatMember objectWithJSON:obj error:&decodeError];
+			if (!update) {
+				[TGChatMemberDidChange reportDecodeFault:decodeError.message];
+				break;
+			}
 			TDMessageSender *member = update.tdNewChatMember.memberId;
 			int64_t affectedUserId = member.kind == TDMessageSenderKindMessageSenderUser ? ((TDMessageSenderUser *)member).userId : 0;
 			[TGChatMemberDidChange postObject:@(update.chatId) chatId:update.chatId userId:affectedUserId];
@@ -648,8 +653,13 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupChatActionBar: {
-			TDUpdateChatActionBar *update = [TDUpdateChatActionBar objectWithJSON:obj];
+			TDError *decodeError = nil;
+			TDUpdateChatActionBar *update = [TDUpdateChatActionBar objectWithJSON:obj error:&decodeError];
 			[self applyChatUpdate:obj];
+			if (!update) {
+				[TGChatActionBarDidChange reportDecodeFault:decodeError.message];
+				break;
+			}
 			[TGChatActionBarDidChange postObject:@(update.chatId) chatId:update.chatId actionBar:TGChatActionBarInfo(obj[@"action_bar"])];
 			break;
 		}
