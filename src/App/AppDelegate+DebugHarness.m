@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGPreferences.h"
 #import "TGChatDerivation.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+ChatStore.h"
@@ -230,9 +231,8 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 	}
 
 	if ([host isEqualToString:@"captureframes"]) {
-		[[NSUserDefaults standardUserDefaults] setBool:[arg isEqualToString:@"on"]
-												forKey:@"tgCaptureFrames"];
-		[[NSUserDefaults standardUserDefaults] synchronize];
+		[TGPreferences setCaptureFrames:[arg isEqualToString:@"on"]];
+		[TGPreferences flush];
 		NSLog(@"PERF captureframes %@", arg);
 		return YES;
 	}
@@ -334,9 +334,8 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 	}
 
 	if ([host isEqualToString:@"stacksatlaunch"]) {
-		[[NSUserDefaults standardUserDefaults] setBool:[arg isEqualToString:@"on"]
-												forKey:@"tgStacksAtLaunch"];
-		[[NSUserDefaults standardUserDefaults] synchronize];
+		[TGPreferences setStacksAtLaunch:[arg isEqualToString:@"on"]];
+		[TGPreferences flush];
 		NSLog(@"PERF stacksatlaunch %@", arg);
 		return YES;
 	}

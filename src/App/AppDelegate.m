@@ -1,4 +1,5 @@
 #import "TGClient+ChatStore.h"
+#import "TGPreferences.h"
 #import "TDError.h"
 #import "TGFloodWaitNotice.h"
 #import "TGFloodWaitText.h"
@@ -327,7 +328,7 @@ void TGMarkLaunchStage(NSString *stage) {
 }
 
 static void TGCaptureFrame(NSString *name) {
-	if (![[NSUserDefaults standardUserDefaults] boolForKey:@"tgCaptureFrames"])
+	if (![TGPreferences captureFrames])
 		return;
 	UIWindow *window = [[UIApplication sharedApplication] keyWindow];
 	if (!window)
@@ -511,7 +512,7 @@ void TGStartMemorySampler(void) {
 }
 
 static void TGStartMemorySamplerIfRequested(void) {
-	if ([[NSUserDefaults standardUserDefaults] boolForKey:@"tgStacksAtLaunch"]) {
+	if ([TGPreferences stacksAtLaunch]) {
 		TGStackSamplingOn = YES;
 		TGStartMemorySampler();
 	}
@@ -621,7 +622,7 @@ static void TGWatchForIncomingCalls(void) {
 	TGMarkLaunchStage(@"window created");
 	[TGLocalization shared];
 	TGAuthState knownState = [TGClient shared].authState;
-	BOOL wasSignedIn = [NSUserDefaults.standardUserDefaults boolForKey:@"tgWasSignedIn"];
+	BOOL wasSignedIn = [TGPreferences wasSignedIn];
 	switch (TGLaunchScreenForAuthState(knownState, wasSignedIn)) {
 		case TGLaunchScreenMain:
 			[[TGClient shared] loadCachedChats];
@@ -692,8 +693,7 @@ static void TGWatchForIncomingCalls(void) {
 		else
 			self.thumbDocCache = path;
 	}
-	self.showNotifications = [NSUserDefaults.standardUserDefaults
-		boolForKey:@"showNotifications"];
+	self.showNotifications = [TGPreferences showNotifications];
 
 	[[NSFileManager defaultManager] changeCurrentDirectoryPath:
 			[[NSBundle mainBundle] bundlePath]];
@@ -843,6 +843,7 @@ static void TGWatchForIncomingCalls(void) {
 
 - (void)applicationWillResignActive:(UIApplication *)application {
 	[[TGPasscodeLock shared] applicationWillResignActive];
+	[TGPreferences flush];
 }
 
 - (void)applicationDidEnterBackground:(UIApplication *)application {
@@ -893,6 +894,7 @@ static void TGWatchForIncomingCalls(void) {
 - (void)applicationWillTerminate:(UIApplication *)application {
 	[[TGClient shared] setSelfOnline:NO];
 	TGClearUncleanLaunches();
+	[TGPreferences flush];
 }
 
 - (void)remoteControlReceivedWithEvent:(UIEvent *)event {
