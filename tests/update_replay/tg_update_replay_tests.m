@@ -291,6 +291,18 @@ static TGTestOutcome TGUpdateReplayChatGapPostsItsChangeNotifications(void) {
 	return outcome;
 }
 
+static TGTestOutcome TGUpdateReplayUserReplaceKeepsTheCarriedRawJSON(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	TGClient *client = TGReplayNewClient();
+	NSString *line = TGReplayFixture(@"update_user_ada").firstObject;
+	NSDictionary *carried = [NSJSONSerialization JSONObjectWithData:[line dataUsingEncoding:NSUTF8StringEncoding] options:0 error:nil][@"user"];
+	TGReplayApply(client, TGReplayFixture(@"update_user_ada"), TGReplayInsertThroughHandler,
+		@[], @[@7000000002], &outcome);
+	TGTestExpectTrue(&outcome, [[client userRecordsById][@7000000002].rawJSON isEqualToDictionary:carried],
+		"updateUser stores the carried user object, so its rawJSON is the update's user");
+	return outcome;
+}
+
 const TGTestCaseEntry TGUpdateReplayCases[] = {
 	{"update_replay_fixtures_are_td_json_updates", TGUpdateReplayFixturesAreTdJsonUpdates},
 	{"update_replay_login_with_typed_chat_insert", TGUpdateReplayLoginWithTypedChatInsert},
@@ -309,6 +321,7 @@ const TGTestCaseEntry TGUpdateReplayCases[] = {
 	{"update_replay_entity_repositories_replace_with_the_carried_object", TGUpdateReplayEntityRepositoriesReplaceWithTheCarriedObject},
 	{"update_replay_chat_gap_updates_are_stored", TGUpdateReplayChatGapUpdatesAreStored},
 	{"update_replay_chat_gap_posts_its_change_notifications", TGUpdateReplayChatGapPostsItsChangeNotifications},
+	{"update_replay_user_replace_keeps_the_carried_raw_json", TGUpdateReplayUserReplaceKeepsTheCarriedRawJSON},
 };
 
 const size_t TGUpdateReplayCaseCount = sizeof(TGUpdateReplayCases) / sizeof(TGUpdateReplayCases[0]);

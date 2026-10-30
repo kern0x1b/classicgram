@@ -920,13 +920,14 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 	NSString *name = TGUserDisplayName(u);
 	BOOL contactStatusChanged = NO;
 	if (u[@"id"]) {
-		TDUser *user = [[TDUser alloc] initWithJSON:u];
+		TDUpdateUser *update = (TDUpdateUser *)[TDUpdate objectWithJSON:obj];
 		if (!u[@"accent_color_id"])
 			NSLog(@"TGClient: user %@ arrived without accent_color_id, using the default accent", u[@"id"]);
 		[self capUserRegistriesIfNeeded];
 		if (name.length)
-			self.usersById[@(user.identifier)] = name;
-		TDUser *previous = self.userRecordsById[@(user.identifier)];
+			self.usersById[@(update.user.identifier)] = name;
+		TDUser *previous = self.userRecordsById[@(update.user.identifier)];
+		TDUser *user = [TDUserRepository applyUser:update toUser:previous];
 		if (previous && (previous.isContact != user.isContact || previous.isMutualContact != user.isMutualContact))
 			contactStatusChanged = YES;
 		self.userRecordsById[@(user.identifier)] = user;
@@ -1290,7 +1291,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 	BOOL wasOnline = [self cachedPresenceForUserId:statusUserId].isOnline;
 	TDUser *record = obj[@"user_id"] ? self.userRecordsById[@(statusUserId)] : nil;
 	if (record && obj[@"status"])
-		self.userRecordsById[@(statusUserId)] = [record withStatus:[TDUserStatus objectWithJSON:obj[@"status"]]];
+		self.userRecordsById[@(statusUserId)] = [TDUserRepository applyUserStatus:(TDUpdateUserStatus *)[TDUpdate objectWithJSON:obj] toUser:record];
 
 	[[NSNotificationCenter defaultCenter]
 		postNotificationName:TGUserStatusDidChangeNotification
