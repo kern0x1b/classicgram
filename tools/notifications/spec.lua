@@ -210,6 +210,11 @@ function entries()
             {name = "duration", key = "UIKeyboardAnimationDurationUserInfoKey", type = "double"},
             {name = "curve", key = "UIKeyboardAnimationCurveUserInfoKey", type = "int64"},
         }},
+        {name = "AVAudioSessionInterruptionNotification", system = true, framework = "AVFoundation", class = "TGAVAudioSessionInterruption", fields = {
+            {name = "interruptionType", key = "AVAudioSessionInterruptionTypeKey", type = "number", optional = true},
+            {name = "interruptionOptions", key = "AVAudioSessionInterruptionOptionKey", type = "number", optional = true},
+        }},
+        {name = "AVAudioSessionRouteChangeNotification", system = true, framework = "AVFoundation", class = "TGAVAudioSessionRouteChange"},
         {name = "AVPlayerItemDidPlayToEndTimeNotification", unsupported = "AVFoundation name, read raw; not modelled yet"},
         {name = "MPMoviePlayerPlaybackDidFinishNotification", unsupported = "MediaPlayer name, read raw; not modelled yet"},
     }

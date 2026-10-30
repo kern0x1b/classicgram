@@ -10,6 +10,7 @@
 #import <AudioToolbox/AudioToolbox.h>
 #import "TGCall.h"
 #import "TGCallService.h"
+#import "TGNotificationCatalog.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
@@ -303,29 +304,20 @@
 					[strongSelf tick];
 				}];
 
-	NSNotificationCenter *audioCentre = [NSNotificationCenter defaultCenter];
 	__weak typeof(self) weakSelfForRoute = self;
-	self.routeChangeObserverToken = [audioCentre
-		addObserverForName:TGAVString(AVAudioSessionRouteChangeNotification)
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelfForRoute) strongSelf = weakSelfForRoute;
-					if (!strongSelf)
-						return;
-					[strongSelf audioRouteDidChange];
-				}];
+	self.routeChangeObserverToken = [TGAVAudioSessionRouteChange observeObject:nil queue:nil block:^{
+		__strong typeof(weakSelfForRoute) strongSelf = weakSelfForRoute;
+		if (!strongSelf)
+			return;
+		[strongSelf audioRouteDidChange];
+	}];
 
-	self.interruptionObserverToken = [audioCentre
-		addObserverForName:TGAVString(AVAudioSessionInterruptionNotification)
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelfForRoute) strongSelf = weakSelfForRoute;
-					if (!strongSelf)
-						return;
-					[strongSelf audioSessionInterruptionDidChange:note];
-				}];
+	self.interruptionObserverToken = [TGAVAudioSessionInterruption observeObject:nil queue:nil block:^(TGAVAudioSessionInterruptionPayload *payload) {
+		__strong typeof(weakSelfForRoute) strongSelf = weakSelfForRoute;
+		if (!strongSelf)
+			return;
+		[strongSelf audioSessionInterruptionDidChange:payload];
+	}];
 
 	TGCallState current = [TGCall shared].state;
 	if (self.outgoing && current != TGCallStatePending && current != TGCallStateExchangingKeys && current != TGCallStateConnecting && current != TGCallStateEstablished)
@@ -806,14 +798,12 @@ static NSData *TGCallToneWrap(NSData *samples, double rate) {
 		[self setProximityEnabled:!speaker];
 }
 
-- (void)audioSessionInterruptionDidChange:(NSNotification *)note {
+- (void)audioSessionInterruptionDidChange:(TGAVAudioSessionInterruptionPayload *)payload {
 	if (self.dismissing)
 		return;
-	NSNumber *typeValue = note.userInfo[TGAVString(AVAudioSessionInterruptionTypeKey)];
-	if (typeValue.unsignedIntegerValue != AVAudioSessionInterruptionTypeEnded)
+	if (payload.interruptionType.unsignedIntegerValue != AVAudioSessionInterruptionTypeEnded)
 		return;
-	NSNumber *optionsValue = note.userInfo[TGAVString(AVAudioSessionInterruptionOptionKey)];
-	if (optionsValue.unsignedIntegerValue & AVAudioSessionInterruptionOptionShouldResume)
+	if (payload.interruptionOptions.unsignedIntegerValue & AVAudioSessionInterruptionOptionShouldResume)
 		[[TGCall shared] reactivateAudioSessionAfterInterruption];
 }
 
