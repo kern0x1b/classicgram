@@ -1,6 +1,7 @@
 #import "TGChatDerivation.h"
 #import "TGClient+ChatManagement.h"
 #import "TGNotificationManager.h"
+#import "TGNotificationTone.h"
 #import "TGFlattenChatState.h"
 #import "TGNetworkDerivation.h"
 #import "TGLocalization.h"
@@ -12,7 +13,7 @@
 #import "TGClient+Forums.h"
 #import "TDLib.h"
 #import "TGPasscodeLock.h"
-#import "TGInAppNotificationPreferences.h"
+#import "TGPreferences.h"
 #import "TGSettingsService.h"
 #import "TGAccountManager.h"
 #import "TGTheme.h"
@@ -109,9 +110,6 @@ static NSString *TGNotificationLockedText(void) {
 	return TGStr_PUSH_LOCKED_MESSAGE(@"");
 }
 
-static NSString *const TGNotificationToneKey = @"TGNotificationToneId";
-static const long long TGNotificationToneSystem = -1;
-
 static NSString *TGNotificationToneFileName(long long toneId, NSString *extension) {
 	if (toneId < 0)
 		return nil;
@@ -132,7 +130,7 @@ static NSString *TGNotificationSoundName(long long soundId) {
 	if (fromServer)
 		return fromServer;
 
-	NSString *chosen = TGNotificationToneFileName([TGNotificationManager selectedToneId], @"caf");
+	NSString *chosen = TGNotificationToneFileName([TGNotificationTone selectedToneId], @"caf");
 	if (chosen)
 		return chosen;
 
@@ -512,12 +510,12 @@ static NSString *TGNotificationSoundName(long long soundId) {
 							  body:(NSString *)body
 							silent:(BOOL)silent {
 	if (!silent) {
-		if ([TGInAppNotificationPreferences inAppSoundsEnabled])
-			[TGNotificationManager previewToneId:[TGNotificationManager selectedToneId]];
-		if ([TGInAppNotificationPreferences inAppVibrateEnabled])
+		if ([TGPreferences inAppSoundsEnabled])
+			[TGNotificationManager previewToneId:[TGNotificationTone selectedToneId]];
+		if ([TGPreferences inAppVibrateEnabled])
 			AudioServicesPlaySystemSound(kSystemSoundID_Vibrate);
 	}
-	if (![TGInAppNotificationPreferences inAppPreviewEnabled])
+	if (![TGPreferences inAppPreviewEnabled])
 		return;
 	[self showInAppBannerChatId:chatId title:title body:body];
 }
@@ -712,51 +710,6 @@ static NSString *TGNotificationSoundName(long long soundId) {
 }
 
 #pragma mark - tones
-
-+ (NSArray *)builtInToneIds {
-	return @[ @0, @3, @4, @5, @6, @7, @8, @9 ];
-}
-
-+ (NSArray *)builtInToneNames {
-	return @[
-		TGStr_NotificationsSound_Tritone(),
-		TGStr_NotificationsSound_Tremolo(),
-		TGStr_NotificationsSound_Alert(),
-		TGStr_NotificationsSound_Bell(),
-		TGStr_NotificationsSound_Calypso(),
-		TGStr_NotificationsSound_Chime(),
-		TGStr_NotificationsSound_Glass(),
-		TGStr_NotificationsSound_Telegraph(),
-	];
-}
-
-+ (NSString *)nameForToneId:(long long)toneId {
-	NSInteger index = [[self builtInToneIds] indexOfObject:@(toneId)];
-	if (index == NSNotFound)
-		return TGStr_UserInfo_NotificationsDefault();
-	return [self builtInToneNames][index];
-}
-
-+ (long long)selectedToneId {
-	NSNumber *stored = [[NSUserDefaults standardUserDefaults]
-		objectForKey:[TGAccountManager defaultsKey:TGNotificationToneKey]];
-	if (![stored isKindOfClass:[NSNumber class]])
-		return TGNotificationToneSystem;
-	long long toneId = [stored longLongValue];
-	if (![[self builtInToneIds] containsObject:@(toneId)])
-		return TGNotificationToneSystem;
-	return toneId;
-}
-
-+ (void)setSelectedToneId:(long long)toneId {
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	NSString *key = [TGAccountManager defaultsKey:TGNotificationToneKey];
-	if ([[self builtInToneIds] containsObject:@(toneId)])
-		[defaults setObject:@(toneId) forKey:key];
-	else
-		[defaults removeObjectForKey:key];
-	[defaults synchronize];
-}
 
 + (void)previewToneId:(long long)toneId {
 	NSString *stem = [NSString stringWithFormat:@"%lld", toneId];

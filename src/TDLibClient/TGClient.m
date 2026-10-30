@@ -1,4 +1,5 @@
 #import "TGResultIsError.h"
+#import "TGPreferences.h"
 #import "TGAuthorizationRoute.h"
 #import "TGNotificationCatalog.h"
 #import "TGFloodWaitMessage.h"
@@ -56,9 +57,6 @@ extern void TGResetActiveChatThemeCachesForAccountSwitch(void);
 #include <dlfcn.h>
 #include "api_id.h"
 
-NSString *TGSavedMessagesChatIdKey(void) {
-	return [TGAccountManager defaultsKey:@"TGSavedMessagesChatId"];
-}
 NSString *TGSavedMessagesTitle(void) {
 	return TGStr_Settings_SavedMessages();
 }
@@ -829,11 +827,9 @@ static const NSInteger TGFolderSnapshotFormat = 1;
 	}
 	NSDictionary *envelope = TGVersionedEnvelopeForPayload(rows, TGFolderSnapshotFormat);
 	NSData *data = [NSPropertyListSerialization dataWithPropertyList:envelope format:NSPropertyListBinaryFormat_v1_0 options:0 error:NULL];
-	[[NSUserDefaults standardUserDefaults] setBool:self.folderTagsEnabled
-											forKey:[TGAccountManager defaultsKey:@"tgFolderTagsEnabled"]];
-	[[NSUserDefaults standardUserDefaults] setInteger:self.mainChatListPosition
-											   forKey:[TGAccountManager defaultsKey:@"tgMainChatListPosition"]];
-	[[NSUserDefaults standardUserDefaults] synchronize];
+	[TGPreferences setFolderTagsEnabled:self.folderTagsEnabled];
+	[TGPreferences setMainChatListPosition:self.mainChatListPosition];
+	[TGPreferences flush];
 	if (!data.length)
 		return;
 	NSString *path = [TGDiskCache snapshotPathForName:TGFolderSnapshotName];
@@ -843,10 +839,8 @@ static const NSInteger TGFolderSnapshotFormat = 1;
 }
 
 - (void)loadCachedFolders {
-	self.folderTagsEnabled = [[NSUserDefaults standardUserDefaults]
-		boolForKey:[TGAccountManager defaultsKey:@"tgFolderTagsEnabled"]];
-	self.mainChatListPosition = [[NSUserDefaults standardUserDefaults]
-		integerForKey:[TGAccountManager defaultsKey:@"tgMainChatListPosition"]];
+	self.folderTagsEnabled = [TGPreferences folderTagsEnabled];
+	self.mainChatListPosition = [TGPreferences mainChatListPosition];
 	if (self.folders.count)
 		return;
 	id plist = TGVersionedPayloadAtPath([TGDiskCache snapshotPathForName:TGFolderSnapshotName],

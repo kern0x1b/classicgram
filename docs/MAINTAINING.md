@@ -32,6 +32,8 @@ not sent).
 - `xmake lua tools/lint/lint.lua notification-catalog` fails for a name that is not in the spec. Raw calls and `userInfo`
   subscripts outside the generated code are counted per file against `scripts/baselines/notification-catalog.txt`, which
   can only shrink: migrate the call, then lower the count with `--counts`.
+| `tools/preferences/spec.lua` | yes | you |
+| `build/generated/preferences` (`TGPreferences`) | no | `tools/preferences/generate.lua`, at build time |
 
 ## Screens
 
@@ -97,6 +99,42 @@ substituted silently.
 - Message content, text entity, page block, chat action: `src` names the class or the kind constant.
 - Bot-only functions and updates are left out; a user account cannot call them.
 - Areas (`AREAS` in `coverage.lua`) are keyword lists on the name's words; no match means `other`.
+
+## Preferences
+
+Stored settings are declared once in `tools/preferences/spec.lua` and read and written through the
+generated class `TGPreferences`, which the build makes in `build/generated/preferences`.
+
+- A flat key (one scalar, a constant default, no validation) goes in `keys`: a `name`, the stored
+  `key`, a `type` (`bool`, `int`, `double`, `int64` or `string`), and a `default` (only strings may
+  omit it). `scope = "account"` scopes the key to the signed-in account.
+- `durable = true` makes the generated setter synchronize at once. Use it when losing one write
+  changes a security or launch decision, such as the passcode lockout counter or the signed-in
+  flag. Every other key is written without a sync; `[TGPreferences flush]` runs on resign-active
+  and on terminate.
+- A key whose value must come from a closed list gets `valid = {...}` next to its `default`; the
+  default is the never-set value and must be one of the listed values. Its getter is
+  `<name>WithError:`: the stored value, the default when the key was never set, or nil with an
+  error in `TGPreferencesErrorDomain` (code `TGPreferencesErrorInvalidStoredValue`, with the key and
+  the stored value in `userInfo`) when the stored value is not listed. Nothing is coerced to the
+  default. The caller passes that error to `reset<Name>AfterFault:`, which removes the value if it
+  is still not listed, records it in `[TGPreferences faultRecords]` and returns YES once; the caller
+  tells the user once when it returns YES. The setter raises for a value outside the list.
+- A complex key (a dictionary, an array, or a family of runtime keys) stays hand-written. List it
+  in `exceptions` with the files that read it and a reason. The reason is required.
+
+```
+xmakew lua -P . tools/preferences/generate.lua --check   # validates the spec
+xmakew lua -P . tools/lint/lint.lua preferences          # the check; also run by `xmakew check -P .`
+```
+
+The lint fails on: an `NSUserDefaults` call in a file that no exception lists; a literal defaults
+key that is neither in the spec nor an exception; a spec key written as a literal outside generated
+code; two constants for one defaults key; and an exception that no listed file reads any more.
+
+To add a key, edit the spec, run the check, then call `[TGPreferences <name>]` and
+`[TGPreferences set<Name>:]`. Do not add a new `NSUserDefaults` read to a file outside the
+exceptions.
 
 ## Checks
 

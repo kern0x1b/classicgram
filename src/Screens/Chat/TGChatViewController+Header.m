@@ -19,6 +19,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGPreferenceFlags.h"
+#import "TGPreferences.h"
 #import "TGEmoji.h"
 #import "TGClient+Network.h"
 #import "TGCustomEmojiCache.h"
@@ -471,8 +472,8 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 			[others addObject:chat];
 	}
 	NSInteger total = [[TGClient shared] unreadBadgeCountForChats:others
-													  countsChats:[TGPreferenceFlags badgeCountsUnreadChats]
-													includesMuted:[TGPreferenceFlags badgeIncludesMuted]];
+													  countsChats:[TGPreferences badgeCountsUnreadChats]
+													includesMuted:[TGPreferences badgeIncludesMuted]];
 	return total;
 }
 

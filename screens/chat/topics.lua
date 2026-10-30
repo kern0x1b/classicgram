@@ -6,7 +6,7 @@ function description()
         search = {placeholder = {key = "Common.Search"}, changed = "searchChanged:", submitted = "searchSubmitted"},
         refresh = {action = "reloadTopics"},
         right_items = {
-            {title = {key = "ChatList.ContextMenuBadgeNew"}, action = "newTopicPressed", visible = "showsNewTopicButton"},
+            {title = {key = "ChatList.ContextMenuBadgeNew"}, action = "newTopicPressed", visible = "showsNewTopicButton", bold = false},
             {title = {key = "Common.Done"}, action = "finishReordering", bold = true, visible = "isReordering"},
         },
         sections = {

@@ -232,6 +232,10 @@ local host_sources = {
     "../src/Screens/Chat/Layout/TGMessageLayoutBuilder+Location.m",
     "../src/Layout/TGMosaicLayout.m",
     "../src/Utilities/TGPreferenceFlags.m",
+    "../src/Utilities/TGPreferenceFaultNotice.m",
+    "../src/Services/TGStickerSuggestMode.m",
+    "../src/Storage/TGNotificationTone.m",
+    "../src/Theme/TGMessageFontSize.m",
     "../src/Utilities/TGDevice.m",
     "../src/Utilities/TGByteFormat.m",
     "../src/Utilities/TGContactName.m",
@@ -708,6 +712,10 @@ target("host-tests")
         import("tools.chat_events.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), chat_events)
         target:add("files", path.join(chat_events, "*.m"))
         target:add("includedirs", chat_events)
+        local preferences = path.join(os.projectdir(), "build", "generated", "preferences")
+        import("tools.preferences.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), preferences)
+        target:add("files", path.join(preferences, "*.m"))
+        target:add("includedirs", preferences)
         os.cp(path.join(localization, "*.lproj"), target:targetdir())
         local home = path.absolute(path.join(target:targetdir(), "home"))
         os.mkdir(path.join(home, "Library", "Caches"))

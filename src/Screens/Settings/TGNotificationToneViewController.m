@@ -1,6 +1,7 @@
 #import "TGNotificationToneViewController.h"
 #import "TGNotificationToneScreen.h"
 #import "TGNotificationManager.h"
+#import "TGNotificationTone.h"
 #import "TGTableRow.h"
 #import "TGStrings.h"
 
@@ -12,16 +13,16 @@
 
 - (NSArray *)toneRows {
 	__weak typeof(self) weakSelf = self;
-	NSArray *ids = [TGNotificationManager builtInToneIds];
-	NSArray *names = [TGNotificationManager builtInToneNames];
-	long long selected = [TGNotificationManager selectedToneId];
+	NSArray *ids = [TGNotificationTone builtInToneIds];
+	NSArray *names = [TGNotificationTone builtInToneNames];
+	long long selected = [TGNotificationTone selectedToneId];
 	NSMutableArray *rows = [NSMutableArray array];
 
 	TGTableRow *defaultRow = [TGTableRow actionRowWithIdentifier:@"tone.default"
 		title:TGStr_UserInfo_NotificationsDefault()
 		enabled:YES
 		action:^{
-			[TGNotificationManager setSelectedToneId:-1];
+			[TGNotificationTone setSelectedToneId:TGNotificationToneSystem];
 			[weakSelf refreshScreen];
 		}];
 	[rows addObject:[[defaultRow styledWithTitleStyle:TGTableTextStyleBold17
@@ -36,7 +37,7 @@
 			title:names[index]
 			enabled:YES
 			action:^{
-				[TGNotificationManager setSelectedToneId:toneId];
+				[TGNotificationTone setSelectedToneId:toneId];
 				[TGNotificationManager previewToneId:toneId];
 				[weakSelf refreshScreen];
 			}];

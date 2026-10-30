@@ -21,6 +21,7 @@
 #import <dlfcn.h>
 #import "TGAlertView.h"
 #import "TGPreferenceFlags.h"
+#import "TGPreferences.h"
 
 @implementation TGContactsViewController (Import)
 
@@ -93,7 +94,7 @@
 - (void)startAddressBookImport {
 	if (self.importing)
 		return;
-	if (![TGPreferenceFlags syncContactsEnabled])
+	if (![TGPreferences syncContactsEnabled])
 		return;
 	if ([self phonebookAccessDenied])
 		return;
@@ -225,7 +226,7 @@
 	if (self.buildingInviteList || self.importing)
 		return;
 
-	if (![TGPreferenceFlags syncContactsEnabled]) {
+	if (![TGPreferences syncContactsEnabled]) {
 		[self shareInviteLinkDirectly];
 		return;
 	}

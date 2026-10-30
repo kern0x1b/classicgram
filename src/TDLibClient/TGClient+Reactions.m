@@ -1,4 +1,5 @@
 #import "TGClient+ChatStore.h"
+#import "TGPreferences.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Private.h"
@@ -21,7 +22,6 @@ static BOOL TGReactionsChatIsForum(TGClient *client, int64_t chatId) {
 }
 
 static NSString *const TGReactionPlaceholder = @"\U00002B50";
-static NSString *const TGQuickReactionDefaultsKey = @"TGQuickReactionEmoji";
 static NSString *TGQuickReaction = nil;
 static NSString *const TGReactionPaidGlyph = @"\U00002B50";
 static NSString *const TGReactionEffectStarEmoji = @"✨";
@@ -362,8 +362,7 @@ static NSArray *TGReactionChipsFromInfo(TDMessageInteractionInfo *info, int64_t 
 
 - (NSString *)quickReactionEmoji {
 	if (!TGQuickReaction.length) {
-		NSString *stored = [[NSUserDefaults standardUserDefaults]
-			stringForKey:[TGAccountManager defaultsKey:TGQuickReactionDefaultsKey]];
+		NSString *stored = [TGPreferences quickReactionEmoji];
 		if (stored.length)
 			TGQuickReaction = [stored copy];
 	}
@@ -382,17 +381,13 @@ static NSArray *TGReactionChipsFromInfo(TDMessageInteractionInfo *info, int64_t 
 	}
 	NSString *previous = TGQuickReaction;
 	TGQuickReaction = [emoji copy];
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	NSString *defaultsKey = [TGAccountManager defaultsKey:TGQuickReactionDefaultsKey];
-	[defaults setObject:TGQuickReaction forKey:defaultsKey];
-	[defaults synchronize];
+	[TGPreferences setQuickReactionEmoji:TGQuickReaction];
 	[self tdSetDefaultReactionTypeWithReactionType:TGReactionTypeForEmoji(emoji)
 										completion:^(TDOk *result, TDError *error) {
 											BOOL ok = error == nil;
 											if (!ok) {
 												TGQuickReaction = previous;
-												[defaults setObject:TGQuickReaction forKey:defaultsKey];
-												[defaults synchronize];
+												[TGPreferences setQuickReactionEmoji:TGQuickReaction];
 											}
 											if (completion)
 												completion(ok);
@@ -406,9 +401,7 @@ static NSArray *TGReactionChipsFromInfo(TDMessageInteractionInfo *info, int64_t 
 	if ([emoji isEqualToString:TGQuickReaction])
 		return;
 	TGQuickReaction = [emoji copy];
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	[defaults setObject:TGQuickReaction forKey:[TGAccountManager defaultsKey:TGQuickReactionDefaultsKey]];
-	[defaults synchronize];
+	[TGPreferences setQuickReactionEmoji:TGQuickReaction];
 }
 
 #pragma mark - reading

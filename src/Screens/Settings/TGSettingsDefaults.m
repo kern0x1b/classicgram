@@ -1,10 +1,9 @@
 #import "TGSettingsDefaults.h"
+#import "TGPreferences.h"
 
 NSString *const TGSettingsPresetDefaultsKey = @"TGAutoDownloadPresetNames";
 NSString *const TGSettingsSavedPresetsKey = @"TGAutoDownloadPresetsBeforeSaver";
 NSString *const TGSettingsSavedCustomSettingsKey = @"TGAutoDownloadCustomSettingsBeforeSaver";
-NSString *const TGSettingsLessCallDataKey = @"TGUseLessDataForCalls";
-NSString *const TGSettingsWallpaperBlurKey = @"TGWallpaperBlurred";
 
 void TGSettingsResetAutoDownloadPresetCacheForAccountSwitch(void) {
 	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
@@ -14,10 +13,10 @@ void TGSettingsResetAutoDownloadPresetCacheForAccountSwitch(void) {
 
 void TGSettingsResetDataSaverCacheForAccountSwitch(void) {
 	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	[defaults removeObjectForKey:@"TGDataSaver"];
+	[TGPreferences setDataSaver:NO];
 	[defaults removeObjectForKey:TGSettingsSavedPresetsKey];
 	[defaults removeObjectForKey:TGSettingsSavedCustomSettingsKey];
-	[defaults removeObjectForKey:TGSettingsLessCallDataKey];
-	[defaults removeObjectForKey:TGSettingsWallpaperBlurKey];
+	[TGPreferences setUseLessDataForCalls:NO];
+	[TGPreferences setWallpaperBlurred:NO];
 	[defaults synchronize];
 }

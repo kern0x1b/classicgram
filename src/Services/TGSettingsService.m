@@ -1,6 +1,7 @@
 #import "TGSettingsService.h"
 #import "TGClient.h"
 #import "TGPreferenceFlags.h"
+#import "TGPreferences.h"
 #import "TGClient+ChatList.h"
 #import "TGFlattenChatList.h"
 #import "TGClient+Notifications.h"
@@ -12,15 +13,15 @@
 
 + (int)unreadBadgeCountInChats:(NSArray *)chats {
 	return (int)[[TGClient shared] unreadBadgeCountForChats:chats
-												countsChats:[TGPreferenceFlags badgeCountsUnreadChats]
-											  includesMuted:[TGPreferenceFlags badgeIncludesMuted]];
+												countsChats:[TGPreferences badgeCountsUnreadChats]
+											  includesMuted:[TGPreferences badgeIncludesMuted]];
 }
 
 + (int)totalUnreadBadgeCount {
 	NSInteger total = [self unreadBadgeCountInChats:[self chats]];
 	total += [self unreadBadgeCountInChats:[self archivedChats]];
 
-	BOOL countChats = [TGPreferenceFlags badgeCountsUnreadChats];
+	BOOL countChats = [TGPreferences badgeCountsUnreadChats];
 	NSInteger currentSlot = [TGAccountManager shared].currentSlot;
 	for (NSDictionary *account in [TGAccountManager shared].accounts) {
 		if ([account[@"slot"] integerValue] == currentSlot)

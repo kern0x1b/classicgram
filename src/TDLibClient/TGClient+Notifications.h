@@ -62,11 +62,7 @@ extern NSString *const TGServiceNotificationDidArriveNotification;
 
 #pragma mark - reactions
 
-extern NSString *const TGReactionNotificationMessageSourceKey;
 extern NSString *const TGReactionNotificationStorySourceKey;
-extern NSString *const TGReactionNotificationPollVoteSourceKey;
-extern NSString *const TGReactionNotificationPreviewKey;
-extern NSString *const TGReactionNotificationSoundIdKey;
 
 - (TGReactionNotificationDraft *)reactionNotificationSettings;
 

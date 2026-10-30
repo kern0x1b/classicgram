@@ -225,13 +225,6 @@
 		strongSelf.emojiSetCount = (NSInteger)sets.count;
 		[strongSelf refreshScreen];
 	}];
-
-	if (![[NSUserDefaults standardUserDefaults] objectForKey:TGStickerSuggestModeKey]) {
-		[[NSUserDefaults standardUserDefaults] setInteger:TGStickerSuggestModeAll
-													forKey:TGStickerSuggestModeKey];
-		[[NSUserDefaults standardUserDefaults] synchronize];
-		[self refreshScreen];
-	}
 }
 
 - (void)reloadMasks {

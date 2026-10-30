@@ -274,21 +274,21 @@ static const NSInteger kTGBackButtonBadgeLabelTag = 894612003;
 							 target:(id)target
 							 action:(SEL)action {
 	BOOL destructive = (kind == TGActionButtonKindDestructive);
+	BOOL positive = (kind == TGActionButtonKindPositive);
 	UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
 	button.titleLabel.font = [UIFont boldSystemFontOfSize:17];
-	button.titleLabel.shadowOffset = CGSizeMake(0, destructive ? -1 : 1);
+	button.titleLabel.shadowOffset = CGSizeMake(0, (destructive || positive) ? -1 : 1);
 	button.adjustsImageWhenHighlighted = NO;
 	button.adjustsImageWhenDisabled = NO;
 	button.exclusiveTouch = YES;
 	[button setTitle:title forState:UIControlStateNormal];
 
-	if (destructive) {
+	if (destructive || positive) {
 		[button setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
 		[button setTitleColor:[UIColor whiteColor] forState:UIControlStateHighlighted];
-		[button setTitleShadowColor:[UIColor colorWithRed:0xa1 / 255.0f
-													green:0x06 / 255.0f
-													 blue:0x03 / 255.0f
-													alpha:0.5f]
+		[button setTitleShadowColor:(destructive
+			? [UIColor colorWithRed:0xa1 / 255.0f green:0x06 / 255.0f blue:0x03 / 255.0f alpha:0.5f]
+			: [UIColor colorWithRed:0x12 / 255.0f green:0x46 / 255.0f blue:0x06 / 255.0f alpha:0.3f])
 						   forState:UIControlStateNormal];
 	} else {
 		[button setTitleColor:TGColourFromHex(0x4a6587) forState:UIControlStateNormal];
@@ -298,9 +298,10 @@ static const NSInteger kTGBackButtonBadgeLabelTag = 894612003;
 		[button setTitleShadowColor:[UIColor clearColor] forState:UIControlStateHighlighted];
 	}
 
-	NSString *plate = destructive ? @"MenuRedButton.png" : @"GroupedActionButton.png";
+	NSString *plate = destructive ? @"MenuRedButton.png"
+		: positive ? @"GroupedActionButtonGreen.png" : @"GroupedActionButton.png";
 	NSString *platePressed = destructive ? @"MenuRedButton_Highlighted.png"
-										 : @"GroupedActionButton_Highlighted.png";
+		: positive ? @"GroupedActionButtonGreen_Highlighted.png" : @"GroupedActionButton_Highlighted.png";
 	UIImage *raw = [UIImage imageNamed:plate];
 	UIImage *rawPressed = [UIImage imageNamed:platePressed];
 	if (raw)

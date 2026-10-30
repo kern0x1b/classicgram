@@ -11,7 +11,7 @@
 #import "TGClient+SavedMessages.h"
 #import "TGClient+TDSenders.h"
 #import "TGLocalization.h"
-#import "TGPreferenceFlags.h"
+#import "TGPreferences.h"
 #import "TGSavedMessagesTagsViewController.h"
 #import "TGSavedModeSheetAction.h"
 #import "TGStrings.h"
@@ -49,7 +49,7 @@
 	if (!chatId)
 		return;
 
-	[TGPreferenceFlags setSavedMessagesShowsTopics:NO];
+	[TGPreferences setSavedMessagesShowsTopics:NO];
 
 	TGChatViewController *vc = [[TGChatViewController alloc] init];
 	vc.chatId = chatId;

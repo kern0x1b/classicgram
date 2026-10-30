@@ -128,6 +128,10 @@
 	return TGMediaEmptyTextForScope(self.scope);
 }
 
+- (UIImage *)emptyImage {
+	return TGMediaScopeIsGrid(self.scope) ? [UIImage imageNamed:@"PhotosBlankPlaceholder.png"] : nil;
+}
+
 - (NSArray *)mediaSections {
 	return [self buildMediaSections];
 }

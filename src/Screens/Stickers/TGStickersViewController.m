@@ -36,9 +36,6 @@ const NSInteger kStickersPageGreeting = 12;
 const NSInteger kSearchLimit = 40;
 const NSInteger kPremiumLimit = 40;
 
-NSString *const TGStickerLoopAnimatedKey = @"TGStickerLoopAnimated";
-NSString *const TGStickerLargeEmojiKey = @"TGStickerLargeEmoji";
-
 NSString *TGStickersSuggestModeName(TGStickerSuggestMode mode) {
 	switch (mode) {
 		case TGStickerSuggestModeInstalled:

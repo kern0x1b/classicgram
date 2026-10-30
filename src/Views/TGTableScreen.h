@@ -85,6 +85,7 @@ typedef NS_ENUM(NSInteger, TGTableKeyboard) {
 @property (nonatomic, strong, readonly) NSArray *sections;
 @property (nonatomic, assign) BOOL closesWithDone;
 @property (nonatomic, assign) BOOL editable;
+@property (nonatomic, assign) BOOL editableLeft;
 @property (nonatomic, copy) NSArray *leftBarItems;
 @property (nonatomic, copy) NSArray *rightBarItems;
 @property (nonatomic, copy) NSString *searchPlaceholder;
@@ -112,9 +113,11 @@ typedef NS_ENUM(NSInteger, TGTableKeyboard) {
 @property (nonatomic, assign) BOOL bottomButtonEnabled;
 @property (nonatomic, assign) BOOL bottomButtonHidden;
 @property (nonatomic, assign) BOOL bottomButtonDestructive;
+@property (nonatomic, assign) BOOL bottomButtonPositive;
 @property (nonatomic, copy) dispatch_block_t bottomButtonAction;
 @property (nonatomic, copy) NSString *emptyTitle;
 @property (nonatomic, copy) NSString *emptyText;
+@property (nonatomic, strong) UIImage *emptyImage;
 @property (nonatomic, copy) NSString *emptyButtonTitle;
 @property (nonatomic, copy) dispatch_block_t emptyButtonAction;
 @property (nonatomic, copy) dispatch_block_t refreshAction;

@@ -28,7 +28,6 @@ local IMPORTS = {
 }
 
 local FUNCTIONS = {
-    "NSString *TGSavedMessagesChatIdKey(void) {",
     "NSString *TGActiveUsername(TDUser *user) {",
     "NSDictionary *TGChatActionBarInfo(id actionBar) {",
     "NSInteger TGResultErrorCode(NSDictionary *result) {",
