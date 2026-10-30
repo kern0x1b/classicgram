@@ -12,7 +12,10 @@ local ENGLISH = [[
 "ChatEvents.ChangedTheBackground" = "%@ changed the background";
 "ChatEvents.RemovedTheBackground" = "%@ removed the background";
 "ChatEvents.UnknownAction" = "Unknown action";
+"ChatEvents.UnknownMemberName" = "a member";
 ]]
+
+local ENGLISH_WITHOUT_MEMBER = ENGLISH:gsub('"ChatEvents%.UnknownMemberName" = "a member";\n', "")
 
 local function complete()
     return {
@@ -22,12 +25,12 @@ local function complete()
     }, {}
 end
 
-local function run(covered, unsupported)
-    return generate.plan(SCHEMA, covered, unsupported, ENGLISH)
+local function run(covered, unsupported, english)
+    return generate.plan(SCHEMA, covered, unsupported, english or ENGLISH)
 end
 
-local function expect_problem(covered, unsupported, fragment)
-    local result = run(covered, unsupported)
+local function expect_problem(covered, unsupported, fragment, english)
+    local result = run(covered, unsupported, english)
     for _, problem in ipairs(result.problems) do
         if problem:find(fragment, 1, true) then
             return
@@ -51,6 +54,11 @@ assert(contains(result.implementation, "((TDChatEventGamma *)action).tdNewFlag ?
     "a choose entry must select its yes or no key on the field")
 assert(contains(result.implementation, "\t\tcase TDChatEventActionKindUnknown: return TGStr_ChatEvents_UnknownAction();"),
     "the unknown kind must return the declared unknown-action text")
+assert(contains(result.implementation, "\tNSString *targetName = target.length ? target : TGStr_ChatEvents_UnknownMemberName();"),
+    "an unresolved target must render the declared unknown-member text")
+
+covered, unsupported = complete()
+expect_problem(covered, unsupported, "ChatEvents.UnknownMemberName is not a key of en.lproj", ENGLISH_WITHOUT_MEMBER)
 assert(contains(result.rows, '@{@"action" : @{@"@type" : @"chatEventAlpha"}, @"key" : @"Joined", @"actor" : @YES, @"target" : @NO},'),
     "the coverage rows must name each covered action with its key")
 assert(contains(result.rows, '@"action" : @{@"@type" : @"chatEventGamma", @"new_flag" : @YES}, @"key" : @"ChangedTheBackground"'),

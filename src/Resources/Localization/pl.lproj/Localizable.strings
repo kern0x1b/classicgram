@@ -3972,3 +3972,4 @@ Możesz używać liter a-z, cyfr 0-9 i podkreślników. Minimalna długość to 
 "Stickers.ClearRecentReactions" = "Clear Recent Reactions";
 "Toast.ViewAsTopicsFailed" = "The Topics view could not be changed.";
 "Topics.ViewAsTopics" = "View as Topics";
+"ChatEvents.UnknownMemberName" = "a member";

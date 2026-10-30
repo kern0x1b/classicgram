@@ -19,7 +19,9 @@ is either covered there (a string key with the actor, target or field arguments 
 on a field, or a named hand-written helper in `src/Wire/Flatten/TGFlattenChatManagement.m`) or listed under
 `unsupported` with a reason. `xmake lua tools/chat_events/generate.lua --check` fails for a new action that is
 in neither list, for a key whose arguments do not match `en.lproj`, and for a field the schema lacks.
-Unsupported and unknown actions render the declared `ChatEvents.UnknownAction` text.
+Unsupported and unknown actions render the declared `ChatEvents.UnknownAction` text. A target that TDLib does
+not resolve to a name renders the declared `ChatEvents.UnknownMemberName` text in its place; nothing is
+substituted silently.
 
 ## From schema to coverage
 

@@ -10,6 +10,7 @@ local OUT = path.join("build", "generated", "chat_events")
 local CLASS = "ChatEventAction"
 local PREFIX = "ChatEvents."
 local UNKNOWN = "UnknownAction"
+local UNRESOLVED = "UnknownMemberName"
 local TEXT_SAMPLE = "Sample"
 local NUMBER_SAMPLE = 30
 local NUMBER_TYPES = {int32 = true, int53 = true, int64 = true}
@@ -238,6 +239,10 @@ function plan(schema_text, covered, unsupported, english_text)
     if unknown then
         problem(unknown)
     end
+    local unresolved = key_problem(cat, UNRESOLVED, 0)
+    if unresolved then
+        problem(unresolved)
+    end
 
     local cases, rows = {}, {}
     local base = m.class_class[CLASS]
@@ -257,7 +262,7 @@ function plan(schema_text, covered, unsupported, english_text)
         '#import "TGStrings.h"',
         "",
         "NSString *TGCMEventText(TDChatEventAction *action, NSString *who, NSString *target) {",
-        '\tNSString *targetName = target.length ? target : @"a member";',
+        "\tNSString *targetName = target.length ? target : " .. accessor(UNRESOLVED) .. "();",
         "\tswitch (action.kind) {",
     }
     append(implementation, cases)

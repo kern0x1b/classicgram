@@ -17,5 +17,6 @@ TGTestOutcome TGFlattenChatManagementTestEventLogCountsOnlyRightsThatActuallyCha
 
 TGTestOutcome TGFlattenChatManagementTestEveryCoveredActionMapsToItsKey(void);
 TGTestOutcome TGFlattenChatManagementTestUnsupportedAndFutureActionsShowTheDeclaredUnknownText(void);
+TGTestOutcome TGFlattenChatManagementTestUnresolvedTargetShowsTheDeclaredMemberText(void);
 
 #endif

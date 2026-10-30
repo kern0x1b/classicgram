@@ -1089,6 +1089,8 @@ int main(void) {
 				TGFlattenChatManagementTestEveryCoveredActionMapsToItsKey},
 			{"chat_event_text_unsupported_and_future_actions_show_the_declared_unknown_text",
 				TGFlattenChatManagementTestUnsupportedAndFutureActionsShowTheDeclaredUnknownText},
+			{"chat_event_text_unresolved_target_shows_the_declared_member_text",
+				TGFlattenChatManagementTestUnresolvedTargetShowsTheDeclaredMemberText},
 			{"flatten_variant_coverage_added_variants_are_named",
 				TGFlattenVariantCoverageAddedVariantsAreNamed},
 			{"flatten_account_code_description_and_next_title_for_telegram_message",

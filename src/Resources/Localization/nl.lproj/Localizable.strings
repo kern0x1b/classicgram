@@ -3972,3 +3972,4 @@ Je kunt a-z, 0-9 en underscores gebruiken. De minimale lengte is 5 tekens.";
 "Stickers.ClearRecentReactions" = "Clear Recent Reactions";
 "Toast.ViewAsTopicsFailed" = "The Topics view could not be changed.";
 "Topics.ViewAsTopics" = "View as Topics";
+"ChatEvents.UnknownMemberName" = "a member";

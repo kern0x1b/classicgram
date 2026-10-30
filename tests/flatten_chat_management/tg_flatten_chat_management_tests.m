@@ -173,12 +173,12 @@ TGTestOutcome TGFlattenChatManagementTestEventLogCountsOnlyRightsThatActuallyCha
 	return outcome;
 }
 
-static NSString *TGFlattenChatManagementTestExpectedText(NSDictionary *row) {
+static NSString *TGFlattenChatManagementTestExpectedText(NSDictionary *row, NSString *target) {
 	NSMutableArray *arguments = [NSMutableArray array];
 	if ([row[@"actor"] boolValue])
 		[arguments addObject:@"Actor"];
 	if ([row[@"target"] boolValue])
-		[arguments addObject:@"Target"];
+		[arguments addObject:target];
 	if (row[@"text"])
 		[arguments addObject:row[@"text"]];
 	NSString *format = TGLocalizedString([@"ChatEvents." stringByAppendingString:row[@"key"]]);
@@ -197,13 +197,29 @@ TGTestOutcome TGFlattenChatManagementTestEveryCoveredActionMapsToItsKey(void) {
 	TGTestExpectTrue(&outcome, rows.count > 0, "the coverage table must list the covered chat event actions");
 	for (NSDictionary *row in rows) {
 		TDChatEventAction *action = (TDChatEventAction *)[TDObject objectWithJSON:row[@"action"]];
-		NSString *expected = TGFlattenChatManagementTestExpectedText(row);
+		NSString *expected = TGFlattenChatManagementTestExpectedText(row, @"Target");
 		NSString *actual = TGCMEventText(action, @"Actor", @"Target");
 		if (![actual isEqualToString:expected])
 			fprintf(stdout, "       %s renders \"%s\", expected \"%s\"\n",
 					[row[@"action"][@"@type"] UTF8String], [actual UTF8String], [expected UTF8String]);
 		TGTestExpectTrue(&outcome, [actual isEqualToString:expected],
 				"a covered chat event action must render the text of the key the spec names for it");
+	}
+
+	return outcome;
+}
+
+TGTestOutcome TGFlattenChatManagementTestUnresolvedTargetShowsTheDeclaredMemberText(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	NSString *unresolved = TGStr_ChatEvents_UnknownMemberName();
+	for (NSDictionary *row in TGChatEventCoverageRows()) {
+		if (![row[@"target"] boolValue])
+			continue;
+		TDChatEventAction *action = (TDChatEventAction *)[TDObject objectWithJSON:row[@"action"]];
+		NSString *expected = TGFlattenChatManagementTestExpectedText(row, unresolved);
+		TGTestExpectTrue(&outcome, [TGCMEventText(action, @"Actor", nil) isEqualToString:expected],
+				"an event whose target is not resolved must render the declared unknown-member text in its target place");
 	}
 
 	return outcome;

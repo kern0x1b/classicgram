@@ -637,6 +637,7 @@ ChatEvents.Text
 ChatEvents.Unbanned
 ChatEvents.UnhidTheTopic
 ChatEvents.UnknownAdminName
+ChatEvents.UnknownMemberName
 ChatEvents.UnmutedInTheVoiceChat
 ChatEvents.UnpinnedAMessage
 ChatEvents.UnpinnedTheTopic

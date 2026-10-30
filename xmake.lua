@@ -763,7 +763,7 @@ check("nofallback-self-test", {"xmake", "lua", "tools/strings/nofallback.lua", "
 check("table-controller-properties", {"xmake", "lua", "tools/screens/hierarchy_check.lua"}, {})
 check("screens-self-test", {"xmake", "lua", "tools/screens/selftest.lua"}, {})
 check("feature-coverage", {"xmake", "lua", "tools/coverage/coverage.lua", "--check"}, {"src/**.m", "src/**.mm", "src/**.h", "tdlib/td_api.tl", "tools/coverage/allowlist.txt"})
-check("chat-events", {"xmake", "lua", "tools/chat_events/generate.lua", "--check"}, {"tdlib/td_api.tl", "tools/chat_events/**.lua", "src/Resources/Localization/en.lproj/Localizable.strings"})
+check("chat-events", {"xmake", "lua", "-P", ".", "tools/chat_events/generate.lua", "--check"},{"tdlib/td_api.tl", "tools/chat_events/**.lua", "src/Resources/Localization/en.lproj/Localizable.strings"})
 check("chat-events-self-test", {"xmake", "lua", "tools/chat_events/selftest.lua"}, {"tools/chat_events/**.lua"})
 check("guard-device-self-test", {"xmake", "lua", ".claude/hooks/guard-device.lua", "--self-test"}, {".claude/hooks/**.lua"})
 
