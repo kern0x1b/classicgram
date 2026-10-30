@@ -69,6 +69,20 @@ the typed completion's. The lenient senders keep their signatures and behaviour 
   It never arrives as a partial result.
 - Timeouts and account switches arrive as the same synthesized errors that untyped completions get.
 
+## Decode faults
+
+`TGDecodeFault` (`src/Wire/TD/TGDecodeFault.h`) is the one place a decode failure is reported. A record holds the class
+name, the source (`TGDecodeSourceUpdate`, `TGDecodeSourceAnswer`, `TGDecodeSourcePersisted` or `TGDecodeSourceLocal`), the
+strict decoder's reason with its field path and both JSON types, and the time. The last 64 records are kept in memory;
+one handler can be installed with `setHandler:`, and while none is set each record is also logged with `NSLog`.
+
+`[TDObject decodeJSON:json source:source]` (`TDObject+Decode.h`) decodes with `objectWithJSON:error:`. An absent value
+(nil, or JSON null) returns nil and is not a fault: the caller decides what absence means, and says so in the code. A
+present value that fails the strict decode returns nil and records a fault. Nothing returns a defaulted object.
+
+On a harness build, `telegramdev://faults` writes the ring to `faults.txt` in the app's Caches directory: a count line,
+then one line per record with its Unix time in seconds, source, class and reason. It is passcode-locked like every other harness command.
+
 ## Checks
 
 ```

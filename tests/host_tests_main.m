@@ -119,6 +119,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "owned_set_page_merge/tg_owned_set_page_merge_tests.h"
 #import "td_models/tg_td_models_tests.h"
 #import "tdlib_strict/tg_tdlib_strict_tests.h"
+#import "decode_faults/tg_decode_fault_tests.h"
 #import "groups_derivation/tg_groups_derivation_tests.h"
 #import "channels_derivation/tg_channels_derivation_tests.h"
 #import "messages_derivation/tg_messages_derivation_tests.h"
@@ -1500,6 +1501,18 @@ int main(void) {
 				TGTDLibStrictTestReportsNestedFieldPaths},
 			{"tdlib_strict_sender_delivers_decode_errors",
 				TGTDLibStrictTestSenderDeliversDecodeErrors},
+			{"decode_faults_ring_keeps_the_last_records_in_order",
+				TGDecodeFaultTestKeepsTheLastCapacityRecordsInOrder},
+			{"decode_faults_handler_receives_records_until_removed",
+				TGDecodeFaultTestHandlerReceivesRecordsUntilRemoved},
+			{"decode_faults_text_dump_has_one_line_per_record",
+				TGDecodeFaultTestTextDumpHasOneLinePerRecord},
+			{"decode_faults_absent_json_is_nil_without_a_fault",
+				TGDecodeFaultTestDecodeOfAbsentJSONIsNilWithoutAFault},
+			{"decode_faults_valid_json_is_not_a_fault",
+				TGDecodeFaultTestDecodeOfValidJSONIsNotAFault},
+			{"decode_faults_malformed_json_is_reported",
+				TGDecodeFaultTestDecodeOfMalformedJSONIsReported},
 			{"td_models_keeps_an_unknown_variant_as_its_base_type",
 				TGTDModelsTestKeepsAnUnknownVariantAsItsBaseType},
 			{"td_models_keeps_the_decoded_json_of_every_object",
