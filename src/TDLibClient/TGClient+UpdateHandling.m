@@ -469,6 +469,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupPendingJoinRequests: {
+			[self applyChatUpdate:obj];
 			NSDictionary *info = [obj[@"pending_join_requests"] isKindOfClass:NSDictionary.class]
 				? obj[@"pending_join_requests"]
 				: nil;
@@ -480,9 +481,11 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupBlockList:
+			[self applyChatUpdate:obj];
 			[self handleUpdateChatBlockList:obj];
 			break;
 		case TGUpdateGroupChatBackground:
+			[self applyChatUpdate:obj];
 			[[NSNotificationCenter defaultCenter]
 				postNotificationName:TGChatBackgroundDidChangeNotification
 							  object:obj[@"chat_id"]];
@@ -500,11 +503,13 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupChatTheme:
+			[self applyChatUpdate:obj];
 			[[NSNotificationCenter defaultCenter]
 				postNotificationName:TGChatThemeDidChangeNotification
 							  object:obj[@"chat_id"]];
 			break;
 		case TGUpdateGroupChatMessageSender: {
+			[self applyChatUpdate:obj];
 			NSNumber *senderChatId = obj[@"chat_id"];
 			int64_t senderId = 0;
 			BOOL isChat = NO;
@@ -518,6 +523,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupChatHasScheduledMessages:
+			[self applyChatUpdate:obj];
 			[[NSNotificationCenter defaultCenter]
 				postNotificationName:TGChatHasScheduledMessagesDidChangeNotification
 							  object:obj[@"chat_id"]];
@@ -648,6 +654,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupChatActionBar:
+			[self applyChatUpdate:obj];
 			[[NSNotificationCenter defaultCenter]
 				postNotificationName:TGChatActionBarDidChangeNotification
 							  object:obj[@"chat_id"]

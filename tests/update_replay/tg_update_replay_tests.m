@@ -15,7 +15,7 @@ static NSArray<NSNumber *> *TGUpdateReplayUserIds(void) {
 
 static TGTestOutcome TGUpdateReplayFixturesAreTdJsonUpdates(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
-	for (NSString *name in @[@"login", @"new_chat_private", @"update_user_ada"]) {
+	for (NSString *name in @[@"login", @"new_chat_private", @"update_user_ada", @"chat_gap"]) {
 		NSArray<NSString *> *lines = TGReplayFixture(name);
 		TGTestExpectTrue(&outcome, lines.count > 0, "a replay fixture holds at least one update");
 		for (NSString *line in lines) {
@@ -242,6 +242,55 @@ static TGTestOutcome TGUpdateReplayEntityRepositoriesReplaceWithTheCarriedObject
 	return outcome;
 }
 
+static NSUInteger TGUpdateReplayPostsDuring(NSString *name, NSArray<NSString *> *lines, TGClient *client, TGTestOutcome *outcome) {
+	__block NSUInteger posts = 0;
+	id token = [[NSNotificationCenter defaultCenter] addObserverForName:name object:nil queue:nil
+		usingBlock:^(NSNotification *note) {
+			posts++;
+		}];
+	TGReplayApply(client, lines, TGReplayInsertThroughHandler, TGUpdateReplayChatIds(), TGUpdateReplayUserIds(), outcome);
+	[[NSNotificationCenter defaultCenter] removeObserver:token];
+	return posts;
+}
+
+static TGTestOutcome TGUpdateReplayChatGapUpdatesAreStored(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	TGClient *client = TGReplayNewClient();
+	TGReplayApply(client, TGReplayFixture(@"login"), TGReplayInsertThroughHandler,
+		TGUpdateReplayChatIds(), TGUpdateReplayUserIds(), &outcome);
+	TGReplayApply(client, TGReplayFixture(@"chat_gap"), TGReplayInsertThroughHandler,
+		@[@7000000002], @[@7000000002], &outcome);
+	TDChat *ada = [client chatForId:7000000002];
+	TGTestExpectEqualInteger(&outcome, ada.unreadMentionCount, 3, "updateMessageMentionRead sets Ada's unread mention count");
+	TGTestExpectEqualInteger(&outcome, ada.unreadReactionCount, 2, "updateMessageUnreadReactions sets Ada's unread reaction count");
+	TGTestExpectEqualLongLong(&outcome, ada.lastReadOutboxMessageId, 2097152, "updateChatReadOutbox sets Ada's last read outbox message");
+	TGTestExpectTrue(&outcome, ada.hasScheduledMessages, "updateChatHasScheduledMessages sets Ada's scheduled-messages flag");
+	TGTestExpectTrue(&outcome, [((TDChatThemeEmoji *)ada.theme).name isEqualToString:@"classic"], "updateChatTheme sets Ada's theme");
+	TGTestExpectTrue(&outcome, ada.messageSenderId.kind == TDMessageSenderKindMessageSenderUser && ((TDMessageSenderUser *)ada.messageSenderId).userId == 7000000002,
+		"updateChatMessageSender sets Ada's message sender");
+	TGTestExpectEqualInteger(&outcome, ada.pendingJoinRequests.totalCount, 4, "updateChatPendingJoinRequests sets Ada's join request count");
+	TGTestExpectEqualInteger(&outcome, ada.actionBar.kind, TDChatActionBarKindChatActionBarReportSpam, "updateChatActionBar sets Ada's action bar");
+	TGTestExpectEqualInteger(&outcome, ada.blockList.kind, TDBlockListKindBlockListMain, "updateChatBlockList sets Ada's block list");
+	TGTestExpectTrue(&outcome, ada.background != nil, "updateChatBackground sets Ada's background");
+	return outcome;
+}
+
+static TGTestOutcome TGUpdateReplayChatGapPostsItsChangeNotifications(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSArray<NSString *> *lines = TGReplayFixture(@"chat_gap");
+	TGClient *readOutbox = TGReplayNewClient();
+	TGReplayApply(readOutbox, TGReplayFixture(@"login"), TGReplayInsertThroughHandler,
+		TGUpdateReplayChatIds(), TGUpdateReplayUserIds(), &outcome);
+	TGTestExpectEqualInteger(&outcome, TGUpdateReplayPostsDuring(TGChatReadOutboxDidChangeNotification, lines, readOutbox, &outcome), 1,
+		"updateChatReadOutbox posts its change notification once");
+	TGClient *theme = TGReplayNewClient();
+	TGReplayApply(theme, TGReplayFixture(@"login"), TGReplayInsertThroughHandler,
+		TGUpdateReplayChatIds(), TGUpdateReplayUserIds(), &outcome);
+	TGTestExpectEqualInteger(&outcome, TGUpdateReplayPostsDuring(TGChatThemeDidChangeNotification, lines, theme, &outcome), 1,
+		"updateChatTheme still posts its change notification once");
+	return outcome;
+}
+
 const TGTestCaseEntry TGUpdateReplayCases[] = {
 	{"update_replay_fixtures_are_td_json_updates", TGUpdateReplayFixturesAreTdJsonUpdates},
 	{"update_replay_login_with_typed_chat_insert", TGUpdateReplayLoginWithTypedChatInsert},
@@ -258,6 +307,8 @@ const TGTestCaseEntry TGUpdateReplayCases[] = {
 	{"update_replay_chat_repository_declines_other_updates", TGUpdateReplayChatRepositoryDeclinesOtherUpdates},
 	{"update_replay_chat_repository_applies_mention_read", TGUpdateReplayChatRepositoryAppliesMentionRead},
 	{"update_replay_entity_repositories_replace_with_the_carried_object", TGUpdateReplayEntityRepositoriesReplaceWithTheCarriedObject},
+	{"update_replay_chat_gap_updates_are_stored", TGUpdateReplayChatGapUpdatesAreStored},
+	{"update_replay_chat_gap_posts_its_change_notifications", TGUpdateReplayChatGapPostsItsChangeNotifications},
 };
 
 const size_t TGUpdateReplayCaseCount = sizeof(TGUpdateReplayCases) / sizeof(TGUpdateReplayCases[0]);
