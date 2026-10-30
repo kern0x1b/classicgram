@@ -15,7 +15,7 @@ static NSArray<NSNumber *> *TGUpdateReplayUserIds(void) {
 
 static TGTestOutcome TGUpdateReplayFixturesAreTdJsonUpdates(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
-	for (NSString *name in @[@"login", @"new_chat_private", @"update_user_ada", @"chat_gap"]) {
+	for (NSString *name in @[@"login", @"new_chat_private", @"update_user_ada", @"chat_gap", @"supergroup_replace"]) {
 		NSArray<NSString *> *lines = TGReplayFixture(name);
 		TGTestExpectTrue(&outcome, lines.count > 0, "a replay fixture holds at least one update");
 		for (NSString *line in lines) {
@@ -303,6 +303,21 @@ static TGTestOutcome TGUpdateReplayUserReplaceKeepsTheCarriedRawJSON(void) {
 	return outcome;
 }
 
+static TGTestOutcome TGUpdateReplaySupergroupReplaceKeepsTheCarriedRawJSON(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	TGClient *client = TGReplayNewClient();
+	TGReplayApply(client, TGReplayFixture(@"login"), TGReplayInsertThroughHandler,
+		TGUpdateReplayChatIds(), TGUpdateReplayUserIds(), &outcome);
+	NSString *line = TGReplayFixture(@"supergroup_replace").firstObject;
+	NSDictionary *carried = [NSJSONSerialization JSONObjectWithData:[line dataUsingEncoding:NSUTF8StringEncoding] options:0 error:nil][@"supergroup"];
+	TGReplayApply(client, TGReplayFixture(@"supergroup_replace"), TGReplayInsertThroughHandler,
+		TGUpdateReplayChatIds(), TGUpdateReplayUserIds(), &outcome);
+	TDSupergroup *stored = client.supergroupsById[@1000000011];
+	TGTestExpectEqualInteger(&outcome, stored.memberCount, 1500, "updateSupergroup replaces the stored supergroup's member count");
+	TGTestExpectTrue(&outcome, [stored.rawJSON isEqualToDictionary:carried], "updateSupergroup stores the carried supergroup object, so its rawJSON is the update's");
+	return outcome;
+}
+
 const TGTestCaseEntry TGUpdateReplayCases[] = {
 	{"update_replay_fixtures_are_td_json_updates", TGUpdateReplayFixturesAreTdJsonUpdates},
 	{"update_replay_login_with_typed_chat_insert", TGUpdateReplayLoginWithTypedChatInsert},
@@ -322,6 +337,7 @@ const TGTestCaseEntry TGUpdateReplayCases[] = {
 	{"update_replay_chat_gap_updates_are_stored", TGUpdateReplayChatGapUpdatesAreStored},
 	{"update_replay_chat_gap_posts_its_change_notifications", TGUpdateReplayChatGapPostsItsChangeNotifications},
 	{"update_replay_user_replace_keeps_the_carried_raw_json", TGUpdateReplayUserReplaceKeepsTheCarriedRawJSON},
+	{"update_replay_supergroup_replace_keeps_the_carried_raw_json", TGUpdateReplaySupergroupReplaceKeepsTheCarriedRawJSON},
 };
 
 const size_t TGUpdateReplayCaseCount = sizeof(TGUpdateReplayCases) / sizeof(TGUpdateReplayCases[0]);

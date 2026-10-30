@@ -1255,10 +1255,11 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 }
 
 - (void)handleUpdateSupergroup:(NSDictionary *)obj {
-	NSDictionary *group = obj[@"supergroup"];
-	if (!group[@"id"])
+	TDUpdateSupergroup *update = (TDUpdateSupergroup *)[TDUpdate objectWithJSON:obj];
+	if (!update.supergroup.identifier)
 		return;
-	[self storeSupergroup:[[TDSupergroup alloc] initWithJSON:group]];
+	TDSupergroup *previous = self.supergroupsById[@(update.supergroup.identifier)];
+	[self storeSupergroup:[TDSupergroupRepository applySupergroup:update toSupergroup:previous]];
 }
 
 - (void)handleUpdateSupergroupFullInfo:(NSDictionary *)obj {
