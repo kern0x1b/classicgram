@@ -188,6 +188,7 @@ static NSString *TGReplyOriginName(TGFlattenContext *context, TDMessageOrigin *o
 @interface TGMessagePresentation ()
 
 - (void)deriveReplyWithContext:(TGFlattenContext *)context;
+- (void)deriveForwardWithContext:(TGFlattenContext *)context;
 
 @end
 
@@ -232,6 +233,7 @@ static NSString *TGReplyOriginName(TGFlattenContext *context, TDMessageOrigin *o
 		BOOL slowModeActiveForChat = [context.slowModeDelayByChatId[@(message.chatId)] integerValue] > 0;
 		_sendErrorMessage = TGSendFailureMessage(message.sendingState, slowModeActiveForChat) ?: @"";
 		[self deriveReplyWithContext:context];
+		[self deriveForwardWithContext:context];
 		_hasSpoiler = TGContentHasSpoiler(message.content) ||
 			(message.restrictionInfo.hasSensitiveContent && !context.ignoresSensitiveContentRestrictions);
 	}
@@ -269,6 +271,47 @@ static NSString *TGReplyOriginName(TGFlattenContext *context, TDMessageOrigin *o
 		}
 		case TDMessageReplyToKindUnknown:
 			break;
+	}
+}
+
+- (void)deriveForwardWithContext:(TGFlattenContext *)context {
+	TDMessageForwardInfo *forwardInfo = self.message.forwardInfo;
+	TDMessageOrigin *origin = forwardInfo.origin;
+	NSString *forwardFrom = nil;
+	switch (origin.kind) {
+		case TDMessageOriginKindMessageOriginUser: {
+			_forwardUserId = ((TDMessageOriginUser *)origin).senderUserId;
+			forwardFrom = (context.userName ? context.userName(_forwardUserId) : nil)
+				?: TGStr_Notification_ForwardFromUnknownUser();
+			break;
+		}
+		case TDMessageOriginKindMessageOriginHiddenUser: {
+			forwardFrom = ((TDMessageOriginHiddenUser *)origin).senderName;
+			break;
+		}
+		case TDMessageOriginKindMessageOriginChannel: {
+			TDMessageOriginChannel *channel = (TDMessageOriginChannel *)origin;
+			forwardFrom = channel.authorSignature.length ? channel.authorSignature : TGStr_Notification_ForwardFromUnknownChannel();
+			_forwardChatId = channel.chatId;
+			_forwardMessageId = channel.messageId;
+			break;
+		}
+		case TDMessageOriginKindMessageOriginChat: {
+			TDMessageOriginChat *chat = (TDMessageOriginChat *)origin;
+			forwardFrom = chat.authorSignature.length ? chat.authorSignature : TGStr_Notification_ForwardFromUnknownChat();
+			_forwardChatId = chat.senderChatId;
+			break;
+		}
+		case TDMessageOriginKindUnknown:
+			break;
+	}
+	_forwardFrom = forwardFrom ?: @"";
+	TDForwardSource *forwardSource = forwardInfo.source;
+	if (forwardSource && !_forwardMessageId) {
+		if (forwardSource.chatId && forwardSource.messageId && (!_forwardChatId || _forwardChatId == forwardSource.chatId)) {
+			_forwardChatId = forwardSource.chatId;
+			_forwardMessageId = forwardSource.messageId;
+		}
 	}
 }
 

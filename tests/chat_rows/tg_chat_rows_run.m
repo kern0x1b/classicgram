@@ -187,9 +187,9 @@ static TGMessageItemResolvedInputs *TGChatRowsResolvedInputs(TGChatRowsRun *run,
 				: [[TGClient shared] nameForUserId:senderId];
 	}];
 	[run guardStage:@"resolve" key:@"forward" work:^{
-		NSString *forwardFrom = flat[@"forward"];
+		NSString *forwardFrom = presentation.forwardFrom;
 		if (forwardFrom.length) {
-			int64_t originChat = [flat[@"forwardChatId"] longLongValue];
+			int64_t originChat = presentation.forwardChatId;
 			NSString *originTitle = originChat ? [[TGClient shared] cachedTitleForChatId:originChat] : nil;
 			resolved.forwardDisplayName = originTitle.length ? originTitle : forwardFrom;
 		}

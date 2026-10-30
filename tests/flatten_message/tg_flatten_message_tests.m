@@ -926,11 +926,13 @@ TGTestOutcome TGFlattenMessageTestFlattensForwardedMessage(void) {
 
 	NSDictionary *flat = TGFlattenMessage(message, TGFlattenMessageTestContext());
 
-	TGTestExpectTrue(&outcome, [flat[@"forward"] isEqualToString:@"News"],
+	TGMessagePresentation *forwarded = [TGMessagePresentation presentationOfFlat:flat context:TGFlattenMessageTestContext()];
+
+	TGTestExpectTrue(&outcome, [forwarded.forwardFrom isEqualToString:@"News"],
 		"a channel forward with an author signature must use that signature as the forward label");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"forwardChatId"] longLongValue], 3001,
+	TGTestExpectEqualLongLong(&outcome, forwarded.forwardChatId, 3001,
 		"the forward origin's channel chat id must round-trip");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"forwardMessageId"] longLongValue], 42,
+	TGTestExpectEqualLongLong(&outcome, forwarded.forwardMessageId, 42,
 			"the forward origin's source message id must round-trip");
 	TGTestExpectTrue(&outcome, [TGMessageModel(flat).forwardInfo.origin isKindOfClass:TDMessageOriginChannel.class] == YES,
 		"a messageOriginChannel forward must have a channel origin");
@@ -956,7 +958,7 @@ TGTestOutcome TGFlattenMessageTestFlattensForwardedMessage(void) {
 	NSDictionary *userForwardFlat =
 		TGFlattenMessage(userForwardMessage, TGFlattenMessageTestContext());
 
-	TGTestExpectTrue(&outcome, [userForwardFlat[@"forward"] isEqualToString:@"Bob"],
+	TGTestExpectTrue(&outcome, [[TGMessagePresentation presentationOfFlat:userForwardFlat context:TGFlattenMessageTestContext()].forwardFrom isEqualToString:@"Bob"],
 			"a messageOriginUser forward must resolve the sender's name through the injected resolver");
 	TGTestExpectTrue(&outcome, [TGMessageModel(userForwardFlat).forwardInfo.origin isKindOfClass:TDMessageOriginChannel.class] == NO,
 		"a user forward must not have a channel origin");

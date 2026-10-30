@@ -1384,47 +1384,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	}
 
 	TDMessage *typedMessage = [TDMessage objectWithJSON:m];
-	TDMessageForwardInfo *forwardInfo = typedMessage.forwardInfo;
-	TDMessageOrigin *origin = forwardInfo.origin;
-	NSString *forwardFrom = nil;
-	int64_t forwardUserId = 0;
-	int64_t forwardChatId = 0;
-	int64_t forwardMessageId = 0;
-	switch (origin.kind) {
-		case TDMessageOriginKindMessageOriginUser: {
-			forwardUserId = ((TDMessageOriginUser *)origin).senderUserId;
-			forwardFrom = (context.userName ? context.userName(forwardUserId) : nil)
-				?: TGStr_Notification_ForwardFromUnknownUser();
-			break;
-		}
-		case TDMessageOriginKindMessageOriginHiddenUser: {
-			forwardFrom = ((TDMessageOriginHiddenUser *)origin).senderName;
-			break;
-		}
-		case TDMessageOriginKindMessageOriginChannel: {
-			TDMessageOriginChannel *channel = (TDMessageOriginChannel *)origin;
-			forwardFrom = channel.authorSignature.length ? channel.authorSignature : TGStr_Notification_ForwardFromUnknownChannel();
-			forwardChatId = channel.chatId;
-			forwardMessageId = channel.messageId;
-			break;
-		}
-		case TDMessageOriginKindMessageOriginChat: {
-			TDMessageOriginChat *chat = (TDMessageOriginChat *)origin;
-			forwardFrom = chat.authorSignature.length ? chat.authorSignature : TGStr_Notification_ForwardFromUnknownChat();
-			forwardChatId = chat.senderChatId;
-			break;
-		}
-		case TDMessageOriginKindUnknown:
-			break;
-	}
-
-	TDForwardSource *forwardSource = forwardInfo.source;
-	if (forwardSource && !forwardMessageId) {
-		if (forwardSource.chatId && forwardSource.messageId && (!forwardChatId || forwardChatId == forwardSource.chatId)) {
-			forwardChatId = forwardSource.chatId;
-			forwardMessageId = forwardSource.messageId;
-		}
-	}
 
 	if ([mainFile isKindOfClass:NSDictionary.class]) {
 		if (context.rememberFileState)
@@ -1442,10 +1401,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 							  [TGFlattenDictOf(TGFlattenDictOf(content)[@"caption"])[@"text"] isKindOfClass:NSString.class])
 				? TGFlattenDictOf(TGFlattenDictOf(content)[@"caption"])[@"text"]
 				: @""),
-		@"forward" : forwardFrom ?: @"",
-		@"forwardUserId" : [NSNumber numberWithLongLong:forwardUserId],
-		@"forwardChatId" : [NSNumber numberWithLongLong:forwardChatId],
-		@"forwardMessageId" : [NSNumber numberWithLongLong:forwardMessageId],
 		@"kind" : ctype ?: @"",
 		@"date" : TGFlattenDictOf(m)[@"date"] ?: @(0),
 		@"outgoing" : TGFlattenDictOf(m)[@"is_outgoing"] ?: @NO,

@@ -89,16 +89,16 @@
 		resolved.senderDisplayName = nil;
 	}
 
-	NSString *forwardFrom = m.flat[@"forward"];
+	NSString *forwardFrom = m.forwardFrom;
 	if (forwardFrom.length) {
-		int64_t originChat = [m.flat[@"forwardChatId"] longLongValue];
+		int64_t originChat = m.forwardChatId;
 		NSString *originTitle = originChat ? [[TGClient shared] cachedTitleForChatId:originChat] : nil;
 		NSString *from = originTitle.length ? originTitle : forwardFrom;
 		resolved.forwardDisplayName = from;
 
 		if (self.chatId == [[TGClient shared] savedMessagesChatId]) {
-			resolved.forwardAvatarUserId = [m.flat[@"forwardUserId"] longLongValue];
-			resolved.forwardAvatarChatId = [m.flat[@"forwardChatId"] longLongValue];
+			resolved.forwardAvatarUserId = m.forwardUserId;
+			resolved.forwardAvatarChatId = m.forwardChatId;
 		}
 	}
 	resolved.forwardOriginIsReachable = [self forwardOriginIsReachable:m];

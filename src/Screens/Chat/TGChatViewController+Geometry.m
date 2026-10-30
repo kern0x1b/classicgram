@@ -351,28 +351,27 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 }
 
 - (BOOL)forwardOriginIsReachable:(TGMessagePresentation *)m {
-	if ([m.flat[@"forward"] length] == 0)
+	if (m.forwardFrom.length == 0)
 		return NO;
 
 	if ([m.message.forwardInfo.origin isKindOfClass:TDMessageOriginHiddenUser.class])
 		return NO;
 
 	if ([m.message.forwardInfo.origin isKindOfClass:TDMessageOriginChannel.class])
-		return [m.flat[@"forwardChatId"] longLongValue] != 0 &&
-			[m.flat[@"forwardMessageId"] longLongValue] != 0;
+		return m.forwardChatId != 0 && m.forwardMessageId != 0;
 
-	if ([m.flat[@"forwardUserId"] longLongValue] != 0)
+	if (m.forwardUserId != 0)
 		return YES;
 
-	return [m.flat[@"forwardChatId"] longLongValue] != 0;
+	return m.forwardChatId != 0;
 }
 
 - (BOOL)rowCarriesForwardAvatar:(TGMessagePresentation *)m {
-	if (![m.flat[@"forward"] length])
+	if (!m.forwardFrom.length)
 		return NO;
 	if (self.chatId != [[TGClient shared] savedMessagesChatId])
 		return NO;
-	return [m.flat[@"forwardUserId"] longLongValue] != 0 || [m.flat[@"forwardChatId"] longLongValue] != 0;
+	return m.forwardUserId != 0 || m.forwardChatId != 0;
 }
 
 - (CGFloat)maxBubbleWidthFor:(TGMessagePresentation *)m {
@@ -493,13 +492,13 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 	if (self.selecting)
 		return;
 	TGMessagePresentation *m = [self messageAtRow:row];
-	int64_t forwardChatId = [m.flat[@"forwardChatId"] longLongValue];
-	int64_t forwardMessageId = [m.flat[@"forwardMessageId"] longLongValue];
-	int64_t forwardUserId = [m.flat[@"forwardUserId"] longLongValue];
+	int64_t forwardChatId = m.forwardChatId;
+	int64_t forwardMessageId = m.forwardMessageId;
+	int64_t forwardUserId = m.forwardUserId;
 	NSString *originTitle = forwardChatId
 		? [[TGClient shared] cachedTitleForChatId:forwardChatId]
 		: nil;
-	NSString *title = originTitle.length ? originTitle : m.flat[@"forward"];
+	NSString *title = originTitle.length ? originTitle : m.forwardFrom;
 
 	if (forwardChatId) {
 		[self openForwardOriginChat:forwardChatId title:title message:forwardMessageId];
@@ -566,7 +565,7 @@ static BOOL TGIsEmojiPiece(NSString *piece) {
 	if (!onlyEmoji || count == 0)
 		return 0;
 
-	if ([self quoteTextFor:m] || [m.flat[@"forward"] length])
+	if ([self quoteTextFor:m] || m.forwardFrom.length)
 		return 0;
 	if ([self previewSizeFor:m].height > 0)
 		return 0;

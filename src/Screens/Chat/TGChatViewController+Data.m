@@ -800,7 +800,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	__weak typeof(self) weakSelf = self;
 	NSMutableSet *wanted = [NSMutableSet set];
 	for (TGMessagePresentation *m in self.messages) {
-		int64_t forwardChatId = [m.flat[@"forwardChatId"] longLongValue];
+		int64_t forwardChatId = m.forwardChatId;
 		if (forwardChatId != 0 && ![[TGClient shared] cachedTitleForChatId:forwardChatId].length)
 			[wanted addObject:@(forwardChatId)];
 	}
@@ -811,7 +811,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 			if (!strongSelf || !title.length)
 				return;
 			for (TGMessagePresentation *m in strongSelf.messages) {
-				if ([m.flat[@"forwardChatId"] longLongValue] != originChatId.longLongValue)
+				if (m.forwardChatId != originChatId.longLongValue)
 					continue;
 				NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
 				if (messageId)

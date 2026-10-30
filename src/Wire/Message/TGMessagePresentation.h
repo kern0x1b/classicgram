@@ -51,6 +51,10 @@ NSString *_Nullable TGSendFailureMessage(TDMessageSendingState *_Nullable sendin
 @property (nonatomic, readonly) NSString *replyKindLabel;
 @property (nonatomic, readonly) NSString *replyAuthor;
 @property (nonatomic, readonly) BOOL replyIsFragment;
+@property (nonatomic, readonly) NSString *forwardFrom;
+@property (nonatomic, readonly) int64_t forwardUserId;
+@property (nonatomic, readonly) int64_t forwardChatId;
+@property (nonatomic, readonly) int64_t forwardMessageId;
 @property (nonatomic, readonly) BOOL hasSpoiler;
 @property (nonatomic, readonly, nullable) NSString *restrictionReason;
 @property (nonatomic, readonly, nullable) NSDictionary *minithumbnail;

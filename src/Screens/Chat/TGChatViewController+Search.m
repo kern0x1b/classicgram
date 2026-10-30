@@ -377,7 +377,7 @@ static const NSTimeInterval kChatSearchDebounce = 0.35;
 			continue;
 		UITableViewCell *raw = [self.table cellForRowAtIndexPath:path];
 
-		int64_t rowUserId = [m.flat[@"forwardUserId"] longLongValue] ?: [m.flat[@"senderId"] longLongValue];
+		int64_t rowUserId = m.forwardUserId ?: [m.flat[@"senderId"] longLongValue];
 		if (rowUserId == userId && [raw isKindOfClass:[TGBubbleCellBase class]]) {
 			UIImageView *senderAvatar = ((TGBubbleCellBase *)raw).senderAvatar;
 			if (senderAvatar && !senderAvatar.hidden) {
@@ -530,7 +530,7 @@ static NSString *TGChatAvatarDiskKey(int64_t chatId) {
 		return;
 	for (NSIndexPath *path in [self.table indexPathsForVisibleRows]) {
 		TGMessagePresentation *m = [self messageAtRow:path.row];
-		if (!m || [m.flat[@"forwardChatId"] longLongValue] != [key longLongValue])
+		if (!m || m.forwardChatId != [key longLongValue])
 			continue;
 		UITableViewCell *raw = [self.table cellForRowAtIndexPath:path];
 		UIImageView *senderAvatar = nil;

@@ -29,7 +29,7 @@ static UIColor *TGBitmapDiscColour(void) {
 
 - (void)tg_configureBaseBitmapsForCell:(TGBubbleCellBase *)cell message:(TGMessagePresentation *)m {
 	if (!cell.senderAvatar.hidden) {
-		NSString *forwardName = m.flat[@"forward"];
+		NSString *forwardName = m.forwardFrom;
 		NSString *avatarName = forwardName.length ? forwardName : cell.sender.text;
 		cell.senderAvatar.image = cell.avatarChatId != 0
 			? [self avatarForChat:cell.avatarChatId name:avatarName]
