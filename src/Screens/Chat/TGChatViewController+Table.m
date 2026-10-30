@@ -31,7 +31,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 - (NSDictionary *)pinnedTargetFor:(TGMessagePresentation *)m {
 	NSNumber *targetId = TGMessagePinnedTargetId(m);
 	if (!targetId)
-		targetId = [m.flat[@"replyId"] isKindOfClass:NSNumber.class] ? m.flat[@"replyId"] : nil;
+		targetId = m.replyId;
 	if (!targetId || ![targetId longLongValue])
 		return nil;
 	NSDictionary *fetched = self.quotes[targetId];
@@ -282,10 +282,10 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	if (!entities.count || !text.length || width < 10)
 		return nil;
 
-	BOOL isFragment = [m.flat[@"replyIsFragment"] boolValue];
+	BOOL isFragment = m.replyIsFragment;
 	NSInteger shift = isFragment ? 1 : 0;
 	NSInteger surroundingQuoteMarks = isFragment ? 2 : 0;
-	NSString *fragment = m.flat[@"replyText"];
+	NSString *fragment = m.replyText;
 	if (text.length != fragment.length + (NSUInteger)surroundingQuoteMarks)
 		return nil;
 	NSArray<TDTextEntity *> *shifted = TGShiftedTypedEntities(entities, shift);

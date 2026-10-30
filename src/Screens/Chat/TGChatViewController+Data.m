@@ -825,12 +825,12 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 - (void)fetchMissingQuotes {
 	__weak typeof(self) weakSelf = self;
 	for (TGMessagePresentation *m in self.messages) {
-		NSNumber *replyId = [m.flat[@"replyId"] isKindOfClass:NSNumber.class] ? m.flat[@"replyId"] : nil;
-		if (replyId && !([m.flat[@"replyText"] length] || self.quotes[replyId] ||
+		NSNumber *replyId = m.replyId;
+		if (replyId && !(m.replyText.length || self.quotes[replyId] ||
 				[self.quotesRequested containsObject:replyId])) {
 			[self.quotesRequested addObject:replyId];
 
-			int64_t replyChatId = [m.flat[@"replyChatId"] longLongValue];
+			int64_t replyChatId = m.replyChatId;
 			if (!replyChatId)
 				replyChatId = self.chatId;
 

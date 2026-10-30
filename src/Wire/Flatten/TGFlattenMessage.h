@@ -28,6 +28,7 @@ NSTimeInterval TGRemainingSecondsUntilDestruct(NSTimeInterval deadline, NSTimeIn
 
 NSDictionary *TGFlattenMessage(NSDictionary *message, TGFlattenContext *context);
 NSString *TGServiceUserName(TGFlattenContext *context, int64_t userId);
+NSString *TGServiceTitleForChat(TGFlattenContext *context, int64_t chatId);
 NSString *TGMessagePreview(NSDictionary *message, TGFlattenContext *context);
 
 @class TDMessageContent;

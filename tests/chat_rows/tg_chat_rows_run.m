@@ -202,12 +202,12 @@ static TGMessageItemResolvedInputs *TGChatRowsResolvedInputs(TGChatRowsRun *run,
 		}
 	}];
 	[run guardStage:@"resolve" key:@"reply" work:^{
-		if ([flat[@"replyId"] isKindOfClass:NSNumber.class]) {
-			NSString *quoteBody = flat[@"replyText"];
-			if ([flat[@"replyIsFragment"] boolValue] && quoteBody.length)
+		if (presentation.replyId) {
+			NSString *quoteBody = presentation.replyText;
+			if (presentation.replyIsFragment && quoteBody.length)
 				quoteBody = [NSString stringWithFormat:@"\u201C%@\u201D", quoteBody];
 			resolved.quoteBodyText = quoteBody;
-			resolved.quoteAuthorText = flat[@"replyAuthor"];
+			resolved.quoteAuthorText = presentation.replyAuthor;
 		}
 	}];
 	[run guardStage:@"resolve" key:@"service" work:^{

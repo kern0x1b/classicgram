@@ -82,7 +82,7 @@ static BOOL TGDrawableMessageKind(NSString *ctype) {
 	return NO;
 }
 
-static NSString *TGServiceTitleForChat(TGFlattenContext *context, int64_t chatId) {
+NSString *TGServiceTitleForChat(TGFlattenContext *context, int64_t chatId) {
 	if (!chatId)
 		return nil;
 	NSString *title = context.chatsById[@(chatId)].title;
@@ -917,25 +917,6 @@ NSString *TGMessageKindLabel(NSString *kind) {
 	return TGMessageContentKindLabel([TDMessageContent objectWithJSON:@{@"@type" : kind}]);
 }
 
-static NSString *TGReplyOriginName(TGFlattenContext *context, TDMessageOrigin *origin) {
-	NSString *signature = nil;
-	switch (origin.kind) {
-		case TDMessageOriginKindMessageOriginUser:
-			return context.userName ? context.userName(((TDMessageOriginUser *)origin).senderUserId) : nil;
-		case TDMessageOriginKindMessageOriginHiddenUser:
-			return ((TDMessageOriginHiddenUser *)origin).senderName;
-		case TDMessageOriginKindMessageOriginChannel:
-			signature = ((TDMessageOriginChannel *)origin).authorSignature;
-			break;
-		case TDMessageOriginKindMessageOriginChat:
-			signature = ((TDMessageOriginChat *)origin).authorSignature;
-			break;
-		case TDMessageOriginKindUnknown:
-			break;
-	}
-	return signature.length ? signature : nil;
-}
-
 NSString *TGMessagePreview(NSDictionary *message, TGFlattenContext *context) {
 	NSDictionary *content = TGFlattenDictOf(message)[@"content"];
 	NSString *ctype = TGFlattenStringOf(TGFlattenDictOf(content)[@"@type"]);
@@ -1403,60 +1384,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	}
 
 	TDMessage *typedMessage = [TDMessage objectWithJSON:m];
-	TDMessageReplyTo *typedReplyTo = typedMessage.replyTo;
-	NSDictionary *replyTo = TGFlattenDictOf(m)[@"reply_to"];
-	NSNumber *replyId = nil;
-	int64_t replyChatId = 0;
-	NSString *replyText = nil;
-	NSString *replyKindLabel = nil;
-	NSString *replyAuthor = nil;
-	BOOL replyIsFragment = NO;
-	switch (typedReplyTo.kind) {
-		case TDMessageReplyToKindMessageReplyToMessage: {
-			TDMessageReplyToMessage *reply = (TDMessageReplyToMessage *)typedReplyTo;
-			replyId = reply.messageId ? @(reply.messageId) : nil;
-			replyChatId = reply.chatId;
-
-			replyText = reply.quote.text.text;
-			if (TGFlattenLength(replyText)) {
-				replyIsFragment = reply.quote.isManual;
-			}
-
-			NSDictionary *replyContent = [TGFlattenDictOf(replyTo)[@"content"] isKindOfClass:NSDictionary.class]
-				? TGFlattenDictOf(replyTo)[@"content"]
-				: nil;
-			if (replyContent) {
-				replyKindLabel = TGMessageContentKindLabel(reply.content);
-				if (!TGFlattenLength(replyText) && !TGMediaContentDisappears(reply.content)) {
-					NSDictionary *replyFormatted =
-						[TGFlattenDictOf(replyContent)[@"text"] isKindOfClass:NSDictionary.class]
-						? TGFlattenDictOf(replyContent)[@"text"]
-						: ([TGFlattenDictOf(replyContent)[@"caption"] isKindOfClass:NSDictionary.class]
-								  ? TGFlattenDictOf(replyContent)[@"caption"]
-								  : nil);
-					NSString *replyBody = [TGFlattenDictOf(replyFormatted)[@"text"] isKindOfClass:NSString.class]
-						? TGFlattenDictOf(replyFormatted)[@"text"]
-						: nil;
-					if (TGFlattenLength(replyBody)) {
-						replyText = replyBody;
-					}
-				}
-			}
-			replyAuthor = TGReplyOriginName(context, reply.origin);
-			break;
-		}
-		case TDMessageReplyToKindMessageReplyToStory: {
-			TDMessageReplyToStory *story = (TDMessageReplyToStory *)typedReplyTo;
-			replyId = @(story.storyId);
-			replyKindLabel = TGStr_Message_ReplyToStory();
-			replyText = replyKindLabel;
-			replyAuthor = TGServiceTitleForChat(context, story.storyPosterChatId);
-			break;
-		}
-		case TDMessageReplyToKindUnknown:
-			break;
-	}
-
 	TDMessageForwardInfo *forwardInfo = typedMessage.forwardInfo;
 	TDMessageOrigin *origin = forwardInfo.origin;
 	NSString *forwardFrom = nil;
@@ -1515,12 +1442,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 							  [TGFlattenDictOf(TGFlattenDictOf(content)[@"caption"])[@"text"] isKindOfClass:NSString.class])
 				? TGFlattenDictOf(TGFlattenDictOf(content)[@"caption"])[@"text"]
 				: @""),
-		@"replyId" : replyId ?: [NSNull null],
-		@"replyChatId" : [NSNumber numberWithLongLong:replyChatId],
-		@"replyText" : replyText ?: @"",
-		@"replyKindLabel" : replyKindLabel ?: @"",
-		@"replyAuthor" : replyAuthor ?: @"",
-		@"replyIsFragment" : @(replyIsFragment),
 		@"forward" : forwardFrom ?: @"",
 		@"forwardUserId" : [NSNumber numberWithLongLong:forwardUserId],
 		@"forwardChatId" : [NSNumber numberWithLongLong:forwardChatId],

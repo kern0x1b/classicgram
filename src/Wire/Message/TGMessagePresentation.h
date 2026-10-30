@@ -45,6 +45,12 @@ NSString *_Nullable TGSendFailureMessage(TDMessageSendingState *_Nullable sendin
 @property (nonatomic, readonly) BOOL needAnotherReplyQuote;
 @property (nonatomic, readonly) BOOL needDropReply;
 @property (nonatomic, readonly) int64_t requiredPaidMessageStarCount;
+@property (nonatomic, readonly, nullable) NSNumber *replyId;
+@property (nonatomic, readonly) int64_t replyChatId;
+@property (nonatomic, readonly) NSString *replyText;
+@property (nonatomic, readonly) NSString *replyKindLabel;
+@property (nonatomic, readonly) NSString *replyAuthor;
+@property (nonatomic, readonly) BOOL replyIsFragment;
 @property (nonatomic, readonly) BOOL hasSpoiler;
 @property (nonatomic, readonly, nullable) NSString *restrictionReason;
 @property (nonatomic, readonly, nullable) NSDictionary *minithumbnail;

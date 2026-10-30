@@ -995,17 +995,17 @@ TGTestOutcome TGFlattenMessageTestFlattensReplyThatQuotesAnotherMessage(void) {
 		},
 	};
 
-	NSDictionary *flat = TGFlattenMessage(message, TGFlattenMessageTestContext());
+	TGMessagePresentation *presented = [TGMessagePresentation presentationOfFlat:TGFlattenMessage(message, TGFlattenMessageTestContext()) context:TGFlattenMessageTestContext()];
 
-	TGTestExpectEqualLongLong(&outcome, [flat[@"replyId"] longLongValue], 4000000123,
+	TGTestExpectEqualLongLong(&outcome, [presented.replyId longLongValue], 4000000123,
 		"the replied-to message id must round-trip from reply_to.message_id");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"replyChatId"] longLongValue], 2001,
+	TGTestExpectEqualLongLong(&outcome, presented.replyChatId, 2001,
 		"a same-chat reply must carry reply_to.chat_id even when it equals the message's own chat");
-	TGTestExpectTrue(&outcome, [flat[@"replyText"] isEqualToString:@"quoted snippet"],
+	TGTestExpectTrue(&outcome, [presented.replyText isEqualToString:@"quoted snippet"],
 		"the quoted text must come from the reply's quote, not the reply's fallback content");
-	TGTestExpectTrue(&outcome, [flat[@"replyAuthor"] isEqualToString:@"Bob"],
+	TGTestExpectTrue(&outcome, [presented.replyAuthor isEqualToString:@"Bob"],
 		"the reply's origin user must be resolved through the injected name resolver");
-	TGTestExpectTrue(&outcome, [flat[@"replyIsFragment"] boolValue] == NO,
+	TGTestExpectTrue(&outcome, presented.replyIsFragment == NO,
 		"a quote that is not manually selected must not be flagged as a fragment");
 
 	return outcome;
@@ -1038,12 +1038,12 @@ TGTestOutcome TGFlattenMessageTestFlattensReplyFromDiscussionGroupToLinkedChanne
 		},
 	};
 
-	NSDictionary *flat = TGFlattenMessage(message, TGFlattenMessageTestContext());
+	TGMessagePresentation *presented = [TGMessagePresentation presentationOfFlat:TGFlattenMessage(message, TGFlattenMessageTestContext()) context:TGFlattenMessageTestContext()];
 
-	TGTestExpectEqualLongLong(&outcome, [flat[@"replyChatId"] longLongValue], 3001,
+	TGTestExpectEqualLongLong(&outcome, presented.replyChatId, 3001,
 		"a discussion-group comment's reply must carry the linked channel's chat id, "
 		"not the comment's own chat");
-	TGTestExpectTrue(&outcome, [flat[@"replyChatId"] longLongValue] != [message[@"chat_id"] longLongValue],
+	TGTestExpectTrue(&outcome, presented.replyChatId != [message[@"chat_id"] longLongValue],
 		"the reply's chat id must legitimately differ from the message's own chat when "
 		"the reply crosses from a discussion group to its linked channel");
 
@@ -1071,17 +1071,17 @@ TGTestOutcome TGFlattenMessageTestFlattensReplyToStory(void) {
 		},
 	};
 
-	NSDictionary *flat = TGFlattenMessage(message, TGFlattenMessageTestContext());
+	TGMessagePresentation *presented = [TGMessagePresentation presentationOfFlat:TGFlattenMessage(message, TGFlattenMessageTestContext()) context:TGFlattenMessageTestContext()];
 
-	TGTestExpectEqualLongLong(&outcome, [flat[@"replyId"] longLongValue], 42,
+	TGTestExpectEqualLongLong(&outcome, [presented.replyId longLongValue], 42,
 		"a story reply must carry the story id so the reply header renders at all");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"replyChatId"] longLongValue], 0,
+	TGTestExpectEqualLongLong(&outcome, presented.replyChatId, 0,
 		"a story reply has no messageReplyToMessage.chat_id and must fall back to 0/unknown");
-	TGTestExpectTrue(&outcome, [flat[@"replyText"] length] > 0,
+	TGTestExpectTrue(&outcome, presented.replyText.length > 0,
 		"a story reply must carry non-empty reply text so no bogus message lookup is triggered");
-	TGTestExpectTrue(&outcome, [flat[@"replyKindLabel"] length] > 0,
+	TGTestExpectTrue(&outcome, presented.replyKindLabel.length > 0,
 		"a story reply must carry a reply-to-story label");
-	TGTestExpectTrue(&outcome, [flat[@"replyAuthor"] isEqualToString:@"News Channel"],
+	TGTestExpectTrue(&outcome, [presented.replyAuthor isEqualToString:@"News Channel"],
 		"a story reply must resolve the poster's chat title for the reply author");
 
 	return outcome;
@@ -1960,13 +1960,13 @@ TGTestOutcome TGFlattenMessageTestADisappearingCaptionNeverLeavesTheChat(void) {
 			@"chat_id" : @2001,
 			@"content" : @{@"@type" : @"messagePhoto", @"is_secret" : @YES, @"caption" : @{@"text" : @"the words meant to be seen once"}}},
 	};
-	NSDictionary *reply = TGFlattenMessage(replyToSecret, TGFlattenMessageTestContext());
+	TGMessagePresentation *reply = [TGMessagePresentation presentationOfFlat:TGFlattenMessage(replyToSecret, TGFlattenMessageTestContext()) context:TGFlattenMessageTestContext()];
 
 	TGTestExpectTrue(&outcome,
-		[reply[@"replyKindLabel"] isEqualToString:@"Disappearing Photo"],
+		[reply.replyKindLabel isEqualToString:@"Disappearing Photo"],
 		"a reply to a disappearing photo names it as one in the quote bar");
 	TGTestExpectTrue(&outcome,
-		[reply[@"replyText"] rangeOfString:@"meant to be seen once"].location == NSNotFound,
+		[reply.replyText rangeOfString:@"meant to be seen once"].location == NSNotFound,
 		"and does not quote the caption the sender meant to be seen once");
 
 	return outcome;
@@ -1991,37 +1991,37 @@ TGTestOutcome TGFlattenMessageTestAReplyNamesEveryKindItCanQuote(void) {
 		};
 	};
 
-	NSDictionary *venue = TGFlattenMessage(replyTo(@{@"@type" : @"messageVenue"}),
-		TGFlattenMessageTestContext());
-	TGTestExpectTrue(&outcome, [venue[@"replyKindLabel"] isEqualToString:@"Location"],
+	TGMessagePresentation *venue = [TGMessagePresentation presentationOfFlat:TGFlattenMessage(replyTo(@{@"@type" : @"messageVenue"}),
+		TGFlattenMessageTestContext()) context:TGFlattenMessageTestContext()];
+	TGTestExpectTrue(&outcome, [venue.replyKindLabel isEqualToString:@"Location"],
 		"a reply to a venue names it, where the quote line used to sit on an ellipsis that "
 		"never resolved because the original had no text of its own");
 
-	NSDictionary *checklist = TGFlattenMessage(replyTo(@{@"@type" : @"messageChecklist"}),
-		TGFlattenMessageTestContext());
-	TGTestExpectTrue(&outcome, [checklist[@"replyKindLabel"] isEqualToString:@"Checklist"],
+	TGMessagePresentation *checklist = [TGMessagePresentation presentationOfFlat:TGFlattenMessage(replyTo(@{@"@type" : @"messageChecklist"}),
+		TGFlattenMessageTestContext()) context:TGFlattenMessageTestContext()];
+	TGTestExpectTrue(&outcome, [checklist.replyKindLabel isEqualToString:@"Checklist"],
 		"a reply to a checklist names it");
 
-	NSDictionary *call = TGFlattenMessage(replyTo(@{@"@type" : @"messageCall",
+	TGMessagePresentation *call = [TGMessagePresentation presentationOfFlat:TGFlattenMessage(replyTo(@{@"@type" : @"messageCall",
 		@"is_video" : @NO,
 		@"discard_reason" : @{@"@type" : @"callDiscardReasonHungUp"}}),
-		TGFlattenMessageTestContext());
-	TGTestExpectTrue(&outcome, [call[@"replyKindLabel"] isEqualToString:@"Incoming Call"],
+		TGFlattenMessageTestContext()) context:TGFlattenMessageTestContext()];
+	TGTestExpectTrue(&outcome, [call.replyKindLabel isEqualToString:@"Incoming Call"],
 		"a reply to a call names the call, in the same words the bubble uses");
 
-	NSDictionary *missedVideoCall = TGFlattenMessage(replyTo(@{@"@type" : @"messageCall",
+	TGMessagePresentation *missedVideoCall = [TGMessagePresentation presentationOfFlat:TGFlattenMessage(replyTo(@{@"@type" : @"messageCall",
 		@"is_video" : @YES,
 		@"discard_reason" : @{@"@type" : @"callDiscardReasonMissed"}}),
-		TGFlattenMessageTestContext());
+		TGFlattenMessageTestContext()) context:TGFlattenMessageTestContext()];
 	TGTestExpectTrue(&outcome,
-		[missedVideoCall[@"replyKindLabel"] isEqualToString:@"Missed Video Call"],
+		[missedVideoCall.replyKindLabel isEqualToString:@"Missed Video Call"],
 		"and a missed video call the same way");
 
-	NSDictionary *groupCall = TGFlattenMessage(replyTo(@{@"@type" : @"messageGroupCall",
+	TGMessagePresentation *groupCall = [TGMessagePresentation presentationOfFlat:TGFlattenMessage(replyTo(@{@"@type" : @"messageGroupCall",
 		@"was_missed" : @NO}),
-		TGFlattenMessageTestContext());
+		TGFlattenMessageTestContext()) context:TGFlattenMessageTestContext()];
 	TGTestExpectTrue(&outcome,
-		[groupCall[@"replyKindLabel"] isEqualToString:@"Incoming Group Call"],
+		[groupCall.replyKindLabel isEqualToString:@"Incoming Group Call"],
 		"a group call too");
 
 	return outcome;
@@ -2070,7 +2070,7 @@ TGTestOutcome TGFlattenMessageTestPaidAndUnsupportedKindsAreNamedEverywhere(void
 			@"content" : @{@"@type" : @"messagePaidMedia", @"star_count" : @50}},
 	};
 	TGTestExpectTrue(&outcome,
-		[TGFlattenMessage(replyToPaid, TGFlattenMessageTestContext())[@"replyKindLabel"]
+		[[TGMessagePresentation presentationOfFlat:TGFlattenMessage(replyToPaid, TGFlattenMessageTestContext()) context:TGFlattenMessageTestContext()].replyKindLabel
 			isEqualToString:@"Paid media"],
 		"and the quote bar names it too, where it used to hold an ellipsis for a message "
 		"that had already arrived");

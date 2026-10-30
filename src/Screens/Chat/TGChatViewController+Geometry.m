@@ -38,16 +38,16 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 @implementation TGChatViewController (Geometry)
 
 - (NSString *)quoteTextFor:(TGMessagePresentation *)m {
-	NSNumber *replyId = m.flat[@"replyId"];
+	NSNumber *replyId = m.replyId;
 	if (![replyId isKindOfClass:NSNumber.class])
 		return nil;
 	NSDictionary *fetched = self.quotes[replyId];
-	return TGQuoteBodyText(m.flat[@"replyText"], fetched[@"text"],
+	return TGQuoteBodyText(m.replyText, fetched[@"text"],
 		[self.quotesMissing containsObject:replyId]);
 }
 
 - (NSString *)quoteAuthorFor:(TGMessagePresentation *)m {
-	NSNumber *replyId = [m.flat[@"replyId"] isKindOfClass:NSNumber.class] ? m.flat[@"replyId"] : nil;
+	NSNumber *replyId = m.replyId;
 	if (!replyId)
 		return nil;
 	NSDictionary *original = self.quotes[replyId];
@@ -61,9 +61,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 		if (known.length)
 			return known;
 	}
-	NSString *carried = [m.flat[@"replyAuthor"] isKindOfClass:NSString.class]
-		? m.flat[@"replyAuthor"]
-		: nil;
+	NSString *carried = m.replyAuthor;
 	return carried.length ? carried : nil;
 }
 
@@ -128,13 +126,11 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (NSString *)quoteDisplayTextFor:(TGMessagePresentation *)m {
-	NSString *fragment = [m.flat[@"replyText"] isKindOfClass:NSString.class]
-		? m.flat[@"replyText"]
-		: nil;
+	NSString *fragment = m.replyText;
 	if (fragment.length)
 		return TGFoldLineBreaks(fragment);
 
-	NSNumber *replyId = [m.flat[@"replyId"] isKindOfClass:NSNumber.class] ? m.flat[@"replyId"] : nil;
+	NSNumber *replyId = m.replyId;
 	NSDictionary *original = replyId ? self.quotes[replyId] : nil;
 	if (original) {
 		NSString *caption = [original[@"captionText"] isKindOfClass:NSString.class]
@@ -152,18 +148,14 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 			return TGFoldLineBreaks(text);
 	}
 
-	NSString *carried = [m.flat[@"replyKindLabel"] isKindOfClass:NSString.class]
-		? m.flat[@"replyKindLabel"]
-		: nil;
+	NSString *carried = m.replyKindLabel;
 	if (carried.length)
 		return carried;
 	return [self quoteTextFor:m];
 }
 
 - (NSArray *)quoteEntitiesFor:(TGMessagePresentation *)m {
-	NSString *fragment = [m.flat[@"replyText"] isKindOfClass:NSString.class]
-		? m.flat[@"replyText"]
-		: nil;
+	NSString *fragment = m.replyText;
 	if (!fragment.length)
 		return nil;
 	NSArray *entities = TGMessageReplyEntities(m.message);
@@ -171,7 +163,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (BOOL)quoteIsVideoNoteFor:(TGMessagePresentation *)m {
-	NSNumber *replyId = [m.flat[@"replyId"] isKindOfClass:NSNumber.class] ? m.flat[@"replyId"] : nil;
+	NSNumber *replyId = m.replyId;
 	if (!replyId)
 		return NO;
 	NSDictionary *original = self.quotes[replyId];
@@ -179,7 +171,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (UIImage *)quoteThumbnailFor:(TGMessagePresentation *)m {
-	NSNumber *replyId = [m.flat[@"replyId"] isKindOfClass:NSNumber.class] ? m.flat[@"replyId"] : nil;
+	NSNumber *replyId = m.replyId;
 	if (!replyId)
 		return nil;
 	NSDictionary *original = self.quotes[replyId];

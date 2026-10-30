@@ -4,6 +4,8 @@
 #import "TGStrings.h"
 #import "TGFlattenMessage.h"
 #import "TGPageBlocks.h"
+#import "TGMessagesDerivation.h"
+#import "TGDisappearingMedia.h"
 #import <math.h>
 
 static TDChecklist *TGChecklistOf(TDMessageContent *content) {
@@ -164,6 +166,31 @@ NSString *TGSendFailureMessage(TDMessageSendingState *sendingState, BOOL slowMod
 	return errorMessage.length ? errorMessage : nil;
 }
 
+static NSString *TGReplyOriginName(TGFlattenContext *context, TDMessageOrigin *origin) {
+	NSString *signature = nil;
+	switch (origin.kind) {
+		case TDMessageOriginKindMessageOriginUser:
+			return context.userName ? context.userName(((TDMessageOriginUser *)origin).senderUserId) : nil;
+		case TDMessageOriginKindMessageOriginHiddenUser:
+			return ((TDMessageOriginHiddenUser *)origin).senderName;
+		case TDMessageOriginKindMessageOriginChannel:
+			signature = ((TDMessageOriginChannel *)origin).authorSignature;
+			break;
+		case TDMessageOriginKindMessageOriginChat:
+			signature = ((TDMessageOriginChat *)origin).authorSignature;
+			break;
+		case TDMessageOriginKindUnknown:
+			break;
+	}
+	return signature.length ? signature : nil;
+}
+
+@interface TGMessagePresentation ()
+
+- (void)deriveReplyWithContext:(TGFlattenContext *)context;
+
+@end
+
 @implementation TGMessagePresentation
 
 + (nullable instancetype)presentationOfFlat:(nullable NSDictionary *)flat context:(TGFlattenContext *)context {
@@ -204,10 +231,45 @@ NSString *TGSendFailureMessage(TDMessageSendingState *sendingState, BOOL slowMod
 		_requiredPaidMessageStarCount = failure.requiredPaidMessageStarCount;
 		BOOL slowModeActiveForChat = [context.slowModeDelayByChatId[@(message.chatId)] integerValue] > 0;
 		_sendErrorMessage = TGSendFailureMessage(message.sendingState, slowModeActiveForChat) ?: @"";
+		[self deriveReplyWithContext:context];
 		_hasSpoiler = TGContentHasSpoiler(message.content) ||
 			(message.restrictionInfo.hasSensitiveContent && !context.ignoresSensitiveContentRestrictions);
 	}
 	return self;
+}
+
+- (void)deriveReplyWithContext:(TGFlattenContext *)context {
+	_replyText = @"";
+	_replyKindLabel = @"";
+	_replyAuthor = @"";
+	TDMessageReplyTo *replyTo = self.message.replyTo;
+	switch (replyTo.kind) {
+		case TDMessageReplyToKindMessageReplyToMessage: {
+			TDMessageReplyToMessage *reply = (TDMessageReplyToMessage *)replyTo;
+			_replyId = reply.messageId ? @(reply.messageId) : nil;
+			_replyChatId = reply.chatId;
+			_replyText = reply.quote.text.text ?: @"";
+			_replyIsFragment = _replyText.length && reply.quote.isManual;
+			_replyKindLabel = TGMessageContentKindLabel(reply.content) ?: @"";
+			if (!_replyText.length && reply.content && !TGMediaContentDisappears(reply.content)) {
+				TDFormattedText *body = TGMessageContentText(reply.content) ?: TGMessageContentCaption(reply.content);
+				if (body.text.length)
+					_replyText = body.text;
+			}
+			_replyAuthor = TGReplyOriginName(context, reply.origin) ?: @"";
+			break;
+		}
+		case TDMessageReplyToKindMessageReplyToStory: {
+			TDMessageReplyToStory *story = (TDMessageReplyToStory *)replyTo;
+			_replyId = @(story.storyId);
+			_replyKindLabel = TGStr_Message_ReplyToStory();
+			_replyText = _replyKindLabel;
+			_replyAuthor = TGServiceTitleForChat(context, story.storyPosterChatId) ?: @"";
+			break;
+		}
+		case TDMessageReplyToKindUnknown:
+			break;
+	}
 }
 
 - (nullable NSString *)restrictionReason {

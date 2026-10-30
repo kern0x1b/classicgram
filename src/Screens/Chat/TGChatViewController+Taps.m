@@ -362,8 +362,8 @@
 }
 
 - (void)tapFellThroughOnMessage:(TGMessagePresentation *)m {
-	NSNumber *replyTo = [m.flat[@"replyId"] isKindOfClass:NSNumber.class] ? m.flat[@"replyId"] : nil;
-	int64_t replyChatId = [m.flat[@"replyChatId"] longLongValue];
+	NSNumber *replyTo = m.replyId;
+	int64_t replyChatId = m.replyChatId;
 	if (replyTo && (!replyChatId || replyChatId == self.chatId) &&
 		[self scrollToMessageId:replyTo.longLongValue])
 		return;
@@ -371,8 +371,8 @@
 }
 
 - (void)jumpToPinnedMessageBehind:(TGMessagePresentation *)m {
-	NSNumber *replyTo = [m.flat[@"replyId"] isKindOfClass:NSNumber.class] ? m.flat[@"replyId"] : nil;
-	int64_t replyChatId = [m.flat[@"replyChatId"] longLongValue];
+	NSNumber *replyTo = m.replyId;
+	int64_t replyChatId = m.replyChatId;
 	if (replyTo && (!replyChatId || replyChatId == self.chatId) &&
 		[self scrollToMessageId:replyTo.longLongValue])
 		return;

@@ -119,7 +119,7 @@
 	NSString *quoted = [self quoteTextFor:m];
 	if (quoted) {
 		NSString *quoteBody = [self quoteDisplayTextFor:m];
-		if ([m.flat[@"replyIsFragment"] boolValue] && quoteBody.length)
+		if (m.replyIsFragment && quoteBody.length)
 			quoteBody = [NSString stringWithFormat:@"“%@”", quoteBody];
 		resolved.quoteBodyText = quoteBody;
 		resolved.quoteAuthorText = [self quoteAuthorFor:m] ?: TGStr_Notification_Reply();
@@ -312,7 +312,7 @@
 
 - (void)tg_invalidateLayoutForRepliesToMessageId:(int64_t)originId {
 	for (TGMessagePresentation *m in self.messages) {
-		NSNumber *replyId = [m.flat[@"replyId"] isKindOfClass:NSNumber.class] ? m.flat[@"replyId"] : nil;
+		NSNumber *replyId = m.replyId;
 		NSNumber *pinnedId = TGMessagePinnedTargetId(m);
 		BOOL referencesOrigin = (replyId && replyId.longLongValue == originId) ||
 			(pinnedId && pinnedId.longLongValue == originId);
@@ -334,7 +334,7 @@
 		BOOL viaBotMatches = m.message.viaBotUserId == userId;
 
 		BOOL quotedSenderMatches = NO;
-		NSNumber *replyId = [m.flat[@"replyId"] isKindOfClass:NSNumber.class] ? m.flat[@"replyId"] : nil;
+		NSNumber *replyId = m.replyId;
 		if (replyId) {
 			NSDictionary *original = self.quotes[replyId];
 			quotedSenderMatches = original &&
@@ -350,14 +350,14 @@
 	if (self.selecting)
 		return;
 	TGMessagePresentation *m = [self messageAtRow:row];
-	NSNumber *replyTo = [m.flat[@"replyId"] isKindOfClass:NSNumber.class] ? m.flat[@"replyId"] : nil;
+	NSNumber *replyTo = m.replyId;
 	if (!replyTo)
 		return;
 
-	int64_t replyChatId = [m.flat[@"replyChatId"] longLongValue];
+	int64_t replyChatId = m.replyChatId;
 	if (replyChatId && replyChatId != self.chatId) {
 		NSString *cachedTitle = [[TGClient shared] cachedTitleForChatId:replyChatId];
-		NSString *title = cachedTitle.length ? cachedTitle : m.flat[@"replyAuthor"];
+		NSString *title = cachedTitle.length ? cachedTitle : m.replyAuthor;
 		[self openForwardOriginChat:replyChatId title:title message:replyTo.longLongValue];
 		return;
 	}
