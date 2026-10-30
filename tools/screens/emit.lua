@@ -393,7 +393,11 @@ local function emit_bar_items(lines, side, items)
         if item.busy then
             add(lines, string.format("\t%s.busy = [weakSource %s];", variable, item.busy))
         end
-        add(lines, string.format("\t%s.bold = %s;", variable, item.bold and "YES" or "NO"))
+        if type(item.bold) == "string" then
+            add(lines, string.format("\t%s.bold = [weakSource %s];", variable, item.bold))
+        else
+            add(lines, string.format("\t%s.bold = %s;", variable, item.bold and "YES" or "NO"))
+        end
     end
     add(lines, string.format("\tscreen.%sBarItems = @[ %s ];", side, table.concat(names, ", ")))
 end

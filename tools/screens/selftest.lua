@@ -1504,6 +1504,22 @@ if hidden_bar then
     check(string.find(emit.header(hidden_bar), "- (BOOL)isShowingReset;", 1, true) ~= nil,
         "a bar item's visible getter is declared on the data source as a BOOL")
 end
+local bold_bar = accepts("a bar item is bold from a getter", "device", (function ()
+    local source = base()
+    source.right = {title = {key = "Device.Tier"}, action = "reset", bold = "isResetBold"}
+    return source
+end)())
+if bold_bar then
+    check(string.find(emit.implementation(bold_bar), "rightBarItem1.bold = [weakSource isResetBold];", 1, true) ~= nil,
+        "a bar item's bold is read from its getter when the screen is built")
+    check(string.find(emit.header(bold_bar), "- (BOOL)isResetBold;", 1, true) ~= nil,
+        "a bar item's bold getter is declared on the data source as a BOOL")
+end
+refuses("a bar item's bold is true, false or a getter", "device", (function ()
+    local source = base()
+    source.right = {title = {key = "Device.Tier"}, action = "reset", bold = 1}
+    return source
+end)(), {"bold must be true, false or a BOOL getter of the data source"})
 refuses("a bar item's visible needs a title to hide", "device", (function ()
     local source = base()
     source.right = {busy = "isSaving", visible = "isShowingReset"}

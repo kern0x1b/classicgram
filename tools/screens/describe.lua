@@ -1109,8 +1109,8 @@ local function bar_item_of(context, value, english, registry, default_bold)
         raise(context .. " must be a table with a title and an action")
     end
     check_fields(context, value, BAR_FIELDS)
-    if value.bold ~= nil and type(value.bold) ~= "boolean" then
-        raise(context .. ": bold must be true or false, got '" .. tostring(value.bold) .. "'")
+    if value.bold ~= nil and type(value.bold) ~= "boolean" and type(value.bold) ~= "string" then
+        raise(context .. ": bold must be true, false or a BOOL getter of the data source, got '" .. tostring(value.bold) .. "'")
     end
     if value.title == nil and value.action == nil and value.busy == nil then
         raise(context .. ": a bar item needs a title and an action, or a busy getter that shows a spinner")
@@ -1124,6 +1124,9 @@ local function bar_item_of(context, value, english, registry, default_bold)
     local item = {}
     if value.bold == nil then
         item.bold = default_bold
+    elseif type(value.bold) == "string" then
+        item.bold = register(registry, context, selector(context, "bold", value.bold, GETTER,
+            "a BOOL getter of the data source, true while the item is bold"), "bool")
     else
         item.bold = value.bold
     end

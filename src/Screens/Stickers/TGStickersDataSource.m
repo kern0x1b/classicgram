@@ -112,6 +112,10 @@ static NSString *TGStickersDetailCount(NSInteger count) {
 	return self.controller.editing ? TGStr_Common_Done() : TGStr_Common_Edit();
 }
 
+- (BOOL)editBold {
+	return self.controller.editing;
+}
+
 - (BOOL)editVisible {
 	return [self.controller isReorderPage] && self.controller.sets.count > 0;
 }
