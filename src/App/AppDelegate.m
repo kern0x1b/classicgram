@@ -40,6 +40,7 @@
 #import "TDLib.h"
 #import "TGTheme.h"
 #import "TGSnackbar.h"
+#import "TGPreferenceFaultNotice.h"
 #import "TGChatListHelpers.h"
 #import "TGChatCell.h"
 #import "TGChatCellWidths.h"
@@ -649,6 +650,13 @@ static void TGWatchForIncomingCalls(void) {
 - (BOOL)application:(UIApplication *)application
 	didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
 	TGMarkLaunchStage(@"didFinishLaunching");
+	[TGPreferenceFaultNotice setPresenter:^(NSString *text) {
+		dispatch_async(dispatch_get_main_queue(), ^{
+			UIView *host = [UIApplication sharedApplication].keyWindow.rootViewController.view;
+			if (host)
+				[TGSnackbar showInView:host text:text seconds:3 onCommit:nil];
+		});
+	}];
 	[[TGPasscodeLock shared] prefetchRecordInBackground];
 	TGInstallCrashLogging();
 	BOOL isBackgroundLaunch = application.applicationState == UIApplicationStateBackground;

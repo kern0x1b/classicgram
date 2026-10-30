@@ -91,9 +91,16 @@ generated class `TGPreferences`, which the build makes in `build/generated/prefe
   changes a security or launch decision, such as the passcode lockout counter or the signed-in
   flag. Every other key is written without a sync; `[TGPreferences flush]` runs on resign-active
   and on terminate.
-- A complex key (a dictionary, an array, a validated enum, a clamp, or a family of runtime keys)
-  stays hand-written. List it in `exceptions` with the files that read it and a reason. The reason
-  is required.
+- A key whose value must come from a closed list gets `valid = {...}` next to its `default`; the
+  default is the never-set value and must be one of the listed values. Its getter is
+  `<name>WithError:`: the stored value, the default when the key was never set, or nil with an
+  error in `TGPreferencesErrorDomain` (code `TGPreferencesErrorInvalidStoredValue`, with the key and
+  the stored value in `userInfo`) when the stored value is not listed. Nothing is coerced to the
+  default. The caller passes that error to `reset<Name>AfterFault:`, which removes the value if it
+  is still not listed, records it in `[TGPreferences faultRecords]` and returns YES once; the caller
+  tells the user once when it returns YES. The setter raises for a value outside the list.
+- A complex key (a dictionary, an array, or a family of runtime keys) stays hand-written. List it
+  in `exceptions` with the files that read it and a reason. The reason is required.
 
 ```
 xmakew lua -P . tools/preferences/generate.lua --check   # validates the spec

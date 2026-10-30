@@ -48,14 +48,14 @@ function preferences()
             {name = "reactionPollVoteSource", key = "TGPollVoteNotificationSource", type = "string", default = "contacts", scope = "account"},
             {name = "reactionNotificationPreview", key = "TGReactionNotificationPreview", type = "bool", default = true, scope = "account"},
             {name = "reactionNotificationSoundId", key = "TGReactionNotificationSoundId", type = "int64", default = 0, scope = "account"},
+            {name = "chatListLayout", key = "TGChatListLayout", type = "string", default = "b", valid = {"a", "b"}},
+            {name = "voicePlaybackRate", key = "TGVoicePlaybackRate", type = "double", default = 1.0, valid = {1.0, 1.5, 2.0}},
         },
     }
 end
 
 function exceptions()
     return {
-        {key = "TGChatListLayout", files = {"src/Utilities/TGPreferenceFlags.m"}, reason = "validated enum: a stored value outside a and b falls back to b"},
-        {key = "TGVoicePlaybackRate", files = {"src/Utilities/TGPreferenceFlags.m"}, reason = "a stored rate of zero or less falls back to 1.0"},
         {key = "TGStoriesEnabled", files = {"src/Utilities/TGPreferenceFlags.m"}, reason = "the never-set default is the device tier, decided at runtime"},
         {key = "TGStickerSuggestMode", files = {"src/Services/TGStickerCatalogService.m", "src/Screens/Stickers/TGStickersViewController+Actions.m", "src/Screens/Stickers/TGStickersViewController+Loading.m"}, reason = "validated enum: an out-of-range value falls back to all, and the screen writes all on first read"},
         {key = "messageFontSize", files = {"src/Theme/TGTheme.m"}, reason = "clamped to the font size table; a non-positive stored value falls back to the default size"},

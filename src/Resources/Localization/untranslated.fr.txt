@@ -1547,6 +1547,7 @@ Month.ShortOctober
 Month.ShortSeptember
 Music.DownloadFailed
 Music.PlaybackFailed
+Music.PlaybackSpeed
 MuteFor.Days_1
 MuteFor.Days_2
 MuteFor.Days_3_10
@@ -2681,6 +2682,7 @@ Toast.DiscussionGroupNeedsUpgrade
 Toast.OpeningHoursSaved
 Toast.PleaseWaitBeforeSendingFormat
 Toast.PollVoteInProgress
+Toast.SettingReset
 Toast.SimilarChannelsLoadFailed
 Toast.SlowModeWaitFormat
 Toast.SomeMessagesForwardedToChatFormat

@@ -1,9 +1,34 @@
 #import "tg_preference_flags_tests.h"
 #import "../../src/Utilities/TGPreferenceFlags.h"
+#import "../../src/Utilities/TGPreferenceFaultNotice.h"
 #import "TGPreferences.h"
+#import "TGStrings.h"
 
 static void TGPreferenceFlagsForget(NSString *key) {
 	[[NSUserDefaults standardUserDefaults] removeObjectForKey:key];
+}
+
+static NSString *TGPreferenceFlagsNoticeText = nil;
+static NSInteger TGPreferenceFlagsNoticeCount = 0;
+
+static void TGPreferenceFlagsCaptureNotices(void) {
+	TGPreferenceFlagsNoticeText = nil;
+	TGPreferenceFlagsNoticeCount = 0;
+	[TGPreferenceFaultNotice setPresenter:^(NSString *text) {
+		TGPreferenceFlagsNoticeText = text;
+		TGPreferenceFlagsNoticeCount++;
+	}];
+}
+
+static BOOL TGPreferenceFlagsSetterRaises(void (^setter)(void)) {
+	BOOL raised = NO;
+	@try {
+		setter();
+	}
+	@catch (NSException *exception) {
+		raised = [exception.name isEqualToString:NSInternalInconsistencyException];
+	}
+	return raised;
 }
 
 TGTestOutcome TGPreferenceFlagsTestStickerFlagsDefaultOn(void) {
@@ -26,5 +51,185 @@ TGTestOutcome TGPreferenceFlagsTestStickerFlagsDefaultOn(void) {
 	TGTestExpectTrue(&outcome, [TGPreferences stickersLargeEmojiEnabled],
 			"large emoji is on by default, the flag this one was modelled on");
 
+	return outcome;
+}
+
+TGTestOutcome TGPreferenceFlagsTestChatListLayoutUnsetReadsDeclaredDefault(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGPreferenceFlagsForget(@"TGChatListLayout");
+	NSError *error = nil;
+	NSString *layout = [TGPreferences chatListLayoutWithError:&error];
+	TGTestExpectTrue(&outcome, error == nil,
+			"a layout that was never set reads without an error");
+	TGTestExpectTrue(&outcome, [layout isEqualToString:@"b"],
+			"and reads the declared never-set default");
+
+	[[NSUserDefaults standardUserDefaults] setObject:@"a" forKey:@"TGChatListLayout"];
+	error = nil;
+	layout = [TGPreferences chatListLayoutWithError:&error];
+	TGTestExpectTrue(&outcome, error == nil && [layout isEqualToString:@"a"],
+			"a valid stored layout is read as it is");
+	TGPreferenceFlagsForget(@"TGChatListLayout");
+
+	return outcome;
+}
+
+TGTestOutcome TGPreferenceFlagsTestInvalidChatListLayoutIsAnErrorNotACoercion(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	TGPreferenceFlagsCaptureNotices();
+
+	[[NSUserDefaults standardUserDefaults] setObject:@"zz" forKey:@"TGChatListLayout"];
+	NSError *error = nil;
+	NSString *layout = [TGPreferences chatListLayoutWithError:&error];
+	TGTestExpectTrue(&outcome, layout == nil,
+			"an invalid stored layout returns nothing rather than the default");
+	TGTestExpectTrue(&outcome, [error.domain isEqualToString:TGPreferencesErrorDomain],
+			"the failure is in the preferences error domain");
+	TGTestExpectEqualInteger(&outcome, error.code, TGPreferencesErrorInvalidStoredValue,
+			"with the invalid-stored-value code");
+	TGTestExpectTrue(&outcome, [[error.userInfo objectForKey:@"key"] isEqualToString:@"TGChatListLayout"],
+			"naming the defaults key");
+	TGTestExpectTrue(&outcome, [[error.userInfo objectForKey:@"value"] isEqualToString:@"zz"],
+			"and carrying the stored value");
+	TGTestExpectTrue(&outcome, [[[NSUserDefaults standardUserDefaults] objectForKey:@"TGChatListLayout"] isEqualToString:@"zz"],
+			"a read leaves the invalid value in place until it is reset");
+	TGTestExpectEqualInteger(&outcome, TGPreferenceFlagsNoticeCount, 0,
+			"a read alone shows no notice");
+
+	TGPreferenceFlagsForget(@"TGChatListLayout");
+	return outcome;
+}
+
+TGTestOutcome TGPreferenceFlagsTestResetRemovesInvalidValueOnce(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	TGPreferenceFlagsCaptureNotices();
+
+	[[NSUserDefaults standardUserDefaults] setObject:@"zz" forKey:@"TGChatListLayout"];
+	NSError *error = nil;
+	[TGPreferences chatListLayoutWithError:&error];
+	TGTestExpectTrue(&outcome, [TGPreferences resetChatListLayoutAfterFault:error],
+			"resetting an invalid value reports that it removed one");
+	TGTestExpectTrue(&outcome, [[NSUserDefaults standardUserDefaults] objectForKey:@"TGChatListLayout"] == nil,
+			"and the stored value is gone");
+	NSDictionary *record = [[TGPreferences faultRecords] lastObject];
+	TGTestExpectTrue(&outcome, [[record objectForKey:@"key"] isEqualToString:@"TGChatListLayout"],
+			"the reset is recorded under its defaults key");
+	TGTestExpectTrue(&outcome, [[record objectForKey:@"value"] isEqualToString:@"zz"],
+			"with the value it removed");
+	TGTestExpectTrue(&outcome, [record objectForKey:@"date"] != nil,
+			"and the time it happened");
+	TGTestExpectTrue(&outcome, ![TGPreferences resetChatListLayoutAfterFault:error],
+			"a second reset of the same fault does nothing");
+
+	error = nil;
+	NSString *layout = [TGPreferences chatListLayoutWithError:&error];
+	TGTestExpectTrue(&outcome, error == nil && [layout isEqualToString:@"b"],
+			"after the reset the read is the declared default with no error");
+	return outcome;
+}
+
+TGTestOutcome TGPreferenceFlagsTestResetOnlyTouchesItsOwnInvalidValue(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	TGPreferenceFlagsCaptureNotices();
+	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+
+	[defaults setObject:@"zz" forKey:@"TGChatListLayout"];
+	NSError *error = nil;
+	[TGPreferences chatListLayoutWithError:&error];
+	TGTestExpectTrue(&outcome, ![TGPreferences resetVoicePlaybackRateAfterFault:error],
+			"a fault for one key cannot reset another");
+	TGTestExpectTrue(&outcome, [[defaults objectForKey:@"TGChatListLayout"] isEqualToString:@"zz"],
+			"and leaves the value where it was");
+
+	[defaults setObject:@"a" forKey:@"TGChatListLayout"];
+	TGTestExpectTrue(&outcome, ![TGPreferences resetChatListLayoutAfterFault:error],
+			"a value that became valid after the fault is not reset");
+	TGTestExpectTrue(&outcome, [[defaults objectForKey:@"TGChatListLayout"] isEqualToString:@"a"],
+			"and the valid value is kept");
+
+	TGTestExpectTrue(&outcome, ![TGPreferences resetChatListLayoutAfterFault:nil],
+			"a missing fault resets nothing");
+	TGPreferenceFlagsForget(@"TGChatListLayout");
+	return outcome;
+}
+
+TGTestOutcome TGPreferenceFlagsTestChatListLayoutFaultResetsAndNotifiesOnce(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	TGPreferenceFlagsCaptureNotices();
+
+	[[NSUserDefaults standardUserDefaults] setObject:@"zz" forKey:@"TGChatListLayout"];
+	NSString *layout = [TGPreferenceFlags chatListLayout];
+	TGTestExpectTrue(&outcome, [layout isEqualToString:@"b"],
+			"the flag reads the declared default once the invalid value is reset");
+	TGTestExpectTrue(&outcome, [[NSUserDefaults standardUserDefaults] objectForKey:@"TGChatListLayout"] == nil,
+			"the invalid value is removed");
+	TGTestExpectEqualInteger(&outcome, TGPreferenceFlagsNoticeCount, 1,
+			"the user is told once");
+	TGTestExpectTrue(&outcome, [TGPreferenceFlagsNoticeText isEqualToString:TGStr_Toast_SettingReset(TGStr_Settings_ChatList())],
+			"with the title of the setting");
+
+	[TGPreferenceFlags chatListLayout];
+	TGTestExpectEqualInteger(&outcome, TGPreferenceFlagsNoticeCount, 1,
+			"and not again on the next read");
+	TGPreferenceFlagsForget(@"TGChatListLayout");
+	return outcome;
+}
+
+TGTestOutcome TGPreferenceFlagsTestVoicePlaybackRateCases(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	TGPreferenceFlagsCaptureNotices();
+	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+
+	TGPreferenceFlagsForget(@"TGVoicePlaybackRate");
+	TGTestExpectEqualDouble(&outcome, [TGPreferenceFlags voicePlaybackRate], 1.0, 0.0001,
+			"a rate that was never set is the declared default");
+
+	[defaults setFloat:1.5f forKey:@"TGVoicePlaybackRate"];
+	TGTestExpectEqualDouble(&outcome, [TGPreferenceFlags voicePlaybackRate], 1.5, 0.0001,
+			"a rate written by the old float setter is read as it is");
+	TGTestExpectEqualInteger(&outcome, TGPreferenceFlagsNoticeCount, 0,
+			"a valid rate shows no notice");
+
+	[defaults setDouble:0.0 forKey:@"TGVoicePlaybackRate"];
+	TGTestExpectEqualDouble(&outcome, [TGPreferenceFlags voicePlaybackRate], 1.0, 0.0001,
+			"a zero rate is reset and the read gives the declared default");
+	TGTestExpectTrue(&outcome, [defaults objectForKey:@"TGVoicePlaybackRate"] == nil,
+			"the zero rate is removed");
+	TGTestExpectEqualInteger(&outcome, TGPreferenceFlagsNoticeCount, 1,
+			"a zero rate is reported once");
+	TGTestExpectTrue(&outcome, [TGPreferenceFlagsNoticeText isEqualToString:TGStr_Toast_SettingReset(TGStr_Music_PlaybackSpeed())],
+			"under the playback speed title");
+
+	[TGPreferenceFlags setVoicePlaybackRate:2.0f];
+	TGTestExpectEqualDouble(&outcome, [TGPreferenceFlags voicePlaybackRate], 2.0, 0.0001,
+			"a rate in the list is stored and read back");
+	TGPreferenceFlagsForget(@"TGVoicePlaybackRate");
+	return outcome;
+}
+
+TGTestOutcome TGPreferenceFlagsTestSettersRejectValuesOutsideTheirLists(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+
+	TGPreferenceFlagsForget(@"TGChatListLayout");
+	TGTestExpectTrue(&outcome, TGPreferenceFlagsSetterRaises(^{ [TGPreferences setChatListLayout:@"zz"]; }),
+			"a chat list layout outside its list raises instead of being stored");
+	TGTestExpectTrue(&outcome, [defaults objectForKey:@"TGChatListLayout"] == nil,
+			"and nothing is written");
+
+	TGPreferenceFlagsForget(@"TGVoicePlaybackRate");
+	TGTestExpectTrue(&outcome, TGPreferenceFlagsSetterRaises(^{ [TGPreferenceFlags setVoicePlaybackRate:1.25f]; }),
+			"a playback rate outside its list raises instead of being stored");
+	TGTestExpectTrue(&outcome, [defaults objectForKey:@"TGVoicePlaybackRate"] == nil,
+			"and nothing is written for it either");
+	return outcome;
+}
+
+TGTestOutcome TGPreferenceFlagsTestResetNoticeMessageText(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, [TGStr_Toast_SettingReset(@"Chat List") isEqualToString:@"Setting Chat List was invalid and has been reset"],
+			"the notice names the setting and says it was reset");
 	return outcome;
 }

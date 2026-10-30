@@ -3973,3 +3973,5 @@ Anda boleh menggunakan a-z, 0-9 dan garis bawah. Panjang minimum ialah 5 aksara.
 "Toast.ViewAsTopicsFailed" = "The Topics view could not be changed.";
 "Topics.ViewAsTopics" = "View as Topics";
 "ChatEvents.UnknownMemberName" = "a member";
+"Music.PlaybackSpeed" = "Playback Speed";
+"Toast.SettingReset" = "Setting %@ was invalid and has been reset";

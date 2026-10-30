@@ -4,5 +4,13 @@
 #import "../support/tg_test.h"
 
 TGTestOutcome TGPreferenceFlagsTestStickerFlagsDefaultOn(void);
+TGTestOutcome TGPreferenceFlagsTestChatListLayoutUnsetReadsDeclaredDefault(void);
+TGTestOutcome TGPreferenceFlagsTestInvalidChatListLayoutIsAnErrorNotACoercion(void);
+TGTestOutcome TGPreferenceFlagsTestResetRemovesInvalidValueOnce(void);
+TGTestOutcome TGPreferenceFlagsTestResetOnlyTouchesItsOwnInvalidValue(void);
+TGTestOutcome TGPreferenceFlagsTestChatListLayoutFaultResetsAndNotifiesOnce(void);
+TGTestOutcome TGPreferenceFlagsTestVoicePlaybackRateCases(void);
+TGTestOutcome TGPreferenceFlagsTestSettersRejectValuesOutsideTheirLists(void);
+TGTestOutcome TGPreferenceFlagsTestResetNoticeMessageText(void);
 
 #endif

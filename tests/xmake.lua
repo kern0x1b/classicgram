@@ -232,6 +232,7 @@ local host_sources = {
     "../src/Screens/Chat/Layout/TGMessageLayoutBuilder+Location.m",
     "../src/Layout/TGMosaicLayout.m",
     "../src/Utilities/TGPreferenceFlags.m",
+    "../src/Utilities/TGPreferenceFaultNotice.m",
     "../src/Utilities/TGDevice.m",
     "../src/Utilities/TGByteFormat.m",
     "../src/Utilities/TGContactName.m",
