@@ -43,10 +43,12 @@ function entries()
         {name = "TGChatIsTranslatableDidChangeNotification"},
         {name = "TGChatListFirstLayoutCommittedNotification"},
         {name = "TGChatMemberDidChangeNotification", fields = {
+            {name = "chatId", type = "int64"},
             {name = "userId", type = "int64"},
         }},
         {name = "TGChatMessageAutoDeleteTimeDidChangeNotification"},
         {name = "TGChatMessageSenderDidChangeNotification", fields = {
+            {name = "chatId", type = "int64"},
             {name = "senderId", type = "int64"},
             {name = "isChat", type = "bool"},
         }},

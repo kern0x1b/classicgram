@@ -1,4 +1,5 @@
 #import "TGClient+ChatList.h"
+#import "TGNotificationCatalog.h"
 #import "TDLib.h"
 #import "TGClient+ChatManagement.h"
 #import "TGStringTruncation.h"
@@ -240,16 +241,12 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 						return;
 					[strongSelf composerPermissionsChanged:note];
 				}];
-	self.chatMemberObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatMemberDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf chatMemberChanged:note];
-				}];
+	self.chatMemberObserverToken = [TGChatMemberDidChange observe:^(TGChatMemberDidChangePayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf chatMemberChanged:payload];
+	}];
 	self.chatMuteStateObserverToken = [[NSNotificationCenter defaultCenter]
 		addObserverForName:TGChatNotificationSettingsDidChangeNotification
 					object:nil
@@ -270,16 +267,12 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 						return;
 					[strongSelf secretChatStateNotificationReceived:note];
 				}];
-	self.chatMessageSenderObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatMessageSenderDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf chatMessageSenderChanged:note];
-				}];
+	self.chatMessageSenderObserverToken = [TGChatMessageSenderDidChange observe:^(TGChatMessageSenderDidChangePayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf chatMessageSenderChanged:payload];
+	}];
 	self.chatBackgroundObserverToken = [[NSNotificationCenter defaultCenter]
 		addObserverForName:TGChatBackgroundDidChangeNotification
 					object:nil

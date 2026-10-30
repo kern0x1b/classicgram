@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TGNotificationCatalog.h"
 #import "TGGroupMembersDataSource.h"
 #import "TGGroupMembersDataSourceInternal.h"
 #import "TGGroupMembersViewController.h"
@@ -454,21 +455,16 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 
 - (void)observeChatMemberUpdates {
 	__weak typeof(self) weakSelf = self;
-	self.chatMemberObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatMemberDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					TGGroupMembersDataSource *strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					if (![note.object isEqual:@(strongSelf.controller.chatId)])
-						return;
-					int64_t userId = [note.userInfo[TGChatMemberUserIdKey] longLongValue];
-					if (!userId)
-						return;
-					[strongSelf refreshRowForUser:userId];
-				}];
+	self.chatMemberObserverToken = [TGChatMemberDidChange observeOnMainQueue:^(TGChatMemberDidChangePayload *payload) {
+		TGGroupMembersDataSource *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (payload.chatId != strongSelf.controller.chatId)
+			return;
+		if (!payload.userId)
+			return;
+		[strongSelf refreshRowForUser:payload.userId];
+	}];
 
 	self.userStatusObserverToken = [[NSNotificationCenter defaultCenter]
 		addObserverForName:TGUserStatusDidChangeNotification

@@ -7,8 +7,6 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-extern NSString *const TGChatProtectedContentDidChangeNotification;
-
 @interface TGClient (ChatState)
 
 - (void)accountTtlWithCompletion:(void (^_Nullable)(BOOL ok, NSInteger days))completion;

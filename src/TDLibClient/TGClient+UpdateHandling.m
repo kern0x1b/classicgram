@@ -516,11 +516,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			BOOL isChat = NO;
 			[self parseMessageSender:obj[@"message_sender_id"] senderId:&senderId isChat:&isChat];
 			if (senderChatId)
-				[[NSNotificationCenter defaultCenter]
-					postNotificationName:TGChatMessageSenderDidChangeNotification
-								  object:senderChatId
-								userInfo:@{TGChatMessageSenderIdKey : @(senderId),
-									TGChatMessageSenderIsChatKey : @(isChat)}];
+				[TGChatMessageSenderDidChange postObject:senderChatId chatId:senderChatId.longLongValue senderId:senderId isChat:isChat];
 			break;
 		}
 		case TGUpdateGroupChatHasScheduledMessages:
@@ -609,10 +605,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			NSNumber *memberChatId = obj[@"chat_id"];
 			int64_t affectedUserId = [obj[@"new_chat_member"][@"member_id"][@"user_id"] longLongValue];
 			if (memberChatId && affectedUserId)
-				[[NSNotificationCenter defaultCenter]
-					postNotificationName:TGChatMemberDidChangeNotification
-								  object:memberChatId
-								userInfo:@{TGChatMemberUserIdKey : @(affectedUserId)}];
+				[TGChatMemberDidChange postObject:memberChatId chatId:memberChatId.longLongValue userId:affectedUserId];
 			break;
 		}
 		case TGUpdateGroupChatPermissions: {
@@ -772,13 +765,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			int64_t protectedChatId = [obj[@"chat_id"] longLongValue];
 			BOOL nowProtected = [obj[@"has_protected_content"] boolValue];
 			[self applyChatUpdate:obj];
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGChatProtectedContentDidChangeNotification
-							  object:self
-							userInfo:@{
-								@"chatId" : @(protectedChatId),
-								@"hasProtectedContent" : @(nowProtected)
-							}];
+			[TGChatProtectedContentDidChange postObject:self chatId:protectedChatId hasProtectedContent:nowProtected];
 			break;
 		}
 		case TGUpdateGroupUnreadChatCount: {

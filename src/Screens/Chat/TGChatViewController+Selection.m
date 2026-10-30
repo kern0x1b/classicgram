@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TGNotificationCatalog.h"
 #import "TGClient+UpdateHandling.h"
 #import "TGMessageModel.h"
 #import "TGMessageMedia.h"
@@ -239,19 +240,14 @@
 		return;
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	self.protectedContentObserver = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatProtectedContentDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					TGChatViewController *strongSelf = weakSelf;
-					if (!strongSelf || strongSelf.chatId != chatId)
-						return;
-					if ([note.userInfo[@"chatId"] longLongValue] != chatId)
-						return;
-					[strongSelf adoptProtectedContentFlag:
-							[note.userInfo[@"hasProtectedContent"] boolValue]];
-				}];
+	self.protectedContentObserver = [TGChatProtectedContentDidChange observeOnMainQueue:^(TGChatProtectedContentDidChangePayload *payload) {
+		TGChatViewController *strongSelf = weakSelf;
+		if (!strongSelf || strongSelf.chatId != chatId)
+			return;
+		if (payload.chatId != chatId)
+			return;
+		[strongSelf adoptProtectedContentFlag:payload.hasProtectedContent];
+	}];
 }
 
 - (void)adoptProtectedContentFlag:(BOOL)hasProtectedContent {

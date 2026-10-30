@@ -36,9 +36,6 @@
 #import "AppDelegate.h"
 #import <UIKit/UIKit.h>
 
-NSString *const TGChatProtectedContentDidChangeNotification =
-	@"TGChatProtectedContentDidChangeNotification";
-
 static TDNotificationSettingsScope *TGScopeObject(NSString *scope) {
 	if ([scope isEqualToString:@"groups"])
 		return [[TDNotificationSettingsScopeGroupChats alloc] init];

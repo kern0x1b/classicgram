@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TGNotificationCatalog.h"
 #import "TDLib.h"
 #import "TGClient+ChatManagement.h"
 #import "TGChatViewController.h"
@@ -471,10 +472,10 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	[self recomputeComposerState];
 }
 
-- (void)chatMemberChanged:(NSNotification *)note {
-	if (![note.object isEqual:@(self.chatId)])
+- (void)chatMemberChanged:(TGChatMemberDidChangePayload *)payload {
+	if (payload.chatId != self.chatId)
 		return;
-	int64_t affectedUserId = [note.userInfo[TGChatMemberUserIdKey] longLongValue];
+	int64_t affectedUserId = payload.userId;
 	int64_t myId = [[[TGClient shared] me][@"id"] longLongValue];
 	if (!affectedUserId || !myId || affectedUserId != myId)
 		return;

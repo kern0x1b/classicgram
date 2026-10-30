@@ -9,6 +9,8 @@
 @class TDBackground;
 @class TDQuickReplyShortcut;
 @class TDUser;
+@class TGChatMemberDidChangePayload;
+@class TGChatMessageSenderDidChangePayload;
 #import "TGMessagePresentation.h"
 #import "TGVoiceRecorder.h"
 #import "TGMusicPlayer.h"
@@ -687,7 +689,7 @@ BOOL TGChatIsPad(void);
 - (void)applyPostingRights;
 - (void)composerPermissionsChanged:(NSNotification *)note;
 - (void)frozenAccountStateChanged:(NSNotification *)note;
-- (void)chatMemberChanged:(NSNotification *)note;
+- (void)chatMemberChanged:(TGChatMemberDidChangePayload *)payload;
 - (void)chatMuteStateChanged:(NSNotification *)note;
 - (void)secretChatStateNotificationReceived:(NSNotification *)note;
 - (void)chatActionBarChanged:(NSNotification *)note;
@@ -945,7 +947,7 @@ BOOL TGChatIsPad(void);
 - (void)chatDraftChanged:(NSNotification *)note;
 - (void)sendHeld:(UILongPressGestureRecognizer *)hold;
 - (void)loadAvailableSenders;
-- (void)chatMessageSenderChanged:(NSNotification *)note;
+- (void)chatMessageSenderChanged:(TGChatMessageSenderDidChangePayload *)payload;
 - (BOOL)isRemindersChat;
 - (BOOL)allowsViewOnceMedia;
 
