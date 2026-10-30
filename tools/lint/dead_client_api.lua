@@ -22,7 +22,8 @@ end
 
 local function counts()
     local sends, defs = {}, {}
-    for _, file in ipairs(tree.walk(tree.src())) do
+    local callers = table.join(tree.walk(tree.src()), tree.walk(path.join(tree.root(), "services"), {".lua"}))
+    for _, file in ipairs(callers) do
         local text = tree.read(file)
         for _, m in ipairs(regex.finditer(SEND, text, "")) do
             local name = regex.group(m, 1)

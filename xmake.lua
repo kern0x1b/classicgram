@@ -633,6 +633,10 @@ local function telegram_application(harness)
         target:add("includedirs", strings)
         local localization = path.join(os.projectdir(), "build", "generated", "localization")
         import("tools.localization.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), localization)
+        local services = path.join(os.projectdir(), "build", "generated", "services")
+        import("tools.services.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), services)
+        target:add("files", path.join(services, "*.m"))
+        target:add("includedirs", services)
     end)
     on_config(function (target)
         if not os.isfile(path.join(os.projectdir(), "src", "Resources", "Config", "tg_config.h")) then
@@ -759,6 +763,7 @@ check("nofallback", {"xmake", "lua", "tools/strings/nofallback.lua", "--check"},
 check("nofallback-self-test", {"xmake", "lua", "tools/strings/nofallback.lua", "--self-test"}, {})
 check("table-controller-properties", {"xmake", "lua", "tools/screens/hierarchy_check.lua"}, {})
 check("screens-self-test", {"xmake", "lua", "tools/screens/selftest.lua"}, {})
+check("service-facade", {"xmake", "lua", "tools/lint/lint.lua", "service-facade"}, {"src/Services/**.h", "src/Services/**.m", "src/TDLibClient/TGClient*.h", "services/**.lua", "tools/services/**.lua", "tools/lint/service_facade.lua"})
 check("feature-coverage", {"xmake", "lua", "tools/coverage/coverage.lua", "--check"}, {"src/**.m", "src/**.mm", "src/**.h", "tdlib/td_api.tl", "tools/coverage/allowlist.txt"})
 check("guard-device-self-test", {"xmake", "lua", ".claude/hooks/guard-device.lua", "--self-test"}, {".claude/hooks/**.lua"})
 
