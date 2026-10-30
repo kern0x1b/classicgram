@@ -1,4 +1,5 @@
 #import "TGTableScreenController.h"
+#import "TGButtonGroupSwitch.h"
 #import "TGGroupedCaption.h"
 #import "TGIcons.h"
 #import "TGListBackground.h"
@@ -33,7 +34,7 @@
 @property (nonatomic, strong) UILabel *tableSearchStatusLabel;
 @property (nonatomic, strong) UIView *tableEmptyView;
 @property (nonatomic, assign) CGFloat tableHeaderHeight;
-@property (nonatomic, strong) UISegmentedControl *tableSegmentedControl;
+@property (nonatomic, strong) TGButtonGroupSwitch *tableSegmentedControl;
 @property (nonatomic, strong) UIView *tableHeaderContainer;
 @property (nonatomic, strong) UIView *tableBottomBar;
 @property (nonatomic, strong) UIView *tableBottomBarLine;
@@ -246,7 +247,8 @@ static CGFloat TGTableScreenDetailLineHeight(TGTableTextStyle style) {
 			self.tableHeaderContainer = [[UIView alloc] init];
 		UIView *container = self.tableHeaderContainer;
 		container.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-		self.tableSegmentedControl.frame = CGRectMake(8, 6, width - 16, 32);
+		CGFloat switchHeight = [self.tableSegmentedControl sizeThatFits:CGSizeZero].height;
+		self.tableSegmentedControl.frame = CGRectMake(8, (44 - switchHeight) / 2, width - 16, switchHeight);
 		self.tableSegmentedControl.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 		lower.frame = CGRectMake(0, 44, width, lower.frame.size.height);
 		lower.autoresizingMask = UIViewAutoresizingFlexibleWidth;
@@ -292,20 +294,19 @@ static CGFloat TGTableScreenDetailLineHeight(TGTableTextStyle style) {
 		return;
 	}
 	if (!self.tableSegmentedControl) {
-		self.tableSegmentedControl = [[UISegmentedControl alloc] initWithItems:@[]];
+		self.tableSegmentedControl = [[TGButtonGroupSwitch alloc] initWithFrame:CGRectZero];
 		[self.tableSegmentedControl addTarget:self action:@selector(segmentedChanged:) forControlEvents:UIControlEventValueChanged];
 	}
-	[self.tableSegmentedControl removeAllSegments];
-	for (NSUInteger index = 0; index < titles.count; index++)
-		[self.tableSegmentedControl insertSegmentWithTitle:titles[index] atIndex:index animated:NO];
+	self.tableSegmentedControl.titles = titles;
 	self.tableSegmentedControl.selectedSegmentIndex = self.screen.segmentedSelected;
 	if (self.screen.segmentedInTop) {
-		self.tableSegmentedControl.frame = CGRectMake(0, 0, 260, 30);
+		CGSize size = [self.tableSegmentedControl sizeThatFits:CGSizeZero];
+		self.tableSegmentedControl.frame = CGRectMake(0, 0, size.width, size.height);
 		self.navigationItem.titleView = self.tableSegmentedControl;
 	}
 }
 
-- (void)segmentedChanged:(UISegmentedControl *)control {
+- (void)segmentedChanged:(TGButtonGroupSwitch *)control {
 	if (self.screen.segmentedAction)
 		self.screen.segmentedAction(control.selectedSegmentIndex);
 }
