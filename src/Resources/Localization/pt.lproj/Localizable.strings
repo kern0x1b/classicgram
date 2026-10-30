@@ -3976,3 +3976,4 @@ Você pode usar letras de a a z, números de 0 a 9 e sublinhados. O tamanho mín
 "Music.PlaybackSpeed" = "Playback Speed";
 "Toast.SettingReset" = "Setting %@ was invalid and has been reset";
 "Account.SlotInvalid" = "Telegram could not open your account because the saved account slot is not valid. Nothing has been changed.";
+"Account.ResetSelection" = "Reset account selection";

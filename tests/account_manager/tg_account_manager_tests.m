@@ -611,6 +611,39 @@ TGTestOutcome TGAccountManagerTestStoredSlotOpensOnlyWhenValid(void) {
 	return outcome;
 }
 
+TGTestOutcome TGAccountManagerTestRecoverSlotSelectionOpensSlotZeroOnlyAfterAnError(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	(void)[TGAccountManager shared];
+	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+
+	[defaults setInteger:7 forKey:@"TGAccountCurrentSlot"];
+	TGAccountManager *manager = [[TGAccountManager alloc] init];
+	[manager load];
+	TGTestExpectTrue(&outcome, [manager recoverSlotSelection],
+		"recovery runs when the stored slot is not valid");
+	TGTestExpectTrue(&outcome, manager.slotError == nil,
+		"and clears the error");
+	TGTestExpectEqualInteger(&outcome, manager.currentSlot, 0,
+		"and opens slot zero, which the user chose");
+	TGTestExpectEqualInteger(&outcome, [defaults integerForKey:@"TGAccountCurrentSlot"], 0,
+		"and the choice is written through the generated setter");
+	TGTestExpectTrue(&outcome, ![manager recoverSlotSelection],
+		"a second recovery does nothing");
+
+	[defaults setInteger:2 forKey:@"TGAccountCurrentSlot"];
+	manager = [[TGAccountManager alloc] init];
+	[manager load];
+	TGTestExpectTrue(&outcome, ![manager recoverSlotSelection],
+		"recovery is refused when there is no error");
+	TGTestExpectEqualInteger(&outcome, manager.currentSlot, 2,
+		"and the valid slot stays open");
+	TGTestExpectEqualInteger(&outcome, [defaults integerForKey:@"TGAccountCurrentSlot"], 2,
+		"and nothing is written");
+
+	[defaults removeObjectForKey:@"TGAccountCurrentSlot"];
+	return outcome;
+}
+
 TGTestOutcome TGAccountManagerTestScopeForSlotIsNilForNonPositiveSlot(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

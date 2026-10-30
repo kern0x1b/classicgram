@@ -4,6 +4,7 @@ AccessDenied.Location
 AccessDenied.Microphone
 AccessDenied.PhotosAndVideos
 AccessDenied.Title
+Account.ResetSelection
 Account.SlotInvalid
 AddContact.AddQR
 AddContact.SyncToPhone

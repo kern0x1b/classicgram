@@ -162,6 +162,15 @@ static NSString *const TGAccountRecordsKey = @"TGAccountRecords";
 		(long)self.currentSlot, (unsigned long)self.records.count);
 }
 
+- (BOOL)recoverSlotSelection {
+	if (!self.slotError)
+		return NO;
+	[TGPreferences setAccountCurrentSlot:0];
+	self.slotError = nil;
+	self.currentSlot = 0;
+	return YES;
+}
+
 - (void)saveIfChanged {
 	if (self.slotError)
 		return;

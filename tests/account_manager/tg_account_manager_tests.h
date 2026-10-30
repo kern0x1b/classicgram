@@ -33,5 +33,6 @@ TGTestOutcome TGAccountManagerTestHandleLogOutForgetsRecordAndReturnsNoWhenNoOth
 TGTestOutcome TGAccountManagerTestScopeForSlotIsNilForNonPositiveSlot(void);
 TGTestOutcome TGAccountManagerTestInvalidStoredSlotOpensNoAccount(void);
 TGTestOutcome TGAccountManagerTestStoredSlotOpensOnlyWhenValid(void);
+TGTestOutcome TGAccountManagerTestRecoverSlotSelectionOpensSlotZeroOnlyAfterAnError(void);
 
 #endif

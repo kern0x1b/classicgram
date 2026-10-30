@@ -2878,6 +2878,8 @@ int main(void) {
 				TGAccountManagerTestInvalidStoredSlotOpensNoAccount},
 			{"account_manager_stored_slot_opens_only_when_valid",
 				TGAccountManagerTestStoredSlotOpensOnlyWhenValid},
+			{"account_manager_recover_slot_selection_opens_slot_zero_only_after_an_error",
+				TGAccountManagerTestRecoverSlotSelectionOpensSlotZeroOnlyAfterAnError},
 			{"reachability_unreachable_maps_to_none",
 				TGReachabilityTestUnreachableMapsToNone},
 			{"reachability_reachable_wifi_maps_to_wifi",

@@ -14,6 +14,7 @@ extern const NSInteger kAccountSlotLimit;
 + (instancetype)shared;
 
 - (void)prepareForLaunch;
+- (BOOL)recoverSlotSelection;
 
 @property (nonatomic, readonly) NSArray *accounts;
 @property (nonatomic, readonly) NSInteger currentSlot;
