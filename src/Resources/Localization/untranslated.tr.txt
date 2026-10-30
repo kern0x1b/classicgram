@@ -4,6 +4,7 @@ AccessDenied.Location
 AccessDenied.Microphone
 AccessDenied.PhotosAndVideos
 AccessDenied.Title
+Account.SlotInvalid
 AddContact.AddQR
 AddContact.SyncToPhone
 AffiliateProgram.ActionCopyLink

@@ -3975,3 +3975,4 @@ Możesz używać liter a-z, cyfr 0-9 i podkreślników. Minimalna długość to 
 "ChatEvents.UnknownMemberName" = "a member";
 "Music.PlaybackSpeed" = "Playback Speed";
 "Toast.SettingReset" = "Setting %@ was invalid and has been reset";
+"Account.SlotInvalid" = "Telegram could not open your account because the saved account slot is not valid. Nothing has been changed.";

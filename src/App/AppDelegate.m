@@ -616,11 +616,29 @@ static void TGWatchForIncomingCalls(void) {
 	[TGSystemCall install];
 }
 
+- (void)showAccountSlotErrorUI {
+	UIViewController *controller = [[UIViewController alloc] init];
+	controller.view.backgroundColor = [UIColor whiteColor];
+	UILabel *label = [[UILabel alloc] initWithFrame:CGRectInset(self.window.bounds, 24.0f, 0.0f)];
+	label.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+	label.backgroundColor = [UIColor clearColor];
+	label.numberOfLines = 0;
+	label.textAlignment = NSTextAlignmentCenter;
+	label.text = TGStr_Account_SlotInvalid();
+	[controller.view addSubview:label];
+	self.window.rootViewController = controller;
+	[self.window makeKeyAndVisible];
+}
+
 - (void)buildWindowAndInitialUI {
 	if (self.window)
 		return;
 	self.window = [[UIWindow alloc] initWithFrame:[[UIScreen mainScreen] bounds]];
 	TGMarkLaunchStage(@"window created");
+	if ([TGAccountManager shared].slotError) {
+		[self showAccountSlotErrorUI];
+		return;
+	}
 	[TGLocalization shared];
 	TGAuthState knownState = [TGClient shared].authState;
 	BOOL wasSignedIn = [TGPreferences wasSignedIn];
@@ -748,7 +766,9 @@ static void TGWatchForIncomingCalls(void) {
 			[TGDiskCache sweep];
 		});
 
-	if (TGSafeMode) {
+	if (accounts.slotError) {
+		NSLog(@"TDLib not started: no account is opened");
+	} else if (TGSafeMode) {
 		TGTDLibStartDeferred = YES;
 		NSLog(@"TDLib start deferred: state=%d safeMode=1",
 			(int)application.applicationState);

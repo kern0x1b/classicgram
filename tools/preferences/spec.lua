@@ -29,7 +29,7 @@ function preferences()
             {name = "passcodeLastFailureAt", key = "TGPasscodeLastFailureAt", type = "double", default = 0, durable = true},
             {name = "passcodeLastFailureMonotonic", key = "TGPasscodeLastFailureMonotonic", type = "double", default = 0, durable = true},
             {name = "passcodeLegacyDigest", key = "TGPasscodeDigest", type = "string", durable = true},
-            {name = "accountCurrentSlot", key = "TGAccountCurrentSlot", type = "int", default = 0, durable = true},
+            {name = "accountCurrentSlot", key = "TGAccountCurrentSlot", type = "int", default = 0, durable = true, valid = {0, 1, 2}},
             {name = "lastEnabledProxyId", key = "TGLastEnabledProxyId", type = "int", default = 0},
             {name = "contactsSortByLastSeen", key = "TGContactsSortByLastSeen", type = "bool", default = true},
             {name = "builtinWallpaperName", key = "themeBuiltinWallpaper", type = "string"},
