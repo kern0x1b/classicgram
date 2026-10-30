@@ -41,16 +41,6 @@ static NSDictionary<NSString *, NSArray<Class> *> *TGChatRowsFlatExpectations(vo
 			@"serviceActor": @[NSString.class],
 			@"reactionChips": @[NSArray.class],
 			@"reactions": @[NSString.class],
-			@"richMessageBlocks": @[NSArray.class],
-			@"richMessageIsFull": @[NSNumber.class],
-			@"richMessageIsRtl": @[NSNumber.class],
-			@"richKicker": @[NSString.class],
-			@"richTitle": @[NSString.class],
-			@"richSubtitle": @[NSString.class],
-			@"richSnippet": @[NSString.class],
-			@"richCoverFileId": @[NSNumber.class, NSNull.class],
-			@"richCoverW": @[NSNumber.class, NSNull.class],
-			@"richCoverH": @[NSNumber.class, NSNull.class],
 		};
 	});
 	return table;

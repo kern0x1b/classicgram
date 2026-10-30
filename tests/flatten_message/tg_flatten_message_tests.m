@@ -1626,6 +1626,62 @@ TGTestOutcome TGFlattenMessageTestChecklistPresentationNamesCompleters(void) {
 	return outcome;
 }
 
+TGTestOutcome TGFlattenMessageTestRichPresentationReadsBlocks(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDMessage *rich = [TDMessage objectWithJSON:@{
+		@"@type" : @"message",
+		@"id" : @5000000080,
+		@"is_outgoing" : @NO,
+		@"date" : @1700000080,
+		@"content" : @{
+			@"@type" : @"messageRichMessage",
+			@"message" : @{
+				@"@type" : @"richMessage",
+				@"blocks" : @[
+					@{@"@type" : @"pageBlockKicker", @"kicker" : @{@"@type" : @"richTextPlain", @"text" : @"Digest"}},
+					@{@"@type" : @"pageBlockTitle", @"title" : @{@"@type" : @"richTextPlain", @"text" : @"Morning"}},
+					@{@"@type" : @"pageBlockSubtitle", @"subtitle" : @{@"@type" : @"richTextPlain", @"text" : @"Sub"}},
+					@{@"@type" : @"pageBlockParagraph", @"text" : @{@"@type" : @"richTextPlain", @"text" : @"One"}},
+					@{
+						@"@type" : @"pageBlockPhoto",
+						@"photo" : @{@"@type" : @"photo", @"sizes" : @[
+							@{@"@type" : @"photoSize", @"photo" : @{@"@type" : @"file", @"id" : @112}, @"width" : @400, @"height" : @300},
+							@{@"@type" : @"photoSize", @"photo" : @{@"@type" : @"file", @"id" : @555}, @"width" : @800, @"height" : @600},
+						]},
+						@"caption" : @{
+							@"@type" : @"pageBlockCaption",
+							@"text" : @{@"@type" : @"richTextPlain", @"text" : @""},
+							@"credit" : @{@"@type" : @"richTextPlain", @"text" : @""},
+						},
+						@"url" : @"",
+						@"has_spoiler" : @NO,
+					},
+					@{@"@type" : @"pageBlockParagraph", @"text" : @{@"@type" : @"richTextPlain", @"text" : @"Two"}},
+				],
+				@"is_rtl" : @NO,
+				@"is_full" : @NO,
+			},
+		},
+	}];
+	TGMessagePresentation *presented = [TGMessagePresentation presentationOfFlat:@{TGMessageModelKey : rich} context:TGFlattenMessageTestContext()];
+	TGTestExpectTrue(&outcome, [presented.richKicker isEqualToString:@"Digest"] && [presented.richTitle isEqualToString:@"Morning"] &&
+		[presented.richSubtitle isEqualToString:@"Sub"],
+		"a rich message's kicker, title and subtitle must come from its page blocks");
+	TGTestExpectTrue(&outcome, [presented.richSnippet isEqualToString:@"One  Two"],
+		"a rich message's snippet must join its paragraphs with two spaces");
+	TGTestExpectEqualLongLong(&outcome, presented.richCoverFileId.longLongValue, 555,
+		"a rich message's cover must be the file of its largest photo size");
+	TGTestExpectTrue(&outcome, presented.richCoverW.integerValue == 800 && presented.richCoverH.integerValue == 600,
+		"a rich message's cover must report the size of its largest photo size");
+	TGTestExpectTrue(&outcome, !presented.richMessageIsFull && !presented.richMessageIsRtl && presented.richMessageBlocks.count == 6,
+		"a rich message that is not full must keep its flags and all of its blocks");
+	TGTestExpectTrue(&outcome, [TGRichMessageTitle(rich.content) isEqualToString:@"Morning"],
+		"the title the chat list and the quote read must be the title the presentation reads");
+
+	return outcome;
+}
+
 TGTestOutcome TGFlattenMessageTestSendErrorMessageReadsSlowModeFromChatsById(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

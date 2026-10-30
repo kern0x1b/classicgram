@@ -451,6 +451,8 @@ int main(void) {
 				TGFlattenMessageTestPresentationDeadlinesUseContextNow},
 			{"flatten_message_presentation_checklist_names_completers",
 				TGFlattenMessageTestChecklistPresentationNamesCompleters},
+			{"flatten_message_presentation_rich_message_reads_blocks",
+				TGFlattenMessageTestRichPresentationReadsBlocks},
 			{"flatten_message_flattens_slot_machine_dice",
 				TGFlattenMessageTestFlattensSlotMachineDice},
 			{"flatten_message_flattens_sender_identity",

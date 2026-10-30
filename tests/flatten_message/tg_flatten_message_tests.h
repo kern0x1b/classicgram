@@ -29,6 +29,7 @@ TGTestOutcome TGFlattenMessageTestFlattensChannelPostComments(void);
 TGTestOutcome TGFlattenMessageTestFlattensMessageEffectId(void);
 TGTestOutcome TGFlattenMessageTestPresentationDeadlinesUseContextNow(void);
 TGTestOutcome TGFlattenMessageTestChecklistPresentationNamesCompleters(void);
+TGTestOutcome TGFlattenMessageTestRichPresentationReadsBlocks(void);
 TGTestOutcome TGFlattenMessageTestFlattensSlotMachineDice(void);
 TGTestOutcome TGFlattenMessageTestFlattensSenderIdentity(void);
 TGTestOutcome TGFlattenMessageTestFlattensSchedulingState(void);

@@ -936,59 +936,6 @@ static NSString *TGReplyOriginName(TGFlattenContext *context, TDMessageOrigin *o
 	return signature.length ? signature : nil;
 }
 
-static NSDictionary *TGRichMessageSummary(NSArray<TDPageBlock *> *blocks) {
-	NSString *kicker = nil, *title = nil, *subtitle = nil;
-	NSMutableString *snippet = [NSMutableString string];
-	NSNumber *coverFileId = nil, *coverW = nil, *coverH = nil;
-
-	for (TDPageBlock *block in blocks) {
-		if (block.kind == TDPageBlockKindPageBlockPhoto || block.kind == TDPageBlockKindPageBlockCover) {
-			NSNumber *fileId = TGPageMediaFileId(block);
-			if (!coverFileId && fileId.longLongValue != 0) {
-				NSInteger width = 0, height = 0;
-				TGPageMediaSize(block, &width, &height);
-				coverFileId = fileId;
-				coverW = @(width);
-				coverH = @(height);
-			}
-			continue;
-		}
-		if (![kicker length] && block.kind == TDPageBlockKindPageBlockKicker) {
-			kicker = TGPageBlockPlainText(block);
-			continue;
-		}
-		if (![title length] && block.kind == TDPageBlockKindPageBlockTitle) {
-			title = TGPageBlockPlainText(block);
-			continue;
-		}
-		if (![subtitle length] && block.kind == TDPageBlockKindPageBlockSubtitle) {
-			subtitle = TGPageBlockPlainText(block);
-			continue;
-		}
-		BOOL snippetKind = block.kind == TDPageBlockKindPageBlockParagraph || block.kind == TDPageBlockKindPageBlockHeader ||
-			block.kind == TDPageBlockKindPageBlockSubheader || block.kind == TDPageBlockKindPageBlockBlockQuote ||
-			block.kind == TDPageBlockKindPageBlockPullQuote || block.kind == TDPageBlockKindPageBlockFooter;
-		if (TGFlattenLength(snippet) < 240 && snippetKind) {
-			NSString *text = TGPageBlockPlainText(block);
-			if (TGFlattenLength(text)) {
-				if (TGFlattenLength(snippet))
-					[snippet appendString:@"  "];
-				[snippet appendString:text];
-			}
-		}
-	}
-
-	return @{
-		@"kicker" : kicker ?: @"",
-		@"title" : title ?: @"",
-		@"subtitle" : subtitle ?: @"",
-		@"snippet" : snippet,
-		@"coverFileId" : coverFileId ?: (id)[NSNull null],
-		@"coverW" : coverW ?: (id)[NSNull null],
-		@"coverH" : coverH ?: (id)[NSNull null],
-	};
-}
-
 NSString *TGMessagePreview(NSDictionary *message, TGFlattenContext *context) {
 	NSDictionary *content = TGFlattenDictOf(message)[@"content"];
 	NSString *ctype = TGFlattenStringOf(TGFlattenDictOf(content)[@"@type"]);
@@ -1129,10 +1076,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	NSNumber *paidMediaStarCount = @0;
 	BOOL serviceNamesAuthor = NO;
 	NSString *audioTitle = nil, *audioPerformer = nil;
-	NSArray *richBlocks = nil;
-	NSString *richKicker = nil, *richTitle = nil, *richSubtitle = nil, *richSnippet = nil;
-	NSNumber *richCoverFileId = nil, *richCoverW = nil, *richCoverH = nil;
-	BOOL richIsFull = YES, richIsRtl = NO;
 
 	int64_t actorId = TGServiceSenderId(TGFlattenDictOf(m)[@"sender_id"]);
 	NSString *knownActor = actorId
@@ -1404,24 +1347,7 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 				break;
 			}
 			case TDMessageContentKindMessageRichMessage: {
-				TDRichMessage *rich = [TDMessageRichMessage objectWithJSON:content].message;
-				richBlocks = rich.blocks ?: @[];
-				richIsFull = rich.isFull || ![richBlocks count];
-				richIsRtl = rich.isRtl;
-				NSDictionary *summary = TGRichMessageSummary(richBlocks);
-				richKicker = [TGFlattenStringOf(TGFlattenDictOf(summary)[@"kicker"]) length] ? TGFlattenDictOf(summary)[@"kicker"] : nil;
-				richTitle = [TGFlattenStringOf(TGFlattenDictOf(summary)[@"title"]) length] ? TGFlattenDictOf(summary)[@"title"] : nil;
-				richSubtitle = [TGFlattenStringOf(TGFlattenDictOf(summary)[@"subtitle"]) length] ? TGFlattenDictOf(summary)[@"subtitle"] : nil;
-				richSnippet = [TGFlattenStringOf(TGFlattenDictOf(summary)[@"snippet"]) length] ? TGFlattenDictOf(summary)[@"snippet"] : nil;
-				richCoverFileId = [TGFlattenDictOf(summary)[@"coverFileId"] isKindOfClass:NSNumber.class]
-					? TGFlattenDictOf(summary)[@"coverFileId"]
-					: nil;
-				richCoverW = [TGFlattenDictOf(summary)[@"coverW"] isKindOfClass:NSNumber.class]
-					? TGFlattenDictOf(summary)[@"coverW"]
-					: nil;
-				richCoverH = [TGFlattenDictOf(summary)[@"coverH"] isKindOfClass:NSNumber.class]
-					? TGFlattenDictOf(summary)[@"coverH"]
-					: nil;
+				NSString *richTitle = TGRichMessageTitle([TDMessageRichMessage objectWithJSON:content]);
 				extra = TGFlattenLength(richTitle) ? richTitle : TGStr_Attachment_Article();
 				break;
 			}
@@ -1620,17 +1546,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 
 		@"reactionChips" : reactionChips,
 		@"reactions" : context.reactionSummary ? (context.reactionSummary(reactionChips) ?: @"") : @"",
-
-		@"richMessageBlocks" : richBlocks ?: @[],
-		@"richMessageIsFull" : @(richIsFull),
-		@"richMessageIsRtl" : @(richIsRtl),
-		@"richKicker" : richKicker ?: @"",
-		@"richTitle" : richTitle ?: @"",
-		@"richSubtitle" : richSubtitle ?: @"",
-		@"richSnippet" : richSnippet ?: @"",
-		@"richCoverFileId" : richCoverFileId ?: (id)[NSNull null],
-		@"richCoverW" : richCoverW ?: (id)[NSNull null],
-		@"richCoverH" : richCoverH ?: (id)[NSNull null],
 	};
 
 	return flat;

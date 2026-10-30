@@ -921,12 +921,10 @@
 }
 
 - (void)openRichMessage:(TGMessagePresentation *)m {
-	NSArray *blocks = [m.flat[@"richMessageBlocks"] isKindOfClass:NSArray.class]
-		? m.flat[@"richMessageBlocks"]
-		: @[];
-	NSString *title = m.flat[@"richTitle"];
+	NSArray *blocks = m.richMessageBlocks;
+	NSString *title = m.richTitle;
 
-	if ([m.flat[@"richMessageIsFull"] boolValue] || ![m.flat[@"id"] isKindOfClass:NSNumber.class]) {
+	if (m.richMessageIsFull || ![m.flat[@"id"] isKindOfClass:NSNumber.class]) {
 		[self pushRichMessageReaderWithBlocks:blocks title:title];
 		return;
 	}

@@ -3,6 +3,7 @@
 #import "TDLib.h"
 #import "TGStrings.h"
 #import "TGFlattenMessage.h"
+#import "TGPageBlocks.h"
 
 static TDChecklist *TGChecklistOf(TDMessageContent *content) {
 	return [content isKindOfClass:TDMessageChecklist.class] ? ((TDMessageChecklist *)content).list : nil;
@@ -28,6 +29,49 @@ static NSArray *TGChecklistTaskDictionaries(TDChecklist *list, TGFlattenContext 
 		}];
 	}
 	return tasks;
+}
+
+static TDRichMessage *TGRichMessageOf(TDMessageContent *content) {
+	return [content isKindOfClass:TDMessageRichMessage.class] ? ((TDMessageRichMessage *)content).message : nil;
+}
+
+static NSString *TGRichBlockText(NSArray<TDPageBlock *> *blocks, TDPageBlockKind kind) {
+	for (TDPageBlock *block in blocks) {
+		NSString *text = block.kind == kind ? TGPageBlockPlainText(block) : nil;
+		if (text.length)
+			return text;
+	}
+	return @"";
+}
+
+static BOOL TGRichSnippetKind(TDPageBlockKind kind) {
+	return kind == TDPageBlockKindPageBlockParagraph || kind == TDPageBlockKindPageBlockHeader ||
+		kind == TDPageBlockKindPageBlockSubheader || kind == TDPageBlockKindPageBlockBlockQuote ||
+		kind == TDPageBlockKindPageBlockPullQuote || kind == TDPageBlockKindPageBlockFooter;
+}
+
+static NSString *TGRichSnippet(NSArray<TDPageBlock *> *blocks) {
+	NSMutableString *snippet = [NSMutableString string];
+	for (TDPageBlock *block in blocks) {
+		if (snippet.length >= 240 || !TGRichSnippetKind(block.kind))
+			continue;
+		NSString *text = TGPageBlockPlainText(block);
+		if (!text.length)
+			continue;
+		if (snippet.length)
+			[snippet appendString:@"  "];
+		[snippet appendString:text];
+	}
+	return snippet;
+}
+
+static TDPageBlock *TGRichCoverBlock(NSArray<TDPageBlock *> *blocks) {
+	for (TDPageBlock *block in blocks) {
+		BOOL media = block.kind == TDPageBlockKindPageBlockPhoto || block.kind == TDPageBlockKindPageBlockCover;
+		if (media && TGPageMediaFileId(block).longLongValue)
+			return block;
+	}
+	return nil;
 }
 
 static BOOL TGContentHasSpoiler(TDMessageContent *content) {
@@ -65,6 +109,10 @@ NSString *TGServiceGroupCallTitle(TDMessageGroupCall *call, BOOL mine) {
 				: TGStr_Chat_CallMessage_IncomingGroupCall();
 }
 
+NSString *TGRichMessageTitle(TDMessageContent *content) {
+	return TGRichBlockText(TGRichMessageOf(content).blocks, TDPageBlockKindPageBlockTitle);
+}
+
 @implementation TGMessagePresentation
 
 + (nullable instancetype)presentationOfFlat:(nullable NSDictionary *)flat context:(TGFlattenContext *)context {
@@ -82,6 +130,22 @@ NSString *TGServiceGroupCallTitle(TDMessageGroupCall *call, BOOL mine) {
 			: 0;
 		TDChecklist *checklist = TGChecklistOf(message.content);
 		_checklistTasks = checklist ? TGChecklistTaskDictionaries(checklist, context) : nil;
+		TDRichMessage *rich = TGRichMessageOf(message.content);
+		_richMessageBlocks = rich.blocks ?: @[];
+		_richMessageIsFull = rich ? (rich.isFull || !_richMessageBlocks.count) : YES;
+		_richMessageIsRtl = rich.isRtl;
+		_richKicker = TGRichBlockText(_richMessageBlocks, TDPageBlockKindPageBlockKicker);
+		_richTitle = TGRichMessageTitle(message.content);
+		_richSubtitle = TGRichBlockText(_richMessageBlocks, TDPageBlockKindPageBlockSubtitle);
+		_richSnippet = TGRichSnippet(_richMessageBlocks);
+		TDPageBlock *cover = TGRichCoverBlock(_richMessageBlocks);
+		if (cover) {
+			NSInteger width = 0, height = 0;
+			TGPageMediaSize(cover, &width, &height);
+			_richCoverFileId = TGPageMediaFileId(cover);
+			_richCoverW = @(width);
+			_richCoverH = @(height);
+		}
 		_hasSpoiler = TGContentHasSpoiler(message.content) ||
 			(message.restrictionInfo.hasSensitiveContent && !context.ignoresSensitiveContentRestrictions);
 	}

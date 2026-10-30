@@ -98,9 +98,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	if ([kind isEqualToString:@"messageInvoice"])
 		return TGStr_Watch_Message_Invoice();
 	if ([kind isEqualToString:@"messageRichMessage"]) {
-		NSString *title = [original[@"richTitle"] isKindOfClass:NSString.class]
-			? original[@"richTitle"]
-			: @"";
+		NSString *title = TGRichMessageTitle(TGMessageModel(original).content);
 		return title.length ? title : TGStr_Attachment_Article();
 	}
 	if ([kind hasPrefix:@"messageExpired"])

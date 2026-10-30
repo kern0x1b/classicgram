@@ -1062,17 +1062,15 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 }
 
 - (NSDictionary *)richPreviewDictFor:(TGMessagePresentation *)m {
-	NSNumber *coverFileId = [m.flat[@"richCoverFileId"] isKindOfClass:NSNumber.class]
-		? m.flat[@"richCoverFileId"]
-		: nil;
-	NSString *subtitle = [m.flat[@"richSubtitle"] isKindOfClass:NSString.class] ? m.flat[@"richSubtitle"] : @"";
-	NSString *snippet = [m.flat[@"richSnippet"] isKindOfClass:NSString.class] ? m.flat[@"richSnippet"] : @"";
+	NSNumber *coverFileId = m.richCoverFileId;
+	NSString *subtitle = m.richSubtitle;
+	NSString *snippet = m.richSnippet;
 	int64_t messageId = m.message.identifier;
 	return @{
 		@"url" : [NSString stringWithFormat:@"tg-rich-message:%lld", messageId],
-		@"siteName" : m.flat[@"richKicker"] ?: @"",
-		@"title" : [m.flat[@"richTitle"] length] ? m.flat[@"richTitle"]
-											: TGStr_Attachment_Article(),
+		@"siteName" : m.richKicker,
+		@"title" : m.richTitle.length ? m.richTitle
+									  : TGStr_Attachment_Article(),
 		@"description" : subtitle.length
 			? [NSString stringWithFormat:@"%@\n%@", subtitle, snippet]
 			: snippet,
@@ -1095,8 +1093,8 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	for (TGMessagePresentation *m in self.messages) {
 		if (![m.message.content.typeName isEqualToString:@"messageRichMessage"])
 			continue;
-		NSNumber *photo = m.flat[@"richCoverFileId"];
-		if (![photo isKindOfClass:NSNumber.class] || photo.integerValue == 0)
+		NSNumber *photo = m.richCoverFileId;
+		if (!photo || photo.integerValue == 0)
 			continue;
 		if (self.images[photo] || [self.imagesRequested containsObject:photo])
 			continue;

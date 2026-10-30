@@ -4,12 +4,14 @@ NS_ASSUME_NONNULL_BEGIN
 
 @class TDMessage;
 @class TDMessageCall;
+@class TDMessageContent;
 @class TDLocation;
 @class TDMessageGroupCall;
 @class TGFlattenContext;
 
 NSString *TGServiceCallTitle(TDMessageCall *call, BOOL mine);
 NSString *TGServiceGroupCallTitle(TDMessageGroupCall *call, BOOL mine);
+NSString *TGRichMessageTitle(TDMessageContent *content);
 
 @interface TGMessagePresentation : NSObject
 
@@ -26,6 +28,16 @@ NSString *TGServiceGroupCallTitle(TDMessageGroupCall *call, BOOL mine);
 @property (nonatomic, readonly) BOOL checklistOthersCanAdd;
 @property (nonatomic, readonly) BOOL checklistOthersCanMark;
 @property (nonatomic, readonly, nullable) NSArray *checklistTasks;
+@property (nonatomic, readonly) NSArray *richMessageBlocks;
+@property (nonatomic, readonly) BOOL richMessageIsFull;
+@property (nonatomic, readonly) BOOL richMessageIsRtl;
+@property (nonatomic, readonly) NSString *richKicker;
+@property (nonatomic, readonly) NSString *richTitle;
+@property (nonatomic, readonly) NSString *richSubtitle;
+@property (nonatomic, readonly) NSString *richSnippet;
+@property (nonatomic, readonly, nullable) NSNumber *richCoverFileId;
+@property (nonatomic, readonly, nullable) NSNumber *richCoverW;
+@property (nonatomic, readonly, nullable) NSNumber *richCoverH;
 @property (nonatomic, readonly) BOOL hasSpoiler;
 @property (nonatomic, readonly, nullable) NSString *restrictionReason;
 @property (nonatomic, readonly, nullable) NSDictionary *minithumbnail;

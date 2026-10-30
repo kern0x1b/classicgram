@@ -172,29 +172,17 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 			return [[TGCallContent alloc] initWithState:callState isGroupCall:isGroupCall];
 		}
 		case TGMessageContentKindRichMessage: {
-			NSNumber *coverFileId = [flat[@"richCoverFileId"] isKindOfClass:NSNumber.class]
-				? flat[@"richCoverFileId"]
-				: nil;
-			NSNumber *coverW = [flat[@"richCoverW"] isKindOfClass:NSNumber.class]
-				? flat[@"richCoverW"]
-				: nil;
-			NSNumber *coverH = [flat[@"richCoverH"] isKindOfClass:NSNumber.class]
-				? flat[@"richCoverH"]
-				: nil;
-			NSArray *rawBlocks = [flat[@"richMessageBlocks"] isKindOfClass:NSArray.class]
-				? flat[@"richMessageBlocks"]
-				: @[];
 			TGRichMessageContent *richMessageContent = [TGRichMessageContent alloc];
-			return [richMessageContent initWithRawBlocks:rawBlocks
-											  isFullView:[flat[@"richMessageIsFull"] boolValue]
-										   isRightToLeft:[flat[@"richMessageIsRtl"] boolValue]
-												  kicker:flat[@"richKicker"] ?: @""
-												   title:flat[@"richTitle"] ?: @""
-												subtitle:flat[@"richSubtitle"] ?: @""
-												 snippet:flat[@"richSnippet"] ?: @""
-											 coverFileId:coverFileId ? coverFileId.longLongValue : 0
-											  coverWidth:coverW ? coverW.integerValue : 0
-											 coverHeight:coverH ? coverH.integerValue : 0];
+			return [richMessageContent initWithRawBlocks:presentation.richMessageBlocks
+											  isFullView:presentation.richMessageIsFull
+										   isRightToLeft:presentation.richMessageIsRtl
+												  kicker:presentation.richKicker
+												   title:presentation.richTitle
+												subtitle:presentation.richSubtitle
+												 snippet:presentation.richSnippet
+											 coverFileId:presentation.richCoverFileId.longLongValue
+											  coverWidth:presentation.richCoverW.integerValue
+											 coverHeight:presentation.richCoverH.integerValue];
 		}
 		case TGMessageContentKindPoll: {
 			TDPoll *poll = TGMessagePoll(flat);
