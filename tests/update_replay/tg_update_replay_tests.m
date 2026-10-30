@@ -16,7 +16,7 @@ static NSArray<NSNumber *> *TGUpdateReplayUserIds(void) {
 
 static TGTestOutcome TGUpdateReplayFixturesAreTdJsonUpdates(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
-	for (NSString *name in @[@"login", @"new_chat_private", @"update_user_ada", @"chat_gap", @"supergroup_replace"]) {
+	for (NSString *name in @[@"login", @"new_chat_private", @"update_user_ada", @"chat_gap", @"supergroup_replace", @"user_status_offline"]) {
 		NSArray<NSString *> *lines = TGReplayFixture(name);
 		TGTestExpectTrue(&outcome, lines.count > 0, "a replay fixture holds at least one update");
 		for (NSString *line in lines) {
@@ -24,6 +24,9 @@ static TGTestOutcome TGUpdateReplayFixturesAreTdJsonUpdates(void) {
 			id object = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
 			TGTestExpectTrue(&outcome, [object isKindOfClass:NSDictionary.class] && [object[@"@type"] isKindOfClass:NSString.class],
 				"every replay fixture line is a td_json update object with an @type");
+			TDError *decodeError = nil;
+			TGTestExpectTrue(&outcome, [TDUpdate objectWithJSON:object error:&decodeError] != nil,
+				"every replay fixture line decodes through the TDLib schema");
 		}
 	}
 	return outcome;
@@ -331,13 +334,14 @@ static TGTestOutcome TGUpdateReplayMalformedChatUpdatesAreReported(void) {
 	];
 	__block NSMutableArray<NSString *> *decodeFaults = [NSMutableArray array];
 	__block NSUInteger posts = 0;
-	TGClient *client = TGReplayNewClient();
-	TGReplayApply(client, TGReplayFixture(@"login"), TGReplayInsertThroughHandler,
-		TGUpdateReplayChatIds(), TGUpdateReplayUserIds(), &outcome);
 	TGNotificationCatalogSetFaultHandler(^(TGNotificationCatalogFaultKind kind, NSString *notification, NSString *field, NSString *reason) {
 		if (kind == TGNotificationCatalogFaultDecode)
 			[decodeFaults addObject:notification];
 	});
+	TGClient *client = TGReplayNewClient();
+	TGReplayApply(client, TGReplayFixture(@"login"), TGReplayInsertThroughHandler,
+		TGUpdateReplayChatIds(), TGUpdateReplayUserIds(), &outcome);
+	TGTestExpectEqualInteger(&outcome, [decodeFaults count], 0, "the login fixture decodes without a decode fault");
 	NSMutableArray *tokens = [NSMutableArray array];
 	for (NSString *name in names)
 		[tokens addObject:[[NSNotificationCenter defaultCenter] addObserverForName:name object:nil queue:nil
