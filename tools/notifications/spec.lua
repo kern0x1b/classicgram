@@ -177,9 +177,21 @@ function entries()
         {name = "UIApplicationWillChangeStatusBarOrientationNotification", system = true, class = "TGApplicationWillChangeStatusBarOrientation"},
         {name = "UIApplicationWillEnterForegroundNotification", system = true, class = "TGApplicationWillEnterForeground"},
         {name = "UIApplicationWillTerminateNotification", system = true, class = "TGApplicationWillTerminate"},
-        {name = "UIKeyboardWillChangeFrameNotification", system = true, class = "TGKeyboardWillChangeFrame"},
-        {name = "UIKeyboardWillHideNotification", system = true, class = "TGKeyboardWillHide"},
-        {name = "UIKeyboardWillShowNotification", system = true, class = "TGKeyboardWillShow"},
+        {name = "UIKeyboardWillChangeFrameNotification", system = true, class = "TGKeyboardWillChangeFrame", fields = {
+            {name = "frame", key = "UIKeyboardFrameEndUserInfoKey", type = "rect"},
+            {name = "duration", key = "UIKeyboardAnimationDurationUserInfoKey", type = "double"},
+            {name = "curve", key = "UIKeyboardAnimationCurveUserInfoKey", type = "number", optional = true},
+        }},
+        {name = "UIKeyboardWillHideNotification", system = true, class = "TGKeyboardWillHide", fields = {
+            {name = "frame", key = "UIKeyboardFrameEndUserInfoKey", type = "rect"},
+            {name = "duration", key = "UIKeyboardAnimationDurationUserInfoKey", type = "double"},
+            {name = "curve", key = "UIKeyboardAnimationCurveUserInfoKey", type = "number", optional = true},
+        }},
+        {name = "UIKeyboardWillShowNotification", system = true, class = "TGKeyboardWillShow", fields = {
+            {name = "frame", key = "UIKeyboardFrameEndUserInfoKey", type = "rect"},
+            {name = "duration", key = "UIKeyboardAnimationDurationUserInfoKey", type = "double"},
+            {name = "curve", key = "UIKeyboardAnimationCurveUserInfoKey", type = "number", optional = true},
+        }},
         {name = "AVPlayerItemDidPlayToEndTimeNotification", unsupported = "AVFoundation name, read raw; not modelled yet"},
         {name = "MPMoviePlayerPlaybackDidFinishNotification", unsupported = "MediaPlayer name, read raw; not modelled yet"},
     }

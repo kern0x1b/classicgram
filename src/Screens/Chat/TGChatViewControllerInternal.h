@@ -743,11 +743,15 @@ BOOL TGChatIsPad(void);
 
 @end
 
+@class TGKeyboardWillChangeFramePayload;
+@class TGKeyboardWillHidePayload;
+@class TGKeyboardWillShowPayload;
+
 @interface TGChatViewController (Keyboard)
 
-- (void)keyboardWillShow:(NSNotification *)note;
-- (void)keyboardWillHide:(NSNotification *)note;
-- (void)keyboardWillChangeFrame:(NSNotification *)note;
+- (void)keyboardWillShow:(TGKeyboardWillShowPayload *)payload;
+- (void)keyboardWillHide:(TGKeyboardWillHidePayload *)payload;
+- (void)keyboardWillChangeFrame:(TGKeyboardWillChangeFramePayload *)payload;
 - (void)layoutChatStackAnimated:(BOOL)animated duration:(NSTimeInterval)duration curve:(UIViewAnimationCurve)curve;
 - (void)shiftForKeyboardHeight:(CGFloat)height;
 

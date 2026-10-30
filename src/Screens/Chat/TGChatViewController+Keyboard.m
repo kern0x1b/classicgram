@@ -1,4 +1,5 @@
 #import "TGChatViewController.h"
+#import "TGNotificationCatalog.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGStickerPanelView.h"
 #import "TGStickerSuggestionStrip.h"
@@ -7,16 +8,14 @@
 
 @implementation TGChatViewController (Keyboard)
 
-- (void)adoptKeyboardTiming:(NSNotification *)note {
-	NSNumber *duration = note.userInfo[UIKeyboardAnimationDurationUserInfoKey];
-	NSNumber *curve = note.userInfo[UIKeyboardAnimationCurveUserInfoKey];
-	self.keyboardDuration = duration ? duration.doubleValue : 0.25;
+- (void)adoptKeyboardDuration:(NSTimeInterval)duration curve:(NSNumber *)curve {
+	self.keyboardDuration = duration;
 	self.keyboardCurve = curve ? (UIViewAnimationCurve)curve.integerValue
 							   : UIViewAnimationCurveEaseInOut;
 }
 
-- (void)keyboardWillShow:(NSNotification *)note {
-	CGRect kb = [[note.userInfo objectForKey:UIKeyboardFrameEndUserInfoKey] CGRectValue];
+- (void)keyboardWillShow:(TGKeyboardWillShowPayload *)payload {
+	CGRect kb = payload.frame;
 	CGRect viewBounds = self.view.bounds;
 	[TGStickerPanelView noteSystemKeyboardHeight:MIN(kb.size.width, kb.size.height)
 									   landscape:(viewBounds.size.width > viewBounds.size.height)];
@@ -26,26 +25,26 @@
 		self.stickerPanel = nil;
 	}
 	self.keyboardOnScreen = YES;
-	[self adoptKeyboardTiming:note];
+	[self adoptKeyboardDuration:payload.duration curve:payload.curve];
 	[self shiftForKeyboardHeight:kb.size.height];
 }
 
-- (void)keyboardWillHide:(NSNotification *)note {
+- (void)keyboardWillHide:(TGKeyboardWillHidePayload *)payload {
 	self.keyboardOnScreen = NO;
-	[self adoptKeyboardTiming:note];
+	[self adoptKeyboardDuration:payload.duration curve:payload.curve];
 
 	[self shiftForKeyboardHeight:[self stickerPanelDockHeight]];
 }
 
-- (void)keyboardWillChangeFrame:(NSNotification *)note {
+- (void)keyboardWillChangeFrame:(TGKeyboardWillChangeFramePayload *)payload {
 	if (!self.keyboardOnScreen)
 		return;
 
-	CGRect kb = [[note.userInfo objectForKey:UIKeyboardFrameEndUserInfoKey] CGRectValue];
+	CGRect kb = payload.frame;
 	CGRect viewBounds = self.view.bounds;
 	[TGStickerPanelView noteSystemKeyboardHeight:MIN(kb.size.width, kb.size.height)
 									   landscape:(viewBounds.size.width > viewBounds.size.height)];
-	[self adoptKeyboardTiming:note];
+	[self adoptKeyboardDuration:payload.duration curve:payload.curve];
 	[self shiftForKeyboardHeight:kb.size.height];
 }
 

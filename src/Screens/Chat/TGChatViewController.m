@@ -1,4 +1,5 @@
 #import "TGClient+ChatManagement.h"
+#import "TGNotificationCatalog.h"
 #import "TGPollUpdateMerge.h"
 #import "TGChatViewController.h"
 #import "TDMessageEffect.h"
@@ -468,36 +469,24 @@ NSString *TGFormatByteCount(long long bytes) {
 					[strongSelf hasScheduledMessagesChanged:note];
 				}];
 
-	self.keyboardWillShowObserverToken = [centre
-		addObserverForName:UIKeyboardWillShowNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf keyboardWillShow:note];
-				}];
-	self.keyboardWillHideObserverToken = [centre
-		addObserverForName:UIKeyboardWillHideNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf keyboardWillHide:note];
-				}];
-	self.keyboardWillChangeFrameObserverToken = [centre
-		addObserverForName:UIKeyboardWillChangeFrameNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf keyboardWillChangeFrame:note];
-				}];
+	self.keyboardWillShowObserverToken = [TGKeyboardWillShow observe:^(TGKeyboardWillShowPayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf keyboardWillShow:payload];
+	}];
+	self.keyboardWillHideObserverToken = [TGKeyboardWillHide observe:^(TGKeyboardWillHidePayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf keyboardWillHide:payload];
+	}];
+	self.keyboardWillChangeFrameObserverToken = [TGKeyboardWillChangeFrame observe:^(TGKeyboardWillChangeFramePayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf keyboardWillChangeFrame:payload];
+	}];
 
 	self.backgroundFlushDraftObserverToken = [centre
 		addObserverForName:UIApplicationDidEnterBackgroundNotification

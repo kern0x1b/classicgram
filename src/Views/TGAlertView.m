@@ -1,4 +1,5 @@
 #import "TGAlertView.h"
+#import "TGNotificationCatalog.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import <QuartzCore/QuartzCore.h>
@@ -461,26 +462,18 @@ static void TGAlertPanelAddRoundedRect(CGContextRef context, CGRect rect, CGFloa
 	[host addSubview:_panelHost];
 
 	__weak typeof(self) weakSelf = self;
-	self.keyboardWillShowObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:UIKeyboardWillShowNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf panelKeyboardChanged:note];
-				}];
-	self.keyboardWillHideObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:UIKeyboardWillHideNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf panelKeyboardChanged:note];
-				}];
+	self.keyboardWillShowObserverToken = [TGKeyboardWillShow observe:^(TGKeyboardWillShowPayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf panelKeyboardWillShow:payload];
+	}];
+	self.keyboardWillHideObserverToken = [TGKeyboardWillHide observe:^(TGKeyboardWillHidePayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf panelKeyboardWillHide:payload];
+	}];
 	self.statusBarOrientationObserverToken = [[NSNotificationCenter defaultCenter]
 		addObserverForName:UIApplicationDidChangeStatusBarOrientationNotification
 					object:nil
@@ -517,20 +510,21 @@ static void TGAlertPanelAddRoundedRect(CGContextRef context, CGRect rect, CGFloa
 	[_panelButtons addObject:button];
 }
 
-- (void)panelKeyboardChanged:(NSNotification *)notification {
+- (void)panelKeyboardWillShow:(TGKeyboardWillShowPayload *)payload {
+	CGRect frame = [_panelHost convertRect:payload.frame fromView:nil];
+	[self applyPanelKeyboardHeight:MAX(0.0f, CGRectGetHeight(_panelHost.bounds) - CGRectGetMinY(frame)) duration:payload.duration];
+}
+
+- (void)panelKeyboardWillHide:(TGKeyboardWillHidePayload *)payload {
+	[self applyPanelKeyboardHeight:0.0f duration:payload.duration];
+}
+
+- (void)applyPanelKeyboardHeight:(CGFloat)height duration:(NSTimeInterval)duration {
 	if (!_panelVisible)
 		return;
 
-	CGFloat height = 0.0f;
-	if ([notification.name isEqualToString:UIKeyboardWillShowNotification]) {
-		CGRect frame = [[notification.userInfo objectForKey:UIKeyboardFrameEndUserInfoKey] CGRectValue];
-		frame = [_panelHost convertRect:frame fromView:nil];
-		height = MAX(0.0f, CGRectGetHeight(_panelHost.bounds) - CGRectGetMinY(frame));
-	}
-
 	_panelKeyboardHeight = height;
 
-	NSTimeInterval duration = [[notification.userInfo objectForKey:UIKeyboardAnimationDurationUserInfoKey] doubleValue];
 	[UIView animateWithDuration:duration > 0.0 ? duration : 0.25
 					 animations:^{
 						 [self layoutPanel];
