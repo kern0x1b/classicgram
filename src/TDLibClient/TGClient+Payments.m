@@ -1,4 +1,5 @@
 #import "TGClient+ChatState.h"
+#import "TGPreferences.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Payments.h"
@@ -1167,15 +1168,12 @@ static long long TGPayCachedStarBalance = 0;
 
 #pragma mark - paid reactions
 
-static NSString *const TGPaidReactionAnonymousDefaultsKey = @"TGPaidReactionAnonymousDefault";
 static BOOL TGPaidReactionAnonymousDefaultLoaded = NO;
 static BOOL TGPaidReactionAnonymousDefault = NO;
 
 - (BOOL)defaultPaidReactionIsAnonymous {
 	if (!TGPaidReactionAnonymousDefaultLoaded) {
-		TGPaidReactionAnonymousDefault =
-			[[NSUserDefaults standardUserDefaults]
-				boolForKey:[TGAccountManager defaultsKey:TGPaidReactionAnonymousDefaultsKey]];
+		TGPaidReactionAnonymousDefault = [TGPreferences paidReactionAnonymousDefault];
 		TGPaidReactionAnonymousDefaultLoaded = YES;
 	}
 	return TGPaidReactionAnonymousDefault;
@@ -1184,9 +1182,7 @@ static BOOL TGPaidReactionAnonymousDefault = NO;
 - (void)setDefaultPaidReactionAnonymous:(BOOL)anonymous {
 	TGPaidReactionAnonymousDefault = anonymous;
 	TGPaidReactionAnonymousDefaultLoaded = YES;
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	[defaults setBool:anonymous forKey:[TGAccountManager defaultsKey:TGPaidReactionAnonymousDefaultsKey]];
-	[defaults synchronize];
+	[TGPreferences setPaidReactionAnonymousDefault:anonymous];
 }
 
 - (void)resetPaidReactionDefaultCacheForAccountSwitch {

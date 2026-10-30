@@ -1,4 +1,5 @@
 #import "TGChatDerivation.h"
+#import "TGPreferences.h"
 #import "TGClient+Storage.h"
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
@@ -24,9 +25,6 @@ static NSString *TGStorageCachePolicyDefaultsKey(void) {
 	return [TGAccountManager defaultsKey:@"TGStorageCachePolicy"];
 }
 
-static NSString *TGStorageCachePolicyLastAppliedDefaultsKey(void) {
-	return [TGAccountManager defaultsKey:@"TGStorageCachePolicyLastApplied"];
-}
 static const NSTimeInterval kStorageCachePolicyReapplyInterval = 24 * 60 * 60;
 
 static TDAutosaveSettingsScope *TGStorageAutosaveScopeObject(TDAutosaveSettingsScopeKind kind) {
@@ -334,16 +332,14 @@ static void TGStorageRememberAutoDownload(TDAutoDownloadSettings *settings, TDNe
 }
 
 - (void)applyPersistedCachePolicyIfDueWithCompletion:(void (^)(long long, TDError *))completion {
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
 	NSTimeInterval now = [NSDate timeIntervalSinceReferenceDate];
-	NSTimeInterval last = [defaults doubleForKey:TGStorageCachePolicyLastAppliedDefaultsKey()];
+	NSTimeInterval last = [TGPreferences storageCachePolicyLastApplied];
 	if (last > 0 && now - last < kStorageCachePolicyReapplyInterval) {
 		if (completion)
 			completion(0, nil);
 		return;
 	}
-	[defaults setDouble:now forKey:TGStorageCachePolicyLastAppliedDefaultsKey()];
-	[defaults synchronize];
+	[TGPreferences setStorageCachePolicyLastApplied:now];
 	[self applyPersistedCachePolicyWithCompletion:completion];
 }
 

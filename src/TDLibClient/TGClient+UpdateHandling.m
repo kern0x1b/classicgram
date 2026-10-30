@@ -1,4 +1,5 @@
 #import "TGChatDerivation.h"
+#import "TGPreferences.h"
 #import "TGClient+ChatStore.h"
 #import "TGFloodWaitNotice.h"
 #import "TGClient+MessageContent.h"
@@ -849,8 +850,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 
 	int64_t ownId = [self savedMessagesChatId];
 	if (ownId != 0) {
-		NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-		[defaults setObject:@(ownId) forKey:TGSavedMessagesChatIdKey()];
+		[TGPreferences setSavedMessagesChatId:ownId];
 		if (self.chatsById[@(ownId)])
 			[self rebuildChats];
 	}
@@ -1416,8 +1416,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 
 	self.authState = s;
 	if (s == TGAuthStateReady) {
-		[[NSUserDefaults standardUserDefaults] setBool:YES forKey:@"tgWasSignedIn"];
-		[[NSUserDefaults standardUserDefaults] synchronize];
+		[TGPreferences setWasSignedIn:YES];
 		[self tdGetMeStrictWithCompletion:nil];
 		[self loadChats];
 		[self loadNotificationScopeDefaults];
@@ -1430,9 +1429,9 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 	}
 	if (s == TGAuthStateWaitPhoneNumber || s == TGAuthStateLoggingOut ||
 		s == TGAuthStateWaitRegistration) {
-		[[NSUserDefaults standardUserDefaults] setBool:NO forKey:@"tgWasSignedIn"];
-		[[NSUserDefaults standardUserDefaults] removeObjectForKey:TGSavedMessagesChatIdKey()];
-		[[NSUserDefaults standardUserDefaults] synchronize];
+		[TGPreferences setWasSignedIn:NO];
+		[TGPreferences setSavedMessagesChatId:0];
+		[TGPreferences flush];
 		self.me = nil;
 		[self clearCachedChats];
 		if (![TGAccountManager shared].addingAccount)
