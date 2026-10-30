@@ -6,15 +6,8 @@
 #import "TGMessageModel.h"
 #import "TGFlattenValues.h"
 #import "TGFlattenMessage.h"
+#import "TGMessagePresentation.h"
 #import <math.h>
-
-static NSDictionary *TGMsgDictOf(id value) {
-	return [value isKindOfClass:NSDictionary.class] ? value : nil;
-}
-
-static NSString *TGMsgStringOf(id value) {
-	return [value isKindOfClass:NSString.class] ? value : @"";
-}
 
 BOOL TGMsgLooksLikeMp3(NSString *mimeType, NSString *fileName) {
 	if ([TGFlattenStringOf(mimeType) isEqualToString:@"audio/mpeg"] || [TGFlattenStringOf(mimeType) isEqualToString:@"audio/mp3"])
@@ -139,7 +132,7 @@ NSDictionary *TGMsgBrief(NSDictionary *m) {
 		@"needAnotherReplyQuote" : @(needAnotherReplyQuote),
 		@"needDropReply" : @(needDropReply),
 		@"requiredPaidMessageStarCount" : @(requiredPaidMessageStarCount),
-		@"sendErrorMessage" : TGSendFailureMessage(sendingState, NO) ?: @"",
+		@"sendErrorMessage" : TGSendFailureMessage([TDMessageSendingState objectWithJSON:sendingState], NO) ?: @"",
 	};
 }
 
@@ -181,53 +174,6 @@ NSArray *TGMentionNameRunsFromEntities(NSArray<TDTextEntity *> *entities, NSStri
 		}];
 	}
 	return runs;
-}
-
-static NSString *const kTGSlowModeWaitPrefix = @"SLOWMODE_WAIT_";
-
-static NSString *TGSendFailureDurationText(NSInteger seconds) {
-	seconds = MAX(seconds, (NSInteger)1);
-	if (seconds < 60)
-		return TGStr_MessageTimer_Seconds(seconds);
-	if (seconds < 3600) {
-		NSInteger minutes = (seconds + 59) / 60;
-		return TGStr_MessageTimer_Minutes(minutes);
-	}
-	NSInteger hours = (seconds + 3599) / 3600;
-	return TGStr_MessageTimer_Hours(hours);
-}
-
-NSString *TGSendFailureMessage(NSDictionary *sendingState, BOOL slowModeActiveForChat) {
-	NSDictionary *state = TGMsgDictOf(sendingState);
-	if (TDMessageSendingStateKindForTypeName(TGMsgStringOf(TGFlattenDictOf(state)[@"@type"])) != TDMessageSendingStateKindMessageSendingStateFailed)
-		return nil;
-
-	NSDictionary *error = TGMsgDictOf(TGFlattenDictOf(state)[@"error"]);
-	NSString *errorMessage = TGMsgStringOf(TGFlattenDictOf(error)[@"message"]);
-	double retryAfter = TGFlattenDouble(TGFlattenDictOf(state)[@"retry_after"]);
-
-	if ([errorMessage hasPrefix:kTGSlowModeWaitPrefix]) {
-		NSInteger seconds = TGFlattenInteger([errorMessage substringFromIndex:TGFlattenLength(kTGSlowModeWaitPrefix)]);
-		if (seconds <= 0 && retryAfter > 0)
-			seconds = (NSInteger)ceil(retryAfter);
-		return TGStr_Toast_SlowModeWaitFormat(TGSendFailureDurationText(seconds));
-	}
-
-	NSInteger requiredPaidMessageStarCount = TGFlattenInteger(TGFlattenDictOf(state)[@"required_paid_message_star_count"]);
-	if (requiredPaidMessageStarCount > 0) {
-		NSString *starsText = TGStr_Chat_PaidMessage_Confirm_Text_Stars(requiredPaidMessageStarCount);
-		return TGStr_Chat_PaidMessage_RequiredAmount(starsText);
-	}
-
-	if (retryAfter > 0) {
-		NSInteger seconds = (NSInteger)ceil(retryAfter);
-		if (slowModeActiveForChat) {
-			return TGStr_Toast_SlowModeWaitFormat(TGSendFailureDurationText(seconds));
-		}
-		return TGStr_Toast_PleaseWaitBeforeSendingFormat(TGSendFailureDurationText(seconds));
-	}
-
-	return TGFlattenLength(errorMessage) ? errorMessage : nil;
 }
 
 NSDictionary *TGMessageLinkTargetFromInfo(TDMessageLinkInfo *info) {

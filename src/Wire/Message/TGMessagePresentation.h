@@ -7,11 +7,13 @@ NS_ASSUME_NONNULL_BEGIN
 @class TDMessageContent;
 @class TDLocation;
 @class TDMessageGroupCall;
+@class TDMessageSendingState;
 @class TGFlattenContext;
 
 NSString *TGServiceCallTitle(TDMessageCall *call, BOOL mine);
 NSString *TGServiceGroupCallTitle(TDMessageGroupCall *call, BOOL mine);
 NSString *TGRichMessageTitle(TDMessageContent *content);
+NSString *_Nullable TGSendFailureMessage(TDMessageSendingState *_Nullable sendingState, BOOL slowModeActiveForChat);
 
 @interface TGMessagePresentation : NSObject
 
@@ -38,6 +40,11 @@ NSString *TGRichMessageTitle(TDMessageContent *content);
 @property (nonatomic, readonly, nullable) NSNumber *richCoverFileId;
 @property (nonatomic, readonly, nullable) NSNumber *richCoverW;
 @property (nonatomic, readonly, nullable) NSNumber *richCoverH;
+@property (nonatomic, readonly) NSString *sendErrorMessage;
+@property (nonatomic, readonly) BOOL canRetry;
+@property (nonatomic, readonly) BOOL needAnotherReplyQuote;
+@property (nonatomic, readonly) BOOL needDropReply;
+@property (nonatomic, readonly) int64_t requiredPaidMessageStarCount;
 @property (nonatomic, readonly) BOOL hasSpoiler;
 @property (nonatomic, readonly, nullable) NSString *restrictionReason;
 @property (nonatomic, readonly, nullable) NSDictionary *minithumbnail;

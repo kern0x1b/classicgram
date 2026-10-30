@@ -19,8 +19,6 @@ BOOL TGMsgCanReactTo(TDAvailableReactions * _Nullable reactions);
 NSArray *TGCustomEmojiRunsFromEntities(NSArray<TDTextEntity *> * _Nullable entities, NSString *text);
 NSArray *TGMentionNameRunsFromEntities(NSArray<TDTextEntity *> * _Nullable entities, NSString *text);
 
-NSString * _Nullable TGSendFailureMessage(NSDictionary * _Nullable sendingState, BOOL slowModeActiveForChat);
-
 @class TGFlattenContext;
 @class TDPollVoter;
 @class TDMessageLinkInfo;

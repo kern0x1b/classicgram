@@ -1505,21 +1505,10 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	}
 
 	NSArray *reactionChips = TGReactionChips(context, m);
-	NSDictionary *sending = [TGFlattenDictOf(m)[@"sending_state"] isKindOfClass:NSDictionary.class]
-		? TGFlattenDictOf(m)[@"sending_state"]
-		: nil;
-
-	BOOL slowModeActiveForChat =
-		TGFlattenInteger(context.slowModeDelayByChatId[TGFlattenDictOf(m)[@"chat_id"]]) > 0;
 
 	NSDictionary *flat = @{
 		TGMessageModelKey : typedMessage ?: (id)[NSNull null],
-		@"sendErrorMessage" : TGSendFailureMessage(sending, slowModeActiveForChat) ?: @"",
 		@"captionAboveMedia" : @(TGFlattenBool(TGFlattenDictOf(content)[@"show_caption_above_media"])),
-		@"canRetry" : TGFlattenDictOf(sending)[@"can_retry"] ?: @NO,
-		@"needAnotherReplyQuote" : TGFlattenDictOf(sending)[@"need_another_reply_quote"] ?: @NO,
-		@"needDropReply" : TGFlattenDictOf(sending)[@"need_drop_reply"] ?: @NO,
-		@"requiredPaidMessageStarCount" : @(TGFlattenLongLong(TGFlattenDictOf(sending)[@"required_paid_message_star_count"])),
 		@"id" : TGFlattenDictOf(m)[@"id"] ?: @(0),
 		@"text" : text,
 		@"captionText" : ((!disappearingText &&

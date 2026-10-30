@@ -453,6 +453,8 @@ int main(void) {
 				TGFlattenMessageTestChecklistPresentationNamesCompleters},
 			{"flatten_message_presentation_rich_message_reads_blocks",
 				TGFlattenMessageTestRichPresentationReadsBlocks},
+			{"flatten_message_presentation_failed_send_reads_retry_flags",
+				TGFlattenMessageTestFailedSendPresentationReadsRetryFlags},
 			{"flatten_message_flattens_slot_machine_dice",
 				TGFlattenMessageTestFlattensSlotMachineDice},
 			{"flatten_message_flattens_sender_identity",

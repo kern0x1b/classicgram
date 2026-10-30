@@ -1626,6 +1626,56 @@ TGTestOutcome TGFlattenMessageTestChecklistPresentationNamesCompleters(void) {
 	return outcome;
 }
 
+TGTestOutcome TGFlattenMessageTestFailedSendPresentationReadsRetryFlags(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDMessage *failed = [TDMessage objectWithJSON:@{
+		@"@type" : @"message",
+		@"id" : @5000000081,
+		@"is_outgoing" : @YES,
+		@"date" : @1700000081,
+		@"sending_state" : @{
+			@"@type" : @"messageSendingStateFailed",
+			@"error" : @{@"@type" : @"error", @"code" : @400, @"message" : @"PAID"},
+			@"can_retry" : @YES,
+			@"need_another_sender" : @NO,
+			@"need_another_reply_quote" : @YES,
+			@"need_drop_reply" : @YES,
+			@"required_paid_message_star_count" : @142,
+			@"retry_after" : @0.0,
+		},
+		@"content" : @{
+			@"@type" : @"messageText",
+			@"text" : @{@"@type" : @"formattedText", @"text" : @"paid", @"entities" : @[]},
+		},
+	}];
+	TGMessagePresentation *presented = [TGMessagePresentation presentationOfFlat:@{TGMessageModelKey : failed} context:TGFlattenMessageTestContext()];
+	TGTestExpectTrue(&outcome, presented.canRetry && presented.needAnotherReplyQuote && presented.needDropReply,
+		"a failed send must present its retry and reply-quote flags from the typed sending state");
+	TGTestExpectEqualLongLong(&outcome, presented.requiredPaidMessageStarCount, 142,
+		"a failed send must present the paid star count it still requires");
+	TGTestExpectTrue(&outcome, presented.sendErrorMessage.length > 0,
+		"a failed send must present a non-empty error message");
+
+	TDMessage *sent = [TDMessage objectWithJSON:@{
+		@"@type" : @"message",
+		@"id" : @5000000082,
+		@"is_outgoing" : @YES,
+		@"date" : @1700000082,
+		@"content" : @{
+			@"@type" : @"messageText",
+			@"text" : @{@"@type" : @"formattedText", @"text" : @"sent", @"entities" : @[]},
+		},
+	}];
+	TGMessagePresentation *sentPresented = [TGMessagePresentation presentationOfFlat:@{TGMessageModelKey : sent} context:TGFlattenMessageTestContext()];
+	TGTestExpectTrue(&outcome,
+		!sentPresented.canRetry && !sentPresented.needAnotherReplyQuote && !sentPresented.needDropReply &&
+			sentPresented.requiredPaidMessageStarCount == 0 && sentPresented.sendErrorMessage.length == 0,
+		"a message without a failed sending state must present no retry, no reply change and no error");
+
+	return outcome;
+}
+
 TGTestOutcome TGFlattenMessageTestRichPresentationReadsBlocks(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
@@ -1687,7 +1737,7 @@ TGTestOutcome TGFlattenMessageTestSendErrorMessageReadsSlowModeFromChatsById(voi
 
 	NSDictionary *failedSending = @{
 		@"@type" : @"messageSendingStateFailed",
-		@"error" : @{@"code" : @429, @"message" : @"Too Many Requests: retry after 300"},
+		@"error" : @{@"@type" : @"error", @"code" : @429, @"message" : @"Too Many Requests: retry after 300"},
 		@"retry_after" : @300.0,
 	};
 
@@ -1708,16 +1758,15 @@ TGTestOutcome TGFlattenMessageTestSendErrorMessageReadsSlowModeFromChatsById(voi
 	TGFlattenContext *slowModeContext = TGFlattenMessageTestContext();
 	slowModeContext.slowModeDelayByChatId = @{@2001 : @300};
 
-	NSDictionary *flatInSlowModeChat = TGFlattenMessage(messageInSlowModeChat, slowModeContext);
-	NSDictionary *flatWithoutSlowMode = TGFlattenMessage(messageInSlowModeChat, TGFlattenMessageTestContext());
+	TGMessagePresentation *inSlowModeChat = [TGMessagePresentation presentationOfFlat:@{TGMessageModelKey : [TDMessage objectWithJSON:messageInSlowModeChat]} context:slowModeContext];
+	TGMessagePresentation *withoutSlowMode = [TGMessagePresentation presentationOfFlat:@{TGMessageModelKey : [TDMessage objectWithJSON:messageInSlowModeChat]} context:TGFlattenMessageTestContext()];
 
 	TGTestExpectTrue(&outcome,
-		[flatInSlowModeChat[@"sendErrorMessage"] isKindOfClass:NSString.class] &&
-			[flatInSlowModeChat[@"sendErrorMessage"] length] > 0,
+		inSlowModeChat.sendErrorMessage.length > 0,
 		"a failed send in a chat with a known slow mode delay must surface a non-empty error message");
 	TGTestExpectTrue(&outcome,
-		![flatInSlowModeChat[@"sendErrorMessage"] isEqualToString:flatWithoutSlowMode[@"sendErrorMessage"]],
-		"the same failed-send error must read differently once context.chatsById reports slow mode active for the chat");
+		![inSlowModeChat.sendErrorMessage isEqualToString:withoutSlowMode.sendErrorMessage],
+		"the same failed-send error must read differently once the context reports slow mode active for the chat");
 
 	return outcome;
 }

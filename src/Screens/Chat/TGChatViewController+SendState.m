@@ -58,7 +58,7 @@ static NSString *TGCarriedSendState(TGMessagePresentation *message) {
 - (BOOL)canResendMessage:(TGMessagePresentation *)m {
 	if (![[self sendStateForMessage:m] isEqualToString:@"failed"])
 		return NO;
-	return [m.flat[@"canRetry"] boolValue];
+	return m.canRetry;
 }
 
 @end

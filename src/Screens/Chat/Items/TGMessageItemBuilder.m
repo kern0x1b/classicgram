@@ -307,7 +307,7 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 							   reactions:@[]
 					reactionsSummaryText:reactionsSummaryText
 							   sendState:resolved.sendState
-								canRetry:[flat[@"canRetry"] boolValue]
+								canRetry:presentation.canRetry
 							  isViewOnce:TGMessageModel(flat).selfDestructType.kind == TDMessageSelfDestructTypeKindMessageSelfDestructTypeImmediately
 						   destructTimer:TGMessageDestructTimer(typed)
 							  destructIn:typed.selfDestructIn

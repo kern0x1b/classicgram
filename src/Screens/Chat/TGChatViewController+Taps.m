@@ -396,7 +396,7 @@
 	self.failedMessageId = messageId;
 	NSInteger row = [self rowForMessageId:messageId];
 	TGMessagePresentation *found = (row != NSNotFound) ? [self messageAtRow:row] : nil;
-	NSString *title = TGFailedMessageTitle(found.flat[@"sendErrorMessage"]);
+	NSString *title = TGFailedMessageTitle(found.sendErrorMessage);
 	NSInteger destructiveButtonIndex, cancelButtonIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
 				sheetWithTitle:title
@@ -431,12 +431,12 @@
 
 	NSInteger row = [self rowForMessageId:messageId];
 	TGMessagePresentation *found = (row != NSNotFound) ? [self messageAtRow:row] : nil;
-	if ([found.flat[@"needAnotherReplyQuote"] boolValue]) {
+	if (found.needAnotherReplyQuote) {
 		[self presentQuoteOutdatedAlertForMessageIds:@[ @(messageId) ]];
 		return;
 	}
-	BOOL dropQuote = [found.flat[@"needDropReply"] boolValue];
-	int64_t paidStarCount = [found.flat[@"requiredPaidMessageStarCount"] longLongValue];
+	BOOL dropQuote = found.needDropReply;
+	int64_t paidStarCount = found.requiredPaidMessageStarCount;
 
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] resendMessages:@[ @(messageId) ] inChat:self.chatId dropQuote:dropQuote

@@ -7,6 +7,7 @@
 #import "TGPublicForwardsViewController.h"
 #import "TGMessageInfoRatingData.h"
 #import "TGMessageModel.h"
+#import "TGMessagePresentation.h"
 #import "TGTableRow.h"
 #import "TGTableSection.h"
 #import "TGStringTruncation.h"
@@ -418,7 +419,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 		return;
 	}
 	if ([action isEqualToString:@"resend"]) {
-		if ([self.message[@"needAnotherReplyQuote"] boolValue]) {
+		if (self.presentation.needAnotherReplyQuote) {
 			UIAlertView *ask = [[TGAlertView alloc]
 					initWithTitle:TGStr_Conversation_QuoteOutdatedTitle()
 							message:TGStr_Conversation_QuoteOutdatedText()
@@ -432,8 +433,8 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 		if (_resendInFlight)
 			return;
 		_resendInFlight = YES;
-		BOOL dropQuote = [self.message[@"needDropReply"] boolValue];
-		int64_t paidStarCount = [self.message[@"requiredPaidMessageStarCount"] longLongValue];
+		BOOL dropQuote = self.presentation.needDropReply;
+		int64_t paidStarCount = self.presentation.requiredPaidMessageStarCount;
 		TGClient *client = [TGClient shared];
 		__weak typeof(self) weakSelf = self;
 		[client resendMessages:@[ @(self.messageId) ] inChat:self.chatId dropQuote:dropQuote
@@ -488,7 +489,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 		if (buttonIndex == alertView.cancelButtonIndex)
 			return;
 		TGClient *client = [TGClient shared];
-		int64_t paidStarCount = [self.message[@"requiredPaidMessageStarCount"] longLongValue];
+		int64_t paidStarCount = self.presentation.requiredPaidMessageStarCount;
 		[client resendMessages:@[ @(self.messageId) ] inChat:self.chatId dropQuote:YES
 					  paidStarCount:paidStarCount completion:nil];
 		return;

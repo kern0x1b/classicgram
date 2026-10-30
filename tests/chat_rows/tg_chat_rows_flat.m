@@ -13,12 +13,7 @@ static NSDictionary<NSString *, NSArray<Class> *> *TGChatRowsFlatExpectations(vo
 	dispatch_once(&once, ^{
 		table = @{
 			@"typedMessage": @[TDMessage.class, NSNull.class],
-			@"sendErrorMessage": @[NSString.class],
 			@"captionAboveMedia": @[NSNumber.class],
-			@"canRetry": @[NSNumber.class],
-			@"needAnotherReplyQuote": @[NSNumber.class],
-			@"needDropReply": @[NSNumber.class],
-			@"requiredPaidMessageStarCount": @[NSNumber.class],
 			@"id": @[NSNumber.class],
 			@"text": @[NSString.class],
 			@"captionText": @[NSString.class],

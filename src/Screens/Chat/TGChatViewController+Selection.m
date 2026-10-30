@@ -393,9 +393,9 @@
 	for (NSNumber *messageId in messageIds) {
 		NSInteger row = [self rowForMessageId:messageId.longLongValue];
 		TGMessagePresentation *found = (row != NSNotFound) ? [self messageAtRow:row] : nil;
-		needAnotherReplyQuote = needAnotherReplyQuote || [found.flat[@"needAnotherReplyQuote"] boolValue];
-		needDropReply = needDropReply || [found.flat[@"needDropReply"] boolValue];
-		paidStarCount += [found.flat[@"requiredPaidMessageStarCount"] longLongValue];
+		needAnotherReplyQuote = needAnotherReplyQuote || found.needAnotherReplyQuote;
+		needDropReply = needDropReply || found.needDropReply;
+		paidStarCount += found.requiredPaidMessageStarCount;
 	}
 	if (needAnotherReplyQuote) {
 		[self presentQuoteOutdatedAlertForMessageIds:messageIds];
@@ -434,6 +434,7 @@
 	info.chatId = self.chatId;
 	info.messageId = messageId;
 	info.message = found.flat;
+	info.presentation = found;
 	info.group = self.group;
 	info.canResend = [self canResendMessage:found];
 	info.focusSection = section;

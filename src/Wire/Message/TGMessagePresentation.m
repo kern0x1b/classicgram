@@ -4,6 +4,7 @@
 #import "TGStrings.h"
 #import "TGFlattenMessage.h"
 #import "TGPageBlocks.h"
+#import <math.h>
 
 static TDChecklist *TGChecklistOf(TDMessageContent *content) {
 	return [content isKindOfClass:TDMessageChecklist.class] ? ((TDMessageChecklist *)content).list : nil;
@@ -113,6 +114,56 @@ NSString *TGRichMessageTitle(TDMessageContent *content) {
 	return TGRichBlockText(TGRichMessageOf(content).blocks, TDPageBlockKindPageBlockTitle);
 }
 
+static NSString *const kTGSlowModeWaitPrefix = @"SLOWMODE_WAIT_";
+
+static NSString *TGSendFailureDurationText(NSInteger seconds) {
+	seconds = MAX(seconds, (NSInteger)1);
+	if (seconds < 60)
+		return TGStr_MessageTimer_Seconds(seconds);
+	if (seconds < 3600) {
+		NSInteger minutes = (seconds + 59) / 60;
+		return TGStr_MessageTimer_Minutes(minutes);
+	}
+	NSInteger hours = (seconds + 3599) / 3600;
+	return TGStr_MessageTimer_Hours(hours);
+}
+
+static TDMessageSendingStateFailed *TGSendingFailureOf(TDMessageSendingState *state) {
+	return [state isKindOfClass:TDMessageSendingStateFailed.class] ? (TDMessageSendingStateFailed *)state : nil;
+}
+
+NSString *TGSendFailureMessage(TDMessageSendingState *sendingState, BOOL slowModeActiveForChat) {
+	TDMessageSendingStateFailed *failure = TGSendingFailureOf(sendingState);
+	if (!failure)
+		return nil;
+
+	NSString *errorMessage = failure.error.message;
+	double retryAfter = failure.retryAfter;
+
+	if ([errorMessage hasPrefix:kTGSlowModeWaitPrefix]) {
+		NSInteger seconds = [[errorMessage substringFromIndex:kTGSlowModeWaitPrefix.length] integerValue];
+		if (seconds <= 0 && retryAfter > 0)
+			seconds = (NSInteger)ceil(retryAfter);
+		return TGStr_Toast_SlowModeWaitFormat(TGSendFailureDurationText(seconds));
+	}
+
+	NSInteger requiredPaidMessageStarCount = failure.requiredPaidMessageStarCount;
+	if (requiredPaidMessageStarCount > 0) {
+		NSString *starsText = TGStr_Chat_PaidMessage_Confirm_Text_Stars(requiredPaidMessageStarCount);
+		return TGStr_Chat_PaidMessage_RequiredAmount(starsText);
+	}
+
+	if (retryAfter > 0) {
+		NSInteger seconds = (NSInteger)ceil(retryAfter);
+		if (slowModeActiveForChat) {
+			return TGStr_Toast_SlowModeWaitFormat(TGSendFailureDurationText(seconds));
+		}
+		return TGStr_Toast_PleaseWaitBeforeSendingFormat(TGSendFailureDurationText(seconds));
+	}
+
+	return errorMessage.length ? errorMessage : nil;
+}
+
 @implementation TGMessagePresentation
 
 + (nullable instancetype)presentationOfFlat:(nullable NSDictionary *)flat context:(TGFlattenContext *)context {
@@ -146,6 +197,13 @@ NSString *TGRichMessageTitle(TDMessageContent *content) {
 			_richCoverW = @(width);
 			_richCoverH = @(height);
 		}
+		TDMessageSendingStateFailed *failure = TGSendingFailureOf(message.sendingState);
+		_canRetry = failure.canRetry;
+		_needAnotherReplyQuote = failure.needAnotherReplyQuote;
+		_needDropReply = failure.needDropReply;
+		_requiredPaidMessageStarCount = failure.requiredPaidMessageStarCount;
+		BOOL slowModeActiveForChat = [context.slowModeDelayByChatId[@(message.chatId)] integerValue] > 0;
+		_sendErrorMessage = TGSendFailureMessage(message.sendingState, slowModeActiveForChat) ?: @"";
 		_hasSpoiler = TGContentHasSpoiler(message.content) ||
 			(message.restrictionInfo.hasSensitiveContent && !context.ignoresSensitiveContentRestrictions);
 	}

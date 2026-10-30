@@ -3,6 +3,7 @@
 #import "TGFlattenMessage.h"
 #import "TGFlattenMessageContent.h"
 #import "TGFlattenMessages.h"
+#import "../../src/Wire/Message/TGMessagePresentation.h"
 #import "TGFlattenFiles.h"
 #import "TGForumsDerivation.h"
 #import "../../src/Wire/Message/TGMessageModel.h"
@@ -169,7 +170,7 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 			TGEquivAppend(out, TGGroupsStatusName([TDChatMemberStatus objectWithJSON:m]));
 			break;
 		case 23:
-			TGEquivAppend(out, TGSendFailureMessage(m, NO));
+			TGEquivAppend(out, TGSendFailureMessage([TDMessageSendingState objectWithJSON:m], NO));
 			break;
 		case 24:
 			TGEquivAppend(out, TGCustomEmojiRunsFromEntities(TGEquivArray(m[@"entities"]), @"text"));

@@ -30,6 +30,7 @@ TGTestOutcome TGFlattenMessageTestFlattensMessageEffectId(void);
 TGTestOutcome TGFlattenMessageTestPresentationDeadlinesUseContextNow(void);
 TGTestOutcome TGFlattenMessageTestChecklistPresentationNamesCompleters(void);
 TGTestOutcome TGFlattenMessageTestRichPresentationReadsBlocks(void);
+TGTestOutcome TGFlattenMessageTestFailedSendPresentationReadsRetryFlags(void);
 TGTestOutcome TGFlattenMessageTestFlattensSlotMachineDice(void);
 TGTestOutcome TGFlattenMessageTestFlattensSenderIdentity(void);
 TGTestOutcome TGFlattenMessageTestFlattensSchedulingState(void);
