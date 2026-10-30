@@ -760,6 +760,8 @@ check("nofallback-self-test", {"xmake", "lua", "tools/strings/nofallback.lua", "
 check("table-controller-properties", {"xmake", "lua", "tools/screens/hierarchy_check.lua"}, {})
 check("screens-self-test", {"xmake", "lua", "tools/screens/selftest.lua"}, {})
 check("feature-coverage", {"xmake", "lua", "tools/coverage/coverage.lua", "--check"}, {"src/**.m", "src/**.mm", "src/**.h", "tdlib/td_api.tl", "tools/coverage/allowlist.txt"})
+check("feature-repository", {"xmake", "lua", "tools/tdlib/repository.lua", "--check"}, {"tdlib/td_api.tl", "src/TDLibClient/TGUpdateRoute.m", "tools/tdlib/repository.lua", "tools/tdlib/repository_spec.lua"})
+check("feature-repository-self-test", {"xmake", "lua", "tools/tdlib/repository_selftest.lua"}, {"tools/tdlib/repository.lua", "tools/tdlib/repository_selftest.lua", "tools/tdlib/repository_spec.lua"})
 check("guard-device-self-test", {"xmake", "lua", ".claude/hooks/guard-device.lua", "--self-test"}, {".claude/hooks/**.lua"})
 
 includes("tests")

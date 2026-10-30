@@ -3,6 +3,8 @@ import("model", {rootdir = os.scriptdir()})
 import("emit", {rootdir = os.scriptdir()})
 import("pin", {rootdir = os.scriptdir()})
 import("strict", {rootdir = os.scriptdir()})
+import("repository", {rootdir = os.scriptdir()})
+import("repository_spec", {rootdir = os.scriptdir()})
 
 local CHUNK = 50
 
@@ -104,6 +106,10 @@ function generate(schema_path, out_dir, options)
     outputs["TGClient+TDSenders.h"] = emit.senders_header(m)
     outputs["TDObject+TypeName.h"] = emit.type_name_header()
     outputs["TDObject+TypeName.m"] = emit.type_name_implementation()
+    local repositories = repository.files(m, repository_spec.spec(), repository.read_routes(path.directory(path.directory(schema_path))))
+    for file, content in pairs(repositories) do
+        outputs[file] = content
+    end
 
     local headers = {}
     for file in pairs(outputs) do

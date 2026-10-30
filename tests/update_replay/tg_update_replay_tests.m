@@ -154,6 +154,94 @@ static TGTestOutcome TGUpdateReplayPermanentDeletePostsTheIdWithoutAPresentation
 	return outcome;
 }
 
+static TDChat *TGUpdateReplayChatTitled(NSString *title) {
+	return [TDChat objectWithJSON:@{@"@type" : @"chat", @"id" : @7000000002, @"title" : title}];
+}
+
+static NSDictionary *TGUpdateReplayChatPositionJSON(void) {
+	return @{@"@type" : @"chatPosition", @"list" : @{@"@type" : @"chatListMain"}, @"order" : @"100", @"is_pinned" : @NO};
+}
+
+static TGTestOutcome TGUpdateReplayChatRepositoryPatchesTitle(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	TDChat *stored = TGUpdateReplayChatTitled(@"Old title");
+	TDUpdate *update = [TDUpdate objectWithJSON:@{@"@type" : @"updateChatTitle", @"chat_id" : @7000000002, @"title" : @"New title"}];
+	TDChat *changed = [TDChatRepository applyUpdate:update toChat:stored];
+	TGTestExpectTrue(&outcome, [changed.title isEqualToString:@"New title"], "updateChatTitle patches the title of the chat");
+	TGTestExpectEqualLongLong(&outcome, changed.identifier, 7000000002, "a patched chat keeps its id");
+	TGTestExpectTrue(&outcome, [stored.title isEqualToString:@"Old title"], "the repository returns a new chat and leaves the stored one unchanged");
+	return outcome;
+}
+
+static TGTestOutcome TGUpdateReplayChatRepositoryKeepsPositionsAnUpdateLeavesEmpty(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	TDChat *stored = [TDChat objectWithJSON:@{@"@type" : @"chat", @"id" : @7000000002, @"positions" : @[TGUpdateReplayChatPositionJSON()]}];
+	TDUpdate *empty = [TDUpdate objectWithJSON:@{@"@type" : @"updateChatLastMessage", @"chat_id" : @7000000002, @"positions" : @[]}];
+	TGTestExpectEqualInteger(&outcome, [TDChatRepository applyUpdate:empty toChat:stored].positions.count, 1,
+		"updateChatLastMessage without positions keeps the chat's positions");
+	TDUpdate *full = [TDUpdate objectWithJSON:@{@"@type" : @"updateChatLastMessage", @"chat_id" : @7000000002,
+		@"positions" : @[TGUpdateReplayChatPositionJSON(), TGUpdateReplayChatPositionJSON()]}];
+	TGTestExpectEqualInteger(&outcome, [TDChatRepository applyUpdate:full toChat:stored].positions.count, 2,
+		"updateChatLastMessage with positions replaces the chat's positions");
+	return outcome;
+}
+
+static TGTestOutcome TGUpdateReplayChatRepositoryReplacesWithTheCarriedChat(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	TDUpdateNewChat *update = (TDUpdateNewChat *)[TDUpdate objectWithJSON:@{@"@type" : @"updateNewChat",
+		@"chat" : @{@"@type" : @"chat", @"id" : @7000000002, @"title" : @"Carried"}}];
+	TDChat *result = [TDChatRepository applyUpdate:update toChat:TGUpdateReplayChatTitled(@"Stored")];
+	TGTestExpectTrue(&outcome, result == update.chat, "updateNewChat returns the carried chat object itself, so its rawJSON is kept");
+	TGTestExpectTrue(&outcome, [result.title isEqualToString:@"Carried"], "updateNewChat replaces the stored chat's title");
+	return outcome;
+}
+
+static TGTestOutcome TGUpdateReplayChatRepositoryDeclinesOtherUpdates(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	TDChat *stored = TGUpdateReplayChatTitled(@"Ada Lovelace");
+	TDUpdate *userStatus = [TDUpdate objectWithJSON:@{@"@type" : @"updateUserStatus", @"user_id" : @7000000002,
+		@"status" : @{@"@type" : @"userStatusOffline", @"was_online" : @0}}];
+	TGTestExpectTrue(&outcome, [TDChatRepository applyUpdate:userStatus toChat:stored] == nil, "a user status update is not a chat update");
+	TGTestExpectTrue(&outcome, ![TDChatRepository patches:userStatus], "the chat repository does not patch a user status update");
+	TDUpdate *position = [TDUpdate objectWithJSON:@{@"@type" : @"updateChatPosition", @"chat_id" : @7000000002,
+		@"position" : TGUpdateReplayChatPositionJSON()}];
+	TGTestExpectTrue(&outcome, [TDChatRepository applyUpdate:position toChat:stored] == nil,
+		"updateChatPosition is hand-written in the chat store, so the chat repository declines it");
+	TDUpdate *title = [TDUpdate objectWithJSON:@{@"@type" : @"updateChatTitle", @"chat_id" : @7000000002, @"title" : @"x"}];
+	TGTestExpectTrue(&outcome, [TDChatRepository patches:title], "the chat repository patches updateChatTitle");
+	return outcome;
+}
+
+static TGTestOutcome TGUpdateReplayChatRepositoryAppliesMentionRead(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	TDChat *stored = TGUpdateReplayChatTitled(@"Ada Lovelace");
+	TDUpdate *read = [TDUpdate objectWithJSON:@{@"@type" : @"updateMessageMentionRead", @"chat_id" : @7000000002,
+		@"message_id" : @1048576, @"unread_mention_count" : @3}];
+	TGTestExpectEqualInteger(&outcome, [TDChatRepository applyUpdate:read toChat:stored].unreadMentionCount, 3,
+		"updateMessageMentionRead sets the chat's unread mention count");
+	return outcome;
+}
+
+static TGTestOutcome TGUpdateReplayEntityRepositoriesReplaceWithTheCarriedObject(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	TDUpdateUser *user = (TDUpdateUser *)[TDUpdate objectWithJSON:@{@"@type" : @"updateUser",
+		@"user" : @{@"@type" : @"user", @"id" : @7000000002, @"first_name" : @"Ada"}}];
+	TDUser *storedUser = [TDUser objectWithJSON:@{@"@type" : @"user", @"id" : @7000000002, @"first_name" : @"Old"}];
+	TGTestExpectTrue(&outcome, [TDUserRepository applyUpdate:user toUser:storedUser] == user.user,
+		"updateUser replaces the stored user with the carried one");
+	TDUpdateSupergroup *supergroup = (TDUpdateSupergroup *)[TDUpdate objectWithJSON:@{@"@type" : @"updateSupergroup",
+		@"supergroup" : @{@"@type" : @"supergroup", @"id" : @1000000011, @"member_count" : @1200}}];
+	TDSupergroup *storedSupergroup = [TDSupergroup objectWithJSON:@{@"@type" : @"supergroup", @"id" : @1000000011}];
+	TGTestExpectEqualInteger(&outcome, [TDSupergroupRepository applyUpdate:supergroup toSupergroup:storedSupergroup].memberCount, 1200,
+		"updateSupergroup replaces the stored supergroup with the carried one");
+	TDUpdateBasicGroup *basicGroup = (TDUpdateBasicGroup *)[TDUpdate objectWithJSON:@{@"@type" : @"updateBasicGroup",
+		@"basic_group" : @{@"@type" : @"basicGroup", @"id" : @300000001, @"member_count" : @3}}];
+	TDBasicGroup *storedBasicGroup = [TDBasicGroup objectWithJSON:@{@"@type" : @"basicGroup", @"id" : @300000001}];
+	TGTestExpectEqualInteger(&outcome, [TDBasicGroupRepository applyUpdate:basicGroup toBasicGroup:storedBasicGroup].memberCount, 3,
+		"updateBasicGroup replaces the stored basic group with the carried one");
+	return outcome;
+}
+
 const TGTestCaseEntry TGUpdateReplayCases[] = {
 	{"update_replay_fixtures_are_td_json_updates", TGUpdateReplayFixturesAreTdJsonUpdates},
 	{"update_replay_login_with_typed_chat_insert", TGUpdateReplayLoginWithTypedChatInsert},
@@ -164,6 +252,12 @@ const TGTestCaseEntry TGUpdateReplayCases[] = {
 	{"update_replay_new_message_posts_its_presentation", TGUpdateReplayNewMessagePostsItsPresentation},
 	{"update_replay_message_sent_posts_the_new_id_for_the_old", TGUpdateReplayMessageSentPostsTheNewIdForTheOld},
 	{"update_replay_permanent_delete_posts_the_id_without_a_presentation", TGUpdateReplayPermanentDeletePostsTheIdWithoutAPresentation},
+	{"update_replay_chat_repository_patches_title", TGUpdateReplayChatRepositoryPatchesTitle},
+	{"update_replay_chat_repository_keeps_positions_an_update_leaves_empty", TGUpdateReplayChatRepositoryKeepsPositionsAnUpdateLeavesEmpty},
+	{"update_replay_chat_repository_replaces_with_the_carried_chat", TGUpdateReplayChatRepositoryReplacesWithTheCarriedChat},
+	{"update_replay_chat_repository_declines_other_updates", TGUpdateReplayChatRepositoryDeclinesOtherUpdates},
+	{"update_replay_chat_repository_applies_mention_read", TGUpdateReplayChatRepositoryAppliesMentionRead},
+	{"update_replay_entity_repositories_replace_with_the_carried_object", TGUpdateReplayEntityRepositoriesReplaceWithTheCarriedObject},
 };
 
 const size_t TGUpdateReplayCaseCount = sizeof(TGUpdateReplayCases) / sizeof(TGUpdateReplayCases[0]);
