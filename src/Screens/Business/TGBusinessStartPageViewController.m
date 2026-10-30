@@ -7,12 +7,15 @@
 #import "TGBusinessStartPageStickerPickerViewController.h"
 #import "TDLib.h"
 #import "TGSnackbar.h"
+#import "TGFormSaveState.h"
 
 @interface TGBusinessStartPageViewController () <TGBusinessStartPageScreenSource>
 
 @property (nonatomic, copy) NSString *titleText;
 @property (nonatomic, copy) NSString *messageText;
 @property (nonatomic, strong) TDSticker *sticker;
+@property (nonatomic, assign) BOOL loaded;
+@property (nonatomic, assign) BOOL loadFailed;
 
 @end
 
@@ -36,14 +39,21 @@
 							  text:TGStr_Toast_CouldNotLoadBusinessSettings()
 						   seconds:2
 						  onCommit:nil];
+			strongSelf.loadFailed = YES;
+			[strongSelf refreshScreen];
 			return;
 		}
 		TDBusinessStartPage *page = info.startPage;
 		strongSelf.titleText = page.title ?: @"";
 		strongSelf.messageText = page.message ?: @"";
 		strongSelf.sticker = page.sticker;
+		strongSelf.loaded = YES;
 		[strongSelf refreshScreen];
 	}];
+}
+
+- (BOOL)canSave {
+	return TGFormCanSave(self.loaded, self.loadFailed, NO);
 }
 
 - (BOOL)hasSticker {
