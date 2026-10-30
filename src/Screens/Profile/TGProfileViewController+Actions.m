@@ -812,6 +812,7 @@
 	[TGProfileService setSlowModeDelay:seconds forChat:self.chatId
 							completion:^(TDError *error) {
 								if (!error) {
+									weakSelf.slowModeDelayKnown = YES;
 									weakSelf.slowModeDelay = seconds;
 									[weakSelf loadManagement];
 								}

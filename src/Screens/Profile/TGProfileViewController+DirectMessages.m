@@ -93,6 +93,7 @@
 		TGProfileViewController *strongSelf = weakSelf;
 		if (strongSelf && ok) {
 			strongSelf.directMessagesGroup = enabled;
+			strongSelf.directMessagesStarCountKnown = YES;
 			strongSelf.directMessagesStarCount = starCount;
 			[strongSelf loadManagement];
 		}
