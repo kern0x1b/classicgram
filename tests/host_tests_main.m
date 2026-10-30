@@ -1672,6 +1672,8 @@ int main(void) {
 				TGPreferenceFlagsTestStickersSuggestModeCases},
 			{"preference_flags_notification_tone_cases",
 				TGPreferenceFlagsTestNotificationToneCases},
+			{"preference_flags_message_font_size_cases",
+				TGPreferenceFlagsTestMessageFontSizeCases},
 			{"internal_link_username_reads_public_chat_links",
 				TGInternalLinkUsernameTestReadsPublicChatLinks},
 			{"plain_emoji_text_drops_what_the_system_cannot_draw",

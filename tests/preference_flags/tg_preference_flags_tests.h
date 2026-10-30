@@ -15,5 +15,6 @@ TGTestOutcome TGPreferenceFlagsTestResetNoticeMessageText(void);
 TGTestOutcome TGPreferenceFlagsTestNoticeWaitsForAWindowThenPresentsOnce(void);
 TGTestOutcome TGPreferenceFlagsTestStickersSuggestModeCases(void);
 TGTestOutcome TGPreferenceFlagsTestNotificationToneCases(void);
+TGTestOutcome TGPreferenceFlagsTestMessageFontSizeCases(void);
 
 #endif

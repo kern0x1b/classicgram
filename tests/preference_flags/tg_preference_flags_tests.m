@@ -3,6 +3,7 @@
 #import "../../src/Utilities/TGPreferenceFaultNotice.h"
 #import "../../src/Services/TGStickerSuggestMode.h"
 #import "../../src/Storage/TGNotificationTone.h"
+#import "../../src/Theme/TGMessageFontSize.h"
 #import "TGAccountManager.h"
 #import "TGPreferences.h"
 #import "TGStrings.h"
@@ -372,5 +373,58 @@ TGTestOutcome TGPreferenceFlagsTestNoticeWaitsForAWindowThenPresentsOnce(void) {
 	TGTestExpectEqualInteger(&outcome, [shown count], 2,
 			"nothing is left to show after it");
 	[TGPreferenceFaultNotice setPresenter:nil];
+	return outcome;
+}
+
+TGTestOutcome TGPreferenceFlagsTestMessageFontSizeCases(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	TGPreferenceFlagsCaptureNotices();
+	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+
+	NSArray *expectedSizes = @[ @14.0f, @15.0f, @16.0f, @17.0f, @19.0f, @23.0f, @26.0f ];
+	TGTestExpectTrue(&outcome, [[TGMessageFontSize sizes] isEqualToArray:expectedSizes],
+			"the sizes are the declared list");
+	TGTestExpectEqualDouble(&outcome, [TGMessageFontSize defaultSize], 16.0, 0.0001,
+			"the default size is 16");
+
+	TGPreferenceFlagsForget(@"messageFontSize");
+	TGTestExpectEqualDouble(&outcome, [TGMessageFontSize storedSize], 16.0, 0.0001,
+			"a size that was never set is the declared default");
+	TGTestExpectTrue(&outcome, [defaults objectForKey:@"messageFontSize"] == nil,
+			"and the read writes nothing");
+	TGTestExpectEqualInteger(&outcome, TGPreferenceFlagsNoticeCount, 0,
+			"and shows no notice");
+
+	[TGMessageFontSize setSize:23.0f];
+	TGTestExpectEqualDouble(&outcome, [TGMessageFontSize storedSize], 23.0, 0.0001,
+			"a size in the list is stored and read back");
+
+	[defaults setFloat:17.0f forKey:@"messageFontSize"];
+	TGTestExpectEqualDouble(&outcome, [TGMessageFontSize storedSize], 17.0, 0.0001,
+			"a size written by the old float setter is read as it is");
+	TGTestExpectEqualInteger(&outcome, TGPreferenceFlagsNoticeCount, 0,
+			"a valid size shows no notice");
+
+	[defaults setFloat:18.0f forKey:@"messageFontSize"];
+	TGTestExpectEqualDouble(&outcome, [TGMessageFontSize storedSize], 16.0, 0.0001,
+			"a size outside the list is reset and the default is read");
+	TGTestExpectTrue(&outcome, [defaults objectForKey:@"messageFontSize"] == nil,
+			"and the invalid size is removed");
+	TGTestExpectEqualInteger(&outcome, TGPreferenceFlagsNoticeCount, 1,
+			"the user is told once");
+	TGTestExpectTrue(&outcome, [TGPreferenceFlagsNoticeText isEqualToString:TGStr_Toast_SettingReset(TGStr_ChatSettings_TextSize())],
+			"with the title of the setting");
+
+	[defaults setFloat:0.0f forKey:@"messageFontSize"];
+	TGTestExpectEqualDouble(&outcome, [TGMessageFontSize storedSize], 16.0, 0.0001,
+			"a zero size is reset too, not read as a size");
+	TGTestExpectEqualInteger(&outcome, TGPreferenceFlagsNoticeCount, 2,
+			"and reported once more");
+
+	TGPreferenceFlagsForget(@"messageFontSize");
+	TGTestExpectTrue(&outcome, TGPreferenceFlagsSetterRaises(^{ [TGMessageFontSize setSize:18.0f]; }),
+			"a size outside the list raises instead of being stored");
+	TGTestExpectTrue(&outcome, [defaults objectForKey:@"messageFontSize"] == nil,
+			"and nothing is written");
 	return outcome;
 }
