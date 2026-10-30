@@ -8,6 +8,10 @@ function description()
             {
                 id = "friends",
                 footer = {source = "captionText"},
+                status = {
+                    failed = "loadFailed",
+                    failed_text = {key = "CloseFriends.LoadFailedFooter"},
+                },
                 dynamic = "friendRows",
             },
         },

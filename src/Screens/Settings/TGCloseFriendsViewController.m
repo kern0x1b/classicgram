@@ -42,15 +42,22 @@
 		TGCloseFriendsViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		strongSelf.contacts = [users isKindOfClass:NSArray.class] ? users : @[];
+		if (error != nil || ![users isKindOfClass:NSArray.class]) {
+			strongSelf.loadFailed = YES;
+			strongSelf.loaded = YES;
+			[strongSelf refreshScreen];
+			return;
+		}
+		strongSelf.contacts = users;
 		[TGContactsService contactCloseFriendsWithCompletion:^(NSArray *close, TDError *error) {
 			TGCloseFriendsViewController *innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
-			innerSelf.loadFailed = error != nil;
-			if (error == nil) {
+			if (error != nil || ![close isKindOfClass:NSArray.class]) {
+				innerSelf.loadFailed = YES;
+			} else {
 				[innerSelf.chosen removeAllObjects];
-				for (TDUser *user in ([close isKindOfClass:NSArray.class] ? close : @[])) {
+				for (TDUser *user in close) {
 					[innerSelf.chosen addObject:@(user.identifier)];
 				}
 			}

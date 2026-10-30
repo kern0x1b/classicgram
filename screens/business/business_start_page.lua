@@ -3,7 +3,7 @@ function description()
         style = "grouped",
         fidelity = "settings_grouped",
         title = {key = "Business.Intro.Title"},
-        right = {title = {key = "Common.Save"}, action = "save"},
+        right = {title = {key = "Common.Save"}, action = "save", enabled = "canSave"},
         sections = {
             {
                 id = "intro_title",
