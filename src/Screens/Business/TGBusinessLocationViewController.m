@@ -6,6 +6,7 @@
 #import "TGBusinessService.h"
 #import "TGAlertView.h"
 #import "TGSnackbar.h"
+#import "TGFormSaveState.h"
 #import "TGBusinessLocationPickerViewController.h"
 #import "TDLib.h"
 
@@ -14,6 +15,7 @@
 @property (nonatomic, assign) BOOL hasPoint;
 @property (nonatomic, assign) double latitude;
 @property (nonatomic, assign) double longitude;
+@property (nonatomic, assign) BOOL loaded;
 @property (nonatomic, assign) BOOL loadFailed;
 @property (nonatomic, assign) BOOL saving;
 @end
@@ -49,6 +51,7 @@
 		strongSelf.hasPoint = location.location != nil;
 		strongSelf.latitude = location.location.latitude;
 		strongSelf.longitude = location.location.longitude;
+		strongSelf.loaded = YES;
 		[strongSelf refreshScreen];
 	}];
 }
@@ -58,7 +61,7 @@
 }
 
 - (BOOL)canSave {
-	return !self.saving && !self.loadFailed;
+	return !self.saving && TGFormCanSave(self.loaded, self.loadFailed, NO);
 }
 
 - (void)setPointOn:(BOOL)on {
