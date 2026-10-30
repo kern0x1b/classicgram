@@ -53,20 +53,21 @@ new code; a completion that needs the raw dictionary keeps using `sendFunction:c
 
 Every typed sender also has a strict family, named with `Strict` after the sender's prefix:
 `[client tdGetMessageStrictWithChatId:messageId:completion:]` takes the same arguments as `tdGetMessageWithChatId:messageId:completion:`.
-Its answer is decoded with `objectWithJSON:error:`, so a present field of the wrong JSON type arrives as a `TDError` with a nil
-result, as described under Strict decoding, and never as a defaulted object. Its error answers and its threading are the same as
-the typed completion's. The lenient senders keep their signatures and behaviour for existing call sites.
+Both families decode the answer the same way, with `objectWithJSON:error:` (see below). The strict family is kept for the
+call sites that already use it.
 
 - Call it on the main thread, as with `sendFunction:completion:`.
-- The answer is decoded with `objectWithJSON:` on the serial queue `TDAnswerDecode`, never on the main thread.
+- The answer is decoded with `objectWithJSON:error:` on the serial queue `TDAnswerDecode`, never on the main thread.
 - The completion runs on the main queue. Typed completions arrive in the order the answers arrived.
 - A typed completion runs one main-queue turn after the answer arrives, so a request sent from inside one is not
   yet in flight on the same turn.
 - An error answer arrives as a `TDError` with a nil result and the code and message TDLib sent. An empty message is
   passed on unchanged; a caller that shows it picks its own text.
-- An answer whose `@type` is not the result class, or an unknown variant of an abstract result class, arrives as a
-  `TDError` with code 500 and the message `unexpected answer <type>`. Without a type it is `unexpected answer`.
-  It never arrives as a partial result.
+- An answer that fails the strict decode arrives as a `TDError` with code 500, a nil result and the decoder's message:
+  a wrong field type (`TDFormattedText.text expected string, got number`), an answer of another `@type`
+  (`TDFormattedText expected @type formattedText, got messageExpiredPhoto`), an unknown variant of an abstract result class
+  (`TDMessageContent unsupported variant <type>`) or a non-object (`TDFormattedText expected object, got array`). It is also
+  recorded as a decode fault with source `TGDecodeSourceAnswer`. It never arrives as a partial or defaulted result.
 - Timeouts and account switches arrive as the same synthesized errors that untyped completions get.
 
 ## Decode faults

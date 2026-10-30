@@ -1,8 +1,8 @@
 #import "TDAnswer.h"
 #import "TDObject.h"
 #import "TDError.h"
-
-static const int32_t TDAnswerUnexpectedCode = 500;
+#import "TDStrictDecode.h"
+#import "TGDecodeFault.h"
 
 static dispatch_queue_t TDAnswerDecodeQueue(void) {
 	static dispatch_queue_t queue = NULL;
@@ -13,27 +13,25 @@ static dispatch_queue_t TDAnswerDecodeQueue(void) {
 	return queue;
 }
 
-static TDError *TDAnswerUnexpected(NSString *typeName) {
-	NSString *message = typeName ? [@"unexpected answer " stringByAppendingString:typeName] : @"unexpected answer";
-	return [[TDError alloc] initWithCode:TDAnswerUnexpectedCode message:message];
-}
-
 id TDDecodeAnswer(NSDictionary *json, Class resultClass, TDError **error) {
-	NSString *typeName = [json isKindOfClass:NSDictionary.class] ? json[@"@type"] : nil;
-	if (![typeName isKindOfClass:NSString.class])
-		typeName = nil;
-	if ([typeName isEqualToString:@"error"]) {
-		*error = [TDError objectWithJSON:json] ?: TDAnswerUnexpected(typeName);
+	BOOL isError = [json isKindOfClass:NSDictionary.class] && [json[@"@type"] isEqual:@"error"];
+	Class target = isError ? TDError.class : resultClass;
+	TDError *decodeError = nil;
+	id answer = [target objectWithJSON:json error:&decodeError];
+	if (answer && isError) {
+		*error = answer;
 		return nil;
 	}
-	TDObject *answer = [resultClass objectWithJSON:json];
-	if (answer && !answer.isUnknown)
+	if (answer)
 		return answer;
-	*error = TDAnswerUnexpected(typeName);
+	[TGDecodeFault reportTypeName:NSStringFromClass(target) source:TGDecodeSourceAnswer reason:decodeError.message ?: @"no reason"];
+	*error = decodeError;
 	return nil;
 }
 
 void TDDeliverAnswer(NSDictionary *json, Class resultClass, TDAnswerCompletion completion) {
+	if (!completion)
+		return;
 	dispatch_async(TDAnswerDecodeQueue(), ^{
 		@autoreleasepool {
 			TDError *error = nil;

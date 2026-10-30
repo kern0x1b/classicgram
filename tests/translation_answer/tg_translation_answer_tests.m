@@ -7,6 +7,7 @@
 #import "TDSpeechRecognitionResult.h"
 #import "TDMessage.h"
 #import "TGClient+Translation.h"
+#import "TGDecodeFault.h"
 #import "TGFlattenTranslationAnswer.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -147,11 +148,8 @@ static NSArray *TGTATypedEntitiesJSON(void) {
 		@{@"@type" : @"textEntityTypeCustomEmoji", @"custom_emoji_id" : @"5368324170671202286"},
 		@{@"@type" : @"textEntityTypeMediaTimestamp", @"media_timestamp" : @42},
 		@{@"@type" : @"textEntityTypeDateTime", @"unix_time" : @1700000000},
-		@{@"@type" : @"textEntityTypeSomethingTdlibAddedLater"},
 	];
 	NSMutableArray *entities = [NSMutableArray array];
-	[entities addObject:@"not an entity"];
-	[entities addObject:@{@"@type" : @"textEntity", @"offset" : @0, @"length" : @1}];
 	NSInteger offset = 2;
 	for (NSDictionary *type in types) {
 		[entities addObject:@{@"@type" : @"textEntity", @"offset" : @(offset), @"length" : @3, @"type" : type}];
@@ -181,7 +179,6 @@ static NSDictionary *TGTARemotePacks(void) {
 		TGTAPackJSON(nil, @{@"native_name" : @"Missing id, must be skipped"}),
 		TGTAPackJSON(@"de", @{@"native_name" : @"Deutsch"}),
 		TGTAPackJSON(@"xx", @{}),
-		@"not a pack",
 	]};
 }
 
@@ -324,6 +321,24 @@ TGTestOutcome TGTranslationAnswerTestTranslateTextMatchesTheOldParserForEveryEnt
 	return outcome;
 }
 
+TGTestOutcome TGTranslationAnswerTestMalformedEntityFailsTheTranslationExplicitly(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	[TGDecodeFault clear];
+	NSDictionary *answer = TGTATranslateTextAnswer(@[@"not an entity"]);
+	NSDictionary *actual = TGTADriveTranslateText(answer);
+
+	TGTestExpectTrue(&outcome, actual[@"text"] == [NSNull null] && actual[@"entities"] == [NSNull null],
+			"one malformed entity fails the whole translation: no text and no entities reach the UI");
+	TGTestExpectTrue(&outcome, [actual[@"error"] isEqualToString:@"TDFormattedText.entities[0] expected object, got string"],
+			"the UI receives the decoder's message as the translation error");
+	TGTestExpectEqualInteger(&outcome, [TGDecodeFault recentFaults].count, 1,
+			"the malformed translation is recorded as one decode fault");
+	[TGDecodeFault clear];
+
+	return outcome;
+}
+
 TGTestOutcome TGTranslationAnswerTestTranslateTextErrorMatchesTheOldParser(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
@@ -372,8 +387,8 @@ TGTestOutcome TGTranslationAnswerTestTranslateTextMismatchedAnswerIsTheDocumente
 			"the old parser took an answer of another type as an empty success");
 	TGTestExpectTrue(&outcome, [actual[@"text"] isEqual:[NSNull null]] && [actual[@"entities"] isEqual:[NSNull null]],
 			"the typed path reports a mismatched answer without a text or entities");
-	TGTestExpectTrue(&outcome, [actual[@"error"] isEqualToString:@"unexpected answer ok"],
-			"the typed path reports the mismatched answer as an error that names its type");
+	TGTestExpectTrue(&outcome, [actual[@"error"] isEqualToString:@"TDFormattedText expected @type formattedText, got ok"],
+			"the typed path reports the mismatched answer as an error that names the type it expected and the type it carried");
 
 	return outcome;
 }
@@ -398,6 +413,24 @@ TGTestOutcome TGTranslationAnswerTestLanguagePacksWithRemotePacks(void) {
 		"the current language is the one the option names");
 	TGTestExpectTrue(&outcome, ![actual[@"failed"] boolValue],
 		"a valid remote answer is not a failure");
+
+	return outcome;
+}
+
+TGTestOutcome TGTranslationAnswerTestLanguagePackEntryThatIsNotAPackIsAFault(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	[TGDecodeFault clear];
+	NSDictionary *remote = @{@"@type" : @"localizationTargetInfo", @"language_packs" : @[TGTAPackJSON(@"ru", @{}), @"not a pack"]};
+	TGTADriveLanguagePacks(remote, TGTALocalPacks(), TGTAOptionAnswer(@"fr"));
+	NSArray<TGDecodeFaultRecord *> *faults = [TGDecodeFault recentFaults];
+
+	TGTestExpectEqualInteger(&outcome, faults.count, 1,
+		"a remote list with an entry that is not a pack is recorded as one decode fault");
+	TGTestExpectTrue(&outcome, faults.count == 1 && [faults.firstObject.typeName isEqualToString:@"TDLocalizationTargetInfo"] &&
+		faults.firstObject.source == TGDecodeSourceAnswer,
+		"the fault names the answer source and the class the remote list was decoded as");
+	[TGDecodeFault clear];
 
 	return outcome;
 }
