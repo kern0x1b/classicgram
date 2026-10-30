@@ -551,6 +551,9 @@ static CGFloat TGTableScreenDetailLineHeight(TGTableTextStyle style) {
 	if (!self.tableEmptyView) {
 		UIView *view = [[UIView alloc] initWithFrame:CGRectZero];
 		view.backgroundColor = [UIColor clearColor];
+		UIImageView *imageView = [[UIImageView alloc] initWithFrame:CGRectZero];
+		imageView.tag = 704;
+		[view addSubview:imageView];
 		UILabel *titleLabel = [[UILabel alloc] initWithFrame:CGRectZero];
 		titleLabel.tag = 701;
 		titleLabel.backgroundColor = [UIColor clearColor];
@@ -579,6 +582,8 @@ static CGFloat TGTableScreenDetailLineHeight(TGTableTextStyle style) {
 	UILabel *titleLabel = (UILabel *)[self.tableEmptyView viewWithTag:701];
 	UILabel *textLabel = (UILabel *)[self.tableEmptyView viewWithTag:702];
 	UIButton *button = (UIButton *)[self.tableEmptyView viewWithTag:703];
+	UIImageView *imageView = (UIImageView *)[self.tableEmptyView viewWithTag:704];
+	imageView.image = showsEmpty ? self.screen.emptyImage : nil;
 	titleLabel.text = showsEmpty ? self.screen.emptyTitle : @"";
 	textLabel.text = showsEmpty ? (self.screen.emptyText ?: @"") : status;
 	[button setTitle:(self.screen.emptyButtonTitle ?: @"") forState:UIControlStateNormal];
@@ -593,21 +598,26 @@ static CGFloat TGTableScreenDetailLineHeight(TGTableTextStyle style) {
 	UILabel *titleLabel = (UILabel *)[self.tableEmptyView viewWithTag:701];
 	UILabel *textLabel = (UILabel *)[self.tableEmptyView viewWithTag:702];
 	UIButton *button = (UIButton *)[self.tableEmptyView viewWithTag:703];
+	UIImageView *imageView = (UIImageView *)[self.tableEmptyView viewWithTag:704];
 	CGRect bounds = self.tableView.bounds;
 	CGFloat inset = 32.0f;
 	CGFloat textWidth = bounds.size.width - inset * 2;
+	CGSize imageSize = imageView.image ? imageView.image.size : CGSizeZero;
 	CGSize titleSize = titleLabel.text.length ? [titleLabel sizeThatFits:CGSizeMake(textWidth, CGFLOAT_MAX)] : CGSizeZero;
 	CGSize textSize = textLabel.text.length ? [textLabel sizeThatFits:CGSizeMake(textWidth, CGFLOAT_MAX)] : CGSizeZero;
+	CGFloat imageGap = imageSize.height > 0.0f ? 12.0f : 0.0f;
 	CGFloat gap = titleLabel.text.length && textLabel.text.length ? 8.0f : 0.0f;
 	CGFloat buttonHeight = button.hidden ? 0.0f : 52.0f;
-	CGFloat total = titleSize.height + gap + textSize.height + buttonHeight;
-	CGFloat top = floor((bounds.size.height - total) / 2.0f) - 40.0f;
+	CGFloat total = imageSize.height + imageGap + titleSize.height + gap + textSize.height + buttonHeight;
+	CGFloat top = floor((bounds.size.height - total) / 2.0f) - (imageSize.height > 0.0f ? 18.0f : 40.0f);
 	if (top < 0.0f)
 		top = 0.0f;
 	self.tableEmptyView.frame = bounds;
-	titleLabel.frame = CGRectMake(inset, top, textWidth, titleSize.height);
-	textLabel.frame = CGRectMake(inset, top + titleSize.height + gap, textWidth, textSize.height);
-	button.frame = CGRectMake(inset, top + titleSize.height + gap + textSize.height, textWidth, 44.0f);
+	imageView.frame = CGRectMake(floor((bounds.size.width - imageSize.width) / 2.0f), top, imageSize.width, imageSize.height);
+	CGFloat titleTop = top + imageSize.height + imageGap;
+	titleLabel.frame = CGRectMake(inset, titleTop, textWidth, titleSize.height);
+	textLabel.frame = CGRectMake(inset, titleTop + titleSize.height + gap, textWidth, textSize.height);
+	button.frame = CGRectMake(inset, titleTop + titleSize.height + gap + textSize.height, textWidth, 44.0f);
 }
 
 - (void)emptyButtonTapped {

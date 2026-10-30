@@ -2030,6 +2030,17 @@ if adding_bottom then
     check(string.find(emit.header(adding_bottom), "- (BOOL)adding;", 1, true) ~= nil,
         "the source declares the positive bottom button getter")
 end
+local empty_image = accepts("an empty state can show an image from a getter", "device", (function ()
+    local source = base()
+    source.empty_state = {title = "emptyTitle", image = "emptyImage"}
+    return source
+end)())
+if empty_image then
+    check(string.find(emit.implementation(empty_image), "screen.emptyImage = [source emptyImage];", 1, true) ~= nil,
+        "an empty state reads its image from the source")
+    check(string.find(emit.header(empty_image), "- (UIImage *)emptyImage;", 1, true) ~= nil,
+        "the source declares the empty state image getter")
+end
 check(string.find(emit.implementation(plain_bottom), "bottomButtonDestructive", 1, true) == nil,
     "a bottom button without a destructive getter keeps the neutral style")
 check(string.find(emit.implementation(plain_bottom), "bottomButtonPositive", 1, true) == nil,

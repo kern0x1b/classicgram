@@ -49,7 +49,7 @@ local SEGMENTED_STYLES = {
     pillTabs = "TGSegmentedStylePillTabs",
 }
 local BOTTOM_BUTTON_FIELDS = {title = true, action = true, enabled = true, visible = true, destructive = true, positive = true}
-local EMPTY_STATE_FIELDS = {title = true, text = true, button = true}
+local EMPTY_STATE_FIELDS = {title = true, text = true, image = true, button = true}
 local EMPTY_BUTTON_FIELDS = {title = true, action = true}
 local BAR_FIELDS = {title = true, action = true, enabled = true, busy = true, visible = true, bold = true}
 local REFRESH_FIELDS = {action = true}
@@ -1572,7 +1572,7 @@ function screen(name, source, english, presets, types)
     end
     if source.empty_state ~= nil then
         if type(source.empty_state) ~= "table" then
-            raise(context .. ": empty_state must be a table with title, an optional text and an optional button")
+            raise(context .. ": empty_state must be a table with title, an optional text, an optional image and an optional button")
         end
         check_fields(context .. " empty_state", source.empty_state, EMPTY_STATE_FIELDS)
         local empty = source.empty_state
@@ -1586,6 +1586,10 @@ function screen(name, source, english, presets, types)
         if empty.text ~= nil then
             model.empty_state.text = register(registry, context .. " empty_state", selector(context .. " empty_state", "text", empty.text, GETTER,
                 "a text getter of the data source returning the text under the title"), "value")
+        end
+        if empty.image ~= nil then
+            model.empty_state.image = register(registry, context .. " empty_state", selector(context .. " empty_state", "image", empty.image, GETTER,
+                "an image getter of the data source returning the picture shown above the title, or nil for none"), "image")
         end
         if empty.button ~= nil then
             if type(empty.button) ~= "table" then

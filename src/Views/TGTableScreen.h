@@ -117,6 +117,7 @@ typedef NS_ENUM(NSInteger, TGTableKeyboard) {
 @property (nonatomic, copy) dispatch_block_t bottomButtonAction;
 @property (nonatomic, copy) NSString *emptyTitle;
 @property (nonatomic, copy) NSString *emptyText;
+@property (nonatomic, strong) UIImage *emptyImage;
 @property (nonatomic, copy) NSString *emptyButtonTitle;
 @property (nonatomic, copy) dispatch_block_t emptyButtonAction;
 @property (nonatomic, copy) dispatch_block_t refreshAction;

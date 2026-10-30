@@ -521,6 +521,9 @@ function implementation(model)
         if model.empty_state.text then
             add(lines, "\tscreen.emptyText = " .. getter(model.empty_state.text) .. ";")
         end
+        if model.empty_state.image then
+            add(lines, "\tscreen.emptyImage = " .. getter(model.empty_state.image) .. ";")
+        end
         if model.empty_state.button_title then
             add(lines, "\tscreen.emptyButtonTitle = " .. getter(model.empty_state.button_title) .. ";")
             add(lines, "\tscreen.emptyButtonAction = ^{ [weakSource " .. model.empty_state.button_action .. "]; };")
