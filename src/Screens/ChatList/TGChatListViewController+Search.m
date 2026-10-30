@@ -14,6 +14,7 @@
 #import "TGStrings.h"
 #import "TGChatViewController.h"
 #import "TGPreferenceFlags.h"
+#import "TGPreferences.h"
 #import "TGTopicsViewController.h"
 #import "TGDirectMessagesViewController.h"
 #import "TGClient+ChatList.h"
@@ -263,7 +264,7 @@
 	int64_t chatId = c.identifier;
 	if (!chatId)
 		return;
-	if (chatId == [[TGClient shared] savedMessagesChatId] && [TGPreferenceFlags savedMessagesShowsTopics]) {
+	if (chatId == [[TGClient shared] savedMessagesChatId] && [TGPreferences savedMessagesShowsTopics]) {
 		[self openSavedMessages];
 		return;
 	}

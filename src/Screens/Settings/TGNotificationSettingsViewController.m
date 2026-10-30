@@ -5,12 +5,12 @@
 #import "TGActionSheet.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGClient+Notifications.h"
-#import "TGInAppNotificationPreferences.h"
 #import "TGNotificationExceptionsViewController.h"
 #import "TGNotificationManager.h"
 #import "TGNotificationSoundsViewController.h"
 #import "TGNotificationToneViewController.h"
 #import "TGPreferenceFlags.h"
+#import "TGPreferences.h"
 #import "TGReactionNotificationDraft.h"
 #import "TGScopeNotificationDraft.h"
 #import "TGSettingsService.h"
@@ -456,16 +456,16 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 	__weak typeof(self) weakSelf = self;
 	TGTableRow *countsMessages = [TGTableRow switchRowWithIdentifier:@"badge.counts_messages"
 		title:TGStr_Notifications_Badge_CountUnreadMessages()
-		on:![TGPreferenceFlags badgeCountsUnreadChats]
+		on:![TGPreferences badgeCountsUnreadChats]
 		changed:^(BOOL isOn) {
-			[TGPreferenceFlags setBadgeCountsUnreadChats:!isOn];
+			[TGPreferences setBadgeCountsUnreadChats:!isOn];
 			[weakSelf updateUnreadBadge];
 		}];
 	TGTableRow *includesMuted = [TGTableRow switchRowWithIdentifier:@"badge.includes_muted"
 		title:TGStr_Notifications_Badge_IncludeMutedChats()
-		on:[TGPreferenceFlags badgeIncludesMuted]
+		on:[TGPreferences badgeIncludesMuted]
 		changed:^(BOOL isOn) {
-			[TGPreferenceFlags setBadgeIncludesMuted:isOn];
+			[TGPreferences setBadgeIncludesMuted:isOn];
 			[weakSelf updateUnreadBadge];
 		}];
 	return @[
@@ -484,19 +484,27 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 	NSArray *titles = @[ TGStr_Notifications_InAppSounds(),
 		TGStr_Notifications_InAppVibrate(),
 		TGStr_Notifications_InAppPreview() ];
-	NSArray *keys = @[ TGSettingsInAppSoundsKey, TGSettingsInAppVibrateKey, TGSettingsInAppPreviewKey ];
-	NSArray *values = @[ @([TGInAppNotificationPreferences inAppSoundsEnabled]),
-		@([TGInAppNotificationPreferences inAppVibrateEnabled]),
-		@([TGInAppNotificationPreferences inAppPreviewEnabled]) ];
+	NSArray *identifiers = @[ @"in_app.TGInAppSounds", @"in_app.TGInAppVibrate", @"in_app.TGInAppPreview" ];
+	NSArray *values = @[ @([TGPreferences inAppSoundsEnabled]),
+		@([TGPreferences inAppVibrateEnabled]),
+		@([TGPreferences inAppPreviewEnabled]) ];
 	NSMutableArray *rows = [NSMutableArray array];
-	for (NSUInteger i = 0; i < keys.count; i++) {
-		NSString *key = keys[i];
-		TGTableRow *row = [TGTableRow switchRowWithIdentifier:[@"in_app." stringByAppendingString:key]
+	for (NSUInteger i = 0; i < titles.count; i++) {
+		TGTableRow *row = [TGTableRow switchRowWithIdentifier:identifiers[i]
 			title:titles[i]
 			on:[values[i] boolValue]
 			changed:^(BOOL isOn) {
-				[[NSUserDefaults standardUserDefaults] setBool:isOn forKey:key];
-				[[NSUserDefaults standardUserDefaults] synchronize];
+				switch (i) {
+					case 0:
+						[TGPreferences setInAppSoundsEnabled:isOn];
+						break;
+					case 1:
+						[TGPreferences setInAppVibrateEnabled:isOn];
+						break;
+					case 2:
+						[TGPreferences setInAppPreviewEnabled:isOn];
+						break;
+				}
 			}];
 		[rows addObject:[row styledWithTitleStyle:TGTableTextStyleBold17
 			detailStyle:TGTableTextStyleSystem

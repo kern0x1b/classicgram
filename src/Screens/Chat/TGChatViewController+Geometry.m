@@ -21,6 +21,7 @@
 #import "TGIcons.h"
 #import "TGTheme.h"
 #import "TGPreferenceFlags.h"
+#import "TGPreferences.h"
 #import "TGProfileViewController.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -534,7 +535,7 @@ static BOOL TGIsEmojiPiece(NSString *piece) {
 }
 
 - (NSInteger)largeEmojiCountFor:(TGMessagePresentation *)m {
-	if (![TGPreferenceFlags stickersLargeEmojiEnabled])
+	if (![TGPreferences stickersLargeEmojiEnabled])
 		return 0;
 	if (![m.message.content.typeName isEqualToString:@"messageText"] &&
 		![self animatedEmojiWithoutSticker:m])

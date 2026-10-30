@@ -1,7 +1,7 @@
 #import "TGAppLanguageViewController.h"
 #import "TDLib.h"
 #import "TGAppLanguageScreen.h"
-#import "TGInAppNotificationPreferences.h"
+#import "TGPreferences.h"
 #import "TGListLoadFailure.h"
 #import "TGLocalization.h"
 #import "TGClient.h"
@@ -74,12 +74,11 @@
 }
 
 - (BOOL)showsTranslateButton {
-	return [TGInAppNotificationPreferences showTranslateButton];
+	return [TGPreferences showsTranslateButton];
 }
 
 - (void)setShowsTranslateButton:(BOOL)on {
-	[[NSUserDefaults standardUserDefaults] setBool:on forKey:TGSettingsShowTranslateKey];
-	[[NSUserDefaults standardUserDefaults] synchronize];
+	[TGPreferences setShowsTranslateButton:on];
 }
 
 - (NSArray *)languageRows {

@@ -14,6 +14,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGPreferenceFlags.h"
+#import "TGPreferences.h"
 #import "TGLinkPreviewView.h"
 #import "TGReactionPickerView.h"
 #import "TGImageDecode.h"
@@ -990,7 +991,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 }
 
 - (void)fetchMissingLinkPreviews {
-	if (![TGPreferenceFlags secretChatLinkPreviewsEnabled] &&
+	if (![TGPreferences secretChatLinkPreviewsEnabled] &&
 		[[TGClient shared] isSecretChat:self.chatId])
 		return;
 	__weak typeof(self) weakSelf = self;

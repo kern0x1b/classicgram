@@ -1,5 +1,6 @@
 #import "TGAnimatedStickerBubbleCell.h"
 #import "TGPreferenceFlags.h"
+#import "TGPreferences.h"
 #import "TGMessageItem.h"
 #import "TGMessageLayout.h"
 #import "TGLocalization.h"
@@ -87,7 +88,7 @@
 		else
 			self.loadedLottiePath = nil;
 	}
-	self.lottie.loopEnabled = [TGPreferenceFlags stickersLoopAnimatedEnabled];
+	self.lottie.loopEnabled = [TGPreferences stickersLoopAnimatedEnabled];
 	[self.lottie play];
 }
 
@@ -106,7 +107,7 @@
 		else
 			self.loadedVideoStickerPath = nil;
 	}
-	self.videoSticker.loopEnabled = [TGPreferenceFlags stickersLoopAnimatedEnabled];
+	self.videoSticker.loopEnabled = [TGPreferences stickersLoopAnimatedEnabled];
 	[self.videoSticker play];
 }
 

@@ -2,6 +2,7 @@
 #import "TGAppearanceScreen.h"
 #import "TGChatListLayoutViewController.h"
 #import "TGPreferenceFlags.h"
+#import "TGPreferences.h"
 #import "TGStickersViewController.h"
 #import "TGStrings.h"
 #import "TGTabBar.h"
@@ -73,9 +74,9 @@
 		}];
 	TGTableRow *savedList = [TGTableRow switchRowWithIdentifier:@"chats.saved_list"
 		title:TGStr_Settings_SavedMessagesAsList()
-		on:[TGPreferenceFlags savedMessagesShowsTopics]
+		on:[TGPreferences savedMessagesShowsTopics]
 		changed:^(BOOL on) {
-			[TGPreferenceFlags setSavedMessagesShowsTopics:on];
+			[TGPreferences setSavedMessagesShowsTopics:on];
 		}];
 	TGTableRow *callsTab = [TGTableRow switchRowWithIdentifier:@"chats.calls_tab"
 		title:TGStr_CallSettings_TabIcon()

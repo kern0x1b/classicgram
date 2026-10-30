@@ -5,7 +5,7 @@
 #import "TGAutoDownloadPresets.h"
 #import "TGAutoDownloadSettings.h"
 #import "TGSettingsService.h"
-#import "TGSettingsDefaults.h"
+#import "TGPreferences.h"
 #import "TGSnackbar.h"
 #import "TGStrings.h"
 #import "TGTableRow.h"
@@ -48,14 +48,12 @@ static TDAutoDownloadSettings *TGAutoDownloadSettingsWithLessCallData(TDAutoDown
 }
 
 - (BOOL)useLessDataForCalls {
-	return [[NSUserDefaults standardUserDefaults] boolForKey:TGSettingsLessCallDataKey];
+	return [TGPreferences useLessDataForCalls];
 }
 
 - (void)setUseLessDataForCalls:(BOOL)useLess {
 	BOOL previous = [self useLessDataForCalls];
-	[[NSUserDefaults standardUserDefaults] setBool:useLess
-											forKey:TGSettingsLessCallDataKey];
-	[[NSUserDefaults standardUserDefaults] synchronize];
+	[TGPreferences setUseLessDataForCalls:useLess];
 
 	__weak typeof(self) weakSelf = self;
 	[self writeLessCallData:useLess completion:^(TDError *error) {
@@ -64,9 +62,7 @@ static TDAutoDownloadSettings *TGAutoDownloadSettingsWithLessCallData(TDAutoDown
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		[[NSUserDefaults standardUserDefaults] setBool:previous
-												forKey:TGSettingsLessCallDataKey];
-		[[NSUserDefaults standardUserDefaults] synchronize];
+		[TGPreferences setUseLessDataForCalls:previous];
 		[strongSelf refreshScreen];
 		[TGSnackbar showInView:strongSelf.view
 						   text:TGStr_Toast_CouldNotChangeAutoDownloadSettings()

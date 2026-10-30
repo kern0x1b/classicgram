@@ -39,6 +39,9 @@ local function key_problems(entry, where, report)
     if not (entry.scope == nil or SCOPES[entry.scope]) then
         report(where .. ": scope must be global or account")
     end
+    if not (entry.durable == nil or type(entry.durable) == "boolean") then
+        report(where .. ": durable must be true or absent")
+    end
 end
 
 function problems(root)
@@ -157,6 +160,11 @@ local function accessor_lines(entry)
         "\t" .. write_statement(entry),
         "}",
     }
+    if entry.durable then
+        body[#body] = nil
+        body[#body + 1] = "\t[defaults synchronize];"
+        body[#body + 1] = "}"
+    end
     return header, body
 end
 

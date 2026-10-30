@@ -34,6 +34,7 @@
 #import "TGActionsMenu.h"
 #import "TGSavedMessagesViewController.h"
 #import "TGPreferenceFlags.h"
+#import "TGPreferences.h"
 #import "UIView+SafeTint.h"
 #import "TGDiskCache.h"
 #import "TGImageDecode.h"
@@ -482,7 +483,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 	int64_t chatId = [[TGClient shared] savedMessagesChatId];
 	if (!chatId)
 		return;
-	if ([TGPreferenceFlags savedMessagesShowsTopics]) {
+	if ([TGPreferences savedMessagesShowsTopics]) {
 		[self.navigationController pushViewController:
 				[[TGSavedMessagesViewController alloc] init]
 											 animated:YES];
@@ -611,8 +612,8 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 
 - (void)refreshUnreadCounters {
 	TGClient *client = [TGClient shared];
-	BOOL includeMuted = [TGPreferenceFlags badgeIncludesMuted];
-	BOOL countChats = [TGPreferenceFlags badgeCountsUnreadChats];
+	BOOL includeMuted = [TGPreferences badgeIncludesMuted];
+	BOOL countChats = [TGPreferences badgeCountsUnreadChats];
 	NSString *messagesKey = TGUnreadSummaryKeyForBadge(countChats, includeMuted);
 	if (![self.listUnreadIsNative containsObject:@(TGChatListMain)]) {
 		NSDictionary *main = TGReplyDictionary([client unreadSummaryForList:TGChatListMain]);
@@ -660,9 +661,9 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 	NSNumber *listIdNumber = info[@"listId"];
 	if (![listIdNumber isKindOfClass:[NSNumber class]])
 		return;
-	if ([TGPreferenceFlags badgeCountsUnreadChats])
+	if ([TGPreferences badgeCountsUnreadChats])
 		return;
-	BOOL includeMuted = [TGPreferenceFlags badgeIncludesMuted];
+	BOOL includeMuted = [TGPreferences badgeIncludesMuted];
 	NSNumber *count = includeMuted ? info[@"unreadCount"] : info[@"unmutedUnreadCount"];
 	if (![count isKindOfClass:[NSNumber class]])
 		return;
@@ -677,9 +678,9 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 	NSNumber *listIdNumber = info[@"listId"];
 	if (![listIdNumber isKindOfClass:[NSNumber class]])
 		return;
-	if (![TGPreferenceFlags badgeCountsUnreadChats])
+	if (![TGPreferences badgeCountsUnreadChats])
 		return;
-	BOOL includeMuted = [TGPreferenceFlags badgeIncludesMuted];
+	BOOL includeMuted = [TGPreferences badgeIncludesMuted];
 	NSNumber *count = includeMuted ? info[@"unreadChats"] : info[@"unmutedUnreadChats"];
 	if (![count isKindOfClass:[NSNumber class]])
 		return;

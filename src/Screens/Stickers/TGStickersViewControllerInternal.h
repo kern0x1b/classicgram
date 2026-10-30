@@ -38,9 +38,6 @@ extern const NSInteger kStickersPageGreeting;
 extern const NSInteger kSearchLimit;
 extern const NSInteger kPremiumLimit;
 
-extern NSString *const TGStickerLoopAnimatedKey;
-extern NSString *const TGStickerLargeEmojiKey;
-
 NSString *TGStickersSuggestModeName(TGStickerSuggestMode mode);
 BOOL TGStickersPageIsGrid(NSInteger page);
 NSString *TGStickersCacheKey(long long fileId, CGFloat side);
