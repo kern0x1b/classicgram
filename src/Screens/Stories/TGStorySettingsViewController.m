@@ -1,4 +1,5 @@
 #import "TDUser.h"
+#import "TGPreferences.h"
 #import "TDError.h"
 #import "TGStorySettingsViewController.h"
 #import "TGStorySettingsScreen.h"
@@ -26,6 +27,13 @@
 - (void)setPreloadOnNetwork:(NSString *)type on:(BOOL)on completion:(void (^)(BOOL success))completion;
 - (void)showMessage:(NSString *)message;
 @end
+
+static void TGStorePreloadOnNetwork(BOOL on, NSString *type) {
+	if ([type isEqualToString:@"mobile"])
+		[TGPreferences setStoryPreloadOnMobile:on];
+	else
+		[TGPreferences setStoryPreloadOnWifi:on];
+}
 
 @implementation TGStorySettingsViewController
 
@@ -95,8 +103,9 @@
 }
 
 - (BOOL)preloadOnNetwork:(NSString *)type {
-	NSString *key = [TGAccountManager defaultsKey:[@"TGStoryPreload_" stringByAppendingString:type]];
-	return [[NSUserDefaults standardUserDefaults] boolForKey:key];
+	if ([type isEqualToString:@"mobile"])
+		return [TGPreferences storyPreloadOnMobile];
+	return [TGPreferences storyPreloadOnWifi];
 }
 
 - (BOOL)preloadOnMobile {
@@ -108,16 +117,12 @@
 }
 
 - (void)setPreloadOnNetwork:(NSString *)type on:(BOOL)on completion:(void (^)(BOOL success))completion {
-	NSString *key = [TGAccountManager defaultsKey:[@"TGStoryPreload_" stringByAppendingString:type]];
-	[[NSUserDefaults standardUserDefaults] setBool:on forKey:key];
-	[[NSUserDefaults standardUserDefaults] synchronize];
+	TGStorePreloadOnNetwork(on, type);
 	[[TGClient shared] setStoryPreloading:on
 								onNetwork:type
 							   completion:^(TDError *error) {
-		if (error) {
-			[[NSUserDefaults standardUserDefaults] setBool:!on forKey:key];
-			[[NSUserDefaults standardUserDefaults] synchronize];
-		}
+		if (error)
+			TGStorePreloadOnNetwork(!on, type);
 		completion(!error);
 	}];
 }

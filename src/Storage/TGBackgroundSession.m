@@ -1,4 +1,5 @@
 #import "TGBackgroundSession.h"
+#import "TGPreferences.h"
 #import "TGClient+Private.h"
 #import "TGClient+Network.h"
 #import "TDLib.h"
@@ -23,8 +24,6 @@ static const NSTimeInterval kHealthIntervalNight = 60.0 * 60.0;
 static const NSTimeInterval kHealthProbeTimeout = 8.0;
 static const NSTimeInterval kColdLaunchLeaseCap = 120.0;
 static const int kTcpKeepAliveIdleSeconds = 60;
-
-static NSString *const TGBackgroundSessionDefaultsKey = @"backgroundDeliveryEnabled";
 
 static CFReadStreamRef TGVoipReadStream = NULL;
 static CFWriteStreamRef TGVoipWriteStream = NULL;
@@ -144,9 +143,7 @@ static void TGVoipMarkPrimarySocket(int fd) {
 #pragma mark - gate
 
 + (BOOL)enabled {
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	id stored = [defaults objectForKey:TGBackgroundSessionDefaultsKey];
-	return stored == nil ? YES : [stored boolValue];
+	return [TGPreferences backgroundDeliveryEnabled];
 }
 
 - (BOOL)isLegacySystem {
@@ -170,7 +167,7 @@ static void TGVoipMarkPrimarySocket(int fd) {
 	self.hookInstalled = YES;
 	if (![TGBackgroundSession enabled]) {
 		setter(NULL);
-		NSLog(@"BGSESSION disabled by user default %@", TGBackgroundSessionDefaultsKey);
+		NSLog(@"BGSESSION disabled by user default backgroundDeliveryEnabled");
 		return;
 	}
 

@@ -6,69 +6,11 @@
 NSString *const TGPreferenceChatListLayoutChangedNotification =
 	@"TGPreferenceChatListLayoutChanged";
 
-static NSString *const TGPreferenceSyncContactsKey = @"TGSyncContacts";
-static NSString *const TGPreferenceSecretLinkPreviewsKey = @"TGSecretChatLinkPreviews";
-static NSString *const TGPreferenceBadgeCountChatsKey = @"TGBadgeCountUnreadChats";
-static NSString *const TGPreferenceBadgeIncludeMutedKey = @"TGBadgeIncludeMuted";
 static NSString *const TGPreferenceStoriesEnabledKey = @"TGStoriesEnabled";
 static NSString *const TGPreferenceChatListLayoutKey = @"TGChatListLayout";
-static NSString *const TGPreferenceSavedMessagesShowsTopicsKey = @"TGSavedMessagesShowsTopics";
-static NSString *const TGPreferenceStickerLargeEmojiKey = @"TGStickerLargeEmoji";
-static NSString *const TGPreferenceStickerLoopAnimatedKey = @"TGStickerLoopAnimated";
 static NSString *const TGPreferenceVoicePlaybackRateKey = @"TGVoicePlaybackRate";
 
-static BOOL TGPreferenceDefaultOnFlag(NSString *key) {
-	NSNumber *stored = [[NSUserDefaults standardUserDefaults] objectForKey:key];
-	return [stored isKindOfClass:[NSNumber class]] ? [stored boolValue] : YES;
-}
-
-static BOOL TGPreferenceDefaultOffFlag(NSString *key) {
-	NSNumber *stored = [[NSUserDefaults standardUserDefaults] objectForKey:key];
-	return [stored isKindOfClass:[NSNumber class]] ? [stored boolValue] : NO;
-}
-
-static void TGPreferenceWriteFlag(NSString *key, BOOL value) {
-	[[NSUserDefaults standardUserDefaults] setObject:@(value) forKey:key];
-	[[NSUserDefaults standardUserDefaults] synchronize];
-}
-
 @implementation TGPreferenceFlags
-
-+ (BOOL)syncContactsEnabled {
-	return TGPreferenceDefaultOffFlag(TGPreferenceSyncContactsKey);
-}
-
-+ (void)setSyncContactsEnabled:(BOOL)enabled {
-	TGPreferenceWriteFlag(TGPreferenceSyncContactsKey, enabled);
-}
-
-+ (BOOL)secretChatLinkPreviewsEnabled {
-	return TGPreferenceDefaultOnFlag(TGPreferenceSecretLinkPreviewsKey);
-}
-
-+ (void)setSecretChatLinkPreviewsEnabled:(BOOL)enabled {
-	TGPreferenceWriteFlag(TGPreferenceSecretLinkPreviewsKey, enabled);
-}
-
-+ (BOOL)badgeCountsUnreadChats {
-	return [[NSUserDefaults standardUserDefaults] boolForKey:TGPreferenceBadgeCountChatsKey];
-}
-
-+ (void)setBadgeCountsUnreadChats:(BOOL)enabled {
-	[[NSUserDefaults standardUserDefaults] setBool:enabled
-											forKey:TGPreferenceBadgeCountChatsKey];
-	[[NSUserDefaults standardUserDefaults] synchronize];
-}
-
-+ (BOOL)badgeIncludesMuted {
-	return [[NSUserDefaults standardUserDefaults] boolForKey:TGPreferenceBadgeIncludeMutedKey];
-}
-
-+ (void)setBadgeIncludesMuted:(BOOL)enabled {
-	[[NSUserDefaults standardUserDefaults] setBool:enabled
-											forKey:TGPreferenceBadgeIncludeMutedKey];
-	[[NSUserDefaults standardUserDefaults] synchronize];
-}
 
 + (BOOL)storiesEnabled {
 	NSNumber *stored = [[NSUserDefaults standardUserDefaults]
@@ -129,32 +71,6 @@ static void TGPreferenceWriteFlag(NSString *key, BOOL value) {
 	[[NSNotificationCenter defaultCenter]
 		postNotificationName:TGPreferenceChatListLayoutChangedNotification
 					  object:nil];
-}
-
-+ (BOOL)savedMessagesShowsTopics {
-	id stored = [[NSUserDefaults standardUserDefaults]
-		objectForKey:TGPreferenceSavedMessagesShowsTopicsKey];
-	if (![stored respondsToSelector:@selector(boolValue)])
-		return YES;
-	return [stored boolValue];
-}
-
-+ (void)setSavedMessagesShowsTopics:(BOOL)showsTopics {
-	[[NSUserDefaults standardUserDefaults] setBool:showsTopics
-											forKey:TGPreferenceSavedMessagesShowsTopicsKey];
-	[[NSUserDefaults standardUserDefaults] synchronize];
-}
-
-+ (BOOL)stickersLargeEmojiEnabled {
-	id stored = [[NSUserDefaults standardUserDefaults]
-		objectForKey:TGPreferenceStickerLargeEmojiKey];
-	if (![stored respondsToSelector:@selector(boolValue)])
-		return YES;
-	return [stored boolValue];
-}
-
-+ (BOOL)stickersLoopAnimatedEnabled {
-	return TGPreferenceDefaultOnFlag(TGPreferenceStickerLoopAnimatedKey);
 }
 
 + (float)voicePlaybackRate {

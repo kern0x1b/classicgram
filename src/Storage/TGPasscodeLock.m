@@ -3,6 +3,7 @@
 #import "TGStrings.h"
 #import "TGDevice.h"
 #import "TGPasscodeLockoutState.h"
+#import "TGPreferences.h"
 #import <Security/Security.h>
 #import <CommonCrypto/CommonDigest.h>
 #import <CommonCrypto/CommonCryptor.h>
@@ -11,11 +12,6 @@
 
 NSString *const TGPasscodeLockDidUnlockNotification = @"TGPasscodeLockDidUnlock";
 
-static NSString *const TGPasscodeAutoLockKey = @"TGPasscodeAutoLockSeconds";
-static NSString *const TGPasscodeLegacyDigestKey = @"TGPasscodeDigest";
-static NSString *const TGPasscodeFailedAttemptsKey = @"TGPasscodeFailedAttempts";
-static NSString *const TGPasscodeLastFailureAtKey = @"TGPasscodeLastFailureAt";
-static NSString *const TGPasscodeLastFailureMonotonicKey = @"TGPasscodeLastFailureMonotonic";
 static NSString *const TGPasscodeService = @"kuzm.ig.telegram.passcode";
 static NSString *const TGPasscodeAccount = @"local";
 
@@ -652,16 +648,14 @@ static UIImage *TGPasscodeDotArt(CGFloat side, BOOL filled) {
 }
 
 - (void)migrateLegacyDigest {
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	id legacy = [defaults objectForKey:TGPasscodeLegacyDigestKey];
+	id legacy = [TGPreferences passcodeLegacyDigest];
 	if (![legacy isKindOfClass:[NSString class]] || ![legacy length])
 		return;
 	NSDictionary *record = @{@"legacy" : legacy, @"simple" : @NO};
 	self.record = record;
 	if (!TGPasscodeKeychainWrite(record))
 		return;
-	[defaults removeObjectForKey:TGPasscodeLegacyDigestKey];
-	[defaults synchronize];
+	[TGPreferences setPasscodeLegacyDigest:nil];
 }
 
 - (BOOL)isSet {
@@ -706,11 +700,8 @@ static UIImage *TGPasscodeDotArt(CGFloat side, BOOL filled) {
 		@"simple" : @(simple)};
 	if (!TGPasscodeKeychainWrite(record))
 		return NO;
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	if ([defaults objectForKey:TGPasscodeLegacyDigestKey]) {
-		[defaults removeObjectForKey:TGPasscodeLegacyDigestKey];
-		[defaults synchronize];
-	}
+	if ([TGPreferences passcodeLegacyDigest])
+		[TGPreferences setPasscodeLegacyDigest:nil];
 	@synchronized (self) {
 		self.record = record;
 		self.recordLoaded = YES;
@@ -722,33 +713,29 @@ static UIImage *TGPasscodeDotArt(CGFloat side, BOOL filled) {
 #pragma mark - failed-attempt lockout
 
 - (NSInteger)failedAttempts {
-	return [[NSUserDefaults standardUserDefaults] integerForKey:TGPasscodeFailedAttemptsKey];
+	return [TGPreferences passcodeFailedAttempts];
 }
 
 - (NSTimeInterval)lastFailureAt {
-	return [[NSUserDefaults standardUserDefaults] doubleForKey:TGPasscodeLastFailureAtKey];
+	return [TGPreferences passcodeLastFailureAt];
 }
 
 - (NSTimeInterval)lastFailureMonotonic {
-	return [[NSUserDefaults standardUserDefaults] doubleForKey:TGPasscodeLastFailureMonotonicKey];
+	return [TGPreferences passcodeLastFailureMonotonic];
 }
 
 - (void)registerFailedAttempt {
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	[defaults setInteger:[self failedAttempts] + 1 forKey:TGPasscodeFailedAttemptsKey];
-	[defaults setDouble:[NSDate timeIntervalSinceReferenceDate] forKey:TGPasscodeLastFailureAtKey];
-	[defaults setDouble:CACurrentMediaTime() forKey:TGPasscodeLastFailureMonotonicKey];
-	[defaults synchronize];
+	[TGPreferences setPasscodeLastFailureAt:[NSDate timeIntervalSinceReferenceDate]];
+	[TGPreferences setPasscodeLastFailureMonotonic:CACurrentMediaTime()];
+	[TGPreferences setPasscodeFailedAttempts:[self failedAttempts] + 1];
 }
 
 - (void)resetFailedAttempts {
 	if (![self failedAttempts])
 		return;
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	[defaults removeObjectForKey:TGPasscodeFailedAttemptsKey];
-	[defaults removeObjectForKey:TGPasscodeLastFailureAtKey];
-	[defaults removeObjectForKey:TGPasscodeLastFailureMonotonicKey];
-	[defaults synchronize];
+	[TGPreferences setPasscodeLastFailureAt:0];
+	[TGPreferences setPasscodeLastFailureMonotonic:0];
+	[TGPreferences setPasscodeFailedAttempts:0];
 }
 
 - (NSTimeInterval)lockoutRemainingSeconds {
@@ -770,11 +757,8 @@ static UIImage *TGPasscodeDotArt(CGFloat side, BOOL filled) {
 - (BOOL)removePasscode {
 	if (!TGPasscodeKeychainDelete())
 		return NO;
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	if ([defaults objectForKey:TGPasscodeLegacyDigestKey]) {
-		[defaults removeObjectForKey:TGPasscodeLegacyDigestKey];
-		[defaults synchronize];
-	}
+	if ([TGPreferences passcodeLegacyDigest])
+		[TGPreferences setPasscodeLegacyDigest:nil];
 	@synchronized (self) {
 		self.record = nil;
 		self.recordLoaded = YES;
@@ -787,12 +771,11 @@ static UIImage *TGPasscodeDotArt(CGFloat side, BOOL filled) {
 }
 
 - (NSInteger)autoLockSeconds {
-	return [[NSUserDefaults standardUserDefaults] integerForKey:TGPasscodeAutoLockKey];
+	return [TGPreferences passcodeAutoLockSeconds];
 }
 
 - (void)setAutoLockSeconds:(NSInteger)seconds {
-	[[NSUserDefaults standardUserDefaults] setInteger:seconds forKey:TGPasscodeAutoLockKey];
-	[[NSUserDefaults standardUserDefaults] synchronize];
+	[TGPreferences setPasscodeAutoLockSeconds:seconds];
 }
 
 - (BOOL)isLocked {

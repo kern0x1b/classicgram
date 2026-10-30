@@ -1,7 +1,6 @@
 #import "TGLaunchSnapshot.h"
+#import "TGPreferences.h"
 #include <sys/stat.h>
-
-static NSString *const TGLaunchSnapshotInstalledKey = @"tgLaunchSnapshotInstalled";
 
 static NSString *TGLaunchLastNote = @"nothing yet";
 
@@ -58,13 +57,11 @@ static NSString *TGShippedImagePath(NSString *name) {
 @implementation TGLaunchSnapshot
 
 + (BOOL)installed {
-	return [[NSUserDefaults standardUserDefaults] boolForKey:TGLaunchSnapshotInstalledKey];
+	return [TGPreferences launchSnapshotInstalled];
 }
 
 + (void)setInstalled:(BOOL)installed {
-	[[NSUserDefaults standardUserDefaults] setBool:installed
-											forKey:TGLaunchSnapshotInstalledKey];
-	[[NSUserDefaults standardUserDefaults] synchronize];
+	[TGPreferences setLaunchSnapshotInstalled:installed];
 }
 
 + (NSData *)blankImageData {

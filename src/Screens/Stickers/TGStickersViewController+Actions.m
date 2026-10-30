@@ -1,4 +1,5 @@
 #import "TGClient+Messages.h"
+#import "TGPreferences.h"
 #import "TGStickersViewController.h"
 #import "TGStickersViewControllerInternal.h"
 #import "TGClient+Stickers.h"
@@ -208,13 +209,11 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 }
 
 - (void)largeEmojiChanged:(BOOL)on {
-	[[NSUserDefaults standardUserDefaults] setBool:on forKey:TGStickerLargeEmojiKey];
-	[[NSUserDefaults standardUserDefaults] synchronize];
+	[TGPreferences setStickersLargeEmojiEnabled:on];
 }
 
 - (void)loopAnimatedChanged:(BOOL)on {
-	[[NSUserDefaults standardUserDefaults] setBool:on forKey:TGStickerLoopAnimatedKey];
-	[[NSUserDefaults standardUserDefaults] synchronize];
+	[TGPreferences setStickersLoopAnimatedEnabled:on];
 }
 
 - (void)presentSetSheetAtIndex:(NSInteger)index {

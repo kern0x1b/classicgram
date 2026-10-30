@@ -12,7 +12,7 @@
 #import "TGClient+Forums.h"
 #import "TDLib.h"
 #import "TGPasscodeLock.h"
-#import "TGInAppNotificationPreferences.h"
+#import "TGPreferences.h"
 #import "TGSettingsService.h"
 #import "TGAccountManager.h"
 #import "TGTheme.h"
@@ -512,12 +512,12 @@ static NSString *TGNotificationSoundName(long long soundId) {
 							  body:(NSString *)body
 							silent:(BOOL)silent {
 	if (!silent) {
-		if ([TGInAppNotificationPreferences inAppSoundsEnabled])
+		if ([TGPreferences inAppSoundsEnabled])
 			[TGNotificationManager previewToneId:[TGNotificationManager selectedToneId]];
-		if ([TGInAppNotificationPreferences inAppVibrateEnabled])
+		if ([TGPreferences inAppVibrateEnabled])
 			AudioServicesPlaySystemSound(kSystemSoundID_Vibrate);
 	}
-	if (![TGInAppNotificationPreferences inAppPreviewEnabled])
+	if (![TGPreferences inAppPreviewEnabled])
 		return;
 	[self showInAppBannerChatId:chatId title:title body:body];
 }

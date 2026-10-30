@@ -1,4 +1,5 @@
 #import "TGLocalization.h"
+#import "TGPreferences.h"
 #import "TGMirroredRect.h"
 #import "TGPluralRules.h"
 #import <string.h>
@@ -377,12 +378,10 @@ static BOOL TGLocalizationFormsAcceptable(NSDictionary *forms, NSString *pluralC
 	}
 }
 
-static NSString *const TGLocalizationSystemPackAttemptKey = @"TGLocalizationSystemPackAttempted";
-
 - (BOOL)wantsSystemLanguagePack {
 	if ([self installedPackId].length)
 		return NO;
-	if ([[NSUserDefaults standardUserDefaults] boolForKey:TGLocalizationSystemPackAttemptKey])
+	if ([TGPreferences systemLanguagePackAttempted])
 		return NO;
 	return [[self systemLanguagePackId] length] > 0;
 }
@@ -401,8 +400,7 @@ static NSString *const TGLocalizationSystemPackAttemptKey = @"TGLocalizationSyst
 }
 
 - (void)rememberSystemLanguagePackAttempt {
-	[[NSUserDefaults standardUserDefaults] setBool:YES forKey:TGLocalizationSystemPackAttemptKey];
-	[[NSUserDefaults standardUserDefaults] synchronize];
+	[TGPreferences setSystemLanguagePackAttempted:YES];
 }
 
 - (NSString *)installedPackPluralCode {

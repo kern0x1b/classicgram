@@ -1,4 +1,5 @@
 #import "TGClient+ChatState.h"
+#import "TGPreferences.h"
 #import "TDLib.h"
 #import "TGChatDerivation.h"
 #import "TGAccountManager.h"
@@ -17,7 +18,6 @@ NSString *const TGAccountSignOutFailedNotification = @"TGAccountSignOutFailed";
 const NSInteger kAccountSlotLimit = 3;
 
 static NSString *const TGAccountRecordsKey = @"TGAccountRecords";
-static NSString *const TGAccountCurrentSlotKey = @"TGAccountCurrentSlot";
 
 @interface TGAccountManager ()
 @property (nonatomic, strong) NSMutableArray *records;
@@ -60,7 +60,7 @@ static NSString *const TGAccountCurrentSlotKey = @"TGAccountCurrentSlot";
 	self.slotBeforeAdding = -1;
 	self.slotAwaitingSignOut = -1;
 	self.slotToResumeAfterSignOut = -1;
-	self.currentSlot = [defaults integerForKey:TGAccountCurrentSlotKey];
+	self.currentSlot = [TGPreferences accountCurrentSlot];
 	if (self.currentSlot < 0 || self.currentSlot >= kAccountSlotLimit)
 		self.currentSlot = 0;
 
@@ -86,7 +86,7 @@ static NSString *const TGAccountCurrentSlotKey = @"TGAccountCurrentSlot";
 - (void)saveWithoutFlush {
 	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
 	[defaults setObject:[self.records copy] forKey:TGAccountRecordsKey];
-	[defaults setInteger:self.currentSlot forKey:TGAccountCurrentSlotKey];
+	[TGPreferences setAccountCurrentSlot:self.currentSlot];
 }
 
 - (void)save {
@@ -148,7 +148,7 @@ static NSString *const TGAccountCurrentSlotKey = @"TGAccountCurrentSlot";
 
 - (void)prepareForLaunch {
 	[TGDiskCache setAccountScope:[TGAccountManager scopeForSlot:self.currentSlot]];
-	if ([[NSUserDefaults standardUserDefaults] boolForKey:@"tgWasSignedIn"])
+	if ([TGPreferences wasSignedIn])
 		[self recordForSlot:self.currentSlot create:YES];
 	[self saveIfChanged];
 	NSLog(@"TGAccountManager: launching on account slot %ld of %lu known",
@@ -158,7 +158,7 @@ static NSString *const TGAccountCurrentSlotKey = @"TGAccountCurrentSlot";
 - (void)saveIfChanged {
 	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
 	if ([[defaults arrayForKey:TGAccountRecordsKey] isEqualToArray:self.records] &&
-		[defaults integerForKey:TGAccountCurrentSlotKey] == self.currentSlot)
+		[TGPreferences accountCurrentSlot] == self.currentSlot)
 		return;
 	[self save];
 }

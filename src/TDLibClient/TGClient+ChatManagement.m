@@ -1,4 +1,5 @@
 #import "TGChatDerivation.h"
+#import "TGPreferences.h"
 #import "TGMessageModel.h"
 #import "TGChatManagementDerivation.h"
 #import "TGClient+ChatStore.h"
@@ -1344,8 +1345,7 @@ NSString *TGDraftText(id draftMessage) {
 	int64_t ownId = [self.me[@"id"] longLongValue];
 	if (ownId != 0)
 		return ownId;
-	id remembered = [[NSUserDefaults standardUserDefaults] objectForKey:TGSavedMessagesChatIdKey()];
-	return [remembered isKindOfClass:NSNumber.class] ? [remembered longLongValue] : 0;
+	return [TGPreferences savedMessagesChatId];
 }
 
 - (void)statusForUser:(int64_t)userId completion:(void (^)(NSString *status, TDError *error))completion {

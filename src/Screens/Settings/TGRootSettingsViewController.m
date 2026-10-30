@@ -25,6 +25,7 @@
 #import "TGNotificationSettingsViewController.h"
 #import "TGPhoneFormat.h"
 #import "TGPreferenceFlags.h"
+#import "TGPreferences.h"
 #import "TGPremiumViewController.h"
 #import "TGPrivacyViewController.h"
 #import "TGProxyViewController.h"
@@ -45,9 +46,6 @@
 #import "RootViewController.h"
 
 static const CGFloat kTGRootProfileAvatarSize = 70;
-
-static NSString *const TGSettingsArchiveSuggestionKey = @"TGArchiveSuggestionDismissed";
-static NSString *const TGSettingsLastProxyKey = @"TGLastEnabledProxyId";
 
 static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	if (!target || ![RootViewController isSplitLayoutActive])
@@ -543,9 +541,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 			[weakSelf refreshScreen];
 			return;
 		}
-		NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-		[defaults setInteger:proxy.identifier forKey:TGSettingsLastProxyKey];
-		[defaults synchronize];
+		[TGPreferences setLastEnabledProxyId:proxy.identifier];
 		NSString *server = proxy.proxy.server;
 		NSString *type = TGNetworkProxyKind(proxy.proxy.type);
 		if (!server.length) {
@@ -558,8 +554,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 }
 
 - (void)loadSuggestions {
-	if ([[NSUserDefaults standardUserDefaults]
-			boolForKey:[TGAccountManager defaultsKey:TGSettingsArchiveSuggestionKey]])
+	if ([TGPreferences archiveSuggestionDismissed])
 		return;
 	__weak typeof(self) weakSelf = self;
 	[TGSettingsService archiveChatListSettingsWithCompletion:^(TDArchiveChatListSettings *settings, TDError *error) {
@@ -589,9 +584,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	NSDictionary *suggestion = self.suggestions[row];
 	if ([suggestion[@"name"] isEqualToString:@"suggestedActionEnableArchiveAndMuteNewChats"])
 		[TGSettingsService hideArchiveAndMuteSuggestion];
-	[[NSUserDefaults standardUserDefaults] setBool:YES
-		forKey:[TGAccountManager defaultsKey:TGSettingsArchiveSuggestionKey]];
-	[[NSUserDefaults standardUserDefaults] synchronize];
+	[TGPreferences setArchiveSuggestionDismissed:YES];
 	NSMutableArray *rest = [self.suggestions mutableCopy];
 	[rest removeObjectAtIndex:row];
 	self.suggestions = rest;
@@ -618,7 +611,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 
 - (UIViewController *)savedMessagesController {
 	int64_t chatId = [TGSettingsService savedMessagesChatId];
-	if ([TGPreferenceFlags savedMessagesShowsTopics] || !chatId)
+	if ([TGPreferences savedMessagesShowsTopics] || !chatId)
 		return [[TGSavedMessagesViewController alloc] init];
 	TGChatViewController *chat = [[TGChatViewController alloc] init];
 	chat.chatId = chatId;

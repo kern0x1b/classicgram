@@ -1,4 +1,5 @@
 #import "TGClient+ChatState.h"
+#import "TGPreferences.h"
 #import "TGDisappearingMedia.h"
 #import "TGClient+Notifications.h"
 #import "TGLocalization.h"
@@ -291,45 +292,33 @@ static TDNotificationSettingsScope *TGNotificationSettingsScopeNamed(NSString *s
 
 #pragma mark - reactions
 
-NSString *const TGReactionNotificationMessageSourceKey = @"TGReactionNotificationSource";
 NSString *const TGReactionNotificationStorySourceKey = @"TGStoryReactionSource";
-NSString *const TGReactionNotificationPollVoteSourceKey = @"TGPollVoteNotificationSource";
-NSString *const TGReactionNotificationPreviewKey = @"TGReactionNotificationPreview";
-NSString *const TGReactionNotificationSoundIdKey = @"TGReactionNotificationSoundId";
 
 - (TGReactionNotificationDraft *)reactionNotificationSettings {
 	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
 	TGReactionNotificationDraft *draft = [TGReactionNotificationDraft initialState];
-	NSString *messageSource = [defaults stringForKey:[TGAccountManager defaultsKey:TGReactionNotificationMessageSourceKey]];
+	NSString *messageSource = [TGPreferences reactionMessageSource];
 	if (messageSource.length)
 		draft.messageSource = [TGReactionNotificationDraft sourceKindForName:messageSource];
 	NSString *storySource = [defaults stringForKey:[TGAccountManager defaultsKey:TGReactionNotificationStorySourceKey]];
 	if (storySource.length)
 		draft.storySource = [TGReactionNotificationDraft sourceKindForName:storySource];
-	NSString *pollVoteSource = [defaults stringForKey:[TGAccountManager defaultsKey:TGReactionNotificationPollVoteSourceKey]];
+	NSString *pollVoteSource = [TGPreferences reactionPollVoteSource];
 	if (pollVoteSource.length)
 		draft.pollVoteSource = [TGReactionNotificationDraft sourceKindForName:pollVoteSource];
-	NSNumber *soundId = [defaults objectForKey:[TGAccountManager defaultsKey:TGReactionNotificationSoundIdKey]];
-	if (soundId)
-		draft.soundId = soundId.longLongValue;
-	NSNumber *preview = [defaults objectForKey:[TGAccountManager defaultsKey:TGReactionNotificationPreviewKey]];
-	if (preview)
-		draft.showPreview = preview.boolValue;
+	draft.soundId = [TGPreferences reactionNotificationSoundId];
+	draft.showPreview = [TGPreferences reactionNotificationPreview];
 	return draft;
 }
 
 - (void)rememberReactionNotificationSettings:(TGReactionNotificationDraft *)draft {
 	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	[defaults setObject:[TGReactionNotificationDraft nameForSourceKind:draft.messageSource]
-				 forKey:[TGAccountManager defaultsKey:TGReactionNotificationMessageSourceKey]];
+	[TGPreferences setReactionMessageSource:[TGReactionNotificationDraft nameForSourceKind:draft.messageSource]];
 	[defaults setObject:[TGReactionNotificationDraft nameForSourceKind:draft.storySource]
 				 forKey:[TGAccountManager defaultsKey:TGReactionNotificationStorySourceKey]];
-	[defaults setObject:[TGReactionNotificationDraft nameForSourceKind:draft.pollVoteSource]
-				 forKey:[TGAccountManager defaultsKey:TGReactionNotificationPollVoteSourceKey]];
-	[defaults setObject:@(draft.showPreview)
-				 forKey:[TGAccountManager defaultsKey:TGReactionNotificationPreviewKey]];
-	[defaults setObject:@(draft.soundId)
-				 forKey:[TGAccountManager defaultsKey:TGReactionNotificationSoundIdKey]];
+	[TGPreferences setReactionPollVoteSource:[TGReactionNotificationDraft nameForSourceKind:draft.pollVoteSource]];
+	[TGPreferences setReactionNotificationPreview:draft.showPreview];
+	[TGPreferences setReactionNotificationSoundId:draft.soundId];
 	[defaults synchronize];
 }
 

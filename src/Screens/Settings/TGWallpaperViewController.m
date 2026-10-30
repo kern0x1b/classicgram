@@ -13,7 +13,7 @@
 #import "TGImageDecode.h"
 #import "TGLocalization.h"
 #import "TGSettingsService.h"
-#import "TGSettingsDefaults.h"
+#import "TGPreferences.h"
 #import "TGStrings.h"
 #import "TGTableRow.h"
 #import "TGTheme.h"
@@ -60,7 +60,7 @@ static BOOL TGWallpaperIsMovingPhoto(TDBackground *background) {
 	if (!self)
 		return nil;
 	_backgrounds = @[];
-	_wallpaperBlurred = [[NSUserDefaults standardUserDefaults] boolForKey:TGSettingsWallpaperBlurKey];
+	_wallpaperBlurred = [TGPreferences wallpaperBlurred];
 	return self;
 }
 
@@ -669,9 +669,7 @@ static BOOL TGWallpaperIsMovingPhoto(TDBackground *background) {
 
 - (void)changeWallpaperBlurred:(BOOL)blurred {
 	self.wallpaperBlurred = blurred;
-	[[NSUserDefaults standardUserDefaults] setBool:blurred
-											forKey:TGSettingsWallpaperBlurKey];
-	[[NSUserDefaults standardUserDefaults] synchronize];
+	[TGPreferences setWallpaperBlurred:blurred];
 	[self installWallpaperFromOriginal];
 	if (!self.wallpaperBackgroundId.length)
 		return;
