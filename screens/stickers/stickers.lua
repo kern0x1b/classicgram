@@ -11,7 +11,7 @@ function description()
             {title = {source = "editTitle"}, action = "editPressed", visible = "editVisible", bold = "editBold"},
         },
         search = {placeholder = {key = "Stickers.Search"}, changed = "searchChanged:", visible = "searchVisible"},
-        bottom_button = {title = "bottomTitle", action = "bottomPressed", enabled = "bottomEnabled", visible = "bottomVisible", destructive = "bottomDestructive"},
+        bottom_button = {title = "bottomTitle", action = "bottomPressed", enabled = "bottomEnabled", visible = "bottomVisible", destructive = "bottomDestructive", positive = "bottomPositive"},
         section_list = "sections",
     }
 end

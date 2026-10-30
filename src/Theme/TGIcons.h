@@ -72,7 +72,8 @@
 
 typedef enum {
 	TGActionButtonKindNeutral = 0,
-	TGActionButtonKindDestructive
+	TGActionButtonKindDestructive,
+	TGActionButtonKindPositive
 } TGActionButtonKind;
 
 + (UIButton *)actionButtonWithTitle:(NSString *)title

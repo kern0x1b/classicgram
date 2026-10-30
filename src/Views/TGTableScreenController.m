@@ -398,7 +398,8 @@ static CGFloat TGTableScreenDetailLineHeight(TGTableTextStyle style) {
 		self.tableBottomBarLine = nil;
 		self.tableBottomButton = nil;
 	} else {
-		TGActionButtonKind kind = self.screen.bottomButtonDestructive ? TGActionButtonKindDestructive : TGActionButtonKindNeutral;
+		TGActionButtonKind kind = self.screen.bottomButtonDestructive ? TGActionButtonKindDestructive
+			: self.screen.bottomButtonPositive ? TGActionButtonKindPositive : TGActionButtonKindNeutral;
 		if (self.tableBottomButton && self.tableBottomButtonKind != kind) {
 			[self.tableBottomButton removeFromSuperview];
 			self.tableBottomButton = nil;

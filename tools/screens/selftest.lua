@@ -2022,8 +2022,18 @@ if removing_bottom then
     check(string.find(emit.header(removing_bottom), "- (BOOL)removing;", 1, true) ~= nil,
         "the source declares the destructive bottom button getter")
 end
+local adding_bottom = accepts("a bottom button can be positive", "device",
+    bottom_source({title = "addTitle", action = "addPressed", positive = "adding"}))
+if adding_bottom then
+    check(string.find(emit.implementation(adding_bottom), "screen.bottomButtonPositive = [source adding];", 1, true) ~= nil,
+        "a positive bottom button reads its style from the source")
+    check(string.find(emit.header(adding_bottom), "- (BOOL)adding;", 1, true) ~= nil,
+        "the source declares the positive bottom button getter")
+end
 check(string.find(emit.implementation(plain_bottom), "bottomButtonDestructive", 1, true) == nil,
     "a bottom button without a destructive getter keeps the neutral style")
+check(string.find(emit.implementation(plain_bottom), "bottomButtonPositive", 1, true) == nil,
+    "a bottom button without a positive getter keeps the neutral style")
 refuses("a bottom button needs a title getter", "device",
     bottom_source({action = "joinPressed"}), {"a bottom button needs a title getter and an action"})
 refuses("a bottom button needs an action", "device",

@@ -149,6 +149,10 @@ static NSString *TGStickersDetailCount(NSInteger count) {
 	return [self.controller currentSetInstalled] && ![self.controller currentSetIsEditable];
 }
 
+- (BOOL)bottomPositive {
+	return ![self bottomDestructive];
+}
+
 - (void)bottomPressed {
 	if ([self.controller currentSetIsEditable])
 		[self.controller editCurrentSet];

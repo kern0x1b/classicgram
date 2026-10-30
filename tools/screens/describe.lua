@@ -48,7 +48,7 @@ local SEGMENTED_STYLES = {
     scopePlates = "TGSegmentedStyleScopePlates",
     pillTabs = "TGSegmentedStylePillTabs",
 }
-local BOTTOM_BUTTON_FIELDS = {title = true, action = true, enabled = true, visible = true, destructive = true}
+local BOTTOM_BUTTON_FIELDS = {title = true, action = true, enabled = true, visible = true, destructive = true, positive = true}
 local EMPTY_STATE_FIELDS = {title = true, text = true, button = true}
 local EMPTY_BUTTON_FIELDS = {title = true, action = true}
 local BAR_FIELDS = {title = true, action = true, enabled = true, busy = true, visible = true, bold = true}
@@ -1564,6 +1564,10 @@ function screen(name, source, english, presets, types)
         if bottom.destructive ~= nil then
             model.bottom_button.destructive = register(registry, context .. " bottom_button", selector(context .. " bottom_button", "destructive",
                 bottom.destructive, GETTER, "a BOOL getter of the data source, true while the button removes something"), "bool")
+        end
+        if bottom.positive ~= nil then
+            model.bottom_button.positive = register(registry, context .. " bottom_button", selector(context .. " bottom_button", "positive",
+                bottom.positive, GETTER, "a BOOL getter of the data source, true while the button adds something"), "bool")
         end
     end
     if source.empty_state ~= nil then

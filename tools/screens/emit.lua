@@ -512,6 +512,9 @@ function implementation(model)
         if model.bottom_button.destructive then
             add(lines, "\tscreen.bottomButtonDestructive = [source " .. model.bottom_button.destructive .. "];")
         end
+        if model.bottom_button.positive then
+            add(lines, "\tscreen.bottomButtonPositive = [source " .. model.bottom_button.positive .. "];")
+        end
     end
     if model.empty_state then
         add(lines, "\tscreen.emptyTitle = " .. getter(model.empty_state.title) .. ";")
