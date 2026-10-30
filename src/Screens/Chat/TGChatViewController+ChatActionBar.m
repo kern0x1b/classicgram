@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TGNotificationCatalog.h"
 #import "TDLib.h"
 #import "TGClient+ChatManagement.h"
 #import "TGChatViewController.h"
@@ -33,12 +34,10 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	}];
 }
 
-- (void)chatActionBarChanged:(NSNotification *)note {
-	if (![note.object respondsToSelector:@selector(longLongValue)] ||
-		[(NSNumber *)note.object longLongValue] != self.chatId)
+- (void)chatActionBarChanged:(TGChatActionBarDidChangePayload *)payload {
+	if (payload.chatId != self.chatId)
 		return;
-	NSDictionary *actionBar = note.userInfo[@"action_bar"];
-	[self setChatActionBarInfo:[actionBar isKindOfClass:[NSDictionary class]] ? actionBar : nil];
+	[self setChatActionBarInfo:payload.actionBar];
 }
 
 - (void)setChatActionBarInfo:(NSDictionary *)info {
@@ -471,10 +470,10 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	[self recomputeComposerState];
 }
 
-- (void)chatMemberChanged:(NSNotification *)note {
-	if (![note.object isEqual:@(self.chatId)])
+- (void)chatMemberChanged:(TGChatMemberDidChangePayload *)payload {
+	if (payload.chatId != self.chatId)
 		return;
-	int64_t affectedUserId = [note.userInfo[TGChatMemberUserIdKey] longLongValue];
+	int64_t affectedUserId = payload.userId;
 	int64_t myId = [[[TGClient shared] me][@"id"] longLongValue];
 	if (!affectedUserId || !myId || affectedUserId != myId)
 		return;
@@ -662,8 +661,8 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 							  forState:UIControlStateNormal];
 }
 
-- (void)chatMuteStateChanged:(NSNotification *)note {
-	if (![note.object isEqual:@(self.chatId)])
+- (void)chatMuteStateChanged:(TGChatNotificationSettingsDidChangePayload *)payload {
+	if (payload.chatId != self.chatId)
 		return;
 	[self layoutTitleView];
 	if (!self.channelActionButton || !self.postingBlocked)

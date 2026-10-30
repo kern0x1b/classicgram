@@ -1,4 +1,5 @@
 #import "TGChatDerivation.h"
+#import "TGNotificationCatalog.h"
 #import "TGClient+ChatStore.h"
 #import "TDLib.h"
 #import "TDRegistry.h"
@@ -35,9 +36,6 @@
 #import "TGRemoteImageView.h"
 #import "AppDelegate.h"
 #import <UIKit/UIKit.h>
-
-NSString *const TGChatProtectedContentDidChangeNotification =
-	@"TGChatProtectedContentDidChangeNotification";
 
 static TDNotificationSettingsScope *TGScopeObject(NSString *scope) {
 	if ([scope isEqualToString:@"groups"])
@@ -296,9 +294,7 @@ static NSString *TGScopeNameOf(TDNotificationSettingsScope *scope) {
 		if (row && lastRead != 0 && row.lastReadOutboxMessageId != lastRead) {
 			strongSelf.chatsById[@(chatId)] = [row withLastReadOutboxMessageId:lastRead];
 			[strongSelf rebuildChats];
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGChatReadOutboxDidChangeNotification
-							  object:@(chatId)];
+			[TGChatReadOutboxDidChange postObject:@(chatId) chatId:chatId];
 		}
 		if (completion)
 			completion(lastRead);

@@ -1,4 +1,5 @@
 #import "TGChatDerivation.h"
+#import "TGNotificationCatalog.h"
 #import "TGPreferences.h"
 #import "TGClient+ChatStore.h"
 #import "TGFloodWaitNotice.h"
@@ -463,22 +464,24 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupOnlineMemberCount: {
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGChatOnlineMemberCountDidChangeNotification
-							  object:obj[@"chat_id"]
-							userInfo:@{TGChatOnlineMemberCountKey : obj[@"online_member_count"] ?: @(0)}];
+			TDError *decodeError = nil;
+			TDUpdateChatOnlineMemberCount *update = [TDUpdateChatOnlineMemberCount objectWithJSON:obj error:&decodeError];
+			if (!update) {
+				[TGChatOnlineMemberCountDidChange reportDecodeFault:decodeError.message];
+				break;
+			}
+			[TGChatOnlineMemberCountDidChange postObject:@(update.chatId) chatId:update.chatId onlineMemberCount:update.onlineMemberCount];
 			break;
 		}
 		case TGUpdateGroupPendingJoinRequests: {
+			TDError *decodeError = nil;
+			TDUpdateChatPendingJoinRequests *update = [TDUpdateChatPendingJoinRequests objectWithJSON:obj error:&decodeError];
 			[self applyChatUpdate:obj];
-			NSDictionary *info = [obj[@"pending_join_requests"] isKindOfClass:NSDictionary.class]
-				? obj[@"pending_join_requests"]
-				: nil;
-			NSNumber *count = [info[@"total_count"] isKindOfClass:NSNumber.class] ? info[@"total_count"] : @(0);
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGChatPendingJoinRequestsDidChangeNotification
-							  object:obj[@"chat_id"]
-							userInfo:@{TGChatPendingJoinRequestsCountKey : count}];
+			if (!update) {
+				[TGChatPendingJoinRequestsDidChange reportDecodeFault:decodeError.message];
+				break;
+			}
+			[TGChatPendingJoinRequestsDidChange postObject:@(update.chatId) chatId:update.chatId pendingJoinRequests:update.pendingJoinRequests];
 			break;
 		}
 		case TGUpdateGroupBlockList:
@@ -516,11 +519,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			BOOL isChat = NO;
 			[self parseMessageSender:obj[@"message_sender_id"] senderId:&senderId isChat:&isChat];
 			if (senderChatId)
-				[[NSNotificationCenter defaultCenter]
-					postNotificationName:TGChatMessageSenderDidChangeNotification
-								  object:senderChatId
-								userInfo:@{TGChatMessageSenderIdKey : @(senderId),
-									TGChatMessageSenderIsChatKey : @(isChat)}];
+				[TGChatMessageSenderDidChange postObject:senderChatId chatId:senderChatId.longLongValue senderId:senderId isChat:isChat];
 			break;
 		}
 		case TGUpdateGroupChatHasScheduledMessages:
@@ -606,13 +605,15 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupChatMember: {
-			NSNumber *memberChatId = obj[@"chat_id"];
-			int64_t affectedUserId = [obj[@"new_chat_member"][@"member_id"][@"user_id"] longLongValue];
-			if (memberChatId && affectedUserId)
-				[[NSNotificationCenter defaultCenter]
-					postNotificationName:TGChatMemberDidChangeNotification
-								  object:memberChatId
-								userInfo:@{TGChatMemberUserIdKey : @(affectedUserId)}];
+			TDError *decodeError = nil;
+			TDUpdateChatMember *update = [TDUpdateChatMember objectWithJSON:obj error:&decodeError];
+			if (!update) {
+				[TGChatMemberDidChange reportDecodeFault:decodeError.message];
+				break;
+			}
+			TDMessageSender *member = update.tdNewChatMember.memberId;
+			int64_t affectedUserId = member.kind == TDMessageSenderKindMessageSenderUser ? ((TDMessageSenderUser *)member).userId : 0;
+			[TGChatMemberDidChange postObject:@(update.chatId) chatId:update.chatId userId:affectedUserId];
 			break;
 		}
 		case TGUpdateGroupChatPermissions: {
@@ -654,13 +655,17 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			TGPostForumTopicChange(self, topicChatId, topicId);
 			break;
 		}
-		case TGUpdateGroupChatActionBar:
+		case TGUpdateGroupChatActionBar: {
+			TDError *decodeError = nil;
+			TDUpdateChatActionBar *update = [TDUpdateChatActionBar objectWithJSON:obj error:&decodeError];
 			[self applyChatUpdate:obj];
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGChatActionBarDidChangeNotification
-							  object:obj[@"chat_id"]
-							userInfo:@{@"action_bar" : TGChatActionBarInfo(obj[@"action_bar"])}];
+			if (!update) {
+				[TGChatActionBarDidChange reportDecodeFault:decodeError.message];
+				break;
+			}
+			[TGChatActionBarDidChange postObject:@(update.chatId) chatId:update.chatId actionBar:TGChatActionBarInfo(obj[@"action_bar"])];
 			break;
+		}
 		case TGUpdateGroupConnectionState:
 			[self handleUpdateConnectionState:obj];
 			break;
@@ -772,13 +777,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			int64_t protectedChatId = [obj[@"chat_id"] longLongValue];
 			BOOL nowProtected = [obj[@"has_protected_content"] boolValue];
 			[self applyChatUpdate:obj];
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGChatProtectedContentDidChangeNotification
-							  object:self
-							userInfo:@{
-								@"chatId" : @(protectedChatId),
-								@"hasProtectedContent" : @(nowProtected)
-							}];
+			[TGChatProtectedContentDidChange postObject:self chatId:protectedChatId hasProtectedContent:nowProtected];
 			break;
 		}
 		case TGUpdateGroupUnreadChatCount: {
@@ -1263,25 +1262,23 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 }
 
 - (void)handleUpdateSupergroupFullInfo:(NSDictionary *)obj {
-	NSNumber *supergroupId = obj[@"supergroup_id"];
-	NSDictionary *fullInfo = [obj[@"supergroup_full_info"] isKindOfClass:NSDictionary.class]
-		? obj[@"supergroup_full_info"]
-		: nil;
-	if (![supergroupId isKindOfClass:NSNumber.class] || !fullInfo)
+	TDError *decodeError = nil;
+	TDUpdateSupergroupFullInfo *update = [TDUpdateSupergroupFullInfo objectWithJSON:obj error:&decodeError];
+	if (!update) {
+		[TGChatSlowModeDelayDidChange reportDecodeFault:decodeError.message];
 		return;
-	NSNumber *slowModeDelay = [fullInfo[@"slow_mode_delay"] isKindOfClass:NSNumber.class]
-		? fullInfo[@"slow_mode_delay"]
-		: @0;
-	int64_t targetSupergroupId = supergroupId.longLongValue;
+	}
+	if (!update.supergroupFullInfo) {
+		[TGChatSlowModeDelayDidChange reportDecodeFault:@"supergroup_full_info is null"];
+		return;
+	}
+	int32_t slowModeDelay = update.supergroupFullInfo.slowModeDelay;
+	int64_t targetSupergroupId = update.supergroupId;
 	for (TDChat *chat in self.chatsById.allValues) {
 		if (!targetSupergroupId || TGChatSupergroupId(chat) != targetSupergroupId)
 			continue;
-		NSNumber *chatId = @(chat.identifier);
-		self.slowModeDelayByChatId[chatId] = slowModeDelay;
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGChatSlowModeDelayDidChangeNotification
-						  object:chatId
-						userInfo:@{TGChatSlowModeDelayKey : slowModeDelay}];
+		self.slowModeDelayByChatId[@(chat.identifier)] = @(slowModeDelay);
+		[TGChatSlowModeDelayDidChange postObject:@(chat.identifier) chatId:chat.identifier slowModeDelay:slowModeDelay];
 	}
 }
 
@@ -1334,19 +1331,13 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 		self.authState != TGAuthStateWaitPassword &&
 		self.authState != TGAuthStateWaitRegistration)
 		return;
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGClientErrorNotification
-					  object:self
-					userInfo:@{TGClientErrorMessageKey : TGAuthErrorMessage(msg)}];
+	[TGClientError postObject:self message:TGAuthErrorMessage(msg) resetsLocalData:NO];
 }
 
 - (void)reportDatabaseKeyError:(TGDatabaseEncryptionKeyError)error {
-	NSDictionary *info = @{TGClientErrorMessageKey : TGDatabaseEncryptionKeyErrorMessage(error),
-		TGClientErrorResetsLocalDataKey : @(error == TGDatabaseEncryptionKeyErrorWrongKey)};
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGClientErrorNotification
-					  object:self
-					userInfo:info];
+	[TGClientError postObject:self
+		message:TGDatabaseEncryptionKeyErrorMessage(error)
+		resetsLocalData:(error == TGDatabaseEncryptionKeyErrorWrongKey)];
 }
 
 - (void)handleAuthState:(TDAuthorizationState *)state {
@@ -1366,10 +1357,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			NSString *message = supportEmail.length
 				? TGStr_Login_PremiumPurchaseRequiredWithEmail(supportEmail)
 				: TGStr_Login_PremiumPurchaseRequired();
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGClientErrorNotification
-							  object:self
-							userInfo:@{TGClientErrorMessageKey : message}];
+			[TGClientError postObject:self message:message resetsLocalData:NO];
 			[self tdLogOutWithCompletion:nil];
 			return;
 		}

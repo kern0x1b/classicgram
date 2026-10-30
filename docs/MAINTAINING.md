@@ -11,6 +11,27 @@
 | `build/coverage/COVERAGE.md` | no | `tools/coverage`, on every check |
 | `tools/chat_events/spec.lua` | yes | you |
 | `build/generated/chat_events` (`TGCMEventText`, coverage rows) | no | `tools/chat_events`, at build time |
+| `tools/notifications/spec.lua` | yes | you |
+| `build/generated/notifications` (`TGNotificationCatalog`) | no | `tools/notifications`, at build time |
+| `scripts/baselines/notification-catalog.txt` | yes | `xmake lua tools/lint/lint.lua notification-catalog --counts`, then review |
+
+## Notifications
+
+`tools/notifications/spec.lua` lists every `NSNotification` name the app posts or observes, and the typed fields of its
+`userInfo` payload. `tools/notifications/generate.lua` turns it into `TGNotificationCatalog.{h,m}` at build time: a class
+per name with `postObject:` (one keyword per field), `observe:`, `observeOnMainQueue:` and `observeObject:queue:block:`,
+and a `…Payload` class with a readonly property per field. A missing or mistyped field is never substituted: the
+observer does not call its block, and the fault goes to `TGNotificationCatalogSetFaultHandler` with the kind
+`TGNotificationCatalogFaultPayload` (an `NSLog` line when no handler is set). A nil object passed for a required field
+fails at the post, inside `NSMutableDictionary`. A TDLib update that fails its strict decode is reported the same way,
+with the kind `TGNotificationCatalogFaultDecode`, through the posting class's `+reportDecodeFault:` (the post itself is
+not sent).
+
+- A name the app does not model yet is declared `unsupported = "<reason>"`; a system name the app observes is declared
+  `system = true` with its own `class`.
+- `xmake lua tools/lint/lint.lua notification-catalog` fails for a name that is not in the spec. Raw calls and `userInfo`
+  subscripts outside the generated code are counted per file against `scripts/baselines/notification-catalog.txt`, which
+  can only shrink: migrate the call, then lower the count with `--counts`.
 | `tools/preferences/spec.lua` | yes | you |
 | `build/generated/preferences` (`TGPreferences`) | no | `tools/preferences/generate.lua`, at build time |
 

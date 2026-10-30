@@ -9,6 +9,15 @@
 @class TDBackground;
 @class TDQuickReplyShortcut;
 @class TDUser;
+@class TGChatActionBarDidChangePayload;
+@class TGChatDraftDidChangePayload;
+@class TGChatEmojiStatusDidChangePayload;
+@class TGChatIsTranslatableDidChangePayload;
+@class TGChatMemberDidChangePayload;
+@class TGChatMessageSenderDidChangePayload;
+@class TGChatNotificationSettingsDidChangePayload;
+@class TGChatReadOutboxDidChangePayload;
+@class TGChatVideoChatDidChangePayload;
 #import "TGMessagePresentation.h"
 #import "TGVoiceRecorder.h"
 #import "TGMusicPlayer.h"
@@ -687,10 +696,10 @@ BOOL TGChatIsPad(void);
 - (void)applyPostingRights;
 - (void)composerPermissionsChanged:(NSNotification *)note;
 - (void)frozenAccountStateChanged:(NSNotification *)note;
-- (void)chatMemberChanged:(NSNotification *)note;
-- (void)chatMuteStateChanged:(NSNotification *)note;
+- (void)chatMemberChanged:(TGChatMemberDidChangePayload *)payload;
+- (void)chatMuteStateChanged:(TGChatNotificationSettingsDidChangePayload *)payload;
 - (void)secretChatStateNotificationReceived:(NSNotification *)note;
-- (void)chatActionBarChanged:(NSNotification *)note;
+- (void)chatActionBarChanged:(TGChatActionBarDidChangePayload *)payload;
 - (void)removeChannelActionBar;
 - (void)buildChannelActionBar;
 - (void)updateChannelActionTitle;
@@ -724,15 +733,15 @@ BOOL TGChatIsPad(void);
 
 @interface TGChatViewController (SplitLayout)
 
-- (void)outgoingReadStateChanged:(NSNotification *)note;
-- (void)isTranslatableChanged:(NSNotification *)note;
+- (void)outgoingReadStateChanged:(TGChatReadOutboxDidChangePayload *)payload;
+- (void)isTranslatableChanged:(TGChatIsTranslatableDidChangePayload *)payload;
 - (void)pinnedMessagesChanged:(NSNotification *)note;
 
 @end
 
 @interface TGChatViewController (Header)
 
-- (void)videoChatDidChange:(NSNotification *)note;
+- (void)videoChatDidChange:(TGChatVideoChatDidChangePayload *)payload;
 - (void)muteFromChat:(UIButton *)button;
 - (void)layoutTitleView;
 - (void)buildTitleView;
@@ -743,11 +752,15 @@ BOOL TGChatIsPad(void);
 
 @end
 
+@class TGKeyboardWillChangeFramePayload;
+@class TGKeyboardWillHidePayload;
+@class TGKeyboardWillShowPayload;
+
 @interface TGChatViewController (Keyboard)
 
-- (void)keyboardWillShow:(NSNotification *)note;
-- (void)keyboardWillHide:(NSNotification *)note;
-- (void)keyboardWillChangeFrame:(NSNotification *)note;
+- (void)keyboardWillShow:(TGKeyboardWillShowPayload *)payload;
+- (void)keyboardWillHide:(TGKeyboardWillHidePayload *)payload;
+- (void)keyboardWillChangeFrame:(TGKeyboardWillChangeFramePayload *)payload;
 - (void)layoutChatStackAnimated:(BOOL)animated duration:(NSTimeInterval)duration curve:(UIViewAnimationCurve)curve;
 - (void)shiftForKeyboardHeight:(CGFloat)height;
 
@@ -938,10 +951,10 @@ BOOL TGChatIsPad(void);
 - (void)restoreDraft;
 - (void)flushDraftOnAppState:(NSNotification *)note;
 - (void)saveDraft;
-- (void)chatDraftChanged:(NSNotification *)note;
+- (void)chatDraftChanged:(TGChatDraftDidChangePayload *)payload;
 - (void)sendHeld:(UILongPressGestureRecognizer *)hold;
 - (void)loadAvailableSenders;
-- (void)chatMessageSenderChanged:(NSNotification *)note;
+- (void)chatMessageSenderChanged:(TGChatMessageSenderDidChangePayload *)payload;
 - (BOOL)isRemindersChat;
 - (BOOL)allowsViewOnceMedia;
 

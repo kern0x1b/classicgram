@@ -1,5 +1,6 @@
 #import "TGLocalization.h"
 #import "TGGroupedCaption.h"
+#import "TGNotificationCatalog.h"
 #import "TGIcons.h"
 #import "TGIconsInternal.h"
 #import "TGHexColour.h"
@@ -67,13 +68,9 @@ NSCache *TGAvatarCache(void) {
 
 + (void)load {
 	@autoreleasepool {
-		[[NSNotificationCenter defaultCenter]
-			addObserverForName:UIApplicationDidReceiveMemoryWarningNotification
-						object:nil
-						 queue:[NSOperationQueue mainQueue]
-					usingBlock:^(NSNotification *note) {
-						[TGIcons flush];
-					}];
+		[TGApplicationDidReceiveMemoryWarning observeOnMainQueue:^{
+			[TGIcons flush];
+		}];
 	}
 }
 

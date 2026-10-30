@@ -13,6 +13,14 @@
 
 NSString *const UIApplicationDidReceiveMemoryWarningNotification = @"TGHostUIApplicationDidReceiveMemoryWarningNotification";
 NSString *const UIApplicationDidEnterBackgroundNotification = @"TGHostUIApplicationDidEnterBackgroundNotification";
+NSString *const UIApplicationDidBecomeActiveNotification = @"TGHostUIApplicationDidBecomeActiveNotification";
+NSString *const UIApplicationDidChangeStatusBarOrientationNotification = @"TGHostUIApplicationDidChangeStatusBarOrientationNotification";
+NSString *const UIApplicationWillChangeStatusBarOrientationNotification = @"TGHostUIApplicationWillChangeStatusBarOrientationNotification";
+NSString *const UIApplicationWillEnterForegroundNotification = @"TGHostUIApplicationWillEnterForegroundNotification";
+NSString *const UIApplicationWillTerminateNotification = @"TGHostUIApplicationWillTerminateNotification";
+NSString *const UIKeyboardWillChangeFrameNotification = @"TGHostUIKeyboardWillChangeFrameNotification";
+NSString *const UIKeyboardWillHideNotification = @"TGHostUIKeyboardWillHideNotification";
+NSString *const UIKeyboardWillShowNotification = @"TGHostUIKeyboardWillShowNotification";
 
 static NSMutableDictionary *TGHostNamedImageSizes(void) {
 	static NSMutableDictionary *sizes = nil;

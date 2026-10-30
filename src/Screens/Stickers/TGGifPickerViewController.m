@@ -1,5 +1,6 @@
 #import "TGGifPickerViewController.h"
 #import "TGIcons.h"
+#import "TGNotificationCatalog.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 
@@ -192,26 +193,18 @@ static const CGFloat kGifWindowMargin = 220.0f;
 
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 	__weak typeof(self) weakSelf = self;
-	self.keyboardWillShowObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:UIKeyboardWillShowNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf keyboardChanged:note];
-				}];
-	self.keyboardWillHideObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:UIKeyboardWillHideNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf keyboardChanged:note];
-				}];
+	self.keyboardWillShowObserverToken = [TGKeyboardWillShow observe:^(TGKeyboardWillShowPayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf keyboardWillShow:payload];
+	}];
+	self.keyboardWillHideObserverToken = [TGKeyboardWillHide observe:^(TGKeyboardWillHidePayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf keyboardWillHide:payload];
+	}];
 	self.savedAnimationsObserverToken = [[NSNotificationCenter defaultCenter]
 		addObserverForName:TGSavedAnimationsDidChangeNotification
 					object:nil
@@ -227,14 +220,18 @@ static const CGFloat kGifWindowMargin = 220.0f;
 	[self reloadSaved];
 }
 
-- (void)keyboardChanged:(NSNotification *)note {
-	CGFloat overlap = 0.0f;
-	if ([note.name isEqualToString:UIKeyboardWillShowNotification]) {
-		CGRect frame = [[note.userInfo objectForKey:UIKeyboardFrameEndUserInfoKey]
-			CGRectValue];
-		CGFloat side = MIN(frame.size.width, frame.size.height);
-		overlap = MAX(0.0f, side - (self.view.bounds.size.height - CGRectGetMaxY(self.grid.frame)));
-	}
+- (void)keyboardWillShow:(TGKeyboardWillShowPayload *)payload {
+	CGRect frame = payload.frame;
+	CGFloat side = MIN(frame.size.width, frame.size.height);
+	[self applyKeyboardOverlap:MAX(0.0f, side - (self.view.bounds.size.height - CGRectGetMaxY(self.grid.frame)))];
+}
+
+- (void)keyboardWillHide:(TGKeyboardWillHidePayload *)payload {
+	(void)payload;
+	[self applyKeyboardOverlap:0.0f];
+}
+
+- (void)applyKeyboardOverlap:(CGFloat)overlap {
 	UIEdgeInsets insets = self.grid.contentInset;
 	insets.bottom = overlap;
 	self.grid.contentInset = insets;
@@ -562,20 +559,12 @@ static NSCache *TGGifVideoStillMemory(void) {
 		cache = [[NSCache alloc] init];
 		cache.countLimit = 40;
 		cache.totalCostLimit = 4 * 1024 * 1024;
-		[[NSNotificationCenter defaultCenter]
-			addObserverForName:UIApplicationDidReceiveMemoryWarningNotification
-						object:nil
-						 queue:[NSOperationQueue mainQueue]
-					usingBlock:^(NSNotification *__unused note) {
-						[cache removeAllObjects];
-					}];
-		[[NSNotificationCenter defaultCenter]
-			addObserverForName:UIApplicationDidEnterBackgroundNotification
-						object:nil
-						 queue:[NSOperationQueue mainQueue]
-					usingBlock:^(NSNotification *__unused note) {
-						[cache removeAllObjects];
-					}];
+		[TGApplicationDidReceiveMemoryWarning observeOnMainQueue:^{
+			[cache removeAllObjects];
+		}];
+		[TGApplicationDidEnterBackground observeOnMainQueue:^{
+			[cache removeAllObjects];
+		}];
 	});
 	return cache;
 }

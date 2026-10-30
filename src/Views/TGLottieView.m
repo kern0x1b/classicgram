@@ -1,5 +1,6 @@
 #import "TGLottieView.h"
 #import "TGPerfLogging.h"
+#import "TGNotificationCatalog.h"
 #include <zlib.h>
 
 #pragma mark - gunzip
@@ -312,37 +313,25 @@ static void TGLottieFrameCacheGiveBack(size_t bytes) {
 			&kCFTypeDictionaryValueCallBacks);
 		NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
 		__weak typeof(self) weakSelf = self;
-		self.memoryWarningObserverToken = [centre
-			addObserverForName:UIApplicationDidReceiveMemoryWarningNotification
-						object:nil
-						 queue:nil
-					usingBlock:^(NSNotification *note) {
-						__strong typeof(weakSelf) strongSelf = weakSelf;
-						if (!strongSelf)
-							return;
-						[strongSelf handleMemoryWarning];
-					}];
+		self.memoryWarningObserverToken = [TGApplicationDidReceiveMemoryWarning observe:^{
+			__strong typeof(weakSelf) strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			[strongSelf handleMemoryWarning];
+		}];
 		_appActive = [UIApplication sharedApplication].applicationState != UIApplicationStateBackground;
-		self.didEnterBackgroundObserverToken = [centre
-			addObserverForName:UIApplicationDidEnterBackgroundNotification
-						object:nil
-						 queue:nil
-					usingBlock:^(NSNotification *note) {
-						__strong typeof(weakSelf) strongSelf = weakSelf;
-						if (!strongSelf)
-							return;
-						[strongSelf handleDidEnterBackground];
-					}];
-		self.willEnterForegroundObserverToken = [centre
-			addObserverForName:UIApplicationWillEnterForegroundNotification
-						object:nil
-						 queue:nil
-					usingBlock:^(NSNotification *note) {
-						__strong typeof(weakSelf) strongSelf = weakSelf;
-						if (!strongSelf)
-							return;
-						[strongSelf handleWillEnterForeground];
-					}];
+		self.didEnterBackgroundObserverToken = [TGApplicationDidEnterBackground observe:^{
+			__strong typeof(weakSelf) strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			[strongSelf handleDidEnterBackground];
+		}];
+		self.willEnterForegroundObserverToken = [TGApplicationWillEnterForeground observe:^{
+			__strong typeof(weakSelf) strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			[strongSelf handleWillEnterForeground];
+		}];
 	}
 	return self;
 }

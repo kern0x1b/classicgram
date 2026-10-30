@@ -1,4 +1,5 @@
 #import "TGClient+ChatStore.h"
+#import "TGNotificationCatalog.h"
 #import "TGPreferences.h"
 #import "TDError.h"
 #import "TGFloodWaitNotice.h"
@@ -1211,19 +1212,15 @@ static void TGWatchForIncomingCalls(void) {
 					[strongSelf applyAuthState:(TGAuthState)[note.userInfo[TGAuthStateKey] integerValue]];
 				}];
 
-	self.clientErrorObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGClientErrorNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					AppDelegate *strongSelf = weakSelf;
-					NSString *msg = note.userInfo[TGClientErrorMessageKey];
-					[strongSelf.loginCoordinator.loginViewController setBusy:NO];
-					if ([note.userInfo[TGClientErrorResetsLocalDataKey] boolValue])
-						[strongSelf confirmResetLocalDataWithMessage:msg];
-					else
-						[strongSelf showMessage:msg];
-				}];
+	self.clientErrorObserverToken = [TGClientError observeOnMainQueue:^(TGClientErrorPayload *payload) {
+		AppDelegate *strongSelf = weakSelf;
+		NSString *msg = payload.message;
+		[strongSelf.loginCoordinator.loginViewController setBusy:NO];
+		if (payload.resetsLocalData)
+			[strongSelf confirmResetLocalDataWithMessage:msg];
+		else
+			[strongSelf showMessage:msg];
+	}];
 
 	self.floodWaitObserverToken = [[NSNotificationCenter defaultCenter]
 		addObserverForName:TGClientFloodWaitNotification

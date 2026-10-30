@@ -1,5 +1,6 @@
 #import "TDError.h"
 #import "TDLib.h"
+#import "TGNotificationCatalog.h"
 #import "TGListBackground.h"
 #import "TGProfileViewController.h"
 #import "TGProfileViewControllerInternal.h"
@@ -524,18 +525,14 @@
 	[self refreshAccountBadges];
 
 	__weak typeof(self) weakSelf = self;
-	self.chatEmojiStatusObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatEmojiStatusDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					TGProfileViewController *strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					if (![note.object isEqual:@(strongSelf.chatId)])
-						return;
-					[strongSelf reloadChatEmojiStatus];
-				}];
+	self.chatEmojiStatusObserverToken = [TGChatEmojiStatusDidChange observeOnMainQueue:^(TGChatEmojiStatusDidChangePayload *payload) {
+		TGProfileViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (payload.chatId != strongSelf.chatId)
+			return;
+		[strongSelf reloadChatEmojiStatus];
+	}];
 
 	self.chatVerificationObserverToken = [[NSNotificationCenter defaultCenter]
 		addObserverForName:TGChatPermissionsDidChangeNotification
@@ -550,45 +547,36 @@
 					[strongSelf refreshAccountBadges];
 				}];
 
-	self.chatOnlineMemberCountObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatOnlineMemberCountDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					TGProfileViewController *strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					if (![note.object isEqual:@(strongSelf.chatId)])
-						return;
-					NSInteger online = [note.userInfo[TGChatOnlineMemberCountKey] integerValue];
-					[strongSelf applyLiveOnlineMemberCount:online];
-				}];
+	self.chatOnlineMemberCountObserverToken = [TGChatOnlineMemberCountDidChange observeOnMainQueue:^(TGChatOnlineMemberCountDidChangePayload *payload) {
+		TGProfileViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (payload.chatId != strongSelf.chatId)
+			return;
+		[strongSelf applyLiveOnlineMemberCount:payload.onlineMemberCount];
+	}];
 
-	self.chatSlowModeDelayObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatSlowModeDelayDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					TGProfileViewController *strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					if (![note.object isEqual:@(strongSelf.chatId)])
-						return;
-					[strongSelf applyLiveSlowModeDelay:[note.userInfo[TGChatSlowModeDelayKey] integerValue]];
-				}];
+	self.chatSlowModeDelayObserverToken = [TGChatSlowModeDelayDidChange observeOnMainQueue:^(TGChatSlowModeDelayDidChangePayload *payload) {
+		TGProfileViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (payload.chatId != strongSelf.chatId)
+			return;
+		[strongSelf applyLiveSlowModeDelay:payload.slowModeDelay];
+	}];
 
-	self.chatPendingJoinRequestsObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatPendingJoinRequestsDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					TGProfileViewController *strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					if (![note.object isEqual:@(strongSelf.chatId)])
-						return;
-					[strongSelf applyLivePendingJoinRequestsCount:[note.userInfo[TGChatPendingJoinRequestsCountKey] integerValue]];
-				}];
+	self.chatPendingJoinRequestsObserverToken = [TGChatPendingJoinRequestsDidChange observeOnMainQueue:^(TGChatPendingJoinRequestsDidChangePayload *payload) {
+		TGProfileViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (payload.chatId != strongSelf.chatId)
+			return;
+		if (!payload.pendingJoinRequests) {
+			[strongSelf loadManagement];
+			return;
+		}
+		[strongSelf applyLivePendingJoinRequestsCount:payload.pendingJoinRequests.totalCount];
+	}];
 }
 
 - (void)applyLiveOnlineMemberCount:(NSInteger)online {

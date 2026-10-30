@@ -1,5 +1,6 @@
 #import "TGStickerPanelView.h"
 #import "TGStickerPanelViewInternal.h"
+#import "TGNotificationCatalog.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 
@@ -271,16 +272,12 @@ const NSTimeInterval kStickerPanelSnapshotLifetime = 600.0;
 
 		NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
 		__weak typeof(self) weakSelf = self;
-		self.memoryWarningObserverToken = [centre
-			addObserverForName:UIApplicationDidReceiveMemoryWarningNotification
-						object:nil
-						 queue:nil
-					usingBlock:^(NSNotification *note) {
-						__strong typeof(weakSelf) strongSelf = weakSelf;
-						if (!strongSelf)
-							return;
-						[strongSelf handleMemoryWarning];
-					}];
+		self.memoryWarningObserverToken = [TGApplicationDidReceiveMemoryWarning observe:^{
+			__strong typeof(weakSelf) strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			[strongSelf handleMemoryWarning];
+		}];
 
 		self.stickerSetsObserverToken = [centre
 			addObserverForName:TGInstalledStickerSetsDidChangeNotification

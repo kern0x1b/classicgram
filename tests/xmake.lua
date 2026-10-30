@@ -535,6 +535,7 @@ local host_tests = {
     "call_rtc_servers/tg_call_rtc_servers_tests.m",
     "animated_sticker_format/tg_animated_sticker_format_tests.m",
     "chat_history_cache/tg_chat_history_cache_tests.m",
+    "notification_catalog/tg_notification_catalog_tests.m",
     "chat_row_reactions/tg_chat_row_reactions_tests.m",
     "disk_cache/tg_disk_cache_tests.m",
     "database_encryption_key/tg_database_encryption_key_tests.m",
@@ -699,6 +700,10 @@ target("host-tests")
         target:add("includedirs", gallery)
         import("tools.tdlib.variants", {rootdir = os.projectdir()}).generate(os.projectdir())
         target:add("includedirs", path.join(os.projectdir(), "build", "generated", "coverage"))
+        local notifications = path.join(os.projectdir(), "build", "generated", "notifications")
+        import("tools.notifications.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), notifications)
+        target:add("files", path.join(notifications, "*.m"))
+        target:add("includedirs", notifications)
         local strings = path.join(os.projectdir(), "build", "generated", "strings")
         import("tools.strings.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), strings)
         target:add("includedirs", strings)

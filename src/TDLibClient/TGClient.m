@@ -1,6 +1,7 @@
 #import "TGResultIsError.h"
 #import "TGPreferences.h"
 #import "TGAuthorizationRoute.h"
+#import "TGNotificationCatalog.h"
 #import "TGFloodWaitMessage.h"
 #import "TGRedactedRequestForLogging.h"
 #import "TGClient+Private.h"
@@ -68,10 +69,10 @@ static const NSTimeInterval kRequestDeadline = 300.0;
 
 NSDictionary *TGChatActionBarInfo(id actionBar) {
 	if (![actionBar isKindOfClass:NSDictionary.class])
-		return (NSDictionary *)[NSNull null];
+		return nil;
 	NSString *kind = actionBar[@"@type"];
 	if (![kind isKindOfClass:NSString.class])
-		return (NSDictionary *)[NSNull null];
+		return nil;
 	NSMutableDictionary *info = [NSMutableDictionary dictionaryWithDictionary:actionBar];
 	info[@"kind"] = kind;
 	return info;
@@ -452,23 +453,17 @@ static TGClient *gSharedInstanceOverride = nil;
 	self.applicationStateWatched = YES;
 	__weak typeof(self) weakSelf = self;
 	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
-	[centre addObserverForName:UIApplicationDidEnterBackgroundNotification object:nil
-						 queue:[NSOperationQueue mainQueue]
-					usingBlock:^(NSNotification *__unused note) {
-						weakSelf.idlePolling = YES;
-						[weakSelf setSelfOnline:NO];
-					}];
-	[centre addObserverForName:UIApplicationWillEnterForegroundNotification object:nil
-						 queue:[NSOperationQueue mainQueue]
-					usingBlock:^(NSNotification *__unused note) {
-						weakSelf.idlePolling = NO;
-						[weakSelf setSelfOnline:YES];
-					}];
-	[centre addObserverForName:UIApplicationDidBecomeActiveNotification object:nil
-						 queue:[NSOperationQueue mainQueue]
-					usingBlock:^(NSNotification *__unused note) {
-						[weakSelf replayDeferredChatListUpdate];
-					}];
+	[TGApplicationDidEnterBackground observeOnMainQueue:^{
+		weakSelf.idlePolling = YES;
+		[weakSelf setSelfOnline:NO];
+	}];
+	[TGApplicationWillEnterForeground observeOnMainQueue:^{
+		weakSelf.idlePolling = NO;
+		[weakSelf setSelfOnline:YES];
+	}];
+	[TGApplicationDidBecomeActive observeOnMainQueue:^{
+		[weakSelf replayDeferredChatListUpdate];
+	}];
 }
 
 - (void)replayDeferredChatListUpdate {
@@ -716,28 +711,16 @@ static const NSUInteger kInboxHighWater = 512;
 
 NSString *const TGUserStatusDidChangeNotification = @"TGUserStatusDidChangeNotification";
 NSString *const TGUserProfileDidChangeNotification = @"TGUserProfileDidChangeNotification";
-NSString *const TGChatReadOutboxDidChangeNotification = @"TGChatReadOutboxDidChangeNotification";
-NSString *const TGChatIsTranslatableDidChangeNotification = @"TGChatIsTranslatableDidChangeNotification";
 NSString *const TGChatPinnedMessagesDidChangeNotification = @"TGChatPinnedMessagesDidChangeNotification";
 NSString *const TGChatAppearanceCatalogDidChangeNotification = @"TGChatAppearanceCatalogDidChangeNotification";
 NSString *const TGWebBrowserSettingsDidChangeNotification = @"TGWebBrowserSettingsDidChangeNotification";
-NSString *const TGChatActionBarDidChangeNotification = @"TGChatActionBarDidChangeNotification";
 NSString *const TGChatPermissionsDidChangeNotification = @"TGChatPermissionsDidChangeNotification";
 NSString *const TGUserBlockedStateDidChangeNotification = @"TGUserBlockedStateDidChangeNotification";
-NSString *const TGChatVideoChatDidChangeNotification = @"TGChatVideoChatDidChangeNotification";
 NSString *const TGGroupCallDidChangeNotification = @"TGGroupCallDidChangeNotification";
 NSString *const TGChatMessageAutoDeleteTimeDidChangeNotification = @"TGChatMessageAutoDeleteTimeDidChangeNotification";
 NSString *const TGChatBackgroundDidChangeNotification = @"TGChatBackgroundDidChangeNotification";
 NSString *const TGChatHasScheduledMessagesDidChangeNotification = @"TGChatHasScheduledMessagesDidChangeNotification";
-NSString *const TGChatMemberDidChangeNotification = @"TGChatMemberDidChangeNotification";
-NSString *const TGChatMemberUserIdKey = @"userId";
-NSString *const TGChatNotificationSettingsDidChangeNotification = @"TGChatNotificationSettingsDidChangeNotification";
-NSString *const TGChatDraftDidChangeNotification = @"TGChatDraftDidChangeNotification";
 NSString *const TGChatThemeDidChangeNotification = @"TGChatThemeDidChangeNotification";
-NSString *const TGChatEmojiStatusDidChangeNotification = @"TGChatEmojiStatusDidChangeNotification";
-NSString *const TGChatMessageSenderDidChangeNotification = @"TGChatMessageSenderDidChangeNotification";
-NSString *const TGChatMessageSenderIdKey = @"senderId";
-NSString *const TGChatMessageSenderIsChatKey = @"isChat";
 NSString *const TGInstalledStickerSetsDidChangeNotification = @"TGInstalledStickerSetsDidChangeNotification";
 NSString *const TGInstalledStickerSetsTypeKey = @"stickerType";
 NSString *const TGTrendingStickerSetsDidChangeNotification = @"TGTrendingStickerSetsDidChangeNotification";
@@ -753,17 +736,8 @@ NSString *const TGFileStateFileIdKey = @"fileId";
 NSString *const TGMessageInteractionInfoDidChangeNotification = @"TGMessageInteractionInfoDidChangeNotification";
 NSString *const TGChatUnreadMentionsDidChangeNotification = @"TGChatUnreadMentionsDidChangeNotification";
 NSString *const TGChatUnreadReactionsDidChangeNotification = @"TGChatUnreadReactionsDidChangeNotification";
-NSString *const TGChatOnlineMemberCountDidChangeNotification = @"TGChatOnlineMemberCountDidChangeNotification";
-NSString *const TGChatOnlineMemberCountKey = @"onlineMemberCount";
-NSString *const TGChatSlowModeDelayDidChangeNotification = @"TGChatSlowModeDelayDidChangeNotification";
-NSString *const TGChatSlowModeDelayKey = @"slowModeDelay";
-NSString *const TGChatPendingJoinRequestsDidChangeNotification = @"TGChatPendingJoinRequestsDidChangeNotification";
-NSString *const TGChatPendingJoinRequestsCountKey = @"pendingJoinRequestsCount";
 NSString *const TGAuthStateDidChangeNotification = @"TGAuthStateDidChangeNotification";
 NSString *const TGAuthStateKey = @"authState";
-NSString *const TGClientErrorNotification = @"TGClientErrorNotification";
-NSString *const TGClientErrorMessageKey = @"message";
-NSString *const TGClientErrorResetsLocalDataKey = @"resetsLocalData";
 NSString *const TGChatsDidChangeNotification = @"TGChatsDidChangeNotification";
 NSString *const TGArchivedChatsDidChangeNotification = @"TGArchivedChatsDidChangeNotification";
 NSString *const TGFileProgressDidChangeNotification = @"TGFileProgressDidChangeNotification";

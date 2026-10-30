@@ -3,6 +3,7 @@
 #import "TGSeenByScreen.h"
 #import "TGClient.h"
 #import "TGClient+Messages.h"
+#import "TGNotificationCatalog.h"
 
 @interface TGSeenByViewController ()
 @property (nonatomic, strong) TGSeenByDataSource *source;
@@ -52,12 +53,9 @@
 	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
 	NSOperationQueue *main = [NSOperationQueue mainQueue];
 	__weak typeof(self) weakSelf = self;
-	self.readStateObserverToken = [centre addObserverForName:TGChatReadOutboxDidChangeNotification
-													  object:nil
-													   queue:main
-												  usingBlock:^(NSNotification *note) {
+	self.readStateObserverToken = [TGChatReadOutboxDidChange observeOnMainQueue:^(TGChatReadOutboxDidChangePayload *payload) {
 		TGSeenByViewController *strongSelf = weakSelf;
-		if (strongSelf && [note.object longLongValue] == strongSelf.chatId)
+		if (strongSelf && payload.chatId == strongSelf.chatId)
 			[strongSelf fetchViewers];
 	}];
 	self.interactionObserverToken = [centre addObserverForName:TGMessageInteractionInfoDidChangeNotification

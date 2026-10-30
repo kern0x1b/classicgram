@@ -1,5 +1,6 @@
 #import "TGPopupMenu.h"
 #import <QuartzCore/QuartzCore.h>
+#import "TGNotificationCatalog.h"
 
 static const CGFloat kMenuHeight = 41.0f;
 static const CGFloat kMenuTitlePadding = 34.0f;
@@ -171,26 +172,18 @@ static NSTimeInterval sLastHideTime = 0;
 	sOpenMenu = menu;
 
 	__weak TGPopupMenu *weakMenu = menu;
-	menu->_backgroundDismissObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:UIApplicationDidEnterBackgroundNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong TGPopupMenu *strongMenu = weakMenu;
-					if (!strongMenu)
-						return;
-					[strongMenu externalDismiss];
-				}];
-	menu->_orientationDismissObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:UIApplicationWillChangeStatusBarOrientationNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong TGPopupMenu *strongMenu = weakMenu;
-					if (!strongMenu)
-						return;
-					[strongMenu externalDismiss];
-				}];
+	menu->_backgroundDismissObserverToken = [TGApplicationDidEnterBackground observe:^{
+		__strong TGPopupMenu *strongMenu = weakMenu;
+		if (!strongMenu)
+			return;
+		[strongMenu externalDismiss];
+	}];
+	menu->_orientationDismissObserverToken = [TGApplicationWillChangeStatusBarOrientation observe:^{
+		__strong TGPopupMenu *strongMenu = weakMenu;
+		if (!strongMenu)
+			return;
+		[strongMenu externalDismiss];
+	}];
 
 	[menu present];
 }

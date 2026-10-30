@@ -10,6 +10,7 @@
 #import "TGIcons.h"
 #import "TGStringTruncation.h"
 #import "TDLib.h"
+#import "TGNotificationCatalog.h"
 
 @interface TGInviteLinksViewController () <TGInviteLinksScreenSource>
 @end
@@ -29,18 +30,14 @@
 	[self reload];
 
 	__weak typeof(self) weakSelf = self;
-	self.pendingJoinRequestsObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatPendingJoinRequestsDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					TGInviteLinksViewController *strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					if (![note.object isEqual:@(strongSelf.chatId)])
-						return;
-					[strongSelf reload];
-				}];
+	self.pendingJoinRequestsObserverToken = [TGChatPendingJoinRequestsDidChange observeOnMainQueue:^(TGChatPendingJoinRequestsDidChangePayload *payload) {
+		TGInviteLinksViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (payload.chatId != strongSelf.chatId)
+			return;
+		[strongSelf reload];
+	}];
 }
 
 - (void)dealloc {

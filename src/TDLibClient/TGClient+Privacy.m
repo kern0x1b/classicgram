@@ -574,8 +574,7 @@ static NSData *TGPrivacyOptionData(NSString *encoded) {
 			completion(nil);
 			return;
 		}
-		NSDictionary *actionBar = TGChatActionBarInfo(chat.actionBar.jsonRepresentation);
-		completion([actionBar isKindOfClass:[NSDictionary class]] ? actionBar : nil);
+		completion(TGChatActionBarInfo(chat.actionBar.jsonRepresentation));
 	}];
 }
 

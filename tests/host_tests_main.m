@@ -270,6 +270,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "call_rtc_servers/tg_call_rtc_servers_tests.h"
 #import "animated_sticker_format/tg_animated_sticker_format_tests.h"
 #import "chat_history_cache/tg_chat_history_cache_tests.h"
+#import "notification_catalog/tg_notification_catalog_tests.h"
 #import "chat_row_reactions/tg_chat_row_reactions_tests.h"
 #import "disk_cache/tg_disk_cache_tests.h"
 #import "database_encryption_key/tg_database_encryption_key_tests.h"
@@ -2757,6 +2758,12 @@ int main(void) {
 				TGChatHistoryCacheTestAnotherFormatIsDiscarded},
 			{"chat_history_cache_matching_format_restores",
 				TGChatHistoryCacheTestMatchingFormatRestores},
+			{"notification_catalog_complete_payload_reaches_block",
+				TGNotificationCatalogTestCompletePayloadReachesBlock},
+			{"notification_catalog_missing_field_skips_block_and_reports",
+				TGNotificationCatalogTestMissingFieldSkipsBlockAndReports},
+			{"notification_catalog_mistyped_field_skips_block_and_reports",
+				TGNotificationCatalogTestMistypedFieldSkipsBlockAndReports},
 			{"chat_row_reactions_every_chip_accessor_reads_the_typed_chip",
 				TGChatRowReactionsTestEveryChipAccessorReadsTheTypedChip},
 			{"chat_row_reactions_item_builder_keeps_the_typed_chips",

@@ -4,6 +4,7 @@
 #import "TGClient+Private.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+ChatStore.h"
+#import "TGNotificationCatalog.h"
 
 static NSArray<NSNumber *> *TGUpdateReplayChatIds(void) {
 	return @[@7000000002, @7000000003, @(-300000001), @(-1001000000011), @(-1001000000012), @4294967313];
@@ -15,7 +16,7 @@ static NSArray<NSNumber *> *TGUpdateReplayUserIds(void) {
 
 static TGTestOutcome TGUpdateReplayFixturesAreTdJsonUpdates(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
-	for (NSString *name in @[@"login", @"new_chat_private", @"update_user_ada", @"chat_gap", @"supergroup_replace"]) {
+	for (NSString *name in @[@"login", @"new_chat_private", @"update_user_ada", @"chat_gap", @"supergroup_replace", @"user_status_offline"]) {
 		NSArray<NSString *> *lines = TGReplayFixture(name);
 		TGTestExpectTrue(&outcome, lines.count > 0, "a replay fixture holds at least one update");
 		for (NSString *line in lines) {
@@ -23,6 +24,9 @@ static TGTestOutcome TGUpdateReplayFixturesAreTdJsonUpdates(void) {
 			id object = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
 			TGTestExpectTrue(&outcome, [object isKindOfClass:NSDictionary.class] && [object[@"@type"] isKindOfClass:NSString.class],
 				"every replay fixture line is a td_json update object with an @type");
+			TDError *decodeError = nil;
+			TGTestExpectTrue(&outcome, [TDUpdate objectWithJSON:object error:&decodeError] != nil,
+				"every replay fixture line decodes through the TDLib schema");
 		}
 	}
 	return outcome;
@@ -281,7 +285,7 @@ static TGTestOutcome TGUpdateReplayChatGapPostsItsChangeNotifications(void) {
 	TGClient *readOutbox = TGReplayNewClient();
 	TGReplayApply(readOutbox, TGReplayFixture(@"login"), TGReplayInsertThroughHandler,
 		TGUpdateReplayChatIds(), TGUpdateReplayUserIds(), &outcome);
-	TGTestExpectEqualInteger(&outcome, TGUpdateReplayPostsDuring(TGChatReadOutboxDidChangeNotification, lines, readOutbox, &outcome), 1,
+	TGTestExpectEqualInteger(&outcome, TGUpdateReplayPostsDuring(@"TGChatReadOutboxDidChangeNotification", lines, readOutbox, &outcome), 1,
 		"updateChatReadOutbox posts its change notification once");
 	TGClient *theme = TGReplayNewClient();
 	TGReplayApply(theme, TGReplayFixture(@"login"), TGReplayInsertThroughHandler,
@@ -318,6 +322,43 @@ static TGTestOutcome TGUpdateReplaySupergroupReplaceKeepsTheCarriedRawJSON(void)
 	return outcome;
 }
 
+static TGTestOutcome TGUpdateReplayMalformedChatUpdatesAreReported(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSArray<NSString *> *lines = TGReplayFixture(@"malformed_chat_updates");
+	NSArray<NSString *> *names = @[
+		@"TGChatActionBarDidChangeNotification",
+		@"TGChatMemberDidChangeNotification",
+		@"TGChatOnlineMemberCountDidChangeNotification",
+		@"TGChatPendingJoinRequestsDidChangeNotification",
+		@"TGChatSlowModeDelayDidChangeNotification",
+	];
+	__block NSMutableArray<NSString *> *decodeFaults = [NSMutableArray array];
+	__block NSUInteger posts = 0;
+	TGNotificationCatalogSetFaultHandler(^(TGNotificationCatalogFaultKind kind, NSString *notification, NSString *field, NSString *reason) {
+		if (kind == TGNotificationCatalogFaultDecode)
+			[decodeFaults addObject:notification];
+	});
+	TGClient *client = TGReplayNewClient();
+	TGReplayApply(client, TGReplayFixture(@"login"), TGReplayInsertThroughHandler,
+		TGUpdateReplayChatIds(), TGUpdateReplayUserIds(), &outcome);
+	TGTestExpectEqualInteger(&outcome, [decodeFaults count], 0, "the login fixture decodes without a decode fault");
+	NSMutableArray *tokens = [NSMutableArray array];
+	for (NSString *name in names)
+		[tokens addObject:[[NSNotificationCenter defaultCenter] addObserverForName:name object:nil queue:nil
+			usingBlock:^(NSNotification *note) {
+				posts++;
+			}]];
+	TGReplayApply(client, lines, TGReplayInsertThroughHandler, TGUpdateReplayChatIds(), TGUpdateReplayUserIds(), &outcome);
+	for (id token in tokens)
+		[[NSNotificationCenter defaultCenter] removeObserver:token];
+	TGNotificationCatalogSetFaultHandler(nil);
+	TGTestExpectEqualInteger(&outcome, posts, 0, "a malformed chat update posts nothing");
+	TGTestExpectEqualInteger(&outcome, [decodeFaults count], names.count, "each malformed chat update is reported once as a decode fault");
+	for (NSString *name in names)
+		TGTestExpectTrue(&outcome, [decodeFaults containsObject:name], "a malformed update is reported under its own notification");
+	return outcome;
+}
+
 const TGTestCaseEntry TGUpdateReplayCases[] = {
 	{"update_replay_fixtures_are_td_json_updates", TGUpdateReplayFixturesAreTdJsonUpdates},
 	{"update_replay_login_with_typed_chat_insert", TGUpdateReplayLoginWithTypedChatInsert},
@@ -338,6 +379,7 @@ const TGTestCaseEntry TGUpdateReplayCases[] = {
 	{"update_replay_chat_gap_posts_its_change_notifications", TGUpdateReplayChatGapPostsItsChangeNotifications},
 	{"update_replay_user_replace_keeps_the_carried_raw_json", TGUpdateReplayUserReplaceKeepsTheCarriedRawJSON},
 	{"update_replay_supergroup_replace_keeps_the_carried_raw_json", TGUpdateReplaySupergroupReplaceKeepsTheCarriedRawJSON},
+	{"update_replay_malformed_chat_updates_are_reported", TGUpdateReplayMalformedChatUpdatesAreReported},
 };
 
 const size_t TGUpdateReplayCaseCount = sizeof(TGUpdateReplayCases) / sizeof(TGUpdateReplayCases[0]);
