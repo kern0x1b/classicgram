@@ -9,7 +9,7 @@ function description()
             submitted = "runQuery",
             visible = "searchVisible",
         },
-        empty_state = {title = "emptyTitle"},
+        empty_state = {title = "emptyTitle", image = "emptyImage"},
         section_list = "mediaSections",
     }
 end

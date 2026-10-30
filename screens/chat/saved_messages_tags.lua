@@ -3,7 +3,7 @@ function description()
         style = "plain",
         fidelity = "settings_grouped_lines",
         title = {source = "screenTitle"},
-        right = {title = {key = "WebBrowser.Reload"}, action = "reloadTags"},
+        right = {title = {key = "WebBrowser.Reload"}, action = "reloadTags", bold = false},
         sections = {
             {
                 id = "tags",

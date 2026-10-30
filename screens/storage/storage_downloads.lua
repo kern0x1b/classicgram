@@ -3,7 +3,7 @@ function description()
         style = "grouped",
         fidelity = "settings_leading",
         title = {source = "screenTitle"},
-        right = {title = {source = "pauseAllTitle"}, enabled = "canPauseAll", action = "pauseAllTapped"},
+        right = {title = {source = "pauseAllTitle"}, enabled = "canPauseAll", action = "pauseAllTapped", bold = false},
         sections = {
             {
                 id = "downloads",
