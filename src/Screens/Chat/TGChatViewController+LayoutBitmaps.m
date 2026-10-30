@@ -29,7 +29,7 @@ static UIColor *TGBitmapDiscColour(void) {
 
 - (void)tg_configureBaseBitmapsForCell:(TGBubbleCellBase *)cell message:(TGMessagePresentation *)m {
 	if (!cell.senderAvatar.hidden) {
-		NSString *forwardName = m.flat[@"forward"];
+		NSString *forwardName = m.forwardFrom;
 		NSString *avatarName = forwardName.length ? forwardName : cell.sender.text;
 		cell.senderAvatar.image = cell.avatarChatId != 0
 			? [self avatarForChat:cell.avatarChatId name:avatarName]
@@ -132,7 +132,7 @@ static UIColor *TGBitmapDiscColour(void) {
 
 - (void)tg_configureFileBitmapsForCell:(TGFileBubbleCell *)cell message:(TGMessagePresentation *)m {
 	TGTheme *theme = [TGTheme shared];
-	NSString *kind = m.flat[@"kind"];
+	NSString *kind = m.kind;
 	BOOL isContact = [kind isEqualToString:@"messageContact"];
 	BOOL isAudio = [kind isEqualToString:@"messageAudio"];
 	BOOL mine = m.message.isOutgoing;

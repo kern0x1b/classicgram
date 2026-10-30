@@ -157,7 +157,6 @@ TGTestOutcome TGLayoutBuilderTestAlbumCaptionWrapsAtTheMosaicWidth(void) {
 		@"kind"     : @"messagePhoto",
 		@"outgoing" : @NO,
 		@"date"     : @1700000000,
-		@"albumId"  : @"9001",
 	};
 	TGMessageItem *item = [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(flat)
 															 chatId:7
@@ -316,7 +315,6 @@ TGTestOutcome TGLayoutBuilderTestWideAlbumLeavesRoomForItsStamp(void) {
 		@"kind"     : @"messagePhoto",
 		@"outgoing" : @NO,
 		@"date"     : @1700000000,
-		@"albumId"  : @"4711",
 	};
 
 	CGFloat budget = 0;
@@ -471,7 +469,6 @@ TGTestOutcome TGLayoutBuilderTestAlbumChannelPostShowsCommentsRow(void) {
 		@"kind" : @"messagePhoto",
 		@"outgoing" : @NO,
 		@"date" : @1700000000,
-		@"albumId" : @"9002",
 		@"channelPost" : @YES,
 		TGMessageModelKey : TGTestCommentCarrier(4, YES),
 	};

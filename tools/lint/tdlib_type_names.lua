@@ -35,7 +35,7 @@ end
 
 function self_test()
     local types = declared_types("messagePhoto photo:photo = MessageContent;\nupdateNewMessage message:message = Update;\n")
-    local file = "src/Wire/Flatten/TGFlattenMessage.m"
+    local file = "src/Wire/Flatten/TGFlattenMessages.m"
     tree.ensure(#offenders_in(file, '\tif ([content[@"@type"] isEqualToString:@"messagePhoto"])\n', types) == 0,
         "a real type passes")
     tree.ensure(#offenders_in(file, '\tif ([content[@"@type"] isEqualToString:@"messagePhotos"])\n', types) > 0,

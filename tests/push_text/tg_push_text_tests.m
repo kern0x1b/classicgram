@@ -2,7 +2,7 @@
 #import "TDNotification.h"
 #import "TDPushMessageContent.h"
 #import "../../src/TDLibClient/TGNotificationPushText.h"
-#import "../../src/Wire/Flatten/TGFlattenMessage.h"
+#import "../../src/Wire/Flatten/TGServiceLine.h"
 #import "TGStrings.h"
 
 static TDPushMessageContent *TGPushContent(NSString *type, NSDictionary *fields) {

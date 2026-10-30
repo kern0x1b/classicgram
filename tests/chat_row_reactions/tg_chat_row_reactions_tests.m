@@ -1,5 +1,7 @@
 #import "tg_chat_row_reactions_tests.h"
-#import "../../src/Wire/Flatten/TGFlattenMessage.h"
+#import "../../src/Wire/Flatten/TGFlattenContext.h"
+#import "../../src/Wire/Flatten/TGFlattenMessages.h"
+#import "../../src/Wire/Message/TGMessagePresentation.h"
 #import "../../src/Screens/Chat/Items/TGMessageItem.h"
 #import "../../src/Screens/Chat/Items/TGMessageItemBuilder.h"
 #import "../../src/Screens/Chat/Items/TGMessageItemResolvedInputs.h"
@@ -49,8 +51,8 @@ static NSDictionary *TGChatRowReactionsMessage(void) {
 
 static TGFlattenContext *TGChatRowReactionsContext(void) {
 	TGFlattenContext *context = TGFlattenMessageFixtureContext();
-	context.reactionChips = ^NSArray *(NSDictionary *interactionInfo, int64_t chatId) {
-		return [TGClient reactionChipsFromInteractionInfo:interactionInfo chatId:chatId];
+	context.reactionChips = ^NSArray *(TDMessageInteractionInfo *interactionInfo, int64_t chatId) {
+		return [TGClient reactionChipsFromTypedInfo:interactionInfo chatId:chatId];
 	};
 	context.reactionSummary = ^NSString *(NSArray *chips) {
 		return [TGClient reactionSummaryFromChips:chips];
@@ -80,13 +82,14 @@ TGTestOutcome TGChatRowReactionsTestEveryChipAccessorReadsTheTypedChip(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *flat = TGFlattenMessage(TGChatRowReactionsMessage(), TGChatRowReactionsContext());
-	NSArray *chips = TGReactionTypedElements(flat[@"reactionChips"], TGReactionChip.class);
+	TGMessagePresentation *presented = [TGMessagePresentation presentationOfFlat:flat context:TGChatRowReactionsContext()];
+	NSArray *chips = presented.reactionChips;
 
 	TGTestExpectEqualInteger(&outcome, chips.count, 2,
 		"both reactions of a flattened message must come back as chips");
-	TGTestExpectTrue(&outcome, [TGClient reactionChipsFromMessage:flat chatId:2001].count == 2,
+	TGTestExpectTrue(&outcome, presented.reactionChips.count == 2,
 		"the chat row reader must hand back the same two chips");
-	for (id entry in [TGClient reactionChipsFromMessage:flat chatId:2001]) {
+	for (id entry in presented.reactionChips) {
 		TGTestExpectTrue(&outcome, [entry isKindOfClass:TGReactionChip.class],
 			"every chip a row reads must be a TGReactionChip, never a dictionary");
 		TGTestExpectTrue(&outcome, TGChatRowReactionsReadEveryAccessor(entry).length > 0,
@@ -98,7 +101,7 @@ TGTestOutcome TGChatRowReactionsTestEveryChipAccessorReadsTheTypedChip(void) {
 		"the first chip's emoji must round-trip unchanged");
 	TGTestExpectEqualInteger(&outcome, thumb.count, 3, "the first chip's count must round-trip");
 	TGTestExpectTrue(&outcome, thumb.chosen, "a reaction the account picked must read as chosen");
-	TGTestExpectTrue(&outcome, [flat[@"reactions"] isEqualToString:@"\U0001F44D 3  \U00002764 1"],
+	TGTestExpectTrue(&outcome, [presented.reactions isEqualToString:@"\U0001F44D 3  \U00002764 1"],
 		"the summary line must be built from the same chips");
 
 	return outcome;
@@ -108,7 +111,7 @@ TGTestOutcome TGChatRowReactionsTestItemBuilderKeepsTheTypedChips(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *flat = TGFlattenMessage(TGChatRowReactionsMessage(), TGChatRowReactionsContext());
-	TGMessageItem *item = TGChatRowReactionsItem(flat, TGReactionTypedElements(flat[@"reactionChips"], TGReactionChip.class));
+	TGMessageItem *item = TGChatRowReactionsItem(flat, [TGMessagePresentation presentationOfFlat:flat context:TGChatRowReactionsContext()].reactionChips);
 
 	TGTestExpectEqualInteger(&outcome, item.reactionChips.count, 2,
 		"the item the chat row builds must carry both chips");
@@ -135,22 +138,13 @@ TGTestOutcome TGChatRowReactionsTestStaleDictionaryChipsNeverReachAReader(void) 
 			@"chosen" : @NO},
 	];
 
-	NSArray *fromMessage = [TGClient reactionChipsFromMessage:stale chatId:2001];
-	for (id entry in fromMessage)
+	TGMessagePresentation *presented = [TGMessagePresentation presentationOfFlat:stale context:TGChatRowReactionsContext()];
+	for (id entry in presented.reactionChips)
 		TGTestExpectTrue(&outcome, [entry isKindOfClass:TGReactionChip.class],
-			"a dictionary left in a message from an older build must not reach a chip reader");
-	TGTestExpectEqualInteger(&outcome, fromMessage.count, 0,
-		"the stale dictionaries are dropped, not read, so the row waits for a fresh fetch");
+			"a dictionary left under reactionChips by an older build must never reach a chip reader");
+	TGTestExpectEqualInteger(&outcome, presented.reactionChips.count, 2,
+		"the chips come from the typed interaction info, so the stale dictionaries do not replace them");
 
-	NSArray *resolved = [TGClient resolvedChips:stale[@"reactionChips"]];
-	TGTestExpectEqualInteger(&outcome, resolved.count, 0,
-		"the layout path must drop the stale dictionaries too");
-
-	TGMessageItem *item = TGChatRowReactionsItem(stale, TGReactionTypedElements(stale[@"reactionChips"], TGReactionChip.class));
-	TGTestExpectEqualInteger(&outcome, item.reactionChips.count, 0,
-		"the row built from a stale message must have no chips rather than dictionaries");
-	TGTestExpectTrue(&outcome, [TGReactionChip summaryOfChips:stale[@"reactionChips"]].length == 0,
-		"the summary line must not be built from dictionaries");
 	TGTestExpectEqualInteger(&outcome, TGReactionTypedElements(@[ @{@"emoji" : @"\U0001F44D"} ], TGReactionReactor.class).count, 0,
 		"a reactor list with a dictionary in it must not reach the reactor rows");
 

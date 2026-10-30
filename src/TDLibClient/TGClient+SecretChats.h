@@ -1,6 +1,7 @@
 #import "TGClient.h"
 
 @class TDError;
+@class TDMessage;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -64,7 +65,7 @@ extern NSString *const TGSecretChatStateDidChangeNotification;
 
 #pragma mark - service messages
 
-- (NSString *)secretServiceTextForMessage:(NSDictionary *)message;
+- (NSString *)secretServiceTextForMessage:(TDMessage *)message;
 
 #pragma mark - account switch
 

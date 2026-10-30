@@ -7,7 +7,8 @@
 #import "TGResultIsError.h"
 #import "TDLib.h"
 #import "TGMessagePresentation.h"
-#import "TGFlattenMessage.h"
+#import "TGFlattenContext.h"
+#import "TGFlattenMessages.h"
 #import "tg_flatten_message_fixture.h"
 
 static TGClient *gTGTestSharedInstanceOverride = nil;
@@ -33,7 +34,7 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 
 + (nullable TGMessagePresentation *)presentationOfMessage:(nullable TDMessage *)message {
 	NSDictionary *flat = TGFlattenMessage(message.rawJSON, TGFlattenMessageFixtureContext());
-	return flat ? [[TGMessagePresentation alloc] initWithMessage:message flat:flat] : nil;
+	return flat ? [[TGMessagePresentation alloc] initWithMessage:message flat:flat context:[TGFlattenContext new]] : nil;
 }
 
 + (void)setSharedInstanceForTesting:(TGClient *)override {

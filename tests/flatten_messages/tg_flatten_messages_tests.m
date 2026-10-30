@@ -2,6 +2,7 @@
 #import "../../src/Wire/Flatten/TGFlattenMessages.h"
 #import "../support/tg_flatten_message_fixture.h"
 #import "../../src/Wire/Message/TGMessageModel.h"
+#import "../../src/Wire/Message/TGMessagePresentation.h"
 #import "TDLib.h"
 #import "../../src/TDLibClient/TGMessagesDerivation.h"
 #import <Foundation/Foundation.h>
@@ -27,11 +28,11 @@ TGTestOutcome TGFlattenMessagesTestBriefMapsSentStateWithTextFallback(void) {
 
 	TGTestExpectTrue(&outcome, flat != nil,
 			"a well-formed message must flatten to a dictionary, not nil");
-	TGTestExpectTrue(&outcome, [flat[@"text"] isEqualToString:@"Hello there"],
+	TGTestExpectTrue(&outcome, [TGFlattenMessageFixturePresentation(flat).text isEqualToString:@"Hello there"],
 			"text must be read from content.text.text when it is present");
-	TGTestExpectTrue(&outcome, [flat[@"kind"] isEqualToString:@"messageText"],
+	TGTestExpectTrue(&outcome, [TGMessageModel(flat).content.typeName isEqualToString:@"messageText"],
 			"kind must be the raw content type");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"id"] longLongValue], 1001,
+	TGTestExpectEqualLongLong(&outcome, TGMessageModel(flat).identifier, 1001,
 			"id must round-trip verbatim");
 	TGTestExpectEqualLongLong(&outcome, TGMessageSenderUserId(flat), 42,
 		"senderId must come from sender_id.user_id");
@@ -147,7 +148,7 @@ TGTestOutcome TGFlattenMessagesTestBriefExposesRequiredPaidMessageStarCountFromF
 		@"id" : @9,
 		@"content" : @{@"@type" : @"messageText"},
 		@"sending_state" : @{@"@type" : @"messageSendingStateFailed",
-			@"error" : @{@"code" : @400, @"message" : @"ALLOW_PAYMENT_REQUIRED_142"},
+			@"error" : @{@"@type" : @"error", @"code" :@400, @"message" : @"ALLOW_PAYMENT_REQUIRED_142"},
 			@"required_paid_message_star_count" : @142},
 	};
 	NSDictionary *sent = @{
@@ -562,9 +563,9 @@ TGTestOutcome TGFlattenMessagesTestSendFailureMessageReturnsNilForNonFailedOrMis
 	TGTestExpectTrue(&outcome, TGSendFailureMessage(nil, NO) == nil,
 			"a nil sending state must not be reported as a failure");
 	TGTestExpectTrue(&outcome,
-			TGSendFailureMessage(@{@"@type" : @"messageSendingStatePending"}, NO) == nil,
+			TGSendFailureMessage([TDMessageSendingState objectWithJSON:@{@"@type" : @"messageSendingStatePending"}], NO) == nil,
 			"a pending sending state must not be reported as a failure");
-	TGTestExpectTrue(&outcome, TGSendFailureMessage((id)@"not a dictionary", NO) == nil,
+	TGTestExpectTrue(&outcome, TGSendFailureMessage([TDMessageSendingState objectWithJSON:(id)@"not a dictionary"], NO) == nil,
 			"a sending state of the wrong type must not crash and must report no failure");
 
 	return outcome;
@@ -575,11 +576,11 @@ TGTestOutcome TGFlattenMessagesTestSendFailureMessageParsesSlowmodeWaitPrefix(vo
 
 	NSDictionary *state = @{
 		@"@type" : @"messageSendingStateFailed",
-		@"error" : @{@"code" : @420, @"message" : @"SLOWMODE_WAIT_45"},
+		@"error" : @{@"@type" : @"error", @"code" :@420, @"message" : @"SLOWMODE_WAIT_45"},
 		@"retry_after" : @45.0,
 	};
 
-	NSString *message = TGSendFailureMessage(state, NO);
+	NSString *message = TGSendFailureMessage([TDMessageSendingState objectWithJSON:state], NO);
 
 	TGTestExpectTrue(&outcome, message.length > 0,
 			"a SLOWMODE_WAIT_ error must produce a non-empty message");
@@ -594,11 +595,11 @@ TGTestOutcome TGFlattenMessagesTestSendFailureMessageFallsBackToRetryAfterWhenNo
 
 	NSDictionary *state = @{
 		@"@type" : @"messageSendingStateFailed",
-		@"error" : @{@"code" : @420, @"message" : @"FLOOD_WAIT_20"},
+		@"error" : @{@"@type" : @"error", @"code" :@420, @"message" : @"FLOOD_WAIT_20"},
 		@"retry_after" : @20.0,
 	};
 
-	NSString *message = TGSendFailureMessage(state, NO);
+	NSString *message = TGSendFailureMessage([TDMessageSendingState objectWithJSON:state], NO);
 
 	TGTestExpectTrue(&outcome, message.length > 0,
 			"a non-slow-mode failure with a positive retry_after must still produce a non-empty message");
@@ -613,12 +614,12 @@ TGTestOutcome TGFlattenMessagesTestSendFailureMessageDisambiguatesSlowModeFromFl
 
 	NSDictionary *state = @{
 		@"@type" : @"messageSendingStateFailed",
-		@"error" : @{@"code" : @429, @"message" : @"Too Many Requests: retry after 300"},
+		@"error" : @{@"@type" : @"error", @"code" :@429, @"message" : @"Too Many Requests: retry after 300"},
 		@"retry_after" : @300.0,
 	};
 
-	NSString *slowModeMessage = TGSendFailureMessage(state, YES);
-	NSString *floodWaitMessage = TGSendFailureMessage(state, NO);
+	NSString *slowModeMessage = TGSendFailureMessage([TDMessageSendingState objectWithJSON:state], YES);
+	NSString *floodWaitMessage = TGSendFailureMessage([TDMessageSendingState objectWithJSON:state], NO);
 
 	TGTestExpectTrue(&outcome, slowModeMessage.length > 0 && floodWaitMessage.length > 0,
 			"both the slow-mode and flood-wait readings of the same failed state must produce text");
@@ -637,10 +638,10 @@ TGTestOutcome TGFlattenMessagesTestSendFailureMessageFormatsLongWaitsAsMinutesAn
 
 	NSDictionary *minuteState = @{
 		@"@type" : @"messageSendingStateFailed",
-		@"error" : @{@"code" : @420, @"message" : @"SLOWMODE_WAIT_90"},
+		@"error" : @{@"@type" : @"error", @"code" :@420, @"message" : @"SLOWMODE_WAIT_90"},
 		@"retry_after" : @90.0,
 	};
-	NSString *minuteMessage = TGSendFailureMessage(minuteState, NO);
+	NSString *minuteMessage = TGSendFailureMessage([TDMessageSendingState objectWithJSON:minuteState], NO);
 	TGTestExpectTrue(&outcome, [minuteMessage rangeOfString:@"90"].location == NSNotFound,
 			"90 raw seconds must not be shown as a bare second count once minute formatting applies");
 	TGTestExpectTrue(&outcome, [minuteMessage rangeOfString:@"2"].location != NSNotFound,
@@ -648,10 +649,10 @@ TGTestOutcome TGFlattenMessagesTestSendFailureMessageFormatsLongWaitsAsMinutesAn
 
 	NSDictionary *hourState = @{
 		@"@type" : @"messageSendingStateFailed",
-		@"error" : @{@"code" : @420, @"message" : @"SLOWMODE_WAIT_3600"},
+		@"error" : @{@"@type" : @"error", @"code" :@420, @"message" : @"SLOWMODE_WAIT_3600"},
 		@"retry_after" : @3600.0,
 	};
-	NSString *hourMessage = TGSendFailureMessage(hourState, NO);
+	NSString *hourMessage = TGSendFailureMessage([TDMessageSendingState objectWithJSON:hourState], NO);
 	TGTestExpectTrue(&outcome, [hourMessage rangeOfString:@"3600"].location == NSNotFound,
 			"3600 raw seconds must not be shown as a bare second count once hour formatting applies");
 	TGTestExpectTrue(&outcome, [hourMessage rangeOfString:@"1"].location != NSNotFound,
@@ -665,12 +666,12 @@ TGTestOutcome TGFlattenMessagesTestSendFailureMessageTranslatesRequiredPaidMessa
 
 	NSDictionary *state = @{
 		@"@type" : @"messageSendingStateFailed",
-		@"error" : @{@"code" : @400, @"message" : @"ALLOW_PAYMENT_REQUIRED_142"},
+		@"error" : @{@"@type" : @"error", @"code" :@400, @"message" : @"ALLOW_PAYMENT_REQUIRED_142"},
 		@"required_paid_message_star_count" : @142,
 		@"retry_after" : @0.0,
 	};
 
-	NSString *message = TGSendFailureMessage(state, NO);
+	NSString *message = TGSendFailureMessage([TDMessageSendingState objectWithJSON:state], NO);
 
 	TGTestExpectTrue(&outcome, message.length > 0,
 			"an underpriced paid message must produce a non-empty, human-readable message");
@@ -687,11 +688,11 @@ TGTestOutcome TGFlattenMessagesTestSendFailureMessageFallsBackToRawErrorTextWhen
 
 	NSDictionary *state = @{
 		@"@type" : @"messageSendingStateFailed",
-		@"error" : @{@"code" : @400, @"message" : @"MESSAGE_TOO_LONG"},
+		@"error" : @{@"@type" : @"error", @"code" :@400, @"message" : @"MESSAGE_TOO_LONG"},
 		@"retry_after" : @0.0,
 	};
 
-	NSString *message = TGSendFailureMessage(state, NO);
+	NSString *message = TGSendFailureMessage([TDMessageSendingState objectWithJSON:state], NO);
 
 	TGTestExpectTrue(&outcome, [message isEqualToString:@"MESSAGE_TOO_LONG"],
 			"with no retry_after and no slow mode prefix, the raw error message must be surfaced verbatim");
@@ -704,7 +705,7 @@ TGTestOutcome TGFlattenMessagesTestSendFailureMessageReturnsNilWhenNothingToRepo
 
 	NSDictionary *state = @{@"@type" : @"messageSendingStateFailed"};
 
-	TGTestExpectTrue(&outcome, TGSendFailureMessage(state, NO) == nil,
+	TGTestExpectTrue(&outcome, TGSendFailureMessage([TDMessageSendingState objectWithJSON:state], NO) == nil,
 			"a failed state with no error and no retry_after must report nil rather than an empty toast");
 
 	return outcome;
@@ -799,7 +800,7 @@ TGTestOutcome TGFlattenMessagesTestQuickReplyCarriesTheTypedEditFlag(void) {
 			"both quick reply messages must reach the list");
 	TGTestExpectTrue(&outcome, [flat[0][@"canBeEdited"] boolValue],
 			"a quick reply message TDLib marks can_be_edited is editable from the list");
-	TGTestExpectEqualLongLong(&outcome, [flat[1][@"id"] longLongValue], 2,
+	TGTestExpectEqualLongLong(&outcome, TGMessageModel(flat[1]).identifier, 2,
 			"the edit flag must stay on the message it was read from, in list order");
 	TGTestExpectTrue(&outcome, ![flat[1][@"canBeEdited"] boolValue],
 			"a quick reply message TDLib marks can_be_edited false is not editable");

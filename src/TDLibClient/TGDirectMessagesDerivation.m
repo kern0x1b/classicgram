@@ -1,7 +1,7 @@
 #import "TGDirectMessagesDerivation.h"
 #import "TDLib.h"
 #import "TGDisappearingMedia.h"
-#import "TGFlattenMessage.h"
+#import "TGMessagePreview.h"
 #import "TGMessagesDerivation.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"

@@ -14,15 +14,14 @@
 @implementation TGChatViewController (Albums)
 
 - (BOOL)messageCanTile:(TGMessagePresentation *)m {
-	if ([m.flat[@"service"] boolValue])
+	if (m.isService)
 		return NO;
-	NSString *album = m.flat[@"albumId"];
-	if (![album isKindOfClass:NSString.class] || !album.length ||
-		[album isEqualToString:@"0"])
+	NSString *album = m.albumId;
+	if (!album.length)
 		return NO;
-	if (![m.flat[@"id"] isKindOfClass:NSNumber.class])
+	if (![m.messageId isKindOfClass:NSNumber.class])
 		return NO;
-	NSString *kind = m.flat[@"kind"];
+	NSString *kind = m.kind;
 	return [kind isEqualToString:@"messagePhoto"] ||
 		[kind isEqualToString:@"messageVideo"] ||
 		[kind isEqualToString:@"messageAnimation"];
@@ -74,7 +73,7 @@
 	if (album.count < 2)
 		return nil;
 
-	NSNumber *key = album[0].flat[@"id"];
+	NSNumber *key = album[0].messageId;
 	if (![key isKindOfClass:NSNumber.class])
 		return nil;
 	NSDictionary *cached = self.mosaics[key];
@@ -102,7 +101,7 @@
 	NSMutableArray *frames = [NSMutableArray arrayWithCapacity:laid];
 	for (NSInteger i = 0; i < laid; i++) {
 		[frames addObject:[NSValue valueWithCGRect:tiles[i].frame]];
-		NSNumber *memberId = album[i].flat[@"id"];
+		NSNumber *memberId = album[i].messageId;
 		if ([memberId isKindOfClass:NSNumber.class])
 			self.tileSizes[memberId] = [NSValue valueWithCGSize:tiles[i].frame.size];
 	}
@@ -114,7 +113,7 @@
 }
 
 - (CGSize)tileSizeForMessage:(TGMessagePresentation *)m {
-	NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	if (!messageId)
 		return CGSizeZero;
 	NSValue *known = self.tileSizes[messageId];
@@ -174,7 +173,7 @@
 	for (TGMessagePresentation *m in self.messages) {
 		if (!m.flat)
 			continue;
-		NSNumber *when = [m.flat[@"date"] isKindOfClass:NSNumber.class] ? m.flat[@"date"] : nil;
+		NSNumber *when = [m.date isKindOfClass:NSNumber.class] ? m.date : nil;
 		if (when)
 			[loadedDates addObject:when];
 	}

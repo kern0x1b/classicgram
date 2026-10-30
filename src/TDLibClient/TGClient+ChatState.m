@@ -28,7 +28,6 @@
 #import "TGClient+DirectMessages.h"
 #import "TGClient+WebLinks.h"
 #import "TGClient+AiWriting.h"
-#import "TGFlattenMessage.h"
 #import "TGCall.h"
 #import "TGBackgroundSession.h"
 #import "TGDiskCache.h"

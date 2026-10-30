@@ -364,7 +364,7 @@ UIImage *TGRoundNoteMuteBadge(void) {
 	NSString *fallback = TGStr_VoiceOver_Chat_RecordModeVideoMessage();
 	TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];
 	return @{
-		TGMusicTrackMessageId : m.flat[@"id"] ?: @(0),
+		TGMusicTrackMessageId : m.messageId ?: @(0),
 		TGMusicTrackChatId : [NSNumber numberWithLongLong:self.chatId],
 		TGMusicTrackFileId : media.fileId ?: @(0),
 		TGMusicTrackTitle : sender.length ? sender : fallback,
@@ -373,18 +373,18 @@ UIImage *TGRoundNoteMuteBadge(void) {
 		TGMusicTrackDuration : @(media.duration),
 		TGMusicTrackIsVoice : @YES,
 		TGMusicTrackSender : sender.length ? sender : fallback,
-		TGMusicTrackDate : m.flat[@"date"] ?: @(0),
+		TGMusicTrackDate : m.date ?: @(0),
 	};
 }
 
 - (void)rebuildVideoNotePlaylistAround:(int64_t)messageId {
 	NSMutableArray *ids = [NSMutableArray array];
 	for (TGMessagePresentation *m in self.messages) {
-		if (![m.flat[@"kind"] isEqualToString:@"messageVideoNote"])
+		if (![m.kind isEqualToString:@"messageVideoNote"])
 			continue;
-		if (![m.flat[@"id"] isKindOfClass:NSNumber.class])
+		if (![m.messageId isKindOfClass:NSNumber.class])
 			continue;
-		[ids addObject:m.flat[@"id"]];
+		[ids addObject:m.messageId];
 	}
 	[ids sortUsingSelector:@selector(compare:)];
 

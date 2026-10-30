@@ -370,7 +370,7 @@
 	for (NSNumber *messageId in messageIds) {
 		NSInteger row = [self rowForMessageId:messageId.longLongValue];
 		TGMessagePresentation *found = (row != NSNotFound) ? [self messageAtRow:row] : nil;
-		paidStarCount += [found.flat[@"requiredPaidMessageStarCount"] longLongValue];
+		paidStarCount += found.requiredPaidMessageStarCount;
 	}
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] resendMessages:messageIds inChat:self.chatId dropQuote:YES

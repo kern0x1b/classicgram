@@ -1,5 +1,7 @@
 #import <Foundation/Foundation.h>
-#import "../../src/Wire/Flatten/TGFlattenMessage.h"
+#import "../../src/Wire/Flatten/TGFlattenContext.h"
+#import "../../src/Wire/Flatten/TGMessagePreview.h"
+#import "../../src/Wire/Flatten/TGFlattenMessages.h"
 #import "../support/tg_flatten_message_fixture.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
@@ -12,7 +14,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
 			return 0;
 		TGFlattenContext *context = TGFlattenMessageFixtureContext();
 		TGFlattenMessage((NSDictionary *)parsed, context);
-		TGMessagePreview((NSDictionary *)parsed, context);
+		TGMessagePreview([TDMessage objectWithJSON:(NSDictionary *)parsed], context);
 	}
 	return 0;
 }

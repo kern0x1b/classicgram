@@ -1,6 +1,6 @@
 #import "TGMessageModel.h"
 #import "TGDisappearingMedia.h"
-#import "TGFlattenMessage.h"
+#import "TGMessagePreview.h"
 #import "TGMediaPreviewName.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"

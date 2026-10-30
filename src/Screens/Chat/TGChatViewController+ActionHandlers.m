@@ -47,7 +47,7 @@
 
 - (void)performMessageAction:(NSString *)action {
 	TGMessagePresentation *m = self.actionMessage;
-	if (![m.flat[@"id"] isKindOfClass:NSNumber.class])
+	if (![m.messageId isKindOfClass:NSNumber.class])
 		return;
 	int64_t messageId = m.message.identifier;
 	NSString *bodyText = [self originalTextOf:m];
@@ -98,17 +98,16 @@
 	} else if ([action isEqualToString:TGMessageActionReply]) {
 		[self setComposeMode:TGComposeModeReply messageId:messageId];
 		[self.sendButton setTitle:TGStr_MediaPicker_Send() forState:UIControlStateNormal];
-		[self showComposeBanner:TGStr_Conversation_ReplyMessagePanelTitle(bodyText.length ? bodyText : (m.flat[@"kind"] ?: TGStr_Call_Message()))];
+		[self showComposeBanner:TGStr_Conversation_ReplyMessagePanelTitle(bodyText.length ? bodyText : (m.kind ?: TGStr_Call_Message()))];
 		[self.input becomeFirstResponder];
 
 	} else if ([action isEqualToString:TGMessageActionEdit] ||
 		[action isEqualToString:TGMessageActionSuggestPostEditMessage]) {
 		[self setComposeMode:TGComposeModeEdit messageId:messageId];
 		self.editingIsCaption = [@[ @"messagePhoto", @"messageVideo", @"messageAnimation",
-			@"messageDocument", @"messageAudio", @"messageVoiceNote" ] containsObject:m.flat[@"kind"]];
-		self.editingCaptionAboveMedia = [m.flat[@"captionAboveMedia"] boolValue];
-		self.editingLinkPreviewOptions = [m.flat[@"linkPreviewOptions"] isKindOfClass:NSDictionary.class]
-			? m.flat[@"linkPreviewOptions"] : nil;
+			@"messageDocument", @"messageAudio", @"messageVoiceNote" ] containsObject:m.kind];
+		self.editingCaptionAboveMedia = m.captionAboveMedia;
+		self.editingLinkPreviewOptions = m.linkPreviewOptions;
 		self.preEditDraftText = self.input.text;
 		[self seedPendingStyleEntitiesFromMessage:m];
 		self.input.text = bodyText ?: @"";
@@ -227,7 +226,7 @@
 
 	} else if ([action isEqualToString:TGMessageActionFactCheck]) {
 		[self showFactCheckPromptForMessage:messageId
-								   existing:m.flat[@"factCheckText"]];
+								   existing:m.factCheckText];
 
 	} else if ([action isEqualToString:TGMessageActionApprovePost]) {
 		NSString *senderName = [[TGClient shared] nameForUserId:TGMessageSenderUserId(m)];
@@ -530,8 +529,8 @@
 														 name = TGStr_Notification_ForwardFromUnknownUser();
 													 innerSelf.moderationUserId = senderId;
 													 innerSelf.moderationName = name;
-													 innerSelf.moderationMessageIds = ([m.flat[@"id"] isKindOfClass:NSNumber.class]
-															 ? @[ m.flat[@"id"] ]
+													 innerSelf.moderationMessageIds = ([m.messageId isKindOfClass:NSNumber.class]
+															 ? @[ m.messageId ]
 															 : @[]);
 
 													 NSMutableArray *titles = [NSMutableArray array];
@@ -835,7 +834,7 @@
 }
 
 - (void)pickQuoteFromMessage:(TGMessagePresentation *)m {
-	if (![m.flat[@"id"] isKindOfClass:NSNumber.class])
+	if (![m.messageId isKindOfClass:NSNumber.class])
 		return;
 	if (![self messageHasQuotableText:m])
 		return;
@@ -868,14 +867,14 @@
 }
 
 - (BOOL)messageCanBeTranscribed:(TGMessagePresentation *)m {
-	NSString *kind = [m.flat[@"kind"] isKindOfClass:NSString.class] ? m.flat[@"kind"] : @"";
+	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : @"";
 	if (![kind isEqualToString:@"messageVoiceNote"] && ![kind isEqualToString:@"messageVideoNote"])
 		return NO;
 	return ![self messageBurnsOnOpening:m];
 }
 
 - (NSString *)transcriptFor:(TGMessagePresentation *)m {
-	NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	if (!messageId)
 		return nil;
 	NSString *text = self.transcripts[messageId];
@@ -1039,7 +1038,7 @@
 	for (TGMessagePresentation *m in messages) {
 		if (!m.flat)
 			continue;
-		NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+		NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 		if (!messageId || !messageId.longLongValue)
 			continue;
 		if (self.translations[messageId] || self.translationsPending[messageId])

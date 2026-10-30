@@ -45,12 +45,12 @@
 }
 
 - (NSString *)textOf:(TGMessagePresentation *)m {
-	if ([m.flat[@"id"] isKindOfClass:NSNumber.class]) {
-		NSString *summary = self.aiSummaries[m.flat[@"id"]];
+	if ([m.messageId isKindOfClass:NSNumber.class]) {
+		NSString *summary = self.aiSummaries[m.messageId];
 		if ([summary isKindOfClass:NSString.class] && summary.length)
 			return [NSString stringWithFormat:@"%@\n%@",
 				TGStr_Conversation_Summary_Title(), summary];
-		NSString *translated = self.translations[m.flat[@"id"]];
+		NSString *translated = self.translations[m.messageId];
 		if ([translated isKindOfClass:NSString.class] && translated.length)
 			return translated;
 	}
@@ -58,10 +58,10 @@
 }
 
 - (NSString *)originalTextOf:(TGMessagePresentation *)m {
-	NSString *text = m.flat[@"text"];
+	NSString *text = m.text;
 	if ([text isKindOfClass:NSString.class] && text.length)
 		return text;
-	NSString *kind = [m.flat[@"kind"] isKindOfClass:NSString.class] ? m.flat[@"kind"] : nil;
+	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
 	NSString *placeholder = kind.length
 		? [[TGClient shared] placeholderTextForContentKind:kind]
 		: nil;
@@ -71,11 +71,11 @@
 }
 
 - (NSArray *)originalEntitiesOf:(TGMessagePresentation *)m {
-	return TGMessageTextEntities(m.message, m.flat[@"text"]);
+	return TGMessageTextEntities(m.message, m.text);
 }
 
 - (BOOL)messageHasQuotableText:(TGMessagePresentation *)m {
-	NSString *text = m.flat[@"text"];
+	NSString *text = m.text;
 	return [text isKindOfClass:NSString.class] && text.length > 0;
 }
 
@@ -83,9 +83,9 @@
 	TGMessagePresentation *m = [self messageAtRow:row];
 	if (!m)
 		return;
-	if ([m.flat[@"service"] boolValue])
+	if (m.isService)
 		return;
-	if (![m.flat[@"id"] isKindOfClass:NSNumber.class])
+	if (![m.messageId isKindOfClass:NSNumber.class])
 		return;
 	self.actionMessage = m;
 
@@ -96,7 +96,7 @@
 
 - (void)showActionsSheetForRow:(NSInteger)row {
 	TGMessagePresentation *m = [self messageAtRow:row];
-	if (![m.flat[@"id"] isKindOfClass:NSNumber.class])
+	if (![m.messageId isKindOfClass:NSNumber.class])
 		return;
 	self.actionMessage = m;
 
@@ -120,9 +120,7 @@
 	sheet.transcriptShown = (self.transcripts[@(messageId)] != nil);
 	sheet.summaryShown = (self.aiSummaries[@(messageId)] != nil);
 	sheet.translationShown = (self.translations[@(messageId)] != nil);
-	sheet.factCheckText = [m.flat[@"factCheckText"] isKindOfClass:NSString.class]
-		? m.flat[@"factCheckText"]
-		: nil;
+	sheet.factCheckText = m.factCheckText;
 	self.actionsSheet = sheet;
 	[self setPressedRow:row];
 
@@ -137,7 +135,7 @@
 - (NSString *)savableMediaKindFor:(TGMessagePresentation *)m {
 	if ([self messageBurnsOnOpening:m])
 		return nil;
-	NSString *kind = [m.flat[@"kind"] isKindOfClass:NSString.class] ? m.flat[@"kind"] : @"";
+	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : @"";
 	if ([kind isEqualToString:@"messagePhoto"])
 		return @"photo";
 	if ([kind isEqualToString:@"messageVideo"] || [kind isEqualToString:@"messageVideoNote"])
@@ -152,7 +150,7 @@
 		return nil;
 	NSArray *entities = [self entitiesOf:m] ?: @[];
 	CGFloat maxW = floor([self maxBubbleWidthFor:m] - 2 * kPadH);
-	NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	BOOL revealed = messageId && [self.revealedSpoilers containsObject:messageId];
 	NSSet *expanded = messageId ? self.expandedQuotes[messageId] : nil;
 	NSAttributedString *styled = TGRichTextBuild(text, entities, [self bodyPaletteFor:m],
@@ -162,7 +160,7 @@
 }
 
 - (void)beginTextSelectionForMessage:(TGMessagePresentation *)m {
-	if (![m.flat[@"id"] isKindOfClass:NSNumber.class])
+	if (![m.messageId isKindOfClass:NSNumber.class])
 		return;
 	int64_t messageId = m.message.identifier;
 
@@ -272,7 +270,7 @@
 	TGMessagePresentation *m = path ? [self messageAtRow:path.row] : nil;
 	if (!m)
 		return;
-	if ([m.flat[@"service"] boolValue] || ![m.flat[@"id"] isKindOfClass:NSNumber.class])
+	if (m.isService || ![m.messageId isKindOfClass:NSNumber.class])
 		return;
 	[self sendQuickReactionToMessage:m.message.identifier];
 }

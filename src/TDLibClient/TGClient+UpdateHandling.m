@@ -38,7 +38,7 @@
 #import "TGClient+SecretChats.h"
 #import "TGClient+Premium.h"
 #import "TGClient+TDSenders.h"
-#import "TGFlattenMessage.h"
+#import "TGFlattenContext.h"
 #import "TGCall.h"
 #import "TGBackgroundSession.h"
 #import "TGDiskCache.h"

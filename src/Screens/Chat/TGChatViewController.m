@@ -787,12 +787,12 @@ NSString *TGFormatByteCount(long long bytes) {
 					[strongSelf invalidateMapCacheForMessage:message];
 					[strongSelf invalidateLinkPreviewForMessage:message];
 					[strongSelf fetchMissingImages];
-					NSArray *swappedChips = [TGClient reactionChipsFromMessage:message.flat chatId:strongSelf.chatId];
+					NSArray *swappedChips = message.reactionChips;
 					if (swappedChips.count) {
 						strongSelf.reactionChips[newId] = swappedChips;
 						[strongSelf.chipsRowSizes removeObjectForKey:newId];
 						[strongSelf.reactionChipsRequested addObject:newId];
-					} else if (![message.flat[@"reactions"] length]) {
+					} else if (!message.reactions.length) {
 						[strongSelf.reactionChips removeObjectForKey:newId];
 						[strongSelf.chipsRowSizes removeObjectForKey:newId];
 						[strongSelf.reactionChipsRequested removeObject:newId];
@@ -806,7 +806,7 @@ NSString *TGFormatByteCount(long long bytes) {
 				if ([newId longLongValue] == deletedId)
 					return;
 			}
-			NSArray *liveChips = [TGClient reactionChipsFromMessage:message.flat chatId:strongSelf.chatId];
+			NSArray *liveChips = message.reactionChips;
 			if (newId && liveChips.count) {
 				strongSelf.reactionChips[newId] = liveChips;
 				[strongSelf.chipsRowSizes removeObjectForKey:newId];
@@ -864,7 +864,7 @@ NSString *TGFormatByteCount(long long bytes) {
 			if (newId && follow)
 				[[TGClient shared] markRead:@[ newId ] inChat:chatId];
 			if (follow && !message.message.isOutgoing) {
-				int64_t effectId = [message.flat[@"effectId"] longLongValue];
+				int64_t effectId = message.effectId;
 				if (effectId) {
 					__weak typeof(strongSelf) weakMe = strongSelf;
 					[[TGClient shared] messageEffect:effectId completion:^(TDMessageEffect *effect) {
@@ -911,11 +911,11 @@ NSString *TGFormatByteCount(long long bytes) {
 		TGMessagePresentation *head = messages[index];
 		NSInteger run = 1;
 		if ([self messageCanTile:head]) {
-			NSString *album = head.flat[@"albumId"];
+			NSString *album = head.albumId;
 			while (index + run < messages.count && run < kMosaicMaxItems) {
 				TGMessagePresentation *next = messages[index + run];
 				if (![self messageCanTile:next] ||
-					![next.flat[@"albumId"] isEqualToString:album] ||
+					![next.albumId isEqualToString:album] ||
 					next.message.isOutgoing != head.message.isOutgoing)
 					break;
 				run++;
@@ -928,10 +928,10 @@ NSString *TGFormatByteCount(long long bytes) {
 			NSArray *members = [messages subarrayWithRange:NSMakeRange(index, run)];
 			albums[row] = members;
 			for (TGMessagePresentation *member in members)
-				if ([member.flat[@"id"] isKindOfClass:NSNumber.class])
-					rowById[member.flat[@"id"]] = row;
-		} else if ([head.flat[@"id"] isKindOfClass:NSNumber.class]) {
-			rowById[head.flat[@"id"]] = row;
+				if ([member.messageId isKindOfClass:NSNumber.class])
+					rowById[member.messageId] = row;
+		} else if ([head.messageId isKindOfClass:NSNumber.class]) {
+			rowById[head.messageId] = row;
 		}
 		index += run;
 	}

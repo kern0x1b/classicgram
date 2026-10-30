@@ -213,8 +213,8 @@
 		NSTimeInterval seconds = [value doubleValue];
 		if (![self openMediaTimestamp:seconds forRow:row]) {
 			TGMessagePresentation *m = [self messageAtRow:row];
-			if ([m.flat[@"kind"] isEqualToString:@"messageVoiceNote"] ||
-				[m.flat[@"kind"] isEqualToString:@"messageAudio"])
+			if ([m.kind isEqualToString:@"messageVoiceNote"] ||
+				[m.kind isEqualToString:@"messageAudio"])
 				[self playAudioMessage:m fromSeconds:seconds];
 		}
 		return;
@@ -240,7 +240,7 @@
 							  fromView:raw.contentView];
 	CGRect box = body.bounds;
 	TGMessagePresentation *m = [self messageAtRow:row];
-	NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 
 	NSDictionary *link = [layout linkAtPoint:point inRect:box];
 	if (link) {
@@ -921,12 +921,10 @@
 }
 
 - (void)openRichMessage:(TGMessagePresentation *)m {
-	NSArray *blocks = [m.flat[@"richMessageBlocks"] isKindOfClass:NSArray.class]
-		? m.flat[@"richMessageBlocks"]
-		: @[];
-	NSString *title = m.flat[@"richTitle"];
+	NSArray *blocks = m.richMessageBlocks;
+	NSString *title = m.richTitle;
 
-	if ([m.flat[@"richMessageIsFull"] boolValue] || ![m.flat[@"id"] isKindOfClass:NSNumber.class]) {
+	if (m.richMessageIsFull || ![m.messageId isKindOfClass:NSNumber.class]) {
 		[self pushRichMessageReaderWithBlocks:blocks title:title];
 		return;
 	}
@@ -983,17 +981,17 @@
 	TGMessagePresentation *m = [self messageAtRow:row];
 	TGMessagePresentation *target = nil;
 
-	NSNumber *replyTo = [m.flat[@"replyId"] isKindOfClass:NSNumber.class] ? m.flat[@"replyId"] : nil;
-	int64_t replyChatId = [m.flat[@"replyChatId"] longLongValue];
+	NSNumber *replyTo = m.replyId;
+	int64_t replyChatId = m.replyChatId;
 	if (replyTo && (!replyChatId || replyChatId == self.chatId)) {
 		for (TGMessagePresentation *candidate in self.messages)
-			if ([candidate.flat[@"id"] isEqual:replyTo])
+			if ([candidate.messageId isEqual:replyTo])
 				target = candidate;
 	}
 	if (!target)
 		return NO;
 
-	NSString *kind = target.flat[@"kind"];
+	NSString *kind = target.kind;
 	if (![@"messageVoiceNote" isEqualToString:kind] &&
 		![@"messageAudio" isEqualToString:kind])
 		return NO;

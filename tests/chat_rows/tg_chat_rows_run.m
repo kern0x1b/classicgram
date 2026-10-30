@@ -2,6 +2,7 @@
 #import "tg_chat_rows_tests.h"
 #import <objc/runtime.h>
 #import "TDLib.h"
+#import "../support/tg_flatten_message_fixture.h"
 #import "TGMessageModel.h"
 #import "TGMessageMedia.h"
 #import "TGClient.h"
@@ -11,7 +12,7 @@
 #import "TGClient+ChatList.h"
 #import "TGClient+ChatState.h"
 #import "TGAnimatedStickerFormat.h"
-#import "TGFlattenMessage.h"
+#import "TGFlattenMessages.h"
 #import "TGReactionModels.h"
 #import "TGMessageModel.h"
 #import "TGMessagePresentation.h"
@@ -142,8 +143,7 @@ static TGClient *TGChatRowsNewClient(void) {
 	return client;
 }
 
-static void TGChatRowsCheckReactionChips(TGChatRowsRun *run, NSDictionary *flat) {
-	NSArray *chips = flat[@"reactionChips"];
+static void TGChatRowsCheckReactionChips(TGChatRowsRun *run, NSArray *chips) {
 	[run expect:[chips isKindOfClass:NSArray.class] stage:@"reactions" key:@"reactionChips"
 		reason:@"reactionChips is not an array"];
 	if (![chips isKindOfClass:NSArray.class])
@@ -165,13 +165,14 @@ static void TGChatRowsCheckReactionChips(TGChatRowsRun *run, NSDictionary *flat)
 	}
 }
 
-static TGMessageItemResolvedInputs *TGChatRowsResolvedInputs(TGChatRowsRun *run, NSDictionary *flat) {
+static TGMessageItemResolvedInputs *TGChatRowsResolvedInputs(TGChatRowsRun *run, NSDictionary *flat,
+	TGMessagePresentation *presentation) {
 	TGMessageItemResolvedInputs *resolved = [[TGMessageItemResolvedInputs alloc] init];
 	__block BOOL mine = NO;
 	__block BOOL isChannelPost = NO;
 	__block int64_t senderId = 0;
 	[run guardStage:@"resolve" key:@"outgoing" work:^{
-		mine = [flat[@"outgoing"] boolValue];
+		mine = TGMessageModel(flat).isOutgoing;
 		isChannelPost = TGMessageModel(flat).isChannelPost;
 	}];
 	[run guardStage:@"resolve" key:@"senderChatId" work:^{
@@ -185,9 +186,9 @@ static TGMessageItemResolvedInputs *TGChatRowsResolvedInputs(TGChatRowsRun *run,
 				: [[TGClient shared] nameForUserId:senderId];
 	}];
 	[run guardStage:@"resolve" key:@"forward" work:^{
-		NSString *forwardFrom = flat[@"forward"];
+		NSString *forwardFrom = presentation.forwardFrom;
 		if (forwardFrom.length) {
-			int64_t originChat = [flat[@"forwardChatId"] longLongValue];
+			int64_t originChat = presentation.forwardChatId;
 			NSString *originTitle = originChat ? [[TGClient shared] cachedTitleForChatId:originChat] : nil;
 			resolved.forwardDisplayName = originTitle.length ? originTitle : forwardFrom;
 		}
@@ -200,33 +201,33 @@ static TGMessageItemResolvedInputs *TGChatRowsResolvedInputs(TGChatRowsRun *run,
 		}
 	}];
 	[run guardStage:@"resolve" key:@"reply" work:^{
-		if ([flat[@"replyId"] isKindOfClass:NSNumber.class]) {
-			NSString *quoteBody = flat[@"replyText"];
-			if ([flat[@"replyIsFragment"] boolValue] && quoteBody.length)
+		if (presentation.replyId) {
+			NSString *quoteBody = presentation.replyText;
+			if (presentation.replyIsFragment && quoteBody.length)
 				quoteBody = [NSString stringWithFormat:@"\u201C%@\u201D", quoteBody];
 			resolved.quoteBodyText = quoteBody;
-			resolved.quoteAuthorText = flat[@"replyAuthor"];
+			resolved.quoteAuthorText = presentation.replyAuthor;
 		}
 	}];
 	[run guardStage:@"resolve" key:@"service" work:^{
-		if ([flat[@"service"] boolValue])
-			resolved.serviceLineText = flat[@"serviceActor"];
+		if (presentation.isService)
+			resolved.serviceLineText = presentation.serviceActor;
 	}];
 	[run guardStage:@"resolve" key:@"reactionChips" work:^{
-		resolved.reactionChips = [flat[@"reactionChips"] isKindOfClass:NSArray.class] ? flat[@"reactionChips"] : nil;
+		resolved.reactionChips = presentation.reactionChips;
 	}];
 	[run guardStage:@"resolve" key:@"linkPreviewOptions" work:^{
-		resolved.linkPreview = [flat[@"linkPreviewOptions"] isKindOfClass:NSDictionary.class] ? flat[@"linkPreviewOptions"] : nil;
+		resolved.linkPreview = presentation.linkPreviewOptions;
 	}];
 	[run guardStage:@"resolve" key:@"kind" work:^{
-		(void)[flat[@"date"] doubleValue];
+		(void)TGMessageModel(flat).date;
 	}];
 	return resolved;
 }
 
-static NSString *TGChatRowsReuseIdentifier(NSDictionary *flat, BOOL isAlbum) {
-	NSString *kind = [flat[@"kind"] isKindOfClass:NSString.class] ? flat[@"kind"] : @"";
-	BOOL isService = [flat[@"service"] boolValue];
+static NSString *TGChatRowsReuseIdentifier(NSDictionary *flat, TGMessagePresentation *presentation, BOOL isAlbum) {
+	NSString *kind = TGMessageModel(flat).content.typeName ?: @"";
+	BOOL isService = presentation.isService;
 	BOOL isAnimatedSticker = [TGMessageMedia mediaOf:TGMessageModel(flat)].isAnimatedSticker;
 	BOOL rendersAsSticker = [kind isEqualToString:@"messageSticker"] ||
 		[kind isEqualToString:@"messageAnimatedEmoji"] || [kind isEqualToString:@"messageDice"];
@@ -237,8 +238,8 @@ static NSString *TGChatRowsReuseIdentifier(NSDictionary *flat, BOOL isAlbum) {
 static TGMessageItem *TGChatRowsBuildItem(TGChatRowsRun *run, TGMessagePresentation *presentation,
 	TGMessageItemResolvedInputs *resolved, NSDictionary *flat) {
 	__block TGMessageItem *item = nil;
-	BOOL isAlbum = [flat[@"albumId"] isKindOfClass:NSString.class] && [flat[@"albumId"] length] > 0;
-	NSString *reuse = TGChatRowsReuseIdentifier(flat, isAlbum);
+	BOOL isAlbum = presentation.albumId.length > 0;
+	NSString *reuse = TGChatRowsReuseIdentifier(flat, presentation, isAlbum);
 	[run guardStage:@"item" key:@"itemFromPresentation" work:^{
 		item = [TGMessageItemBuilder itemFromPresentation:presentation chatId:run.chatId
 			reuseIdentifier:reuse albumMembers:@[] resolved:resolved];
@@ -262,9 +263,9 @@ static void TGChatRowsCheckPresentation(TGChatRowsRun *run, TGMessagePresentatio
 	if (![flat isKindOfClass:NSDictionary.class])
 		return;
 	TGChatRowsCheckFlat(run, flat);
-	TGChatRowsCheckReactionChips(run, flat);
+	TGChatRowsCheckReactionChips(run, presentation.reactionChips);
 	TGChatRowsCheckTypedAccessors(run, flat, presentation.message);
-	TGMessageItemResolvedInputs *resolved = TGChatRowsResolvedInputs(run, flat);
+	TGMessageItemResolvedInputs *resolved = TGChatRowsResolvedInputs(run, flat, presentation);
 	TGMessageItem *item = TGChatRowsBuildItem(run, presentation, resolved, flat);
 	if (!item) {
 		[run expect:NO stage:@"item" key:@"itemFromPresentation" reason:@"no item"];
@@ -323,7 +324,7 @@ TGTestOutcome TGChatRowsRunFixture(NSString *name) {
 	if (flat) {
 		__block TGMessagePresentation *historyPresentation = nil;
 		[run guardStage:@"presentation" key:@"presentationOfFlat" work:^{
-			historyPresentation = [TGMessagePresentation presentationOfFlat:flat];
+			historyPresentation = [TGMessagePresentation presentationOfFlat:flat context:TGFlattenMessageFixtureContext()];
 		}];
 		TGChatRowsCheckPresentation(run, historyPresentation);
 	}
@@ -350,7 +351,7 @@ TGTestOutcome TGChatRowsRunFixture(NSString *name) {
 	__block TGMessagePresentation *productionPresentation = nil;
 	[run guardStage:@"update" key:@"presentationOfFlat" work:^{
 		NSDictionary *updateFlat = TGFlattenMessage(updatePresentation.message.rawJSON, TGCurrentFlattenContext());
-		productionPresentation = [TGMessagePresentation presentationOfFlat:updateFlat];
+		productionPresentation = [TGMessagePresentation presentationOfFlat:updateFlat context:TGFlattenMessageFixtureContext()];
 	}];
 	TGChatRowsCheckPresentation(run, productionPresentation);
 
@@ -370,7 +371,7 @@ TGTestOutcome TGChatRowsRunFixture(NSString *name) {
 		[run expect:[payload isKindOfClass:NSDictionary.class] stage:@"interaction" key:@"TGMessageInteractionInfoDidChangeNotification"
 			reason:@"interaction info update posted no payload"];
 		if ([payload isKindOfClass:NSDictionary.class]) {
-			TGChatRowsCheckReactionChips(run, @{@"reactionChips": payload[@"chips"] ?: @[]});
+			TGChatRowsCheckReactionChips(run, payload[@"chips"] ?: @[]);
 			[run guardStage:@"interaction" key:@"views" work:^{ (void)[payload[@"views"] longLongValue]; }];
 			[run guardStage:@"interaction" key:@"reactions" work:^{ (void)[payload[@"reactions"] length]; }];
 		}

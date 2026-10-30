@@ -1,4 +1,5 @@
 #import "TGChatViewController.h"
+#import "TGClient+Private.h"
 #import "TGMessageModel.h"
 #import "TGDateUtils.h"
 #import "TGStrings.h"
@@ -354,7 +355,7 @@
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return nil;
-		NSString *body = [strongSelf textOf:[TGMessagePresentation presentationOfFlat:m]];
+		NSString *body = [strongSelf textOf:[TGMessagePresentation presentationOfFlat:m context:TGCurrentFlattenContext()]];
 		if (body.length)
 			return body;
 		return [strongSelf quoteKindLabelFor:m];
@@ -371,7 +372,7 @@
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (![m[@"id"] isKindOfClass:NSNumber.class])
+		if (!TGMessageModel(m).identifier)
 			return;
 		int64_t messageId = TGMessageModel(m).identifier;
 		int64_t chatId = strongSelf.chatId;
@@ -388,13 +389,12 @@
 
 - (void)beginEditingScheduledMessage:(NSDictionary *)m messageId:(int64_t)messageId {
 	[self setComposeMode:TGComposeModeEdit messageId:messageId];
+	TGMessagePresentation *presented = [TGMessagePresentation presentationOfFlat:m context:TGCurrentFlattenContext()];
 	self.editingIsCaption = [@[ @"messagePhoto", @"messageVideo", @"messageAnimation",
-		@"messageDocument", @"messageAudio", @"messageVoiceNote" ] containsObject:m[@"kind"]];
-	self.editingCaptionAboveMedia = [m[@"captionAboveMedia"] boolValue];
-	self.editingLinkPreviewOptions = [m[@"linkPreviewOptions"] isKindOfClass:NSDictionary.class]
-		? m[@"linkPreviewOptions"] : nil;
+		@"messageDocument", @"messageAudio", @"messageVoiceNote" ] containsObject:presented.kind];
+	self.editingCaptionAboveMedia = presented.captionAboveMedia;
+	self.editingLinkPreviewOptions = presented.linkPreviewOptions;
 	self.preEditDraftText = self.input.text;
-	TGMessagePresentation *presented = [TGMessagePresentation presentationOfFlat:m];
 	[self seedPendingStyleEntitiesFromMessage:presented];
 	self.input.text = [self originalTextOf:presented] ?: @"";
 	[self inputChanged];

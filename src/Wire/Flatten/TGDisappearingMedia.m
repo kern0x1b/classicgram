@@ -20,6 +20,10 @@ BOOL TGMediaContentDisappears(TDMessageContent *content) {
 	}
 }
 
+BOOL TGMessageDisappearsTyped(TDMessage *message) {
+	return message.selfDestructType != nil || TGMediaContentDisappears(message.content);
+}
+
 BOOL TGMessageDisappears(NSDictionary *message) {
 	if (![message isKindOfClass:NSDictionary.class])
 		return NO;

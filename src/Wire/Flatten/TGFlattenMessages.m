@@ -5,16 +5,10 @@
 #import "TDLib.h"
 #import "TGMessageModel.h"
 #import "TGFlattenValues.h"
-#import "TGFlattenMessage.h"
+#import "TGFlattenContext.h"
+#import "TGMessagesDerivation.h"
+#import "TGMessagePresentation.h"
 #import <math.h>
-
-static NSDictionary *TGMsgDictOf(id value) {
-	return [value isKindOfClass:NSDictionary.class] ? value : nil;
-}
-
-static NSString *TGMsgStringOf(id value) {
-	return [value isKindOfClass:NSString.class] ? value : @"";
-}
 
 BOOL TGMsgLooksLikeMp3(NSString *mimeType, NSString *fileName) {
 	if ([TGFlattenStringOf(mimeType) isEqualToString:@"audio/mpeg"] || [TGFlattenStringOf(mimeType) isEqualToString:@"audio/mp3"])
@@ -92,17 +86,10 @@ NSDictionary *TGMsgBrief(NSDictionary *m) {
 	TDMessageContent *typedContent = [TDMessageContent objectWithJSON:content];
 
 	NSString *text = @"";
-	if (TGMessageDisappears(m)) {
+	if (TGMessageDisappears(m))
 		text = TGDisappearingMediaLabel(typedContent) ?: @"";
-	} else {
-		NSDictionary *body = [TGFlattenDictOf(content)[@"text"] isKindOfClass:NSDictionary.class]
-			? TGFlattenDictOf(content)[@"text"]
-			: ([TGFlattenDictOf(content)[@"caption"] isKindOfClass:NSDictionary.class]
-					  ? TGFlattenDictOf(content)[@"caption"]
-					  : nil);
-		if ([TGFlattenDictOf(body)[@"text"] isKindOfClass:NSString.class])
-			text = TGFlattenDictOf(body)[@"text"];
-	}
+	else
+		text = TGMessageContentText(typedContent).text ?: TGMessageContentCaption(typedContent).text ?: @"";
 
 	NSDictionary *sendingState = [TGFlattenDictOf(m)[@"sending_state"] isKindOfClass:NSDictionary.class]
 		? TGFlattenDictOf(m)[@"sending_state"]
@@ -128,18 +115,14 @@ NSDictionary *TGMsgBrief(NSDictionary *m) {
 
 	TDMessage *typedMessage = [TDMessage objectWithJSON:m];
 	return @{
-		@"id" : TGFlattenDictOf(m)[@"id"] ?: @0,
 		@"text" : text,
-		@"kind" : typedContent.typeName ?: @"",
-		@"date" : TGFlattenDictOf(m)[@"date"] ?: @0,
-		@"outgoing" : TGFlattenDictOf(m)[@"is_outgoing"] ?: @NO,
 		TGMessageModelKey : typedMessage ?: (id)[NSNull null],
 		@"sendingState" : sendingStatus,
 		@"canRetry" : @(canRetry),
 		@"needAnotherReplyQuote" : @(needAnotherReplyQuote),
 		@"needDropReply" : @(needDropReply),
 		@"requiredPaidMessageStarCount" : @(requiredPaidMessageStarCount),
-		@"sendErrorMessage" : TGSendFailureMessage(sendingState, NO) ?: @"",
+		@"sendErrorMessage" : TGSendFailureMessage([TDMessageSendingState objectWithJSON:sendingState], NO) ?: @"",
 	};
 }
 
@@ -181,53 +164,6 @@ NSArray *TGMentionNameRunsFromEntities(NSArray<TDTextEntity *> *entities, NSStri
 		}];
 	}
 	return runs;
-}
-
-static NSString *const kTGSlowModeWaitPrefix = @"SLOWMODE_WAIT_";
-
-static NSString *TGSendFailureDurationText(NSInteger seconds) {
-	seconds = MAX(seconds, (NSInteger)1);
-	if (seconds < 60)
-		return TGStr_MessageTimer_Seconds(seconds);
-	if (seconds < 3600) {
-		NSInteger minutes = (seconds + 59) / 60;
-		return TGStr_MessageTimer_Minutes(minutes);
-	}
-	NSInteger hours = (seconds + 3599) / 3600;
-	return TGStr_MessageTimer_Hours(hours);
-}
-
-NSString *TGSendFailureMessage(NSDictionary *sendingState, BOOL slowModeActiveForChat) {
-	NSDictionary *state = TGMsgDictOf(sendingState);
-	if (TDMessageSendingStateKindForTypeName(TGMsgStringOf(TGFlattenDictOf(state)[@"@type"])) != TDMessageSendingStateKindMessageSendingStateFailed)
-		return nil;
-
-	NSDictionary *error = TGMsgDictOf(TGFlattenDictOf(state)[@"error"]);
-	NSString *errorMessage = TGMsgStringOf(TGFlattenDictOf(error)[@"message"]);
-	double retryAfter = TGFlattenDouble(TGFlattenDictOf(state)[@"retry_after"]);
-
-	if ([errorMessage hasPrefix:kTGSlowModeWaitPrefix]) {
-		NSInteger seconds = TGFlattenInteger([errorMessage substringFromIndex:TGFlattenLength(kTGSlowModeWaitPrefix)]);
-		if (seconds <= 0 && retryAfter > 0)
-			seconds = (NSInteger)ceil(retryAfter);
-		return TGStr_Toast_SlowModeWaitFormat(TGSendFailureDurationText(seconds));
-	}
-
-	NSInteger requiredPaidMessageStarCount = TGFlattenInteger(TGFlattenDictOf(state)[@"required_paid_message_star_count"]);
-	if (requiredPaidMessageStarCount > 0) {
-		NSString *starsText = TGStr_Chat_PaidMessage_Confirm_Text_Stars(requiredPaidMessageStarCount);
-		return TGStr_Chat_PaidMessage_RequiredAmount(starsText);
-	}
-
-	if (retryAfter > 0) {
-		NSInteger seconds = (NSInteger)ceil(retryAfter);
-		if (slowModeActiveForChat) {
-			return TGStr_Toast_SlowModeWaitFormat(TGSendFailureDurationText(seconds));
-		}
-		return TGStr_Toast_PleaseWaitBeforeSendingFormat(TGSendFailureDurationText(seconds));
-	}
-
-	return TGFlattenLength(errorMessage) ? errorMessage : nil;
 }
 
 NSDictionary *TGMessageLinkTargetFromInfo(TDMessageLinkInfo *info) {
@@ -274,7 +210,9 @@ NSArray *TGFlattenQuickReplyMessages(NSDictionary *result, TGFlattenContext *con
 	for (NSDictionary *m in messages) {
 		if (![m isKindOfClass:NSDictionary.class])
 			continue;
-		NSDictionary *flat = TGFlattenMessage(m, context);
+		NSMutableDictionary *asMessage = [m mutableCopy];
+		asMessage[@"@type"] = @"message";
+		NSDictionary *flat = TGFlattenMessage(asMessage, context);
 		if (!flat)
 			continue;
 		TDQuickReplyMessage *typed = [TDQuickReplyMessage objectWithJSON:m];
@@ -283,4 +221,29 @@ NSArray *TGFlattenQuickReplyMessages(NSDictionary *result, TGFlattenContext *con
 		[out addObject:entry];
 	}
 	return out;
+}
+
+static TDFile *TGMessageMainFile(TDMessageContent *content) {
+	switch (content.kind) {
+		case TDMessageContentKindMessageVideo:
+			return ((TDMessageVideo *)content).video.video;
+		case TDMessageContentKindMessageAnimation:
+			return ((TDMessageAnimation *)content).animation.animation;
+		case TDMessageContentKindMessageDocument:
+			return ((TDMessageDocument *)content).document.document;
+		case TDMessageContentKindMessageVoiceNote:
+			return ((TDMessageVoiceNote *)content).voiceNote.voice;
+		case TDMessageContentKindMessageAudio:
+			return ((TDMessageAudio *)content).audio.audio;
+		default:
+			return nil;
+	}
+}
+
+NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
+	TDMessage *message = [TDMessage objectWithJSON:m];
+	TDFile *mainFile = TGMessageMainFile(message.content);
+	if (mainFile && context.rememberFileState)
+		context.rememberFileState(mainFile.rawJSON);
+	return @{TGMessageModelKey : message ?: (id)[NSNull null]};
 }

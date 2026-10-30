@@ -1,4 +1,5 @@
 #import "TGClient+ChatManagement.h"
+#import "TGClient+Private.h"
 #import "TGMessageModel.h"
 #import "TDError.h"
 #import "TGChatViewController.h"
@@ -69,7 +70,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 			TGChatViewController *innerSelf = weakSelf;
 			if (!innerSelf || innerError)
 				return;
-			[innerSelf adoptPinnedMessages:[m isKindOfClass:NSDictionary.class] ? @[ [TGMessagePresentation presentationOfFlat:m] ] : @[]];
+			[innerSelf adoptPinnedMessages:[m isKindOfClass:NSDictionary.class] ? @[ [TGMessagePresentation presentationOfFlat:m context:TGCurrentFlattenContext()] ] : @[]];
 		}];
 	}];
 }
@@ -132,10 +133,8 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	if (!m.flat)
 		return TGPinnedBannerLoadingText();
 
-	NSString *kind = [m.flat[@"kind"] isKindOfClass:NSString.class] ? m.flat[@"kind"] : @"";
-	NSString *text = TGFirstLineOfText([m.flat[@"text"] isKindOfClass:NSString.class]
-			? m.flat[@"text"]
-			: nil);
+	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : @"";
+	NSString *text = TGFirstLineOfText(m.text);
 
 	if ([kind isEqualToString:@"messageSticker"] ||
 		[kind isEqualToString:@"messageAnimatedEmoji"])
@@ -155,9 +154,9 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 - (BOOL)pinnedMessageIsResolved:(TGMessagePresentation *)m {
 	if (!m.flat)
 		return NO;
-	if ([m.flat[@"text"] isKindOfClass:NSString.class] && [m.flat[@"text"] length])
+	if (m.text.length)
 		return YES;
-	return [m.flat[@"kind"] isKindOfClass:NSString.class] && [m.flat[@"kind"] length];
+	return [m.kind isKindOfClass:NSString.class] && [m.kind length];
 }
 
 - (void)resolvePinnedMessageAtIndex:(NSInteger)index {
@@ -389,7 +388,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 							   }
 							   if ([strongSelf scrollToMessageId:messageId])
 								   return;
-							   if ([strongSelf insertMessagePlaceholder:[TGMessagePresentation presentationOfFlat:fetched]]) {
+							   if ([strongSelf insertMessagePlaceholder:[TGMessagePresentation presentationOfFlat:fetched context:TGCurrentFlattenContext()]]) {
 								   [strongSelf.table reloadData];
 								   if ([strongSelf scrollToMessageId:messageId])
 									   return;

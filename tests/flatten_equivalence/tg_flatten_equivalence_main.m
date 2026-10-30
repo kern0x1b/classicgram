@@ -1,8 +1,12 @@
 #import <Foundation/Foundation.h>
 #import <string.h>
-#import "TGFlattenMessage.h"
+#import "TGFlattenContext.h"
+#import "TGServiceLine.h"
+#import "TGMessagePreview.h"
+#import "TGFlattenMessages.h"
 #import "TGFlattenMessageContent.h"
 #import "TGFlattenMessages.h"
+#import "../../src/Wire/Message/TGMessagePresentation.h"
 #import "TGFlattenFiles.h"
 #import "TGForumsDerivation.h"
 #import "../../src/Wire/Message/TGMessageModel.h"
@@ -115,7 +119,7 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 			TGEquivAppend(out, TGEquivWithoutRetiredKeys(TGFlattenMessage(m, context)));
 			break;
 		case 1:
-			TGEquivAppend(out, TGMessagePreview(m, context));
+			TGEquivAppend(out, TGMessagePreview([TDMessage objectWithJSON:m], context));
 			break;
 		case 2:
 			TGEquivAppend(out, TGMessageContentKindLabel(m[@"content"]));
@@ -127,7 +131,12 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 			TGEquivAppend(out, TGPinnedDescriptorForContentKind(ctype));
 			break;
 		case 5:
-			TGEquivAppend(out, TGFlattenMessage(m, context)[@"text"]);
+			{
+				TGMessagePresentation *presented = [TGMessagePresentation presentationOfFlat:TGFlattenMessage(m, context) context:context];
+				TGEquivAppend(out, presented.text);
+				TGEquivAppend(out, presented.caption);
+				TGEquivAppend(out, presented.captionText);
+			}
 			break;
 		case 6:
 			TGEquivAppend(out, TGDisappearingMediaLabel(ctype));
@@ -169,7 +178,7 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 			TGEquivAppend(out, TGGroupsStatusName([TDChatMemberStatus objectWithJSON:m]));
 			break;
 		case 23:
-			TGEquivAppend(out, TGSendFailureMessage(m, NO));
+			TGEquivAppend(out, TGSendFailureMessage([TDMessageSendingState objectWithJSON:m], NO));
 			break;
 		case 24:
 			TGEquivAppend(out, TGCustomEmojiRunsFromEntities(TGEquivArray(m[@"entities"]), @"text"));

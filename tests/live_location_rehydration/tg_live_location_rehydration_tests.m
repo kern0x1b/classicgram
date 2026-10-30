@@ -1,12 +1,15 @@
 #import "tg_live_location_rehydration_tests.h"
 #import "../../src/Screens/Chat/TGLiveLocationRehydration.h"
+#import "TGFlattenContext.h"
 #import "TGMessagePresentation.h"
 #import "../support/tg_flatten_message_fixture.h"
 
 static NSArray *TGLiveLocationPresented(NSArray *flats) {
+	TGFlattenContext *context = [TGFlattenContext new];
+	context.now = 1000.0;
 	NSMutableArray *presented = [NSMutableArray array];
 	for (NSDictionary *flat in flats)
-		[presented addObject:[TGMessagePresentation presentationOfFlat:TGFlattenMessageFixtureWithTypedMessage(flat)]];
+		[presented addObject:[TGMessagePresentation presentationOfFlat:TGFlattenMessageFixtureWithTypedMessage(flat) context:context]];
 	return presented;
 }
 
@@ -15,7 +18,7 @@ TGTestOutcome TGLiveLocationRehydrationTestOwnActiveShareIsFound(void) {
 
 	NSArray *messages = @[
 		@{ @"id" : @1001, @"kind" : @"messageLiveLocation", @"outgoing" : @YES,
-			@"livePeriod" : @900, @"liveExpiresAt" : @2000.0, @"date" : @1000.0 },
+			@"livePeriod" : @900, @"expiresIn" : @1000, @"date" : @1000.0 },
 	];
 	int64_t found = TGOwnActiveLiveLocationMessageId(TGLiveLocationPresented(messages),1500.0);
 	TGTestExpectEqualLongLong(&outcome, found, 1001,
@@ -29,7 +32,7 @@ TGTestOutcome TGLiveLocationRehydrationTestIncomingLiveLocationIsIgnored(void) {
 
 	NSArray *messages = @[
 		@{ @"id" : @1001, @"kind" : @"messageLiveLocation", @"outgoing" : @NO,
-			@"livePeriod" : @900, @"liveExpiresAt" : @2000.0, @"date" : @1000.0 },
+			@"livePeriod" : @900, @"expiresIn" : @1000, @"date" : @1000.0 },
 	];
 	int64_t found = TGOwnActiveLiveLocationMessageId(TGLiveLocationPresented(messages),1500.0);
 	TGTestExpectEqualLongLong(&outcome, found, 0,
@@ -43,7 +46,7 @@ TGTestOutcome TGLiveLocationRehydrationTestOwnExpiredShareIsIgnored(void) {
 
 	NSArray *messages = @[
 		@{ @"id" : @1001, @"kind" : @"messageLiveLocation", @"outgoing" : @YES,
-			@"livePeriod" : @900, @"liveExpiresAt" : @2000.0, @"date" : @1000.0 },
+			@"livePeriod" : @900, @"expiresIn" : @1000, @"date" : @1000.0 },
 	];
 	int64_t found = TGOwnActiveLiveLocationMessageId(TGLiveLocationPresented(messages),3000.0);
 	TGTestExpectEqualLongLong(&outcome, found, 0,
@@ -69,8 +72,7 @@ TGTestOutcome TGLiveLocationRehydrationTestOwnStaticLocationIsIgnored(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSArray *messages = @[
-		@{ @"id" : @1001, @"kind" : @"messageLocation", @"outgoing" : @YES,
-			@"livePeriod" : @0, @"liveExpiresAt" : @0.0, @"date" : @1000.0 },
+		@{ @"id" : @1001, @"kind" : @"messageLocation", @"outgoing" : @YES, @"date" : @1000.0 },
 	];
 	int64_t found = TGOwnActiveLiveLocationMessageId(TGLiveLocationPresented(messages),1500.0);
 	TGTestExpectEqualLongLong(&outcome, found, 0,
@@ -84,9 +86,9 @@ TGTestOutcome TGLiveLocationRehydrationTestMultipleOwnSharesPicksTheMostRecent(v
 
 	NSArray *messages = @[
 		@{ @"id" : @1001, @"kind" : @"messageLiveLocation", @"outgoing" : @YES,
-			@"livePeriod" : @900, @"liveExpiresAt" : @5000.0, @"date" : @1000.0 },
+			@"livePeriod" : @900, @"expiresIn" : @4000, @"date" : @1000.0 },
 		@{ @"id" : @1002, @"kind" : @"messageLiveLocation", @"outgoing" : @YES,
-			@"livePeriod" : @900, @"liveExpiresAt" : @6000.0, @"date" : @2000.0 },
+			@"livePeriod" : @900, @"expiresIn" : @5000, @"date" : @2000.0 },
 	];
 	int64_t found = TGOwnActiveLiveLocationMessageId(TGLiveLocationPresented(messages),1500.0);
 	TGTestExpectEqualLongLong(&outcome, found, 1002,
@@ -94,4 +96,3 @@ TGTestOutcome TGLiveLocationRehydrationTestMultipleOwnSharesPicksTheMostRecent(v
 
 	return outcome;
 }
-

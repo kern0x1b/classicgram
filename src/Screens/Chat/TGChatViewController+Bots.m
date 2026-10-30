@@ -318,7 +318,7 @@
 	[self setComposeMode:TGComposeModeReply messageId:messageId];
 	[self.sendButton setTitle:TGStr_MediaPicker_Send() forState:UIControlStateNormal];
 	NSString *bodyText = [self textOf:m];
-	[self showComposeBanner:TGStr_Chat_ReplyPanel_ReplyTo(bodyText.length ? bodyText : (m.flat[@"kind"] ?: @"message"))];
+	[self showComposeBanner:TGStr_Chat_ReplyPanel_ReplyTo(bodyText.length ? bodyText : (m.kind ?: @"message"))];
 	NSString *placeholder = [[TGClient shared] replyKeyboardForMessage:m.message][@"placeholder"];
 	if (placeholder.length)
 		self.inputPlaceholder.text = placeholder;

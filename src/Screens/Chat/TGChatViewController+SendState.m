@@ -23,9 +23,9 @@ static NSString *TGCarriedSendState(TGMessagePresentation *message) {
 @implementation TGChatViewController (SendState)
 
 - (NSString *)sendStateForMessage:(TGMessagePresentation *)m {
-	if (![m.flat[@"id"] isKindOfClass:NSNumber.class] || !m.message.isOutgoing)
+	if (![m.messageId isKindOfClass:NSNumber.class] || !m.message.isOutgoing)
 		return @"sent";
-	NSNumber *messageId = m.flat[@"id"];
+	NSNumber *messageId = m.messageId;
 	NSString *known = self.sendStates[messageId];
 	if (known)
 		return known;
@@ -58,7 +58,7 @@ static NSString *TGCarriedSendState(TGMessagePresentation *message) {
 - (BOOL)canResendMessage:(TGMessagePresentation *)m {
 	if (![[self sendStateForMessage:m] isEqualToString:@"failed"])
 		return NO;
-	return [m.flat[@"canRetry"] boolValue];
+	return m.canRetry;
 }
 
 @end

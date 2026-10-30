@@ -6,13 +6,19 @@
 #import "TDMessageSchedulingStateSendAtDate.h"
 #import "TDMessageSchedulingStateSendWhenOnline.h"
 #import "TDOk.h"
+#import "TDLib.h"
+#import "../../src/Wire/Message/TGMessageModel.h"
+
+static NSDictionary *TGMessagesDerivationTestEntry(int64_t identifier) {
+	return @{TGMessageModelKey : [TDMessage objectWithJSON:@{@"@type" : @"message", @"id" : @(identifier)}]};
+}
 
 TGTestOutcome TGMessagesDerivationTestPinnedListFindsItsMessage(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSArray *pinned = @[
-		@{@"id" : @(1001), @"text" : @"first"},
-		@{@"id" : @(2002), @"text" : @"second"},
+		TGMessagesDerivationTestEntry(1001),
+		TGMessagesDerivationTestEntry(2002),
 	];
 	TGTestExpectTrue(&outcome, TGMessagesContainsMessageId(pinned, 2002),
 			"a message in the pinned list must be reported as pinned");

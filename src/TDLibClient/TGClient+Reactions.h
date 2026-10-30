@@ -3,6 +3,7 @@
 NS_ASSUME_NONNULL_BEGIN
 
 @class TDMessageEffect;
+@class TDMessageInteractionInfo;
 @class TGReactionAvailability;
 
 @interface TGClient (Reactions)
@@ -40,7 +41,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - reading
 
-+ (NSArray *)reactionChipsFromMessage:(NSDictionary *)message chatId:(int64_t)chatId;
++ (NSArray *)reactionChipsFromTypedInfo:(nullable TDMessageInteractionInfo *)info chatId:(int64_t)chatId;
 
 + (NSArray *)reactionChipsFromInteractionInfo:(NSDictionary *)info chatId:(int64_t)chatId;
 

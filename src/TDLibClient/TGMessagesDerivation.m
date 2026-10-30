@@ -1,6 +1,7 @@
 #import "TGMessagesDerivation.h"
 #import "TDLib.h"
 #import "TGStrings.h"
+#import "TGMessageModel.h"
 
 TDFormattedText *TGMessageContentText(TDMessageContent *content) {
 	switch (content.kind) {
@@ -48,8 +49,8 @@ BOOL TGMessagesContainsMessageId(NSArray *messages, int64_t messageId) {
 	for (id message in messages) {
 		if (![message isKindOfClass:NSDictionary.class])
 			continue;
-		id identifier = message[@"id"];
-		if ([identifier isKindOfClass:NSNumber.class] && [identifier longLongValue] == messageId)
+		TDMessage *typed = TGMessageModel(message);
+		if (typed && typed.identifier == messageId)
 			return YES;
 	}
 	return NO;

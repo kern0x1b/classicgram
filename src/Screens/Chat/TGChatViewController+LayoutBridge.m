@@ -89,16 +89,16 @@
 		resolved.senderDisplayName = nil;
 	}
 
-	NSString *forwardFrom = m.flat[@"forward"];
+	NSString *forwardFrom = m.forwardFrom;
 	if (forwardFrom.length) {
-		int64_t originChat = [m.flat[@"forwardChatId"] longLongValue];
+		int64_t originChat = m.forwardChatId;
 		NSString *originTitle = originChat ? [[TGClient shared] cachedTitleForChatId:originChat] : nil;
 		NSString *from = originTitle.length ? originTitle : forwardFrom;
 		resolved.forwardDisplayName = from;
 
 		if (self.chatId == [[TGClient shared] savedMessagesChatId]) {
-			resolved.forwardAvatarUserId = [m.flat[@"forwardUserId"] longLongValue];
-			resolved.forwardAvatarChatId = [m.flat[@"forwardChatId"] longLongValue];
+			resolved.forwardAvatarUserId = m.forwardUserId;
+			resolved.forwardAvatarChatId = m.forwardChatId;
 		}
 	}
 	resolved.forwardOriginIsReachable = [self forwardOriginIsReachable:m];
@@ -119,7 +119,7 @@
 	NSString *quoted = [self quoteTextFor:m];
 	if (quoted) {
 		NSString *quoteBody = [self quoteDisplayTextFor:m];
-		if ([m.flat[@"replyIsFragment"] boolValue] && quoteBody.length)
+		if (m.replyIsFragment && quoteBody.length)
 			quoteBody = [NSString stringWithFormat:@"“%@”", quoteBody];
 		resolved.quoteBodyText = quoteBody;
 		resolved.quoteAuthorText = [self quoteAuthorFor:m] ?: TGStr_Notification_Reply();
@@ -130,11 +130,11 @@
 		resolved.quoteRichLayout = [self quoteLayoutFor:m text:quoteBody width:quoteW];
 	}
 
-	resolved.serviceLineText = [m.flat[@"service"] boolValue] ? [self serviceLineFor:m] : nil;
+	resolved.serviceLineText = m.isService ? [self serviceLineFor:m] : nil;
 
-	NSNumber *messageIdNumber = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+	NSNumber *messageIdNumber = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	NSArray *fresherChips = messageIdNumber ? self.reactionChips[messageIdNumber] : nil;
-	NSArray *ownChips = TGReactionTypedElements(m.flat[@"reactionChips"], TGReactionChip.class);
+	NSArray *ownChips = m.reactionChips;
 	resolved.reactionChips = fresherChips ?: ownChips;
 	resolved.reactionRowSize = [self chipsRowSizeFor:m];
 
@@ -155,7 +155,7 @@
 	if (media.fileId && media.isAnimatedSticker)
 		resolved.lottiePath = self.lottiePaths[media.fileId];
 
-	NSString *rowKind = m.flat[@"kind"];
+	NSString *rowKind = m.kind;
 	BOOL isContactRow = [rowKind isEqualToString:@"messageContact"];
 	BOOL isAudioRow = [rowKind isEqualToString:@"messageAudio"];
 	if (isContactRow || isAudioRow || [rowKind isEqualToString:@"messageDocument"]) {
@@ -205,10 +205,8 @@
 	}
 
 	if ([m.message.content.typeName isEqualToString:@"messageCall"] || [m.message.content.typeName isEqualToString:@"messageGroupCall"]) {
-		NSString *title = [m.flat[@"callTitle"] isKindOfClass:NSString.class] && [m.flat[@"callTitle"] length]
-			? m.flat[@"callTitle"]
-			: ([self textOf:m] ?: @"");
-		NSInteger seconds = [m.flat[@"callDuration"] integerValue];
+		NSString *title = m.callTitle.length ? m.callTitle : ([self textOf:m] ?: @"");
+		NSInteger seconds = m.callDuration;
 		NSString *length = seconds > 0 ? TGDurationText(seconds) : nil;
 		NSString *stamp = [self stampFor:m];
 		resolved.callTitleText = title;
@@ -223,8 +221,7 @@
 	}
 
 	if ([m.message.content.typeName isEqualToString:@"messageChecklist"])
-		resolved.checklistTitleText = m.flat[@"checklistTitle"]
-			?: TGStr_Attachment_Todo();
+		resolved.checklistTitleText = m.checklistTitle;
 
 	NSString *sendState = [self sendStateForMessage:m];
 	if ([sendState isEqualToString:@"pending"])
@@ -315,13 +312,13 @@
 
 - (void)tg_invalidateLayoutForRepliesToMessageId:(int64_t)originId {
 	for (TGMessagePresentation *m in self.messages) {
-		NSNumber *replyId = [m.flat[@"replyId"] isKindOfClass:NSNumber.class] ? m.flat[@"replyId"] : nil;
+		NSNumber *replyId = m.replyId;
 		NSNumber *pinnedId = TGMessagePinnedTargetId(m);
 		BOOL referencesOrigin = (replyId && replyId.longLongValue == originId) ||
 			(pinnedId && pinnedId.longLongValue == originId);
 		if (!referencesOrigin)
 			continue;
-		NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+		NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 		if (messageId)
 			[self tg_invalidateLayoutForMessageId:messageId.longLongValue];
 	}
@@ -329,7 +326,7 @@
 
 - (void)tg_invalidateLayoutForSenderNameArrived:(int64_t)userId {
 	for (TGMessagePresentation *m in self.messages) {
-		NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+		NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 		if (!messageId)
 			continue;
 
@@ -337,7 +334,7 @@
 		BOOL viaBotMatches = m.message.viaBotUserId == userId;
 
 		BOOL quotedSenderMatches = NO;
-		NSNumber *replyId = [m.flat[@"replyId"] isKindOfClass:NSNumber.class] ? m.flat[@"replyId"] : nil;
+		NSNumber *replyId = m.replyId;
 		if (replyId) {
 			NSDictionary *original = self.quotes[replyId];
 			quotedSenderMatches = original &&
@@ -353,14 +350,14 @@
 	if (self.selecting)
 		return;
 	TGMessagePresentation *m = [self messageAtRow:row];
-	NSNumber *replyTo = [m.flat[@"replyId"] isKindOfClass:NSNumber.class] ? m.flat[@"replyId"] : nil;
+	NSNumber *replyTo = m.replyId;
 	if (!replyTo)
 		return;
 
-	int64_t replyChatId = [m.flat[@"replyChatId"] longLongValue];
+	int64_t replyChatId = m.replyChatId;
 	if (replyChatId && replyChatId != self.chatId) {
 		NSString *cachedTitle = [[TGClient shared] cachedTitleForChatId:replyChatId];
-		NSString *title = cachedTitle.length ? cachedTitle : m.flat[@"replyAuthor"];
+		NSString *title = cachedTitle.length ? cachedTitle : m.replyAuthor;
 		[self openForwardOriginChat:replyChatId title:title message:replyTo.longLongValue];
 		return;
 	}

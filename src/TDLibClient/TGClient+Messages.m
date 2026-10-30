@@ -8,7 +8,7 @@
 #import "TGClient+Privacy.h"
 #import "TGClient+SavedMessages.h"
 #import "TGClient+SecretChats.h"
-#import "TGFlattenMessage.h"
+#import "TGFlattenMessages.h"
 #import "TGMessageModel.h"
 #import "TGMessagePresentation.h"
 #import "TGFlattenMessages.h"
@@ -1044,7 +1044,7 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 				NSSet *removed = [NSSet setWithArray:messageIds];
 				NSPredicate *keep = [NSPredicate
 					predicateWithBlock:^BOOL(NSDictionary *m, NSDictionary *bindings) {
-						return ![removed containsObject:m[@"id"]];
+						return ![removed containsObject:@(TGMessageModel(m).identifier)];
 					}];
 				[remaining filterUsingPredicate:keep];
 				TGQuickReplyMessagesStore()[@(shortcutId)] = remaining;
@@ -1222,7 +1222,7 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 			  completion:^(NSDictionary *message, BOOL confirmedNotFound) {
 				  (void)confirmedNotFound;
 				  if (completion)
-					  completion(message ? [[TGMessagePresentation alloc] initWithMessage:TGMessageModel(message) flat:message] : nil);
+					  completion(message ? [[TGMessagePresentation alloc] initWithMessage:TGMessageModel(message) flat:message context:TGCurrentFlattenContext()] : nil);
 			  }];
 }
 

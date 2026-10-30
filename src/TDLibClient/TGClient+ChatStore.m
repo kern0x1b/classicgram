@@ -9,7 +9,7 @@
 #import "TGChatDerivation.h"
 #import "TGChatListOutgoingState.h"
 #import "TGChatListPreviewAuthor.h"
-#import "TGFlattenMessage.h"
+#import "TGMessagePreview.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 
@@ -141,7 +141,7 @@ static NSDictionary<NSNumber *, NSString *> *TGChatStoreChangeNotifications(void
 
 - (NSString *)previewTextForChat:(TDChat *)chat {
 	TDMessage *last = chat.lastMessage;
-	NSString *text = TGMessagePreview(last.rawJSON, TGCurrentFlattenContext());
+	NSString *text = TGMessagePreview(last, TGCurrentFlattenContext());
 	BOOL isGroup = TGChatIsGroup(chat);
 	BOOL isChannelPost = last.isChannelPost;
 	if (!isGroup || isChannelPost)

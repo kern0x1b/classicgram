@@ -18,14 +18,14 @@
 		CGRect rowFrame = [self.table rectForRowAtIndexPath:path];
 		CGRect visiblePortion = CGRectIntersection(rowFrame, self.table.bounds);
 		for (TGMessagePresentation *m in [self messagesAtRow:path.row]) {
-			if (![m.flat[@"id"] isKindOfClass:NSNumber.class])
+			if (![m.messageId isKindOfClass:NSNumber.class])
 				continue;
-			if (!m.message.isOutgoing && ![self.readMessageIds containsObject:m.flat[@"id"]]) {
-				[self.readMessageIds addObject:m.flat[@"id"]];
-				[fresh addObject:m.flat[@"id"]];
+			if (!m.message.isOutgoing && ![self.readMessageIds containsObject:m.messageId]) {
+				[self.readMessageIds addObject:m.messageId];
+				[fresh addObject:m.messageId];
 			}
 			if (m.message.isChannelPost) {
-				NSNumber *messageId = m.flat[@"id"];
+				NSNumber *messageId = m.messageId;
 				[currentlyVisibleChannelPostIds addObject:messageId];
 				int32_t seenRatio = rowFrame.size.height > 0
 					? (int32_t)MIN(1000.0, 1000.0 * visiblePortion.size.height / rowFrame.size.height)
@@ -60,9 +60,9 @@
 
 	NSInteger unread = 0;
 	for (TGMessagePresentation *m in self.messages) {
-		if (m.message.isOutgoing || [m.flat[@"service"] boolValue])
+		if (m.message.isOutgoing || m.isService)
 			continue;
-		NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+		NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 		if (!messageId || [messageId longLongValue] <= self.lastReadInboxOnOpen)
 			continue;
 		if ([self.readMessageIds containsObject:messageId])

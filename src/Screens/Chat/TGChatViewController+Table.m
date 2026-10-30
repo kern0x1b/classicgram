@@ -4,6 +4,7 @@
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
+#import "TGClient+Private.h"
 #import "TGIcons.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
@@ -15,7 +16,7 @@
 #import "TGAudioMetadata.h"
 #import "TGMessageLayoutBuilder+Private.h"
 #import "TGStringTruncation.h"
-#import "TGFlattenMessage.h"
+#import "TGServiceLine.h"
 #import "TGWallpaperRevertEligibility.h"
 #import "TGChatRowText.h"
 #import "TGAnimatedStickerFormat.h"
@@ -28,24 +29,24 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	return [self displayRowCount];
 }
 
-- (NSDictionary *)pinnedTargetFor:(TGMessagePresentation *)m {
+- (TGMessagePresentation *)pinnedTargetFor:(TGMessagePresentation *)m {
 	NSNumber *targetId = TGMessagePinnedTargetId(m);
 	if (!targetId)
-		targetId = [m.flat[@"replyId"] isKindOfClass:NSNumber.class] ? m.flat[@"replyId"] : nil;
+		targetId = m.replyId;
 	if (!targetId || ![targetId longLongValue])
 		return nil;
 	NSDictionary *fetched = self.quotes[targetId];
 	if (fetched)
-		return fetched;
+		return [TGMessagePresentation presentationOfFlat:fetched context:TGCurrentFlattenContext()];
 	if ([self.quotesMissing containsObject:targetId])
 		return nil;
 	NSInteger loadedRow = [self rowForMessageId:[targetId longLongValue]];
 	if (loadedRow == NSNotFound)
 		return nil;
 	for (TGMessagePresentation *candidate in [self messagesAtRow:loadedRow])
-		if ([candidate.flat[@"id"] isKindOfClass:NSNumber.class] &&
-			[candidate.flat[@"id"] longLongValue] == [targetId longLongValue])
-			return candidate.flat;
+		if ([candidate.messageId isKindOfClass:NSNumber.class] &&
+			[candidate.messageId longLongValue] == [targetId longLongValue])
+			return candidate;
 	return nil;
 }
 
@@ -53,19 +54,18 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	return TGWallpaperRevertTarget(m, self.chatBackgroundId);
 }
 
-- (NSString *)pinnedDescriptorFor:(NSDictionary *)target {
+- (NSString *)pinnedDescriptorFor:(TGMessagePresentation *)target {
 	return TGPinnedDescriptor(target);
 }
 
 - (NSString *)pinnedNoticeFor:(TGMessagePresentation *)m {
 	if (![m.message.content.typeName isEqualToString:@"messagePinMessage"])
 		return nil;
-	NSDictionary *target = [self pinnedTargetFor:m];
+	TGMessagePresentation *target = [self pinnedTargetFor:m];
 	if (!target)
 		return nil;
-	NSString *who = [m.flat[@"serviceActor"] isKindOfClass:NSString.class] &&
-			[m.flat[@"serviceActor"] length]
-		? m.flat[@"serviceActor"]
+	NSString *who = m.serviceActor.length
+		? m.serviceActor
 		: TGStr_Community_Request_UnknownRequester();
 	return TGComposePinnedNotice(who, [self pinnedDescriptorFor:target]);
 }
@@ -75,9 +75,9 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	if (pinned.length)
 		return pinned;
 
-	NSString *who = [m.flat[@"serviceActor"] isKindOfClass:NSString.class] ? m.flat[@"serviceActor"] : nil;
+	NSString *who = m.serviceActor;
 	NSString *body = [self textOf:m] ?: @"";
-	BOOL alreadyNamed = [m.flat[@"serviceNamesAuthor"] boolValue];
+	BOOL alreadyNamed = m.serviceNamesAuthor;
 	return (who.length && !alreadyNamed)
 		? [NSString stringWithFormat:@"%@ %@", who, body]
 		: body;
@@ -117,7 +117,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (NSString *)fileSubtitleFor:(TGMessagePresentation *)m state:(NSDictionary *)state {
-	NSString *kind = m.flat[@"kind"];
+	NSString *kind = m.kind;
 	long long size = [state[@"size"] longLongValue];
 	if ([state[@"active"] boolValue] && ![state[@"local"] boolValue] && size > 0)
 		return [NSString stringWithFormat:@"%@ / %@",
@@ -140,7 +140,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (NSString *)fileTitleFor:(TGMessagePresentation *)m {
-	NSString *kind = m.flat[@"kind"];
+	NSString *kind = m.kind;
 	if ([kind isEqualToString:@"messageAudio"]) {
 		NSString *title = [TGMessageMedia mediaOf:m.message].title;
 		if (title.length)
@@ -175,17 +175,17 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (BOOL)fileCellShowsThumbnailFor:(TGMessagePresentation *)m {
-	if (![m.flat[@"kind"] isEqualToString:@"messageDocument"])
+	if (![m.kind isEqualToString:@"messageDocument"])
 		return NO;
 	if ([TGMessageMedia mediaOf:m.message].thumbnailFileId)
 		return YES;
-	return [m.flat[@"minithumbnail"] isKindOfClass:NSDictionary.class];
+	return m.minithumbnail != nil;
 }
 
 - (NSString *)fileCaptionFor:(TGMessagePresentation *)m {
 	if ([m.message.content.typeName isEqualToString:@"messageContact"])
 		return nil;
-	if (![m.flat[@"caption"] isKindOfClass:NSString.class] || ![m.flat[@"caption"] length])
+	if (!m.caption.length)
 		return nil;
 	NSString *text = [self textOf:m];
 	return text.length ? text : nil;
@@ -282,10 +282,10 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	if (!entities.count || !text.length || width < 10)
 		return nil;
 
-	BOOL isFragment = [m.flat[@"replyIsFragment"] boolValue];
+	BOOL isFragment = m.replyIsFragment;
 	NSInteger shift = isFragment ? 1 : 0;
 	NSInteger surroundingQuoteMarks = isFragment ? 2 : 0;
-	NSString *fragment = m.flat[@"replyText"];
+	NSString *fragment = m.replyText;
 	if (text.length != fragment.length + (NSUInteger)surroundingQuoteMarks)
 		return nil;
 	NSArray<TDTextEntity *> *shifted = TGShiftedTypedEntities(entities, shift);
@@ -313,7 +313,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 		[self mosaicForRow:indexPath.row] != nil;
 	TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];
 	NSString *animatedStickerPath = media.isAnimatedSticker ? self.lottiePaths[media.fileId] : nil;
-	return TGBubbleReuseIdentifierForKind(m.flat[@"kind"], isAlbum, [m.flat[@"service"] boolValue],
+	return TGBubbleReuseIdentifierForKind(m.kind, isAlbum, m.isService,
 		animatedStickerPath != nil, [self messageIsSticker:m], [self messageBurnsOnOpening:m]);
 }
 
