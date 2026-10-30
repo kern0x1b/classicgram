@@ -149,10 +149,6 @@ static UIImage *TGCBFillSwatch(int32_t top) {
 	}];
 }
 
-- (void)setBlurred:(BOOL)on {
-	_blurred = on;
-}
-
 - (void)tapBackgroundAtIndex:(NSUInteger)index {
 	if (index >= self.backgrounds.count)
 		return;
