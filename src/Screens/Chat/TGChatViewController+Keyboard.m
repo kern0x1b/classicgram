@@ -8,10 +8,9 @@
 
 @implementation TGChatViewController (Keyboard)
 
-- (void)adoptKeyboardDuration:(NSTimeInterval)duration curve:(NSNumber *)curve {
+- (void)adoptKeyboardDuration:(NSTimeInterval)duration curve:(int64_t)curve {
 	self.keyboardDuration = duration;
-	self.keyboardCurve = curve ? (UIViewAnimationCurve)curve.integerValue
-							   : UIViewAnimationCurveEaseInOut;
+	self.keyboardCurve = (UIViewAnimationCurve)curve;
 }
 
 - (void)keyboardWillShow:(TGKeyboardWillShowPayload *)payload {

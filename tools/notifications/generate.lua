@@ -18,7 +18,7 @@ local RESERVED = {
     object = true, info = true, note = true, block = true, queue = true, payload = true, value = true,
     self = true, super = true, description = true, debugDescription = true, hash = true, class = true,
     superclass = true, isa = true, init = true, copy = true, alloc = true, new = true, retain = true,
-    release = true, dealloc = true,
+    release = true, dealloc = true, faulted = true,
 }
 
 local FOUNDATION_CLASSES = {NSNumber = true, NSString = true, NSDictionary = true, NSArray = true, NSValue = true}
@@ -201,6 +201,9 @@ end
 
 local function header(models)
     local out = header_lines(models)
+    out[#out + 1] = "typedef void (^TGNotificationCatalogFaultHandler)(NSString *notification, NSString *field, NSString *reason);"
+    out[#out + 1] = "extern void TGNotificationCatalogSetFaultHandler(TGNotificationCatalogFaultHandler handler);"
+    out[#out + 1] = ""
     for _, model in ipairs(models) do
         if not model.unsupported then
             if model.payload then
@@ -237,12 +240,29 @@ local function constants(models)
 end
 
 local CATALOG_VALUE = table.concat({
-    "static id TGCatalogValue(NSString *notification, NSDictionary *info, NSString *key, Class kind, BOOL optional) {",
+    "static TGNotificationCatalogFaultHandler TGNotificationCatalogFaults;",
+    "",
+    "void TGNotificationCatalogSetFaultHandler(TGNotificationCatalogFaultHandler handler) {",
+    "\tTGNotificationCatalogFaults = [handler copy];",
+    "}",
+    "",
+    "static void TGCatalogFault(NSString *notification, NSString *field, NSString *reason) {",
+    "\tif (TGNotificationCatalogFaults) {",
+    "\t\tTGNotificationCatalogFaults(notification, field, reason);",
+    "\t\treturn;",
+    "\t}",
+    '\tNSLog(@"%@: payload field %@ is %@", notification, field, reason);',
+    "}",
+    "",
+    "static id TGCatalogValue(NSString *notification, NSDictionary *info, NSString *key, Class kind, BOOL optional, BOOL *faulted) {",
     "\tid value = info[key];",
     "\tif (!value && optional)",
     "\t\treturn nil;",
-    "\tif (![value isKindOfClass:kind])",
-    '\t\t[NSException raise:NSInternalInconsistencyException format:@"%@: payload field %@ is %@, expected %@", notification, key, value ? NSStringFromClass([value class]) : @"missing", NSStringFromClass(kind)];',
+    "\tif (![value isKindOfClass:kind]) {",
+    "\t\t*faulted = YES;",
+    '\t\tTGCatalogFault(notification, key, value ? [NSString stringWithFormat:@"%@, expected %@", NSStringFromClass([value class]), NSStringFromClass(kind)] : @"missing");',
+    "\t\treturn nil;",
+    "\t}",
     "\treturn value;",
     "}",
 }, "\n")
@@ -261,10 +281,14 @@ local function payload_implementation(model)
     out[#out + 1] = ""
     out[#out + 1] = "+ (instancetype)catalogPayloadFromInfo:(NSDictionary *)info {"
     out[#out + 1] = "\t" .. model.payload .. " *payload = [[self alloc] init];"
+    out[#out + 1] = "\tBOOL faulted = NO;"
     for _, field in ipairs(model.fields) do
-        local value = string.format('TGCatalogValue(%s, info, @"%s", %s.class, %s)', model.constant, field.key,
+        local value = string.format('TGCatalogValue(%s, info, @"%s", %s.class, %s, &faulted)', model.constant, field.key,
             field.class, field.optional and "YES" or "NO")
-        local read = field.read and ("[" .. value .. " " .. field.read .. "]") or value
+        out[#out + 1] = "\tid " .. field.name .. " = " .. value .. ";"
+        out[#out + 1] = "\tif (faulted)"
+        out[#out + 1] = "\t\treturn nil;"
+        local read = field.read and ("[" .. field.name .. " " .. field.read .. "]") or field.name
         out[#out + 1] = "\tpayload->_" .. field.name .. " = " .. read .. ";"
     end
     out[#out + 1] = "\treturn payload;"
@@ -308,7 +332,11 @@ end
 
 local function observer_implementation(model)
     local block = block_type(model)
-    local call =model.payload and ("block([" .. model.payload .. " catalogPayloadFromInfo:note.userInfo]);") or "block();"
+    local call = model.payload and {
+        "\t\t" .. model.payload .. " *payload = [" .. model.payload .. " catalogPayloadFromInfo:note.userInfo];",
+        "\t\tif (payload)",
+        "\t\t\tblock(payload);",
+    } or {"\t\tblock();"}
     local out = {}
     out[#out + 1] = signature("+", "id<NSObject>", {{kw = "observe", type = block, name = "block"}}) .. " {"
     out[#out + 1] = "\treturn [self observeObject:nil queue:nil block:block];"
@@ -324,7 +352,7 @@ local function observer_implementation(model)
         {kw = "block", type = block, name = "block"},
     }) .. " {"
     out[#out + 1] = "\treturn [[NSNotificationCenter defaultCenter] addObserverForName:" .. model.constant .. " object:object queue:queue usingBlock:^(NSNotification *note) {"
-    out[#out + 1] = "\t\t" .. call
+    for _, line in ipairs(call) do out[#out + 1] = line end
     out[#out + 1] = "\t}];"
     out[#out + 1] = "}"
     out[#out + 1] = ""

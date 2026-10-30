@@ -530,6 +530,7 @@ local host_tests = {
     "call_rtc_servers/tg_call_rtc_servers_tests.m",
     "animated_sticker_format/tg_animated_sticker_format_tests.m",
     "chat_history_cache/tg_chat_history_cache_tests.m",
+    "notification_catalog/tg_notification_catalog_tests.m",
     "chat_row_reactions/tg_chat_row_reactions_tests.m",
     "disk_cache/tg_disk_cache_tests.m",
     "database_encryption_key/tg_database_encryption_key_tests.m",

@@ -180,17 +180,17 @@ function entries()
         {name = "UIKeyboardWillChangeFrameNotification", system = true, class = "TGKeyboardWillChangeFrame", fields = {
             {name = "frame", key = "UIKeyboardFrameEndUserInfoKey", type = "rect"},
             {name = "duration", key = "UIKeyboardAnimationDurationUserInfoKey", type = "double"},
-            {name = "curve", key = "UIKeyboardAnimationCurveUserInfoKey", type = "number", optional = true},
+            {name = "curve", key = "UIKeyboardAnimationCurveUserInfoKey", type = "int64"},
         }},
         {name = "UIKeyboardWillHideNotification", system = true, class = "TGKeyboardWillHide", fields = {
             {name = "frame", key = "UIKeyboardFrameEndUserInfoKey", type = "rect"},
             {name = "duration", key = "UIKeyboardAnimationDurationUserInfoKey", type = "double"},
-            {name = "curve", key = "UIKeyboardAnimationCurveUserInfoKey", type = "number", optional = true},
+            {name = "curve", key = "UIKeyboardAnimationCurveUserInfoKey", type = "int64"},
         }},
         {name = "UIKeyboardWillShowNotification", system = true, class = "TGKeyboardWillShow", fields = {
             {name = "frame", key = "UIKeyboardFrameEndUserInfoKey", type = "rect"},
             {name = "duration", key = "UIKeyboardAnimationDurationUserInfoKey", type = "double"},
-            {name = "curve", key = "UIKeyboardAnimationCurveUserInfoKey", type = "number", optional = true},
+            {name = "curve", key = "UIKeyboardAnimationCurveUserInfoKey", type = "int64"},
         }},
         {name = "AVPlayerItemDidPlayToEndTimeNotification", unsupported = "AVFoundation name, read raw; not modelled yet"},
         {name = "MPMoviePlayerPlaybackDidFinishNotification", unsupported = "MediaPlayer name, read raw; not modelled yet"},

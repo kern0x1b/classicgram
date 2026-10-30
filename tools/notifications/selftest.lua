@@ -41,6 +41,7 @@ expect(header, "+ (void)postObject:(id)object\n\tchatId:(int64_t)chatId", "a pay
 expect(header, "@property (nonatomic, readonly) TDPoll *poll;", "an object field is a typed readonly property")
 expect(header, "@property (nonatomic, readonly) NSString *text;", "an optional string is a typed readonly property")
 expect(header, "@class TDPoll;", "an object class is forward declared")
+expect(header, "extern void TGNotificationCatalogSetFaultHandler(TGNotificationCatalogFaultHandler handler);", "the fault hook is declared")
 expect(header, "@interface TGAlphaDidChangePayload : NSObject", "a payload has its own class")
 expect(header, "+ (id<NSObject>)observeObject:(id)object\n\tqueue:(NSOperationQueue *)queue\n\tblock:(void (^)(TGAlphaDidChangePayload *payload))block;",
     "an observer takes an object filter, a queue and a payload block")
@@ -56,14 +57,19 @@ if source:find("TGApplicationDidBecomeActiveName", 1, true) then raise("a system
 expect(source, "info[@\"chatId\"] = @(chatId);", "a required scalar is boxed into the payload")
 expect(source, "if (text)\n\t\tinfo[@\"action\"] = text;", "an optional field is written only when present")
 expect(source, "info[@\"action\"]", "a field posts under its key")
-expect(source, "payload->_chatId = [TGCatalogValue(TGAlphaDidChangeName, info, @\"chatId\", NSNumber.class, NO) longLongValue];",
+expect(source, "id chatId = TGCatalogValue(TGAlphaDidChangeName, info, @\"chatId\", NSNumber.class, NO, &faulted);",
     "a payload field is read through the checked accessor")
-expect(source, "payload->_text = TGCatalogValue(TGAlphaDidChangeName, info, @\"action\", NSString.class, YES);",
+expect(source, "payload->_chatId = [chatId longLongValue];", "a checked field is converted to its type")
+expect(source, "id text = TGCatalogValue(TGAlphaDidChangeName, info, @\"action\", NSString.class, YES, &faulted);",
     "an optional field may be absent")
-expect(source, "payload->_poll = TGCatalogValue(TGAlphaDidChangeName, info, @\"poll\", TDPoll.class, NO);",
+expect(source, "id poll = TGCatalogValue(TGAlphaDidChangeName, info, @\"poll\", TDPoll.class, NO, &faulted);",
     "an object field is checked against its class")
-expect(source, "[NSException raise:NSInternalInconsistencyException", "a missing or mistyped field is an explicit error")
-expect(source, "block([TGAlphaDidChangePayload catalogPayloadFromInfo:note.userInfo]);", "the block receives the checked payload")
+expect(source, "if (faulted)\n\t\treturn nil;", "a payload with a missing or mistyped field is not built")
+expect(source, "*faulted = YES;", "a fault is recorded for the payload")
+expect(source, "TGCatalogFault(notification, key,", "a fault is reported through the hook")
+expect(source, "void TGNotificationCatalogSetFaultHandler(TGNotificationCatalogFaultHandler handler) {", "the fault hook is set by the app")
+if source:find("NSException", 1, true) then raise("a fault is reported, never raised") end
+expect(source, "if (payload)\n\t\t\tblock(payload);", "the block runs only with a complete payload")
 expect(source, "return [self observeObject:nil queue:nil block:block];", "observe without a queue delivers on the poster's thread")
 expect(source, "return [self observeObject:nil queue:[NSOperationQueue mainQueue] block:block];", "observeOnMainQueue delivers on the main queue")
 expect(source, "block();", "a notification without a payload calls its block with no arguments")
