@@ -29,7 +29,7 @@ function preferences()
             {name = "passcodeLastFailureAt", key = "TGPasscodeLastFailureAt", type = "double", default = 0, durable = true},
             {name = "passcodeLastFailureMonotonic", key = "TGPasscodeLastFailureMonotonic", type = "double", default = 0, durable = true},
             {name = "passcodeLegacyDigest", key = "TGPasscodeDigest", type = "string", durable = true},
-            {name = "accountCurrentSlot", key = "TGAccountCurrentSlot", type = "int", default = 0, durable = true},
+            {name = "accountCurrentSlot", key = "TGAccountCurrentSlot", type = "int", default = 0, durable = true, valid = {0, 1, 2}},
             {name = "lastEnabledProxyId", key = "TGLastEnabledProxyId", type = "int", default = 0},
             {name = "contactsSortByLastSeen", key = "TGContactsSortByLastSeen", type = "bool", default = true},
             {name = "builtinWallpaperName", key = "themeBuiltinWallpaper", type = "string"},
@@ -48,18 +48,18 @@ function preferences()
             {name = "reactionPollVoteSource", key = "TGPollVoteNotificationSource", type = "string", default = "contacts", scope = "account"},
             {name = "reactionNotificationPreview", key = "TGReactionNotificationPreview", type = "bool", default = true, scope = "account"},
             {name = "reactionNotificationSoundId", key = "TGReactionNotificationSoundId", type = "int64", default = 0, scope = "account"},
+            {name = "chatListLayout", key = "TGChatListLayout", type = "string", default = "b", valid = {"a", "b"}},
+            {name = "voicePlaybackRate", key = "TGVoicePlaybackRate", type = "double", default = 1.0, valid = {1.0, 1.5, 2.0}},
+            {name = "messageFontSize", key = "messageFontSize", type = "double", default = 16, valid = {14, 15, 16, 17, 19, 23, 26}},
+            {name = "stickersSuggestMode", key = "TGStickerSuggestMode", type = "int", default = 0, valid = {0, 1, 2}},
+            {name = "notificationToneId", key = "TGNotificationToneId", type = "int64", default = -1, scope = "account", valid = {-1, 0, 3, 4, 5, 6, 7, 8, 9}},
         },
     }
 end
 
 function exceptions()
     return {
-        {key = "TGChatListLayout", files = {"src/Utilities/TGPreferenceFlags.m"}, reason = "validated enum: a stored value outside a and b falls back to b"},
-        {key = "TGVoicePlaybackRate", files = {"src/Utilities/TGPreferenceFlags.m"}, reason = "a stored rate of zero or less falls back to 1.0"},
         {key = "TGStoriesEnabled", files = {"src/Utilities/TGPreferenceFlags.m"}, reason = "the never-set default is the device tier, decided at runtime"},
-        {key = "TGStickerSuggestMode", files = {"src/Services/TGStickerCatalogService.m", "src/Screens/Stickers/TGStickersViewController+Actions.m", "src/Screens/Stickers/TGStickersViewController+Loading.m"}, reason = "validated enum: an out-of-range value falls back to all, and the screen writes all on first read"},
-        {key = "messageFontSize", files = {"src/Theme/TGTheme.m"}, reason = "clamped to the font size table; a non-positive stored value falls back to the default size"},
-        {key = "TGNotificationToneId", files = {"src/Storage/TGNotificationManager.m"}, reason = "validated against the built-in tones: an unknown value falls back to the system tone, and an unknown tone is removed on set"},
         {key = "TGStoryReactionSource", files = {"src/Screens/Stories/TGStorySettingsViewController.m", "src/TDLibClient/TGClient+Notifications.m"}, reason = "never-set means all in story settings and contacts in the notification draft; one stored key cannot carry both defaults"},
         {key = "TGChatScrollPositions", files = {"src/Screens/ChatList/TGChatListViewController+Search.m", "src/Screens/Chat/TGChatViewController+Data.m"}, reason = "a dictionary of chat positions keyed by chat id, read by the chat list and written by the chat"},
         {key = "TGSearchRecentPeers", files = {"src/Screens/Search/TGSearchViewController.m", "src/Screens/Search/TGSearchViewController+Searching.m"}, reason = "an array of recent peer records"},

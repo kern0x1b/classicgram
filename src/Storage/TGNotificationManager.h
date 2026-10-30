@@ -21,11 +21,6 @@ extern NSString *const TGNotificationManagerChatIdKey;
 - (int64_t)chatIdForLocalNotification:(UILocalNotification *)notification;
 - (int64_t)threadIdForLocalNotification:(UILocalNotification *)notification;
 
-+ (NSArray *)builtInToneIds;
-+ (NSArray *)builtInToneNames;
-+ (long long)selectedToneId;
-+ (void)setSelectedToneId:(long long)toneId;
-+ (NSString *)nameForToneId:(long long)toneId;
 + (void)previewToneId:(long long)toneId;
 
 @end

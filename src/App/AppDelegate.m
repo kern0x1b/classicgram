@@ -40,6 +40,7 @@
 #import "TDLib.h"
 #import "TGTheme.h"
 #import "TGSnackbar.h"
+#import "TGPreferenceFaultNotice.h"
 #import "TGChatListHelpers.h"
 #import "TGChatCell.h"
 #import "TGChatCellWidths.h"
@@ -615,11 +616,67 @@ static void TGWatchForIncomingCalls(void) {
 	[TGSystemCall install];
 }
 
+- (void)showAccountSlotErrorUI {
+	UIViewController *controller = [[UIViewController alloc] init];
+	controller.view.backgroundColor = [UIColor whiteColor];
+	CGFloat width = CGRectGetWidth(self.window.bounds) - 48.0f;
+	UILabel *label = [[UILabel alloc] initWithFrame:CGRectMake(24.0f, 120.0f, width, 120.0f)];
+	label.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+	label.backgroundColor = [UIColor clearColor];
+	label.numberOfLines = 0;
+	label.textAlignment = NSTextAlignmentCenter;
+	label.text = TGStr_Account_SlotInvalid();
+	[controller.view addSubview:label];
+	UIButton *button = [TGIcons actionButtonWithTitle:TGStr_Account_ResetSelection()
+		kind:TGActionButtonKindNeutral
+		target:self
+		action:@selector(resetAccountSlotSelection)];
+	button.frame = CGRectMake(24.0f, 260.0f, width, 44.0f);
+	button.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+	[controller.view addSubview:button];
+	self.window.rootViewController = controller;
+	[self.window makeKeyAndVisible];
+}
+
+- (void)resetAccountSlotSelection {
+	if (![[TGAccountManager shared] recoverSlotSelection])
+		return;
+	[self continueLaunchAfterSlotRecovery];
+}
+
+- (void)continueLaunchAfterSlotRecovery {
+	TGAccountManager *accounts = [TGAccountManager shared];
+	[accounts prepareForLaunch];
+	[[TGChatHistoryCache shared] setAccountScope:[TGAccountManager scopeForSlot:accounts.currentSlot]];
+	[TGDiskCache releaseDatabaseProtectionAtPath:[TGDiskCache databaseDirectory]];
+	self.window.rootViewController = nil;
+	self.window = nil;
+	[self buildWindowAndInitialUI];
+	if (TGSafeMode)
+		TGTDLibStartDeferred = YES;
+	else
+		[self scheduleTDLibStart];
+}
+
+- (void)scheduleTDLibStart {
+	TGTDLibStartPending = YES;
+	[[NSNotificationCenter defaultCenter] addObserverForName:TGChatListFirstLayoutCommittedNotification
+													  object:nil
+													   queue:nil
+												  usingBlock:^(NSNotification *__unused note) {
+													  [self startTDLibAfterFirstLayout];
+												  }];
+}
+
 - (void)buildWindowAndInitialUI {
 	if (self.window)
 		return;
 	self.window = [[UIWindow alloc] initWithFrame:[[UIScreen mainScreen] bounds]];
 	TGMarkLaunchStage(@"window created");
+	if ([TGAccountManager shared].slotError) {
+		[self showAccountSlotErrorUI];
+		return;
+	}
 	[TGLocalization shared];
 	TGAuthState knownState = [TGClient shared].authState;
 	BOOL wasSignedIn = [TGPreferences wasSignedIn];
@@ -649,6 +706,13 @@ static void TGWatchForIncomingCalls(void) {
 - (BOOL)application:(UIApplication *)application
 	didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
 	TGMarkLaunchStage(@"didFinishLaunching");
+	[TGPreferenceFaultNotice setPresenter:^BOOL(NSString *text) {
+		UIView *host = [UIApplication sharedApplication].keyWindow.rootViewController.view;
+		if (!host)
+			return NO;
+		[TGSnackbar showInView:host text:text seconds:3 onCommit:nil];
+		return YES;
+	}];
 	[[TGPasscodeLock shared] prefetchRecordInBackground];
 	TGInstallCrashLogging();
 	BOOL isBackgroundLaunch = application.applicationState == UIApplicationStateBackground;
@@ -735,25 +799,23 @@ static void TGWatchForIncomingCalls(void) {
 			}
 		});
 
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(4.0 * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{
-			[TGDiskCache sweep];
-		});
+	if (!accounts.slotError)
+		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(4.0 * NSEC_PER_SEC)),
+			dispatch_get_main_queue(), ^{
+				[TGDiskCache sweep];
+			});
 
-	if (TGSafeMode) {
+	if (accounts.slotError) {
+		NSLog(@"TDLib not started: no account is opened");
+	} else if (TGSafeMode) {
 		TGTDLibStartDeferred = YES;
 		NSLog(@"TDLib start deferred: state=%d safeMode=1",
 			(int)application.applicationState);
 	} else {
-		TGTDLibStartPending = YES;
-		[[NSNotificationCenter defaultCenter] addObserverForName:TGChatListFirstLayoutCommittedNotification
-														  object:nil
-														   queue:nil
-													  usingBlock:^(NSNotification *__unused note) {
-														  [self startTDLibAfterFirstLayout];
-													  }];
+		[self scheduleTDLibStart];
 	}
-	[TGDiskCache releaseDatabaseProtectionAtPath:databaseDirectory];
+	if (!accounts.slotError)
+		[TGDiskCache releaseDatabaseProtectionAtPath:databaseDirectory];
 
 	UILocalNotification *launchNotification =
 		launchOptions[UIApplicationLaunchOptionsLocalNotificationKey];
@@ -905,6 +967,7 @@ static void TGWatchForIncomingCalls(void) {
 	[[TGPasscodeLock shared] applicationDidBecomeActive];
 	[[TGNotificationManager shared] applicationDidBecomeActive];
 	[self openPendingNotificationChat];
+	[TGPreferenceFaultNotice presentPending];
 
 	if (TGTDLibStartDeferred) {
 		TGTDLibStartDeferred = NO;

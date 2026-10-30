@@ -5,6 +5,7 @@
 #import "TGGroupedMetrics.h"
 #import "TGHexColour.h"
 #import "TGLocalization.h"
+#import "TGMessageFontSize.h"
 
 #import <objc/runtime.h>
 #import "TGThemeGeometry.h"
@@ -119,8 +120,6 @@ static const char kTGStyleGenerationKey = 0;
 
 @end
 
-static NSString *const kFontKey = @"messageFontSize";
-
 @implementation TGTheme {
 	UIImage *_wallpaper;
 	NSUInteger _styleGeneration;
@@ -135,16 +134,11 @@ static NSString *const kFontKey = @"messageFontSize";
 }
 
 + (NSArray *)messageFontSizes {
-	static NSArray *sizes = nil;
-	static dispatch_once_t once;
-	dispatch_once(&once, ^{
-		sizes = @[ @14.0f, @15.0f, @16.0f, @17.0f, @19.0f, @23.0f, @26.0f ];
-	});
-	return sizes;
+	return [TGMessageFontSize sizes];
 }
 
 + (CGFloat)defaultMessageFontSize {
-	return 16.0f;
+	return [TGMessageFontSize defaultSize];
 }
 
 + (UIColor *)folderTagColourForColourId:(NSInteger)colourId {
@@ -156,12 +150,7 @@ static NSString *const kFontKey = @"messageFontSize";
 }
 
 - (CGFloat)messageFontSize {
-	CGFloat stored = [NSUserDefaults.standardUserDefaults floatForKey:kFontKey];
-	if (stored <= 0)
-		return [TGTheme defaultMessageFontSize];
-	NSArray *sizes = [TGTheme messageFontSizes];
-	return MAX([sizes.firstObject floatValue],
-		MIN([sizes.lastObject floatValue], stored));
+	return [TGMessageFontSize storedSize];
 }
 
 - (NSUInteger)messageFontStep {
@@ -176,8 +165,6 @@ static NSString *const kFontKey = @"messageFontSize";
 
 - (void)setMessageFontStep:(NSUInteger)step {
 	NSArray *sizes = [TGTheme messageFontSizes];
-	if (step >= sizes.count)
-		step = sizes.count - 1;
 	self.messageFontSize = [sizes[step] floatValue];
 }
 
@@ -187,8 +174,7 @@ static NSString *const kFontKey = @"messageFontSize";
 }
 
 - (void)setMessageFontSize:(CGFloat)size {
-	[NSUserDefaults.standardUserDefaults setFloat:size forKey:kFontKey];
-	[NSUserDefaults.standardUserDefaults synchronize];
+	[TGMessageFontSize setSize:size];
 	[self noteStyleChanged];
 	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
 	[centre postNotificationName:TGThemeChangedNotification object:nil];

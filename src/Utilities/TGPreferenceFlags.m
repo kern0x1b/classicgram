@@ -1,14 +1,14 @@
 #import "TGPreferenceFlags.h"
 #import "TGDevice.h"
 #import "TGLocalization.h"
+#import "TGPreferenceFaultNotice.h"
+#import "TGPreferences.h"
 #import "TGStrings.h"
 
 NSString *const TGPreferenceChatListLayoutChangedNotification =
 	@"TGPreferenceChatListLayoutChanged";
 
 static NSString *const TGPreferenceStoriesEnabledKey = @"TGStoriesEnabled";
-static NSString *const TGPreferenceChatListLayoutKey = @"TGChatListLayout";
-static NSString *const TGPreferenceVoicePlaybackRateKey = @"TGVoicePlaybackRate";
 
 @implementation TGPreferenceFlags
 
@@ -42,11 +42,13 @@ static NSString *const TGPreferenceVoicePlaybackRateKey = @"TGVoicePlaybackRate"
 }
 
 + (NSString *)chatListLayout {
-	NSString *stored = [[NSUserDefaults standardUserDefaults]
-		objectForKey:TGPreferenceChatListLayoutKey];
-	if ([stored isKindOfClass:[NSString class]] && [[TGPreferenceFlags chatListLayouts] containsObject:stored])
-		return stored;
-	return @"b";
+	NSError *error = nil;
+	NSString *layout = [TGPreferences chatListLayoutWithError:&error];
+	if (!error)
+		return layout;
+	if ([TGPreferences resetChatListLayoutAfterFault:error])
+		[TGPreferenceFaultNotice reportResetOfSetting:TGStr_Settings_ChatList()];
+	return [TGPreferences chatListLayoutWithError:NULL];
 }
 
 + (BOOL)chatListShowsFolderChooser {
@@ -58,33 +60,29 @@ static NSString *const TGPreferenceVoicePlaybackRateKey = @"TGVoicePlaybackRate"
 	NSUInteger index = [[TGPreferenceFlags chatListLayouts]
 		indexOfObject:[TGPreferenceFlags chatListLayout]];
 	if (index == NSNotFound)
-		index = 1;
+		return nil;
 	return [TGPreferenceFlags chatListLayoutTitles][index];
 }
 
 + (void)setChatListLayout:(NSString *)layout {
-	if (![[TGPreferenceFlags chatListLayouts] containsObject:layout])
-		return;
-	[[NSUserDefaults standardUserDefaults] setObject:layout
-											  forKey:TGPreferenceChatListLayoutKey];
-	[[NSUserDefaults standardUserDefaults] synchronize];
+	[TGPreferences setChatListLayout:layout];
 	[[NSNotificationCenter defaultCenter]
 		postNotificationName:TGPreferenceChatListLayoutChangedNotification
 					  object:nil];
 }
 
 + (float)voicePlaybackRate {
-	NSNumber *stored = [[NSUserDefaults standardUserDefaults]
-		objectForKey:TGPreferenceVoicePlaybackRateKey];
-	if (![stored isKindOfClass:[NSNumber class]])
-		return 1.0f;
-	float rate = [stored floatValue];
-	return rate > 0.0f ? rate : 1.0f;
+	NSError *error = nil;
+	double rate = [TGPreferences voicePlaybackRateWithError:&error];
+	if (!error)
+		return (float)rate;
+	if ([TGPreferences resetVoicePlaybackRateAfterFault:error])
+		[TGPreferenceFaultNotice reportResetOfSetting:TGStr_Music_PlaybackSpeed()];
+	return (float)[TGPreferences voicePlaybackRateWithError:NULL];
 }
 
 + (void)setVoicePlaybackRate:(float)rate {
-	[[NSUserDefaults standardUserDefaults] setFloat:rate forKey:TGPreferenceVoicePlaybackRateKey];
-	[[NSUserDefaults standardUserDefaults] synchronize];
+	[TGPreferences setVoicePlaybackRate:rate];
 }
 
 @end

@@ -22,6 +22,7 @@ static NSString *const TGAccountRecordsKey = @"TGAccountRecords";
 @interface TGAccountManager ()
 @property (nonatomic, strong) NSMutableArray *records;
 @property (nonatomic, assign) NSInteger currentSlot;
+@property (nonatomic, strong) NSError *slotError;
 @property (nonatomic, assign) BOOL switching;
 @property (nonatomic, assign) BOOL addingAccount;
 @property (nonatomic, assign) NSInteger slotBeforeAdding;
@@ -60,9 +61,10 @@ static NSString *const TGAccountRecordsKey = @"TGAccountRecords";
 	self.slotBeforeAdding = -1;
 	self.slotAwaitingSignOut = -1;
 	self.slotToResumeAfterSignOut = -1;
-	self.currentSlot = [TGPreferences accountCurrentSlot];
-	if (self.currentSlot < 0 || self.currentSlot >= kAccountSlotLimit)
-		self.currentSlot = 0;
+	NSError *slotError = nil;
+	NSInteger slot = [TGPreferences accountCurrentSlotWithError:&slotError];
+	self.slotError = slotError;
+	self.currentSlot = slotError ? -1 : slot;
 
 	self.records = [NSMutableArray array];
 	id stored = [defaults arrayForKey:TGAccountRecordsKey];
@@ -86,7 +88,8 @@ static NSString *const TGAccountRecordsKey = @"TGAccountRecords";
 - (void)saveWithoutFlush {
 	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
 	[defaults setObject:[self.records copy] forKey:TGAccountRecordsKey];
-	[TGPreferences setAccountCurrentSlot:self.currentSlot];
+	if (!self.slotError)
+		[TGPreferences setAccountCurrentSlot:self.currentSlot];
 }
 
 - (void)save {
@@ -147,6 +150,10 @@ static NSString *const TGAccountRecordsKey = @"TGAccountRecords";
 #pragma mark - launch
 
 - (void)prepareForLaunch {
+	if (self.slotError) {
+		NSLog(@"TGAccountManager: no account is opened, the saved account slot is not valid");
+		return;
+	}
 	[TGDiskCache setAccountScope:[TGAccountManager scopeForSlot:self.currentSlot]];
 	if ([TGPreferences wasSignedIn])
 		[self recordForSlot:self.currentSlot create:YES];
@@ -155,10 +162,21 @@ static NSString *const TGAccountRecordsKey = @"TGAccountRecords";
 		(long)self.currentSlot, (unsigned long)self.records.count);
 }
 
+- (BOOL)recoverSlotSelection {
+	if (!self.slotError)
+		return NO;
+	[TGPreferences setAccountCurrentSlot:0];
+	self.slotError = nil;
+	self.currentSlot = 0;
+	return YES;
+}
+
 - (void)saveIfChanged {
+	if (self.slotError)
+		return;
 	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
 	if ([[defaults arrayForKey:TGAccountRecordsKey] isEqualToArray:self.records] &&
-		[TGPreferences accountCurrentSlot] == self.currentSlot)
+		[TGPreferences accountCurrentSlotWithError:NULL] == self.currentSlot)
 		return;
 	[self save];
 }

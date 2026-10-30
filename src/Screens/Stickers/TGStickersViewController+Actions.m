@@ -192,8 +192,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 }
 
 - (void)applySuggestMode:(TGStickerSuggestMode)mode {
-	[[NSUserDefaults standardUserDefaults] setInteger:mode forKey:TGStickerSuggestModeKey];
-	[[NSUserDefaults standardUserDefaults] synchronize];
+	[TGPreferences setStickersSuggestMode:mode];
 	[self refreshScreen];
 }
 
