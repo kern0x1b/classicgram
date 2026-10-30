@@ -1,4 +1,5 @@
 #import "TGChatDerivation.h"
+#import "TGNotificationCatalog.h"
 #import "TGClient+ChatStore.h"
 #import "TGFloodWaitNotice.h"
 #import "TGClient+MessageContent.h"
@@ -1334,19 +1335,13 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 		self.authState != TGAuthStateWaitPassword &&
 		self.authState != TGAuthStateWaitRegistration)
 		return;
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGClientErrorNotification
-					  object:self
-					userInfo:@{TGClientErrorMessageKey : TGAuthErrorMessage(msg)}];
+	[TGClientError postObject:self message:TGAuthErrorMessage(msg) resetsLocalData:NO];
 }
 
 - (void)reportDatabaseKeyError:(TGDatabaseEncryptionKeyError)error {
-	NSDictionary *info = @{TGClientErrorMessageKey : TGDatabaseEncryptionKeyErrorMessage(error),
-		TGClientErrorResetsLocalDataKey : @(error == TGDatabaseEncryptionKeyErrorWrongKey)};
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGClientErrorNotification
-					  object:self
-					userInfo:info];
+	[TGClientError postObject:self
+		message:TGDatabaseEncryptionKeyErrorMessage(error)
+		resetsLocalData:(error == TGDatabaseEncryptionKeyErrorWrongKey)];
 }
 
 - (void)handleAuthState:(TDAuthorizationState *)state {
@@ -1366,10 +1361,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			NSString *message = supportEmail.length
 				? TGStr_Login_PremiumPurchaseRequiredWithEmail(supportEmail)
 				: TGStr_Login_PremiumPurchaseRequired();
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGClientErrorNotification
-							  object:self
-							userInfo:@{TGClientErrorMessageKey : message}];
+			[TGClientError postObject:self message:message resetsLocalData:NO];
 			[self tdLogOutWithCompletion:nil];
 			return;
 		}

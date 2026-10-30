@@ -65,10 +65,6 @@ extern NSString *const TGFileStateFileIdKey;
 extern NSString *const TGAuthStateDidChangeNotification;
 extern NSString *const TGAuthStateKey;
 
-extern NSString *const TGClientErrorNotification;
-extern NSString *const TGClientErrorMessageKey;
-extern NSString *const TGClientErrorResetsLocalDataKey;
-
 extern NSString *const TGChatsDidChangeNotification;
 extern NSString *const TGArchivedChatsDidChangeNotification;
 

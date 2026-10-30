@@ -1,5 +1,5 @@
 src/App/AppDelegate+DebugHarness.m 2 0
-src/App/AppDelegate.m 8 5
+src/App/AppDelegate.m 7 3
 src/App/RootViewController.m 8 0
 src/Calls/TGCall.m 7 0
 src/Calls/TGSystemCall.m 3 0
@@ -76,7 +76,7 @@ src/TDLibClient/TGClient+Privacy.m 2 0
 src/TDLibClient/TGClient+Reactions.m 1 0
 src/TDLibClient/TGClient+SavedMessages.m 1 0
 src/TDLibClient/TGClient+Stories.m 1 0
-src/TDLibClient/TGClient+UpdateHandling.m 57 0
+src/TDLibClient/TGClient+UpdateHandling.m 54 0
 src/TDLibClient/TGClient+UserStatus.m 2 0
 src/TDLibClient/TGClient.m 2 0
 src/Theme/TGTheme.m 3 0
