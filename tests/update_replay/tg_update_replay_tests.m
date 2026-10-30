@@ -322,25 +322,36 @@ static TGTestOutcome TGUpdateReplaySupergroupReplaceKeepsTheCarriedRawJSON(void)
 static TGTestOutcome TGUpdateReplayMalformedChatUpdatesAreReported(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	NSArray<NSString *> *lines = TGReplayFixture(@"malformed_chat_updates");
+	NSArray<NSString *> *names = @[
+		@"TGChatActionBarDidChangeNotification",
+		@"TGChatMemberDidChangeNotification",
+		@"TGChatOnlineMemberCountDidChangeNotification",
+		@"TGChatPendingJoinRequestsDidChangeNotification",
+		@"TGChatSlowModeDelayDidChangeNotification",
+	];
 	__block NSMutableArray<NSString *> *decodeFaults = [NSMutableArray array];
+	__block NSUInteger posts = 0;
+	TGClient *client = TGReplayNewClient();
+	TGReplayApply(client, TGReplayFixture(@"login"), TGReplayInsertThroughHandler,
+		TGUpdateReplayChatIds(), TGUpdateReplayUserIds(), &outcome);
 	TGNotificationCatalogSetFaultHandler(^(TGNotificationCatalogFaultKind kind, NSString *notification, NSString *field, NSString *reason) {
 		if (kind == TGNotificationCatalogFaultDecode)
 			[decodeFaults addObject:notification];
 	});
-	TGClient *client = TGReplayNewClient();
-	TGReplayApply(client, TGReplayFixture(@"login"), TGReplayInsertThroughHandler,
-		TGUpdateReplayChatIds(), TGUpdateReplayUserIds(), &outcome);
-	TGTestExpectEqualInteger(&outcome, TGUpdateReplayPostsDuring(@"TGChatActionBarDidChangeNotification", lines, client, &outcome), 0,
-		"a malformed updateChatActionBar posts nothing");
-	TGTestExpectEqualInteger(&outcome, TGUpdateReplayPostsDuring(@"TGChatMemberDidChangeNotification", lines, client, &outcome), 0,
-		"a malformed updateChatMember posts nothing");
+	NSMutableArray *tokens = [NSMutableArray array];
+	for (NSString *name in names)
+		[tokens addObject:[[NSNotificationCenter defaultCenter] addObserverForName:name object:nil queue:nil
+			usingBlock:^(NSNotification *note) {
+				posts++;
+			}]];
+	TGReplayApply(client, lines, TGReplayInsertThroughHandler, TGUpdateReplayChatIds(), TGUpdateReplayUserIds(), &outcome);
+	for (id token in tokens)
+		[[NSNotificationCenter defaultCenter] removeObserver:token];
 	TGNotificationCatalogSetFaultHandler(nil);
-	TGTestExpectEqualInteger(&outcome, [decodeFaults count], 4,
-		"each malformed update is reported as a decode fault on every replay of the fixture");
-	TGTestExpectTrue(&outcome, [decodeFaults containsObject:@"TGChatActionBarDidChangeNotification"],
-		"the malformed action bar is reported under its notification");
-	TGTestExpectTrue(&outcome, [decodeFaults containsObject:@"TGChatMemberDidChangeNotification"],
-		"the malformed member update is reported under its notification");
+	TGTestExpectEqualInteger(&outcome, posts, 0, "a malformed chat update posts nothing");
+	TGTestExpectEqualInteger(&outcome, [decodeFaults count], names.count, "each malformed chat update is reported once as a decode fault");
+	for (NSString *name in names)
+		TGTestExpectTrue(&outcome, [decodeFaults containsObject:name], "a malformed update is reported under its own notification");
 	return outcome;
 }
 

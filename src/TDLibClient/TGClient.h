@@ -44,14 +44,6 @@ extern NSString *const TGMessageInteractionInfoDidChangeNotification;
 
 extern NSString *const TGChatUnreadMentionsDidChangeNotification;
 extern NSString *const TGChatUnreadReactionsDidChangeNotification;
-extern NSString *const TGChatOnlineMemberCountDidChangeNotification;
-extern NSString *const TGChatOnlineMemberCountKey;
-
-extern NSString *const TGChatSlowModeDelayDidChangeNotification;
-extern NSString *const TGChatSlowModeDelayKey;
-
-extern NSString *const TGChatPendingJoinRequestsDidChangeNotification;
-extern NSString *const TGChatPendingJoinRequestsCountKey;
 
 extern NSString *const TGFileStateDidChangeNotification;
 extern NSString *const TGFileStateFileIdKey;

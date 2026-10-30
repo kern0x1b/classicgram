@@ -55,10 +55,12 @@ function entries()
         }},
         {name = "TGChatNotificationSettingsDidChangeNotification"},
         {name = "TGChatOnlineMemberCountDidChangeNotification", fields = {
+            {name = "chatId", type = "int64"},
             {name = "onlineMemberCount", type = "int32"},
         }},
         {name = "TGChatPendingJoinRequestsDidChangeNotification", fields = {
-            {name = "pendingJoinRequestsCount", type = "int32"},
+            {name = "chatId", type = "int64"},
+            {name = "pendingJoinRequests", type = "object", class = "TDChatJoinRequestsInfo", header = "TDChatJoinRequestsInfo.h", optional = true},
         }},
         {name = "TGChatPermissionsDidChangeNotification"},
         {name = "TGChatPinnedMessagesDidChangeNotification"},
@@ -68,6 +70,7 @@ function entries()
         }},
         {name = "TGChatReadOutboxDidChangeNotification"},
         {name = "TGChatSlowModeDelayDidChangeNotification", fields = {
+            {name = "chatId", type = "int64"},
             {name = "slowModeDelay", type = "int32"},
         }},
         {name = "TGChatThemeDidChangeNotification"},
