@@ -30,8 +30,11 @@
       "required": ["title"],
       "props": {
         "title": "text",
+        "subtitle": "text",
         "detail": "text",
-        "accessory": "enum:none|disclosure|switch|checkmark",
+        "userId": "number",
+        "chatId": "number",
+        "accessory": "enum:none|disclosure|switch|checkmark|avatar",
         "value": "bool",
         "destructive": "bool",
         "onPress": "event:none",

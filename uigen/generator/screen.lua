@@ -17,7 +17,7 @@ local FLATLIST_PROPS = {data = true, keyExtractor = true}
 local KEY_FORMATS = {text = "%@", int = "%lld", int64 = "%lld"}
 local ROW_PROPS = {
     TextInput = {value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, when = true},
-    Cell = {title = true, accessory = true, value = true, detail = true, onValueChange = true, destructive = true, onPress = true, when = true},
+    Cell = {title = true, subtitle = true, accessory = true, value = true, detail = true, userId = true, chatId = true, onValueChange = true, destructive = true, onPress = true, when = true},
     Map = {height = true, latitude = true, longitude = true, onPress = true, when = true},
 }
 local COMPLETION = {label = "completion", type = "void (^)(NSError *error)", name = "completion"}
@@ -282,6 +282,10 @@ local function text_value(node, ctx, what)
 end
 
 local function cell_row(ctx, id, props)
+    local avatar = props.accessory and props.accessory.kind == "string" and props.accessory.value == "avatar"
+    if not avatar and (props.subtitle or props.userId or props.chatId) then
+        fail("subtitle, userId and chatId are for an avatar Cell")
+    end
     local title = text_value(required(props, "title", "Cell"), ctx, "Cell title")
     if props.accessory and props.accessory.kind == "string" and props.accessory.value == "switch" then
         local value = required(props, "value", "Cell")
@@ -295,6 +299,17 @@ local function cell_row(ctx, id, props)
         local detail = props.detail and expression(props.detail, ctx) or "nil"
         local action = event_block(required(props, "onPress", "Cell"), ctx)
         return "[UGTableRow disclosureRowWithIdentifier:" .. id .. " title:" .. title .. " detail:" .. detail .. " action:" .. action .. "]"
+    end
+    if avatar then
+        local subtitle = props.subtitle and text_value(props.subtitle, ctx, "Cell subtitle") or "nil"
+        local action = event_block(required(props, "onPress", "Cell"), ctx)
+        if props.userId and not props.chatId then
+            return "[UGTableRow avatarRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:" .. subtitle .. " userId:" .. expression(props.userId, ctx) .. " action:" .. action .. "]"
+        end
+        if props.chatId and not props.userId then
+            return "[UGTableRow chatAvatarRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:" .. subtitle .. " chatId:" .. expression(props.chatId, ctx) .. " action:" .. action .. "]"
+        end
+        fail("an avatar Cell takes exactly one of userId and chatId")
     end
     if props.accessory and props.accessory.kind == "string" and props.accessory.value == "checkmark" then
         local checked = expression(required(props, "value", "Cell"), ctx)

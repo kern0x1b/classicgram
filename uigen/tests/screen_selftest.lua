@@ -223,6 +223,18 @@ expect_has(close_friends_files["UGCloseFriendsController.m"], "for (id<UGCloseFr
 expect_has(close_friends_files["UGCloseFriendsBridge.h"], "- (void)commit:(void (^)(NSError *error))completion;", "a save with no fields takes only its completion")
 expect_has(close_friends_files["UGCloseFriendsController.m"], "[self.bridge commit:^(NSError *error) {", "a save with no fields calls its bridge method with the completion")
 
+local avatar_row = '<Cell title={item.title} subtitle={item.key} accessory="avatar" userId={item.userId} onPress={{select: true}} />'
+local avatar_report, avatar_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', avatar_row))
+expect(#avatar_report.errors == 0, "an avatar row passes the checker", table.concat(avatar_report.errors, "; "))
+expect_has(avatar_emit()["UGBusinessLocationController.m"], [=[[section1 addRow:[UGTableRow avatarRowWithIdentifier:[NSString stringWithFormat:@"section1_%lld", (long long)item.userId] title:item.title subtitle:item.key userId:item.userId action:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }]];]=], "an avatar row takes its subtitle and user id")
+local chat_report, chat_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} accessory="avatar" chatId={item.userId} onPress={{select: true}} />'))
+expect(#chat_report.errors == 0, "a chat avatar row passes the checker", table.concat(chat_report.errors, "; "))
+expect_has(chat_emit()["UGBusinessLocationController.m"], "chatAvatarRowWithIdentifier:", "an avatar row bound to a chat id is a chat avatar row")
+local both_report, both_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} accessory="avatar" userId={item.userId} chatId={item.userId} onPress={{select: true}} />'))
+expect(#both_report.errors == 0 and refused(both_emit), "an avatar row with both a user and a chat id is refused by the emitter")
+local stray_report, stray_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} subtitle={item.key} accessory="disclosure" onPress={delegate.tapRow} />'))
+expect(#stray_report.errors == 0 and refused(stray_emit), "a subtitle on a cell that is not an avatar is refused by the emitter")
+
 io.write(string.format("screen self-test: %d checks, %d failures\n", checks, failures))
 if failures > 0 then
     raise("screen self-test failed")
