@@ -128,12 +128,15 @@ local function write_json(node, depth, compact)
     return node.raw
 end
 
+local function optional_object(field)
+    local info = model.parse_type(field.type)
+    return info.depth == 0 and info.kind == "Object"
+end
+
 local function zero_node(field)
     local info = model.parse_type(field.type)
     if info.depth > 0 then
         return {kind = "array", items = {}}
-    elseif info.kind == "Object" then
-        return {kind = "literal", raw = "null"}
     elseif info.kind == "Int64" then
         return {kind = "string", raw = '"0"'}
     elseif info.kind == "String" or info.kind == "Bytes" then
@@ -177,23 +180,25 @@ local function visit(node, constructors, fill, report, where)
         report(string.format("%s: unknown constructor %s", where, name))
     elseif ctor then
         local allowed = {["@type"] = true}
+        local optional = {}
         for _, field in ipairs(ctor.fields) do
             allowed[field.name] = true
+            optional[field.name] = optional_object(field)
         end
         local kept = {}
         for _, entry in ipairs(node.entries) do
-            if allowed[entry.name] then
-                table.insert(kept, entry)
-            else
+            if not allowed[entry.name] then
                 report(string.format("%s: %s has no field %s", where, name, entry.name))
                 if not fill then
                     table.insert(kept, entry)
                 end
+            elseif not (fill and optional[entry.name] and entry.value.kind == "literal" and entry.value.raw == "null") then
+                table.insert(kept, entry)
             end
         end
         node.entries = kept
         for _, field in ipairs(ctor.fields) do
-            if not entry_of(node, field.name) then
+            if not entry_of(node, field.name) and not optional_object(field) then
                 report(string.format("%s: %s is missing field %s", where, name, field.name))
                 if fill then
                     table.insert(node.entries, {name = field.name, value = zero_node(field)})
@@ -229,6 +234,7 @@ local function process(fill)
     local root = path.directory(path.directory(os.scriptdir()))
     local constructors = constructors_of(root)
     local problems = {}
+    local changed = 0
     local function report(message)
         table.insert(problems, message)
     end
@@ -252,19 +258,20 @@ local function process(fill)
             local rewritten = is_lines and table.concat(out, "\n") .. "\n" or out[1] .. "\n"
             if rewritten ~= text then
                 io.writefile(file, rewritten)
+                changed = changed + 1
             end
         end
     end
-    return problems
+    return problems, changed
 end
 
 function main(mode)
     if mode == "--fill" then
-        local problems = process(true)
+        local problems, changed = process(true)
         for _, problem in ipairs(problems) do
             print(problem)
         end
-        print(string.format("fixtures: %d changes applied", #problems))
+        print(string.format("fixtures: %d files rewritten, %d problems fixed", changed, #problems))
         return
     end
     if mode ~= "--check" then

@@ -81,8 +81,10 @@ TGTestOutcome TGFlattenChatListTestChatListIdFromTDReadsUpdates(void) {
 		"an unrecognised chat list is not read as TGChatListMain");
 	TGTestExpectTrue(&outcome, !TGChatListIdFromTD([TDChatList objectWithJSON:nil], &listId),
 		"a nil chat list is not read as TGChatListMain");
-	TGTestExpectEqualInteger(&outcome, [[TGDecodeFault recentFaults] count], 2,
-		"each unreadable chat list is reported as a decode fault");
+	TGTestExpectEqualInteger(&outcome, [[TGDecodeFault recentFaults] count], 1,
+		"unreadable chat lists share one fault record, as they report the same type and reason");
+	TGTestExpectEqualInteger(&outcome, [[TGDecodeFault recentFaults] firstObject].count, 2,
+		"each unreadable chat list is counted as a decode fault");
 	[TGDecodeFault clear];
 
 	return outcome;

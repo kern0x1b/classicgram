@@ -23,10 +23,8 @@
           "@type": "stickerFormatTgs"
         },
         "full_type": {
-          "@type": "stickerFullTypeRegular",
-          "premium_animation": null
+          "@type": "stickerFullTypeRegular"
         },
-        "thumbnail": null,
         "sticker": {
           "@type": "file",
           "id": 1013,
@@ -55,14 +53,10 @@
       },
       "sticker_width": 512,
       "sticker_height": 512,
-      "fitzpatrick_type": 0,
-      "sound": null
+      "fitzpatrick_type": 0
     },
     "emoji": "👍"
   },
-  "receiver_id": null,
-  "sending_state": null,
-  "scheduling_state": null,
   "is_pinned": false,
   "is_from_offline": false,
   "can_be_saved": false,
@@ -73,19 +67,10 @@
   "contains_unread_mention": false,
   "contains_unread_poll_votes": false,
   "edit_date": 0,
-  "forward_info": null,
-  "import_info": null,
-  "interaction_info": null,
   "unread_reactions": [],
-  "fact_check": null,
-  "suggested_post_info": null,
-  "reply_to": null,
-  "topic_id": null,
-  "self_destruct_type": null,
   "self_destruct_in": 0,
   "auto_delete_in": 0,
   "via_bot_user_id": 0,
-  "guest_bot_caller_id": null,
   "sender_business_bot_user_id": 0,
   "sender_boost_count": 0,
   "sender_tag": "",
@@ -93,10 +78,7 @@
   "author_signature": "",
   "media_album_id": "0",
   "effect_id": "0",
-  "restriction_info": null,
   "summary_language_code": "",
-  "ephemeral_content": null,
-  "reply_markup": null,
   "ephemeral_message_id": 0,
   "chat_instance": "0"
 }

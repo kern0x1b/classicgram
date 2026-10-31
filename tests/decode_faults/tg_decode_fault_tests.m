@@ -47,8 +47,45 @@ TGTestOutcome TGDecodeFaultTestTextDumpHasOneLinePerRecord(void) {
 	NSArray<NSString *> *lines = [[TGDecodeFault textDump] componentsSeparatedByString:@"\n"];
 	TGTestExpectTrue(&outcome, [lines[0] isEqualToString:@"records 1 capacity 64"],
 		"the first line names the record count and the capacity");
-	TGTestExpectTrue(&outcome, lines.count == 3 && [lines[1] hasSuffix:@" answer TDMessage: boom"],
-		"each record is one line: time, source, type and reason, and the dump ends with a newline");
+	TGTestExpectTrue(&outcome, lines.count == 3 && [lines[1] hasSuffix:@" answer TDMessage: boom (x1)"],
+		"each record is one line: time, source, type, reason and count, and the dump ends with a newline");
+	[TGDecodeFault clear];
+	return outcome;
+}
+
+TGTestOutcome TGDecodeFaultTestRepeatedReportIsRecordedOnceWithCount(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	[TGDecodeFault clear];
+	__block NSUInteger handled = 0;
+	[TGDecodeFault setHandler:^(TGDecodeFaultRecord *record) {
+		handled++;
+	}];
+	for (int index = 0; index < 3; index++)
+		[TGDecodeFault reportTypeName:@"TDChat" source:TGDecodeSourceUpdate reason:@"TDChat is missing field upgraded_gift_colors"];
+	[TGDecodeFault setHandler:nil];
+	NSArray<TGDecodeFaultRecord *> *records = [TGDecodeFault recentFaults];
+	TGTestExpectEqualInteger(&outcome, records.count, 1, "reports with the same type and reason share one record");
+	TGTestExpectEqualInteger(&outcome, records.firstObject.count, 3, "the shared record counts every report");
+	TGTestExpectEqualInteger(&outcome, handled, 3, "the handler still hears every report");
+	NSArray<NSString *> *lines = [[TGDecodeFault textDump] componentsSeparatedByString:@"\n"];
+	TGTestExpectTrue(&outcome, [lines[0] isEqualToString:@"records 1 capacity 64"] && [lines[1] hasSuffix:@" update TDChat: TDChat is missing field upgraded_gift_colors (x3)"],
+		"the dump shows the shared record once, with its count");
+	[TGDecodeFault clear];
+	return outcome;
+}
+
+TGTestOutcome TGDecodeFaultTestDifferentReasonOrTypeIsRecordedSeparately(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	[TGDecodeFault clear];
+	[TGDecodeFault reportTypeName:@"TDChat" source:TGDecodeSourceUpdate reason:@"first reason"];
+	[TGDecodeFault reportTypeName:@"TDChat" source:TGDecodeSourceUpdate reason:@"second reason"];
+	[TGDecodeFault reportTypeName:@"TDUser" source:TGDecodeSourceUpdate reason:@"first reason"];
+	[TGDecodeFault reportTypeName:@"TDChat" source:TGDecodeSourceUpdate reason:@"first reason"];
+	NSArray<TGDecodeFaultRecord *> *records = [TGDecodeFault recentFaults];
+	TGTestExpectEqualInteger(&outcome, records.count, 3, "a new reason or a new type starts a new record");
+	TGTestExpectEqualInteger(&outcome, records[0].count, 2, "the first (type, reason) pair counts its repeat");
+	TGTestExpectEqualInteger(&outcome, records[1].count, 1, "the second reason is its own record");
+	TGTestExpectEqualInteger(&outcome, records[2].count, 1, "the same reason under another type is its own record");
 	[TGDecodeFault clear];
 	return outcome;
 }

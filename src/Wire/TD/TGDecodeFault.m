@@ -27,6 +27,12 @@ static NSString *TGDecodeSourceName(TGDecodeSource source) {
 	return @"unknown";
 }
 
+@interface TGDecodeFaultRecord ()
+
+- (void)noteAgainAt:(NSDate *)date;
+
+@end
+
 @implementation TGDecodeFaultRecord
 
 - (instancetype)initWithTypeName:(NSString *)typeName source:(TGDecodeSource)source reason:(NSString *)reason date:(NSDate *)date {
@@ -36,8 +42,14 @@ static NSString *TGDecodeSourceName(TGDecodeSource source) {
 		_source = source;
 		_reason = [reason copy];
 		_date = [date copy];
+		_count = 1;
 	}
 	return self;
+}
+
+- (void)noteAgainAt:(NSDate *)date {
+	_count++;
+	_date = [date copy];
 }
 
 @end
@@ -45,13 +57,25 @@ static NSString *TGDecodeSourceName(TGDecodeSource source) {
 @implementation TGDecodeFault
 
 + (void)reportTypeName:(NSString *)typeName source:(TGDecodeSource)source reason:(NSString *)reason {
-	TGDecodeFaultRecord *record = [[TGDecodeFaultRecord alloc] initWithTypeName:typeName source:source reason:reason date:[NSDate date]];
+	NSDate *now = [NSDate date];
+	TGDecodeFaultRecord *record = nil;
 	void (^handler)(TGDecodeFaultRecord *) = nil;
 	@synchronized (self) {
 		NSMutableArray<TGDecodeFaultRecord *> *ring = TGDecodeFaultRingStorage();
-		[ring addObject:record];
-		if (ring.count > TGDecodeFaultCapacity)
-			[ring removeObjectAtIndex:0];
+		for (TGDecodeFaultRecord *existing in ring) {
+			if ([existing.typeName isEqualToString:typeName] && [existing.reason isEqualToString:reason]) {
+				record = existing;
+				break;
+			}
+		}
+		if (record) {
+			[record noteAgainAt:now];
+		} else {
+			record = [[TGDecodeFaultRecord alloc] initWithTypeName:typeName source:source reason:reason date:now];
+			[ring addObject:record];
+			if (ring.count > TGDecodeFaultCapacity)
+				[ring removeObjectAtIndex:0];
+		}
 		handler = TGDecodeFaultHandler;
 	}
 	if (handler)
@@ -83,7 +107,7 @@ static NSString *TGDecodeSourceName(TGDecodeSource source) {
 	NSMutableString *text = [NSMutableString stringWithFormat:@"records %lu capacity %lu\n",
 		(unsigned long)records.count, (unsigned long)TGDecodeFaultCapacity];
 	for (TGDecodeFaultRecord *record in records)
-		[text appendFormat:@"%.3f %@ %@: %@\n", record.date.timeIntervalSince1970, TGDecodeSourceName(record.source), record.typeName, record.reason];
+		[text appendFormat:@"%.3f %@ %@: %@ (x%lu)\n", record.date.timeIntervalSince1970, TGDecodeSourceName(record.source), record.typeName, record.reason, (unsigned long)record.count];
 	return text;
 }
 

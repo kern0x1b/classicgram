@@ -107,6 +107,31 @@ TGTestOutcome TGTDLibStrictTestMissingFieldFails(void) {
 	return outcome;
 }
 
+TGTestOutcome TGTDLibStrictTestAbsentObjectFieldIsNil(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	id result = nil;
+
+	TDError *error = TGTDLibStrictDecode(TDSticker.class, TDFixtureJSON(@"sticker", @{}), &result);
+	TDSticker *sticker = result;
+	TGTestExpectTrue(&outcome, error == nil && sticker != nil && sticker.thumbnail == nil,
+			"an absent object field is valid and reads as nil, as TDLib omits an absent optional object");
+
+	NSMutableDictionary *json = [TDFixtureJSON(@"textEntity", @{}) mutableCopy];
+	[json removeObjectForKey:@"type"];
+	error = TGTDLibStrictDecode(TDTextEntity.class, json, &result);
+	TDTextEntity *entity = result;
+	TGTestExpectTrue(&outcome, error == nil && entity != nil && entity.type == nil,
+			"an absent object field beside present scalars is valid and reads as nil");
+
+	json = [TDFixtureJSON(@"textEntity", @{}) mutableCopy];
+	[json removeObjectsForKeys:@[@"type", @"length"]];
+	error = TGTDLibStrictDecode(TDTextEntity.class, json, &result);
+	TGTestExpectTrue(&outcome, result == nil && [error.message isEqualToString:@"TDTextEntity is missing field length"],
+			"an absent scalar still fails the decode, even beside an absent object");
+
+	return outcome;
+}
+
 TGTestOutcome TGTDLibStrictTestAcceptsInt64Strings(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	id result = nil;

@@ -15,6 +15,7 @@ typedef NS_ENUM(NSInteger, TGDecodeSource) {
 @property (nonatomic, readonly) TGDecodeSource source;
 @property (nonatomic, readonly, copy) NSString *reason;
 @property (nonatomic, readonly, copy) NSDate *date;
+@property (nonatomic, readonly) NSUInteger count;
 
 - (instancetype)initWithTypeName:(NSString *)typeName source:(TGDecodeSource)source reason:(NSString *)reason date:(NSDate *)date;
 

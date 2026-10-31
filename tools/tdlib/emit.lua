@@ -652,7 +652,8 @@ end
 function fixtures_header()
     local lines = {"#import <Foundation/Foundation.h>", "", "NS_ASSUME_NONNULL_BEGIN", "",
         "/// The JSON for one constructor: every field of its schema, with the zero value TDLib writes for an absent field,",
-        "/// then the overrides on top. An override that is not a schema field raises.",
+        "/// then the overrides on top. An object field stays absent unless an override sets it, and an override that is not",
+        "/// a schema field raises.",
         "NSDictionary *TDFixtureJSON(NSString *typeName, NSDictionary *overrides);", "", "NS_ASSUME_NONNULL_END", ""}
     return table.concat(lines, "\n")
 end
@@ -685,6 +686,7 @@ function fixtures_implementation(m)
         "\tif (!skeleton)",
         '\t\t[NSException raise:NSInvalidArgumentException format:@"TDFixtureJSON: no constructor %@", typeName];',
         "\tNSMutableDictionary *json = [skeleton mutableCopy];",
+        "\t[json removeObjectsForKeys:[json allKeysForObject:NSNull.null]];",
         '\tjson[@"@type"] = typeName;',
         "\tfor (NSString *key in overrides) {",
         "\t\tif (!skeleton[key])",
