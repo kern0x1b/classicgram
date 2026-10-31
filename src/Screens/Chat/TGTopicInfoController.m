@@ -43,16 +43,16 @@
 	[self loadRecent];
 
 	__weak typeof(self) weakSelf = self;
-	self.forumTopicObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGForumTopicDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf forumTopicChanged:note];
-				}];
+	self.forumTopicObserverToken = [TGForumTopicDidChange
+		observe:^(TGForumTopicDidChangePayload *payload) {
+			__strong typeof(weakSelf) strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			if (payload.chatId != self.chatId || payload.topicId != self.topicId)
+				return;
+			[strongSelf loadTopic];
+			[strongSelf loadRecent];
+		}];
 }
 
 - (void)dealloc {
@@ -63,15 +63,6 @@
 - (void)syncSource {
 	self.source.topicName = self.topicName;
 	self.source.canPinMessages = self.canPinMessages;
-}
-
-- (void)forumTopicChanged:(NSNotification *)note {
-	int64_t chatId = [note.userInfo[TGForumTopicChatIdKey] longLongValue];
-	int32_t topicId = [note.userInfo[TGForumTopicTopicIdKey] intValue];
-	if (chatId != self.chatId || topicId != self.topicId)
-		return;
-	[self loadTopic];
-	[self loadRecent];
 }
 
 - (void)loadTopic {

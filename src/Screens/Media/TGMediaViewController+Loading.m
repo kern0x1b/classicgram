@@ -81,19 +81,15 @@
 	if (self.messageObserverToken)
 		return;
 	__weak typeof(self) weakSelf = self;
-	self.messageObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGMessageDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
+	self.messageObserverToken = [TGMessageDidChange
+		observeOnMainQueue:^(TGMessageDidChangePayload *payload) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		int64_t chatId = [note.userInfo[TGMessageChatIdKey] longLongValue];
-		if (chatId != strongSelf.chatId)
+		if (payload.chatId != strongSelf.chatId)
 			return;
-		int64_t deletedId = [note.userInfo[TGMessageDeletedIdKey] longLongValue];
-		TGMessagePresentation *presentation = [note.userInfo[TGMessageDataKey] isKindOfClass:TGMessagePresentation.class] ? note.userInfo[TGMessageDataKey] : nil;
+		int64_t deletedId = payload.deletedId ? [payload.deletedId longLongValue] : 0;
+		TGMessagePresentation *presentation = payload.message;
 		NSDictionary *message = presentation.flat;
 		if (presentation.message.schedulingState)
 			return;

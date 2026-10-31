@@ -68,19 +68,15 @@ static const NSInteger kItemSheetTag = 71;
 
 - (void)installMessageObserver {
 	__weak typeof(self) weakSelf = self;
-	self.messageObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGMessageDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
+	self.messageObserverToken = [TGMessageDidChange
+		observeOnMainQueue:^(TGMessageDidChangePayload *payload) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		int64_t chatId = [note.userInfo[TGMessageChatIdKey] longLongValue];
-		if (chatId != strongSelf.chatId)
+		if (payload.chatId != strongSelf.chatId)
 			return;
-		NSDictionary *message = [note.userInfo[TGMessageDataKey] isKindOfClass:TGMessagePresentation.class] ? [note.userInfo[TGMessageDataKey] flat] : nil;
-		int64_t deletedId = [note.userInfo[TGMessageDeletedIdKey] longLongValue];
+		NSDictionary *message = payload.message ? payload.message.flat : nil;
+		int64_t deletedId = payload.deletedId ? [payload.deletedId longLongValue] : 0;
 		if (message && TGMessageModel(message).schedulingState) {
 			[strongSelf upsertScheduledMessage:message replacingId:deletedId];
 			return;
