@@ -40,11 +40,11 @@ static TGTestOutcome TGDemoUnmockedRequestAnswers501WithExtra(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	void *client = td_json_client_create();
 	TGDemoReceive(client, 0);
-	td_json_client_send(client, "{\"@type\":\"getMe\",\"@extra\":\"r7\"}");
+	td_json_client_send(client, "{\"@type\":\"logOut\",\"@extra\":\"r7\"}");
 	NSDictionary *answer = TGDemoReceive(client, 0);
 	TGTestExpectTrue(&outcome, [answer[@"@type"] isEqualToString:@"error"], "an unmocked request answers an error object");
 	TGTestExpectEqualInteger(&outcome, [answer[@"code"] integerValue], 501, "an unmocked request answers code 501");
-	TGTestExpectTrue(&outcome, [answer[@"message"] isEqualToString:@"demo: getMe is not mocked"],
+	TGTestExpectTrue(&outcome, [answer[@"message"] isEqualToString:@"demo: logOut is not mocked"],
 		"the message names the unmocked request");
 	TGTestExpectTrue(&outcome, [answer[@"@extra"] isEqualToString:@"r7"], "the answer echoes the request's @extra");
 	td_json_client_destroy(client);

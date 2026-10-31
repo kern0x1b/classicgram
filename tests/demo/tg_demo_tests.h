@@ -6,5 +6,7 @@
 
 extern const TGTestCaseEntry TGDemoCases[];
 extern const size_t TGDemoCaseCount;
+extern const TGTestCaseEntry TGDemoScenarioCases[];
+extern const size_t TGDemoScenarioCaseCount;
 
 #endif

@@ -3671,6 +3671,8 @@ int main(void) {
 
 		failedCaseCount += TGRunCaseTable(TGDemoCases, TGDemoCaseCount, &totalChecks, &totalFailures);
 		caseCount += TGDemoCaseCount;
+		failedCaseCount += TGRunCaseTable(TGDemoScenarioCases, TGDemoScenarioCaseCount, &totalChecks, &totalFailures);
+		caseCount += TGDemoScenarioCaseCount;
 
 		failedCaseCount += TGRunCaseTable(TGChatRowsCases, TGChatRowsCaseCount, &totalChecks, &totalFailures);
 		caseCount += TGChatRowsCaseCount;

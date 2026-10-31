@@ -37,9 +37,11 @@ request falls through to a default answer.
 
 ## 2. Scenario data
 
-Location: `demo/scenario/`. Every file is JSON or JSONL, one complete TDLib object per line. Nothing is hand-coded
-in the mock. A request's canned answer is the scenario object whose `@type` the dispatch table names: `getStorageStatistics`
-answers with the `storageStatistics` object in `settings.jsonl`.
+Location: `demo/scenario/`, JSONL, one TDLib object per line. A line may leave out fields. `tools/demo/generate.lua`
+fills every omitted primitive, string, bool and vector field from the pinned `td_api.tl`, and rejects unknown
+constructors and fields. Object-typed fields that are left out stay absent, which the app's decoder accepts at depth 0.
+The mock holds no canned data: a handler answers with the scenario object of the type it names (`optimizeStorage`
+answers the `storageStatistics` line in `settings.jsonl`).
 
 - `users.jsonl`: the signed-in account (`+1 555-0100`, username `demo_me`), about 12 contacts, a bot, and a
   deleted account. Names are invented. Phone numbers are in `+1 555-01xx`, the NANP block reserved for fiction.
@@ -47,7 +49,7 @@ answers with the `storageStatistics` object in `settings.jsonl`.
 - `chats.jsonl`, `basic_groups.jsonl`, `supergroups.jsonl`, `full_info.jsonl`: about 15 chats: 6 private, 3 basic
   groups, 2 supergroups, 1 channel, Saved Messages, and 1 archived chat. Two are pinned. Unread counts run 0 to 12.
   One is muted, one is marked unread. A folder "Work" holds 4 of them.
-- `messages/<chat_id>.jsonl`: 20 to 50 messages per chat. They include formatted text with entities, replies,
+- `messages.jsonl`: every message, with `chat_id` on each line. 20 to 50 per chat once commit 4 lands. They include formatted text with entities, replies,
   forwards, reactions, a poll with votes, a photo, a voice note, a file, a sticker, a link preview, and service
   lines (joined, renamed). Messages span several days, so date dividers appear.
 - `options.jsonl`, `sessions.jsonl` (the current session and two others), `settings.jsonl` (notification scopes,
@@ -58,9 +60,14 @@ answers with the `storageStatistics` object in `settings.jsonl`.
   small Lottie JSON. The app renders TGS through `TGLottieView`. WebP would need an encoder, which we do not have.
   Voice notes are a generated silent MP3. No photograph and no third-party artwork is used anywhere.
 
-Validation: `tools/tdlib/fixtures.lua --check` runs over `demo/scenario/**` as well. It checks constructor names,
-unknown fields and missing fields against the pinned `td_api.tl`. Its `--fill` mode writes zero values into missing
-fields, so the demo never runs it. Field types are checked by the app's own strict decoder in the host test (section 5).
+Validation: `tools/demo/generate.lua` checks every line against the pinned `td_api.tl` at build time: constructor names,
+unknown fields, field types, and int64 values as decimal strings. `tools/tdlib/fixtures.lua` does not read
+`demo/scenario`, because its lines are partial specs. The host test `tests/demo/tg_demo_scenario_tests.m` decodes every
+scenario line and every mocked answer through the app's generated `TD*` classes (section 5).
+
+Commit 2 ships `users.jsonl`, `chats.jsonl` (7 private chats: Saved Messages, six contacts and one archived chat),
+`messages.jsonl` (40 messages), `options.jsonl` and `settings.jsonl`. Groups, channels, stickers and files come in
+commits 3 and 4.
 
 ## 3. Behaviour
 
@@ -69,12 +76,12 @@ Startup, in the order the app sends it (`TGClient+UpdateHandling.m`, `TGClient+C
 | App request | Mock |
 |---|---|
 | `getAuthorizationState` (spawn) | `authorizationStateWaitTdlibParameters` until `setTdlibParameters`, then `Ready`. |
-| `setTdlibParameters` | `ok`. Ignores `api_id`, `api_hash`, `database_directory`, `files_directory` and the encryption key. Queues `updateOption` (`my_id`, `version` = `demo`, `unix_time`), `updateConnectionState` ready, `updateAuthorizationState` ready. |
+| `setTdlibParameters` | `ok`. Ignores `api_id`, `api_hash`, `database_directory`, `files_directory` and the encryption key. Queues every `updateOption` of `options.jsonl` (`my_id`, `version` = `demo`, feature flags), `updateConnectionState` ready, `updateAuthorizationState` ready. |
 | `setOption` `localization_target` | `ok`, kept in state. |
 | `getMe` | The account from `users.jsonl`. |
 | `loadChats` main, then archive | Each call announces the next chats of that list (`updateNewChat`, `updateChatPosition`) and answers `ok`. When the list is exhausted it answers 404 `Not Found`. The app treats that 404 as its end-of-list signal (`TGClient+ChatManagement.m:1242`). |
-| `getScopeNotificationSettings` (3 scopes) | From `settings.jsonl`. |
-| `getAutosaveSettings`, `optimizeStorage` (cache policy, when due) | From `settings.jsonl`; `optimizeStorage` answers `ok` and touches no file. |
+| `getScopeNotificationSettings` (3 scopes) | From the `updateScopeNotificationSettings` lines of `settings.jsonl`, keyed by scope. |
+| `getAutosaveSettings`, `optimizeStorage` (cache policy, when due) | From `settings.jsonl`. `optimizeStorage` answers the `storageStatistics` object, which the app decodes as `TDStorageStatistics`, and touches no file. |
 | `getOption` for the names the app reads (`language_pack_id`, `animation_search_bot_username`, `premium_expiration_date`, `poll_answer_count_max`, and the others) | From `options.jsonl`. Any other name is 501. |
 | `close` (on background) | `ok`, then `updateAuthorizationState` closed. The state is kept. |
 
@@ -101,6 +108,13 @@ functions are answered. The app references 630 of the 1,022 functions in the pin
 
 Stateful: sends, edits, deletes, forwards, reactions, poll votes, pins, read marks, profile edits, session terminations
 and setting changes. All of it is in memory. The mock writes no file.
+
+Send and read rules in commit 2: a send copies the chat's newest message, removes the object-typed reply, forward,
+interaction, markup, sending and scheduling keys, and gives the copy the next id (newest id + 1048576, TDLib's id step).
+It is announced as pending (`updateNewMessage`) before the answer. The confirmation (`updateMessageSendSucceeded`) and
+the new last message (`updateChatLastMessage`) follow the answer. Pending and final messages share one id, since the
+mock has no temporary ids. The chat moves to the top of the main list. `viewMessages` sets the unread count to zero and
+emits `updateChatReadInbox`. `sendChatAction` answers `ok` and records nothing.
 
 ## 4. Build and run
 
@@ -130,8 +144,9 @@ and setting changes. All of it is in memory. The mock writes no file.
   `NSJSONSerialization` parses and writes, so no JSON parser is hand-written.
 - Generator: Lua, about 250 lines: scenario validation, embedding the JSONL as literals (the pattern of
   `tests/update_replay/fixtures.lua`), PNG, TGS and MP3 writers, and the plist and entitlements.
-- Host test: about 150 lines, on the `tests/update_replay` harness. Each scenario update goes through
-  `TGClient`'s update route, and each mocked answer goes through its typed decoder. Any `TGDecodeFault` fails the test.
+- Host test: `tests/demo/tg_demo_tests.m` (the C ABI) and `tests/demo/tg_demo_scenario_tests.m` (scenario lines and mocked
+  answers, decoded through the generated `TD*` classes with `objectWithJSON:error:`). A decode failure fails the case.
+  The `update_replay` harness is not used.
 - Scenario: about 1,000 JSONL lines, about 500 of them messages, about 1 KB each.
 - Commits, each with its gates and reported as a green tip, not merged:
   1. Target, generator, plist and entitlements, a mock that answers 501 to everything, and the host test.
