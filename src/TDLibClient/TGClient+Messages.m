@@ -1267,31 +1267,6 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 		}];
 }
 
-- (void)sendVideoAtPath:(NSString *)path toChat:(int64_t)chatId {
-	if (!path.length)
-		return;
-	TDInputVideo *video = [[TDInputVideo alloc] initWithVideo:[[TDInputFileLocal alloc] initWithPath:path]
-													thumbnail:nil
-														cover:nil
-											   startTimestamp:0
-										  addedStickerFileIds:@[]
-													 duration:0
-														width:0
-													   height:0
-											supportsStreaming:NO];
-	[self sendFunction:[[TDSendMessage alloc] initWithChatId:chatId
-													 topicId:nil
-													 replyTo:nil
-													 options:nil
-												 replyMarkup:nil
-										 inputMessageContent:[[TDInputMessageVideo alloc] initWithVideo:video
-																								caption:nil
-																				  showCaptionAboveMedia:NO
-																					   selfDestructType:nil
-																							 hasSpoiler:NO]]
-		typedCompletion:nil];
-}
-
 - (void)sendLocation:(double)latitude longitude:(double)longitude toChat:(int64_t)chatId options:(NSDictionary *)options {
 	TDLocation *location = [[TDLocation alloc] initWithLatitude:latitude longitude:longitude horizontalAccuracy:0];
 	[self sendFunction:[[TDSendMessage alloc] initWithChatId:chatId
