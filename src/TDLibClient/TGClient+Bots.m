@@ -21,16 +21,8 @@ static NSDictionary *TGBDict(id value) {
 	return [value isKindOfClass:NSDictionary.class] ? value : nil;
 }
 
-static NSArray *TGBArray(id value) {
-	return [value isKindOfClass:NSArray.class] ? value : nil;
-}
-
 static NSString *TGBString(id value) {
 	return [value isKindOfClass:NSString.class] ? value : @"";
-}
-
-static NSNumber *TGBNumber(id value) {
-	return [value isKindOfClass:NSNumber.class] ? value : @0;
 }
 
 static BOOL TGBotsChatIsForum(TGClient *client, int64_t chatId) {

@@ -357,11 +357,6 @@ static TDError *TGSecretChatFailure(void) {
 
 #pragma mark - sessions
 
-- (void)setSession:(int64_t)sessionId canAcceptSecretChats:(BOOL)canAccept {
-	[self sendFunction:[[TDToggleSessionCanAcceptSecretChats alloc] initWithSessionId:sessionId canAcceptSecretChats:canAccept]
-		typedCompletion:nil];
-}
-
 #pragma mark - service messages
 
 - (NSString *)secretServiceTextForMessage:(TDMessage *)message {

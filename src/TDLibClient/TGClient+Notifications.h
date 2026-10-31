@@ -63,10 +63,10 @@ extern NSString *const TGServiceNotificationDidArriveNotification;
 
 extern NSString *const TGReactionNotificationStorySourceKey;
 
-- (TGReactionNotificationDraft *)reactionNotificationSettings;
-
 - (void)updateReactionNotificationSettings:(void (^)(TGReactionNotificationDraft *draft))edit
 								completion:(nullable void (^)(TDError *error))completion;
+
+- (TGReactionNotificationDraft *)reactionNotificationSettings;
 
 - (void)applyReactionNotificationSettingsUpdate:(TDUpdateReactionNotificationSettings *)update;
 

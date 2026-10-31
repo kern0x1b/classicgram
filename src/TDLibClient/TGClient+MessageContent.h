@@ -204,12 +204,6 @@ TDTextEntity *TGMentionNameEntity(NSInteger offset, NSInteger length, int64_t us
 
 #pragma mark - links
 
-- (void)linkForMessage:(int64_t)messageId
-				inChat:(int64_t)chatId
-		mediaTimestamp:(NSInteger)mediaTimestamp
-			  forAlbum:(BOOL)forAlbum
-			completion:(void (^ _Nullable)(NSString *link))completion;
-
 - (void)resolveMessageLink:(NSString *)url
 				completion:(void (^ _Nullable)(NSDictionary *info))completion;
 

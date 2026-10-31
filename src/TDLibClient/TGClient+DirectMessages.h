@@ -24,10 +24,6 @@ extern NSString *const TGDirectMessagesChatTopicsUpdatedNotification;
 
 - (NSArray<TDDirectMessagesChatTopic *> *)cachedDirectMessagesTopicsForChat:(int64_t)chatId;
 
-- (void)directMessagesTopic:(int64_t)topicId
-					 inChat:(int64_t)chatId
-				 completion:(void (^_Nullable)(TDDirectMessagesChatTopic *_Nullable topic))completion;
-
 - (void)setDirectMessagesTopicInChat:(int64_t)chatId
 							   topic:(int64_t)topicId
 					  markedAsUnread:(BOOL)markedAsUnread
