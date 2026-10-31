@@ -8,7 +8,7 @@
 NS_ASSUME_NONNULL_BEGIN
 
 TDChatList *TGChatListToTD(TGChatListId list);
-TGChatListId TGChatListIdFromTD(TDChatList *_Nullable list);
+BOOL TGChatListIdFromTD(TDChatList *_Nullable list, TGChatListId *listId);
 TDChatFolder *TGChatFolderEmpty(void);
 TDChatFolderName *TGChatFolderNameForTitle(TDChatFolderName *_Nullable wireName, NSString *_Nullable title);
 BOOL TGChatFolderFlag(TDChatFolder *folder, NSString *key);

@@ -1,5 +1,6 @@
 #import "tg_flatten_chat_list_tests.h"
 #import "../../src/Wire/Flatten/TGFlattenChatList.h"
+#import "TGDecodeFault.h"
 #import "../../src/TDLibClient/TGChatDerivation.h"
 #import "TDChat.h"
 #import "TDChatFolder.h"
@@ -20,7 +21,8 @@ TGTestOutcome TGFlattenChatListTestChatListToTDRoundTripsMain(void) {
 
 	TGTestExpectEqualInteger(&outcome, object.kind, TDChatListKindChatListMain,
 		"TGChatListMain must serialise to a chatListMain TDLib object");
-	TGTestExpectEqualInteger(&outcome, TGChatListIdFromTD(object), TGChatListMain,
+	TGChatListId listId = 0;
+	TGTestExpectTrue(&outcome, TGChatListIdFromTD(object, &listId) && listId == TGChatListMain,
 		"a chatListMain object must round-trip back to TGChatListMain");
 
 	return outcome;
@@ -33,7 +35,8 @@ TGTestOutcome TGFlattenChatListTestChatListToTDRoundTripsArchive(void) {
 
 	TGTestExpectEqualInteger(&outcome, object.kind, TDChatListKindChatListArchive,
 		"TGChatListArchive must serialise to a chatListArchive TDLib object");
-	TGTestExpectEqualInteger(&outcome, TGChatListIdFromTD(object), TGChatListArchive,
+	TGChatListId listId = 0;
+	TGTestExpectTrue(&outcome, TGChatListIdFromTD(object, &listId) && listId == TGChatListArchive,
 		"a chatListArchive object must round-trip back to TGChatListArchive");
 
 	return outcome;
@@ -49,10 +52,15 @@ TGTestOutcome TGFlattenChatListTestChatListToTDRoundTripsFolder(void) {
 		"a positive chat list id must serialise to a chatListFolder TDLib object");
 	TGTestExpectEqualInteger(&outcome, ((TDChatListFolder *)object).chatFolderId, folderId,
 		"the chatListFolder object must carry the folder id verbatim");
-	TGTestExpectEqualInteger(&outcome, TGChatListIdFromTD(object), folderId,
+	TGChatListId listId = 0;
+	TGTestExpectTrue(&outcome, TGChatListIdFromTD(object, &listId) && listId == folderId,
 		"a chatListFolder object must round-trip back to its original folder id");
-	TGTestExpectEqualInteger(&outcome, TGChatListIdFromTD(nil), TGChatListMain,
-		"a nil chat list must fall back to TGChatListMain, not crash");
+	[TGDecodeFault clear];
+	TGTestExpectTrue(&outcome, !TGChatListIdFromTD(nil, &listId),
+		"a nil chat list has no id and is not read as TGChatListMain");
+	TGTestExpectEqualInteger(&outcome, [[TGDecodeFault recentFaults] count], 1,
+		"a nil chat list is reported as one decode fault");
+	[TGDecodeFault clear];
 
 	return outcome;
 }
@@ -62,14 +70,19 @@ TGTestOutcome TGFlattenChatListTestChatListIdFromTDReadsUpdates(void) {
 
 	TDChatList *folder = [TDChatList objectWithJSON:@{@"@type" : @"chatListFolder",
 		@"chat_folder_id" : @(7)}];
-	TGTestExpectEqualInteger(&outcome, TGChatListIdFromTD(folder), 7,
+	TGChatListId listId = 0;
+	TGTestExpectTrue(&outcome, TGChatListIdFromTD(folder, &listId) && listId == 7,
 		"an update's chatListFolder must still read its folder id");
 
+	[TGDecodeFault clear];
 	TDChatList *unknown = [TDChatList objectWithJSON:@{@"@type" : @"chatListSomethingElse"}];
-	TGTestExpectEqualInteger(&outcome, TGChatListIdFromTD(unknown), TGChatListMain,
-		"an unrecognised chat list must fall back to TGChatListMain");
-	TGTestExpectEqualInteger(&outcome, TGChatListIdFromTD([TDChatList objectWithJSON:nil]), TGChatListMain,
-		"a nil chat list must fall back to TGChatListMain, not crash");
+	TGTestExpectTrue(&outcome, !TGChatListIdFromTD(unknown, &listId),
+		"an unrecognised chat list is not read as TGChatListMain");
+	TGTestExpectTrue(&outcome, !TGChatListIdFromTD([TDChatList objectWithJSON:nil], &listId),
+		"a nil chat list is not read as TGChatListMain");
+	TGTestExpectEqualInteger(&outcome, [[TGDecodeFault recentFaults] count], 2,
+		"each unreadable chat list is reported as a decode fault");
+	[TGDecodeFault clear];
 
 	return outcome;
 }

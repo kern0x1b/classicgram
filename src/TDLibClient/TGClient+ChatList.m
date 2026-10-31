@@ -230,7 +230,11 @@ static NSCache *TGChatTitleCache(void) {
 			}
 			NSMutableArray *out = [NSMutableArray array];
 			for (TDChatList *list in result.chatLists) {
-				TGChatListId listId = TGChatListIdFromTD(list);
+				TGChatListId listId = 0;
+					if (!TGChatListIdFromTD(list, &listId)) {
+						completion(nil, [[TDError alloc] initWithCode:500 message:TGStr_Login_UnknownError()]);
+						return;
+					}
 				[out addObject:@{@"list" : @(listId),
 					@"title" : [self tgcl_titleForList:listId]}];
 			}

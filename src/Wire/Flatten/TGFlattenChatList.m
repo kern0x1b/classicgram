@@ -1,5 +1,6 @@
 #import "TGFlattenChatList.h"
 #import "TDLib.h"
+#import "TGDecodeFault.h"
 
 TDChatList *TGChatListToTD(TGChatListId list) {
 	if (list == TGChatListArchive)
@@ -9,15 +10,22 @@ TDChatList *TGChatListToTD(TGChatListId list) {
 	return [[TDChatListFolder alloc] initWithChatFolderId:(int32_t)list];
 }
 
-TGChatListId TGChatListIdFromTD(TDChatList *list) {
+BOOL TGChatListIdFromTD(TDChatList *list, TGChatListId *listId) {
 	switch (list.kind) {
+		case TDChatListKindChatListMain:
+			*listId = TGChatListMain;
+			return YES;
 		case TDChatListKindChatListArchive:
-			return TGChatListArchive;
+			*listId = TGChatListArchive;
+			return YES;
 		case TDChatListKindChatListFolder:
-			return (TGChatListId)((TDChatListFolder *)list).chatFolderId;
-		default:
-			return TGChatListMain;
+			*listId = (TGChatListId)((TDChatListFolder *)list).chatFolderId;
+			return YES;
+		case TDChatListKindUnknown:
+			break;
 	}
+	[TGDecodeFault reportTypeName:@"TDChatList" source:TGDecodeSourceLocal reason:@"the chat list is missing or of an unknown kind"];
+	return NO;
 }
 
 TDChatFolder *TGChatFolderEmpty(void) {
