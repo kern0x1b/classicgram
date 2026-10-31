@@ -225,10 +225,10 @@ static void TGPostMessageChange(TGClient *client, int64_t chatId, TGMessagePrese
 					userInfo:info];
 }
 
-static void TGPostNotificationUpdate(NSDictionary *obj) {
+static void TGPostNotificationUpdate(TDUpdate *update) {
 	[[NSNotificationCenter defaultCenter]
 		postNotificationName:TGNotificationUpdateNotification
-					  object:obj];
+					  object:update.rawJSON];
 }
 
 @implementation TGClient (UpdateHandling)
@@ -367,18 +367,18 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			[self applySavedMessagesUpdate:typed];
 			break;
 		case TGUpdateGroupNotification:
-			TGPostNotificationUpdate(obj);
+			TGPostNotificationUpdate(typed);
 			break;
 		case TGUpdateGroupNotifyingScopeSettings:
-			TGPostNotificationUpdate(obj);
+			TGPostNotificationUpdate(typed);
 			[self applyScopeNotificationSettingsUpdate:(TDUpdateScopeNotificationSettings *)typed];
 			break;
 		case TGUpdateGroupNotifyingChatState:
-			TGPostNotificationUpdate(obj);
+			TGPostNotificationUpdate(typed);
 			[self applyChatUpdate:typed];
 			break;
 		case TGUpdateGroupNotifyingUnreadMessageCount: {
-			TGPostNotificationUpdate(obj);
+			TGPostNotificationUpdate(typed);
 			TDUpdateUnreadMessageCount *update = (TDUpdateUnreadMessageCount *)typed;
 			TGChatListId listId = 0;
 			if (!TGChatListIdFromTD(update.chatList, &listId))
