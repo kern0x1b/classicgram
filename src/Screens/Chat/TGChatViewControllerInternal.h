@@ -1130,7 +1130,7 @@ BOOL TGChatIsPad(void);
 
 - (void)runBotMenu:(NSString *)chosen;
 - (void)runBotButtonAtIndex:(NSInteger)index;
-- (void)openBotFromEntry:(NSDictionary *)entry;
+- (void)openBotWithUserId:(int64_t)userId title:(NSString *)name;
 - (void)runInlineQueryForBot:(int64_t)botId query:(NSString *)query offset:(NSString *)offset;
 - (void)detectBotChat;
 - (void)detectGiftEligibility;

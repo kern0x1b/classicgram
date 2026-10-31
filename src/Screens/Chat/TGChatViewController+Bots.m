@@ -24,7 +24,8 @@
 #import "TGAlertView.h"
 #import "TGForwardPicker.h"
 #import "TGBotCommandsViewController.h"
-#import "TGSimilarBotsViewController.h"
+#import "TGSimilarBotsController.h"
+#import "TGSimilarBotsScreenBridge.h"
 #import "TGStarsViewController.h"
 
 @implementation TGChatViewController (Bots)
@@ -204,10 +205,9 @@
 	}
 
 	if ([chosen isEqualToString:TGStr_PeerInfo_PaneRecommendedBots()]) {
-		TGSimilarBotsViewController *list = [[TGSimilarBotsViewController alloc] init];
-		list.botUserId = botId;
-		list.onPick = ^(NSDictionary *entry) {
-			[weakSelf openBotFromEntry:entry];
+		TGSimilarBotsController *list = [[TGSimilarBotsController alloc] initWithBridge:[[TGSimilarBotsScreenBridge alloc] initWithBotUserId:botId]];
+		list.onPick = ^(id<TGSimilarBotsItem> bot) {
+			[weakSelf openBotWithUserId:bot.userId title:bot.title];
 		};
 		[self.navigationController pushViewController:list animated:YES];
 		return;
@@ -226,14 +226,12 @@
 	}
 }
 
-- (void)openBotFromEntry:(NSDictionary *)entry {
-	int64_t userId = [entry[@"id"] longLongValue];
+- (void)openBotWithUserId:(int64_t)userId title:(NSString *)name {
 	if (!userId)
 		return;
 	int64_t sourceBotId = [self botChatUserId];
 	if (sourceBotId)
 		[[TGClient shared] tdOpenBotSimilarBotWithBotUserId:userId openedBotUserId:sourceBotId completion:nil];
-	NSString *name = entry[@"name"] ?: (entry[@"username"] ?: TGStr_Attachment_Bot());
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t openedChatId, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;

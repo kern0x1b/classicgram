@@ -244,6 +244,17 @@ expect_has(pick_files["UGBusinessLocationController.m"], "- (void)pickItem:(id<U
 expect_has(pick_files["UGBusinessLocationController.m"], "\t[self.navigationController popViewControllerAnimated:YES];\n\tif (pick)\n\t\tpick(item);", "a pick pops first and then calls onPick")
 expect(not has(list_files["UGBusinessLocationController.h"], "onPick"), "a controller without a pick has no onPick block")
 
+local similar_text = io.readfile(path.join(ROOT, "screens", "chat", "similar_bots.tsx"))
+local similar_module = reader.parse_module(similar_text, "similar_bots.tsx")
+local similar_report = checker.check_module(similar_module, catalog, "similar_bots.tsx")
+expect(#similar_report.errors == 0, "the similar bots spec passes the checker", table.concat(similar_report.errors, "; "))
+local similar_files = screen.emit_screen(similar_module, similar_report, "SimilarBots", start_page_options)
+expect_has(similar_files["UGSimilarBotsController.m"], "UGTableSection *section1 = [UGTableSection sectionWithIdentifier:@\"section1\" header:countText footer:nil];", "the similar bots count is the section header")
+expect_has(similar_files["UGSimilarBotsController.m"], "action:^{ [weakSelf pickItem:item]; }]];", "a similar bot row picks its item")
+expect_has(similar_files["UGSimilarBotsController.m"], "section1.loadingFooter = UGStr_Chat_SimilarBotsLoading();", "the similar bots loading footer is localized")
+expect(not has(similar_files["UGSimilarBotsController.m"], "- (void)save {"), "a screen without a save emits no save")
+expect(not has(similar_files["UGSimilarBotsBridge.h"], "BOOL selected;"), "an item without a selected read has no selected property")
+
 io.write(string.format("screen self-test: %d checks, %d failures\n", checks, failures))
 if failures > 0 then
     raise("screen self-test failed")

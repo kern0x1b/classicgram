@@ -110,6 +110,7 @@ end
 local function path_expression(node, ctx)
     local parts = node.parts
     if parts[1] == "item" and #parts == 2 and ctx.item_scope then
+        ctx.item_selected = ctx.item_selected or parts[2] == "selected"
         return "item." .. parts[2]
     end
     if parts[1] ~= "dto" or #parts ~= 2 then
@@ -716,7 +717,9 @@ local function item_protocol(ctx)
         local ctype = ctx.report.item[field]
         lines[#lines + 1] = "@property (nonatomic, readonly, " .. attribute_of(ctype) .. ") " .. declaration(ctype, field) .. ";"
     end
-    lines[#lines + 1] = "@property (nonatomic, readonly, assign) BOOL selected;"
+    if ctx.item_selected then
+        lines[#lines + 1] = "@property (nonatomic, readonly, assign) BOOL selected;"
+    end
     lines[#lines + 1] = ""
     lines[#lines + 1] = "@end"
     lines[#lines + 1] = ""
@@ -797,8 +800,10 @@ local function controller_source(ctx)
         "- (UGTableScreen *)buildScreen;",
         "- (BOOL)canSave;",
         "- (void)loadContent;",
-        "- (void)save;",
     }
+    if ctx.save then
+        lines[#lines + 1] = "- (void)save;"
+    end
     for _, name in ipairs(names) do
         lines[#lines + 1] = "- (void)open" .. cap(name) .. ";"
     end
@@ -828,7 +833,11 @@ local function controller_source(ctx)
     lines[#lines + 1] = "- (BOOL)canSave {"
     lines[#lines + 1] = "\treturn !self.saving && self.loaded && !self.loadFailed;"
     lines[#lines + 1] = "}"
-    local methods = {load_method(ctx), save_method(ctx), ctx.build}
+    local methods = {load_method(ctx)}
+    if ctx.save then
+        methods[#methods + 1] = save_method(ctx)
+    end
+    methods[#methods + 1] = ctx.build
     for _, name in ipairs(names) do
         methods[#methods + 1] = open_method(ctx, name, ctx.navigations[name].node)
     end
@@ -872,8 +881,8 @@ function emit_screen(module, report, name, options)
             ctx.derived_bridge[bridge.field] = bridge
         end
     end
-    if not ctx.load or not ctx.save then
-        fail("a screen with a save needs load and save in its contract")
+    if not ctx.load then
+        fail("a screen needs load in its contract")
     end
     local style = required(props_of(module.root, SCREEN_PROPS), "tableStyle", "Screen")
     if style.kind ~= "string" or not TABLE_STYLES[style.value] then
