@@ -9,6 +9,8 @@
 @class TGAvatarArrivalCoalescer;
 @class TDSession;
 @class TDChat;
+@class TGUnreadMessageCountDidChangePayload;
+@class TGUnreadChatCountDidChangePayload;
 
 extern const NSTimeInterval kChatListDeferredActionDelay;
 
@@ -157,8 +159,8 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 - (void)reload;
 - (void)pumpFolderIfEmpty:(NSInteger)folderId;
 - (void)refreshUnreadCounters;
-- (void)handleUnreadMessageCountUpdate:(NSDictionary *)info;
-- (void)handleUnreadChatCountUpdate:(NSDictionary *)info;
+- (void)handleUnreadMessageCountUpdate:(TGUnreadMessageCountDidChangePayload *)payload;
+- (void)handleUnreadChatCountUpdate:(TGUnreadChatCountDidChangePayload *)payload;
 - (NSString *)unreadSuffixForList:(TGChatListId)list;
 - (void)loadMoreIfNeeded;
 - (NSArray *)headerRows;

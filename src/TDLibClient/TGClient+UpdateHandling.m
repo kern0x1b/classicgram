@@ -391,14 +391,7 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 			TGChatListId listId = 0;
 			if (!TGChatListIdFromTD(update.chatList, &listId))
 				break;
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGUnreadMessageCountDidChangeNotification
-							  object:self
-							userInfo:@{
-								@"listId" : @(listId),
-								@"unreadCount" : @(update.unreadCount),
-								@"unmutedUnreadCount" : @(update.unreadUnmutedCount)
-							}];
+			[TGUnreadMessageCountDidChange postObject:self listId:listId unreadCount:update.unreadCount unmutedUnreadCount:update.unreadUnmutedCount];
 			break;
 		}
 		case TGUpdateGroupServiceNotification: {
@@ -675,14 +668,7 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 				break;
 			}
 			BOOL isAnimated = update.sticker.format.kind == TDStickerFormatKindStickerFormatTgs;
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGAnimatedEmojiClickedNotification
-							  object:nil
-							userInfo:@{
-								TGAnimatedEmojiClickedChatIdKey : @(update.chatId),
-								TGAnimatedEmojiClickedStickerFileIdKey : @(fileId),
-								TGAnimatedEmojiClickedIsAnimatedKey : @(isAnimated),
-							}];
+			[TGAnimatedEmojiClicked postObject:nil chatId:update.chatId stickerFileId:fileId isAnimated:isAnimated];
 			break;
 		}
 		case TGUpdateGroupSupergroupFullInfo:
@@ -737,14 +723,7 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 			TGChatListId listId = 0;
 			if (!TGChatListIdFromTD(update.chatList, &listId))
 				break;
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGUnreadChatCountDidChangeNotification
-							  object:self
-							userInfo:@{
-								@"listId" : @(listId),
-								@"unreadChats" : @(MAX(0, update.unreadCount) + MAX(0, update.markedAsUnreadCount)),
-								@"unmutedUnreadChats" : @(MAX(0, update.unreadUnmutedCount) + MAX(0, update.markedAsUnreadUnmutedCount))
-							}];
+			[TGUnreadChatCountDidChange postObject:self listId:listId unreadChats:(MAX(0, update.unreadCount) + MAX(0, update.markedAsUnreadCount)) unmutedUnreadChats:(MAX(0, update.unreadUnmutedCount) + MAX(0, update.markedAsUnreadUnmutedCount))];
 			break;
 		}
 		case TGUpdateGroupQuickReplyShortcut:

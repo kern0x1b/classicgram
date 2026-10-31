@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGNotificationCatalog.h"
 #import "TGUnreadSummaryKey.h"
 #import "TDError.h"
 #import "TGStringTruncation.h"
@@ -657,16 +658,12 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 	}
 }
 
-- (void)handleUnreadMessageCountUpdate:(NSDictionary *)info {
-	NSNumber *listIdNumber = info[@"listId"];
-	if (![listIdNumber isKindOfClass:[NSNumber class]])
-		return;
+- (void)handleUnreadMessageCountUpdate:(TGUnreadMessageCountDidChangePayload *)payload {
+	NSNumber *listIdNumber = @(payload.listId);
 	if ([TGPreferences badgeCountsUnreadChats])
 		return;
 	BOOL includeMuted = [TGPreferences badgeIncludesMuted];
-	NSNumber *count = includeMuted ? info[@"unreadCount"] : info[@"unmutedUnreadCount"];
-	if (![count isKindOfClass:[NSNumber class]])
-		return;
+	NSNumber *count = @(includeMuted ? payload.unreadCount : payload.unmutedUnreadCount);
 	[self.listUnreadIsNative addObject:listIdNumber];
 	if ([self.listUnread[listIdNumber] isEqual:count])
 		return;
@@ -674,16 +671,12 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 	[self rebuildTableHeader];
 }
 
-- (void)handleUnreadChatCountUpdate:(NSDictionary *)info {
-	NSNumber *listIdNumber = info[@"listId"];
-	if (![listIdNumber isKindOfClass:[NSNumber class]])
-		return;
+- (void)handleUnreadChatCountUpdate:(TGUnreadChatCountDidChangePayload *)payload {
+	NSNumber *listIdNumber = @(payload.listId);
 	if (![TGPreferences badgeCountsUnreadChats])
 		return;
 	BOOL includeMuted = [TGPreferences badgeIncludesMuted];
-	NSNumber *count = includeMuted ? info[@"unreadChats"] : info[@"unmutedUnreadChats"];
-	if (![count isKindOfClass:[NSNumber class]])
-		return;
+	NSNumber *count = @(includeMuted ? payload.unreadChats : payload.unmutedUnreadChats);
 	[self.listUnreadIsNative addObject:listIdNumber];
 	if ([self.listUnread[listIdNumber] isEqual:count])
 		return;

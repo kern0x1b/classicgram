@@ -232,24 +232,16 @@ static void TGMarkFirstLayoutCommit(void) {
 
 - (void)installUnreadMessageCountObserver {
 	__weak typeof(self) weakSelf = self;
-	self.unreadMessageCountObserver = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGUnreadMessageCountDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					[weakSelf handleUnreadMessageCountUpdate:note.userInfo];
-				}];
+	self.unreadMessageCountObserver = [TGUnreadMessageCountDidChange observeObject:nil queue:[NSOperationQueue mainQueue] block:^(TGUnreadMessageCountDidChangePayload *payload) {
+		[weakSelf handleUnreadMessageCountUpdate:payload];
+	}];
 }
 
 - (void)installUnreadChatCountObserver {
 	__weak typeof(self) weakSelf = self;
-	self.unreadChatCountObserver = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGUnreadChatCountDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					[weakSelf handleUnreadChatCountUpdate:note.userInfo];
-				}];
+	self.unreadChatCountObserver = [TGUnreadChatCountDidChange observeObject:nil queue:[NSOperationQueue mainQueue] block:^(TGUnreadChatCountDidChangePayload *payload) {
+		[weakSelf handleUnreadChatCountUpdate:payload];
+	}];
 }
 
 - (void)installUnconfirmedSessionObserver {
