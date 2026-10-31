@@ -1,0 +1,14 @@
+#ifndef TG_HOST_TESTS_CHAT_OPEN_ANCHOR_TESTS_H
+#define TG_HOST_TESTS_CHAT_OPEN_ANCHOR_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGChatOpenAnchorTestUnreadBeatsARememberedPosition(void);
+TGTestOutcome TGChatOpenAnchorTestUnreadWithoutARememberedPositionOpensOnUnread(void);
+TGTestOutcome TGChatOpenAnchorTestNothingUnreadOpensOnTheRememberedPosition(void);
+TGTestOutcome TGChatOpenAnchorTestNothingUnreadNothingRememberedOpensAtTheBottom(void);
+TGTestOutcome TGChatOpenAnchorTestPinnedToAMessageHasNoAnchor(void);
+TGTestOutcome TGChatOpenAnchorTestNothingReadAnchorsOnTheOldestMessage(void);
+TGTestOutcome TGChatOpenAnchorTestReadMarkAnchorsOnItself(void);
+
+#endif
