@@ -317,3 +317,4 @@ pageBlockTable | not implemented
 pageBlockMap | not implemented
 pageBlockButtonRow | not implemented
 pageBlockUnsupported | not implemented
+toggleDownloadIsPaused | not implemented: no caller

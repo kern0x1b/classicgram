@@ -1226,10 +1226,6 @@ static BOOL TGPaidReactionAnonymousDefault = NO;
 		   completion:completion];
 }
 
-- (void)cancelPaidReactionsOnMessage:(int64_t)messageId inChat:(int64_t)chatId {
-	[self sendFunction:[[TDRemovePendingPaidMessageReactions alloc] initWithChatId:chatId messageId:messageId] typedCompletion:nil];
-}
-
 - (void)paidReactionSendersInChat:(int64_t)chatId
 					   completion:(void (^)(NSArray *))completion {
 	[self sendFunction:[[TDGetChatAvailablePaidMessageReactionSenders alloc] initWithChatId:chatId]
