@@ -168,11 +168,11 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 		[strongSelf isTranslatableChanged:payload];
 	}];
 	self.pinnedMessagesObserverToken = [TGChatPinnedMessagesDidChange
-		observe:^{
+		observe:^(TGChatPinnedMessagesDidChangePayload *payload) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			[strongSelf pinnedMessagesChanged:nil];
+			[strongSelf pinnedMessagesChanged:payload];
 		}];
 	self.chatActionBarObserverToken = [TGChatActionBarDidChange observe:^(TGChatActionBarDidChangePayload *payload) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -192,7 +192,7 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			[strongSelf frozenAccountStateChanged:nil];
+			[strongSelf frozenAccountStateChanged];
 		}];
 	self.userBlockedStateObserverToken = [TGUserBlockedStateDidChange
 		observe:^(TGUserBlockedStateDidChangePayload *payload) {
@@ -234,18 +234,18 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 			[strongSelf chatBackgroundChanged:payload];
 		}];
 	self.chatThemeObserverToken = [TGChatThemeDidChange
-		observeOnMainQueue:^{
+		observeOnMainQueue:^(TGChatThemeDidChangePayload *payload) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			[strongSelf chatThemeChanged:nil];
+			[strongSelf chatThemeChanged:payload];
 		}];
 	self.chatThemeCatalogObserverToken = [TGChatAppearanceCatalogDidChange
 		observeOnMainQueue:^{
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			[strongSelf chatThemeCatalogChanged:nil];
+			[strongSelf chatThemeCatalogChanged];
 		}];
 	[self loadChatActionBar];
 	__weak typeof(self) weakReadSelf = self;

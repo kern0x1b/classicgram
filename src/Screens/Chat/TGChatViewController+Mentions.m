@@ -98,8 +98,8 @@ static UIImage *TGFloatingBadgeDisc(UIColor *fill, UIColor *border) {
 	[self layoutFloatingButtons];
 }
 
-- (void)unreadMentionsUpdateReceived:(NSNotification *)note {
-	if ([note.object longLongValue] != self.chatId)
+- (void)unreadMentionsUpdateReceived:(TGChatUnreadMentionsDidChangePayload *)payload {
+	if (payload.chatId != self.chatId)
 		return;
 	[self loadUnreadMentions];
 }
@@ -155,8 +155,8 @@ static UIImage *TGFloatingBadgeDisc(UIColor *fill, UIColor *border) {
 	[self layoutFloatingButtons];
 }
 
-- (void)unreadReactionsUpdateReceived:(NSNotification *)note {
-	if ([note.object longLongValue] != self.chatId)
+- (void)unreadReactionsUpdateReceived:(TGChatUnreadReactionsDidChangePayload *)payload {
+	if (payload.chatId != self.chatId)
 		return;
 	[self loadUnreadReactions];
 }

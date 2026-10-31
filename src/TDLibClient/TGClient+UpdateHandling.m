@@ -419,16 +419,16 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 			[self handleUpdateMessageInteractionInfo:(TDUpdateMessageInteractionInfo *)typed];
 			break;
 		case TGUpdateGroupMessageIsPinned:
-			[TGChatPinnedMessagesDidChange postObject:@(TGChatIdOfChatUpdate(typed))];
+			[TGChatPinnedMessagesDidChange postObject:nil chatId:TGChatIdOfChatUpdate(typed)];
 			break;
 		case TGUpdateGroupUnreadMentions: {
 			[self applyChatUpdate:typed];
-			[TGChatUnreadMentionsDidChange postObject:@(TGChatIdOfChatUpdate(typed))];
+			[TGChatUnreadMentionsDidChange postObject:nil chatId:TGChatIdOfChatUpdate(typed)];
 			break;
 		}
 		case TGUpdateGroupUnreadReactions: {
 			[self applyChatUpdate:typed];
-			[TGChatUnreadReactionsDidChange postObject:@(TGChatIdOfChatUpdate(typed))];
+			[TGChatUnreadReactionsDidChange postObject:nil chatId:TGChatIdOfChatUpdate(typed)];
 			break;
 		}
 		case TGUpdateGroupMessageAutoDeleteTime: {
@@ -468,7 +468,7 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 		}
 		case TGUpdateGroupChatTheme:
 			[self applyChatUpdate:typed];
-			[TGChatThemeDidChange postObject:@(TGChatIdOfChatUpdate(typed))];
+			[TGChatThemeDidChange postObject:nil chatId:TGChatIdOfChatUpdate(typed)];
 			break;
 		case TGUpdateGroupChatMessageSender: {
 			[self applyChatUpdate:typed];
@@ -482,7 +482,7 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 		}
 		case TGUpdateGroupChatHasScheduledMessages:
 			[self applyChatUpdate:typed];
-			[TGChatHasScheduledMessagesDidChange postObject:@(TGChatIdOfChatUpdate(typed))];
+			[TGChatHasScheduledMessagesDidChange postObject:nil chatId:TGChatIdOfChatUpdate(typed)];
 			break;
 				case TGUpdateGroupInstalledStickerSets:
 			[TGInstalledStickerSetsDidChange postObject:nil stickerType:((TDUpdateInstalledStickerSets *)typed).stickerType];

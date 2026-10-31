@@ -465,8 +465,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	[self recomputeComposerState];
 }
 
-- (void)frozenAccountStateChanged:(NSNotification *)note {
-	(void)note;
+- (void)frozenAccountStateChanged {
 	[self recomputeComposerState];
 }
 

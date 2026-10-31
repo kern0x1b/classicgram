@@ -307,8 +307,8 @@
 	});
 }
 
-- (void)pinnedMessagesChanged:(NSNotification *)note {
-	if ([note.object longLongValue] != self.chatId)
+- (void)pinnedMessagesChanged:(TGChatPinnedMessagesDidChangePayload *)payload {
+	if (payload.chatId != self.chatId)
 		return;
 	dispatch_async(dispatch_get_main_queue(), ^{
 		[self loadPinnedMessage];

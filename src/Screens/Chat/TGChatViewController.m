@@ -458,11 +458,11 @@ NSString *TGFormatByteCount(long long bytes) {
 	__weak typeof(self) weakSelf = self;
 
 	self.hasScheduledMessagesObserverToken = [TGChatHasScheduledMessagesDidChange
-		observeOnMainQueue:^{
+		observeOnMainQueue:^(TGChatHasScheduledMessagesDidChangePayload *payload) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			[strongSelf hasScheduledMessagesChanged:nil];
+			[strongSelf hasScheduledMessagesChanged:payload];
 		}];
 
 	self.keyboardWillShowObserverToken = [TGKeyboardWillShow observe:^(TGKeyboardWillShowPayload *payload) {
@@ -534,17 +534,17 @@ NSString *TGFormatByteCount(long long bytes) {
 			return;
 		[strongSelf customReactionEmojiResolved];
 	}];
-	self.mentionsUpdateObserverToken = [TGChatUnreadMentionsDidChange observe:^{
+	self.mentionsUpdateObserverToken = [TGChatUnreadMentionsDidChange observe:^(TGChatUnreadMentionsDidChangePayload *payload) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		[strongSelf unreadMentionsUpdateReceived:nil];
+		[strongSelf unreadMentionsUpdateReceived:payload];
 	}];
-	self.reactionsUpdateObserverToken = [TGChatUnreadReactionsDidChange observe:^{
+	self.reactionsUpdateObserverToken = [TGChatUnreadReactionsDidChange observe:^(TGChatUnreadReactionsDidChangePayload *payload) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		[strongSelf unreadReactionsUpdateReceived:nil];
+		[strongSelf unreadReactionsUpdateReceived:payload];
 	}];
 	self.fileStateObserverToken = [TGFileStateDidChange observe:^(TGFileStateDidChangePayload *payload) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;

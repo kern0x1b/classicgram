@@ -338,8 +338,8 @@
 									}];
 }
 
-- (void)hasScheduledMessagesChanged:(NSNotification *)note {
-	if (note.object && ![note.object isEqual:@(self.chatId)])
+- (void)hasScheduledMessagesChanged:(TGChatHasScheduledMessagesDidChangePayload *)payload {
+	if (payload.chatId != self.chatId)
 		return;
 	[self loadScheduledMessages];
 }

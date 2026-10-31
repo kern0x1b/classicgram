@@ -46,7 +46,9 @@ function entries()
             {name = "chatId", type = "int64"},
         }},
         {name = "TGChatFoldersDidChangeNotification"},
-        {name = "TGChatHasScheduledMessagesDidChangeNotification"},
+        {name = "TGChatHasScheduledMessagesDidChangeNotification", fields = {
+            {name = "chatId", type = "int64"},
+        }},
         {name = "TGChatIsTranslatableDidChangeNotification", fields = {
             {name = "chatId", type = "int64"},
         }},
@@ -77,7 +79,9 @@ function entries()
         {name = "TGChatPermissionsDidChangeNotification", fields = {
             {name = "chatId", type = "number", optional = true},
         }},
-        {name = "TGChatPinnedMessagesDidChangeNotification"},
+        {name = "TGChatPinnedMessagesDidChangeNotification", fields = {
+            {name = "chatId", type = "int64"},
+        }},
         {name = "TGChatProtectedContentDidChangeNotification", fields = {
             {name = "chatId", type = "int64"},
             {name = "hasProtectedContent", type = "bool"},
@@ -89,9 +93,15 @@ function entries()
             {name = "chatId", type = "int64"},
             {name = "slowModeDelay", type = "int32"},
         }},
-        {name = "TGChatThemeDidChangeNotification"},
-        {name = "TGChatUnreadMentionsDidChangeNotification"},
-        {name = "TGChatUnreadReactionsDidChangeNotification"},
+        {name = "TGChatThemeDidChangeNotification", fields = {
+            {name = "chatId", type = "int64"},
+        }},
+        {name = "TGChatUnreadMentionsDidChangeNotification", fields = {
+            {name = "chatId", type = "int64"},
+        }},
+        {name = "TGChatUnreadReactionsDidChangeNotification", fields = {
+            {name = "chatId", type = "int64"},
+        }},
         {name = "TGChatVideoChatDidChangeNotification", fields = {
             {name = "chatId", type = "int64"},
         }},

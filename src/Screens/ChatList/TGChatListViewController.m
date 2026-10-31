@@ -441,10 +441,10 @@ static void TGMarkFirstLayoutCommit(void) {
 		if ([strongSelf.tabBarController isKindOfClass:[RootViewController class]])
 			[(RootViewController *)strongSelf.tabBarController updateUnreadBadge];
 	}];
-	self.unreadBadgesObserver = [TGChatUnreadMentionsDidChange observeOnMainQueue:^{
+	self.unreadBadgesObserver = [TGChatUnreadMentionsDidChange observeOnMainQueue:^(TGChatUnreadMentionsDidChangePayload *payload) {
 		[weakSelf reload];
 	}];
-	self.unreadReactionsObserver = [TGChatUnreadReactionsDidChange observeOnMainQueue:^{
+	self.unreadReactionsObserver = [TGChatUnreadReactionsDidChange observeOnMainQueue:^(TGChatUnreadReactionsDidChangePayload *payload) {
 		[weakSelf reload];
 	}];
 	self.archiveChangedObserver = [TGArchivedChatsDidChange observeOnMainQueue:^{

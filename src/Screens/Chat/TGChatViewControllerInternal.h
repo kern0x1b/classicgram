@@ -698,7 +698,7 @@ BOOL TGChatIsPad(void);
 - (void)recomputeComposerState;
 - (void)applyPostingRights;
 - (void)composerPermissionsChanged:(TGChatPermissionsDidChangePayload *)payload;
-- (void)frozenAccountStateChanged:(NSNotification *)note;
+- (void)frozenAccountStateChanged;
 - (void)chatMemberChanged:(TGChatMemberDidChangePayload *)payload;
 - (void)chatMuteStateChanged:(TGChatNotificationSettingsDidChangePayload *)payload;
 - (void)secretChatStateNotificationReceived:(TGSecretChatStateDidChangePayload *)payload;
@@ -729,8 +729,8 @@ BOOL TGChatIsPad(void);
 @interface TGChatViewController (Theme)
 
 - (void)loadChatTheme;
-- (void)chatThemeChanged:(NSNotification *)note;
-- (void)chatThemeCatalogChanged:(NSNotification *)note;
+- (void)chatThemeChanged:(TGChatThemeDidChangePayload *)payload;
+- (void)chatThemeCatalogChanged;
 
 @end
 
@@ -738,7 +738,7 @@ BOOL TGChatIsPad(void);
 
 - (void)outgoingReadStateChanged:(TGChatReadOutboxDidChangePayload *)payload;
 - (void)isTranslatableChanged:(TGChatIsTranslatableDidChangePayload *)payload;
-- (void)pinnedMessagesChanged:(NSNotification *)note;
+- (void)pinnedMessagesChanged:(TGChatPinnedMessagesDidChangePayload *)payload;
 
 @end
 
@@ -938,7 +938,7 @@ BOOL TGChatIsPad(void);
 - (void)beginEditingScheduledMessage:(NSDictionary *)m messageId:(int64_t)messageId;
 - (NSDictionary *)sendOptionsDictionary;
 - (void)loadScheduledMessages;
-- (void)hasScheduledMessagesChanged:(NSNotification *)note;
+- (void)hasScheduledMessagesChanged:(TGChatHasScheduledMessagesDidChangePayload *)payload;
 - (void)playEffectBurstWithEmoji:(NSString *)emoji;
 - (void)showSchedulePicker;
 
@@ -1290,8 +1290,8 @@ BOOL TGChatIsPad(void);
 
 - (void)loadUnreadMentions;
 - (void)loadUnreadReactions;
-- (void)unreadMentionsUpdateReceived:(NSNotification *)note;
-- (void)unreadReactionsUpdateReceived:(NSNotification *)note;
+- (void)unreadMentionsUpdateReceived:(TGChatUnreadMentionsDidChangePayload *)payload;
+- (void)unreadReactionsUpdateReceived:(TGChatUnreadReactionsDidChangePayload *)payload;
 
 @end
 
