@@ -268,6 +268,16 @@ static const NSInteger kTGBackButtonBadgeLabelTag = 894612003;
 			[self headerButtonWithTitle:title bold:bold target:target action:action]];
 }
 
++ (UIBarButtonItem *)headerAddBarButtonItemWithTarget:(id)target action:(SEL)action {
+	UIButton *add = [UIButton buttonWithType:UIButtonTypeCustom];
+	[self styleHeaderButton:add];
+	[add addTarget:target action:action forControlEvents:UIControlEventTouchUpInside];
+	UIImage *addIcon = [UIImage imageNamed:@"AddIcon"];
+	[add setImage:addIcon forState:UIControlStateNormal];
+	add.frame = CGRectMake(0, 0, MAX(35.0f, addIcon.size.width + 12), 30);
+	return [[UIBarButtonItem alloc] initWithCustomView:add];
+}
+
 + (UIButton *)actionButtonWithTitle:(NSString *)title
 							   kind:(TGActionButtonKind)kind
 							 target:(id)target
