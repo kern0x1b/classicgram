@@ -5,6 +5,8 @@ import("pin", {rootdir = os.scriptdir()})
 import("strict", {rootdir = os.scriptdir()})
 import("repository", {rootdir = os.scriptdir()})
 import("repository_spec", {rootdir = os.scriptdir()})
+import("routing", {rootdir = os.scriptdir()})
+import("route_spec", {rootdir = os.scriptdir()})
 
 local CHUNK = 50
 
@@ -106,7 +108,7 @@ function generate(schema_path, out_dir, options)
     outputs["TGClient+TDSenders.h"] = emit.senders_header(m)
     outputs["TDObject+TypeName.h"] = emit.type_name_header()
     outputs["TDObject+TypeName.m"] = emit.type_name_implementation()
-    local repositories = repository.files(m, repository_spec.spec(), repository.read_routes(path.directory(path.directory(schema_path))))
+    local repositories = repository.files(m, repository_spec.spec(), routing.group_map(route_spec.spec()))
     for file, content in pairs(repositories) do
         outputs[file] = content
     end
@@ -119,6 +121,9 @@ function generate(schema_path, out_dir, options)
     end
     table.sort(headers)
     outputs["TDLib.h"] = emit.umbrella(headers)
+    for file, content in pairs(routing.files(m, route_spec.spec())) do
+        outputs[file] = content
+    end
 
     os.mkdir(out_dir)
     local written, removed = 0, 0

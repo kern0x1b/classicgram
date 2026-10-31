@@ -1,5 +1,5 @@
 #import "TGClient.h"
-#import "TGUpdateRoute.h"
+#import "TGUpdateRoutes.h"
 
 @class TDAuthorizationState;
 @class TDError;

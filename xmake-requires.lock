@@ -108,7 +108,7 @@
         ["autoconf#f56260b5"] = {
             repo = {
                 branch = "master",
-                commit = "f1df1c451f7721a81367bde49879d56c57d6feb3",
+                commit = "6081b551bf1ac285c381518f64376f214b9fe765",
                 url = "https://gitlab.com/tboox/xmake-repo.git"
             },
             version = "2.72"
@@ -116,7 +116,7 @@
         ["automake#f56260b5"] = {
             repo = {
                 branch = "master",
-                commit = "f1df1c451f7721a81367bde49879d56c57d6feb3",
+                commit = "6081b551bf1ac285c381518f64376f214b9fe765",
                 url = "https://gitlab.com/tboox/xmake-repo.git"
             },
             version = "1.17"
@@ -132,7 +132,7 @@
         ["gperf#f56260b5"] = {
             repo = {
                 branch = "master",
-                commit = "f1df1c451f7721a81367bde49879d56c57d6feb3",
+                commit = "6081b551bf1ac285c381518f64376f214b9fe765",
                 url = "https://gitlab.com/tboox/xmake-repo.git"
             },
             version = "3.2.1"
@@ -143,7 +143,7 @@
         ["libtool 2.5.4#f56260b5"] = {
             repo = {
                 branch = "master",
-                commit = "f1df1c451f7721a81367bde49879d56c57d6feb3",
+                commit = "6081b551bf1ac285c381518f64376f214b9fe765",
                 url = "https://gitlab.com/tboox/xmake-repo.git"
             },
             version = "2.5.4"
@@ -160,7 +160,7 @@
         ["m4#f56260b5"] = {
             repo = {
                 branch = "master",
-                commit = "f1df1c451f7721a81367bde49879d56c57d6feb3",
+                commit = "6081b551bf1ac285c381518f64376f214b9fe765",
                 url = "https://gitlab.com/tboox/xmake-repo.git"
             },
             version = "1.4.19"
@@ -185,7 +185,7 @@
         ["pkgconf#f56260b5"] = {
             repo = {
                 branch = "master",
-                commit = "f1df1c451f7721a81367bde49879d56c57d6feb3",
+                commit = "6081b551bf1ac285c381518f64376f214b9fe765",
                 url = "https://gitlab.com/tboox/xmake-repo.git"
             },
             version = "2.5.1"
