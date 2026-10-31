@@ -9,6 +9,7 @@
 #import "TGTheme.h"
 #import "TGViewRecycler.h"
 #import "TGReusableView.h"
+#import "TGNotificationCatalog.h"
 
 static const CGFloat kTileSide = 75.0f;
 static const CGFloat kTileSpacing = 4.0f;
@@ -239,10 +240,9 @@ static NSString *TGAssetPickerStage(ALAsset *asset, double stamp, NSInteger seri
 @implementation TGAssetPicker
 
 + (void)load {
-	[[NSNotificationCenter defaultCenter] addObserver:self
-											 selector:@selector(invalidateAvailability)
-												 name:UIApplicationWillEnterForegroundNotification
-											   object:nil];
+	[TGApplicationWillEnterForeground observe:^{
+		[self invalidateAvailability];
+	}];
 }
 
 + (void)invalidateAvailability {

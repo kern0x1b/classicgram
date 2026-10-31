@@ -4,6 +4,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGSettingsService.h"
+#import "TGNotificationCatalog.h"
 #import "TDLib.h"
 
 static void TGColourComplain(NSString *message) {
@@ -54,6 +55,7 @@ static UIColor *TGColourFromRGBInteger(NSInteger rgb) {
 @property (nonatomic, assign) NSInteger profileColorId;
 @property (nonatomic, assign) BOOL loaded;
 @property (nonatomic, assign) BOOL settingBusy;
+@property (nonatomic, strong) id catalogObserverToken;
 @property (nonatomic, assign) int64_t chatId;
 @end
 
@@ -77,19 +79,19 @@ static UIColor *TGColourFromRGBInteger(NSInteger rgb) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	[[NSNotificationCenter defaultCenter] addObserver:self
-											 selector:@selector(catalogChanged:)
-												 name:[TGSettingsService accentColorCatalogDidChangeNotificationName]
-											   object:nil];
+	__weak typeof(self) weakSelf = self;
+	self.catalogObserverToken = [TGAccentColorCatalogDidChange observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf refreshScreen];
+	}];
 	[self reload];
 }
 
 - (void)dealloc {
-	[[NSNotificationCenter defaultCenter] removeObserver:self];
-}
-
-- (void)catalogChanged:(NSNotification *)note {
-	[self refreshScreen];
+	if (self.catalogObserverToken)
+		[[NSNotificationCenter defaultCenter] removeObserver:self.catalogObserverToken];
 }
 
 - (void)reload {
