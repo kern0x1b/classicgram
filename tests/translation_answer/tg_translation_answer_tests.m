@@ -182,12 +182,6 @@ static NSDictionary *TGTARemotePacks(void) {
 	]};
 }
 
-static NSDictionary *TGTALocalPacks(void) {
-	return @{@"@type" : @"localizationTargetInfo", @"language_packs" : @[
-		TGTAPackJSON(@"fr", @{@"name" : @"French", @"is_installed" : @YES}),
-	]};
-}
-
 static NSDictionary *TGTAEmptyPacks(void) {
 	return @{@"@type" : @"localizationTargetInfo", @"language_packs" : @[]};
 }
@@ -217,7 +211,7 @@ static NSDictionary *TGTADriveTranslateText(NSDictionary *answer) {
 	return ui;
 }
 
-static NSDictionary *TGTADriveLanguagePacks(NSDictionary *remote, NSDictionary *local, NSDictionary *option) {
+static NSDictionary *TGTADriveLanguagePacks(NSDictionary *remote, NSDictionary *option) {
 	TGClient *client = [[TGClient alloc] init];
 	__block NSDictionary *ui = nil;
 	[client languagePacksWithCompletion:^(NSArray *packs, NSString *current, BOOL failed) {
@@ -225,12 +219,7 @@ static NSDictionary *TGTADriveLanguagePacks(NSDictionary *remote, NSDictionary *
 	}];
 	TGTAAnswerRaw(client, 0, remote);
 	TGTAWait(^BOOL{ return client.tgTestSentRequests.count >= 2; });
-	NSDictionary *second = client.tgTestSentRequests[1];
-	if ([second[@"@type"] isEqualToString:@"getLocalizationTargetInfo"]) {
-		TGTAAnswerRaw(client, 1, local);
-		TGTAWait(^BOOL{ return client.tgTestSentRequests.count >= 3; });
-	}
-	TGTAAnswerRaw(client, client.tgTestSentRequests.count - 1, option);
+	TGTAAnswerRaw(client, 1, option);
 	return ui;
 }
 
@@ -396,7 +385,7 @@ TGTestOutcome TGTranslationAnswerTestTranslateTextMismatchedAnswerIsTheDocumente
 TGTestOutcome TGTranslationAnswerTestLanguagePacksWithRemotePacks(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *actual = TGTADriveLanguagePacks(TGTARemotePacks(), TGTALocalPacks(), TGTAOptionAnswer(@"de"));
+	NSDictionary *actual = TGTADriveLanguagePacks(TGTARemotePacks(), TGTAOptionAnswer(@"de"));
 	NSArray<TDLanguagePackInfo *> *packs = actual[@"packs"];
 
 	TGTestExpectEqualInteger(&outcome, packs.count, 3,
@@ -422,7 +411,7 @@ TGTestOutcome TGTranslationAnswerTestLanguagePackEntryThatIsNotAPackIsAFault(voi
 
 	[TGDecodeFault clear];
 	NSDictionary *remote = @{@"@type" : @"localizationTargetInfo", @"language_packs" : @[TGTAPackJSON(@"ru", @{}), @"not a pack"]};
-	TGTADriveLanguagePacks(remote, TGTALocalPacks(), TGTAOptionAnswer(@"fr"));
+	TGTADriveLanguagePacks(remote, TGTAOptionAnswer(@"fr"));
 	NSArray<TGDecodeFaultRecord *> *faults = [TGDecodeFault recentFaults];
 
 	TGTestExpectEqualInteger(&outcome, faults.count, 1,
@@ -435,43 +424,25 @@ TGTestOutcome TGTranslationAnswerTestLanguagePackEntryThatIsNotAPackIsAFault(voi
 	return outcome;
 }
 
-TGTestOutcome TGTranslationAnswerTestLanguagePacksWithOnlyLocalPacks(void) {
+TGTestOutcome TGTranslationAnswerTestLanguagePacksFailedWhenRemoteRequestFails(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *actual = TGTADriveLanguagePacks(TGTAEmptyPacks(), TGTALocalPacks(), TGTAOptionAnswer(@""));
-	NSArray<TDLanguagePackInfo *> *packs = actual[@"packs"];
+	NSDictionary *actual = TGTADriveLanguagePacks(TGTAErrorAnswer(@"offline"), TGTAOptionAnswer(@"en"));
 
-	TGTestExpectEqualInteger(&outcome, packs.count, 1,
-		"when the remote list is empty the local packs reach the UI");
-	TGTestExpectTrue(&outcome, [packs[0].identifier isEqualToString:@"fr"] && packs[0].isInstalled,
-		"a local pack keeps its id and its installed flag");
-	TGTestExpectTrue(&outcome, [actual[@"current"] isEqualToString:@"en"],
-		"an empty current language defaults to English");
-	TGTestExpectTrue(&outcome, ![actual[@"failed"] boolValue],
-		"a usable local list is not a failure");
+	TGTestExpectEqualInteger(&outcome, [actual[@"packs"] count], 0,
+		"a failed remote request reaches the UI with no packs, and no local list stands in for it");
+	TGTestExpectTrue(&outcome, [actual[@"failed"] boolValue], "the failed flag is set when the remote request fails");
 
 	return outcome;
 }
 
-TGTestOutcome TGTranslationAnswerTestLanguagePacksFailedWhenBothRequestsFail(void) {
+TGTestOutcome TGTranslationAnswerTestLanguagePacksEmptyWithoutFailureWhenRemoteHasNoPacks(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *actual = TGTADriveLanguagePacks(TGTAErrorAnswer(@"offline"), TGTAErrorAnswer(@"no local database"), TGTAOptionAnswer(@"en"));
+	NSDictionary *actual = TGTADriveLanguagePacks(TGTAEmptyPacks(), TGTAOptionAnswer(@"en"));
 
 	TGTestExpectEqualInteger(&outcome, [actual[@"packs"] count], 0,
-		"two failed requests reach the UI with no packs");
-	TGTestExpectTrue(&outcome, [actual[@"failed"] boolValue], "the failed flag is set when both requests fail");
-
-	return outcome;
-}
-
-TGTestOutcome TGTranslationAnswerTestLanguagePacksEmptyWithoutFailureWhenNeitherHasPacks(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *actual = TGTADriveLanguagePacks(TGTAEmptyPacks(), TGTAEmptyPacks(), TGTAOptionAnswer(@"en"));
-
-	TGTestExpectEqualInteger(&outcome, [actual[@"packs"] count], 0,
-		"two empty answers reach the UI with no packs");
+		"an empty remote list reaches the UI with no packs");
 	TGTestExpectTrue(&outcome, ![actual[@"failed"] boolValue], "an empty but valid answer is not a failure");
 
 	return outcome;
@@ -480,7 +451,7 @@ TGTestOutcome TGTranslationAnswerTestLanguagePacksEmptyWithoutFailureWhenNeither
 TGTestOutcome TGTranslationAnswerTestLanguagePacksMismatchedRemoteCountsAsFailure(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *actual = TGTADriveLanguagePacks(@{@"@type" : @"ok"}, TGTAEmptyPacks(), TGTAOptionAnswer(@"en"));
+	NSDictionary *actual = TGTADriveLanguagePacks(@{@"@type" : @"ok"}, TGTAOptionAnswer(@"en"));
 
 	TGTestExpectTrue(&outcome, [actual[@"failed"] boolValue],
 		"a remote answer of another type is a failed request, not an empty list");

@@ -133,18 +133,7 @@ static id TGTrStringValue(TDLanguagePackStringValue *value) {
 	TDGetLocalizationTargetInfo *remoteRequest = [[TDGetLocalizationTargetInfo alloc] initWithOnlyLocal:NO];
 	[self sendFunction:remoteRequest
 		typedCompletion:^(TDLocalizationTargetInfo *target, TDError *error) {
-			NSArray *packs = TGTrPacks(target);
-			if (packs.count) {
-				answer(packs, NO);
-				return;
-			}
-			BOOL remoteFailed = error != nil;
-			TDGetLocalizationTargetInfo *localRequest = [[TDGetLocalizationTargetInfo alloc] initWithOnlyLocal:YES];
-			[weakSelf sendFunction:localRequest
-				   typedCompletion:^(TDLocalizationTargetInfo *local, TDError *localError) {
-					   NSArray *localPacks = TGTrPacks(local);
-					   answer(localPacks, localPacks.count ? NO : remoteFailed || localError != nil);
-				   }];
+			answer(TGTrPacks(target), error != nil);
 		}];
 }
 

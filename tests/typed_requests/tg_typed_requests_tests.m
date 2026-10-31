@@ -115,11 +115,6 @@ static NSDictionary *TGTypedRequestsLegacyLocalizationTargetRemote(void) {
 		@"only_local" : @NO};
 }
 
-static NSDictionary *TGTypedRequestsLegacyLocalizationTargetLocal(void) {
-	return @{@"@type" : @"getLocalizationTargetInfo",
-		@"only_local" : @YES};
-}
-
 static NSDictionary *TGTypedRequestsLegacyGetOption(void) {
 	return @{@"@type" : @"getOption",
 		@"name" : @"language_pack_id"};
@@ -244,15 +239,6 @@ static NSArray *TGTypedRequestsAwaitSent(TGClient *client, NSUInteger count) {
 	return client.tgTestSentRequests;
 }
 
-static NSArray *TGTypedRequestsSentByLanguagePacksAfterEmptyRemote(void) {
-	TGClient *client = TGTypedRequestsNewClient();
-	[client languagePacksWithCompletion:^(NSArray *packs, NSString *current, BOOL failed) {
-	}];
-	void (^remote)(NSDictionary *) = client.tgTestSentCompletions[0];
-	remote(@{@"@type" : @"localizationTargetInfo", @"language_packs" : @[]});
-	return TGTypedRequestsAwaitSent(client, 2);
-}
-
 static NSArray *TGTypedRequestsSentByLanguagePacksAfterRemotePacks(void) {
 	TGClient *client = TGTypedRequestsNewClient();
 	[client languagePacksWithCompletion:^(NSArray *packs, NSString *current, BOOL failed) {
@@ -327,7 +313,6 @@ static const TGTypedRequestsCase kTGTypedRequestsCases[] = {
 	{"toggleChatIsTranslatable on", TGTypedRequestsLegacyToggleChatTranslatable, TGTypedRequestsSentByToggleChatTranslatable, 0},
 	{"toggleChatIsTranslatable off", TGTypedRequestsLegacyToggleChatNotTranslatable, TGTypedRequestsSentByToggleChatNotTranslatable, 0},
 	{"getLocalizationTargetInfo only_local NO", TGTypedRequestsLegacyLocalizationTargetRemote, TGTypedRequestsSentByLanguagePacks, 0},
-	{"getLocalizationTargetInfo only_local YES", TGTypedRequestsLegacyLocalizationTargetLocal, TGTypedRequestsSentByLanguagePacksAfterEmptyRemote, 1},
 	{"getOption language_pack_id", TGTypedRequestsLegacyGetOption, TGTypedRequestsSentByLanguagePacksAfterRemotePacks, 1},
 	{"synchronizeLanguagePack", TGTypedRequestsLegacySynchronizeLanguagePack, TGTypedRequestsSentBySynchronizeLanguagePack, 0},
 	{"getLanguagePackStrings", TGTypedRequestsLegacyLanguagePackStrings, TGTypedRequestsSentByLanguagePackStrings, 0},
