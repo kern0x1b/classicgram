@@ -45,6 +45,7 @@
 #import "TGTheme.h"
 #import "TGWebViewController.h"
 #import "RootViewController.h"
+#import "TGAlertView.h"
 
 static const CGFloat kTGRootProfileAvatarSize = 70;
 
@@ -98,7 +99,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 		if (!strongSelf || !strongSelf.isViewLoaded || !strongSelf.view.window)
 			return;
 		[strongSelf refreshScreen];
-		[[[UIAlertView alloc]
+		[[[TGAlertView alloc]
 			initWithTitle:nil
 			message:TGStr_Settings_SignOutFailedMessage()
 			delegate:nil
@@ -241,7 +242,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 		[actions addObject:@"library"];
 	}
 	if (!actions.count) {
-		UIAlertView *alert = [UIAlertView alloc];
+		TGAlertView *alert = [TGAlertView alloc];
 		alert = [alert initWithTitle:TGStr_Privacy_ProfilePhoto()
 			message:TGStr_Settings_ThereIsNoCameraAndNo()
 			delegate:nil
@@ -470,7 +471,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 
 - (void)presentSignOutOfSlot:(NSInteger)slot forRowWithIdentifier:(NSString *)identifier {
 	self.slotPendingSignOut = slot;
-	UIActionSheet *confirm = [[UIActionSheet alloc]
+	TGActionSheet *confirm = [[TGActionSheet alloc]
 		initWithTitle:TGStr_Settings_LogoutConfirmationText()
 		delegate:self
 		cancelButtonTitle:TGStr_Common_Cancel()
@@ -481,7 +482,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 }
 
 - (void)confirmLogout {
-	UIAlertView *confirm = [[UIAlertView alloc]
+	TGAlertView *confirm = [[TGAlertView alloc]
 		initWithTitle:TGStr_LogoutOptions_Title()
 		message:TGStr_Settings_LogoutConfirmationTitle()
 		delegate:self
@@ -609,7 +610,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 }
 
 - (void)showSupportChatCouldNotBeOpened {
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:TGStr_SettingsSearch_Synonyms_Support()
 		message:TGStr_Settings_TheSupportChatCouldNotBe()
 		delegate:nil

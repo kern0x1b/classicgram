@@ -49,7 +49,7 @@ static NSString *TGProxyServerLine(TDAddedProxy *added) {
 }
 
 static void TGProxyShowError(TDError *error) {
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:TGStr_SocksProxySetup_Title()
 						 message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
 						delegate:nil
@@ -299,7 +299,7 @@ static void TGProxyShowError(TDError *error) {
 }
 
 - (void)complain:(NSString *)message focusing:(NSString *)identifier {
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:TGStr_SocksProxySetup_Title() message:message
 						delegate:nil
 			   cancelButtonTitle:TGStr_Common_OK()
@@ -701,7 +701,7 @@ static void TGProxyShowError(TDError *error) {
 		if (!link.length)
 			return;
 		[UIPasteboard generalPasteboard].string = link;
-		UIAlertView *alert = [UIAlertView alloc];
+		TGAlertView *alert = [TGAlertView alloc];
 		alert = [alert initWithTitle:TGStr_Story_ToastLinkCopied()
 							 message:link
 							delegate:nil

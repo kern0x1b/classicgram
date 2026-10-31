@@ -574,7 +574,7 @@
 - (void)reportResult:(BOOL)ok title:(NSString *)title
 			 success:(NSString *)success
 			 failure:(NSString *)failure {
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:title
 						 message:(ok ? success : failure)delegate:nil
 			   cancelButtonTitle:TGStr_Common_OK()
@@ -790,7 +790,7 @@
 	if (parts.count >= 3)
 		year = [parts[2] integerValue];
 
-	UIActionSheet *sheet = [[UIActionSheet alloc]
+	TGActionSheet *sheet = [[TGActionSheet alloc]
 				 initWithTitle:nil
 					  delegate:self
 			 cancelButtonTitle:nil

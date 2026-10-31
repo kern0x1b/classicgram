@@ -22,6 +22,7 @@
 #import "TDError.h"
 #import "TDLib.h"
 #import "TGAppSettingsBackground.h"
+#import "TGAlertView.h"
 
 static NSArray *TGWallpaperBuiltinNames(void) {
 	return @[ TGStr_WallpaperPreview_Pattern(),
@@ -258,7 +259,7 @@ static BOOL TGWallpaperIsMovingPhoto(TDBackground *background) {
 }
 
 - (void)confirmClearBackgroundList {
-	UIAlertView *confirm = [[UIAlertView alloc]
+	TGAlertView *confirm = [[TGAlertView alloc]
 			initWithTitle:TGStr_Wallpaper_ResetWallpapers()
 				  message:TGStr_Wallpaper_ResetWallpapersInfo()
 				 delegate:self
@@ -272,7 +273,7 @@ static BOOL TGWallpaperIsMovingPhoto(TDBackground *background) {
 	if ((NSUInteger)row >= TGWallpaperBuiltinNames().count)
 		return;
 	if (![TGCapabilities canShowWallpaper]) {
-		UIAlertView *alert = [UIAlertView alloc];
+		TGAlertView *alert = [TGAlertView alloc];
 		alert = [alert initWithTitle:TGStr_Settings_ChatBackground()
 							 message:TGStr_Settings_ThisDeviceHasTooLittleMemory()
 							delegate:nil
@@ -286,7 +287,7 @@ static BOOL TGWallpaperIsMovingPhoto(TDBackground *background) {
 	if (![[TGTheme shared] applyBuiltinWallpaperNamed:file]) {
 		self.wallpaperOriginal = nil;
 		self.wallpaperBackgroundId = nil;
-		UIAlertView *alert = [UIAlertView alloc];
+		TGAlertView *alert = [TGAlertView alloc];
 		alert = [alert initWithTitle:TGStr_Settings_ChatBackground()
 							 message:TGStr_Settings_ThatBackgroundIsMissingFromThis()
 							delegate:nil
@@ -379,7 +380,7 @@ static BOOL TGWallpaperIsMovingPhoto(TDBackground *background) {
 - (void)applyBackground:(TDBackground *)background {
 	BOOL isPhoto = background.document.document != nil && background.type.kind != TDBackgroundTypeKindBackgroundTypePattern;
 	if (isPhoto && ![TGCapabilities canShowWallpaper]) {
-		UIAlertView *alert = [UIAlertView alloc];
+		TGAlertView *alert = [TGAlertView alloc];
 		alert = [alert initWithTitle:TGStr_Settings_ChatBackground()
 							 message:TGStr_Settings_ThisDeviceHasTooLittleMemory()
 							delegate:nil
@@ -540,7 +541,7 @@ static BOOL TGWallpaperIsMovingPhoto(TDBackground *background) {
 									  if (error || !url.length)
 										  return;
 									  [UIPasteboard generalPasteboard].string = url;
-									  UIAlertView *copied = [UIAlertView alloc];
+									  TGAlertView *copied = [TGAlertView alloc];
 									  copied = [copied initWithTitle:TGStr_Conversation_LinkCopied()
 															 message:url
 															delegate:nil
@@ -553,7 +554,7 @@ static BOOL TGWallpaperIsMovingPhoto(TDBackground *background) {
 - (void)presentWallpaperPicker {
 	if (![UIImagePickerController isSourceTypeAvailable:
 				UIImagePickerControllerSourceTypePhotoLibrary]) {
-		UIAlertView *alert = [UIAlertView alloc];
+		TGAlertView *alert = [TGAlertView alloc];
 		alert = [alert initWithTitle:TGStr_Settings_ChatBackground()
 							 message:TGStr_Chat_ThereIsNoPhotoLibraryOn()
 							delegate:nil
