@@ -1,6 +1,7 @@
 #import "TDError.h"
 #import "TDLib.h"
 #import "TGClient+Contacts.h"
+#import "TGClient+TDSenders.h"
 #import "TGMessageModel.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
@@ -121,7 +122,7 @@ static UIImage *TGReplySwipeArrowImage(void) {
 
 - (void)insertMentionOfUser:(int64_t)userId name:(NSString *)name {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] userInfo:userId completion:^(TDUser *user, TDError *error) {
+	[[TGClient shared] tdGetUserWithUserId:userId completion:^(TDUser *user, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf || error)
 			return;

@@ -1127,10 +1127,6 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 		}];
 }
 
-- (void)userProfile:(int64_t)userId completion:(void (^)(TDUserFullInfo *info, TDError *error))completion {
-	[self tdGetUserFullInfoWithUserId:userId completion:completion];
-}
-
 - (void)chatProfile:(int64_t)chatId completion:(void (^)(NSDictionary *info, TDError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[self cm_chat:chatId completion:^(TDChat *chat, TDError *error) {

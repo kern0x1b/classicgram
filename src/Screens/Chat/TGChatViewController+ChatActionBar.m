@@ -2,6 +2,7 @@
 #import "TGNotificationCatalog.h"
 #import "TDLib.h"
 #import "TGClient+ChatManagement.h"
+#import "TGClient+TDSenders.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
@@ -330,7 +331,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 - (void)actionBarAddContact {
 	int64_t userId = [self resolvedActionBarUserId];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] userInfo:userId completion:^(TDUser *user, TDError *error) {
+	[[TGClient shared] tdGetUserWithUserId:userId completion:^(TDUser *user, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf || error)
 			return;

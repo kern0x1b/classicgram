@@ -1,6 +1,7 @@
 #import "TDLib.h"
 #import "TGChatDerivation.h"
 #import "TGClient+ChatManagement.h"
+#import "TGClient+TDSenders.h"
 #import "TGStringTruncation.h"
 #import "TGMessageModel.h"
 #import "TGChatViewController.h"
@@ -489,7 +490,7 @@ static NSString *TGChatAvatarDiskKey(int64_t chatId) {
 			fetch(cachedFile);
 			return;
 		}
-		[[TGClient shared] userInfo:userId completion:^(TDUser *user, TDError *error) {
+		[[TGClient shared] tdGetUserWithUserId:userId completion:^(TDUser *user, TDError *error) {
 			if (error)
 				return;
 			[[TGClient shared] cacheProfilePhoto:user];

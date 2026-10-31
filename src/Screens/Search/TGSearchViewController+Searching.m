@@ -123,7 +123,7 @@
 - (void)clearRecents {
 	self.recents = @[];
 	self.remoteRecents = @[];
-	[[TGClient shared] clearRecentlyFoundChats];
+	[[TGClient shared] tdClearRecentlyFoundChatsWithCompletion:nil];
 	[[NSUserDefaults standardUserDefaults]
 		removeObjectForKey:[TGAccountManager defaultsKey:kSearchRecentsKey]];
 	[[NSUserDefaults standardUserDefaults] synchronize];
