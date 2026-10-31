@@ -11,7 +11,8 @@ local FIDELITY_WORDS = {
     appear = {keep = true, reload = true},
 }
 local SCREEN_PROPS = {title = true, fidelity = true, tableStyle = true, rightItem = true}
-local SECTION_PROPS = {header = true, footer = true, when = true}
+local SECTION_PROPS = {header = true, footer = true, status = true, when = true}
+local STATUS_FOOTERS = {loading = "loadingFooter", failed = "loadFailedFooter", empty = "emptyFooter"}
 local FLATLIST_PROPS = {data = true, keyExtractor = true}
 local KEY_FORMATS = {text = "%@", int = "%lld", int64 = "%lld"}
 local ROW_PROPS = {
@@ -352,6 +353,18 @@ local function flatlist_lines(ctx, section, node, body)
     body[#body + 1] = "}"
 end
 
+local function status_lines(ctx, section, node, body)
+    if not ctx.load then
+        fail("a status needs a load in the contract")
+    end
+    body[#body + 1] = section .. ".loading = !self.loaded && !self.loadFailed;"
+    body[#body + 1] = section .. ".loadFailed = self.loadFailed;"
+    for _, item in ipairs(node.entries) do
+        local footer = STATUS_FOOTERS[item.key] or fail("status has no key '" .. item.key .. "'")
+        body[#body + 1] = section .. "." .. footer .. " = " .. localized(item.value, "status " .. item.key) .. ";"
+    end
+end
+
 local function section_lines(ctx, node, index, body)
     if node.name ~= "Section" then
         fail("<" .. node.name .. "> is not in this slice of the emitter; a Screen holds Section elements")
@@ -361,6 +374,9 @@ local function section_lines(ctx, node, index, body)
     local header = props.header and localized(props.header, "header") or "nil"
     local footer = props.footer and localized(props.footer, "footer") or "nil"
     body[#body + 1] = "UGTableSection *" .. var .. " = [UGTableSection sectionWithIdentifier:@\"" .. var .. "\" header:" .. header .. " footer:" .. footer .. "];"
+    if props.status then
+        status_lines(ctx, var, props.status, body)
+    end
     for rowIndex, child in ipairs(node.children) do
         if child.name == "FlatList" then
             flatlist_lines(ctx, var, child, body)

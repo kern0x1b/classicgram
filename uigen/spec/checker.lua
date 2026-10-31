@@ -14,7 +14,8 @@ local DERIVED_KEYS = {bridge = true, args = true}
 local GENERATED = {canSave = "bool", loading = "bool", loaded = "bool", failed = "bool"}
 local PAYLOADS = {none = true, string = true, bool = true, number = true}
 local CHILDREN = {none = true, elements = true, text = true, template = true}
-local PROP_KINDS = {text = true, bool = true, number = true, string = true, style = true, list = true, object = true, path = true}
+local PROP_KINDS = {text = true, bool = true, number = true, string = true, style = true, list = true, object = true, path = true, status = true}
+local STATUS_KEYS = {loading = true, failed = true, empty = true}
 local EVENT_KEYS = {select = true, choose = true, navigate = true, alert = true}
 local ITEM_RESERVED = {id = true, class = true, description = true, hash = true, selected = true}
 
@@ -504,6 +505,18 @@ function check_prop(value, ptype, ctx, at)
             return
         end
         complain(report, value, "expects a style: styles.<name>")
+    elseif base == "status" then
+        if value.kind ~= "object" then
+            complain(report, value, "expects {loading, failed, empty} with {key} values")
+        end
+        for _, entry in ipairs(value.kind == "object" and value.entries or {}) do
+            local text = entry.value
+            if not STATUS_KEYS[entry.key] then
+                complain(report, entry, "status has no key '" .. entry.key .. "'; use loading, failed or empty")
+            elseif not (text.kind == "object" and #text.entries == 1 and text.entries[1].key == "key" and text.entries[1].value.kind == "string") then
+                complain(report, entry, "status " .. entry.key .. " takes {key: \"...\"}")
+            end
+        end
     elseif base == "list" then
         if value.kind == "path" then
             local kind = resolve(value, ctx)

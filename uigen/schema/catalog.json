@@ -11,7 +11,7 @@
     },
     "Section": {
       "children": "elements",
-      "props": {"header": "text", "footer": "text"}
+      "props": {"header": "text", "footer": "text", "status": "status"}
     },
     "View": {
       "children": "elements",

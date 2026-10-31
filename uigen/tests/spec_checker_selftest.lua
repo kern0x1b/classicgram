@@ -95,6 +95,7 @@ local positives = {
     {"a list row reads the item", '{content: {rows: {list: "item"}}, item: {key: "text"}}', '<FlatList data={dto.rows} keyExtractor="key"><Cell title={item.key} /></FlatList>'},
     {"a target result is an object", '{content: {t: "text", sticker: "object"}, targets: {Picker: {class: "P", init: [], params: [], result: {selector: "onPick", args: ["sticker"]}}}}', '<Cell title="x" onPress={{navigate: {to: "Picker", onResult: delegate.pickSticker}}} />'},
     {"a text input returns to the next field", BASE, '<TextInput value={dto.t} onChangeText={delegate.p} returns="next" />'},
+    {"a section status", BASE, '<Section status={{loading: {key: "x"}, failed: {key: "y"}, empty: {key: "z"}}}><Cell title="x" /></Section>'},
 }
 
 local refusals = {
@@ -135,7 +136,10 @@ local refusals = {
     {"object derived", '{content: {blob: "object"}, derived: {blob: {bridge: "blobValue"}}}', '<Cell title="x" />', "derived 'blob' returns text, bool or a number, not an object"},
     {"a result arg outside the content", '{content: {t: "text"}, targets: {Picker: {class: "P", init: [], params: [], result: {selector: "onPick", args: ["x"]}}}}', '<Cell title="x" onPress={{navigate: {to: "Picker", onResult: delegate.p}}} />', "result arg x is not in the contract content"},
     {"one delegate, a string and a result", '{content: {t: "text"}, targets: {Picker: {class: "P", init: [], params: [], result: {selector: "onPick", args: ["t"]}}}}', '<TextInput value={dto.t} onChangeText={delegate.p} /><Cell title="x" onPress={{navigate: {to: "Picker", onResult: delegate.p}}} />', "delegate.p is used with payloads string and result"},
-    {"returns is next or done", BASE, '<TextInput value={dto.t} onChangeText={delegate.p} returns="later" />', "returns"},
+    {"returns is next or done", BASE, '<TextInput value={dto.t} onChangeText={delegate.p} returns="later" />', "returns is next or done"},
+    {"status with an unknown key", BASE, '<Section status={{later: {key: "x"}}}><Cell title="x" /></Section>', "status has no key 'later'"},
+    {"status text that is a plain string", BASE, '<Section status={{loading: "Loading"}}><Cell title="x" /></Section>', "status loading takes {key:"},
+    {"status that is not an object", BASE, '<Section status="loading"><Cell title="x" /></Section>', "expects {loading, failed, empty}"},
 }
 
 for _, case in ipairs(positives) do

@@ -204,6 +204,14 @@ expect_has(select_files["UGBusinessLocationBridge.h"], "- (void)selectItem:(id<U
 expect_has(select_files["UGBusinessLocationBridge.h"], "@property (nonatomic, readonly, assign) BOOL selected;", "every item has a selected state")
 expect_has(select_files["UGBusinessLocationController.m"], [=[[[UGTableRow actionRowWithIdentifier:[NSString stringWithFormat:@"section1_%lld", (long long)item.userId] title:item.title enabled:YES action:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }] checkedWhen:item.selected]];]=], "a checkmark row is checked by its item and selects it")
 
+local status_report, status_emit = check_and_emit(replace(list_text, "<Section>", '<Section status={{loading: {key: "Common.Loading"}, empty: {key: "Common.Empty"}}}>'))
+expect(#status_report.errors == 0, "a section status passes the checker", table.concat(status_report.errors, "; "))
+local status_controller = status_emit()["UGBusinessLocationController.m"]
+expect_has(status_controller, "section1.loading = !self.loaded && !self.loadFailed;", "a section with a status is loading until the load returns")
+expect_has(status_controller, "section1.loadFailed = self.loadFailed;", "a section with a status shows a failed load")
+expect_has(status_controller, "section1.loadingFooter = UGStr_Common_Loading();", "a loading status is a localized footer")
+expect_has(status_controller, "section1.emptyFooter = UGStr_Common_Empty();", "an empty status is a localized footer")
+
 io.write(string.format("screen self-test: %d checks, %d failures\n", checks, failures))
 if failures > 0 then
     raise("screen self-test failed")
