@@ -63,26 +63,11 @@
 static const NSTimeInterval kRequestSweepInterval = 30.0;
 
 static void TGPostChatAction(TGClient *client, int64_t chatId, int64_t topicId, NSString *action) {
-	NSMutableDictionary *info = [NSMutableDictionary dictionary];
-	info[TGChatActionChatIdKey] = @(chatId);
-	info[TGChatActionTopicIdKey] = @(topicId);
-	if (action)
-		info[TGChatActionTextKey] = action;
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGChatActionDidChangeNotification
-					  object:client
-					userInfo:info];
+	[TGChatActionDidChange postObject:client chatId:chatId topicId:topicId text:action];
 }
 
 static void TGPostForumTopicChange(TGClient *client, int64_t chatId, int32_t topicId) {
-	NSDictionary *info = @{
-		TGForumTopicChatIdKey : @(chatId),
-		TGForumTopicTopicIdKey : @(topicId),
-	};
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGForumTopicDidChangeNotification
-					  object:client
-					userInfo:info];
+	[TGForumTopicDidChange postObject:client chatId:chatId topicId:topicId];
 }
 
 static int64_t TGChatActionSenderId(TDMessageSender *sender) {
@@ -213,16 +198,7 @@ static NSString *TGChatActionDisplayPhrase(TGClient *client, BOOL isGroup, NSDic
 }
 
 static void TGPostMessageChange(TGClient *client, int64_t chatId, TGMessagePresentation *message, int64_t deletedId) {
-	NSMutableDictionary *info = [NSMutableDictionary dictionary];
-	info[TGMessageChatIdKey] = @(chatId);
-	if (message)
-		info[TGMessageDataKey] = message;
-	if (deletedId)
-		info[TGMessageDeletedIdKey] = @(deletedId);
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGMessageDidChangeNotification
-					  object:client
-					userInfo:info];
+	[TGMessageDidChange postObject:client chatId:chatId message:message deletedId:deletedId ? @(deletedId) : nil];
 }
 
 static void TGPostNotificationUpdate(TDUpdate *update) {

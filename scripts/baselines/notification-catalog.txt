@@ -53,7 +53,7 @@ src/Screens/Storage/TGStorageDownloadsViewController.m 2 1
 src/Services/TGReactionService.m 1 0
 src/Storage/TGNotificationManager.m 2 3
 src/TDLibClient/TGClient+Stories.m 1 0
-src/TDLibClient/TGClient+UpdateHandling.m 17 0
+src/TDLibClient/TGClient+UpdateHandling.m 14 0
 src/Utilities/TGActionsMenu.m 2 0
 src/Views/TGAlertView.m 1 0
 src/Views/TGMusicPlayerBar.m 7 0
