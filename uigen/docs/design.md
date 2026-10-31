@@ -595,6 +595,21 @@ Silent errors and defaults in the sample. Each becomes a declared state or error
 - Story Settings reads and writes `NSUserDefaults` directly, which the preference rule forbids. It moves behind the bridge.
 - Switcher and bubble fallbacks in section 5.5 (accent background; radius 10.5).
 
+### 13.1 Backlog: Saved Messages Tags (not migrated, not in the sample count)
+
+Saved Messages Tags (`src/Screens/Chat/TGSavedMessagesTagsViewController.m`, its cell and data files, 716 lines with the filter controller) is recorded here as the next-phase backlog. It is not migrated in the sample, and the five-screen sample does not count it. The coordinator decided this on 2026-11-01.
+
+Features it needs that the first five screens do not have:
+
+- Plugin components: a tag glyph that can be a custom emoji (the cell draws `TGSavedMessagesTagData` glyph, or a custom emoji image when the glyph is an id), and a count badge. Both draw with app code and belong in app plugins (section 8), not in `uigen/runtime`.
+- Notification observers: the controller observes `TGSavedMessagesTagsDidChange` and `TGCustomEmojiImagesDidChange` and reloads on each. The contract needs a declared observer that maps to a bridge method and a reload, with removal on dealloc generated.
+- Action sheet with choice ids: each tag row opens a sheet with `show` (filter by tag), `rename`, and `cancel` (the cancel type). The sheet is a declared choice with ids, sent to the bridge; the bridge decides what to do with each id.
+- Text prompt with a limit: rename uses a plain-text alert (`UIAlertViewStylePlainTextInput`) with a twelve-character limit. This is a declared prompt with a title, a limit, and a save and cancel pair, mapped to a bridge call with the typed text.
+- Premium alert: a non-premium user who creates a tag gets a premium alert. This is a declared alert with a bridge-decided condition, not a spec condition.
+- Navigation with params: the filter controller (`TGSavedMessagesTagFilterViewController`) takes the chosen tag as a param and returns nothing, so it needs the param form already in the sample, not a new feature.
+
+Until these exist, the Saved Messages Tags controller stays hand-written. Its marginal cannot be measured yet.
+
 ## 14. What remains untestable by data
 
 - Pixels. Whether a bubble, a plate or a switch looks like the original needs screenshots, the look-verify skill, and a human. Data can prove the values are the ones declared, not that they look right.
