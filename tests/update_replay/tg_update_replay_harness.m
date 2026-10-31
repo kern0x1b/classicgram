@@ -67,6 +67,8 @@ TGClient *TGReplayNewClient(void) {
 	client.userPhotoKeysById = [NSMutableDictionary dictionary];
 	client.userRecordsById = [NSMutableDictionary dictionary];
 	client.userNameLookupStates = [NSMutableDictionary dictionary];
+	client.userNameLookupFailures = [NSMutableDictionary dictionary];
+	client.userNameRetryDelay = 30;
 	client.contactWaiters = [NSMutableArray array];
 	client.supergroupsById = [NSMutableDictionary dictionary];
 	client.scopeMuteForByScope = [NSMutableDictionary dictionary];

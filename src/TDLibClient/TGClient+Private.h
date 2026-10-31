@@ -42,6 +42,8 @@ typedef void (*td_destroy_fn)(void *_Nonnull client);
 
 @property (nonatomic, strong) NSMutableDictionary<NSNumber *, TDUser *> *userRecordsById;
 @property (nonatomic, strong) NSMutableDictionary<NSNumber *, NSNumber *> *userNameLookupStates;
+@property (nonatomic, strong) NSMutableDictionary<NSNumber *, NSNumber *> *userNameLookupFailures;
+@property (nonatomic, assign) NSTimeInterval userNameRetryDelay;
 @property (nonatomic, strong) NSMutableArray *contactWaiters;
 @property (nonatomic, assign) BOOL contactsFetchInFlight;
 @property (nonatomic, assign) NSTimeInterval contactsFetchIssuedAt;
