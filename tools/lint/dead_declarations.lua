@@ -1,5 +1,7 @@
 import("tree", {rootdir = os.scriptdir()})
 import("regex", {rootdir = os.scriptdir()})
+import("route_spec", {rootdir = path.join(os.scriptdir(), "..", "tdlib")})
+import("dispatching", {rootdir = path.join(os.scriptdir(), "..", "tdlib")})
 
 local PROPERTY = [==[@property\s*\(([^)]*)\)\s*[\w\s\*<>,]+?\**(\w+)\s*;]==]
 local METHOD = [==[^[-+]\s*\([\w\s\*<>]+\)\s*(\w+)\s*;$]==]
@@ -16,6 +18,7 @@ function main(args)
     local words, generated, signatures = {}, {}, {}
     local declarations, methods = {}, {}
     count_words(tree.read(path.join(tree.root(), "tools", "screens", "emit.lua")), generated)
+    count_words(dispatching.files(route_spec.spec())["TGUpdateDispatch.inc"], generated)
     for _, file in ipairs(tree.walk(tree.src(), tree.implementation_and_headers())) do
         local text = tree.read(file)
         count_words(text, words)

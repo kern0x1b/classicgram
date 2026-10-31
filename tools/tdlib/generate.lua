@@ -7,6 +7,7 @@ import("repository", {rootdir = os.scriptdir()})
 import("repository_spec", {rootdir = os.scriptdir()})
 import("routing", {rootdir = os.scriptdir()})
 import("route_spec", {rootdir = os.scriptdir()})
+import("dispatching", {rootdir = os.scriptdir()})
 
 local CHUNK = 50
 
@@ -122,6 +123,9 @@ function generate(schema_path, out_dir, options)
     table.sort(headers)
     outputs["TDLib.h"] = emit.umbrella(headers)
     for file, content in pairs(routing.files(m, route_spec.spec())) do
+        outputs[file] = content
+    end
+    for file, content in pairs(dispatching.files(route_spec.spec())) do
         outputs[file] = content
     end
 
