@@ -5,6 +5,7 @@
 @class TDError;
 @class TDUpdate;
 @class TDUpdateChatAction;
+@class TDUpdateMessageInteractionInfo;
 @class TDUpdateChatBlockList;
 @class TDUpdateChatFolders;
 @class TDUpdateConnectionState;
@@ -33,7 +34,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)handleUpdateUser:(TDUpdateUser *)update;
 - (void)handleUpdateUserFullInfo:(TDUpdateUserFullInfo *)update;
 - (void)handleUpdateChatBlockList:(TDUpdateChatBlockList *)update;
-- (void)handleUpdateMessageInteractionInfo:(NSDictionary *)obj;
+- (void)handleUpdateMessageInteractionInfo:(TDUpdateMessageInteractionInfo *)update;
 - (void)handleUpdateNewMessage:(TDUpdateNewMessage *)update;
 - (void)handleUpdateMessageSent:(TDUpdate *)update;
 - (void)handleUpdateMessageContent:(TDUpdate *)update;

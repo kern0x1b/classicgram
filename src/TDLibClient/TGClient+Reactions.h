@@ -43,8 +43,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 + (NSArray *)reactionChipsFromTypedInfo:(nullable TDMessageInteractionInfo *)info chatId:(int64_t)chatId;
 
-+ (NSArray *)reactionChipsFromInteractionInfo:(NSDictionary *)info chatId:(int64_t)chatId;
-
 + (NSArray *)resolvedChips:(NSArray *)chips;
 
 + (NSArray *)resolvedReactors:(NSArray *)reactors;

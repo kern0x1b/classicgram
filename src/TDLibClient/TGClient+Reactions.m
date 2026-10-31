@@ -405,10 +405,6 @@ static NSArray *TGReactionChipsFromInfo(TDMessageInteractionInfo *info, int64_t 
 
 #pragma mark - reading
 
-+ (NSArray *)reactionChipsFromInteractionInfo:(NSDictionary *)info chatId:(int64_t)chatId {
-	return [self reactionChipsFromTypedInfo:[TDMessageInteractionInfo objectWithJSON:info] chatId:chatId];
-}
-
 + (NSArray *)reactionChipsFromTypedInfo:(TDMessageInteractionInfo *)info chatId:(int64_t)chatId {
 	return TGReactionChipsFromInfo(info, chatId);
 }

@@ -445,7 +445,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			[self handleUpdatePoll:(TDUpdatePoll *)typed];
 			break;
 		case TGUpdateGroupMessageInteractionInfo:
-			[self handleUpdateMessageInteractionInfo:obj];
+			[self handleUpdateMessageInteractionInfo:(TDUpdateMessageInteractionInfo *)typed];
 			break;
 		case TGUpdateGroupMessageIsPinned:
 			[[NSNotificationCenter defaultCenter]
@@ -948,18 +948,14 @@ static NSInteger TGOptionIntegerValue(TDOptionValue *value) {
 					userInfo:@{@"userId" : userId}];
 }
 
-- (void)handleUpdateMessageInteractionInfo:(NSDictionary *)obj {
-	NSDictionary *info = [obj[@"interaction_info"] isKindOfClass:NSDictionary.class]
-		? obj[@"interaction_info"]
-		: nil;
-	int64_t chatId = [obj[@"chat_id"] longLongValue];
-	NSArray *chips = [TGClient reactionChipsFromInteractionInfo:info chatId:chatId];
+- (void)handleUpdateMessageInteractionInfo:(TDUpdateMessageInteractionInfo *)update {
+	NSArray *chips = [TGClient reactionChipsFromTypedInfo:update.interactionInfo chatId:update.chatId];
 	NSDictionary *payload = @{
-		@"chatId" : obj[@"chat_id"] ?: @(0),
-		@"messageId" : obj[@"message_id"] ?: @(0),
+		@"chatId" : @(update.chatId),
+		@"messageId" : @(update.messageId),
 		@"chips" : chips,
 		@"reactions" : [TGClient reactionSummaryFromChips:chips],
-		@"views" : info[@"view_count"] ?: @(0),
+		@"views" : @(update.interactionInfo.viewCount),
 	};
 	[[NSNotificationCenter defaultCenter]
 		postNotificationName:TGMessageInteractionInfoDidChangeNotification
