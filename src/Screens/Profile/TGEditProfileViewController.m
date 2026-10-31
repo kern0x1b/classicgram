@@ -12,6 +12,7 @@
 #import "TGClient+TDSenders.h"
 #import "TGTheme.h"
 #import "TGHexColour.h"
+#import "TGAlertView.h"
 
 static const CGFloat kUsernameHintRowHeight = 26.0f;
 static const NSTimeInterval kUsernameCheckDelay = 0.5;
@@ -401,7 +402,7 @@ static const NSTimeInterval kUsernameCheckDelay = 0.5;
 }
 
 - (void)showMessage:(NSString *)message title:(NSString *)title {
-	UIAlertView *alert = [[UIAlertView alloc] initWithTitle:title message:message delegate:nil
+	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:title message:message delegate:nil
 										  cancelButtonTitle:TGStr_Common_OK()
 										  otherButtonTitles:nil];
 	[alert show];

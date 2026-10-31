@@ -346,7 +346,7 @@ static long long TGStickerSetEditorFileId(id item) {
 }
 
 - (void)promptDelete {
-	UIAlertView *alert = [[UIAlertView alloc]
+	TGAlertView *alert = [[TGAlertView alloc]
 			initWithTitle:TGStr_StickerPack_Delete_Title()
 				  message:TGStr_StickerPack_Delete_Text()
 				 delegate:self
@@ -758,7 +758,7 @@ static long long TGStickerSetEditorFileId(id item) {
 }
 
 - (void)showAlertWithTitle:(NSString *)title message:(NSString *)message {
-	UIAlertView *alert = [[UIAlertView alloc] initWithTitle:title message:message delegate:nil
+	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:title message:message delegate:nil
 										  cancelButtonTitle:TGStr_Common_OK()
 										  otherButtonTitles:nil];
 	[alert show];

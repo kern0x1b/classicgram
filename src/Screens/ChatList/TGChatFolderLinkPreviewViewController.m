@@ -8,6 +8,7 @@
 #import "TGClient+ChatList.h"
 #import "TGSnackbar.h"
 #import "TGTableRow.h"
+#import "TGAlertView.h"
 
 @interface TGChatFolderLinkPreviewViewController () <TGChatFolderLinkPreviewScreenSource>
 @property (nonatomic, strong) NSMutableSet *selectedChatIds;
@@ -23,7 +24,7 @@
 		return;
 	[[TGClient shared] checkFolderInviteLink:link completion:^(TDChatFolderInviteLinkInfo *info, TDError *error) {
 		if (error || !info) {
-			UIAlertView *bad = [UIAlertView alloc];
+			TGAlertView *bad = [TGAlertView alloc];
 			bad = [bad initWithTitle:TGStr_ChatList_AddFolder()
 							 message:TGStr_Chat_ErrorFolderLinkExpired()
 							delegate:nil

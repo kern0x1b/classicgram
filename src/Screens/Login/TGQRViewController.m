@@ -10,6 +10,7 @@
 #import <AVFoundation/AVFoundation.h>
 #import <QuartzCore/QuartzCore.h>
 #import <dlfcn.h>
+#import "TGAlertView.h"
 
 static const NSTimeInterval kQRDecodeInterval = 0.2;
 static const int kQRDecodeLongestSide = 640;
@@ -654,7 +655,7 @@ static Class TGQRMetadataOutputClass(void) {
 		self.hint.text = text;
 		BOOL isLink = [text hasPrefix:@"http://"] || [text hasPrefix:@"https://"] || [text hasPrefix:@"mailto:"] || [text hasPrefix:@"tel:"];
 		self.pendingLink = isLink ? text : nil;
-		UIAlertView *alert = [[UIAlertView alloc]
+		TGAlertView *alert = [[TGAlertView alloc]
 				initWithTitle:TGStr_PeerInfo_QRCode_Title()
 					  message:text
 					 delegate:self

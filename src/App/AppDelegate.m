@@ -1018,7 +1018,7 @@ static void TGWatchForIncomingCalls(void) {
 		}
 		strongSelf.pendingBotStartLink = link;
 		NSString *askTitle = [NSString stringWithFormat:@"@%@", username];
-		UIAlertView *ask = [UIAlertView alloc];
+		TGAlertView *ask = [TGAlertView alloc];
 		ask = [ask initWithTitle:askTitle
 						 message:TGStr_Chat_StartAChatWithThisBot()
 						delegate:strongSelf
@@ -1487,7 +1487,7 @@ static void TGWatchForIncomingCalls(void) {
 }
 
 - (void)showMessage:(NSString *)msg {
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:@""
 						 message:msg
 						delegate:nil

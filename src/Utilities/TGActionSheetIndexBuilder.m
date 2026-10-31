@@ -1,4 +1,5 @@
 #import "TGActionSheetIndexBuilder.h"
+#import "TGActionSheet.h"
 
 @implementation TGActionSheetIndexBuilder
 
@@ -9,7 +10,7 @@
 					  cancelTitle:(NSString *)cancelTitle
 		   destructiveButtonIndex:(NSInteger *)outDestructiveButtonIndex
 				cancelButtonIndex:(NSInteger *)outCancelButtonIndex {
-	UIActionSheet *sheet = [[UIActionSheet alloc] initWithTitle:title delegate:delegate cancelButtonTitle:nil destructiveButtonTitle:nil otherButtonTitles:nil];
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:title delegate:delegate cancelButtonTitle:nil destructiveButtonTitle:nil otherButtonTitles:nil];
 
 	NSInteger resolvedDestructiveIndex = -1;
 	for (NSInteger i = 0; i < (NSInteger)otherTitles.count; i++) {

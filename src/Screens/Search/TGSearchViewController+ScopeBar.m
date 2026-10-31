@@ -21,6 +21,7 @@
 #import "UIButton+TGScopeButtonStyle.h"
 #import "TDLib.h"
 #import "TGSavedMessagesText.h"
+#import "TGAlertView.h"
 
 @implementation TGSearchViewController (ScopeBar)
 
@@ -175,7 +176,7 @@
 								limit:20
 						   completion:^(NSArray *members, NSInteger totalCount, TDError *error) {
 							   if (error) {
-								   [[[UIAlertView alloc] initWithTitle:@"" message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+								   [[[TGAlertView alloc] initWithTitle:@"" message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 								   return;
 							   }
 							   TGSearchViewController *strongSelf = weakSelf;

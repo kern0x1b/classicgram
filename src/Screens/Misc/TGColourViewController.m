@@ -6,10 +6,11 @@
 #import "TGSettingsService.h"
 #import "TGNotificationCatalog.h"
 #import "TDLib.h"
+#import "TGAlertView.h"
 
 static void TGColourComplain(NSString *message) {
 	UIAlertView *alert =
-		[[UIAlertView alloc] initWithTitle:nil
+		[[TGAlertView alloc] initWithTitle:nil
 								   message:message
 								  delegate:nil
 						 cancelButtonTitle:TGStr_Common_OK()

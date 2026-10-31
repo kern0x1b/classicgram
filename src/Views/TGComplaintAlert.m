@@ -1,9 +1,10 @@
 #import <UIKit/UIKit.h>
 #import "TGComplaintAlert.h"
 #import "TGStrings.h"
+#import "TGAlertView.h"
 
 void TGPrivacyComplain(NSString *message) {
-	UIAlertView *alert = [[UIAlertView alloc]
+	TGAlertView *alert = [[TGAlertView alloc]
 			initWithTitle:nil
 				  message:message
 				 delegate:nil
