@@ -1,3 +1,3 @@
 src/App/AppDelegate+DebugHarness.m 1 0
-src/Media/TGVideoRecorder.m 5 2
+src/Media/TGVideoRecorder.m 0 1
 src/Storage/TGNotificationManager.m 0 2

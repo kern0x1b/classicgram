@@ -241,6 +241,9 @@ function entries()
             {name = "interruptionOptions", key = "AVAudioSessionInterruptionOptionKey", type = "number", optional = true},
         }},
         {name = "AVAudioSessionRouteChangeNotification", system = true, framework = "AVFoundation", class = "TGAVAudioSessionRouteChange"},
+        {name = "AVCaptureSessionRuntimeErrorNotification", system = true, framework = "AVFoundation", class = "TGAVCaptureSessionRuntimeError"},
+        {name = "AVCaptureSessionWasInterruptedNotification", system = true, framework = "AVFoundation", class = "TGAVCaptureSessionWasInterrupted"},
+        {name = "AVCaptureSessionInterruptionEndedNotification", system = true, framework = "AVFoundation", class = "TGAVCaptureSessionInterruptionEnded"},
         {name = "AVPlayerItemDidPlayToEndTimeNotification", system = true, framework = "AVFoundation", class = "TGAVPlayerItemDidPlayToEndTime"},
         {name = "MPMoviePlayerPlaybackDidFinishNotification", system = true, framework = "MediaPlayer", class = "TGMPMoviePlayerPlaybackDidFinish"},
     }
