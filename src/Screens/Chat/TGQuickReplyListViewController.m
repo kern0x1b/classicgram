@@ -51,10 +51,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
-	UIBarButtonItem *addItem = [[UIBarButtonItem alloc]
-		initWithBarButtonSystemItem:UIBarButtonSystemItemAdd
-							 target:self
-							 action:@selector(addMessageTapped)];
+	UIBarButtonItem *addItem = [TGIcons headerAddBarButtonItemWithTarget:self action:@selector(addMessageTapped)];
 	if (self.chatId != 0) {
 		UIBarButtonItem *sendItem = [TGIcons headerBarButtonItemWithTitle:TGStr_MediaPicker_Send() bold:YES
 				target:self action:@selector(sendTapped)];
