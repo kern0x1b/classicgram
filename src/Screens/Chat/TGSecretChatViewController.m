@@ -1,4 +1,5 @@
 #import "TGClient+ChatManagement.h"
+#import "TGNotificationCatalog.h"
 #import "TGSettingValueText.h"
 #import "TGSecretChatViewController.h"
 #import "TGSecretChatScreen.h"
@@ -56,26 +57,18 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 	self.sendText = @"";
 	self.ladder = [TGClient autoDeleteLadder];
 	__weak typeof(self) weakSelf = self;
-	self.secretChatStateChangedObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGSecretChatStateDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf secretChatStateChanged:note];
-				}];
-	self.autoDeleteTimeChangedObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatMessageAutoDeleteTimeDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf autoDeleteTimeChanged:note];
-				}];
+	self.secretChatStateChangedObserverToken = [TGSecretChatStateDidChange observe:^(TGSecretChatStateDidChangePayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf secretChatStateChanged:payload];
+	}];
+	self.autoDeleteTimeChangedObserverToken = [TGChatMessageAutoDeleteTimeDidChange observe:^(TGChatMessageAutoDeleteTimeDidChangePayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf autoDeleteTimeChanged:payload];
+	}];
 	[self reloadState];
 	[self reloadTimers];
 	[self reloadKey];
@@ -89,19 +82,15 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 		[[NSNotificationCenter defaultCenter] removeObserver:self.autoDeleteTimeChangedObserverToken];
 }
 
-- (void)secretChatStateChanged:(NSNotification *)note {
-	if (self.secretChatId == 0 ||
-		![note.object respondsToSelector:@selector(intValue)] ||
-		[(NSNumber *)note.object intValue] != self.secretChatId)
+- (void)secretChatStateChanged:(TGSecretChatStateDidChangePayload *)payload {
+	if (self.secretChatId == 0 || payload.secretChatId != self.secretChatId)
 		return;
 	[self reloadState];
 	[self reloadKey];
 }
 
-- (void)autoDeleteTimeChanged:(NSNotification *)note {
-	if (self.chatId == 0 ||
-		![note.object respondsToSelector:@selector(longLongValue)] ||
-		[(NSNumber *)note.object longLongValue] != self.chatId)
+- (void)autoDeleteTimeChanged:(TGChatMessageAutoDeleteTimeDidChangePayload *)payload {
+	if (self.chatId == 0 || payload.chatId != self.chatId)
 		return;
 	[self reloadTimers];
 }

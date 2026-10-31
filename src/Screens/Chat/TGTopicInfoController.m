@@ -1,4 +1,5 @@
 #import "TGTopicInfoController.h"
+#import "TGNotificationCatalog.h"
 #import "TDError.h"
 #import "TGFriendlyError.h"
 #import "TGTopicInfoDataSource.h"

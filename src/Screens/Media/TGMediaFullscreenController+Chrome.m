@@ -5,6 +5,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient.h"
+#import "TGNotificationCatalog.h"
 
 @implementation TGMediaFullscreenController (Chrome)
 

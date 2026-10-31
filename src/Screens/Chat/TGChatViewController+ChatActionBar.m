@@ -459,8 +459,8 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	[self recomputeComposerState];
 }
 
-- (void)composerPermissionsChanged:(NSNotification *)note {
-	if (note.object && ![note.object isEqual:@(self.chatId)])
+- (void)composerPermissionsChanged:(TGChatPermissionsDidChangePayload *)payload {
+	if (payload.chatId && payload.chatId.longLongValue != self.chatId)
 		return;
 	[self recomputeComposerState];
 }
@@ -480,10 +480,9 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	[self recomputeComposerState];
 }
 
-- (void)secretChatStateNotificationReceived:(NSNotification *)note {
-	if (![note.object respondsToSelector:@selector(intValue)] ||
-		![[TGClient shared] isSecretChat:self.chatId] ||
-		[(NSNumber *)note.object intValue] != [[TGClient shared] secretChatIdForChat:self.chatId])
+- (void)secretChatStateNotificationReceived:(TGSecretChatStateDidChangePayload *)payload {
+	if (![[TGClient shared] isSecretChat:self.chatId] ||
+		payload.secretChatId != [[TGClient shared] secretChatIdForChat:self.chatId])
 		return;
 	[self recomputeComposerState];
 }

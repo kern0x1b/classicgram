@@ -433,7 +433,7 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 		}
 		case TGUpdateGroupMessageAutoDeleteTime: {
 			[self applyChatUpdate:typed];
-			[TGChatMessageAutoDeleteTimeDidChange postObject:@(TGChatIdOfChatUpdate(typed))];
+			[TGChatMessageAutoDeleteTimeDidChange postObject:nil chatId:TGChatIdOfChatUpdate(typed)];
 			break;
 		}
 		case TGUpdateGroupOnlineMemberCount: {
@@ -504,7 +504,7 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 		case TGUpdateGroupSecretChat: {
 			TDSecretChat *secretChat = ((TDUpdateSecretChat *)typed).secretChat;
 			if (secretChat)
-				[TGSecretChatStateDidChange postObject:@(secretChat.identifier)];
+				[TGSecretChatStateDidChange postObject:nil secretChatId:secretChat.identifier];
 			break;
 		}
 		case TGUpdateGroupAvailableMessageEffects: {
@@ -546,14 +546,14 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 			int64_t permsChatId = TGChatIdOfChatUpdate(typed);
 			[self applyChatUpdate:typed];
 			if (permsChatId)
-				[TGChatPermissionsDidChange postObject:@(permsChatId)];
+				[TGChatPermissionsDidChange postObject:nil chatId:@(permsChatId)];
 			break;
 		}
 		case TGUpdateGroupBasicGroup:
-			[TGChatPermissionsDidChange postObject:nil];
+			[TGChatPermissionsDidChange postObject:nil chatId:nil];
 			break;
 		case TGUpdateGroupSupergroup:
-			[TGChatPermissionsDidChange postObject:nil];
+			[TGChatPermissionsDidChange postObject:nil chatId:nil];
 			[self handleUpdateSupergroup:(TDUpdateSupergroup *)typed];
 			break;
 		case TGUpdateGroupForumTopicInfo: {
@@ -614,7 +614,7 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 			[self handleUpdateFile:(TDUpdateFile *)typed];
 			break;
 		case TGUpdateGroupStory:
-			[TGStoryUpdate postObject:typed];
+			[TGStoryUpdate postObject:nil update:typed];
 			break;
 		case TGUpdateGroupChatAction:
 			[self handleUpdateChatAction:(TDUpdateChatAction *)typed];
@@ -777,9 +777,9 @@ static NSInteger TGOptionIntegerValue(TDOptionValue *value) {
 		else if (TGChatIsSecret(info))
 			peerUserId = [self secretChatUserIdForChat:chatId];
 		if (peerUserId) {
-			[TGUserBlockedStateDidChange postObject:@(peerUserId)];
+			[TGUserBlockedStateDidChange postObject:nil peerId:peerUserId];
 		} else if (TGChatIsGroup(info)) {
-			[TGUserBlockedStateDidChange postObject:@(chatId)];
+			[TGUserBlockedStateDidChange postObject:nil peerId:chatId];
 		}
 		return;
 	}
@@ -789,7 +789,7 @@ static NSInteger TGOptionIntegerValue(TDOptionValue *value) {
 			return;
 		TDChatType *chatType = chat.type;
 		if ([chatType isKindOfClass:[TDChatTypeSupergroup class]]) {
-			[TGUserBlockedStateDidChange postObject:@(chatId)];
+			[TGUserBlockedStateDidChange postObject:nil peerId:chatId];
 			return;
 		}
 		int64_t peerUserId = 0;
@@ -801,7 +801,7 @@ static NSInteger TGOptionIntegerValue(TDOptionValue *value) {
 			return;
 		if (!peerUserId)
 			return;
-		[TGUserBlockedStateDidChange postObject:@(peerUserId)];
+		[TGUserBlockedStateDidChange postObject:nil peerId:peerUserId];
 	}];
 }
 
@@ -1019,7 +1019,7 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 	TDRemoteFile *remote = file.remote;
 	if (remote.isUploadingActive ||
 		remote.isUploadingCompleted) {
-		[TGStoryUpdate postObject:update];
+		[TGStoryUpdate postObject:nil update:update];
 	}
 }
 

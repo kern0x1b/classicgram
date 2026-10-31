@@ -1474,10 +1474,8 @@ UIColor *TGSecretChatColour(void) {
 	return nil;
 }
 
-- (void)secretChatStateNotificationReceived:(NSNotification *)note {
-	if (![note.object respondsToSelector:@selector(intValue)])
-		return;
-	int secretId = [(NSNumber *)note.object intValue];
+- (void)secretChatStateNotificationReceived:(TGSecretChatStateDidChangePayload *)payload {
+	int64_t secretId = payload.secretChatId;
 
 	NSMutableSet *keys = [NSMutableSet setWithSet:self.secretStatusesRequested];
 	[keys addObjectsFromArray:self.secretStatuses.allKeys];

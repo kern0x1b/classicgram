@@ -244,7 +244,7 @@ static NSData *TGPrivacyOptionData(NSString *encoded) {
 		blockList = [[TDBlockListMain alloc] init];
 	[self tdSetMessageSenderBlockListWithSenderId:sender blockList:blockList completion:^(TDOk *ok, TDError *error) {
 		if (!error) {
-			[TGUserBlockedStateDidChange postObject:@(senderId)];
+			[TGUserBlockedStateDidChange postObject:nil peerId:senderId];
 		}
 		if (completion)
 			completion(error);

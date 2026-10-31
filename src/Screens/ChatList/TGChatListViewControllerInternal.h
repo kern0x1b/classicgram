@@ -3,6 +3,7 @@
 #import "TGChatCell.h"
 #import "TGChatListId.h"
 #import "TGPlaceholderView.h"
+#import "TGNotificationCatalog.h"
 
 @class TDUpdate;
 @class TGChatListDataSource;
@@ -200,7 +201,7 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 - (void)fetchMissingAvatars;
 - (void)fetchMissingAvatarsThrottled;
 - (NSString *)secretHandshakeTextForChat:(TDChat *)chat;
-- (void)secretChatStateNotificationReceived:(NSNotification *)note;
+- (void)secretChatStateNotificationReceived:(TGSecretChatStateDidChangePayload *)payload;
 
 @end
 
@@ -284,7 +285,7 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 - (void)foldersChanged;
 - (BOOL)folderExists:(NSInteger)folderId;
 - (void)installStoryObserver;
-- (void)handleStoryUpdate:(TDUpdate *)update;
+- (void)handleStoryUpdate:(TGStoryUpdatePayload *)payload;
 - (NSString *)storyTitleForChat:(int64_t)chatId;
 - (NSNumber *)storyPhotoFileIdForChat:(int64_t)chatId;
 - (void)mergeStoryPosterForChat:(int64_t)chatId attempt:(NSInteger)attempt;

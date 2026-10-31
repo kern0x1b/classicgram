@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TGNotificationCatalog.h"
 #import "TGScheduledMessagesViewController.h"
 #import "TGScheduledMessagesDataSource.h"
 #import "TGScheduledMessagesScreen.h"

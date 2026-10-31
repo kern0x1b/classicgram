@@ -1,4 +1,5 @@
 #import "TGClient+ChatManagement.h"
+#import "TGNotificationCatalog.h"
 #import "TGSavedMessagesTagsViewController.h"
 #import "TGSavedMessagesTagsScreen.h"
 #import "TGSavedMessagesTagData.h"
@@ -73,29 +74,21 @@ static NSString *TGTagsCountString(NSInteger count) {
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 
 	__weak typeof(self) weakSelf = self;
-	self.savedTagsObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGSavedMessagesTagsDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					int64_t changedTopicId = [note.userInfo[TGSavedMessagesTagsTopicIdKey] longLongValue];
-					if (changedTopicId != 0 && strongSelf.topicId != 0 && changedTopicId != strongSelf.topicId)
-						return;
-					[strongSelf loadTags];
-				}];
-	self.customEmojiObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGCustomEmojiImagesDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf refreshScreen];
-				}];
+	self.savedTagsObserverToken = [TGSavedMessagesTagsDidChange
+		observe:^(TGSavedMessagesTagsDidChangePayload *payload) {
+			__strong typeof(weakSelf) strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			if (payload.topicId != 0 && strongSelf.topicId != 0 && payload.topicId != strongSelf.topicId)
+				return;
+			[strongSelf loadTags];
+		}];
+	self.customEmojiObserverToken = [TGCustomEmojiImagesDidChange observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf refreshScreen];
+	}];
 
 	[self loadTags];
 }

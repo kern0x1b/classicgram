@@ -53,7 +53,9 @@ function entries()
             {name = "chatId", type = "int64"},
             {name = "userId", type = "int64"},
         }},
-        {name = "TGChatMessageAutoDeleteTimeDidChangeNotification"},
+        {name = "TGChatMessageAutoDeleteTimeDidChangeNotification", fields = {
+            {name = "chatId", type = "int64"},
+        }},
         {name = "TGChatMessageSenderDidChangeNotification", fields = {
             {name = "chatId", type = "int64"},
             {name = "senderId", type = "int64"},
@@ -70,7 +72,9 @@ function entries()
             {name = "chatId", type = "int64"},
             {name = "pendingJoinRequests", type = "object", class = "TDChatJoinRequestsInfo", header = "TDChatJoinRequestsInfo.h", optional = true},
         }},
-        {name = "TGChatPermissionsDidChangeNotification"},
+        {name = "TGChatPermissionsDidChangeNotification", fields = {
+            {name = "chatId", type = "number", optional = true},
+        }},
         {name = "TGChatPinnedMessagesDidChangeNotification"},
         {name = "TGChatProtectedContentDidChangeNotification", fields = {
             {name = "chatId", type = "int64"},
@@ -162,13 +166,17 @@ function entries()
         {name = "TGScopeNotificationSettingsDidChangeNotification", fields = {
             {name = "scope", type = "string"},
         }},
-        {name = "TGSecretChatStateDidChangeNotification"},
+        {name = "TGSecretChatStateDidChangeNotification", fields = {
+            {name = "secretChatId", type = "int64"},
+        }},
         {name = "TGServiceNotificationDidArriveNotification", fields = {
             {name = "text", type = "string"},
             {name = "needsLogOut", type = "bool"},
         }},
         {name = "TGSpeechRecognitionTrialDidChangeNotification"},
-        {name = "TGStoryUpdateNotification"},
+        {name = "TGStoryUpdateNotification", fields = {
+			{name = "update", type = "object", class = "TDUpdate", header = "TDUpdate.h"},
+		}},
         {name = "TGTermsOfServiceDidChangeNotification"},
         {name = "TGThemeChangedNotification"},
         {name = "TGTrendingStickerSetsDidChangeNotification", fields = {
@@ -187,7 +195,9 @@ function entries()
             {name = "unreadCount", type = "int32"},
             {name = "unmutedUnreadCount", type = "int32"},
         }},
-        {name = "TGUserBlockedStateDidChangeNotification"},
+        {name = "TGUserBlockedStateDidChangeNotification", fields = {
+            {name = "peerId", type = "int64"},
+        }},
         {name = "TGUserProfileDidChangeNotification", fields = {
             {name = "userId", type = "int64"},
         }},

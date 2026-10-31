@@ -423,38 +423,30 @@
 	[self refreshAccountBadges];
 	__weak typeof(self) weakSelf = self;
 
-	self.userProfileObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGUserProfileDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					TGProfileViewController *strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					if ([note.userInfo[@"userId"] longLongValue] != strongSelf.userId)
-						return;
-					[strongSelf reloadEmojiStatus];
-					[strongSelf loadContactFlags];
-					[strongSelf refreshAccountBadges];
-					[strongSelf loadFullUserProfile];
-					[strongSelf refreshGiftEligibility];
-				}];
+	self.userProfileObserverToken = [TGUserProfileDidChange observeOnMainQueue:^(TGUserProfileDidChangePayload *payload) {
+		TGProfileViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (payload.userId != strongSelf.userId)
+			return;
+		[strongSelf reloadEmojiStatus];
+		[strongSelf loadContactFlags];
+		[strongSelf refreshAccountBadges];
+		[strongSelf loadFullUserProfile];
+		[strongSelf refreshGiftEligibility];
+	}];
 
-	self.userBlockedStateObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGUserBlockedStateDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					TGProfileViewController *strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					if (![note.object isEqual:@(strongSelf.userId)])
-						return;
-					[TGContactsService isUserBlocked:strongSelf.userId completion:^(BOOL blocked, TDError *error) {
-						weakSelf.blocked = blocked;
-						[weakSelf refreshScreen];
-					}];
-				}];
+	self.userBlockedStateObserverToken = [TGUserBlockedStateDidChange observeOnMainQueue:^(TGUserBlockedStateDidChangePayload *payload) {
+		TGProfileViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (payload.peerId != strongSelf.userId)
+			return;
+		[TGContactsService isUserBlocked:strongSelf.userId completion:^(BOOL blocked, TDError *error) {
+			weakSelf.blocked = blocked;
+			[weakSelf refreshScreen];
+		}];
+	}];
 
 	[TGProfileService profileAudiosForUser:self.userId offset:0 limit:1
 								completion:^(NSArray<TDAudio *> *audios, TDError *error) {
@@ -534,18 +526,14 @@
 		[strongSelf reloadChatEmojiStatus];
 	}];
 
-	self.chatVerificationObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatPermissionsDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					TGProfileViewController *strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					if (note.object && ![note.object isEqual:@(strongSelf.chatId)])
-						return;
-					[strongSelf refreshAccountBadges];
-				}];
+	self.chatVerificationObserverToken = [TGChatPermissionsDidChange observeOnMainQueue:^(TGChatPermissionsDidChangePayload *payload) {
+		TGProfileViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (payload.chatId && payload.chatId.longLongValue != strongSelf.chatId)
+			return;
+		[strongSelf refreshAccountBadges];
+	}];
 
 	self.chatOnlineMemberCountObserverToken = [TGChatOnlineMemberCountDidChange observeOnMainQueue:^(TGChatOnlineMemberCountDidChangePayload *payload) {
 		TGProfileViewController *strongSelf = weakSelf;

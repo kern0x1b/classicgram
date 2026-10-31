@@ -181,11 +181,11 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 		[strongSelf chatActionBarChanged:payload];
 	}];
 	self.composerPermissionsObserverToken = [TGChatPermissionsDidChange
-		observe:^{
+		observe:^(TGChatPermissionsDidChangePayload *payload) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			[strongSelf composerPermissionsChanged:nil];
+			[strongSelf composerPermissionsChanged:payload];
 		}];
 	self.frozenStateObserverToken = [TGFreezeStateDidChange
 		observe:^{
@@ -195,11 +195,11 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 			[strongSelf frozenAccountStateChanged:nil];
 		}];
 	self.userBlockedStateObserverToken = [TGUserBlockedStateDidChange
-		observe:^{
+		observe:^(TGUserBlockedStateDidChangePayload *payload) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			[strongSelf composerPermissionsChanged:nil];
+			[strongSelf recomputeComposerState];
 		}];
 	self.chatMemberObserverToken = [TGChatMemberDidChange observe:^(TGChatMemberDidChangePayload *payload) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -214,11 +214,11 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 		[strongSelf chatMuteStateChanged:payload];
 	}];
 	self.secretChatStateObserverToken = [TGSecretChatStateDidChange
-		observe:^{
+		observe:^(TGSecretChatStateDidChangePayload *payload) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			[strongSelf secretChatStateNotificationReceived:nil];
+			[strongSelf secretChatStateNotificationReceived:payload];
 		}];
 	self.chatMessageSenderObserverToken = [TGChatMessageSenderDidChange observe:^(TGChatMessageSenderDidChangePayload *payload) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;

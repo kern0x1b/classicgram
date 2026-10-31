@@ -1,4 +1,5 @@
 #import "TGMediaViewControllerInternal.h"
+#import "TGNotificationCatalog.h"
 #import "TGClient+Search.h"
 #import "TGClient+Files.h"
 #import "TGMessageModel.h"
@@ -109,10 +110,10 @@
 
 		if (existingId) {
 			[[TGClient shared] rawMessageWithId:(newId ?: existingId)
-										  inChat:chatId
+										  inChat:payload.chatId
 									  completion:^(NSDictionary *raw) {
 				typeof(self) strongSelf2 = weakSelf;
-				if (!strongSelf2 || strongSelf2.chatId != chatId)
+				if (!strongSelf2 || strongSelf2.chatId != payload.chatId)
 					return;
 				if (raw)
 					[strongSelf2 replaceItemAtMessageId:existingId withMessage:raw];

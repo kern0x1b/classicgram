@@ -187,47 +187,35 @@ static void TGMarkFirstLayoutCommit(void) {
 
 - (void)installThemeObserver {
 	__weak typeof(self) weakSelf = self;
-	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
-	self.themeObserver = [centre addObserverForName:TGThemeChangedNotification
-											 object:nil
-											  queue:[NSOperationQueue mainQueue]
-										 usingBlock:^(NSNotification *note) {
-											 [TGIcons flush];
-											 TGTheme *theme = [TGTheme shared];
-											 [theme styleNavigationBar:weakSelf.navigationController.navigationBar];
-											 weakSelf.tableView.backgroundColor = [theme listBackgroundColour];
-											 weakSelf.view.layer.backgroundColor = [theme listBackgroundColour].CGColor;
-											 weakSelf.tableView.separatorColor = [theme separatorColour];
-											 [weakSelf applySeparatorStyle];
-											 [theme styleTabBar:weakSelf.tabBarController.tabBar];
-											 [weakSelf styleSearchBar];
-											 [weakSelf applyTitleView];
-											 [weakSelf updateEditingChrome];
-											 [weakSelf rebuildTableHeader];
-											 [weakSelf refreshScreen];
-										 }];
+	self.themeObserver = [TGThemeChanged observeOnMainQueue:^{
+		[TGIcons flush];
+		TGTheme *theme = [TGTheme shared];
+		[theme styleNavigationBar:weakSelf.navigationController.navigationBar];
+		weakSelf.tableView.backgroundColor = [theme listBackgroundColour];
+		weakSelf.view.layer.backgroundColor = [theme listBackgroundColour].CGColor;
+		weakSelf.tableView.separatorColor = [theme separatorColour];
+		[weakSelf applySeparatorStyle];
+		[theme styleTabBar:weakSelf.tabBarController.tabBar];
+		[weakSelf styleSearchBar];
+		[weakSelf applyTitleView];
+		[weakSelf updateEditingChrome];
+		[weakSelf rebuildTableHeader];
+		[weakSelf refreshScreen];
+	}];
 }
 
 - (void)installFolderObserver {
 	if (self.showsArchive)
 		return;
 	__weak typeof(self) weakSelf = self;
-	self.folderObserver = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatFoldersDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					[weakSelf foldersChanged];
-				}];
+	self.folderObserver = [TGChatFoldersDidChange observeOnMainQueue:^{
+		[weakSelf foldersChanged];
+	}];
 	[[TGClient shared] beginObservingFolderChanges];
 
-	self.folderLayoutObserver = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGPreferenceChatListLayoutChangedNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					[weakSelf folderLayoutChanged];
-				}];
+	self.folderLayoutObserver = [TGPreferenceChatListLayoutChanged observeOnMainQueue:^{
+		[weakSelf folderLayoutChanged];
+	}];
 }
 
 - (void)installUnreadMessageCountObserver {
@@ -246,24 +234,16 @@ static void TGMarkFirstLayoutCommit(void) {
 
 - (void)installUnconfirmedSessionObserver {
 	__weak typeof(self) weakSelf = self;
-	self.unconfirmedSessionObserver = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGUnconfirmedSessionDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					[weakSelf fetchUnconfirmedSession];
-				}];
+	self.unconfirmedSessionObserver = [TGUnconfirmedSessionDidChange observeOnMainQueue:^(TGUnconfirmedSessionDidChangePayload *payload) {
+		[weakSelf fetchUnconfirmedSession];
+	}];
 }
 
 - (void)installSecretChatStateObserver {
 	__weak typeof(self) weakSelf = self;
-	self.secretChatStateObserver = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGSecretChatStateDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					[weakSelf secretChatStateNotificationReceived:note];
-				}];
+	self.secretChatStateObserver = [TGSecretChatStateDidChange observeOnMainQueue:^(TGSecretChatStateDidChangePayload *payload) {
+		[weakSelf secretChatStateNotificationReceived:payload];
+	}];
 }
 
 - (void)folderLayoutChanged {
@@ -289,29 +269,25 @@ static void TGMarkFirstLayoutCommit(void) {
 
 - (void)installStoryObserver {
 	__weak typeof(self) weakSelf = self;
-	self.storyObserver = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGStoryUpdateNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					[weakSelf handleStoryUpdate:note.object];
-				}];
+	self.storyObserver = [TGStoryUpdate observeOnMainQueue:^(TGStoryUpdatePayload *payload) {
+		[weakSelf handleStoryUpdate:payload];
+	}];
 }
 
-- (void)handleStoryUpdate:(TDUpdate *)update {
+- (void)handleStoryUpdate:(TGStoryUpdatePayload *)payload {
 	if (self.showsArchive)
 		return;
 
-	TDUpdateKind kind = update.kind;
+	TDUpdateKind kind = payload.update.kind;
 	int64_t chatId = 0;
 	if (kind == TDUpdateKindUpdateChatActiveStories)
-		chatId = ((TDUpdateChatActiveStories *)update).activeStories.chatId;
+		chatId = ((TDUpdateChatActiveStories *)payload.update).activeStories.chatId;
 	else if (kind == TDUpdateKindUpdateStoryPostSucceeded)
-		chatId = ((TDUpdateStoryPostSucceeded *)update).story.posterChatId;
+		chatId = ((TDUpdateStoryPostSucceeded *)payload.update).story.posterChatId;
 	else if (kind == TDUpdateKindUpdateStory)
-		chatId = ((TDUpdateStory *)update).story.posterChatId;
+		chatId = ((TDUpdateStory *)payload.update).story.posterChatId;
 	else if (kind == TDUpdateKindUpdateStoryDeleted)
-		chatId = ((TDUpdateStoryDeleted *)update).storyPosterChatId;
+		chatId = ((TDUpdateStoryDeleted *)payload.update).storyPosterChatId;
 	if (chatId == 0)
 		return;
 
@@ -460,40 +436,28 @@ static void TGMarkFirstLayoutCommit(void) {
 		return;
 	__weak typeof(self) weakSelf = self;
 	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
-	self.chatsChangedObserver = [centre addObserverForName:TGChatsDidChangeNotification
-													object:nil
-													 queue:[NSOperationQueue mainQueue]
-												usingBlock:^(NSNotification *note) {
-													[weakSelf reload];
-													TGChatListViewController *strongSelf = weakSelf;
-													if ([strongSelf.tabBarController isKindOfClass:[RootViewController class]])
-														[(RootViewController *)strongSelf.tabBarController updateUnreadBadge];
-												}];
-	self.unreadBadgesObserver = [centre addObserverForName:TGChatUnreadMentionsDidChangeNotification
-													object:nil
-													 queue:[NSOperationQueue mainQueue]
-												usingBlock:^(NSNotification *note) {
-													[weakSelf reload];
-												}];
-	self.unreadReactionsObserver = [centre addObserverForName:TGChatUnreadReactionsDidChangeNotification
-													   object:nil
-														queue:[NSOperationQueue mainQueue]
-												   usingBlock:^(NSNotification *note) {
-													   [weakSelf reload];
-												   }];
-	self.archiveChangedObserver = [centre addObserverForName:TGArchivedChatsDidChangeNotification
-													  object:nil
-													   queue:[NSOperationQueue mainQueue]
-												  usingBlock:^(NSNotification *note) {
-													  TGChatListViewController *strongSelf = weakSelf;
-													  if (!strongSelf)
-														  return;
-													  if (strongSelf.showsArchive)
-														  [strongSelf reload];
-													  else
-														  [strongSelf rebuildTableHeader];
-													  [strongSelf refreshScreen];
-												  }];
+	self.chatsChangedObserver = [TGChatsDidChange observeOnMainQueue:^{
+		[weakSelf reload];
+		TGChatListViewController *strongSelf = weakSelf;
+		if ([strongSelf.tabBarController isKindOfClass:[RootViewController class]])
+			[(RootViewController *)strongSelf.tabBarController updateUnreadBadge];
+	}];
+	self.unreadBadgesObserver = [TGChatUnreadMentionsDidChange observeOnMainQueue:^{
+		[weakSelf reload];
+	}];
+	self.unreadReactionsObserver = [TGChatUnreadReactionsDidChange observeOnMainQueue:^{
+		[weakSelf reload];
+	}];
+	self.archiveChangedObserver = [TGArchivedChatsDidChange observeOnMainQueue:^{
+		TGChatListViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (strongSelf.showsArchive)
+			[strongSelf reload];
+		else
+			[strongSelf rebuildTableHeader];
+		[strongSelf refreshScreen];
+	}];
 	self.connectionStateObserver = [TGConnectionStateDidChange
 		observeOnMainQueue:^(TGConnectionStateDidChangePayload *payload) {
 			TGChatListViewController *strongSelf = weakSelf;
@@ -1476,14 +1440,9 @@ static void TGMarkFirstLayoutCommit(void) {
 
 - (void)installBirthdayObserver {
 	__weak typeof(self) weakSelf = self;
-	self.birthdayObserver = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGCloseBirthdaysDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					(void)note;
-					[weakSelf handleCloseBirthdaysUpdate];
-				}];
+	self.birthdayObserver = [TGCloseBirthdaysDidChange observeOnMainQueue:^{
+		[weakSelf handleCloseBirthdaysUpdate];
+	}];
 }
 
 - (void)handleCloseBirthdaysUpdate {
