@@ -108,7 +108,7 @@ end
 
 local function path_expression(node, ctx)
     local parts = node.parts
-    if parts[1] == "item" and #parts == 2 and ctx.item_scope and parts[2] ~= "selected" then
+    if parts[1] == "item" and #parts == 2 and ctx.item_scope then
         return "item." .. parts[2]
     end
     if parts[1] ~= "dto" or #parts ~= 2 then
@@ -198,6 +198,14 @@ local function navigate_block(node, ctx)
     return "^{ " .. navigate_call(node, ctx) .. "; }"
 end
 
+local function event_block(node, ctx)
+    if node.kind == "object" and entry(node, "select") then
+        ctx.selects = true
+        return "^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }"
+    end
+    return node.kind == "object" and navigate_block(node, ctx) or delegate_block(node, ctx)
+end
+
 local function switch_block(node, ctx)
     if node.kind ~= "object" or not entry(node, "off") then
         return delegate_block(node, ctx)
@@ -284,9 +292,13 @@ local function cell_row(ctx, id, props)
     end
     if props.accessory and props.accessory.kind == "string" and props.accessory.value == "disclosure" then
         local detail = props.detail and expression(props.detail, ctx) or "nil"
-        local press = required(props, "onPress", "Cell")
-        local action = press.kind == "object" and navigate_block(press, ctx) or delegate_block(press, ctx)
+        local action = event_block(required(props, "onPress", "Cell"), ctx)
         return "[UGTableRow disclosureRowWithIdentifier:" .. id .. " title:" .. title .. " detail:" .. detail .. " action:" .. action .. "]"
+    end
+    if props.accessory and props.accessory.kind == "string" and props.accessory.value == "checkmark" then
+        local checked = expression(required(props, "value", "Cell"), ctx)
+        local action = event_block(required(props, "onPress", "Cell"), ctx)
+        return chain("[UGTableRow actionRowWithIdentifier:" .. id .. " title:" .. title .. " enabled:YES action:" .. action .. "]", "checkedWhen:" .. checked)
     end
     fail("this Cell form is not in this slice of the emitter")
 end
@@ -654,6 +666,9 @@ local function bridge_members(ctx)
             fail("delegate." .. name .. " takes a " .. payload .. " payload, which the bridge does not carry")
         end
     end
+    if ctx.selects then
+        members[#members + 1] = "- (void)" .. selector({{label = "selectItem", type = "id<" .. ctx.name .. "Item>", name = "item"}}) .. ";"
+    end
     return members
 end
 
@@ -663,6 +678,7 @@ local function item_protocol(ctx)
         local ctype = ctx.report.item[field]
         lines[#lines + 1] = "@property (nonatomic, readonly, " .. attribute_of(ctype) .. ") " .. declaration(ctype, field) .. ";"
     end
+    lines[#lines + 1] = "@property (nonatomic, readonly, assign) BOOL selected;"
     lines[#lines + 1] = ""
     lines[#lines + 1] = "@end"
     lines[#lines + 1] = ""

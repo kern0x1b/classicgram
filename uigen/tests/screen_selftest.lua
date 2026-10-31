@@ -196,6 +196,14 @@ expect_has(list_files["UGBusinessLocationController.m"], "title:item.title detai
 local bad_key_report, bad_key_emit = check_and_emit(replace(list_text, 'keyExtractor="userId"', 'keyExtractor="flag"'))
 expect(#bad_key_report.errors == 0 and refused(bad_key_emit), "a keyExtractor that is a bool is refused by the emitter")
 
+local select_text = replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} accessory="checkmark" value={item.selected} onPress={{select: true}} />')
+local select_report, select_emit = check_and_emit(select_text)
+expect(#select_report.errors == 0, "a select row passes the checker", table.concat(select_report.errors, "; "))
+local select_files = select_emit()
+expect_has(select_files["UGBusinessLocationBridge.h"], "- (void)selectItem:(id<UGBusinessLocationItem>)item;", "a select row sends its item to the bridge")
+expect_has(select_files["UGBusinessLocationBridge.h"], "@property (nonatomic, readonly, assign) BOOL selected;", "every item has a selected state")
+expect_has(select_files["UGBusinessLocationController.m"], [=[[[UGTableRow actionRowWithIdentifier:[NSString stringWithFormat:@"section1_%lld", (long long)item.userId] title:item.title enabled:YES action:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }] checkedWhen:item.selected]];]=], "a checkmark row is checked by its item and selects it")
+
 io.write(string.format("screen self-test: %d checks, %d failures\n", checks, failures))
 if failures > 0 then
     raise("screen self-test failed")

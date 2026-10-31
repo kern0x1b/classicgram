@@ -16,7 +16,7 @@ local PAYLOADS = {none = true, string = true, bool = true, number = true}
 local CHILDREN = {none = true, elements = true, text = true, template = true}
 local PROP_KINDS = {text = true, bool = true, number = true, string = true, style = true, list = true, object = true, path = true}
 local EVENT_KEYS = {select = true, choose = true, navigate = true, alert = true}
-local ITEM_RESERVED = {id = true, class = true, description = true, hash = true}
+local ITEM_RESERVED = {id = true, class = true, description = true, hash = true, selected = true}
 
 function new_report(file)
     return {file = file, errors = {}, delegates = {}, bridges = {}, content = {}, item = {}, actions = {}}
@@ -173,7 +173,7 @@ function check_contract(node, report)
         local fields = object_of(map.item, report)
         for _, field in ipairs(fields and fields.entries or {}) do
             if ITEM_RESERVED[field.key] then
-                complain(report, field, "'" .. field.key .. "' is an NSObject name, and an item cannot use it")
+                complain(report, field, "'" .. field.key .. "' is reserved in an item, and an item cannot use it")
             end
             contract.item[field.key] = field_type(field, report, false)
         end
@@ -371,8 +371,10 @@ function check_event_object(value, ctx)
         return
     end
     if entry.key == "select" then
-        if entry.value.kind ~= "bool" then
-            complain(report, entry, "select takes true or false")
+        if entry.value.kind ~= "bool" or entry.value.value ~= true then
+            complain(report, entry, "select takes true")
+        elseif not ctx.in_item then
+            complain(report, entry, "select is only in a FlatList row")
         end
     elseif entry.key == "choose" then
         if entry.value.kind ~= "string" or not ctx.contract.actions[entry.value.value] then
@@ -604,7 +606,7 @@ function check_children(element, kind, ctx)
         end
         for _, attribute in ipairs(element.attributes) do
             if attribute.name == "keyExtractor" and attribute.value.kind == "string" then
-                if not ctx.contract.item[attribute.value.value] and attribute.value.value ~= "selected" then
+                if not ctx.contract.item[attribute.value.value] then
                     complain(report, attribute.value, "keyExtractor names an item field, and " .. attribute.value.value .. " is not one")
                 end
             end
