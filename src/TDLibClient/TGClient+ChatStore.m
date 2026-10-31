@@ -175,7 +175,10 @@ static void TGChatStorePostChangeNotification(TDUpdateKind kind, int64_t chatId)
 	NSString *who = [self nameForUserId:senderUserId];
 	if (!who.length) {
 		__weak typeof(self) weakSelf = self;
-		[self ensureUserName:senderUserId completion:^{ [weakSelf rebuildChats]; }];
+		[self ensureUserName:senderUserId completion:^{
+			if ([weakSelf nameForUserId:senderUserId].length)
+				[weakSelf rebuildChats];
+		}];
 		return text;
 	}
 	return TGChatListPreviewWithAuthor(text, isGroup, NO, isChannelPost, who, nil);

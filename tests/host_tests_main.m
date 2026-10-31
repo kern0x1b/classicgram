@@ -127,6 +127,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "messages_derivation/tg_messages_derivation_tests.h"
 #import "typed_requests/tg_typed_requests_tests.h"
 #import "typed_answer/tg_typed_answer_tests.h"
+#import "chat_list_name_lookup/tg_chat_list_name_lookup_tests.h"
 #import "translation_answer/tg_translation_answer_tests.h"
 #import "preference_flags/tg_preference_flags_tests.h"
 #import "internal_link_username/tg_internal_link_username_tests.h"
@@ -1648,6 +1649,12 @@ int main(void) {
 				TGTypedAnswerTestNilCompletionOnlySends},
 			{"typed_answer_malformed_answer_is_an_explicit_error_and_a_fault",
 				TGTypedAnswerTestMalformedAnswerIsAnExplicitErrorAndAFault},
+			{"chat_list_failed_name_lookup_schedules_no_rebuild",
+				TGChatListNameLookupTestFailedAnswerSchedulesNoRebuild},
+			{"chat_list_undecodable_user_schedules_no_rebuild",
+				TGChatListNameLookupTestUndecodableUserSchedulesNoRebuild},
+			{"chat_list_resolved_name_rebuilds_the_chat_list",
+				TGChatListNameLookupTestResolvedNameRebuildsTheChatList},
 			{"translation_answer_translate_text_matches_old_parser_for_every_entity_kind",
 				TGTranslationAnswerTestTranslateTextMatchesTheOldParserForEveryEntityKind},
 			{"translation_answer_malformed_entity_fails_the_translation_explicitly",
