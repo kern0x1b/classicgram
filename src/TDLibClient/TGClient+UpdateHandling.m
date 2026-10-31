@@ -697,23 +697,16 @@ static void TGPostNotificationUpdate(TDUpdate *update) {
 			[self handleUpdateChatAction:(TDUpdateChatAction *)typed];
 			break;
 		case TGUpdateGroupAnimatedEmojiMessageClicked: {
-			NSDictionary *sticker = [obj[@"sticker"] isKindOfClass:NSDictionary.class]
-				? obj[@"sticker"]
-				: nil;
-			NSDictionary *file = [sticker[@"sticker"] isKindOfClass:NSDictionary.class]
-				? sticker[@"sticker"]
-				: nil;
-			long long fileId = [file[@"id"] longLongValue];
+			TDUpdateAnimatedEmojiMessageClicked *update = (TDUpdateAnimatedEmojiMessageClicked *)typed;
+			long long fileId = update.sticker.sticker.identifier;
 			if (fileId <= 0)
 				break;
-			BOOL isAnimated = TDStickerFormatKindForTypeName([sticker[@"format"] isKindOfClass:NSDictionary.class]
-									  ? sticker[@"format"][@"@type"]
-									  : @"") == TDStickerFormatKindStickerFormatTgs;
+			BOOL isAnimated = update.sticker.format.kind == TDStickerFormatKindStickerFormatTgs;
 			[[NSNotificationCenter defaultCenter]
 				postNotificationName:TGAnimatedEmojiClickedNotification
 							  object:nil
 							userInfo:@{
-								TGAnimatedEmojiClickedChatIdKey : obj[@"chat_id"] ?: @(0),
+								TGAnimatedEmojiClickedChatIdKey : @(update.chatId),
 								TGAnimatedEmojiClickedStickerFileIdKey : @(fileId),
 								TGAnimatedEmojiClickedIsAnimatedKey : @(isAnimated),
 							}];
