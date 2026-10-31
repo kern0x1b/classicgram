@@ -782,10 +782,10 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupQuickReplyShortcut:
-			[self handleQuickReplyUpdate:obj type:obj[@"@type"]];
+			[self handleQuickReplyUpdate:typed];
 			break;
 		case TGUpdateGroupDirectMessagesChatTopic:
-			[self handleDirectMessagesTopicUpdate:obj];
+			[self handleDirectMessagesTopicUpdate:(TDUpdateDirectMessagesChatTopic *)typed];
 			break;
 	}
 }

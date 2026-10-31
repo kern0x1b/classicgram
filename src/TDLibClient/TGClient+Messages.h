@@ -3,6 +3,7 @@
 
 @class TDError;
 @class TDQuickReplyShortcut;
+@class TDUpdate;
 @class TGMessagePresentation;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -262,7 +263,7 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 - (void)reorderQuickReplyShortcuts:(NSArray *)orderedShortcutIds
 						completion:(void (^ _Nullable)(BOOL ok))completion;
 
-- (void)handleQuickReplyUpdate:(NSDictionary *)obj type:(NSString *)type;
+- (void)handleQuickReplyUpdate:(TDUpdate *)update;
 
 - (void)repliedMessageOf:(int64_t)messageId
 				  inChat:(int64_t)chatId

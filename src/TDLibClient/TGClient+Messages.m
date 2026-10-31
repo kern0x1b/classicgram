@@ -1114,27 +1114,26 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 		}];
 }
 
-- (void)handleQuickReplyUpdate:(NSDictionary *)obj type:(NSString *)type {
-	TDUpdateKind updateKind = TDUpdateKindForTypeName(type);
+- (void)handleQuickReplyUpdate:(TDUpdate *)update {
+	TDUpdateKind updateKind = update.kind;
 	if (updateKind == TDUpdateKindUpdateQuickReplyShortcuts) {
-		NSArray<NSNumber *> *ids = [TDUpdateQuickReplyShortcuts objectWithJSON:obj].shortcutIds;
+		NSArray<NSNumber *> *ids = ((TDUpdateQuickReplyShortcuts *)update).shortcutIds;
 		NSSet *keep = [NSSet setWithArray:ids];
 		for (NSNumber *known in [TGQuickReplyStore().allKeys copy])
 			if (![keep containsObject:known])
 				[TGQuickReplyStore() removeObjectForKey:known];
 		[TGQuickReplyOrder() setArray:ids];
 	} else if (updateKind == TDUpdateKindUpdateQuickReplyShortcut) {
-		TDQuickReplyShortcut *shortcut = [TDUpdateQuickReplyShortcut objectWithJSON:obj].shortcut;
+		TDQuickReplyShortcut *shortcut = ((TDUpdateQuickReplyShortcut *)update).shortcut;
 		if (shortcut)
 			TGQuickReplyStore()[@(shortcut.identifier)] = shortcut;
 	} else if (updateKind == TDUpdateKindUpdateQuickReplyShortcutDeleted) {
-		NSNumber *shortcutId = @([TDUpdateQuickReplyShortcutDeleted objectWithJSON:obj].shortcutId);
+		NSNumber *shortcutId = @(((TDUpdateQuickReplyShortcutDeleted *)update).shortcutId);
 		[TGQuickReplyStore() removeObjectForKey:shortcutId];
 		[TGQuickReplyOrder() removeObject:shortcutId];
 	} else if (updateKind == TDUpdateKindUpdateQuickReplyShortcutMessages) {
-		NSNumber *shortcutId = obj[@"shortcut_id"];
-		if ([shortcutId isKindOfClass:NSNumber.class])
-			TGQuickReplyMessagesStore()[shortcutId] = TGFlattenQuickReplyMessages(obj, TGCurrentFlattenContext());
+		NSNumber *shortcutId = @(((TDUpdateQuickReplyShortcutMessages *)update).shortcutId);
+		TGQuickReplyMessagesStore()[shortcutId] = TGFlattenQuickReplyMessages(update.rawJSON, TGCurrentFlattenContext());
 		[TGQuickReplyShortcutMessagesUpdated postObject:shortcutId];
 		return;
 	}

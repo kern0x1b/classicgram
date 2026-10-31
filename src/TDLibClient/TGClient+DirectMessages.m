@@ -136,8 +136,8 @@ static void TGDMStoreTopic(TDDirectMessagesChatTopic *topic) {
 
 #pragma mark - live updates
 
-- (void)handleDirectMessagesTopicUpdate:(NSDictionary *)obj {
-	TDDirectMessagesChatTopic *topic = [TDDirectMessagesChatTopic objectWithJSON:obj[@"topic"]];
+- (void)handleDirectMessagesTopicUpdate:(TDUpdateDirectMessagesChatTopic *)update {
+	TDDirectMessagesChatTopic *topic = update.topic;
 	if (!topic)
 		return;
 	TGDMStoreTopic(topic);
