@@ -2066,7 +2066,7 @@ check(string.find(emit.header(hidden_bottom), "- (BOOL)needsJoin;", 1, true) ~= 
 refuses("a bottom button visible getter must name a getter", "device",
     bottom_source({title = "joinTitle", action = "joinPressed", visible = "Join"}), {"visible must name a BOOL getter"})
 
-check(#realScreens == 137, "the one hundred and thirty-seven Lua screens are found under screens/ in their area folders; business_location is a uigen TSX spec")
+check(#realScreens == 136, "the one hundred and thirty-six Lua screens are found under screens/ in their area folders; business_location and business_start_page are uigen TSX specs")
 for _, entry in ipairs(realScreens) do
     accepts_run("the migrated screen " .. entry.name .. " generates", function ()
         local source = library.expand(entry.description, LIBRARY, "screens/" .. entry.area .. ".lua")

@@ -150,6 +150,17 @@ expect_has(returns_emit()["UGBusinessLocationController.m"], "returningToNext]",
 local bad_returns_report = variant("maxLength={96} fill />", 'maxLength={96} fill returns="later" />')
 expect(#bad_returns_report.errors > 0, "an unknown return key is a checker error")
 
+local start_page_text = io.readfile(path.join(ROOT, "screens", "business", "business_start_page.tsx"))
+local start_page_module = reader.parse_module(start_page_text, "business_start_page.tsx")
+local start_page_report = checker.check_module(start_page_module, catalog, "business_start_page.tsx")
+expect(#start_page_report.errors == 0, "the business start page spec passes the checker", table.concat(start_page_report.errors, "; "))
+local start_page_options = {fidelity = {settings_grouped = {separator = "system", alignment = "system", link_highlight = "system", appear = "reload", untitled_header = 8, untitled_footer = 1, row_height = 44}}}
+local start_page_files = screen.emit_screen(start_page_module, start_page_report, "BusinessStartPage", start_page_options)
+expect_has(start_page_files["UGBusinessStartPageController.m"], 'disclosureRowWithIdentifier:@"section3_row1" title:UGStr_Message_Sticker() detail:stickerText action:^{ [weakSelf openStickerPicker]; }', "a disclosure row shows its detail and opens its target")
+expect_has(start_page_files["UGBusinessStartPageController.m"], " alloc] init];", "a target with no keywords is initialised with init")
+expect_has(start_page_files["UGBusinessStartPageController.m"], "stickerPicker.onPicked = ^(id sticker) {", "a picked sticker is typed by the target's result")
+expect_has(start_page_files["UGBusinessStartPageController.m"], 'header:UGStr_Business_Intro_IntroTitlePlaceholder() footer:nil]', "a section header is a localized key")
+
 io.write(string.format("screen self-test: %d checks, %d failures\n", checks, failures))
 if failures > 0 then
     raise("screen self-test failed")

@@ -19,7 +19,8 @@
 #import "TGBusinessLocationScreenBridge.h"
 #import "TGBusinessOpeningHoursViewController.h"
 #import "TGBusinessChatLinksViewController.h"
-#import "TGBusinessStartPageViewController.h"
+#import "TGBusinessStartPageController.h"
+#import "TGBusinessStartPageScreenBridge.h"
 #import "TGBusinessConnectedBotViewController.h"
 #import "TGPrepaidGiveawayViewController.h"
 #import "TGQuickReplyListViewController.h"
@@ -423,7 +424,7 @@ enum {
 				break;
 			}
 			if ([type isEqualToString:@"startPage"]) {
-				TGBusinessStartPageViewController *editor = [[TGBusinessStartPageViewController alloc] init];
+				TGBusinessStartPageController *editor = [[TGBusinessStartPageController alloc] initWithBridge:[[TGBusinessStartPageScreenBridge alloc] init]];
 				[self.navigationController pushViewController:editor animated:YES];
 				break;
 			}

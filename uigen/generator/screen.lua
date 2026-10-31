@@ -11,10 +11,10 @@ local FIDELITY_WORDS = {
     appear = {keep = true, reload = true},
 }
 local SCREEN_PROPS = {title = true, fidelity = true, tableStyle = true, rightItem = true}
-local SECTION_PROPS = {footer = true, when = true}
+local SECTION_PROPS = {header = true, footer = true, when = true}
 local ROW_PROPS = {
     TextInput = {value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, when = true},
-    Cell = {title = true, accessory = true, value = true, onValueChange = true, destructive = true, onPress = true, when = true},
+    Cell = {title = true, accessory = true, value = true, detail = true, onValueChange = true, destructive = true, onPress = true, when = true},
     Map = {height = true, latitude = true, longitude = true, onPress = true, when = true},
 }
 local COMPLETION = {label = "completion", type = "void (^)(NSError *error)", name = "completion"}
@@ -259,6 +259,12 @@ local function cell_row(ctx, id, props)
     if props.destructive and props.destructive.kind == "bool" and props.destructive.value == true then
         return "[UGTableRow destructiveRowWithIdentifier:" .. id .. " title:" .. title .. " enabled:YES action:" .. delegate_block(required(props, "onPress", "Cell"), ctx) .. "]"
     end
+    if props.accessory and props.accessory.kind == "string" and props.accessory.value == "disclosure" then
+        local detail = props.detail and expression(props.detail, ctx) or "nil"
+        local press = required(props, "onPress", "Cell")
+        local action = press.kind == "object" and navigate_block(press, ctx) or delegate_block(press, ctx)
+        return "[UGTableRow disclosureRowWithIdentifier:" .. id .. " title:" .. title .. " detail:" .. detail .. " action:" .. action .. "]"
+    end
     fail("this Cell form is not in this slice of the emitter")
 end
 
@@ -298,8 +304,9 @@ local function section_lines(ctx, node, index, body)
     end
     local props = props_of(node, SECTION_PROPS)
     local var = "section" .. index
+    local header = props.header and localized(props.header, "header") or "nil"
     local footer = props.footer and localized(props.footer, "footer") or "nil"
-    body[#body + 1] = "UGTableSection *" .. var .. " = [UGTableSection sectionWithIdentifier:@\"" .. var .. "\" header:nil footer:" .. footer .. "];"
+    body[#body + 1] = "UGTableSection *" .. var .. " = [UGTableSection sectionWithIdentifier:@\"" .. var .. "\" header:" .. header .. " footer:" .. footer .. "];"
     for rowIndex, child in ipairs(node.children) do
         body[#body + 1] = row_statement(ctx, var, rowIndex, child)
     end
@@ -494,7 +501,7 @@ local function open_method(ctx, name, navigate)
     end
     lines[#lines + 1] = "\t__weak " .. ctx.name .. "Controller *weakSelf = self;"
     local variable = lower(name)
-    lines[#lines + 1] = "\t" .. target.class .. " *" .. variable .. " = [[" .. target.class .. " alloc] " .. table.concat(keywords, " ") .. "];"
+    lines[#lines + 1] = "\t" .. target.class .. " *" .. variable .. " = [[" .. target.class .. " alloc] " .. (#keywords > 0 and table.concat(keywords, " ") or "init") .. "];"
     lines[#lines + 1] = "\t" .. variable .. "." .. target.result.selector .. " = ^(" .. table.concat(block_params, ", ") .. ") {"
     lines[#lines + 1] = "\t\t" .. result_message(bridge_name, target.result.args) .. ";"
     lines[#lines + 1] = "\t\t[weakSelf refreshScreen];"
