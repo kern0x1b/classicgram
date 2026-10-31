@@ -1666,6 +1666,8 @@ int main(void) {
 				TGChatListNameLookupTestUnresolvedUserIsAskedOnceAndShownAsUnknown},
 			{"chat_list_resolved_name_rebuilds_the_chat_list",
 				TGChatListNameLookupTestResolvedNameRebuildsTheChatList},
+			{"chat_list_typing_from_unknown_user_asks_once_and_never_rebuilds",
+				TGChatListNameLookupTestTypingFromUnknownUserAsksOnceAndNeverRebuildsTheList},
 			{"chat_list_registry_cap_starts_a_new_name_lookup_cycle",
 				TGChatListNameLookupTestRegistryCapStartsANewCycle},
 			{"translation_answer_translate_text_matches_old_parser_for_every_entity_kind",

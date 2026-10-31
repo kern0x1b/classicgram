@@ -8,6 +8,7 @@
 #import "TGClient+ChatState.h"
 #import "TGClient+ChatStore.h"
 #import "TGClient+Private.h"
+#import "TGClient+UpdateHandling.h"
 #import "TGDecodeFault.h"
 #import "TGStrings.h"
 
@@ -46,6 +47,15 @@ static NSDictionary *TGChatListNameLookupUndecodableUserJSON(void) {
 
 static NSDictionary *TGChatListNameLookupFailedAnswerJSON(void) {
 	return TDFixtureJSON(@"error", @{ @"code" : @404, @"message" : @"User not found" });
+}
+
+static NSDictionary *TGChatListNameLookupTypingUpdate(void) {
+	return @{
+		@"@type" : @"updateChatAction",
+		@"chat_id" : @(TGChatListNameLookupChatId),
+		@"sender_id" : @{ @"@type" : @"messageSenderUser", @"user_id" : @(TGChatListNameLookupSenderId) },
+		@"action" : @{ @"@type" : @"chatActionTyping" },
+	};
 }
 
 static void TGChatListNameLookupPump(NSTimeInterval seconds) {
@@ -165,6 +175,27 @@ TGTestOutcome TGChatListNameLookupTestResolvedNameRebuildsTheChatList(void) {
 		"the rebuilt preview names the sender");
 	TGTestExpectEqualInteger(&outcome, client.tgTestSentRequests.count, 1,
 		"a resolved sender is never asked for again");
+	return outcome;
+}
+
+TGTestOutcome TGChatListNameLookupTestTypingFromUnknownUserAsksOnceAndNeverRebuildsTheList(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	TDChat *chat = nil;
+	TGClient *client = TGChatListNameLookupClient(&chat);
+
+	[client handleUpdate:TGChatListNameLookupTypingUpdate()];
+	NSArray *chatsAfterAction = client.chats;
+	TGTestExpectEqualInteger(&outcome, client.tgTestSentRequests.count, 1,
+		"a typing action from an unknown user asks TDLib for that user once");
+
+	TGChatListNameLookupAnswer(client)(TGChatListNameLookupUndecodableUserJSON());
+	TGChatListNameLookupPump(0.2);
+	TGTestExpectTrue(&outcome, client.chats == chatsAfterAction,
+		"an undecodable answer to a typing lookup does not rebuild the chat list");
+
+	[client handleUpdate:TGChatListNameLookupTypingUpdate()];
+	TGTestExpectEqualInteger(&outcome, client.tgTestSentRequests.count, 1,
+		"a repeated typing action from the same unresolved user does not ask TDLib again");
 	return outcome;
 }
 
