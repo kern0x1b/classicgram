@@ -124,7 +124,7 @@
 								   if (!strongSelf)
 									   return;
 								   if (error) {
-									   [[[UIAlertView alloc] initWithTitle:nil
+									   [[[TGAlertView alloc] initWithTitle:nil
 																	message:TGStr_Login_UnknownError()
 																   delegate:nil
 														  cancelButtonTitle:TGStr_Common_OK()
@@ -361,7 +361,7 @@
 
 	if ([self actionNeedsSupergroup:action]) {
 		if (![self.myStatus isEqualToString:@"creator"]) {
-			[[[UIAlertView alloc] initWithTitle:nil
+			[[[TGAlertView alloc] initWithTitle:nil
 										message:TGStr_GroupMembers_RequiresSupergroupUpgrade()
 									   delegate:nil
 							  cancelButtonTitle:TGStr_Common_OK()
@@ -490,7 +490,7 @@
 - (void)presentOwnershipTransferTooFreshAlert:(BOOL)sessionTooFresh retryAfterSeconds:(NSInteger)retryAfterSeconds {
 	NSString *durationText = TGOwnershipTransferRetryDurationText(retryAfterSeconds);
 	NSString *tooFreshText = sessionTooFresh ? TGStr_OwnershipTransfer_SessionTooFreshFormat(durationText) : TGStr_OwnershipTransfer_PasswordTooFreshFormat(durationText);
-	UIAlertView *alert = [[UIAlertView alloc]
+	TGAlertView *alert = [[TGAlertView alloc]
 			initWithTitle:TGStr_OwnershipTransfer_SecurityCheck()
 				  message:tooFreshText
 				 delegate:nil
@@ -502,7 +502,7 @@
 - (void)finishWithSuccess:(BOOL)ok failureText:(NSString *)failureText
 				   userId:(int64_t)userId {
 	if (!ok) {
-		[[[UIAlertView alloc] initWithTitle:nil
+		[[[TGAlertView alloc] initWithTitle:nil
 									message:failureText
 								   delegate:nil
 						  cancelButtonTitle:TGStr_Common_OK()
@@ -562,7 +562,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[[[UIAlertView alloc] initWithTitle:nil message:TGStr_Login_UnknownError() delegate:nil
+			[[[TGAlertView alloc] initWithTitle:nil message:TGStr_Login_UnknownError() delegate:nil
 				cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
@@ -627,7 +627,7 @@
 								  NSString *message = error.message.length
 									  ? error.message
 									  : TGStr_TwoStepAuth_EnterPasswordInvalid();
-								  UIAlertView *alert = [[UIAlertView alloc]
+								  TGAlertView *alert = [[TGAlertView alloc]
 										  initWithTitle:nil
 												message:message
 											   delegate:nil

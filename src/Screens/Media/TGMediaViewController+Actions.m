@@ -8,6 +8,7 @@
 #import "TGFileDetailsViewController.h"
 
 #import <MediaPlayer/MediaPlayer.h>
+#import "TGAlertView.h"
 
 @implementation TGMediaViewController (Actions)
 
@@ -110,7 +111,7 @@
 }
 
 - (void)showAlertMessage:(NSString *)message {
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:@""
 						 message:message
 						delegate:nil

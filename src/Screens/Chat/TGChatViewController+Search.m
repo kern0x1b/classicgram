@@ -18,6 +18,7 @@
 #import "TGBubbleCellBase.h"
 #import "TGFileBubbleCell.h"
 #import "TGDiskCache.h"
+#import "TGImageRender.h"
 
 static const NSInteger kChatSearchPageSize = 50;
 static const NSTimeInterval kChatSearchDebounce = 0.35;
@@ -407,12 +408,11 @@ static UIImage *TGImageWithRoundedCorners(UIImage *source, CGFloat radius) {
 	CGSize size = source.size;
 	if (size.width < 1 || size.height < 1)
 		return source;
-	UIGraphicsBeginImageContextWithOptions(size, NO, source.scale);
-	CGRect box = CGRectMake(0, 0, size.width, size.height);
-	[[UIBezierPath bezierPathWithRoundedRect:box cornerRadius:radius] addClip];
-	[source drawInRect:box];
-	UIImage *rounded = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *rounded = TGRenderImage(size, NO, source.scale, ^{
+		CGRect box = CGRectMake(0, 0, size.width, size.height);
+		[[UIBezierPath bezierPathWithRoundedRect:box cornerRadius:radius] addClip];
+		[source drawInRect:box];
+	});
 	return rounded ?: source;
 }
 

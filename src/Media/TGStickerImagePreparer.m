@@ -2,6 +2,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "webp/encode.h"
+#import "TGImageRender.h"
 
 static const NSInteger kStickerSide = 512;
 static const NSUInteger kStickerMaxBytes = 512 * 1024;
@@ -113,10 +114,9 @@ static NSError *TGStickerPrepError(NSInteger code, NSString *message) {
 }
 
 + (UIImage *)scaledImage:(UIImage *)image toSize:(CGSize)size {
-	UIGraphicsBeginImageContextWithOptions(size, NO, 1.0f);
-	[image drawInRect:CGRectMake(0, 0, size.width, size.height)];
-	UIImage *scaled = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *scaled = TGRenderImage(size, NO, 1.0f, ^{
+		[image drawInRect:CGRectMake(0, 0, size.width, size.height)];
+	});
 	return scaled;
 }
 

@@ -1,4 +1,6 @@
 #import "TGClient+ChatState.h"
+#import "TGDecodeFault.h"
+#import "TDObject+Decode.h"
 #import "TGSharedMediaVisibility.h"
 #import "TGDateUtils.h"
 #import "TGMediaViewControllerInternal.h"
@@ -10,6 +12,7 @@
 #import "TGByteFormat.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TGImageRender.h"
 
 const CGFloat kMediaRowHeight = 79.0f;
 const CGFloat kMediaBannerHeight = 45.0f;
@@ -36,21 +39,19 @@ UIImage *TGMediaPauseGlyph(CGSize size) {
 	if (size.width < 8 || size.height < 8)
 		size = CGSizeMake(44, 44);
 
-	UIGraphicsBeginImageContextWithOptions(size, NO, 0.0f);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	CGContextSetRGBFillColor(ctx, 0.0f, 0.0f, 0.0f, 0.35f);
-	CGContextFillEllipseInRect(ctx, CGRectMake(0, 0, size.width, size.height));
+	UIImage *image = TGRenderImage(size, NO, 0.0f, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		CGContextSetRGBFillColor(ctx, 0.0f, 0.0f, 0.0f, 0.35f);
+		CGContextFillEllipseInRect(ctx, CGRectMake(0, 0, size.width, size.height));
 
-	CGFloat barWidth = size.width * 0.12f;
-	CGFloat barHeight = size.height * 0.36f;
-	CGFloat gap = size.width * 0.10f;
-	CGFloat top = (size.height - barHeight) / 2.0f;
-	CGContextSetRGBFillColor(ctx, 1.0f, 1.0f, 1.0f, 0.92f);
-	CGContextFillRect(ctx, CGRectMake(size.width / 2.0f - gap / 2.0f - barWidth, top, barWidth, barHeight));
-	CGContextFillRect(ctx, CGRectMake(size.width / 2.0f + gap / 2.0f, top, barWidth, barHeight));
-
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		CGFloat barWidth = size.width * 0.12f;
+		CGFloat barHeight = size.height * 0.36f;
+		CGFloat gap = size.width * 0.10f;
+		CGFloat top = (size.height - barHeight) / 2.0f;
+		CGContextSetRGBFillColor(ctx, 1.0f, 1.0f, 1.0f, 0.92f);
+		CGContextFillRect(ctx, CGRectMake(size.width / 2.0f - gap / 2.0f - barWidth, top, barWidth, barHeight));
+		CGContextFillRect(ctx, CGRectMake(size.width / 2.0f + gap / 2.0f, top, barWidth, barHeight));
+	});
 	return image;
 }
 
@@ -129,7 +130,7 @@ static NSString *TGMediaSenderName(TDMessage *message) {
 NSDictionary *TGMediaItemFromMessage(NSDictionary *message) {
 	if (![message isKindOfClass:NSDictionary.class])
 		return nil;
-	TDMessage *typed = TGMessageModel(message) ?: [TDMessage objectWithJSON:message];
+	TDMessage *typed = TGMessageModel(message) ?: [TDMessage decodeJSON:message source:TGDecodeSourceAnswer];
 	if (!typed || !TGSharedMediaShowsMessage(typed))
 		return nil;
 
@@ -345,7 +346,7 @@ NSMutableDictionary *TGMediaVoiceFields(TDMessageContent *content) {
 NSDictionary *TGMediaListItemFromMessage(NSDictionary *message, NSInteger scope) {
 	if (![message isKindOfClass:NSDictionary.class])
 		return nil;
-	TDMessage *typed = TGMessageModel(message) ?: [TDMessage objectWithJSON:message];
+	TDMessage *typed = TGMessageModel(message) ?: [TDMessage decodeJSON:message source:TGDecodeSourceAnswer];
 	if (!typed || !TGSharedMediaShowsMessage(typed))
 		return nil;
 
@@ -355,18 +356,15 @@ NSDictionary *TGMediaListItemFromMessage(NSDictionary *message, NSInteger scope)
 		if (content.kind != TDMessageContentKindMessageDocument)
 			return nil;
 		fields = TGMediaDocumentFields(((TDMessageDocument *)content).document);
-
 	} else if (scope == TGMediaScopeMusic) {
 		if (content.kind != TDMessageContentKindMessageAudio)
 			return nil;
 		fields = TGMediaAudioFields(((TDMessageAudio *)content).audio);
-
 	} else if (scope == TGMediaScopeVoice) {
 		if (content.kind != TDMessageContentKindMessageVoiceNote &&
 			content.kind != TDMessageContentKindMessageVideoNote)
 			return nil;
 		fields = TGMediaVoiceFields(content);
-
 	} else {
 		fields = TGMediaLinkFields(content);
 	}

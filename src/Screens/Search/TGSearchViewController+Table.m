@@ -24,6 +24,7 @@
 #import "TGStrings.h"
 #import <QuartzCore/QuartzCore.h>
 #import "UIView+SafeTint.h"
+#import "TGAlertView.h"
 
 @implementation TGSearchViewController (Table)
 
@@ -396,7 +397,7 @@
 				if (!strongSelf)
 					return;
 				if (error) {
-					[[[UIAlertView alloc] initWithTitle:@"" message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+					[[[TGAlertView alloc] initWithTitle:@"" message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 					return;
 				}
 				BOOL group = chat.isGroup || chat.isChannel;

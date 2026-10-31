@@ -6,6 +6,7 @@
 #import "TGTableRow.h"
 #import "TGClient+Search.h"
 #import "TDLib.h"
+#import "TGAlertView.h"
 
 @interface TGSearchCalendarViewController () <TGSearchCalendarScreenSource>
 @end
@@ -34,7 +35,7 @@ static NSInteger TGSearchCalendarDayStart(int32_t date) {
 }
 
 - (void)showCalendarLoadFailure {
-	[[[UIAlertView alloc] initWithTitle:@"" message:TGStr_Login_UnknownError() delegate:nil
+	[[[TGAlertView alloc] initWithTitle:@"" message:TGStr_Login_UnknownError() delegate:nil
 		cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 }
 

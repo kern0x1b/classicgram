@@ -20,6 +20,7 @@
 #import "TGTableRow.h"
 #import "TGTableSection.h"
 #import "TGTheme.h"
+#import "TGAlertView.h"
 
 static const NSInteger kStatsChartRowHeight = 128;
 static const NSInteger kStatsPosterRowHeight = 49;
@@ -108,7 +109,7 @@ static NSDictionary *TGStatsEntry(NSArray *list, NSInteger index) {
 #pragma mark - loading
 
 - (void)showLoadError {
-	[[[UIAlertView alloc] initWithTitle:nil message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+	[[[TGAlertView alloc] initWithTitle:nil message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 }
 
 - (void)reload {

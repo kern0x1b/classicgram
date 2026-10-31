@@ -15,17 +15,18 @@
 #import "TGSavedMessagesTagsViewController.h"
 #import "TGSavedModeSheetAction.h"
 #import "TGStrings.h"
+#import "TGAlertView.h"
 
 @implementation TGSavedMessagesDataSource (Menus)
 
 - (void)showError:(NSString *)message {
-	[[[UIAlertView alloc] initWithTitle:nil message:message delegate:nil
+	[[[TGAlertView alloc] initWithTitle:nil message:message delegate:nil
 					  cancelButtonTitle:TGStr_Common_OK()
 					  otherButtonTitles:nil] show];
 }
 
 - (void)showModeMenu {
-	UIActionSheet *sheet = [[UIActionSheet alloc] initWithTitle:TGStr_Settings_SavedMessages()
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:TGStr_Settings_SavedMessages()
 													   delegate:self
 											  cancelButtonTitle:nil
 										 destructiveButtonTitle:nil
@@ -140,7 +141,7 @@
 	self.rangeMinDate = (NSInteger)start;
 	self.rangeMaxDate = (NSInteger)start + 86399;
 
-	UIAlertView *alert = [[UIAlertView alloc] initWithTitle:TGStr_MessageCalendar_Title()
+	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:TGStr_MessageCalendar_Title()
 													message:TGStr_MessageCalendar_DeleteAlertText(1)
 												   delegate:self
 										  cancelButtonTitle:TGStr_Common_Cancel()

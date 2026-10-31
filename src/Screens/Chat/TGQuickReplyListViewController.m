@@ -1,6 +1,6 @@
 #import "TGQuickReplyListViewController.h"
 #import "TGNotificationCatalog.h"
-#import "TGMessageModel.h"
+#import "TGFlattenMessages.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -9,7 +9,6 @@
 #import "TGClient+Messages.h"
 #import "TGClient+MessageContent.h"
 #import "TGClient+Private.h"
-#import "TGMessagePresentation.h"
 #import "TGTheme.h"
 #import "TGSnackbar.h"
 #import "TGAlertView.h"
@@ -229,8 +228,8 @@ static const NSInteger kAddMessageAlertTag = 5;
 	NSArray *group = [self.layoutHost messagesAtRow:indexPath.row];
 	NSMutableArray *retryIds = [NSMutableArray array];
 	for (NSDictionary *m in group)
-		if ([m[@"canRetry"] boolValue] && TGMessageModel(m).identifier)
-			[retryIds addObject:@(TGMessageModel(m).identifier)];
+		if ([m[@"canRetry"] boolValue] && TGQuickReplyMessageOf(m).identifier)
+			[retryIds addObject:@(TGQuickReplyMessageOf(m).identifier)];
 	if (retryIds.count) {
 		NSString *shortcutName = self.shortcutName;
 		TGClient *client = [TGClient shared];
@@ -251,18 +250,18 @@ static const NSInteger kAddMessageAlertTag = 5;
 	if (group.count != 1)
 		return;
 	NSDictionary *message = group.firstObject;
-	if (!TGMessageModel(message).identifier)
+	if (!TGQuickReplyMessageOf(message).identifier)
 		return;
 	if (![message[@"canBeEdited"] boolValue])
 		return;
-	if (![TGMessageModel(message).content.typeName isEqualToString:@"messageText"])
+	if (![TGQuickReplyMessageOf(message).content.typeName isEqualToString:@"messageText"])
 		return;
 	[self presentEditMessageAlertWithMessage:message];
 }
 
 - (void)presentEditMessageAlertWithMessage:(NSDictionary *)message {
-	self.editingMessageId = TGMessageModel(message).identifier;
-	NSString *text = [TGMessagePresentation presentationOfFlat:message context:TGCurrentFlattenContext()].text ?: @"";
+	self.editingMessageId = TGQuickReplyMessageOf(message).identifier;
+	NSString *text = message[@"text"] ?: @"";
 	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:TGStr_Conversation_EditCurrentMessage()
 						 message:nil
@@ -383,8 +382,8 @@ static const NSInteger kAddMessageAlertTag = 5;
 	NSArray *group = [self.layoutHost messagesAtRow:indexPath.row];
 	NSMutableArray *ids = [NSMutableArray arrayWithCapacity:group.count];
 	for (NSDictionary *m in group)
-		if (TGMessageModel(m).identifier)
-			[ids addObject:@(TGMessageModel(m).identifier)];
+		if (TGQuickReplyMessageOf(m).identifier)
+			[ids addObject:@(TGQuickReplyMessageOf(m).identifier)];
 	if (!ids.count)
 		return;
 

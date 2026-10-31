@@ -2,6 +2,7 @@
 #import "TGPerfLogging.h"
 #import <ImageIO/ImageIO.h>
 #import <libkern/OSAtomic.h>
+#import "TGImageRender.h"
 
 enum { kImageDecodeLanes = 2 };
 
@@ -77,10 +78,9 @@ UIImage *TGImageWithinPixelLimit(UIImage *image, CGFloat maxPixelSize) {
 
 	CGSize points = CGSizeMake(MAX(1.0f, floor(w * shrink)),
 		MAX(1.0f, floor(h * shrink)));
-	UIGraphicsBeginImageContextWithOptions(points, NO, 1.0f);
-	[image drawInRect:CGRectMake(0, 0, points.width, points.height)];
-	UIImage *smaller = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *smaller = TGRenderImage(points, NO, 1.0f, ^{
+		[image drawInRect:CGRectMake(0, 0, points.width, points.height)];
+	});
 	return smaller ?: image;
 }
 
@@ -95,12 +95,11 @@ UIImage *TGDecodeSquareThumbnail(NSString *path, CGFloat side) {
 		CGFloat scale = MAX(side / size.width, side / size.height);
 		CGSize scaled = CGSizeMake(size.width * scale, size.height * scale);
 
-		UIGraphicsBeginImageContextWithOptions(CGSizeMake(side, side), NO, 0.0f);
-		[source drawInRect:CGRectMake((side - scaled.width) / 2,
-							   (side - scaled.height) / 2,
-							   scaled.width, scaled.height)];
-		square = UIGraphicsGetImageFromCurrentImageContext();
-		UIGraphicsEndImageContext();
+		square = TGRenderImage(CGSizeMake(side, side), NO, 0.0f, ^{
+			[source drawInRect:CGRectMake((side - scaled.width) / 2,
+								   (side - scaled.height) / 2,
+								   scaled.width, scaled.height)];
+		});
 	}
 	return square;
 }

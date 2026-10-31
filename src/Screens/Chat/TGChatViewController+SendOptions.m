@@ -39,7 +39,7 @@
 			return;
 		}
 		strongSelf.effectChoices = effects;
-		UIActionSheet *sheet = [UIActionSheet alloc];
+		TGActionSheet *sheet = [TGActionSheet alloc];
 		sheet = [sheet initWithTitle:TGStr_Chat_MessageEffectMenu_TitleAddEffect()
 							delegate:strongSelf
 				   cancelButtonTitle:nil

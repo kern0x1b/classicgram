@@ -221,7 +221,7 @@ TGTestOutcome TGForumsDerivationTestTopicRowsNameEveryKind(void) {
 
 	TDMessage *secret = TGForumsDerivationMessageOfContent(TDFixtureJSON(@"messageVideo", @{
 		@"is_secret" : @YES,
-		@"caption" : @{@"text" : @"the words meant to be seen once"}}));
+		@"caption" : TDFixtureJSON(@"formattedText", @{@"text" : @"the words meant to be seen once"})}));
 	TGTestExpectTrue(&outcome,
 		[TGForumsMessagePreview(secret) isEqualToString:@"Disappearing Video"],
 		"a disappearing video names itself rather than lending its caption to the row");

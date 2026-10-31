@@ -178,7 +178,7 @@
 						  if (!strongSelf)
 							  return;
 						  if (error != nil) {
-							  UIAlertView *alert = [[UIAlertView alloc]
+							  TGAlertView *alert = [[TGAlertView alloc]
 									  initWithTitle:nil
 											message:TGStr_Profile_CreateEncryptedChatError()
 										   delegate:nil
@@ -193,7 +193,7 @@
 						  vc.userId = u.identifier;
 						  vc.peerName = name;
 						  if (vc.chatId == 0 && vc.secretChatId == 0) {
-							  UIAlertView *alert = [[UIAlertView alloc]
+							  TGAlertView *alert = [[TGAlertView alloc]
 									  initWithTitle:nil
 											message:TGStr_Profile_CreateEncryptedChatError()
 										   delegate:nil
@@ -220,7 +220,7 @@
 
 - (void)confirmSharePhoneWithUser:(TDUser *)u {
 	self.phoneShareUser = u;
-	UIAlertView *alert = [[UIAlertView alloc]
+	TGAlertView *alert = [[TGAlertView alloc]
 			initWithTitle:nil
 				  message:TGStr_Conversation_ShareMyPhoneNumberConfirmation(TGContactName(u))
 				 delegate:self
@@ -259,7 +259,7 @@
 			return;
 		strongSelf.creatingChannel = NO;
 		if (error) {
-			[[[UIAlertView alloc] initWithTitle:nil
+			[[[TGAlertView alloc] initWithTitle:nil
 										message:TGStr_Channel_CreateFailed()
 									   delegate:nil
 							  cancelButtonTitle:TGStr_Common_OK()
@@ -350,7 +350,7 @@
 		if (!strongSelf)
 			return;
 		if (!user.identifier) {
-			[[[UIAlertView alloc] initWithTitle:nil
+			[[[TGAlertView alloc] initWithTitle:nil
 										message:TGStr_Chat_ErrorFolderLinkExpired()
 									   delegate:nil
 							  cancelButtonTitle:TGStr_Common_OK()
@@ -408,7 +408,7 @@
 			typeof(self) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			UIAlertView *alert = [[UIAlertView alloc]
+			TGAlertView *alert = [[TGAlertView alloc]
 					initWithTitle:nil
 						  message:(error == nil
 									  ? TGStr_Conversation_ShareMyPhoneNumber_StatusSuccess(TGContactName(u))

@@ -343,7 +343,7 @@ TGTestOutcome TGGroupsDerivationTestAdministratorRightsEncodeFlagsIntoTypedObjec
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSMutableDictionary *flags = [NSMutableDictionary dictionary];
-	for (NSString *key in TGGroupsAdministratorRightKeys())
+	for (NSString *key in [TDChatAdministratorRights flagNames])
 		flags[key] = @YES;
 	flags[@"can_restrict_members"] = @NO;
 
@@ -355,14 +355,13 @@ TGTestOutcome TGGroupsDerivationTestAdministratorRightsEncodeFlagsIntoTypedObjec
 	return outcome;
 }
 
-TGTestOutcome TGGroupsDerivationTestMissingFlagsEncodeAsNothingAllowed(void) {
+TGTestOutcome TGGroupsDerivationTestMissingFlagsAreRefused(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDChatPermissions *permissions = TGGroupsChatPermissions(nil);
-	TGTestExpectTrue(&outcome, TGGroupsChatPermissionsRestricted(permissions),
-			"no flags at all must encode as permissions that allow nothing");
-	TGTestExpectTrue(&outcome, !TGGroupsAdministratorRights(nil).canManageChat,
-			"no flags at all must encode as no administrator rights");
+	TGTestExpectTrue(&outcome, TGGroupsChatPermissions(nil) == nil,
+			"no flags at all must be refused as a decode fault, not encoded as permissions that allow nothing");
+	TGTestExpectTrue(&outcome, TGGroupsAdministratorRights(nil) == nil,
+			"no flags at all must be refused as a decode fault, not encoded as no administrator rights");
 
 	return outcome;
 }

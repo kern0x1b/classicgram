@@ -15,6 +15,7 @@
 #import "TGLoginToolbarButton.h"
 #import <QuartzCore/QuartzCore.h>
 #import "TGLoginViewControllerInternal.h"
+#import "TGAlertView.h"
 
 @implementation TGLoginViewController (Steps)
 
@@ -178,7 +179,7 @@
 		return;
 
 	[self.inputField resignFirstResponder];
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:TGStr_Login_TermsOfServiceHeader()
 						 message:message
 						delegate:self
@@ -452,7 +453,7 @@
 }
 
 - (void)confirmAccountDeletion {
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:TGStr_DeleteAccount_ConfirmationAlertDelete()
 						 message:TGStr_DeleteAccount_ConfirmationAlertText()
 						delegate:self

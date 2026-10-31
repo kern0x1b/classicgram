@@ -100,7 +100,7 @@
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		UIActionSheet *sheet = [UIActionSheet alloc];
+		TGActionSheet *sheet = [TGActionSheet alloc];
 		sheet = [sheet initWithTitle:TGStr_Attachment_Bot()
 							delegate:strongSelf
 				   cancelButtonTitle:nil
@@ -215,7 +215,7 @@
 
 	if ([chosen isEqualToString:TGStr_Chat_AllowMessagesFromThisBot()]) {
 		NSString *botTitle = self.chatTitle ?: TGStr_Attachment_Bot();
-		UIAlertView *ask = [UIAlertView alloc];
+		TGAlertView *ask = [TGAlertView alloc];
 		ask = [ask initWithTitle:botTitle
 						 message:TGStr_WebApp_AllowWriteConfirmation(botTitle)
 						delegate:self
@@ -270,7 +270,7 @@
 		[self tgb_presentBotCommandsList:bots.firstObject[@"commands"]];
 		return;
 	}
-	UIActionSheet *sheetAlloc = [UIActionSheet alloc];
+	TGActionSheet *sheetAlloc = [TGActionSheet alloc];
 	UIActionSheet *sheet = [sheetAlloc initWithTitle:TGStr_Chat_Commands()
 											delegate:self
 								   cancelButtonTitle:nil
@@ -342,7 +342,7 @@
 		((TDMessageInvoice *)m.message.content).receiptMessageId != 0;
 	self.botButtonsRow = row;
 
-	UIActionSheet *sheet = [UIActionSheet alloc];
+	TGActionSheet *sheet = [TGActionSheet alloc];
 	sheet = [sheet initWithTitle:TGStr_Chat_BotButtons()
 						delegate:self
 			   cancelButtonTitle:nil
@@ -612,7 +612,7 @@
 	}
 
 	if ([kind isEqualToString:@"requestLocation"]) {
-		UIAlertView *ask = [UIAlertView alloc];
+		TGAlertView *ask = [TGAlertView alloc];
 		ask = [ask initWithTitle:TGStr_Conversation_ShareBotLocationConfirmationTitle()
 						 message:TGStr_Conversation_ShareBotLocationConfirmation()
 						delegate:self
@@ -624,7 +624,7 @@
 	}
 
 	if ([kind isEqualToString:@"requestPhoneNumber"]) {
-		UIAlertView *ask = [UIAlertView alloc];
+		TGAlertView *ask = [TGAlertView alloc];
 		ask = [ask initWithTitle:TGStr_Conversation_ShareBotContactConfirmationTitle()
 						 message:TGStr_Conversation_ShareBotContactConfirmation()
 						delegate:self

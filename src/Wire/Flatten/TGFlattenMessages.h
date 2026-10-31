@@ -30,7 +30,10 @@ NSDictionary *TGMessageLinkTargetFromInfo(TDMessageLinkInfo *info);
 
 NSDictionary *TGFlattenMessage(NSDictionary *message, TGFlattenContext *context);
 
-NSArray *TGFlattenQuickReplyMessages(NSDictionary *result, TGFlattenContext *context);
+@class TDQuickReplyMessage;
+
+NSArray *TGFlattenQuickReplyMessages(NSDictionary *result);
+TDQuickReplyMessage *TGQuickReplyMessageOf(NSDictionary *entry);
 
 BOOL TGPollVoterIsChat(TDPollVoter *voter);
 int64_t TGPollVoterId(TDPollVoter *voter);

@@ -1,4 +1,6 @@
 #import "TGDisappearingMedia.h"
+#import "TGDecodeFault.h"
+#import "TDObject+Decode.h"
 
 #import "TDLib.h"
 #import "TGLocalization.h"
@@ -58,7 +60,7 @@ BOOL TGMessageDisappears(NSDictionary *message) {
 		return NO;
 	if ([TGFlattenDictOf(message)[@"self_destruct_type"] isKindOfClass:NSDictionary.class])
 		return YES;
-	return TGMediaContentDisappears([TDMessageContent objectWithJSON:TGFlattenDictOf(message)[@"content"]]);
+	return TGMediaContentDisappears([TDMessageContent decodeJSON:TGFlattenDictOf(message)[@"content"] source:TGDecodeSourceUpdate]);
 }
 
 NSString *TGDisappearingMediaLabel(TDMessageContent *content) {

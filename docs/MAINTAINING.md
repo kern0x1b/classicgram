@@ -14,6 +14,8 @@
 | `tools/notifications/spec.lua` | yes | you |
 | `build/generated/notifications` (`TGNotificationCatalog`) | no | `tools/notifications`, at build time |
 | `scripts/baselines/notification-catalog.txt` | yes | `xmake lua tools/lint/lint.lua notification-catalog --counts`, then review |
+| `tools/preferences/spec.lua` | yes | you |
+| `build/generated/preferences` (`TGPreferences`) | no | `tools/preferences/generate.lua`, at build time |
 
 ## Notifications
 
@@ -32,8 +34,6 @@ decode faults of every source; see `tdlib/README.md`, "Decode faults".
 - `xmake lua tools/lint/lint.lua notification-catalog` fails for a name that is not in the spec. Raw calls and `userInfo`
   subscripts outside the generated code are counted per file against `scripts/baselines/notification-catalog.txt`, which
   can only shrink: migrate the call, then lower the count with `--counts`.
-| `tools/preferences/spec.lua` | yes | you |
-| `build/generated/preferences` (`TGPreferences`) | no | `tools/preferences/generate.lua`, at build time |
 
 ## Screens
 
@@ -176,6 +176,15 @@ a gap, not a decision; leave it missing until someone decides.
 4. `xmakew check -P .` fails on each new function, update or type. Implement it, or allowlist it
    with a reason. `tools/tdlib/variants.lua` lists new variants no flatten file names.
 5. Commit the schema, the package pin and the allowlist change together.
+
+## Analysis tools
+
+Two scanners are run by hand. No check gates on them.
+
+- `xmake lua tools/dupes/dupes.lua [src] [param|exact]` prints the duplicated-code report over `src`: the instances of
+  windows of 40, 60 and 100 lines, then the largest classes of 60 lines. `selftest` checks the scanner.
+- `xmake lua tools/unused/unused.lua resources` lists the localization keys and the images that nothing names;
+  `symbols` prints the symbol sites it scans. `selftest` checks its rules.
 
 ## Limits
 

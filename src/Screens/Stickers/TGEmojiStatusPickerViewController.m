@@ -13,11 +13,12 @@
 #import "TGImageDecode.h"
 #import "TGPopupMenu.h"
 #import "TGActionSheet.h"
+#import "TGAlertView.h"
 
 static const CGFloat kThumbSide = 28.0f;
 
 static void TGEmojiStatusComplain(NSString *message) {
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:nil
 						 message:message
 						delegate:nil

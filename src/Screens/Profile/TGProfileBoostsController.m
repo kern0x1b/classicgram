@@ -48,7 +48,7 @@ static const NSInteger kBoostersPageLimit = 50;
 }
 
 - (void)showLoadError {
-	[[[UIAlertView alloc] initWithTitle:nil message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+	[[[TGAlertView alloc] initWithTitle:nil message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 }
 
 - (void)reload {
@@ -266,7 +266,7 @@ static const NSInteger kBoostersPageLimit = 50;
 	if (!self.boostLink.length)
 		return;
 	[UIPasteboard generalPasteboard].string = self.boostLink;
-	[[[UIAlertView alloc] initWithTitle:nil message:TGStr_ChannelBoost_BoostLinkCopied()
+	[[[TGAlertView alloc] initWithTitle:nil message:TGStr_ChannelBoost_BoostLinkCopied()
 							   delegate:nil
 					  cancelButtonTitle:TGStr_Common_OK()
 					  otherButtonTitles:nil] show];
@@ -362,7 +362,7 @@ static const NSInteger kBoostersPageLimit = 50;
 	} else {
 		message = TGStr_ChannelBoost_Error_PremiumNeededText();
 	}
-	[[[UIAlertView alloc] initWithTitle:nil
+	[[[TGAlertView alloc] initWithTitle:nil
 								message:message
 							   delegate:nil
 					  cancelButtonTitle:TGStr_Common_OK()
@@ -391,7 +391,7 @@ static const NSInteger kBoostersPageLimit = 50;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] boostChat:self.chatId withSlotIds:@[ slotId ] completion:^(NSArray *updated, TDError *error) {
 		if (error) {
-			[[[UIAlertView alloc] initWithTitle:nil
+			[[[TGAlertView alloc] initWithTitle:nil
 										message:TGStr_ChannelBoost_TheBoostCouldNotBeApplied()
 									   delegate:nil
 							  cancelButtonTitle:TGStr_Common_OK()

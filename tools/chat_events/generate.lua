@@ -1,8 +1,13 @@
-import("tools.tdlib.model", {rootdir = os.projectdir()})
-import("tools.tdlib.schema", {rootdir = os.projectdir()})
-import("tools.strings.catalogue", {rootdir = os.projectdir()})
-import("tools.strings.strings_file", {rootdir = os.projectdir()})
+local repository = path.join(os.scriptdir(), "..", "..")
+import("tools.tdlib.model", {rootdir = repository})
+import("tools.tdlib.schema", {rootdir = repository})
+import("tools.strings.catalogue", {rootdir = repository})
+import("tools.strings.strings_file", {rootdir = repository})
 import("spec", {rootdir = os.scriptdir()})
+local lib = path.join(os.scriptdir(), "..")
+local write_outputs = import("lib.files", {rootdir = lib}).write_outputs
+local sorted_keys = import("lib.tables", {rootdir = lib}).sorted_keys
+local unknown_keys = import("lib.declared_keys", {rootdir = lib}).unknown_keys
 
 local SCHEMA = path.join("tdlib", "td_api.tl")
 local ENGLISH = path.join("src", "Resources", "Localization", "en.lproj", "Localizable.strings")
@@ -15,23 +20,7 @@ local TEXT_SAMPLE = "Sample"
 local NUMBER_SAMPLE = 30
 local NUMBER_TYPES = {int32 = true, int53 = true, int64 = true}
 local WIDTH = 120
-
-local function write_if_changed(file, content)
-    if os.isfile(file) and io.readfile(file) == content then
-        return false
-    end
-    io.writefile(file, content)
-    return true
-end
-
-local function sorted_keys(map)
-    local keys = {}
-    for key in pairs(map) do
-        table.insert(keys, key)
-    end
-    table.sort(keys)
-    return keys
-end
+local COVERED_FIELDS = {key = true, helper = true, target = true, choose = true, yes = true, no = true, text = true}
 
 local function key_problem(cat, key, count)
     local info = cat.by_key[PREFIX .. key]
@@ -101,14 +90,6 @@ local function row(name, present, key, actor, target, text)
     return string.format("\t\t@{%s},", table.concat(fields, ", "))
 end
 
-local function field_named(item, name)
-    for _, field in ipairs(item.fields) do
-        if field.name == name then
-            return field
-        end
-    end
-end
-
 local function property(m, item, field)
     return string.format("((%s *)action).%s", m.ctor_class[item.name], model.property_name(field.name))
 end
@@ -148,7 +129,7 @@ local function covered_case(problem, m, parsed, cat, item, entry, rows)
         return case_lines(member, call(entry.helper, arguments))
     end
     if entry.choose then
-        local field = field_named(item, entry.choose)
+        local field = model.field_named(item, entry.choose)
         if not field then
             problem(name .. " has no field " .. entry.choose)
             return {}
@@ -176,7 +157,7 @@ local function covered_case(problem, m, parsed, cat, item, entry, rows)
     table.move(targets, 1, #targets, 2, arguments)
     local text_field, text_sample, text_expected
     if entry.text then
-        text_field = field_named(item, entry.text)
+        text_field = model.field_named(item, entry.text)
         if not text_field or not (text_field.type == "string" or NUMBER_TYPES[text_field.type]) then
             problem(name .. " has no string or number field " .. entry.text)
             return {}
@@ -224,6 +205,7 @@ function plan(schema_text, covered, unsupported, english_text)
         end
     end
     for _, name in ipairs(sorted_keys(covered)) do
+        for _, text in ipairs(unknown_keys(covered[name], COVERED_FIELDS, name)) do problem(text) end
         if not by_name[name] then
             problem(name .. " is covered but is not a ChatEventAction of the schema")
         end
@@ -292,19 +274,8 @@ function generate(root, out_dir)
     if #result.problems > 0 then
         raise("%s", "the chat event spec does not agree with the schema:\n  " .. table.concat(result.problems, "\n  "))
     end
-    os.mkdir(out_dir)
     local outputs = {["TGChatEventText.m"] = result.implementation, ["TGChatEventCoverageRows.inc"] = result.rows}
-    local written = 0
-    for name, content in pairs(outputs) do
-        if write_if_changed(path.join(out_dir, name), content) then
-            written = written + 1
-        end
-    end
-    for _, existing in ipairs(os.files(path.join(out_dir, "*"))) do
-        if not outputs[path.filename(existing)] then
-            os.rm(existing)
-        end
-    end
+    local written = write_outputs(out_dir, outputs)
     return {written = written, unsupported = result.unsupported}
 end
 

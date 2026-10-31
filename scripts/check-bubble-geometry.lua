@@ -84,9 +84,7 @@ local function wallpaper_color(px, w, top, bottom)
     return best
 end
 
--- Depth-first growth in the order the Python version popped cells: the
--- order decides which pixels a blob keeps when it is sampled.
-local function grow(w, box, visited, start, accept)
+local function grow_depth_first(w, box, visited, start, accept)
     visited[start] = true
     local stack, pts = {start}, {}
     while #stack > 0 do
@@ -127,7 +125,7 @@ local function flood_regions(px, w, h, wall, top, bottom)
                 if fill == nil then
                     visited[k] = true
                 else
-                    local pts = grow(w, {0, top, w, bottom}, visited, k, function(nk)
+                    local pts = grow_depth_first(w,{0, top, w, bottom}, visited, k, function(nk)
                         return close(px[nk], fill, FILL_MATCH_TOLERANCE)
                     end)
                     if #pts > 200 then
@@ -208,7 +206,7 @@ local function find_foreground_blobs(px, w, h, wall, x0, y0, x1, y1, exclude_bub
                 if not fg[k] then
                     visited[k] = true
                 else
-                    local pts = grow(w, {x0, y0, x1, y1}, visited, k, function(nk)
+                    local pts = grow_depth_first(w,{x0, y0, x1, y1}, visited, k, function(nk)
                         return fg[nk] == true
                     end)
                     blobs[#blobs + 1] = {box = bounds(pts, w), pixels = pts}
@@ -301,7 +299,7 @@ local function find_plate_blob_outside(px, w, h, wall, x0, y0, x1, y1, touching_
                 if background(k) then
                     visited[k] = true
                 else
-                    local pts = grow(w, {x0, y0, x1, y1}, visited, k, function(nk)
+                    local pts = grow_depth_first(w,{x0, y0, x1, y1}, visited, k, function(nk)
                         return not background(nk)
                     end)
                     local blob = {box = bounds(pts, w), pixels = pts}

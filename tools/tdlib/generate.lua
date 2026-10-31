@@ -8,19 +8,14 @@ import("repository_spec", {rootdir = os.scriptdir()})
 import("routing", {rootdir = os.scriptdir()})
 import("route_spec", {rootdir = os.scriptdir()})
 import("dispatching", {rootdir = os.scriptdir()})
+local lib = path.join(os.scriptdir(), "..")
+local write_if_changed = import("lib.files", {rootdir = lib}).write_if_changed
+local write_outputs = import("lib.files", {rootdir = lib}).write_outputs
 
 local CHUNK = 50
 
-local function write_if_changed(file, content)
-    if os.isfile(file) and io.readfile(file) == content then
-        return false
-    end
-    io.writefile(file, content)
-    return true
-end
-
 local function chunk_text(units, index)
-    local imports, seen = {'#import "TDRuntime.h"', '#import "TDStrictDecode.h"'}, {}
+    local imports, seen = {'#import "TDRuntime.h"', '#import "TDStrictDecode.h"', '#import "TDObject+Decode.h"'}, {}
     local bodies = {}
     for _, unit in ipairs(units) do
         for _, name in ipairs(unit.imports) do
@@ -129,19 +124,7 @@ function generate(schema_path, out_dir, options)
         outputs[file] = content
     end
 
-    os.mkdir(out_dir)
-    local written, removed = 0, 0
-    for file, content in pairs(outputs) do
-        if write_if_changed(path.join(out_dir, file), content) then
-            written = written + 1
-        end
-    end
-    for _, existing in ipairs(os.files(path.join(out_dir, "*"))) do
-        if not outputs[path.filename(existing)] then
-            os.rm(existing)
-            removed = removed + 1
-        end
-    end
+    local written, removed = write_outputs(out_dir, outputs)
     if options.senders_dir then
         os.mkdir(options.senders_dir)
         write_if_changed(path.join(options.senders_dir, "TGClient+TDSenders.m"), emit.senders_implementation(m))

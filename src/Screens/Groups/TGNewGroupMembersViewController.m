@@ -121,7 +121,7 @@
 							   strongSelf.creatingGroup = NO;
 							   strongSelf.nextButton.enabled = strongSelf.selected.count > 0;
 							   if (error) {
-								   [[[UIAlertView alloc] initWithTitle:nil
+								   [[[TGAlertView alloc] initWithTitle:nil
 																	message:TGStr_NewGroupMembers_CouldNotCreateGroup()
 																   delegate:nil
 														  cancelButtonTitle:TGStr_Common_OK()

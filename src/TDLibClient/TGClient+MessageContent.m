@@ -17,20 +17,8 @@
 #import "TGClient+TypedAnswer.h"
 #import "TGClient+TDSenders.h"
 
-static NSDictionary *TGMCDict(id value) {
-	return [value isKindOfClass:[NSDictionary class]] ? value : nil;
-}
-
 static NSArray *TGMCArray(id value) {
 	return [value isKindOfClass:[NSArray class]] ? value : nil;
-}
-
-static NSString *TGMCString(id value) {
-	return [value isKindOfClass:[NSString class]] ? value : @"";
-}
-
-static NSNumber *TGMCNumber(id value) {
-	return [value isKindOfClass:[NSNumber class]] ? value : @0;
 }
 
 static TDInputFile *TGMCLocalFile(NSString *path) {
@@ -48,11 +36,6 @@ TDTextEntity *TGCustomEmojiEntity(NSInteger offset, NSInteger length, long long 
 
 TDTextEntity *TGMentionNameEntity(NSInteger offset, NSInteger length, int64_t userId) {
 	return TGTypedEntityMake(offset, length, @{@"@type" : @"textEntityTypeMentionName", @"user_id" : @(userId)});
-}
-
-static NSNumber *TGMCFileId(id file) {
-	NSDictionary *dict = TGMCDict(file);
-	return dict ? TGMCNumber(dict[@"id"]) : @0;
 }
 
 @implementation TGClient (MessageContent)

@@ -13,6 +13,7 @@
 #import "TGSnackbar.h"
 #import "TGTheme.h"
 #import <AddressBook/AddressBook.h>
+#import "TGAlertView.h"
 
 @implementation TGContactsViewController (Chrome)
 
@@ -97,7 +98,7 @@
 - (void)addContactTapped {
 	ABAuthorizationStatus status = ABAddressBookGetAuthorizationStatus();
 	if (status == kABAuthorizationStatusDenied || status == kABAuthorizationStatusRestricted) {
-		[[[UIAlertView alloc] initWithTitle:TGStr_AccessDenied_Title()
+		[[[TGAlertView alloc] initWithTitle:TGStr_AccessDenied_Title()
 									message:TGStr_AccessDenied_Contacts()
 								   delegate:nil
 						  cancelButtonTitle:TGStr_Common_OK()

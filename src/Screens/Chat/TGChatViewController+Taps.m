@@ -550,7 +550,7 @@
 		[self showAlertTitle:@"" message:TGStr_Toast_CouldNotSaveMedia()];
 		return;
 	}
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:@""
 						 message:TGStr_WebApp_Download_SavedToPhotos()
 		delegate:nil
@@ -560,7 +560,7 @@
 }
 
 - (void)showAlertTitle:(NSString *)title message:(NSString *)message {
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:(title ?: @"")
 						 message:(message ?: @"")
 		delegate:nil
@@ -591,7 +591,7 @@
 }
 
 - (void)showRecordingFailure {
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:@""
 						 message:TGStr_Chat_CouldNotStartRecording()
 						delegate:nil

@@ -13,6 +13,8 @@
 #import "TGHexColour.h"
 #import "TGTableRow.h"
 #import "TGTableFingerprintData.h"
+#import "TGAlertView.h"
+#import "TGImageRender.h"
 
 static const NSInteger kSecretChatFingerprintRowHeight = 210;
 
@@ -21,16 +23,15 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 		return nil;
 	static const int palette[4] = {0xffffff, 0xd5e6f3, 0x2d5775, 0x2f99c9};
 	CGFloat side = 8.0f;
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(side * 12, side * 12), YES, 0.0f);
-	CGContextRef context = UIGraphicsGetCurrentContext();
-	for (NSInteger i = 0; i < 144; i++) {
-		id value = cells[(NSUInteger)i];
-		NSInteger index = [value isKindOfClass:NSNumber.class] ? ([value intValue] & 3) : 0;
-		CGContextSetFillColorWithColor(context, TGColourFromHex(palette[index]).CGColor);
-		CGContextFillRect(context, CGRectMake((i % 12) * side, (i / 12) * side, side, side));
-	}
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *image = TGRenderImage(CGSizeMake(side * 12, side * 12), YES, 0.0f, ^{
+		CGContextRef context = UIGraphicsGetCurrentContext();
+		for (NSInteger i = 0; i < 144; i++) {
+			id value = cells[(NSUInteger)i];
+			NSInteger index = [value isKindOfClass:NSNumber.class] ? ([value intValue] & 3) : 0;
+			CGContextSetFillColorWithColor(context, TGColourFromHex(palette[index]).CGColor);
+			CGContextFillRect(context, CGRectMake((i % 12) * side, (i / 12) * side, side, side));
+		}
+	});
 	return image;
 }
 
@@ -261,7 +262,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 
 - (void)chooseTTL {
 	if (![self.rawState isEqualToString:@"ready"]) {
-		[[[UIAlertView alloc] initWithTitle:nil
+		[[[TGAlertView alloc] initWithTitle:nil
 									message:TGStr_SecretChat_CannotChangeTimerNow()
 								   delegate:nil
 						  cancelButtonTitle:TGStr_Common_OK()
@@ -276,7 +277,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 }
 
 - (void)confirmTerminate {
-	UIActionSheet *sheet = [[UIActionSheet alloc]
+	TGActionSheet *sheet = [[TGActionSheet alloc]
 				 initWithTitle:TGStr_ChatList_DeleteSecretChatConfirmation(self.peerName.length ? self.peerName : TGStr_SecretChat_Title())
 					  delegate:self
 			 cancelButtonTitle:nil
@@ -289,7 +290,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 }
 
 - (void)showLadderWithTag:(NSInteger)tag title:(NSString *)title {
-	UIActionSheet *sheet = [UIActionSheet alloc];
+	TGActionSheet *sheet = [TGActionSheet alloc];
 	sheet = [sheet initWithTitle:title
 						delegate:self
 			   cancelButtonTitle:nil
@@ -315,7 +316,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 		return;
 	}
 	if (self.secretChatId == 0) {
-		[[[UIAlertView alloc] initWithTitle:nil
+		[[[TGAlertView alloc] initWithTitle:nil
 									message:TGStr_Contacts_ThisSecretChatIsNotAvailable()
 								   delegate:nil
 						  cancelButtonTitle:TGStr_Common_OK()
@@ -328,7 +329,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 		if (!strongSelf)
 			return;
 		if (error != nil) {
-			[[[UIAlertView alloc] initWithTitle:nil
+			[[[TGAlertView alloc] initWithTitle:nil
 										message:TGStr_Contacts_CouldNotOpenThisSecretChat()
 									   delegate:nil
 							  cancelButtonTitle:TGStr_Common_OK()
@@ -387,7 +388,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 			if (error) {
 				strongSelf.ttl = previous;
 				[strongSelf refreshScreen];
-				[[[UIAlertView alloc] initWithTitle:nil
+				[[[TGAlertView alloc] initWithTitle:nil
 											message:TGStr_SecretChat_TimerCouldNotBeChanged()
 										   delegate:nil
 								  cancelButtonTitle:TGStr_Common_OK()
@@ -413,7 +414,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 		if (error != nil) {
 			strongSelf.defaultTtl = previousDefault;
 			[strongSelf refreshScreen];
-			[[[UIAlertView alloc] initWithTitle:nil
+			[[[TGAlertView alloc] initWithTitle:nil
 										message:TGStr_SecretChat_TimerCouldNotBeChanged()
 									   delegate:nil
 							  cancelButtonTitle:TGStr_Common_OK()

@@ -25,6 +25,7 @@
 #import <MediaPlayer/MediaPlayer.h>
 #import "TGLazyFramework.h"
 #import "TGAssetPicker.h"
+#import "TGImageRender.h"
 
 @implementation TGChatViewController (Gestures)
 
@@ -54,22 +55,21 @@ static UIImage *TGReplySwipeArrowImage(void) {
 		return image;
 	const CGFloat s = 28.0f;
 	const CGFloat m = s * 0.18f;
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(s, s), NO, 0);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	CGContextSetLineWidth(ctx, 1.8f);
-	CGContextSetLineCap(ctx, kCGLineCapRound);
-	CGContextSetLineJoin(ctx, kCGLineJoinRound);
-	CGContextSetRGBStrokeColor(ctx, 1, 1, 1, 1);
-	CGContextMoveToPoint(ctx, m + 5, s * 0.30f);
-	CGContextAddLineToPoint(ctx, m, s * 0.45f);
-	CGContextAddLineToPoint(ctx, m + 5, s * 0.60f);
-	CGContextStrokePath(ctx);
-	CGContextMoveToPoint(ctx, m, s * 0.45f);
-	CGContextAddLineToPoint(ctx, s - m - 5, s * 0.45f);
-	CGContextAddArc(ctx, s - m - 5, s * 0.62f, s * 0.17f, -M_PI_2, 0, 0);
-	CGContextStrokePath(ctx);
-	image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	image = TGRenderImage(CGSizeMake(s, s), NO, 0, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		CGContextSetLineWidth(ctx, 1.8f);
+		CGContextSetLineCap(ctx, kCGLineCapRound);
+		CGContextSetLineJoin(ctx, kCGLineJoinRound);
+		CGContextSetRGBStrokeColor(ctx, 1, 1, 1, 1);
+		CGContextMoveToPoint(ctx, m + 5, s * 0.30f);
+		CGContextAddLineToPoint(ctx, m, s * 0.45f);
+		CGContextAddLineToPoint(ctx, m + 5, s * 0.60f);
+		CGContextStrokePath(ctx);
+		CGContextMoveToPoint(ctx, m, s * 0.45f);
+		CGContextAddLineToPoint(ctx, s - m - 5, s * 0.45f);
+		CGContextAddArc(ctx, s - m - 5, s * 0.62f, s * 0.17f, -M_PI_2, 0, 0);
+		CGContextStrokePath(ctx);
+	});
 	return image;
 }
 
@@ -79,7 +79,7 @@ static UIImage *TGReplySwipeArrowImage(void) {
 	self.peerMenuUserId = userId;
 	self.peerMenuName = [[TGClient shared] nameForUserId:userId] ?: @"";
 	UIActionSheet *sheet =
-		[[UIActionSheet alloc] initWithTitle:(self.peerMenuName.length ? self.peerMenuName : nil)
+		[[TGActionSheet alloc] initWithTitle:(self.peerMenuName.length ? self.peerMenuName : nil)
 									delegate:self
 						   cancelButtonTitle:nil
 					  destructiveButtonTitle:nil

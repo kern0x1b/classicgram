@@ -29,8 +29,7 @@ BOOL TGChatListIdFromTD(TDChatList *list, TGChatListId *listId) {
 }
 
 TDChatFolder *TGChatFolderEmpty(void) {
-	NSDictionary *icon = @{@"@type": @"chatFolderIcon", @"name": @""};
-	return [TDChatFolder objectWithJSON:@{@"@type": @"chatFolder", @"color_id": @(-1), @"icon": icon}];
+	return [[TDChatFolder alloc] initWithName:nil icon:[[TDChatFolderIcon alloc] initWithName:@""] colorId:-1 isShareable:NO pinnedChatIds:@[] includedChatIds:@[] excludedChatIds:@[] excludeMuted:NO excludeRead:NO excludeArchived:NO includeContacts:NO includeNonContacts:NO includeBots:NO includeGroups:NO includeChannels:NO];
 }
 
 TDChatFolderName *TGChatFolderNameForTitle(TDChatFolderName *wireName, NSString *title) {
