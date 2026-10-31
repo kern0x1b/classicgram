@@ -90,11 +90,11 @@ then one line per record with its Unix time in seconds, source, class and reason
 
 ```
 xmake lua tools/tdlib/selftest.lua
-xmake lua tools/tdlib/coverage.lua tdlib/td_api.tl .
+xmake lua tools/coverage/coverage.lua
 ```
 
-The first tests the parser, naming rules and emitters. The second lists the updates, functions and variants
-that `src` never names.
+The first tests the parser, naming rules and emitters. The second is the feature coverage report: it lists the
+functions, updates and other schema items that `src` never names, and `--check` is the gate.
 
 `switch_sources` in `tests/xmake.lua` compiles the two switches that must name every variant with `-Werror=switch`:
 `TGUpdateRoute.m` and the translation entity switch in `TGFlattenTranslationAnswer.m`. Other switches over a `kind`

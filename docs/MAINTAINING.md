@@ -14,6 +14,8 @@
 | `tools/notifications/spec.lua` | yes | you |
 | `build/generated/notifications` (`TGNotificationCatalog`) | no | `tools/notifications`, at build time |
 | `scripts/baselines/notification-catalog.txt` | yes | `xmake lua tools/lint/lint.lua notification-catalog --counts`, then review |
+| `tools/preferences/spec.lua` | yes | you |
+| `build/generated/preferences` (`TGPreferences`) | no | `tools/preferences/generate.lua`, at build time |
 
 ## Notifications
 
@@ -32,8 +34,6 @@ decode faults of every source; see `tdlib/README.md`, "Decode faults".
 - `xmake lua tools/lint/lint.lua notification-catalog` fails for a name that is not in the spec. Raw calls and `userInfo`
   subscripts outside the generated code are counted per file against `scripts/baselines/notification-catalog.txt`, which
   can only shrink: migrate the call, then lower the count with `--counts`.
-| `tools/preferences/spec.lua` | yes | you |
-| `build/generated/preferences` (`TGPreferences`) | no | `tools/preferences/generate.lua`, at build time |
 
 ## Screens
 
