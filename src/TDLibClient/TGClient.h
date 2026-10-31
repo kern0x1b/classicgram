@@ -42,8 +42,6 @@ extern NSString *const TGChatsDidChangeNotification;
 extern NSString *const TGArchivedChatsDidChangeNotification;
 
 extern NSString *const TGFileProgressDidChangeNotification;
-extern NSString *const TGFileProgressFileIdKey;
-extern NSString *const TGFileProgressValueKey;
 
 extern NSString *const TGChatActionDidChangeNotification;
 

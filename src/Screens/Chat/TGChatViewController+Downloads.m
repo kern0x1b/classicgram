@@ -74,19 +74,14 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 					 completion:nil];
 
 	__weak typeof(self) weakSelf = self;
-	self.fileProgressObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGFileProgressDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					TGChatViewController *strongSelf = weakSelf;
-					long long updatedId = [note.userInfo[TGFileProgressFileIdKey] longLongValue];
-					if (!strongSelf || updatedId != strongSelf.downloadingFileId)
-						return;
-					float progress = [note.userInfo[TGFileProgressValueKey] floatValue];
-					strongSelf.downloadPercent.text = [NSString stringWithFormat:@"%d%%",
-						(int)(progress * 100)];
-				}];
+	self.fileProgressObserverToken = [TGFileProgressDidChange
+		observeOnMainQueue:^(TGFileProgressDidChangePayload *payload) {
+			TGChatViewController *strongSelf = weakSelf;
+			if (!strongSelf || payload.fileId != strongSelf.downloadingFileId)
+				return;
+			strongSelf.downloadPercent.text = [NSString stringWithFormat:@"%d%%",
+				(int)(payload.progress * 100)];
+		}];
 }
 
 - (void)endDownloadHUDForFile:(long long)fileId {

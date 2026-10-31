@@ -9,7 +9,6 @@ src/Screens/Calls/TGCallViewController.m 1 0
 src/Screens/Calls/TGGroupCallViewController.m 1 0
 src/Screens/Chat/TGChatEventsViewController.m 1 0
 src/Screens/Chat/TGChatViewController.m 2 0
-src/Screens/Chat/TGChatViewController+Downloads.m 1 2
 src/Screens/Chat/TGChatViewController+VoiceVideo.m 1 0
 src/Screens/Chat/TGDirectMessagesViewController.m 1 0
 src/Screens/Chat/TGQuickReplyListViewController.m 3 0
@@ -18,7 +17,6 @@ src/Screens/Chat/TGSavedMessagesViewController.m 1 0
 src/Screens/Chat/TGSecretChatViewController.m 2 0
 src/Screens/ChatList/TGChatListViewController.m 12 0
 src/Screens/ChatList/Cells/TGChatCellWidths.m 2 0
-src/Screens/Media/TGMediaFullscreenController+Chrome.m 1 2
 src/Screens/Media/TGMediaFullscreenController+Playback.m 1 0
 src/Screens/Media/TGMusicPlayerViewController.m 4 0
 src/Screens/Media/TGVideoCaptureViewController.m 2 0
