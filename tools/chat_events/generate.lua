@@ -7,6 +7,7 @@ import("spec", {rootdir = os.scriptdir()})
 local lib = path.join(os.scriptdir(), "..")
 local write_outputs = import("lib.files", {rootdir = lib}).write_outputs
 local sorted_keys = import("lib.tables", {rootdir = lib}).sorted_keys
+local unknown_keys = import("lib.declared_keys", {rootdir = lib}).unknown_keys
 
 local SCHEMA = path.join("tdlib", "td_api.tl")
 local ENGLISH = path.join("src", "Resources", "Localization", "en.lproj", "Localizable.strings")
@@ -19,6 +20,7 @@ local TEXT_SAMPLE = "Sample"
 local NUMBER_SAMPLE = 30
 local NUMBER_TYPES = {int32 = true, int53 = true, int64 = true}
 local WIDTH = 120
+local COVERED_FIELDS = {key = true, helper = true, target = true, choose = true, yes = true, no = true, text = true}
 
 local function key_problem(cat, key, count)
     local info = cat.by_key[PREFIX .. key]
@@ -203,6 +205,7 @@ function plan(schema_text, covered, unsupported, english_text)
         end
     end
     for _, name in ipairs(sorted_keys(covered)) do
+        for _, text in ipairs(unknown_keys(covered[name], COVERED_FIELDS, name)) do problem(text) end
         if not by_name[name] then
             problem(name .. " is covered but is not a ChatEventAction of the schema")
         end

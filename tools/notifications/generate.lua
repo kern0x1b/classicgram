@@ -2,6 +2,7 @@ local HERE = os.scriptdir()
 local LIB = path.join(HERE, "..")
 local sorted_keys = import("lib.tables", {rootdir = LIB}).sorted_keys
 local write_outputs = import("lib.files", {rootdir = LIB}).write_outputs
+local unknown_keys = import("lib.declared_keys", {rootdir = LIB}).unknown_keys
 
 local TYPES = {
     int64 = {ctype = "int64_t", class = "NSNumber", read = "longLongValue", box = "@(%s)"},
@@ -26,12 +27,16 @@ local RESERVED = {
 
 local FOUNDATION_CLASSES = {NSNumber = true, NSString = true, NSDictionary = true, NSArray = true, NSValue = true}
 
+local ENTRY_FIELDS = {name = true, fields = true, class = true, system = true, framework = true, unsupported = true}
+local FIELD_FIELDS = {name = true, key = true, type = true, optional = true, class = true, header = true}
+
 local function identifier(text)
     return type(text) == "string" and text:match("^[%a_][%w_]*$") ~= nil
 end
 
 local function field_model(owner, field, problems)
     local where = owner .. "." .. tostring(field.name)
+    for _, text in ipairs(unknown_keys(field, FIELD_FIELDS, where)) do problems[#problems + 1] = text end
     local spec = TYPES[field.type]
     if not spec then
         problems[#problems + 1] = where .. ": unknown type " .. tostring(field.type)
@@ -82,6 +87,7 @@ local function entry_model(entry, problems, declared)
         problems[#problems + 1] = tostring(name) .. ": a notification name is an identifier ending in Notification"
         return nil
     end
+    for _, text in ipairs(unknown_keys(entry, ENTRY_FIELDS, tostring(name))) do problems[#problems + 1] = text end
     if entry.unsupported then
         if type(entry.unsupported) ~= "string" or entry.unsupported == "" then
             problems[#problems + 1] = name .. ": unsupported needs a reason"
