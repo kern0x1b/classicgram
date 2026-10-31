@@ -11,9 +11,10 @@
 #import "TDLib.h"
 #import "TGAppSettingsBackground.h"
 #import "TGHexColour.h"
+#import "TGAlertView.h"
 
 static void TGCBComplain(NSString *message) {
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:nil message:message
 						delegate:nil
 			   cancelButtonTitle:TGStr_Common_OK()
@@ -160,7 +161,7 @@ static UIImage *TGCBFillSwatch(int32_t top) {
 		return;
 	}
 
-	UIActionSheet *sheet = [[UIActionSheet alloc] initWithTitle:nil delegate:self
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:nil delegate:self
 											  cancelButtonTitle:TGStr_Common_Cancel()
 										 destructiveButtonTitle:nil
 											  otherButtonTitles:TGStr_Wallpaper_ApplyForMe(),
@@ -282,7 +283,7 @@ static UIImage *TGCBFillSwatch(int32_t top) {
 		return;
 	}
 
-	UIActionSheet *sheet = [[UIActionSheet alloc] initWithTitle:nil delegate:self
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:nil delegate:self
 											  cancelButtonTitle:TGStr_Common_Cancel()
 										 destructiveButtonTitle:nil
 											  otherButtonTitles:TGStr_Wallpaper_ApplyForMe(),

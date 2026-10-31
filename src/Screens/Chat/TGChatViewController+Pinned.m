@@ -614,7 +614,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 }
 
 - (void)presentPinnedBannerMenuCanUnpinAll:(BOOL)canUnpinAll {
-	UIActionSheet *sheetAlloc = [UIActionSheet alloc];
+	TGActionSheet *sheetAlloc = [TGActionSheet alloc];
 	UIActionSheet *sheet = canUnpinAll
 		? [sheetAlloc initWithTitle:TGStr_Channel_AdminLogFilter_EventsPinned()
 							delegate:self

@@ -73,7 +73,7 @@
 		}
 		strongSelf.pendingBotStartLink = url;
 		NSString *botTitle = [NSString stringWithFormat:@"@%@", username];
-		UIAlertView *ask = [UIAlertView alloc];
+		TGAlertView *ask = [TGAlertView alloc];
 		ask = [ask initWithTitle:botTitle
 						 message:TGStr_Chat_StartAChatWithThisBot()
 						delegate:strongSelf
@@ -147,7 +147,7 @@
 			return;
 		}
 		strongSelf.tappedLinkTargets = targets;
-		UIActionSheet *sheet = [UIActionSheet alloc];
+		TGActionSheet *sheet = [TGActionSheet alloc];
 		sheet = [sheet initWithTitle:TGStr_PeerInfo_PaneLinks()
 							delegate:strongSelf
 				   cancelButtonTitle:nil
@@ -433,7 +433,7 @@
 				name = TGStr_Settings_AppLanguage();
 			}
 			strongSelf.pendingLanguagePackId = packId;
-			UIAlertView *ask = [UIAlertView alloc];
+			TGAlertView *ask = [TGAlertView alloc];
 			ask = [ask initWithTitle:name
 							 message:TGStr_ApplyLanguage_ChangeLanguageOfficialText(name)
 							delegate:strongSelf
@@ -876,7 +876,7 @@
 			domain = [[NSURL URLWithString:url] host] ?: url;
 
 		strongSelf.pendingLinkURL = target;
-		UIActionSheet *sheet = [UIActionSheet alloc];
+		TGActionSheet *sheet = [TGActionSheet alloc];
 		sheet = [sheet initWithTitle:domain
 							delegate:strongSelf
 				   cancelButtonTitle:nil

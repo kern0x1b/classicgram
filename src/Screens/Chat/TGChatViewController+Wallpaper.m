@@ -198,7 +198,7 @@
 											if (!strongSelf)
 												return;
 											if (error) {
-												UIAlertView *complaint = [UIAlertView alloc];
+												TGAlertView *complaint = [TGAlertView alloc];
 												complaint = [complaint initWithTitle:nil
 																			 message:TGStr_Chat_WallpaperCouldNotBeReverted()
 																			delegate:nil

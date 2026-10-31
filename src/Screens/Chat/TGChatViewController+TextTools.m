@@ -20,7 +20,7 @@
 #pragma mark - text tools
 
 - (void)showTextTools {
-	UIActionSheet *sheet = [UIActionSheet alloc];
+	TGActionSheet *sheet = [TGActionSheet alloc];
 	sheet = [sheet initWithTitle:TGStr_Paint_Text()
 						delegate:self
 			   cancelButtonTitle:nil
@@ -53,7 +53,7 @@
 	}
 
 	NSMutableArray *names = [NSMutableArray array];
-	UIActionSheet *sheet = [UIActionSheet alloc];
+	TGActionSheet *sheet = [TGActionSheet alloc];
 	sheet = [sheet initWithTitle:TGStr_TextProcessing_TabStylize()
 						delegate:self
 			   cancelButtonTitle:nil

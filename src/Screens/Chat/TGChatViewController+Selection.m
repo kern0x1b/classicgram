@@ -369,7 +369,7 @@
 		[self openInfoForMessageId:[[self.selectedIds firstObject] longLongValue]];
 		return;
 	}
-	UIActionSheet *sheet = [[UIActionSheet alloc] initWithTitle:nil delegate:self
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:nil delegate:self
 											  cancelButtonTitle:nil
 										 destructiveButtonTitle:nil
 											  otherButtonTitles:TGStr_Conversation_MessageDialogRetry(), nil];
@@ -599,7 +599,7 @@
 	BOOL offerForEveryone = !secret && allDeletableForEveryone;
 	NSString *title = TGStr_Chat_DeleteMessagesConfirmation((NSInteger)self.selectedIds.count);
 	NSString *destructiveTitle = offerForEveryone ? TGStr_Stickers_Delete_ForEveryone() : TGStr_Common_Delete();
-	UIActionSheet *sheetAlloc = [UIActionSheet alloc];
+	TGActionSheet *sheetAlloc = [TGActionSheet alloc];
 	UIActionSheet *sheet = [sheetAlloc initWithTitle:title
 											delegate:self
 								   cancelButtonTitle:nil

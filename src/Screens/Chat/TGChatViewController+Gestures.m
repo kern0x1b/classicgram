@@ -78,7 +78,7 @@ static UIImage *TGReplySwipeArrowImage(void) {
 	self.peerMenuUserId = userId;
 	self.peerMenuName = [[TGClient shared] nameForUserId:userId] ?: @"";
 	UIActionSheet *sheet =
-		[[UIActionSheet alloc] initWithTitle:(self.peerMenuName.length ? self.peerMenuName : nil)
+		[[TGActionSheet alloc] initWithTitle:(self.peerMenuName.length ? self.peerMenuName : nil)
 									delegate:self
 						   cancelButtonTitle:nil
 					  destructiveButtonTitle:nil
