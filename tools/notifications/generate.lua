@@ -205,7 +205,6 @@ local function header(models)
     local out = header_lines(models)
     out[#out + 1] = "typedef NS_ENUM(NSInteger, TGNotificationCatalogFaultKind) {"
     out[#out + 1] = "\tTGNotificationCatalogFaultPayload,"
-    out[#out + 1] = "\tTGNotificationCatalogFaultDecode,"
     out[#out + 1] = "};"
     out[#out + 1] = ""
     out[#out + 1] = "typedef void (^TGNotificationCatalogFaultHandler)(TGNotificationCatalogFaultKind kind, NSString *notification, NSString *field, NSString *reason);"
@@ -231,7 +230,7 @@ local function implementation_imports(models)
             end
         end
     end
-    local out = {'#import "TGNotificationCatalog.h"'}
+    local out = {'#import "TGNotificationCatalog.h"', '#import "TGDecodeFault.h"'}
     for _, name in ipairs(sorted_keys(headers)) do out[#out + 1] = '#import "' .. name .. '"' end
     return out
 end
@@ -256,10 +255,6 @@ local CATALOG_VALUE = table.concat({
     "static void TGCatalogFault(TGNotificationCatalogFaultKind kind, NSString *notification, NSString *field, NSString *reason) {",
     "\tif (TGNotificationCatalogFaults) {",
     "\t\tTGNotificationCatalogFaults(kind, notification, field, reason);",
-    "\t\treturn;",
-    "\t}",
-    "\tif (kind == TGNotificationCatalogFaultDecode) {",
-    '\t\tNSLog(@"%@: update failed to decode: %@", notification, reason);',
     "\t\treturn;",
     "\t}",
     '\tNSLog(@"%@: payload field %@ is %@", notification, field, reason);',
@@ -373,7 +368,7 @@ end
 local function decode_fault_implementation(model)
     return {
         signature("+", "void", {{kw = "reportDecodeFault", type = "NSString *", name = "reason"}}) .. " {",
-        "\tTGCatalogFault(TGNotificationCatalogFaultDecode, " .. model.constant .. ', @"update", reason);',
+        "\t[TGDecodeFault reportTypeName:" .. model.constant .. " source:TGDecodeSourceUpdate reason:reason];",
         "}",
         "",
     }

@@ -4,7 +4,7 @@
 #import "TGClient+Private.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+ChatStore.h"
-#import "TGNotificationCatalog.h"
+#import "TGDecodeFault.h"
 
 static NSArray<NSNumber *> *TGUpdateReplayChatIds(void) {
 	return @[@7000000002, @7000000003, @(-300000001), @(-1001000000011), @(-1001000000012), @4294967313];
@@ -332,16 +332,12 @@ static TGTestOutcome TGUpdateReplayMalformedChatUpdatesAreReported(void) {
 		@"TGChatPendingJoinRequestsDidChangeNotification",
 		@"TGChatSlowModeDelayDidChangeNotification",
 	];
-	__block NSMutableArray<NSString *> *decodeFaults = [NSMutableArray array];
 	__block NSUInteger posts = 0;
-	TGNotificationCatalogSetFaultHandler(^(TGNotificationCatalogFaultKind kind, NSString *notification, NSString *field, NSString *reason) {
-		if (kind == TGNotificationCatalogFaultDecode)
-			[decodeFaults addObject:notification];
-	});
+	[TGDecodeFault clear];
 	TGClient *client = TGReplayNewClient();
 	TGReplayApply(client, TGReplayFixture(@"login"), TGReplayInsertThroughHandler,
 		TGUpdateReplayChatIds(), TGUpdateReplayUserIds(), &outcome);
-	TGTestExpectEqualInteger(&outcome, [decodeFaults count], 0, "the login fixture decodes without a decode fault");
+	TGTestExpectEqualInteger(&outcome, [[TGDecodeFault recentFaults] count], 0, "the login fixture decodes without a decode fault");
 	NSMutableArray *tokens = [NSMutableArray array];
 	for (NSString *name in names)
 		[tokens addObject:[[NSNotificationCenter defaultCenter] addObserverForName:name object:nil queue:nil
@@ -351,8 +347,11 @@ static TGTestOutcome TGUpdateReplayMalformedChatUpdatesAreReported(void) {
 	TGReplayApply(client, lines, TGReplayInsertThroughHandler, TGUpdateReplayChatIds(), TGUpdateReplayUserIds(), &outcome);
 	for (id token in tokens)
 		[[NSNotificationCenter defaultCenter] removeObserver:token];
-	TGNotificationCatalogSetFaultHandler(nil);
 	TGTestExpectEqualInteger(&outcome, posts, 0, "a malformed chat update posts nothing");
+	NSMutableArray<NSString *> *decodeFaults = [NSMutableArray array];
+	for (TGDecodeFaultRecord *record in [TGDecodeFault recentFaults])
+		if (record.source == TGDecodeSourceUpdate)
+			[decodeFaults addObject:record.typeName];
 	TGTestExpectEqualInteger(&outcome, [decodeFaults count], names.count, "each malformed chat update is reported once as a decode fault");
 	for (NSString *name in names)
 		TGTestExpectTrue(&outcome, [decodeFaults containsObject:name], "a malformed update is reported under its own notification");
