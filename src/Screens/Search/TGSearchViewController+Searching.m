@@ -114,8 +114,8 @@
 }
 
 - (void)clearRecentTags {
-	[[TGClient shared] clearSearchedForTagsIncludingCashtags:NO];
-	[[TGClient shared] clearSearchedForTagsIncludingCashtags:YES];
+	[[TGClient shared] tdClearSearchedForTagsWithClearCashtags:NO completion:nil];
+	[[TGClient shared] tdClearSearchedForTagsWithClearCashtags:YES completion:nil];
 	self.recentTags = @[];
 	[self rebuildSections];
 }

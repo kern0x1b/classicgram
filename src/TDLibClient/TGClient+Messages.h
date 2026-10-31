@@ -166,10 +166,6 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 
 - (void)readAllMentionsInChat:(int64_t)chatId forumTopicId:(int64_t)topicId;
 
-- (void)readAllReactionsInChat:(int64_t)chatId;
-
-- (void)readAllPollVotesInChat:(int64_t)chatId;
-
 - (void)readDateOfMessage:(int64_t)messageId
 				   inChat:(int64_t)chatId
 			   completion:(void (^ _Nullable)(NSString *status, NSTimeInterval date))completion;
@@ -235,13 +231,9 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 						toChat:(int64_t)chatId
 					completion:(void (^ _Nullable)(NSArray *messages, BOOL ok))completion;
 
-- (void)loadQuickReplyShortcuts;
-
 - (void)checkQuickReplyShortcutName:(NSString *)name completion:(void (^ _Nullable)(BOOL valid))completion;
 
 - (NSArray<TDQuickReplyShortcut *> *)quickReplyShortcuts;
-
-- (void)loadQuickReplyShortcutMessages:(NSInteger)shortcutId;
 
 - (NSArray *)cachedQuickReplyShortcutMessages:(NSInteger)shortcutId;
 

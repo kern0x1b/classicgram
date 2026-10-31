@@ -290,11 +290,4 @@ static id TGTrStringValue(TDLanguagePackStringValue *value) {
 		}];
 }
 
-- (void)rateSpeechRecognitionForMessage:(int64_t)messageId
-								 inChat:(int64_t)chatId
-								   good:(BOOL)good {
-	TDRateSpeechRecognition *request = [[TDRateSpeechRecognition alloc] initWithChatId:chatId messageId:messageId isGood:good];
-	[self sendFunction:request completion:nil];
-}
-
 @end

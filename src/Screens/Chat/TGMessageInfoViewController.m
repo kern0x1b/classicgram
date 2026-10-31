@@ -475,7 +475,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 
 - (void)rateTranscript:(BOOL)good {
 	TGClient *client = [TGClient shared];
-	[client rateSpeechRecognitionForMessage:self.messageId inChat:self.chatId good:good];
+	[client tdRateSpeechRecognitionWithChatId:self.chatId messageId:self.messageId isGood:good completion:nil];
 	[self say:@"" message:TGStr_Chat_AudioTranscriptionFeedbackTip()];
 	NSMutableArray *list = _rows[@"Voice"];
 	for (NSInteger i = (NSInteger)list.count - 1; i >= 0; i--)

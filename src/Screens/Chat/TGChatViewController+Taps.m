@@ -4,6 +4,7 @@
 #import "TGFriendlyError.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
+#import "TGClient+TDSenders.h"
 #import "UIImage+WebP.h"
 #import "TGLazyFramework.h"
 #import "TGLottieView.h"
@@ -200,8 +201,7 @@
 		[kind isEqualToString:@"messageVideoNote"] || [kind isEqualToString:@"messageVideo"] ||
 		[kind isEqualToString:@"messagePhoto"]) {
 		if ([m.messageId isKindOfClass:NSNumber.class])
-			[[TGClient shared] openContentOfMessage:m.message.identifier
-											 inChat:self.chatId];
+			[[TGClient shared] tdOpenMessageContentWithChatId:self.chatId messageId:m.message.identifier completion:nil];
 	}
 
 	if ([m.messageId isKindOfClass:NSNumber.class] && [self largeEmojiCountFor:m] > 0) {

@@ -324,10 +324,6 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 	[self sendFunction:[[TDRemoveRecentHashtag alloc] initWithHashtag:hashtag] typedCompletion:nil];
 }
 
-- (void)clearSearchedForTagsIncludingCashtags:(BOOL)cashtags {
-	[self sendFunction:[[TDClearSearchedForTags alloc] initWithClearCashtags:cashtags] typedCompletion:nil];
-}
-
 #pragma mark - public chats
 
 - (void)tgs_summaryForChat:(TDChat *)chat completion:(void (^)(TGChatSummary *, TDError *))completion {

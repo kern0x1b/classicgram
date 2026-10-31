@@ -5,6 +5,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient.h"
+#import "TGClient+TDSenders.h"
 #import "TGClient+Messages.h"
 #import "TGClient+MessageContent.h"
 #import "TGClient+Private.h"
@@ -109,7 +110,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 	NSArray *cached = [[TGClient shared] cachedQuickReplyShortcutMessages:self.shortcutId];
 	if (cached)
 		[self applyMessages:cached];
-	[[TGClient shared] loadQuickReplyShortcutMessages:self.shortcutId];
+	[[TGClient shared] tdLoadQuickReplyShortcutMessagesWithShortcutId:self.shortcutId completion:nil];
 	[self performSelector:@selector(loadTimedOut) withObject:nil afterDelay:6.0];
 	[self refreshStatus];
 }
@@ -448,7 +449,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 	}];
 
 	[self reload];
-	[[TGClient shared] loadQuickReplyShortcuts];
+	[[TGClient shared] tdLoadQuickReplyShortcutsWithCompletion:nil];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -800,7 +801,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 						   text:TGStr_Chat_SavedAsAQuickReply()
 						seconds:2
 					   onCommit:nil];
-		[[TGClient shared] loadQuickReplyShortcuts];
+		[[TGClient shared] tdLoadQuickReplyShortcutsWithCompletion:nil];
 	}];
 }
 

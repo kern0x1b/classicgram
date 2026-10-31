@@ -1,6 +1,7 @@
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
+#import "TGClient+TDSenders.h"
 #import "TGClient+Messages.h"
 #import "TGMentionSuggestionStrip.h"
 #import "TGQuickReplyTrigger.h"
@@ -29,7 +30,7 @@
 
 	NSArray<TDQuickReplyShortcut *> *shortcuts = [[TGClient shared] quickReplyShortcuts];
 	if (!shortcuts.count) {
-		[[TGClient shared] loadQuickReplyShortcuts];
+		[[TGClient shared] tdLoadQuickReplyShortcutsWithCompletion:nil];
 		return NO;
 	}
 	NSArray<TDQuickReplyShortcut *> *matches = TGQuickReplyMatches(shortcuts,
