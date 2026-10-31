@@ -1,0 +1,13 @@
+#ifndef TG_HOST_TESTS_DECODE_FAULT_TESTS_H
+#define TG_HOST_TESTS_DECODE_FAULT_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGDecodeFaultTestKeepsTheLastCapacityRecordsInOrder(void);
+TGTestOutcome TGDecodeFaultTestHandlerReceivesRecordsUntilRemoved(void);
+TGTestOutcome TGDecodeFaultTestTextDumpHasOneLinePerRecord(void);
+TGTestOutcome TGDecodeFaultTestDecodeOfAbsentJSONIsNilWithoutAFault(void);
+TGTestOutcome TGDecodeFaultTestDecodeOfValidJSONIsNotAFault(void);
+TGTestOutcome TGDecodeFaultTestDecodeOfMalformedJSONIsReported(void);
+
+#endif

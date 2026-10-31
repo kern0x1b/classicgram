@@ -119,6 +119,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "owned_set_page_merge/tg_owned_set_page_merge_tests.h"
 #import "td_models/tg_td_models_tests.h"
 #import "tdlib_strict/tg_tdlib_strict_tests.h"
+#import "decode_faults/tg_decode_fault_tests.h"
 #import "groups_derivation/tg_groups_derivation_tests.h"
 #import "channels_derivation/tg_channels_derivation_tests.h"
 #import "messages_derivation/tg_messages_derivation_tests.h"
@@ -1501,6 +1502,18 @@ int main(void) {
 				TGTDLibStrictTestReportsNestedFieldPaths},
 			{"tdlib_strict_sender_delivers_decode_errors",
 				TGTDLibStrictTestSenderDeliversDecodeErrors},
+			{"decode_faults_ring_keeps_the_last_records_in_order",
+				TGDecodeFaultTestKeepsTheLastCapacityRecordsInOrder},
+			{"decode_faults_handler_receives_records_until_removed",
+				TGDecodeFaultTestHandlerReceivesRecordsUntilRemoved},
+			{"decode_faults_text_dump_has_one_line_per_record",
+				TGDecodeFaultTestTextDumpHasOneLinePerRecord},
+			{"decode_faults_absent_json_is_nil_without_a_fault",
+				TGDecodeFaultTestDecodeOfAbsentJSONIsNilWithoutAFault},
+			{"decode_faults_valid_json_is_not_a_fault",
+				TGDecodeFaultTestDecodeOfValidJSONIsNotAFault},
+			{"decode_faults_malformed_json_is_reported",
+				TGDecodeFaultTestDecodeOfMalformedJSONIsReported},
 			{"td_models_keeps_an_unknown_variant_as_its_base_type",
 				TGTDModelsTestKeepsAnUnknownVariantAsItsBaseType},
 			{"td_models_keeps_the_decoded_json_of_every_object",
@@ -1623,8 +1636,14 @@ int main(void) {
 				TGTypedAnswerTestDeadlineSendDecodesThroughTheRawSend},
 			{"typed_answer_nil_completion_only_sends",
 				TGTypedAnswerTestNilCompletionOnlySends},
+			{"typed_answer_malformed_answer_is_an_explicit_error_and_a_fault",
+				TGTypedAnswerTestMalformedAnswerIsAnExplicitErrorAndAFault},
 			{"translation_answer_translate_text_matches_old_parser_for_every_entity_kind",
 				TGTranslationAnswerTestTranslateTextMatchesTheOldParserForEveryEntityKind},
+			{"translation_answer_malformed_entity_fails_the_translation_explicitly",
+				TGTranslationAnswerTestMalformedEntityFailsTheTranslationExplicitly},
+			{"translation_answer_language_pack_entry_that_is_not_a_pack_is_a_fault",
+				TGTranslationAnswerTestLanguagePackEntryThatIsNotAPackIsAFault},
 			{"translation_answer_translate_text_error_matches_old_parser",
 				TGTranslationAnswerTestTranslateTextErrorMatchesTheOldParser},
 			{"translation_answer_translate_text_error_without_message_matches_old_parser",

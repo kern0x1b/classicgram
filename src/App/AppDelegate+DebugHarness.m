@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGDecodeFault.h"
 #import "TGPreferences.h"
 #import "TGChatDerivation.h"
 #import "TGClient+ChatManagement.h"
@@ -450,6 +451,15 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 		NSInteger level = MAX(0, MIN(10, [arg integerValue]));
 		[[TGClient shared] setTdlibLogVerbosity:level];
 		NSLog(@"tdlog verbosity %ld", (long)level);
+		return YES;
+	}
+
+	if ([host isEqualToString:@"faults"]) {
+		NSString *dir = [NSSearchPathForDirectoriesInDomains(
+			NSCachesDirectory, NSUserDomainMask, YES) objectAtIndex:0];
+		NSString *path = [dir stringByAppendingPathComponent:@"faults.txt"];
+		BOOL ok = [[TGDecodeFault textDump] writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:NULL];
+		NSLog(@"faults %@ -> %@", ok ? @"written" : @"FAILED", path);
 		return YES;
 	}
 

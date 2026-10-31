@@ -70,7 +70,7 @@ expect(source, "id poll = TGCatalogValue(TGAlphaDidChangeName, info, @\"poll\", 
 expect(source, "if (faulted)\n\t\treturn nil;", "a payload with a missing or mistyped field is not built")
 expect(source, "*faulted = YES;", "a fault is recorded for the payload")
 expect(source, "TGCatalogFault(TGNotificationCatalogFaultPayload, notification, key,", "a payload fault is reported through the hook with the payload kind")
-expect(source, "TGCatalogFault(TGNotificationCatalogFaultDecode, TGAlphaDidChangeName, @\"update\", reason);", "a decode fault is reported through the hook with the decode kind")
+expect(source, "[TGDecodeFault reportTypeName:TGAlphaDidChangeName source:TGDecodeSourceUpdate reason:reason];", "a decode fault goes to the decode fault sink as an update fault")
 expect(source, "void TGNotificationCatalogSetFaultHandler(TGNotificationCatalogFaultHandler handler) {", "the fault hook is set by the app")
 if source:find("NSException", 1, true) then raise("a fault is reported, never raised") end
 expect(source, "if (payload)\n\t\t\tblock(payload);", "the block runs only with a complete payload")
