@@ -1,8 +1,7 @@
-src/App/AppDelegate+DebugHarness.m 2 0
+src/App/AppDelegate+DebugHarness.m 1 0
 src/App/AppDelegate.m 7 3
 src/App/RootViewController.m 8 0
 src/Calls/TGSystemCall.m 2 0
-src/Media/TGAudioMetadata.m 1 0
 src/Media/TGMusicPlayer.m 2 0
 src/Media/TGVideoRecorder.m 5 2
 src/Screens/Business/TGBusinessMessageViewController.m 1 0
@@ -53,7 +52,6 @@ src/Screens/Stickers/TGStickersViewController.m 4 2
 src/Screens/Storage/TGStorageDownloadsViewController.m 2 1
 src/Services/TGReactionService.m 1 0
 src/Storage/TGNotificationManager.m 2 3
-src/TDLibClient/TGClient+Network.m 1 0
 src/TDLibClient/TGClient+Stories.m 1 0
 src/TDLibClient/TGClient+UpdateHandling.m 47 0
 src/Utilities/TGActionsMenu.m 2 0

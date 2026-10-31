@@ -1,9 +1,10 @@
 #import "TGAudioMetadata.h"
+#import "TGNotificationCatalog.h"
 #import "TGLazyFramework.h"
 #import "TGFileDownloadService.h"
 #import <AVFoundation/AVFoundation.h>
 
-NSString *const TGAudioMetadataChangedNotification = @"TGAudioMetadataChanged";
+NSString *const TGAudioMetadataChangedNotification = @"TGAudioMetadataChangedNotification";
 NSString *const TGAudioMetadataFileIdKey = @"fileId";
 
 static NSMutableDictionary *sCache = nil;
@@ -72,10 +73,7 @@ static NSString *TGAudioMetadataCommonKey(const char *symbol, NSString *fallback
 					return;
 				sCache[key] = parsed;
 			}
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGAudioMetadataChangedNotification
-							  object:nil
-							userInfo:@{TGAudioMetadataFileIdKey : key}];
+			[TGAudioMetadataChanged postObject:nil fileId:fileId];
 		});
 	});
 }
