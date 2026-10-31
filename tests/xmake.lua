@@ -483,6 +483,7 @@ local host_tests = {
     "chat_rows/tg_chat_rows_host_doubles.m",
     "typed_requests/tg_typed_requests_tests.m",
     "typed_answer/tg_typed_answer_tests.m",
+    "chat_list_name_lookup/tg_chat_list_name_lookup_tests.m",
     "translation_answer/tg_translation_answer_tests.m",
     "preference_flags/tg_preference_flags_tests.m",
     "internal_link_username/tg_internal_link_username_tests.m",
