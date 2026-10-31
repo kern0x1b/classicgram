@@ -9,7 +9,8 @@
 #import "TGPrivacyRule.h"
 #import "TGClient+Network.h"
 #import "TGClient+TDSenders.h"
-#import "TGCloseFriendsViewController.h"
+#import "TGCloseFriendsController.h"
+#import "TGCloseFriendsScreenBridge.h"
 #import "TGComplaintAlert.h"
 #import "TGConnectedWebsitesViewController.h"
 #import "TGHiddenStoriesViewController.h"
@@ -239,7 +240,7 @@
 													 detail:@""
 													 action:^{
 														 TGPrivacyViewController *strongSelf = weakSelf;
-														 [strongSelf.navigationController pushViewController:[[TGCloseFriendsViewController alloc] init] animated:YES];
+														 [strongSelf.navigationController pushViewController:[[TGCloseFriendsController alloc] initWithBridge:[[TGCloseFriendsScreenBridge alloc] init]] animated:YES];
 													 }]];
 
 	[rows addObject:[TGTableRow disclosureRowWithIdentifier:@"hidden_stories"

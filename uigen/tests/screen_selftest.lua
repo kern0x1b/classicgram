@@ -212,6 +212,17 @@ expect_has(status_controller, "section1.loadFailed = self.loadFailed;", "a secti
 expect_has(status_controller, "section1.loadingFooter = UGStr_Common_Loading();", "a loading status is a localized footer")
 expect_has(status_controller, "section1.emptyFooter = UGStr_Common_Empty();", "an empty status is a localized footer")
 
+local close_friends_text = io.readfile(path.join(ROOT, "screens", "settings", "close_friends.tsx"))
+local close_friends_module = reader.parse_module(close_friends_text, "close_friends.tsx")
+local close_friends_report = checker.check_module(close_friends_module, catalog, "close_friends.tsx")
+expect(#close_friends_report.errors == 0, "the close friends spec passes the checker", table.concat(close_friends_report.errors, "; "))
+local close_friends_files = screen.emit_screen(close_friends_module, close_friends_report, "CloseFriends", start_page_options)
+expect_has(close_friends_files["UGCloseFriendsController.m"], "UGTableSection *section1 = [UGTableSection sectionWithIdentifier:@\"section1\" header:nil footer:captionText];", "a section footer can be a derived text")
+expect_has(close_friends_files["UGCloseFriendsController.m"], "section1.loadFailedFooter = UGStr_CloseFriends_LoadFailedFooter();", "a failed load shows its footer")
+expect_has(close_friends_files["UGCloseFriendsController.m"], "for (id<UGCloseFriendsItem> item in content.items) {", "the close friends rows loop over the contact items")
+expect_has(close_friends_files["UGCloseFriendsBridge.h"], "- (void)commit:(void (^)(NSError *error))completion;", "a save with no fields takes only its completion")
+expect_has(close_friends_files["UGCloseFriendsController.m"], "[self.bridge commit:^(NSError *error) {", "a save with no fields calls its bridge method with the completion")
+
 io.write(string.format("screen self-test: %d checks, %d failures\n", checks, failures))
 if failures > 0 then
     raise("screen self-test failed")

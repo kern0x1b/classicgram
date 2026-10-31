@@ -371,8 +371,8 @@ local function section_lines(ctx, node, index, body)
     end
     local props = props_of(node, SECTION_PROPS)
     local var = "section" .. index
-    local header = props.header and localized(props.header, "header") or "nil"
-    local footer = props.footer and localized(props.footer, "footer") or "nil"
+    local header = props.header and text_value(props.header, ctx, "header") or "nil"
+    local footer = props.footer and text_value(props.footer, ctx, "footer") or "nil"
     body[#body + 1] = "UGTableSection *" .. var .. " = [UGTableSection sectionWithIdentifier:@\"" .. var .. "\" header:" .. header .. " footer:" .. footer .. "];"
     if props.status then
         status_lines(ctx, var, props.status, body)
@@ -628,7 +628,10 @@ local function message(bridge, values, extra)
     for index, arg in ipairs(bridge.args or {}) do
         parts[index] = {label = index == 1 and bridge.name or arg, typed = true}
     end
-    if #parts == 0 then
+    if #parts == 0 and extra then
+        parts[1] = {label = bridge.name, typed = true}
+        extra = nil
+    elseif #parts == 0 then
         parts[1] = {label = bridge.name}
     end
     if extra then
@@ -840,6 +843,9 @@ function emit_screen(module, report, name, options)
         local parts = {}
         for index, arg in ipairs(args) do
             parts[index] = {label = index == 1 and first or arg, type = TYPES[ctx.content[arg]], name = arg}
+        end
+        if #parts == 0 and extra then
+            return {{label = first, type = extra.type, name = extra.name}}
         end
         if #parts == 0 then
             parts[1] = {label = first}
