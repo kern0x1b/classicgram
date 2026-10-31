@@ -204,6 +204,10 @@ local function event_block(node, ctx)
         ctx.selects = true
         return "^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }"
     end
+    if node.kind == "object" and entry(node, "pick") then
+        ctx.picks = true
+        return "^{ [weakSelf pickItem:item]; }"
+    end
     return node.kind == "object" and navigate_block(node, ctx) or delegate_block(node, ctx)
 end
 
@@ -737,16 +741,32 @@ local function bridge_file(ctx)
 end
 
 local function controller_header(ctx)
-    return table.concat({
+    local lines = {
         '#import "UGTableScreenController.h"',
         '#import "' .. ctx.name .. 'Bridge.h"',
         "",
         "@interface " .. ctx.name .. "Controller : UGTableScreenController",
         "",
-        "- (instancetype)initWithBridge:(id<" .. ctx.name .. "Bridge>)bridge;",
-        "",
-        "@end",
-    }, "\n") .. "\n"
+    }
+    if ctx.picks then
+        lines[#lines + 1] = "@property (nonatomic, copy) void (^onPick)(id<" .. ctx.name .. "Item> item);"
+        lines[#lines + 1] = ""
+    end
+    lines[#lines + 1] = "- (instancetype)initWithBridge:(id<" .. ctx.name .. "Bridge>)bridge;"
+    lines[#lines + 1] = ""
+    lines[#lines + 1] = "@end"
+    return table.concat(lines, "\n") .. "\n"
+end
+
+local function pick_method(ctx)
+    return table.concat({
+        "- (void)pickItem:(id<" .. ctx.name .. "Item>)item {",
+        "\tvoid (^pick)(id<" .. ctx.name .. "Item>) = self.onPick;",
+        "\t[self.navigationController popViewControllerAnimated:YES];",
+        "\tif (pick)",
+        "\t\tpick(item);",
+        "}",
+    }, "\n")
 end
 
 local function controller_source(ctx)
@@ -782,6 +802,9 @@ local function controller_source(ctx)
     for _, name in ipairs(names) do
         lines[#lines + 1] = "- (void)open" .. cap(name) .. ";"
     end
+    if ctx.picks then
+        lines[#lines + 1] = "- (void)pickItem:(id<" .. ctx.name .. "Item>)item;"
+    end
     lines[#lines + 1] = ""
     lines[#lines + 1] = "@end"
     lines[#lines + 1] = ""
@@ -808,6 +831,9 @@ local function controller_source(ctx)
     local methods = {load_method(ctx), save_method(ctx), ctx.build}
     for _, name in ipairs(names) do
         methods[#methods + 1] = open_method(ctx, name, ctx.navigations[name].node)
+    end
+    if ctx.picks then
+        methods[#methods + 1] = pick_method(ctx)
     end
     for _, method in ipairs(methods) do
         lines[#lines + 1] = ""

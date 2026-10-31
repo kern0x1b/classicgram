@@ -16,7 +16,7 @@ local PAYLOADS = {none = true, string = true, bool = true, number = true}
 local CHILDREN = {none = true, elements = true, text = true, template = true}
 local PROP_KINDS = {text = true, bool = true, number = true, string = true, style = true, list = true, object = true, path = true, status = true}
 local STATUS_KEYS = {loading = true, failed = true, empty = true}
-local EVENT_KEYS = {select = true, choose = true, navigate = true, alert = true}
+local EVENT_KEYS = {select = true, pick = true, choose = true, navigate = true, alert = true}
 local ITEM_RESERVED = {id = true, class = true, description = true, hash = true, selected = true}
 
 function new_report(file)
@@ -368,14 +368,14 @@ function check_event_object(value, ctx)
     end
     local entry = value.entries[1]
     if not EVENT_KEYS[entry.key] then
-        complain(report, entry, "an event object has no key '" .. entry.key .. "'; use select, choose, navigate or alert")
+        complain(report, entry, "an event object has no key '" .. entry.key .. "'; use select, pick, choose, navigate or alert")
         return
     end
-    if entry.key == "select" then
+    if entry.key == "select" or entry.key == "pick" then
         if entry.value.kind ~= "bool" or entry.value.value ~= true then
-            complain(report, entry, "select takes true")
+            complain(report, entry, entry.key .. " takes true")
         elseif not ctx.in_item then
-            complain(report, entry, "select is only in a FlatList row")
+            complain(report, entry, entry.key .. " is only in a FlatList row")
         end
     elseif entry.key == "choose" then
         if entry.value.kind ~= "string" or not ctx.contract.actions[entry.value.value] then

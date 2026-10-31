@@ -235,6 +235,15 @@ expect(#both_report.errors == 0 and refused(both_emit), "an avatar row with both
 local stray_report, stray_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} subtitle={item.key} accessory="disclosure" onPress={delegate.tapRow} />'))
 expect(#stray_report.errors == 0 and refused(stray_emit), "a subtitle on a cell that is not an avatar is refused by the emitter")
 
+local pick_report, pick_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={{pick: true}} />'))
+expect(#pick_report.errors == 0, "a pick row passes the checker", table.concat(pick_report.errors, "; "))
+local pick_files = pick_emit()
+expect_has(pick_files["UGBusinessLocationController.h"], "@property (nonatomic, copy) void (^onPick)(id<UGBusinessLocationItem> item);", "a controller with a pick exposes a typed onPick block")
+expect_has(pick_files["UGBusinessLocationController.m"], "action:^{ [weakSelf pickItem:item]; }]];", "a pick row calls pickItem: with its item")
+expect_has(pick_files["UGBusinessLocationController.m"], "- (void)pickItem:(id<UGBusinessLocationItem>)item {", "pickItem: is implemented with the item type")
+expect_has(pick_files["UGBusinessLocationController.m"], "\t[self.navigationController popViewControllerAnimated:YES];\n\tif (pick)\n\t\tpick(item);", "a pick pops first and then calls onPick")
+expect(not has(list_files["UGBusinessLocationController.h"], "onPick"), "a controller without a pick has no onPick block")
+
 io.write(string.format("screen self-test: %d checks, %d failures\n", checks, failures))
 if failures > 0 then
     raise("screen self-test failed")

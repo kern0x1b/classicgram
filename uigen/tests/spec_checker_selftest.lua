@@ -95,7 +95,8 @@ local positives = {
     {"a list row reads the item", '{content: {rows: {list: "item"}}, item: {key: "text"}}', '<FlatList data={dto.rows} keyExtractor="key"><Cell title={item.key} /></FlatList>'},
     {"a target result is an object", '{content: {t: "text", sticker: "object"}, targets: {Picker: {class: "P", init: [], params: [], result: {selector: "onPick", args: ["sticker"]}}}}', '<Cell title="x" onPress={{navigate: {to: "Picker", onResult: delegate.pickSticker}}} />'},
     {"a text input returns to the next field", BASE, '<TextInput value={dto.t} onChangeText={delegate.p} returns="next" />'},
-    {"a section status", BASE, '<Section status={{loading: {key: "x"}, failed: {key: "y"}, empty: {key: "z"}}}><Cell title="x" /></Section>'},
+    {"a list row picks its item", '{content: {rows: {list: "item"}}, item: {key: "text"}}', '<FlatList data={dto.rows} keyExtractor="key"><Cell title={item.key} onPress={{pick: true}} /></FlatList>'},
+    {"a section status", BASE,'<Section status={{loading: {key: "x"}, failed: {key: "y"}, empty: {key: "z"}}}><Cell title="x" /></Section>'},
 }
 
 local refusals = {
@@ -113,6 +114,8 @@ local refusals = {
     {"event object with a bad select", BASE, '<Cell title="x" onPress={{select: "yes"}} />', "select takes true"},
     {"select that is false", BASE, '<Cell title="x" onPress={{select: false}} />', "select takes true"},
     {"select outside a list", BASE, '<Cell title="x" onPress={{select: true}} />', "select is only in a FlatList row"},
+    {"pick outside a list", BASE, '<Cell title="x" onPress={{pick: true}} />', "pick is only in a FlatList row"},
+    {"pick that is false", BASE, '<Cell title="x" onPress={{pick: false}} />', "pick takes true"},
     {"element inside Text", BASE, '<Text><Cell title="x" /></Text>', "<Text> takes text and bindings, not elements"},
     {"text inside Section", BASE, '<Section>hello</Section>', "text and values are only allowed inside <Text>"},
     {"list prop given text", BASE, '<FlatList data={dto.t}><Cell title="x" /></FlatList>', "dto.t is text, expected a list"},
