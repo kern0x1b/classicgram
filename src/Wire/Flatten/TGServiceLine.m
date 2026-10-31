@@ -59,83 +59,31 @@ BOOL TGDrawableMessageKind(NSString *ctype) {
 		case TDMessageContentKindMessageExpiredVideoNote:
 		case TDMessageContentKindMessageUnsupported:
 			return YES;
-		case TDMessageContentKindUnknown:
-		case TDMessageContentKindMessageBasicGroupChatCreate:
-		case TDMessageContentKindMessageBotWriteAccessAllowed:
-		case TDMessageContentKindMessageChatAddedToCommunity:
-		case TDMessageContentKindMessageChatAddMembers:
-		case TDMessageContentKindMessageChatBoost:
-		case TDMessageContentKindMessageChatChangePhoto:
-		case TDMessageContentKindMessageChatChangeTitle:
-		case TDMessageContentKindMessageChatDeleteMember:
-		case TDMessageContentKindMessageChatDeletePhoto:
-		case TDMessageContentKindMessageChatHasProtectedContentDisableRequested:
-		case TDMessageContentKindMessageChatHasProtectedContentToggled:
-		case TDMessageContentKindMessageChatJoinByLink:
-		case TDMessageContentKindMessageChatJoinByRequest:
-		case TDMessageContentKindMessageChatJoinFromCommunity:
-		case TDMessageContentKindMessageChatOwnerChanged:
-		case TDMessageContentKindMessageChatOwnerLeft:
-		case TDMessageContentKindMessageChatRemovedFromCommunity:
-		case TDMessageContentKindMessageChatSetBackground:
-		case TDMessageContentKindMessageChatSetMessageAutoDeleteTime:
-		case TDMessageContentKindMessageChatSetTheme:
-		case TDMessageContentKindMessageChatShared:
-		case TDMessageContentKindMessageChatUpgradeFrom:
-		case TDMessageContentKindMessageChatUpgradeTo:
-		case TDMessageContentKindMessageChecklistTasksAdded:
-		case TDMessageContentKindMessageChecklistTasksDone:
-		case TDMessageContentKindMessageContactRegistered:
-		case TDMessageContentKindMessageCustomServiceAction:
-		case TDMessageContentKindMessageDirectMessagePriceChanged:
-		case TDMessageContentKindMessageForumTopicCreated:
-		case TDMessageContentKindMessageForumTopicEdited:
-		case TDMessageContentKindMessageForumTopicIsClosedToggled:
-		case TDMessageContentKindMessageForumTopicIsHiddenToggled:
-		case TDMessageContentKindMessageGameScore:
-		case TDMessageContentKindMessageGift:
-		case TDMessageContentKindMessageGiftedGrams:
-		case TDMessageContentKindMessageGiftedPremium:
-		case TDMessageContentKindMessageGiftedStars:
-		case TDMessageContentKindMessageGiveaway:
-		case TDMessageContentKindMessageGiveawayCompleted:
-		case TDMessageContentKindMessageGiveawayCreated:
-		case TDMessageContentKindMessageGiveawayPrizeStars:
-		case TDMessageContentKindMessageGiveawayWinners:
-		case TDMessageContentKindMessageInviteVideoChatParticipants:
-		case TDMessageContentKindMessageManagedBotCreated:
-		case TDMessageContentKindMessagePaidMessagePriceChanged:
-		case TDMessageContentKindMessagePaidMessagesRefunded:
-		case TDMessageContentKindMessagePassportDataReceived:
-		case TDMessageContentKindMessagePassportDataSent:
-		case TDMessageContentKindMessagePaymentRefunded:
-		case TDMessageContentKindMessagePaymentSuccessful:
-		case TDMessageContentKindMessagePaymentSuccessfulBot:
-		case TDMessageContentKindMessagePinMessage:
-		case TDMessageContentKindMessagePollOptionAdded:
-		case TDMessageContentKindMessagePollOptionDeleted:
-		case TDMessageContentKindMessagePremiumGiftCode:
-		case TDMessageContentKindMessageProximityAlertTriggered:
-		case TDMessageContentKindMessageRefundedUpgradedGift:
-		case TDMessageContentKindMessageScreenshotTaken:
-		case TDMessageContentKindMessageStakeDice:
-		case TDMessageContentKindMessageSuggestBirthdate:
-		case TDMessageContentKindMessageSuggestedPostApprovalFailed:
-		case TDMessageContentKindMessageSuggestedPostApproved:
-		case TDMessageContentKindMessageSuggestedPostDeclined:
-		case TDMessageContentKindMessageSuggestedPostPaid:
-		case TDMessageContentKindMessageSuggestedPostRefunded:
-		case TDMessageContentKindMessageSuggestProfilePhoto:
-		case TDMessageContentKindMessageSupergroupChatCreate:
-		case TDMessageContentKindMessageUpgradedGift:
-		case TDMessageContentKindMessageUpgradedGiftPurchaseOffer:
-		case TDMessageContentKindMessageUpgradedGiftPurchaseOfferRejected:
-		case TDMessageContentKindMessageUsersShared:
-		case TDMessageContentKindMessageVideoChatEnded:
-		case TDMessageContentKindMessageVideoChatScheduled:
-		case TDMessageContentKindMessageVideoChatStarted:
-		case TDMessageContentKindMessageWebAppDataReceived:
-		case TDMessageContentKindMessageWebAppDataSent:
+		case TDMessageContentKindUnknown: case TDMessageContentKindMessageBasicGroupChatCreate: case TDMessageContentKindMessageBotWriteAccessAllowed:
+		case TDMessageContentKindMessageChatAddedToCommunity: case TDMessageContentKindMessageChatAddMembers: case TDMessageContentKindMessageChatBoost:
+		case TDMessageContentKindMessageChatChangePhoto: case TDMessageContentKindMessageChatChangeTitle: case TDMessageContentKindMessageChatDeleteMember:
+		case TDMessageContentKindMessageChatDeletePhoto: case TDMessageContentKindMessageChatHasProtectedContentDisableRequested: case TDMessageContentKindMessageChatHasProtectedContentToggled:
+		case TDMessageContentKindMessageChatJoinByLink: case TDMessageContentKindMessageChatJoinByRequest: case TDMessageContentKindMessageChatJoinFromCommunity:
+		case TDMessageContentKindMessageChatOwnerChanged: case TDMessageContentKindMessageChatOwnerLeft: case TDMessageContentKindMessageChatRemovedFromCommunity:
+		case TDMessageContentKindMessageChatSetBackground: case TDMessageContentKindMessageChatSetMessageAutoDeleteTime: case TDMessageContentKindMessageChatSetTheme:
+		case TDMessageContentKindMessageChatShared: case TDMessageContentKindMessageChatUpgradeFrom: case TDMessageContentKindMessageChatUpgradeTo: case TDMessageContentKindMessageChecklistTasksAdded:
+		case TDMessageContentKindMessageChecklistTasksDone: case TDMessageContentKindMessageContactRegistered: case TDMessageContentKindMessageCustomServiceAction:
+		case TDMessageContentKindMessageDirectMessagePriceChanged: case TDMessageContentKindMessageForumTopicCreated: case TDMessageContentKindMessageForumTopicEdited:
+		case TDMessageContentKindMessageForumTopicIsClosedToggled: case TDMessageContentKindMessageForumTopicIsHiddenToggled: case TDMessageContentKindMessageGameScore:
+		case TDMessageContentKindMessageGift: case TDMessageContentKindMessageGiftedGrams: case TDMessageContentKindMessageGiftedPremium: case TDMessageContentKindMessageGiftedStars:
+		case TDMessageContentKindMessageGiveaway: case TDMessageContentKindMessageGiveawayCompleted: case TDMessageContentKindMessageGiveawayCreated:
+		case TDMessageContentKindMessageGiveawayPrizeStars: case TDMessageContentKindMessageGiveawayWinners: case TDMessageContentKindMessageInviteVideoChatParticipants:
+		case TDMessageContentKindMessageManagedBotCreated: case TDMessageContentKindMessagePaidMessagePriceChanged: case TDMessageContentKindMessagePaidMessagesRefunded:
+		case TDMessageContentKindMessagePassportDataReceived: case TDMessageContentKindMessagePassportDataSent: case TDMessageContentKindMessagePaymentRefunded:
+		case TDMessageContentKindMessagePaymentSuccessful: case TDMessageContentKindMessagePaymentSuccessfulBot: case TDMessageContentKindMessagePinMessage:
+		case TDMessageContentKindMessagePollOptionAdded: case TDMessageContentKindMessagePollOptionDeleted: case TDMessageContentKindMessagePremiumGiftCode:
+		case TDMessageContentKindMessageProximityAlertTriggered: case TDMessageContentKindMessageRefundedUpgradedGift: case TDMessageContentKindMessageScreenshotTaken:
+		case TDMessageContentKindMessageStakeDice: case TDMessageContentKindMessageSuggestBirthdate: case TDMessageContentKindMessageSuggestedPostApprovalFailed:
+		case TDMessageContentKindMessageSuggestedPostApproved: case TDMessageContentKindMessageSuggestedPostDeclined: case TDMessageContentKindMessageSuggestedPostPaid:
+		case TDMessageContentKindMessageSuggestedPostRefunded: case TDMessageContentKindMessageSuggestProfilePhoto: case TDMessageContentKindMessageSupergroupChatCreate:
+		case TDMessageContentKindMessageUpgradedGift: case TDMessageContentKindMessageUpgradedGiftPurchaseOffer: case TDMessageContentKindMessageUpgradedGiftPurchaseOfferRejected:
+		case TDMessageContentKindMessageUsersShared: case TDMessageContentKindMessageVideoChatEnded: case TDMessageContentKindMessageVideoChatScheduled:
+		case TDMessageContentKindMessageVideoChatStarted: case TDMessageContentKindMessageWebAppDataReceived: case TDMessageContentKindMessageWebAppDataSent:
 			break;
 	}
 	return NO;
@@ -330,108 +278,36 @@ static NSString *TGServiceTopicLine(TDMessageContent *content, NSString *actor, 
 			return hidden ? TGStr_Notification_ForumTopicHidden()
 						  : TGStr_Notification_ForumTopicUnhidden();
 		}
-		case TDMessageContentKindUnknown:
-		case TDMessageContentKindMessageAnimatedEmoji:
-		case TDMessageContentKindMessageAnimation:
-		case TDMessageContentKindMessageAudio:
-		case TDMessageContentKindMessageBasicGroupChatCreate:
-		case TDMessageContentKindMessageBotWriteAccessAllowed:
-		case TDMessageContentKindMessageCall:
-		case TDMessageContentKindMessageChatAddedToCommunity:
-		case TDMessageContentKindMessageChatAddMembers:
-		case TDMessageContentKindMessageChatBoost:
-		case TDMessageContentKindMessageChatChangePhoto:
-		case TDMessageContentKindMessageChatChangeTitle:
-		case TDMessageContentKindMessageChatDeleteMember:
-		case TDMessageContentKindMessageChatDeletePhoto:
-		case TDMessageContentKindMessageChatHasProtectedContentDisableRequested:
-		case TDMessageContentKindMessageChatHasProtectedContentToggled:
-		case TDMessageContentKindMessageChatJoinByLink:
-		case TDMessageContentKindMessageChatJoinByRequest:
-		case TDMessageContentKindMessageChatJoinFromCommunity:
-		case TDMessageContentKindMessageChatOwnerChanged:
-		case TDMessageContentKindMessageChatOwnerLeft:
-		case TDMessageContentKindMessageChatRemovedFromCommunity:
-		case TDMessageContentKindMessageChatSetBackground:
-		case TDMessageContentKindMessageChatSetMessageAutoDeleteTime:
-		case TDMessageContentKindMessageChatSetTheme:
-		case TDMessageContentKindMessageChatShared:
-		case TDMessageContentKindMessageChatUpgradeFrom:
-		case TDMessageContentKindMessageChatUpgradeTo:
-		case TDMessageContentKindMessageChecklist:
-		case TDMessageContentKindMessageChecklistTasksAdded:
-		case TDMessageContentKindMessageChecklistTasksDone:
-		case TDMessageContentKindMessageContact:
-		case TDMessageContentKindMessageContactRegistered:
-		case TDMessageContentKindMessageCustomServiceAction:
-		case TDMessageContentKindMessageDice:
-		case TDMessageContentKindMessageDirectMessagePriceChanged:
-		case TDMessageContentKindMessageDocument:
-		case TDMessageContentKindMessageExpiredPhoto:
-		case TDMessageContentKindMessageExpiredVideo:
-		case TDMessageContentKindMessageExpiredVideoNote:
-		case TDMessageContentKindMessageExpiredVoiceNote:
-		case TDMessageContentKindMessageGame:
-		case TDMessageContentKindMessageGameScore:
-		case TDMessageContentKindMessageGift:
-		case TDMessageContentKindMessageGiftedGrams:
-		case TDMessageContentKindMessageGiftedPremium:
-		case TDMessageContentKindMessageGiftedStars:
-		case TDMessageContentKindMessageGiveaway:
-		case TDMessageContentKindMessageGiveawayCompleted:
-		case TDMessageContentKindMessageGiveawayCreated:
-		case TDMessageContentKindMessageGiveawayPrizeStars:
-		case TDMessageContentKindMessageGiveawayWinners:
-		case TDMessageContentKindMessageGroupCall:
-		case TDMessageContentKindMessageInviteVideoChatParticipants:
-		case TDMessageContentKindMessageInvoice:
-		case TDMessageContentKindMessageLiveLocation:
-		case TDMessageContentKindMessageLocation:
-		case TDMessageContentKindMessageManagedBotCreated:
-		case TDMessageContentKindMessagePaidMedia:
-		case TDMessageContentKindMessagePaidMessagePriceChanged:
-		case TDMessageContentKindMessagePaidMessagesRefunded:
-		case TDMessageContentKindMessagePassportDataReceived:
-		case TDMessageContentKindMessagePassportDataSent:
-		case TDMessageContentKindMessagePaymentRefunded:
-		case TDMessageContentKindMessagePaymentSuccessful:
-		case TDMessageContentKindMessagePaymentSuccessfulBot:
-		case TDMessageContentKindMessagePhoto:
-		case TDMessageContentKindMessagePinMessage:
-		case TDMessageContentKindMessagePoll:
-		case TDMessageContentKindMessagePollOptionAdded:
-		case TDMessageContentKindMessagePollOptionDeleted:
-		case TDMessageContentKindMessagePremiumGiftCode:
-		case TDMessageContentKindMessageProximityAlertTriggered:
-		case TDMessageContentKindMessageRefundedUpgradedGift:
-		case TDMessageContentKindMessageRichMessage:
-		case TDMessageContentKindMessageScreenshotTaken:
-		case TDMessageContentKindMessageStakeDice:
-		case TDMessageContentKindMessageSticker:
-		case TDMessageContentKindMessageStory:
-		case TDMessageContentKindMessageSuggestBirthdate:
-		case TDMessageContentKindMessageSuggestedPostApprovalFailed:
-		case TDMessageContentKindMessageSuggestedPostApproved:
-		case TDMessageContentKindMessageSuggestedPostDeclined:
-		case TDMessageContentKindMessageSuggestedPostPaid:
-		case TDMessageContentKindMessageSuggestedPostRefunded:
-		case TDMessageContentKindMessageSuggestProfilePhoto:
-		case TDMessageContentKindMessageSupergroupChatCreate:
-		case TDMessageContentKindMessageText:
-		case TDMessageContentKindMessageUnsupported:
-		case TDMessageContentKindMessageUpgradedGift:
-		case TDMessageContentKindMessageUpgradedGiftPurchaseOffer:
-		case TDMessageContentKindMessageUpgradedGiftPurchaseOfferRejected:
-		case TDMessageContentKindMessageUsersShared:
-		case TDMessageContentKindMessageVenue:
-		case TDMessageContentKindMessageVideo:
-		case TDMessageContentKindMessageVideoChatEnded:
-		case TDMessageContentKindMessageVideoChatScheduled:
-		case TDMessageContentKindMessageVideoChatStarted:
-		case TDMessageContentKindMessageVideoNote:
-		case TDMessageContentKindMessageVoiceNote:
-		case TDMessageContentKindMessageWebAppDataReceived:
-		case TDMessageContentKindMessageWebAppDataSent:
+		case TDMessageContentKindUnknown: case TDMessageContentKindMessageAnimatedEmoji: case TDMessageContentKindMessageAnimation: case TDMessageContentKindMessageAudio:
+		case TDMessageContentKindMessageBasicGroupChatCreate: case TDMessageContentKindMessageBotWriteAccessAllowed: case TDMessageContentKindMessageCall:
+		case TDMessageContentKindMessageChatAddedToCommunity: case TDMessageContentKindMessageChatAddMembers: case TDMessageContentKindMessageChatBoost:
+		case TDMessageContentKindMessageChatChangePhoto: case TDMessageContentKindMessageChatChangeTitle: case TDMessageContentKindMessageChatDeleteMember:
+		case TDMessageContentKindMessageChatDeletePhoto: case TDMessageContentKindMessageChatHasProtectedContentDisableRequested: case TDMessageContentKindMessageChatHasProtectedContentToggled:
+		case TDMessageContentKindMessageChatJoinByLink: case TDMessageContentKindMessageChatJoinByRequest: case TDMessageContentKindMessageChatJoinFromCommunity:
+		case TDMessageContentKindMessageChatOwnerChanged: case TDMessageContentKindMessageChatOwnerLeft: case TDMessageContentKindMessageChatRemovedFromCommunity:
+		case TDMessageContentKindMessageChatSetBackground: case TDMessageContentKindMessageChatSetMessageAutoDeleteTime: case TDMessageContentKindMessageChatSetTheme:
+		case TDMessageContentKindMessageChatShared: case TDMessageContentKindMessageChatUpgradeFrom: case TDMessageContentKindMessageChatUpgradeTo: case TDMessageContentKindMessageChecklist:
+		case TDMessageContentKindMessageChecklistTasksAdded: case TDMessageContentKindMessageChecklistTasksDone: case TDMessageContentKindMessageContact:
+		case TDMessageContentKindMessageContactRegistered: case TDMessageContentKindMessageCustomServiceAction: case TDMessageContentKindMessageDice:
+		case TDMessageContentKindMessageDirectMessagePriceChanged: case TDMessageContentKindMessageDocument: case TDMessageContentKindMessageExpiredPhoto: case TDMessageContentKindMessageExpiredVideo:
+		case TDMessageContentKindMessageExpiredVideoNote: case TDMessageContentKindMessageExpiredVoiceNote: case TDMessageContentKindMessageGame: case TDMessageContentKindMessageGameScore:
+		case TDMessageContentKindMessageGift: case TDMessageContentKindMessageGiftedGrams: case TDMessageContentKindMessageGiftedPremium: case TDMessageContentKindMessageGiftedStars:
+		case TDMessageContentKindMessageGiveaway: case TDMessageContentKindMessageGiveawayCompleted: case TDMessageContentKindMessageGiveawayCreated:
+		case TDMessageContentKindMessageGiveawayPrizeStars: case TDMessageContentKindMessageGiveawayWinners: case TDMessageContentKindMessageGroupCall:
+		case TDMessageContentKindMessageInviteVideoChatParticipants: case TDMessageContentKindMessageInvoice: case TDMessageContentKindMessageLiveLocation: case TDMessageContentKindMessageLocation:
+		case TDMessageContentKindMessageManagedBotCreated: case TDMessageContentKindMessagePaidMedia: case TDMessageContentKindMessagePaidMessagePriceChanged:
+		case TDMessageContentKindMessagePaidMessagesRefunded: case TDMessageContentKindMessagePassportDataReceived: case TDMessageContentKindMessagePassportDataSent:
+		case TDMessageContentKindMessagePaymentRefunded: case TDMessageContentKindMessagePaymentSuccessful: case TDMessageContentKindMessagePaymentSuccessfulBot: case TDMessageContentKindMessagePhoto:
+		case TDMessageContentKindMessagePinMessage: case TDMessageContentKindMessagePoll: case TDMessageContentKindMessagePollOptionAdded: case TDMessageContentKindMessagePollOptionDeleted:
+		case TDMessageContentKindMessagePremiumGiftCode: case TDMessageContentKindMessageProximityAlertTriggered: case TDMessageContentKindMessageRefundedUpgradedGift:
+		case TDMessageContentKindMessageRichMessage: case TDMessageContentKindMessageScreenshotTaken: case TDMessageContentKindMessageStakeDice: case TDMessageContentKindMessageSticker:
+		case TDMessageContentKindMessageStory: case TDMessageContentKindMessageSuggestBirthdate: case TDMessageContentKindMessageSuggestedPostApprovalFailed:
+		case TDMessageContentKindMessageSuggestedPostApproved: case TDMessageContentKindMessageSuggestedPostDeclined: case TDMessageContentKindMessageSuggestedPostPaid:
+		case TDMessageContentKindMessageSuggestedPostRefunded: case TDMessageContentKindMessageSuggestProfilePhoto: case TDMessageContentKindMessageSupergroupChatCreate:
+		case TDMessageContentKindMessageText: case TDMessageContentKindMessageUnsupported: case TDMessageContentKindMessageUpgradedGift: case TDMessageContentKindMessageUpgradedGiftPurchaseOffer:
+		case TDMessageContentKindMessageUpgradedGiftPurchaseOfferRejected: case TDMessageContentKindMessageUsersShared: case TDMessageContentKindMessageVenue: case TDMessageContentKindMessageVideo:
+		case TDMessageContentKindMessageVideoChatEnded: case TDMessageContentKindMessageVideoChatScheduled: case TDMessageContentKindMessageVideoChatStarted: case TDMessageContentKindMessageVideoNote:
+		case TDMessageContentKindMessageVoiceNote: case TDMessageContentKindMessageWebAppDataReceived: case TDMessageContentKindMessageWebAppDataSent:
 			break;
 	}
 	return nil;
@@ -483,103 +359,35 @@ static NSString *TGServiceGiftLine(TGFlattenContext *context, TDMessageContent *
 				: TGStr_Notification_StarsGift_Upgrade(actor);
 		case TDMessageContentKindMessageRefundedUpgradedGift:
 			return TGStr_Notification_GiftUpgradeRefunded();
-		case TDMessageContentKindUnknown:
-		case TDMessageContentKindMessageAnimatedEmoji:
-		case TDMessageContentKindMessageAnimation:
-		case TDMessageContentKindMessageAudio:
-		case TDMessageContentKindMessageBasicGroupChatCreate:
-		case TDMessageContentKindMessageBotWriteAccessAllowed:
-		case TDMessageContentKindMessageCall:
-		case TDMessageContentKindMessageChatAddedToCommunity:
-		case TDMessageContentKindMessageChatAddMembers:
-		case TDMessageContentKindMessageChatBoost:
-		case TDMessageContentKindMessageChatChangePhoto:
-		case TDMessageContentKindMessageChatChangeTitle:
-		case TDMessageContentKindMessageChatDeleteMember:
-		case TDMessageContentKindMessageChatDeletePhoto:
-		case TDMessageContentKindMessageChatHasProtectedContentDisableRequested:
-		case TDMessageContentKindMessageChatHasProtectedContentToggled:
-		case TDMessageContentKindMessageChatJoinByLink:
-		case TDMessageContentKindMessageChatJoinByRequest:
-		case TDMessageContentKindMessageChatJoinFromCommunity:
-		case TDMessageContentKindMessageChatOwnerChanged:
-		case TDMessageContentKindMessageChatOwnerLeft:
-		case TDMessageContentKindMessageChatRemovedFromCommunity:
-		case TDMessageContentKindMessageChatSetBackground:
-		case TDMessageContentKindMessageChatSetMessageAutoDeleteTime:
-		case TDMessageContentKindMessageChatSetTheme:
-		case TDMessageContentKindMessageChatShared:
-		case TDMessageContentKindMessageChatUpgradeFrom:
-		case TDMessageContentKindMessageChatUpgradeTo:
-		case TDMessageContentKindMessageChecklist:
-		case TDMessageContentKindMessageChecklistTasksAdded:
-		case TDMessageContentKindMessageChecklistTasksDone:
-		case TDMessageContentKindMessageContact:
-		case TDMessageContentKindMessageContactRegistered:
-		case TDMessageContentKindMessageCustomServiceAction:
-		case TDMessageContentKindMessageDice:
-		case TDMessageContentKindMessageDirectMessagePriceChanged:
-		case TDMessageContentKindMessageDocument:
-		case TDMessageContentKindMessageExpiredPhoto:
-		case TDMessageContentKindMessageExpiredVideo:
-		case TDMessageContentKindMessageExpiredVideoNote:
-		case TDMessageContentKindMessageExpiredVoiceNote:
-		case TDMessageContentKindMessageForumTopicCreated:
-		case TDMessageContentKindMessageForumTopicEdited:
-		case TDMessageContentKindMessageForumTopicIsClosedToggled:
-		case TDMessageContentKindMessageForumTopicIsHiddenToggled:
-		case TDMessageContentKindMessageGame:
-		case TDMessageContentKindMessageGameScore:
-		case TDMessageContentKindMessageGiveaway:
-		case TDMessageContentKindMessageGiveawayCompleted:
-		case TDMessageContentKindMessageGiveawayCreated:
-		case TDMessageContentKindMessageGiveawayWinners:
-		case TDMessageContentKindMessageGroupCall:
-		case TDMessageContentKindMessageInviteVideoChatParticipants:
-		case TDMessageContentKindMessageInvoice:
-		case TDMessageContentKindMessageLiveLocation:
-		case TDMessageContentKindMessageLocation:
-		case TDMessageContentKindMessageManagedBotCreated:
-		case TDMessageContentKindMessagePaidMedia:
-		case TDMessageContentKindMessagePaidMessagePriceChanged:
-		case TDMessageContentKindMessagePaidMessagesRefunded:
-		case TDMessageContentKindMessagePassportDataReceived:
-		case TDMessageContentKindMessagePassportDataSent:
-		case TDMessageContentKindMessagePaymentRefunded:
-		case TDMessageContentKindMessagePaymentSuccessful:
-		case TDMessageContentKindMessagePaymentSuccessfulBot:
-		case TDMessageContentKindMessagePhoto:
-		case TDMessageContentKindMessagePinMessage:
-		case TDMessageContentKindMessagePoll:
-		case TDMessageContentKindMessagePollOptionAdded:
-		case TDMessageContentKindMessagePollOptionDeleted:
-		case TDMessageContentKindMessageProximityAlertTriggered:
-		case TDMessageContentKindMessageRichMessage:
-		case TDMessageContentKindMessageScreenshotTaken:
-		case TDMessageContentKindMessageStakeDice:
-		case TDMessageContentKindMessageSticker:
-		case TDMessageContentKindMessageStory:
-		case TDMessageContentKindMessageSuggestBirthdate:
-		case TDMessageContentKindMessageSuggestedPostApprovalFailed:
-		case TDMessageContentKindMessageSuggestedPostApproved:
-		case TDMessageContentKindMessageSuggestedPostDeclined:
-		case TDMessageContentKindMessageSuggestedPostPaid:
-		case TDMessageContentKindMessageSuggestedPostRefunded:
-		case TDMessageContentKindMessageSuggestProfilePhoto:
-		case TDMessageContentKindMessageSupergroupChatCreate:
-		case TDMessageContentKindMessageText:
-		case TDMessageContentKindMessageUnsupported:
-		case TDMessageContentKindMessageUpgradedGiftPurchaseOffer:
-		case TDMessageContentKindMessageUpgradedGiftPurchaseOfferRejected:
-		case TDMessageContentKindMessageUsersShared:
-		case TDMessageContentKindMessageVenue:
-		case TDMessageContentKindMessageVideo:
-		case TDMessageContentKindMessageVideoChatEnded:
-		case TDMessageContentKindMessageVideoChatScheduled:
-		case TDMessageContentKindMessageVideoChatStarted:
-		case TDMessageContentKindMessageVideoNote:
-		case TDMessageContentKindMessageVoiceNote:
-		case TDMessageContentKindMessageWebAppDataReceived:
+		case TDMessageContentKindUnknown: case TDMessageContentKindMessageAnimatedEmoji: case TDMessageContentKindMessageAnimation: case TDMessageContentKindMessageAudio:
+		case TDMessageContentKindMessageBasicGroupChatCreate: case TDMessageContentKindMessageBotWriteAccessAllowed: case TDMessageContentKindMessageCall:
+		case TDMessageContentKindMessageChatAddedToCommunity: case TDMessageContentKindMessageChatAddMembers: case TDMessageContentKindMessageChatBoost:
+		case TDMessageContentKindMessageChatChangePhoto: case TDMessageContentKindMessageChatChangeTitle: case TDMessageContentKindMessageChatDeleteMember:
+		case TDMessageContentKindMessageChatDeletePhoto: case TDMessageContentKindMessageChatHasProtectedContentDisableRequested: case TDMessageContentKindMessageChatHasProtectedContentToggled:
+		case TDMessageContentKindMessageChatJoinByLink: case TDMessageContentKindMessageChatJoinByRequest: case TDMessageContentKindMessageChatJoinFromCommunity:
+		case TDMessageContentKindMessageChatOwnerChanged: case TDMessageContentKindMessageChatOwnerLeft: case TDMessageContentKindMessageChatRemovedFromCommunity:
+		case TDMessageContentKindMessageChatSetBackground: case TDMessageContentKindMessageChatSetMessageAutoDeleteTime: case TDMessageContentKindMessageChatSetTheme:
+		case TDMessageContentKindMessageChatShared: case TDMessageContentKindMessageChatUpgradeFrom: case TDMessageContentKindMessageChatUpgradeTo: case TDMessageContentKindMessageChecklist:
+		case TDMessageContentKindMessageChecklistTasksAdded: case TDMessageContentKindMessageChecklistTasksDone: case TDMessageContentKindMessageContact:
+		case TDMessageContentKindMessageContactRegistered: case TDMessageContentKindMessageCustomServiceAction: case TDMessageContentKindMessageDice:
+		case TDMessageContentKindMessageDirectMessagePriceChanged: case TDMessageContentKindMessageDocument: case TDMessageContentKindMessageExpiredPhoto: case TDMessageContentKindMessageExpiredVideo:
+		case TDMessageContentKindMessageExpiredVideoNote: case TDMessageContentKindMessageExpiredVoiceNote: case TDMessageContentKindMessageForumTopicCreated:
+		case TDMessageContentKindMessageForumTopicEdited: case TDMessageContentKindMessageForumTopicIsClosedToggled: case TDMessageContentKindMessageForumTopicIsHiddenToggled:
+		case TDMessageContentKindMessageGame: case TDMessageContentKindMessageGameScore: case TDMessageContentKindMessageGiveaway: case TDMessageContentKindMessageGiveawayCompleted:
+		case TDMessageContentKindMessageGiveawayCreated: case TDMessageContentKindMessageGiveawayWinners: case TDMessageContentKindMessageGroupCall:
+		case TDMessageContentKindMessageInviteVideoChatParticipants: case TDMessageContentKindMessageInvoice: case TDMessageContentKindMessageLiveLocation: case TDMessageContentKindMessageLocation:
+		case TDMessageContentKindMessageManagedBotCreated: case TDMessageContentKindMessagePaidMedia: case TDMessageContentKindMessagePaidMessagePriceChanged:
+		case TDMessageContentKindMessagePaidMessagesRefunded: case TDMessageContentKindMessagePassportDataReceived: case TDMessageContentKindMessagePassportDataSent:
+		case TDMessageContentKindMessagePaymentRefunded: case TDMessageContentKindMessagePaymentSuccessful: case TDMessageContentKindMessagePaymentSuccessfulBot: case TDMessageContentKindMessagePhoto:
+		case TDMessageContentKindMessagePinMessage: case TDMessageContentKindMessagePoll: case TDMessageContentKindMessagePollOptionAdded: case TDMessageContentKindMessagePollOptionDeleted:
+		case TDMessageContentKindMessageProximityAlertTriggered: case TDMessageContentKindMessageRichMessage: case TDMessageContentKindMessageScreenshotTaken:
+		case TDMessageContentKindMessageStakeDice: case TDMessageContentKindMessageSticker: case TDMessageContentKindMessageStory: case TDMessageContentKindMessageSuggestBirthdate:
+		case TDMessageContentKindMessageSuggestedPostApprovalFailed: case TDMessageContentKindMessageSuggestedPostApproved: case TDMessageContentKindMessageSuggestedPostDeclined:
+		case TDMessageContentKindMessageSuggestedPostPaid: case TDMessageContentKindMessageSuggestedPostRefunded: case TDMessageContentKindMessageSuggestProfilePhoto:
+		case TDMessageContentKindMessageSupergroupChatCreate: case TDMessageContentKindMessageText: case TDMessageContentKindMessageUnsupported:
+		case TDMessageContentKindMessageUpgradedGiftPurchaseOffer: case TDMessageContentKindMessageUpgradedGiftPurchaseOfferRejected: case TDMessageContentKindMessageUsersShared:
+		case TDMessageContentKindMessageVenue: case TDMessageContentKindMessageVideo: case TDMessageContentKindMessageVideoChatEnded: case TDMessageContentKindMessageVideoChatScheduled:
+		case TDMessageContentKindMessageVideoChatStarted: case TDMessageContentKindMessageVideoNote: case TDMessageContentKindMessageVoiceNote: case TDMessageContentKindMessageWebAppDataReceived:
 		case TDMessageContentKindMessageWebAppDataSent:
 			break;
 	}
@@ -620,94 +428,33 @@ NSString *TGPinnedDescriptorForContentKind(NSString *kind) {
 			return TGStr_Chat_PinnedDescriptor_Checklist();
 		case TDMessageContentKindMessageRichMessage:
 			return TGStr_Chat_PinnedDescriptor_Article();
-		case TDMessageContentKindUnknown:
-		case TDMessageContentKindMessageBasicGroupChatCreate:
-		case TDMessageContentKindMessageBotWriteAccessAllowed:
-		case TDMessageContentKindMessageCall:
-		case TDMessageContentKindMessageChatAddedToCommunity:
-		case TDMessageContentKindMessageChatAddMembers:
-		case TDMessageContentKindMessageChatBoost:
-		case TDMessageContentKindMessageChatChangePhoto:
-		case TDMessageContentKindMessageChatChangeTitle:
-		case TDMessageContentKindMessageChatDeleteMember:
-		case TDMessageContentKindMessageChatDeletePhoto:
-		case TDMessageContentKindMessageChatHasProtectedContentDisableRequested:
-		case TDMessageContentKindMessageChatHasProtectedContentToggled:
-		case TDMessageContentKindMessageChatJoinByLink:
-		case TDMessageContentKindMessageChatJoinByRequest:
-		case TDMessageContentKindMessageChatJoinFromCommunity:
-		case TDMessageContentKindMessageChatOwnerChanged:
-		case TDMessageContentKindMessageChatOwnerLeft:
-		case TDMessageContentKindMessageChatRemovedFromCommunity:
-		case TDMessageContentKindMessageChatSetBackground:
-		case TDMessageContentKindMessageChatSetMessageAutoDeleteTime:
-		case TDMessageContentKindMessageChatSetTheme:
-		case TDMessageContentKindMessageChatShared:
-		case TDMessageContentKindMessageChatUpgradeFrom:
-		case TDMessageContentKindMessageChatUpgradeTo:
-		case TDMessageContentKindMessageChecklistTasksAdded:
-		case TDMessageContentKindMessageChecklistTasksDone:
-		case TDMessageContentKindMessageContactRegistered:
-		case TDMessageContentKindMessageCustomServiceAction:
-		case TDMessageContentKindMessageDice:
-		case TDMessageContentKindMessageDirectMessagePriceChanged:
-		case TDMessageContentKindMessageExpiredPhoto:
-		case TDMessageContentKindMessageExpiredVideo:
-		case TDMessageContentKindMessageExpiredVideoNote:
-		case TDMessageContentKindMessageExpiredVoiceNote:
-		case TDMessageContentKindMessageForumTopicCreated:
-		case TDMessageContentKindMessageForumTopicEdited:
-		case TDMessageContentKindMessageForumTopicIsClosedToggled:
-		case TDMessageContentKindMessageForumTopicIsHiddenToggled:
-		case TDMessageContentKindMessageGameScore:
-		case TDMessageContentKindMessageGift:
-		case TDMessageContentKindMessageGiftedGrams:
-		case TDMessageContentKindMessageGiftedPremium:
-		case TDMessageContentKindMessageGiftedStars:
-		case TDMessageContentKindMessageGiveaway:
-		case TDMessageContentKindMessageGiveawayCompleted:
-		case TDMessageContentKindMessageGiveawayCreated:
-		case TDMessageContentKindMessageGiveawayPrizeStars:
-		case TDMessageContentKindMessageGiveawayWinners:
-		case TDMessageContentKindMessageGroupCall:
-		case TDMessageContentKindMessageInviteVideoChatParticipants:
-		case TDMessageContentKindMessageInvoice:
-		case TDMessageContentKindMessageManagedBotCreated:
-		case TDMessageContentKindMessagePaidMedia:
-		case TDMessageContentKindMessagePaidMessagePriceChanged:
-		case TDMessageContentKindMessagePaidMessagesRefunded:
-		case TDMessageContentKindMessagePassportDataReceived:
-		case TDMessageContentKindMessagePassportDataSent:
-		case TDMessageContentKindMessagePaymentRefunded:
-		case TDMessageContentKindMessagePaymentSuccessful:
-		case TDMessageContentKindMessagePaymentSuccessfulBot:
-		case TDMessageContentKindMessagePinMessage:
-		case TDMessageContentKindMessagePollOptionAdded:
-		case TDMessageContentKindMessagePollOptionDeleted:
-		case TDMessageContentKindMessagePremiumGiftCode:
-		case TDMessageContentKindMessageProximityAlertTriggered:
-		case TDMessageContentKindMessageRefundedUpgradedGift:
-		case TDMessageContentKindMessageScreenshotTaken:
-		case TDMessageContentKindMessageStakeDice:
-		case TDMessageContentKindMessageStory:
-		case TDMessageContentKindMessageSuggestBirthdate:
-		case TDMessageContentKindMessageSuggestedPostApprovalFailed:
-		case TDMessageContentKindMessageSuggestedPostApproved:
-		case TDMessageContentKindMessageSuggestedPostDeclined:
-		case TDMessageContentKindMessageSuggestedPostPaid:
-		case TDMessageContentKindMessageSuggestedPostRefunded:
-		case TDMessageContentKindMessageSuggestProfilePhoto:
-		case TDMessageContentKindMessageSupergroupChatCreate:
-		case TDMessageContentKindMessageText:
-		case TDMessageContentKindMessageUnsupported:
-		case TDMessageContentKindMessageUpgradedGift:
-		case TDMessageContentKindMessageUpgradedGiftPurchaseOffer:
-		case TDMessageContentKindMessageUpgradedGiftPurchaseOfferRejected:
-		case TDMessageContentKindMessageUsersShared:
-		case TDMessageContentKindMessageVideoChatEnded:
-		case TDMessageContentKindMessageVideoChatScheduled:
-		case TDMessageContentKindMessageVideoChatStarted:
-		case TDMessageContentKindMessageWebAppDataReceived:
+		case TDMessageContentKindUnknown: case TDMessageContentKindMessageBasicGroupChatCreate: case TDMessageContentKindMessageBotWriteAccessAllowed: case TDMessageContentKindMessageCall:
+		case TDMessageContentKindMessageChatAddedToCommunity: case TDMessageContentKindMessageChatAddMembers: case TDMessageContentKindMessageChatBoost:
+		case TDMessageContentKindMessageChatChangePhoto: case TDMessageContentKindMessageChatChangeTitle: case TDMessageContentKindMessageChatDeleteMember:
+		case TDMessageContentKindMessageChatDeletePhoto: case TDMessageContentKindMessageChatHasProtectedContentDisableRequested: case TDMessageContentKindMessageChatHasProtectedContentToggled:
+		case TDMessageContentKindMessageChatJoinByLink: case TDMessageContentKindMessageChatJoinByRequest: case TDMessageContentKindMessageChatJoinFromCommunity:
+		case TDMessageContentKindMessageChatOwnerChanged: case TDMessageContentKindMessageChatOwnerLeft: case TDMessageContentKindMessageChatRemovedFromCommunity:
+		case TDMessageContentKindMessageChatSetBackground: case TDMessageContentKindMessageChatSetMessageAutoDeleteTime: case TDMessageContentKindMessageChatSetTheme:
+		case TDMessageContentKindMessageChatShared: case TDMessageContentKindMessageChatUpgradeFrom: case TDMessageContentKindMessageChatUpgradeTo: case TDMessageContentKindMessageChecklistTasksAdded:
+		case TDMessageContentKindMessageChecklistTasksDone: case TDMessageContentKindMessageContactRegistered: case TDMessageContentKindMessageCustomServiceAction:
+		case TDMessageContentKindMessageDice: case TDMessageContentKindMessageDirectMessagePriceChanged: case TDMessageContentKindMessageExpiredPhoto: case TDMessageContentKindMessageExpiredVideo:
+		case TDMessageContentKindMessageExpiredVideoNote: case TDMessageContentKindMessageExpiredVoiceNote: case TDMessageContentKindMessageForumTopicCreated:
+		case TDMessageContentKindMessageForumTopicEdited: case TDMessageContentKindMessageForumTopicIsClosedToggled: case TDMessageContentKindMessageForumTopicIsHiddenToggled:
+		case TDMessageContentKindMessageGameScore: case TDMessageContentKindMessageGift: case TDMessageContentKindMessageGiftedGrams: case TDMessageContentKindMessageGiftedPremium:
+		case TDMessageContentKindMessageGiftedStars: case TDMessageContentKindMessageGiveaway: case TDMessageContentKindMessageGiveawayCompleted: case TDMessageContentKindMessageGiveawayCreated:
+		case TDMessageContentKindMessageGiveawayPrizeStars: case TDMessageContentKindMessageGiveawayWinners: case TDMessageContentKindMessageGroupCall:
+		case TDMessageContentKindMessageInviteVideoChatParticipants: case TDMessageContentKindMessageInvoice: case TDMessageContentKindMessageManagedBotCreated:
+		case TDMessageContentKindMessagePaidMedia: case TDMessageContentKindMessagePaidMessagePriceChanged: case TDMessageContentKindMessagePaidMessagesRefunded:
+		case TDMessageContentKindMessagePassportDataReceived: case TDMessageContentKindMessagePassportDataSent: case TDMessageContentKindMessagePaymentRefunded:
+		case TDMessageContentKindMessagePaymentSuccessful: case TDMessageContentKindMessagePaymentSuccessfulBot: case TDMessageContentKindMessagePinMessage:
+		case TDMessageContentKindMessagePollOptionAdded: case TDMessageContentKindMessagePollOptionDeleted: case TDMessageContentKindMessagePremiumGiftCode:
+		case TDMessageContentKindMessageProximityAlertTriggered: case TDMessageContentKindMessageRefundedUpgradedGift: case TDMessageContentKindMessageScreenshotTaken:
+		case TDMessageContentKindMessageStakeDice: case TDMessageContentKindMessageStory: case TDMessageContentKindMessageSuggestBirthdate: case TDMessageContentKindMessageSuggestedPostApprovalFailed:
+		case TDMessageContentKindMessageSuggestedPostApproved: case TDMessageContentKindMessageSuggestedPostDeclined: case TDMessageContentKindMessageSuggestedPostPaid:
+		case TDMessageContentKindMessageSuggestedPostRefunded: case TDMessageContentKindMessageSuggestProfilePhoto: case TDMessageContentKindMessageSupergroupChatCreate:
+		case TDMessageContentKindMessageText: case TDMessageContentKindMessageUnsupported: case TDMessageContentKindMessageUpgradedGift: case TDMessageContentKindMessageUpgradedGiftPurchaseOffer:
+		case TDMessageContentKindMessageUpgradedGiftPurchaseOfferRejected: case TDMessageContentKindMessageUsersShared: case TDMessageContentKindMessageVideoChatEnded:
+		case TDMessageContentKindMessageVideoChatScheduled: case TDMessageContentKindMessageVideoChatStarted: case TDMessageContentKindMessageWebAppDataReceived:
 		case TDMessageContentKindMessageWebAppDataSent:
 			break;
 	}
@@ -1138,59 +885,20 @@ NSString *TGServiceLine(TGFlattenContext *context, TDMessage *message, NSString 
 				line = TGStr_Chat_PostApproval_DetailStatus_PaymentRefunded();
 			break;
 		}
-		case TDMessageContentKindUnknown:
-		case TDMessageContentKindMessageAnimatedEmoji:
-		case TDMessageContentKindMessageAnimation:
-		case TDMessageContentKindMessageAudio:
-		case TDMessageContentKindMessageBotWriteAccessAllowed:
-		case TDMessageContentKindMessageCall:
-		case TDMessageContentKindMessageChatJoinFromCommunity:
-		case TDMessageContentKindMessageChatShared:
-		case TDMessageContentKindMessageChecklist:
-		case TDMessageContentKindMessageContact:
-		case TDMessageContentKindMessageDice:
-		case TDMessageContentKindMessageDocument:
-		case TDMessageContentKindMessageExpiredPhoto:
-		case TDMessageContentKindMessageExpiredVideo:
-		case TDMessageContentKindMessageExpiredVideoNote:
-		case TDMessageContentKindMessageExpiredVoiceNote:
-		case TDMessageContentKindMessageForumTopicCreated:
-		case TDMessageContentKindMessageForumTopicEdited:
-		case TDMessageContentKindMessageForumTopicIsClosedToggled:
-		case TDMessageContentKindMessageForumTopicIsHiddenToggled:
-		case TDMessageContentKindMessageGame:
-		case TDMessageContentKindMessageGift:
-		case TDMessageContentKindMessageGiftedGrams:
-		case TDMessageContentKindMessageGiftedPremium:
-		case TDMessageContentKindMessageGiftedStars:
-		case TDMessageContentKindMessageGiveaway:
-		case TDMessageContentKindMessageGiveawayPrizeStars:
-		case TDMessageContentKindMessageGiveawayWinners:
-		case TDMessageContentKindMessageGroupCall:
-		case TDMessageContentKindMessageInvoice:
-		case TDMessageContentKindMessageLiveLocation:
-		case TDMessageContentKindMessageLocation:
-		case TDMessageContentKindMessagePaidMedia:
-		case TDMessageContentKindMessagePhoto:
-		case TDMessageContentKindMessagePoll:
-		case TDMessageContentKindMessagePremiumGiftCode:
-		case TDMessageContentKindMessageRefundedUpgradedGift:
-		case TDMessageContentKindMessageRichMessage:
-		case TDMessageContentKindMessageStakeDice:
-		case TDMessageContentKindMessageSticker:
-		case TDMessageContentKindMessageStory:
-		case TDMessageContentKindMessageText:
-		case TDMessageContentKindMessageUnsupported:
-		case TDMessageContentKindMessageUpgradedGift:
-		case TDMessageContentKindMessageUpgradedGiftPurchaseOffer:
-		case TDMessageContentKindMessageUpgradedGiftPurchaseOfferRejected:
-		case TDMessageContentKindMessageUsersShared:
-		case TDMessageContentKindMessageVenue:
-		case TDMessageContentKindMessageVideo:
-		case TDMessageContentKindMessageVideoNote:
-		case TDMessageContentKindMessageVoiceNote:
-		case TDMessageContentKindMessageWebAppDataReceived:
-		case TDMessageContentKindMessageWebAppDataSent:
+		case TDMessageContentKindUnknown: case TDMessageContentKindMessageAnimatedEmoji: case TDMessageContentKindMessageAnimation: case TDMessageContentKindMessageAudio:
+		case TDMessageContentKindMessageBotWriteAccessAllowed: case TDMessageContentKindMessageCall: case TDMessageContentKindMessageChatJoinFromCommunity: case TDMessageContentKindMessageChatShared:
+		case TDMessageContentKindMessageChecklist: case TDMessageContentKindMessageContact: case TDMessageContentKindMessageDice: case TDMessageContentKindMessageDocument:
+		case TDMessageContentKindMessageExpiredPhoto: case TDMessageContentKindMessageExpiredVideo: case TDMessageContentKindMessageExpiredVideoNote: case TDMessageContentKindMessageExpiredVoiceNote:
+		case TDMessageContentKindMessageForumTopicCreated: case TDMessageContentKindMessageForumTopicEdited: case TDMessageContentKindMessageForumTopicIsClosedToggled:
+		case TDMessageContentKindMessageForumTopicIsHiddenToggled: case TDMessageContentKindMessageGame: case TDMessageContentKindMessageGift: case TDMessageContentKindMessageGiftedGrams:
+		case TDMessageContentKindMessageGiftedPremium: case TDMessageContentKindMessageGiftedStars: case TDMessageContentKindMessageGiveaway: case TDMessageContentKindMessageGiveawayPrizeStars:
+		case TDMessageContentKindMessageGiveawayWinners: case TDMessageContentKindMessageGroupCall: case TDMessageContentKindMessageInvoice: case TDMessageContentKindMessageLiveLocation:
+		case TDMessageContentKindMessageLocation: case TDMessageContentKindMessagePaidMedia: case TDMessageContentKindMessagePhoto: case TDMessageContentKindMessagePoll:
+		case TDMessageContentKindMessagePremiumGiftCode: case TDMessageContentKindMessageRefundedUpgradedGift: case TDMessageContentKindMessageRichMessage: case TDMessageContentKindMessageStakeDice:
+		case TDMessageContentKindMessageSticker: case TDMessageContentKindMessageStory: case TDMessageContentKindMessageText: case TDMessageContentKindMessageUnsupported:
+		case TDMessageContentKindMessageUpgradedGift: case TDMessageContentKindMessageUpgradedGiftPurchaseOffer: case TDMessageContentKindMessageUpgradedGiftPurchaseOfferRejected:
+		case TDMessageContentKindMessageUsersShared: case TDMessageContentKindMessageVenue: case TDMessageContentKindMessageVideo: case TDMessageContentKindMessageVideoNote:
+		case TDMessageContentKindMessageVoiceNote: case TDMessageContentKindMessageWebAppDataReceived: case TDMessageContentKindMessageWebAppDataSent:
 			break;
 	}
 
