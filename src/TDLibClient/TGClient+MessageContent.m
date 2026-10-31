@@ -817,18 +817,6 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 
 #pragma mark - links
 
-- (void)linkForMessage:(int64_t)messageId
-				inChat:(int64_t)chatId
-		mediaTimestamp:(NSInteger)mediaTimestamp
-			  forAlbum:(BOOL)forAlbum
-			completion:(void (^)(NSString *))completion {
-	[self tdGetMessageLinkWithChatId:chatId messageId:messageId mediaTimestamp:(int32_t)(mediaTimestamp > 0 ? mediaTimestamp : 0) checklistTaskId:0 pollOptionId:@"" forAlbum:forAlbum inMessageThread:NO completion:^(TDMessageLink *result, TDError *error) {
-		if (!completion)
-			return;
-		completion((error || !result.link.length) ? nil : result.link);
-	}];
-}
-
 - (void)resolveMessageLink:(NSString *)url
 				completion:(void (^)(NSDictionary *))completion {
 	if (!url.length) {

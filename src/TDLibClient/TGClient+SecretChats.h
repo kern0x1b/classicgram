@@ -61,8 +61,6 @@ extern NSString *const TGSecretChatStateDidChangeNotification;
 
 #pragma mark - sessions
 
-- (void)setSession:(int64_t)sessionId canAcceptSecretChats:(BOOL)canAccept;
-
 #pragma mark - service messages
 
 - (NSString *)secretServiceTextForMessage:(TDMessage *)message;

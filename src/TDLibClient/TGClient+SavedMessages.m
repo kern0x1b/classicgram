@@ -333,30 +333,6 @@ static void TGSavedReportFailure(TDError *error, NSString *operation) {
 
 #pragma mark - per-topic drafts
 
-- (void)setSavedMessagesTopic:(int64_t)topicId
-					draftText:(NSString *)text
-				   completion:(void (^)(BOOL))completion {
-	TDDraftMessage *draft = nil;
-	if (text.length) {
-		TDDraftMessageContentText *content = [[TDDraftMessageContentText alloc]
-				  initWithText:[[TDFormattedText alloc] initWithText:text entities:@[]]
-			linkPreviewOptions:nil];
-		draft = [[TDDraftMessage alloc] initWithReplyTo:nil
-												   date:(int32_t)[[NSDate date] timeIntervalSince1970]
-												content:content
-											   effectId:0
-									  suggestedPostInfo:nil];
-	}
-	[self tdSetChatDraftMessageWithChatId:[self savedMessagesChatId]
-								  topicId:[[TDMessageTopicSavedMessages alloc] initWithSavedMessagesTopicId:topicId]
-							 draftMessage:draft
-							   completion:^(TDOk *ok, TDError *error) {
-								   TGSavedReportFailure(error, @"setChatDraftMessage");
-								   if (completion)
-									   completion(!error);
-							   }];
-}
-
 #pragma mark - links
 
 - (void)savedMessagesTagsForTopic:(int64_t)topicId

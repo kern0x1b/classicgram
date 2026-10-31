@@ -318,11 +318,6 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 		}];
 }
 
-- (void)setChat:(int64_t)chatId storiesArchived:(BOOL)archived {
-	[self sendFunction:[[TDSetChatActiveStoriesList alloc] initWithChatId:chatId storyList:TGStoryListFor(archived)]
-		typedCompletion:nil];
-}
-
 #pragma mark - viewing
 
 - (void)storyWithId:(NSInteger)storyId
@@ -978,10 +973,6 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 			completion(TGStoriesPresentation(result.stories),
 				result.pinnedStoryIds, result.totalCount, nil);
 		}];
-}
-
-- (void)setStory:(NSInteger)storyId inChat:(int64_t)chatId onProfile:(BOOL)onProfile {
-	[self tdToggleStoryIsPostedToChatPageWithStoryPosterChatId:chatId storyId:(int32_t)storyId isPostedToChatPage:onProfile completion:nil];
 }
 
 - (void)setPinnedStories:(NSArray *)storyIds inChat:(int64_t)chatId {
