@@ -9,8 +9,12 @@
 @class TDUpdateDeleteMessages;
 @class TDUpdateNewMessage;
 @class TDUpdatePoll;
+@class TDUpdateSupergroup;
 @class TDUpdateSupergroupFullInfo;
+@class TDUpdateUser;
 @class TDUpdateUserFullInfo;
+@class TDUpdateUserStatus;
+@class TDUser;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -22,8 +26,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)handleUpdate:(NSDictionary *)obj;
 - (void)dispatchUpdate:(NSDictionary *)obj typed:(TDUpdate *)typed group:(TGUpdateGroup)group;
 - (void)handleUpdateOption:(NSDictionary *)obj;
-- (void)handleMeUser:(NSDictionary *)obj;
-- (void)handleUpdateUser:(NSDictionary *)obj;
+- (void)handleMeUser:(TDUser *)user;
+- (void)handleUpdateUser:(TDUpdateUser *)update;
 - (void)handleUpdateUserFullInfo:(TDUpdateUserFullInfo *)update;
 - (void)handleUpdateChatBlockList:(TDUpdateChatBlockList *)update;
 - (void)handleUpdateMessageInteractionInfo:(NSDictionary *)obj;
@@ -32,7 +36,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)handleUpdateMessageContent:(NSDictionary *)obj;
 - (void)handleUpdateDeleteMessages:(TDUpdateDeleteMessages *)update;
 - (void)handleUpdatePoll:(TDUpdatePoll *)update;
-- (void)handleUpdateDownloads:(NSDictionary *)obj;
+- (void)handleUpdateDownloads;
 - (void)handleUpdateConnectionState:(TDUpdateConnectionState *)update;
 - (NSDictionary *)knownStateOfFile:(long long)fileId;
 - (void)rememberStateOfFileObject:(NSDictionary *)file notify:(BOOL)notify;
@@ -40,9 +44,9 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)handleUpdateChatAction:(NSDictionary *)obj;
 - (void)invalidateAllChatActionTimers;
 - (void)expireChatActionTimer:(NSTimer *)timer;
-- (void)handleUpdateSupergroup:(NSDictionary *)obj;
+- (void)handleUpdateSupergroup:(TDUpdateSupergroup *)update;
 - (void)handleUpdateSupergroupFullInfo:(TDUpdateSupergroupFullInfo *)update;
-- (void)handleUpdateUserStatus:(NSDictionary *)obj;
+- (void)handleUpdateUserStatus:(TDUpdateUserStatus *)update;
 - (void)handleUpdateChatFolders:(TDUpdateChatFolders *)update;
 - (void)handleErrorObject:(NSDictionary *)obj;
 - (void)handleAuthState:(TDAuthorizationState *)state;

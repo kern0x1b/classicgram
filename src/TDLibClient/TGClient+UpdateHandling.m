@@ -351,8 +351,11 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 		[self handleErrorObject:obj];
 		return;
 	}
-	if (target == TDUser.class && obj[@"phone_number"])
-		[self handleMeUser:obj];
+	if (target == TDUser.class && obj[@"phone_number"]) {
+		TDUser *user = [TDUser decodeJSON:obj source:TGDecodeSourceUpdate];
+		if (user)
+			[self handleMeUser:user];
+	}
 }
 
 - (void)dispatchUpdate:(NSDictionary *)obj typed:(TDUpdate *)typed group:(TGUpdateGroup)group {
@@ -409,7 +412,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			[self applyAutosaveSettingsUpdate:(TDUpdateAutosaveSettings *)typed];
 			break;
 		case TGUpdateGroupUser:
-			[self handleUpdateUser:obj];
+			[self handleUpdateUser:(TDUpdateUser *)typed];
 			break;
 		case TGUpdateGroupUserFullInfo:
 			[self handleUpdateUserFullInfo:(TDUpdateUserFullInfo *)typed];
@@ -622,7 +625,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			[[NSNotificationCenter defaultCenter]
 				postNotificationName:TGChatPermissionsDidChangeNotification
 							  object:nil];
-			[self handleUpdateSupergroup:obj];
+			[self handleUpdateSupergroup:(TDUpdateSupergroup *)typed];
 			break;
 		case TGUpdateGroupForumTopicInfo: {
 			TDForumTopicInfo *topicInfo = ((TDUpdateForumTopicInfo *)typed).info;
@@ -680,7 +683,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupFileDownloads:
-			[self handleUpdateDownloads:obj];
+			[self handleUpdateDownloads];
 			break;
 		case TGUpdateGroupFile:
 			[self handleUpdateFile:obj];
@@ -720,7 +723,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			[self handleUpdateSupergroupFullInfo:(TDUpdateSupergroupFullInfo *)typed];
 			break;
 		case TGUpdateGroupUserStatus:
-			[self handleUpdateUserStatus:obj];
+			[self handleUpdateUserStatus:(TDUpdateUserStatus *)typed];
 			break;
 		case TGUpdateGroupChatFolders:
 			[self handleUpdateChatFolders:(TDUpdateChatFolders *)typed];
@@ -821,14 +824,14 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 	}
 }
 
-- (void)handleMeUser:(NSDictionary *)obj {
+- (void)handleMeUser:(TDUser *)user {
 	self.me = @{
-		@"id" : obj[@"id"] ?: @(0),
-		@"first_name" : obj[@"first_name"] ?: @"",
-		@"last_name" : obj[@"last_name"] ?: @"",
-		@"username" : TGActiveUsername([[TDUser alloc] initWithJSON:obj]) ?: (obj[@"username"] ?: @""),
-		@"phone" : obj[@"phone_number"] ?: @"",
-		@"is_premium" : obj[@"is_premium"] ?: @NO,
+		@"id" : @(user.identifier),
+		@"first_name" : user.firstName,
+		@"last_name" : user.lastName,
+		@"username" : TGActiveUsername(user) ?: @"",
+		@"phone" : user.phoneNumber,
+		@"is_premium" : @(user.isPremium),
 	};
 	NSLog(@"TGClient: signed in as user %@", self.me[@"id"]);
 	[[TGAccountManager shared] rememberCurrentAccount];
@@ -900,14 +903,10 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 	}];
 }
 
-- (void)handleUpdateUser:(NSDictionary *)obj {
-	NSDictionary *u = obj[@"user"];
-	NSString *name = TGUserDisplayName(u);
+- (void)handleUpdateUser:(TDUpdateUser *)update {
+	NSString *name = TGUserDisplayName(update.user.rawJSON);
 	BOOL contactStatusChanged = NO;
-	if (u[@"id"]) {
-		TDUpdateUser *update = (TDUpdateUser *)[TDUpdate objectWithJSON:obj];
-		if (!u[@"accent_color_id"])
-			NSLog(@"TGClient: user %@ arrived without accent_color_id, using the default accent", u[@"id"]);
+	if (update.user) {
 		[self capUserRegistriesIfNeeded];
 		if (name.length)
 			self.usersById[@(update.user.identifier)] = name;
@@ -918,14 +917,14 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 		self.userRecordsById[@(user.identifier)] = user;
 		[self cacheProfilePhoto:user];
 		if (self.me[@"id"] && TGTDLibInt64(self.me[@"id"]) == user.identifier)
-			[self handleMeUser:u];
+			[self handleMeUser:user];
 	}
 
-	if (u[@"id"]) {
+	if (update.user) {
 		[[NSNotificationCenter defaultCenter]
 			postNotificationName:TGUserProfileDidChangeNotification
 						  object:self
-						userInfo:@{@"userId" : u[@"id"]}];
+						userInfo:@{@"userId" : @(update.user.identifier)}];
 	}
 	if (contactStatusChanged)
 		[[NSNotificationCenter defaultCenter]
@@ -1095,7 +1094,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 					userInfo:@{TGFileStateFileIdKey : @(fileId)}];
 }
 
-- (void)handleUpdateDownloads:(NSDictionary *)obj {
+- (void)handleUpdateDownloads {
 	[[NSNotificationCenter defaultCenter]
 		postNotificationName:TGDownloadsDidChangeNotification
 					  object:self
@@ -1245,8 +1244,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 	TGPostChatAction(self, [chatKey longLongValue], [topicKey longLongValue], displayPhrase.length ? displayPhrase : nil);
 }
 
-- (void)handleUpdateSupergroup:(NSDictionary *)obj {
-	TDUpdateSupergroup *update = (TDUpdateSupergroup *)[TDUpdate objectWithJSON:obj];
+- (void)handleUpdateSupergroup:(TDUpdateSupergroup *)update {
 	if (!update.supergroup.identifier)
 		return;
 	TDSupergroup *previous = self.supergroupsById[@(update.supergroup.identifier)];
@@ -1268,19 +1266,19 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 	}
 }
 
-- (void)handleUpdateUserStatus:(NSDictionary *)obj {
-	NSDictionary *status = TGUserStatusInfo(obj[@"status"]);
+- (void)handleUpdateUserStatus:(TDUpdateUserStatus *)update {
+	NSDictionary *status = TGUserStatusInfo(update.status.rawJSON);
 
-	int64_t statusUserId = [obj[@"user_id"] longLongValue];
+	int64_t statusUserId = update.userId;
 	BOOL wasOnline = [self cachedPresenceForUserId:statusUserId].isOnline;
-	TDUser *record = obj[@"user_id"] ? self.userRecordsById[@(statusUserId)] : nil;
-	if (record && obj[@"status"])
-		self.userRecordsById[@(statusUserId)] = [TDUserRepository applyUserStatus:(TDUpdateUserStatus *)[TDUpdate objectWithJSON:obj] toUser:record];
+	TDUser *record = self.userRecordsById[@(statusUserId)];
+	if (record)
+		self.userRecordsById[@(statusUserId)] = [TDUserRepository applyUserStatus:update toUser:record];
 
 	[[NSNotificationCenter defaultCenter]
 		postNotificationName:TGUserStatusDidChangeNotification
 					  object:self
-					userInfo:@{@"userId" : obj[@"user_id"] ?: @(0), @"status" : status}];
+					userInfo:@{@"userId" : @(statusUserId), @"status" : status}];
 
 	if (TGChatIsPrivate([self chatForId:statusUserId]) &&
 		wasOnline != [self cachedPresenceForUserId:statusUserId].isOnline)
