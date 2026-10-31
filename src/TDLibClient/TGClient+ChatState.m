@@ -1,6 +1,7 @@
 #import "TGChatDerivation.h"
 #import "TGNotificationCatalog.h"
 #import "TGClient+ChatStore.h"
+#import "TGClient+ChatState.h"
 #import "TDLib.h"
 #import "TDRegistry.h"
 #import "TGClient+Private.h"
@@ -242,6 +243,24 @@ static NSString *TGScopeNameOf(TDNotificationSettingsScope *scope) {
 		}
 		if (completion)
 			completion();
+	}];
+}
+
+- (void)ensureUserNameForChatList:(int64_t)userId {
+	NSNumber *key = @(userId);
+	if (!userId || self.userNameLookupStates[key])
+		return;
+	self.userNameLookupStates[key] = @(TGUserNameLookupPending);
+	__weak typeof(self) weakSelf = self;
+	[self ensureUserName:userId completion:^{
+		TGClient *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		TGUserNameLookupState previous = [strongSelf.userNameLookupStates[key] integerValue];
+		BOOL resolved = [strongSelf nameForUserId:userId].length > 0;
+		strongSelf.userNameLookupStates[key] = @(resolved ? TGUserNameLookupResolved : TGUserNameLookupUnresolved);
+		if (resolved && previous != TGUserNameLookupResolved)
+			[strongSelf rebuildChats];
 	}];
 }
 

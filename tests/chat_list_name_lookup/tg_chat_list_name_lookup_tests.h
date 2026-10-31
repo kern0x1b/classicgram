@@ -5,6 +5,8 @@
 
 TGTestOutcome TGChatListNameLookupTestFailedAnswerSchedulesNoRebuild(void);
 TGTestOutcome TGChatListNameLookupTestUndecodableUserSchedulesNoRebuild(void);
+TGTestOutcome TGChatListNameLookupTestUnresolvedUserIsAskedOnceAndShownAsUnknown(void);
 TGTestOutcome TGChatListNameLookupTestResolvedNameRebuildsTheChatList(void);
+TGTestOutcome TGChatListNameLookupTestRegistryCapStartsANewCycle(void);
 
 #endif

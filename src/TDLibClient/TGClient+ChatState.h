@@ -8,6 +8,12 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+typedef NS_ENUM(NSInteger, TGUserNameLookupState) {
+	TGUserNameLookupPending = 1,
+	TGUserNameLookupResolved,
+	TGUserNameLookupUnresolved
+};
+
 @interface TGClient (ChatState)
 
 - (void)accountTtlWithCompletion:(void (^_Nullable)(BOOL ok, NSInteger days))completion;
@@ -28,6 +34,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)resolveMemberCountForChat:(int64_t)chatId
 					   completion:(void (^_Nullable)(NSInteger count))completion;
 - (void)ensureUserName:(int64_t)userId completion:(void (^_Nullable)(void))completion;
+- (void)ensureUserNameForChatList:(int64_t)userId;
 - (long long)lastReadOutgoingMessageInChat:(int64_t)chatId;
 - (long long)lastReadIncomingMessageInChat:(int64_t)chatId;
 - (long long)lastMessageIdInChat:(int64_t)chatId;

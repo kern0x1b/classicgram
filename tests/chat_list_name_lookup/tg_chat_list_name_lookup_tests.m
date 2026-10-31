@@ -8,6 +8,8 @@
 #import "TGClient+ChatState.h"
 #import "TGClient+ChatStore.h"
 #import "TGClient+Private.h"
+#import "TGDecodeFault.h"
+#import "TGStrings.h"
 
 static const int64_t TGChatListNameLookupSenderId = 7000000009;
 static const int64_t TGChatListNameLookupChatId = -300000009;
@@ -36,6 +38,16 @@ static NSDictionary *TGChatListNameLookupUserJSON(void) {
 	});
 }
 
+static NSDictionary *TGChatListNameLookupUndecodableUserJSON(void) {
+	NSMutableDictionary *user = [TGChatListNameLookupUserJSON() mutableCopy];
+	[user removeObjectForKey:@"is_contact"];
+	return user;
+}
+
+static NSDictionary *TGChatListNameLookupFailedAnswerJSON(void) {
+	return TDFixtureJSON(@"error", @{ @"code" : @404, @"message" : @"User not found" });
+}
+
 static void TGChatListNameLookupPump(NSTimeInterval seconds) {
 	NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:seconds];
 	while ([deadline timeIntervalSinceNow] > 0)
@@ -56,6 +68,10 @@ static void (^TGChatListNameLookupAnswer(TGClient *client))(NSDictionary *) {
 	return client.tgTestSentCompletions.firstObject;
 }
 
+static BOOL TGChatListNameLookupShowsUnknownSender(NSString *preview) {
+	return [preview hasPrefix:[TGStr_Contacts_UnknownName() stringByAppendingString:@": "]];
+}
+
 TGTestOutcome TGChatListNameLookupTestFailedAnswerSchedulesNoRebuild(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	TDChat *chat = nil;
@@ -66,7 +82,7 @@ TGTestOutcome TGChatListNameLookupTestFailedAnswerSchedulesNoRebuild(void) {
 	TGTestExpectEqualInteger(&outcome, client.tgTestSentRequests.count, 1,
 		"previewing a group message from an unknown sender asks TDLib for that user once");
 
-	TGChatListNameLookupAnswer(client)(TDFixtureJSON(@"error", @{ @"code" : @404, @"message" : @"User not found" }));
+	TGChatListNameLookupAnswer(client)(TGChatListNameLookupFailedAnswerJSON());
 	TGChatListNameLookupPump(0.2);
 
 	TGTestExpectTrue(&outcome, [client nameForUserId:TGChatListNameLookupSenderId] == nil,
@@ -82,20 +98,50 @@ TGTestOutcome TGChatListNameLookupTestUndecodableUserSchedulesNoRebuild(void) {
 	TGClient *client = TGChatListNameLookupClient(&chat);
 	NSArray *chatsBefore = client.chats;
 
-	NSMutableDictionary *user = [TGChatListNameLookupUserJSON() mutableCopy];
-	[user removeObjectForKey:@"is_contact"];
 	TDError *decodeError = nil;
-	TGTestExpectTrue(&outcome, [TDUser objectWithJSON:user error:&decodeError] == nil,
+	TGTestExpectTrue(&outcome, [TDUser objectWithJSON:TGChatListNameLookupUndecodableUserJSON() error:&decodeError] == nil,
 		"a user answer missing a required field does not decode");
 
+	[TGDecodeFault clear];
 	[client previewTextForChat:chat];
-	TGChatListNameLookupAnswer(client)(user);
+	TGChatListNameLookupAnswer(client)(TGChatListNameLookupUndecodableUserJSON());
 	TGChatListNameLookupPump(0.2);
 
 	TGTestExpectTrue(&outcome, [client nameForUserId:TGChatListNameLookupSenderId] == nil,
 		"an undecodable user answer stores no name");
 	TGTestExpectTrue(&outcome, client.chats == chatsBefore,
 		"an undecodable user answer does not rebuild the chat list");
+	TGTestExpectEqualInteger(&outcome, [TGDecodeFault recentFaults].count, 1,
+		"an undecodable user answer is recorded as one decode fault");
+	TGTestExpectTrue(&outcome, [[TGDecodeFault recentFaults].firstObject.typeName isEqualToString:@"TDUser"],
+		"the recorded decode fault names the user type");
+	[TGDecodeFault clear];
+	return outcome;
+}
+
+TGTestOutcome TGChatListNameLookupTestUnresolvedUserIsAskedOnceAndShownAsUnknown(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	TDChat *chat = nil;
+	TGClient *client = TGChatListNameLookupClient(&chat);
+	NSArray *chatsBefore = client.chats;
+
+	[client previewTextForChat:chat];
+	[client previewTextForChat:chat];
+	TGTestExpectEqualInteger(&outcome, client.tgTestSentRequests.count, 1,
+		"a second preview of the same sender while its lookup is pending does not ask TDLib again");
+	TGTestExpectTrue(&outcome, !TGChatListNameLookupShowsUnknownSender([client previewTextForChat:chat]),
+		"a sender whose lookup is still pending is not shown as unknown yet");
+
+	TGChatListNameLookupAnswer(client)(TGChatListNameLookupFailedAnswerJSON());
+	TGChatListNameLookupPump(0.2);
+
+	NSString *preview = [client previewTextForChat:chat];
+	TGTestExpectEqualInteger(&outcome, client.tgTestSentRequests.count, 1,
+		"a sender whose lookup failed is not asked for again in the same cycle");
+	TGTestExpectTrue(&outcome, TGChatListNameLookupShowsUnknownSender(preview),
+		"a sender whose lookup failed is shown as an explicit unknown sender");
+	TGTestExpectTrue(&outcome, client.chats == chatsBefore,
+		"showing the unknown sender does not rebuild the chat list");
 	return outcome;
 }
 
@@ -115,5 +161,30 @@ TGTestOutcome TGChatListNameLookupTestResolvedNameRebuildsTheChatList(void) {
 		"a decodable user answer stores the sender's display name");
 	TGTestExpectTrue(&outcome, client.chats != chatsBefore,
 		"a decodable user answer rebuilds the chat list so the preview shows the sender");
+	TGTestExpectTrue(&outcome, [[client previewTextForChat:chat] hasPrefix:@"Grace Hopper: "],
+		"the rebuilt preview names the sender");
+	TGTestExpectEqualInteger(&outcome, client.tgTestSentRequests.count, 1,
+		"a resolved sender is never asked for again");
+	return outcome;
+}
+
+TGTestOutcome TGChatListNameLookupTestRegistryCapStartsANewCycle(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	TDChat *chat = nil;
+	TGClient *client = TGChatListNameLookupClient(&chat);
+
+	[client previewTextForChat:chat];
+	TGChatListNameLookupAnswer(client)(TGChatListNameLookupFailedAnswerJSON());
+	TGChatListNameLookupPump(0.2);
+	[client previewTextForChat:chat];
+	TGTestExpectEqualInteger(&outcome, client.tgTestSentRequests.count, 1,
+		"an unresolved sender is not asked for again before the user registries are cleared");
+
+	for (int64_t userId = 1; userId <= 2001; userId++)
+		client.usersById[@(userId)] = @"Filler";
+	[client capUserRegistriesIfNeeded];
+	[client previewTextForChat:chat];
+	TGTestExpectEqualInteger(&outcome, client.tgTestSentRequests.count, 2,
+		"clearing the user registries starts a new cycle, so the unresolved sender is asked for again");
 	return outcome;
 }
