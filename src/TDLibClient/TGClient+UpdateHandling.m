@@ -453,7 +453,7 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 			break;
 		case TGUpdateGroupChatBackground:
 			[self applyChatUpdate:typed];
-			[TGChatBackgroundDidChange postObject:@(TGChatIdOfChatUpdate(typed))];
+			[TGChatBackgroundDidChange postObject:nil chatId:@(TGChatIdOfChatUpdate(typed))];
 			break;
 		case TGUpdateGroupDefaultBackground: {
 			TDUpdateDefaultBackground *update = (TDUpdateDefaultBackground *)typed;
@@ -463,7 +463,7 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 				BOOL isPhoto = background.type.kind == TDBackgroundTypeKindBackgroundTypeWallpaper;
 				[TGTheme shared].defaultBackgroundId = isPhoto ? TGASBackgroundIdentifier(background) : nil;
 			}
-			[TGChatBackgroundDidChange postObject:nil];
+			[TGChatBackgroundDidChange postObject:nil chatId:nil];
 			break;
 		}
 		case TGUpdateGroupChatTheme:

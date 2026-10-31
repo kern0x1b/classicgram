@@ -1,5 +1,6 @@
 #import "TGPrivacyViewController.h"
 #import "TGPrivacyViewControllerInternal.h"
+#import "TGNotificationCatalog.h"
 #import "TGBlockedUsersDataSource.h"
 #import "TGBlockedUsersScreen.h"
 #import "TGClient+Privacy.h"
@@ -47,16 +48,12 @@ static const NSInteger kBlockedUsersPageSize = 100;
 	[super viewDidLoad];
 	[self reload];
 	__weak typeof(self) weakSelf = self;
-	self.userBlockedStateObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGUserBlockedStateDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf reload];
-				}];
+	self.userBlockedStateObserverToken = [TGUserBlockedStateDidChange observeOnMainQueue:^(TGUserBlockedStateDidChangePayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf reload];
+	}];
 }
 
 - (void)dealloc {

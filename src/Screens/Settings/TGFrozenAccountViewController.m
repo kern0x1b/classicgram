@@ -1,4 +1,5 @@
 #import "TGFrozenAccountViewController.h"
+#import "TGNotificationCatalog.h"
 #import "TGFrozenAccountDataSource.h"
 #import "TGFrozenAccountScreen.h"
 #import "TGClient.h"
@@ -17,17 +18,12 @@
 									   action:@selector(doneTapped)];
 
 	__weak typeof(self) weakSelf = self;
-	self.frozenStateObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGFreezeStateDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					(void)note;
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf frozenStateChanged];
-				}];
+	self.frozenStateObserverToken = [TGFreezeStateDidChange observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf frozenStateChanged];
+	}];
 }
 
 - (void)dealloc {

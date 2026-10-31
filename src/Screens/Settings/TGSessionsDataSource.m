@@ -1,4 +1,5 @@
 #import "TGSessionsDataSource.h"
+#import "TGNotificationCatalog.h"
 #import "TGTableScreenController.h"
 #import "TGTableRow.h"
 #import "TGActionSheet.h"
@@ -39,13 +40,9 @@
 
 - (void)reload {
 	__weak typeof(self) weakSelf = self;
-	self.unconfirmedSessionObserver = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGUnconfirmedSessionDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					[weakSelf refresh];
-				}];
+	self.unconfirmedSessionObserver = [TGUnconfirmedSessionDidChange observeOnMainQueue:^(TGUnconfirmedSessionDidChangePayload *payload) {
+		[weakSelf refresh];
+	}];
 	[self refresh];
 }
 

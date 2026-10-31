@@ -1,5 +1,6 @@
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
+#import "TGNotificationCatalog.h"
 #import "TGClient.h"
 #import "TGClient+AppSettings.h"
 #import "TDError.h"
@@ -166,8 +167,8 @@
 	return image;
 }
 
-- (void)chatBackgroundChanged:(NSNotification *)note {
-	if (note.object && ![note.object isEqual:@(self.chatId)])
+- (void)chatBackgroundChanged:(TGChatBackgroundDidChangePayload *)payload {
+	if (payload.chatId && payload.chatId.longLongValue != self.chatId)
 		return;
 	[self loadChatWallpaper];
 }

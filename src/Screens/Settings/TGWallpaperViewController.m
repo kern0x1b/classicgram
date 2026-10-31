@@ -1,4 +1,5 @@
 #import "TGWallpaperViewController.h"
+#import "TGNotificationCatalog.h"
 #import "TGWallpaperScreen.h"
 #import "TGWallpaperGradientViewController.h"
 #import "TGWallpaperListText.h"
@@ -73,20 +74,16 @@ static BOOL TGWallpaperIsMovingPhoto(TDBackground *background) {
 	[super viewDidLoad];
 	[self loadWallpaperPage];
 	__weak typeof(self) weakSelf = self;
-	self.defaultBackgroundObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatBackgroundDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					TGWallpaperViewController *strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					if (note.object)
-						return;
-					if (!strongSelf.isViewLoaded || !strongSelf.view.window)
-						return;
-					[strongSelf loadWallpaperPage];
-				}];
+	self.defaultBackgroundObserverToken = [TGChatBackgroundDidChange observeOnMainQueue:^(TGChatBackgroundDidChangePayload *payload) {
+		TGWallpaperViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (payload.chatId)
+			return;
+		if (!strongSelf.isViewLoaded || !strongSelf.view.window)
+			return;
+		[strongSelf loadWallpaperPage];
+	}];
 }
 
 + (NSArray *)wallpaperColourNames {

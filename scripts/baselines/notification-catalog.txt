@@ -18,14 +18,6 @@ src/Screens/Media/TGMediaFullscreenController+Playback.m 1 0
 src/Screens/Media/TGMusicPlayerViewController.m 4 0
 src/Screens/Media/TGVideoCaptureViewController.m 2 0
 src/Screens/Search/TGSearchViewController+ScopeBar.m 2 0
-src/Screens/Settings/TGBlockedUsersViewController.m 1 0
-src/Screens/Settings/TGFolderListViewController.m 3 0
-src/Screens/Settings/TGFrozenAccountViewController.m 1 0
-src/Screens/Settings/TGProxyViewController.m 2 0
-src/Screens/Settings/TGRootSettingsViewController.m 3 0
-src/Screens/Settings/TGSessionsDataSource.m 1 0
-src/Screens/Settings/TGWallpaperViewController.m 1 0
-src/Screens/Settings/TGWebBrowserSettingsViewController.m 1 0
 src/Screens/Stars/TGPremiumViewController.m 1 0
 src/Screens/Stickers/TGEmojiStatusPickerViewController.m 1 1
 src/Screens/Stickers/TGGifPickerViewController.m 1 0

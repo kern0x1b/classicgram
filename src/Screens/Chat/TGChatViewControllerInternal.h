@@ -720,7 +720,7 @@ BOOL TGChatIsPad(void);
 
 - (void)loadChatWallpaper;
 - (void)applyChatWallpaperRow:(TDBackground *)row generation:(NSUInteger)generation;
-- (void)chatBackgroundChanged:(NSNotification *)note;
+- (void)chatBackgroundChanged:(TGChatBackgroundDidChangePayload *)payload;
 - (void)offerWallpaperRevertForMessage:(TGMessagePresentation *)m;
 - (void)handleWallpaperRevertAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex;
 

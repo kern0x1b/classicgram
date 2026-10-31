@@ -36,7 +36,9 @@ function entries()
             {name = "text", key = "action", type = "string", optional = true},
         }},
         {name = "TGChatAppearanceCatalogDidChangeNotification"},
-        {name = "TGChatBackgroundDidChangeNotification"},
+        {name = "TGChatBackgroundDidChangeNotification", fields = {
+            {name = "chatId", type = "number", optional = true},
+        }},
         {name = "TGChatDraftDidChangeNotification", fields = {
             {name = "chatId", type = "int64"},
         }},

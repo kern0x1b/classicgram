@@ -1,4 +1,5 @@
 #import "TGProxyViewController.h"
+#import "TGNotificationCatalog.h"
 #import "TGProxyScreen.h"
 #import "TGProxyEditScreen.h"
 #import "TGTableRow.h"
@@ -434,28 +435,19 @@ static void TGProxyShowError(TDError *error) {
 
 	if (!self.broadcasting) {
 		self.broadcasting = YES;
-		NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
 		__weak typeof(self) weakSelf = self;
-		self.connectionStateObserverToken = [centre
-			addObserverForName:TGConnectionStateDidChangeNotification
-						object:nil
-						 queue:[NSOperationQueue mainQueue]
-					usingBlock:^(NSNotification *note) {
-						__strong typeof(weakSelf) strongSelf = weakSelf;
-						if (!strongSelf)
-							return;
-						[strongSelf refreshScreen];
-					}];
-		self.proxyListChangedObserverToken = [centre
-			addObserverForName:TGProxyListDidChangeNotification
-						object:nil
-						 queue:[NSOperationQueue mainQueue]
-					usingBlock:^(NSNotification *note) {
-						__strong typeof(weakSelf) strongSelf = weakSelf;
-						if (!strongSelf)
-							return;
-						[strongSelf proxyListChanged];
-					}];
+		self.connectionStateObserverToken = [TGConnectionStateDidChange observeOnMainQueue:^(TGConnectionStateDidChangePayload *payload) {
+			__strong typeof(weakSelf) strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			[strongSelf refreshScreen];
+		}];
+		self.proxyListChangedObserverToken = [TGProxyListDidChange observeOnMainQueue:^{
+			__strong typeof(weakSelf) strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			[strongSelf proxyListChanged];
+		}];
 		[[TGClient shared] beginBroadcastingConnectionState];
 	}
 	[self refreshScreen];

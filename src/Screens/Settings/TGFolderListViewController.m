@@ -1,4 +1,5 @@
 #import "TGFolderListViewController.h"
+#import "TGNotificationCatalog.h"
 #import "TDError.h"
 #import "TDLib.h"
 #import "TGFolderListScreen.h"
@@ -95,34 +96,22 @@ static const CGFloat kCaptionInset = 20.0f;
 	if (self.foldersDidChangeObserverToken)
 		return;
 	__weak typeof(self) weakSelf = self;
-	self.foldersDidChangeObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatFoldersDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf foldersDidChange];
-				}];
-	self.chatsDidChangeObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatsDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (strongSelf)
-						[strongSelf refreshCounts];
-				}];
-	self.archivedChatsDidChangeObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGArchivedChatsDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (strongSelf)
-						[strongSelf refreshCounts];
-				}];
+	self.foldersDidChangeObserverToken = [TGChatFoldersDidChange observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf foldersDidChange];
+	}];
+	self.chatsDidChangeObserverToken = [TGChatsDidChange observeOnMainQueue:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (strongSelf)
+			[strongSelf refreshCounts];
+	}];
+	self.archivedChatsDidChangeObserverToken = [TGArchivedChatsDidChange observeOnMainQueue:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (strongSelf)
+			[strongSelf refreshCounts];
+	}];
 	[[TGClient shared] beginObservingFolderChanges];
 }
 

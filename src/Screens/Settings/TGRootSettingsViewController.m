@@ -1,4 +1,5 @@
 #import "TGRootSettingsViewController.h"
+#import "TGNotificationCatalog.h"
 #import "TGClient.h"
 #import "TDLib.h"
 #import "TGNetworkDerivation.h"
@@ -85,45 +86,33 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	[super viewDidLoad];
 
 	__weak typeof(self) weakSelf = self;
-	self.connectionStateObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGConnectionStateDidChangeNotification
-		object:nil
-		queue:[NSOperationQueue mainQueue]
-		usingBlock:^(NSNotification *note) {
-			TGRootSettingsViewController *strongSelf = weakSelf;
-			if (!strongSelf || !strongSelf.isViewLoaded || !strongSelf.view.window)
-				return;
-			[strongSelf loadProxyStatus];
-		}];
+	self.connectionStateObserverToken = [TGConnectionStateDidChange observeOnMainQueue:^(TGConnectionStateDidChangePayload *payload) {
+		TGRootSettingsViewController *strongSelf = weakSelf;
+		if (!strongSelf || !strongSelf.isViewLoaded || !strongSelf.view.window)
+			return;
+		[strongSelf loadProxyStatus];
+	}];
 
-	self.accountSignOutFailedObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGAccountSignOutFailedNotification
-		object:nil
-		queue:[NSOperationQueue mainQueue]
-		usingBlock:^(NSNotification *note) {
-			TGRootSettingsViewController *strongSelf = weakSelf;
-			if (!strongSelf || !strongSelf.isViewLoaded || !strongSelf.view.window)
-				return;
-			[strongSelf refreshScreen];
-			[[[UIAlertView alloc]
-				initWithTitle:nil
-				message:TGStr_Settings_SignOutFailedMessage()
-				delegate:nil
-				cancelButtonTitle:TGStr_Common_OK()
-				otherButtonTitles:nil] show];
-		}];
+	self.accountSignOutFailedObserverToken = [TGAccountSignOutFailed observeOnMainQueue:^{
+		TGRootSettingsViewController *strongSelf = weakSelf;
+		if (!strongSelf || !strongSelf.isViewLoaded || !strongSelf.view.window)
+			return;
+		[strongSelf refreshScreen];
+		[[[UIAlertView alloc]
+			initWithTitle:nil
+			message:TGStr_Settings_SignOutFailedMessage()
+			delegate:nil
+			cancelButtonTitle:TGStr_Common_OK()
+			otherButtonTitles:nil] show];
+	}];
 
-	self.accountsChangedObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGAccountsDidChangeNotification
-		object:nil
-		queue:[NSOperationQueue mainQueue]
-		usingBlock:^(NSNotification *note) {
-			TGRootSettingsViewController *strongSelf = weakSelf;
-			if (!strongSelf || !strongSelf.isViewLoaded || !strongSelf.view.window)
-				return;
-			[strongSelf loadAccountPhoto];
-			[strongSelf refreshScreen];
-		}];
+	self.accountsChangedObserverToken = [TGAccountsDidChange observeOnMainQueue:^{
+		TGRootSettingsViewController *strongSelf = weakSelf;
+		if (!strongSelf || !strongSelf.isViewLoaded || !strongSelf.view.window)
+			return;
+		[strongSelf loadAccountPhoto];
+		[strongSelf refreshScreen];
+	}];
 
 	[self loadRootPage];
 }

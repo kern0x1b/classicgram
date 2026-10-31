@@ -227,11 +227,11 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 		[strongSelf chatMessageSenderChanged:payload];
 	}];
 	self.chatBackgroundObserverToken = [TGChatBackgroundDidChange
-		observeOnMainQueue:^{
+		observeOnMainQueue:^(TGChatBackgroundDidChangePayload *payload) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			[strongSelf chatBackgroundChanged:nil];
+			[strongSelf chatBackgroundChanged:payload];
 		}];
 	self.chatThemeObserverToken = [TGChatThemeDidChange
 		observeOnMainQueue:^{
