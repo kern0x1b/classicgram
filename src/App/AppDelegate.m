@@ -386,7 +386,7 @@ void TGMarkOpenStage(NSString *stage) {
 
 @implementation TGIncomingCallRouter
 
-- (void)callStateChanged:(NSNotification *)note {
+- (void)callStateChanged {
 	if ([TGCall shared].state != TGCallStatePending || [TGCall shared].outgoing)
 		return;
 	int64_t userId = [TGCall shared].peerUserId;
@@ -609,10 +609,9 @@ static void TGWatchForIncomingCalls(void) {
 	if (router)
 		return;
 	router = [[TGIncomingCallRouter alloc] init];
-	[[NSNotificationCenter defaultCenter] addObserver:router
-											 selector:@selector(callStateChanged:)
-												 name:TGCallStateDidChangeNotification
-											   object:nil];
+	[TGCallStateDidChange observeObject:nil queue:nil block:^{
+		[router callStateChanged];
+	}];
 	[TGSystemCall install];
 }
 

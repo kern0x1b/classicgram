@@ -128,7 +128,9 @@ function entries()
             {name = "topicId", type = "int32"},
         }},
         {name = "TGFreezeStateDidChangeNotification"},
-        {name = "TGGroupCallDidChangeNotification"},
+        {name = "TGGroupCallDidChangeNotification", fields = {
+            {name = "groupCallId", type = "int32"},
+        }},
         {name = "TGInstalledStickerSetsDidChangeNotification", fields = {
             {name = "stickerType", type = "object", class = "TDStickerType", header = "TDStickerType.h", optional = true},
         }},
@@ -240,6 +242,6 @@ function entries()
         }},
         {name = "AVAudioSessionRouteChangeNotification", system = true, framework = "AVFoundation", class = "TGAVAudioSessionRouteChange"},
         {name = "AVPlayerItemDidPlayToEndTimeNotification", system = true, framework = "AVFoundation", class = "TGAVPlayerItemDidPlayToEndTime"},
-        {name = "MPMoviePlayerPlaybackDidFinishNotification", unsupported = "MediaPlayer name, read raw; not modelled yet"},
+        {name = "MPMoviePlayerPlaybackDidFinishNotification", system = true, framework = "MediaPlayer", class = "TGMPMoviePlayerPlaybackDidFinish"},
     }
 end

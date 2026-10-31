@@ -113,28 +113,19 @@ static NSString *TGMusicPathWithExtension(NSString *path, NSString *fileName) {
 	_playlist = [NSMutableArray array];
 	_index = NSNotFound;
 	_voiceRate = [TGPreferenceFlags voicePlaybackRate];
-	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
 	__weak typeof(self) weakSelf = self;
-	_applicationBackgroundedObserverToken = [centre
-		addObserverForName:UIApplicationDidEnterBackgroundNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf applicationBackgrounded:note];
-				}];
-	_applicationForegroundedObserverToken = [centre
-		addObserverForName:UIApplicationWillEnterForegroundNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf applicationForegrounded:note];
-				}];
+	_applicationBackgroundedObserverToken = [TGApplicationDidEnterBackground observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf applicationBackgrounded];
+	}];
+	_applicationForegroundedObserverToken = [TGApplicationWillEnterForeground observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf applicationForegrounded];
+	}];
 	return self;
 }
 
@@ -1068,11 +1059,11 @@ static AVAudioPlayer *TGMusicOpenPlayer(NSString *path, NSString *fileName, BOOL
 		[self updateNowPlaying];
 }
 
-- (void)applicationBackgrounded:(NSNotification *)note {
+- (void)applicationBackgrounded {
 	[self stopTick];
 }
 
-- (void)applicationForegrounded:(NSNotification *)note {
+- (void)applicationForegrounded {
 	if (self.playing)
 		[self startTick];
 }

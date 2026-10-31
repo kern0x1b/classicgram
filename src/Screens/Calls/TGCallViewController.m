@@ -274,18 +274,13 @@
 	};
 
 	if (video) {
-		NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
 		__weak typeof(self) weakSelf = self;
-		self.videoStateChangedObserverToken = [centre
-			addObserverForName:TGCallVideoStateDidChangeNotification
-						object:nil
-						 queue:nil
-					usingBlock:^(NSNotification *note) {
-						__strong typeof(weakSelf) strongSelf = weakSelf;
-						if (!strongSelf)
-							return;
-						[strongSelf videoStateChanged];
-					}];
+		self.videoStateChangedObserverToken = [TGCallVideoStateDidChange observe:^{
+			__strong typeof(weakSelf) strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			[strongSelf videoStateChanged];
+		}];
 		[[TGCall shared] attachRemoteVideoToView:self.remoteVideoContainer];
 		[[TGCall shared] attachLocalPreviewToView:self.localPreviewContainer];
 	}

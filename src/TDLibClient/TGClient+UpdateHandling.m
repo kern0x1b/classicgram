@@ -598,13 +598,13 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 			TDGroupCall *groupCall = ((TDUpdateGroupCall *)typed).groupCall;
 			int32_t groupCallId = groupCall.identifier;
 			if (groupCallId)
-				[TGGroupCallDidChange postObject:@(groupCallId)];
+				[TGGroupCallDidChange postObject:nil groupCallId:groupCallId];
 			break;
 		}
 		case TGUpdateGroupGroupCallParticipant: {
 			int32_t groupCallId = ((TDUpdateGroupCallParticipant *)typed).groupCallId;
 			if (groupCallId)
-				[TGGroupCallDidChange postObject:@(groupCallId)];
+				[TGGroupCallDidChange postObject:nil groupCallId:groupCallId];
 			break;
 		}
 		case TGUpdateGroupFileDownloads:

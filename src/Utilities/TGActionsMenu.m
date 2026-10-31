@@ -2,6 +2,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGFolderStore.h"
+#import "TGNotificationCatalog.h"
 #import <QuartzCore/QuartzCore.h>
 
 NSString *const TGActionsMenuSelectList = @"selectList";
@@ -264,7 +265,7 @@ static TGActionsMenuView *sOpenMenu = nil;
 	[self teardownAnimated:YES];
 }
 
-- (void)hostNotification:(NSNotification *)notification {
+- (void)hostNotification {
 	[self externalDismiss];
 }
 
@@ -707,26 +708,18 @@ static TGActionsMenuView *sOpenMenu = nil;
 	sOpenMenu = menu;
 
 	__weak TGActionsMenuView *weakMenu = menu;
-	menu->_backgroundDismissObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:UIApplicationDidEnterBackgroundNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong TGActionsMenuView *strongMenu = weakMenu;
-					if (!strongMenu)
-						return;
-					[strongMenu hostNotification:note];
-				}];
-	menu->_orientationDismissObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:UIApplicationWillChangeStatusBarOrientationNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong TGActionsMenuView *strongMenu = weakMenu;
-					if (!strongMenu)
-						return;
-					[strongMenu hostNotification:note];
-				}];
+	menu->_backgroundDismissObserverToken = [TGApplicationDidEnterBackground observe:^{
+		__strong TGActionsMenuView *strongMenu = weakMenu;
+		if (!strongMenu)
+			return;
+		[strongMenu hostNotification];
+	}];
+	menu->_orientationDismissObserverToken = [TGApplicationWillChangeStatusBarOrientation observe:^{
+		__strong TGActionsMenuView *strongMenu = weakMenu;
+		if (!strongMenu)
+			return;
+		[strongMenu hostNotification];
+	}];
 
 	[menu present];
 }

@@ -1,14 +1,3 @@
 src/App/AppDelegate+DebugHarness.m 1 0
-src/Calls/TGSystemCall.m 2 0
-src/Media/TGMusicPlayer.m 2 0
 src/Media/TGVideoRecorder.m 5 2
-src/Screens/Calls/TGCallViewController.m 1 0
-src/Screens/Calls/TGGroupCallViewController.m 1 0
-src/Screens/Media/TGMediaFullscreenController+Playback.m 1 0
-src/Screens/Media/TGMusicPlayerViewController.m 4 0
-src/Screens/Media/TGVideoCaptureViewController.m 2 0
 src/Storage/TGNotificationManager.m 0 2
-src/Utilities/TGActionsMenu.m 2 0
-src/Views/TGAlertView.m 1 0
-src/Views/TGMusicPlayerBar.m 7 0
-src/Views/TGRemoteImageView.m 2 0

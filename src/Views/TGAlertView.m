@@ -474,16 +474,12 @@ static void TGAlertPanelAddRoundedRect(CGContextRef context, CGRect rect, CGFloa
 			return;
 		[strongSelf panelKeyboardWillHide:payload];
 	}];
-	self.statusBarOrientationObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:UIApplicationDidChangeStatusBarOrientationNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf panelOrientationChanged:note];
-				}];
+	self.statusBarOrientationObserverToken = [TGApplicationDidChangeStatusBarOrientation observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf panelOrientationChanged];
+	}];
 
 	[self layoutPanel];
 
@@ -531,9 +527,7 @@ static void TGAlertPanelAddRoundedRect(CGContextRef context, CGRect rect, CGFloa
 					 }];
 }
 
-- (void)panelOrientationChanged:(NSNotification *)notification {
-	(void)notification;
-
+- (void)panelOrientationChanged {
 	if (!_panelVisible)
 		return;
 

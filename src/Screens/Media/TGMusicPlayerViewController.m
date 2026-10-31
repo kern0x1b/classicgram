@@ -6,6 +6,7 @@
 #import "TGAudioMetadata.h"
 #import "TGIcons.h"
 #import "TGPlayerClock.h"
+#import "TGNotificationCatalog.h"
 
 static const CGFloat kTitleHeight = 22.0f;
 static const CGFloat kPerformerHeight = 18.0f;
@@ -410,48 +411,31 @@ static UIImage *TGPlayerRowTile(UIImage *cover, BOOL current, BOOL playing) {
 	_flipItem = [[UIBarButtonItem alloc] initWithCustomView:_flipButton];
 	self.navigationItem.rightBarButtonItem = _flipItem;
 
-	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
 	__weak typeof(self) weakSelf = self;
-	_musicPlayerStateObserverToken = [centre
-		addObserverForName:TGMusicPlayerStateChangedNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf playerNotified:note];
-				}];
-	_musicPlayerProgressObserverToken = [centre
-		addObserverForName:TGMusicPlayerProgressNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf progressNotified:note];
-				}];
-	_audioMetadataObserverToken = [centre
-		addObserverForName:TGAudioMetadataChangedNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf playerNotified:note];
-				}];
-	_themeChangedObserverToken = [centre
-		addObserverForName:TGThemeChangedNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf themeNotified:note];
-				}];
+	_musicPlayerStateObserverToken = [TGMusicPlayerStateChanged observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf playerNotified];
+	}];
+	_musicPlayerProgressObserverToken = [TGMusicPlayerProgress observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf progressNotified];
+	}];
+	_audioMetadataObserverToken = [TGAudioMetadataChanged observe:^(TGAudioMetadataChangedPayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf playerNotified];
+	}];
+	_themeChangedObserverToken = [TGThemeChanged observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf themeNotified];
+	}];
 
 	[self restyle];
 	[self sync];
@@ -465,14 +449,14 @@ static UIImage *TGPlayerRowTile(UIImage *cover, BOOL current, BOOL playing) {
 
 #pragma mark - notifications
 
-- (void)playerNotified:(NSNotification *)note {
+- (void)playerNotified {
 	[self sync];
 }
-- (void)progressNotified:(NSNotification *)note {
+- (void)progressNotified {
 	[self progressed];
 }
 
-- (void)themeNotified:(NSNotification *)note {
+- (void)themeNotified {
 	[sPlayerGlyphs removeAllObjects];
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 	[self restyle];

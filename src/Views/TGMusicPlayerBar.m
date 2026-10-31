@@ -6,6 +6,7 @@
 #import "TGDateUtils.h"
 #import "TGAudioMetadata.h"
 #import "TGIcons.h"
+#import "TGNotificationCatalog.h"
 #import <QuartzCore/QuartzCore.h>
 
 static const CGFloat kBarHeight = 40.0f;
@@ -244,78 +245,49 @@ static void TGCollectCoveredScrollViews(UIView *host, UIView *view, CGRect area,
 	open.delegate = self;
 	[self addGestureRecognizer:open];
 
-	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
 	__weak typeof(self) weakSelf = self;
-	_musicPlayerStateObserverToken = [centre
-		addObserverForName:TGMusicPlayerStateChangedNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf playerNotified:note];
-				}];
-	_audioMetadataObserverToken = [centre
-		addObserverForName:TGAudioMetadataChangedNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf playerNotified:note];
-				}];
-	_musicPlayerProgressObserverToken = [centre
-		addObserverForName:TGMusicPlayerProgressNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf progressNotified:note];
-				}];
-	_themeChangedObserverToken = [centre
-		addObserverForName:TGThemeChangedNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf themeNotified:note];
-				}];
-	_backgroundObserverToken = [centre
-		addObserverForName:UIApplicationDidEnterBackgroundNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf backgroundNotified:note];
-				}];
-	_rotationObserverToken = [centre
-		addObserverForName:UIApplicationDidChangeStatusBarOrientationNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf rotationNotified:note];
-				}];
-	_foregroundObserverToken = [centre
-		addObserverForName:UIApplicationWillEnterForegroundNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf playerNotified:note];
-				}];
+	_musicPlayerStateObserverToken = [TGMusicPlayerStateChanged observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf playerNotified];
+	}];
+	_audioMetadataObserverToken = [TGAudioMetadataChanged observe:^(TGAudioMetadataChangedPayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf playerNotified];
+	}];
+	_musicPlayerProgressObserverToken = [TGMusicPlayerProgress observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf progressNotified];
+	}];
+	_themeChangedObserverToken = [TGThemeChanged observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf themeNotified];
+	}];
+	_backgroundObserverToken = [TGApplicationDidEnterBackground observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf backgroundNotified];
+	}];
+	_rotationObserverToken = [TGApplicationDidChangeStatusBarOrientation observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf rotationNotified];
+	}];
+	_foregroundObserverToken = [TGApplicationWillEnterForeground observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf playerNotified];
+	}];
 
 	[self restyle];
 	return self;
@@ -360,19 +332,19 @@ static void TGCollectCoveredScrollViews(UIView *host, UIView *view, CGRect area,
 
 #pragma mark - notifications
 
-- (void)playerNotified:(NSNotification *)note {
+- (void)playerNotified {
 	[self sync];
 }
-- (void)progressNotified:(NSNotification *)note {
+- (void)progressNotified {
 	[self progressed];
 }
-- (void)themeNotified:(NSNotification *)note {
+- (void)themeNotified {
 	[self restyle];
 }
-- (void)backgroundNotified:(NSNotification *)note {
+- (void)backgroundNotified {
 	[self suspendAnchoring];
 }
-- (void)rotationNotified:(NSNotification *)note {
+- (void)rotationNotified {
 	if (self.superview)
 		[self reanchor];
 }

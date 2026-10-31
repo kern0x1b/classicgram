@@ -5,6 +5,7 @@
 #import "TGLazyFramework.h"
 #import "TGVideoRecorder.h"
 #import "TGTheme.h"
+#import "TGNotificationCatalog.h"
 
 #import <AVFoundation/AVFoundation.h>
 #import <QuartzCore/QuartzCore.h>
@@ -808,16 +809,12 @@ static UIImage *TGNotePlateImage(NSString *name, UIColor *tint) {
 	[self.circle bringSubviewToFront:self.muteBadge];
 
 	__weak typeof(self) weakSelf = self;
-	self.circlePreviewReachedEndObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGAVString(AVPlayerItemDidPlayToEndTimeNotification)
-					object:self.player.currentItem
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf playbackReachedEnd:note];
-				}];
+	self.circlePreviewReachedEndObserverToken = [TGAVPlayerItemDidPlayToEndTime observeObject:self.player.currentItem queue:nil block:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf playbackReachedEnd];
+	}];
 	[self.player play];
 
 	self.recorder.previewLayer.hidden = YES;
@@ -1226,21 +1223,17 @@ static UIImage *TGNotePlateImage(NSString *name, UIColor *tint) {
 	[self.stage.layer addSublayer:self.playerLayer];
 
 	__weak typeof(self) weakStageSelf = self;
-	self.stagePreviewReachedEndObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGAVString(AVPlayerItemDidPlayToEndTimeNotification)
-					object:self.player.currentItem
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakStageSelf) strongSelf = weakStageSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf playbackReachedEnd:note];
-				}];
+	self.stagePreviewReachedEndObserverToken = [TGAVPlayerItemDidPlayToEndTime observeObject:self.player.currentItem queue:nil block:^{
+		__strong typeof(weakStageSelf) strongSelf = weakStageSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf playbackReachedEnd];
+	}];
 	[self.player play];
 	[self updateChrome];
 }
 
-- (void)playbackReachedEnd:(NSNotification *)notification {
+- (void)playbackReachedEnd {
 	[self.player seekToTime:kCMTimeZero];
 	if (self.roundVideoNote && !self.previewMuted)
 		[self setPreviewMutedState:YES];
