@@ -85,6 +85,196 @@ local function ratchet(files, counts, base, hits, found)
     end
 end
 
+local OBSERVE_CALL = "%[%s*(TG%w+)%s+(observe%w*):"
+local POST_CALL = "%[%s*(TG%w+)%s+postObject:"
+local METHOD = "[-+]%s*%(%s*void%s*%)%s*([%w_]+)%s*:%s*%(%s*(%w+)%s*%*?%s*%)%s*(%w+)"
+local SCOPE_NAMES = {scope = true, stickerType = true}
+
+local ALLOWED = {
+    ["src/Screens/ChatList/TGChatListViewController.m|TGChatUnreadMentionsDidChange|chatId"] = "the badge reloads for every chat",
+    ["src/Screens/ChatList/TGChatListViewController.m|TGChatUnreadReactionsDidChange|chatId"] = "the badge reloads for every chat",
+    ["src/Screens/Settings/TGBlockedUsersViewController.m|TGUserBlockedStateDidChange|peerId"] = "the blocked list reloads for any change",
+    ["src/Screens/Search/TGSearchViewController+ScopeBar.m|TGSavedMessagesTagsDidChange|topicId"] = "the saved tags reload for any change",
+    ["src/Screens/Chat/TGTopicsViewController.m|TGForumTopicDidChange|topicId"] = "the topic list filters on the chat only",
+    ["src/Views/TGMusicPlayerBar.m|TGAudioMetadataChanged|fileId"] = "the bar syncs for any track's metadata",
+    ["src/Screens/Media/TGMusicPlayerViewController.m|TGAudioMetadataChanged|fileId"] = "the player syncs for any track's metadata",
+}
+
+local function line_of(text, pos)
+    local line = 1
+    for _ in text:sub(1, pos):gmatch("\n") do line = line + 1 end
+    return line
+end
+
+local function skip_space(text, i)
+    while i <= #text and text:sub(i, i):match("%s") do i = i + 1 end
+    return i
+end
+
+local function match_close(text, i, open, close)
+    local depth = 0
+    for j = i, #text do
+        local c = text:sub(j, j)
+        if c == open then
+            depth = depth + 1
+        elseif c == close then
+            depth = depth - 1
+            if depth == 0 then return j end
+        end
+    end
+    return #text
+end
+
+local function block_at(text, from)
+    local caret = text:find("^", from, true)
+    local semi = text:find(";", from, true)
+    if not caret or (semi and semi < caret) then return nil end
+    local block = {params = false}
+    local i = skip_space(text, caret + 1)
+    if text:sub(i, i) == "(" then
+        local close = text:find(")", i, true)
+        if not close then return nil end
+        block.params = true
+        block.class, block.name = text:sub(i + 1, close - 1):match("^%s*(%w+)%s*%*%s*(%w+)%s*$")
+        i = skip_space(text, close + 1)
+    end
+    if text:sub(i, i) ~= "{" then return nil end
+    block.body = text:sub(i + 1, match_close(text, i, "{", "}") - 1)
+    return block
+end
+
+local function is_scope(field)
+    return field.name:match("Id$") ~= nil or SCOPE_NAMES[field.name] == true
+end
+
+local function payload_classes(entries)
+    local by_class = {}
+    for _, entry in ipairs(entries) do
+        if entry.fields and #entry.fields > 0 then
+            local class = entry.class or (entry.name:gsub("Notification$", ""))
+            by_class[class] = entry
+        end
+    end
+    return by_class
+end
+
+local function method_index(texts)
+    local methods = {}
+    for _, text in ipairs(texts) do
+        local init = 1
+        while true do
+            local s, e, sel, class, name = text:find(METHOD, init)
+            if not s then break end
+            local open = text:find("{", e, true)
+            local semi = text:find(";", e, true)
+            if open and (not semi or open < semi) then
+                methods[sel] = methods[sel] or {}
+                table.insert(methods[sel], {class = class, name = name,
+                    body = text:sub(open + 1, match_close(text, open, "{", "}") - 1)})
+            end
+            init = e + 1
+        end
+    end
+    return methods
+end
+
+local function forwards_untyped(body, name, methods)
+    for sel in body:gmatch("([%w_]+):%s*" .. name .. "%f[^%w_]") do
+        for _, method in ipairs(methods[sel] or {}) do
+            if method.class == "id" then return sel end
+        end
+    end
+    return nil
+end
+
+local function reads_field(body, name, field)
+    return body:find(name .. "%." .. field .. "%f[^%w_]") ~= nil
+end
+
+local function filters_on(body, name, field, methods)
+    if reads_field(body, name, field) then return true end
+    for sel in body:gmatch("([%w_]+):%s*" .. name .. "%f[^%w_]") do
+        for _, method in ipairs(methods[sel] or {}) do
+            if reads_field(method.body, method.name, field) then return true end
+        end
+    end
+    return false
+end
+
+local function payload_violations(entries, texts)
+    local by_class = payload_classes(entries)
+    local found, used = {}, {}
+    local bodies = {}
+    for _, file in ipairs(texts) do bodies[#bodies + 1] = file.text end
+    local methods = method_index(bodies)
+    local function report(path, text, pos, reason)
+        table.insert(found, {path = path, line = line_of(text, pos), reason = reason})
+    end
+    for _, file in ipairs(texts) do
+        local text = file.text
+        local init = 1
+        while true do
+            local s, e, class, selector = text:find(OBSERVE_CALL, init)
+            if not s then break end
+            init = e + 1
+            local entry = by_class[class]
+            if entry then
+                local block = block_at(text, e)
+                if not block then
+                    report(file.path, text, s, selector .. ":" .. class .. " is not observed with a literal block")
+                elseif not block.params or block.class ~= class .. "Payload" or not block.name then
+                    report(file.path, text, s, class .. " observer must take (" .. class .. "Payload *payload)")
+                else
+                    local untyped = forwards_untyped(block.body, block.name, methods)
+                    if untyped then
+                        report(file.path, text, s, class .. " observer forwards its payload to " .. untyped .. ", which takes an untyped (id) payload")
+                    end
+                    for _, field in ipairs(entry.fields) do
+                        local key = file.path .. "|" .. class .. "|" .. field.name
+                        if is_scope(field) and not filters_on(block.body, block.name, field.name, methods) then
+                            if ALLOWED[key] then
+                                used[key] = true
+                            else
+                                report(file.path, text, s, class .. " observer never reads payload." .. field.name .. "; filter on it or add an allowance with a reason")
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        init = 1
+        while true do
+            local s, e, class = text:find(POST_CALL, init)
+            if not s then break end
+            init = e + 1
+            local entry = by_class[class]
+            if entry then
+                local close = match_close(text, s, "[", "]")
+                local call = text:sub(s, close)
+                for _, field in ipairs(entry.fields) do
+                    if not field.optional and not call:find("%f[%w]" .. field.name .. ":") then
+                        report(file.path, text, s, class .. " post omits required field " .. field.name)
+                    end
+                end
+            end
+        end
+    end
+    return found, used
+end
+
+local function payload_rules(entries, files)
+    local texts = {}
+    for _, file in ipairs(files) do texts[#texts + 1] = {path = tree.relative(file), text = tree.read(file)} end
+    local found, used = payload_violations(entries, texts)
+    for key in pairs(ALLOWED) do
+        if not used[key] then
+            table.insert(found, {path = key:match("^(.-)|"), line = 1,
+                reason = "allowance " .. key .. " is not needed by any observer; remove it"})
+        end
+    end
+    return found
+end
+
 function self_test()
     local names = names_of({{name = "TGFooDidChangeNotification"}})
     local text = table.concat({
@@ -102,6 +292,42 @@ function self_test()
         "a post of a name that is not in the spec is undeclared")
     tree.ensure(#result.userinfo == 2, "a subscript and objectForKey read are counted, a userInfo write is not")
     tree.ensure(#read_baseline(nil) == 0, "a missing baseline is empty")
+    local payload_entries = {
+        {name = "TGFooDidChangeNotification", fields = {{name = "chatId", type = "int64"}, {name = "note", type = "int64"}}},
+    }
+    local function problems_of(text)
+        return payload_violations(payload_entries, {{path = "src/X.m", text = text}})
+    end
+    local good = problems_of(table.concat({
+        "[TGFooDidChange observe:^(TGFooDidChangePayload *payload) { [self handle:payload]; }];",
+        "- (void)handle:(TGFooDidChangePayload *)payload {",
+        "	if (payload.chatId != self.chatId) return;",
+        "}",
+        "[TGFooDidChange postObject:nil chatId:chatId note:note];",
+    }, "\n"))
+    tree.ensure(#good == 0, "a typed observer that filters on its scope field and a complete post pass")
+    local no_param = problems_of("[TGFooDidChange observe:^{ [self reload]; }];")
+    tree.ensure(#no_param == 1 and no_param[1].reason:find("must take", 1, true),
+        "an observer block that takes no payload is a violation")
+    local unused = problems_of("[TGFooDidChange observe:^(TGFooDidChangePayload *payload) { [self reload]; }];")
+    tree.ensure(#unused == 1 and unused[1].reason:find("never reads payload.chatId", 1, true),
+        "an observer that never reads its scope field is a violation")
+    local wrong_class = problems_of("[TGFooDidChange observe:^(TGBarDidChangePayload *payload) { [self handle:payload]; }];")
+    tree.ensure(#wrong_class >= 1 and wrong_class[1].reason:find("must take", 1, true),
+        "an observer block typed with another payload class is a violation")
+    local untyped = problems_of(table.concat({
+        "[TGFooDidChange observe:^(TGFooDidChangePayload *payload) { [self handle:payload]; }];",
+        "- (void)handle:(id)payload {",
+        "}",
+    }, "\n"))
+    local untyped_reported = false
+    for _, problem in ipairs(untyped) do
+        if problem.reason:find("untyped (id) payload", 1, true) then untyped_reported = true end
+    end
+    tree.ensure(untyped_reported, "forwarding a payload to an untyped (id) handler is a violation")
+    local missing = problems_of("[TGFooDidChange postObject:nil chatId:chatId];")
+    tree.ensure(#missing == 1 and missing[1].reason:find("note", 1, true),
+        "a post that omits a required field is a violation")
     print("lint-notification-catalog: self-test passed")
 end
 
@@ -125,6 +351,7 @@ function main(args)
     end
     local found = {}
     for _, entry in ipairs(undeclared) do table.insert(found, entry) end
+    table.join2(found, payload_rules(catalog.entries(), tree.walk(tree.src(), {".m", ".mm", ".h"})))
     ratchet(files, counts, read_baseline(path.join(tree.root(), BASELINE)), hits, found)
     local total = {raw = 0, userinfo = 0}
     for _, count in pairs(counts) do

@@ -773,7 +773,7 @@ BOOL TGChatIsPad(void);
 
 - (void)musicPlayerStateChanged;
 - (void)musicPlayerProgressed;
-- (void)audioTagsArrived:(id)payload;
+- (void)audioTagsArrived:(TGAudioMetadataChangedPayload *)payload;
 - (int64_t)playingMessageId;
 - (CGFloat)playedFraction;
 
@@ -781,7 +781,7 @@ BOOL TGChatIsPad(void);
 
 @interface TGChatViewController (Downloads)
 
-- (void)fileStateChanged:(id)payload;
+- (void)fileStateChanged:(TGFileStateDidChangePayload *)payload;
 - (void)storeImage:(UIImage *)image forFile:(NSNumber *)fileId;
 - (void)beginDownloadHUDForFile:(long long)fileId;
 - (void)endDownloadHUDForFile:(long long)fileId;
@@ -884,7 +884,7 @@ BOOL TGChatIsPad(void);
 - (void)customReactionEmojiResolved;
 - (void)savedMessagesTagLabelsChanged;
 - (BOOL)historyStopsShortOfTheNewest;
-- (void)interactionInfoChanged:(id)payload;
+- (void)interactionInfoChanged:(TGMessageInteractionInfoDidChangePayload *)payload;
 - (void)loadNewestHistoryAndShowIt;
 - (void)resolveOpenAnchor;
 

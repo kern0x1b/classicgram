@@ -199,6 +199,8 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
+			if (payload.peerId != strongSelf.chatId)
+				return;
 			[strongSelf recomputeComposerState];
 		}];
 	self.chatMemberObserverToken = [TGChatMemberDidChange observe:^(TGChatMemberDidChangePayload *payload) {

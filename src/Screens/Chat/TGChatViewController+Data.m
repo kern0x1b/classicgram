@@ -909,21 +909,20 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	}
 }
 
-- (void)interactionInfoChanged:(id)payload {
-	TGMessageInteractionInfoDidChangePayload *p = payload;
-	if (p.chatId != self.chatId)
+- (void)interactionInfoChanged:(TGMessageInteractionInfoDidChangePayload *)payload {
+	if (payload.chatId != self.chatId)
 		return;
-	NSNumber *messageId = @(p.messageId);
+	NSNumber *messageId = @(payload.messageId);
 	if (!messageId.longLongValue)
 		return;
 
-	NSArray *chips = p.chips;
+	NSArray *chips = payload.chips;
 	self.reactionChips[messageId] = chips;
 	[self.reactionChipsRequested removeObject:messageId];
 	[self.chipsRowSizes removeObjectForKey:messageId];
 
-	if (p.views > 0)
-		self.viewCounts[messageId] = @(p.views);
+	if (payload.views > 0)
+		self.viewCounts[messageId] = @(payload.views);
 
 	[self tg_invalidateLayoutForMessageId:messageId.longLongValue];
 	[self setNeedsTableReload];

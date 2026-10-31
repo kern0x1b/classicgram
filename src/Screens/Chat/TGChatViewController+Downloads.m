@@ -447,9 +447,8 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 						  withRowAnimation:UITableViewRowAnimationNone];
 }
 
-- (void)fileStateChanged:(id)payload {
-	TGFileStateDidChangePayload *p = payload;
-	int64_t fileId = p.fileId;
+- (void)fileStateChanged:(TGFileStateDidChangePayload *)payload {
+	int64_t fileId = payload.fileId;
 	if (!fileId)
 		return;
 	NSNumber *fileIdNum = @(fileId);

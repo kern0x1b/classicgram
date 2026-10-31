@@ -83,10 +83,10 @@
 	return [self playingMessageId] ? [TGMusicPlayer shared].playedFraction : 0;
 }
 
-- (void)audioTagsArrived:(id)payload {
+- (void)audioTagsArrived:(TGAudioMetadataChangedPayload *)payload {
 	if (!self.isViewLoaded || !self.view.window)
 		return;
-	int64_t fileId = ((TGAudioMetadataChangedPayload *)payload).fileId;
+	int64_t fileId = payload.fileId;
 	NSNumber *fileIdNum = @(fileId);
 	for (TGMessagePresentation *m in self.messages) {
 		NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
