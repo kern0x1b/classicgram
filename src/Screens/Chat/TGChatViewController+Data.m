@@ -152,7 +152,7 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 		NSInteger newer = self.unreadOnOpen + kUnreadSlack;
 		if (newer > kHistoryPageLimit - kUnreadContextRows)
 			newer = kHistoryPageLimit - kUnreadContextRows;
-		self.openAnchorFetchId = TGChatUnreadAnchorMessageId(self.lastReadInboxOnOpen);
+		self.openAnchorFetchId = self.lastReadInboxOnOpen;
 		self.openAnchorNewerWanted = newer;
 		self.openAnchorIsUnread = YES;
 		return;
@@ -247,7 +247,7 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 		return;
 	}
 
-	BOOL anchored = (self.openAnchorFetchId != 0);
+	BOOL anchored = (self.openAnchorFetchId != 0 || self.openAnchorIsUnread);
 	if (anchored) {
 		NSInteger row = self.openAnchorIsUnread
 			? [self unreadDividerRow]
