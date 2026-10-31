@@ -14,7 +14,7 @@ TDSpeechRecognitionResult *TGTranscriptOfMessage(TDMessage *message) {
 		case TDSpeechRecognitionResultKindSpeechRecognitionResultPending:
 		case TDSpeechRecognitionResultKindSpeechRecognitionResultError:
 			return result;
-		default:
+		case TDSpeechRecognitionResultKindUnknown:
 			return nil;
 	}
 }
@@ -25,7 +25,8 @@ NSString *TGTranscriptText(TDSpeechRecognitionResult *result) {
 			return ((TDSpeechRecognitionResultText *)result).text ?: @"";
 		case TDSpeechRecognitionResultKindSpeechRecognitionResultPending:
 			return ((TDSpeechRecognitionResultPending *)result).partialText ?: @"";
-		default:
+		case TDSpeechRecognitionResultKindUnknown:
+		case TDSpeechRecognitionResultKindSpeechRecognitionResultError:
 			return @"";
 	}
 }
