@@ -346,7 +346,9 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 	}
 	Class target = [type isKindOfClass:NSString.class] ? TDClassForTypeName(type) : Nil;
 	if (target == TDError.class) {
-		[self handleErrorObject:obj];
+		TDError *error = [TDError decodeJSON:obj source:TGDecodeSourceUpdate];
+		if (error)
+			[self handleErrorObject:error];
 		return;
 	}
 	if (target == TDUser.class && obj[@"phone_number"]) {
@@ -1329,13 +1331,12 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 	[self refreshFolderTagDefinitions];
 }
 
-- (void)handleErrorObject:(NSDictionary *)obj {
-	NSString *msg = obj[@"message"] ?: @"unknown error";
-	NSLog(@"TGClient: ERROR code=%@ msg=%@", obj[@"code"], msg);
-	if ([obj[@"code"] intValue] == 404)
+- (void)handleErrorObject:(TDError *)error {
+	NSLog(@"TGClient: ERROR code=%d msg=%@", error.code, error.message);
+	if (error.code == 404)
 		return;
-	NSLog(@"TGClient: error: %@", obj);
-	TGDatabaseEncryptionKeyError keyError = TGDatabaseEncryptionKeyErrorForTDLibError([obj[@"code"] integerValue], msg);
+	NSLog(@"TGClient: error: %@", error.rawJSON);
+	TGDatabaseEncryptionKeyError keyError = TGDatabaseEncryptionKeyErrorForTDLibError(error.code, error.message);
 	if (keyError != TGDatabaseEncryptionKeyErrorNone) {
 		[self reportDatabaseKeyError:keyError];
 		return;
@@ -1345,7 +1346,7 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 		self.authState != TGAuthStateWaitPassword &&
 		self.authState != TGAuthStateWaitRegistration)
 		return;
-	[TGClientError postObject:self message:TGAuthErrorMessage(msg) resetsLocalData:NO];
+	[TGClientError postObject:self message:TGAuthErrorMessage(error.message) resetsLocalData:NO];
 }
 
 - (void)reportDatabaseKeyError:(TGDatabaseEncryptionKeyError)error {
