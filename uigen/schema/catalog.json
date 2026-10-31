@@ -1,0 +1,98 @@
+{
+  "common": {
+    "style": "style",
+    "when": "bool"
+  },
+  "kinds": {
+    "Screen": {
+      "children": "elements",
+      "required": ["title"],
+      "props": {"title": "text", "rightItem": "object", "leftItem": "object"}
+    },
+    "Section": {
+      "children": "elements",
+      "props": {"header": "text", "footer": "text"}
+    },
+    "View": {
+      "children": "elements",
+      "props": {}
+    },
+    "ScrollView": {
+      "children": "elements",
+      "props": {}
+    },
+    "Text": {
+      "children": "text",
+      "props": {"numberOfLines": "number"}
+    },
+    "Cell": {
+      "children": "none",
+      "required": ["title"],
+      "props": {
+        "title": "text",
+        "detail": "text",
+        "accessory": "enum:none|disclosure|switch|checkmark",
+        "value": "bool",
+        "destructive": "bool",
+        "onPress": "event:none",
+        "onValueChange": "event:bool"
+      }
+    },
+    "Checkmark": {
+      "children": "none",
+      "props": {"checked": "bool"}
+    },
+    "TextInput": {
+      "children": "none",
+      "props": {
+        "value": "text",
+        "placeholder": "text",
+        "maxLength": "number",
+        "multiline": "bool",
+        "onChangeText": "event:string"
+      }
+    },
+    "Switch": {
+      "children": "none",
+      "props": {"value": "bool", "onValueChange": "event:bool"}
+    },
+    "Pressable": {
+      "children": "elements",
+      "props": {"disabled": "bool", "onPress": "event:none", "onLongPress": "event:none"}
+    },
+    "FlatList": {
+      "children": "template",
+      "required": ["data"],
+      "props": {"data": "list", "keyExtractor": "string"}
+    },
+    "Map": {
+      "children": "none",
+      "props": {
+        "height": "number",
+        "latitude": "number",
+        "longitude": "number",
+        "onPress": "event:none"
+      }
+    },
+    "ActivityIndicator": {
+      "children": "none",
+      "props": {"animating": "bool"}
+    },
+    "StatusBar": {
+      "children": "none",
+      "props": {"barStyle": "enum:default|light-content|dark-content"}
+    },
+    "Image": {
+      "children": "none",
+      "props": {"source": "string"}
+    }
+  },
+  "unsupported": {
+    "KeyboardAvoidingView": "no iOS 6 equivalent; a plugin may inset the content instead",
+    "Animated": "unsupported in v1 except opacity and transform",
+    "BlurView": "UIVisualEffectView is iOS 8",
+    "Haptics": "UIFeedbackGenerator is iOS 10",
+    "SVG": "no iOS 6 equivalent; the path prop of a plugin covers the shapes used here",
+    "Modal": "overlays are unsupported; only a full-screen modal exists on iOS 6"
+  }
+}
