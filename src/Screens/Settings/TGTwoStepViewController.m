@@ -401,7 +401,7 @@
 			return;
 		}
 		[sender setBusy:YES];
-		[[TGClient shared] tdCheckRecoveryEmailAddressCodeWithCode:text ?: @"" completion:^(TDPasswordState *sentState, TDError *error) {
+		[[TGClient shared] tdCheckRecoveryEmailAddressCodeWithCode:text completion:^(TDPasswordState *sentState, TDError *error) {
 			TDPasswordState *state = error ? nil : sentState;
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
@@ -588,7 +588,7 @@
 			return;
 		}
 		[sender setBusy:YES];
-		[[TGClient shared] tdSetRecoveryEmailAddressWithPassword:password ?: @"" tdNewRecoveryEmailAddress:text ?: @"" completion:^(TDPasswordState *sentState, TDError *error) {
+		[[TGClient shared] tdSetRecoveryEmailAddressWithPassword:password tdNewRecoveryEmailAddress:text completion:^(TDPasswordState *sentState, TDError *error) {
 									 TDPasswordState *state = error ? nil : sentState;
 									 __strong typeof(weakSelf) strongSelf = weakSelf;
 									 if (!strongSelf)
@@ -643,7 +643,7 @@
 			return;
 		}
 		[sender setBusy:YES];
-		[[TGClient shared] tdCheckPasswordRecoveryCodeWithRecoveryCode:text ?: @"" completion:^(TDOk *result, TDError *error) {
+		[[TGClient shared] tdCheckPasswordRecoveryCodeWithRecoveryCode:text completion:^(TDOk *result, TDError *error) {
 			BOOL ok = !error;
 			[sender setBusy:NO];
 			if (!ok) {
@@ -709,7 +709,7 @@
 	};
 	__weak TGSecurityStepViewController *weakStep = step;
 	step.onSkip = ^{
-		[weakSelf recoverPassword:password hint:nil code:code fromStep:weakStep];
+		[weakSelf recoverPassword:password hint:@"" code:code fromStep:weakStep];
 	};
 	[self.navigationController pushViewController:step animated:YES];
 }
@@ -718,7 +718,7 @@
 			   fromStep:(TGSecurityStepViewController *)step {
 	[step setBusy:YES];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] tdRecoverPasswordWithRecoveryCode:code ?: @"" tdNewPassword:password ?: @"" tdNewHint:hint ?: @"" completion:^(TDPasswordState *state, TDError *error) {
+	[[TGClient shared] tdRecoverPasswordWithRecoveryCode:code tdNewPassword:password tdNewHint:hint completion:^(TDPasswordState *state, TDError *error) {
 										BOOL ok = !error;
 										__strong typeof(weakSelf) strongSelf = weakSelf;
 										if (!strongSelf)
