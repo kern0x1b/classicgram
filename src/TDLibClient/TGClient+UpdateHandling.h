@@ -61,4 +61,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 @end
 
+void TGUpdateSetDispatchProbe(void (^_Nullable probe)(TGUpdateGroup group));
+
 NS_ASSUME_NONNULL_END

@@ -265,6 +265,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "flatten_chat_state/tg_flatten_chat_state_tests.h"
 #import "flatten_files/tg_flatten_files_tests.h"
 #import "typed_files/tg_typed_files_tests.h"
+#import "update_dispatch/tg_update_dispatch_tests.h"
 #import "flatten_groups/tg_flatten_groups_tests.h"
 #import "flatten_translation/tg_flatten_translation_tests.h"
 #import "call_rtc_servers/tg_call_rtc_servers_tests.h"
@@ -2648,6 +2649,10 @@ int main(void) {
 				TGTypedFilesTestFileStateOfNilFileIsNil},
 			{"typed_files_file_state_equality_follows_fields",
 				TGTypedFilesTestFileStateEqualityFollowsFields},
+			{"update_dispatch_every_consumed_kind_is_fault_free_and_dispatches",
+				TGUpdateDispatchEveryConsumedKindIsFaultFreeAndDispatches},
+			{"update_dispatch_animated_emoji_without_sticker_reports_fault_and_posts_nothing",
+				TGUpdateDispatchAnimatedEmojiWithoutStickerReportsFaultAndPostsNothing},
 			{"flatten_files_base64_decode_valid_input",
 				TGFlattenFilesTestBase64DecodeValidInput},
 			{"flatten_files_base64_decode_empty_input",

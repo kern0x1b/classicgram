@@ -358,7 +358,15 @@ static void TGPostNotificationUpdate(TDUpdate *update) {
 	}
 }
 
+static void (^TGUpdateDispatchProbe)(TGUpdateGroup group);
+
+void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
+	TGUpdateDispatchProbe = [probe copy];
+}
+
 - (void)dispatchUpdate:(NSDictionary *)obj typed:(TDUpdate *)typed group:(TGUpdateGroup)group {
+	if (TGUpdateDispatchProbe)
+		TGUpdateDispatchProbe(group);
 	switch (group) {
 		case TGUpdateGroupNone:
 		case TGUpdateGroupIgnored:
@@ -698,9 +706,12 @@ static void TGPostNotificationUpdate(TDUpdate *update) {
 			break;
 		case TGUpdateGroupAnimatedEmojiMessageClicked: {
 			TDUpdateAnimatedEmojiMessageClicked *update = (TDUpdateAnimatedEmojiMessageClicked *)typed;
-			long long fileId = update.sticker.sticker.identifier;
-			if (fileId <= 0)
+			TDFile *file = update.sticker.sticker;
+			long long fileId = file.identifier;
+			if (fileId <= 0) {
+				[TGDecodeFault reportTypeName:@"TDUpdateAnimatedEmojiMessageClicked" source:TGDecodeSourceUpdate reason:@"animated emoji click carries no sticker file"];
 				break;
+			}
 			BOOL isAnimated = update.sticker.format.kind == TDStickerFormatKindStickerFormatTgs;
 			[[NSNotificationCenter defaultCenter]
 				postNotificationName:TGAnimatedEmojiClickedNotification
@@ -993,6 +1004,10 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 		case TDUpdateKindUpdateMessageFactCheck:
 			*chatId = ((TDUpdateMessageFactCheck *)update).chatId;
 			*messageId = ((TDUpdateMessageFactCheck *)update).messageId;
+			break;
+		case TDUpdateKindUpdateMessageSuggestedPostInfo:
+			*chatId = ((TDUpdateMessageSuggestedPostInfo *)update).chatId;
+			*messageId = ((TDUpdateMessageSuggestedPostInfo *)update).messageId;
 			break;
 		default:
 			[TGDecodeFault reportTypeName:@"TDUpdate" source:TGDecodeSourceUpdate reason:@"message content update carries no message id"];
