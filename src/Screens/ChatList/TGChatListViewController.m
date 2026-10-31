@@ -435,7 +435,6 @@ static void TGMarkFirstLayoutCommit(void) {
 	if (self.chatsChangedObserver)
 		return;
 	__weak typeof(self) weakSelf = self;
-	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
 	self.chatsChangedObserver = [TGChatsDidChange observeOnMainQueue:^{
 		[weakSelf reload];
 		TGChatListViewController *strongSelf = weakSelf;
@@ -465,17 +464,14 @@ static void TGMarkFirstLayoutCommit(void) {
 			[strongSelf applyTitleView];
 			[strongSelf updateEmptyState];
 		}];
-	self.accountSwitchObserver = [centre addObserverForName:TGAccountDidSwitchNotification
-													 object:nil
-													  queue:[NSOperationQueue mainQueue]
-												 usingBlock:^(NSNotification *note) {
-													 TGChatListViewController *strongSelf = weakSelf;
-													 if (!strongSelf)
-														 return;
-													 [strongSelf buildRowCaches];
-													 [strongSelf rebuildTableHeader];
-													 [strongSelf reload];
-												 }];
+	self.accountSwitchObserver = [TGAccountDidSwitch observeOnMainQueue:^{
+		TGChatListViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf buildRowCaches];
+		[strongSelf rebuildTableHeader];
+		[strongSelf reload];
+	}];
 }
 
 - (NSString *)defaultTitle {

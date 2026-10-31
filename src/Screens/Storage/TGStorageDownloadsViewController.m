@@ -11,6 +11,7 @@
 #import "TGStorageDownloadsText.h"
 #import "TGStorageDownloadEntry.h"
 #import "TDLib.h"
+#import "TGNotificationCatalog.h"
 
 static const NSInteger kDownloadNameRequestsPerPass = 24;
 static const int32_t kDownloadsPageSize = 24;
@@ -64,24 +65,15 @@ enum {
 - (void)installDownloadObservers {
 	if (self.downloadsObserverToken)
 		return;
-	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
-	NSOperationQueue *main = [NSOperationQueue mainQueue];
 	__weak typeof(self) weakSelf = self;
-	self.downloadsObserverToken = [centre addObserverForName:TGDownloadsDidChangeNotification
-													  object:nil
-													   queue:main
-												  usingBlock:^(NSNotification *note) {
-		(void)note;
+	self.downloadsObserverToken = [TGDownloadsDidChange observeOnMainQueue:^{
 		[weakSelf reloadSoon];
 	}];
-	self.fileStateObserverToken = [centre addObserverForName:TGFileStateDidChangeNotification
-													  object:nil
-													   queue:main
-												  usingBlock:^(NSNotification *note) {
+	self.fileStateObserverToken = [TGFileStateDidChange observeOnMainQueue:^(TGFileStateDidChangePayload *payload) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		int32_t fileId = (int32_t)[note.userInfo[TGFileStateFileIdKey] longLongValue];
+		int32_t fileId = (int32_t)payload.fileId;
 		if (TGStorageDownloadsListShowsFileId(strongSelf.entries, fileId))
 			[strongSelf reloadSoon];
 	}];

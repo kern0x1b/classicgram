@@ -660,12 +660,9 @@ static void TGWatchForIncomingCalls(void) {
 
 - (void)scheduleTDLibStart {
 	TGTDLibStartPending = YES;
-	[[NSNotificationCenter defaultCenter] addObserverForName:TGChatListFirstLayoutCommittedNotification
-													  object:nil
-													   queue:nil
-												  usingBlock:^(NSNotification *__unused note) {
-													  [self startTDLibAfterFirstLayout];
-												  }];
+	[TGChatListFirstLayoutCommitted observe:^{
+		[self startTDLibAfterFirstLayout];
+	}];
 }
 
 - (void)buildWindowAndInitialUI {
@@ -774,16 +771,12 @@ static void TGWatchForIncomingCalls(void) {
 	}
 
 	__weak typeof(self) weakSelf = self;
-	self.passcodeUnlockObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGPasscodeLockDidUnlockNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf openPendingNotificationChat];
-				}];
+	self.passcodeUnlockObserverToken = [TGPasscodeLockDidUnlock observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf openPendingNotificationChat];
+	}];
 	[[TGPasscodeLock shared] applicationDidFinishLaunching];
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.0 * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{
@@ -1428,25 +1421,16 @@ static void TGWatchForIncomingCalls(void) {
 
 - (void)watchAccountSwitching {
 	__weak typeof(self) weakSelf = self;
-	self.accountDidSwitchObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGAccountDidSwitchNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					(void)note;
-					[[TGChatHistoryCache shared] setAccountScope:
-							[TGAccountManager scopeForSlot:[TGAccountManager shared].currentSlot]];
-				}];
-	self.accountWillSwitchObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGAccountWillSwitchNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf tearDownUIForAccountSwitch];
-				}];
+	self.accountDidSwitchObserverToken = [TGAccountDidSwitch observeOnMainQueue:^{
+		[[TGChatHistoryCache shared] setAccountScope:
+				[TGAccountManager scopeForSlot:[TGAccountManager shared].currentSlot]];
+	}];
+	self.accountWillSwitchObserverToken = [TGAccountWillSwitch observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf tearDownUIForAccountSwitch];
+	}];
 }
 
 - (void)tearDownUIForAccountSwitch {

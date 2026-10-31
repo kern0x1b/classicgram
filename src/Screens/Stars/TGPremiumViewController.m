@@ -1,4 +1,5 @@
 #import "TGPremiumViewController.h"
+#import "TGNotificationCatalog.h"
 #import "TGPremiumScreen.h"
 #import "TGPremiumViewControllerInternal.h"
 #import "TDError.h"
@@ -236,17 +237,13 @@ NSString *TGPremiumDateText(id value) {
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	self.trialObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGSpeechRecognitionTrialDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf applyTranscriptionTrialState];
-					[strongSelf refreshScreen];
-				}];
+	self.trialObserverToken = [TGSpeechRecognitionTrialDidChange observeOnMainQueue:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf applyTranscriptionTrialState];
+		[strongSelf refreshScreen];
+	}];
 }
 
 - (void)applyTranscriptionTrialState {

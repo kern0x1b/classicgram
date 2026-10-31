@@ -727,7 +727,6 @@ NSString *const TGForumTopicDidChangeNotification = @"TGForumTopicDidChangeNotif
 NSString *const TGForumTopicChatIdKey = @"chatId";
 NSString *const TGForumTopicTopicIdKey = @"topicId";
 NSString *const TGFileStateDidChangeNotification = @"TGFileStateDidChangeNotification";
-NSString *const TGFileStateFileIdKey = @"fileId";
 NSString *const TGMessageInteractionInfoDidChangeNotification = @"TGMessageInteractionInfoDidChangeNotification";
 NSString *const TGChatUnreadMentionsDidChangeNotification = @"TGChatUnreadMentionsDidChangeNotification";
 NSString *const TGChatUnreadReactionsDidChangeNotification = @"TGChatUnreadReactionsDidChangeNotification";

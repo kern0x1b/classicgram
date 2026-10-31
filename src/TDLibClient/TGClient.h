@@ -36,7 +36,6 @@ extern NSString *const TGChatUnreadMentionsDidChangeNotification;
 extern NSString *const TGChatUnreadReactionsDidChangeNotification;
 
 extern NSString *const TGFileStateDidChangeNotification;
-extern NSString *const TGFileStateFileIdKey;
 
 extern NSString *const TGChatsDidChangeNotification;
 extern NSString *const TGArchivedChatsDidChangeNotification;

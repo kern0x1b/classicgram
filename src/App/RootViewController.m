@@ -64,13 +64,9 @@ static const NSInteger kRootServiceNotificationAlertTag = 941;
 - (void)viewDidLoad {
 	[super viewDidLoad];
 	__weak typeof(self) weakSelf = self;
-	self.themeObserver = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGThemeChangedNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					[weakSelf applyTheme];
-				}];
+	self.themeObserver = [TGThemeChanged observeOnMainQueue:^{
+		[weakSelf applyTheme];
+	}];
 }
 
 - (void)dealloc {
@@ -252,59 +248,38 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	self.customTabBar.visibleTabs = [TGTabBar defaultVisibleTabs];
 	[self.view insertSubview:self.customTabBar aboveSubview:self.tabBar];
 
-	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
 	__weak typeof(self) weakSelf = self;
-	self.callsTabVisibilityObserverToken = [centre
-		addObserverForName:TGCallsTabVisibilityChangedNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf callsTabVisibilityChanged];
-				}];
-	self.localizationChangedObserverToken = [centre
-		addObserverForName:TGLocalizationDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf localizationChanged];
-				}];
+	self.callsTabVisibilityObserverToken = [TGCallsTabVisibilityChanged observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf callsTabVisibilityChanged];
+	}];
+	self.localizationChangedObserverToken = [TGLocalizationDidChange observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf localizationChanged];
+	}];
 
-	self.freezeStateObserverToken = [centre
-		addObserverForName:TGFreezeStateDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf freezeStateChanged];
-				}];
-	self.ageVerificationParametersObserverToken = [centre
-		addObserverForName:TGAgeVerificationParametersDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf ageVerificationParametersChanged];
-				}];
-	self.termsOfServiceObserverToken = [centre
-		addObserverForName:TGTermsOfServiceDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf termsOfServiceUpdateChanged];
-				}];
+	self.freezeStateObserverToken = [TGFreezeStateDidChange observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf freezeStateChanged];
+	}];
+	self.ageVerificationParametersObserverToken = [TGAgeVerificationParametersDidChange observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf ageVerificationParametersChanged];
+	}];
+	self.termsOfServiceObserverToken = [TGTermsOfServiceDidChange observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf termsOfServiceUpdateChanged];
+	}];
 	self.serviceNotificationObserverToken = [TGServiceNotificationDidArrive
 		observeOnMainQueue:^(TGServiceNotificationDidArrivePayload *payload) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -358,16 +333,12 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	dispatch_async(dispatch_get_main_queue(), ^{
 		[weakSelf restyleDetailNavigationBar];
 	});
-	self.themeChangedForDetailObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGThemeChangedNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf themeChangedForDetail];
-				}];
+	self.themeChangedForDetailObserverToken = [TGThemeChanged observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf themeChangedForDetail];
+	}];
 }
 
 - (void)dealloc {
