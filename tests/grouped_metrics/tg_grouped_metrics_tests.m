@@ -1,5 +1,5 @@
 #import "tg_grouped_metrics_tests.h"
-#import "../../src/Theme/TGGroupedMetrics.h"
+#import "TGGroupedMetrics.h"
 
 TGTestOutcome TGGroupedMetricsTestHeaderAndCommentFollowTheOriginal(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
