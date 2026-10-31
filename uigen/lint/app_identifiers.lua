@@ -12,13 +12,61 @@ function names_app(word)
     return lower:find("telegram", 1, true) ~= nil or lower:find("tdjson", 1, true) ~= nil
 end
 
-function offences(name, text)
+function global_names(line)
+    local names = {}
+    if not line:match("^[%a_]") or line:match("^static") or line:match("^typedef") then
+        return names
+    end
+    local function add(name)
+        if name then
+            names[name] = true
+        end
+    end
+    add(line:match("^[%a_][%w_ \t%*]*[ \t%*]([%a_][%w_]*)%s*%("))
+    if line:find("const", 1, true) then
+        add(line:match("^[^=;%(]*const[^=;%(]*[ \t%*]([%a_][%w_]*)%s*[=;]"))
+    end
+    return names
+end
+
+function app_names(root)
+    local names = {}
+    for _, pattern in ipairs({"**.h", "**.m"}) do
+        local files = os.files(path.join(root, "src", pattern))
+        table.sort(files)
+        for _, file in ipairs(files) do
+            if not file:find("/Resources/", 1, true) then
+                for line in io.lines(file) do
+                    for name in pairs(global_names(line)) do
+                        names[name] = true
+                    end
+                end
+            end
+        end
+    end
+    return names
+end
+
+function defined_in_app(word, app)
+    if app == nil then
+        return false
+    end
+    if app[word] then
+        return true
+    end
+    if word:sub(1, 2) == "UG" and word:sub(3, 3):match("%u") then
+        return app["TG" .. word:sub(3)] == true
+    end
+    return false
+end
+
+function offences(name, text, app)
     local found = {}
     local number = 0
     for line in (text .. "\n"):gmatch("([^\n]*)\n") do
         number = number + 1
         for word in line:gmatch("[%a_][%w_]*") do
-            if names_app(word) then
+            if names_app(word) or defined_in_app(word, app) then
                 table.insert(found, name .. ":" .. number .. ": '" .. word .. "' names the app; uigen must not")
             end
         end
@@ -28,13 +76,14 @@ end
 
 function scan(root)
     local found = {}
+    local app = app_names(root)
     for _, pattern in ipairs({"**.h", "**.m", "**.lua"}) do
         local files = os.files(path.join(root, "uigen", pattern))
         table.sort(files)
         for _, file in ipairs(files) do
             local relative = path.relative(file, root)
             if relative ~= EXEMPT then
-                for _, offence in ipairs(offences(relative, io.readfile(file))) do
+                for _, offence in ipairs(offences(relative, io.readfile(file), app)) do
                     table.insert(found, offence)
                 end
             end
@@ -45,12 +94,20 @@ end
 
 function self_test()
     local failures = 0
-    local function expect(text, count, label)
-        if #offences("case", text) ~= count then
+    local function expect(text, count, label, app)
+        if #offences("case", text, app) ~= count then
             failures = failures + 1
             io.write("FAIL " .. label .. "\n")
         end
     end
+    local function expect_names(line, wanted, label)
+        local names = global_names(line)
+        if (names[wanted] == true) ~= (wanted ~= nil) or (wanted == nil and next(names) ~= nil) then
+            failures = failures + 1
+            io.write("FAIL " .. label .. "\n")
+        end
+    end
+    local app = {TGActionRowHeight = true, kContactRowHeight = true, TGTableScreen = true}
     expect("UGTableScreen UIButton DEBUGGING kUGTable UGtable", 0, "neutral names pass")
     expect("TG", 1, "a bare TG is refused")
     expect("TD", 1, "a bare TD is refused")
@@ -60,6 +117,17 @@ function self_test()
     expect("Telegram", 1, "the word Telegram is refused")
     expect("tdjson", 1, "tdjson is refused")
     expect("TGA TGB", 2, "each offence on a line is counted")
+    expect("UGActionRowHeight()", 1, "a kit name that renames an app function is refused", app)
+    expect("kContactRowHeight", 1, "an app constant with no prefix is refused", app)
+    expect("UGTableRow UGGroupedMetrics kUGTableScreenRowInset", 0, "kit names with no app twin pass", app)
+    expect("UGTableScreen", 1, "a kit class whose app twin exists is refused", app)
+    expect_names("CGFloat TGActionRowHeight(void) {", "TGActionRowHeight", "a function definition names its function")
+    expect_names("const CGFloat kContactRowHeight = 51.0f;", "kContactRowHeight", "a constant definition names its constant")
+    expect_names("extern const CGFloat kContactAvatarCorner;", "kContactAvatarCorner", "an extern constant names its constant")
+    expect_names("- (void)reloadRows {", nil, "a method is not a global")
+    expect_names("static CGFloat TGHidden(void) {", nil, "a static function is not a global")
+    expect_names("typedef NS_ENUM(NSInteger, TGRow) {", nil, "a typedef is not a global")
+    expect_names("\tif (ready) {", nil, "an indented statement is not a global")
     io.write(string.format("uigen app identifiers self-test: %d failure(s)\n", failures))
     return failures
 end

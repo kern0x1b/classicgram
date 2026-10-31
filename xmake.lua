@@ -793,5 +793,6 @@ check("preferences", {"xmake", "lua", "tools/lint/lint.lua", "preferences"}, {"s
 check("guard-device-self-test", {"xmake", "lua", ".claude/hooks/guard-device.lua", "--self-test"}, {".claude/hooks/**.lua"})
 check("uigen-app-identifiers", {"xmake", "lua", "uigen/lint/app_identifiers.lua"}, {"uigen/**.h", "uigen/**.m", "uigen/**.lua"})
 check("uigen-self-test", {"xmake", "lua", "uigen/tests/selftest.lua"}, {"uigen/**.h", "uigen/**.m", "uigen/**.lua"})
+check("uigen-spec-self-test", {"xmake", "lua", "uigen/tests/spec_selftest.lua"}, {"uigen/spec/**.lua", "uigen/tests/**.lua", "uigen/tests/fixtures/**"})
 
 includes("tests")
