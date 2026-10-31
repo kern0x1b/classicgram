@@ -2349,6 +2349,8 @@ int main(void) {
 				TGFlattenMessagesTestSendFailureMessageReturnsNilWhenNothingToReport},
 			{"flatten_messages_quick_reply_carries_the_typed_edit_flag",
 				TGFlattenMessagesTestQuickReplyCarriesTheTypedEditFlag},
+			{"flatten_messages_quick_reply_reads_the_real_shape",
+				TGFlattenMessagesTestQuickReplyReadsTheRealShape},
 			{"flatten_messages_plain_message_carries_no_edit_flag",
 				TGFlattenMessagesTestPlainMessageCarriesNoEditFlag},
 			{"flatten_messages_poll_voter_user_identity",

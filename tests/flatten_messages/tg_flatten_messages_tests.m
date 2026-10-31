@@ -763,6 +763,32 @@ TGTestOutcome TGFlattenMessagesTestNotificationSoundPathIsNilForVideo(void) {
 	return outcome;
 }
 
+TGTestOutcome TGFlattenMessagesTestQuickReplyReadsTheRealShape(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	NSDictionary *real = TDFixtureJSON(@"quickReplyMessage", @{
+		@"id" : @7,
+		@"can_be_edited" : @NO,
+		@"sending_state" : TDFixtureJSON(@"messageSendingStateFailed", @{@"can_retry" : @YES}),
+		@"content" : TDFixtureJSON(@"messageText", @{
+			@"text" : TDFixtureJSON(@"formattedText", @{@"text" : @"hello there"})}),
+	});
+	NSArray *flat = TGFlattenQuickReplyMessages(@{@"messages" : @[real]});
+
+	TGTestExpectEqualInteger(&outcome, (NSInteger)flat.count, 1,
+			"a quickReplyMessage has no chat_id, date or is_outgoing and must still reach the list");
+	TGTestExpectTrue(&outcome, [flat[0][@"text"] isEqualToString:@"hello there"],
+			"the entry's text must be the message's own text");
+	TGTestExpectTrue(&outcome, [flat[0][@"canRetry"] boolValue],
+			"a failed quick reply that TDLib can retry must say so");
+	TGTestExpectTrue(&outcome, ![flat[0][@"canBeEdited"] boolValue],
+			"a quick reply TDLib does not mark editable must not be editable");
+	TGTestExpectEqualLongLong(&outcome, TGQuickReplyMessageOf(flat[0]).identifier, 7,
+			"the typed quick reply must carry its identifier");
+
+	return outcome;
+}
+
 TGTestOutcome TGFlattenMessagesTestQuickReplyCarriesTheTypedEditFlag(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
@@ -778,14 +804,13 @@ TGTestOutcome TGFlattenMessagesTestQuickReplyCarriesTheTypedEditFlag(void) {
 		@"content" : TDFixtureJSON(@"messageText", @{
 			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"two"})}),
 	});
-	NSArray *flat = TGFlattenQuickReplyMessages(@{@"messages" : @[editable, fixed]},
-			TGFlattenMessageFixtureContext());
+	NSArray *flat = TGFlattenQuickReplyMessages(@{@"messages" : @[editable, fixed]});
 
 	TGTestExpectEqualInteger(&outcome, (NSInteger)flat.count, 2,
 			"both quick reply messages must reach the list");
 	TGTestExpectTrue(&outcome, [flat[0][@"canBeEdited"] boolValue],
 			"a quick reply message TDLib marks can_be_edited is editable from the list");
-	TGTestExpectEqualLongLong(&outcome, TGMessageModel(flat[1]).identifier, 2,
+	TGTestExpectEqualLongLong(&outcome, TGQuickReplyMessageOf(flat[1]).identifier, 2,
 			"the edit flag must stay on the message it was read from, in list order");
 	TGTestExpectTrue(&outcome, ![flat[1][@"canBeEdited"] boolValue],
 			"a quick reply message TDLib marks can_be_edited false is not editable");

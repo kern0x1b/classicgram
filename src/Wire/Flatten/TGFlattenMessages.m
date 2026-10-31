@@ -201,27 +201,37 @@ NSArray *TGFlattenPublicForwards(TDPublicForwards *result) {
 	return out;
 }
 
-static NSDictionary *TGFlattenTypedMessage(NSDictionary *m, TDMessage *message, TGFlattenContext *context);
+static NSString *const TGQuickReplyEntryKey = @"quickReply";
 
-NSArray *TGFlattenQuickReplyMessages(NSDictionary *result, TGFlattenContext *context) {
+NSArray *TGFlattenQuickReplyMessages(NSDictionary *result) {
 	NSMutableArray *out = [NSMutableArray array];
 	NSArray *messages = result[@"messages"];
 	if (![messages isKindOfClass:NSArray.class])
 		return out;
 	for (NSDictionary *m in messages) {
-		if (![m isKindOfClass:NSDictionary.class])
-			continue;
-		NSMutableDictionary *asMessage = [m mutableCopy];
-		asMessage[@"@type"] = @"message";
-		NSDictionary *flat = TGFlattenTypedMessage(asMessage, [TDMessage objectWithJSON:asMessage], context);
-		if (!flat)
-			continue;
 		TDQuickReplyMessage *typed = [TDQuickReplyMessage decodeJSON:m source:TGDecodeSourceUpdate];
-		NSMutableDictionary *entry = [flat mutableCopy];
-		entry[@"canBeEdited"] = @(typed.canBeEdited);
-		[out addObject:entry];
+		if (!typed)
+			continue;
+		TDMessageContent *content = typed.content;
+		TDMessageSendingStateFailed *failure = typed.sendingState.kind == TDMessageSendingStateKindMessageSendingStateFailed
+			? (TDMessageSendingStateFailed *)typed.sendingState
+			: nil;
+		NSString *text = TGMediaContentDisappears(content)
+			? (TGDisappearingMediaLabel(content) ?: @"")
+			: (TGMessageContentText(content).text ?: TGMessageContentCaption(content).text ?: @"");
+		[out addObject:@{
+			@"text" : text,
+			@"canBeEdited" : @(typed.canBeEdited),
+			@"canRetry" : @(failure.canRetry),
+			TGQuickReplyEntryKey : typed,
+		}];
 	}
 	return out;
+}
+
+TDQuickReplyMessage *TGQuickReplyMessageOf(NSDictionary *entry) {
+	id typed = [entry isKindOfClass:NSDictionary.class] ? entry[TGQuickReplyEntryKey] : nil;
+	return [typed isKindOfClass:TDQuickReplyMessage.class] ? typed : nil;
 }
 
 static TDFile *TGMessageMainFile(TDMessageContent *content) {
@@ -271,10 +281,7 @@ static TDFile *TGMessageMainFile(TDMessageContent *content) {
 }
 
 NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
-	return TGFlattenTypedMessage(m, [TDMessage decodeJSON:m source:TGDecodeSourceUpdate], context);
-}
-
-static NSDictionary *TGFlattenTypedMessage(NSDictionary *m, TDMessage *message, TGFlattenContext *context) {
+	TDMessage *message = [TDMessage decodeJSON:m source:TGDecodeSourceUpdate];
 	TDFile *mainFile = TGMessageMainFile(message.content);
 	if (mainFile && context.rememberFileState)
 		context.rememberFileState(mainFile);

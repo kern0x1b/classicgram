@@ -24,8 +24,7 @@ and its host test (see Checks) say which new variants no flatten source names.
 ## Strict decoding
 
 Every decodable class has two entry points. `objectWithJSON:` is lenient: a wrong-typed field reads as 0, NO, `@""`
-or nil. Only the runtime's field readers, the quick-reply flatten (TDLib's `quickReplyMessage` has none of the fields a
-`message` needs, so the strict entry would drop every quick reply) and the `TGClient` files still call it.
+or nil. Only the runtime's field readers and the `TGClient` files still call it.
 `objectWithJSON:error:` is strict and
 returns nil with an error for the first problem it finds, so a caller never receives a value that was defaulted
 silently. `decodeJSON:source:` wraps the strict entry point and reports a failure as a `TGDecodeFault`; call sites use
