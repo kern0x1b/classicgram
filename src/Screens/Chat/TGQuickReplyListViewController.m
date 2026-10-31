@@ -56,11 +56,8 @@ static const NSInteger kAddMessageAlertTag = 5;
 							 target:self
 							 action:@selector(addMessageTapped)];
 	if (self.chatId != 0) {
-		UIBarButtonItem *sendItem = [[UIBarButtonItem alloc]
-			initWithTitle:TGStr_MediaPicker_Send()
-					style:UIBarButtonItemStyleDone
-				   target:self
-				   action:@selector(sendTapped)];
+		UIBarButtonItem *sendItem = [TGIcons headerBarButtonItemWithTitle:TGStr_MediaPicker_Send() bold:YES
+				target:self action:@selector(sendTapped)];
 		self.navigationItem.rightBarButtonItems = @[ sendItem, addItem ];
 	} else {
 		self.navigationItem.rightBarButtonItem = addItem;
