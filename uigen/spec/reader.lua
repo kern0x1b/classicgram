@@ -601,6 +601,15 @@ function read_literal_file(file)
     return parse_literal(io.readfile(file), file)
 end
 
+function sorted_keys(map)
+    local keys = {}
+    for key in pairs(map) do
+        table.insert(keys, key)
+    end
+    table.sort(keys)
+    return keys
+end
+
 function plain(value)
     if value.kind == "string" or value.kind == "number" or value.kind == "bool" then
         return value.value
