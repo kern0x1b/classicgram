@@ -4,6 +4,7 @@
 #import "TGChatListId.h"
 #import "TGPlaceholderView.h"
 
+@class TDUpdate;
 @class TGChatListDataSource;
 @class TGAvatarArrivalCoalescer;
 @class TDSession;
@@ -281,7 +282,7 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 - (void)foldersChanged;
 - (BOOL)folderExists:(NSInteger)folderId;
 - (void)installStoryObserver;
-- (void)handleStoryUpdate:(id)update;
+- (void)handleStoryUpdate:(TDUpdate *)update;
 - (NSString *)storyTitleForChat:(int64_t)chatId;
 - (NSNumber *)storyPhotoFileIdForChat:(int64_t)chatId;
 - (void)mergeStoryPosterForChat:(int64_t)chatId attempt:(NSInteger)attempt;

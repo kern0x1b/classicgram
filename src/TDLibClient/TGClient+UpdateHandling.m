@@ -691,7 +691,7 @@ static void TGPostNotificationUpdate(TDUpdate *update) {
 		case TGUpdateGroupStory:
 			[[NSNotificationCenter defaultCenter]
 				postNotificationName:TGStoryUpdateNotification
-							  object:obj];
+							  object:typed];
 			break;
 		case TGUpdateGroupChatAction:
 			[self handleUpdateChatAction:(TDUpdateChatAction *)typed];
@@ -1144,7 +1144,7 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 		remote.isUploadingCompleted) {
 		[[NSNotificationCenter defaultCenter]
 			postNotificationName:TGStoryUpdateNotification
-						  object:update.rawJSON];
+						  object:update];
 	}
 }
 

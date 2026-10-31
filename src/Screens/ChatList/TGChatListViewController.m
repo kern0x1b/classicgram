@@ -306,20 +306,20 @@ static void TGMarkFirstLayoutCommit(void) {
 				}];
 }
 
-- (void)handleStoryUpdate:(id)update {
+- (void)handleStoryUpdate:(TDUpdate *)update {
 	if (self.showsArchive)
 		return;
 
-	NSDictionary *object = TGReplyDictionary(update);
-	NSString *type = TGTDLibTypeOf(object);
+	TDUpdateKind kind = update.kind;
 	int64_t chatId = 0;
-	if ([type isEqualToString:@"updateChatActiveStories"])
-		chatId = [TGReplyDictionary(object[@"active_stories"])[@"chat_id"] longLongValue];
-	else if ([type isEqualToString:@"updateStoryPostSucceeded"] ||
-		[type isEqualToString:@"updateStory"])
-		chatId = [TGReplyDictionary(object[@"story"])[@"poster_chat_id"] longLongValue];
-	else if ([type isEqualToString:@"updateStoryDeleted"])
-		chatId = [object[@"story_poster_chat_id"] longLongValue];
+	if (kind == TDUpdateKindUpdateChatActiveStories)
+		chatId = ((TDUpdateChatActiveStories *)update).activeStories.chatId;
+	else if (kind == TDUpdateKindUpdateStoryPostSucceeded)
+		chatId = ((TDUpdateStoryPostSucceeded *)update).story.posterChatId;
+	else if (kind == TDUpdateKindUpdateStory)
+		chatId = ((TDUpdateStory *)update).story.posterChatId;
+	else if (kind == TDUpdateKindUpdateStoryDeleted)
+		chatId = ((TDUpdateStoryDeleted *)update).storyPosterChatId;
 	if (chatId == 0)
 		return;
 
