@@ -12,6 +12,8 @@ local FIDELITY_WORDS = {
 }
 local SCREEN_PROPS = {title = true, fidelity = true, tableStyle = true, rightItem = true}
 local SECTION_PROPS = {header = true, footer = true, when = true}
+local FLATLIST_PROPS = {data = true, keyExtractor = true}
+local KEY_FORMATS = {text = "%@", int = "%lld", int64 = "%lld"}
 local ROW_PROPS = {
     TextInput = {value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, when = true},
     Cell = {title = true, accessory = true, value = true, detail = true, onValueChange = true, destructive = true, onPress = true, when = true},
@@ -31,9 +33,20 @@ local function lower(word)
     return word:sub(1, 1):lower() .. word:sub(2)
 end
 
+local function type_of(ctype)
+    return type(ctype) == "table" and "NSArray *" or TYPES[ctype]
+end
+
 local function declaration(ctype, name)
-    local base = TYPES[ctype]
+    local base = type_of(ctype)
     return base .. (base:sub(-1) == "*" and "" or " ") .. name
+end
+
+local function attribute_of(ctype)
+    if ctype == "text" or type(ctype) == "table" then
+        return "copy"
+    end
+    return ctype == "object" and "strong" or "assign"
 end
 
 local function entry(object, key)
@@ -95,6 +108,9 @@ end
 
 local function path_expression(node, ctx)
     local parts = node.parts
+    if parts[1] == "item" and #parts == 2 and ctx.item_scope and parts[2] ~= "selected" then
+        return "item." .. parts[2]
+    end
     if parts[1] ~= "dto" or #parts ~= 2 then
         fail(node.text .. " is not in this slice of the emitter")
     end
@@ -249,8 +265,15 @@ local function text_row(ctx, id, props)
     return row
 end
 
+local function text_value(node, ctx, what)
+    if node.kind == "path" then
+        return expression(node, ctx)
+    end
+    return localized(node, what)
+end
+
 local function cell_row(ctx, id, props)
-    local title = localized(required(props, "title", "Cell"), "Cell title")
+    local title = text_value(required(props, "title", "Cell"), ctx, "Cell title")
     if props.accessory and props.accessory.kind == "string" and props.accessory.value == "switch" then
         local value = required(props, "value", "Cell")
         local changed = switch_block(required(props, "onValueChange", "Cell"), ctx)
@@ -276,13 +299,12 @@ local function map_row(ctx, id, props)
     return chain(row, "tappedWith:" .. navigate_block(required(props, "onPress", "Map"), ctx))
 end
 
-local function row_statement(ctx, section, index, child)
+local function row_statement(ctx, section, id, child)
     local allowed = ROW_PROPS[child.name]
     if not allowed then
         fail("<" .. child.name .. "> is not in this slice of the emitter")
     end
     local props = props_of(child, allowed)
-    local id = '@"' .. section .. "_row" .. index .. '"'
     local row
     if child.name == "TextInput" then
         row = text_row(ctx, id, props)
@@ -298,6 +320,26 @@ local function row_statement(ctx, section, index, child)
     return statement
 end
 
+local function flatlist_lines(ctx, section, node, body)
+    local props = props_of(node, FLATLIST_PROPS)
+    local data = required(props, "data", "FlatList")
+    if data.kind ~= "path" or data.parts[1] ~= "dto" or #data.parts ~= 2 or type(ctx.content[data.parts[2]]) ~= "table" then
+        fail("FlatList data is a list of the contract, dto.<list>")
+    end
+    local key = required(props, "keyExtractor", "FlatList")
+    local ktype = key.kind == "string" and ctx.report.item[key.value]
+    if not ktype or not KEY_FORMATS[ktype] then
+        fail("keyExtractor names a text, int or int64 item field")
+    end
+    local cast = ktype == "text" and "" or "(long long)"
+    local identifier = '[NSString stringWithFormat:@"' .. section .. "_" .. KEY_FORMATS[ktype] .. '", ' .. cast .. "item." .. key.value .. "]"
+    body[#body + 1] = "for (id<" .. ctx.name .. "Item> item in content." .. data.parts[2] .. ") {"
+    ctx.item_scope = true
+    body[#body + 1] = "    " .. row_statement(ctx, section, identifier, node.children[1])
+    ctx.item_scope = false
+    body[#body + 1] = "}"
+end
+
 local function section_lines(ctx, node, index, body)
     if node.name ~= "Section" then
         fail("<" .. node.name .. "> is not in this slice of the emitter; a Screen holds Section elements")
@@ -308,7 +350,11 @@ local function section_lines(ctx, node, index, body)
     local footer = props.footer and localized(props.footer, "footer") or "nil"
     body[#body + 1] = "UGTableSection *" .. var .. " = [UGTableSection sectionWithIdentifier:@\"" .. var .. "\" header:" .. header .. " footer:" .. footer .. "];"
     for rowIndex, child in ipairs(node.children) do
-        body[#body + 1] = row_statement(ctx, var, rowIndex, child)
+        if child.name == "FlatList" then
+            flatlist_lines(ctx, var, child, body)
+        else
+            body[#body + 1] = row_statement(ctx, var, '@"' .. var .. "_row" .. rowIndex .. '"', child)
+        end
     end
     local add = "[screen addSection:" .. var .. "];"
     if props.when then
@@ -525,8 +571,7 @@ local function content_header(ctx)
     local lines = {"#import <Foundation/Foundation.h>", "", "@interface " .. ctx.name .. "Content : NSObject", ""}
     for _, field in ipairs(content_fields(ctx)) do
         local ctype = ctx.content[field]
-        local attribute = ctype == "text" and "copy" or ctype == "object" and "strong" or "assign"
-        lines[#lines + 1] = "@property (nonatomic, " .. attribute .. ") " .. declaration(ctype, field) .. ";"
+        lines[#lines + 1] = "@property (nonatomic, " .. attribute_of(ctype) .. ") " .. declaration(ctype, field) .. ";"
     end
     lines[#lines + 1] = ""
     lines[#lines + 1] = "@end"
@@ -612,8 +657,27 @@ local function bridge_members(ctx)
     return members
 end
 
+local function item_protocol(ctx)
+    local lines = {"@protocol " .. ctx.name .. "Item <NSObject>", ""}
+    for _, field in ipairs(sorted_keys(ctx.report.item)) do
+        local ctype = ctx.report.item[field]
+        lines[#lines + 1] = "@property (nonatomic, readonly, " .. attribute_of(ctype) .. ") " .. declaration(ctype, field) .. ";"
+    end
+    lines[#lines + 1] = ""
+    lines[#lines + 1] = "@end"
+    lines[#lines + 1] = ""
+    return lines
+end
+
 local function bridge_file(ctx)
-    local lines = {"#import <Foundation/Foundation.h>", '#import "' .. ctx.name .. 'Content.h"', "", "@protocol " .. ctx.name .. "Bridge <NSObject>", ""}
+    local lines = {"#import <Foundation/Foundation.h>", '#import "' .. ctx.name .. 'Content.h"', ""}
+    if #sorted_keys(ctx.report.item) > 0 then
+        for _, line in ipairs(item_protocol(ctx)) do
+            lines[#lines + 1] = line
+        end
+    end
+    lines[#lines + 1] = "@protocol " .. ctx.name .. "Bridge <NSObject>"
+    lines[#lines + 1] = ""
     for _, member in ipairs(bridge_members(ctx)) do
         lines[#lines + 1] = member
     end

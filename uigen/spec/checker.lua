@@ -16,6 +16,7 @@ local PAYLOADS = {none = true, string = true, bool = true, number = true}
 local CHILDREN = {none = true, elements = true, text = true, template = true}
 local PROP_KINDS = {text = true, bool = true, number = true, string = true, style = true, list = true, object = true, path = true}
 local EVENT_KEYS = {select = true, choose = true, navigate = true, alert = true}
+local ITEM_RESERVED = {id = true, class = true, description = true, hash = true}
 
 function new_report(file)
     return {file = file, errors = {}, delegates = {}, bridges = {}, content = {}, item = {}, actions = {}}
@@ -149,6 +150,8 @@ function read_args(object, contract, report, what)
     for _, arg in ipairs(entry.value.items) do
         if arg.kind ~= "string" or not contract.content[arg.value] then
             complain(report, arg, what .. ".args names content fields, and " .. shown(arg) .. " is not one")
+        elseif type(contract.content[arg.value]) == "table" then
+            complain(report, arg, what .. ".args cannot take the list " .. arg.value)
         else
             table.insert(args, arg.value)
         end
@@ -169,6 +172,9 @@ function check_contract(node, report)
     if map.item then
         local fields = object_of(map.item, report)
         for _, field in ipairs(fields and fields.entries or {}) do
+            if ITEM_RESERVED[field.key] then
+                complain(report, field, "'" .. field.key .. "' is an NSObject name, and an item cannot use it")
+            end
             contract.item[field.key] = field_type(field, report, false)
         end
     end
@@ -251,6 +257,8 @@ function check_contract(node, report)
                     for _, arg in ipairs(value.result.args) do
                         if not contract.content[arg] then
                             complain(report, target, "target " .. target.key .. " result arg " .. arg .. " is not in the contract content")
+                        elseif type(contract.content[arg]) == "table" then
+                            complain(report, target, "target " .. target.key .. " result arg " .. arg .. " is a list")
                         end
                     end
                 end

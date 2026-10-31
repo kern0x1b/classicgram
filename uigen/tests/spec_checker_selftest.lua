@@ -92,7 +92,7 @@ end
 
 local positives = {
     {"generator state is typed", BASE, '<Cell title="x" value={dto.canSave} />'},
-    {"a list row reads the item", '{content: {rows: {list: "item"}}, item: {id: "text"}}', '<FlatList data={dto.rows} keyExtractor="id"><Cell title={item.id} /></FlatList>'},
+    {"a list row reads the item", '{content: {rows: {list: "item"}}, item: {key: "text"}}', '<FlatList data={dto.rows} keyExtractor="key"><Cell title={item.key} /></FlatList>'},
     {"a target result is an object", '{content: {t: "text", sticker: "object"}, targets: {Picker: {class: "P", init: [], params: [], result: {selector: "onPick", args: ["sticker"]}}}}', '<Cell title="x" onPress={{navigate: {to: "Picker", onResult: delegate.pickSticker}}} />'},
     {"a text input returns to the next field", BASE, '<TextInput value={dto.t} onChangeText={delegate.p} returns="next" />'},
 }
@@ -125,7 +125,10 @@ local refusals = {
     {"derived that is not content", '{content: {t: "text"}, derived: {ghost: {bridge: "g"}}}', '<Cell title="x" />', "derived 'ghost' is not in the contract content"},
     {"list without an item", '{content: {rows: {list: "item"}}}', '<Cell title="x" />', "'rows' is a list, and the contract declares no item"},
     {"list that names another type", '{content: {rows: {list: "row"}}, item: {id: "text"}}', '<Cell title="x" />', "a list names the contract item"},
-    {"list in an item", '{content: {rows: {list: "item"}}, item: {id: {list: "item"}}}', '<Cell title="x" />', "'id' is text, bool, int, int64, double or object"},
+    {"list in an item", '{content: {rows: {list: "item"}}, item: {key: {list: "item"}}}', '<Cell title="x" />', "'key' is text, bool, int, int64, double or object"},
+    {"item field named id", '{content: {rows: {list: "item"}}, item: {id: "text"}}', '<FlatList data={dto.rows} keyExtractor="id"><Cell title={item.id} /></FlatList>', "'id' is an NSObject name, and an item cannot use it"},
+    {"a list as a save arg", '{content: {rows: {list: "item"}}, item: {key: "text"}, save: {bridge: "put", args: ["rows"]}}', '<Cell title="x" />', "save.args cannot take the list rows"},
+    {"a list as a result arg", '{content: {rows: {list: "item"}}, item: {key: "text"}, targets: {Picker: {class: "P", init: [], params: [], result: {selector: "onPick", args: ["rows"]}}}}', '<Cell title="x" onPress={{navigate: {to: "Picker", onResult: delegate.p}}} />', "result arg rows is a list"},
     {"object derived", '{content: {blob: "object"}, derived: {blob: {bridge: "blobValue"}}}', '<Cell title="x" />', "derived 'blob' returns text, bool or a number, not an object"},
     {"a result arg outside the content", '{content: {t: "text"}, targets: {Picker: {class: "P", init: [], params: [], result: {selector: "onPick", args: ["x"]}}}}', '<Cell title="x" onPress={{navigate: {to: "Picker", onResult: delegate.p}}} />', "result arg x is not in the contract content"},
     {"one delegate, a string and a result", '{content: {t: "text"}, targets: {Picker: {class: "P", init: [], params: [], result: {selector: "onPick", args: ["t"]}}}}', '<TextInput value={dto.t} onChangeText={delegate.p} /><Cell title="x" onPress={{navigate: {to: "Picker", onResult: delegate.p}}} />', "delegate.p is used with payloads string and result"},

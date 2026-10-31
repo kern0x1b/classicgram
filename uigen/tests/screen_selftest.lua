@@ -161,6 +161,41 @@ expect_has(start_page_files["UGBusinessStartPageController.m"], " alloc] init];"
 expect_has(start_page_files["UGBusinessStartPageController.m"], "stickerPicker.onPicked = ^(id sticker) {", "a picked sticker is typed by the target's result")
 expect_has(start_page_files["UGBusinessStartPageController.m"], 'header:UGStr_Business_Intro_IntroTitlePlaceholder() footer:nil]', "a section header is a localized key")
 
+local list_text = [[
+import type { ScreenContract } from "uigen";
+import { Screen, Section, Cell, FlatList } from "uigen";
+
+export const contract: ScreenContract = {
+  content: {rows: {list: "item"}},
+  item: {key: "text", title: "text", userId: "int64", flag: "bool"},
+  load: {bridge: "loadWithCompletion", failed: {toast: {key: "Toast.CouldNotLoadBusinessSettings"}}},
+  save: {bridge: "saveRows", args: [], success: {pop: true}, failure: {toast: {key: "Toast.CouldNotSaveBusinessLocation"}}},
+};
+
+export default (
+  <Screen title={{key: "Business.Location"}} tableStyle="grouped" fidelity="settings_grouped_reload">
+    <Section>
+      <FlatList data={dto.rows} keyExtractor="userId">
+        <Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />
+      </FlatList>
+    </Section>
+  </Screen>
+);
+]]
+local list_report, list_emit = check_and_emit(list_text)
+expect(#list_report.errors == 0, "a list spec passes the checker", table.concat(list_report.errors, "; "))
+local list_files = list_emit()
+expect_has(list_files["UGBusinessLocationBridge.h"], "@protocol UGBusinessLocationItem <NSObject>", "a list's items are a typed protocol in the bridge header")
+expect_has(list_files["UGBusinessLocationBridge.h"], "@property (nonatomic, readonly, assign) long long userId;", "an int64 item field is a readonly property")
+expect_has(list_files["UGBusinessLocationBridge.h"], "@property (nonatomic, readonly, copy) NSString *title;", "a text item field is a readonly copy property")
+expect_has(list_files["UGBusinessLocationContent.h"], "@property (nonatomic, copy) NSArray *rows;", "a list content field is an NSArray")
+expect_has(list_files["UGBusinessLocationController.m"], "for (id<UGBusinessLocationItem> item in content.rows) {", "a FlatList loops over the content list")
+expect_has(list_files["UGBusinessLocationController.m"], '[NSString stringWithFormat:@"section1_%lld", (long long)item.userId]', "each row is identified by its item key")
+expect_has(list_files["UGBusinessLocationController.m"], "title:item.title detail:item.key action:^{ [weakSelf.bridge tapRow]; [weakSelf refreshScreen]; }]];", "a list row reads its item fields")
+
+local bad_key_report, bad_key_emit = check_and_emit(replace(list_text, 'keyExtractor="userId"', 'keyExtractor="flag"'))
+expect(#bad_key_report.errors == 0 and refused(bad_key_emit), "a keyExtractor that is a bool is refused by the emitter")
+
 io.write(string.format("screen self-test: %d checks, %d failures\n", checks, failures))
 if failures > 0 then
     raise("screen self-test failed")
