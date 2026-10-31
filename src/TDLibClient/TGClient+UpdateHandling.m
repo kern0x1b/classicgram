@@ -456,29 +456,21 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 			[self handleUpdateMessageInteractionInfo:(TDUpdateMessageInteractionInfo *)typed];
 			break;
 		case TGUpdateGroupMessageIsPinned:
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGChatPinnedMessagesDidChangeNotification
-							  object:@(TGChatIdOfChatUpdate(typed))];
+			[TGChatPinnedMessagesDidChange postObject:@(TGChatIdOfChatUpdate(typed))];
 			break;
 		case TGUpdateGroupUnreadMentions: {
 			[self applyChatUpdate:typed];
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGChatUnreadMentionsDidChangeNotification
-							  object:@(TGChatIdOfChatUpdate(typed))];
+			[TGChatUnreadMentionsDidChange postObject:@(TGChatIdOfChatUpdate(typed))];
 			break;
 		}
 		case TGUpdateGroupUnreadReactions: {
 			[self applyChatUpdate:typed];
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGChatUnreadReactionsDidChangeNotification
-							  object:@(TGChatIdOfChatUpdate(typed))];
+			[TGChatUnreadReactionsDidChange postObject:@(TGChatIdOfChatUpdate(typed))];
 			break;
 		}
 		case TGUpdateGroupMessageAutoDeleteTime: {
 			[self applyChatUpdate:typed];
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGChatMessageAutoDeleteTimeDidChangeNotification
-							  object:@(TGChatIdOfChatUpdate(typed))];
+			[TGChatMessageAutoDeleteTimeDidChange postObject:@(TGChatIdOfChatUpdate(typed))];
 			break;
 		}
 		case TGUpdateGroupOnlineMemberCount: {
@@ -498,9 +490,7 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 			break;
 		case TGUpdateGroupChatBackground:
 			[self applyChatUpdate:typed];
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGChatBackgroundDidChangeNotification
-							  object:@(TGChatIdOfChatUpdate(typed))];
+			[TGChatBackgroundDidChange postObject:@(TGChatIdOfChatUpdate(typed))];
 			break;
 		case TGUpdateGroupDefaultBackground: {
 			TDUpdateDefaultBackground *update = (TDUpdateDefaultBackground *)typed;
@@ -510,16 +500,12 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 				BOOL isPhoto = background.type.kind == TDBackgroundTypeKindBackgroundTypeWallpaper;
 				[TGTheme shared].defaultBackgroundId = isPhoto ? TGASBackgroundIdentifier(background) : nil;
 			}
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGChatBackgroundDidChangeNotification
-							  object:nil];
+			[TGChatBackgroundDidChange postObject:nil];
 			break;
 		}
 		case TGUpdateGroupChatTheme:
 			[self applyChatUpdate:typed];
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGChatThemeDidChangeNotification
-							  object:@(TGChatIdOfChatUpdate(typed))];
+			[TGChatThemeDidChange postObject:@(TGChatIdOfChatUpdate(typed))];
 			break;
 		case TGUpdateGroupChatMessageSender: {
 			[self applyChatUpdate:typed];
@@ -533,9 +519,7 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 		}
 		case TGUpdateGroupChatHasScheduledMessages:
 			[self applyChatUpdate:typed];
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGChatHasScheduledMessagesDidChangeNotification
-							  object:@(TGChatIdOfChatUpdate(typed))];
+			[TGChatHasScheduledMessagesDidChange postObject:@(TGChatIdOfChatUpdate(typed))];
 			break;
 		case TGUpdateGroupInstalledStickerSets: {
 			NSString *stickerType = obj[@"sticker_type"][@"@type"];
@@ -556,26 +540,18 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 		case TGUpdateGroupRecentStickers:
 			if (((TDUpdateRecentStickers *)typed).isAttached)
 				break;
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGRecentStickersDidChangeNotification
-							  object:nil];
+			[TGRecentStickersDidChange postObject:nil];
 			break;
 		case TGUpdateGroupFavoriteStickers:
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGFavoriteStickersDidChangeNotification
-							  object:nil];
+			[TGFavoriteStickersDidChange postObject:nil];
 			break;
 		case TGUpdateGroupSavedAnimations:
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGSavedAnimationsDidChangeNotification
-							  object:nil];
+			[TGSavedAnimationsDidChange postObject:nil];
 			break;
 		case TGUpdateGroupSecretChat: {
 			TDSecretChat *secretChat = ((TDUpdateSecretChat *)typed).secretChat;
 			if (secretChat)
-				[[NSNotificationCenter defaultCenter]
-					postNotificationName:TGSecretChatStateDidChangeNotification
-								  object:@(secretChat.identifier)];
+				[TGSecretChatStateDidChange postObject:@(secretChat.identifier)];
 			break;
 		}
 		case TGUpdateGroupAvailableMessageEffects: {
@@ -603,9 +579,7 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 				[styles addObject:@{@"name" : name, @"title" : title}];
 			}
 			self.textCompositionStyles = styles;
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGAiWritingStylesDidChangeNotification
-							  object:nil];
+			[TGAiWritingStylesDidChange postObject:nil];
 			break;
 		}
 		case TGUpdateGroupChatMember: {
@@ -619,20 +593,14 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 			int64_t permsChatId = TGChatIdOfChatUpdate(typed);
 			[self applyChatUpdate:typed];
 			if (permsChatId)
-				[[NSNotificationCenter defaultCenter]
-					postNotificationName:TGChatPermissionsDidChangeNotification
-								  object:@(permsChatId)];
+				[TGChatPermissionsDidChange postObject:@(permsChatId)];
 			break;
 		}
 		case TGUpdateGroupBasicGroup:
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGChatPermissionsDidChangeNotification
-							  object:nil];
+			[TGChatPermissionsDidChange postObject:nil];
 			break;
 		case TGUpdateGroupSupergroup:
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGChatPermissionsDidChangeNotification
-							  object:nil];
+			[TGChatPermissionsDidChange postObject:nil];
 			[self handleUpdateSupergroup:(TDUpdateSupergroup *)typed];
 			break;
 		case TGUpdateGroupForumTopicInfo: {
@@ -677,17 +645,13 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 			TDGroupCall *groupCall = ((TDUpdateGroupCall *)typed).groupCall;
 			int32_t groupCallId = groupCall.identifier;
 			if (groupCallId)
-				[[NSNotificationCenter defaultCenter]
-					postNotificationName:TGGroupCallDidChangeNotification
-								  object:@(groupCallId)];
+				[TGGroupCallDidChange postObject:@(groupCallId)];
 			break;
 		}
 		case TGUpdateGroupGroupCallParticipant: {
 			int32_t groupCallId = ((TDUpdateGroupCallParticipant *)typed).groupCallId;
 			if (groupCallId)
-				[[NSNotificationCenter defaultCenter]
-					postNotificationName:TGGroupCallDidChangeNotification
-								  object:@(groupCallId)];
+				[TGGroupCallDidChange postObject:@(groupCallId)];
 			break;
 		}
 		case TGUpdateGroupFileDownloads:
@@ -697,9 +661,7 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 			[self handleUpdateFile:(TDUpdateFile *)typed];
 			break;
 		case TGUpdateGroupStory:
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGStoryUpdateNotification
-							  object:typed];
+			[TGStoryUpdate postObject:typed];
 			break;
 		case TGUpdateGroupChatAction:
 			[self handleUpdateChatAction:(TDUpdateChatAction *)typed];
@@ -879,13 +841,9 @@ static NSInteger TGOptionIntegerValue(TDOptionValue *value) {
 		else if (TGChatIsSecret(info))
 			peerUserId = [self secretChatUserIdForChat:chatId];
 		if (peerUserId) {
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGUserBlockedStateDidChangeNotification
-							  object:@(peerUserId)];
+			[TGUserBlockedStateDidChange postObject:@(peerUserId)];
 		} else if (TGChatIsGroup(info)) {
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGUserBlockedStateDidChangeNotification
-							  object:@(chatId)];
+			[TGUserBlockedStateDidChange postObject:@(chatId)];
 		}
 		return;
 	}
@@ -895,9 +853,7 @@ static NSInteger TGOptionIntegerValue(TDOptionValue *value) {
 			return;
 		TDChatType *chatType = chat.type;
 		if ([chatType isKindOfClass:[TDChatTypeSupergroup class]]) {
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGUserBlockedStateDidChangeNotification
-							  object:@(chatId)];
+			[TGUserBlockedStateDidChange postObject:@(chatId)];
 			return;
 		}
 		int64_t peerUserId = 0;
@@ -909,9 +865,7 @@ static NSInteger TGOptionIntegerValue(TDOptionValue *value) {
 			return;
 		if (!peerUserId)
 			return;
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGUserBlockedStateDidChangeNotification
-						  object:@(peerUserId)];
+		[TGUserBlockedStateDidChange postObject:@(peerUserId)];
 	}];
 }
 
@@ -939,9 +893,7 @@ static NSInteger TGOptionIntegerValue(TDOptionValue *value) {
 						userInfo:@{@"userId" : @(update.user.identifier)}];
 	}
 	if (contactStatusChanged)
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGContactsDidChangeNotification
-						  object:nil];
+		[TGContactsDidChange postObject:nil];
 }
 
 - (void)handleUpdateUserFullInfo:(TDUpdateUserFullInfo *)update {
@@ -961,9 +913,7 @@ static NSInteger TGOptionIntegerValue(TDOptionValue *value) {
 		@"reactions" : [TGClient reactionSummaryFromChips:chips],
 		@"views" : @(update.interactionInfo.viewCount),
 	};
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGMessageInteractionInfoDidChangeNotification
-					  object:payload];
+	[TGMessageInteractionInfoDidChange postObject:payload];
 }
 
 - (void)handleUpdateNewMessage:(TDUpdateNewMessage *)update {
@@ -1157,9 +1107,7 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 	TDRemoteFile *remote = file.remote;
 	if (remote.isUploadingActive ||
 		remote.isUploadingCompleted) {
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGStoryUpdateNotification
-						  object:update];
+		[TGStoryUpdate postObject:update];
 	}
 }
 
@@ -1438,9 +1386,7 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 		[self migrateLegacyAutoDownloadMirror];
 		[self loadAutosaveSettingsDefaults];
 		[self applyPersistedCachePolicyIfDueWithCompletion:nil];
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGContactsDidChangeNotification
-						  object:nil];
+		[TGContactsDidChange postObject:nil];
 	}
 	if (s == TGAuthStateWaitPhoneNumber || s == TGAuthStateLoggingOut ||
 		s == TGAuthStateWaitRegistration) {
