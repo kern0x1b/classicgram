@@ -2,7 +2,7 @@ local reader = import("spec.reader", {rootdir = path.join(os.scriptdir(), "..")}
 local plain = reader.plain
 local sorted_keys = reader.sorted_keys
 
-local TYPES = {text = "NSString *", bool = "BOOL", int = "NSInteger", int64 = "long long", double = "double"}
+local TYPES = {text = "NSString *", bool = "BOOL", int = "NSInteger", int64 = "long long", double = "double", object = "id"}
 local TABLE_STYLES = {grouped = "UGTableStyleGrouped", plain = "UGTableStylePlain"}
 local FIDELITY_WORDS = {
     separator = {system = true, grouped = true, none = true},
@@ -13,7 +13,7 @@ local FIDELITY_WORDS = {
 local SCREEN_PROPS = {title = true, fidelity = true, tableStyle = true, rightItem = true}
 local SECTION_PROPS = {footer = true, when = true}
 local ROW_PROPS = {
-    TextInput = {value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, when = true},
+    TextInput = {value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, when = true},
     Cell = {title = true, accessory = true, value = true, onValueChange = true, destructive = true, onPress = true, when = true},
     Map = {height = true, latitude = true, longitude = true, onPress = true, when = true},
 }
@@ -238,6 +238,14 @@ local function text_row(ctx, id, props)
         end
         row = chain(row, "fillingRow")
     end
+    if props.returns then
+        if props.returns.kind ~= "string" or (props.returns.value ~= "next" and props.returns.value ~= "done") then
+            fail("returns is next or done")
+        end
+        if props.returns.value == "next" then
+            row = chain(row, "returningToNext")
+        end
+    end
     return row
 end
 
@@ -436,6 +444,14 @@ local function load_method(ctx)
     return table.concat(lines, "\n")
 end
 
+local function result_message(name, args)
+    local parts = {}
+    for index, arg in ipairs(args) do
+        parts[index] = (index == 1 and name or arg) .. ":" .. arg
+    end
+    return "[weakSelf.bridge " .. (#parts > 0 and table.concat(parts, " ") or name) .. "]"
+end
+
 local function open_method(ctx, name, navigate)
     local target = ctx.contract.targets[name]
     local given = {}
@@ -461,17 +477,16 @@ local function open_method(ctx, name, navigate)
         fail("navigate to '" .. name .. "' needs onResult: delegate.<name>")
     end
     local bridge_name, payload = delegate_info(onResult, ctx)
-    if payload ~= "object" then
-        fail("onResult takes an object payload")
+    if payload ~= "result" then
+        fail("onResult names a bridge method for a target's result")
     end
-    local block_params, values = {}, {}
+    local block_params = {}
     for _, arg in ipairs(target.result.args) do
         local ctype = ctx.content[arg]
         if not ctype then
             fail("result arg " .. arg .. " is not in the contract content")
         end
         block_params[#block_params + 1] = declaration(ctype, arg)
-        values[#values + 1] = '@"' .. arg .. '": ' .. (ctype == "text" and arg or "@(" .. arg .. ")")
     end
     local lines = {"- (void)open" .. cap(name) .. " {"}
     if #keywords > 0 then
@@ -481,7 +496,7 @@ local function open_method(ctx, name, navigate)
     local variable = lower(name)
     lines[#lines + 1] = "\t" .. target.class .. " *" .. variable .. " = [[" .. target.class .. " alloc] " .. table.concat(keywords, " ") .. "];"
     lines[#lines + 1] = "\t" .. variable .. "." .. target.result.selector .. " = ^(" .. table.concat(block_params, ", ") .. ") {"
-    lines[#lines + 1] = "\t\t[weakSelf.bridge " .. bridge_name .. ":@{" .. table.concat(values, ", ") .. "}];"
+    lines[#lines + 1] = "\t\t" .. result_message(bridge_name, target.result.args) .. ";"
     lines[#lines + 1] = "\t\t[weakSelf refreshScreen];"
     lines[#lines + 1] = "\t};"
     lines[#lines + 1] = "\t[self.navigationController pushViewController:" .. variable .. " animated:YES];"
@@ -503,7 +518,7 @@ local function content_header(ctx)
     local lines = {"#import <Foundation/Foundation.h>", "", "@interface " .. ctx.name .. "Content : NSObject", ""}
     for _, field in ipairs(content_fields(ctx)) do
         local ctype = ctx.content[field]
-        local attribute = ctype == "text" and "copy" or "assign"
+        local attribute = ctype == "text" and "copy" or ctype == "object" and "strong" or "assign"
         lines[#lines + 1] = "@property (nonatomic, " .. attribute .. ") " .. declaration(ctype, field) .. ";"
     end
     lines[#lines + 1] = ""
@@ -551,6 +566,17 @@ local function message(bridge, values, extra)
     return table.concat(out)
 end
 
+local function result_parts(ctx, name, args)
+    local parts = {}
+    for index, arg in ipairs(args) do
+        parts[index] = {label = index == 1 and name or arg, type = TYPES[ctx.content[arg]], name = arg}
+    end
+    if #parts == 0 then
+        parts[1] = {label = name}
+    end
+    return parts
+end
+
 local function bridge_members(ctx)
     local members = {"- (" .. ctx.name .. "Content *)content;"}
     for _, bridge in ipairs(ctx.report.bridges) do
@@ -563,12 +589,15 @@ local function bridge_members(ctx)
         end
     end
     for _, name in ipairs(sorted_keys(ctx.report.delegates)) do
-        local payload = ctx.report.delegates[name].payload
+        local delegate = ctx.report.delegates[name]
+        local payload = delegate.payload
         if payload == "none" then
             members[#members + 1] = "- (void)" .. name .. ";"
-        elseif payload == "string" or payload == "bool" or payload == "object" then
-            local ptype = payload == "string" and "NSString *" or payload == "bool" and "BOOL" or "NSDictionary *"
+        elseif payload == "string" or payload == "bool" then
+            local ptype = payload == "string" and "NSString *" or "BOOL"
             members[#members + 1] = "- (void)" .. selector({{label = name, type = ptype, name = "value"}}) .. ";"
+        elseif payload == "result" then
+            members[#members + 1] = "- (void)" .. selector(result_parts(ctx, name, delegate.args)) .. ";"
         else
             fail("delegate." .. name .. " takes a " .. payload .. " payload, which the bridge does not carry")
         end

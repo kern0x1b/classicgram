@@ -50,6 +50,7 @@
         "maxLength": "number",
         "multiline": "bool",
         "fill": "bool",
+        "returns": "enum:next|done",
         "onChangeText": "event:string"
       }
     },

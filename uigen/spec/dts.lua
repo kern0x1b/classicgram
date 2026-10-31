@@ -3,7 +3,8 @@ local sorted_keys = reader.sorted_keys
 
 local TS_CONTENT = {text = "string", bool = "boolean", int = "number", int64 = "number", double = "number"}
 local TS_PROP = {text = "TextValue", bool = "boolean", number = "number", string = "string", path = "string", style = "StyleValue", list = "ReadonlyArray<unknown>", object = "Record<string, unknown>"}
-local TS_PAYLOAD = {none = "", string = "payload: string", bool = "payload: boolean", number = "payload: number", object = "payload: Record<string, unknown>"}
+local TS_PAYLOAD = {none = "", string = "payload: string", bool = "payload: boolean", number = "payload: number"}
+local TS_RESULT = {text = "string", bool = "boolean", int = "number", int64 = "number", double = "number", object = "unknown"}
 
 function ts_prop(ptype)
     if ptype:sub(1, 5) == "enum:" then
@@ -99,8 +100,16 @@ function emit_screen(report, screen)
         members[bridge.name] = bridge.name .. "(" .. table.concat(params, ", ") .. "): " .. returns .. ";"
     end
     for _, name in ipairs(sorted_keys(report.delegates)) do
-        local payload = TS_PAYLOAD[report.delegates[name].payload]
-        members[name] = name .. "(" .. payload .. "): void;"
+        local delegate = report.delegates[name]
+        local params = {}
+        if delegate.payload == "result" then
+            for index, arg in ipairs(delegate.args) do
+                params[index] = arg .. ": " .. TS_RESULT[report.content[arg]]
+            end
+        else
+            params[1] = TS_PAYLOAD[delegate.payload]
+        end
+        members[name] = name .. "(" .. table.concat(params, ", ") .. "): void;"
     end
     line("export interface " .. screen .. "Bridge {")
     for _, name in ipairs(sorted_keys(members)) do

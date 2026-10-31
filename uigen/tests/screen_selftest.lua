@@ -74,7 +74,7 @@ expect_has(bridge_h, "- (BOOL)deleteRowShownWithAddressText:(NSString *)addressT
 expect_has(bridge_h, "- (void)setAddressText:(NSString *)value;", "the text delegate takes a string")
 expect_has(bridge_h, "- (void)setPointOff;", "the off delegate takes no payload")
 expect_has(bridge_h, "- (void)clearLocation;", "the destructive delegate takes no payload")
-expect_has(bridge_h, "- (void)pickedLocation:(NSDictionary *)value;", "the navigation result takes a dictionary")
+expect_has(bridge_h, "- (void)pickedLocation:(double)latitude longitude:(double)longitude;", "the navigation result is typed by the target's fields")
 
 expect_has(controller_h, "@interface UGBusinessLocationController : UGTableScreenController", "the controller is a table screen controller")
 expect_has(controller_h, "- (instancetype)initWithBridge:(id<UGBusinessLocationBridge>)bridge;", "the controller is built on the bridge")
@@ -106,7 +106,7 @@ expect_has(controller_m, "[strongSelf.screen finishRequestWithSuccess:error == n
 expect_has(controller_m, "- (void)openLocationPicker {", "the picker opens from its own method")
 expect_has(controller_m, "AcmeLocationPickerViewController *locationPicker = [[AcmeLocationPickerViewController alloc] initWithHasPoint:content.hasPoint latitude:content.latitude longitude:content.longitude];", "the picker is built from the contract init")
 expect_has(controller_m, "locationPicker.onPicked = ^(double latitude, double longitude) {", "the picker result block takes the declared args")
-expect_has(controller_m, '[weakSelf.bridge pickedLocation:@{@"latitude": @(latitude), @"longitude": @(longitude)}];', "the picker result goes to the bridge")
+expect_has(controller_m, '[weakSelf.bridge pickedLocation:latitude longitude:longitude];', "the picker result goes to the bridge")
 expect_has(controller_m, "[self.navigationController pushViewController:locationPicker animated:YES];", "the picker is pushed")
 
 for name, text in pairs(files) do
@@ -142,6 +142,13 @@ expect(#failure_report.errors == 0 and refused(failure_emit), "a save failure wi
 
 local image_report, image_emit = variant('<Section footer={{key: "BusinessLocationSetup.Text"}}>', '<Section footer={{key: "BusinessLocationSetup.Text"}}><Image source="x" />')
 expect(#image_report.errors == 0 and refused(image_emit), "an element outside the table rows is refused by the emitter")
+
+local returns_report, returns_emit = variant("maxLength={96} fill />", 'maxLength={96} fill returns="next" />')
+expect(#returns_report.errors == 0, "a next return key passes the checker", table.concat(returns_report.errors, "; "))
+expect_has(returns_emit()["UGBusinessLocationController.m"], "returningToNext]", "a next return key is a row property")
+
+local bad_returns_report = variant("maxLength={96} fill />", 'maxLength={96} fill returns="later" />')
+expect(#bad_returns_report.errors > 0, "an unknown return key is a checker error")
 
 io.write(string.format("screen self-test: %d checks, %d failures\n", checks, failures))
 if failures > 0 then

@@ -71,10 +71,10 @@
 	_longitude = 0;
 }
 
-- (void)pickedLocation:(NSDictionary *)value {
+- (void)pickedLocation:(double)latitude longitude:(double)longitude {
 	_hasPoint = YES;
-	_latitude = [value[@"latitude"] doubleValue];
-	_longitude = [value[@"longitude"] doubleValue];
+	_latitude = latitude;
+	_longitude = longitude;
 }
 
 @end

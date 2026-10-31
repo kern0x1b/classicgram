@@ -58,7 +58,8 @@ if fixture then
     expect(#fixture.errors == 0, "the business location fixture has no errors", table.concat(fixture.errors, "; "))
     expect(fixture.delegates.setAddressText and fixture.delegates.setAddressText.payload == "string", "setAddressText takes a string")
     expect(fixture.delegates.setPointOff and fixture.delegates.setPointOff.payload == "none", "setPointOff takes nothing")
-    expect(fixture.delegates.pickedLocation and fixture.delegates.pickedLocation.payload == "object", "pickedLocation takes an object")
+    expect(fixture.delegates.pickedLocation and fixture.delegates.pickedLocation.payload == "result", "pickedLocation takes a target's result")
+    expect(fixture.delegates.pickedLocation and table.concat(fixture.delegates.pickedLocation.args, ",") == "latitude,longitude", "pickedLocation takes the result's fields, typed")
     expect(fixture.delegates.clearLocation and fixture.delegates.clearLocation.payload == "none", "clearLocation takes nothing")
     local bridges = {}
     for _, bridge in ipairs(fixture.bridges) do
@@ -82,7 +83,7 @@ if fixture then
         "deleteRowShownWithAddressText(addressText: string, hasPoint: boolean): boolean;",
         "setAddressText(payload: string): void;",
         "setPointOff(): void;",
-        "pickedLocation(payload: Record<string, unknown>): void;",
+        "pickedLocation(latitude: number, longitude: number): void;",
         "clearLocation(): void;",
     }) do
         expect(screen_dts:find(expected, 1, true) ~= nil, "the screen declares " .. expected)
@@ -92,6 +93,8 @@ end
 local positives = {
     {"generator state is typed", BASE, '<Cell title="x" value={dto.canSave} />'},
     {"a list row reads the item", '{content: {rows: {list: "item"}}, item: {id: "text"}}', '<FlatList data={dto.rows} keyExtractor="id"><Cell title={item.id} /></FlatList>'},
+    {"a target result is an object", '{content: {t: "text", sticker: "object"}, targets: {Picker: {class: "P", init: [], params: [], result: {selector: "onPick", args: ["sticker"]}}}}', '<Cell title="x" onPress={{navigate: {to: "Picker", onResult: delegate.pickSticker}}} />'},
+    {"a text input returns to the next field", BASE, '<TextInput value={dto.t} onChangeText={delegate.p} returns="next" />'},
 }
 
 local refusals = {
@@ -122,8 +125,11 @@ local refusals = {
     {"derived that is not content", '{content: {t: "text"}, derived: {ghost: {bridge: "g"}}}', '<Cell title="x" />', "derived 'ghost' is not in the contract content"},
     {"list without an item", '{content: {rows: {list: "item"}}}', '<Cell title="x" />', "'rows' is a list, and the contract declares no item"},
     {"list that names another type", '{content: {rows: {list: "row"}}, item: {id: "text"}}', '<Cell title="x" />', "a list names the contract item"},
-    {"list in an item", '{content: {rows: {list: "item"}}, item: {id: {list: "item"}}}', '<Cell title="x" />', "'id' is text, bool, int, int64 or double"},
-    {"object content", '{content: {blob: "object"}}', '<Cell title="x" />', "'blob' is text, bool, int, int64, double or"},
+    {"list in an item", '{content: {rows: {list: "item"}}, item: {id: {list: "item"}}}', '<Cell title="x" />', "'id' is text, bool, int, int64, double or object"},
+    {"object derived", '{content: {blob: "object"}, derived: {blob: {bridge: "blobValue"}}}', '<Cell title="x" />', "derived 'blob' returns text, bool or a number, not an object"},
+    {"a result arg outside the content", '{content: {t: "text"}, targets: {Picker: {class: "P", init: [], params: [], result: {selector: "onPick", args: ["x"]}}}}', '<Cell title="x" onPress={{navigate: {to: "Picker", onResult: delegate.p}}} />', "result arg x is not in the contract content"},
+    {"one delegate, a string and a result", '{content: {t: "text"}, targets: {Picker: {class: "P", init: [], params: [], result: {selector: "onPick", args: ["t"]}}}}', '<TextInput value={dto.t} onChangeText={delegate.p} /><Cell title="x" onPress={{navigate: {to: "Picker", onResult: delegate.p}}} />', "delegate.p is used with payloads string and result"},
+    {"returns is next or done", BASE, '<TextInput value={dto.t} onChangeText={delegate.p} returns="later" />', "returns"},
 }
 
 for _, case in ipairs(positives) do

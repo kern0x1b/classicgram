@@ -3,7 +3,7 @@ local styles = import("styles", {rootdir = os.scriptdir()})
 local sorted_keys = reader.sorted_keys
 local plain = reader.plain
 
-local CONTENT_TYPES = {text = true, bool = true, int = true, int64 = true, double = true}
+local CONTENT_TYPES = {text = true, bool = true, int = true, int64 = true, double = true, object = true}
 local NUMERIC = {int = true, int64 = true, double = true}
 local CONTRACT_KEYS = {content = true, item = true, load = true, save = true, derived = true, choices = true, targets = true}
 local TARGET_KEYS = {class = true, init = true, params = true, result = true}
@@ -12,7 +12,7 @@ local LOAD_KEYS = {bridge = true, failed = true}
 local SAVE_KEYS = {bridge = true, args = true, guard = true, success = true, failure = true}
 local DERIVED_KEYS = {bridge = true, args = true}
 local GENERATED = {canSave = "bool", loading = "bool", loaded = "bool", failed = "bool"}
-local PAYLOADS = {none = true, string = true, bool = true, number = true, object = true}
+local PAYLOADS = {none = true, string = true, bool = true, number = true}
 local CHILDREN = {none = true, elements = true, text = true, template = true}
 local PROP_KINDS = {text = true, bool = true, number = true, string = true, style = true, list = true, object = true, path = true}
 local EVENT_KEYS = {select = true, choose = true, navigate = true, alert = true}
@@ -114,7 +114,7 @@ function field_type(entry, report, allow_list)
         complain(report, value.entries[1], "a list names the contract item: {list: \"item\"}")
         return nil
     end
-    local allowed = allow_list and "text, bool, int, int64, double or {list: \"item\"}" or "text, bool, int, int64 or double"
+    local allowed = allow_list and "text, bool, int, int64, double, object or {list: \"item\"}" or "text, bool, int, int64, double or object"
     complain(report, entry, "'" .. entry.key .. "' is " .. allowed)
     return nil
 end
@@ -213,6 +213,8 @@ function check_contract(node, report)
                 complain(report, field, what .. " is not in the contract content")
             elseif type(ftype) == "table" then
                 complain(report, field, what .. " returns text, bool or a number, not a list")
+            elseif ftype == "object" then
+                complain(report, field, what .. " returns text, bool or a number, not an object")
             end
             local bridge_fields = object_of(field, report)
             if bridge_fields then
@@ -243,6 +245,14 @@ function check_contract(node, report)
                     complain(report, target, "target " .. target.key .. " needs class, init, params and result")
                 elseif #value.init ~= #value.params then
                     complain(report, target, "target " .. target.key .. " has " .. #value.init .. " init keywords and " .. #value.params .. " params")
+                elseif type(value.result.selector) ~= "string" or type(value.result.args) ~= "table" then
+                    complain(report, target, "target " .. target.key .. " result needs selector and args")
+                else
+                    for _, arg in ipairs(value.result.args) do
+                        if not contract.content[arg] then
+                            complain(report, target, "target " .. target.key .. " result arg " .. arg .. " is not in the contract content")
+                        end
+                    end
                 end
                 contract.targets[target.key] = value
             end
@@ -310,14 +320,17 @@ function resolve(path, ctx)
     return root == "styles" and "style" or "token"
 end
 
-function record_delegate(ctx, name, payload, at)
+function record_delegate(ctx, name, payload, at, args)
+    args = args or {}
+    local signature = payload .. ":" .. table.concat(args, ",")
     local known = ctx.report.delegates[name]
-    if known and known.payload ~= payload then
-        complain(ctx.report, at, "delegate." .. name .. " is used with payloads " .. known.payload .. " and " .. payload)
+    if known and known.signature ~= signature then
+        local detail = known.payload ~= payload and ("payloads " .. known.payload .. " and " .. payload) or "different result fields"
+        complain(ctx.report, at, "delegate." .. name .. " is used with " .. detail)
         return
     end
     if not known then
-        ctx.report.delegates[name] = {payload = payload, line = at.line, col = at.col}
+        ctx.report.delegates[name] = {payload = payload, args = args, signature = signature, line = at.line, col = at.col}
     end
 end
 
@@ -333,7 +346,7 @@ function check_any(value, ctx, key)
     elseif value.kind == "path" then
         local kind, detail = resolve(value, ctx)
         if kind == "delegate" then
-            record_delegate(ctx, detail, key == "onResult" and "object" or "none", value)
+            record_delegate(ctx, detail, "none", value)
         end
     end
 end
@@ -378,8 +391,8 @@ function check_event_object(value, ctx)
                 end
                 if kind ~= "delegate" then
                     complain(report, field, "onResult names a delegate method")
-                else
-                    record_delegate(ctx, name, "object", field.value)
+                elseif target then
+                    record_delegate(ctx, name, "result", field.value, target.result.args)
                 end
             elseif field.key ~= "to" and field.key ~= "params" then
                 complain(report, field, "navigate has no key '" .. field.key .. "'")
