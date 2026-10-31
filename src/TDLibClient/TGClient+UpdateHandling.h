@@ -3,9 +3,14 @@
 
 @class TDAuthorizationState;
 @class TDUpdate;
+@class TDUpdateChatBlockList;
 @class TDUpdateChatFolders;
 @class TDUpdateConnectionState;
+@class TDUpdateDeleteMessages;
+@class TDUpdateNewMessage;
+@class TDUpdatePoll;
 @class TDUpdateSupergroupFullInfo;
+@class TDUpdateUserFullInfo;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -19,14 +24,14 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)handleUpdateOption:(NSDictionary *)obj;
 - (void)handleMeUser:(NSDictionary *)obj;
 - (void)handleUpdateUser:(NSDictionary *)obj;
-- (void)handleUpdateUserFullInfo:(NSDictionary *)obj;
-- (void)handleUpdateChatBlockList:(NSDictionary *)obj;
+- (void)handleUpdateUserFullInfo:(TDUpdateUserFullInfo *)update;
+- (void)handleUpdateChatBlockList:(TDUpdateChatBlockList *)update;
 - (void)handleUpdateMessageInteractionInfo:(NSDictionary *)obj;
-- (void)handleUpdateNewMessage:(NSDictionary *)obj;
-- (void)handleUpdateMessageSent:(NSDictionary *)obj;
+- (void)handleUpdateNewMessage:(TDUpdateNewMessage *)update;
+- (void)handleUpdateMessageSent:(TDUpdate *)update;
 - (void)handleUpdateMessageContent:(NSDictionary *)obj;
-- (void)handleUpdateDeleteMessages:(NSDictionary *)obj;
-- (void)handleUpdatePoll:(NSDictionary *)obj;
+- (void)handleUpdateDeleteMessages:(TDUpdateDeleteMessages *)update;
+- (void)handleUpdatePoll:(TDUpdatePoll *)update;
 - (void)handleUpdateDownloads:(NSDictionary *)obj;
 - (void)handleUpdateConnectionState:(TDUpdateConnectionState *)update;
 - (NSDictionary *)knownStateOfFile:(long long)fileId;

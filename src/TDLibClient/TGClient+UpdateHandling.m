@@ -412,22 +412,22 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			[self handleUpdateUser:obj];
 			break;
 		case TGUpdateGroupUserFullInfo:
-			[self handleUpdateUserFullInfo:obj];
+			[self handleUpdateUserFullInfo:(TDUpdateUserFullInfo *)typed];
 			break;
 		case TGUpdateGroupContactCloseBirthdays:
 			[self handleUpdateContactCloseBirthdays:(TDUpdateContactCloseBirthdays *)typed];
 			break;
 		case TGUpdateGroupNewMessage:
-			[self handleUpdateNewMessage:obj];
+			[self handleUpdateNewMessage:(TDUpdateNewMessage *)typed];
 			break;
 		case TGUpdateGroupMessageContent:
 			[self handleUpdateMessageContent:obj];
 			break;
 		case TGUpdateGroupMessageSendResult:
-			[self handleUpdateMessageSent:obj];
+			[self handleUpdateMessageSent:typed];
 			break;
 		case TGUpdateGroupDeleteMessages:
-			[self handleUpdateDeleteMessages:obj];
+			[self handleUpdateDeleteMessages:(TDUpdateDeleteMessages *)typed];
 			break;
 		case TGUpdateGroupNewChat: {
 			TDChat *chat = ((TDUpdateNewChat *)typed).chat;
@@ -439,7 +439,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			[self applyChatUpdate:typed];
 			break;
 		case TGUpdateGroupPoll:
-			[self handleUpdatePoll:obj];
+			[self handleUpdatePoll:(TDUpdatePoll *)typed];
 			break;
 		case TGUpdateGroupMessageInteractionInfo:
 			[self handleUpdateMessageInteractionInfo:obj];
@@ -483,7 +483,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 		}
 		case TGUpdateGroupBlockList:
 			[self applyChatUpdate:typed];
-			[self handleUpdateChatBlockList:obj];
+			[self handleUpdateChatBlockList:(TDUpdateChatBlockList *)typed];
 			break;
 		case TGUpdateGroupChatBackground:
 			[self applyChatUpdate:typed];
@@ -851,8 +851,8 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 					userInfo:@{TGClientFloodWaitSecondsKey : @(seconds)}];
 }
 
-- (void)handleUpdateChatBlockList:(NSDictionary *)obj {
-	int64_t chatId = [obj[@"chat_id"] longLongValue];
+- (void)handleUpdateChatBlockList:(TDUpdateChatBlockList *)update {
+	int64_t chatId = update.chatId;
 	if (!chatId)
 		return;
 
@@ -933,10 +933,8 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 						  object:nil];
 }
 
-- (void)handleUpdateUserFullInfo:(NSDictionary *)obj {
-	NSNumber *userId = obj[@"user_id"];
-	if (![userId isKindOfClass:NSNumber.class])
-		return;
+- (void)handleUpdateUserFullInfo:(TDUpdateUserFullInfo *)update {
+	NSNumber *userId = @(update.userId);
 	[[NSNotificationCenter defaultCenter]
 		postNotificationName:TGUserProfileDidChangeNotification
 					  object:self
@@ -961,18 +959,25 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 					  object:payload];
 }
 
-- (void)handleUpdateNewMessage:(NSDictionary *)obj {
-	NSDictionary *m = obj[@"message"];
-	if (m)
-		TGPostMessageChange(self, [m[@"chat_id"] longLongValue], [TGClient presentationOfMessage:[TDMessage objectWithJSON:m]], 0);
+- (void)handleUpdateNewMessage:(TDUpdateNewMessage *)update {
+	TDMessage *message = update.message;
+	if (message)
+		TGPostMessageChange(self, message.chatId, [TGClient presentationOfMessage:message], 0);
 }
 
-- (void)handleUpdateMessageSent:(NSDictionary *)obj {
-	NSDictionary *m = obj[@"message"];
-	int64_t oldId = [obj[@"old_message_id"] longLongValue];
-	if (!m)
+- (void)handleUpdateMessageSent:(TDUpdate *)update {
+	TDMessage *message = nil;
+	int64_t oldId = 0;
+	if (update.kind == TDUpdateKindUpdateMessageSendFailed) {
+		message = ((TDUpdateMessageSendFailed *)update).message;
+		oldId = ((TDUpdateMessageSendFailed *)update).oldMessageId;
+	} else {
+		message = ((TDUpdateMessageSendSucceeded *)update).message;
+		oldId = ((TDUpdateMessageSendSucceeded *)update).oldMessageId;
+	}
+	if (!message)
 		return;
-	TGPostMessageChange(self, [m[@"chat_id"] longLongValue], [TGClient presentationOfMessage:[TDMessage objectWithJSON:m]], oldId);
+	TGPostMessageChange(self, message.chatId, [TGClient presentationOfMessage:message], oldId);
 }
 
 - (void)handleUpdateMessageContent:(NSDictionary *)obj {
@@ -997,8 +1002,8 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 	}];
 }
 
-- (void)handleUpdatePoll:(NSDictionary *)obj {
-	TDPoll *poll = [TDPoll objectWithJSON:obj[@"poll"]];
+- (void)handleUpdatePoll:(TDUpdatePoll *)update {
+	TDPoll *poll = update.poll;
 	if (!poll.identifier)
 		return;
 	[[NSNotificationCenter defaultCenter]
@@ -1007,10 +1012,10 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 					userInfo:@{TGPollDataKey : poll}];
 }
 
-- (void)handleUpdateDeleteMessages:(NSDictionary *)obj {
-	if ([obj[@"is_permanent"] boolValue]) {
-		int64_t chatId = [obj[@"chat_id"] longLongValue];
-		for (NSNumber *mid in obj[@"message_ids"])
+- (void)handleUpdateDeleteMessages:(TDUpdateDeleteMessages *)update {
+	if (update.isPermanent) {
+		int64_t chatId = update.chatId;
+		for (NSNumber *mid in update.messageIds)
 			TGPostMessageChange(self, chatId, nil, [mid longLongValue]);
 	}
 }
