@@ -1,4 +1,5 @@
 #import "tg_storage_clearing_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Utilities/TGStorageClearing.h"
 #import "TDStorageStatistics.h"
 #import "TDError.h"
@@ -8,42 +9,38 @@
 TGTestOutcome TGStorageClearingTestFreedBytesSumsEveryFileTypeAcrossEveryChat(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDStorageStatistics *statistics = [TDStorageStatistics objectWithJSON:@{
-		@"@type" : @"storageStatistics",
+	TDStorageStatistics *statistics = [TDStorageStatistics objectWithJSON:TDFixtureJSON(@"storageStatistics", @{
 		@"size" : @(15000),
 		@"count" : @(15),
 		@"by_chat" : @[
-			@{
-				@"@type" : @"storageStatisticsByChat",
+			TDFixtureJSON(@"storageStatisticsByChat", @{
 				@"chat_id" : @"1",
 				@"size" : @(3000),
 				@"count" : @(4),
 				@"by_file_type" : @[
-					@{@"@type" : @"storageStatisticsByFileType", @"file_type" : @{@"@type" : @"fileTypePhoto"}, @"size" : @(1000), @"count" : @(2)},
-					@{@"@type" : @"storageStatisticsByFileType", @"file_type" : @{@"@type" : @"fileTypeVideo"}, @"size" : @(2000), @"count" : @(1)},
+					TDFixtureJSON(@"storageStatisticsByFileType", @{ @"file_type" : TDFixtureJSON(@"fileTypePhoto", @{}), @"size" : @(1000), @"count" : @(2)}),
+					TDFixtureJSON(@"storageStatisticsByFileType", @{ @"file_type" : TDFixtureJSON(@"fileTypeVideo", @{}), @"size" : @(2000), @"count" : @(1)}),
 				],
-			},
-			@{
-				@"@type" : @"storageStatisticsByChat",
+			}),
+			TDFixtureJSON(@"storageStatisticsByChat", @{
 				@"chat_id" : @"2",
 				@"size" : @(3000),
 				@"count" : @(3),
 				@"by_file_type" : @[
-					@{@"@type" : @"storageStatisticsByFileType", @"file_type" : @{@"@type" : @"fileTypeDocument"}, @"size" : @(3000), @"count" : @(3)},
+					TDFixtureJSON(@"storageStatisticsByFileType", @{ @"file_type" : TDFixtureJSON(@"fileTypeDocument", @{}), @"size" : @(3000), @"count" : @(3)}),
 				],
-			},
-			@{
-				@"@type" : @"storageStatisticsByChat",
+			}),
+			TDFixtureJSON(@"storageStatisticsByChat", @{
 				@"chat_id" : @"3",
 				@"size" : @(9000),
 				@"count" : @(8),
 				@"by_file_type" : @[
-					@{@"@type" : @"storageStatisticsByFileType", @"file_type" : @{@"@type" : @"fileTypeAudio"}, @"size" : @(4000), @"count" : @(1)},
-					@{@"@type" : @"storageStatisticsByFileType", @"file_type" : @{@"@type" : @"fileTypeSticker"}, @"size" : @(5000), @"count" : @(7)},
+					TDFixtureJSON(@"storageStatisticsByFileType", @{ @"file_type" : TDFixtureJSON(@"fileTypeAudio", @{}), @"size" : @(4000), @"count" : @(1)}),
+					TDFixtureJSON(@"storageStatisticsByFileType", @{ @"file_type" : TDFixtureJSON(@"fileTypeSticker", @{}), @"size" : @(5000), @"count" : @(7)}),
 				],
-			},
+			}),
 		],
-	}];
+	})];
 
 	TGTestExpectEqualLongLong(&outcome, TGStorageFreedBytes(statistics), 15000,
 			"the freed byte total must sum every by_file_type entry across every by_chat entry");
@@ -54,12 +51,11 @@ TGTestOutcome TGStorageClearingTestFreedBytesSumsEveryFileTypeAcrossEveryChat(vo
 TGTestOutcome TGStorageClearingTestFreedBytesIsZeroWithoutChats(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDStorageStatistics *statistics = [TDStorageStatistics objectWithJSON:@{
-		@"@type" : @"storageStatistics",
+	TDStorageStatistics *statistics = [TDStorageStatistics objectWithJSON:TDFixtureJSON(@"storageStatistics", @{
 		@"size" : @(0),
 		@"count" : @(0),
 		@"by_chat" : @[],
-	}];
+	})];
 
 	TGTestExpectEqualLongLong(&outcome, TGStorageFreedBytes(statistics), 0,
 			"a clear that removed nothing reports a statistics list with no chats, which frees zero bytes");
@@ -121,7 +117,7 @@ TGTestOutcome TGStorageClearingTestAllFileTypesAddsTheFourCacheOnlyTypes(void) {
 TGTestOutcome TGStorageClearingTestAFailedClearIsNeverNothingToClear(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDError *error = [TDError objectWithJSON:@{@"@type" : @"error", @"code" : @(400), @"message" : @"Bad Request"}];
+	TDError *error = [TDError objectWithJSON:TDFixtureJSON(@"error", @{ @"code" : @(400), @"message" : @"Bad Request"})];
 	NSString *failure = TGFriendlyErrorText(error.message, TGStr_Error_RequestDidNotFinish());
 
 	TGTestExpectTrue(&outcome, [TGStorageClearResultText(0, error) isEqualToString:failure],

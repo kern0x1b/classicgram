@@ -1,4 +1,5 @@
 #import "TDChat.h"
+#import "TDFixtures.h"
 #import "tg_flatten_message_fixture.h"
 #import "TGFlattenValues.h"
 #import "TDLib.h"
@@ -9,18 +10,18 @@
 static NSDictionary *TGFlattenMessageFixtureContent(NSDictionary *flat) {
 	NSMutableDictionary *content = [@{@"@type" : flat[@"kind"] ?: @"messageText"} mutableCopy];
 	if ([flat[@"kind"] isEqualToString:@"messagePhoto"])
-		content[@"photo"] = @{@"@type" : @"photo", @"sizes" : @[@{@"@type" : @"photoSize", @"type" : @"m",
-			@"photo" : @{@"@type" : @"file", @"id" : flat[@"photoId"] ?: @0},
-			@"width" : flat[@"photoWidth"] ?: @0, @"height" : flat[@"photoHeight"] ?: @0}]};
+		content[@"photo"] = TDFixtureJSON(@"photo", @{ @"sizes" : @[TDFixtureJSON(@"photoSize", @{ @"type" : @"m",
+			@"photo" : TDFixtureJSON(@"file", @{ @"id" : flat[@"photoId"] ?: @0}),
+			@"width" : flat[@"photoWidth"] ?: @0, @"height" : flat[@"photoHeight"] ?: @0})]});
 	if ([flat[@"kind"] isEqualToString:@"messageLiveLocation"]) {
-		content[@"location"] = @{@"@type" : @"liveLocation", @"live_period" : flat[@"livePeriod"] ?: @0};
+		content[@"location"] = TDFixtureJSON(@"liveLocation", @{ @"live_period" : flat[@"livePeriod"] ?: @0});
 		content[@"expires_in"] = flat[@"expiresIn"] ?: @0;
 	}
 	if ([flat[@"text"] isKindOfClass:NSString.class])
-		content[@"text"] = @{@"@type" : @"formattedText", @"text" : flat[@"text"], @"entities" : @[]};
+		content[@"text"] = TDFixtureJSON(@"formattedText", @{ @"text" : flat[@"text"], @"entities" : @[]});
 	NSString *caption = flat[@"captionText"] ?: flat[@"caption"];
 	if (caption)
-		content[@"caption"] = @{@"@type" : @"formattedText", @"text" : caption, @"entities" : @[]};
+		content[@"caption"] = TDFixtureJSON(@"formattedText", @{ @"text" : caption, @"entities" : @[]});
 	content[@"show_caption_above_media"] = flat[@"captionAboveMedia"] ?: @NO;
 	return content;
 }
@@ -35,15 +36,14 @@ NSDictionary *TGFlattenMessageFixtureWithTypedMessage(NSDictionary *flat) {
 	if (flat[TGMessageModelKey])
 		return flat;
 	NSMutableDictionary *withTyped = [flat mutableCopy];
-	withTyped[TGMessageModelKey] = [TDMessage objectWithJSON:@{
-		@"@type" : @"message",
+	withTyped[TGMessageModelKey] = [TDMessage objectWithJSON:TDFixtureJSON(@"message", @{
 		@"id" : flat[@"id"] ?: @0,
 		@"is_outgoing" : flat[@"outgoing"] ?: @NO,
 		@"is_channel_post" : flat[@"channelPost"] ?: @NO,
 		@"via_bot_user_id" : flat[@"viaBotId"] ?: @0,
 		@"date" : flat[@"date"] ?: @0,
 		@"content" : TGFlattenMessageFixtureContent(flat),
-	}];
+	})];
 	return withTyped;
 }
 
@@ -71,18 +71,18 @@ TGFlattenContext *TGFlattenMessageFixtureContext(void) {
 	context.myUserId = 1001;
 	context.ignoresSensitiveContentRestrictions = NO;
 	context.chatsById = @{
-		@2001 : [TDChat objectWithJSON:@{@"@type" : @"chat",
+		@2001 : [TDChat objectWithJSON:TDFixtureJSON(@"chat", @{
 			@"id" : @2001,
 			@"title" : @"Test Group",
-			@"type" : @{@"@type" : @"chatTypeBasicGroup", @"basic_group_id" : @1}}],
-		@3001 : [TDChat objectWithJSON:@{@"@type" : @"chat",
+			@"type" : TDFixtureJSON(@"chatTypeBasicGroup", @{ @"basic_group_id" : @1})})],
+		@3001 : [TDChat objectWithJSON:TDFixtureJSON(@"chat", @{
 			@"id" : @3001,
 			@"title" : @"News Channel",
-			@"type" : @{@"@type" : @"chatTypeSupergroup", @"supergroup_id" : @3, @"is_channel" : @YES}}],
-		@4001 : [TDChat objectWithJSON:@{@"@type" : @"chat",
+			@"type" : TDFixtureJSON(@"chatTypeSupergroup", @{ @"supergroup_id" : @3, @"is_channel" : @YES})})],
+		@4001 : [TDChat objectWithJSON:TDFixtureJSON(@"chat", @{
 			@"id" : @4001,
 			@"title" : @"Secret Peer",
-			@"type" : @{@"@type" : @"chatTypeSecret", @"secret_chat_id" : @4, @"user_id" : @5}}],
+			@"type" : TDFixtureJSON(@"chatTypeSecret", @{ @"secret_chat_id" : @4, @"user_id" : @5})})],
 	};
 	context.userName = ^NSString *(int64_t userId) {
 		if (userId == 1001)

@@ -1,4 +1,5 @@
 #import "TDChat.h"
+#import "TDFixtures.h"
 #import "tg_account_manager_tests.h"
 #import "../support/tg_account_manager_testing.h"
 #import "../support/tg_client_test_double.h"
@@ -215,20 +216,20 @@ TGTestOutcome TGAccountManagerTestRememberCurrentAccountSumsUnreadExcludingMuted
 	TGClient *client = TGTestInstallFakeClient();
 	client.me = @{@"id" : @7};
 	client.chats = @[
-		[TDChat objectWithJSON:@{@"@type" : @"chat",
+		[TDChat objectWithJSON:TDFixtureJSON(@"chat", @{
 			@"id" : @1,
 			@"unread_count" : @3,
-			@"notification_settings" : @{@"@type" : @"chatNotificationSettings", @"use_default_mute_for" : @NO, @"mute_for" : @0}}],
-		[TDChat objectWithJSON:@{@"@type" : @"chat",
+			@"notification_settings" : TDFixtureJSON(@"chatNotificationSettings", @{ @"use_default_mute_for" : @NO, @"mute_for" : @0})})],
+		[TDChat objectWithJSON:TDFixtureJSON(@"chat", @{
 			@"id" : @2,
 			@"unread_count" : @2,
-			@"notification_settings" : @{@"@type" : @"chatNotificationSettings", @"use_default_mute_for" : @NO, @"mute_for" : @3600}}],
+			@"notification_settings" : TDFixtureJSON(@"chatNotificationSettings", @{ @"use_default_mute_for" : @NO, @"mute_for" : @3600})})],
 	];
 	client.archivedChats = @[
-		[TDChat objectWithJSON:@{@"@type" : @"chat",
+		[TDChat objectWithJSON:TDFixtureJSON(@"chat", @{
 			@"id" : @3,
 			@"unread_count" : @1,
-			@"notification_settings" : @{@"@type" : @"chatNotificationSettings", @"use_default_mute_for" : @NO, @"mute_for" : @0}}],
+			@"notification_settings" : TDFixtureJSON(@"chatNotificationSettings", @{ @"use_default_mute_for" : @NO, @"mute_for" : @0})})],
 	];
 	client.authState = TGAuthStateReady;
 

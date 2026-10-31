@@ -1,11 +1,12 @@
 #import "tg_owned_set_page_merge_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Screens/Stickers/TGOwnedSetPageMerge.h"
 #import "TDLib.h"
 
 static TDStickerSetInfo *TGOwnedSetPageMergeTestSet(int64_t identifier, NSString *title) {
-	return [TDStickerSetInfo objectWithJSON:@{@"@type" : @"stickerSetInfo",
+	return [TDStickerSetInfo objectWithJSON:TDFixtureJSON(@"stickerSetInfo", @{
 		@"id" : @(identifier),
-		@"title" : title}];
+		@"title" : title})];
 }
 
 TGTestOutcome TGOwnedSetPageMergeTestAppendsAndDeduplicates(void) {

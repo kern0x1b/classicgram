@@ -1,4 +1,5 @@
 #import "tg_screen_schema_web_browser_tests.h"
+#import "TDFixtures.h"
 #import <Foundation/Foundation.h>
 #import "TGTableRow.h"
 #import "TGTableScreen.h"
@@ -74,7 +75,7 @@ static NSString *const kTGScreenSchemaWebBrowserLinksFooter = @"Links you tap in
 @end
 
 static TDWebDomainException *TGWebBrowserTestException(NSString *domain, NSString *url) {
-	NSMutableDictionary *json = [@{@"@type" : @"webDomainException", @"title" : @""} mutableCopy];
+	NSMutableDictionary *json = [TDFixtureJSON(@"webDomainException", @{ @"title" : @""}) mutableCopy];
 	if (domain)
 		json[@"domain"] = domain;
 	if (url)

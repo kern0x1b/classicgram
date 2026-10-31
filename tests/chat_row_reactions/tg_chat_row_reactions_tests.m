@@ -1,4 +1,5 @@
 #import "tg_chat_row_reactions_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Wire/Flatten/TGFlattenContext.h"
 #import "../../src/Wire/Flatten/TGFlattenMessages.h"
 #import "../../src/Wire/Message/TGMessagePresentation.h"
@@ -18,35 +19,31 @@
 @end
 
 static NSDictionary *TGChatRowReactionsMessage(void) {
-	return @{
-		@"@type" : @"message",
+	return TDFixtureJSON(@"message", @{
 		@"id" : @5000000008,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000007,
-		@"content" : @{
-			@"@type" : @"messageText",
-			@"text" : @{@"@type" : @"formattedText", @"text" : @"nice", @"entities" : @[]},
-		},
-		@"interaction_info" : @{
-			@"@type" : @"messageInteractionInfo",
+		@"content" : TDFixtureJSON(@"messageText", @{
+			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"nice", @"entities" : @[]}),
+		}),
+		@"interaction_info" : TDFixtureJSON(@"messageInteractionInfo", @{
 			@"view_count" : @0,
-			@"reactions" : @{
-				@"@type" : @"messageReactions",
+			@"reactions" : TDFixtureJSON(@"messageReactions", @{
 				@"reactions" : @[
-					@{@"@type" : @"messageReaction",
-						@"type" : @{@"@type" : @"reactionTypeEmoji", @"emoji" : @"\U0001F44D"},
+					TDFixtureJSON(@"messageReaction", @{
+						@"type" : TDFixtureJSON(@"reactionTypeEmoji", @{ @"emoji" : @"\U0001F44D"}),
 						@"total_count" : @3,
-						@"is_chosen" : @YES},
-					@{@"@type" : @"messageReaction",
-						@"type" : @{@"@type" : @"reactionTypeEmoji", @"emoji" : @"\U00002764"},
+						@"is_chosen" : @YES}),
+					TDFixtureJSON(@"messageReaction", @{
+						@"type" : TDFixtureJSON(@"reactionTypeEmoji", @{ @"emoji" : @"\U00002764"}),
 						@"total_count" : @1,
-						@"is_chosen" : @NO},
+						@"is_chosen" : @NO}),
 				],
-			},
-		},
-	};
+			}),
+		}),
+	});
 }
 
 static TGFlattenContext *TGChatRowReactionsContext(void) {

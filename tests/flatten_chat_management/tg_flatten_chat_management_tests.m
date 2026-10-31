@@ -1,4 +1,5 @@
 #import "tg_flatten_chat_management_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Wire/Flatten/TGFlattenChatManagement.h"
 #import "../../src/TDLibClient/TGChatManagementDerivation.h"
 #import "../../src/Wire/TD/TDObject.h"
@@ -11,7 +12,7 @@
 #include "TGChatEventCoverageRows.inc"
 
 static TDChatAdministratorRights *TGFlattenChatManagementTestRights(NSDictionary *fields) {
-	NSMutableDictionary *json = [@{@"@type" : @"chatAdministratorRights"} mutableCopy];
+	NSMutableDictionary *json = [TDFixtureJSON(@"chatAdministratorRights", @{}) mutableCopy];
 	[json addEntriesFromDictionary:fields];
 	return (TDChatAdministratorRights *)[TDObject objectWithJSON:json];
 }
@@ -74,10 +75,9 @@ TGTestOutcome TGFlattenChatManagementTestRightsOwnerIsEveryFlagButHasNoRightsObj
 TGTestOutcome TGFlattenChatManagementTestRightsAdministratorExposesItsRightsObject(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDChatMemberStatus *admin = (TDChatMemberStatus *)[TDObject objectWithJSON:@{
-		@"@type" : @"chatMemberStatusAdministrator",
-		@"rights" : @{@"@type" : @"chatAdministratorRights", @"can_pin_messages" : @YES, @"can_invite_users" : @YES},
-	}];
+	TDChatMemberStatus *admin = (TDChatMemberStatus *)[TDObject objectWithJSON:TDFixtureJSON(@"chatMemberStatusAdministrator", @{
+		@"rights" : TDFixtureJSON(@"chatAdministratorRights", @{ @"can_pin_messages" : @YES, @"can_invite_users" : @YES}),
+	})];
 	TGTestExpectTrue(&outcome, !TGChatMemberIsOwner(admin), "an administrator must not be reported as the owner");
 	TGTestExpectTrue(&outcome, TGChatMemberIsAdministrator(admin), "an administrator must be reported as an administrator");
 	TGTestExpectTrue(&outcome, TGChatMemberIsMember(admin), "an administrator must also be reported as a member");
@@ -132,24 +132,19 @@ TGTestOutcome TGFlattenChatManagementTestSlowModeSecondsLeftRoundsUpAndClamps(vo
 }
 
 static TDChatEventAction *TGFlattenChatManagementTestPromotion(NSDictionary *oldRights, NSDictionary *newRights) {
-	NSDictionary *oldStatus = @{
-		@"@type" : @"chatMemberStatusAdministrator",
-		@"custom_title" : @"",
+	NSDictionary *oldStatus = TDFixtureJSON(@"chatMemberStatusAdministrator", @{
 		@"can_be_edited" : @YES,
 		@"rights" : TGFlattenChatManagementTestRights(oldRights).rawJSON,
-	};
-	NSDictionary *newStatus = @{
-		@"@type" : @"chatMemberStatusAdministrator",
-		@"custom_title" : @"",
+	});
+	NSDictionary *newStatus = TDFixtureJSON(@"chatMemberStatusAdministrator", @{
 		@"can_be_edited" : @YES,
 		@"rights" : TGFlattenChatManagementTestRights(newRights).rawJSON,
-	};
-	return (TDChatEventAction *)[TDObject objectWithJSON:@{
-		@"@type" : @"chatEventMemberPromoted",
+	});
+	return (TDChatEventAction *)[TDObject objectWithJSON:TDFixtureJSON(@"chatEventMemberPromoted", @{
 		@"user_id" : @7,
 		@"old_status" : oldStatus,
 		@"new_status" : newStatus,
-	}];
+	})];
 }
 
 TGTestOutcome TGFlattenChatManagementTestEventLogCountsOnlyRightsThatActuallyChanged(void) {

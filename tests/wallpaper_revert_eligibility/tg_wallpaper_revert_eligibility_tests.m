@@ -1,4 +1,5 @@
 #import "tg_wallpaper_revert_eligibility_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Screens/Chat/TGWallpaperRevertEligibility.h"
 #import "../../src/Wire/Message/TGMessageModel.h"
 #import "../support/tg_flatten_message_fixture.h"
@@ -6,19 +7,16 @@
 
 static NSDictionary *TGWallpaperRevertEligibilityTestMessage(BOOL outgoing, BOOL onlyForSelf,
 		long long oldBackgroundMessageId, long long backgroundId) {
-	TDMessage *model = [TDMessage objectWithJSON:@{
+	TDMessage *model = [TDMessage objectWithJSON:TDFixtureJSON(@"message", @{
 		@"is_outgoing" : @(outgoing),
-		@"@type" : @"message",
-		@"content" : @{
-			@"@type" : @"messageChatSetBackground",
+		@"content" : TDFixtureJSON(@"messageChatSetBackground", @{
 			@"old_background_message_id" : [@(oldBackgroundMessageId) stringValue],
 			@"only_for_self" : @(onlyForSelf),
-			@"background" : @{
-				@"@type" : @"chatBackground",
-				@"background" : @{@"@type" : @"background", @"id" : [@(backgroundId) stringValue]},
-			},
-		},
-	}];
+			@"background" : TDFixtureJSON(@"chatBackground", @{
+				@"background" : TDFixtureJSON(@"background", @{ @"id" : [@(backgroundId) stringValue]}),
+			}),
+		}),
+	})];
 	return @{
 		TGMessageModelKey : model,
 	};

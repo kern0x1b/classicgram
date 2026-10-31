@@ -1,17 +1,16 @@
 #import "tg_typed_files_tests.h"
+#import "TDFixtures.h"
 #import "TDFile.h"
 #import "TDFileType.h"
 #import "TDLocalFile.h"
 #import "TDRemoteFile.h"
 
 static TDFile *TGTypedFilesFixture(void) {
-	return [TDFile objectWithJSON:@{
-		@"@type" : @"file",
+	return [TDFile objectWithJSON:TDFixtureJSON(@"file", @{
 		@"id" : @7,
 		@"size" : @100,
 		@"expected_size" : @100,
-		@"local" : @{
-			@"@type" : @"localFile",
+		@"local" : TDFixtureJSON(@"localFile", @{
 			@"path" : @"/tmp/a.jpg",
 			@"can_be_downloaded" : @YES,
 			@"can_be_deleted" : @YES,
@@ -20,16 +19,15 @@ static TDFile *TGTypedFilesFixture(void) {
 			@"download_offset" : @0,
 			@"downloaded_prefix_size" : @100,
 			@"downloaded_size" : @100,
-		},
-		@"remote" : @{
-			@"@type" : @"remoteFile",
+		}),
+		@"remote" : TDFixtureJSON(@"remoteFile", @{
 			@"id" : @"remote-7",
 			@"unique_id" : @"unique-7",
 			@"is_uploading_active" : @NO,
 			@"is_uploading_completed" : @YES,
 			@"uploaded_size" : @100,
-		},
-	}];
+		}),
+	})];
 }
 
 TGTestOutcome TGTypedFilesTestDecodesLocalStateOfAFile(void) {
@@ -52,11 +50,11 @@ TGTestOutcome TGTypedFilesTestDecodesLocalStateOfAFile(void) {
 TGTestOutcome TGTypedFilesTestDecodesFileTypeByName(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDFileType *photo = [TDFileType objectWithJSON:@{@"@type" : @"fileTypePhoto"}];
+	TDFileType *photo = [TDFileType objectWithJSON:TDFixtureJSON(@"fileTypePhoto", @{})];
 	TGTestExpectTrue(&outcome, photo.kind == TDFileTypeKindFileTypePhoto,
 			"a photo type name decodes to the photo file type");
 
-	TDFileType *sticker = [TDFileType objectWithJSON:@{@"@type" : @"fileTypeSticker"}];
+	TDFileType *sticker = [TDFileType objectWithJSON:TDFixtureJSON(@"fileTypeSticker", @{})];
 	TGTestExpectTrue(&outcome, sticker.kind == TDFileTypeKindFileTypeSticker,
 			"a type name that has no shortcut still decodes to its own file type");
 

@@ -145,7 +145,11 @@ static BOOL TDStrictAccepts(id value, TDValueKind kind, Class base, NSString *ow
 
 BOOL TDStrictValidateField(NSDictionary *json, NSString *key, TDValueKind kind, NSUInteger depth, Class base, NSString *owner, TDError **error) {
 	id value = json[key];
-	if (!value || (depth == 0 && kind == TDValueKindObject && value == NSNull.null))
+	if (!value) {
+		if (error) *error = TDStrictFailure([NSString stringWithFormat:@"%@ is missing field %@", owner, key]);
+		return NO;
+	}
+	if (depth == 0 && kind == TDValueKindObject && value == NSNull.null)
 		return YES;
 	if (depth == 0)
 		return TDStrictAccepts(value, kind, base, owner, key, error);

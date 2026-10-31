@@ -1,4 +1,5 @@
 #import "tg_user_status_tests.h"
+#import "TDFixtures.h"
 #import "TDLib.h"
 #import "../../src/TDLibClient/TGUserStatusDerivation.h"
 #import "TGStrings.h"
@@ -53,7 +54,7 @@ static TGUserPresence *TGUserStatusTestPresence(NSDictionary *status) {
 TGTestOutcome TGUserStatusTestEmojiBadgeCarriesScalarFields(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDSticker *sticker = [TDSticker objectWithJSON:@{@"@type" : @"sticker", @"emoji" : @"\U0001F525"}];
+	TDSticker *sticker = [TDSticker objectWithJSON:TDFixtureJSON(@"sticker", @{ @"emoji" : @"\U0001F525"})];
 	TGEmojiBadge *badge = [TGEmojiBadge badgeWithCustomEmojiId:12345 expires:999 giftTitle:@"Cool Gift" sticker:sticker];
 
 	TGTestExpectEqualLongLong(&outcome, badge.customEmojiId, 12345,
@@ -99,11 +100,10 @@ TGTestOutcome TGUserStatusTestEmojiBadgeNilStickerHasNoFileIds(void) {
 TGTestOutcome TGUserStatusTestEmojiBadgeFileIdsComeFromThumbnailAndSticker(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDSticker *sticker = [TDSticker objectWithJSON:@{
-		@"@type" : @"sticker",
-		@"thumbnail" : @{@"@type" : @"thumbnail", @"file" : @{@"@type" : @"file", @"id" : @777}},
-		@"sticker" : @{@"@type" : @"file", @"id" : @888},
-	}];
+	TDSticker *sticker = [TDSticker objectWithJSON:TDFixtureJSON(@"sticker", @{
+		@"thumbnail" : TDFixtureJSON(@"thumbnail", @{ @"file" : TDFixtureJSON(@"file", @{ @"id" : @777})}),
+		@"sticker" : TDFixtureJSON(@"file", @{ @"id" : @888}),
+	})];
 	TGEmojiBadge *badge = [TGEmojiBadge badgeWithCustomEmojiId:1 expires:0 giftTitle:@"" sticker:sticker];
 
 	TGTestExpectEqualLongLong(&outcome, badge.thumbFileId, 777,
@@ -117,7 +117,7 @@ TGTestOutcome TGUserStatusTestEmojiBadgeFileIdsComeFromThumbnailAndSticker(void)
 TGTestOutcome TGUserStatusTestEmojiBadgeTgsFormatIsTgs(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDSticker *sticker = [TDSticker objectWithJSON:@{@"@type" : @"sticker", @"format" : @{@"@type" : @"stickerFormatTgs"}}];
+	TDSticker *sticker = [TDSticker objectWithJSON:TDFixtureJSON(@"sticker", @{ @"format" : TDFixtureJSON(@"stickerFormatTgs", @{})})];
 	TGEmojiBadge *badge = [TGEmojiBadge badgeWithCustomEmojiId:1 expires:0 giftTitle:@"" sticker:sticker];
 
 	TGTestExpectTrue(&outcome, badge.isTgs == YES,
@@ -129,7 +129,7 @@ TGTestOutcome TGUserStatusTestEmojiBadgeTgsFormatIsTgs(void) {
 TGTestOutcome TGUserStatusTestEmojiBadgeWebmFormatIsNotTgs(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDSticker *sticker = [TDSticker objectWithJSON:@{@"@type" : @"sticker", @"format" : @{@"@type" : @"stickerFormatWebm"}}];
+	TDSticker *sticker = [TDSticker objectWithJSON:TDFixtureJSON(@"sticker", @{ @"format" : TDFixtureJSON(@"stickerFormatWebm", @{})})];
 	TGEmojiBadge *badge = [TGEmojiBadge badgeWithCustomEmojiId:1 expires:0 giftTitle:@"" sticker:sticker];
 
 	TGTestExpectTrue(&outcome, badge.isTgs == NO,
@@ -141,7 +141,7 @@ TGTestOutcome TGUserStatusTestEmojiBadgeWebmFormatIsNotTgs(void) {
 TGTestOutcome TGUserStatusTestEmojiBadgeStaticFormatIsNotTgs(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDSticker *sticker = [TDSticker objectWithJSON:@{@"@type" : @"sticker", @"format" : @{@"@type" : @"stickerFormatWebp"}}];
+	TDSticker *sticker = [TDSticker objectWithJSON:TDFixtureJSON(@"sticker", @{ @"format" : TDFixtureJSON(@"stickerFormatWebp", @{})})];
 	TGEmojiBadge *badge = [TGEmojiBadge badgeWithCustomEmojiId:1 expires:0 giftTitle:@"" sticker:sticker];
 
 	TGTestExpectTrue(&outcome, badge.isTgs == NO,
@@ -154,10 +154,10 @@ TGTestOutcome TGUserStatusTestLastSeenNonPositiveIsLongTimeAgo(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGUserStatusTestPresence(@{@"@type" : @"userStatusOffline", @"was_online" : @0}).text isEqualToString:@"last seen a long time ago"],
+			[TGUserStatusTestPresence(TDFixtureJSON(@"userStatusOffline", @{ @"was_online" : @0})).text isEqualToString:@"last seen a long time ago"],
 			"a zero wasOnline timestamp must flatten to the long-time-ago fallback");
 	TGTestExpectTrue(&outcome,
-			[TGUserStatusTestPresence(@{@"@type" : @"userStatusOffline", @"was_online" : @-5}).text isEqualToString:@"last seen a long time ago"],
+			[TGUserStatusTestPresence(TDFixtureJSON(@"userStatusOffline", @{ @"was_online" : @-5})).text isEqualToString:@"last seen a long time ago"],
 			"a negative wasOnline timestamp must flatten to the long-time-ago fallback, not crash");
 
 	return outcome;
@@ -167,7 +167,7 @@ TGTestOutcome TGUserStatusTestLastSeenNowContainsTodayLabelAndTime(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	time_t now = time(NULL);
-	NSString *result = TGUserStatusTestPresence(@{@"@type" : @"userStatusOffline", @"was_online" : @((int32_t)now)}).text;
+	NSString *result = TGUserStatusTestPresence(TDFixtureJSON(@"userStatusOffline", @{ @"was_online" : @((int32_t)now)})).text;
 	NSString *expectedTime = TGUserStatusExpectedTime(now);
 
 	TGTestExpectTrue(&outcome, [result rangeOfString:@"last seen today at "].location != NSNotFound,
@@ -186,7 +186,7 @@ TGTestOutcome TGUserStatusTestLastSeenYesterdayContainsYesterdayLabel(void) {
 	NSInteger delta = TGUserStatusCalendarDayDelta(yesterday, now);
 
 	if (delta == 1) {
-		NSString *result = TGUserStatusTestPresence(@{@"@type" : @"userStatusOffline", @"was_online" : @((int32_t)yesterday)}).text;
+		NSString *result = TGUserStatusTestPresence(TDFixtureJSON(@"userStatusOffline", @{ @"was_online" : @((int32_t)yesterday)})).text;
 		TGTestExpectTrue(&outcome, [result rangeOfString:@"last seen yesterday at "].location != NSNotFound,
 				"a timestamp exactly one calendar day before now must be reported with the yesterday label");
 	} else {
@@ -205,7 +205,7 @@ TGTestOutcome TGUserStatusTestLastSeenWithinWeekUsesWeekdayName(void) {
 	NSInteger delta = TGUserStatusCalendarDayDelta(threeDaysAgo, now);
 
 	if (delta >= 2 && delta < 7) {
-		NSString *result = TGUserStatusTestPresence(@{@"@type" : @"userStatusOffline", @"was_online" : @((int32_t)threeDaysAgo)}).text;
+		NSString *result = TGUserStatusTestPresence(TDFixtureJSON(@"userStatusOffline", @{ @"was_online" : @((int32_t)threeDaysAgo)})).text;
 		NSString *expectedWeekday = TGUserStatusExpectedWeekday(threeDaysAgo);
 		TGTestExpectTrue(&outcome, [result rangeOfString:expectedWeekday].location != NSNotFound,
 				"a timestamp within the last week must be reported with its weekday name");
@@ -227,7 +227,7 @@ TGTestOutcome TGUserStatusTestLastSeenOlderThanWeekUsesDateFormat(void) {
 	NSInteger delta = TGUserStatusCalendarDayDelta(longAgo, now);
 
 	if (delta >= 7) {
-		NSString *result = TGUserStatusTestPresence(@{@"@type" : @"userStatusOffline", @"was_online" : @((int32_t)longAgo)}).text;
+		NSString *result = TGUserStatusTestPresence(TDFixtureJSON(@"userStatusOffline", @{ @"was_online" : @((int32_t)longAgo)})).text;
 		NSString *expectedDate = TGUserStatusExpectedDate(longAgo);
 		TGTestExpectTrue(&outcome, [result rangeOfString:expectedDate].location != NSNotFound,
 				"a timestamp more than a week old must be reported with the dd.MM.yyyy date");
@@ -323,7 +323,7 @@ TGTestOutcome TGUserStatusTestMergeTreatsNilArraysAsEmpty(void) {
 TGTestOutcome TGUserStatusTestPresenceForEmptyIsLongTimeAgo(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGUserPresence *empty = TGUserStatusTestPresence(@{@"@type" : @"userStatusEmpty"});
+	TGUserPresence *empty = TGUserStatusTestPresence(TDFixtureJSON(@"userStatusEmpty", @{}));
 	TGTestExpectTrue(&outcome, [empty.text isEqualToString:@"last seen a long time ago"],
 			"userStatusEmpty is TDLib's defined 'long time ago' state and must read as such in every client");
 	TGTestExpectTrue(&outcome, empty.isOnline == NO,
@@ -353,19 +353,19 @@ TGTestOutcome TGUserStatusTestPresenceForMissingAndUnknownIsEmpty(void) {
 TGTestOutcome TGUserStatusTestPresenceForLastWeekAndLastMonthAreApproximate(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGUserPresence *week = TGUserStatusTestPresence(@{@"@type" : @"userStatusLastWeek", @"by_my_privacy_settings" : @NO});
+	TGUserPresence *week = TGUserStatusTestPresence(TDFixtureJSON(@"userStatusLastWeek", @{ @"by_my_privacy_settings" : @NO}));
 	TGTestExpectTrue(&outcome, [week.text isEqualToString:TGStr_LastSeen_WithinAWeek()],
 			"userStatusLastWeek must read as within-a-week");
 	TGTestExpectTrue(&outcome, week.isApproximate == YES,
 			"userStatusLastWeek is approximate, not an exact time");
 
-	TGUserPresence *month = TGUserStatusTestPresence(@{@"@type" : @"userStatusLastMonth", @"by_my_privacy_settings" : @YES});
+	TGUserPresence *month = TGUserStatusTestPresence(TDFixtureJSON(@"userStatusLastMonth", @{ @"by_my_privacy_settings" : @YES}));
 	TGTestExpectTrue(&outcome, [month.text isEqualToString:TGStr_LastSeen_WithinAMonth()],
 			"userStatusLastMonth must read as within-a-month");
 	TGTestExpectTrue(&outcome, month.isApproximate == YES && month.hiddenByMyPrivacy == YES,
 			"userStatusLastMonth is approximate and carries the privacy flag");
 
-	TGUserPresence *recently = TGUserStatusTestPresence(@{@"@type" : @"userStatusRecently", @"by_my_privacy_settings" : @NO});
+	TGUserPresence *recently = TGUserStatusTestPresence(TDFixtureJSON(@"userStatusRecently", @{ @"by_my_privacy_settings" : @NO}));
 	TGTestExpectTrue(&outcome, [recently.text isEqualToString:TGStr_LastSeen_Lately()],
 			"userStatusRecently must read as lately");
 
@@ -375,7 +375,7 @@ TGTestOutcome TGUserStatusTestPresenceForLastWeekAndLastMonthAreApproximate(void
 TGTestOutcome TGUserStatusTestPresenceForOnlineIsUnaffected(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGUserPresence *online = TGUserStatusTestPresence(@{@"@type" : @"userStatusOnline", @"expires" : @0});
+	TGUserPresence *online = TGUserStatusTestPresence(TDFixtureJSON(@"userStatusOnline", @{ @"expires" : @0}));
 	TGTestExpectTrue(&outcome, [online.text isEqualToString:@"online"],
 			"userStatusOnline must keep reporting its real online text");
 	TGTestExpectTrue(&outcome, online.isOnline == YES,
@@ -387,7 +387,7 @@ TGTestOutcome TGUserStatusTestPresenceForOnlineIsUnaffected(void) {
 TGTestOutcome TGUserStatusTestPresenceForOfflineCarriesWasOnline(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGUserPresence *offline = TGUserStatusTestPresence(@{@"@type" : @"userStatusOffline", @"was_online" : @1000000});
+	TGUserPresence *offline = TGUserStatusTestPresence(TDFixtureJSON(@"userStatusOffline", @{ @"was_online" : @1000000}));
 	TGTestExpectEqualLongLong(&outcome, offline.wasOnline, 1000000,
 			"userStatusOffline must keep carrying its real was_online timestamp");
 	TGTestExpectTrue(&outcome, offline.text.length > 0,
@@ -399,8 +399,8 @@ TGTestOutcome TGUserStatusTestPresenceForOfflineCarriesWasOnline(void) {
 TGTestOutcome TGUserStatusTestPresenceForRecentlyCarriesHiddenFlag(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGUserPresence *shown = TGUserStatusTestPresence(@{@"@type" : @"userStatusRecently", @"by_my_privacy_settings" : @NO});
-	TGUserPresence *hidden = TGUserStatusTestPresence(@{@"@type" : @"userStatusRecently", @"by_my_privacy_settings" : @YES});
+	TGUserPresence *shown = TGUserStatusTestPresence(TDFixtureJSON(@"userStatusRecently", @{ @"by_my_privacy_settings" : @NO}));
+	TGUserPresence *hidden = TGUserStatusTestPresence(TDFixtureJSON(@"userStatusRecently", @{ @"by_my_privacy_settings" : @YES}));
 	TGTestExpectTrue(&outcome, shown.hiddenByMyPrivacy == NO,
 			"userStatusRecently must propagate by_my_privacy_settings through hiddenByMyPrivacy when false");
 	TGTestExpectTrue(&outcome, hidden.hiddenByMyPrivacy == YES,

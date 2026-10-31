@@ -1,4 +1,5 @@
 #import "tg_saved_messages_text_tests.h"
+#import "TDFixtures.h"
 #import "TDLib.h"
 #import "../../src/Screens/Chat/TGSavedMessagesText.h"
 #import "../support/tg_flatten_message_fixture.h"
@@ -124,13 +125,13 @@ TGTestOutcome TGSavedMessagesTextTestShortTextFallsBackToTheMediaLabel(void) {
 TGTestOutcome TGSavedMessagesTextTestTopicKindIsAlwaysAString(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDSavedMessagesTopic *notes = [[TDSavedMessagesTopic alloc] initWithJSON:@{@"type" : @{@"@type" : @"savedMessagesTopicTypeMyNotes"}}];
+	TDSavedMessagesTopic *notes = [[TDSavedMessagesTopic alloc] initWithJSON:@{@"type" : TDFixtureJSON(@"savedMessagesTopicTypeMyNotes", @{})}];
 	TGTestExpectTrue(&outcome, [TGSavedTopicKind(notes) isEqualToString:@"myNotes"],
 		"a real kind passes through");
 	TDSavedMessagesTopic *untyped = [[TDSavedMessagesTopic alloc] initWithJSON:@{}];
 	TGTestExpectTrue(&outcome, [TGSavedTopicKind(untyped) isEqualToString:@""],
 		"a topic with no type yields an empty string, which the callers compare against safely");
-	TDSavedMessagesTopic *fromChat = [[TDSavedMessagesTopic alloc] initWithJSON:@{@"type" : @{@"@type" : @"savedMessagesTopicTypeSavedFromChat", @"chat_id" : @7}}];
+	TDSavedMessagesTopic *fromChat = [[TDSavedMessagesTopic alloc] initWithJSON:@{@"type" : TDFixtureJSON(@"savedMessagesTopicTypeSavedFromChat", @{ @"chat_id" : @7})}];
 	TGTestExpectTrue(&outcome, [TGSavedTopicKind(fromChat) isEqualToString:@""],
 		"a topic saved from a chat has no kind label, so it yields an empty string");
 

@@ -1,4 +1,5 @@
 #import "tg_push_text_tests.h"
+#import "TDFixtures.h"
 #import "TDNotification.h"
 #import "TDPushMessageContent.h"
 #import "../../src/TDLibClient/TGNotificationPushText.h"
@@ -126,19 +127,15 @@ TGTestOutcome TGPushTextTestPinnedTextQuotesTheText(void) {
 TGTestOutcome TGPushTextTestForumTopicIdFromNotification(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDNotification *notification = [TDNotification objectWithJSON:@{
-		@"@type" : @"notification",
-		@"type" : @{
-			@"@type" : @"notificationTypeNewMessage",
-			@"message" : @{
-				@"@type" : @"message",
-				@"topic_id" : @{
-					@"@type" : @"messageTopicForum",
+	TDNotification *notification = [TDNotification objectWithJSON:TDFixtureJSON(@"notification", @{
+		@"type" : TDFixtureJSON(@"notificationTypeNewMessage", @{
+			@"message" : TDFixtureJSON(@"message", @{
+				@"topic_id" : TDFixtureJSON(@"messageTopicForum", @{
 					@"forum_topic_id" : @42,
-				},
-			},
-		},
-	}];
+				}),
+			}),
+		}),
+	})];
 
 	TGTestExpectEqualInteger(&outcome, TGNotificationForumTopicId(notification), 42,
 			"a notification for a forum message must yield its forum_topic_id");
@@ -149,23 +146,19 @@ TGTestOutcome TGPushTextTestForumTopicIdFromNotification(void) {
 TGTestOutcome TGPushTextTestForumTopicIdIsZeroForOtherTopicsAndNotifications(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDNotification *thread = [TDNotification objectWithJSON:@{
-		@"@type" : @"notification",
-		@"type" : @{
-			@"@type" : @"notificationTypeNewMessage",
-			@"message" : @{
-				@"@type" : @"message",
-				@"topic_id" : @{@"@type" : @"messageTopicThread", @"message_thread_id" : @42},
-			},
-		},
-	}];
+	TDNotification *thread = [TDNotification objectWithJSON:TDFixtureJSON(@"notification", @{
+		@"type" : TDFixtureJSON(@"notificationTypeNewMessage", @{
+			@"message" : TDFixtureJSON(@"message", @{
+				@"topic_id" : TDFixtureJSON(@"messageTopicThread", @{ @"message_thread_id" : @42}),
+			}),
+		}),
+	})];
 	TGTestExpectEqualInteger(&outcome, TGNotificationForumTopicId(thread), 0,
 			"a non-forum message topic must not be reported as a forum topic id");
 
-	TDNotification *timeout = [TDNotification objectWithJSON:@{
-		@"@type" : @"notification",
+	TDNotification *timeout = [TDNotification objectWithJSON:TDFixtureJSON(@"notification", @{
 		@"type" : @{@"@type" : @"notificationTypeMessageTimeout"},
-	}];
+	})];
 	TGTestExpectEqualInteger(&outcome, TGNotificationForumTopicId(timeout), 0,
 			"a non-new-message notification type must yield 0");
 	TGTestExpectEqualInteger(&outcome, TGNotificationForumTopicId(nil), 0,

@@ -1,4 +1,5 @@
 #import "tg_update_routing_tests.h"
+#import "TDFixtures.h"
 #import <Foundation/Foundation.h>
 #import "TGUpdateRoute.h"
 #import "TGAuthorizationRoute.h"
@@ -185,8 +186,8 @@ TGTestOutcome TGUpdateRoutingTestUnknownUpdateRoutesToNone(void) {
 TGTestOutcome TGUpdateRoutingTestResponsesAreNotRoutedAsUpdates(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *error = @{@"@type" : @"error", @"code" : @400, @"message" : @"Bad Request"};
-	NSDictionary *user = @{@"@type" : @"user", @"id" : @1001, @"phone_number" : @"15550001"};
+	NSDictionary *error = TDFixtureJSON(@"error", @{ @"code" : @400, @"message" : @"Bad Request"});
+	NSDictionary *user = TDFixtureJSON(@"user", @{ @"id" : @1001, @"phone_number" : @"15550001"});
 
 	TGTestExpectTrue(&outcome, [TDUpdate objectWithJSON:error] == nil,
 			"an error object must not decode as an update, so it never reaches the router");
@@ -239,14 +240,14 @@ TGTestOutcome TGUpdateRoutingTestClosedAuthUpdateAgreesWithStringsForEveryTypeNa
 	NSArray<NSString *> *names = TDAllTypeNames();
 	TGTestExpectTrue(&outcome, names.count > 1000, "the generated type table must cover the schema, not a stub of it");
 
-	NSDictionary *closed = @{@"@type" : @"updateAuthorizationState", @"authorization_state" : @{@"@type" : @"authorizationStateClosed"}};
-	NSDictionary *ready = @{@"@type" : @"updateAuthorizationState", @"authorization_state" : @{@"@type" : @"authorizationStateReady"}};
+	NSDictionary *closed = TDFixtureJSON(@"updateAuthorizationState", @{ @"authorization_state" : TDFixtureJSON(@"authorizationStateClosed", @{})});
+	NSDictionary *ready = TDFixtureJSON(@"updateAuthorizationState", @{ @"authorization_state" : TDFixtureJSON(@"authorizationStateReady", @{})});
 	TGTestExpectTrue(&outcome, TGIsClosedAuthUpdate(closed), "a closed authorization update must be recognised");
 	TGTestExpectTrue(&outcome, !TGIsClosedAuthUpdate(ready), "a ready authorization update must not be recognised as closed");
 
 	for (NSString *typeName in names) {
-		NSDictionary *asUpdate = @{@"@type" : typeName, @"authorization_state" : @{@"@type" : @"authorizationStateClosed"}};
-		NSDictionary *asState = @{@"@type" : @"updateAuthorizationState", @"authorization_state" : @{@"@type" : typeName}};
+		NSDictionary *asUpdate = @{@"@type" : typeName, @"authorization_state" : TDFixtureJSON(@"authorizationStateClosed", @{})};
+		NSDictionary *asState = TDFixtureJSON(@"updateAuthorizationState", @{ @"authorization_state" : @{@"@type" : typeName}});
 		BOOL updateAgrees = TGIsClosedAuthUpdate(asUpdate) == TGOldIsClosedAuthUpdate(asUpdate);
 		BOOL stateAgrees = TGIsClosedAuthUpdate(asState) == TGOldIsClosedAuthUpdate(asState);
 		if (!updateAgrees || !stateAgrees)

@@ -1,4 +1,5 @@
 #import "tg_decode_fault_tests.h"
+#import "TDFixtures.h"
 #import "TGDecodeFault.h"
 #import "TDObject+Decode.h"
 #import "TDFormattedText.h"
@@ -67,7 +68,7 @@ TGTestOutcome TGDecodeFaultTestDecodeOfAbsentJSONIsNilWithoutAFault(void) {
 TGTestOutcome TGDecodeFaultTestDecodeOfValidJSONIsNotAFault(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	[TGDecodeFault clear];
-	TDFormattedText *text = [TDFormattedText decodeJSON:@{@"@type" : @"formattedText", @"text" : @"hi"} source:TGDecodeSourceUpdate];
+	TDFormattedText *text = [TDFormattedText decodeJSON:TDFixtureJSON(@"formattedText", @{ @"text" : @"hi"}) source:TGDecodeSourceUpdate];
 	TGTestExpectTrue(&outcome, [text.text isEqualToString:@"hi"], "a valid object decodes to its typed model");
 	TGTestExpectEqualInteger(&outcome, [TGDecodeFault recentFaults].count, 0, "a valid object is not a fault");
 	[TGDecodeFault clear];
@@ -77,7 +78,7 @@ TGTestOutcome TGDecodeFaultTestDecodeOfValidJSONIsNotAFault(void) {
 TGTestOutcome TGDecodeFaultTestDecodeOfMalformedJSONIsReported(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	[TGDecodeFault clear];
-	TDTextEntity *entity = [TDTextEntity decodeJSON:@{@"@type" : @"textEntity", @"offset" : @"2"} source:TGDecodeSourceUpdate];
+	TDTextEntity *entity = [TDTextEntity decodeJSON:TDFixtureJSON(@"textEntity", @{ @"offset" : @"2"}) source:TGDecodeSourceUpdate];
 	TGTestExpectTrue(&outcome, entity == nil, "a malformed object decodes to nil, never to a defaulted model");
 	NSArray<TGDecodeFaultRecord *> *records = [TGDecodeFault recentFaults];
 	TGTestExpectEqualInteger(&outcome, records.count, 1, "a malformed object is recorded once");

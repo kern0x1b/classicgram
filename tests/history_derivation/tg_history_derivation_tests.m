@@ -1,12 +1,13 @@
 #import "tg_history_derivation_tests.h"
+#import "TDFixtures.h"
 #import "TDMessage.h"
 #import "../../src/TDLibClient/TGHistoryDerivation.h"
 #import <Foundation/Foundation.h>
 
 static TDMessage *TGHistoryDerivationTestMessage(int64_t messageId, int32_t marker) {
-	return [TDMessage objectWithJSON:@{@"@type" : @"message",
+	return [TDMessage objectWithJSON:TDFixtureJSON(@"message", @{
 		@"id" : @(messageId),
-		@"date" : @(marker)}];
+		@"date" : @(marker)})];
 }
 
 TGTestOutcome TGHistoryDerivationTestMergeMessagesDedupsOverlappingIdsKeepingFirstArrayVersion(void) {

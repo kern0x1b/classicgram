@@ -1,4 +1,5 @@
 #import "tg_quote_entity_selection_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Screens/Chat/TGQuoteEntitySelection.h"
 #import "../../src/Wire/Message/TGMessageModel.h"
 
@@ -102,7 +103,7 @@ TGTestOutcome TGQuoteEntitySelectionTestOtherFieldsArePreservedAfterAdjustment(v
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TDTextEntity *entity = TGTypedEntityMake(2, 3,
-			@{@"@type" : @"textEntityTypeCustomEmoji", @"custom_emoji_id" : @"998877"});
+			TDFixtureJSON(@"textEntityTypeCustomEmoji", @{ @"custom_emoji_id" : @"998877"}));
 	NSArray *result = TGQuoteEntitiesForSelectedRange(@[entity], NSMakeRange(0, 10));
 
 	TGTestExpectEqualInteger(&outcome, result.count, 1,

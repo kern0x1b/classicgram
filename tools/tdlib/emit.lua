@@ -631,3 +631,70 @@ function type_name_implementation()
         '\treturn [self objectWithJSON:@{@"@type" : typeName}];', "}", "", "@end", ""}
     return table.concat(lines, "\n")
 end
+
+local function fixture_zero(field)
+    if field.depth > 0 then
+        return "@[]"
+    end
+    if field.kind == "Object" then
+        return "[NSNull null]"
+    elseif field.kind == "Int64" then
+        return '@"0"'
+    elseif field.kind == "String" or field.kind == "Bytes" then
+        return '@""'
+    elseif field.kind == "Bool" then
+        return "@NO"
+    end
+    return "@0"
+end
+
+-- The test-only skeletons: every schema field of every constructor, at the zero TDLib writes for an absent field.
+function fixtures_header()
+    local lines = {"#import <Foundation/Foundation.h>", "", "NS_ASSUME_NONNULL_BEGIN", "",
+        "/// The JSON for one constructor: every field of its schema, with the zero value TDLib writes for an absent field,",
+        "/// then the overrides on top. An override that is not a schema field raises.",
+        "NSDictionary *TDFixtureJSON(NSString *typeName, NSDictionary *overrides);", "", "NS_ASSUME_NONNULL_END", ""}
+    return table.concat(lines, "\n")
+end
+
+function fixtures_implementation(m)
+    local items = {}
+    for _, item in ipairs(m.parsed.constructors) do
+        table.insert(items, item)
+    end
+    table.sort(items, function(a, b)
+        return a.name < b.name
+    end)
+    local lines = {'#import "TDFixtures.h"', "", "static NSDictionary *TDFixtureSkeletons(void) {",
+        "\tstatic NSDictionary *skeletons;", "\tstatic dispatch_once_t once;", "\tdispatch_once(&once, ^{", "\t\tskeletons = @{"}
+    for _, item in ipairs(items) do
+        local fields = object_fields(m, item)
+        if #fields == 0 then
+            table.insert(lines, string.format('\t\t\t@"%s" : @{},', item.name))
+        else
+            table.insert(lines, string.format('\t\t\t@"%s" : @{', item.name))
+            for _, field in ipairs(fields) do
+                table.insert(lines, string.format('\t\t\t\t@"%s" : %s,', field.json, fixture_zero(field)))
+            end
+            table.insert(lines, "\t\t\t},")
+        end
+    end
+    local tail = {"\t\t};", "\t});", "\treturn skeletons;", "}", "",
+        "NSDictionary *TDFixtureJSON(NSString *typeName, NSDictionary *overrides) {",
+        "\tNSDictionary *skeleton = TDFixtureSkeletons()[typeName];",
+        "\tif (!skeleton)",
+        '\t\t[NSException raise:NSInvalidArgumentException format:@"TDFixtureJSON: no constructor %@", typeName];',
+        "\tNSMutableDictionary *json = [skeleton mutableCopy];",
+        '\tjson[@"@type"] = typeName;',
+        "\tfor (NSString *key in overrides) {",
+        "\t\tif (!skeleton[key])",
+        '\t\t\t[NSException raise:NSInvalidArgumentException format:@"TDFixtureJSON: %@ has no field %@", typeName, key];',
+        "\t\tjson[key] = overrides[key];",
+        "\t}",
+        "\treturn json;",
+        "}", ""}
+    for _, line in ipairs(tail) do
+        table.insert(lines, line)
+    end
+    return table.concat(lines, "\n")
+end

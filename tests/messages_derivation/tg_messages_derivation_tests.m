@@ -1,4 +1,5 @@
 #import "tg_messages_derivation_tests.h"
+#import "TDFixtures.h"
 #import <Foundation/Foundation.h>
 #import "TGMessagesDerivation.h"
 #import "TDFormattedText.h"
@@ -10,7 +11,7 @@
 #import "../../src/Wire/Message/TGMessageModel.h"
 
 static NSDictionary *TGMessagesDerivationTestEntry(int64_t identifier) {
-	return @{TGMessageModelKey : [TDMessage objectWithJSON:@{@"@type" : @"message", @"id" : @(identifier)}]};
+	return @{TGMessageModelKey : [TDMessage objectWithJSON:TDFixtureJSON(@"message", @{ @"id" : @(identifier)})]};
 }
 
 TGTestOutcome TGMessagesDerivationTestPinnedListFindsItsMessage(void) {
@@ -56,7 +57,7 @@ TGTestOutcome TGMessagesDerivationTestEmptyPinnedListContainsNothing(void) {
 TGTestOutcome TGMessagesDerivationTestPinOkDecodesFromWire(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDOk *ok = [TDOk objectWithJSON:@{@"@type" : @"ok"}];
+	TDOk *ok = [TDOk objectWithJSON:TDFixtureJSON(@"ok", @{})];
 	TGTestExpectTrue(&outcome, ok != nil, "the ok result of a pin or delete must decode as a typed object");
 
 	return outcome;
@@ -111,11 +112,10 @@ TGTestOutcome TGMessagesDerivationTestChecklistTaskWireShapeMatchesLegacy(void) 
 
 	NSArray<TDInputChecklistTask *> *inputTasks = TGMessagesInputChecklistTasks(@[ @{@"id" : @4, @"text" : @"Buy eggs"} ]);
 	NSDictionary *wire = [inputTasks.firstObject jsonRepresentation];
-	NSDictionary *legacy = @{
-		@"@type" : @"inputChecklistTask",
+	NSDictionary *legacy = TDFixtureJSON(@"inputChecklistTask", @{
 		@"id" : @4,
-		@"text" : @{@"@type" : @"formattedText", @"text" : @"Buy eggs", @"entities" : @[]},
-	};
+		@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"Buy eggs", @"entities" : @[]}),
+	});
 	TGTestExpectTrue(&outcome, [wire isEqualToDictionary:legacy],
 			"a checklist task must be sent with the wire shape the legacy dictionary used");
 

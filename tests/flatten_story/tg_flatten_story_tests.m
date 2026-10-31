@@ -1,4 +1,5 @@
 #import "tg_flatten_story_tests.h"
+#import "TDFixtures.h"
 #import <Foundation/Foundation.h>
 #import "../../src/TDLibClient/TGStoryDerivation.h"
 #import "TDStory.h"
@@ -47,30 +48,27 @@ static NSString *TGStoryTestPrivacy(NSDictionary *settings) {
 }
 
 static NSNumber *TGStoryTestPhotoId(NSDictionary *photo) {
-	NSDictionary *content = @{@"@type" : @"storyContentPhoto", @"photo" : photo ?: @{}};
+	NSDictionary *content = TDFixtureJSON(@"storyContentPhoto", @{ @"photo" : photo ?: @{}});
 	return TGStoryTestStory(@{@"id" : @1, @"content" : content})[@"photoId"];
 }
 
 TGTestOutcome TGFlattenStoryTestAreaFlattensLocation(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *raw = @{
-		@"@type" : @"storyArea",
-		@"position" : @{
-			@"@type" : @"storyAreaPosition",
+	NSDictionary *raw = TDFixtureJSON(@"storyArea", @{
+		@"position" : TDFixtureJSON(@"storyAreaPosition", @{
 			@"x_percentage" : @10.0,
 			@"y_percentage" : @20.0,
 			@"width_percentage" : @30.0,
 			@"height_percentage" : @40.0,
 			@"rotation_angle" : @5.0,
 			@"corner_radius_percentage" : @2.0,
-		},
-		@"type" : @{
-			@"@type" : @"storyAreaTypeLocation",
-			@"location" : @{@"@type" : @"location", @"latitude" : @37.5, @"longitude" : @-122.4},
-			@"address" : @{@"@type" : @"locationAddress", @"city" : @"Springfield"},
-		},
-	};
+		}),
+		@"type" : TDFixtureJSON(@"storyAreaTypeLocation", @{
+			@"location" : TDFixtureJSON(@"location", @{ @"latitude" : @37.5, @"longitude" : @-122.4}),
+			@"address" : TDFixtureJSON(@"locationAddress", @{ @"city" : @"Springfield"}),
+		}),
+	});
 
 	NSDictionary *flat = TGStoryTestArea(raw);
 
@@ -93,20 +91,17 @@ TGTestOutcome TGFlattenStoryTestAreaFlattensLocation(void) {
 TGTestOutcome TGFlattenStoryTestAreaFlattensVenue(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *raw = @{
-		@"@type" : @"storyArea",
-		@"position" : @{@"@type" : @"storyAreaPosition"},
-		@"type" : @{
-			@"@type" : @"storyAreaTypeVenue",
-			@"venue" : @{
-				@"@type" : @"venue",
+	NSDictionary *raw = TDFixtureJSON(@"storyArea", @{
+		@"position" : TDFixtureJSON(@"storyAreaPosition", @{}),
+		@"type" : TDFixtureJSON(@"storyAreaTypeVenue", @{
+			@"venue" : TDFixtureJSON(@"venue", @{
 				@"title" : @"Coffee Shop",
 				@"provider" : @"foursquare",
 				@"id" : @"venue123",
-				@"location" : @{@"@type" : @"location", @"latitude" : @1.0, @"longitude" : @2.0},
-			},
-		},
-	};
+				@"location" : TDFixtureJSON(@"location", @{ @"latitude" : @1.0, @"longitude" : @2.0}),
+			}),
+		}),
+	});
 
 	NSDictionary *flat = TGStoryTestArea(raw);
 
@@ -127,14 +122,12 @@ TGTestOutcome TGFlattenStoryTestAreaFlattensVenue(void) {
 TGTestOutcome TGFlattenStoryTestAreaFlattensReaction(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *raw = @{
-		@"@type" : @"storyArea",
-		@"position" : @{@"@type" : @"storyAreaPosition"},
-		@"type" : @{
-			@"@type" : @"storyAreaTypeSuggestedReaction",
-			@"reaction_type" : @{@"@type" : @"reactionTypeEmoji", @"emoji" : @"\U0001F525"},
-		},
-	};
+	NSDictionary *raw = TDFixtureJSON(@"storyArea", @{
+		@"position" : TDFixtureJSON(@"storyAreaPosition", @{}),
+		@"type" : TDFixtureJSON(@"storyAreaTypeSuggestedReaction", @{
+			@"reaction_type" : TDFixtureJSON(@"reactionTypeEmoji", @{ @"emoji" : @"\U0001F525"}),
+		}),
+	});
 
 	NSDictionary *flat = TGStoryTestArea(raw);
 
@@ -149,15 +142,13 @@ TGTestOutcome TGFlattenStoryTestAreaFlattensReaction(void) {
 TGTestOutcome TGFlattenStoryTestAreaFlattensMessage(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *raw = @{
-		@"@type" : @"storyArea",
-		@"position" : @{@"@type" : @"storyAreaPosition"},
-		@"type" : @{
-			@"@type" : @"storyAreaTypeMessage",
+	NSDictionary *raw = TDFixtureJSON(@"storyArea", @{
+		@"position" : TDFixtureJSON(@"storyAreaPosition", @{}),
+		@"type" : TDFixtureJSON(@"storyAreaTypeMessage", @{
 			@"chat_id" : @9001,
 			@"message_id" : @123456,
-		},
-	};
+		}),
+	});
 
 	NSDictionary *flat = TGStoryTestArea(raw);
 
@@ -174,11 +165,10 @@ TGTestOutcome TGFlattenStoryTestAreaFlattensMessage(void) {
 TGTestOutcome TGFlattenStoryTestAreaFlattensLink(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *raw = @{
-		@"@type" : @"storyArea",
-		@"position" : @{@"@type" : @"storyAreaPosition"},
-		@"type" : @{@"@type" : @"storyAreaTypeLink", @"url" : @"https://example.com"},
-	};
+	NSDictionary *raw = TDFixtureJSON(@"storyArea", @{
+		@"position" : TDFixtureJSON(@"storyAreaPosition", @{}),
+		@"type" : TDFixtureJSON(@"storyAreaTypeLink", @{ @"url" : @"https://example.com"}),
+	});
 
 	NSDictionary *flat = TGStoryTestArea(raw);
 
@@ -193,11 +183,10 @@ TGTestOutcome TGFlattenStoryTestAreaFlattensLink(void) {
 TGTestOutcome TGFlattenStoryTestAreaFlattensWeather(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *raw = @{
-		@"@type" : @"storyArea",
-		@"position" : @{@"@type" : @"storyAreaPosition"},
-		@"type" : @{@"@type" : @"storyAreaTypeWeather", @"emoji" : @"\U00002600", @"temperature" : @21.6},
-	};
+	NSDictionary *raw = TDFixtureJSON(@"storyArea", @{
+		@"position" : TDFixtureJSON(@"storyAreaPosition", @{}),
+		@"type" : TDFixtureJSON(@"storyAreaTypeWeather", @{ @"emoji" : @"\U00002600", @"temperature" : @21.6}),
+	});
 
 	NSDictionary *flat = TGStoryTestArea(raw);
 
@@ -214,11 +203,10 @@ TGTestOutcome TGFlattenStoryTestAreaFlattensWeather(void) {
 TGTestOutcome TGFlattenStoryTestAreaFlattensUpgradedGift(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *raw = @{
-		@"@type" : @"storyArea",
-		@"position" : @{@"@type" : @"storyAreaPosition"},
-		@"type" : @{@"@type" : @"storyAreaTypeUpgradedGift", @"gift_name" : @"Golden Star"},
-	};
+	NSDictionary *raw = TDFixtureJSON(@"storyArea", @{
+		@"position" : TDFixtureJSON(@"storyAreaPosition", @{}),
+		@"type" : TDFixtureJSON(@"storyAreaTypeUpgradedGift", @{ @"gift_name" : @"Golden Star"}),
+	});
 
 	NSDictionary *flat = TGStoryTestArea(raw);
 
@@ -233,11 +221,10 @@ TGTestOutcome TGFlattenStoryTestAreaFlattensUpgradedGift(void) {
 TGTestOutcome TGFlattenStoryTestAreaUnknownTypeFallsThroughSafely(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *raw = @{
-		@"@type" : @"storyArea",
-		@"position" : @{@"@type" : @"storyAreaPosition"},
+	NSDictionary *raw = TDFixtureJSON(@"storyArea", @{
+		@"position" : TDFixtureJSON(@"storyAreaPosition", @{}),
 		@"type" : @{@"@type" : @"storyAreaTypeSomethingFuture"},
-	};
+	});
 
 	NSDictionary *flat = TGStoryTestArea(raw);
 
@@ -256,25 +243,22 @@ TGTestOutcome TGFlattenStoryTestAreaUnknownTypeFallsThroughSafely(void) {
 TGTestOutcome TGFlattenStoryTestFlattensPhotoStory(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *raw = @{
-		@"@type" : @"story",
+	NSDictionary *raw = TDFixtureJSON(@"story", @{
 		@"id" : @777,
 		@"poster_chat_id" : @2001,
-		@"poster_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"poster_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"date" : @1700000000,
-		@"caption" : @{@"@type" : @"formattedText", @"text" : @"hi there"},
-		@"content" : @{
-			@"@type" : @"storyContentPhoto",
-			@"photo" : @{
-				@"@type" : @"photo",
+		@"caption" : TDFixtureJSON(@"formattedText", @{ @"text" : @"hi there"}),
+		@"content" : TDFixtureJSON(@"storyContentPhoto", @{
+			@"photo" : TDFixtureJSON(@"photo", @{
 				@"sizes" : @[
-					@{@"@type" : @"photoSize", @"photo" : @{@"@type" : @"file", @"id" : @55}},
-					@{@"@type" : @"photoSize", @"photo" : @{@"@type" : @"file", @"id" : @66}},
+					TDFixtureJSON(@"photoSize", @{ @"photo" : TDFixtureJSON(@"file", @{ @"id" : @55})}),
+					TDFixtureJSON(@"photoSize", @{ @"photo" : TDFixtureJSON(@"file", @{ @"id" : @66})}),
 				],
-			},
-		},
-		@"privacy_settings" : @{@"@type" : @"storyPrivacySettingsEveryone", @"except_user_ids" : @[]},
-	};
+			}),
+		}),
+		@"privacy_settings" : TDFixtureJSON(@"storyPrivacySettingsEveryone", @{ @"except_user_ids" : @[]}),
+	});
 
 	NSDictionary *flat = TGStoryTestStory(raw);
 
@@ -301,24 +285,21 @@ TGTestOutcome TGFlattenStoryTestFlattensPhotoStory(void) {
 TGTestOutcome TGFlattenStoryTestFlattensVideoStory(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *raw = @{
-		@"@type" : @"story",
+	NSDictionary *raw = TDFixtureJSON(@"story", @{
 		@"id" : @778,
 		@"poster_chat_id" : @2001,
-		@"poster_id" : @{@"@type" : @"messageSenderChat", @"chat_id" : @3001},
+		@"poster_id" : TDFixtureJSON(@"messageSenderChat", @{ @"chat_id" : @3001}),
 		@"date" : @1700000001,
-		@"content" : @{
-			@"@type" : @"storyContentVideo",
-			@"video" : @{
-				@"@type" : @"storyVideo",
-				@"video" : @{@"@type" : @"file", @"id" : @88},
+		@"content" : TDFixtureJSON(@"storyContentVideo", @{
+			@"video" : TDFixtureJSON(@"storyVideo", @{
+				@"video" : TDFixtureJSON(@"file", @{ @"id" : @88}),
 				@"duration" : @9.5,
 				@"width" : @1080,
 				@"height" : @1920,
-				@"thumbnail" : @{@"@type" : @"thumbnail", @"file" : @{@"@type" : @"file", @"id" : @89}},
-			},
-		},
-	};
+				@"thumbnail" : TDFixtureJSON(@"thumbnail", @{ @"file" : TDFixtureJSON(@"file", @{ @"id" : @89})}),
+			}),
+		}),
+	});
 
 	NSDictionary *flat = TGStoryTestStory(raw);
 
@@ -341,12 +322,11 @@ TGTestOutcome TGFlattenStoryTestFlattensVideoStory(void) {
 TGTestOutcome TGFlattenStoryTestFlattensLiveStory(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *raw = @{
-		@"@type" : @"story",
+	NSDictionary *raw = TDFixtureJSON(@"story", @{
 		@"id" : @779,
 		@"poster_chat_id" : @2001,
-		@"content" : @{@"@type" : @"storyContentLive"},
-	};
+		@"content" : TDFixtureJSON(@"storyContentLive", @{}),
+	});
 
 	NSDictionary *flat = TGStoryTestStory(raw);
 
@@ -361,28 +341,25 @@ TGTestOutcome TGFlattenStoryTestFlattensLiveStory(void) {
 TGTestOutcome TGFlattenStoryTestFlattensRepostedStory(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *raw = @{
-		@"@type" : @"story",
+	NSDictionary *raw = TDFixtureJSON(@"story", @{
 		@"id" : @780,
 		@"poster_chat_id" : @2001,
-		@"content" : @{@"@type" : @"storyContentPhoto", @"photo" : @{@"@type" : @"photo", @"sizes" : @[]}},
-		@"repost_info" : @{
-			@"@type" : @"storyRepostInfo",
-			@"origin" : @{@"@type" : @"storyOriginHiddenUser", @"poster_name" : @"Anonymous Fox"},
-		},
-	};
+		@"content" : TDFixtureJSON(@"storyContentPhoto", @{ @"photo" : TDFixtureJSON(@"photo", @{ @"sizes" : @[]})}),
+		@"repost_info" : TDFixtureJSON(@"storyRepostInfo", @{
+			@"origin" : TDFixtureJSON(@"storyOriginHiddenUser", @{ @"poster_name" : @"Anonymous Fox"}),
+		}),
+	});
 
 	NSDictionary *flat = TGStoryTestStory(raw);
 
 	TGTestExpectTrue(&outcome, [flat[@"repostFrom"] isEqualToString:@"Anonymous Fox"],
 			"a repost from a hidden user must expose that poster name as repostFrom");
 
-	NSDictionary *notReposted = @{
-		@"@type" : @"story",
+	NSDictionary *notReposted = TDFixtureJSON(@"story", @{
 		@"id" : @781,
 		@"poster_chat_id" : @2001,
-		@"content" : @{@"@type" : @"storyContentPhoto", @"photo" : @{@"@type" : @"photo", @"sizes" : @[]}},
-	};
+		@"content" : TDFixtureJSON(@"storyContentPhoto", @{ @"photo" : TDFixtureJSON(@"photo", @{ @"sizes" : @[]})}),
+	});
 	NSDictionary *plainFlat = TGStoryTestStory(notReposted);
 	TGTestExpectTrue(&outcome, [plainFlat[@"repostFrom"] isEqualToString:@""],
 			"a story with no repost_info must default repostFrom to an empty string");
@@ -393,25 +370,22 @@ TGTestOutcome TGFlattenStoryTestFlattensRepostedStory(void) {
 TGTestOutcome TGFlattenStoryTestFlattensStoryWithAreas(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *raw = @{
-		@"@type" : @"story",
+	NSDictionary *raw = TDFixtureJSON(@"story", @{
 		@"id" : @782,
 		@"poster_chat_id" : @2001,
-		@"content" : @{@"@type" : @"storyContentPhoto", @"photo" : @{@"@type" : @"photo", @"sizes" : @[]}},
+		@"content" : TDFixtureJSON(@"storyContentPhoto", @{ @"photo" : TDFixtureJSON(@"photo", @{ @"sizes" : @[]})}),
 		@"areas" : @[
-			@{
-				@"@type" : @"storyArea",
-				@"position" : @{@"@type" : @"storyAreaPosition"},
-				@"type" : @{@"@type" : @"storyAreaTypeLink", @"url" : @"https://a.example"},
-			},
+			TDFixtureJSON(@"storyArea", @{
+				@"position" : TDFixtureJSON(@"storyAreaPosition", @{}),
+				@"type" : TDFixtureJSON(@"storyAreaTypeLink", @{ @"url" : @"https://a.example"}),
+			}),
 			@"not a dictionary",
-			@{
-				@"@type" : @"storyArea",
-				@"position" : @{@"@type" : @"storyAreaPosition"},
-				@"type" : @{@"@type" : @"storyAreaTypeLink", @"url" : @"https://b.example"},
-			},
+			TDFixtureJSON(@"storyArea", @{
+				@"position" : TDFixtureJSON(@"storyAreaPosition", @{}),
+				@"type" : TDFixtureJSON(@"storyAreaTypeLink", @{ @"url" : @"https://b.example"}),
+			}),
 		],
-	};
+	});
 
 	NSDictionary *flat = TGStoryTestStory(raw);
 	NSArray *areas = flat[@"areas"];
@@ -441,10 +415,10 @@ TGTestOutcome TGFlattenStoryTestArrayDropsInvalidEntries(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSArray *list = @[
-		@{@"@type" : @"story", @"id" : @900, @"content" : @{@"@type" : @"storyContentLive"}},
+		TDFixtureJSON(@"story", @{ @"id" : @900, @"content" : TDFixtureJSON(@"storyContentLive", @{})}),
 		@{@"poster_chat_id" : @2001},
 		@"garbage",
-		@{@"@type" : @"story", @"id" : @901, @"content" : @{@"@type" : @"storyContentLive"}},
+		TDFixtureJSON(@"story", @{ @"id" : @901, @"content" : TDFixtureJSON(@"storyContentLive", @{})}),
 	];
 
 	NSArray *flat = TGStoryTestStories(list);
@@ -466,7 +440,7 @@ TGTestOutcome TGFlattenStoryTestArrayDropsInvalidEntries(void) {
 TGTestOutcome TGFlattenStoryTestAlbumFlattensValid(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *flat = TGStoryTestAlbum(@{@"@type" : @"storyAlbum", @"id" : @55, @"name" : @"Trips"});
+	NSDictionary *flat = TGStoryTestAlbum(TDFixtureJSON(@"storyAlbum", @{ @"id" : @55, @"name" : @"Trips"}));
 
 	TGTestExpectEqualLongLong(&outcome, [flat[@"id"] longLongValue], 55,
 			"a story album's id must round-trip");
@@ -658,48 +632,43 @@ TGTestOutcome TGFlattenStoryTestPrivacyNameUnknownTypeReturnsEmpty(void) {
 TGTestOutcome TGFlattenStoryTestFlattenExposesPrivacyUserIdLists(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *selectedRaw = @{
-		@"@type" : @"story",
+	NSDictionary *selectedRaw = TDFixtureJSON(@"story", @{
 		@"id" : @901,
 		@"poster_chat_id" : @2001,
-		@"poster_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
-		@"content" : @{@"@type" : @"storyContentLive"},
-		@"privacy_settings" : @{
-			@"@type" : @"storyPrivacySettingsSelectedUsers",
+		@"poster_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
+		@"content" : TDFixtureJSON(@"storyContentLive", @{}),
+		@"privacy_settings" : TDFixtureJSON(@"storyPrivacySettingsSelectedUsers", @{
 			@"user_ids" : @[@11, @12],
-		},
-	};
+		}),
+	});
 	NSDictionary *selectedFlat = TGStoryTestStory(selectedRaw);
 	TGTestExpectEqualInteger(&outcome, [selectedFlat[@"privacyUserIds"] count], 2,
 			"a storyPrivacySettingsSelectedUsers story must expose its user_ids as privacyUserIds");
 	TGTestExpectEqualInteger(&outcome, [selectedFlat[@"privacyExceptUserIds"] count], 0,
 			"a storyPrivacySettingsSelectedUsers story must expose an empty privacyExceptUserIds, not crash");
 
-	NSDictionary *contactsRaw = @{
-		@"@type" : @"story",
+	NSDictionary *contactsRaw = TDFixtureJSON(@"story", @{
 		@"id" : @902,
 		@"poster_chat_id" : @2001,
-		@"poster_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
-		@"content" : @{@"@type" : @"storyContentLive"},
-		@"privacy_settings" : @{
-			@"@type" : @"storyPrivacySettingsContacts",
+		@"poster_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
+		@"content" : TDFixtureJSON(@"storyContentLive", @{}),
+		@"privacy_settings" : TDFixtureJSON(@"storyPrivacySettingsContacts", @{
 			@"except_user_ids" : @[@21],
-		},
-	};
+		}),
+	});
 	NSDictionary *contactsFlat = TGStoryTestStory(contactsRaw);
 	TGTestExpectEqualInteger(&outcome, [contactsFlat[@"privacyExceptUserIds"] count], 1,
 			"a storyPrivacySettingsContacts story must expose its except_user_ids as privacyExceptUserIds, so the exclusion list can survive a re-opened privacy editor");
 	TGTestExpectEqualInteger(&outcome, [contactsFlat[@"privacyUserIds"] count], 0,
 			"a storyPrivacySettingsContacts story must expose an empty privacyUserIds, not crash");
 
-	NSDictionary *closeFriendsRaw = @{
-		@"@type" : @"story",
+	NSDictionary *closeFriendsRaw = TDFixtureJSON(@"story", @{
 		@"id" : @903,
 		@"poster_chat_id" : @2001,
-		@"poster_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
-		@"content" : @{@"@type" : @"storyContentLive"},
-		@"privacy_settings" : @{@"@type" : @"storyPrivacySettingsCloseFriends"},
-	};
+		@"poster_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
+		@"content" : TDFixtureJSON(@"storyContentLive", @{}),
+		@"privacy_settings" : TDFixtureJSON(@"storyPrivacySettingsCloseFriends", @{}),
+	});
 	NSDictionary *closeFriendsFlat = TGStoryTestStory(closeFriendsRaw);
 	TGTestExpectEqualInteger(&outcome, [closeFriendsFlat[@"privacyUserIds"] count], 0,
 			"a storyPrivacySettingsCloseFriends story must expose an empty privacyUserIds, not crash");
@@ -713,7 +682,7 @@ TGTestOutcome TGFlattenStoryTestReactionEmojiExtractsAndFallsBack(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGStoryTestReactionEmoji(@{@"@type" : @"reactionTypeEmoji", @"emoji" : @"\U0001F44D"})
+			[TGStoryTestReactionEmoji(TDFixtureJSON(@"reactionTypeEmoji", @{ @"emoji" : @"\U0001F44D"}))
 					isEqualToString:@"\U0001F44D"],
 			"a reactionTypeEmoji dictionary's emoji must round-trip");
 	TGTestExpectTrue(&outcome,
@@ -729,14 +698,13 @@ TGTestOutcome TGFlattenStoryTestReactionEmojiExtractsAndFallsBack(void) {
 TGTestOutcome TGFlattenStoryTestLargestPhotoIdPicksLastSize(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *photo = @{
-		@"@type" : @"photo",
+	NSDictionary *photo = TDFixtureJSON(@"photo", @{
 		@"sizes" : @[
-			@{@"@type" : @"photoSize", @"photo" : @{@"@type" : @"file", @"id" : @101}},
-			@{@"@type" : @"photoSize", @"photo" : @{@"@type" : @"file", @"id" : @102}},
-			@{@"@type" : @"photoSize", @"photo" : @{@"@type" : @"file", @"id" : @103}},
+			TDFixtureJSON(@"photoSize", @{ @"photo" : TDFixtureJSON(@"file", @{ @"id" : @101})}),
+			TDFixtureJSON(@"photoSize", @{ @"photo" : TDFixtureJSON(@"file", @{ @"id" : @102})}),
+			TDFixtureJSON(@"photoSize", @{ @"photo" : TDFixtureJSON(@"file", @{ @"id" : @103})}),
 		],
-	};
+	});
 
 	TGTestExpectEqualLongLong(&outcome, [TGStoryTestPhotoId(photo) longLongValue], 103,
 			"the largest photo id must come from the last entry in the sizes array");
@@ -759,10 +727,10 @@ TGTestOutcome TGFlattenStoryTestSenderIdHandlesUserAndChat(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectEqualLongLong(&outcome,
-			TGStoryTestSenderId(@{@"@type" : @"messageSenderUser", @"user_id" : @1001}), 1001,
+			TGStoryTestSenderId(TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001})), 1001,
 			"a messageSenderUser dictionary must expose its user_id as the sender id");
 	TGTestExpectEqualLongLong(&outcome,
-			TGStoryTestSenderId(@{@"@type" : @"messageSenderChat", @"chat_id" : @3001}), 3001,
+			TGStoryTestSenderId(TDFixtureJSON(@"messageSenderChat", @{ @"chat_id" : @3001})), 3001,
 			"a messageSenderChat dictionary must expose its chat_id as the sender id");
 	TGTestExpectEqualLongLong(&outcome, TGStoryTestSenderId(nil), 0,
 			"a nil sender must resolve to zero, not crash");

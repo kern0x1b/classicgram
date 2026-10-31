@@ -1,4 +1,5 @@
 #import "tg_flatten_message_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Wire/Flatten/TGFlattenContext.h"
 #import "../../src/Wire/Flatten/TGServiceLine.h"
 #import "../../src/Wire/Flatten/TGMessagePreview.h"
@@ -30,31 +31,28 @@ static TGFlattenContext *TGFlattenMessageTestContext(void) {
 TGTestOutcome TGFlattenMessageTestFlattensTextMessage(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *message = @{
-		@"@type" : @"message",
+	NSDictionary *message = TDFixtureJSON(@"message", @{
 		@"id" : @5000000001,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000000,
-		@"content" : @{
-			@"@type" : @"messageText",
-			@"text" : @{
-				@"@type" : @"formattedText",
+		@"content" : TDFixtureJSON(@"messageText", @{
+			@"text" : TDFixtureJSON(@"formattedText", @{
 				@"text" : @"hello world",
 				@"entities" : @[
-					@{@"@type" : @"textEntity",
+					TDFixtureJSON(@"textEntity", @{
 						@"offset" : @0,
 						@"length" : @5,
-						@"type" : @{@"@type" : @"textEntityTypeBold"}},
-					@{@"@type" : @"textEntity",
+						@"type" : TDFixtureJSON(@"textEntityTypeBold", @{})}),
+					TDFixtureJSON(@"textEntity", @{
 						@"offset" : @6,
 						@"length" : @5,
-						@"type" : @{@"@type" : @"textEntityTypeDateTime", @"unix_time" : @1700000000}},
+						@"type" : TDFixtureJSON(@"textEntityTypeDateTime", @{ @"unix_time" : @1700000000})}),
 				],
-			},
-		},
-	};
+			}),
+		}),
+	});
 
 	NSDictionary *flat = TGFlattenMessage(message, TGFlattenMessageTestContext());
 
@@ -84,32 +82,28 @@ TGTestOutcome TGFlattenMessageTestFlattensTextMessage(void) {
 TGTestOutcome TGFlattenMessageTestFlattensPhotoWithCaption(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *message = @{
-		@"@type" : @"message",
+	NSDictionary *message = TDFixtureJSON(@"message", @{
 		@"id" : @5000000002,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @YES,
 		@"date" : @1700000001,
-		@"content" : @{
-			@"@type" : @"messagePhoto",
-			@"photo" : @{
-				@"@type" : @"photo",
+		@"content" : TDFixtureJSON(@"messagePhoto", @{
+			@"photo" : TDFixtureJSON(@"photo", @{
 				@"sizes" : @[
-					@{@"@type" : @"photoSize",
+					TDFixtureJSON(@"photoSize", @{
 						@"type" : @"m",
-						@"photo" : @{@"@type" : @"file", @"id" : @555},
+						@"photo" : TDFixtureJSON(@"file", @{ @"id" : @555}),
 						@"width" : @800,
-						@"height" : @600},
+						@"height" : @600}),
 				],
-			},
-			@"caption" : @{
-				@"@type" : @"formattedText",
+			}),
+			@"caption" : TDFixtureJSON(@"formattedText", @{
 				@"text" : @"look at this",
 				@"entities" : @[],
-			},
-		},
-	};
+			}),
+		}),
+	});
 
 	NSDictionary *flat = TGFlattenMessage(message, TGFlattenMessageTestContext());
 
@@ -138,34 +132,29 @@ TGTestOutcome TGFlattenMessageTestFlattensVoiceNoteWaveform(void) {
 	const uint8_t waveformBytes[] = {0x01, 0x02, 0x03, 0x04, 0x05, 0x1F, 0x00, 0xFF};
 	NSData *expectedWaveform = [NSData dataWithBytes:waveformBytes length:sizeof(waveformBytes)];
 
-	NSDictionary *message = @{
-		@"@type" : @"message",
+	NSDictionary *message = TDFixtureJSON(@"message", @{
 		@"id" : @5000000003,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000002,
-		@"content" : @{
-			@"@type" : @"messageVoiceNote",
-			@"voice_note" : @{
-				@"@type" : @"voiceNote",
+		@"content" : TDFixtureJSON(@"messageVoiceNote", @{
+			@"voice_note" : TDFixtureJSON(@"voiceNote", @{
 				@"duration" : @12,
 				@"waveform" : @"AQIDBAUfAP8=",
-				@"voice" : @{
-					@"@type" : @"file",
+				@"voice" : TDFixtureJSON(@"file", @{
 					@"id" : @777,
 					@"size" : @34500,
-					@"local" : @{
-						@"@type" : @"localFile",
+					@"local" : TDFixtureJSON(@"localFile", @{
 						@"path" : @"",
 						@"is_downloading_active" : @NO,
 						@"is_downloading_completed" : @NO,
 						@"downloaded_size" : @0,
-					},
-				},
-			},
-		},
-	};
+					}),
+				}),
+			}),
+		}),
+	});
 
 	NSDictionary *flat = TGFlattenMessage(message, TGFlattenMessageTestContext());
 
@@ -189,27 +178,23 @@ TGTestOutcome TGFlattenMessageTestFlattensVoiceNoteWaveform(void) {
 TGTestOutcome TGFlattenMessageTestFlattensVoiceNoteTranscript(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *withText = @{
-		@"@type" : @"message",
+	NSDictionary *withText = TDFixtureJSON(@"message", @{
 		@"id" : @5000000101,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000010,
-		@"content" : @{
-			@"@type" : @"messageVoiceNote",
-			@"voice_note" : @{
-				@"@type" : @"voiceNote",
+		@"content" : TDFixtureJSON(@"messageVoiceNote", @{
+			@"voice_note" : TDFixtureJSON(@"voiceNote", @{
 				@"duration" : @9,
 				@"waveform" : @"",
-				@"speech_recognition_result" : @{
-					@"@type" : @"speechRecognitionResultText",
+				@"speech_recognition_result" : TDFixtureJSON(@"speechRecognitionResultText", @{
 					@"text" : @"hello there",
-				},
-				@"voice" : @{@"@type" : @"file", @"id" : @888},
-			},
-		},
-	};
+				}),
+				@"voice" : TDFixtureJSON(@"file", @{ @"id" : @888}),
+			}),
+		}),
+	});
 
 	NSDictionary *flatWithText = TGFlattenMessage(withText, TGFlattenMessageTestContext());
 
@@ -219,50 +204,43 @@ TGTestOutcome TGFlattenMessageTestFlattensVoiceNoteTranscript(void) {
 	TGTestExpectTrue(&outcome, [TGTranscriptText(textResult) isEqualToString:@"hello there"],
 		"a voice note's recognized text must survive flattening verbatim");
 
-	NSDictionary *withoutResult = @{
-		@"@type" : @"message",
+	NSDictionary *withoutResult = TDFixtureJSON(@"message", @{
 		@"id" : @5000000102,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000011,
-		@"content" : @{
-			@"@type" : @"messageVoiceNote",
-			@"voice_note" : @{
-				@"@type" : @"voiceNote",
+		@"content" : TDFixtureJSON(@"messageVoiceNote", @{
+			@"voice_note" : TDFixtureJSON(@"voiceNote", @{
 				@"duration" : @9,
 				@"waveform" : @"",
-				@"voice" : @{@"@type" : @"file", @"id" : @889},
-			},
-		},
-	};
+				@"voice" : TDFixtureJSON(@"file", @{ @"id" : @889}),
+			}),
+		}),
+	});
 
 	NSDictionary *flatWithoutResult = TGFlattenMessage(withoutResult, TGFlattenMessageTestContext());
 
 	TGTestExpectTrue(&outcome, TGTranscriptOfMessage(TGMessageModel(flatWithoutResult)) == nil,
 		"a voice note with no speech_recognition_result must have no transcript, not crash or fabricate one");
 
-	NSDictionary *videoNoteWithPending = @{
-		@"@type" : @"message",
+	NSDictionary *videoNoteWithPending = TDFixtureJSON(@"message", @{
 		@"id" : @5000000103,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000012,
-		@"content" : @{
-			@"@type" : @"messageVideoNote",
-			@"video_note" : @{
-				@"@type" : @"videoNote",
+		@"content" : TDFixtureJSON(@"messageVideoNote", @{
+			@"video_note" : TDFixtureJSON(@"videoNote", @{
 				@"duration" : @6,
 				@"length" : @240,
-				@"speech_recognition_result" : @{
-					@"@type" : @"speechRecognitionResultPending",
+				@"speech_recognition_result" : TDFixtureJSON(@"speechRecognitionResultPending", @{
 					@"partial_text" : @"hello th",
-				},
-				@"video" : @{@"@type" : @"file", @"id" : @890},
-			},
-		},
-	};
+				}),
+				@"video" : TDFixtureJSON(@"file", @{ @"id" : @890}),
+			}),
+		}),
+	});
 
 	NSDictionary *flatVideoNote = TGFlattenMessage(videoNoteWithPending, TGFlattenMessageTestContext());
 
@@ -278,52 +256,46 @@ TGTestOutcome TGFlattenMessageTestFlattensVoiceNoteTranscript(void) {
 TGTestOutcome TGFlattenMessageTestFlattensQuizPollWithCorrectOptionAndExplanation(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *message = @{
-		@"@type" : @"message",
+	NSDictionary *message = TDFixtureJSON(@"message", @{
 		@"id" : @5000000004,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000003,
-		@"content" : @{
-			@"@type" : @"messagePoll",
-			@"poll" : @{
-				@"@type" : @"poll",
-				@"question" : @{@"@type" : @"formattedText", @"text" : @"2+2=?"},
+		@"content" : TDFixtureJSON(@"messagePoll", @{
+			@"poll" : TDFixtureJSON(@"poll", @{
+				@"question" : TDFixtureJSON(@"formattedText", @{ @"text" : @"2+2=?"}),
 				@"options" : @[
-					@{@"@type" : @"pollOption",
-						@"text" : @{@"@type" : @"formattedText", @"text" : @"3"},
+					TDFixtureJSON(@"pollOption", @{
+						@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"3"}),
 						@"voter_count" : @1,
 						@"vote_percentage" : @25,
-						@"is_chosen" : @NO},
-					@{@"@type" : @"pollOption",
-						@"text" : @{@"@type" : @"formattedText", @"text" : @"4"},
+						@"is_chosen" : @NO}),
+					TDFixtureJSON(@"pollOption", @{
+						@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"4"}),
 						@"voter_count" : @3,
 						@"vote_percentage" : @75,
-						@"is_chosen" : @YES},
+						@"is_chosen" : @YES}),
 				],
 				@"total_voter_count" : @4,
 				@"is_anonymous" : @YES,
 				@"can_get_voters" : @NO,
 				@"is_closed" : @NO,
-				@"can_add_option" : @NO,
-				@"type" : @{
-					@"@type" : @"pollTypeQuiz",
+				@"type" : TDFixtureJSON(@"pollTypeQuiz", @{
 					@"correct_option_ids" : @[ @1 ],
-					@"explanation" : @{
-						@"@type" : @"formattedText",
+					@"explanation" : TDFixtureJSON(@"formattedText", @{
 						@"text" : @"Basic math",
 						@"entities" : @[
-							@{@"@type" : @"textEntity",
+							TDFixtureJSON(@"textEntity", @{
 								@"offset" : @0,
 								@"length" : @5,
-								@"type" : @{@"@type" : @"textEntityTypeBold"}},
+								@"type" : TDFixtureJSON(@"textEntityTypeBold", @{})}),
 						],
-					},
-				},
-			},
-		},
-	};
+					}),
+				}),
+			}),
+		}),
+	});
 
 	NSDictionary *flat = TGFlattenMessage(message, TGFlattenMessageTestContext());
 
@@ -354,43 +326,39 @@ TGTestOutcome TGFlattenMessageTestFlattensQuizPollWithCorrectOptionAndExplanatio
 }
 
 static NSDictionary *TGFlattenMessageTestPollMessageWithAllowsRevoting(id allowsRevotingValue) {
-	NSMutableDictionary *poll = [@{
-		@"@type" : @"poll",
-		@"question" : @{@"@type" : @"formattedText", @"text" : @"Sure?"},
+	NSMutableDictionary *poll = [TDFixtureJSON(@"poll", @{
+		@"question" : TDFixtureJSON(@"formattedText", @{ @"text" : @"Sure?"}),
 		@"options" : @[
-			@{@"@type" : @"pollOption",
-				@"text" : @{@"@type" : @"formattedText", @"text" : @"Yes"},
+			TDFixtureJSON(@"pollOption", @{
+				@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"Yes"}),
 				@"voter_count" : @1,
 				@"vote_percentage" : @100,
-				@"is_chosen" : @YES},
-			@{@"@type" : @"pollOption",
-				@"text" : @{@"@type" : @"formattedText", @"text" : @"No"},
+				@"is_chosen" : @YES}),
+			TDFixtureJSON(@"pollOption", @{
+				@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"No"}),
 				@"voter_count" : @0,
 				@"vote_percentage" : @0,
-				@"is_chosen" : @NO},
+				@"is_chosen" : @NO}),
 		],
 		@"total_voter_count" : @1,
 		@"is_anonymous" : @YES,
 		@"can_get_voters" : @NO,
 		@"is_closed" : @NO,
-		@"can_add_option" : @NO,
-		@"type" : @{@"@type" : @"pollTypeRegular", @"allow_adding_options" : @NO},
-	} mutableCopy];
+		@"type" : TDFixtureJSON(@"pollTypeRegular", @{}),
+	}) mutableCopy];
 	if (allowsRevotingValue)
 		poll[@"allows_revoting"] = allowsRevotingValue;
 
-	return @{
-		@"@type" : @"message",
+	return TDFixtureJSON(@"message", @{
 		@"id" : @5000000006,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000005,
-		@"content" : @{
-			@"@type" : @"messagePoll",
+		@"content" : TDFixtureJSON(@"messagePoll", @{
 			@"poll" : [poll copy],
-		},
-	};
+		}),
+	});
 }
 
 TGTestOutcome TGFlattenMessageTestPollAllowsRevotingRoundTrips(void) {
@@ -415,10 +383,10 @@ TGTestOutcome TGFlattenMessageTestPollAllowsRevotingRoundTrips(void) {
 }
 
 static NSNumber *TGFlattenMessageTestCorrectOptionId(id correctOptionIds) {
-	NSMutableDictionary *type = [@{@"@type" : @"pollTypeQuiz"} mutableCopy];
+	NSMutableDictionary *type = [TDFixtureJSON(@"pollTypeQuiz", @{}) mutableCopy];
 	if (correctOptionIds)
 		type[@"correct_option_ids"] = correctOptionIds;
-	TDPoll *poll = [TDPoll objectWithJSON:@{@"@type" : @"poll", @"type" : type}];
+	TDPoll *poll = [TDPoll objectWithJSON:TDFixtureJSON(@"poll", @{ @"type" : type})];
 	return ((TDPollTypeQuiz *)poll.type).correctOptionIds.firstObject;
 }
 
@@ -442,36 +410,31 @@ static NSDictionary *TGFlattenMessageTestPollMessageWithPercentages(NSArray<NSNu
 	NSInteger totalVoterCount) {
 	NSMutableArray *options = [NSMutableArray arrayWithCapacity:percentages.count];
 	for (NSUInteger i = 0; i < percentages.count; i++) {
-		[options addObject:@{
-			@"@type" : @"pollOption",
-			@"text" : @{@"@type" : @"formattedText",
-				@"text" : [NSString stringWithFormat:@"Option %lu", (unsigned long)i]},
+		[options addObject:TDFixtureJSON(@"pollOption", @{
+			@"text" : TDFixtureJSON(@"formattedText", @{
+				@"text" : [NSString stringWithFormat:@"Option %lu", (unsigned long)i]}),
 			@"voter_count" : @0,
 			@"vote_percentage" : percentages[i],
 			@"is_chosen" : @NO,
-		}];
+		})];
 	}
-	return @{
-		@"@type" : @"message",
+	return TDFixtureJSON(@"message", @{
 		@"id" : @5000000005,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000004,
-		@"content" : @{
-			@"@type" : @"messagePoll",
-			@"poll" : @{
-				@"@type" : @"poll",
-				@"question" : @{@"@type" : @"formattedText", @"text" : @"Which one?"},
+		@"content" : TDFixtureJSON(@"messagePoll", @{
+			@"poll" : TDFixtureJSON(@"poll", @{
+				@"question" : TDFixtureJSON(@"formattedText", @{ @"text" : @"Which one?"}),
 				@"options" : options,
 				@"total_voter_count" : @(totalVoterCount),
 				@"is_anonymous" : @YES,
 				@"can_get_voters" : @NO,
 				@"is_closed" : @NO,
-				@"can_add_option" : @NO,
-			},
-		},
-	};
+			}),
+		}),
+	});
 }
 
 TGTestOutcome TGFlattenMessageTestPollOptionPercentagesSurviveFlatteningWithoutFloatTruncation(void) {
@@ -525,30 +488,26 @@ TGTestOutcome TGFlattenMessageTestPollOptionPercentagesSurviveFlatteningWithoutF
 TGTestOutcome TGFlattenMessageTestFlattensDice(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *message = @{
-		@"@type" : @"message",
+	NSDictionary *message = TDFixtureJSON(@"message", @{
 		@"id" : @5000000005,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000004,
-		@"content" : @{
-			@"@type" : @"messageDice",
+		@"content" : TDFixtureJSON(@"messageDice", @{
 			@"emoji" : @"\U0001F3B2",
 			@"value" : @4,
-			@"final_state" : @{
-				@"@type" : @"diceStickersRegular",
-				@"sticker" : @{
-					@"@type" : @"sticker",
-					@"format" : @{@"@type" : @"stickerFormatWebp"},
-					@"sticker" : @{@"@type" : @"file", @"id" : @999},
+			@"final_state" : TDFixtureJSON(@"diceStickersRegular", @{
+				@"sticker" : TDFixtureJSON(@"sticker", @{
+					@"format" : TDFixtureJSON(@"stickerFormatWebp", @{}),
+					@"sticker" : TDFixtureJSON(@"file", @{ @"id" : @999}),
 					@"width" : @512,
 					@"height" : @512,
 					@"set_id" : @123,
-				},
-			},
-		},
-	};
+				}),
+			}),
+		}),
+	});
 
 	NSDictionary *flat = TGFlattenMessage(message, TGFlattenMessageTestContext());
 
@@ -568,27 +527,24 @@ TGTestOutcome TGFlattenMessageTestFlattensDice(void) {
 TGTestOutcome TGFlattenMessageTestFlattensVideoSticker(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *message = @{
-		@"@type" : @"message",
+	NSDictionary *message = TDFixtureJSON(@"message", @{
 		@"id" : @5000000015,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000004,
-		@"content" : @{
-			@"@type" : @"messageSticker",
-			@"sticker" : @{
-				@"@type" : @"sticker",
-				@"format" : @{@"@type" : @"stickerFormatWebm"},
-				@"sticker" : @{@"@type" : @"file", @"id" : @777},
-				@"thumbnail" : @{@"@type" : @"thumbnail", @"file" : @{@"@type" : @"file", @"id" : @778}},
+		@"content" : TDFixtureJSON(@"messageSticker", @{
+			@"sticker" : TDFixtureJSON(@"sticker", @{
+				@"format" : TDFixtureJSON(@"stickerFormatWebm", @{}),
+				@"sticker" : TDFixtureJSON(@"file", @{ @"id" : @777}),
+				@"thumbnail" : TDFixtureJSON(@"thumbnail", @{ @"file" : TDFixtureJSON(@"file", @{ @"id" : @778})}),
 				@"width" : @512,
 				@"height" : @512,
 				@"set_id" : @321,
 				@"emoji" : @"\U0001F600",
-			},
-		},
-	};
+			}),
+		}),
+	});
 
 	TGMessageMedia *media = [TGMessageMedia mediaOf:TGFlattenMessageFixtureMessage(message)];
 	TGTestExpectTrue(&outcome, media.isAnimatedSticker,
@@ -606,18 +562,16 @@ TGTestOutcome TGFlattenMessageTestFlattensVideoSticker(void) {
 TGTestOutcome TGFlattenMessageTestFlattensServiceActions(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *joinMessage = @{
-		@"@type" : @"message",
+	NSDictionary *joinMessage = TDFixtureJSON(@"message", @{
 		@"id" : @5000000006,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000005,
-		@"content" : @{
-			@"@type" : @"messageChatAddMembers",
+		@"content" : TDFixtureJSON(@"messageChatAddMembers", @{
 			@"member_user_ids" : @[ @1001 ],
-		},
-	};
+		}),
+	});
 
 	NSDictionary *joinFlat = TGFlattenMessage(joinMessage, TGFlattenMessageTestContext());
 
@@ -628,27 +582,24 @@ TGTestOutcome TGFlattenMessageTestFlattensServiceActions(void) {
 	TGTestExpectTrue(&outcome, [[TGMessagePresentation presentationOfFlat:joinFlat context:TGFlattenMessageTestContext()].serviceActor isEqualToString:@"Alice"],
 		"the resolved actor name must be exposed as serviceActor for a service message");
 
-	NSDictionary *photoMessage = @{
-		@"@type" : @"message",
+	NSDictionary *photoMessage = TDFixtureJSON(@"message", @{
 		@"id" : @5000000007,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000006,
-		@"content" : @{
-			@"@type" : @"messageChatChangePhoto",
-			@"photo" : @{
-				@"@type" : @"chatPhoto",
+		@"content" : TDFixtureJSON(@"messageChatChangePhoto", @{
+			@"photo" : TDFixtureJSON(@"chatPhoto", @{
 				@"sizes" : @[
-					@{@"@type" : @"photoSize",
+					TDFixtureJSON(@"photoSize", @{
 						@"type" : @"m",
-						@"photo" : @{@"@type" : @"file", @"id" : @333},
+						@"photo" : TDFixtureJSON(@"file", @{ @"id" : @333}),
 						@"width" : @160,
-						@"height" : @160},
+						@"height" : @160}),
 				],
-			},
-		},
-	};
+			}),
+		}),
+	});
 
 	NSDictionary *photoFlat = TGFlattenMessage(photoMessage, TGFlattenMessageTestContext());
 
@@ -665,18 +616,16 @@ TGTestOutcome TGFlattenMessageTestFlattensServiceActions(void) {
 TGTestOutcome TGFlattenMessageTestPinMessageDescriptorResolvesByContentKind(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *pinMessage = @{
-		@"@type" : @"message",
+	NSDictionary *pinMessage = TDFixtureJSON(@"message", @{
 		@"id" : @5000000010,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000009,
-		@"content" : @{
-			@"@type" : @"messagePinMessage",
+		@"content" : TDFixtureJSON(@"messagePinMessage", @{
 			@"message_id" : @5000000000,
-		},
-	};
+		}),
+	});
 
 	NSDictionary *pinFlat = TGFlattenMessage(pinMessage, TGFlattenMessageTestContext());
 
@@ -713,23 +662,20 @@ TGTestOutcome TGFlattenMessageTestPinMessageDescriptorResolvesByContentKind(void
 TGTestOutcome TGFlattenMessageTestFlattensChatSetBackgroundOldMessageId(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *revertibleMessage = @{
-		@"@type" : @"message",
+	NSDictionary *revertibleMessage = TDFixtureJSON(@"message", @{
 		@"id" : @5000000008,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000007,
-		@"content" : @{
-			@"@type" : @"messageChatSetBackground",
+		@"content" : TDFixtureJSON(@"messageChatSetBackground", @{
 			@"old_background_message_id" : @5000000000,
-			@"background" : @{
-				@"@type" : @"chatBackground",
-				@"background" : @{@"@type" : @"background", @"id" : @900},
-			},
+			@"background" : TDFixtureJSON(@"chatBackground", @{
+				@"background" : TDFixtureJSON(@"background", @{ @"id" : @900}),
+			}),
 			@"only_for_self" : @NO,
-		},
-	};
+		}),
+	});
 
 	NSDictionary *revertibleFlat = TGFlattenMessage(revertibleMessage, TGFlattenMessageTestContext());
 
@@ -742,43 +688,38 @@ TGTestOutcome TGFlattenMessageTestFlattensChatSetBackgroundOldMessageId(void) {
 	TGTestExpectEqualLongLong(&outcome, [TGMessageBackgroundId(revertibleFlat) longLongValue], 900,
 		"the new background's own id must flatten through so the chat can tell whether it is still the current one");
 
-	NSDictionary *onlyForSelfMessage = @{
-		@"@type" : @"message",
+	NSDictionary *onlyForSelfMessage = TDFixtureJSON(@"message", @{
 		@"id" : @5000000010,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000009,
-		@"content" : @{
-			@"@type" : @"messageChatSetBackground",
+		@"content" : TDFixtureJSON(@"messageChatSetBackground", @{
 			@"old_background_message_id" : @5000000000,
-			@"background" : @{
-				@"@type" : @"chatBackground",
-				@"background" : @{@"@type" : @"background", @"id" : @901},
-			},
+			@"background" : TDFixtureJSON(@"chatBackground", @{
+				@"background" : TDFixtureJSON(@"background", @{ @"id" : @901}),
+			}),
 			@"only_for_self" : @YES,
-		},
-	};
+		}),
+	});
 
 	NSDictionary *onlyForSelfFlat = TGFlattenMessage(onlyForSelfMessage, TGFlattenMessageTestContext());
 
 	TGTestExpectTrue(&outcome, TGMessageBackgroundOnlyForSelf(onlyForSelfFlat),
 		"a background set only for self must flatten only_for_self as true so the revert action can be gated on it");
 
-	NSDictionary *firstEverMessage = @{
-		@"@type" : @"message",
+	NSDictionary *firstEverMessage = TDFixtureJSON(@"message", @{
 		@"id" : @5000000009,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000008,
-		@"content" : @{
-			@"@type" : @"messageChatSetBackground",
+		@"content" : TDFixtureJSON(@"messageChatSetBackground", @{
 			@"old_background_message_id" : @0,
-			@"background" : @{@"@type" : @"chatBackground"},
+			@"background" : TDFixtureJSON(@"chatBackground", @{}),
 			@"only_for_self" : @NO,
-		},
-	};
+		}),
+	});
 
 	NSDictionary *firstEverFlat = TGFlattenMessage(firstEverMessage, TGFlattenMessageTestContext());
 
@@ -791,35 +732,32 @@ TGTestOutcome TGFlattenMessageTestFlattensChatSetBackgroundOldMessageId(void) {
 TGTestOutcome TGFlattenMessageTestSecretChatAutoDeleteServiceMessageUsesSecretWording(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *autoDeleteContent = @{
-		@"@type" : @"messageChatSetMessageAutoDeleteTime",
+	NSDictionary *autoDeleteContent = TDFixtureJSON(@"messageChatSetMessageAutoDeleteTime", @{
 		@"message_auto_delete_time" : @60,
 		@"from_user_id" : @1001,
-	};
+	});
 
-	NSDictionary *secretMessage = @{
-		@"@type" : @"message",
+	NSDictionary *secretMessage = TDFixtureJSON(@"message", @{
 		@"id" : @5000000100,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @4001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000100,
 		@"content" : autoDeleteContent,
-	};
+	});
 
 	NSDictionary *secretFlat = TGFlattenMessage(secretMessage, TGFlattenMessageTestContext());
 	TGTestExpectTrue(&outcome, [TGFlattenMessageFixturePresentation(secretFlat).text isEqualToString:@"Secret wording: self-destruct timer changed"],
 		"a self-destruct-timer service message inside a secret chat must use the secret-specific wording");
 
-	NSDictionary *groupMessage = @{
-		@"@type" : @"message",
+	NSDictionary *groupMessage = TDFixtureJSON(@"message", @{
 		@"id" : @5000000101,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000101,
 		@"content" : autoDeleteContent,
-	};
+	});
 
 	NSDictionary *groupFlat = TGFlattenMessage(groupMessage, TGFlattenMessageTestContext());
 	TGTestExpectTrue(&outcome, [TGFlattenMessageFixturePresentation(groupFlat).text isEqualToString:@"Alice set messages to automatically delete after 1 minute"],
@@ -858,35 +796,31 @@ TGTestOutcome TGFlattenMessageTestDestructDeadlineTracksWallClockAcrossReopens(v
 TGTestOutcome TGFlattenMessageTestFlattensReactionChips(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *message = @{
-		@"@type" : @"message",
+	NSDictionary *message = TDFixtureJSON(@"message", @{
 		@"id" : @5000000008,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000007,
-		@"content" : @{
-			@"@type" : @"messageText",
-			@"text" : @{@"@type" : @"formattedText", @"text" : @"nice", @"entities" : @[]},
-		},
-		@"interaction_info" : @{
-			@"@type" : @"messageInteractionInfo",
+		@"content" : TDFixtureJSON(@"messageText", @{
+			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"nice", @"entities" : @[]}),
+		}),
+		@"interaction_info" : TDFixtureJSON(@"messageInteractionInfo", @{
 			@"view_count" : @0,
-			@"reactions" : @{
-				@"@type" : @"messageReactions",
+			@"reactions" : TDFixtureJSON(@"messageReactions", @{
 				@"reactions" : @[
-					@{@"@type" : @"messageReaction",
-						@"type" : @{@"@type" : @"reactionTypeEmoji", @"emoji" : @"\U0001F44D"},
+					TDFixtureJSON(@"messageReaction", @{
+						@"type" : TDFixtureJSON(@"reactionTypeEmoji", @{ @"emoji" : @"\U0001F44D"}),
 						@"total_count" : @3,
-						@"is_chosen" : @YES},
-					@{@"@type" : @"messageReaction",
-						@"type" : @{@"@type" : @"reactionTypeEmoji", @"emoji" : @"\U00002764"},
+						@"is_chosen" : @YES}),
+					TDFixtureJSON(@"messageReaction", @{
+						@"type" : TDFixtureJSON(@"reactionTypeEmoji", @{ @"emoji" : @"\U00002764"}),
 						@"total_count" : @1,
-						@"is_chosen" : @NO},
+						@"is_chosen" : @NO}),
 				],
-			},
-		},
-	};
+			}),
+		}),
+	});
 
 	NSDictionary *flat = TGFlattenMessage(message, TGFlattenMessageTestContext());
 
@@ -909,28 +843,24 @@ TGTestOutcome TGFlattenMessageTestFlattensReactionChips(void) {
 TGTestOutcome TGFlattenMessageTestFlattensForwardedMessage(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *message = @{
-		@"@type" : @"message",
+	NSDictionary *message = TDFixtureJSON(@"message", @{
 		@"id" : @5000000009,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000008,
-		@"content" : @{
-			@"@type" : @"messageText",
-			@"text" : @{@"@type" : @"formattedText", @"text" : @"look at this", @"entities" : @[]},
-		},
-		@"forward_info" : @{
-			@"@type" : @"messageForwardInfo",
-			@"origin" : @{
-				@"@type" : @"messageOriginChannel",
+		@"content" : TDFixtureJSON(@"messageText", @{
+			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"look at this", @"entities" : @[]}),
+		}),
+		@"forward_info" : TDFixtureJSON(@"messageForwardInfo", @{
+			@"origin" : TDFixtureJSON(@"messageOriginChannel", @{
 				@"chat_id" : @3001,
 				@"message_id" : @42,
 				@"author_signature" : @"News",
-			},
+			}),
 			@"date" : @1699999999,
-		},
-	};
+		}),
+	});
 
 	NSDictionary *flat = TGFlattenMessage(message, TGFlattenMessageTestContext());
 
@@ -945,23 +875,20 @@ TGTestOutcome TGFlattenMessageTestFlattensForwardedMessage(void) {
 	TGTestExpectTrue(&outcome, [TGMessageModel(flat).forwardInfo.origin isKindOfClass:TDMessageOriginChannel.class] == YES,
 		"a messageOriginChannel forward must have a channel origin");
 
-	NSDictionary *userForwardMessage = @{
-		@"@type" : @"message",
+	NSDictionary *userForwardMessage = TDFixtureJSON(@"message", @{
 		@"id" : @5000000010,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000009,
-		@"content" : @{
-			@"@type" : @"messageText",
-			@"text" : @{@"@type" : @"formattedText", @"text" : @"hi", @"entities" : @[]},
-		},
-		@"forward_info" : @{
-			@"@type" : @"messageForwardInfo",
-			@"origin" : @{@"@type" : @"messageOriginUser", @"sender_user_id" : @1002},
+		@"content" : TDFixtureJSON(@"messageText", @{
+			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"hi", @"entities" : @[]}),
+		}),
+		@"forward_info" : TDFixtureJSON(@"messageForwardInfo", @{
+			@"origin" : TDFixtureJSON(@"messageOriginUser", @{ @"sender_user_id" : @1002}),
 			@"date" : @1699999998,
-		},
-	};
+		}),
+	});
 
 	NSDictionary *userForwardFlat =
 		TGFlattenMessage(userForwardMessage, TGFlattenMessageTestContext());
@@ -977,33 +904,28 @@ TGTestOutcome TGFlattenMessageTestFlattensForwardedMessage(void) {
 TGTestOutcome TGFlattenMessageTestFlattensReplyThatQuotesAnotherMessage(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *message = @{
-		@"@type" : @"message",
+	NSDictionary *message = TDFixtureJSON(@"message", @{
 		@"id" : @5000000011,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000010,
-		@"content" : @{
-			@"@type" : @"messageText",
-			@"text" : @{@"@type" : @"formattedText", @"text" : @"agreed", @"entities" : @[]},
-		},
-		@"reply_to" : @{
-			@"@type" : @"messageReplyToMessage",
+		@"content" : TDFixtureJSON(@"messageText", @{
+			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"agreed", @"entities" : @[]}),
+		}),
+		@"reply_to" : TDFixtureJSON(@"messageReplyToMessage", @{
 			@"chat_id" : @2001,
 			@"message_id" : @4000000123,
-			@"origin" : @{@"@type" : @"messageOriginUser", @"sender_user_id" : @1002},
-			@"quote" : @{
-				@"@type" : @"textQuote",
-				@"text" : @{@"@type" : @"formattedText", @"text" : @"quoted snippet", @"entities" : @[]},
+			@"origin" : TDFixtureJSON(@"messageOriginUser", @{ @"sender_user_id" : @1002}),
+			@"quote" : TDFixtureJSON(@"textQuote", @{
+				@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"quoted snippet", @"entities" : @[]}),
 				@"is_manual" : @NO,
-			},
-			@"content" : @{
-				@"@type" : @"messageText",
-				@"text" : @{@"@type" : @"formattedText", @"text" : @"quoted snippet"},
-			},
-		},
-	};
+			}),
+			@"content" : TDFixtureJSON(@"messageText", @{
+				@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"quoted snippet"}),
+			}),
+		}),
+	});
 
 	TGMessagePresentation *presented = [TGMessagePresentation presentationOfFlat:TGFlattenMessage(message, TGFlattenMessageTestContext()) context:TGFlattenMessageTestContext()];
 
@@ -1024,29 +946,25 @@ TGTestOutcome TGFlattenMessageTestFlattensReplyThatQuotesAnotherMessage(void) {
 TGTestOutcome TGFlattenMessageTestFlattensReplyFromDiscussionGroupToLinkedChannel(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *message = @{
-		@"@type" : @"message",
+	NSDictionary *message = TDFixtureJSON(@"message", @{
 		@"id" : @5000000013,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2002,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000012,
-		@"content" : @{
-			@"@type" : @"messageText",
-			@"text" : @{@"@type" : @"formattedText", @"text" : @"first!", @"entities" : @[]},
-		},
-		@"reply_to" : @{
-			@"@type" : @"messageReplyToMessage",
+		@"content" : TDFixtureJSON(@"messageText", @{
+			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"first!", @"entities" : @[]}),
+		}),
+		@"reply_to" : TDFixtureJSON(@"messageReplyToMessage", @{
 			@"chat_id" : @3001,
 			@"message_id" : @4000000456,
-			@"origin" : @{@"@type" : @"messageOriginChannel", @"chat_id" : @3001, @"message_id" : @4000000456},
+			@"origin" : TDFixtureJSON(@"messageOriginChannel", @{ @"chat_id" : @3001, @"message_id" : @4000000456}),
 			@"quote" : [NSNull null],
-			@"content" : @{
-				@"@type" : @"messageText",
-				@"text" : @{@"@type" : @"formattedText", @"text" : @"channel post"},
-			},
-		},
-	};
+			@"content" : TDFixtureJSON(@"messageText", @{
+				@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"channel post"}),
+			}),
+		}),
+	});
 
 	TGMessagePresentation *presented = [TGMessagePresentation presentationOfFlat:TGFlattenMessage(message, TGFlattenMessageTestContext()) context:TGFlattenMessageTestContext()];
 
@@ -1063,23 +981,20 @@ TGTestOutcome TGFlattenMessageTestFlattensReplyFromDiscussionGroupToLinkedChanne
 TGTestOutcome TGFlattenMessageTestFlattensReplyToStory(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *message = @{
-		@"@type" : @"message",
+	NSDictionary *message = TDFixtureJSON(@"message", @{
 		@"id" : @5000000012,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @3001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000011,
-		@"content" : @{
-			@"@type" : @"messageText",
-			@"text" : @{@"@type" : @"formattedText", @"text" : @"nice story", @"entities" : @[]},
-		},
-		@"reply_to" : @{
-			@"@type" : @"messageReplyToStory",
+		@"content" : TDFixtureJSON(@"messageText", @{
+			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"nice story", @"entities" : @[]}),
+		}),
+		@"reply_to" : TDFixtureJSON(@"messageReplyToStory", @{
 			@"story_poster_chat_id" : @3001,
 			@"story_id" : @42,
-		},
-	};
+		}),
+	});
 
 	TGMessagePresentation *presented = [TGMessagePresentation presentationOfFlat:TGFlattenMessage(message, TGFlattenMessageTestContext()) context:TGFlattenMessageTestContext()];
 
@@ -1100,17 +1015,15 @@ TGTestOutcome TGFlattenMessageTestFlattensReplyToStory(void) {
 TGTestOutcome TGFlattenMessageTestFlattensExpiredMediaMessage(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *message = @{
-		@"@type" : @"message",
+	NSDictionary *message = TDFixtureJSON(@"message", @{
 		@"id" : @5000000012,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000011,
-		@"content" : @{
-			@"@type" : @"messageExpiredVideo",
-		},
-	};
+		@"content" : TDFixtureJSON(@"messageExpiredVideo", @{
+		}),
+	});
 
 	NSDictionary *flat = TGFlattenMessage(message, TGFlattenMessageTestContext());
 
@@ -1131,17 +1044,15 @@ TGTestOutcome TGFlattenMessageTestFlattensExpiredMediaMessage(void) {
 TGTestOutcome TGFlattenMessageTestFlattensExpiredPhotoMessage(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *message = @{
-		@"@type" : @"message",
+	NSDictionary *message = TDFixtureJSON(@"message", @{
 		@"id" : @5000000013,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000012,
-		@"content" : @{
-			@"@type" : @"messageExpiredPhoto",
-		},
-	};
+		@"content" : TDFixtureJSON(@"messageExpiredPhoto", @{
+		}),
+	});
 
 	NSDictionary *flat = TGFlattenMessage(message, TGFlattenMessageTestContext());
 
@@ -1162,36 +1073,32 @@ TGTestOutcome TGFlattenMessageTestFlattensExpiredPhotoMessage(void) {
 TGTestOutcome TGFlattenMessageTestFlattensChannelPostComments(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *withComments = @{
-		@"@type" : @"message",
+	NSDictionary *withComments = TDFixtureJSON(@"message", @{
 		@"id" : @5000000020,
-		@"sender_id" : @{@"@type" : @"messageSenderChat", @"chat_id" : @3001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderChat", @{ @"chat_id" : @3001}),
 		@"chat_id" : @3001,
 		@"is_outgoing" : @NO,
 		@"is_channel_post" : @YES,
 		@"date" : @1700000020,
-		@"content" : @{
-			@"@type" : @"messageText",
-			@"text" : @{@"@type" : @"formattedText", @"text" : @"news", @"entities" : @[]},
-		},
-		@"interaction_info" : @{
-			@"@type" : @"messageInteractionInfo",
+		@"content" : TDFixtureJSON(@"messageText", @{
+			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"news", @"entities" : @[]}),
+		}),
+		@"interaction_info" : TDFixtureJSON(@"messageInteractionInfo", @{
 			@"view_count" : @1200,
-			@"reply_info" : @{
-				@"@type" : @"messageReplyInfo",
+			@"reply_info" : TDFixtureJSON(@"messageReplyInfo", @{
 				@"reply_count" : @7,
 				@"last_message_id" : @5000000099,
 				@"recent_replier_ids" : @[
-					@{@"@type" : @"messageSenderUser",
-						@"user_id" : @1001},
-					@{@"@type" : @"messageSenderChat",
-						@"chat_id" : @3002},
-					@{@"@type" : @"messageSenderUser",
-						@"user_id" : @1002},
+					TDFixtureJSON(@"messageSenderUser", @{
+						@"user_id" : @1001}),
+					TDFixtureJSON(@"messageSenderChat", @{
+						@"chat_id" : @3002}),
+					TDFixtureJSON(@"messageSenderUser", @{
+						@"user_id" : @1002}),
 				],
-			},
-		},
-	};
+			}),
+		}),
+	});
 
 	NSDictionary *flat = TGFlattenMessage(withComments, TGFlattenMessageTestContext());
 
@@ -1207,19 +1114,17 @@ TGTestOutcome TGFlattenMessageTestFlattensChannelPostComments(void) {
 	TGTestExpectEqualLongLong(&outcome, [repliers[0] longLongValue], 1001,
 		"the first user replier id must round-trip in order");
 
-	NSDictionary *withoutDiscussion = @{
-		@"@type" : @"message",
+	NSDictionary *withoutDiscussion = TDFixtureJSON(@"message", @{
 		@"id" : @5000000021,
-		@"sender_id" : @{@"@type" : @"messageSenderChat", @"chat_id" : @3001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderChat", @{ @"chat_id" : @3001}),
 		@"chat_id" : @3001,
 		@"is_outgoing" : @NO,
 		@"is_channel_post" : @YES,
 		@"date" : @1700000021,
-		@"content" : @{
-			@"@type" : @"messageText",
-			@"text" : @{@"@type" : @"formattedText", @"text" : @"no comments here", @"entities" : @[]},
-		},
-	};
+		@"content" : TDFixtureJSON(@"messageText", @{
+			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"no comments here", @"entities" : @[]}),
+		}),
+	});
 
 	NSDictionary *bareFlat = TGFlattenMessage(withoutDiscussion, TGFlattenMessageTestContext());
 	TGTestExpectEqualLongLong(&outcome, TGMessageModel(bareFlat).interactionInfo.replyInfo.replyCount, 0,
@@ -1227,29 +1132,25 @@ TGTestOutcome TGFlattenMessageTestFlattensChannelPostComments(void) {
 	TGTestExpectTrue(&outcome, TGMessageModel(bareFlat).interactionInfo.replyInfo == nil,
 		"a channel post with no linked discussion group carries no comment thread");
 
-	NSDictionary *freshDiscussion = @{
-		@"@type" : @"message",
+	NSDictionary *freshDiscussion = TDFixtureJSON(@"message", @{
 		@"id" : @5000000022,
-		@"sender_id" : @{@"@type" : @"messageSenderChat", @"chat_id" : @3001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderChat", @{ @"chat_id" : @3001}),
 		@"chat_id" : @3001,
 		@"is_outgoing" : @NO,
 		@"is_channel_post" : @YES,
 		@"date" : @1700000022,
-		@"content" : @{
-			@"@type" : @"messageText",
-			@"text" : @{@"@type" : @"formattedText", @"text" : @"first post", @"entities" : @[]},
-		},
-		@"interaction_info" : @{
-			@"@type" : @"messageInteractionInfo",
+		@"content" : TDFixtureJSON(@"messageText", @{
+			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"first post", @"entities" : @[]}),
+		}),
+		@"interaction_info" : TDFixtureJSON(@"messageInteractionInfo", @{
 			@"view_count" : @10,
-			@"reply_info" : @{
-				@"@type" : @"messageReplyInfo",
+			@"reply_info" : TDFixtureJSON(@"messageReplyInfo", @{
 				@"reply_count" : @0,
 				@"last_message_id" : @0,
 				@"recent_replier_ids" : @[],
-			},
-		},
-	};
+			}),
+		}),
+	});
 
 	NSDictionary *freshFlat = TGFlattenMessage(freshDiscussion, TGFlattenMessageTestContext());
 	TGTestExpectEqualLongLong(&outcome, TGMessageModel(freshFlat).interactionInfo.replyInfo.replyCount, 0,
@@ -1263,35 +1164,31 @@ TGTestOutcome TGFlattenMessageTestFlattensChannelPostComments(void) {
 TGTestOutcome TGFlattenMessageTestFlattensMessageEffectId(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *withEffect = @{
-		@"@type" : @"message",
+	NSDictionary *withEffect = TDFixtureJSON(@"message", @{
 		@"id" : @5000000030,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000030,
 		@"effect_id" : @1234567890123,
-		@"content" : @{
-			@"@type" : @"messageText",
-			@"text" : @{@"@type" : @"formattedText", @"text" : @"party time", @"entities" : @[]},
-		},
-	};
+		@"content" : TDFixtureJSON(@"messageText", @{
+			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"party time", @"entities" : @[]}),
+		}),
+	});
 	NSDictionary *flat = TGFlattenMessage(withEffect, TGFlattenMessageTestContext());
 	TGTestExpectEqualLongLong(&outcome, [TGMessagePresentation presentationOfFlat:flat context:TGFlattenMessageTestContext()].effectId, 1234567890123LL,
 		"a message's effect_id must round-trip into effectId");
 
-	NSDictionary *withoutEffect = @{
-		@"@type" : @"message",
+	NSDictionary *withoutEffect = TDFixtureJSON(@"message", @{
 		@"id" : @5000000031,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000031,
-		@"content" : @{
-			@"@type" : @"messageText",
-			@"text" : @{@"@type" : @"formattedText", @"text" : @"ordinary message", @"entities" : @[]},
-		},
-	};
+		@"content" : TDFixtureJSON(@"messageText", @{
+			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"ordinary message", @"entities" : @[]}),
+		}),
+	});
 	NSDictionary *bareFlat = TGFlattenMessage(withoutEffect, TGFlattenMessageTestContext());
 	TGTestExpectEqualLongLong(&outcome, [TGMessagePresentation presentationOfFlat:bareFlat context:TGFlattenMessageTestContext()].effectId, 0,
 		"a message with no effect_id at all must flatten to zero, not crash");
@@ -1302,62 +1199,54 @@ TGTestOutcome TGFlattenMessageTestFlattensMessageEffectId(void) {
 TGTestOutcome TGFlattenMessageTestFlattensSlotMachineDice(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *message = @{
-		@"@type" : @"message",
+	NSDictionary *message = TDFixtureJSON(@"message", @{
 		@"id" : @5000000040,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000040,
-		@"content" : @{
-			@"@type" : @"messageDice",
+		@"content" : TDFixtureJSON(@"messageDice", @{
 			@"emoji" : @"🎰",
 			@"value" : @64,
-			@"final_state" : @{
-				@"@type" : @"diceStickersSlotMachine",
-				@"background" : @{
-					@"@type" : @"sticker",
-					@"format" : @{@"@type" : @"stickerFormatWebp"},
-					@"sticker" : @{@"@type" : @"file", @"id" : @901},
+			@"final_state" : TDFixtureJSON(@"diceStickersSlotMachine", @{
+				@"background" : TDFixtureJSON(@"sticker", @{
+					@"format" : TDFixtureJSON(@"stickerFormatWebp", @{}),
+					@"sticker" : TDFixtureJSON(@"file", @{ @"id" : @901}),
 					@"width" : @512,
 					@"height" : @512,
 					@"set_id" : @123,
-				},
-				@"lever" : @{
-					@"@type" : @"sticker",
-					@"format" : @{@"@type" : @"stickerFormatWebp"},
-					@"sticker" : @{@"@type" : @"file", @"id" : @902},
+				}),
+				@"lever" : TDFixtureJSON(@"sticker", @{
+					@"format" : TDFixtureJSON(@"stickerFormatWebp", @{}),
+					@"sticker" : TDFixtureJSON(@"file", @{ @"id" : @902}),
 					@"width" : @512,
 					@"height" : @512,
 					@"set_id" : @123,
-				},
-				@"left_reel" : @{
-					@"@type" : @"sticker",
-					@"format" : @{@"@type" : @"stickerFormatWebp"},
-					@"sticker" : @{@"@type" : @"file", @"id" : @903},
+				}),
+				@"left_reel" : TDFixtureJSON(@"sticker", @{
+					@"format" : TDFixtureJSON(@"stickerFormatWebp", @{}),
+					@"sticker" : TDFixtureJSON(@"file", @{ @"id" : @903}),
 					@"width" : @512,
 					@"height" : @512,
 					@"set_id" : @123,
-				},
-				@"center_reel" : @{
-					@"@type" : @"sticker",
-					@"format" : @{@"@type" : @"stickerFormatWebp"},
-					@"sticker" : @{@"@type" : @"file", @"id" : @904},
+				}),
+				@"center_reel" : TDFixtureJSON(@"sticker", @{
+					@"format" : TDFixtureJSON(@"stickerFormatWebp", @{}),
+					@"sticker" : TDFixtureJSON(@"file", @{ @"id" : @904}),
 					@"width" : @512,
 					@"height" : @512,
 					@"set_id" : @123,
-				},
-				@"right_reel" : @{
-					@"@type" : @"sticker",
-					@"format" : @{@"@type" : @"stickerFormatWebp"},
-					@"sticker" : @{@"@type" : @"file", @"id" : @905},
+				}),
+				@"right_reel" : TDFixtureJSON(@"sticker", @{
+					@"format" : TDFixtureJSON(@"stickerFormatWebp", @{}),
+					@"sticker" : TDFixtureJSON(@"file", @{ @"id" : @905}),
 					@"width" : @512,
 					@"height" : @512,
 					@"set_id" : @123,
-				},
-			},
-		},
-	};
+				}),
+			}),
+		}),
+	});
 
 	NSDictionary *flat = TGFlattenMessage(message, TGFlattenMessageTestContext());
 
@@ -1372,18 +1261,16 @@ TGTestOutcome TGFlattenMessageTestFlattensSlotMachineDice(void) {
 TGTestOutcome TGFlattenMessageTestFlattensSenderIdentity(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *fromUser = @{
-		@"@type" : @"message",
+	NSDictionary *fromUser = TDFixtureJSON(@"message", @{
 		@"id" : @5000000041,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000041,
-		@"content" : @{
-			@"@type" : @"messageText",
-			@"text" : @{@"@type" : @"formattedText", @"text" : @"from a user", @"entities" : @[]},
-		},
-	};
+		@"content" : TDFixtureJSON(@"messageText", @{
+			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"from a user", @"entities" : @[]}),
+		}),
+	});
 
 	NSDictionary *userFlat = TGFlattenMessage(fromUser, TGFlattenMessageTestContext());
 	TGTestExpectEqualLongLong(&outcome, TGMessageSenderUserId(userFlat), 1001,
@@ -1391,18 +1278,16 @@ TGTestOutcome TGFlattenMessageTestFlattensSenderIdentity(void) {
 	TGTestExpectEqualLongLong(&outcome, TGMessageSenderChatId(userFlat), 0,
 		"a messageSenderUser must flatten to a zero senderChatId, not the missing chat_id");
 
-	NSDictionary *fromChat = @{
-		@"@type" : @"message",
+	NSDictionary *fromChat = TDFixtureJSON(@"message", @{
 		@"id" : @5000000042,
-		@"sender_id" : @{@"@type" : @"messageSenderChat", @"chat_id" : @3003},
+		@"sender_id" : TDFixtureJSON(@"messageSenderChat", @{ @"chat_id" : @3003}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000042,
-		@"content" : @{
-			@"@type" : @"messageText",
-			@"text" : @{@"@type" : @"formattedText", @"text" : @"sent as a channel identity", @"entities" : @[]},
-		},
-	};
+		@"content" : TDFixtureJSON(@"messageText", @{
+			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"sent as a channel identity", @"entities" : @[]}),
+		}),
+	});
 
 	NSDictionary *chatFlat = TGFlattenMessage(fromChat, TGFlattenMessageTestContext());
 	TGTestExpectEqualLongLong(&outcome, TGMessageSenderUserId(chatFlat), 0,
@@ -1416,19 +1301,17 @@ TGTestOutcome TGFlattenMessageTestFlattensSenderIdentity(void) {
 TGTestOutcome TGFlattenMessageTestFlattensSchedulingState(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *scheduled = @{
-		@"@type" : @"message",
+	NSDictionary *scheduled = TDFixtureJSON(@"message", @{
 		@"id" : @5000000043,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @YES,
 		@"date" : @1700000043,
-		@"scheduling_state" : @{@"@type" : @"messageSchedulingStateSendAtDate", @"send_date" : @1800000000},
-		@"content" : @{
-			@"@type" : @"messageText",
-			@"text" : @{@"@type" : @"formattedText", @"text" : @"send me later", @"entities" : @[]},
-		},
-	};
+		@"scheduling_state" : TDFixtureJSON(@"messageSchedulingStateSendAtDate", @{ @"send_date" : @1800000000}),
+		@"content" : TDFixtureJSON(@"messageText", @{
+			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"send me later", @"entities" : @[]}),
+		}),
+	});
 
 	TGTestExpectTrue(&outcome, TGFlattenMessageFixtureMessage(scheduled).schedulingState != nil,
 		"a raw message with a populated scheduling_state must be recognised as scheduled");
@@ -1436,18 +1319,16 @@ TGTestOutcome TGFlattenMessageTestFlattensSchedulingState(void) {
 	TGTestExpectTrue(&outcome, TGMessageModel(scheduledFlat).schedulingState != nil,
 		"a scheduled message's flattened form must carry its scheduling state");
 
-	NSDictionary *ordinary = @{
-		@"@type" : @"message",
+	NSDictionary *ordinary = TDFixtureJSON(@"message", @{
 		@"id" : @5000000044,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @YES,
 		@"date" : @1700000044,
-		@"content" : @{
-			@"@type" : @"messageText",
-			@"text" : @{@"@type" : @"formattedText", @"text" : @"send me now", @"entities" : @[]},
-		},
-	};
+		@"content" : TDFixtureJSON(@"messageText", @{
+			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"send me now", @"entities" : @[]}),
+		}),
+	});
 
 	TGTestExpectTrue(&outcome, TGFlattenMessageFixtureMessage(ordinary).schedulingState == nil,
 		"a raw message with no scheduling_state must not be recognised as scheduled");
@@ -1461,82 +1342,73 @@ TGTestOutcome TGFlattenMessageTestFlattensSchedulingState(void) {
 TGTestOutcome TGFlattenMessageTestFlattensCaptionAboveMediaAndLinkPreviewOptions(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *photoAboveMedia = @{
-		@"@type" : @"message",
+	NSDictionary *photoAboveMedia = TDFixtureJSON(@"message", @{
 		@"id" : @5000000045,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @YES,
 		@"date" : @1700000045,
-		@"content" : @{
-			@"@type" : @"messagePhoto",
-			@"photo" : @{
-				@"@type" : @"photo",
+		@"content" : TDFixtureJSON(@"messagePhoto", @{
+			@"photo" : TDFixtureJSON(@"photo", @{
 				@"sizes" : @[
-					@{@"@type" : @"photoSize",
+					TDFixtureJSON(@"photoSize", @{
 						@"type" : @"m",
-						@"photo" : @{@"@type" : @"file", @"id" : @556},
+						@"photo" : TDFixtureJSON(@"file", @{ @"id" : @556}),
 						@"width" : @800,
-						@"height" : @600},
+						@"height" : @600}),
 				],
-			},
-			@"caption" : @{@"@type" : @"formattedText", @"text" : @"above the photo", @"entities" : @[]},
+			}),
+			@"caption" : TDFixtureJSON(@"formattedText", @{ @"text" : @"above the photo", @"entities" : @[]}),
 			@"show_caption_above_media" : @YES,
-		},
-	};
+		}),
+	});
 
 	NSDictionary *aboveFlat = TGFlattenMessage(photoAboveMedia, TGFlattenMessageTestContext());
 	TGTestExpectTrue(&outcome, TGFlattenMessageFixturePresentation(aboveFlat).captionAboveMedia,
 		"a photo whose caption was placed above the media must flatten captionAboveMedia true, "
 		"so an unrelated edit can preserve it instead of silently moving the caption below");
 
-	NSDictionary *photoBelowMedia = @{
-		@"@type" : @"message",
+	NSDictionary *photoBelowMedia = TDFixtureJSON(@"message", @{
 		@"id" : @5000000046,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @YES,
 		@"date" : @1700000046,
-		@"content" : @{
-			@"@type" : @"messagePhoto",
-			@"photo" : @{
-				@"@type" : @"photo",
+		@"content" : TDFixtureJSON(@"messagePhoto", @{
+			@"photo" : TDFixtureJSON(@"photo", @{
 				@"sizes" : @[
-					@{@"@type" : @"photoSize",
+					TDFixtureJSON(@"photoSize", @{
 						@"type" : @"m",
-						@"photo" : @{@"@type" : @"file", @"id" : @557},
+						@"photo" : TDFixtureJSON(@"file", @{ @"id" : @557}),
 						@"width" : @800,
-						@"height" : @600},
+						@"height" : @600}),
 				],
-			},
-			@"caption" : @{@"@type" : @"formattedText", @"text" : @"below the photo", @"entities" : @[]},
-		},
-	};
+			}),
+			@"caption" : TDFixtureJSON(@"formattedText", @{ @"text" : @"below the photo", @"entities" : @[]}),
+		}),
+	});
 
 	NSDictionary *belowFlat = TGFlattenMessage(photoBelowMedia, TGFlattenMessageTestContext());
 	TGTestExpectTrue(&outcome, !TGFlattenMessageFixturePresentation(belowFlat).captionAboveMedia,
 		"a photo with no show_caption_above_media key must flatten captionAboveMedia false, not crash or default true");
 
-	NSDictionary *textWithCustomPreview = @{
-		@"@type" : @"message",
+	NSDictionary *textWithCustomPreview = TDFixtureJSON(@"message", @{
 		@"id" : @5000000047,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @YES,
 		@"date" : @1700000047,
-		@"content" : @{
-			@"@type" : @"messageText",
-			@"text" : @{@"@type" : @"formattedText", @"text" : @"check example.com", @"entities" : @[]},
-			@"link_preview_options" : @{
-				@"@type" : @"linkPreviewOptions",
+		@"content" : TDFixtureJSON(@"messageText", @{
+			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"check example.com", @"entities" : @[]}),
+			@"link_preview_options" : TDFixtureJSON(@"linkPreviewOptions", @{
 				@"is_disabled" : @YES,
 				@"url" : @"",
 				@"force_small_media" : @NO,
 				@"force_large_media" : @NO,
 				@"show_above_text" : @NO,
-			},
-		},
-	};
+			}),
+		}),
+	});
 
 	NSDictionary *previewFlat = TGFlattenMessage(textWithCustomPreview, TGFlattenMessageTestContext());
 	TGMessagePresentation *previewPresented = [TGMessagePresentation presentationOfFlat:previewFlat context:TGFlattenMessageTestContext()];
@@ -1545,18 +1417,16 @@ TGTestOutcome TGFlattenMessageTestFlattensCaptionAboveMediaAndLinkPreviewOptions
 	TGTestExpectTrue(&outcome, [previewPresented.linkPreviewOptions[@"is_disabled"] boolValue],
 		"a text message whose preview was explicitly disabled must flatten that state so an unrelated edit can preserve it");
 
-	NSDictionary *textWithoutPreviewOptions = @{
-		@"@type" : @"message",
+	NSDictionary *textWithoutPreviewOptions = TDFixtureJSON(@"message", @{
 		@"id" : @5000000048,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @YES,
 		@"date" : @1700000048,
-		@"content" : @{
-			@"@type" : @"messageText",
-			@"text" : @{@"@type" : @"formattedText", @"text" : @"no preview key at all", @"entities" : @[]},
-		},
-	};
+		@"content" : TDFixtureJSON(@"messageText", @{
+			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"no preview key at all", @"entities" : @[]}),
+		}),
+	});
 
 	NSDictionary *noPreviewFlat = TGFlattenMessage(textWithoutPreviewOptions, TGFlattenMessageTestContext());
 	TGTestExpectTrue(&outcome, [TGMessagePresentation presentationOfFlat:noPreviewFlat context:TGFlattenMessageTestContext()].linkPreviewOptions == nil,
@@ -1570,18 +1440,16 @@ TGTestOutcome TGFlattenMessageTestPresentationDeadlinesUseContextNow(void) {
 
 	TGFlattenContext *context = [TGFlattenContext new];
 	context.now = 1000.0;
-	TDMessage *timed = [TDMessage objectWithJSON:@{
-		@"@type" : @"message",
+	TDMessage *timed = [TDMessage objectWithJSON:TDFixtureJSON(@"message", @{
 		@"id" : @5000000060,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000060,
 		@"self_destruct_in" : @300.0,
-		@"content" : @{
-			@"@type" : @"messageLiveLocation",
-			@"location" : @{@"@type" : @"liveLocation", @"live_period" : @900},
+		@"content" : TDFixtureJSON(@"messageLiveLocation", @{
+			@"location" : TDFixtureJSON(@"liveLocation", @{ @"live_period" : @900}),
 			@"expires_in" : @400,
-		},
-	}];
+		}),
+	})];
 	TGMessagePresentation *presented = [TGMessagePresentation presentationOfFlat:@{TGMessageModelKey : timed} context:context];
 	TGTestExpectTrue(&outcome, presented.destructAt == 1300.0,
 		"a self-destruct deadline must be the context's now plus self_destruct_in, not the wall clock");
@@ -1596,31 +1464,28 @@ TGTestOutcome TGFlattenMessageTestPresentationDeadlinesUseContextNow(void) {
 TGTestOutcome TGFlattenMessageTestChecklistPresentationNamesCompleters(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDMessage *checklist = [TDMessage objectWithJSON:@{
-		@"@type" : @"message",
+	TDMessage *checklist = [TDMessage objectWithJSON:TDFixtureJSON(@"message", @{
 		@"id" : @5000000070,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000070,
-		@"content" : @{
-			@"@type" : @"messageChecklist",
-			@"list" : @{
-				@"@type" : @"checklist",
-				@"title" : @{@"@type" : @"formattedText", @"text" : @"Plan", @"entities" : @[]},
+		@"content" : TDFixtureJSON(@"messageChecklist", @{
+			@"list" : TDFixtureJSON(@"checklist", @{
+				@"title" : TDFixtureJSON(@"formattedText", @{ @"text" : @"Plan", @"entities" : @[]}),
 				@"tasks" : @[
-					@{@"@type" : @"checklistTask", @"id" : @1,
-						@"text" : @{@"@type" : @"formattedText", @"text" : @"book", @"entities" : @[]},
-						@"completed_by" : @{@"@type" : @"messageSenderUser", @"user_id" : @1002},
-						@"completion_date" : @1700000071},
-					@{@"@type" : @"checklistTask", @"id" : @2,
-						@"text" : @{@"@type" : @"formattedText", @"text" : @"pack", @"entities" : @[]}},
+					TDFixtureJSON(@"checklistTask", @{ @"id" : @1,
+						@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"book", @"entities" : @[]}),
+						@"completed_by" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1002}),
+						@"completion_date" : @1700000071}),
+					TDFixtureJSON(@"checklistTask", @{ @"id" : @2,
+						@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"pack", @"entities" : @[]})}),
 				],
 				@"can_add_tasks" : @YES,
 				@"can_mark_tasks_as_done" : @YES,
 				@"others_can_add_tasks" : @NO,
 				@"others_can_mark_tasks_as_done" : @YES,
-			},
-		},
-	}];
+			}),
+		}),
+	})];
 	TGMessagePresentation *presented = [TGMessagePresentation presentationOfFlat:@{TGMessageModelKey : checklist} context:TGFlattenMessageTestContext()];
 	NSArray *tasks = presented.checklistTasks;
 	TGTestExpectEqualLongLong(&outcome, tasks.count, 2,
@@ -1639,26 +1504,23 @@ TGTestOutcome TGFlattenMessageTestChecklistPresentationNamesCompleters(void) {
 TGTestOutcome TGFlattenMessageTestFailedSendPresentationReadsRetryFlags(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDMessage *failed = [TDMessage objectWithJSON:@{
-		@"@type" : @"message",
+	TDMessage *failed = [TDMessage objectWithJSON:TDFixtureJSON(@"message", @{
 		@"id" : @5000000081,
 		@"is_outgoing" : @YES,
 		@"date" : @1700000081,
-		@"sending_state" : @{
-			@"@type" : @"messageSendingStateFailed",
-			@"error" : @{@"@type" : @"error", @"code" : @400, @"message" : @"PAID"},
+		@"sending_state" : TDFixtureJSON(@"messageSendingStateFailed", @{
+			@"error" : TDFixtureJSON(@"error", @{ @"code" : @400, @"message" : @"PAID"}),
 			@"can_retry" : @YES,
 			@"need_another_sender" : @NO,
 			@"need_another_reply_quote" : @YES,
 			@"need_drop_reply" : @YES,
 			@"required_paid_message_star_count" : @142,
 			@"retry_after" : @0.0,
-		},
-		@"content" : @{
-			@"@type" : @"messageText",
-			@"text" : @{@"@type" : @"formattedText", @"text" : @"paid", @"entities" : @[]},
-		},
-	}];
+		}),
+		@"content" : TDFixtureJSON(@"messageText", @{
+			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"paid", @"entities" : @[]}),
+		}),
+	})];
 	TGMessagePresentation *presented = [TGMessagePresentation presentationOfFlat:@{TGMessageModelKey : failed} context:TGFlattenMessageTestContext()];
 	TGTestExpectTrue(&outcome, presented.canRetry && presented.needAnotherReplyQuote && presented.needDropReply,
 		"a failed send must present its retry and reply-quote flags from the typed sending state");
@@ -1667,16 +1529,14 @@ TGTestOutcome TGFlattenMessageTestFailedSendPresentationReadsRetryFlags(void) {
 	TGTestExpectTrue(&outcome, presented.sendErrorMessage.length > 0,
 		"a failed send must present a non-empty error message");
 
-	TDMessage *sent = [TDMessage objectWithJSON:@{
-		@"@type" : @"message",
+	TDMessage *sent = [TDMessage objectWithJSON:TDFixtureJSON(@"message", @{
 		@"id" : @5000000082,
 		@"is_outgoing" : @YES,
 		@"date" : @1700000082,
-		@"content" : @{
-			@"@type" : @"messageText",
-			@"text" : @{@"@type" : @"formattedText", @"text" : @"sent", @"entities" : @[]},
-		},
-	}];
+		@"content" : TDFixtureJSON(@"messageText", @{
+			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"sent", @"entities" : @[]}),
+		}),
+	})];
 	TGMessagePresentation *sentPresented = [TGMessagePresentation presentationOfFlat:@{TGMessageModelKey : sent} context:TGFlattenMessageTestContext()];
 	TGTestExpectTrue(&outcome,
 		!sentPresented.canRetry && !sentPresented.needAnotherReplyQuote && !sentPresented.needDropReply &&
@@ -1689,41 +1549,36 @@ TGTestOutcome TGFlattenMessageTestFailedSendPresentationReadsRetryFlags(void) {
 TGTestOutcome TGFlattenMessageTestRichPresentationReadsBlocks(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDMessage *rich = [TDMessage objectWithJSON:@{
-		@"@type" : @"message",
+	TDMessage *rich = [TDMessage objectWithJSON:TDFixtureJSON(@"message", @{
 		@"id" : @5000000080,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000080,
-		@"content" : @{
-			@"@type" : @"messageRichMessage",
-			@"message" : @{
-				@"@type" : @"richMessage",
+		@"content" : TDFixtureJSON(@"messageRichMessage", @{
+			@"message" : TDFixtureJSON(@"richMessage", @{
 				@"blocks" : @[
-					@{@"@type" : @"pageBlockKicker", @"kicker" : @{@"@type" : @"richTextPlain", @"text" : @"Digest"}},
-					@{@"@type" : @"pageBlockTitle", @"title" : @{@"@type" : @"richTextPlain", @"text" : @"Morning"}},
-					@{@"@type" : @"pageBlockSubtitle", @"subtitle" : @{@"@type" : @"richTextPlain", @"text" : @"Sub"}},
-					@{@"@type" : @"pageBlockParagraph", @"text" : @{@"@type" : @"richTextPlain", @"text" : @"One"}},
-					@{
-						@"@type" : @"pageBlockPhoto",
-						@"photo" : @{@"@type" : @"photo", @"sizes" : @[
-							@{@"@type" : @"photoSize", @"photo" : @{@"@type" : @"file", @"id" : @112}, @"width" : @400, @"height" : @300},
-							@{@"@type" : @"photoSize", @"photo" : @{@"@type" : @"file", @"id" : @555}, @"width" : @800, @"height" : @600},
-						]},
-						@"caption" : @{
-							@"@type" : @"pageBlockCaption",
-							@"text" : @{@"@type" : @"richTextPlain", @"text" : @""},
-							@"credit" : @{@"@type" : @"richTextPlain", @"text" : @""},
-						},
+					TDFixtureJSON(@"pageBlockKicker", @{ @"kicker" : TDFixtureJSON(@"richTextPlain", @{ @"text" : @"Digest"})}),
+					TDFixtureJSON(@"pageBlockTitle", @{ @"title" : TDFixtureJSON(@"richTextPlain", @{ @"text" : @"Morning"})}),
+					TDFixtureJSON(@"pageBlockSubtitle", @{ @"subtitle" : TDFixtureJSON(@"richTextPlain", @{ @"text" : @"Sub"})}),
+					TDFixtureJSON(@"pageBlockParagraph", @{ @"text" : TDFixtureJSON(@"richTextPlain", @{ @"text" : @"One"})}),
+					TDFixtureJSON(@"pageBlockPhoto", @{
+						@"photo" : TDFixtureJSON(@"photo", @{ @"sizes" : @[
+							TDFixtureJSON(@"photoSize", @{ @"photo" : TDFixtureJSON(@"file", @{ @"id" : @112}), @"width" : @400, @"height" : @300}),
+							TDFixtureJSON(@"photoSize", @{ @"photo" : TDFixtureJSON(@"file", @{ @"id" : @555}), @"width" : @800, @"height" : @600}),
+						]}),
+						@"caption" : TDFixtureJSON(@"pageBlockCaption", @{
+							@"text" : TDFixtureJSON(@"richTextPlain", @{ @"text" : @""}),
+							@"credit" : TDFixtureJSON(@"richTextPlain", @{ @"text" : @""}),
+						}),
 						@"url" : @"",
 						@"has_spoiler" : @NO,
-					},
-					@{@"@type" : @"pageBlockParagraph", @"text" : @{@"@type" : @"richTextPlain", @"text" : @"Two"}},
+					}),
+					TDFixtureJSON(@"pageBlockParagraph", @{ @"text" : TDFixtureJSON(@"richTextPlain", @{ @"text" : @"Two"})}),
 				],
 				@"is_rtl" : @NO,
 				@"is_full" : @NO,
-			},
-		},
-	}];
+			}),
+		}),
+	})];
 	TGMessagePresentation *presented = [TGMessagePresentation presentationOfFlat:@{TGMessageModelKey : rich} context:TGFlattenMessageTestContext()];
 	TGTestExpectTrue(&outcome, [presented.richKicker isEqualToString:@"Digest"] && [presented.richTitle isEqualToString:@"Morning"] &&
 		[presented.richSubtitle isEqualToString:@"Sub"],
@@ -1745,25 +1600,22 @@ TGTestOutcome TGFlattenMessageTestRichPresentationReadsBlocks(void) {
 TGTestOutcome TGFlattenMessageTestSendErrorMessageReadsSlowModeFromChatsById(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *failedSending = @{
-		@"@type" : @"messageSendingStateFailed",
-		@"error" : @{@"@type" : @"error", @"code" : @429, @"message" : @"Too Many Requests: retry after 300"},
+	NSDictionary *failedSending = TDFixtureJSON(@"messageSendingStateFailed", @{
+		@"error" : TDFixtureJSON(@"error", @{ @"code" : @429, @"message" : @"Too Many Requests: retry after 300"}),
 		@"retry_after" : @300.0,
-	};
+	});
 
-	NSDictionary *messageInSlowModeChat = @{
-		@"@type" : @"message",
+	NSDictionary *messageInSlowModeChat = TDFixtureJSON(@"message", @{
 		@"id" : @5000000049,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @YES,
 		@"date" : @1700000049,
 		@"sending_state" : failedSending,
-		@"content" : @{
-			@"@type" : @"messageText",
-			@"text" : @{@"@type" : @"formattedText", @"text" : @"rate limited", @"entities" : @[]},
-		},
-	};
+		@"content" : TDFixtureJSON(@"messageText", @{
+			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"rate limited", @"entities" : @[]}),
+		}),
+	});
 
 	TGFlattenContext *slowModeContext = TGFlattenMessageTestContext();
 	slowModeContext.slowModeDelayByChatId = @{@2001 : @300};
@@ -1784,19 +1636,17 @@ TGTestOutcome TGFlattenMessageTestSendErrorMessageReadsSlowModeFromChatsById(voi
 TGTestOutcome TGFlattenMessageTestCallCarriesItsTitleAndDurationApart(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *answered = @{
-		@"@type" : @"message",
+	NSDictionary *answered = TDFixtureJSON(@"message", @{
 		@"id" : @9101,
 		@"chat_id" : @2001,
 		@"is_outgoing" : @YES,
 		@"date" : @1700000060,
-		@"content" : @{
-			@"@type" : @"messageCall",
+		@"content" : TDFixtureJSON(@"messageCall", @{
 			@"is_video" : @NO,
 			@"duration" : @5412,
-			@"discard_reason" : @{@"@type" : @"callDiscardReasonHungUp"},
-		},
-	};
+			@"discard_reason" : TDFixtureJSON(@"callDiscardReasonHungUp", @{}),
+		}),
+	});
 	NSDictionary *flatAnswered = TGFlattenMessage(answered, TGFlattenMessageTestContext());
 
 	TGTestExpectTrue(&outcome,
@@ -1809,19 +1659,17 @@ TGTestOutcome TGFlattenMessageTestCallCarriesItsTitleAndDurationApart(void) {
 		[flatAnswered[@"extra"] rangeOfString:@"Outgoing Call"].location != NSNotFound,
 		"the one-line form the chat list shows still reads as before");
 
-	NSDictionary *missed = @{
-		@"@type" : @"message",
+	NSDictionary *missed = TDFixtureJSON(@"message", @{
 		@"id" : @9102,
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000061,
-		@"content" : @{
-			@"@type" : @"messageCall",
+		@"content" : TDFixtureJSON(@"messageCall", @{
 			@"is_video" : @YES,
 			@"duration" : @0,
-			@"discard_reason" : @{@"@type" : @"callDiscardReasonMissed"},
-		},
-	};
+			@"discard_reason" : TDFixtureJSON(@"callDiscardReasonMissed", @{}),
+		}),
+	});
 	NSDictionary *flatMissed = TGFlattenMessage(missed, TGFlattenMessageTestContext());
 
 	TGTestExpectTrue(&outcome,
@@ -1830,19 +1678,17 @@ TGTestOutcome TGFlattenMessageTestCallCarriesItsTitleAndDurationApart(void) {
 	TGTestExpectEqualLongLong(&outcome, [TGMessagePresentation presentationOfFlat:flatMissed context:TGFlattenMessageTestContext()].callDuration, 0,
 		"a missed call has no length to show");
 
-	NSDictionary *missedWithDuration = @{
-		@"@type" : @"message",
+	NSDictionary *missedWithDuration = TDFixtureJSON(@"message", @{
 		@"id" : @9103,
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000062,
-		@"content" : @{
-			@"@type" : @"messageCall",
+		@"content" : TDFixtureJSON(@"messageCall", @{
 			@"is_video" : @NO,
 			@"duration" : @17,
-			@"discard_reason" : @{@"@type" : @"callDiscardReasonMissed"},
-		},
-	};
+			@"discard_reason" : TDFixtureJSON(@"callDiscardReasonMissed", @{}),
+		}),
+	});
 	NSDictionary *flatMissedWithDuration =
 		TGFlattenMessage(missedWithDuration, TGFlattenMessageTestContext());
 
@@ -1862,7 +1708,7 @@ TGTestOutcome TGFlattenMessageTestDisappearingMediaSaysSoInTheChatList(void) {
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000070,
-		@"content" : @{@"@type" : @"messagePhoto"},
+		@"content" : TDFixtureJSON(@"messagePhoto", @{}),
 	};
 	TGTestExpectTrue(&outcome,
 		[TGMessagePreview(TGFlattenMessageFixtureMessage(ordinaryPhoto), TGFlattenMessageTestContext())
@@ -1874,7 +1720,7 @@ TGTestOutcome TGFlattenMessageTestDisappearingMediaSaysSoInTheChatList(void) {
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000071,
-		@"content" : @{@"@type" : @"messagePhoto", @"is_secret" : @YES},
+		@"content" : TDFixtureJSON(@"messagePhoto", @{ @"is_secret" : @YES}),
 	};
 	TGTestExpectTrue(&outcome,
 		[TGMessagePreview(TGFlattenMessageFixtureMessage(secretPhoto), TGFlattenMessageTestContext())
@@ -1886,8 +1732,8 @@ TGTestOutcome TGFlattenMessageTestDisappearingMediaSaysSoInTheChatList(void) {
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000072,
-		@"self_destruct_type" : @{@"@type" : @"messageSelfDestructTypeImmediately"},
-		@"content" : @{@"@type" : @"messageVideo"},
+		@"self_destruct_type" : TDFixtureJSON(@"messageSelfDestructTypeImmediately", @{}),
+		@"content" : TDFixtureJSON(@"messageVideo", @{}),
 	};
 	TGTestExpectTrue(&outcome,
 		[TGMessagePreview(TGFlattenMessageFixtureMessage(viewOnceVideo), TGFlattenMessageTestContext())
@@ -1899,7 +1745,7 @@ TGTestOutcome TGFlattenMessageTestDisappearingMediaSaysSoInTheChatList(void) {
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000073,
-		@"content" : @{@"@type" : @"messagePhoto", @"is_secret" : @YES, @"caption" : @{@"@type" : @"formattedText", @"text" : @"look at this"}},
+		@"content" : TDFixtureJSON(@"messagePhoto", @{ @"is_secret" : @YES, @"caption" : TDFixtureJSON(@"formattedText", @{ @"text" : @"look at this"})}),
 	};
 	TGTestExpectTrue(&outcome,
 		[TGMessagePreview(TGFlattenMessageFixtureMessage(captionedSecretPhoto), TGFlattenMessageTestContext())
@@ -1912,7 +1758,7 @@ TGTestOutcome TGFlattenMessageTestDisappearingMediaSaysSoInTheChatList(void) {
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000074,
-		@"content" : @{@"@type" : @"messagePhoto", @"caption" : @{@"@type" : @"formattedText", @"text" : @"look at this"}},
+		@"content" : TDFixtureJSON(@"messagePhoto", @{ @"caption" : TDFixtureJSON(@"formattedText", @{ @"text" : @"look at this"})}),
 	};
 	TGTestExpectTrue(&outcome,
 		[TGMessagePreview(TGFlattenMessageFixtureMessage(captionedPhoto), TGFlattenMessageTestContext())
@@ -1925,16 +1771,15 @@ TGTestOutcome TGFlattenMessageTestDisappearingMediaSaysSoInTheChatList(void) {
 TGTestOutcome TGFlattenMessageTestADisappearingCaptionNeverLeavesTheChat(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *viewOncePhoto = @{
-		@"@type" : @"message",
+	NSDictionary *viewOncePhoto = TDFixtureJSON(@"message", @{
 		@"id" : @9301,
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000080,
-		@"self_destruct_type" : @{@"@type" : @"messageSelfDestructTypeImmediately"},
-		@"content" : @{@"@type" : @"messagePhoto",
-			@"caption" : @{@"@type" : @"formattedText", @"text" : @"the words meant to be seen once"}},
-	};
+		@"self_destruct_type" : TDFixtureJSON(@"messageSelfDestructTypeImmediately", @{}),
+		@"content" : TDFixtureJSON(@"messagePhoto", @{
+			@"caption" : TDFixtureJSON(@"formattedText", @{ @"text" : @"the words meant to be seen once"})}),
+	});
 	NSDictionary *flat = TGFlattenMessage(viewOncePhoto, TGFlattenMessageTestContext());
 
 	TGTestExpectTrue(&outcome, [TGFlattenMessageFixturePresentation(flat).text isEqualToString:@"Disappearing Photo"],
@@ -1943,15 +1788,14 @@ TGTestOutcome TGFlattenMessageTestADisappearingCaptionNeverLeavesTheChat(void) {
 	TGTestExpectTrue(&outcome, [TGFlattenMessageFixturePresentation(flat).captionText isEqualToString:@""],
 		"and the caption is not carried alongside it either");
 
-	NSDictionary *ordinaryPhoto = @{
-		@"@type" : @"message",
+	NSDictionary *ordinaryPhoto = TDFixtureJSON(@"message", @{
 		@"id" : @9302,
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000081,
-		@"content" : @{@"@type" : @"messagePhoto",
-			@"caption" : @{@"@type" : @"formattedText", @"text" : @"an ordinary caption"}},
-	};
+		@"content" : TDFixtureJSON(@"messagePhoto", @{
+			@"caption" : TDFixtureJSON(@"formattedText", @{ @"text" : @"an ordinary caption"})}),
+	});
 	NSDictionary *ordinary = TGFlattenMessage(ordinaryPhoto, TGFlattenMessageTestContext());
 
 	TGTestExpectTrue(&outcome, [TGFlattenMessageFixturePresentation(ordinary).text isEqualToString:@"an ordinary caption"],
@@ -1959,19 +1803,18 @@ TGTestOutcome TGFlattenMessageTestADisappearingCaptionNeverLeavesTheChat(void) {
 	TGTestExpectTrue(&outcome, [TGFlattenMessageFixturePresentation(ordinary).captionText isEqualToString:@"an ordinary caption"],
 		"and alongside it");
 
-	NSDictionary *replyToSecret = @{
-		@"@type" : @"message",
+	NSDictionary *replyToSecret = TDFixtureJSON(@"message", @{
 		@"id" : @9303,
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000082,
-		@"content" : @{@"@type" : @"messageText",
-			@"text" : @{@"text" : @"answering", @"entities" : @[]}},
-		@"reply_to" : @{@"@type" : @"messageReplyToMessage",
+		@"content" : TDFixtureJSON(@"messageText", @{
+			@"text" : @{@"text" : @"answering", @"entities" : @[]}}),
+		@"reply_to" : TDFixtureJSON(@"messageReplyToMessage", @{
 			@"message_id" : @9301,
 			@"chat_id" : @2001,
-			@"content" : @{@"@type" : @"messagePhoto", @"is_secret" : @YES, @"caption" : @{@"@type" : @"formattedText", @"text" : @"the words meant to be seen once"}}},
-	};
+			@"content" : TDFixtureJSON(@"messagePhoto", @{ @"is_secret" : @YES, @"caption" : TDFixtureJSON(@"formattedText", @{ @"text" : @"the words meant to be seen once"})})}),
+	});
 	TGMessagePresentation *reply = [TGMessagePresentation presentationOfFlat:TGFlattenMessage(replyToSecret, TGFlattenMessageTestContext()) context:TGFlattenMessageTestContext()];
 
 	TGTestExpectTrue(&outcome,
@@ -1988,49 +1831,48 @@ TGTestOutcome TGFlattenMessageTestAReplyNamesEveryKindItCanQuote(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary * (^replyTo)(NSDictionary *) = ^NSDictionary *(NSDictionary *repliedContent) {
-		return @{
-			@"@type" : @"message",
+		return TDFixtureJSON(@"message", @{
 			@"id" : @9401,
 			@"chat_id" : @2001,
 			@"is_outgoing" : @NO,
 			@"date" : @1700000090,
-			@"content" : @{@"@type" : @"messageText",
-				@"text" : @{@"text" : @"answering", @"entities" : @[]}},
-			@"reply_to" : @{@"@type" : @"messageReplyToMessage",
+			@"content" : TDFixtureJSON(@"messageText", @{
+				@"text" : @{@"text" : @"answering", @"entities" : @[]}}),
+			@"reply_to" : TDFixtureJSON(@"messageReplyToMessage", @{
 				@"message_id" : @9400,
 				@"chat_id" : @2001,
-				@"content" : repliedContent},
-		};
+				@"content" : repliedContent}),
+		});
 	};
 
-	TGMessagePresentation *venue = [TGMessagePresentation presentationOfFlat:TGFlattenMessage(replyTo(@{@"@type" : @"messageVenue"}),
+	TGMessagePresentation *venue = [TGMessagePresentation presentationOfFlat:TGFlattenMessage(replyTo(TDFixtureJSON(@"messageVenue", @{})),
 		TGFlattenMessageTestContext()) context:TGFlattenMessageTestContext()];
 	TGTestExpectTrue(&outcome, [venue.replyKindLabel isEqualToString:@"Location"],
 		"a reply to a venue names it, where the quote line used to sit on an ellipsis that "
 		"never resolved because the original had no text of its own");
 
-	TGMessagePresentation *checklist = [TGMessagePresentation presentationOfFlat:TGFlattenMessage(replyTo(@{@"@type" : @"messageChecklist"}),
+	TGMessagePresentation *checklist = [TGMessagePresentation presentationOfFlat:TGFlattenMessage(replyTo(TDFixtureJSON(@"messageChecklist", @{})),
 		TGFlattenMessageTestContext()) context:TGFlattenMessageTestContext()];
 	TGTestExpectTrue(&outcome, [checklist.replyKindLabel isEqualToString:@"Checklist"],
 		"a reply to a checklist names it");
 
-	TGMessagePresentation *call = [TGMessagePresentation presentationOfFlat:TGFlattenMessage(replyTo(@{@"@type" : @"messageCall",
+	TGMessagePresentation *call = [TGMessagePresentation presentationOfFlat:TGFlattenMessage(replyTo(TDFixtureJSON(@"messageCall", @{
 		@"is_video" : @NO,
-		@"discard_reason" : @{@"@type" : @"callDiscardReasonHungUp"}}),
+		@"discard_reason" : TDFixtureJSON(@"callDiscardReasonHungUp", @{})})),
 		TGFlattenMessageTestContext()) context:TGFlattenMessageTestContext()];
 	TGTestExpectTrue(&outcome, [call.replyKindLabel isEqualToString:@"Incoming Call"],
 		"a reply to a call names the call, in the same words the bubble uses");
 
-	TGMessagePresentation *missedVideoCall = [TGMessagePresentation presentationOfFlat:TGFlattenMessage(replyTo(@{@"@type" : @"messageCall",
+	TGMessagePresentation *missedVideoCall = [TGMessagePresentation presentationOfFlat:TGFlattenMessage(replyTo(TDFixtureJSON(@"messageCall", @{
 		@"is_video" : @YES,
-		@"discard_reason" : @{@"@type" : @"callDiscardReasonMissed"}}),
+		@"discard_reason" : TDFixtureJSON(@"callDiscardReasonMissed", @{})})),
 		TGFlattenMessageTestContext()) context:TGFlattenMessageTestContext()];
 	TGTestExpectTrue(&outcome,
 		[missedVideoCall.replyKindLabel isEqualToString:@"Missed Video Call"],
 		"and a missed video call the same way");
 
-	TGMessagePresentation *groupCall = [TGMessagePresentation presentationOfFlat:TGFlattenMessage(replyTo(@{@"@type" : @"messageGroupCall",
-		@"was_missed" : @NO}),
+	TGMessagePresentation *groupCall = [TGMessagePresentation presentationOfFlat:TGFlattenMessage(replyTo(TDFixtureJSON(@"messageGroupCall", @{
+		@"was_missed" : @NO})),
 		TGFlattenMessageTestContext()) context:TGFlattenMessageTestContext()];
 	TGTestExpectTrue(&outcome,
 		[groupCall.replyKindLabel isEqualToString:@"Incoming Group Call"],
@@ -2047,7 +1889,7 @@ TGTestOutcome TGFlattenMessageTestPaidAndUnsupportedKindsAreNamedEverywhere(void
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000100,
-		@"content" : @{@"@type" : @"messagePaidMedia", @"star_count" : @50},
+		@"content" : TDFixtureJSON(@"messagePaidMedia", @{ @"star_count" : @50}),
 	};
 	TGTestExpectTrue(&outcome,
 		[TGMessagePreview(TGFlattenMessageFixtureMessage(paid), TGFlattenMessageTestContext())
@@ -2060,7 +1902,7 @@ TGTestOutcome TGFlattenMessageTestPaidAndUnsupportedKindsAreNamedEverywhere(void
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000101,
-		@"content" : @{@"@type" : @"messageUnsupported"},
+		@"content" : TDFixtureJSON(@"messageUnsupported", @{}),
 	};
 	TGTestExpectTrue(&outcome,
 		[TGMessagePreview(TGFlattenMessageFixtureMessage(unsupported), TGFlattenMessageTestContext())
@@ -2068,19 +1910,18 @@ TGTestOutcome TGFlattenMessageTestPaidAndUnsupportedKindsAreNamedEverywhere(void
 				.location != NSNotFound,
 		"a kind this build cannot draw says so in the chat list");
 
-	NSDictionary *replyToPaid = @{
-		@"@type" : @"message",
+	NSDictionary *replyToPaid = TDFixtureJSON(@"message", @{
 		@"id" : @9503,
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000102,
-		@"content" : @{@"@type" : @"messageText",
-			@"text" : @{@"text" : @"answering", @"entities" : @[]}},
-		@"reply_to" : @{@"@type" : @"messageReplyToMessage",
+		@"content" : TDFixtureJSON(@"messageText", @{
+			@"text" : @{@"text" : @"answering", @"entities" : @[]}}),
+		@"reply_to" : TDFixtureJSON(@"messageReplyToMessage", @{
 			@"message_id" : @9501,
 			@"chat_id" : @2001,
-			@"content" : @{@"@type" : @"messagePaidMedia", @"star_count" : @50}},
-	};
+			@"content" : TDFixtureJSON(@"messagePaidMedia", @{ @"star_count" : @50})}),
+	});
 	TGTestExpectTrue(&outcome,
 		[[TGMessagePresentation presentationOfFlat:TGFlattenMessage(replyToPaid, TGFlattenMessageTestContext()) context:TGFlattenMessageTestContext()].replyKindLabel
 			isEqualToString:@"Paid media"],
@@ -2094,16 +1935,16 @@ TGTestOutcome TGFlattenMessageTestTheSharedKindTableNamesWhatEachSurfaceNeeds(vo
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-		[TGTestKindLabel(@{@"@type" : @"messageChecklist"})
+		[TGTestKindLabel(TDFixtureJSON(@"messageChecklist", @{}))
 			isEqualToString:@"Checklist"],
 		"the table every surface now falls through to names a checklist");
 	TGTestExpectTrue(&outcome,
-		[TGTestKindLabel(@{@"@type" : @"messageExpiredVideoNote"})
+		[TGTestKindLabel(TDFixtureJSON(@"messageExpiredVideoNote", @{}))
 			isEqualToString:@"Expired video message"],
 		"and an expired round note");
 	TGTestExpectTrue(&outcome,
-		[TGTestKindLabel(@{@"@type" : @"messagePhoto",
-			@"is_secret" : @YES})
+		[TGTestKindLabel(TDFixtureJSON(@"messagePhoto", @{
+			@"is_secret" : @YES}))
 			isEqualToString:@"Disappearing Photo"],
 		"and names a disappearing photo before anything reaches for its caption");
 	TGTestExpectTrue(&outcome,
@@ -2117,61 +1958,54 @@ TGTestOutcome TGFlattenMessageTestTheSharedKindTableNamesWhatEachSurfaceNeeds(vo
 }
 
 static NSString *TGFlattenMessageTestPreview(NSDictionary *content) {
-	return TGMessagePreview([TDMessage objectWithJSON:@{@"@type" : @"message", @"content" : content}], TGFlattenMessageTestContext());
+	return TGMessagePreview([TDMessage objectWithJSON:TDFixtureJSON(@"message", @{ @"content" : content})], TGFlattenMessageTestContext());
 }
 
 TGTestOutcome TGFlattenMessageTestPreviewReadsTypedKindTitles(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSString *document = TGFlattenMessageTestPreview(@{
-		@"@type" : @"messageDocument",
-		@"document" : @{@"@type" : @"document", @"file_name" : @"Report.pdf"},
-	});
+	NSString *document = TGFlattenMessageTestPreview(TDFixtureJSON(@"messageDocument", @{
+		@"document" : TDFixtureJSON(@"document", @{ @"file_name" : @"Report.pdf"}),
+	}));
 	TGTestExpectTrue(&outcome, [document isEqualToString:@"Report.pdf"],
 		"a document message must preview as its file name");
-	NSString *unnamedDocument = TGFlattenMessageTestPreview(@{
-		@"@type" : @"messageDocument",
-		@"document" : @{@"@type" : @"document", @"file_name" : @""},
-	});
+	NSString *unnamedDocument = TGFlattenMessageTestPreview(TDFixtureJSON(@"messageDocument", @{
+		@"document" : TDFixtureJSON(@"document", @{ @"file_name" : @""}),
+	}));
 	TGTestExpectTrue(&outcome, [unnamedDocument isEqualToString:@"File"],
 		"a document without a file name must preview as the generic file label");
 
-	NSString *audio = TGFlattenMessageTestPreview(@{
-		@"@type" : @"messageAudio",
-		@"audio" : @{@"@type" : @"audio", @"title" : @"Blue in Green"},
-	});
+	NSString *audio = TGFlattenMessageTestPreview(TDFixtureJSON(@"messageAudio", @{
+		@"audio" : TDFixtureJSON(@"audio", @{ @"title" : @"Blue in Green"}),
+	}));
 	TGTestExpectTrue(&outcome, [audio isEqualToString:@"Blue in Green"],
 		"an audio message must preview as its title");
 
-	NSString *poll = TGFlattenMessageTestPreview(@{
-		@"@type" : @"messagePoll",
-		@"poll" : @{@"@type" : @"poll", @"question" : @{@"@type" : @"formattedText", @"text" : @"Lunch?"}},
-	});
+	NSString *poll = TGFlattenMessageTestPreview(TDFixtureJSON(@"messagePoll", @{
+		@"poll" : TDFixtureJSON(@"poll", @{ @"question" : TDFixtureJSON(@"formattedText", @{ @"text" : @"Lunch?"})}),
+	}));
 	TGTestExpectTrue(&outcome, [poll isEqualToString:@"Lunch?"],
 		"a poll must preview as its question text");
 
-	NSString *game = TGFlattenMessageTestPreview(@{
-		@"@type" : @"messageGame",
-		@"game" : @{@"@type" : @"game", @"title" : @"Snake"},
-	});
+	NSString *game = TGFlattenMessageTestPreview(TDFixtureJSON(@"messageGame", @{
+		@"game" : TDFixtureJSON(@"game", @{ @"title" : @"Snake"}),
+	}));
 	TGTestExpectTrue(&outcome, [game isEqualToString:@"Snake"],
 		"a game message must preview as its title");
 
-	NSString *invoice = TGFlattenMessageTestPreview(@{
-		@"@type" : @"messageInvoice",
-		@"product_info" : @{@"@type" : @"productInfo", @"title" : @"Premium Pack"},
-	});
+	NSString *invoice = TGFlattenMessageTestPreview(TDFixtureJSON(@"messageInvoice", @{
+		@"product_info" : TDFixtureJSON(@"productInfo", @{ @"title" : @"Premium Pack"}),
+	}));
 	TGTestExpectTrue(&outcome, [invoice isEqualToString:@"Premium Pack"],
 		"an invoice must preview as its product title");
 
-	NSString *checklist = TGFlattenMessageTestPreview(@{
-		@"@type" : @"messageChecklist",
-		@"list" : @{@"@type" : @"checklist", @"title" : @{@"@type" : @"formattedText", @"text" : @"Groceries"}},
-	});
+	NSString *checklist = TGFlattenMessageTestPreview(TDFixtureJSON(@"messageChecklist", @{
+		@"list" : TDFixtureJSON(@"checklist", @{ @"title" : TDFixtureJSON(@"formattedText", @{ @"text" : @"Groceries"})}),
+	}));
 	TGTestExpectTrue(&outcome, [checklist isEqualToString:@"Groceries"],
 		"a checklist must preview as its title text");
 
-	NSString *dice = TGFlattenMessageTestPreview(@{@"@type" : @"messageDice", @"emoji" : @"🎲"});
+	NSString *dice = TGFlattenMessageTestPreview(TDFixtureJSON(@"messageDice", @{ @"emoji" : @"🎲"}));
 	TGTestExpectTrue(&outcome, [dice isEqualToString:@"🎲"],
 		"a dice message must preview as its emoji");
 
@@ -2181,37 +2015,34 @@ TGTestOutcome TGFlattenMessageTestPreviewReadsTypedKindTitles(void) {
 TGTestOutcome TGFlattenMessageTestKindLabelReadsTypedKindTitles(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSString *poll = TGTestKindLabel(@{
-		@"@type" : @"messagePoll",
-		@"poll" : @{@"@type" : @"poll", @"question" : @{@"@type" : @"formattedText", @"text" : @"Lunch?"}},
-	});
+	NSString *poll = TGTestKindLabel(TDFixtureJSON(@"messagePoll", @{
+		@"poll" : TDFixtureJSON(@"poll", @{ @"question" : TDFixtureJSON(@"formattedText", @{ @"text" : @"Lunch?"})}),
+	}));
 	TGTestExpectTrue(&outcome, [poll isEqualToString:@"Lunch?"],
 		"a poll's kind label must be its question text");
-	NSString *unnamedPoll = TGTestKindLabel(@{@"@type" : @"messagePoll"});
+	NSString *unnamedPoll = TGTestKindLabel(TDFixtureJSON(@"messagePoll", @{}));
 	TGTestExpectTrue(&outcome, [unnamedPoll isEqualToString:@"Poll"],
 		"a poll without a question must fall back to the generic poll label");
 
-	NSString *invoice = TGTestKindLabel(@{
-		@"@type" : @"messageInvoice",
-		@"product_info" : @{@"@type" : @"productInfo", @"title" : @"Premium Pack"},
-	});
+	NSString *invoice = TGTestKindLabel(TDFixtureJSON(@"messageInvoice", @{
+		@"product_info" : TDFixtureJSON(@"productInfo", @{ @"title" : @"Premium Pack"}),
+	}));
 	TGTestExpectTrue(&outcome, [invoice isEqualToString:@"Premium Pack"],
 		"an invoice's kind label must be its product title");
-	NSString *unnamedInvoice = TGTestKindLabel(@{@"@type" : @"messageInvoice"});
+	NSString *unnamedInvoice = TGTestKindLabel(TDFixtureJSON(@"messageInvoice", @{}));
 	TGTestExpectTrue(&outcome, [unnamedInvoice isEqualToString:@"Invoice"],
 		"an invoice without a product title must fall back to the generic invoice label");
 
-	NSString *sticker = TGTestKindLabel(@{
-		@"@type" : @"messageSticker",
-		@"sticker" : @{@"@type" : @"sticker", @"emoji" : @"🙂"},
-	});
+	NSString *sticker = TGTestKindLabel(TDFixtureJSON(@"messageSticker", @{
+		@"sticker" : TDFixtureJSON(@"sticker", @{ @"emoji" : @"🙂"}),
+	}));
 	TGTestExpectTrue(&outcome, [sticker isEqualToString:@"Sticker 🙂"],
 		"a sticker's kind label must name its emoji");
-	NSString *unnamedSticker = TGTestKindLabel(@{@"@type" : @"messageSticker"});
+	NSString *unnamedSticker = TGTestKindLabel(TDFixtureJSON(@"messageSticker", @{}));
 	TGTestExpectTrue(&outcome, [unnamedSticker isEqualToString:@"Sticker"],
 		"a sticker without an emoji must fall back to the generic sticker label");
 
-	NSString *animatedEmoji = TGTestKindLabel(@{@"@type" : @"messageAnimatedEmoji", @"emoji" : @"👍"});
+	NSString *animatedEmoji = TGTestKindLabel(TDFixtureJSON(@"messageAnimatedEmoji", @{ @"emoji" : @"👍"}));
 	TGTestExpectTrue(&outcome, [animatedEmoji isEqualToString:@"Sticker 👍"],
 		"an animated emoji's kind label must name its emoji the way a sticker's does");
 
@@ -2221,27 +2052,25 @@ TGTestOutcome TGFlattenMessageTestKindLabelReadsTypedKindTitles(void) {
 TGTestOutcome TGFlattenMessageTestGiftsReadTDLibIntegerShapes(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *stars = @{
-		@"@type" : @"message",
+	NSDictionary *stars = TDFixtureJSON(@"message", @{
 		@"id" : @5000000003,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
-		@"content" : @{@"@type" : @"messageGiftedStars", @"gifter_user_id" : @"1001", @"receiver_user_id" : @"1002", @"star_count" : @"150"},
-	};
+		@"content" : TDFixtureJSON(@"messageGiftedStars", @{ @"gifter_user_id" : @"1001", @"receiver_user_id" : @"1002", @"star_count" : @"150"}),
+	});
 	NSString *starsLine = TGMessagePreview(TGFlattenMessageFixtureMessage(stars), TGFlattenMessageTestContext());
 	TGTestExpectTrue(&outcome, [starsLine containsString:@"150"],
 		"an int64 star count sent as a JSON string, which is how TDLib writes it, reads as its "
 		"number");
 
-	NSDictionary *premium = @{
-		@"@type" : @"message",
+	NSDictionary *premium = TDFixtureJSON(@"message", @{
 		@"id" : @5000000004,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
-		@"content" : @{@"@type" : @"messageGiftedPremium", @"gifter_user_id" : @"1001", @"receiver_user_id" : @"1002", @"month_count" : @3, @"day_count" : @0},
-	};
+		@"content" : TDFixtureJSON(@"messageGiftedPremium", @{ @"gifter_user_id" : @"1001", @"receiver_user_id" : @"1002", @"month_count" : @3, @"day_count" : @0}),
+	});
 	NSString *premiumLine = TGMessagePreview(TGFlattenMessageFixtureMessage(premium), TGFlattenMessageTestContext());
 	TGTestExpectTrue(&outcome, [premiumLine containsString:@"3"],
 		"an int32 month count sent as a JSON number reads as its number");

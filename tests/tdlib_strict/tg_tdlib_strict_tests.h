@@ -5,7 +5,7 @@
 
 TGTestOutcome TGTDLibStrictTestRejectsWrongScalarTypes(void);
 TGTestOutcome TGTDLibStrictTestRejectsWrongContainerAndObjectTypes(void);
-TGTestOutcome TGTDLibStrictTestUsesProtocolDefaultsForAbsentFields(void);
+TGTestOutcome TGTDLibStrictTestMissingFieldFails(void);
 TGTestOutcome TGTDLibStrictTestAcceptsInt64Strings(void);
 TGTestOutcome TGTDLibStrictTestRejectsUnknownVariants(void);
 TGTestOutcome TGTDLibStrictTestReportsNestedFieldPaths(void);

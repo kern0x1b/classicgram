@@ -1,4 +1,5 @@
 #import "tg_sticker_cover_source_tests.h"
+#import "TDFixtures.h"
 
 #import "TDSticker.h"
 #import "TDStickerSetInfo.h"
@@ -8,29 +9,25 @@
 
 static NSDictionary *TGStickerCoverSourceTestStickerJSON(NSString *format, long long fileId, long long thumbId) {
 	BOOL still = [format isEqualToString:@"stickerFormatWebp"];
-	NSMutableDictionary *json = [@{
-		@"@type" : @"sticker",
+	NSMutableDictionary *json = [TDFixtureJSON(@"sticker", @{
 		@"id" : @(fileId),
 		@"set_id" : @1,
 		@"format" : @{@"@type" : format},
-		@"sticker" : @{
-			@"@type" : @"file",
+		@"sticker" : TDFixtureJSON(@"file", @{
 			@"id" : @(fileId),
-			@"remote" : @{@"@type" : @"remoteFile", @"unique_id" : still ? @"still-unique" : @"video-unique"},
-		},
-	} mutableCopy];
+			@"remote" : TDFixtureJSON(@"remoteFile", @{ @"unique_id" : still ? @"still-unique" : @"video-unique"}),
+		}),
+	}) mutableCopy];
 	if (thumbId > 0)
-		json[@"thumbnail"] = @{
-			@"@type" : @"thumbnail",
+		json[@"thumbnail"] = TDFixtureJSON(@"thumbnail", @{
 			@"width" : @100,
 			@"height" : @100,
-			@"file" : @{
-				@"@type" : @"file",
+			@"file" : TDFixtureJSON(@"file", @{
 				@"id" : @(thumbId),
-				@"remote" : @{@"@type" : @"remoteFile",
-					@"unique_id" : still ? @"still-thumb-unique" : @"video-thumb-unique"},
-			},
-		};
+				@"remote" : TDFixtureJSON(@"remoteFile", @{
+					@"unique_id" : still ? @"still-thumb-unique" : @"video-thumb-unique"}),
+			}),
+		});
 	return json;
 }
 
@@ -47,25 +44,22 @@ static TDSticker *TGStickerCoverSourceTestVideo(long long fileId, long long thum
 }
 
 static TDStickerSetInfo *TGStickerCoverSourceTestSet(long long thumbId, NSArray<NSDictionary *> *covers) {
-	NSMutableDictionary *json = [@{
-		@"@type" : @"stickerSetInfo",
+	NSMutableDictionary *json = [TDFixtureJSON(@"stickerSetInfo", @{
 		@"id" : @90,
 		@"title" : @"Set",
 		@"name" : @"set",
 		@"size" : @(covers.count),
 		@"covers" : covers,
-	} mutableCopy];
+	}) mutableCopy];
 	if (thumbId > 0)
-		json[@"thumbnail"] = @{
-			@"@type" : @"thumbnail",
+		json[@"thumbnail"] = TDFixtureJSON(@"thumbnail", @{
 			@"width" : @100,
 			@"height" : @100,
-			@"file" : @{
-				@"@type" : @"file",
+			@"file" : TDFixtureJSON(@"file", @{
 				@"id" : @(thumbId),
-				@"remote" : @{@"@type" : @"remoteFile", @"unique_id" : @"set-thumb-unique"},
-			},
-		};
+				@"remote" : TDFixtureJSON(@"remoteFile", @{ @"unique_id" : @"set-thumb-unique"}),
+			}),
+		});
 	return [TDStickerSetInfo objectWithJSON:json];
 }
 

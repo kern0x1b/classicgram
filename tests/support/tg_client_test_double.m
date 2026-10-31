@@ -1,4 +1,5 @@
 #import "tg_client_test_double.h"
+#import "TDFixtures.h"
 #import "TGClient+MessageContent.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -77,7 +78,7 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 	if ([function isKindOfClass:[TDLogOut class]]) {
 		self.tgTestLogOutCallCount++;
 		if (completion)
-			completion(@{@"@type" : @"ok"});
+			completion(TDFixtureJSON(@"ok", @{}));
 		return;
 	}
 	if (!self.tgTestSentRequests) {

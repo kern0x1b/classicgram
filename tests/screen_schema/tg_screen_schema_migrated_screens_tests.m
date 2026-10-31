@@ -1,4 +1,5 @@
 #import "tg_screen_schema_migrated_screens_tests.h"
+#import "TDFixtures.h"
 #import <Foundation/Foundation.h>
 #import "TDBusinessChatLink.h"
 #import "TGChatLinksDataSource.h"
@@ -18,9 +19,9 @@
 #import "TGTableScreen.h"
 
 static TDBusinessChatLink *TGScreenSchemaChatLink(NSString *link, NSString *text, NSString *title) {
-	NSMutableDictionary *json = [@{ @"@type" : @"businessChatLink", @"link" : link, @"title" : title, @"view_count" : @0 } mutableCopy];
+	NSMutableDictionary *json = [TDFixtureJSON(@"businessChatLink", @{ @"link" : link, @"title" : title, @"view_count" : @0 }) mutableCopy];
 	if (text)
-		json[@"text"] = @{ @"@type" : @"formattedText", @"text" : text, @"entities" : @[] };
+		json[@"text"] = TDFixtureJSON(@"formattedText", @{ @"text" : text, @"entities" : @[] });
 	return [TDBusinessChatLink objectWithJSON:json];
 }
 

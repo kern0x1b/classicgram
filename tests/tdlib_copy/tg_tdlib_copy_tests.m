@@ -1,13 +1,13 @@
 #import "tg_tdlib_copy_tests.h"
+#import "TDFixtures.h"
 #import "TDLib.h"
 #import <Foundation/Foundation.h>
 
 static TDAuthenticationCodeInfo *TGTDLibCopyTestCodeInfo(void) {
-	return [TDAuthenticationCodeInfo objectWithJSON:@{
-		@"@type" : @"authenticationCodeInfo",
+	return [TDAuthenticationCodeInfo objectWithJSON:TDFixtureJSON(@"authenticationCodeInfo", @{
 		@"phone_number" : @"+100",
 		@"timeout" : @60,
-	}];
+	})];
 }
 
 TGTestOutcome TGTDLibCopyTestWithScalarKeepsEveryOtherProperty(void) {
@@ -56,12 +56,11 @@ TGTestOutcome TGTDLibCopyTestWithObjectReplacesOnlyThatProperty(void) {
 TGTestOutcome TGTDLibCopyTestWithBoolAndStringLeaveTheOriginalUnchanged(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDBotCommand *original = [TDBotCommand objectWithJSON:@{
-		@"@type" : @"botCommand",
+	TDBotCommand *original = [TDBotCommand objectWithJSON:TDFixtureJSON(@"botCommand", @{
 		@"command" : @"start",
 		@"description" : @"Start the bot",
 		@"is_ephemeral" : @NO,
-	}];
+	})];
 	TDBotCommand *ephemeral = [original withIsEphemeral:YES];
 	TGTestExpectTrue(&outcome, ephemeral.isEphemeral,
 		"the copy must carry the new bool");

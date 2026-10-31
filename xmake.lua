@@ -779,6 +779,7 @@ check("service-facade", {"xmake", "lua", "tools/lint/lint.lua", "service-facade"
 check("feature-coverage", {"xmake", "lua", "tools/coverage/coverage.lua", "--check"}, {"src/**.m", "src/**.mm", "src/**.h", "tdlib/td_api.tl", "tools/coverage/allowlist.txt"})
 check("feature-repository",{"xmake", "lua", "tools/tdlib/repository.lua", "--check"}, {"tdlib/td_api.tl", "src/TDLibClient/TGUpdateRoute.m", "tools/tdlib/repository.lua", "tools/tdlib/repository_spec.lua"})
 check("feature-repository-self-test", {"xmake", "lua", "tools/tdlib/repository_selftest.lua"}, {"tools/tdlib/repository.lua", "tools/tdlib/repository_selftest.lua", "tools/tdlib/repository_spec.lua"})
+check("tdlib-fixtures", {"xmake", "lua", "tools/tdlib/fixtures.lua", "--check"}, {"tdlib/td_api.tl", "tools/tdlib/fixtures.lua", "tests/chat_rows/fixtures/*.json", "tests/update_replay/fixtures/*.jsonl"})
 check("chat-events",{"xmake", "lua", "-P", ".", "tools/chat_events/generate.lua", "--check"},{"tdlib/td_api.tl", "tools/chat_events/**.lua", "src/Resources/Localization/en.lproj/Localizable.strings"})
 check("chat-events-self-test", {"xmake", "lua", "tools/chat_events/selftest.lua"}, {"tools/chat_events/**.lua"})
 check("notification-catalog", {"xmake", "lua", "tools/lint/lint.lua", "notification-catalog"}, {"src/**.m", "src/**.mm", "src/**.h", "tools/notifications/**.lua", "tools/lint/notification_catalog.lua", "scripts/baselines/notification-catalog.txt"})

@@ -1342,7 +1342,6 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			return;
 		case TDAuthorizationStateKindAuthorizationStateClosing:
 		case TDAuthorizationStateKindAuthorizationStateWaitOtherDeviceConfirmation:
-			// The app does not sign in from another device and shows nothing for a closing client: no state change.
 			return;
 		case TDAuthorizationStateKindAuthorizationStateWaitTdlibParameters:
 			[self sendTdlibParameters];

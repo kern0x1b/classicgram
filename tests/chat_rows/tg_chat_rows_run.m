@@ -1,4 +1,5 @@
 #import "tg_chat_rows_run.h"
+#import "TDFixtures.h"
 #import "tg_chat_rows_tests.h"
 #import <objc/runtime.h>
 #import "TDLib.h"
@@ -129,14 +130,14 @@ static void TGChatRowsWalkObject(TGChatRowsRun *run, id object, NSString *path, 
 static TGClient *TGChatRowsNewClient(void) {
 	TGClient *client = TGReplayNewClient();
 	NSArray *chats = @[
-		@{@"@type": @"chat", @"id": @7000000002, @"title": @"Ada Lovelace",
-			@"type": @{@"@type": @"chatTypePrivate", @"user_id": @7000000002}},
-		@{@"@type": @"chat", @"id": @(-1001000000011), @"title": @"Replay supergroup",
-			@"type": @{@"@type": @"chatTypeSupergroup", @"supergroup_id": @1000000011, @"is_channel": @NO}},
-		@{@"@type": @"chat", @"id": @(-1001000000012), @"title": @"Replay channel",
-			@"type": @{@"@type": @"chatTypeSupergroup", @"supergroup_id": @1000000012, @"is_channel": @YES}},
-		@{@"@type": @"chat", @"id": @(-300000001), @"title": @"Replay basic group",
-			@"type": @{@"@type": @"chatTypeBasicGroup", @"basic_group_id": @300000001}},
+		TDFixtureJSON(@"chat", @{ @"id": @7000000002, @"title": @"Ada Lovelace",
+			@"type": TDFixtureJSON(@"chatTypePrivate", @{ @"user_id": @7000000002})}),
+		TDFixtureJSON(@"chat", @{ @"id": @(-1001000000011), @"title": @"Replay supergroup",
+			@"type": TDFixtureJSON(@"chatTypeSupergroup", @{ @"supergroup_id": @1000000011, @"is_channel": @NO})}),
+		TDFixtureJSON(@"chat", @{ @"id": @(-1001000000012), @"title": @"Replay channel",
+			@"type": TDFixtureJSON(@"chatTypeSupergroup", @{ @"supergroup_id": @1000000012, @"is_channel": @YES})}),
+		TDFixtureJSON(@"chat", @{ @"id": @(-300000001), @"title": @"Replay basic group",
+			@"type": TDFixtureJSON(@"chatTypeBasicGroup", @{ @"basic_group_id": @300000001})}),
 	];
 	for (NSDictionary *json in chats)
 		[client mergeChat:[TDChat objectWithJSON:json]];
@@ -336,7 +337,7 @@ TGTestOutcome TGChatRowsRunFixture(NSString *name) {
 			[changes addObject:note.userInfo ?: @{}];
 		}];
 	[run guardStage:@"update" key:@"updateNewMessage" work:^{
-		[client handleUpdate:@{@"@type": @"updateNewMessage", @"message": json}];
+		[client handleUpdate:TDFixtureJSON(@"updateNewMessage", @{ @"message": json})];
 	}];
 	[[NSNotificationCenter defaultCenter] removeObserver:token];
 	TGMessagePresentation *updatePresentation = nil;
@@ -364,8 +365,8 @@ TGTestOutcome TGChatRowsRunFixture(NSString *name) {
 				payload = note.object;
 			}];
 		[run guardStage:@"interaction" key:@"updateMessageInteractionInfo" work:^{
-			[client handleUpdate:@{@"@type": @"updateMessageInteractionInfo", @"chat_id": json[@"chat_id"] ?: @0,
-				@"message_id": json[@"id"] ?: @0, @"interaction_info": interaction}];
+			[client handleUpdate:TDFixtureJSON(@"updateMessageInteractionInfo", @{ @"chat_id": json[@"chat_id"] ?: @0,
+				@"message_id": json[@"id"] ?: @0, @"interaction_info": interaction})];
 		}];
 		[[NSNotificationCenter defaultCenter] removeObserver:infoToken];
 		[run expect:[payload isKindOfClass:NSDictionary.class] stage:@"interaction" key:@"TGMessageInteractionInfoDidChangeNotification"

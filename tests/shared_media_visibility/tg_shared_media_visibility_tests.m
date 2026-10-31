@@ -1,4 +1,5 @@
 #import "tg_shared_media_visibility_tests.h"
+#import "TDFixtures.h"
 
 #import "../../src/Screens/Media/TGSharedMediaVisibility.h"
 #import "TDLib.h"
@@ -6,7 +7,7 @@
 #import <Foundation/Foundation.h>
 
 static TDMessage *TGSharedMediaVisibilityMessage(NSDictionary *content, NSDictionary *selfDestructType) {
-	NSMutableDictionary *json = [@{@"@type" : @"message"} mutableCopy];
+	NSMutableDictionary *json = [TDFixtureJSON(@"message", @{}) mutableCopy];
 	if (content)
 		json[@"content"] = content;
 	if (selfDestructType)
@@ -17,12 +18,12 @@ static TDMessage *TGSharedMediaVisibilityMessage(NSDictionary *content, NSDictio
 TGTestOutcome TGSharedMediaVisibilityTestOrdinaryMediaIsListed(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectTrue(&outcome, TGSharedMediaShowsMessage(TGSharedMediaVisibilityMessage(@{@"@type" : @"messagePhoto",
+	TGTestExpectTrue(&outcome, TGSharedMediaShowsMessage(TGSharedMediaVisibilityMessage(TDFixtureJSON(@"messagePhoto", @{
 		@"photo" : @{@"sizes" : @[]},
-	},
+	}),
 								   nil)),
 		"an ordinary photo belongs in Shared Media");
-	TGTestExpectTrue(&outcome, TGSharedMediaShowsMessage(TGSharedMediaVisibilityMessage(@{@"@type" : @"messageDocument"}, nil)),
+	TGTestExpectTrue(&outcome, TGSharedMediaShowsMessage(TGSharedMediaVisibilityMessage(TDFixtureJSON(@"messageDocument", @{}), nil)),
 		"and so does a file");
 
 	return outcome;
@@ -31,11 +32,11 @@ TGTestOutcome TGSharedMediaVisibilityTestOrdinaryMediaIsListed(void) {
 TGTestOutcome TGSharedMediaVisibilityTestViewOnceMediaIsNot(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectTrue(&outcome, !TGSharedMediaShowsMessage(TGSharedMediaVisibilityMessage(@{@"@type" : @"messagePhoto"}, @{@"@type" : @"messageSelfDestructTypeImmediately"})),
+	TGTestExpectTrue(&outcome, !TGSharedMediaShowsMessage(TGSharedMediaVisibilityMessage(TDFixtureJSON(@"messagePhoto", @{}), TDFixtureJSON(@"messageSelfDestructTypeImmediately", @{}))),
 		"a photo meant to be seen once must not sit in Shared Media afterwards, "
 		"where its thumbnail can be opened again");
-	TGTestExpectTrue(&outcome, !TGSharedMediaShowsMessage(TGSharedMediaVisibilityMessage(@{@"@type" : @"messageVideo"}, @{@"@type" : @"messageSelfDestructTypeTimer",
-		@"self_destruct_time" : @30})),
+	TGTestExpectTrue(&outcome, !TGSharedMediaShowsMessage(TGSharedMediaVisibilityMessage(TDFixtureJSON(@"messageVideo", @{}), TDFixtureJSON(@"messageSelfDestructTypeTimer", @{
+		@"self_destruct_time" : @30}))),
 		"and neither does a video on a timer");
 
 	return outcome;
@@ -44,9 +45,9 @@ TGTestOutcome TGSharedMediaVisibilityTestViewOnceMediaIsNot(void) {
 TGTestOutcome TGSharedMediaVisibilityTestSecretMediaIsNot(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectTrue(&outcome, !TGSharedMediaShowsMessage(TGSharedMediaVisibilityMessage(@{@"@type" : @"messagePhoto",
+	TGTestExpectTrue(&outcome, !TGSharedMediaShowsMessage(TGSharedMediaVisibilityMessage(TDFixtureJSON(@"messagePhoto", @{
 		@"is_secret" : @YES,
-	},
+	}),
 								   nil)),
 		"secret-chat media is not shared media either");
 

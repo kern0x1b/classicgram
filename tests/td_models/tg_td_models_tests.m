@@ -1,4 +1,5 @@
 #import "tg_td_models_tests.h"
+#import "TDFixtures.h"
 #import <Foundation/Foundation.h>
 #import "TDRegistry.h"
 #import "TDMessage.h"
@@ -18,25 +19,22 @@
 #import "TDError.h"
 
 static NSDictionary *TGTDTextMessageJSON(void) {
-	return @{
-		@"@type" : @"message",
+	return TDFixtureJSON(@"message", @{
 		@"id" : @5000000001,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
 		@"chat_id" : @2001,
 		@"is_outgoing" : @YES,
 		@"date" : @1700000000,
-		@"content" : @{
-			@"@type" : @"messageText",
-			@"text" : @{
-				@"@type" : @"formattedText",
+		@"content" : TDFixtureJSON(@"messageText", @{
+			@"text" : TDFixtureJSON(@"formattedText", @{
 				@"text" : @"hello world",
 				@"entities" : @[
-					@{@"@type" : @"textEntity", @"offset" : @0, @"length" : @5,
-					  @"type" : @{@"@type" : @"textEntityTypeBold"}},
+					TDFixtureJSON(@"textEntity", @{ @"offset" : @0, @"length" : @5,
+					  @"type" : TDFixtureJSON(@"textEntityTypeBold", @{})}),
 				],
-			},
-		},
-	};
+			}),
+		}),
+	});
 }
 
 TGTestOutcome TGTDModelsTestDecodesATextMessageIntoTypedObjects(void) {
@@ -92,7 +90,7 @@ TGTestOutcome TGTDModelsTestKeepsAnUnknownVariantAsItsBaseType(void) {
 TGTestOutcome TGTDModelsTestKeepsTheDecodedJSONOfEveryObject(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *json = @{@"@type" : @"messageSenderUser", @"user_id" : @42};
+	NSDictionary *json = TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @42});
 	TDMessageSender *sender = [TDMessageSender objectWithJSON:json];
 	TGTestExpectTrue(&outcome, sender.kind == TDMessageSenderKindMessageSenderUser,
 			"a typed sender must decode to its concrete kind");
@@ -111,7 +109,7 @@ TGTestOutcome TGTDModelsTestKeepsTheDecodedJSONOfEveryObject(void) {
 TGTestOutcome TGTDModelsTestRefusesAMismatchedConcreteType(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *chatSender = @{@"@type" : @"messageSenderChat", @"chat_id" : @7};
+	NSDictionary *chatSender = TDFixtureJSON(@"messageSenderChat", @{ @"chat_id" : @7});
 
 	TGTestExpectTrue(&outcome, [TDMessageSenderUser objectWithJSON:chatSender] == nil,
 			"asking for one concrete type and receiving another must yield nil, not the wrong object");
@@ -129,10 +127,10 @@ TGTestOutcome TGTDModelsTestReadsInt64FromAStringWithoutLoss(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TDMessageSenderUser *asString = [TDMessageSenderUser objectWithJSON:
-			@{@"@type" : @"messageSenderUser", @"user_id" : @"9007199254740993"}];
+			TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @"9007199254740993"})];
 	TDMessageSenderUser *asNumber = [TDMessageSenderUser objectWithJSON:
-			@{@"@type" : @"messageSenderUser", @"user_id" : @9007199254740993LL}];
-	TDMessageSenderUser *missing = [TDMessageSenderUser objectWithJSON:@{@"@type" : @"messageSenderUser"}];
+			TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @9007199254740993LL})];
+	TDMessageSenderUser *missing = [TDMessageSenderUser objectWithJSON:TDFixtureJSON(@"messageSenderUser", @{})];
 
 	TGTestExpectEqualLongLong(&outcome, asString.userId, 9007199254740993LL,
 			"an integer sent as a decimal string must keep every bit above 2^53");
@@ -146,12 +144,12 @@ TGTestOutcome TGTDModelsTestDecodesBytesFromBase64(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TDMinithumbnail *thumbnail = [TDMinithumbnail objectWithJSON:
-			@{@"@type" : @"minithumbnail", @"width" : @40, @"height" : @30, @"data" : @"AQID"}];
+			TDFixtureJSON(@"minithumbnail", @{ @"width" : @40, @"height" : @30, @"data" : @"AQID"})];
 	unsigned char expected[] = {1, 2, 3};
 
 	TGTestExpectTrue(&outcome, [thumbnail.data isEqualToData:[NSData dataWithBytes:expected length:3]],
 			"a bytes field must be base64-decoded");
-	TDMinithumbnail *empty = [TDMinithumbnail objectWithJSON:@{@"@type" : @"minithumbnail"}];
+	TDMinithumbnail *empty = [TDMinithumbnail objectWithJSON:TDFixtureJSON(@"minithumbnail", @{})];
 	TGTestExpectTrue(&outcome, empty.data != nil && empty.data.length == 0,
 			"a missing bytes field must be empty data, never nil");
 
@@ -178,16 +176,14 @@ TGTestOutcome TGTDModelsTestEncodesNestedObjectsAndArrays(void) {
 	TDTextEntity *entity = [[TDTextEntity alloc] initWithOffset:2 length:3 type:[[TDTextEntityTypeBold alloc] init]];
 	TDFormattedText *text = [[TDFormattedText alloc] initWithText:@"abcdef" entities:@[entity]];
 
-	NSDictionary *expected = @{
-		@"@type" : @"formattedText",
+	NSDictionary *expected = TDFixtureJSON(@"formattedText", @{
 		@"text" : @"abcdef",
-		@"entities" : @[@{
-			@"@type" : @"textEntity",
+		@"entities" : @[TDFixtureJSON(@"textEntity", @{
 			@"offset" : @2,
 			@"length" : @3,
-			@"type" : @{@"@type" : @"textEntityTypeBold"},
-		}],
-	};
+			@"type" : TDFixtureJSON(@"textEntityTypeBold", @{}),
+		})],
+	});
 	TGTestExpectTrue(&outcome, [[text jsonRepresentation] isEqualToDictionary:expected],
 			"nested objects and arrays must encode to the dictionary TDLib expects");
 
@@ -216,14 +212,14 @@ TGTestOutcome TGTDModelsTestRoundTripsFormattedText(void) {
 TGTestOutcome TGTDModelsTestDecodesAnUpdateAndAnError(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDUpdate *update = [TDUpdate objectWithJSON:@{@"@type" : @"updateNewMessage", @"message" : TGTDTextMessageJSON()}];
+	TDUpdate *update = [TDUpdate objectWithJSON:TDFixtureJSON(@"updateNewMessage", @{ @"message" : TGTDTextMessageJSON()})];
 	TGTestExpectTrue(&outcome, [update isKindOfClass:[TDUpdateNewMessage class]],
 			"an update must decode to its own class");
 	TGTestExpectEqualInteger(&outcome, update.kind, TDUpdateKindUpdateNewMessage, "an update must report its kind");
 	TGTestExpectEqualLongLong(&outcome, [(TDUpdateNewMessage *)update message].identifier, 5000000001LL,
 			"an update must carry its decoded payload");
 
-	TDError *error = [TDError objectWithJSON:@{@"@type" : @"error", @"code" : @400, @"message" : @"Bad Request"}];
+	TDError *error = [TDError objectWithJSON:TDFixtureJSON(@"error", @{ @"code" : @400, @"message" : @"Bad Request"})];
 	TGTestExpectEqualInteger(&outcome, error.code, 400, "an error must carry its code");
 	TGTestExpectTrue(&outcome, [error.message isEqualToString:@"Bad Request"], "an error must carry its message");
 

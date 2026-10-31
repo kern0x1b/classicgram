@@ -31,14 +31,15 @@ The rule the strict entry point applies, in the order it checks:
 
 - The object must be a JSON object whose `@type` is the class's constructor name, or an abstract type's known variant.
   An abstract type whose `@type` is missing or unknown fails with `<Type> unsupported variant <name>`.
-- A field that is absent from the JSON takes the default TDLib defines for its type: 0, false, an empty string or
-  bytes, an empty array, or no object. Absence is valid, so a strict decoder never requires a field to be present.
+- Every field the schema declares must be present. TDLib writes every field of an object, so a missing key means the
+  JSON does not match the pinned schema: the decode fails with `<Type> is missing field <name>`. Nothing is defaulted:
+  a missing `int64` is not zero, and a missing object is not nil.
 - A field that is present must have the JSON type of its schema type: `int32`, `int53` and `double` are numbers;
   `int64` is a decimal string, because TDLib writes 64-bit ids as strings, and a number is rejected; `Bool` is a
   boolean; `string` and `bytes` are strings; a vector is an array of its element type, checked element by element;
   an object-typed field is an object.
-- JSON `null` in an object-typed field is absent, because TDLib writes `null` for an absent optional object. A `null`
-  anywhere else is a wrong type.
+- JSON `null` in an object-typed field is an absent object, because TDLib writes `null` for an absent optional object:
+  it is valid, and the field reads as nil. A `null` anywhere else is a wrong type.
 - A nested object is checked by its own strict decoder, and its error is wrapped with the parent field's path, so
   the message reads from the outside in: `TDFormattedText.entities[0]: TDTextEntity.type expected object, got string`.
 

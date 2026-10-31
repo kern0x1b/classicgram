@@ -1,4 +1,5 @@
 #import "tg_flatten_groups_tests.h"
+#import "TDFixtures.h"
 #import "TGGroupsDerivation.h"
 #import "TDUser.h"
 #import "TDProfileTab.h"
@@ -29,7 +30,7 @@ static NSDictionary *TGGroupsTestChatMembersFilter(NSString *filter) {
 TGTestOutcome TGFlattenGroupsTestProfileTabNameStripsPrefixAndLowercases(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDProfileTab *tab = [TDProfileTab objectWithJSON:@{@"@type" : @"profileTabMedia"}];
+	TDProfileTab *tab = [TDProfileTab objectWithJSON:TDFixtureJSON(@"profileTabMedia", @{})];
 
 	TGTestExpectTrue(&outcome, [TGGroupsProfileTabName(tab) isEqualToString:@"media"],
 		"a profileTabMedia tab must strip the profileTab prefix and lowercase the remainder");
@@ -44,7 +45,7 @@ TGTestOutcome TGFlattenGroupsTestProfileTabNameReturnsEmptyForMissingPrefixOrSho
 		[TGGroupsProfileTabName([TDProfileTab objectWithJSON:@{@"@type" : @"somethingElse"}]) isEqualToString:@""],
 		"a type without the profileTab prefix must flatten to an empty string");
 	TGTestExpectTrue(&outcome,
-		[TGGroupsProfileTabName([TDProfileTab objectWithJSON:@{@"@type" : @"profileTab"}]) isEqualToString:@""],
+		[TGGroupsProfileTabName([TDProfileTab objectWithJSON:@{}]) isEqualToString:@""],
 		"a type equal to the bare prefix with nothing after it must flatten to an empty string");
 	TGTestExpectTrue(&outcome, [TGGroupsProfileTabName(nil) isEqualToString:@""],
 		"a nil tab must flatten to an empty string, not crash");
@@ -55,7 +56,7 @@ TGTestOutcome TGFlattenGroupsTestProfileTabNameReturnsEmptyForMissingPrefixOrSho
 TGTestOutcome TGFlattenGroupsTestFlattenMemberIdentityReadsUserIdForMessageSenderUser(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *identity = TGGroupsTestMemberIdentity(@{@"@type" : @"messageSenderUser", @"user_id" : @777});
+	NSDictionary *identity = TGGroupsTestMemberIdentity(TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @777}));
 
 	TGTestExpectTrue(&outcome, [identity[@"isChat"] boolValue] == NO,
 			"a messageSenderUser member_id must not be flagged as a chat");
@@ -71,7 +72,7 @@ TGTestOutcome TGFlattenGroupsTestFlattenMemberIdentityReadsChatIdForMessageSende
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *identity = TGGroupsTestMemberIdentity(
-		@{@"@type" : @"messageSenderChat", @"chat_id" : @(-1001234567890)});
+		TDFixtureJSON(@"messageSenderChat", @{ @"chat_id" : @(-1001234567890)}));
 
 	TGTestExpectTrue(&outcome, [identity[@"isChat"] boolValue] == YES,
 			"a messageSenderChat member_id must be flagged as a chat, the anonymous-admin/linked-channel case");
@@ -163,19 +164,19 @@ TGTestOutcome TGFlattenGroupsTestStatusNameMapsAllKnownStatuses(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-		[TGGroupsStatusName([TDChatMemberStatus objectWithJSON:@{@"@type" : @"chatMemberStatusCreator"}]) isEqualToString:@"creator"],
+		[TGGroupsStatusName([TDChatMemberStatus objectWithJSON:TDFixtureJSON(@"chatMemberStatusCreator", @{})]) isEqualToString:@"creator"],
 		"chatMemberStatusCreator must map to creator");
 	TGTestExpectTrue(&outcome,
-		[TGGroupsStatusName([TDChatMemberStatus objectWithJSON:@{@"@type" : @"chatMemberStatusAdministrator"}]) isEqualToString:@"administrator"],
+		[TGGroupsStatusName([TDChatMemberStatus objectWithJSON:TDFixtureJSON(@"chatMemberStatusAdministrator", @{})]) isEqualToString:@"administrator"],
 		"chatMemberStatusAdministrator must map to administrator");
 	TGTestExpectTrue(&outcome,
-		[TGGroupsStatusName([TDChatMemberStatus objectWithJSON:@{@"@type" : @"chatMemberStatusMember"}]) isEqualToString:@"member"],
+		[TGGroupsStatusName([TDChatMemberStatus objectWithJSON:TDFixtureJSON(@"chatMemberStatusMember", @{})]) isEqualToString:@"member"],
 		"chatMemberStatusMember must map to member");
 	TGTestExpectTrue(&outcome,
-		[TGGroupsStatusName([TDChatMemberStatus objectWithJSON:@{@"@type" : @"chatMemberStatusRestricted"}]) isEqualToString:@"restricted"],
+		[TGGroupsStatusName([TDChatMemberStatus objectWithJSON:TDFixtureJSON(@"chatMemberStatusRestricted", @{})]) isEqualToString:@"restricted"],
 		"chatMemberStatusRestricted must map to restricted");
 	TGTestExpectTrue(&outcome,
-		[TGGroupsStatusName([TDChatMemberStatus objectWithJSON:@{@"@type" : @"chatMemberStatusBanned"}]) isEqualToString:@"banned"],
+		[TGGroupsStatusName([TDChatMemberStatus objectWithJSON:TDFixtureJSON(@"chatMemberStatusBanned", @{})]) isEqualToString:@"banned"],
 		"chatMemberStatusBanned must map to banned");
 
 	return outcome;
@@ -291,8 +292,7 @@ TGTestOutcome TGFlattenGroupsTestChatMembersFilterFallsBackToMembersForUnknownFi
 TGTestOutcome TGFlattenGroupsTestFlattenInviteLinkMapsAllFieldsForValidLink(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *link = @{
-		@"@type" : @"chatInviteLink",
+	NSDictionary *link = TDFixtureJSON(@"chatInviteLink", @{
 		@"invite_link" : @"https://t.me/joinchat/abc",
 		@"name" : @"General",
 		@"creator_user_id" : @101,
@@ -304,7 +304,7 @@ TGTestOutcome TGFlattenGroupsTestFlattenInviteLinkMapsAllFieldsForValidLink(void
 		@"creates_join_request" : @YES,
 		@"is_primary" : @YES,
 		@"is_revoked" : @NO,
-	};
+	});
 
 	NSDictionary *flat = TGGroupsTestInviteLink(link);
 
@@ -333,7 +333,7 @@ TGTestOutcome TGFlattenGroupsTestFlattenInviteLinkMapsAllFieldsForValidLink(void
 TGTestOutcome TGFlattenGroupsTestFlattenInviteLinkDefaultsMissingNumericAndBooleanFields(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *link = @{@"@type" : @"chatInviteLink", @"invite_link" : @"https://t.me/x"};
+	NSDictionary *link = TDFixtureJSON(@"chatInviteLink", @{ @"invite_link" : @"https://t.me/x"});
 
 	NSDictionary *flat = TGGroupsTestInviteLink(link);
 
@@ -431,14 +431,13 @@ TGTestOutcome TGFlattenGroupsTestTitleForMemberPermissionKeyNilOrEmptyReturnsEmp
 }
 
 static TDUser *TGMentionTestUser(int64_t userId, NSString *firstName, NSString *lastName, NSString *username) {
-	return [TDUser objectWithJSON:@{
-		@"@type" : @"user",
+	return [TDUser objectWithJSON:TDFixtureJSON(@"user", @{
 		@"id" : @(userId),
 		@"first_name" : firstName ?: @"",
 		@"last_name" : lastName ?: @"",
-		@"usernames" : username ? @{@"@type" : @"usernames", @"active_usernames" : @[ username ]}
-								: @{@"@type" : @"usernames"},
-	}];
+		@"usernames" : username ? TDFixtureJSON(@"usernames", @{ @"active_usernames" : @[ username ]})
+								: TDFixtureJSON(@"usernames", @{}),
+	})];
 }
 
 TGTestOutcome TGFlattenGroupsTestMentionCandidateJoinsFirstAndLastName(void) {

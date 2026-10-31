@@ -1,4 +1,5 @@
 #import "tg_stories_tests.h"
+#import "TDFixtures.h"
 #import "TDStoryPrivacySettings.h"
 #import "TDStoryPrivacySettingsSelectedUsers.h"
 #import "TDStoryPrivacySettingsContacts.h"
@@ -104,28 +105,25 @@ TGTestOutcome TGStoriesTestInputAreaKinds(void) {
 TGTestOutcome TGStoriesTestGraphEntries(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDStatisticalGraph *data = [TDStatisticalGraph objectWithJSON:@{
-		@"@type" : @"statisticalGraphData",
+	TDStatisticalGraph *data = [TDStatisticalGraph objectWithJSON:TDFixtureJSON(@"statisticalGraphData", @{
 		@"json_data" : @"{\"x\":1}",
-	}];
+	})];
 	NSDictionary *fromData = TGStoryGraphEntry(@"story_interaction_graph", @"Views", data);
 	TGTestExpectTrue(&outcome, [fromData[@"json"] isEqualToString:@"{\"x\":1}"],
 			"a data graph keeps its json");
 	TGTestExpectTrue(&outcome, [fromData[@"key"] isEqualToString:@"story_interaction_graph"],
 			"a data graph keeps its key");
 
-	TDStatisticalGraph *async = [TDStatisticalGraph objectWithJSON:@{
-		@"@type" : @"statisticalGraphAsync",
+	TDStatisticalGraph *async = [TDStatisticalGraph objectWithJSON:TDFixtureJSON(@"statisticalGraphAsync", @{
 		@"token" : @"abc",
-	}];
+	})];
 	NSDictionary *fromAsync = TGStoryGraphEntry(@"story_reaction_graph", @"Reactions", async);
 	TGTestExpectTrue(&outcome, [fromAsync[@"token"] isEqualToString:@"abc"],
 			"an async graph keeps its token");
 
-	TDStatisticalGraph *failed = [TDStatisticalGraph objectWithJSON:@{
-		@"@type" : @"statisticalGraphError",
+	TDStatisticalGraph *failed = [TDStatisticalGraph objectWithJSON:TDFixtureJSON(@"statisticalGraphError", @{
 		@"error_message" : @"not available",
-	}];
+	})];
 	TGTestExpectTrue(&outcome, TGStoryGraphEntry(@"story_reaction_graph", @"Reactions", failed) == nil,
 			"a graph that failed to load has no entry");
 	TGTestExpectTrue(&outcome, TGStoryGraphEntry(@"story_reaction_graph", @"Reactions", nil) == nil,

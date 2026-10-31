@@ -1,4 +1,5 @@
 #import "tg_flatten_account_tests.h"
+#import "TDFixtures.h"
 #import "../../src/TDLibClient/TGAccountDerivation.h"
 #import "TDAuthenticationCodeType.h"
 #import "TDLib.h"
@@ -7,7 +8,7 @@
 TGTestOutcome TGFlattenAccountTestCodeDescriptionAndNextTitleForTelegramMessage(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDAuthenticationCodeType *type = [TDAuthenticationCodeType objectWithJSON:@{@"@type" : @"authenticationCodeTypeTelegramMessage"}];
+	TDAuthenticationCodeType *type = [TDAuthenticationCodeType objectWithJSON:TDFixtureJSON(@"authenticationCodeTypeTelegramMessage", @{})];
 
 	TGTestExpectTrue(&outcome,
 			[TGAccountCodeDescription(type, @"+1234567890")
@@ -23,9 +24,9 @@ TGTestOutcome TGFlattenAccountTestCodeDescriptionAndNextTitleForTelegramMessage(
 TGTestOutcome TGFlattenAccountTestCodeDescriptionAndNextTitleForSms(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDAuthenticationCodeType *sms = [TDAuthenticationCodeType objectWithJSON:@{@"@type" : @"authenticationCodeTypeSms"}];
-	TDAuthenticationCodeType *smsWord = [TDAuthenticationCodeType objectWithJSON:@{@"@type" : @"authenticationCodeTypeSmsWord"}];
-	TDAuthenticationCodeType *smsPhrase = [TDAuthenticationCodeType objectWithJSON:@{@"@type" : @"authenticationCodeTypeSmsPhrase"}];
+	TDAuthenticationCodeType *sms = [TDAuthenticationCodeType objectWithJSON:TDFixtureJSON(@"authenticationCodeTypeSms", @{})];
+	TDAuthenticationCodeType *smsWord = [TDAuthenticationCodeType objectWithJSON:TDFixtureJSON(@"authenticationCodeTypeSmsWord", @{})];
+	TDAuthenticationCodeType *smsPhrase = [TDAuthenticationCodeType objectWithJSON:TDFixtureJSON(@"authenticationCodeTypeSmsPhrase", @{})];
 
 	TGTestExpectTrue(&outcome,
 			[TGAccountCodeDescription(sms, @"+1234567890")
@@ -56,7 +57,7 @@ TGTestOutcome TGFlattenAccountTestCodeDescriptionAndNextTitleForSms(void) {
 TGTestOutcome TGFlattenAccountTestCodeDescriptionAndNextTitleForCall(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDAuthenticationCodeType *type = [TDAuthenticationCodeType objectWithJSON:@{@"@type" : @"authenticationCodeTypeCall"}];
+	TDAuthenticationCodeType *type = [TDAuthenticationCodeType objectWithJSON:TDFixtureJSON(@"authenticationCodeTypeCall", @{})];
 
 	TGTestExpectTrue(&outcome,
 			[TGAccountCodeDescription(type, @"+1234567890")
@@ -71,7 +72,7 @@ TGTestOutcome TGFlattenAccountTestCodeDescriptionAndNextTitleForCall(void) {
 TGTestOutcome TGFlattenAccountTestCodeDescriptionAndNextTitleForMissedCall(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDAuthenticationCodeType *type = [TDAuthenticationCodeType objectWithJSON:@{@"@type" : @"authenticationCodeTypeMissedCall"}];
+	TDAuthenticationCodeType *type = [TDAuthenticationCodeType objectWithJSON:TDFixtureJSON(@"authenticationCodeTypeMissedCall", @{})];
 
 	TGTestExpectTrue(&outcome,
 			[TGAccountCodeDescription(type, @"+1234567890")
@@ -86,7 +87,7 @@ TGTestOutcome TGFlattenAccountTestCodeDescriptionAndNextTitleForMissedCall(void)
 TGTestOutcome TGFlattenAccountTestCodeDescriptionAndNextTitleForFlashCall(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDAuthenticationCodeType *type = [TDAuthenticationCodeType objectWithJSON:@{@"@type" : @"authenticationCodeTypeFlashCall"}];
+	TDAuthenticationCodeType *type = [TDAuthenticationCodeType objectWithJSON:TDFixtureJSON(@"authenticationCodeTypeFlashCall", @{})];
 
 	TGTestExpectTrue(&outcome,
 			[TGAccountCodeDescription(type, @"+1234567890")
@@ -101,7 +102,7 @@ TGTestOutcome TGFlattenAccountTestCodeDescriptionAndNextTitleForFlashCall(void) 
 TGTestOutcome TGFlattenAccountTestCodeDescriptionAndNextTitleForFragment(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDAuthenticationCodeType *type = [TDAuthenticationCodeType objectWithJSON:@{@"@type" : @"authenticationCodeTypeFragment"}];
+	TDAuthenticationCodeType *type = [TDAuthenticationCodeType objectWithJSON:TDFixtureJSON(@"authenticationCodeTypeFragment", @{})];
 
 	TGTestExpectTrue(&outcome,
 			[TGAccountCodeDescription(type, @"+1234567890")
@@ -116,8 +117,8 @@ TGTestOutcome TGFlattenAccountTestCodeDescriptionAndNextTitleForFragment(void) {
 TGTestOutcome TGFlattenAccountTestCodeDescriptionAndNextTitleForFirebase(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDAuthenticationCodeType *android = [TDAuthenticationCodeType objectWithJSON:@{@"@type" : @"authenticationCodeTypeFirebaseAndroid"}];
-	TDAuthenticationCodeType *ios = [TDAuthenticationCodeType objectWithJSON:@{@"@type" : @"authenticationCodeTypeFirebaseIos"}];
+	TDAuthenticationCodeType *android = [TDAuthenticationCodeType objectWithJSON:TDFixtureJSON(@"authenticationCodeTypeFirebaseAndroid", @{})];
+	TDAuthenticationCodeType *ios = [TDAuthenticationCodeType objectWithJSON:TDFixtureJSON(@"authenticationCodeTypeFirebaseIos", @{})];
 
 	TGTestExpectTrue(&outcome,
 			[TGAccountCodeDescription(android, @"+1234567890")
@@ -162,8 +163,8 @@ TGTestOutcome TGFlattenAccountTestCodeDescriptionAndNextTitleFallsBackForNilType
 TGTestOutcome TGFlattenAccountTestCodeLengthReadsTypedLength(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDAuthenticationCodeType *sms = [TDAuthenticationCodeType objectWithJSON:@{@"@type" : @"authenticationCodeTypeSms", @"length" : @5}];
-	TDAuthenticationCodeType *call = [TDAuthenticationCodeType objectWithJSON:@{@"@type" : @"authenticationCodeTypeCall", @"length" : @6}];
+	TDAuthenticationCodeType *sms = [TDAuthenticationCodeType objectWithJSON:TDFixtureJSON(@"authenticationCodeTypeSms", @{ @"length" : @5})];
+	TDAuthenticationCodeType *call = [TDAuthenticationCodeType objectWithJSON:TDFixtureJSON(@"authenticationCodeTypeCall", @{ @"length" : @6})];
 	TDAuthenticationCodeType *unknown = [TDAuthenticationCodeType objectWithJSON:@{@"@type" : @"authenticationCodeTypeSomeFutureKind"}];
 
 	TGTestExpectEqualInteger(&outcome, TGAccountCodeLength(sms), 5,
@@ -181,29 +182,25 @@ TGTestOutcome TGFlattenAccountTestCodeLengthReadsTypedLength(void) {
 TGTestOutcome TGFlattenAccountTestGiftsPutPinnedFirst(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDReceivedGifts *gifts = [TDReceivedGifts objectWithJSON:@{
-		@"@type" : @"receivedGifts",
+	TDReceivedGifts *gifts = [TDReceivedGifts objectWithJSON:TDFixtureJSON(@"receivedGifts", @{
 		@"total_count" : @2,
 		@"gifts" : @[
-			@{
-				@"@type" : @"receivedGift",
+			TDFixtureJSON(@"receivedGift", @{
 				@"received_gift_id" : @"r1",
 				@"is_saved" : @NO,
 				@"is_pinned" : @NO,
-				@"gift" : @{@"@type" : @"sentGiftRegular", @"gift" : @{@"@type" : @"gift", @"star_count" : @25}},
-			},
-			@{
-				@"@type" : @"receivedGift",
+				@"gift" : TDFixtureJSON(@"sentGiftRegular", @{ @"gift" : TDFixtureJSON(@"gift", @{ @"star_count" : @25})}),
+			}),
+			TDFixtureJSON(@"receivedGift", @{
 				@"received_gift_id" : @"r2",
 				@"is_saved" : @YES,
 				@"is_pinned" : @YES,
-				@"gift" : @{
-					@"@type" : @"sentGiftUpgraded",
-					@"gift" : @{@"@type" : @"upgradedGift", @"title" : @"Cap", @"value_currency" : @"USD", @"value_amount" : @900},
-				},
-			},
+				@"gift" : TDFixtureJSON(@"sentGiftUpgraded", @{
+					@"gift" : TDFixtureJSON(@"upgradedGift", @{ @"title" : @"Cap", @"value_currency" : @"USD", @"value_amount" : @900}),
+				}),
+			}),
 		],
-	}];
+	})];
 	NSArray<TDReceivedGift *> *ordered = TGAccountGiftsPinnedFirst(gifts);
 
 	TGTestExpectEqualInteger(&outcome, ordered.count, 2, "every received gift must stay in the list");

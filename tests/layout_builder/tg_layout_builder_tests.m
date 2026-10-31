@@ -1,4 +1,5 @@
 #import "tg_layout_builder_tests.h"
+#import "TDFixtures.h"
 #import "../support/tg_flatten_message_fixture.h"
 #import "TGMessageItem.h"
 #import "TGMessageItemBuilder.h"
@@ -46,11 +47,11 @@ static TGMessageItemResolvedInputs *TGTestPhotoInputs(CGSize picture) {
 
 static TDMessage *TGTestCommentCarrier(NSInteger replyCount, BOOL hasThread) {
 	NSDictionary *json = hasThread
-		? @{@"@type" : @"message",
+		? TDFixtureJSON(@"message", @{
 			  @"is_channel_post" : @YES,
-			  @"interaction_info" : @{@"@type" : @"messageInteractionInfo", @"reply_info" : @{@"@type" : @"messageReplyInfo", @"reply_count" : @(replyCount)}}}
-		: @{@"@type" : @"message",
-			  @"is_channel_post" : @YES};
+			  @"interaction_info" : TDFixtureJSON(@"messageInteractionInfo", @{ @"reply_info" : TDFixtureJSON(@"messageReplyInfo", @{ @"reply_count" : @(replyCount)})})})
+		: TDFixtureJSON(@"message", @{
+			  @"is_channel_post" : @YES});
 	return [TDMessage objectWithJSON:json];
 }
 
@@ -429,9 +430,9 @@ TGTestOutcome TGLayoutBuilderTestItemBuilderCarriesDestructFields(void) {
 		@"photoId" : @55,
 		@"photoWidth" : @400,
 		@"photoHeight" : @300,
-		TGMessageModelKey : [TDMessage objectWithJSON:@{@"@type" : @"message",
-			@"self_destruct_type" : @{@"@type" : @"messageSelfDestructTypeImmediately"},
-			@"self_destruct_in" : @3.5}],
+		TGMessageModelKey : [TDMessage objectWithJSON:TDFixtureJSON(@"message", @{
+			@"self_destruct_type" : TDFixtureJSON(@"messageSelfDestructTypeImmediately", @{}),
+			@"self_destruct_in" : @3.5})],
 	};
 	TGMessageItemResolvedInputs *resolved = [[TGMessageItemResolvedInputs alloc] init];
 	resolved.pictureSize = CGSizeMake(150, 200);
@@ -445,8 +446,8 @@ TGTestOutcome TGLayoutBuilderTestItemBuilderCarriesDestructFields(void) {
 			"a view-once photo's viewOnce flag must survive from the flattened message into TGMessage, not be hardcoded off");
 	TGTestExpectEqualLongLong(&outcome, (long long)item.message.destructTimer, 0,
 			"an immediately-destructing photo carries no timer duration");
-	TDMessage *timed = [TDMessage objectWithJSON:@{@"@type" : @"message",
-		@"self_destruct_type" : @{@"@type" : @"messageSelfDestructTypeTimer", @"self_destruct_time" : @8}}];
+	TDMessage *timed = [TDMessage objectWithJSON:TDFixtureJSON(@"message", @{
+		@"self_destruct_type" : TDFixtureJSON(@"messageSelfDestructTypeTimer", @{ @"self_destruct_time" : @8})})];
 	TGTestExpectEqualLongLong(&outcome, TGMessageDestructTimer(timed), 8,
 			"the self-destruct timer duration must come from the typed self-destruct type");
 	TGTestExpectEqualDouble(&outcome, item.message.destructIn, 3.5, 0.01,
@@ -519,30 +520,27 @@ TGTestOutcome TGLayoutBuilderTestZeroCommentThreadShowsLeaveACommentRow(void) {
 }
 
 static TGMessageItem *TGTestPollItem(BOOL closed, BOOL isQuiz, BOOL allowsRevoting) {
-	NSDictionary *typed = @{
-		@"@type" : @"message",
+	NSDictionary *typed = TDFixtureJSON(@"message", @{
 		@"id" : @9093,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000000,
-		@"content" : @{
-			@"@type" : @"messagePoll",
-			@"poll" : @{
-				@"@type" : @"poll",
+		@"content" : TDFixtureJSON(@"messagePoll", @{
+			@"poll" : TDFixtureJSON(@"poll", @{
 				@"id" : @"1",
-				@"question" : @{@"@type" : @"formattedText", @"text" : @"Pick one"},
+				@"question" : TDFixtureJSON(@"formattedText", @{ @"text" : @"Pick one"}),
 				@"options" : @[
-					@{@"@type" : @"pollOption",
+					TDFixtureJSON(@"pollOption", @{
 						@"id" : @"0",
-						@"text" : @{@"@type" : @"formattedText", @"text" : @"First"},
+						@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"First"}),
 						@"voter_count" : @1,
 						@"vote_percentage" : @100,
-						@"is_chosen" : @YES},
-					@{@"@type" : @"pollOption",
+						@"is_chosen" : @YES}),
+					TDFixtureJSON(@"pollOption", @{
 						@"id" : @"1",
-						@"text" : @{@"@type" : @"formattedText", @"text" : @"Second"},
+						@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"Second"}),
 						@"voter_count" : @0,
 						@"vote_percentage" : @0,
-						@"is_chosen" : @NO},
+						@"is_chosen" : @NO}),
 				],
 				@"total_voter_count" : @1,
 				@"is_anonymous" : @YES,
@@ -550,12 +548,12 @@ static TGMessageItem *TGTestPollItem(BOOL closed, BOOL isQuiz, BOOL allowsRevoti
 				@"allows_multiple_answers" : @NO,
 				@"allows_revoting" : @(allowsRevoting),
 				@"type" : isQuiz
-					? @{@"@type" : @"pollTypeQuiz", @"correct_option_ids" : @[]}
-					: @{@"@type" : @"pollTypeRegular", @"allow_adding_options" : @NO},
-			},
+					? TDFixtureJSON(@"pollTypeQuiz", @{ @"correct_option_ids" : @[]})
+					: TDFixtureJSON(@"pollTypeRegular", @{}),
+			}),
 			@"can_add_option" : @NO,
-		},
-	};
+		}),
+	});
 	NSDictionary *flat = @{
 		TGMessageModelKey : [TDMessage objectWithJSON:typed],
 		@"id" : @9093,

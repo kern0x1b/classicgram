@@ -1,16 +1,16 @@
 #import "tg_reaction_notification_draft_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Utilities/TGReactionNotificationDraft.h"
 #import "TDReactionNotificationSettings.h"
 
 static NSDictionary *TGReactionNotificationDraftTestWire(void) {
-	return @{
-		@"@type" : @"reactionNotificationSettings",
-		@"message_reaction_source" : @{@"@type" : @"reactionNotificationSourceAll"},
-		@"story_reaction_source" : @{@"@type" : @"reactionNotificationSourceContacts"},
-		@"poll_vote_source" : @{@"@type" : @"reactionNotificationSourceNone"},
+	return TDFixtureJSON(@"reactionNotificationSettings", @{
+		@"message_reaction_source" : TDFixtureJSON(@"reactionNotificationSourceAll", @{}),
+		@"story_reaction_source" : TDFixtureJSON(@"reactionNotificationSourceContacts", @{}),
+		@"poll_vote_source" : TDFixtureJSON(@"reactionNotificationSourceNone", @{}),
 		@"sound_id" : @77,
 		@"show_preview" : @NO,
-	};
+	});
 }
 
 static TGReactionNotificationDraft *TGReactionNotificationDraftTestDecoded(NSDictionary *wire) {

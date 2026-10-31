@@ -1,4 +1,5 @@
 #import "tg_typed_requests_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Wire/Message/TGMessageModel.h"
 #import <Foundation/Foundation.h>
 #import "../support/tg_client_test_double.h"
@@ -23,16 +24,16 @@ static NSString *TGTypedRequestsText(void) {
 
 static NSArray *TGTypedRequestsEntityFixture(void) {
 	return @[
-		@{@"@type" : @"textEntity", @"offset" : @0, @"length" : @5,
-			@"type" : @{@"@type" : @"textEntityTypeBold"}},
-		@{@"@type" : @"textEntity", @"offset" : @7, @"length" : @5,
-			@"type" : @{@"@type" : @"textEntityTypeTextUrl", @"url" : @"https://example.org/"}},
-		@{@"@type" : @"textEntity", @"offset" : @13, @"length" : @2,
-			@"type" : @{@"@type" : @"textEntityTypeCustomEmoji", @"custom_emoji_id" : @"5368324170671202286"}},
-		@{@"@type" : @"textEntity", @"offset" : @16, @"length" : @3,
-			@"type" : @{@"@type" : @"textEntityTypeMentionName", @"user_id" : @1001}},
-		@{@"@type" : @"textEntity", @"offset" : @20, @"length" : @4,
-			@"type" : @{@"@type" : @"textEntityTypePreCode", @"language" : @"objc"}},
+		TDFixtureJSON(@"textEntity", @{ @"offset" : @0, @"length" : @5,
+			@"type" : TDFixtureJSON(@"textEntityTypeBold", @{})}),
+		TDFixtureJSON(@"textEntity", @{ @"offset" : @7, @"length" : @5,
+			@"type" : TDFixtureJSON(@"textEntityTypeTextUrl", @{ @"url" : @"https://example.org/"})}),
+		TDFixtureJSON(@"textEntity", @{ @"offset" : @13, @"length" : @2,
+			@"type" : TDFixtureJSON(@"textEntityTypeCustomEmoji", @{ @"custom_emoji_id" : @"5368324170671202286"})}),
+		TDFixtureJSON(@"textEntity", @{ @"offset" : @16, @"length" : @3,
+			@"type" : TDFixtureJSON(@"textEntityTypeMentionName", @{ @"user_id" : @1001})}),
+		TDFixtureJSON(@"textEntity", @{ @"offset" : @20, @"length" : @4,
+			@"type" : TDFixtureJSON(@"textEntityTypePreCode", @{ @"language" : @"objc"})}),
 	];
 }
 
@@ -41,8 +42,7 @@ static NSDictionary *TGTypedRequestsLegacyTranslateMessageText(void) {
 	int64_t chatId = 1001;
 	NSString *languageCode = @"de";
 	NSString *tone = @"casual";
-	return @{
-		@"@type" : @"translateMessageText",
+	return @{@"@type" : @"translateMessageText",
 		@"chat_id" : @(chatId),
 		@"message_id" : @(messageId),
 		@"to_language_code" : languageCode.length ? languageCode : @"en",
@@ -55,8 +55,7 @@ static NSDictionary *TGTypedRequestsLegacyTranslateMessageTextDefaults(void) {
 	int64_t chatId = 1001;
 	NSString *languageCode = @"";
 	NSString *tone = nil;
-	return @{
-		@"@type" : @"translateMessageText",
+	return @{@"@type" : @"translateMessageText",
 		@"chat_id" : @(chatId),
 		@"message_id" : @(messageId),
 		@"to_language_code" : languageCode.length ? languageCode : @"en",
@@ -69,9 +68,8 @@ static NSDictionary *TGTypedRequestsLegacyTranslateText(void) {
 	NSArray *entities = TGTypedRequestsEntityFixture();
 	NSString *languageCode = @"ru";
 	NSString *tone = @"formal";
-	return @{
-		@"@type" : @"translateText",
-		@"text" : @{@"@type" : @"formattedText", @"text" : text ?: @"", @"entities" : entities ?: @[]},
+	return @{@"@type" : @"translateText",
+		@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : text ?: @"", @"entities" : entities ?: @[]}),
 		@"to_language_code" : languageCode.length ? languageCode : @"en",
 		@"tone" : tone ?: @"",
 	};
@@ -82,9 +80,8 @@ static NSDictionary *TGTypedRequestsLegacyTranslateTextWithoutEntities(void) {
 	NSArray *entities = nil;
 	NSString *languageCode = @"";
 	NSString *tone = nil;
-	return @{
-		@"@type" : @"translateText",
-		@"text" : @{@"@type" : @"formattedText", @"text" : text ?: @"", @"entities" : entities ?: @[]},
+	return @{@"@type" : @"translateText",
+		@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : text ?: @"", @"entities" : entities ?: @[]}),
 		@"to_language_code" : languageCode.length ? languageCode : @"en",
 		@"tone" : tone ?: @"",
 	};
@@ -93,8 +90,7 @@ static NSDictionary *TGTypedRequestsLegacyTranslateTextWithoutEntities(void) {
 static NSDictionary *TGTypedRequestsLegacyToggleChatTranslatable(void) {
 	int64_t chatId = -1001234567890LL;
 	BOOL translatable = YES;
-	return @{
-		@"@type" : @"toggleChatIsTranslatable",
+	return @{@"@type" : @"toggleChatIsTranslatable",
 		@"chat_id" : @(chatId),
 		@"is_translatable" : @(translatable),
 	};
@@ -103,8 +99,7 @@ static NSDictionary *TGTypedRequestsLegacyToggleChatTranslatable(void) {
 static NSDictionary *TGTypedRequestsLegacyToggleChatNotTranslatable(void) {
 	int64_t chatId = -1001234567890LL;
 	BOOL translatable = NO;
-	return @{
-		@"@type" : @"toggleChatIsTranslatable",
+	return @{@"@type" : @"toggleChatIsTranslatable",
 		@"chat_id" : @(chatId),
 		@"is_translatable" : @(translatable),
 	};
@@ -244,8 +239,8 @@ static NSArray *TGTypedRequestsSentByLanguagePacksAfterRemotePacks(void) {
 	[client languagePacksWithCompletion:^(NSArray *packs, NSString *current, BOOL failed) {
 	}];
 	void (^remote)(NSDictionary *) = client.tgTestSentCompletions[0];
-	remote(@{@"@type" : @"localizationTargetInfo",
-		@"language_packs" : @[@{@"@type" : @"languagePackInfo", @"id" : @"de", @"name" : @"Deutsch"}]});
+	remote(TDFixtureJSON(@"localizationTargetInfo", @{
+		@"language_packs" : @[TDFixtureJSON(@"languagePackInfo", @{ @"id" : @"de", @"name" : @"Deutsch"})]}));
 	return TGTypedRequestsAwaitSent(client, 2);
 }
 

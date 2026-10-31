@@ -1,10 +1,10 @@
 #import "tg_chat_notification_draft_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Utilities/TGChatNotificationDraft.h"
 #import "TDChatNotificationSettings.h"
 
 static NSDictionary *TGChatNotificationDraftTestWire(void) {
-	return @{
-		@"@type" : @"chatNotificationSettings",
+	return TDFixtureJSON(@"chatNotificationSettings", @{
 		@"use_default_mute_for" : @NO,
 		@"mute_for" : @1800,
 		@"use_default_sound" : @NO,
@@ -21,7 +21,7 @@ static NSDictionary *TGChatNotificationDraftTestWire(void) {
 		@"disable_pinned_message_notifications" : @YES,
 		@"use_default_disable_mention_notifications" : @NO,
 		@"disable_mention_notifications" : @YES,
-	};
+	});
 }
 
 static TGChatNotificationDraft *TGChatNotificationDraftTestDecoded(NSDictionary *wire) {

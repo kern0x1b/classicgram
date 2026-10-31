@@ -7,4 +7,4 @@
 {"@type":"updateChatPendingJoinRequests","chat_id":7000000002,"pending_join_requests":{"@type":"chatJoinRequestsInfo","total_count":4,"user_ids":[]}}
 {"@type":"updateChatActionBar","chat_id":7000000002,"action_bar":{"@type":"chatActionBarReportSpam","can_unarchive":false}}
 {"@type":"updateChatBlockList","chat_id":7000000002,"block_list":{"@type":"blockListMain"}}
-{"@type":"updateChatBackground","chat_id":7000000002,"background":{"@type":"chatBackground","dark_theme_dimming":0}}
+{"@type":"updateChatBackground","chat_id":7000000002,"background":{"@type":"chatBackground","dark_theme_dimming":0,"background":null}}

@@ -137,6 +137,11 @@ function generate(schema_path, out_dir, options)
         os.mkdir(options.senders_dir)
         write_if_changed(path.join(options.senders_dir, "TGClient+TDSenders.m"), emit.senders_implementation(m))
     end
+    if options.fixtures_dir then
+        os.mkdir(options.fixtures_dir)
+        write_if_changed(path.join(options.fixtures_dir, "TDFixtures.h"), emit.fixtures_header())
+        write_if_changed(path.join(options.fixtures_dir, "TDFixtures.m"), emit.fixtures_implementation(m))
+    end
     return {files = #table.keys(outputs), written = written, removed = removed, classes = #units, decoded = #registry_pairs}
 end
 

@@ -1,4 +1,5 @@
 #import "tg_td_decode_tests.h"
+#import "TDFixtures.h"
 #import "TDFileType.h"
 #import "TDSession.h"
 #import "TDSessions.h"
@@ -9,14 +10,13 @@
 TGTestOutcome TGTDDecodeTestStorageStatisticsFastReadsEverySize(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDStorageStatisticsFast *fast = [TDStorageStatisticsFast objectWithJSON:@{
-		@"@type" : @"storageStatisticsFast",
+	TDStorageStatisticsFast *fast = [TDStorageStatisticsFast objectWithJSON:TDFixtureJSON(@"storageStatisticsFast", @{
 		@"files_size" : @(1073741824LL),
 		@"file_count" : @(42),
 		@"database_size" : @(8388608LL),
 		@"language_pack_database_size" : @(0),
 		@"log_size" : @(4096LL),
-	}];
+	})];
 
 	TGTestExpectTrue(&outcome, fast != nil, "a storageStatisticsFast answer decodes into its class");
 	TGTestExpectEqualLongLong(&outcome, fast.filesSize, 1073741824LL, "files size is read as an int53");
@@ -31,15 +31,14 @@ TGTestOutcome TGTDDecodeTestStorageStatisticsFastReadsEverySize(void) {
 TGTestOutcome TGTDDecodeTestStorageStatisticsKeepsEveryChatIdentifierExact(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDStorageStatistics *statistics = [TDStorageStatistics objectWithJSON:@{
-		@"@type" : @"storageStatistics",
+	TDStorageStatistics *statistics = [TDStorageStatistics objectWithJSON:TDFixtureJSON(@"storageStatistics", @{
 		@"size" : @(300),
 		@"count" : @(3),
 		@"by_chat" : @[
-			@{@"@type" : @"storageStatisticsByChat", @"chat_id" : @"9007199254740993", @"size" : @(200), @"count" : @(2), @"by_file_type" : @[]},
-			@{@"@type" : @"storageStatisticsByChat", @"chat_id" : @"0", @"size" : @(100), @"count" : @(1), @"by_file_type" : @[]},
+			TDFixtureJSON(@"storageStatisticsByChat", @{ @"chat_id" : @"9007199254740993", @"size" : @(200), @"count" : @(2), @"by_file_type" : @[]}),
+			TDFixtureJSON(@"storageStatisticsByChat", @{ @"chat_id" : @"0", @"size" : @(100), @"count" : @(1), @"by_file_type" : @[]}),
 		],
-	}];
+	})];
 
 	TGTestExpectTrue(&outcome, statistics != nil, "a storageStatistics answer decodes into its class");
 	TGTestExpectEqualInteger(&outcome, statistics.byChat.count, 2, "every chat in the answer is kept");
@@ -57,7 +56,7 @@ TGTestOutcome TGTDDecodeTestStorageStatisticsRefusesAnotherConstructor(void) {
 
 	TGTestExpectTrue(&outcome, [TDStorageStatistics objectWithJSON:@{@"@type" : @"storageStatisticsFromAFutureLayer"}] == nil,
 			"a constructor this client does not know is refused, not read as zeros");
-	TGTestExpectTrue(&outcome, [TDStorageStatistics objectWithJSON:@{@"@type" : @"storageStatisticsFast"}] == nil,
+	TGTestExpectTrue(&outcome, [TDStorageStatistics objectWithJSON:TDFixtureJSON(@"storageStatisticsFast", @{})] == nil,
 			"an answer of another constructor is refused by the class it does not belong to");
 	TGTestExpectTrue(&outcome, [TDStorageStatistics objectWithJSON:@"not an object"] == nil,
 			"an answer that is not an object is refused");
@@ -76,7 +75,7 @@ TGTestOutcome TGTDDecodeTestUnknownFileTypeIsAnUnknownObjectNotAGuess(void) {
 			"and it keeps the constructor name it was sent with");
 	TGTestExpectEqualInteger(&outcome, type.kind, TDFileTypeKindUnknown, "and its kind is the unknown kind");
 
-	TDFileType *photo = [TDFileType objectWithJSON:@{@"@type" : @"fileTypePhoto"}];
+	TDFileType *photo = [TDFileType objectWithJSON:TDFixtureJSON(@"fileTypePhoto", @{})];
 	TGTestExpectEqualInteger(&outcome, photo.kind, TDFileTypeKindFileTypePhoto, "a known file type decodes to its kind");
 	TGTestExpectTrue(&outcome, !photo.isUnknown, "and it is not marked unknown");
 
@@ -86,11 +85,9 @@ TGTestOutcome TGTDDecodeTestUnknownFileTypeIsAnUnknownObjectNotAGuess(void) {
 TGTestOutcome TGTDDecodeTestSessionsReadTheIdentifierExactly(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDSessions *sessions = [TDSessions objectWithJSON:@{
-		@"@type" : @"sessions",
+	TDSessions *sessions = [TDSessions objectWithJSON:TDFixtureJSON(@"sessions", @{
 		@"sessions" : @[
-			@{
-				@"@type" : @"session",
+			TDFixtureJSON(@"session", @{
 				@"id" : @"9007199254740993",
 				@"is_current" : @YES,
 				@"is_password_pending" : @NO,
@@ -108,10 +105,10 @@ TGTestOutcome TGTDDecodeTestSessionsReadTheIdentifierExactly(void) {
 				@"last_active_date" : @(1700000500),
 				@"ip_address" : @"203.0.113.7",
 				@"location" : @"Kyiv, Ukraine",
-			},
+			}),
 		],
 		@"inactive_session_ttl_days" : @(30),
-	}];
+	})];
 
 	TGTestExpectTrue(&outcome, sessions != nil, "a sessions answer decodes into its class");
 	TGTestExpectEqualInteger(&outcome, sessions.sessions.count, 1, "every session in the answer is kept");

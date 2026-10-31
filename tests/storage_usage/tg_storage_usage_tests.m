@@ -1,4 +1,5 @@
 #import "tg_storage_usage_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Screens/Storage/TGStorageUsage.h"
 #import "../../src/Utilities/TGStorageKindName.h"
 #import "TDFileType.h"
@@ -6,40 +7,36 @@
 #import "TDStorageStatisticsByChat.h"
 
 static TDStorageStatistics *TGStorageUsageTestStatistics(void) {
-	return [TDStorageStatistics objectWithJSON:@{
-		@"@type" : @"storageStatistics",
+	return [TDStorageStatistics objectWithJSON:TDFixtureJSON(@"storageStatistics", @{
 		@"size" : @(900),
 		@"count" : @(7),
 		@"by_chat" : @[
-			@{
-				@"@type" : @"storageStatisticsByChat",
+			TDFixtureJSON(@"storageStatisticsByChat", @{
 				@"chat_id" : @"-1001234567890",
 				@"size" : @(500),
 				@"count" : @(4),
 				@"by_file_type" : @[
-					@{@"@type" : @"storageStatisticsByFileType", @"file_type" : @{@"@type" : @"fileTypePhoto"}, @"size" : @(300), @"count" : @(3)},
-					@{@"@type" : @"storageStatisticsByFileType", @"file_type" : @{@"@type" : @"fileTypeVideo"}, @"size" : @(200), @"count" : @(1)},
+					TDFixtureJSON(@"storageStatisticsByFileType", @{ @"file_type" : TDFixtureJSON(@"fileTypePhoto", @{}), @"size" : @(300), @"count" : @(3)}),
+					TDFixtureJSON(@"storageStatisticsByFileType", @{ @"file_type" : TDFixtureJSON(@"fileTypeVideo", @{}), @"size" : @(200), @"count" : @(1)}),
 				],
-			},
-			@{
-				@"@type" : @"storageStatisticsByChat",
+			}),
+			TDFixtureJSON(@"storageStatisticsByChat", @{
 				@"chat_id" : @"0",
 				@"size" : @(300),
 				@"count" : @(2),
 				@"by_file_type" : @[
-					@{@"@type" : @"storageStatisticsByFileType", @"file_type" : @{@"@type" : @"fileTypePhoto"}, @"size" : @(100), @"count" : @(1)},
-					@{@"@type" : @"storageStatisticsByFileType", @"size" : @(200), @"count" : @(1)},
+					TDFixtureJSON(@"storageStatisticsByFileType", @{ @"file_type" : TDFixtureJSON(@"fileTypePhoto", @{}), @"size" : @(100), @"count" : @(1)}),
+					TDFixtureJSON(@"storageStatisticsByFileType", @{ @"size" : @(200), @"count" : @(1)}),
 				],
-			},
-			@{
-				@"@type" : @"storageStatisticsByChat",
+			}),
+			TDFixtureJSON(@"storageStatisticsByChat", @{
 				@"chat_id" : @"77",
 				@"size" : @(0),
 				@"count" : @(0),
 				@"by_file_type" : @[],
-			},
+			}),
 		],
-	}];
+	})];
 }
 
 TGTestOutcome TGStorageUsageTestNamesEveryFileTypeTheSchemaHas(void) {

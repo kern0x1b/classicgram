@@ -1,12 +1,67 @@
 {
   "@type": "message",
   "id": 25165824,
-  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000003},
+  "sender_id": {
+    "@type": "messageSenderUser",
+    "user_id": 7000000003
+  },
   "chat_id": 7000000002,
   "is_outgoing": false,
   "date": 1700002200,
   "content": {
     "@type": "messageVenue",
-    "venue": {"@type": "venue", "location": {"@type": "location", "latitude": 48.8584, "longitude": 2.2945, "horizontal_accuracy": 0}, "title": "Tower Cafe", "address": "5 Quai Branly, Paris", "provider": "foursquare", "id": "4b058832f964a520ef7d22e3", "type": "food/cafe"}
-  }
+    "venue": {
+      "@type": "venue",
+      "location": {
+        "@type": "location",
+        "latitude": 48.8584,
+        "longitude": 2.2945,
+        "horizontal_accuracy": 0
+      },
+      "title": "Tower Cafe",
+      "address": "5 Quai Branly, Paris",
+      "provider": "foursquare",
+      "id": "4b058832f964a520ef7d22e3",
+      "type": "food/cafe"
+    }
+  },
+  "receiver_id": null,
+  "sending_state": null,
+  "scheduling_state": null,
+  "is_pinned": false,
+  "is_from_offline": false,
+  "can_be_saved": false,
+  "has_timestamped_media": false,
+  "is_channel_post": false,
+  "is_paid_star_suggested_post": false,
+  "is_paid_gram_suggested_post": false,
+  "contains_unread_mention": false,
+  "contains_unread_poll_votes": false,
+  "edit_date": 0,
+  "forward_info": null,
+  "import_info": null,
+  "interaction_info": null,
+  "unread_reactions": [],
+  "fact_check": null,
+  "suggested_post_info": null,
+  "reply_to": null,
+  "topic_id": null,
+  "self_destruct_type": null,
+  "self_destruct_in": 0,
+  "auto_delete_in": 0,
+  "via_bot_user_id": 0,
+  "guest_bot_caller_id": null,
+  "sender_business_bot_user_id": 0,
+  "sender_boost_count": 0,
+  "sender_tag": "",
+  "paid_message_star_count": 0,
+  "author_signature": "",
+  "media_album_id": "0",
+  "effect_id": "0",
+  "restriction_info": null,
+  "summary_language_code": "",
+  "ephemeral_content": null,
+  "reply_markup": null,
+  "ephemeral_message_id": 0,
+  "chat_instance": "0"
 }
