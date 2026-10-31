@@ -1,7 +1,7 @@
 function facade()
     return {
-        "storageStatisticsFastWithCompletion:",
-        "storageStatisticsWithChatLimit:completion:",
+        {"tdGetStorageStatisticsFastWithCompletion:", as = "storageStatisticsFastWithCompletion:"},
+        {"tdGetStorageStatisticsWithChatLimit:completion:", as = "storageStatisticsWithChatLimit:completion:"},
         "titlesForChatIds:completion:",
         "downloadTotalsWithCompletion:",
         "cachePolicy",
@@ -11,13 +11,13 @@ function facade()
         "clearCacheCategories:completion:",
         "clearAllCacheWithCompletion:",
         "clearCacheForChat:completion:",
-        "setAllDownloadsPaused:",
+        {"tdToggleAllDownloadsArePausedWithArePaused:completion:", as = "setAllDownloadsPaused:", pin = {completion = "nil"}},
         "downloadsWithQuery:onlyActive:onlyCompleted:offset:limit:completion:",
         "suggestedFileNameForFile:inDirectory:completion:",
-        "clearDownloadsOnlyActive:onlyCompleted:deleteFromCache:",
+        {"tdRemoveAllFilesFromDownloadsWithOnlyActive:onlyCompleted:deleteFromCache:completion:", as = "clearDownloadsOnlyActive:onlyCompleted:deleteFromCache:", pin = {completion = "nil"}},
         "setDownloadPaused:forFile:",
-        "cancelDownloadFile:onlyIfPending:",
-        "removeFileFromDownloads:deleteFromCache:",
-        "deleteCachedFile:",
+        {"tdCancelDownloadFileWithFileId:onlyIfPending:completion:", as = "cancelDownloadFile:onlyIfPending:", pin = {completion = "nil"}},
+        {"tdRemoveFileFromDownloadsWithFileId:deleteFromCache:completion:", as = "removeFileFromDownloads:deleteFromCache:", pin = {completion = "nil"}},
+        {"tdDeleteFileWithFileId:completion:", as = "deleteCachedFile:", pin = {completion = "nil"}},
     }
 end

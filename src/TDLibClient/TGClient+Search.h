@@ -93,8 +93,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)removeRecentHashtag:(NSString *)hashtag;
 
-- (void)clearSearchedForTagsIncludingCashtags:(BOOL)cashtags;
-
 #pragma mark - public chats
 
 - (void)searchPublicChatsWithQuery:(NSString *)query

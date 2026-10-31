@@ -22,11 +22,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - statistics
 
-- (void)storageStatisticsFastWithCompletion:(void (^ _Nullable)(TDStorageStatisticsFast * _Nullable statistics, TDError * _Nullable error))completion;
-
-- (void)storageStatisticsWithChatLimit:(int32_t)chatLimit
-							completion:(void (^ _Nullable)(TDStorageStatistics * _Nullable statistics, TDError * _Nullable error))completion;
-
 #pragma mark - clearing
 
 - (void)clearCacheCategories:(NSArray<TDFileType *> *)fileTypes
@@ -42,21 +37,9 @@ NS_ASSUME_NONNULL_BEGIN
 				 excludedChatIds:(NSArray * _Nullable)excludedChatIds
 					  completion:(void (^ _Nullable)(long long freed, TDError * _Nullable error))completion;
 
-- (void)deleteCachedFile:(long long)fileId;
-
 #pragma mark - downloads
 
-- (void)cancelDownloadFile:(long long)fileId onlyIfPending:(BOOL)onlyIfPending;
-
-- (void)clearDownloadsOnlyActive:(BOOL)onlyActive
-				   onlyCompleted:(BOOL)onlyCompleted
-				 deleteFromCache:(BOOL)deleteFromCache;
-
 - (void)setDownloadPaused:(BOOL)paused forFile:(long long)fileId;
-
-- (void)removeFileFromDownloads:(long long)fileId deleteFromCache:(BOOL)deleteFromCache;
-
-- (void)setAllDownloadsPaused:(BOOL)paused;
 
 - (void)downloadsWithQuery:(NSString *)query
 				onlyActive:(BOOL)onlyActive
@@ -68,9 +51,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)downloadTotalsWithCompletion:(void (^ _Nullable)(TDDownloadedFileCounts * _Nullable counts, TDError * _Nullable error))completion;
 
 #pragma mark - network usage
-
-- (void)networkUsageOnlyCurrent:(BOOL)onlyCurrent
-					 completion:(void (^ _Nullable)(TDNetworkStatistics * _Nullable statistics, TDError * _Nullable error))completion;
 
 #pragma mark - auto-download
 

@@ -52,8 +52,6 @@ TDTextEntity *TGMentionNameEntity(NSInteger offset, NSInteger length, int64_t us
 					inChat:(int64_t)chatId
 				completion:(void (^ _Nullable)(BOOL hasMedia))completion;
 
-- (void)openContentOfMessage:(int64_t)messageId inChat:(int64_t)chatId;
-
 - (NSString *)placeholderTextForContentKind:(NSString *)kind;
 
 #pragma mark - sending media

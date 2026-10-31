@@ -1,6 +1,7 @@
 #import "TDLib.h"
 #import "TGChatDerivation.h"
 #import "TGClient+ChatManagement.h"
+#import "TGClient+TDSenders.h"
 #import "TGClient+ChatStore.h"
 #import "TDLib.h"
 #import "TGChatDerivation.h"
@@ -168,7 +169,7 @@
 	}
 
 	if ([chosen isEqualToString:TGStr_Chat_BotMenuButton()]) {
-		[[TGClient shared] menuButtonForBot:botId completion:^(TDBotMenuButton *button, TDError *error) {
+		[[TGClient shared] tdGetMenuButtonWithUserId:botId completion:^(TDBotMenuButton *button, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -231,7 +232,7 @@
 		return;
 	int64_t sourceBotId = [self botChatUserId];
 	if (sourceBotId)
-		[[TGClient shared] openSimilarBot:userId fromBot:sourceBotId];
+		[[TGClient shared] tdOpenBotSimilarBotWithBotUserId:userId openedBotUserId:sourceBotId completion:nil];
 	NSString *name = entry[@"name"] ?: (entry[@"username"] ?: TGStr_Attachment_Bot());
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t openedChatId, TDError *error) {

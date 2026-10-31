@@ -69,15 +69,6 @@ static void TGStorageRememberAutoDownload(TDAutoDownloadSettings *settings, TDNe
 
 #pragma mark - statistics
 
-- (void)storageStatisticsFastWithCompletion:(void (^)(TDStorageStatisticsFast *, TDError *))completion {
-	[self sendFunction:[[TDGetStorageStatisticsFast alloc] init] typedCompletion:completion];
-}
-
-- (void)storageStatisticsWithChatLimit:(int32_t)chatLimit
-							completion:(void (^)(TDStorageStatistics *, TDError *))completion {
-	[self sendFunction:[[TDGetStorageStatistics alloc] initWithChatLimit:chatLimit] typedCompletion:completion];
-}
-
 #pragma mark - clearing
 
 - (void)optimizeStorageToSize:(long long)maxBytes
@@ -158,38 +149,10 @@ static void TGStorageRememberAutoDownload(TDAutoDownloadSettings *settings, TDNe
 					 completion:completion];
 }
 
-- (void)deleteCachedFile:(long long)fileId {
-	[self sendFunction:[[TDDeleteFile alloc] initWithFileId:(int32_t)fileId] typedCompletion:nil];
-}
-
 #pragma mark - downloads
-
-- (void)cancelDownloadFile:(long long)fileId onlyIfPending:(BOOL)onlyIfPending {
-	[self sendFunction:[[TDCancelDownloadFile alloc] initWithFileId:(int32_t)fileId onlyIfPending:onlyIfPending]
-		typedCompletion:nil];
-}
-
-- (void)clearDownloadsOnlyActive:(BOOL)onlyActive
-				   onlyCompleted:(BOOL)onlyCompleted
-				 deleteFromCache:(BOOL)deleteFromCache {
-	[self sendFunction:[[TDRemoveAllFilesFromDownloads alloc] initWithOnlyActive:onlyActive
-																   onlyCompleted:onlyCompleted
-																 deleteFromCache:deleteFromCache]
-		typedCompletion:nil];
-}
 
 - (void)setDownloadPaused:(BOOL)paused forFile:(long long)fileId {
 	[self sendFunction:[[TDToggleDownloadIsPaused alloc] initWithFileId:(int32_t)fileId isPaused:paused]
-		typedCompletion:nil];
-}
-
-- (void)removeFileFromDownloads:(long long)fileId deleteFromCache:(BOOL)deleteFromCache {
-	[self sendFunction:[[TDRemoveFileFromDownloads alloc] initWithFileId:(int32_t)fileId deleteFromCache:deleteFromCache]
-		typedCompletion:nil];
-}
-
-- (void)setAllDownloadsPaused:(BOOL)paused {
-	[self sendFunction:[[TDToggleAllDownloadsArePaused alloc] initWithArePaused:paused]
 		typedCompletion:nil];
 }
 
@@ -208,12 +171,6 @@ static void TGStorageRememberAutoDownload(TDAutoDownloadSettings *settings, TDNe
 }
 
 #pragma mark - network usage
-
-- (void)networkUsageOnlyCurrent:(BOOL)onlyCurrent
-					 completion:(void (^)(TDNetworkStatistics *, TDError *))completion {
-	[self sendFunction:[[TDGetNetworkStatistics alloc] initWithOnlyCurrent:onlyCurrent]
-		typedCompletion:completion];
-}
 
 #pragma mark - auto-download
 

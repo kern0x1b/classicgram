@@ -623,10 +623,6 @@ static NSCache *TGChatTitleCache(void) {
 		typedCompletion:nil];
 }
 
-- (void)clearRecentlyFoundChats {
-	[self sendFunction:[[TDClearRecentlyFoundChats alloc] init] typedCompletion:nil];
-}
-
 #pragma mark - per-chat read state
 
 - (void)markChatAsRead:(int64_t)chatId completion:(void (^)(TDError *))completion {

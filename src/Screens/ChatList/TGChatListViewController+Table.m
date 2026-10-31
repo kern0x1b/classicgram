@@ -1,4 +1,5 @@
 #import "TGClient+ChatState.h"
+#import "TGClient+TDSenders.h"
 #import "TGChatDerivation.h"
 #import "TDLib.h"
 #import "TGClient+ChatManagement.h"
@@ -303,9 +304,9 @@
 		}];
 		return;
 	}
-	[[TGClient shared] readAllMentionsInChat:chatId];
-	[[TGClient shared] readAllReactionsInChat:chatId];
-	[[TGClient shared] readAllPollVotesInChat:chatId];
+	[[TGClient shared] tdReadAllChatMentionsWithChatId:chatId completion:nil];
+	[[TGClient shared] tdReadAllChatReactionsWithChatId:chatId completion:nil];
+	[[TGClient shared] tdReadAllChatPollVotesWithChatId:chatId completion:nil];
 	[[TGClient shared] markChatAsRead:chatId completion:^(TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf)

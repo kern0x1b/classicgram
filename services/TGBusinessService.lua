@@ -14,7 +14,7 @@ function facade()
         "businessConnectedBotWithCompletion:",
         "setBusinessConnectedBotUserId:recipients:rights:completion:",
         "deleteBusinessConnectedBotUserId:completion:",
-        "loadQuickReplyShortcuts",
+        {"tdLoadQuickReplyShortcutsWithCompletion:", as = "loadQuickReplyShortcuts", pin = {tdLoadQuickReplyShortcutsWithCompletion = "nil"}},
         "quickReplyShortcuts",
     }
 end

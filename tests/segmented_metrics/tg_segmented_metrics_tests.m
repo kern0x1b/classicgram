@@ -1,5 +1,5 @@
 #import "tg_segmented_metrics_tests.h"
-#import "../../src/Views/TGSegmentedMetrics.h"
+#import "TGSegmentedMetrics.h"
 
 TGTestOutcome TGSegmentedMetricsTestNaturalSizeIsSixtyEightPerSegment(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;

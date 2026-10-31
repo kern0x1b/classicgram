@@ -593,7 +593,7 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 				completion(nil, nil);
 			return;
 		}
-		[self optionNamed:@"premium_expiration_date"
+		[self tdGetOptionWithName:@"premium_expiration_date"
 			   completion:^(TDOptionValue *value, TDError *optionError) {
 				   if (!completion)
 					   return;

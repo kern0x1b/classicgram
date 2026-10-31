@@ -254,8 +254,8 @@
 															 on:[TGClient shared].ignoresSensitiveContentRestrictions
 														changed:^(BOOL on) {
 															[TGClient shared].ignoresSensitiveContentRestrictions = on;
-															[[TGClient shared] setOptionNamed:@"ignore_sensitive_content_restrictions"
-																						value:TGNetworkOptionBoolean(on)];
+															[[TGClient shared] tdSetOptionWithName:@"ignore_sensitive_content_restrictions"
+																						value:TGNetworkOptionBoolean(on) completion:nil];
 														}];
 	sensitive.enabled = [TGClient shared].canIgnoreSensitiveContentRestrictions;
 	[rows addObject:sensitive];

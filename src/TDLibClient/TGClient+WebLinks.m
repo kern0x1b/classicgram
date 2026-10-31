@@ -253,10 +253,6 @@ static TDError *TGWebLinksFailure(void) {
 		}];
 }
 
-- (void)declineOauthRequestForUrl:(NSString *)url {
-	[self sendFunction:[[TDDeclineOauthRequest alloc] initWithUrl:url] typedCompletion:nil];
-}
-
 #pragma mark - link previews
 
 + (TDLinkPreviewOptions *)linkPreviewOptionsDisabled:(BOOL)disabled

@@ -266,10 +266,6 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 		}];
 }
 
-- (void)openContentOfMessage:(int64_t)messageId inChat:(int64_t)chatId {
-	[self tdOpenMessageContentWithChatId:chatId messageId:messageId completion:nil];
-}
-
 - (NSString *)placeholderTextForContentKind:(NSString *)kind {
 	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(kind);
 	switch (contentKind) {

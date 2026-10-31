@@ -4,6 +4,8 @@
 #import <string.h>
 #import <unistd.h>
 #import "support/tg_test.h"
+#import "support/tg_table_environment_double.h"
+#import "TGTableKit.h"
 
 static char TGRunningCaseName[256];
 static char TGFatalSignalStack[SIGSTKSZ];
@@ -347,6 +349,7 @@ static int TGRunCaseTable(const TGTestCaseEntry *cases, size_t count, int *total
 int main(void) {
 	@autoreleasepool {
 		TGInstallFatalSignalReporting();
+		[TGTableKit setEnvironment:[[TGTableEnvironmentDouble alloc] init]];
 		TGTestCaseEntry cases[] = {
 			{"layout_generic_height_without_media", TGLayoutTestGenericHeightWithoutMedia},
 			{"layout_generic_height_with_media", TGLayoutTestGenericHeightWithMedia},

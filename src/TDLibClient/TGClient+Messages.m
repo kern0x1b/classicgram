@@ -661,18 +661,6 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 		typedCompletion:nil];
 }
 
-- (void)readAllMentionsInChat:(int64_t)chatId {
-	[self tdReadAllChatMentionsWithChatId:chatId completion:nil];
-}
-
-- (void)readAllReactionsInChat:(int64_t)chatId {
-	[self tdReadAllChatReactionsWithChatId:chatId completion:nil];
-}
-
-- (void)readAllPollVotesInChat:(int64_t)chatId {
-	[self tdReadAllChatPollVotesWithChatId:chatId completion:nil];
-}
-
 - (void)readDateOfMessage:(int64_t)messageId
 				   inChat:(int64_t)chatId
 			   completion:(void (^)(NSString *, NSTimeInterval))completion {
@@ -927,10 +915,6 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 		}];
 }
 
-- (void)loadQuickReplyShortcuts {
-	[self tdLoadQuickReplyShortcutsWithCompletion:nil];
-}
-
 - (void)checkQuickReplyShortcutName:(NSString *)name completion:(void (^)(BOOL valid))completion {
 	if (!name.length) {
 		if (completion)
@@ -963,10 +947,6 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 	}];
 	[ordered addObjectsFromArray:rest];
 	return ordered;
-}
-
-- (void)loadQuickReplyShortcutMessages:(NSInteger)shortcutId {
-	[self tdLoadQuickReplyShortcutMessagesWithShortcutId:(int32_t)shortcutId completion:nil];
 }
 
 - (NSArray *)cachedQuickReplyShortcutMessages:(NSInteger)shortcutId {

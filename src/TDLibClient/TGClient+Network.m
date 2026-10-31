@@ -1,4 +1,5 @@
 #import "TGClient+Private.h"
+#import "TGClient+TDSenders.h"
 #import "TGNotificationCatalog.h"
 #import "TGClient+Network.h"
 #import "TGClient+TypedAnswer.h"
@@ -38,10 +39,6 @@ static TDAnswerCompletion TGNetProxyAcknowledgement(TGClient *client, void (^com
 @implementation TGClient (Network)
 
 #pragma mark - proxy list
-
-- (void)proxiesWithCompletion:(void (^)(TDAddedProxies *, TDError *))completion {
-	[self sendFunction:[[TDGetProxies alloc] init] typedCompletion:completion];
-}
 
 - (void)addProxy:(TDProxy *)proxy
 		  enable:(BOOL)enable
@@ -83,7 +80,7 @@ static TDAnswerCompletion TGNetProxyAcknowledgement(TGClient *client, void (^com
 }
 
 - (void)activeProxyWithCompletion:(void (^)(TDAddedProxy *, TDError *))completion {
-	[self proxiesWithCompletion:^(TDAddedProxies *list, TDError *error) {
+	[self tdGetProxiesWithCompletion:^(TDAddedProxies *list, TDError *error) {
 		if (!completion)
 			return;
 		if (error) {
@@ -102,10 +99,6 @@ static TDAnswerCompletion TGNetProxyAcknowledgement(TGClient *client, void (^com
 
 #pragma mark - proxy checks
 
-- (void)pingProxy:(TDProxy *)proxy completion:(void (^)(TDSeconds *, TDError *))completion {
-	[self sendFunction:[[TDPingProxy alloc] initWithProxy:proxy] typedCompletion:completion];
-}
-
 - (void)pingAllProxies:(NSArray<TDAddedProxy *> *)proxies
 			completion:(void (^)(NSDictionary<NSNumber *, TDSeconds *> *, NSDictionary<NSNumber *, TDError *> *))completion {
 	NSMutableDictionary<NSNumber *, TDSeconds *> *seconds = [NSMutableDictionary dictionary];
@@ -119,7 +112,7 @@ static TDAnswerCompletion TGNetProxyAcknowledgement(TGClient *client, void (^com
 	__weak typeof(self) weakSelf = self;
 	for (TDAddedProxy *added in proxies) {
 		NSNumber *proxyId = @(added.identifier);
-		[weakSelf pingProxy:added.proxy completion:^(TDSeconds *result, TDError *error) {
+		[weakSelf tdPingProxyWithProxy:added.proxy completion:^(TDSeconds *result, TDError *error) {
 			if (result)
 				seconds[proxyId] = result;
 			if (error)
@@ -188,14 +181,6 @@ static TDAnswerCompletion TGNetProxyAcknowledgement(TGClient *client, void (^com
 }
 
 #pragma mark - diagnostics
-
-- (void)optionNamed:(NSString *)name completion:(void (^)(TDOptionValue *, TDError *))completion {
-	[self sendFunction:[[TDGetOption alloc] initWithName:name] typedCompletion:completion];
-}
-
-- (void)setOptionNamed:(NSString *)name value:(TDOptionValue *)value {
-	[self sendFunction:[[TDSetOption alloc] initWithName:name value:value] typedCompletion:nil];
-}
 
 - (NSString *)connectionStateTitle {
 	switch (self.connectionState) {

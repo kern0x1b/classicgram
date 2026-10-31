@@ -13,6 +13,11 @@ local function client_files(root)
     for _, file in ipairs(os.files(path.join(root, "src", "TDLibClient", "TGClient*.h"))) do
         files[#files + 1] = {path = path.relative(file, root), text = io.readfile(file)}
     end
+    local senders = path.join(root, "build", "generated", "tdlib", "TGClient+TDSenders.h")
+    if not os.isfile(senders) then
+        raise("services facade: " .. path.relative(senders, root) .. " is missing; generate the TDLib senders first")
+    end
+    files[#files + 1] = {path = path.relative(senders, root), text = io.readfile(senders)}
     return files
 end
 

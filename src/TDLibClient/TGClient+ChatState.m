@@ -160,10 +160,6 @@ static NSString *TGScopeNameOf(TDNotificationSettingsScope *scope) {
 	}];
 }
 
-- (void)userInfo:(int64_t)userId completion:(void (^)(TDUser *user, TDError *error))completion {
-	[self tdGetUserWithUserId:userId completion:completion];
-}
-
 - (void)messageCountInChat:(int64_t)chatId filter:(NSString *)filter
 				completion:(void (^)(NSInteger))completion {
 	TDSearchMessagesFilter *typedFilter = [[TDClassForTypeName(filter ?: @"searchMessagesFilterEmpty") alloc] init];

@@ -429,10 +429,6 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 	}];
 }
 
-- (void)menuButtonForBot:(int64_t)userId completion:(void (^)(TDBotMenuButton *, TDError *))completion {
-	[self tdGetMenuButtonWithUserId:userId completion:completion];
-}
-
 #pragma mark - starting a bot
 
 - (void)startBot:(int64_t)botUserId
@@ -731,11 +727,6 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 					completion(bots, users.totalCount, usersError);
 			}];
 		}];
-}
-
-- (void)openSimilarBot:(int64_t)openedBotUserId fromBot:(int64_t)botUserId {
-	[self sendFunction:[[TDOpenBotSimilarBot alloc] initWithBotUserId:botUserId openedBotUserId:openedBotUserId]
-		typedCompletion:nil];
 }
 
 #pragma mark - message decoration

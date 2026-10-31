@@ -4,6 +4,7 @@
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
+#import "TGClient+TDSenders.h"
 #import "TGClient+Messages.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -719,7 +720,7 @@
 			  if (!strongSelf)
 				  return;
 			  if ([action isEqualToString:@"cancel"]) {
-				  [[TGClient shared] declineOauthRequestForUrl:url];
+				  [[TGClient shared] tdDeclineOauthRequestWithUrl:url completion:nil];
 				  return;
 			  }
 			  [[TGClient shared] checkOauthMatchCode:action forUrl:url completion:^(TDError *error) {
@@ -727,7 +728,7 @@
 				  if (!innerSelf)
 					  return;
 				  if (error) {
-					  [[TGClient shared] declineOauthRequestForUrl:url];
+					  [[TGClient shared] tdDeclineOauthRequestWithUrl:url completion:nil];
 					  [innerSelf showAlertTitle:TGStr_AuthConfirmation_LoginFail_Title() message:TGStr_AuthConfirmation_LoginFail_TextUnknown()];
 					  return;
 				  }
@@ -768,7 +769,7 @@
 		  completionBlock:^(bool okButtonPressed) {
 			  TGClient *client = [TGClient shared];
 			  if (!okButtonPressed) {
-				  [client declineOauthRequestForUrl:url];
+				  [client tdDeclineOauthRequestWithUrl:url completion:nil];
 				  return;
 			  }
 			  [client acceptOauthRequestForUrl:url
