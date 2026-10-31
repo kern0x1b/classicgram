@@ -1,4 +1,5 @@
 #import "TGMusicPlayer.h"
+#import "TGNotificationCatalog.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGMusicPlayerBar.h"
@@ -17,8 +18,8 @@
 #import "TGLazyFramework.h"
 #import "TDLib.h"
 
-NSString *const TGMusicPlayerStateChangedNotification = @"TGMusicPlayerStateChanged";
-NSString *const TGMusicPlayerProgressNotification = @"TGMusicPlayerProgress";
+NSString *const TGMusicPlayerStateChangedNotification = @"TGMusicPlayerStateChangedNotification";
+NSString *const TGMusicPlayerProgressNotification = @"TGMusicPlayerProgressNotification";
 
 NSString *const TGMusicTrackMessageId = @"messageId";
 NSString *const TGMusicTrackChatId = @"chatId";
@@ -1079,15 +1080,11 @@ static AVAudioPlayer *TGMusicOpenPlayer(NSString *path, NSString *fileName, BOOL
 #pragma mark - notifications
 
 - (void)postStateChanged {
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGMusicPlayerStateChangedNotification
-					  object:self];
+	[TGMusicPlayerStateChanged postObject:self];
 }
 
 - (void)postProgress {
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGMusicPlayerProgressNotification
-					  object:self];
+	[TGMusicPlayerProgress postObject:self];
 }
 
 @end

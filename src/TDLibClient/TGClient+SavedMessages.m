@@ -1,4 +1,5 @@
 #import "TGClient+ChatManagement.h"
+#import "TGNotificationCatalog.h"
 #import "TDError.h"
 #import "TGClient+SavedMessages.h"
 #import "TGClient+Private.h"
@@ -149,10 +150,7 @@ static void TGSavedReportFailure(TDError *error, NSString *operation) {
 			case TGSavedMessagesUpdateTags: {
 				TDUpdateSavedMessagesTags *update = [TDUpdateSavedMessagesTags objectWithJSON:obj];
 				TGSavedUpdateTagLabelsCache(update.tags.tags, update.savedMessagesTopicId);
-				[[NSNotificationCenter defaultCenter]
-					postNotificationName:TGSavedMessagesTagsDidChangeNotification
-								  object:self
-								userInfo:@{TGSavedMessagesTagsTopicIdKey : @(update.savedMessagesTopicId)}];
+				[TGSavedMessagesTagsDidChange postObject:self topicId:update.savedMessagesTopicId];
 				break;
 			}
 			case TGSavedMessagesUpdateNone:

@@ -1,4 +1,5 @@
 #import "TGClient+Premium.h"
+#import "TGNotificationCatalog.h"
 #import "TGDateUtils.h"
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
@@ -1051,9 +1052,7 @@ static int64_t TGPremiumPrizeStars(TDGiveawayPrize *prize) {
 	self.speechRecognitionTrialWeeklyCount = [TGPremiumNumber(body[@"weekly_count"]) integerValue];
 	self.speechRecognitionTrialLeftCount = [TGPremiumNumber(body[@"left_count"]) integerValue];
 	self.speechRecognitionTrialNextResetDate = [TGPremiumInt64(body[@"next_reset_date"]) longLongValue];
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGSpeechRecognitionTrialDidChangeNotification
-					  object:nil];
+	[TGSpeechRecognitionTrialDidChange postObject:nil];
 }
 
 - (void)clearSpeechRecognitionTrialForAccountSwitch {
@@ -1062,9 +1061,7 @@ static int64_t TGPremiumPrizeStars(TDGiveawayPrize *prize) {
 	self.speechRecognitionTrialWeeklyCount = 0;
 	self.speechRecognitionTrialLeftCount = 0;
 	self.speechRecognitionTrialNextResetDate = 0;
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGSpeechRecognitionTrialDidChangeNotification
-					  object:nil];
+	[TGSpeechRecognitionTrialDidChange postObject:nil];
 }
 
 @end

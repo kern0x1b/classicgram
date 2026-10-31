@@ -1,4 +1,5 @@
 #import "TGClient+AppSettings.h"
+#import "TGNotificationCatalog.h"
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
 #import "TGAppSettingsBackground.h"
@@ -213,9 +214,7 @@ static NSArray *TGASWebExceptionsWithoutDomain(NSArray *entries, NSString *domai
 }
 
 static void TGASWebBrowserSettingsChanged(void) {
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGWebBrowserSettingsDidChangeNotification
-					  object:nil];
+	[TGWebBrowserSettingsDidChange postObject:nil];
 }
 
 - (void)handleUpdateWebBrowserSettings:(TDUpdateWebBrowserSettings *)update {
@@ -492,9 +491,7 @@ static void TGASWebBrowserSettingsChanged(void) {
 	NSMutableArray *cache = TGASEmojiChatThemesCache();
 	[cache removeAllObjects];
 	[cache addObjectsFromArray:update.chatThemes];
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGChatAppearanceCatalogDidChangeNotification
-					  object:nil];
+	[TGChatAppearanceCatalogDidChange postObject:nil];
 }
 
 #pragma mark - suggested actions

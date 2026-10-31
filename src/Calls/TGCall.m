@@ -1,4 +1,5 @@
 #import "TGCall.h"
+#import "TGNotificationCatalog.h"
 #import "TGLazyFramework.h"
 #import "TGClient.h"
 #import "TGClient+Calls.h"
@@ -93,8 +94,7 @@ static Class TGCallsEngineClass(void) {
 		self.establishedAt = [NSDate date];
 	if (self.onStateChanged)
 		self.onStateChanged(state);
-	[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGCallStateDidChangeNotification object:self];
+	[TGCallStateDidChange postObject:self];
 }
 
 #pragma mark - signalling
@@ -406,16 +406,13 @@ static Class TGCallsEngineClass(void) {
 }
 
 - (void)peerMediaChangedAudioMuted:(BOOL)audioMuted videoActive:(BOOL)videoActive {
-	[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGCallPeerMediaStateDidChangeNotification
-						  object:self
-						userInfo:@{@"audioMuted" : @(audioMuted), @"videoPaused" : @(!videoActive)}];
+	[TGCallPeerMediaStateDidChange postObject:self audioMuted:audioMuted videoPaused:!videoActive];
 	if (self.remoteVideoActive == videoActive)
 		return;
 	self.remoteVideoActive = videoActive;
 	if (!videoActive)
 		[self.remoteVideoView clear];
-	[[NSNotificationCenter defaultCenter] postNotificationName:TGCallVideoStateDidChangeNotification object:self];
+	[TGCallVideoStateDidChange postObject:self];
 }
 
 #pragma mark - video
@@ -425,7 +422,7 @@ static Class TGCallsEngineClass(void) {
 		return;
 	if (![TGVideoCapture isCameraAvailable]){
 		NSLog(@"TGCall: no camera available, the call stays audio-only outbound");
-		[[NSNotificationCenter defaultCenter] postNotificationName:TGCallVideoStateDidChangeNotification object:self];
+		[TGCallVideoStateDidChange postObject:self];
 		return;
 	}
 
@@ -438,7 +435,7 @@ static Class TGCallsEngineClass(void) {
 	if (![capture start]){
 		NSLog(@"TGCall: camera capture failed to start");
 		[engine setCameraEnabled:NO];
-		[[NSNotificationCenter defaultCenter] postNotificationName:TGCallVideoStateDidChangeNotification object:self];
+		[TGCallVideoStateDidChange postObject:self];
 		return;
 	}
 	self.videoCapture = capture;
@@ -447,7 +444,7 @@ static Class TGCallsEngineClass(void) {
 	if (self.localPreviewContainer)
 		[self attachPreviewLayerToContainer:self.localPreviewContainer];
 
-	[[NSNotificationCenter defaultCenter] postNotificationName:TGCallVideoStateDidChangeNotification object:self];
+	[TGCallVideoStateDidChange postObject:self];
 }
 
 - (void)attachPreviewLayerToContainer:(UIView *)container {
@@ -494,7 +491,7 @@ static Class TGCallsEngineClass(void) {
 		[self.engine setCameraEnabled:NO];
 	}
 	self.localVideoActive = enabled && self.videoCapture.isRunning;
-	[[NSNotificationCenter defaultCenter] postNotificationName:TGCallVideoStateDidChangeNotification object:self];
+	[TGCallVideoStateDidChange postObject:self];
 }
 
 - (BOOL)canSwitchCamera {

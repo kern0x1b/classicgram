@@ -1,4 +1,5 @@
 #import "TGClient+ChatStore.h"
+#import "TGNotificationCatalog.h"
 #import "TGClient+ChatManagement.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -923,9 +924,7 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 	[TGQuickReplyStore() removeAllObjects];
 	[TGQuickReplyOrder() removeAllObjects];
 	[TGQuickReplyMessagesStore() removeAllObjects];
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGQuickReplyShortcutsUpdatedNotification
-					  object:nil];
+	[TGQuickReplyShortcutsUpdated postObject:nil];
 }
 
 - (void)addQuickReplyShortcutNamed:(NSString *)name
@@ -1048,9 +1047,7 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 					}];
 				[remaining filterUsingPredicate:keep];
 				TGQuickReplyMessagesStore()[@(shortcutId)] = remaining;
-				[[NSNotificationCenter defaultCenter]
-					postNotificationName:TGQuickReplyShortcutMessagesUpdatedNotification
-								  object:@(shortcutId)];
+				[TGQuickReplyShortcutMessagesUpdated postObject:@(shortcutId)];
 			}
 			if (completion)
 				completion(ok);
@@ -1111,9 +1108,7 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 				[TGQuickReplyStore() removeObjectForKey:@(shortcutId)];
 				[TGQuickReplyOrder() removeObject:@(shortcutId)];
 			}
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGQuickReplyShortcutsUpdatedNotification
-							  object:nil];
+			[TGQuickReplyShortcutsUpdated postObject:nil];
 			if (completion)
 				completion(ok);
 		}];
@@ -1140,14 +1135,10 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 		NSNumber *shortcutId = obj[@"shortcut_id"];
 		if ([shortcutId isKindOfClass:NSNumber.class])
 			TGQuickReplyMessagesStore()[shortcutId] = TGFlattenQuickReplyMessages(obj, TGCurrentFlattenContext());
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGQuickReplyShortcutMessagesUpdatedNotification
-						  object:shortcutId];
+		[TGQuickReplyShortcutMessagesUpdated postObject:shortcutId];
 		return;
 	}
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGQuickReplyShortcutsUpdatedNotification
-					  object:nil];
+	[TGQuickReplyShortcutsUpdated postObject:nil];
 }
 
 - (void)repliedMessageOf:(int64_t)messageId

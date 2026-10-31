@@ -475,8 +475,8 @@ static TGClient *gSharedInstanceOverride = nil;
 
 - (void)postChatsAndArchiveChanged {
 	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
-	[centre postNotificationName:TGChatsDidChangeNotification object:self];
-	[centre postNotificationName:TGArchivedChatsDidChangeNotification object:self];
+	[TGChatsDidChange postObject:self];
+	[TGArchivedChatsDidChange postObject:self];
 }
 
 static const NSTimeInterval kRecvBusyWindow = 0.35;

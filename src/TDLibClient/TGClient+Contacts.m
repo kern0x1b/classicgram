@@ -1,4 +1,5 @@
 #import "TGClient+ChatManagement.h"
+#import "TGNotificationCatalog.h"
 #import "TGClient+Private.h"
 #import "TGClient+Contacts.h"
 #import "TGClient+TypedAnswer.h"
@@ -121,9 +122,7 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 - (void)tg_okAndNotify:(TDFunction *)function completion:(void (^)(TDError *))completion {
 	[self tg_ok:function completion:^(TDError *error) {
 		if (error == nil)
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGContactsDidChangeNotification
-							  object:nil];
+			[TGContactsDidChange postObject:nil];
 		if (completion)
 			completion(error);
 	}];
@@ -209,9 +208,7 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 				completion(0, TGContactsFailure(TGStr_Login_UnknownError()));
 			return;
 		}
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGContactsDidChangeNotification
-						  object:nil];
+		[TGContactsDidChange postObject:nil];
 		if (completion)
 			completion([userIds[0] longLongValue], nil);
 	}];
@@ -543,9 +540,7 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 - (void)hideContactCloseBirthdays {
 	[self sendFunction:[[TDHideContactCloseBirthdays alloc] init] typedCompletion:nil];
 	self.closeBirthdayUsers = @[];
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGCloseBirthdaysDidChangeNotification
-					  object:nil];
+	[TGCloseBirthdaysDidChange postObject:nil];
 }
 
 - (void)handleUpdateContactCloseBirthdays:(TDUpdateContactCloseBirthdays *)update {
@@ -559,9 +554,7 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 				: @{@"userId" : @(userId)}];
 	}
 	self.closeBirthdayUsers = users;
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGCloseBirthdaysDidChangeNotification
-					  object:nil];
+	[TGCloseBirthdaysDidChange postObject:nil];
 }
 
 #pragma mark - profile extras

@@ -291,18 +291,14 @@
 	}
 
 	__weak typeof(self) weakSelfForPeer = self;
-	self.peerMediaStateObserver = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGCallPeerMediaStateDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelfForPeer) strongSelf = weakSelfForPeer;
-					if (!strongSelf)
-						return;
-					strongSelf.peerAudioMuted = [note.userInfo[@"audioMuted"] boolValue];
-					strongSelf.peerVideoPaused = [note.userInfo[@"videoPaused"] boolValue];
-					[strongSelf tick];
-				}];
+	self.peerMediaStateObserver = [TGCallPeerMediaStateDidChange observeObject:nil queue:[NSOperationQueue mainQueue] block:^(TGCallPeerMediaStateDidChangePayload *payload) {
+		__strong typeof(weakSelfForPeer) strongSelf = weakSelfForPeer;
+		if (!strongSelf)
+			return;
+		strongSelf.peerAudioMuted = payload.audioMuted;
+		strongSelf.peerVideoPaused = payload.videoPaused;
+		[strongSelf tick];
+	}];
 
 	__weak typeof(self) weakSelfForRoute = self;
 	self.routeChangeObserverToken = [TGAVAudioSessionRouteChange observeObject:nil queue:nil block:^{

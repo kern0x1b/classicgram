@@ -69,10 +69,7 @@ static NSString *TGScopeNameOf(TDNotificationSettingsScope *scope) {
 		return;
 	self.scopeMuteForByScope[scope] = muteFor;
 	[self rebuildChats];
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGScopeNotificationSettingsDidChangeNotification
-					  object:self
-					userInfo:@{@"scope" : scope}];
+	[TGScopeNotificationSettingsDidChange postObject:self scope:scope];
 }
 
 - (void)loadNotificationScopeDefaults {

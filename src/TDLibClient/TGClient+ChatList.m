@@ -1,4 +1,5 @@
 #import "TGChatDerivation.h"
+#import "TGNotificationCatalog.h"
 #import "TGClient+ChatStore.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+ChatList.h"
@@ -69,9 +70,7 @@ static NSCache *TGChatTitleCache(void) {
 	if (![keyPath isEqualToString:@"folders"])
 		return;
 	dispatch_async(dispatch_get_main_queue(), ^{
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGChatFoldersDidChangeNotification
-						  object:nil];
+		[TGChatFoldersDidChange postObject:nil];
 	});
 }
 

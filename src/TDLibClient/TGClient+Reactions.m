@@ -1,4 +1,5 @@
 #import "TGClient+ChatStore.h"
+#import "TGNotificationCatalog.h"
 #import "TGPreferences.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+ChatState.h"
@@ -152,9 +153,7 @@ static void TGReactionResolveCustomEmojiIcon(NSString *key, void (^completion)(T
 														   for (void (^waiter)(TDSticker *) in waiters)
 															   waiter(resolved);
 														   if (learned)
-															   [[NSNotificationCenter defaultCenter]
-																   postNotificationName:TGReactionCustomEmojiResolvedNotification
-																				 object:nil];
+															   [TGReactionCustomEmojiResolved postObject:nil];
 													   }];
 }
 

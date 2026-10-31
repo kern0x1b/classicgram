@@ -1,4 +1,5 @@
 #import "TGPreferenceFlags.h"
+#import "TGNotificationCatalog.h"
 #import "TGDevice.h"
 #import "TGLocalization.h"
 #import "TGPreferenceFaultNotice.h"
@@ -6,7 +7,7 @@
 #import "TGStrings.h"
 
 NSString *const TGPreferenceChatListLayoutChangedNotification =
-	@"TGPreferenceChatListLayoutChanged";
+	@"TGPreferenceChatListLayoutChangedNotification";
 
 static NSString *const TGPreferenceStoriesEnabledKey = @"TGStoriesEnabled";
 
@@ -66,9 +67,7 @@ static NSString *const TGPreferenceStoriesEnabledKey = @"TGStoriesEnabled";
 
 + (void)setChatListLayout:(NSString *)layout {
 	[TGPreferences setChatListLayout:layout];
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGPreferenceChatListLayoutChangedNotification
-					  object:nil];
+	[TGPreferenceChatListLayoutChanged postObject:nil];
 }
 
 + (float)voicePlaybackRate {

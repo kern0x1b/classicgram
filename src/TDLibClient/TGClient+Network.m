@@ -1,4 +1,5 @@
 #import "TGClient+Private.h"
+#import "TGNotificationCatalog.h"
 #import "TGClient+Network.h"
 #import "TGClient+TypedAnswer.h"
 #import "TGNetworkDerivation.h"
@@ -24,7 +25,7 @@ static BOOL TGNetHasLastState = NO;
 
 static void TGNetPostProxyListChanged(id client) {
 	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
-	[centre postNotificationName:TGProxyListDidChangeNotification object:client];
+	[TGProxyListDidChange postObject:client];
 }
 
 static TDAnswerCompletion TGNetProxyAcknowledgement(TGClient *client, void (^completion)(TDError *error)) {

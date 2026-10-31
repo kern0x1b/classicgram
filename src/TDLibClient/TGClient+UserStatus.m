@@ -1,4 +1,5 @@
 #import "TGClient+ChatState.h"
+#import "TGNotificationCatalog.h"
 #import "TGClient+Private.h"
 #import "TGClient+TDSenders.h"
 #import "TGClient+UserStatus.h"
@@ -477,9 +478,7 @@ NSString *const TGAccentColorCatalogDidChangeNotification =
 		[available removeAllObjects];
 		[available addObjectsFromArray:ids];
 	}
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGAccentColorCatalogDidChangeNotification
-					  object:nil];
+	[TGAccentColorCatalogDidChange postObject:nil];
 }
 
 - (void)handleUpdateProfileAccentColors:(NSDictionary *)update {
@@ -499,9 +498,7 @@ NSString *const TGAccentColorCatalogDidChangeNotification =
 		[available removeAllObjects];
 		[available addObjectsFromArray:ids];
 	}
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGAccentColorCatalogDidChangeNotification
-					  object:nil];
+	[TGAccentColorCatalogDidChange postObject:nil];
 }
 
 + (NSNumber *)rgbForAccentColorId:(NSInteger)colorId {

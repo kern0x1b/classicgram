@@ -1,4 +1,5 @@
 #import "TGPasscodeLock.h"
+#import "TGNotificationCatalog.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGDevice.h"
@@ -10,7 +11,7 @@
 #import <CommonCrypto/CommonKeyDerivation.h>
 #import <QuartzCore/QuartzCore.h>
 
-NSString *const TGPasscodeLockDidUnlockNotification = @"TGPasscodeLockDidUnlock";
+NSString *const TGPasscodeLockDidUnlockNotification = @"TGPasscodeLockDidUnlockNotification";
 
 static NSString *const TGPasscodeService = @"kuzm.ig.telegram.passcode";
 static NSString *const TGPasscodeAccount = @"local";
@@ -853,9 +854,7 @@ static UIImage *TGPasscodeDotArt(CGFloat side, BOOL filled) {
 	} completion:^(__unused BOOL finished) {
 		[weakSelf hideWindow];
 		weakSelf.window.alpha = 1.0f;
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGPasscodeLockDidUnlockNotification
-						  object:nil];
+		[TGPasscodeLockDidUnlock postObject:nil];
 	}];
 }
 
