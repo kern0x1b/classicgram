@@ -18,6 +18,7 @@
 
 @interface TGChatViewController (Public)
 
++ (NSDictionary *)forgetStoredScrollPositions;
 - (BOOL)scrollToMessageId:(int64_t)messageId;
 
 - (void)simulateTapOnRow:(NSInteger)row;

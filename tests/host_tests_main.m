@@ -122,6 +122,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "td_models/tg_td_models_tests.h"
 #import "tdlib_strict/tg_tdlib_strict_tests.h"
 #import "decode_faults/tg_decode_fault_tests.h"
+#import "decode_fault_log/tg_decode_fault_log_tests.h"
 #import "groups_derivation/tg_groups_derivation_tests.h"
 #import "channels_derivation/tg_channels_derivation_tests.h"
 #import "messages_derivation/tg_messages_derivation_tests.h"
@@ -1525,6 +1526,14 @@ int main(void) {
 				TGDecodeFaultTestDecodeOfValidJSONIsNotAFault},
 			{"decode_faults_malformed_json_is_reported",
 				TGDecodeFaultTestDecodeOfMalformedJSONIsReported},
+			{"decode_fault_log_writes_each_reported_fault_on_one_line",
+				TGDecodeFaultLogTestWritesEachReportedFaultOnOneLine},
+			{"decode_fault_log_reload_keeps_the_stored_lines",
+				TGDecodeFaultLogTestReloadKeepsTheStoredLines},
+			{"decode_fault_log_cap_keeps_the_newest_lines_within_64_kilobytes",
+				TGDecodeFaultLogTestCapKeepsTheNewestLinesWithinSixtyFourKilobytes},
+			{"decode_fault_log_repeated_fault_is_persisted_at_powers_of_two",
+				TGDecodeFaultLogTestRepeatedFaultIsPersistedAtPowersOfTwo},
 			{"td_models_keeps_an_unknown_variant_as_its_base_type",
 				TGTDModelsTestKeepsAnUnknownVariantAsItsBaseType},
 			{"td_models_keeps_the_decoded_json_of_every_object",
@@ -1653,8 +1662,14 @@ int main(void) {
 				TGChatListNameLookupTestFailedAnswerSchedulesNoRebuild},
 			{"chat_list_undecodable_user_schedules_no_rebuild",
 				TGChatListNameLookupTestUndecodableUserSchedulesNoRebuild},
+			{"chat_list_unresolved_user_is_asked_once_and_shown_as_unknown",
+				TGChatListNameLookupTestUnresolvedUserIsAskedOnceAndShownAsUnknown},
 			{"chat_list_resolved_name_rebuilds_the_chat_list",
 				TGChatListNameLookupTestResolvedNameRebuildsTheChatList},
+			{"chat_list_typing_from_unknown_user_asks_once_and_never_rebuilds",
+				TGChatListNameLookupTestTypingFromUnknownUserAsksOnceAndNeverRebuildsTheList},
+			{"chat_list_registry_cap_starts_a_new_name_lookup_cycle",
+				TGChatListNameLookupTestRegistryCapStartsANewCycle},
 			{"translation_answer_translate_text_matches_old_parser_for_every_entity_kind",
 				TGTranslationAnswerTestTranslateTextMatchesTheOldParserForEveryEntityKind},
 			{"translation_answer_malformed_entity_fails_the_translation_explicitly",

@@ -169,12 +169,10 @@ static void TGChatStorePostChangeNotification(TDUpdateKind kind, int64_t chatId)
 
 	NSString *who = [self nameForUserId:senderUserId];
 	if (!who.length) {
-		__weak typeof(self) weakSelf = self;
-		[self ensureUserName:senderUserId completion:^{
-			if ([weakSelf nameForUserId:senderUserId].length)
-				[weakSelf rebuildChats];
-		}];
-		return text;
+		[self ensureUserNameForChatList:senderUserId];
+		if ([self.userNameLookupStates[@(senderUserId)] integerValue] != TGUserNameLookupUnresolved)
+			return text;
+		who = TGStr_Contacts_UnknownName();
 	}
 	return TGChatListPreviewWithAuthor(text, isGroup, NO, isChannelPost, who, nil);
 }

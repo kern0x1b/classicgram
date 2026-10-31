@@ -28,6 +28,9 @@ typedef NS_ENUM(NSInteger, TGDecodeSource) {
 + (void)setHandler:(void (^_Nullable)(TGDecodeFaultRecord *record))handler;
 + (void)clear;
 + (NSString *)textDump;
++ (void)persistToPath:(nullable NSString *)path;
++ (void)persistInCachesDirectory;
++ (NSString *)persistedText;
 
 @end
 

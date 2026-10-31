@@ -153,6 +153,7 @@ static TGClient *gSharedInstanceOverride = nil;
 		s.userPhotosById = [NSMutableDictionary dictionary];
 		s.userPhotoKeysById = [NSMutableDictionary dictionary];
 		s.userRecordsById = [NSMutableDictionary dictionary];
+		s.userNameLookupStates = [NSMutableDictionary dictionary];
 		s.contactWaiters = [NSMutableArray array];
 		s.supergroupsById = [NSMutableDictionary dictionary];
 		s.scopeMuteForByScope = [NSMutableDictionary dictionary];
@@ -346,6 +347,7 @@ static TGClient *gSharedInstanceOverride = nil;
 	[self.userPhotosById removeAllObjects];
 	[self.userPhotoKeysById removeAllObjects];
 	[self.userRecordsById removeAllObjects];
+	[self.userNameLookupStates removeAllObjects];
 	[self.supergroupsById removeAllObjects];
 	[self.folderDefinitionsById removeAllObjects];
 	[self.scopeMuteForByScope removeAllObjects];
@@ -401,6 +403,7 @@ static TGClient *gSharedInstanceOverride = nil;
 	if (self.usersById.count > 2000 || self.userRecordsById.count > 2000) {
 		[self.usersById removeAllObjects];
 		[self.userRecordsById removeAllObjects];
+		[self.userNameLookupStates removeAllObjects];
 	}
 }
 

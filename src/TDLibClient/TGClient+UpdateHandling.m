@@ -178,12 +178,8 @@ static NSString *TGChatActionDisplayPhrase(TGClient *client, BOOL isGroup, NSDic
 			[displayNames addObject:name];
 			continue;
 		}
-		if (!isChat) {
-			__weak TGClient *weakClient = client;
-			[client ensureUserName:senderId completion:^{
-				[weakClient rebuildChats];
-			}];
-		}
+		if (!isChat)
+			[client ensureUserNameForChatList:senderId];
 		if (senderKeys.count == 1)
 			return firstEntry[@"phrase"] ?: @"";
 		return TGStr_Chat_TypingMultipleUsers((NSInteger)senderKeys.count);
