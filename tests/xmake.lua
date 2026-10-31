@@ -471,6 +471,7 @@ local host_tests = {
     "td_models/tg_td_models_tests.m",
     "tdlib_strict/tg_tdlib_strict_tests.m",
     "decode_faults/tg_decode_fault_tests.m",
+    "decode_fault_log/tg_decode_fault_log_tests.m",
     "groups_derivation/tg_groups_derivation_tests.m",
     "channels_derivation/tg_channels_derivation_tests.m",
     "messages_derivation/tg_messages_derivation_tests.m",

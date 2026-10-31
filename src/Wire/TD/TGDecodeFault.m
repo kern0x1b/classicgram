@@ -1,4 +1,5 @@
 #import "TGDecodeFault.h"
+#import "TGDecodeFaultLog.h"
 
 static const NSUInteger TGDecodeFaultCapacity = 64;
 
@@ -25,6 +26,18 @@ static NSString *TGDecodeSourceName(TGDecodeSource source) {
 			return @"local";
 	}
 	return @"unknown";
+}
+
+static TGDecodeFaultLog *TGDecodeFaultPersisted = nil;
+
+static NSString *TGDecodeFaultLine(TGDecodeFaultRecord *record) {
+	NSString *reason = [record.reason stringByReplacingOccurrencesOfString:@"\n" withString:@" "];
+	return [NSString stringWithFormat:@"%.3f %@ %@: %@ (x%lu)", record.date.timeIntervalSince1970,
+		TGDecodeSourceName(record.source), record.typeName, reason, (unsigned long)record.count];
+}
+
+static BOOL TGDecodeFaultCountIsPersisted(NSUInteger count) {
+	return (count & (count - 1)) == 0;
 }
 
 @interface TGDecodeFaultRecord ()
@@ -76,6 +89,8 @@ static NSString *TGDecodeSourceName(TGDecodeSource source) {
 			if (ring.count > TGDecodeFaultCapacity)
 				[ring removeObjectAtIndex:0];
 		}
+		if (TGDecodeFaultPersisted && TGDecodeFaultCountIsPersisted(record.count))
+			[TGDecodeFaultPersisted appendLine:TGDecodeFaultLine(record)];
 		handler = TGDecodeFaultHandler;
 	}
 	if (handler)
@@ -107,8 +122,25 @@ static NSString *TGDecodeSourceName(TGDecodeSource source) {
 	NSMutableString *text = [NSMutableString stringWithFormat:@"records %lu capacity %lu\n",
 		(unsigned long)records.count, (unsigned long)TGDecodeFaultCapacity];
 	for (TGDecodeFaultRecord *record in records)
-		[text appendFormat:@"%.3f %@ %@: %@ (x%lu)\n", record.date.timeIntervalSince1970, TGDecodeSourceName(record.source), record.typeName, record.reason, (unsigned long)record.count];
+		[text appendFormat:@"%@\n", TGDecodeFaultLine(record)];
 	return text;
+}
+
++ (void)persistToPath:(NSString *)path {
+	@synchronized (self) {
+		TGDecodeFaultPersisted = path ? [[TGDecodeFaultLog alloc] initWithPath:path] : nil;
+	}
+}
+
++ (void)persistInCachesDirectory {
+	NSString *directory = [NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES) objectAtIndex:0];
+	[self persistToPath:[directory stringByAppendingPathComponent:@"faults.log"]];
+}
+
++ (NSString *)persistedText {
+	@synchronized (self) {
+		return TGDecodeFaultPersisted ? [TGDecodeFaultPersisted contents] : @"";
+	}
 }
 
 @end

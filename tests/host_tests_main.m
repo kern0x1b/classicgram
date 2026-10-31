@@ -122,6 +122,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "td_models/tg_td_models_tests.h"
 #import "tdlib_strict/tg_tdlib_strict_tests.h"
 #import "decode_faults/tg_decode_fault_tests.h"
+#import "decode_fault_log/tg_decode_fault_log_tests.h"
 #import "groups_derivation/tg_groups_derivation_tests.h"
 #import "channels_derivation/tg_channels_derivation_tests.h"
 #import "messages_derivation/tg_messages_derivation_tests.h"
@@ -1525,6 +1526,14 @@ int main(void) {
 				TGDecodeFaultTestDecodeOfValidJSONIsNotAFault},
 			{"decode_faults_malformed_json_is_reported",
 				TGDecodeFaultTestDecodeOfMalformedJSONIsReported},
+			{"decode_fault_log_writes_each_reported_fault_on_one_line",
+				TGDecodeFaultLogTestWritesEachReportedFaultOnOneLine},
+			{"decode_fault_log_reload_keeps_the_stored_lines",
+				TGDecodeFaultLogTestReloadKeepsTheStoredLines},
+			{"decode_fault_log_cap_keeps_the_newest_lines_within_64_kilobytes",
+				TGDecodeFaultLogTestCapKeepsTheNewestLinesWithinSixtyFourKilobytes},
+			{"decode_fault_log_repeated_fault_is_persisted_at_powers_of_two",
+				TGDecodeFaultLogTestRepeatedFaultIsPersistedAtPowersOfTwo},
 			{"td_models_keeps_an_unknown_variant_as_its_base_type",
 				TGTDModelsTestKeepsAnUnknownVariantAsItsBaseType},
 			{"td_models_keeps_the_decoded_json_of_every_object",

@@ -460,7 +460,8 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 		NSString *dir = [NSSearchPathForDirectoriesInDomains(
 			NSCachesDirectory, NSUserDomainMask, YES) objectAtIndex:0];
 		NSString *path = [dir stringByAppendingPathComponent:@"faults.txt"];
-		BOOL ok = [[TGDecodeFault textDump] writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:NULL];
+		NSString *text = [NSString stringWithFormat:@"%@--- persisted faults.log ---\n%@", [TGDecodeFault textDump], [TGDecodeFault persistedText]];
+		BOOL ok = [text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:NULL];
 		NSLog(@"faults %@ -> %@", ok ? @"written" : @"FAILED", path);
 		return YES;
 	}

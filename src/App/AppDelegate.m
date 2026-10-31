@@ -1,4 +1,5 @@
 #import "TGClient+ChatStore.h"
+#import "TGDecodeFault.h"
 #import "TGTableKit.h"
 #import "TGTableKitEnvironment.h"
 #import "TGNotificationCatalog.h"
@@ -704,6 +705,7 @@ static void TGWatchForIncomingCalls(void) {
 - (BOOL)application:(UIApplication *)application
 	didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
 	TGMarkLaunchStage(@"didFinishLaunching");
+	[TGDecodeFault persistInCachesDirectory];
 	[TGTableKit setEnvironment:[[TGTableKitEnvironment alloc] init]];
 	[TGPreferenceFaultNotice setPresenter:^BOOL(NSString *text) {
 		UIView *host = [UIApplication sharedApplication].keyWindow.rootViewController.view;

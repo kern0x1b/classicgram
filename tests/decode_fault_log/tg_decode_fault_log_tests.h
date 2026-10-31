@@ -1,0 +1,11 @@
+#ifndef TG_HOST_TESTS_DECODE_FAULT_LOG_TESTS_H
+#define TG_HOST_TESTS_DECODE_FAULT_LOG_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGDecodeFaultLogTestWritesEachReportedFaultOnOneLine(void);
+TGTestOutcome TGDecodeFaultLogTestReloadKeepsTheStoredLines(void);
+TGTestOutcome TGDecodeFaultLogTestCapKeepsTheNewestLinesWithinSixtyFourKilobytes(void);
+TGTestOutcome TGDecodeFaultLogTestRepeatedFaultIsPersistedAtPowersOfTwo(void);
+
+#endif
