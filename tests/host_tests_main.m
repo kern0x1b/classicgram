@@ -153,6 +153,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "tdlib_int64/tg_tdlib_int64_tests.h"
 #import "update_routing/tg_update_routing_tests.h"
 #import "update_replay/tg_update_replay_tests.h"
+#import "demo/tg_demo_tests.h"
 #import "chat_rows/tg_chat_rows_tests.h"
 #import "screen_schema/tg_screen_schema_tests.h"
 #import "screen_schema/tg_screen_schema_row_kinds_tests.h"
@@ -3667,6 +3668,9 @@ int main(void) {
 		failedCaseCount += TGRunCaseTable(cases, caseCount, &totalChecks, &totalFailures);
 		failedCaseCount += TGRunCaseTable(TGUpdateReplayCases, TGUpdateReplayCaseCount, &totalChecks, &totalFailures);
 		caseCount += TGUpdateReplayCaseCount;
+
+		failedCaseCount += TGRunCaseTable(TGDemoCases, TGDemoCaseCount, &totalChecks, &totalFailures);
+		caseCount += TGDemoCaseCount;
 
 		failedCaseCount += TGRunCaseTable(TGChatRowsCases, TGChatRowsCaseCount, &totalChecks, &totalFailures);
 		caseCount += TGChatRowsCaseCount;
