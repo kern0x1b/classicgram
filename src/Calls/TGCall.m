@@ -3,6 +3,7 @@
 #import "TGLazyFramework.h"
 #import "TGClient.h"
 #import "TGClient+Calls.h"
+#import "TGClient+TDSenders.h"
 #import "TGCallRtcServer.h"
 #import "TGCallsEngineSession.h"
 #import "TGVideoCapture.h"
@@ -362,8 +363,8 @@ static Class TGCallsEngineClass(void) {
 	};
 	engine.onSignalingData = ^(NSData *data){
 		TGCall *strongSelf = weakSelf;
-		if (strongSelf.callId)
-			[[TGClient shared] sendSignalingData:data forCallId:strongSelf.callId];
+		if (strongSelf.callId && data.length)
+			[[TGClient shared] tdSendCallSignalingDataWithCallId:strongSelf.callId data:data completion:nil];
 	};
 	engine.onRemoteMediaChanged = ^(BOOL audioMuted, BOOL videoActive){
 		[weakSelf peerMediaChangedAudioMuted:audioMuted videoActive:videoActive];
