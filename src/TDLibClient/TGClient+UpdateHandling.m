@@ -842,21 +842,14 @@ static NSInteger TGOptionIntegerValue(TDOptionValue *value) {
 	}
 
 	if (update.user) {
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGUserProfileDidChangeNotification
-						  object:self
-						userInfo:@{@"userId" : @(update.user.identifier)}];
+		[TGUserProfileDidChange postObject:self userId:update.user.identifier];
 	}
 	if (contactStatusChanged)
 		[TGContactsDidChange postObject:nil];
 }
 
 - (void)handleUpdateUserFullInfo:(TDUpdateUserFullInfo *)update {
-	NSNumber *userId = @(update.userId);
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGUserProfileDidChangeNotification
-					  object:self
-					userInfo:@{@"userId" : userId}];
+	[TGUserProfileDidChange postObject:self userId:update.userId];
 }
 
 - (void)handleUpdateMessageInteractionInfo:(TDUpdateMessageInteractionInfo *)update {
@@ -947,10 +940,7 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 	TDPoll *poll = update.poll;
 	if (!poll.identifier)
 		return;
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGPollDidChangeNotification
-					  object:self
-					userInfo:@{TGPollDataKey : poll}];
+	[TGPollDidChange postObject:self poll:poll];
 }
 
 - (void)handleUpdateDeleteMessages:(TDUpdateDeleteMessages *)update {
@@ -996,15 +986,8 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 	if (state == TGConnectionStateReady)
 		[[TGBackgroundSession shared] noteConnectionReady];
 
-	NSMutableDictionary *info = [NSMutableDictionary dictionary];
-	[info setObject:[NSNumber numberWithInteger:(NSInteger)state] forKey:TGConnectionStateKey];
 	NSString *broadcastTitle = [self connectionStateTitleForState:state];
-	if (broadcastTitle)
-		[info setObject:broadcastTitle forKey:TGConnectionStateTitleKey];
-	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
-	[centre postNotificationName:TGConnectionStateDidChangeNotification
-						  object:self
-						userInfo:info];
+	[TGConnectionStateDidChange postObject:self state:(int32_t)state title:broadcastTitle];
 }
 
 - (TGFileState *)knownStateOfFile:(long long)fileId {
@@ -1030,17 +1013,11 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 	self.fileStates[key] = state;
 	if (!notify || [previous isEqualToFileState:state])
 		return;
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGFileStateDidChangeNotification
-					  object:nil
-					userInfo:@{TGFileStateFileIdKey : @(fileId)}];
+	[TGFileStateDidChange postObject:nil fileId:fileId];
 }
 
 - (void)handleUpdateDownloads {
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGDownloadsDidChangeNotification
-					  object:self
-					userInfo:nil];
+	[TGDownloadsDidChange postObject:self];
 }
 
 - (void)handleUpdateFile:(TDUpdateFile *)update {
@@ -1051,13 +1028,7 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 		double expected = file.expectedSize;
 		double got = local.downloadedSize;
 		if (expected > 0)
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGFileProgressDidChangeNotification
-							  object:self
-							userInfo:@{
-								TGFileProgressFileIdKey : @(file.identifier),
-								TGFileProgressValueKey : @((float)(got / expected)),
-							}];
+			[TGFileProgressDidChange postObject:self fileId:file.identifier progress:(float)(got / expected)];
 	}
 	TDRemoteFile *remote = file.remote;
 	if (remote.isUploadingActive ||
@@ -1360,10 +1331,7 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 	}
 	if (s == TGAuthStateWaitPhoneNumber)
 		[self flushPendingPhoneNumber];
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGAuthStateDidChangeNotification
-					  object:self
-					userInfo:@{TGAuthStateKey : @(s)}];
+	[TGAuthStateDidChange postObject:self authState:s];
 }
 
 - (void)flushPreInitRequests {
