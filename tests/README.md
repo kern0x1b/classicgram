@@ -186,8 +186,9 @@ file it came from and that file now just `#import`s it, same call sites, same be
 A third pass swept the last handful of category files a prior survey hadn't reached:
 
 - `tests/flatten_chat_state/` (8 cases) extracts `TGScopeType`/`TGPacksFrom` from
-  `TGClient+ChatState.m` plus `TGFlattenFileObjectState` — a `+stateOfFileObject:` class method
-  pulled out of `TGClient+UpdateHandling.m` and turned into a plain function; a second, previously
+  `TGClient+ChatState.m` plus a file-state helper — a `+stateOfFileObject:` class method
+  pulled out of `TGClient+UpdateHandling.m`, since replaced by the typed `TGFileState` and covered
+  by `typed_files/`; a second, previously
   unnoticed call site for the same method inside `TGClient.m` itself was found and updated to match
   while extracting it.
 - `tests/flatten_files/` (10 cases) extracts `TGFilesDataFromBase64` from

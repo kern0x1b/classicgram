@@ -102,7 +102,7 @@ TGFlattenContext *TGFlattenMessageFixtureContext(void) {
 			return @"Secret wording: self-destruct timer changed";
 		return nil;
 	};
-	context.rememberFileState = ^(NSDictionary *file) {
+	context.rememberFileState = ^(TDFile *file) {
 	};
 	context.reactionChips = ^NSArray *(TDMessageInteractionInfo *interactionInfo, int64_t chatId) {
 		return [TGClient reactionChipsFromTypedInfo:interactionInfo chatId:chatId];

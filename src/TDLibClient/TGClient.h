@@ -3,6 +3,7 @@
 #import "TGClientAuthenticating.h"
 #import "TGResultIsError.h"
 #import "TGMessagePresentation.h"
+#import "TGFileState.h"
 
 @class TDFunction;
 @class TDChat;

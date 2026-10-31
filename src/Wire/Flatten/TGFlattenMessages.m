@@ -273,6 +273,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	TDMessage *message = [TDMessage objectWithJSON:m];
 	TDFile *mainFile = TGMessageMainFile(message.content);
 	if (mainFile && context.rememberFileState)
-		context.rememberFileState(mainFile.rawJSON);
+		context.rememberFileState(mainFile);
 	return @{TGMessageModelKey : message ?: (id)[NSNull null]};
 }

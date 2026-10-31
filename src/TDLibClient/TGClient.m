@@ -766,8 +766,8 @@ TGFlattenContext *TGCurrentFlattenContext(void) {
 	context.secretServiceText = ^NSString *(TDMessage *message) {
 		return [[TGClient shared] secretServiceTextForMessage:message];
 	};
-	context.rememberFileState = ^(NSDictionary *file) {
-		[[TGClient shared] rememberStateOfFileObject:file notify:NO];
+	context.rememberFileState = ^(TDFile *file) {
+		[[TGClient shared] rememberStateOfFile:file notify:NO];
 	};
 	context.reactionChips = ^NSArray *(TDMessageInteractionInfo *interactionInfo, int64_t chatId) {
 		return [TGClient reactionChipsFromTypedInfo:interactionInfo chatId:chatId];

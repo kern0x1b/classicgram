@@ -686,7 +686,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			[self handleUpdateDownloads];
 			break;
 		case TGUpdateGroupFile:
-			[self handleUpdateFile:obj];
+			[self handleUpdateFile:(TDUpdateFile *)typed];
 			break;
 		case TGUpdateGroupStory:
 			[[NSNotificationCenter defaultCenter]
@@ -1094,15 +1094,15 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 						userInfo:info];
 }
 
-- (NSDictionary *)knownStateOfFile:(long long)fileId {
+- (TGFileState *)knownStateOfFile:(long long)fileId {
 	if (fileId <= 0)
 		return nil;
 	return self.fileStates[@(fileId)];
 }
 
-- (void)rememberStateOfFileObject:(NSDictionary *)file notify:(BOOL)notify {
-	NSDictionary *state = TGFlattenFileObjectState(file);
-	long long fileId = [state[@"fileId"] longLongValue];
+- (void)rememberStateOfFile:(TDFile *)file notify:(BOOL)notify {
+	TGFileState *state = [TGFileState stateOfFile:file];
+	long long fileId = state.fileId;
 	if (fileId <= 0)
 		return;
 	NSNumber *key = @(fileId);
@@ -1113,9 +1113,9 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 		[self.fileStates removeObjectsForKeys:stale];
 		[self.fileStatesOrder removeObjectsInArray:stale];
 	}
-	NSDictionary *previous = self.fileStates[key];
+	TGFileState *previous = self.fileStates[key];
 	self.fileStates[key] = state;
-	if (!notify || (previous && [previous isEqualToDictionary:state]))
+	if (!notify || [previous isEqualToFileState:state])
 		return;
 	[[NSNotificationCenter defaultCenter]
 		postNotificationName:TGFileStateDidChangeNotification
@@ -1130,28 +1130,28 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 					userInfo:nil];
 }
 
-- (void)handleUpdateFile:(NSDictionary *)obj {
-	NSDictionary *file = obj[@"file"];
-	NSDictionary *local = file[@"local"];
-	[self rememberStateOfFileObject:file notify:YES];
-	if ([local[@"is_downloading_active"] boolValue]) {
-		double expected = [file[@"expected_size"] doubleValue];
-		double got = [local[@"downloaded_size"] doubleValue];
+- (void)handleUpdateFile:(TDUpdateFile *)update {
+	TDFile *file = update.file;
+	TDLocalFile *local = file.local;
+	[self rememberStateOfFile:file notify:YES];
+	if (local.isDownloadingActive) {
+		double expected = file.expectedSize;
+		double got = local.downloadedSize;
 		if (expected > 0)
 			[[NSNotificationCenter defaultCenter]
 				postNotificationName:TGFileProgressDidChangeNotification
 							  object:self
 							userInfo:@{
-								TGFileProgressFileIdKey : @([file[@"id"] longLongValue]),
+								TGFileProgressFileIdKey : @(file.identifier),
 								TGFileProgressValueKey : @((float)(got / expected)),
 							}];
 	}
-	NSDictionary *remote = file[@"remote"];
-	if ([remote[@"is_uploading_active"] boolValue] ||
-		[remote[@"is_uploading_completed"] boolValue]) {
+	TDRemoteFile *remote = file.remote;
+	if (remote.isUploadingActive ||
+		remote.isUploadingCompleted) {
 		[[NSNotificationCenter defaultCenter]
 			postNotificationName:TGStoryUpdateNotification
-						  object:obj];
+						  object:update.rawJSON];
 	}
 }
 

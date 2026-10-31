@@ -56,6 +56,7 @@ local host_sources = {
     "../src/TDLibClient/TGSavedMessagesRoute.m",
     "../src/TDLibClient/TGChatPositions.m",
     "../src/TDLibClient/TGClient+UpdateHandling.m",
+    "../src/TDLibClient/TGFileState.m",
     "../src/TDLibClient/TGClient+ChatStore.m",
     "../src/TDLibClient/TGClient+ChatList.m",
     "../src/TDLibClient/TGClient+ChatState.m",

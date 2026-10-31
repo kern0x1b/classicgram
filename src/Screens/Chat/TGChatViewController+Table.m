@@ -92,16 +92,16 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	BOOL active = media.isDownloading;
 	NSString *path = media.localPath;
 
-	NSDictionary *live = docId ? [[TGClient shared] knownStateOfFile:[docId longLongValue]]
+	TGFileState *live = docId ? [[TGClient shared] knownStateOfFile:[docId longLongValue]]
 							   : nil;
 	if (live) {
-		if ([live[@"size"] longLongValue] > 0)
-			size = [live[@"size"] longLongValue];
-		got = [live[@"downloaded"] longLongValue];
-		local = [live[@"complete"] boolValue];
-		active = [live[@"active"] boolValue];
-		if ([live[@"path"] length])
-			path = live[@"path"];
+		if (live.size > 0)
+			size = live.size;
+		got = live.downloaded;
+		local = live.complete;
+		active = live.active;
+		if (live.path.length)
+			path = live.path;
 	}
 	if (docId && [self.filesBeingFetched containsObject:docId])
 		active = active || !local;

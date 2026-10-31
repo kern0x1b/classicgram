@@ -3,6 +3,7 @@
 NS_ASSUME_NONNULL_BEGIN
 
 @class TDChat;
+@class TDFile;
 @class TDMessage;
 @class TDMessageInteractionInfo;
 
@@ -17,7 +18,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, copy) NSString * (^userName)(int64_t userId);
 @property (nonatomic, copy) NSString * (^botServiceText)(TDMessage *message);
 @property (nonatomic, copy) NSString * (^secretServiceText)(TDMessage *message);
-@property (nonatomic, copy) void (^rememberFileState)(NSDictionary *file);
+@property (nonatomic, copy) void (^rememberFileState)(TDFile *file);
 @property (nonatomic, copy) NSArray * (^reactionChips)(TDMessageInteractionInfo *interactionInfo, int64_t chatId);
 @property (nonatomic, copy) NSString * (^reactionSummary)(NSArray *chips);
 

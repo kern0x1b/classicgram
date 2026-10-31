@@ -3,8 +3,10 @@
 
 @class TDAuthorizationState;
 @class TDError;
+@class TDFile;
 @class TDUpdate;
 @class TDUpdateChatAction;
+@class TDUpdateFile;
 @class TDUpdateMessageInteractionInfo;
 @class TDUpdateChatBlockList;
 @class TDUpdateChatFolders;
@@ -42,9 +44,9 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)handleUpdatePoll:(TDUpdatePoll *)update;
 - (void)handleUpdateDownloads;
 - (void)handleUpdateConnectionState:(TDUpdateConnectionState *)update;
-- (NSDictionary *)knownStateOfFile:(long long)fileId;
-- (void)rememberStateOfFileObject:(NSDictionary *)file notify:(BOOL)notify;
-- (void)handleUpdateFile:(NSDictionary *)obj;
+- (TGFileState *)knownStateOfFile:(long long)fileId;
+- (void)rememberStateOfFile:(TDFile *)file notify:(BOOL)notify;
+- (void)handleUpdateFile:(TDUpdateFile *)update;
 - (void)handleUpdateChatAction:(TDUpdateChatAction *)update;
 - (void)invalidateAllChatActionTimers;
 - (void)expireChatActionTimer:(NSTimer *)timer;

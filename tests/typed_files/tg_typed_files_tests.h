@@ -5,5 +5,10 @@
 
 TGTestOutcome TGTypedFilesTestDecodesLocalStateOfAFile(void);
 TGTestOutcome TGTypedFilesTestDecodesFileTypeByName(void);
+TGTestOutcome TGTypedFilesTestFileStateFlattensFullFile(void);
+TGTestOutcome TGTypedFilesTestFileStateFallsBackToExpectedSizeWhenSizeIsZero(void);
+TGTestOutcome TGTypedFilesTestFileStateDefaultsWhenLocalFileIsAbsent(void);
+TGTestOutcome TGTypedFilesTestFileStateOfNilFileIsNil(void);
+TGTestOutcome TGTypedFilesTestFileStateEqualityFollowsFields(void);
 
 #endif
