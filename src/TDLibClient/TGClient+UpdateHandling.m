@@ -85,55 +85,53 @@ static void TGPostForumTopicChange(TGClient *client, int64_t chatId, int32_t top
 					userInfo:info];
 }
 
-static int64_t TGChatActionSenderId(NSDictionary *sender) {
-	if (![sender isKindOfClass:NSDictionary.class])
-		return 0;
-	if (TDMessageSenderKindForTypeName(sender[@"@type"]) == TDMessageSenderKindMessageSenderChat)
-		return [sender[@"chat_id"] longLongValue];
-	return [sender[@"user_id"] longLongValue];
-}
-
-static BOOL TGChatActionSenderIsChat(NSDictionary *sender) {
-	return [sender isKindOfClass:NSDictionary.class] &&
-		TDMessageSenderKindForTypeName(sender[@"@type"]) == TDMessageSenderKindMessageSenderChat;
-}
-
-static int64_t TGChatActionTopicId(NSDictionary *topic) {
-	if (![topic isKindOfClass:NSDictionary.class])
-		return 0;
-	NSString *type = topic[@"@type"];
-	if (TDMessageTopicKindForTypeName(type) == TDMessageTopicKindMessageTopicForum)
-		return [topic[@"forum_topic_id"] longLongValue];
-	if (TDMessageTopicKindForTypeName(type) == TDMessageTopicKindMessageTopicThread)
-		return [topic[@"message_thread_id"] longLongValue];
-	if (TDMessageTopicKindForTypeName(type) == TDMessageTopicKindMessageTopicDirectMessages)
-		return [topic[@"direct_messages_chat_topic_id"] longLongValue];
-	if (TDMessageTopicKindForTypeName(type) == TDMessageTopicKindMessageTopicSavedMessages)
-		return [topic[@"saved_messages_topic_id"] longLongValue];
+static int64_t TGChatActionSenderId(TDMessageSender *sender) {
+	if (sender.kind == TDMessageSenderKindMessageSenderUser)
+		return ((TDMessageSenderUser *)sender).userId;
+	if (sender.kind == TDMessageSenderKindMessageSenderChat)
+		return ((TDMessageSenderChat *)sender).chatId;
 	return 0;
 }
 
-static NSString *TGChatActionBarePhraseForKind(NSString *kind) {
-	if (TDChatActionKindForTypeName(kind) == TDChatActionKindChatActionTyping)
+static BOOL TGChatActionSenderIsChat(TDMessageSender *sender) {
+	return sender.kind == TDMessageSenderKindMessageSenderChat;
+}
+
+static int64_t TGChatActionTopicId(TDMessageTopic *topic) {
+	if (topic.kind == TDMessageTopicKindMessageTopicForum)
+		return ((TDMessageTopicForum *)topic).forumTopicId;
+	if (topic.kind == TDMessageTopicKindMessageTopicThread)
+		return ((TDMessageTopicThread *)topic).messageThreadId;
+	if (topic.kind == TDMessageTopicKindMessageTopicDirectMessages)
+		return ((TDMessageTopicDirectMessages *)topic).directMessagesChatTopicId;
+	if (topic.kind == TDMessageTopicKindMessageTopicSavedMessages)
+		return ((TDMessageTopicSavedMessages *)topic).savedMessagesTopicId;
+	return 0;
+}
+
+static NSString *TGChatActionBarePhraseForKind(TDChatAction *action) {
+	TDChatActionKind kind = action.kind;
+	if (kind == TDChatActionKindChatActionTyping)
 		return TGChatActionTypingVerb();
-	if (TDChatActionKindForTypeName(kind) == TDChatActionKindChatActionRecordingVoiceNote)
+	if (kind == TDChatActionKindChatActionRecordingVoiceNote)
 		return TGStr_Chat_RecordingAudioVerb();
-	if (TDChatActionKindForTypeName(kind) == TDChatActionKindChatActionRecordingVideoNote ||
-		TDChatActionKindForTypeName(kind) == TDChatActionKindChatActionRecordingVideo)
+	if (kind == TDChatActionKindChatActionRecordingVideoNote ||
+		kind == TDChatActionKindChatActionRecordingVideo)
 		return TGStr_Chat_RecordingVideoVerb();
-	if (TDChatActionKindForTypeName(kind) == TDChatActionKindChatActionUploadingPhoto)
+	if (kind == TDChatActionKindChatActionUploadingPhoto)
 		return TGStr_Chat_UploadingPhotoVerb();
-	if ([kind hasPrefix:@"chatActionUploading"])
+	if (kind == TDChatActionKindChatActionUploadingDocument || kind == TDChatActionKindChatActionUploadingVideo ||
+		kind == TDChatActionKindChatActionUploadingVideoNote || kind == TDChatActionKindChatActionUploadingVoiceNote)
 		return TGStr_Chat_UploadingFileVerb();
-	if (TDChatActionKindForTypeName(kind) == TDChatActionKindChatActionChoosingSticker)
+	if (kind == TDChatActionKindChatActionChoosingSticker)
 		return TGStr_Chat_ChoosingStickerVerb();
-	if (TDChatActionKindForTypeName(kind) == TDChatActionKindChatActionChoosingLocation)
+	if (kind == TDChatActionKindChatActionChoosingLocation)
 		return TGStr_Chat_ChoosingLocationVerb();
-	if (TDChatActionKindForTypeName(kind) == TDChatActionKindChatActionChoosingContact)
+	if (kind == TDChatActionKindChatActionChoosingContact)
 		return TGStr_Chat_ChoosingContactVerb();
-	if (TDChatActionKindForTypeName(kind) == TDChatActionKindChatActionStartPlayingGame)
+	if (kind == TDChatActionKindChatActionStartPlayingGame)
 		return TGStr_Chat_PlayingGameVerb();
-	if (TDChatActionKindForTypeName(kind) == TDChatActionKindChatActionWatchingAnimations)
+	if (kind == TDChatActionKindChatActionWatchingAnimations)
 		return TGStr_Chat_WatchingAnimationsVerb();
 	return nil;
 }
@@ -694,7 +692,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 							  object:obj];
 			break;
 		case TGUpdateGroupChatAction:
-			[self handleUpdateChatAction:obj];
+			[self handleUpdateChatAction:(TDUpdateChatAction *)typed];
 			break;
 		case TGUpdateGroupAnimatedEmojiMessageClicked: {
 			NSDictionary *sticker = [obj[@"sticker"] isKindOfClass:NSDictionary.class]
@@ -1134,14 +1132,13 @@ static NSInteger TGOptionIntegerValue(TDOptionValue *value) {
 	}
 }
 
-- (void)handleUpdateChatAction:(NSDictionary *)obj {
-	NSString *kind = obj[@"action"][@"@type"];
-	NSString *phrase = TGChatActionBarePhraseForKind(kind);
+- (void)handleUpdateChatAction:(TDUpdateChatAction *)update {
+	NSString *phrase = TGChatActionBarePhraseForKind(update.action);
 
-	int64_t actingChat = [obj[@"chat_id"] longLongValue];
-	int64_t topicId = TGChatActionTopicId(obj[@"topic_id"]);
-	int64_t senderId = TGChatActionSenderId(obj[@"sender_id"]);
-	BOOL senderIsChat = TGChatActionSenderIsChat(obj[@"sender_id"]);
+	int64_t actingChat = update.chatId;
+	int64_t topicId = TGChatActionTopicId(update.topicId);
+	int64_t senderId = TGChatActionSenderId(update.senderId);
+	BOOL senderIsChat = TGChatActionSenderIsChat(update.senderId);
 	NSNumber *chatKey = @(actingChat);
 	NSNumber *topicKey = @(topicId);
 	NSNumber *senderKey = @(senderId);
