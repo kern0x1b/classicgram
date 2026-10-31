@@ -15,7 +15,8 @@
 #import "TGAlertView.h"
 #import "TGActionSheet.h"
 #import "TGBusinessMessageViewController.h"
-#import "TGBusinessLocationViewController.h"
+#import "TGBusinessLocationController.h"
+#import "TGBusinessLocationScreenBridge.h"
 #import "TGBusinessOpeningHoursViewController.h"
 #import "TGBusinessChatLinksViewController.h"
 #import "TGBusinessStartPageViewController.h"
@@ -407,7 +408,7 @@ enum {
 				break;
 			}
 			if ([type isEqualToString:@"location"]) {
-				TGBusinessLocationViewController *editor = [[TGBusinessLocationViewController alloc] init];
+				TGBusinessLocationController *editor = [[TGBusinessLocationController alloc] initWithBridge:[[TGBusinessLocationScreenBridge alloc] init]];
 				[self.navigationController pushViewController:editor animated:YES];
 				break;
 			}

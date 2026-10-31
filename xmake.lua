@@ -652,6 +652,10 @@ local function telegram_application(harness)
         import("uigen.generator.copy", {rootdir = os.projectdir()}).copy(os.projectdir(), uigen, "TG")
         target:add("files", path.join(uigen, "*.m"))
         target:add("includedirs", uigen)
+        local uigen_screens = path.join(os.projectdir(), "build", "generated", "uigen_screens")
+        import("uigen.generator.screen", {rootdir = os.projectdir()}).generate_specs(os.projectdir(), uigen_screens, "TG", import("tokens.fidelity", {rootdir = os.projectdir()}).tokens())
+        target:add("files", path.join(uigen_screens, "*.m"))
+        target:add("includedirs", uigen_screens)
     end)
     on_config(function (target)
         if not os.isfile(path.join(os.projectdir(), "src", "Resources", "Config", "tg_config.h")) then
@@ -799,5 +803,6 @@ check("uigen-spec-self-test", {"xmake", "lua", "uigen/tests/spec_selftest.lua"},
 check("uigen-spec-checker-self-test", {"xmake", "lua", "uigen/tests/spec_checker_selftest.lua"}, {"uigen/spec/**.lua", "uigen/tests/**.lua", "uigen/tests/fixtures/**", "uigen/schema/**"})
 check("uigen-styles-self-test", {"xmake", "lua", "uigen/tests/styles_selftest.lua"}, {"uigen/spec/**.lua", "uigen/tests/**.lua", "uigen/tests/fixtures/**"})
 check("uigen-registry-self-test", {"xmake", "lua", "uigen/tests/registry_selftest.lua"}, {"uigen/spec/**.lua", "uigen/generator/**.lua", "uigen/tests/**.lua", "uigen/tests/fixtures/**", "uigen/schema/**"})
+check("uigen-screen-self-test", {"xmake", "lua", "uigen/tests/screen_selftest.lua"}, {"uigen/spec/**.lua", "uigen/generator/**.lua", "uigen/tests/**.lua", "uigen/tests/fixtures/**", "uigen/schema/**"})
 
 includes("tests")

@@ -44,7 +44,7 @@ local fixture = parsed(io.readfile(path.join(ROOT, "uigen", "tests", "fixtures",
 if fixture then
     expect(fixture.root.name == "Screen", "the fixture's root is a Screen")
     expect(#fixture.root.children == 3, "the fixture's root has three sections", tostring(#fixture.root.children))
-    expect(#fixture.imports == 3, "the fixture has three imports")
+    expect(#fixture.imports == 2, "the fixture has two imports")
     expect(fixture.contract.kind == "object", "the fixture's contract is an object literal")
     local field = fixture.root.children[1].children[1]
     local value = field.attributes[1]

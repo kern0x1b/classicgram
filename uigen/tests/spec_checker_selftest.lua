@@ -57,7 +57,7 @@ expect(fixture ~= nil, "the business location fixture is checked", fixture_failu
 if fixture then
     expect(#fixture.errors == 0, "the business location fixture has no errors", table.concat(fixture.errors, "; "))
     expect(fixture.delegates.setAddressText and fixture.delegates.setAddressText.payload == "string", "setAddressText takes a string")
-    expect(fixture.delegates.setPointOn and fixture.delegates.setPointOn.payload == "bool", "setPointOn takes a bool")
+    expect(fixture.delegates.setPointOff and fixture.delegates.setPointOff.payload == "none", "setPointOff takes nothing")
     expect(fixture.delegates.pickedLocation and fixture.delegates.pickedLocation.payload == "object", "pickedLocation takes an object")
     expect(fixture.delegates.clearLocation and fixture.delegates.clearLocation.payload == "none", "clearLocation takes nothing")
     local bridges = {}
@@ -81,7 +81,7 @@ if fixture then
         "loadWithCompletion(): LoadResult<BusinessLocationContent>;",
         "deleteRowShownWithAddressText(addressText: string, hasPoint: boolean): boolean;",
         "setAddressText(payload: string): void;",
-        "setPointOn(payload: boolean): void;",
+        "setPointOff(): void;",
         "pickedLocation(payload: Record<string, unknown>): void;",
         "clearLocation(): void;",
     }) do

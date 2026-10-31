@@ -7,7 +7,7 @@
     "Screen": {
       "children": "elements",
       "required": ["title"],
-      "props": {"title": "text", "rightItem": "object", "leftItem": "object"}
+      "props": {"title": "text", "rightItem": "object", "leftItem": "object", "fidelity": "text", "tableStyle": "enum:grouped|plain"}
     },
     "Section": {
       "children": "elements",
@@ -49,6 +49,7 @@
         "placeholder": "text",
         "maxLength": "number",
         "multiline": "bool",
+        "fill": "bool",
         "onChangeText": "event:string"
       }
     },

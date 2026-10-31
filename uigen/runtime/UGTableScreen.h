@@ -57,7 +57,8 @@ typedef NS_OPTIONS(NSUInteger, UGTableRequestPolicy) {
 	UGTableRequestPolicyNone = 0,
 	UGTableRequestPolicyReload = 1 << 0,
 	UGTableRequestPolicyPop = 1 << 1,
-	UGTableRequestPolicyAlert = 1 << 2
+	UGTableRequestPolicyAlert = 1 << 2,
+	UGTableRequestPolicyToast = 1 << 3
 };
 
 typedef NS_ENUM(NSInteger, UGTableKeyboard) {
