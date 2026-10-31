@@ -515,19 +515,14 @@
 	if (self.animatedEmojiObserverToken)
 		return;
 	__weak typeof(self) weakSelf = self;
-	self.animatedEmojiObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGAnimatedEmojiClickedNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
+	self.animatedEmojiObserverToken = [TGAnimatedEmojiClicked
+		observeOnMainQueue:^(TGAnimatedEmojiClickedPayload *payload) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if ([note.userInfo[TGAnimatedEmojiClickedChatIdKey] longLongValue] != strongSelf.chatId)
+		if (payload.chatId != strongSelf.chatId)
 			return;
-		[strongSelf playAnimatedEmojiSticker:
-				[note.userInfo[TGAnimatedEmojiClickedStickerFileIdKey] longLongValue]
-								   animated:[note.userInfo[TGAnimatedEmojiClickedIsAnimatedKey] boolValue]];
+		[strongSelf playAnimatedEmojiSticker:payload.stickerFileId animated:payload.isAnimated];
 	}];
 }
 

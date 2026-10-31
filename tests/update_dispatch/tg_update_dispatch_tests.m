@@ -5,6 +5,7 @@
 #import "TGDecodeFault.h"
 #import "TGUpdateRoute.h"
 #import "TGClient+MessageContent.h"
+#import "TGNotificationCatalog.h"
 #import "../update_replay/tg_update_replay_harness.h"
 
 static NSArray<NSString *> *TGUpdateDispatchTypeNames(void) {
@@ -201,15 +202,12 @@ TGTestOutcome TGUpdateDispatchAnimatedEmojiWithoutStickerReportsFaultAndPostsNot
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	TGClient *client = TGReplayNewClient();
 	__block NSInteger clicks = 0;
-	id token = [[NSNotificationCenter defaultCenter] addObserverForName:TGAnimatedEmojiClickedNotification
-		object:nil
-		queue:nil
-		usingBlock:^(NSNotification *note) {
-			clicks++;
-		}];
+	id token = [TGAnimatedEmojiClicked observe:^(TGAnimatedEmojiClickedPayload *payload) {
+		clicks++;
+	}];
 	[TGDecodeFault clear];
 	[client handleUpdate:TDFixtureJSON(@"updateAnimatedEmojiMessageClicked", @{})];
-	[[NSNotificationCenter defaultCenter] removeObserver:token];
+	[NSNotificationCenter.defaultCenter removeObserver:token];
 
 	NSArray<TGDecodeFaultRecord *> *faults = [TGDecodeFault recentFaults];
 	TGTestExpectEqualInteger(&outcome, faults.count, 1,
