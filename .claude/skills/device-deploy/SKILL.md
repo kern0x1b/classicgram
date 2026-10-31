@@ -103,6 +103,7 @@ the currently selected tab, or inside the topmost presented modal if one is up.
 | `telegramdev://tab/N` | Switches the tab bar to index N and pops that tab's nav stack to root first. |
 | `telegramdev://hold/X/Y/MS` | Like `touch/` but holds for MS milliseconds (press-and-hold controls, e.g. the mic button). |
 | `telegramdev://type/TEXT` | Types into whichever text field/view is first responder. |
+| `telegramdev://clearpositions` | Removes the account's saved chat scroll positions (`TGChatScrollPositions`) and writes what it removed to `positions.txt` in Caches. A chat with unread messages opens at its first unread message whatever is saved, so this changes only chats with nothing unread. Passcode-locked like the other commands. |
 | `telegramdev://scroll/N` | Sets a scroll view's content offset directly to pixel `N`, clamped to `[-contentInset.top, contentSize.height - bounds.height + contentInset.bottom]`. **This is a raw pixel offset, not a row index**, and the reachable range shifts as more history loads — do not treat two `scroll/N` calls minutes apart as scrolling to the "same" place. |
 | `telegramdev://screenshot` | Writes to the app's own cache dir, in-process — window-only, will not include the status bar. |
 

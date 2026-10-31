@@ -119,6 +119,15 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 	[defaults synchronize];
 }
 
++ (NSDictionary *)forgetStoredScrollPositions {
+	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+	NSString *key = [TGAccountManager defaultsKey:TGChatScrollPositionsKey];
+	NSDictionary *removed = [defaults dictionaryForKey:key] ?: @{};
+	[defaults removeObjectForKey:key];
+	[defaults synchronize];
+	return removed;
+}
+
 - (void)resolveOpenAnchor {
 	if (self.unreadOnOpenKnown)
 		return;
