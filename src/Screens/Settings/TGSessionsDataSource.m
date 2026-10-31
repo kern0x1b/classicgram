@@ -378,7 +378,7 @@
 
 - (void)rejectNonLoginQrCode {
 	[self.scanner resumeScanning];
-	UIAlertView *notALoginCode = [[UIAlertView alloc]
+	TGAlertView *notALoginCode = [[TGAlertView alloc]
 			initWithTitle:nil
 				  message:TGStr_AuthSessions_AddDevice_NotALoginCode()
 				 delegate:nil
@@ -420,7 +420,7 @@
 			return;
 		if (error || !session) {
 			[strongSelf.scanner resumeScanning];
-			UIAlertView *stale = [[UIAlertView alloc]
+			TGAlertView *stale = [[TGAlertView alloc]
 					initWithTitle:nil
 						  message:TGStr_AuthSessions_AddDevice_InvalidQRCode()
 						 delegate:nil

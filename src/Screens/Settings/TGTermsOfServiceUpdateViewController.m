@@ -11,11 +11,12 @@
 #import "TGSecurityStepViewController.h"
 #import "TGRichText.h"
 #import "TGWebViewController.h"
+#import "TGAlertView.h"
 
 static const NSInteger kDeclineConfirmAlertTag = 1;
 
 static void TGTermsOfServiceComplain(NSString *message) {
-	UIAlertView *alert = [[UIAlertView alloc]
+	TGAlertView *alert = [[TGAlertView alloc]
 			initWithTitle:nil
 				  message:message
 				 delegate:nil
@@ -99,7 +100,7 @@ static void TGTermsOfServiceComplain(NSString *message) {
 }
 
 - (void)confirmDecline {
-	UIAlertView *alert = [[UIAlertView alloc]
+	TGAlertView *alert = [[TGAlertView alloc]
 			initWithTitle:TGStr_DeleteAccount_ConfirmationAlertDelete()
 				  message:TGStr_DeleteAccount_ConfirmationAlertText()
 				 delegate:self

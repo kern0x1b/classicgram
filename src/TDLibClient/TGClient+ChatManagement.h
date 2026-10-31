@@ -64,15 +64,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)setChat:(int64_t)chatId allHistoryAvailable:(BOOL)available
 	 completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
-- (void)setChat:(int64_t)chatId joinByRequest:(BOOL)joinByRequest
-	 completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
-- (void)setChat:(int64_t)chatId joinToSendMessages:(BOOL)joinToSend
-	 completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
-- (void)setChat:(int64_t)chatId signMessages:(BOOL)sign showSender:(BOOL)showSender
-	 completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
 - (void)setChat:(int64_t)chatId protectedContent:(BOOL)protectedContent
 	 completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 

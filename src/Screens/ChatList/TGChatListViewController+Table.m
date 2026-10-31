@@ -333,7 +333,7 @@
 }
 
 - (void)showNotificationsAlertWithMessage:(NSString *)message {
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:TGStr_Notifications_Title()
 						 message:message
 						delegate:nil

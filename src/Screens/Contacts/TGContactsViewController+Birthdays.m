@@ -43,7 +43,7 @@
 - (void)showBirthdayPickerWithDoneTitle:(NSString *)doneTitle
 								 action:(SEL)action
 							initialDate:(NSDate *)initialDate {
-	UIActionSheet *sheet = [[UIActionSheet alloc]
+	TGActionSheet *sheet = [[TGActionSheet alloc]
 				 initWithTitle:nil
 					  delegate:self
 			 cancelButtonTitle:nil

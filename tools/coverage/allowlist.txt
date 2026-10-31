@@ -317,3 +317,7 @@ pageBlockTable | not implemented
 pageBlockMap | not implemented
 pageBlockButtonRow | not implemented
 pageBlockUnsupported | not implemented
+setChatActiveStoriesList | not implemented: stories
+setReactionNotificationSettings | not implemented: notifications
+toggleSupergroupJoinToSendMessages | not implemented: groups
+toggleSupergroupJoinByRequest | not implemented: groups

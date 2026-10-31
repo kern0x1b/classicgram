@@ -246,7 +246,7 @@
 
 - (void)confirmShareMyPhoneNumber {
 	NSString *name = TGProfileText(self.name) ?: @"";
-	UIAlertView *confirm = [UIAlertView alloc];
+	TGAlertView *confirm = [TGAlertView alloc];
 	confirm = [confirm initWithTitle:TGStr_Conversation_ShareMyPhoneNumber()
 							 message:TGStr_Conversation_ShareMyPhoneNumberConfirmation(name)
 							delegate:self
@@ -310,7 +310,7 @@
 		return;
 	}
 	NSString *message = TGStr_LeaveGroup_Text(name);
-	UIAlertView *confirm = [UIAlertView alloc];
+	TGAlertView *confirm = [TGAlertView alloc];
 	confirm = [confirm initWithTitle:TGStr_Group_LeaveGroup()
 							 message:message
 							delegate:self
@@ -350,7 +350,7 @@
 		int64_t targetChatId = [[chatIds firstObject] longLongValue];
 		NSString *phone = weakSelf.phoneNumber;
 		if (!phone.length) {
-			UIAlertView *alert = [UIAlertView alloc];
+			TGAlertView *alert = [TGAlertView alloc];
 			alert = [alert initWithTitle:TGStr_Profile_ShareContactButton()
 								 message:TGStr_Contacts_CannotShareWithoutPhoneNumber()
 								delegate:nil
@@ -408,7 +408,7 @@
 			return;
 		NSString *state = error == nil ? info[@"state"] : nil;
 		if (![state isEqualToString:@"ready"]) {
-			[[[UIAlertView alloc] initWithTitle:nil
+			[[[TGAlertView alloc] initWithTitle:nil
 										message:TGStr_SecretChat_CannotChangeTimerNow()
 									   delegate:nil
 							  cancelButtonTitle:TGStr_Common_OK()
@@ -481,7 +481,7 @@
 	NSString *message = isSecret
 		? TGStr_PeerInfo_ClearConfirmationSecret()
 		: TGStr_PeerInfo_ClearConfirmationGroup();
-	UIAlertView *confirm = [UIAlertView alloc];
+	TGAlertView *confirm = [TGAlertView alloc];
 	confirm = [confirm initWithTitle:TGStr_DialogList_ClearHistoryConfirmation()
 							 message:message
 							delegate:self
@@ -516,7 +516,7 @@
 
 - (void)confirmUnblockUser {
 	NSString *name = TGProfileText(self.name) ?: @"";
-	UIAlertView *confirm = [UIAlertView alloc];
+	TGAlertView *confirm = [TGAlertView alloc];
 	confirm = [confirm initWithTitle:nil
 							 message:TGStr_UserInfo_UnblockConfirmation(name)
 							delegate:self
@@ -771,7 +771,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[[[UIAlertView alloc] initWithTitle:nil
+			[[[TGAlertView alloc] initWithTitle:nil
 										message:TGStr_SecretChat_TimerCouldNotBeChanged()
 									   delegate:nil
 							  cancelButtonTitle:TGStr_Common_OK()

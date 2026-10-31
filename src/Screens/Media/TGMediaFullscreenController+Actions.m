@@ -13,6 +13,7 @@
 #import "TGActionSheet.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "UIImage+WebP.h"
+#import "TGAlertView.h"
 
 @implementation TGMediaFullscreenController (Actions)
 
@@ -23,7 +24,7 @@
 }
 
 - (void)showMessage:(NSString *)message {
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:@""
 						 message:message
 						delegate:nil

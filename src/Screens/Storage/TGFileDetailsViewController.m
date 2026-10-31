@@ -10,6 +10,7 @@
 #import "TGStrings.h"
 #import "TGChatViewController.h"
 #import "TGTableRow.h"
+#import "TGAlertView.h"
 
 static const long long TGMediaExportChunk = 256 * 1024;
 static const long long TGMediaExportLimit = 12 * 1024 * 1024;
@@ -50,7 +51,7 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 }
 
 - (void)showAlert:(NSString *)message {
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:@""
 						 message:message
 						delegate:nil

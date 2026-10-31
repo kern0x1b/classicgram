@@ -107,10 +107,6 @@ extern NSString *const TGReactionCustomEmojiResolvedNotification;
 						limit:(NSInteger)limit
 				   completion:(void (^ _Nullable)(NSArray *messageIds))completion;
 
-- (void)markReactionsReadInChat:(int64_t)chatId;
-
-- (void)markReactionsReadInChat:(int64_t)chatId forumTopicId:(int64_t)topicId;
-
 #pragma mark - moderation
 
 - (void)reactionPermissionsForMessage:(int64_t)messageId

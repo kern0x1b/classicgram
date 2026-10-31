@@ -179,7 +179,7 @@
 	NSString *confirmTitle = requiresApproval
 		? TGStr_MemberRequests_RequestToJoin()
 		: TGStr_Channel_JoinChannel();
-	UIAlertView *ask = [UIAlertView alloc];
+	TGAlertView *ask = [TGAlertView alloc];
 	ask = [ask initWithTitle:chatTitle
 					 message:message
 					delegate:self

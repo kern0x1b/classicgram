@@ -204,7 +204,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[[[UIAlertView alloc] initWithTitle:nil
+			[[[TGAlertView alloc] initWithTitle:nil
 										message:TGStr_Login_UnknownError()
 									   delegate:nil
 							  cancelButtonTitle:TGStr_Common_OK()
@@ -245,7 +245,7 @@
 		strongSelf.saving = NO;
 		if (error) {
 			[strongSelf refreshScreen];
-			[[[UIAlertView alloc] initWithTitle:nil
+			[[[TGAlertView alloc] initWithTitle:nil
 										message:TGStr_Login_UnknownError()
 									   delegate:nil
 							  cancelButtonTitle:TGStr_Common_OK()

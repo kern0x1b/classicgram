@@ -26,20 +26,8 @@ static NSString *TGPremiumShortDate(NSTimeInterval seconds) {
 
 NSString *const TGSpeechRecognitionTrialDidChangeNotification = @"TGSpeechRecognitionTrialDidChangeNotification";
 
-static NSDictionary *TGPremiumDict(id value) {
-	return [value isKindOfClass:[NSDictionary class]] ? value : nil;
-}
-
 static NSNumber *TGPremiumNumber(id value) {
 	return [value isKindOfClass:[NSNumber class]] ? value : [NSNumber numberWithInt:0];
-}
-
-static NSNumber *TGPremiumInt64(id value) {
-	if ([value isKindOfClass:[NSNumber class]])
-		return value;
-	if ([value isKindOfClass:[NSString class]])
-		return [NSNumber numberWithLongLong:[value longLongValue]];
-	return [NSNumber numberWithInt:0];
 }
 
 static NSArray *TGPremiumDisplayLimitTypes(void) {

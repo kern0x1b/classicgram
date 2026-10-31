@@ -8,6 +8,7 @@
 #import "TGClient+ChatManagement.h"
 #import "TGSnackbar.h"
 #import "TGTableRow.h"
+#import "TGAlertView.h"
 
 @interface TGOldChannelsViewController () <UIAlertViewDelegate, TGOldChannelsScreenSource>
 @property (nonatomic, strong) NSMutableSet *chosen;
@@ -128,7 +129,7 @@
 - (void)leaveChosen {
 	if (self.leaving || !self.chosen.count)
 		return;
-	UIAlertView *confirm = [UIAlertView alloc];
+	TGAlertView *confirm = [TGAlertView alloc];
 	confirm = [confirm initWithTitle:[self leaveButtonTitle]
 							 message:nil
 							delegate:self

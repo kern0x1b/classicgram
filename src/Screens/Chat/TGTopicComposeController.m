@@ -6,27 +6,26 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import <QuartzCore/QuartzCore.h>
+#import "TGImageRender.h"
 
 static UIImage *TGTopicSwatchImage(NSInteger rgb, BOOL selected, CGFloat size) {
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(size, size), NO, 0);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	CGFloat inset = 3.0f;
-	CGRect circle = CGRectMake(inset, inset, size - inset * 2, size - inset * 2);
+	UIImage *image = TGRenderImage(CGSizeMake(size, size), NO, 0, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		CGFloat inset = 3.0f;
+		CGRect circle = CGRectMake(inset, inset, size - inset * 2, size - inset * 2);
 
-	CGContextSetRGBFillColor(ctx,
-		((rgb >> 16) & 0xff) / 255.0f,
-		((rgb >> 8) & 0xff) / 255.0f,
-		(rgb & 0xff) / 255.0f, 1.0f);
-	CGContextFillEllipseInRect(ctx, circle);
+		CGContextSetRGBFillColor(ctx,
+			((rgb >> 16) & 0xff) / 255.0f,
+			((rgb >> 8) & 0xff) / 255.0f,
+			(rgb & 0xff) / 255.0f, 1.0f);
+		CGContextFillEllipseInRect(ctx, circle);
 
-	if (selected) {
-		CGContextSetLineWidth(ctx, 2.0f);
-		CGContextSetRGBStrokeColor(ctx, 0.20f, 0.48f, 0.80f, 1.0f);
-		CGContextStrokeEllipseInRect(ctx, CGRectInset(circle, -2.0f, -2.0f));
-	}
-
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		if (selected) {
+			CGContextSetLineWidth(ctx, 2.0f);
+			CGContextSetRGBStrokeColor(ctx, 0.20f, 0.48f, 0.80f, 1.0f);
+			CGContextStrokeEllipseInRect(ctx, CGRectInset(circle, -2.0f, -2.0f));
+		}
+	});
 	return image;
 }
 

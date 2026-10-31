@@ -46,6 +46,7 @@
 #import "TGChatListHelpers.h"
 #import "TGChatCell.h"
 #import "TGStoriesViewController.h"
+#import "TGImageRender.h"
 
 static NSString *TGAvatarKeyForPoster(NSDictionary *poster);
 
@@ -944,16 +945,15 @@ static UIImage *TGRoundedAvatarImageOfSide(UIImage *source, CGFloat side, CGFloa
 	if (size.width < 1 || size.height < 1)
 		return source;
 	CGRect box = CGRectMake(0, 0, side, side);
-	UIGraphicsBeginImageContextWithOptions(box.size, NO, scale);
-	[[UIBezierPath bezierPathWithRoundedRect:box
-								cornerRadius:kAvatarRadius * side / kAvatar] addClip];
-	CGFloat factor = MAX(side / size.width, side / size.height);
-	CGSize drawn = CGSizeMake(size.width * factor, size.height * factor);
-	[source drawInRect:CGRectMake((side - drawn.width) / 2,
-						   (side - drawn.height) / 2,
-						   drawn.width, drawn.height)];
-	UIImage *rounded = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *rounded = TGRenderImage(box.size, NO, scale, ^{
+		[[UIBezierPath bezierPathWithRoundedRect:box
+									cornerRadius:kAvatarRadius * side / kAvatar] addClip];
+		CGFloat factor = MAX(side / size.width, side / size.height);
+		CGSize drawn = CGSizeMake(size.width * factor, size.height * factor);
+		[source drawInRect:CGRectMake((side - drawn.width) / 2,
+							   (side - drawn.height) / 2,
+							   drawn.width, drawn.height)];
+	});
 	return rounded ?: source;
 }
 

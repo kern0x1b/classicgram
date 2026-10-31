@@ -10,6 +10,7 @@
 #import "TGTableRow.h"
 #import "TGTheme.h"
 #import "TGStrings.h"
+#import "TGAlertView.h"
 
 @interface TGAppLanguageViewController () <TGAppLanguageScreenSource>
 
@@ -176,7 +177,7 @@
 }
 
 - (void)showLanguageUnavailableAlert {
-	UIAlertView *alert = [[UIAlertView alloc] initWithTitle:@""
+	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:@""
 													message:TGStr_Login_UnknownError()
 												   delegate:nil
 										  cancelButtonTitle:TGStr_Common_OK()

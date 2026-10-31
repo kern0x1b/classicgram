@@ -1,4 +1,5 @@
 #import "TGIconsInternal.h"
+#import "TGImageRender.h"
 
 static CGFloat TGAvatarCornerRadius(CGFloat side) {
 	if (fabs(side - 70) < 0.5f)
@@ -37,20 +38,18 @@ static NSUInteger TGImageByteCost(UIImage *image) {
 }
 
 static UIImage *TGGlyphAvatar(CGFloat side, void (^draw)(CGContextRef ctx, CGFloat s)) {
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(side, side), NO, 0);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
+	UIImage *image = TGRenderImage(CGSizeMake(side, side), NO, 0, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
 
-	UIBezierPath *shape = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(0, 0, side, side) cornerRadius:TGAvatarCornerRadius(side)];
-	CGContextSetRGBFillColor(ctx, 0x0f / 255.0f, 0x94 / 255.0f, 0xed / 255.0f, 1.0f);
-	CGContextAddPath(ctx, shape.CGPath);
-	CGContextFillPath(ctx);
+		UIBezierPath *shape = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(0, 0, side, side) cornerRadius:TGAvatarCornerRadius(side)];
+		CGContextSetRGBFillColor(ctx, 0x0f / 255.0f, 0x94 / 255.0f, 0xed / 255.0f, 1.0f);
+		CGContextAddPath(ctx, shape.CGPath);
+		CGContextFillPath(ctx);
 
-	CGContextSetRGBFillColor(ctx, 1, 1, 1, 1);
-	CGContextSetRGBStrokeColor(ctx, 1, 1, 1, 1);
-	draw(ctx, side);
-
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		CGContextSetRGBFillColor(ctx, 1, 1, 1, 1);
+		CGContextSetRGBStrokeColor(ctx, 1, 1, 1, 1);
+		draw(ctx, side);
+	});
 	return image;
 }
 
@@ -163,20 +162,18 @@ static UIImage *TGServiceAvatarPlate(CGFloat size) {
 	if (!source)
 		return nil;
 
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(size, size), NO, 0);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
+	UIImage *image = TGRenderImage(CGSizeMake(size, size), NO, 0, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
 
-	UIBezierPath *shape = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(0, 0, size, size) cornerRadius:TGAvatarCornerRadius(size)];
-	CGContextSaveGState(ctx);
-	CGContextAddPath(ctx, shape.CGPath);
-	CGContextClip(ctx);
-	CGContextSetRGBFillColor(ctx, 0x2f / 255.0f, 0x9e / 255.0f, 0xda / 255.0f, 1.0f);
-	CGContextFillRect(ctx, CGRectMake(0, 0, size, size));
-	[source drawInRect:CGRectMake(0, 0, size, size)];
-	CGContextRestoreGState(ctx);
-
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		UIBezierPath *shape = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(0, 0, size, size) cornerRadius:TGAvatarCornerRadius(size)];
+		CGContextSaveGState(ctx);
+		CGContextAddPath(ctx, shape.CGPath);
+		CGContextClip(ctx);
+		CGContextSetRGBFillColor(ctx, 0x2f / 255.0f, 0x9e / 255.0f, 0xda / 255.0f, 1.0f);
+		CGContextFillRect(ctx, CGRectMake(0, 0, size, size));
+		[source drawInRect:CGRectMake(0, 0, size, size)];
+		CGContextRestoreGState(ctx);
+	});
 	if (image)
 		[TGAvatarCache() setObject:image forKey:cacheKey cost:TGImageByteCost(image)];
 	return image;
@@ -207,28 +204,26 @@ static UIImage *TGServiceAvatarPlate(CGFloat size) {
 	if (cachedAvatar)
 		return cachedAvatar;
 
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(size, size), NO, 0);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
+	UIImage *image = TGRenderImage(CGSizeMake(size, size), NO, 0, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
 
-	UIBezierPath *shape = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(0, 0, size, size) cornerRadius:TGAvatarCornerRadius(size)];
-	CGContextSetRGBFillColor(ctx, ((fill >> 16) & 0xff) / 255.0f,
-		((fill >> 8) & 0xff) / 255.0f,
-		(fill & 0xff) / 255.0f, 1.0f);
-	CGContextAddPath(ctx, shape.CGPath);
-	CGContextFillPath(ctx);
+		UIBezierPath *shape = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(0, 0, size, size) cornerRadius:TGAvatarCornerRadius(size)];
+		CGContextSetRGBFillColor(ctx, ((fill >> 16) & 0xff) / 255.0f,
+			((fill >> 8) & 0xff) / 255.0f,
+			(fill & 0xff) / 255.0f, 1.0f);
+		CGContextAddPath(ctx, shape.CGPath);
+		CGContextFillPath(ctx);
 
-	CGContextSaveGState(ctx);
-	CGContextAddPath(ctx, shape.CGPath);
-	CGContextClip(ctx);
+		CGContextSaveGState(ctx);
+		CGContextAddPath(ctx, shape.CGPath);
+		CGContextClip(ctx);
 
-	if (TGInitialsAreName(initials))
-		TGDrawAvatarInitials(initials, size);
-	else
-		TGDrawAvatarSilhouette(ctx, size, ink[slot]);
-	CGContextRestoreGState(ctx);
-
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		if (TGInitialsAreName(initials))
+			TGDrawAvatarInitials(initials, size);
+		else
+			TGDrawAvatarSilhouette(ctx, size, ink[slot]);
+		CGContextRestoreGState(ctx);
+	});
 	if (image)
 		[TGAvatarCache() setObject:image forKey:cacheKey cost:TGImageByteCost(image)];
 	return image;

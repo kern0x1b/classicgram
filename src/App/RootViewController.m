@@ -26,6 +26,7 @@
 #import "TGTermsOfServiceUpdateViewController.h"
 #import "TGCapabilities.h"
 #import "AppDelegate.h"
+#import "TGAlertView.h"
 
 static const CGFloat kTabBarHeight = 49.0f;
 static const NSInteger kRootServiceNotificationAlertTag = 941;
@@ -712,7 +713,7 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	if (![text isKindOfClass:NSString.class] || !text.length)
 		return;
 	BOOL needsLogOut = payload.needsLogOut;
-	UIAlertView *notice = [UIAlertView alloc];
+	TGAlertView *notice = [TGAlertView alloc];
 	notice = [notice initWithTitle:TGStr_Notification_ServiceNoticeTitle()
 						   message:text
 						  delegate:needsLogOut ? self : nil

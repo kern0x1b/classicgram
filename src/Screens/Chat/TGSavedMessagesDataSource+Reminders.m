@@ -52,7 +52,7 @@
 	if (self.reminders.count == 0)
 		return;
 
-	UIActionSheet *sheet = [[UIActionSheet alloc] initWithTitle:TGStr_ScheduledMessages_RemindersTitle()
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:TGStr_ScheduledMessages_RemindersTitle()
 													   delegate:self
 											  cancelButtonTitle:nil
 										 destructiveButtonTitle:nil

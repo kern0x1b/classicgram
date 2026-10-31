@@ -19,6 +19,7 @@
 #import "TGSnackbar.h"
 #import "TGSettingsService.h"
 #import "TGFrozenAccountViewController.h"
+#import "TGAlertView.h"
 
 static const CGFloat kChatActionBarHeight = 40.0f;
 
@@ -249,7 +250,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	NSString *reportMessage = self.group
 		? TGStr_Conversation_ReportSpamGroupConfirmation()
 		: TGStr_Conversation_ReportSpamConfirmation();
-	UIAlertView *confirmAlloc = [UIAlertView alloc];
+	TGAlertView *confirmAlloc = [TGAlertView alloc];
 	UIAlertView *confirm = [confirmAlloc initWithTitle:TGStr_Conversation_ReportSpam()
 											   message:reportMessage
 											  delegate:self
@@ -284,7 +285,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 }
 
 - (void)actionBarBlockUser {
-	UIActionSheet *sheetAlloc = [UIActionSheet alloc];
+	TGActionSheet *sheetAlloc = [TGActionSheet alloc];
 	UIActionSheet *sheet = [sheetAlloc initWithTitle:
 			TGStr_UserInfo_BlockConfirmation(self.chatTitle ?: TGStr_GroupMembers_FallbackName())
 											delegate:self
@@ -363,7 +364,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 
 - (void)actionBarSharePhoneNumber {
 	NSString *shareMessage = TGStr_Conversation_ShareMyPhoneNumberConfirmation(self.chatTitle ?: @"this user");
-	UIAlertView *confirmAlloc = [UIAlertView alloc];
+	TGAlertView *confirmAlloc = [TGAlertView alloc];
 	UIAlertView *confirm = [confirmAlloc initWithTitle:TGStr_Conversation_ShareMyPhoneNumber()
 											   message:shareMessage
 											  delegate:self

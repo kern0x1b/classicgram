@@ -141,7 +141,7 @@ const NSInteger kModerationConfirmSheetTag = 131;
 		[titles addObject:TGStr_Attachment_Gift()];
 	[titles addObject:TGStr_Common_More()];
 
-	UIActionSheet *bareSheet = [UIActionSheet alloc];
+	TGActionSheet *bareSheet = [TGActionSheet alloc];
 	UIActionSheet *sheet = [bareSheet initWithTitle:nil
 										   delegate:self
 								  cancelButtonTitle:nil
@@ -476,7 +476,7 @@ const NSInteger kModerationConfirmSheetTag = 131;
 	if (self.chatIsWithBot || self.groupBotCommandGroups.count)
 		[titles addObject:TGStr_Attachment_Bot()];
 
-	UIActionSheet *bareSheet = [UIActionSheet alloc];
+	TGActionSheet *bareSheet = [TGActionSheet alloc];
 	UIActionSheet *sheet = [bareSheet initWithTitle:nil
 										   delegate:self
 								  cancelButtonTitle:nil

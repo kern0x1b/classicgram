@@ -19,6 +19,7 @@
 #import "TGProfileViewController.h"
 #import "TGProfileBoostsController.h"
 #import "TGClient+Translation.h"
+#import "TGAlertView.h"
 
 const NSInteger kAppLanguagePackAlertTag = 124;
 const NSInteger kAppJoinLinkAlertTag = 125;
@@ -168,7 +169,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 	NSString *confirmTitle = requiresApproval
 		? TGStr_MemberRequests_RequestToJoin()
 		: TGStr_Channel_JoinChannel();
-	UIAlertView *ask = [UIAlertView alloc];
+	TGAlertView *ask = [TGAlertView alloc];
 	ask = [ask initWithTitle:chatTitle
 					 message:message
 					delegate:self
@@ -188,7 +189,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 
 - (void)showJoinLinkAlertTitle:(NSString *)title message:(NSString *)message {
 	dispatch_async(dispatch_get_main_queue(), ^{
-		UIAlertView *alert = [UIAlertView alloc];
+		TGAlertView *alert = [TGAlertView alloc];
 		alert = [alert initWithTitle:(title ?: @"")
 							 message:(message ?: @"")
 							delegate:nil
@@ -399,7 +400,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 				name = TGStr_Settings_AppLanguage();
 			}
 			innerSelf.pendingLanguagePackId = packId;
-			UIAlertView *ask = [UIAlertView alloc];
+			TGAlertView *ask = [TGAlertView alloc];
 			ask = [ask initWithTitle:name
 							 message:TGStr_ApplyLanguage_ChangeLanguageOfficialText(name)
 							delegate:innerSelf

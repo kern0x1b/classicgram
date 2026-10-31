@@ -65,6 +65,7 @@
 #import "TGRemoteImageView.h"
 #import <QuartzCore/QuartzCore.h>
 #import <CoreText/CoreText.h>
+#import "TGImageRender.h"
 #include <stdio.h>
 #include <sys/sysctl.h>
 #include <mach/mach.h>
@@ -337,10 +338,9 @@ static void TGCaptureFrame(NSString *name) {
 	if (!window)
 		return;
 	CGFloat scale = [UIScreen mainScreen].scale;
-	UIGraphicsBeginImageContextWithOptions(window.bounds.size, YES, scale);
-	[window.layer renderInContext:UIGraphicsGetCurrentContext()];
-	UIImage *shot = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *shot = TGRenderImage(window.bounds.size, YES, scale, ^{
+		[window.layer renderInContext:UIGraphicsGetCurrentContext()];
+	});
 	NSString *cache = [NSSearchPathForDirectoriesInDomains(
 		NSCachesDirectory, NSUserDomainMask, YES) objectAtIndex:0];
 	[UIImagePNGRepresentation(shot)
@@ -1021,7 +1021,7 @@ static void TGWatchForIncomingCalls(void) {
 		}
 		strongSelf.pendingBotStartLink = link;
 		NSString *askTitle = [NSString stringWithFormat:@"@%@", username];
-		UIAlertView *ask = [UIAlertView alloc];
+		TGAlertView *ask = [TGAlertView alloc];
 		ask = [ask initWithTitle:askTitle
 						 message:TGStr_Chat_StartAChatWithThisBot()
 						delegate:strongSelf
@@ -1490,7 +1490,7 @@ static void TGWatchForIncomingCalls(void) {
 }
 
 - (void)showMessage:(NSString *)msg {
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:@""
 						 message:msg
 						delegate:nil

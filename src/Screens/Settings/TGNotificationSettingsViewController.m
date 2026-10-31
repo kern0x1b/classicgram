@@ -21,6 +21,7 @@
 #import "TGTableRow.h"
 #import "RootViewController.h"
 #import "TGAccountManager.h"
+#import "TGAlertView.h"
 
 static NSString *const TGSettingsContactRegisteredOption =
 	@"disable_contact_registered_notifications";
@@ -516,7 +517,7 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 }
 
 - (void)confirmResetAllNotifications {
-	UIAlertView *confirm = [[UIAlertView alloc]
+	TGAlertView *confirm = [[TGAlertView alloc]
 			initWithTitle:TGStr_Notifications_ResetAllNotifications()
 				  message:TGStr_Notifications_ResetAllNotificationsText()
 				 delegate:self

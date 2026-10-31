@@ -2,6 +2,7 @@
 #import "TGTextFieldStyle.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
+#import "TGImageRender.h"
 
 const CGFloat TGNewContactHeaderHeight = 112.0f;
 
@@ -36,12 +37,11 @@ static UIImage *TGNewContactStretchedImage(NSString *name) {
 }
 
 static UIImage *TGNewContactPlaceholderImage(CGFloat side, UIColor *colour) {
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(side, side), NO, 0.0f);
-	UIBezierPath *path = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(0, 0, side, side) cornerRadius:4.0f];
-	[colour setFill];
-	[path fill];
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *image = TGRenderImage(CGSizeMake(side, side), NO, 0.0f, ^{
+		UIBezierPath *path = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(0, 0, side, side) cornerRadius:4.0f];
+		[colour setFill];
+		[path fill];
+	});
 	return image;
 }
 

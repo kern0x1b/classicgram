@@ -16,6 +16,7 @@
 #import "TGStrings.h"
 #import "TGDevice.h"
 #import "TGByteFormat.h"
+#import "TGAlertView.h"
 
 typedef enum {
 	TGStorageActionKinds = 0,
@@ -363,7 +364,7 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 	[self refreshScreenIfAttached];
 
 	NSString *message = TGStorageClearResultText(freed, error);
-	UIAlertView *alert = [[UIAlertView alloc]
+	TGAlertView *alert = [[TGAlertView alloc]
 			initWithTitle:TGStr_Cache_Title()
 				  message:message
 				 delegate:nil
@@ -431,7 +432,7 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 		strongSelf.clearingDrafts = NO;
 		[strongSelf refreshScreenIfAttached];
 
-		UIAlertView *alert = [[UIAlertView alloc]
+		TGAlertView *alert = [[TGAlertView alloc]
 				initWithTitle:TGStr_Cache_Title()
 					  message:error
 						  ? TGStr_Toast_CouldNotClearDrafts()
@@ -446,7 +447,7 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 - (void)presentConfirmationWithTitle:(NSString *)title {
 	self.pendingTitle = title.length ? title : TGStr_WebSearch_RecentSectionClear();
 
-	UIActionSheet *sheet = [[UIActionSheet alloc]
+	TGActionSheet *sheet = [[TGActionSheet alloc]
 				 initWithTitle:nil
 					  delegate:self
 			 cancelButtonTitle:nil
@@ -467,7 +468,7 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 - (void)presentPolicySheetForRow:(NSInteger)row {
 	NSString *sheetTitle = row == 0 ? TGStr_Cache_KeepMedia()
 									: TGStr_Cache_MaximumCacheSize();
-	UIActionSheet *sheet = [[UIActionSheet alloc]
+	TGActionSheet *sheet = [[TGActionSheet alloc]
 				 initWithTitle:sheetTitle
 					  delegate:self
 			 cancelButtonTitle:nil

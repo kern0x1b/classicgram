@@ -885,7 +885,7 @@
 	NSString *hint = [self.statusInfo hiddenHint];
 	if (!hint.length)
 		return;
-	[[[UIAlertView alloc] initWithTitle:nil message:hint delegate:nil
+	[[[TGAlertView alloc] initWithTitle:nil message:hint delegate:nil
 					  cancelButtonTitle:TGStr_Common_OK()
 					  otherButtonTitles:nil] show];
 }
@@ -1014,7 +1014,7 @@
 		if (!canSend && ![blockReason isEqualToString:@"deleted"]) {
 			NSString *restrictedName = name.length ? name : TGStr_Attachment_Contact();
 			NSString *message = TGStr_Chat_ToastMessagingRestrictedToPremium_Text(restrictedName);
-			UIAlertView *refused = [[UIAlertView alloc]
+			TGAlertView *refused = [[TGAlertView alloc]
 					initWithTitle:nil
 						  message:message
 						 delegate:nil

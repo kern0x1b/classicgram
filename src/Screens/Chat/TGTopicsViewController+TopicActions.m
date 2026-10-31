@@ -5,6 +5,7 @@
 #import "TGClient.h"
 #import "TGClient+Forums.h"
 #import "TGClient+Notifications.h"
+#import "TGAlertView.h"
 
 @implementation TGTopicsViewController (TopicActions)
 
@@ -13,7 +14,7 @@
 }
 
 - (void)showError:(NSString *)message {
-	[[[UIAlertView alloc] initWithTitle:nil message:message delegate:nil
+	[[[TGAlertView alloc] initWithTitle:nil message:message delegate:nil
 					  cancelButtonTitle:TGStr_Common_OK()
 					  otherButtonTitles:nil] show];
 }
@@ -292,7 +293,7 @@
 	if (!name.length)
 		name = TGStr_Topics_FallbackName();
 	NSString *question = TGStr_ChatList_DeleteTopicConfirmationText(name);
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:TGStr_ChatList_DeleteTopicConfirmationAction()
 						 message:question
 						delegate:self
