@@ -4,6 +4,7 @@
 @class TDAuthorizationState;
 @class TDUpdate;
 @class TDUpdateChatFolders;
+@class TDUpdateConnectionState;
 @class TDUpdateSupergroupFullInfo;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -27,7 +28,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)handleUpdateDeleteMessages:(NSDictionary *)obj;
 - (void)handleUpdatePoll:(NSDictionary *)obj;
 - (void)handleUpdateDownloads:(NSDictionary *)obj;
-- (void)handleUpdateConnectionState:(NSDictionary *)obj;
+- (void)handleUpdateConnectionState:(TDUpdateConnectionState *)update;
 - (NSDictionary *)knownStateOfFile:(long long)fileId;
 - (void)rememberStateOfFileObject:(NSDictionary *)file notify:(BOOL)notify;
 - (void)handleUpdateFile:(NSDictionary *)obj;

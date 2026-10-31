@@ -656,7 +656,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupConnectionState:
-			[self handleUpdateConnectionState:obj];
+			[self handleUpdateConnectionState:(TDUpdateConnectionState *)typed];
 			break;
 		case TGUpdateGroupCallSignalingData: {
 			int32_t callId = [obj[@"call_id"] intValue];
@@ -1021,12 +1021,12 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 	}
 }
 
-- (void)handleUpdateConnectionState:(NSDictionary *)obj {
-	NSString *st = obj[@"state"][@"@type"];
-	NSLog(@"TGClient: connection %@", st);
+- (void)handleUpdateConnectionState:(TDUpdateConnectionState *)update {
+	TDConnectionState *connection = update.state;
+	NSLog(@"TGClient: connection %@", NSStringFromClass(connection.class));
 
 	TGConnectionState state = TGConnectionStateUnknown;
-	switch (TDConnectionStateKindForTypeName(st)) {
+	switch (connection.kind) {
 		case TDConnectionStateKindConnectionStateWaitingForNetwork: {
 			state = TGConnectionStateWaitingForNetwork;
 			break;
@@ -1047,8 +1047,9 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			state = TGConnectionStateReady;
 			break;
 		}
-		default:
-			break;
+		case TDConnectionStateKindUnknown:
+			[TGDecodeFault reportTypeName:@"TDConnectionState" source:TGDecodeSourceUpdate reason:@"updateConnectionState has no known state"];
+			return;
 	}
 
 	self.connectionState = state;
@@ -1336,7 +1337,12 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 	TGAuthState s = TGAuthStateUnknown;
 
 	switch (state.kind) {
-		default:
+		case TDAuthorizationStateKindUnknown:
+			[TGDecodeFault reportTypeName:@"TDAuthorizationState" source:TGDecodeSourceUpdate reason:@"authorization state has no known kind"];
+			return;
+		case TDAuthorizationStateKindAuthorizationStateClosing:
+		case TDAuthorizationStateKindAuthorizationStateWaitOtherDeviceConfirmation:
+			// The app does not sign in from another device and shows nothing for a closing client: no state change.
 			return;
 		case TDAuthorizationStateKindAuthorizationStateWaitTdlibParameters:
 			[self sendTdlibParameters];
