@@ -11,45 +11,40 @@
 #import <QuartzCore/QuartzCore.h>
 #import "TGHexColour.h"
 #import "TDError.h"
+#import "TGImageRender.h"
 
 static const NSInteger kWallpaperGradientTopSheetTag = 8301;
 static const NSInteger kWallpaperGradientBottomSheetTag = 8302;
 
 static UIImage *TGWallpaperGradientSwatch(NSInteger topColor, NSInteger bottomColor, CGSize size, CGFloat cornerRadius) {
-	UIGraphicsBeginImageContextWithOptions(size, NO, 0.0f);
-	CGContextRef context = UIGraphicsGetCurrentContext();
-	if (!context) {
-		UIGraphicsEndImageContext();
-		return nil;
-	}
-	UIBezierPath *clip = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(0, 0, size.width, size.height)
-													 cornerRadius:cornerRadius];
-	[clip addClip];
-	NSArray *colours = @[ (id)TGColourFromHex((unsigned int)topColor).CGColor,
-		(id)TGColourFromHex((unsigned int)bottomColor).CGColor ];
-	CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
-	CGGradientRef gradient = CGGradientCreateWithColors(space, (__bridge CFArrayRef)colours, NULL);
-	if (gradient) {
-		CGContextDrawLinearGradient(context, gradient, CGPointZero, CGPointMake(0, size.height), 0);
-		CGGradientRelease(gradient);
-	}
-	CGColorSpaceRelease(space);
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *image = TGRenderImage(size, NO, 0.0f, ^{
+		CGContextRef context = UIGraphicsGetCurrentContext();
+		UIBezierPath *clip = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(0, 0, size.width, size.height)
+														 cornerRadius:cornerRadius];
+		[clip addClip];
+		NSArray *colours = @[ (id)TGColourFromHex((unsigned int)topColor).CGColor,
+			(id)TGColourFromHex((unsigned int)bottomColor).CGColor ];
+		CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+		CGGradientRef gradient = CGGradientCreateWithColors(space, (__bridge CFArrayRef)colours, NULL);
+		if (gradient) {
+			CGContextDrawLinearGradient(context, gradient, CGPointZero, CGPointMake(0, size.height), 0);
+			CGGradientRelease(gradient);
+		}
+		CGColorSpaceRelease(space);
+	});
 	return image;
 }
 
 static UIImage *TGWallpaperGradientSwatchCircle(NSInteger colour, CGFloat diameter) {
 	CGRect rect = CGRectMake(0, 0, diameter, diameter);
-	UIGraphicsBeginImageContextWithOptions(rect.size, NO, 0.0f);
-	UIBezierPath *path = [UIBezierPath bezierPathWithOvalInRect:CGRectInset(rect, 1, 1)];
-	[TGColourFromHex((unsigned int)colour) setFill];
-	[path fill];
-	path.lineWidth = 2.0f;
-	[[UIColor colorWithWhite:1.0f alpha:0.85f] setStroke];
-	[path stroke];
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *image = TGRenderImage(rect.size, NO, 0.0f, ^{
+		UIBezierPath *path = [UIBezierPath bezierPathWithOvalInRect:CGRectInset(rect, 1, 1)];
+		[TGColourFromHex((unsigned int)colour) setFill];
+		[path fill];
+		path.lineWidth = 2.0f;
+		[[UIColor colorWithWhite:1.0f alpha:0.85f] setStroke];
+		[path stroke];
+	});
 	return image;
 }
 

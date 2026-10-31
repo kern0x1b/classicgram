@@ -14,6 +14,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGHexColour.h"
+#import "TGImageRender.h"
 
 @implementation TGChatViewController (Wallpaper)
 
@@ -142,28 +143,23 @@
 	UIColor *bottomColour = TGColourFromHex((unsigned int)bottom);
 	CGFloat rotation = rotationValue;
 
-	UIGraphicsBeginImageContextWithOptions(size, YES, 1.0f);
-	CGContextRef context = UIGraphicsGetCurrentContext();
-	if (!context) {
-		UIGraphicsEndImageContext();
-		return nil;
-	}
-	CGFloat locations[2] = {0.0f, 1.0f};
-	NSArray *colours = @[ (id)topColour.CGColor, (id)bottomColour.CGColor ];
-	CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
-	CGGradientRef gradient = CGGradientCreateWithColors(space, (__bridge CFArrayRef)colours, locations);
-	if (gradient) {
-		CGPoint startPoint, endPoint;
-		TGWallpaperGradientPoints(rotation, size, &startPoint, &endPoint);
-		CGContextDrawLinearGradient(context, gradient, startPoint, endPoint, 0);
-		CGGradientRelease(gradient);
-	} else {
-		CGContextSetFillColorWithColor(context, topColour.CGColor);
-		CGContextFillRect(context, CGRectMake(0, 0, size.width, size.height));
-	}
-	CGColorSpaceRelease(space);
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *image = TGRenderImage(size, YES, 1.0f, ^{
+		CGContextRef context = UIGraphicsGetCurrentContext();
+		CGFloat locations[2] = {0.0f, 1.0f};
+		NSArray *colours = @[ (id)topColour.CGColor, (id)bottomColour.CGColor ];
+		CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+		CGGradientRef gradient = CGGradientCreateWithColors(space, (__bridge CFArrayRef)colours, locations);
+		if (gradient) {
+			CGPoint startPoint, endPoint;
+			TGWallpaperGradientPoints(rotation, size, &startPoint, &endPoint);
+			CGContextDrawLinearGradient(context, gradient, startPoint, endPoint, 0);
+			CGGradientRelease(gradient);
+		} else {
+			CGContextSetFillColorWithColor(context, topColour.CGColor);
+			CGContextFillRect(context, CGRectMake(0, 0, size.width, size.height));
+		}
+		CGColorSpaceRelease(space);
+	});
 	return image;
 }
 

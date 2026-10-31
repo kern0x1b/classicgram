@@ -14,6 +14,7 @@
 #import "TGTableRow.h"
 #import "TGTableFingerprintData.h"
 #import "TGAlertView.h"
+#import "TGImageRender.h"
 
 static const NSInteger kSecretChatFingerprintRowHeight = 210;
 
@@ -22,16 +23,15 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 		return nil;
 	static const int palette[4] = {0xffffff, 0xd5e6f3, 0x2d5775, 0x2f99c9};
 	CGFloat side = 8.0f;
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(side * 12, side * 12), YES, 0.0f);
-	CGContextRef context = UIGraphicsGetCurrentContext();
-	for (NSInteger i = 0; i < 144; i++) {
-		id value = cells[(NSUInteger)i];
-		NSInteger index = [value isKindOfClass:NSNumber.class] ? ([value intValue] & 3) : 0;
-		CGContextSetFillColorWithColor(context, TGColourFromHex(palette[index]).CGColor);
-		CGContextFillRect(context, CGRectMake((i % 12) * side, (i / 12) * side, side, side));
-	}
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *image = TGRenderImage(CGSizeMake(side * 12, side * 12), YES, 0.0f, ^{
+		CGContextRef context = UIGraphicsGetCurrentContext();
+		for (NSInteger i = 0; i < 144; i++) {
+			id value = cells[(NSUInteger)i];
+			NSInteger index = [value isKindOfClass:NSNumber.class] ? ([value intValue] & 3) : 0;
+			CGContextSetFillColorWithColor(context, TGColourFromHex(palette[index]).CGColor);
+			CGContextFillRect(context, CGRectMake((i % 12) * side, (i / 12) * side, side, side));
+		}
+	});
 	return image;
 }
 

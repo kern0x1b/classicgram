@@ -25,6 +25,7 @@
 #import "TGClient+Storage.h"
 #import "TGMessageRowCell.h"
 #import "TGAutosaveDecision.h"
+#import "TGImageRender.h"
 
 @implementation TGChatViewController (Selection)
 
@@ -651,32 +652,30 @@
 
 - (UIImage *)selectionGlyphChecked:(BOOL)checked {
 	CGSize size = CGSizeMake(26, 26);
-	UIGraphicsBeginImageContextWithOptions(size, NO, 0);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	CGRect ring = CGRectMake(1.5f, 1.5f, size.width - 3, size.height - 3);
+	UIImage *glyph = TGRenderImage(size, NO, 0, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		CGRect ring = CGRectMake(1.5f, 1.5f, size.width - 3, size.height - 3);
 
-	if (checked) {
-		CGContextSetFillColorWithColor(ctx, [[TGTheme shared] accentColour].CGColor);
-		CGContextFillEllipseInRect(ctx, ring);
-		CGContextSetStrokeColorWithColor(ctx, [UIColor whiteColor].CGColor);
-		CGContextSetLineWidth(ctx, 2.0f);
-		CGContextSetLineCap(ctx, kCGLineCapRound);
-		CGContextMoveToPoint(ctx, 7.5f, 13.5f);
-		CGContextAddLineToPoint(ctx, 11.5f, 17.5f);
-		CGContextAddLineToPoint(ctx, 18.5f, 9.0f);
-		CGContextStrokePath(ctx);
-	} else {
-		CGContextSetFillColorWithColor(ctx,
-			[UIColor colorWithWhite:1.0f alpha:0.85f].CGColor);
-		CGContextFillEllipseInRect(ctx, ring);
-		CGContextSetStrokeColorWithColor(ctx,
-			[UIColor colorWithWhite:0.62f alpha:1.0f].CGColor);
-		CGContextSetLineWidth(ctx, 1.0f);
-		CGContextStrokeEllipseInRect(ctx, ring);
-	}
-
-	UIImage *glyph = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		if (checked) {
+			CGContextSetFillColorWithColor(ctx, [[TGTheme shared] accentColour].CGColor);
+			CGContextFillEllipseInRect(ctx, ring);
+			CGContextSetStrokeColorWithColor(ctx, [UIColor whiteColor].CGColor);
+			CGContextSetLineWidth(ctx, 2.0f);
+			CGContextSetLineCap(ctx, kCGLineCapRound);
+			CGContextMoveToPoint(ctx, 7.5f, 13.5f);
+			CGContextAddLineToPoint(ctx, 11.5f, 17.5f);
+			CGContextAddLineToPoint(ctx, 18.5f, 9.0f);
+			CGContextStrokePath(ctx);
+		} else {
+			CGContextSetFillColorWithColor(ctx,
+				[UIColor colorWithWhite:1.0f alpha:0.85f].CGColor);
+			CGContextFillEllipseInRect(ctx, ring);
+			CGContextSetStrokeColorWithColor(ctx,
+				[UIColor colorWithWhite:0.62f alpha:1.0f].CGColor);
+			CGContextSetLineWidth(ctx, 1.0f);
+			CGContextStrokeEllipseInRect(ctx, ring);
+		}
+	});
 	return glyph;
 }
 

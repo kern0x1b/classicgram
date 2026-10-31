@@ -46,6 +46,7 @@
 #import "TGWebViewController.h"
 #import "RootViewController.h"
 #import "TGAlertView.h"
+#import "TGImageRender.h"
 
 static const CGFloat kTGRootProfileAvatarSize = 70;
 
@@ -282,10 +283,9 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	if (scale < 1.0f || image.imageOrientation != UIImageOrientationUp) {
 		CGSize target = CGSizeMake(floor(size.width * scale),
 			floor(size.height * scale));
-		UIGraphicsBeginImageContextWithOptions(target, YES, 1.0f);
-		[image drawInRect:CGRectMake(0, 0, target.width, target.height)];
-		sized = UIGraphicsGetImageFromCurrentImageContext() ?: image;
-		UIGraphicsEndImageContext();
+		sized = TGRenderImage(target, YES, 1.0f, ^{
+			[image drawInRect:CGRectMake(0, 0, target.width, target.height)];
+		}) ?: image;
 	}
 	NSData *jpeg = UIImageJPEGRepresentation(sized, 0.8f);
 	NSString *path = [NSTemporaryDirectory()

@@ -12,6 +12,7 @@
 #import "TGViewRecycler.h"
 #import "TGReusableView.h"
 #import "UIView+SafeTint.h"
+#import "TGImageRender.h"
 
 const CGFloat kStickerPanelKeyBarHeight = 44.0f;
 const CGFloat kStickerPanelKeyHeight = 30.0f;
@@ -94,32 +95,30 @@ UIImage *TGStickerPanelBackspaceGlyph(void) {
 		return glyph;
 
 	CGSize size = CGSizeMake(22.0f, 16.0f);
-	UIGraphicsBeginImageContextWithOptions(size, NO, [UIScreen mainScreen].scale);
-	CGContextRef context = UIGraphicsGetCurrentContext();
+	glyph = TGRenderImage(size, NO, [UIScreen mainScreen].scale, ^{
+		CGContextRef context = UIGraphicsGetCurrentContext();
 
-	CGFloat notch = 7.0f;
-	CGContextBeginPath(context);
-	CGContextMoveToPoint(context, 0.5f, 8.0f);
-	CGContextAddLineToPoint(context, notch, 0.5f);
-	CGContextAddLineToPoint(context, 21.5f, 0.5f);
-	CGContextAddLineToPoint(context, 21.5f, 15.5f);
-	CGContextAddLineToPoint(context, notch, 15.5f);
-	CGContextClosePath(context);
-	CGContextSetFillColorWithColor(context,
-		[UIColor colorWithWhite:0.24f alpha:1.0f].CGColor);
-	CGContextFillPath(context);
+		CGFloat notch = 7.0f;
+		CGContextBeginPath(context);
+		CGContextMoveToPoint(context, 0.5f, 8.0f);
+		CGContextAddLineToPoint(context, notch, 0.5f);
+		CGContextAddLineToPoint(context, 21.5f, 0.5f);
+		CGContextAddLineToPoint(context, 21.5f, 15.5f);
+		CGContextAddLineToPoint(context, notch, 15.5f);
+		CGContextClosePath(context);
+		CGContextSetFillColorWithColor(context,
+			[UIColor colorWithWhite:0.24f alpha:1.0f].CGColor);
+		CGContextFillPath(context);
 
-	CGContextSetStrokeColorWithColor(context, [UIColor whiteColor].CGColor);
-	CGContextSetLineWidth(context, 1.6f);
-	CGContextSetLineCap(context, kCGLineCapRound);
-	CGContextMoveToPoint(context, 11.0f, 5.0f);
-	CGContextAddLineToPoint(context, 17.0f, 11.0f);
-	CGContextMoveToPoint(context, 17.0f, 5.0f);
-	CGContextAddLineToPoint(context, 11.0f, 11.0f);
-	CGContextStrokePath(context);
-
-	glyph = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		CGContextSetStrokeColorWithColor(context, [UIColor whiteColor].CGColor);
+		CGContextSetLineWidth(context, 1.6f);
+		CGContextSetLineCap(context, kCGLineCapRound);
+		CGContextMoveToPoint(context, 11.0f, 5.0f);
+		CGContextAddLineToPoint(context, 17.0f, 11.0f);
+		CGContextMoveToPoint(context, 17.0f, 5.0f);
+		CGContextAddLineToPoint(context, 11.0f, 11.0f);
+		CGContextStrokePath(context);
+	});
 	return glyph;
 }
 

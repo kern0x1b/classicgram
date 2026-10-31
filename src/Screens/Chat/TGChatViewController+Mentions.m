@@ -10,6 +10,7 @@
 #import "TGClient+Search.h"
 #import "TGMessagePresentation.h"
 #import "TDLib.h"
+#import "TGImageRender.h"
 
 @implementation TGChatViewController (Mentions)
 
@@ -40,16 +41,15 @@
 
 static UIImage *TGFloatingBadgeDisc(UIColor *fill, UIColor *border) {
 	CGSize size = CGSizeMake(kFloatingButtonSide, kFloatingButtonSide);
-	UIGraphicsBeginImageContextWithOptions(size, NO, 0);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	CGRect disc = CGRectInset(CGRectMake(0, 0, size.width, size.height), 0.5f, 0.5f);
-	[fill setFill];
-	CGContextFillEllipseInRect(ctx, disc);
-	[border setStroke];
-	CGContextSetLineWidth(ctx, 1.0f);
-	CGContextStrokeEllipseInRect(ctx, disc);
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *image = TGRenderImage(size, NO, 0, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		CGRect disc = CGRectInset(CGRectMake(0, 0, size.width, size.height), 0.5f, 0.5f);
+		[fill setFill];
+		CGContextFillEllipseInRect(ctx, disc);
+		[border setStroke];
+		CGContextSetLineWidth(ctx, 1.0f);
+		CGContextStrokeEllipseInRect(ctx, disc);
+	});
 	return image;
 }
 

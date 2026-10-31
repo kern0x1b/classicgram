@@ -45,6 +45,7 @@
 #import "TGAlertView.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGResendCountdown.h"
+#import "TGImageRender.h"
 
 @interface TGAccountSettingsViewController () <TGAccountSettingsScreenSource, UIActionSheetDelegate, UIAlertViewDelegate,
 												 UIImagePickerControllerDelegate, UINavigationControllerDelegate>
@@ -1025,10 +1026,9 @@
 	if (scale < 1.0f || image.imageOrientation != UIImageOrientationUp) {
 		CGSize target = CGSizeMake(floor(size.width * scale),
 			floor(size.height * scale));
-		UIGraphicsBeginImageContextWithOptions(target, YES, 1.0f);
-		[image drawInRect:CGRectMake(0, 0, target.width, target.height)];
-		sized = UIGraphicsGetImageFromCurrentImageContext() ?: image;
-		UIGraphicsEndImageContext();
+		sized = TGRenderImage(target, YES, 1.0f, ^{
+			[image drawInRect:CGRectMake(0, 0, target.width, target.height)];
+		}) ?: image;
 	}
 
 	NSData *jpeg = UIImageJPEGRepresentation(sized, 0.8f);

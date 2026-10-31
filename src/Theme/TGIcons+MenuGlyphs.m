@@ -1,4 +1,5 @@
 #import "TGIconsInternal.h"
+#import "TGImageRender.h"
 
 static void TGMenuDrawReply(CGContextRef ctx, CGFloat s, CGFloat m) {
 	CGContextMoveToPoint(ctx, m + 5, s * 0.30f);
@@ -282,73 +283,50 @@ static NSSet *TGKnownMenuGlyphNames(void) {
 
 		if ([name isEqualToString:@"reply"] || [name isEqualToString:@"undo"]) {
 			TGMenuDrawReply(ctx, s, m);
-
 		} else if ([name isEqualToString:@"forward"]) {
 			TGMenuDrawForward(ctx, s, m);
-
 		} else if ([name isEqualToString:@"copy"]) {
 			TGMenuDrawCopy(ctx, s, m);
-
 		} else if ([name isEqualToString:@"edit"]) {
 			TGMenuDrawEdit(ctx, s, m);
-
 		} else if ([name isEqualToString:@"delete"]) {
 			TGMenuDrawDelete(ctx, s, m);
-
 		} else if ([name isEqualToString:@"pin"] || [name isEqualToString:@"unpin"]) {
 			TGMenuDrawPin(ctx, s, m);
-
 		} else if ([name isEqualToString:@"mute"] || [name isEqualToString:@"unmute"]) {
 			TGMenuDrawSpeaker(ctx, s, m, [name isEqualToString:@"mute"]);
-
 		} else if ([name isEqualToString:@"archive"] || [name isEqualToString:@"unarchive"]) {
 			TGMenuDrawArchive(ctx, s, m);
-
 		} else if ([name isEqualToString:@"react"]) {
 			TGMenuDrawReact(ctx, s, m);
-
 		} else if ([name isEqualToString:@"call"]) {
 			TGMenuDrawCall(ctx, s, m);
-
 		} else if ([name isEqualToString:@"video"]) {
 			TGMenuDrawVideo(ctx, s, m);
-
 		} else if ([name isEqualToString:@"search"]) {
 			TGMenuDrawSearch(ctx, s, m);
-
 		} else if ([name isEqualToString:@"more"]) {
 			TGMenuDrawMore(ctx, s, m);
-
 		} else if ([name isEqualToString:@"check"]) {
 			TGMenuDrawCheck(ctx, s, m);
-
 		} else if ([name isEqualToString:@"notifications"]) {
 			TGMenuDrawNotifications(ctx, s, m);
-
 		} else if ([name isEqualToString:@"privacy"]) {
 			TGMenuDrawPrivacy(ctx, s, m);
-
 		} else if ([name isEqualToString:@"data"]) {
 			TGMenuDrawData(ctx, s, m);
-
 		} else if ([name isEqualToString:@"chat"]) {
 			TGMenuDrawChat(ctx, s, m);
-
 		} else if ([name isEqualToString:@"folder"]) {
 			TGMenuDrawFolder(ctx, s, m);
-
 		} else if ([name isEqualToString:@"devices"]) {
 			TGMenuDrawDevices(ctx, s, m);
-
 		} else if ([name isEqualToString:@"language"]) {
 			TGMenuDrawLanguage(ctx, s, m);
-
 		} else if ([name isEqualToString:@"faq"]) {
 			TGMenuDrawFaq(ctx, s, m);
-
 		} else if ([name isEqualToString:@"policy"]) {
 			TGMenuDrawPolicy(ctx, s, m);
-
 		} else {
 			return;
 		}
@@ -356,23 +334,21 @@ static NSSet *TGKnownMenuGlyphNames(void) {
 }
 
 + (UIImage *)musicNoteOfSide:(CGFloat)side colour:(UIColor *)colour {
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(side, side), NO, 0);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
+	UIImage *image = TGRenderImage(CGSizeMake(side, side), NO, 0, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
 
-	[colour set];
-	CGFloat stem = MAX((CGFloat)1.5, side * 0.07f);
-	CGFloat headR = side * 0.16f;
-	CGFloat top = side * 0.20f, bottom = side * 0.72f;
-	CGFloat left = side * 0.36f, right = side * 0.68f;
+		[colour set];
+		CGFloat stem = MAX((CGFloat)1.5, side * 0.07f);
+		CGFloat headR = side * 0.16f;
+		CGFloat top = side * 0.20f, bottom = side * 0.72f;
+		CGFloat left = side * 0.36f, right = side * 0.68f;
 
-	CGContextFillRect(ctx, CGRectMake(left, top, stem, bottom - top));
-	CGContextFillRect(ctx, CGRectMake(right, top, stem, bottom - top));
-	CGContextFillRect(ctx, CGRectMake(left, top, right - left + stem, stem * 1.6f));
-	CGContextFillEllipseInRect(ctx, CGRectMake(left - headR * 1.4f, bottom - headR, headR * 2, headR * 1.7f));
-	CGContextFillEllipseInRect(ctx, CGRectMake(right - headR * 1.4f, bottom - headR, headR * 2, headR * 1.7f));
-
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		CGContextFillRect(ctx, CGRectMake(left, top, stem, bottom - top));
+		CGContextFillRect(ctx, CGRectMake(right, top, stem, bottom - top));
+		CGContextFillRect(ctx, CGRectMake(left, top, right - left + stem, stem * 1.6f));
+		CGContextFillEllipseInRect(ctx, CGRectMake(left - headR * 1.4f, bottom - headR, headR * 2, headR * 1.7f));
+		CGContextFillEllipseInRect(ctx, CGRectMake(right - headR * 1.4f, bottom - headR, headR * 2, headR * 1.7f));
+	});
 	return image;
 }
 
@@ -389,83 +365,79 @@ static NSSet *TGKnownMenuGlyphNames(void) {
 	if (cached)
 		return cached;
 
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(side, side), NO, 0);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	CGRect disc = CGRectMake(0, 0, side, side);
+	UIImage *image = TGRenderImage(CGSizeMake(side, side), NO, 0, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		CGRect disc = CGRectMake(0, 0, side, side);
 
-	static const CGFloat lightFace[8] = {
-		222 / 255.0f, 229 / 255.0f, 237 / 255.0f, 1.0f,
-		198 / 255.0f, 207 / 255.0f, 219 / 255.0f, 1.0f};
-	static const CGFloat pressedFace[8] = {
-		136 / 255.0f, 153 / 255.0f, 174 / 255.0f, 1.0f,
-		116 / 255.0f, 129 / 255.0f, 150 / 255.0f, 1.0f};
+		static const CGFloat lightFace[8] = {
+			222 / 255.0f, 229 / 255.0f, 237 / 255.0f, 1.0f,
+			198 / 255.0f, 207 / 255.0f, 219 / 255.0f, 1.0f};
+		static const CGFloat pressedFace[8] = {
+			136 / 255.0f, 153 / 255.0f, 174 / 255.0f, 1.0f,
+			116 / 255.0f, 129 / 255.0f, 150 / 255.0f, 1.0f};
 
-	CGContextSaveGState(ctx);
-	CGContextAddEllipseInRect(ctx, disc);
-	CGContextClip(ctx);
-	CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
-	CGGradientRef face = CGGradientCreateWithColorComponents(space,
-		pressed ? pressedFace : lightFace, NULL, 2);
-	CGContextDrawLinearGradient(ctx, face, CGPointMake(0, 0), CGPointMake(0, side), 0);
-	CGGradientRelease(face);
-	CGColorSpaceRelease(space);
-	CGContextRestoreGState(ctx);
+		CGContextSaveGState(ctx);
+		CGContextAddEllipseInRect(ctx, disc);
+		CGContextClip(ctx);
+		CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+		CGGradientRef face = CGGradientCreateWithColorComponents(space,
+			pressed ? pressedFace : lightFace, NULL, 2);
+		CGContextDrawLinearGradient(ctx, face, CGPointMake(0, 0), CGPointMake(0, side), 0);
+		CGGradientRelease(face);
+		CGColorSpaceRelease(space);
+		CGContextRestoreGState(ctx);
 
-	CGContextSetLineWidth(ctx, 1.0f);
-	if (pressed)
-		CGContextSetRGBStrokeColor(ctx, 0x5e / 255.0f, 0x70 / 255.0f, 0x83 / 255.0f, 1.0f);
-	else
-		CGContextSetRGBStrokeColor(ctx, 0x8b / 255.0f, 0x99 / 255.0f, 0xab / 255.0f, 1.0f);
-	CGContextStrokeEllipseInRect(ctx, CGRectInset(disc, 0.5f, 0.5f));
-
-	if (chevron) {
-		CGFloat mid = side / 2;
-		CGFloat arm = side * 0.17f;
+		CGContextSetLineWidth(ctx, 1.0f);
 		if (pressed)
-			CGContextSetRGBStrokeColor(ctx, 1, 1, 1, 1);
+			CGContextSetRGBStrokeColor(ctx, 0x5e / 255.0f, 0x70 / 255.0f, 0x83 / 255.0f, 1.0f);
 		else
-			CGContextSetRGBStrokeColor(ctx, 0x5c / 255.0f, 0x70 / 255.0f,
-				0x8b / 255.0f, 1.0f);
-		CGContextSetLineWidth(ctx, MAX(1.5f, side * 0.055f));
-		CGContextSetLineCap(ctx, kCGLineCapRound);
-		CGContextSetLineJoin(ctx, kCGLineJoinRound);
-		CGContextMoveToPoint(ctx, mid - arm, mid - arm * 0.5f);
-		CGContextAddLineToPoint(ctx, mid, mid + arm * 0.55f);
-		CGContextAddLineToPoint(ctx, mid + arm, mid - arm * 0.5f);
-		CGContextStrokePath(ctx);
-	}
+			CGContextSetRGBStrokeColor(ctx, 0x8b / 255.0f, 0x99 / 255.0f, 0xab / 255.0f, 1.0f);
+		CGContextStrokeEllipseInRect(ctx, CGRectInset(disc, 0.5f, 0.5f));
 
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		if (chevron) {
+			CGFloat mid = side / 2;
+			CGFloat arm = side * 0.17f;
+			if (pressed)
+				CGContextSetRGBStrokeColor(ctx, 1, 1, 1, 1);
+			else
+				CGContextSetRGBStrokeColor(ctx, 0x5c / 255.0f, 0x70 / 255.0f,
+					0x8b / 255.0f, 1.0f);
+			CGContextSetLineWidth(ctx, MAX(1.5f, side * 0.055f));
+			CGContextSetLineCap(ctx, kCGLineCapRound);
+			CGContextSetLineJoin(ctx, kCGLineJoinRound);
+			CGContextMoveToPoint(ctx, mid - arm, mid - arm * 0.5f);
+			CGContextAddLineToPoint(ctx, mid, mid + arm * 0.55f);
+			CGContextAddLineToPoint(ctx, mid + arm, mid - arm * 0.5f);
+			CGContextStrokePath(ctx);
+		}
+	});
 	if (image)
 		sCache[key] = image;
 	return image;
 }
 
 + (UIImage *)microphoneOfSide:(CGFloat)side colour:(UIColor *)colour {
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(side, side), NO, 0);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	[colour set];
+	UIImage *image = TGRenderImage(CGSizeMake(side, side), NO, 0, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		[colour set];
 
-	CGRect headRect = CGRectMake(side * 0.409f, side * 0.135f, side * 0.182f, side * 0.40f);
-	UIBezierPath *head = [UIBezierPath bezierPathWithRoundedRect:headRect cornerRadius:side * 0.091f];
-	[head fill];
+		CGRect headRect = CGRectMake(side * 0.409f, side * 0.135f, side * 0.182f, side * 0.40f);
+		UIBezierPath *head = [UIBezierPath bezierPathWithRoundedRect:headRect cornerRadius:side * 0.091f];
+		[head fill];
 
-	CGContextSetLineWidth(ctx, MAX(1.0f, side * 0.075f));
-	CGContextSetLineCap(ctx, kCGLineCapRound);
-	CGContextAddArc(ctx, side / 2, side * 0.395f, side * 0.25f, 0, M_PI, 0);
-	CGContextStrokePath(ctx);
+		CGContextSetLineWidth(ctx, MAX(1.0f, side * 0.075f));
+		CGContextSetLineCap(ctx, kCGLineCapRound);
+		CGContextAddArc(ctx, side / 2, side * 0.395f, side * 0.25f, 0, M_PI, 0);
+		CGContextStrokePath(ctx);
 
-	CGContextMoveToPoint(ctx, side / 2, side * 0.645f);
-	CGContextAddLineToPoint(ctx, side / 2, side * 0.83f);
-	CGContextStrokePath(ctx);
+		CGContextMoveToPoint(ctx, side / 2, side * 0.645f);
+		CGContextAddLineToPoint(ctx, side / 2, side * 0.83f);
+		CGContextStrokePath(ctx);
 
-	CGContextMoveToPoint(ctx, side * 0.31f, side * 0.83f);
-	CGContextAddLineToPoint(ctx, side * 0.69f, side * 0.83f);
-	CGContextStrokePath(ctx);
-
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		CGContextMoveToPoint(ctx, side * 0.31f, side * 0.83f);
+		CGContextAddLineToPoint(ctx, side * 0.69f, side * 0.83f);
+		CGContextStrokePath(ctx);
+	});
 	return image;
 }
 
@@ -474,23 +446,20 @@ static NSSet *TGKnownMenuGlyphNames(void) {
 	if (size.width <= 0 || size.height <= 0)
 		return nil;
 
-	UIGraphicsBeginImageContextWithOptions(size, NO, 0);
+	UIImage *image = TGRenderImage(size, NO, 0, ^{
+		CGFloat radius = size.height / 2;
+		CGRect track = CGRectMake(0, 0, size.width, size.height);
+		[[colour colorWithAlphaComponent:0.24f] set];
+		[[UIBezierPath bezierPathWithRoundedRect:track cornerRadius:radius] fill];
 
-	CGFloat radius = size.height / 2;
-	CGRect track = CGRectMake(0, 0, size.width, size.height);
-	[[colour colorWithAlphaComponent:0.24f] set];
-	[[UIBezierPath bezierPathWithRoundedRect:track cornerRadius:radius] fill];
-
-	CGFloat clamped = MAX(0.0f, MIN(1.0f, played));
-	CGFloat filled = size.width * clamped;
-	if (filled > 0.5f) {
-		[colour set];
-		CGRect done = CGRectMake(0, 0, MAX(size.height, filled), size.height);
-		[[UIBezierPath bezierPathWithRoundedRect:done cornerRadius:radius] fill];
-	}
-
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		CGFloat clamped = MAX(0.0f, MIN(1.0f, played));
+		CGFloat filled = size.width * clamped;
+		if (filled > 0.5f) {
+			[colour set];
+			CGRect done = CGRectMake(0, 0, MAX(size.height, filled), size.height);
+			[[UIBezierPath bezierPathWithRoundedRect:done cornerRadius:radius] fill];
+		}
+	});
 	return image;
 }
 
@@ -547,62 +516,57 @@ NSMapTable *TGWaveformHeightCache(void) {
 
 	NSArray *heights = [self heightsForWaveform:waveform bars:bars size:size];
 
-	UIGraphicsBeginImageContextWithOptions(size, NO, 0);
+	UIImage *image = TGRenderImage(size, NO, 0, ^{
+		NSInteger playedCount = (NSUInteger)(bars * played);
 
-	NSInteger playedCount = (NSUInteger)(bars * played);
+		CGMutablePathRef unplayedPath = CGPathCreateMutable();
+		CGMutablePathRef playedPath = CGPathCreateMutable();
 
-	CGMutablePathRef unplayedPath = CGPathCreateMutable();
-	CGMutablePathRef playedPath = CGPathCreateMutable();
+		for (NSInteger i = 0; i < bars; i++) {
+			CGFloat height = [heights[i] doubleValue];
+			CGFloat x = i * (barW + gap);
+			CGRect bar = CGRectMake(x, (size.height - height) / 2, barW, height);
+			UIBezierPath *rounded = [UIBezierPath bezierPathWithRoundedRect:bar cornerRadius:1];
+			CGPathAddPath(i < playedCount ? playedPath : unplayedPath, NULL, rounded.CGPath);
+		}
 
-	for (NSInteger i = 0; i < bars; i++) {
-		CGFloat height = [heights[i] doubleValue];
-		CGFloat x = i * (barW + gap);
-		CGRect bar = CGRectMake(x, (size.height - height) / 2, barW, height);
-		UIBezierPath *rounded = [UIBezierPath bezierPathWithRoundedRect:bar cornerRadius:1];
-		CGPathAddPath(i < playedCount ? playedPath : unplayedPath, NULL, rounded.CGPath);
-	}
-
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	if (!CGPathIsEmpty(unplayedPath)) {
-		[[colour colorWithAlphaComponent:0.32f] setFill];
-		CGContextAddPath(ctx, unplayedPath);
-		CGContextFillPath(ctx);
-	}
-	if (!CGPathIsEmpty(playedPath)) {
-		[[colour colorWithAlphaComponent:1.0f] setFill];
-		CGContextAddPath(ctx, playedPath);
-		CGContextFillPath(ctx);
-	}
-	CGPathRelease(unplayedPath);
-	CGPathRelease(playedPath);
-
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		if (!CGPathIsEmpty(unplayedPath)) {
+			[[colour colorWithAlphaComponent:0.32f] setFill];
+			CGContextAddPath(ctx, unplayedPath);
+			CGContextFillPath(ctx);
+		}
+		if (!CGPathIsEmpty(playedPath)) {
+			[[colour colorWithAlphaComponent:1.0f] setFill];
+			CGContextAddPath(ctx, playedPath);
+			CGContextFillPath(ctx);
+		}
+		CGPathRelease(unplayedPath);
+		CGPathRelease(playedPath);
+	});
 	return image;
 }
 
 + (UIImage *)bubbleTailForColour:(UIColor *)colour outgoing:(BOOL)outgoing {
 	CGSize size = CGSizeMake(6, 10);
-	UIGraphicsBeginImageContextWithOptions(size, NO, 0);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	[colour set];
+	UIImage *image = TGRenderImage(size, NO, 0, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		[colour set];
 
-	if (outgoing) {
-		CGContextMoveToPoint(ctx, 0, 0);
-		CGContextAddLineToPoint(ctx, 0, 10);
-		CGContextAddCurveToPoint(ctx, 3, 9, 5, 7, 6, 4);
-		CGContextAddLineToPoint(ctx, 0, 4);
-	} else {
-		CGContextMoveToPoint(ctx, 6, 0);
-		CGContextAddLineToPoint(ctx, 6, 10);
-		CGContextAddCurveToPoint(ctx, 3, 9, 1, 7, 0, 4);
-		CGContextAddLineToPoint(ctx, 6, 4);
-	}
-	CGContextClosePath(ctx);
-	CGContextFillPath(ctx);
-
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		if (outgoing) {
+			CGContextMoveToPoint(ctx, 0, 0);
+			CGContextAddLineToPoint(ctx, 0, 10);
+			CGContextAddCurveToPoint(ctx, 3, 9, 5, 7, 6, 4);
+			CGContextAddLineToPoint(ctx, 0, 4);
+		} else {
+			CGContextMoveToPoint(ctx, 6, 0);
+			CGContextAddLineToPoint(ctx, 6, 10);
+			CGContextAddCurveToPoint(ctx, 3, 9, 1, 7, 0, 4);
+			CGContextAddLineToPoint(ctx, 6, 4);
+		}
+		CGContextClosePath(ctx);
+		CGContextFillPath(ctx);
+	});
 	return image;
 }
 
@@ -610,27 +574,25 @@ static const CGFloat kTGMessageCheckOverlap = 4.0f;
 
 static UIImage *TGDrawnChecks(BOOL read, BOOL white) {
 	CGSize size = CGSizeMake(read ? 12 + kTGMessageCheckOverlap : 12, 10);
-	UIGraphicsBeginImageContextWithOptions(size, NO, 0);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
+	UIImage *image = TGRenderImage(size, NO, 0, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
 
-	if (white)
-		CGContextSetRGBStrokeColor(ctx, 1, 1, 1, 1);
-	else
-		CGContextSetRGBStrokeColor(ctx, 0.051f, 0.710f, 0.051f, 1);
-	CGContextSetLineWidth(ctx, 1.2f);
-	CGContextSetLineCap(ctx, kCGLineCapRound);
-	CGContextSetLineJoin(ctx, kCGLineJoinRound);
+		if (white)
+			CGContextSetRGBStrokeColor(ctx, 1, 1, 1, 1);
+		else
+			CGContextSetRGBStrokeColor(ctx, 0.051f, 0.710f, 0.051f, 1);
+		CGContextSetLineWidth(ctx, 1.2f);
+		CGContextSetLineCap(ctx, kCGLineCapRound);
+		CGContextSetLineJoin(ctx, kCGLineJoinRound);
 
-	for (NSInteger i = 0; i < (read ? 2 : 1); i++) {
-		CGFloat dx = i * kTGMessageCheckOverlap;
-		CGContextMoveToPoint(ctx, dx + 0.6f, 5.4f);
-		CGContextAddLineToPoint(ctx, dx + 3.4f, 8.4f);
-		CGContextAddLineToPoint(ctx, dx + 11.4f, 1.6f);
-		CGContextStrokePath(ctx);
-	}
-
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		for (NSInteger i = 0; i < (read ? 2 : 1); i++) {
+			CGFloat dx = i * kTGMessageCheckOverlap;
+			CGContextMoveToPoint(ctx, dx + 0.6f, 5.4f);
+			CGContextAddLineToPoint(ctx, dx + 3.4f, 8.4f);
+			CGContextAddLineToPoint(ctx, dx + 11.4f, 1.6f);
+			CGContextStrokePath(ctx);
+		}
+	});
 	return image;
 }
 
@@ -661,11 +623,10 @@ static UIImage *TGDrawnChecks(BOOL read, BOOL white) {
 
 	CGSize size = CGSizeMake(full.size.width + kTGMessageCheckOverlap,
 		MAX(full.size.height, second.size.height));
-	UIGraphicsBeginImageContextWithOptions(size, NO, 0);
-	[full drawAtPoint:CGPointZero];
-	[second drawAtPoint:CGPointMake(kTGMessageCheckOverlap, 0)];
-	UIImage *pair = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *pair = TGRenderImage(size, NO, 0, ^{
+		[full drawAtPoint:CGPointZero];
+		[second drawAtPoint:CGPointMake(kTGMessageCheckOverlap, 0)];
+	});
 	if (pair)
 		sCache[key] = pair;
 	return pair ?: TGDrawnChecks(read, white);

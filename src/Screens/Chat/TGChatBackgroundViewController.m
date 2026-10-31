@@ -12,6 +12,7 @@
 #import "TGAppSettingsBackground.h"
 #import "TGHexColour.h"
 #import "TGAlertView.h"
+#import "TGImageRender.h"
 
 static void TGCBComplain(NSString *message) {
 	TGAlertView *alert = [TGAlertView alloc];
@@ -40,11 +41,10 @@ static NSString *TGCBTitleForRow(TDBackground *background, NSInteger index) {
 
 static UIImage *TGCBFillSwatch(int32_t top) {
 	CGRect rect = CGRectMake(0, 0, 28, 28);
-	UIGraphicsBeginImageContextWithOptions(rect.size, YES, 0.0f);
-	[TGColourFromHex((unsigned int)top) setFill];
-	UIRectFill(rect);
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *image = TGRenderImage(rect.size, YES, 0.0f, ^{
+		[TGColourFromHex((unsigned int)top) setFill];
+		UIRectFill(rect);
+	});
 	return image;
 }
 
@@ -253,10 +253,9 @@ static UIImage *TGCBFillSwatch(int32_t top) {
 		return image;
 
 	CGSize target = CGSizeMake(floor(size.width * scale), floor(size.height * scale));
-	UIGraphicsBeginImageContextWithOptions(target, YES, 1.0f);
-	[image drawInRect:CGRectMake(0, 0, target.width, target.height)];
-	UIImage *scaled = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *scaled = TGRenderImage(target, YES, 1.0f, ^{
+		[image drawInRect:CGRectMake(0, 0, target.width, target.height)];
+	});
 	return scaled ?: image;
 }
 

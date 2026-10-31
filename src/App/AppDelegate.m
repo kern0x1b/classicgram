@@ -63,6 +63,7 @@
 #import "TGRemoteImageView.h"
 #import <QuartzCore/QuartzCore.h>
 #import <CoreText/CoreText.h>
+#import "TGImageRender.h"
 #include <stdio.h>
 #include <sys/sysctl.h>
 #include <mach/mach.h>
@@ -335,10 +336,9 @@ static void TGCaptureFrame(NSString *name) {
 	if (!window)
 		return;
 	CGFloat scale = [UIScreen mainScreen].scale;
-	UIGraphicsBeginImageContextWithOptions(window.bounds.size, YES, scale);
-	[window.layer renderInContext:UIGraphicsGetCurrentContext()];
-	UIImage *shot = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *shot = TGRenderImage(window.bounds.size, YES, scale, ^{
+		[window.layer renderInContext:UIGraphicsGetCurrentContext()];
+	});
 	NSString *cache = [NSSearchPathForDirectoriesInDomains(
 		NSCachesDirectory, NSUserDomainMask, YES) objectAtIndex:0];
 	[UIImagePNGRepresentation(shot)

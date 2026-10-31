@@ -4,6 +4,7 @@
 #import "TGDateUtils.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TGImageRender.h"
 
 const CGFloat kButtonsRowHeight = 43.0f;
 const CGFloat kButtonGutter = 10.0f;
@@ -75,13 +76,12 @@ UIImage *TGProfileAvatarPlate(UIImage *photo) {
 		return nil;
 	CGFloat side = kProfileAvatarSide;
 	CGFloat inner = kProfileAvatarPhotoSide;
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(side, side), NO, 0.0f);
-	CGRect box = CGRectMake(kProfileAvatarPhotoOffset, 0, inner, inner);
-	[[UIBezierPath bezierPathWithRoundedRect:box
-								cornerRadius:kProfileAvatarRadius] addClip];
-	[photo drawInRect:box];
-	UIImage *plate = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *plate = TGRenderImage(CGSizeMake(side, side), NO, 0.0f, ^{
+		CGRect box = CGRectMake(kProfileAvatarPhotoOffset, 0, inner, inner);
+		[[UIBezierPath bezierPathWithRoundedRect:box
+									cornerRadius:kProfileAvatarRadius] addClip];
+		[photo drawInRect:box];
+	});
 	return plate ?: photo;
 }
 

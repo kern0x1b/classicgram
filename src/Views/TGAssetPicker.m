@@ -10,6 +10,7 @@
 #import "TGViewRecycler.h"
 #import "TGReusableView.h"
 #import "TGNotificationCatalog.h"
+#import "TGImageRender.h"
 
 static const CGFloat kTileSide = 75.0f;
 static const CGFloat kTileSpacing = 4.0f;
@@ -39,57 +40,51 @@ static UIImage *TGAssetPickerStretch(NSString *name, int leftCap) {
 
 static UIImage *TGAssetPickerCheckImage(NSInteger number, UIColor *accent) {
 	CGSize size = CGSizeMake(kCheckSide, kCheckSide);
-	UIGraphicsBeginImageContextWithOptions(size, NO, 0.0f);
+	UIImage *image = TGRenderImage(size, NO, 0.0f, ^{
+		CGContextRef context = UIGraphicsGetCurrentContext();
+		CGRect disc = CGRectInset(CGRectMake(0, 0, size.width, size.height), 3.0f, 3.0f);
 
-	CGContextRef context = UIGraphicsGetCurrentContext();
-	CGRect disc = CGRectInset(CGRectMake(0, 0, size.width, size.height), 3.0f, 3.0f);
+		CGContextSetShadowWithColor(context, CGSizeMake(0, 1), 1.5f,
+			[UIColor colorWithWhite:0.0f alpha:0.45f].CGColor);
+		if (number > 0)
+			CGContextSetFillColorWithColor(context, accent.CGColor);
+		else
+			CGContextSetFillColorWithColor(context,
+				[UIColor colorWithWhite:0.0f alpha:0.28f].CGColor);
+		CGContextFillEllipseInRect(context, disc);
+		CGContextSetShadowWithColor(context, CGSizeZero, 0.0f, NULL);
 
-	CGContextSetShadowWithColor(context, CGSizeMake(0, 1), 1.5f,
-		[UIColor colorWithWhite:0.0f alpha:0.45f].CGColor);
-	if (number > 0)
-		CGContextSetFillColorWithColor(context, accent.CGColor);
-	else
-		CGContextSetFillColorWithColor(context,
-			[UIColor colorWithWhite:0.0f alpha:0.28f].CGColor);
-	CGContextFillEllipseInRect(context, disc);
-	CGContextSetShadowWithColor(context, CGSizeZero, 0.0f, NULL);
+		CGContextSetStrokeColorWithColor(context, [UIColor whiteColor].CGColor);
+		CGContextSetLineWidth(context, 1.5f);
+		CGContextStrokeEllipseInRect(context, CGRectInset(disc, 0.75f, 0.75f));
 
-	CGContextSetStrokeColorWithColor(context, [UIColor whiteColor].CGColor);
-	CGContextSetLineWidth(context, 1.5f);
-	CGContextStrokeEllipseInRect(context, CGRectInset(disc, 0.75f, 0.75f));
-
-	if (number > 0) {
-		NSString *text = [NSString stringWithFormat:@"%d", (int)number];
-		UIFont *font = [UIFont boldSystemFontOfSize:(number > 99 ? 11.0f : 14.0f)];
-		CGSize textSize = [text sizeWithFont:font];
-		CGRect where = CGRectMake((CGFloat)(int)((size.width - textSize.width) / 2.0f),
-			(CGFloat)(int)((size.height - textSize.height) / 2.0f),
-			textSize.width, textSize.height);
-		[[UIColor whiteColor] set];
-		[text drawInRect:where withFont:font lineBreakMode:NSLineBreakByClipping];
-	}
-
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		if (number > 0) {
+			NSString *text = [NSString stringWithFormat:@"%d", (int)number];
+			UIFont *font = [UIFont boldSystemFontOfSize:(number > 99 ? 11.0f : 14.0f)];
+			CGSize textSize = [text sizeWithFont:font];
+			CGRect where = CGRectMake((CGFloat)(int)((size.width - textSize.width) / 2.0f),
+				(CGFloat)(int)((size.height - textSize.height) / 2.0f),
+				textSize.width, textSize.height);
+			[[UIColor whiteColor] set];
+			[text drawInRect:where withFont:font lineBreakMode:NSLineBreakByClipping];
+		}
+	});
 	return image;
 }
 
 static UIImage *TGAssetPickerBadgeImage(void) {
 	CGFloat height = 20.0f;
 	CGSize size = CGSizeMake(height, height);
-	UIGraphicsBeginImageContextWithOptions(size, NO, 0.0f);
-
-	CGContextRef context = UIGraphicsGetCurrentContext();
-	CGRect body = CGRectMake(0, 0, height, height);
-	CGContextSetFillColorWithColor(context,
-		[UIColor colorWithRed:0.08f green:0.71f blue:0.0f alpha:1.0f].CGColor);
-	CGContextFillEllipseInRect(context, body);
-	CGContextSetStrokeColorWithColor(context, [UIColor whiteColor].CGColor);
-	CGContextSetLineWidth(context, 1.0f);
-	CGContextStrokeEllipseInRect(context, CGRectInset(body, 0.5f, 0.5f));
-
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *image = TGRenderImage(size, NO, 0.0f, ^{
+		CGContextRef context = UIGraphicsGetCurrentContext();
+		CGRect body = CGRectMake(0, 0, height, height);
+		CGContextSetFillColorWithColor(context,
+			[UIColor colorWithRed:0.08f green:0.71f blue:0.0f alpha:1.0f].CGColor);
+		CGContextFillEllipseInRect(context, body);
+		CGContextSetStrokeColorWithColor(context, [UIColor whiteColor].CGColor);
+		CGContextSetLineWidth(context, 1.0f);
+		CGContextStrokeEllipseInRect(context, CGRectInset(body, 0.5f, 0.5f));
+	});
 	return [image stretchableImageWithLeftCapWidth:(int)(height / 2) topCapHeight:0];
 }
 

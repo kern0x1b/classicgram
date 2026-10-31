@@ -8,6 +8,7 @@
 #import "TGIcons.h"
 #import "TGNotificationCatalog.h"
 #import <QuartzCore/QuartzCore.h>
+#import "TGImageRender.h"
 
 static const CGFloat kBarHeight = 40.0f;
 static const CGFloat kArtSide = 28.0f;
@@ -45,49 +46,47 @@ static UIImage *TGMusicGlyph(NSString *name, UIColor *colour) {
 		return cached;
 
 	const CGFloat s = kGlyphSide;
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(s, s), NO, 0);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	CGContextSetFillColorWithColor(ctx, colour.CGColor);
-	CGContextSetStrokeColorWithColor(ctx, colour.CGColor);
+	UIImage *image = TGRenderImage(CGSizeMake(s, s), NO, 0, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		CGContextSetFillColorWithColor(ctx, colour.CGColor);
+		CGContextSetStrokeColorWithColor(ctx, colour.CGColor);
 
-	if ([name isEqualToString:@"play"]) {
-		CGContextMoveToPoint(ctx, 7, 4);
-		CGContextAddLineToPoint(ctx, s - 6, s / 2);
-		CGContextAddLineToPoint(ctx, 7, s - 4);
-		CGContextClosePath(ctx);
-		CGContextFillPath(ctx);
-	} else if ([name isEqualToString:@"pause"]) {
-		CGContextFillRect(ctx, CGRectMake(7, 4, 3.5f, s - 8));
-		CGContextFillRect(ctx, CGRectMake(s - 10.5f, 4, 3.5f, s - 8));
-	} else if ([name isEqualToString:@"previous"] || [name isEqualToString:@"next"]) {
-		BOOL back = [name isEqualToString:@"previous"];
-		CGContextSaveGState(ctx);
-		if (back) {
-			CGContextTranslateCTM(ctx, s, 0);
-			CGContextScaleCTM(ctx, -1, 1);
-		}
-		for (NSInteger i = 0; i < 2; i++) {
-			CGFloat x = 4 + i * 7.0f;
-			CGContextMoveToPoint(ctx, x, 5);
-			CGContextAddLineToPoint(ctx, x + 6.5f, s / 2);
-			CGContextAddLineToPoint(ctx, x, s - 5);
+		if ([name isEqualToString:@"play"]) {
+			CGContextMoveToPoint(ctx, 7, 4);
+			CGContextAddLineToPoint(ctx, s - 6, s / 2);
+			CGContextAddLineToPoint(ctx, 7, s - 4);
 			CGContextClosePath(ctx);
+			CGContextFillPath(ctx);
+		} else if ([name isEqualToString:@"pause"]) {
+			CGContextFillRect(ctx, CGRectMake(7, 4, 3.5f, s - 8));
+			CGContextFillRect(ctx, CGRectMake(s - 10.5f, 4, 3.5f, s - 8));
+		} else if ([name isEqualToString:@"previous"] || [name isEqualToString:@"next"]) {
+			BOOL back = [name isEqualToString:@"previous"];
+			CGContextSaveGState(ctx);
+			if (back) {
+				CGContextTranslateCTM(ctx, s, 0);
+				CGContextScaleCTM(ctx, -1, 1);
+			}
+			for (NSInteger i = 0; i < 2; i++) {
+				CGFloat x = 4 + i * 7.0f;
+				CGContextMoveToPoint(ctx, x, 5);
+				CGContextAddLineToPoint(ctx, x + 6.5f, s / 2);
+				CGContextAddLineToPoint(ctx, x, s - 5);
+				CGContextClosePath(ctx);
+			}
+			CGContextFillPath(ctx);
+			CGContextFillRect(ctx, CGRectMake(s - 6, 5, 2.5f, s - 10));
+			CGContextRestoreGState(ctx);
+		} else if ([name isEqualToString:@"close"]) {
+			CGContextSetLineWidth(ctx, 1.5f);
+			CGContextSetLineCap(ctx, kCGLineCapRound);
+			CGContextMoveToPoint(ctx, 7, 7);
+			CGContextAddLineToPoint(ctx, s - 7, s - 7);
+			CGContextMoveToPoint(ctx, s - 7, 7);
+			CGContextAddLineToPoint(ctx, 7, s - 7);
+			CGContextStrokePath(ctx);
 		}
-		CGContextFillPath(ctx);
-		CGContextFillRect(ctx, CGRectMake(s - 6, 5, 2.5f, s - 10));
-		CGContextRestoreGState(ctx);
-	} else if ([name isEqualToString:@"close"]) {
-		CGContextSetLineWidth(ctx, 1.5f);
-		CGContextSetLineCap(ctx, kCGLineCapRound);
-		CGContextMoveToPoint(ctx, 7, 7);
-		CGContextAddLineToPoint(ctx, s - 7, s - 7);
-		CGContextMoveToPoint(ctx, s - 7, 7);
-		CGContextAddLineToPoint(ctx, 7, s - 7);
-		CGContextStrokePath(ctx);
-	}
-
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	});
 	sGlyphs[key] = image;
 	return image;
 }

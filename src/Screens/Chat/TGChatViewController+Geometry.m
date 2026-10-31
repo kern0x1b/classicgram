@@ -33,6 +33,7 @@
 #import "TGClient+Stickers.h"
 #import "TGLiveLocationExpiry.h"
 #import "TGBurnLabelLine.h"
+#import "TGImageRender.h"
 
 extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 
@@ -227,21 +228,19 @@ UIImage *TGViewsEyeImage(UIColor *tint) {
 	if (cached)
 		return cached;
 
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(w, h), NO, 0.0f);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	CGContextSetRGBStrokeColor(ctx, r, g, b, a);
-	CGContextSetRGBFillColor(ctx, r, g, b, a);
-	CGContextSetLineWidth(ctx, 1.0f);
-	CGContextSetLineCap(ctx, kCGLineCapRound);
+	UIImage *eye = TGRenderImage(CGSizeMake(w, h), NO, 0.0f, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		CGContextSetRGBStrokeColor(ctx, r, g, b, a);
+		CGContextSetRGBFillColor(ctx, r, g, b, a);
+		CGContextSetLineWidth(ctx, 1.0f);
+		CGContextSetLineCap(ctx, kCGLineCapRound);
 
-	CGContextMoveToPoint(ctx, 0.5f, h / 2);
-	CGContextAddCurveToPoint(ctx, w * 0.3f, 0.5f, w * 0.7f, 0.5f, w - 0.5f, h / 2);
-	CGContextAddCurveToPoint(ctx, w * 0.7f, h - 0.5f, w * 0.3f, h - 0.5f, 0.5f, h / 2);
-	CGContextStrokePath(ctx);
-	CGContextFillEllipseInRect(ctx, CGRectMake(w / 2 - 1.5f, h / 2 - 1.5f, 3, 3));
-
-	UIImage *eye = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		CGContextMoveToPoint(ctx, 0.5f, h / 2);
+		CGContextAddCurveToPoint(ctx, w * 0.3f, 0.5f, w * 0.7f, 0.5f, w - 0.5f, h / 2);
+		CGContextAddCurveToPoint(ctx, w * 0.7f, h - 0.5f, w * 0.3f, h - 0.5f, 0.5f, h / 2);
+		CGContextStrokePath(ctx);
+		CGContextFillEllipseInRect(ctx, CGRectMake(w / 2 - 1.5f, h / 2 - 1.5f, 3, 3));
+	});
 	if (eye)
 		cache[key] = eye;
 	return eye;
@@ -1117,27 +1116,26 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 	if (cached)
 		return cached;
 
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(side, side), NO, 0.0f);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	CGContextSetFillColorWithColor(ctx, [UIColor colorWithWhite:0 alpha:0.45f].CGColor);
-	CGContextFillEllipseInRect(ctx, CGRectMake(0, 0, side, side));
-	CGContextSetStrokeColorWithColor(ctx, [UIColor whiteColor].CGColor);
-	CGContextSetLineWidth(ctx, 2.0f);
-	CGFloat inset = side * 0.28f;
-	CGRect arc = CGRectMake(inset, inset, side - 2 * inset, side - 2 * inset);
-	CGContextAddArc(ctx, CGRectGetMidX(arc), CGRectGetMidY(arc),
-		arc.size.width / 2, (CGFloat)(-M_PI_2), (CGFloat)(M_PI), 0);
-	CGContextStrokePath(ctx);
-	CGFloat tip = CGRectGetMidX(arc);
-	CGFloat top = CGRectGetMinY(arc);
-	CGContextMoveToPoint(ctx, tip - 4, top);
-	CGContextAddLineToPoint(ctx, tip + 4, top);
-	CGContextAddLineToPoint(ctx, tip, top + 5);
-	CGContextClosePath(ctx);
-	CGContextSetFillColorWithColor(ctx, [UIColor whiteColor].CGColor);
-	CGContextFillPath(ctx);
-	UIImage *glyph = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *glyph = TGRenderImage(CGSizeMake(side, side), NO, 0.0f, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		CGContextSetFillColorWithColor(ctx, [UIColor colorWithWhite:0 alpha:0.45f].CGColor);
+		CGContextFillEllipseInRect(ctx, CGRectMake(0, 0, side, side));
+		CGContextSetStrokeColorWithColor(ctx, [UIColor whiteColor].CGColor);
+		CGContextSetLineWidth(ctx, 2.0f);
+		CGFloat inset = side * 0.28f;
+		CGRect arc = CGRectMake(inset, inset, side - 2 * inset, side - 2 * inset);
+		CGContextAddArc(ctx, CGRectGetMidX(arc), CGRectGetMidY(arc),
+			arc.size.width / 2, (CGFloat)(-M_PI_2), (CGFloat)(M_PI), 0);
+		CGContextStrokePath(ctx);
+		CGFloat tip = CGRectGetMidX(arc);
+		CGFloat top = CGRectGetMinY(arc);
+		CGContextMoveToPoint(ctx, tip - 4, top);
+		CGContextAddLineToPoint(ctx, tip + 4, top);
+		CGContextAddLineToPoint(ctx, tip, top + 5);
+		CGContextClosePath(ctx);
+		CGContextSetFillColorWithColor(ctx, [UIColor whiteColor].CGColor);
+		CGContextFillPath(ctx);
+	});
 	if (glyph)
 		cache[key] = glyph;
 	return glyph;
@@ -1345,11 +1343,10 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 
 	UIImage *result = nil;
 	@autoreleasepool {
-		UIGraphicsBeginImageContextWithOptions(target, NO, [UIScreen mainScreen].scale);
-		[[self picturePlaceholderColour] setFill];
-		[bezier fill];
-		result = UIGraphicsGetImageFromCurrentImageContext();
-		UIGraphicsEndImageContext();
+		result = TGRenderImage(target, NO, [UIScreen mainScreen].scale, ^{
+			[[self picturePlaceholderColour] setFill];
+			[bezier fill];
+		});
 	}
 	return result;
 }

@@ -46,6 +46,7 @@
 #import "TGDateUtils.h"
 #import "TGAlertView.h"
 #import "TGActionSheetIndexBuilder.h"
+#import "TGImageRender.h"
 
 @implementation TGProfileViewController (DirectMessages)
 
@@ -631,10 +632,9 @@
 		CGFloat factor = MIN(1.0f, maxSide / side);
 		CGSize target = CGSizeMake(floor(image.size.width * factor),
 			floor(image.size.height * factor));
-		UIGraphicsBeginImageContextWithOptions(target, YES, 1.0f);
-		[image drawInRect:CGRectMake(0, 0, target.width, target.height)];
-		scaled = UIGraphicsGetImageFromCurrentImageContext();
-		UIGraphicsEndImageContext();
+		scaled = TGRenderImage(target, YES, 1.0f, ^{
+			[image drawInRect:CGRectMake(0, 0, target.width, target.height)];
+		});
 	}
 	NSData *data = UIImageJPEGRepresentation(scaled, 0.87f);
 	if (!data.length)
