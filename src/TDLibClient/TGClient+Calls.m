@@ -152,11 +152,4 @@ static TDCallProtocol *TGCallProtocolObject(void) {
 		typedCompletion:nil];
 }
 
-- (void)sendSignalingData:(NSData *)data forCallId:(int32_t)callId {
-	if (!data.length)
-		return;
-	[self sendFunction:[[TDSendCallSignalingData alloc] initWithCallId:callId data:data]
-		typedCompletion:nil];
-}
-
 @end

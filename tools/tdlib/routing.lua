@@ -1,18 +1,11 @@
 import("model", {rootdir = os.scriptdir()})
 import("route_spec", {rootdir = os.scriptdir()})
+local lib = path.join(os.scriptdir(), "..")
+local sorted_keys = import("lib.tables", {rootdir = lib}).sorted_keys
 
 local UNKNOWN = "Unknown"
 local IGNORED = "Ignored"
 local SPEC = "tools/tdlib/route_spec.lua"
-
-local function sorted_keys(map)
-    local keys = {}
-    for key in pairs(map) do
-        table.insert(keys, key)
-    end
-    table.sort(keys)
-    return keys
-end
 
 local function lower_first(text)
     return text:sub(1, 1):lower() .. text:sub(2)

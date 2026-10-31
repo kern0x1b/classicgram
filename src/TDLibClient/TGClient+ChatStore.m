@@ -98,21 +98,16 @@ static void TGChatStorePostChangeNotification(TDUpdateKind kind, int64_t chatId)
 	if (!previous || previous.lastReadOutboxMessageId != chat.lastReadOutboxMessageId)
 		[TGChatReadOutboxDidChange postObject:chatId chatId:chat.identifier];
 
-	[self mergeForumFlagForChat:chat];
-	[self rebuildChats];
-}
-
-- (void)mergeForumFlagForChat:(TDChat *)chat {
 	int64_t supergroupId = TGChatSupergroupId(chat);
-	if (!supergroupId || self.supergroupsById[@(supergroupId)])
-		return;
-
-	__weak typeof(self) weakSelf = self;
-	[self tdGetSupergroupWithSupergroupId:supergroupId completion:^(TDSupergroup *group, TDError *error) {
-		TGClient *strongSelf = weakSelf;
-		if (strongSelf && group)
-			[strongSelf storeSupergroup:group];
-	}];
+	if (supergroupId && !self.supergroupsById[@(supergroupId)]) {
+		__weak typeof(self) weakSelf = self;
+		[self tdGetSupergroupWithSupergroupId:supergroupId completion:^(TDSupergroup *group, TDError *error) {
+			TGClient *strongSelf = weakSelf;
+			if (strongSelf && group)
+				[strongSelf storeSupergroup:group];
+		}];
+	}
+	[self rebuildChats];
 }
 
 - (void)replaceChatId:(int64_t)chatId with:(TDChat * (^)(TDChat *chat))change {

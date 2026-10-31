@@ -37,10 +37,6 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 - (void)storyReactionsWithLimit:(NSInteger)limit
 					 completion:(void (^ _Nullable)(NSArray *emoji, TDError *_Nullable error))completion;
 
-- (void)reactToStory:(NSInteger)storyId
-			  inChat:(int64_t)chatId
-			   emoji:(NSString *)emoji;
-
 - (void)viewersOfStory:(NSInteger)storyId
 			  sortMode:(TGStoryViewerSortMode)sortMode
 				offset:(NSString *)offset

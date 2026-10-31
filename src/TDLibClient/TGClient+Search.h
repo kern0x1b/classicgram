@@ -89,10 +89,6 @@ NS_ASSUME_NONNULL_BEGIN
 							limit:(NSInteger)limit
 					   completion:(void (^ _Nullable)(NSArray<NSString *> *hashtags, TDError *error))completion;
 
-- (void)removeSearchedForTag:(NSString *)tag;
-
-- (void)removeRecentHashtag:(NSString *)hashtag;
-
 #pragma mark - public chats
 
 - (void)searchPublicChatsWithQuery:(NSString *)query

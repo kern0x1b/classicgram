@@ -497,45 +497,29 @@ static long long TGPayCachedStarBalance = 0;
 						completion:completion];
 }
 
-- (void)tg_sendPaymentForm:(NSDictionary *)form
-			   credentials:(TDInputCredentials *)credentials
-			   orderInfoId:(NSString *)orderInfoId
-		  shippingOptionId:(NSString *)shippingOptionId
-				 tipAmount:(long long)tipAmount
-				completion:(void (^)(NSString *, TDError *))completion {
+- (void)payStarsPaymentForm:(NSDictionary *)form completion:(void (^)(TDError *))completion {
+	void (^done)(NSString *, TDError *) = ^(NSString *url, TDError *error) {
+		if (completion)
+			completion(error);
+	};
 	TDInputInvoice *inputInvoice = form[@"invoice"];
 	if (![inputInvoice isKindOfClass:TDInputInvoice.class]) {
-		if (completion)
-			completion(nil, TGPayLocalFailure(TGStr_Login_UnknownError()));
+		done(nil, TGPayLocalFailure(TGStr_Login_UnknownError()));
 		return;
 	}
-	[self sendFunction:[[TDSendPaymentForm alloc] initWithInputInvoice:inputInvoice paymentFormId:[form[@"formId"] longLongValue] orderInfoId:orderInfoId ?: @"" shippingOptionId:shippingOptionId ?: @"" credentials:credentials tipAmount:tipAmount]
+	[self sendFunction:[[TDSendPaymentForm alloc] initWithInputInvoice:inputInvoice paymentFormId:[form[@"formId"] longLongValue] orderInfoId:@"" shippingOptionId:@"" credentials:nil tipAmount:0]
 		typedCompletion:^(TDPaymentResult *result, TDError *error) {
-			if (!completion)
-				return;
 			if (error) {
-				completion(nil, error);
+				done(nil, error);
 				return;
 			}
 			NSString *url = result.verificationUrl;
 			if (!result.success && !url.length) {
-				completion(nil, TGPayLocalFailure(TGStr_Login_UnknownError()));
+				done(nil, TGPayLocalFailure(TGStr_Login_UnknownError()));
 				return;
 			}
-			completion(url.length ? url : nil, nil);
+			done(url.length ? url : nil, nil);
 		}];
-}
-
-- (void)payStarsPaymentForm:(NSDictionary *)form completion:(void (^)(TDError *))completion {
-	[self tg_sendPaymentForm:form
-				 credentials:nil
-				 orderInfoId:nil
-			shippingOptionId:nil
-				   tipAmount:0
-				  completion:^(NSString *url, TDError *error) {
-					  if (completion)
-						  completion(error);
-				  }];
 }
 
 - (void)unlockPaidMediaInMessage:(int64_t)messageId

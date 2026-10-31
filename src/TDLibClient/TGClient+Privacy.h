@@ -95,12 +95,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)defaultAutoDeleteSecondsWithCompletion:(void (^ _Nullable)(NSInteger seconds, BOOL failed))completion;
 #pragma mark - reporting
 
-- (void)reportChat:(int64_t)chatId
-		messageIds:(NSArray *)messageIds
-		  optionId:(NSString *)optionId
-			  text:(NSString *)text
-		completion:(void (^ _Nullable)(NSDictionary *result))completion;
-
 - (void)reportChatPhoto:(int64_t)chatId
 				 fileId:(long long)fileId
 				 reason:(NSString *)reason

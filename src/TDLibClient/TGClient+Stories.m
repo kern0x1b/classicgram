@@ -371,19 +371,6 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 		}];
 }
 
-- (void)reactToStory:(NSInteger)storyId
-			  inChat:(int64_t)chatId
-			   emoji:(NSString *)emoji {
-	TDReactionType *reaction = nil;
-	if (emoji.length)
-		reaction = [[TDReactionTypeEmoji alloc] initWithEmoji:emoji];
-	[self sendFunction:[[TDSetStoryReaction alloc] initWithStoryPosterChatId:chatId
-																	 storyId:(int32_t)storyId
-																reactionType:reaction
-													   updateRecentReactions:YES]
-		typedCompletion:nil];
-}
-
 - (NSArray *)flattenedStoryInteractions:(NSArray<TDStoryInteraction *> *)interactions {
 	NSMutableArray *out = [NSMutableArray array];
 	for (TDStoryInteraction *one in interactions) {

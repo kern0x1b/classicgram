@@ -62,10 +62,6 @@ static TDReportReason *TGPrivacyReportReason(NSString *reason) {
 	return [[reasonClass alloc] init];
 }
 
-static NSData *TGPrivacyOptionData(NSString *encoded) {
-	return TGBase64Decode(encoded) ?: [NSData data];
-}
-
 @implementation TGClient (Privacy)
 
 + (NSArray *)privacySettingNames {
@@ -388,55 +384,6 @@ static NSData *TGPrivacyOptionData(NSString *encoded) {
 }
 
 #pragma mark - reporting
-
-- (void)reportChat:(int64_t)chatId
-		messageIds:(NSArray *)messageIds
-		  optionId:(NSString *)optionId
-			  text:(NSString *)text
-		completion:(void (^)(NSDictionary *))completion {
-	NSArray *ids = [messageIds isKindOfClass:[NSArray class]] ? messageIds : [NSArray array];
-	[self tdReportChatWithChatId:chatId
-						optionId:TGPrivacyOptionData(optionId)
-					  messageIds:ids
-							text:text ?: @""
-					  completion:^(TDReportChatResult *result, TDError *error) {
-						  if (!completion)
-							  return;
-						  if (error) {
-							  completion(nil);
-							  return;
-						  }
-						  if ([result isKindOfClass:TDReportChatResultOptionRequired.class]) {
-							  NSMutableArray *options = [NSMutableArray array];
-							  for (TDReportOption *option in ((TDReportChatResultOptionRequired *)result).options) {
-								  [options addObject:@{
-									  @"id" : TGBase64Encode(option.identifier),
-									  @"text" : option.text ?: @"",
-								  }];
-							  }
-							  completion(@{
-								  @"status" : @"options",
-								  @"title" : ((TDReportChatResultOptionRequired *)result).title ?: @"",
-								  @"options" : options,
-							  });
-							  return;
-						  }
-						  if ([result isKindOfClass:TDReportChatResultTextRequired.class]) {
-							  TDReportChatResultTextRequired *required = (TDReportChatResultTextRequired *)result;
-							  completion(@{
-								  @"status" : @"text",
-								  @"optionId" : TGBase64Encode(required.optionId),
-								  @"optional" : @(required.isOptional),
-							  });
-							  return;
-						  }
-						  if ([result isKindOfClass:TDReportChatResultMessagesRequired.class]) {
-							  completion(@{@"status" : @"messages"});
-							  return;
-						  }
-						  completion(@{@"status" : @"ok"});
-					  }];
-}
 
 - (void)reportChatPhoto:(int64_t)chatId
 				 fileId:(long long)fileId
