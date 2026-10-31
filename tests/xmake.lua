@@ -656,7 +656,6 @@ local host_includes = {
 }
 
 local switch_sources = {
-    "../src/TDLibClient/TGUpdateRoute.m",
     "../src/Wire/Flatten/TGFlattenTranslationAnswer.m",
 }
 

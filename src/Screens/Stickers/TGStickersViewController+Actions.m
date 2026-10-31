@@ -4,6 +4,7 @@
 #import "TGStickersViewControllerInternal.h"
 #import "TGClient+Stickers.h"
 #import "TGClient+Reactions.h"
+#import "TGClient+TDSenders.h"
 #import "TGStrings.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
@@ -493,7 +494,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 
 - (void)clearRecentReactions {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] clearRecentReactionsWithCompletion:^(TDError *error) {
+	[[TGClient shared] tdClearRecentReactionsWithCompletion:^(TDOk *result, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

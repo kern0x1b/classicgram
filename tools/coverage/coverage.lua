@@ -1,10 +1,9 @@
 import("tools.tdlib.model", {rootdir = os.projectdir()})
 import("tools.tdlib.schema", {rootdir = os.projectdir()})
+import("tools.tdlib.route_spec", {rootdir = os.projectdir()})
 
 local SCHEMA = "tdlib/td_api.tl"
 local PIN = "tdlib/PIN"
-local ROUTER = "TGUpdateRoute.m"
-local ROUTER_IGNORED = "TGUpdateGroupIgnored"
 local ALLOWLIST = "tools/coverage/allowlist.txt"
 local REPORT = "build/coverage/COVERAGE.md"
 local SOURCES = {"src/**.m", "src/**.mm", "src/**.h", "services/**.lua"}
@@ -77,47 +76,30 @@ local function sender_bases(token, into)
     end
 end
 
-local function routing(text, routed, ignored)
-    local pending = {}
-    for line in text:gmatch("[^\n]+") do
-        local label = line:match("case (TDUpdateKind%w+):")
-        if label then
-            table.insert(pending, label)
-        end
-        local group = line:match("return (TGUpdateGroup%w*);")
-        if group then
-            for _, name in ipairs(pending) do
-                if group == ROUTER_IGNORED then
-                    ignored[name] = true
-                else
-                    routed[name] = true
-                end
+local function routing(spec, routed, ignored)
+    for _, entry in ipairs(spec.groups) do
+        for i = 2, #entry do
+            local name = "TDUpdateKind" .. entry[i]
+            if entry[1] == "Ignored" then
+                ignored[name] = true
+            else
+                routed[name] = true
             end
-            pending = {}
         end
     end
 end
 
 local function scan_sources()
     local tokens, routed, ignored = {}, {}, {}
-    local router_seen = false
     for _, pattern in ipairs(SOURCES) do
         for _, file in ipairs(os.files(pattern)) do
-            local text = io.readfile(file)
-            if path.filename(file) == ROUTER then
-                router_seen = true
-                routing(text, routed, ignored)
-            else
-                for token in text:gmatch("[%a_][%w_]*") do
-                    tokens[token] = true
-                    sender_bases(token, tokens)
-                end
+            for token in io.readfile(file):gmatch("[%a_][%w_]*") do
+                tokens[token] = true
+                sender_bases(token, tokens)
             end
         end
     end
-    if not router_seen then
-        raise(string.format("feature-coverage: %s not found under src/", ROUTER))
-    end
+    routing(route_spec.spec(), routed, ignored)
     return tokens, routed, ignored
 end
 
@@ -155,7 +137,7 @@ local function build_rows(parsed, m, tokens, routed, ignored, reasons)
     for _, item in ipairs(parsed.classes.Update) do
         if not schema.bot_only(item) then
             local member = m.class_class.Update .. "Kind" .. model.capitalize(item.name)
-            local reason = ignored[member] and "ignored by TGUpdateRoute" or reasons[item.name]
+            local reason = ignored[member] and "ignored by the route spec" or reasons[item.name]
             local status, shown = judge(routed[member] or tokens[member], reason)
             table.insert(rows, {group = "updates", name = item.name, area = area_of(item.name), status = status, reason = shown})
         end
@@ -235,7 +217,7 @@ local function render(rows, reasons, commit, bots)
     add("The `feature-coverage` check writes this file on every run. Do not edit it; change `tools/coverage/allowlist.txt` or the code.")
     add()
     add("- **used**: src names the generated request class or sender (functions), routes the update kind (updates), or names the generated class or enum member (types).")
-    add("- **declared**: `tools/coverage/allowlist.txt` gives a reason, or `TGUpdateRoute.m` ignores the update.")
+    add("- **declared**: `tools/coverage/allowlist.txt` gives a reason, or `tools/tdlib/route_spec.lua` puts the update in `Ignored`.")
     add("- **missing**: neither. The `feature-coverage` check fails until one of the two holds.")
     add()
     add(string.format("Bot-only functions (%d) and updates (%d) are left out.", bots.functions, bots.updates))

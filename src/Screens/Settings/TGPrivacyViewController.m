@@ -106,7 +106,7 @@
 		[strongSelf refreshScreen];
 	}];
 
-	[[TGClient shared] readDatePrivacyShowWithCompletion:^(TDReadDatePrivacySettings *settings, TDError *error) {
+	[[TGClient shared] tdGetReadDatePrivacySettingsWithCompletion:^(TDReadDatePrivacySettings *settings, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || error)
 			return;
@@ -168,7 +168,8 @@
 	NSInteger previous = self.autoDeleteSeconds;
 	self.autoDeleteSeconds = picked;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setDefaultAutoDeleteSeconds:picked completion:^(BOOL ok) {
+	[[TGClient shared] tdSetDefaultMessageAutoDeleteTimeWithMessageAutoDeleteTime:[[TDMessageAutoDeleteTime alloc] initWithTime:(int32_t)(picked < 0 ? 0 : picked)] completion:^(TDOk *result, TDError *error) {
+		BOOL ok = !error;
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (ok || !strongSelf)
 			return;
@@ -274,7 +275,7 @@
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setReadDatePrivacyShow:shown completion:^(TDError *error) {
+	[[TGClient shared] tdSetReadDatePrivacySettingsWithSettings:[[TDReadDatePrivacySettings alloc] initWithShowReadDate:shown] completion:^(TDOk *ok, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!error || !strongSelf)
 			return;

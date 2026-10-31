@@ -13,7 +13,7 @@
 #import "TGNotificationCatalog.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGUpdateRoute.h"
+#import "TGUpdateRoutes.h"
 
 static NSArray<TDChatPosition *> *TGChatStoreReplacingPosition(NSArray<TDChatPosition *> *positions,
 	TDChatPosition *position) {

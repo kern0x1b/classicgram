@@ -23,7 +23,7 @@ function facade()
         "reportReactionsFromSender:onMessage:inChat:completion:",
         "addPaidReactionToMessage:inChat:starCount:anonymous:completion:",
         "commitPaidReactionsOnMessage:inChat:completion:",
-        "cancelPaidReactionsOnMessage:inChat:",
+        {"tdRemovePendingPaidMessageReactionsWithChatId:messageId:completion:", as = "cancelPaidReactionsInChat:messageId:", pin = {completion = "nil"}},
         "defaultPaidReactionIsAnonymous",
         "paidReactionSendersInChat:completion:",
         "starBalanceWithCompletion:",

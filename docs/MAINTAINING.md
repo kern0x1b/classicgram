@@ -94,8 +94,8 @@ substituted silently.
 ## What counts as used
 
 - Function: `src` names its request class `TD<Name>` or its sender `td<Name>With...`, or a `services/*.lua` spec names the sender it forwards.
-- Update: `src/TDLibClient/TGUpdateRoute.m` routes its kind to a group, or another file names the kind.
-  Kinds routed to `TGUpdateGroupIgnored` are declared, not used.
+- Update: `tools/tdlib/route_spec.lua` routes its kind to a group, or another file names the kind.
+  Kinds in the `Ignored` group are declared, not used.
 - Message content, text entity, page block, chat action: `src` names the class or the kind constant.
 - Bot-only functions and updates are left out; a user account cannot call them.
 - Areas (`AREAS` in `coverage.lua`) are keyword lists on the name's words; no match means `other`.
@@ -157,7 +157,7 @@ reviewed.
 1. Open `build/coverage/COVERAGE.md` or read the check output; find the item.
 2. Implement it through the generated classes and senders. Use `TD` request objects and typed
    answers (`tdlib/README.md`). Name the class or sender in `src`, which marks it used.
-3. For an update, add a `case` in `TGUpdateRoute.m` with a group, not `TGUpdateGroupIgnored`.
+3. For an update, add its kind to a group in `tools/tdlib/route_spec.lua`, not to `Ignored`.
 4. Delete its line from `allowlist.txt` if it was listed. Stale lines are reported, not failed.
 5. Run `xmakew check -P .`.
 

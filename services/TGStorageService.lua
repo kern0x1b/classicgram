@@ -15,7 +15,6 @@ function facade()
         "downloadsWithQuery:onlyActive:onlyCompleted:offset:limit:completion:",
         "suggestedFileNameForFile:inDirectory:completion:",
         {"tdRemoveAllFilesFromDownloadsWithOnlyActive:onlyCompleted:deleteFromCache:completion:", as = "clearDownloadsOnlyActive:onlyCompleted:deleteFromCache:", pin = {completion = "nil"}},
-        "setDownloadPaused:forFile:",
         {"tdCancelDownloadFileWithFileId:onlyIfPending:completion:", as = "cancelDownloadFile:onlyIfPending:", pin = {completion = "nil"}},
         {"tdRemoveFileFromDownloadsWithFileId:deleteFromCache:completion:", as = "removeFileFromDownloads:deleteFromCache:", pin = {completion = "nil"}},
         {"tdDeleteFileWithFileId:completion:", as = "deleteCachedFile:", pin = {completion = "nil"}},

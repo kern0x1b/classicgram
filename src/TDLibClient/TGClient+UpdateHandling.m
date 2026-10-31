@@ -54,7 +54,7 @@
 #import "TGTheme.h"
 #import <UIKit/UIKit.h>
 #import "TGBase64.h"
-#import "TGUpdateRoute.h"
+#import "TGUpdateRoutes.h"
 #import "TDLib.h"
 #import "TDRegistry.h"
 #include "api_id.h"

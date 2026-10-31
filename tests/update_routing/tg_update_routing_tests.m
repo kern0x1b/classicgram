@@ -1,7 +1,8 @@
 #import "tg_update_routing_tests.h"
 #import "TDFixtures.h"
 #import <Foundation/Foundation.h>
-#import "TGUpdateRoute.h"
+#import "TGUpdateRoutes.h"
+#import "TGUpdateRouteTable.h"
 #import "TGAuthorizationRoute.h"
 #import "TGSavedMessagesRoute.h"
 #import "TDRegistry.h"
@@ -9,127 +10,10 @@
 #import "TDError.h"
 #import "TDUser.h"
 
-typedef struct {
-	const char *type;
-	TGUpdateGroup group;
-} TGUpdateRouteExpectation;
-
-static const TGUpdateRouteExpectation kTGUpdateRouteExpectations[] = {
-	{"updateAuthorizationState", TGUpdateGroupAuthorizationState},
-	{"updateNewMessage", TGUpdateGroupNewMessage},
-	{"updateMessageSendSucceeded", TGUpdateGroupMessageSendResult},
-	{"updateMessageSendFailed", TGUpdateGroupMessageSendResult},
-	{"updateMessageContent", TGUpdateGroupMessageContent},
-	{"updateMessageEdited", TGUpdateGroupMessageContent},
-	{"updateMessageIsPinned", TGUpdateGroupMessageIsPinned},
-	{"updateMessageInteractionInfo", TGUpdateGroupMessageInteractionInfo},
-	{"updateMessageContentOpened", TGUpdateGroupMessageContent},
-	{"updateMessageMentionRead", TGUpdateGroupUnreadMentions},
-	{"updateMessageUnreadReactions", TGUpdateGroupUnreadReactions},
-	{"updateMessageFactCheck", TGUpdateGroupMessageContent},
-	{"updateMessageSuggestedPostInfo", TGUpdateGroupMessageContent},
-	{"updateNewChat", TGUpdateGroupNewChat},
-	{"updateChatTitle", TGUpdateGroupChatState},
-	{"updateChatPhoto", TGUpdateGroupChatState},
-	{"updateChatPermissions", TGUpdateGroupChatPermissions},
-	{"updateChatLastMessage", TGUpdateGroupChatState},
-	{"updateChatPosition", TGUpdateGroupChatState},
-	{"updateChatReadInbox", TGUpdateGroupNotifyingChatState},
-	{"updateChatReadOutbox", TGUpdateGroupChatState},
-	{"updateChatActionBar", TGUpdateGroupChatActionBar},
-	{"updateChatDraftMessage", TGUpdateGroupChatState},
-	{"updateChatEmojiStatus", TGUpdateGroupChatState},
-	{"updateChatMessageSender", TGUpdateGroupChatMessageSender},
-	{"updateChatMessageAutoDeleteTime", TGUpdateGroupMessageAutoDeleteTime},
-	{"updateChatNotificationSettings", TGUpdateGroupNotifyingChatState},
-	{"updateChatPendingJoinRequests", TGUpdateGroupPendingJoinRequests},
-	{"updateChatBackground", TGUpdateGroupChatBackground},
-	{"updateChatTheme", TGUpdateGroupChatTheme},
-	{"updateChatUnreadMentionCount", TGUpdateGroupUnreadMentions},
-	{"updateChatUnreadReactionCount", TGUpdateGroupUnreadReactions},
-	{"updateChatVideoChat", TGUpdateGroupChatState},
-	{"updateChatHasProtectedContent", TGUpdateGroupChatHasProtectedContent},
-	{"updateChatIsTranslatable", TGUpdateGroupChatState},
-	{"updateChatIsMarkedAsUnread", TGUpdateGroupChatState},
-	{"updateChatBlockList", TGUpdateGroupBlockList},
-	{"updateChatHasScheduledMessages", TGUpdateGroupChatHasScheduledMessages},
-	{"updateChatFolders", TGUpdateGroupChatFolders},
-	{"updateChatOnlineMemberCount", TGUpdateGroupOnlineMemberCount},
-	{"updateSavedMessagesTopic", TGUpdateGroupSavedMessages},
-	{"updateSavedMessagesTopicCount", TGUpdateGroupSavedMessages},
-	{"updateDirectMessagesChatTopic", TGUpdateGroupDirectMessagesChatTopic},
-	{"updateQuickReplyShortcut", TGUpdateGroupQuickReplyShortcut},
-	{"updateQuickReplyShortcutDeleted", TGUpdateGroupQuickReplyShortcut},
-	{"updateQuickReplyShortcuts", TGUpdateGroupQuickReplyShortcut},
-	{"updateQuickReplyShortcutMessages", TGUpdateGroupQuickReplyShortcut},
-	{"updateForumTopicInfo", TGUpdateGroupForumTopicInfo},
-	{"updateForumTopic", TGUpdateGroupForumTopic},
-	{"updateScopeNotificationSettings", TGUpdateGroupNotifyingScopeSettings},
-	{"updateReactionNotificationSettings", TGUpdateGroupReactionNotificationSettings},
-	{"updateNotification", TGUpdateGroupNotification},
-	{"updateNotificationGroup", TGUpdateGroupNotification},
-	{"updateActiveNotifications", TGUpdateGroupNotification},
-	{"updateHavePendingNotifications", TGUpdateGroupNotification},
-	{"updateDeleteMessages", TGUpdateGroupDeleteMessages},
-	{"updateChatAction", TGUpdateGroupChatAction},
-	{"updateUserStatus", TGUpdateGroupUserStatus},
-	{"updateUser", TGUpdateGroupUser},
-	{"updateBasicGroup", TGUpdateGroupBasicGroup},
-	{"updateSupergroup", TGUpdateGroupSupergroup},
-	{"updateSecretChat", TGUpdateGroupSecretChat},
-	{"updateUserFullInfo", TGUpdateGroupUserFullInfo},
-	{"updateSupergroupFullInfo", TGUpdateGroupSupergroupFullInfo},
-	{"updateServiceNotification", TGUpdateGroupServiceNotification},
-	{"updateFile", TGUpdateGroupFile},
-	{"updateFileDownloads", TGUpdateGroupFileDownloads},
-	{"updateFileAddedToDownloads", TGUpdateGroupFileDownloads},
-	{"updateFileRemovedFromDownloads", TGUpdateGroupFileDownloads},
-	{"updateCall", TGUpdateGroupCall},
-	{"updateGroupCall", TGUpdateGroupGroupCall},
-	{"updateGroupCallParticipant", TGUpdateGroupGroupCallParticipant},
-	{"updateNewCallSignalingData", TGUpdateGroupCallSignalingData},
-	{"updateUnreadMessageCount", TGUpdateGroupNotifyingUnreadMessageCount},
-	{"updateUnreadChatCount", TGUpdateGroupUnreadChatCount},
-	{"updateStory", TGUpdateGroupStory},
-	{"updateStoryDeleted", TGUpdateGroupStory},
-	{"updateStoryPostSucceeded", TGUpdateGroupStory},
-	{"updateStoryPostFailed", TGUpdateGroupStory},
-	{"updateChatActiveStories", TGUpdateGroupStory},
-	{"updateStoryListChatCount", TGUpdateGroupStory},
-	{"updateStoryStealthMode", TGUpdateGroupStory},
-	{"updateOption", TGUpdateGroupOption},
-	{"updateInstalledStickerSets", TGUpdateGroupInstalledStickerSets},
-	{"updateTrendingStickerSets", TGUpdateGroupTrendingStickerSets},
-	{"updateRecentStickers", TGUpdateGroupRecentStickers},
-	{"updateFavoriteStickers", TGUpdateGroupFavoriteStickers},
-	{"updateSavedAnimations", TGUpdateGroupSavedAnimations},
-	{"updateDefaultBackground", TGUpdateGroupDefaultBackground},
-	{"updateEmojiChatThemes", TGUpdateGroupEmojiChatThemes},
-	{"updateAccentColors", TGUpdateGroupAccentColors},
-	{"updateProfileAccentColors", TGUpdateGroupProfileAccentColors},
-	{"updateWebBrowserSettings", TGUpdateGroupWebBrowserSettings},
-	{"updateConnectionState", TGUpdateGroupConnectionState},
-	{"updateFreezeState", TGUpdateGroupFreezeState},
-	{"updateAgeVerificationParameters", TGUpdateGroupAgeVerificationParameters},
-	{"updateTermsOfService", TGUpdateGroupTermsOfService},
-	{"updateUnconfirmedSession", TGUpdateGroupUnconfirmedSession},
-	{"updateAvailableMessageEffects", TGUpdateGroupAvailableMessageEffects},
-	{"updateDefaultReactionType", TGUpdateGroupDefaultReactionType},
-	{"updateDefaultPaidReactionType", TGUpdateGroupDefaultPaidReactionType},
-	{"updateSavedMessagesTags", TGUpdateGroupSavedMessages},
-	{"updateSpeechRecognitionTrial", TGUpdateGroupSpeechRecognitionTrial},
-	{"updateAnimatedEmojiMessageClicked", TGUpdateGroupAnimatedEmojiMessageClicked},
-	{"updateTextCompositionStyles", TGUpdateGroupTextCompositionStyles},
-	{"updateContactCloseBirthdays", TGUpdateGroupContactCloseBirthdays},
-	{"updateAutosaveSettings", TGUpdateGroupAutosaveSettings},
-	{"updatePoll", TGUpdateGroupPoll},
-	{"updateChatMember", TGUpdateGroupChatMember},
-};
-
 static BOOL TGUpdateRouteTableHasType(NSString *typeName) {
-	size_t count = sizeof(kTGUpdateRouteExpectations) / sizeof(kTGUpdateRouteExpectations[0]);
+	size_t count = TGUpdateRouteEntryCount;
 	for (size_t i = 0; i < count; i++)
-		if ([typeName isEqualToString:[NSString stringWithUTF8String:kTGUpdateRouteExpectations[i].type]])
+		if ([typeName isEqualToString:[NSString stringWithUTF8String:TGUpdateRouteEntries[i].type]])
 			return YES;
 	return NO;
 }
@@ -137,14 +21,14 @@ static BOOL TGUpdateRouteTableHasType(NSString *typeName) {
 TGTestOutcome TGUpdateRoutingTestEveryHandledUpdateRoutesToItsGroup(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	size_t count = sizeof(kTGUpdateRouteExpectations) / sizeof(kTGUpdateRouteExpectations[0]);
+	size_t count = TGUpdateRouteEntryCount;
 	for (size_t i = 0; i < count; i++) {
-		const TGUpdateRouteExpectation *expected = &kTGUpdateRouteExpectations[i];
+		const TGUpdateRouteEntry *expected = &TGUpdateRouteEntries[i];
 		TDUpdate *update = [TDUpdate objectWithJSON:@{@"@type" : [NSString stringWithUTF8String:expected->type]}];
 		BOOL routed = update != nil && !update.isUnknown && TGUpdateGroupForKind(update.kind) == expected->group;
 		if (!routed)
-			fprintf(stdout, "       %s does not route to the group the old chain gave it\n", expected->type);
-		TGTestExpectTrue(&outcome, routed, "every update the old chain handled must route to its group");
+			fprintf(stdout, "       %s does not route to the group the route spec gives it\n", expected->type);
+		TGTestExpectTrue(&outcome, routed, "every update the route spec names must route to its group");
 	}
 
 	return outcome;
@@ -163,7 +47,7 @@ TGTestOutcome TGUpdateRoutingTestEveryOtherUpdateIsIgnored(void) {
 		BOOL ignored = update != nil && !update.isUnknown && TGUpdateGroupForKind(update.kind) == TGUpdateGroupIgnored;
 		if (!ignored)
 			fprintf(stdout, "       %s is not ignored\n", typeName.UTF8String);
-		TGTestExpectTrue(&outcome, ignored, "every update the old chain never handled must route to Ignored");
+		TGTestExpectTrue(&outcome, ignored, "every update the route spec leaves out must route to Ignored");
 	}
 
 	return outcome;
@@ -204,14 +88,14 @@ TGTestOutcome TGUpdateRoutingTestResponsesAreNotRoutedAsUpdates(void) {
 TGTestOutcome TGUpdateRoutingTestEveryHandledTypeNameRoutesToItsGroupByName(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	size_t count = sizeof(kTGUpdateRouteExpectations) / sizeof(kTGUpdateRouteExpectations[0]);
+	size_t count = TGUpdateRouteEntryCount;
 	for (size_t i = 0; i < count; i++) {
-		const TGUpdateRouteExpectation *expected = &kTGUpdateRouteExpectations[i];
+		const TGUpdateRouteEntry *expected = &TGUpdateRouteEntries[i];
 		TDUpdateKind kind = TDUpdateKindForTypeName([NSString stringWithUTF8String:expected->type]);
 		BOOL routed = kind != TDUpdateKindUnknown && TGUpdateGroupForKind(kind) == expected->group;
 		if (!routed)
-			fprintf(stdout, "       %s does not route to the group the old chain gave it by name\n", expected->type);
-		TGTestExpectTrue(&outcome, routed, "every handled type name must route to its old-chain group without decoding");
+			fprintf(stdout, "       %s does not route to the group the route spec gives it by name\n", expected->type);
+		TGTestExpectTrue(&outcome, routed, "every handled type name must route to its group without decoding");
 	}
 
 	return outcome;
