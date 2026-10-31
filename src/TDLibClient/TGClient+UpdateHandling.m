@@ -422,7 +422,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			[self handleUpdateNewMessage:(TDUpdateNewMessage *)typed];
 			break;
 		case TGUpdateGroupMessageContent:
-			[self handleUpdateMessageContent:obj];
+			[self handleUpdateMessageContent:typed];
 			break;
 		case TGUpdateGroupMessageSendResult:
 			[self handleUpdateMessageSent:typed];
@@ -985,9 +985,34 @@ static NSInteger TGOptionIntegerValue(TDOptionValue *value) {
 	TGPostMessageChange(self, message.chatId, [TGClient presentationOfMessage:message], oldId);
 }
 
-- (void)handleUpdateMessageContent:(NSDictionary *)obj {
-	int64_t chatId = [obj[@"chat_id"] longLongValue];
-	int64_t messageId = [obj[@"message_id"] longLongValue];
+static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messageId) {
+	switch (update.kind) {
+		case TDUpdateKindUpdateMessageContent:
+			*chatId = ((TDUpdateMessageContent *)update).chatId;
+			*messageId = ((TDUpdateMessageContent *)update).messageId;
+			break;
+		case TDUpdateKindUpdateMessageContentOpened:
+			*chatId = ((TDUpdateMessageContentOpened *)update).chatId;
+			*messageId = ((TDUpdateMessageContentOpened *)update).messageId;
+			break;
+		case TDUpdateKindUpdateMessageEdited:
+			*chatId = ((TDUpdateMessageEdited *)update).chatId;
+			*messageId = ((TDUpdateMessageEdited *)update).messageId;
+			break;
+		case TDUpdateKindUpdateMessageFactCheck:
+			*chatId = ((TDUpdateMessageFactCheck *)update).chatId;
+			*messageId = ((TDUpdateMessageFactCheck *)update).messageId;
+			break;
+		default:
+			[TGDecodeFault reportTypeName:@"TDUpdate" source:TGDecodeSourceUpdate reason:@"message content update carries no message id"];
+			break;
+	}
+}
+
+- (void)handleUpdateMessageContent:(TDUpdate *)update {
+	int64_t chatId = 0;
+	int64_t messageId = 0;
+	TGMessageUpdateIds(update, &chatId, &messageId);
 	if (messageId == 0) {
 		TGPostMessageChange(self, chatId, nil, 0);
 		return;

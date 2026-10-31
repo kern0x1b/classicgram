@@ -35,7 +35,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)handleUpdateMessageInteractionInfo:(NSDictionary *)obj;
 - (void)handleUpdateNewMessage:(TDUpdateNewMessage *)update;
 - (void)handleUpdateMessageSent:(TDUpdate *)update;
-- (void)handleUpdateMessageContent:(NSDictionary *)obj;
+- (void)handleUpdateMessageContent:(TDUpdate *)update;
 - (void)handleUpdateDeleteMessages:(TDUpdateDeleteMessages *)update;
 - (void)handleUpdatePoll:(TDUpdatePoll *)update;
 - (void)handleUpdateDownloads;
