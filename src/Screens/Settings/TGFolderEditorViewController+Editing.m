@@ -132,8 +132,8 @@
 #pragma mark - filters
 
 - (NSArray *)includeKeys {
-	return @[ @"includeContacts", @"includeNonContacts", @"includeGroups",
-		@"includeChannels", @"includeBots" ];
+	return @[ @(TGChatFolderFlagIncludeContacts), @(TGChatFolderFlagIncludeNonContacts), @(TGChatFolderFlagIncludeGroups),
+		@(TGChatFolderFlagIncludeChannels), @(TGChatFolderFlagIncludeBots) ];
 }
 
 - (NSArray *)includeTitles {
@@ -145,7 +145,7 @@
 }
 
 - (NSArray *)excludeKeys {
-	return @[ @"excludeMuted", @"excludeRead", @"excludeArchived" ];
+	return @[ @(TGChatFolderFlagExcludeMuted), @(TGChatFolderFlagExcludeRead), @(TGChatFolderFlagExcludeArchived) ];
 }
 
 - (NSArray *)excludeTitles {
@@ -158,8 +158,8 @@
 	if (self.draft.excludedChatIds.count > 0)
 		return YES;
 	NSArray *keys = [[self includeKeys] arrayByAddingObjectsFromArray:[self excludeKeys]];
-	for (NSString *key in keys)
-		if (TGChatFolderFlag(self.draft, key))
+	for (NSNumber *key in keys)
+		if (TGChatFolderFlag(self.draft, key.integerValue))
 			return YES;
 	return NO;
 }
@@ -167,14 +167,14 @@
 - (NSArray *)sectionRowsIncluding:(BOOL)included {
 	__weak typeof(self) weakSelf = self;
 	NSString *prefix = included ? @"include" : @"exclude";
-	NSString *key = included ? @"includedChatIds" : @"excludedChatIds";
+	TGChatFolderChatIdsKey key = included ? TGChatFolderChatIdsIncluded : TGChatFolderChatIdsExcluded;
 	NSArray *flags = included ? [self includeKeys] : [self excludeKeys];
 	NSArray *titles = included ? [self includeTitles] : [self excludeTitles];
 	NSMutableArray *rows = [NSMutableArray array];
 
 	for (NSUInteger index = 0; index < flags.count; index++) {
-		NSString *flag = flags[index];
-		[rows addObject:[TGTableRow switchRowWithIdentifier:[NSString stringWithFormat:@"%@.%@", prefix, flag]
+		TGChatFolderFlagKey flag = [flags[index] integerValue];
+		[rows addObject:[TGTableRow switchRowWithIdentifier:[NSString stringWithFormat:@"%@.%ld", prefix, (long)flag]
 													  title:titles[index]
 														 on:TGChatFolderFlag(self.draft, flag)
 													changed:^(BOOL on) {
@@ -205,7 +205,7 @@
 	return rows;
 }
 
-- (void)setFlag:(NSString *)flag on:(BOOL)on {
+- (void)setFlag:(TGChatFolderFlagKey)flag on:(BOOL)on {
 	if (on && self.draft.isShareable) {
 		[self showInviteLinkFiltersUnsupportedAlert];
 		[self.tableView reloadData];
@@ -216,14 +216,14 @@
 	[self refreshScreen];
 }
 
-- (void)removeChatId:(NSNumber *)chatId fromKey:(NSString *)key {
+- (void)removeChatId:(NSNumber *)chatId fromKey:(TGChatFolderChatIdsKey)key {
 	NSMutableArray *chatIds = [TGChatFolderChatIds(self.draft, key) mutableCopy];
 	[chatIds removeObject:chatId];
 	self.draft = TGChatFolderWithChatIds(self.draft, key, chatIds);
 	[self refreshScreen];
 }
 
-- (void)addChatsToKey:(NSString *)key included:(BOOL)included {
+- (void)addChatsToKey:(TGChatFolderChatIdsKey)key included:(BOOL)included {
 	if (!included && self.draft.isShareable) {
 		[self showInviteLinkFiltersUnsupportedAlert];
 		return;
@@ -239,7 +239,7 @@
 
 #pragma mark - pickers
 
-- (void)pushPickerForKey:(NSString *)key title:(NSString *)title {
+- (void)pushPickerForKey:(TGChatFolderChatIdsKey)key title:(NSString *)title {
 	__weak typeof(self) weakSelf = self;
 	TGFolderChatPickerViewController *picker = [[TGFolderChatPickerViewController alloc]
 			initWithTitle:title

@@ -317,37 +317,33 @@ TGTestOutcome TGFlattenChatListTestFolderFlagsAndChatIdsReadAndWriteTheDraft(voi
 		@"include_groups" : @YES,
 		@"include_channels" : @NO})];
 
-	TGTestExpectTrue(&outcome, TGChatFolderFlag(folder, @"excludeMuted"),
+	TGTestExpectTrue(&outcome, TGChatFolderFlag(folder, TGChatFolderFlagExcludeMuted),
 		"a flag the server set reads as set");
-	TGTestExpectTrue(&outcome, !TGChatFolderFlag(folder, @"excludeRead"),
+	TGTestExpectTrue(&outcome, !TGChatFolderFlag(folder, TGChatFolderFlagExcludeRead),
 		"a flag the server left out reads as clear");
-	TGTestExpectTrue(&outcome, TGChatFolderFlag(folder, @"includeContacts") && !TGChatFolderFlag(folder, @"includeNonContacts"),
+	TGTestExpectTrue(&outcome, TGChatFolderFlag(folder, TGChatFolderFlagIncludeContacts) && !TGChatFolderFlag(folder, TGChatFolderFlagIncludeNonContacts),
 		"the contact flags read as the server set them");
-	TGTestExpectTrue(&outcome, TGChatFolderFlag(folder, @"includeGroups") && !TGChatFolderFlag(folder, @"includeChannels"),
+	TGTestExpectTrue(&outcome, TGChatFolderFlag(folder, TGChatFolderFlagIncludeGroups) && !TGChatFolderFlag(folder, TGChatFolderFlagIncludeChannels),
 		"the chat type flags read as the server set them");
-	TGTestExpectTrue(&outcome, !TGChatFolderFlag(folder, @"noSuchFlag"),
-		"an unknown flag key reads as clear, not crash");
 
-	TDChatFolder *bots = TGChatFolderWithFlag(folder, @"includeBots", YES);
+	TDChatFolder *bots = TGChatFolderWithFlag(folder, TGChatFolderFlagIncludeBots, YES);
 	TGTestExpectTrue(&outcome, bots.includeBots && bots.excludeMuted && bots.includeGroups,
 		"setting a flag keeps the folder's other flags");
 	TGTestExpectTrue(&outcome, !folder.includeBots,
 		"setting a flag returns a copy and leaves the draft it was given untouched");
 
-	TGTestExpectEqualInteger(&outcome, TGChatFolderChatIds(folder, @"includedChatIds").count, 2,
+	TGTestExpectEqualInteger(&outcome, TGChatFolderChatIds(folder, TGChatFolderChatIdsIncluded).count, 2,
 		"the included chat ids read back in full");
-	TDChatFolder *picked = TGChatFolderWithChatIds(folder, @"excludedChatIds", @[ @5, @6 ]);
+	TDChatFolder *picked = TGChatFolderWithChatIds(folder, TGChatFolderChatIdsExcluded, @[ @5, @6 ]);
 	TGTestExpectEqualInteger(&outcome, picked.excludedChatIds.count, 2,
 		"setting the excluded chat ids replaces them");
 	TGTestExpectEqualInteger(&outcome, picked.includedChatIds.count, 2,
 		"setting one list of chat ids leaves the other list alone");
-	TGTestExpectEqualInteger(&outcome, TGChatFolderChatIds(folder, @"noSuchList").count, 0,
-		"an unknown list key reads as empty, not crash");
 
 	TDChatFolder *empty = TGChatFolderEmpty();
 	TGTestExpectEqualInteger(&outcome, empty.colorId, -1,
 		"a folder being created has no colour, so the editor shows none selected");
-	TGTestExpectTrue(&outcome, [empty.icon.name isEqualToString:@""] && !TGChatFolderFlag(empty, @"includeBots"),
+	TGTestExpectTrue(&outcome, [empty.icon.name isEqualToString:@""] && !TGChatFolderFlag(empty, TGChatFolderFlagIncludeBots),
 		"a folder being created has an empty icon and no filters set");
 
 	return outcome;

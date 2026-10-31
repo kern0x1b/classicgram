@@ -41,38 +41,70 @@ TDChatFolderName *TGChatFolderNameForTitle(TDChatFolderName *wireName, NSString 
 	return [[TDChatFolderName alloc] initWithText:formatted animateCustomEmoji:NO];
 }
 
-BOOL TGChatFolderFlag(TDChatFolder *folder, NSString *key) {
-	if ([key isEqualToString:@"excludeMuted"]) return folder.excludeMuted;
-	if ([key isEqualToString:@"excludeRead"]) return folder.excludeRead;
-	if ([key isEqualToString:@"excludeArchived"]) return folder.excludeArchived;
-	if ([key isEqualToString:@"includeContacts"]) return folder.includeContacts;
-	if ([key isEqualToString:@"includeNonContacts"]) return folder.includeNonContacts;
-	if ([key isEqualToString:@"includeBots"]) return folder.includeBots;
-	if ([key isEqualToString:@"includeGroups"]) return folder.includeGroups;
-	if ([key isEqualToString:@"includeChannels"]) return folder.includeChannels;
+BOOL TGChatFolderFlag(TDChatFolder *folder, TGChatFolderFlagKey key) {
+	switch (key) {
+		case TGChatFolderFlagExcludeMuted:
+			return folder.excludeMuted;
+		case TGChatFolderFlagExcludeRead:
+			return folder.excludeRead;
+		case TGChatFolderFlagExcludeArchived:
+			return folder.excludeArchived;
+		case TGChatFolderFlagIncludeContacts:
+			return folder.includeContacts;
+		case TGChatFolderFlagIncludeNonContacts:
+			return folder.includeNonContacts;
+		case TGChatFolderFlagIncludeBots:
+			return folder.includeBots;
+		case TGChatFolderFlagIncludeGroups:
+			return folder.includeGroups;
+		case TGChatFolderFlagIncludeChannels:
+			return folder.includeChannels;
+	}
+	[TGDecodeFault reportTypeName:@"TDChatFolder" source:TGDecodeSourceLocal reason:@"folder flag key is outside its enum"];
 	return NO;
 }
 
-TDChatFolder *TGChatFolderWithFlag(TDChatFolder *folder, NSString *key, BOOL on) {
-	if ([key isEqualToString:@"excludeMuted"]) return [folder withExcludeMuted:on];
-	if ([key isEqualToString:@"excludeRead"]) return [folder withExcludeRead:on];
-	if ([key isEqualToString:@"excludeArchived"]) return [folder withExcludeArchived:on];
-	if ([key isEqualToString:@"includeContacts"]) return [folder withIncludeContacts:on];
-	if ([key isEqualToString:@"includeNonContacts"]) return [folder withIncludeNonContacts:on];
-	if ([key isEqualToString:@"includeBots"]) return [folder withIncludeBots:on];
-	if ([key isEqualToString:@"includeGroups"]) return [folder withIncludeGroups:on];
-	if ([key isEqualToString:@"includeChannels"]) return [folder withIncludeChannels:on];
+TDChatFolder *TGChatFolderWithFlag(TDChatFolder *folder, TGChatFolderFlagKey key, BOOL on) {
+	switch (key) {
+		case TGChatFolderFlagExcludeMuted:
+			return [folder withExcludeMuted:on];
+		case TGChatFolderFlagExcludeRead:
+			return [folder withExcludeRead:on];
+		case TGChatFolderFlagExcludeArchived:
+			return [folder withExcludeArchived:on];
+		case TGChatFolderFlagIncludeContacts:
+			return [folder withIncludeContacts:on];
+		case TGChatFolderFlagIncludeNonContacts:
+			return [folder withIncludeNonContacts:on];
+		case TGChatFolderFlagIncludeBots:
+			return [folder withIncludeBots:on];
+		case TGChatFolderFlagIncludeGroups:
+			return [folder withIncludeGroups:on];
+		case TGChatFolderFlagIncludeChannels:
+			return [folder withIncludeChannels:on];
+	}
+	[TGDecodeFault reportTypeName:@"TDChatFolder" source:TGDecodeSourceLocal reason:@"folder flag key is outside its enum"];
 	return folder;
 }
 
-NSArray<NSNumber *> *TGChatFolderChatIds(TDChatFolder *folder, NSString *key) {
-	if ([key isEqualToString:@"includedChatIds"]) return folder.includedChatIds;
-	if ([key isEqualToString:@"excludedChatIds"]) return folder.excludedChatIds;
+NSArray<NSNumber *> *TGChatFolderChatIds(TDChatFolder *folder, TGChatFolderChatIdsKey key) {
+	switch (key) {
+		case TGChatFolderChatIdsIncluded:
+			return folder.includedChatIds;
+		case TGChatFolderChatIdsExcluded:
+			return folder.excludedChatIds;
+	}
+	[TGDecodeFault reportTypeName:@"TDChatFolder" source:TGDecodeSourceLocal reason:@"folder chat ids key is outside its enum"];
 	return @[];
 }
 
-TDChatFolder *TGChatFolderWithChatIds(TDChatFolder *folder, NSString *key, NSArray<NSNumber *> *chatIds) {
-	if ([key isEqualToString:@"includedChatIds"]) return [folder withIncludedChatIds:chatIds];
-	if ([key isEqualToString:@"excludedChatIds"]) return [folder withExcludedChatIds:chatIds];
+TDChatFolder *TGChatFolderWithChatIds(TDChatFolder *folder, TGChatFolderChatIdsKey key, NSArray<NSNumber *> *chatIds) {
+	switch (key) {
+		case TGChatFolderChatIdsIncluded:
+			return [folder withIncludedChatIds:chatIds];
+		case TGChatFolderChatIdsExcluded:
+			return [folder withExcludedChatIds:chatIds];
+	}
+	[TGDecodeFault reportTypeName:@"TDChatFolder" source:TGDecodeSourceLocal reason:@"folder chat ids key is outside its enum"];
 	return folder;
 }
