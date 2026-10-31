@@ -1,6 +1,6 @@
 # uigen: a generic UI generator for iOS 6 apps
 
-Status: approved at the go; built in phases P1 to P3 (section 12), then the mapper add-on P3b (section 10) only if the owner accepts its accounting; the 10-screen proof (P4) follows them. Measurements come from the worktree `screenspec2` at main `6e6eee2b`, read in the session that wrote this revision; each measured value names its file and lines. "Estimate" marks a projection, not a measurement. Code lines are `.h` plus `.m` unless stated otherwise; spec lines are file lines.
+Status: approved at the go; built in phases P1 to P3 (section 12), where P3 is the styles, PNG, emitter and registry part and the layout part (section 6) waits for the Revenant Yoga package; the mapper add-on P3b (section 10) is a documented option, not built; the 10-screen proof (P4) follows P3 and the layout part. Measurements come from the worktree `screenspec2` at main `6e6eee2b`, read in the session that wrote this revision; each measured value names its file and lines. "Estimate" marks a projection, not a measurement. Code lines are `.h` plus `.m` unless stated otherwise; spec lines are file lines.
 
 ## 0. Summary
 
@@ -132,6 +132,8 @@ Tokens are resolved when the generator runs. The only runtime change of appearan
 ### 5.4 From styles to code
 
 The generator reads `styles/*.ts` with the same parser, resolves tokens, states, cascade and scale variants for every (component kind, style reference, state, scale) the specs use, and emits `UGStyles.h` and `UGStyles.m`: `static const` records per resolved entry, colours as `uint32_t` RGBA, fonts as enum plus size, images as resource names with caps, paths as generated `CGPath` calls. The runtime never parses text. Resolution errors (unknown token, unknown style, unknown property, a value of the wrong type, a missing image asset) are build errors with file and line.
+
+Implementation notes (P3, `spec/styles.lua`). A `capLeft` number is the legacy cap form: the runtime applies it as `stretchableImageWithLeftCapWidth:N topCapHeight:0`, which is the form of every plate-button call site in `TGIcons.m` (116 sites, topCapHeight always 0). A `capLeft` percentage is resolved at build time as `floor(points x pct / 100)`, where points is the pixel width of the `@2x` asset divided by its scale; that matches the app's `(int)(rawDone.size.width / 2)`. `capInsets` is the four-cap form. Colours pack as `0xRRGGBBAA`: `#rrggbb` is opaque, `rgba` alpha from 0 to 1 becomes `round(a x 255)`, and `rgb` takes 0 to 1 floats. An overridable token gets one id, `UGStyleOverride_<token name>`, which its entries carry. Variant symbols are `UGStyle_<style>_<state>_<1x|2x>` with `UGStyleEntries_` arrays; a variant with no entries is `{NULL, 0}`. Enum constants are `UGStyleEnum_<enum>_<option>`, with `-` replaced by `_`. A path emits `UGStylePath_<name>()`, which returns a +1 `CGPathRef` that the caller releases; only the absolute commands M, L, C, Z, H and V are accepted. `compile_styles` returns nil and the error list when any error exists, so the emitters only see valid styles. The emitted C is checked with `clang -fsyntax-only -Wall -Werror` on sample output; that check is not in `xmake check`, and nothing is linked or run on a device.
 
 ### 5.5 Examples from this app
 
@@ -298,7 +300,7 @@ Costs of Yoga, measured in the paseo-app reference copy (read-only; the build do
 - C++ in the app: C++ with libc++ already builds for iOS in this repo (`xmake.lua` lines 190 and 225 with `-std=c++17`, line 445 with `-std=c++20`, from the earlier measurement). The link-time dependency is not new. The adapter itself is Objective-C.
 - Build time: not measured.
 - Armv7 build and tests: reported by the paseo-app worker (zero warnings; 21 checks pass on host). Not re-run here.
-- Source of the package: no Yoga package exists in Revenant yet. The coordinator has asked Revenant to package Yoga for armv7 iOS 6. Until that package exists, P3's build cannot start, and this design does not vendor the copy from paseo-app.
+- Source of the package: no Yoga package exists in Revenant yet. The coordinator has asked Revenant to package Yoga for armv7 iOS 6. Until that package exists, the layout part of P3 does not start (the rest of P3 does not depend on it), and this design does not vendor the copy from paseo-app.
 - Version: the Yoga version follows the pinned RN version; the package revision carries the pin.
 - License: to be checked when the package is made; not checked here.
 - Fallback: if the package cannot be built for armv7 iOS 6, the layout interface stays and the engine behind it changes. The fallback is the subset engine of the first revision, estimated at 700 to 900 lines plus 300 test lines. That is the hand-written code this decision avoids.
@@ -352,6 +354,8 @@ A plugin is a hand-written ObjC class for a component the kit cannot draw. It si
 - The generator writes the registry (kind to class), checks at build time that each required selector is implemented (the same check as bridges, section 9), and gives the plugin's props and events the same type checking as kit components.
 - A plugin receives its look as resolved style values and draws geometry only. The bubble plugin reads the tail path and colours from the style; the colours come from tokens, not from constants in the plugin.
 
+Implementation (P3, `spec/registry.lua`). The registry file is `{"plugins": [...]}`. Each entry needs all six keys (`kind`, `class`, `props`, `events`, `slots`, `children`) and no others. An event `onX` becomes a prop of type `event:none`; a slot `s` needs a prop `sStyle` of type `style`; a kind may not repeat or name a catalog kind; prop types and children go through the checker's catalog rules, and the checker reads the registry's kinds as catalog kinds. `emit_registry_source` writes `UGPluginClassForKind(NSString *kind)`, which returns `[Class class]` for each kind, or nil. `missing_selectors(source, prefix)` checks that a class's `.m` defines each of the four selectors. A definition is the signature followed by `{`, so a declaration does not count. The names are renamed from `UG` to the app's prefix first, as the copy does. The check is text based and is wired in P4, when the generator reads the plugin sources.
+
 ## 9. Generated code and the bridge contract
 
 For each screen the generator writes:
@@ -365,7 +369,7 @@ A missing bridge method is a check-time error: the generator reads each bridge's
 
 ## 10. Mapper add-on
 
-Status: design only. Built as P3b after P2 is reported and the owner has accepted the accounting in 10.6. The first revision kept mapping hand-written, on the accounting that a generated mapper moves the same copy lines into the spec. The owner asked for the add-on, so this section specifies it and measures what it moves and what it adds.
+Status: a documented option, not built. It is not part of P3. The coordinator decided on 2026-10-31 to keep it as a documented option and revisit it when screens are converted (P4 and P5). The first revision kept mapping hand-written, on the accounting that a generated mapper moves the same copy lines into the spec. The owner asked for the add-on, so this section specifies it and measures what it moves and what it adds.
 
 The mapper generates the functions that turn library models (TDLib objects in this app) into UI DTOs, at build time, so a bridge holds no field-to-field copies. It follows MapStruct's contract: a declarative mapping per target, checked at generation time, named converters for logic, no defaults.
 
@@ -560,13 +564,13 @@ Estimates are new lines only. Moved lines are reported but are not cost.
 |---|---|---:|---|
 | P1 kit core | Move the 3,145 core lines; providers replace app imports; prefix rewrite; host tests | 350 | Stop if the core still imports an app header, or a host test fails |
 | P2 parser and checker | TSX-subset reader, literal values, catalog and contract checks, `.d.ts` emitter, selftests | 1,350 | Stop if the subset cannot read the 138 existing screens once converted |
-| P3 styles and layout | Style resolver and emitter, PNG caps, layout interface with the Yoga adapter and frame applier (section 6), plugin registry | To be re-estimated at P3's start. Layout part about 420 (section 6). The old 1,100 is withdrawn: it included `UGFlex`, which alone was estimated at 1,000 to 1,200 | Stop if the Yoga package does not build for armv7 iOS 6, or the adapter's host tests fail |
-| P3b mapper add-on | Section 10: mapping spec, checks, emitter, Telegram adapter, the two mappings, selftests | 1,270 | Stop if a check in 10.4 has no negative selftest, or if the generated mappers cannot be host-tested with fixture objects. Built only after the owner accepts 10.6 |
+| P3 styles (layout deferred) | `.ts` style reader (`parse_styles`), tokens with overridable colours, states and `@2x` variants, slots, `capLeft` and `capInsets` from PNG sizes (`spec/png.lua`), path commands, style-to-code emitter (`spec/styles.lua`), plugin registry (`spec/registry.lua`), `UGStyleTypes.h`. The layout part (section 6) is not in P3; it waits for the Revenant Yoga package | 1,225 measured at commit: 1,167 in new files, 58 added in existing files (reader 44, checker 11, xmake 2, dts 1; the checker and dts changes each replace one line). The layout part, about 420, is added when it starts | Stop if the emitted C fails `clang -fsyntax-only -Wall -Werror`, or a P3 selftest fails. The layout part starts only when the Yoga package builds for armv7 iOS 6 |
+| P3b mapper add-on (documented option) | Section 10: mapping spec, checks, emitter, Telegram adapter, the two mappings, selftests | 1,270 if built | Not built in P3. Revisit when screens are converted (P4 and P5). If built: stop if a check in 10.4 has no negative selftest, or if the generated mappers cannot be host-tested with fixture objects. Built only on the owner's word, with the accounting in 10.6 at hand |
 | P4 sample of 10 | Contract, view tree, bridge, deletion, per screen | measured per screen | After the first 5 screens: stop if the average marginal is 0 or more |
 | P5 remaining screens | Batches of 10 | none | Stop if the marginal average over all migrated screens is 0 or more |
 | P6 extraction | `uigen/` moves to its own repository; the app vendors it through a manifest with an identity check | 100 | Stop if the app build needs a file that is not in the manifest |
 
-Estimated one-time cost: P1, P2 and P6 are about 1,800 new lines. P3 is re-estimated at its start (layout part about 420). P3b's about 1,270 new lines are added if the owner builds it. Moved lines (about 6,000 kit and generator lines) are reported separately.
+Estimated one-time cost: P1, P2 and P6 are about 1,800 new lines. P3 without the layout part is 1,225 new lines, measured at its commit; the layout part (about 420, section 6) is added when the Yoga package lands. P3b's about 1,270 new lines are a documented option and are not counted. Moved lines (about 6,000 kit and generator lines) are reported separately.
 
 Accounting, fixed for every phase:
 
@@ -610,7 +614,7 @@ Made at the go:
 3. Layout is Yoga, React Native's flexbox engine, behind a layout interface (section 6). Revised on 2026-10-31: the first choice, our own subset engine `UGFlex`, is withdrawn. Unsupported properties are declared errors, not silent behaviour.
 4. The prefix is `UG` in the source and is rewritten to the app's prefix at copy time. No macro aliases.
 5. The 10-screen proof (P4) runs after P1 to P3, each phase merged only on the coordinator's word.
-6. The mapper add-on (section 10) is designed, not built. Its build waits for P2's report and the owner's word on the accounting in 10.6, which shows about +73 lines for the two mappings against about 1,270 one-time.
+6. The mapper add-on (section 10) is a documented option, not built. The coordinator decided on 2026-10-31 not to build it now and to revisit it when screens are converted. The accounting in 10.6, about +73 lines for the two mappings against about 1,270 one-time, stands.
 
 ## Appendix A: three screens, both ways
 

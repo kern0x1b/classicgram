@@ -1,4 +1,5 @@
 local reader = import("reader", {rootdir = os.scriptdir()})
+local styles = import("styles", {rootdir = os.scriptdir()})
 local sorted_keys = reader.sorted_keys
 
 local CONTENT_TYPES = {text = true, bool = true, int = true, int64 = true, double = true}
@@ -11,7 +12,7 @@ local DERIVED_KEYS = {bridge = true, args = true}
 local GENERATED = {canSave = "bool", loading = "bool", loaded = "bool", failed = "bool"}
 local PAYLOADS = {none = true, string = true, bool = true, number = true, object = true}
 local CHILDREN = {none = true, elements = true, text = true, template = true}
-local PROP_KINDS = {text = true, bool = true, number = true, string = true, style = true, list = true, object = true}
+local PROP_KINDS = {text = true, bool = true, number = true, string = true, style = true, list = true, object = true, path = true}
 local EVENT_KEYS = {select = true, choose = true, navigate = true, alert = true}
 
 function new_report(file)
@@ -438,6 +439,15 @@ function check_prop(value, ptype, ctx, at)
             return
         end
         complain(report, value, "expects a list binding: dto.<list>")
+    elseif base == "path" then
+        if value.kind ~= "string" then
+            complain(report, value, "expects a path string: M, L, C, Z, H and V commands")
+        else
+            local ops, message = styles.parse_path(value.value)
+            if not ops then
+                complain(report, value, message)
+            end
+        end
     elseif base == "object" then
         if value.kind ~= "object" then
             complain(report, value, "expects an object literal")

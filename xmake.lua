@@ -795,5 +795,7 @@ check("uigen-app-identifiers", {"xmake", "lua", "uigen/lint/app_identifiers.lua"
 check("uigen-self-test", {"xmake", "lua", "uigen/tests/selftest.lua"}, {"uigen/**.h", "uigen/**.m", "uigen/**.lua"})
 check("uigen-spec-self-test", {"xmake", "lua", "uigen/tests/spec_selftest.lua"}, {"uigen/spec/**.lua", "uigen/tests/**.lua", "uigen/tests/fixtures/**"})
 check("uigen-spec-checker-self-test", {"xmake", "lua", "uigen/tests/spec_checker_selftest.lua"}, {"uigen/spec/**.lua", "uigen/tests/**.lua", "uigen/tests/fixtures/**", "uigen/schema/**"})
+check("uigen-styles-self-test", {"xmake", "lua", "uigen/tests/styles_selftest.lua"}, {"uigen/spec/**.lua", "uigen/tests/**.lua", "uigen/tests/fixtures/**"})
+check("uigen-registry-self-test", {"xmake", "lua", "uigen/tests/registry_selftest.lua"}, {"uigen/spec/**.lua", "uigen/generator/**.lua", "uigen/tests/**.lua", "uigen/tests/fixtures/**", "uigen/schema/**"})
 
 includes("tests")

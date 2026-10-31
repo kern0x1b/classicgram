@@ -587,6 +587,50 @@ function parse_module(text, file)
     return module
 end
 
+function parse_styles(text, file)
+    local s = new_scanner(text, file)
+    s.allow_paths = true
+    local module = {file = file, imports = {}}
+    while true do
+        skip_space(s)
+        if at_end(s) then
+            break
+        end
+        local at = s.pos
+        local word = read_word(s)
+        if word == "import" then
+            table.insert(module.imports, read_import(s))
+        elseif word == "export" then
+            expect_word(s, "const")
+            skip_space(s)
+            local name = read_name(s, "tokens or styles")
+            expect_char(s, "=")
+            if name == "tokens" then
+                module.tokens = read_value(s)
+            elseif name == "styles" then
+                expect_word(s, "StyleSheet")
+                expect_char(s, ".")
+                expect_word(s, "create")
+                expect_char(s, "(")
+                module.styles = read_value(s)
+                expect_char(s, ")")
+            else
+                fail(s, at, "'" .. name .. "' is not exported by a style file; a style file exports tokens and styles")
+            end
+            expect_char(s, ";")
+        else
+            fail(s, at, "top-level " .. (word and ("'" .. word .. "'") or ("'" .. char_at(s) .. "'")) .. " is not in the style subset; a style file holds imports, tokens and styles")
+        end
+    end
+    if module.tokens and module.tokens.kind ~= "object" then
+        fail(s, s.pos, "tokens is an object literal")
+    end
+    if not module.styles or module.styles.kind ~= "object" then
+        fail(s, s.pos, "missing 'export const styles = StyleSheet.create({...})' with an object literal")
+    end
+    return module
+end
+
 function parse_literal(text, file)
     local s = new_scanner(text, file)
     local value = read_value(s)
