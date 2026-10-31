@@ -151,6 +151,11 @@ static void TGStorageRememberAutoDownload(TDAutoDownloadSettings *settings, TDNe
 
 #pragma mark - downloads
 
+- (void)setDownloadPaused:(BOOL)paused forFile:(long long)fileId {
+	[self sendFunction:[[TDToggleDownloadIsPaused alloc] initWithFileId:(int32_t)fileId isPaused:paused]
+		typedCompletion:nil];
+}
+
 - (void)downloadsWithQuery:(NSString *)query
 				onlyActive:(BOOL)onlyActive
 			 onlyCompleted:(BOOL)onlyCompleted

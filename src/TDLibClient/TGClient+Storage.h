@@ -39,6 +39,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - downloads
 
+- (void)setDownloadPaused:(BOOL)paused forFile:(long long)fileId;
+
 - (void)downloadsWithQuery:(NSString *)query
 				onlyActive:(BOOL)onlyActive
 			 onlyCompleted:(BOOL)onlyCompleted
