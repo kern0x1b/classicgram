@@ -1,5 +1,6 @@
 #import "RootViewController.h"
 #import "TGClient.h"
+#import "TGNotificationCatalog.h"
 #import "TGDevice.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -304,16 +305,13 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 						return;
 					[strongSelf termsOfServiceUpdateChanged];
 				}];
-	self.serviceNotificationObserverToken = [centre
-		addObserverForName:TGServiceNotificationDidArriveNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf showServiceNotification:note.userInfo];
-				}];
+	self.serviceNotificationObserverToken = [TGServiceNotificationDidArrive
+		observeOnMainQueue:^(TGServiceNotificationDidArrivePayload *payload) {
+			__strong typeof(weakSelf) strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			[strongSelf showServiceNotification:payload];
+		}];
 	dispatch_async(dispatch_get_main_queue(), ^{
 		[self freezeStateChanged];
 		[self ageVerificationParametersChanged];
@@ -738,11 +736,11 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	[self presentViewController:nav animated:YES completion:nil];
 }
 
-- (void)showServiceNotification:(NSDictionary *)alert {
-	NSString *text = alert[TGServiceNotificationTextKey];
+- (void)showServiceNotification:(TGServiceNotificationDidArrivePayload *)payload {
+	NSString *text = payload.text;
 	if (![text isKindOfClass:NSString.class] || !text.length)
 		return;
-	BOOL needsLogOut = [alert[TGServiceNotificationNeedsLogOutKey] boolValue];
+	BOOL needsLogOut = payload.needsLogOut;
 	UIAlertView *notice = [UIAlertView alloc];
 	notice = [notice initWithTitle:TGStr_Notification_ServiceNoticeTitle()
 						   message:text

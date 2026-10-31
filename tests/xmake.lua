@@ -79,7 +79,6 @@ local host_sources = {
     "../src/TDLibClient/TGClient+ChatManagement.m",
     "../src/TDLibClient/TGClient+UserStatus.m",
     "../src/TDLibClient/TGClient+Premium.m",
-    "../src/TDLibClient/TGFloodWaitNotice.m",
     "../src/Model/TGPerfLogging.m",
     "../src/Screens/Chat/TGFailedMessageTitle.m",
     "../src/Theme/TGSectionHeaderTitle.m",

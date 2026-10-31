@@ -8,7 +8,7 @@
 @implementation TGContactsService
 
 + (void)resolveContactQRCode:(NSString *)payload
-				  completion:(void (^)(TDUser *user, BOOL recognizedCode, TDError *error))completion {
+			  completion:(void (^)(TDUser *user, BOOL recognizedCode, TDError *error))completion {
 	if (!payload.length) {
 		if (completion)
 			completion(nil, NO, nil);
@@ -44,14 +44,6 @@
 		if (completion)
 			completion(nil, NO, nil);
 	}];
-}
-
-+ (NSString *)userStatusDidChangeNotificationName {
-	return TGUserStatusDidChangeNotification;
-}
-
-+ (NSString *)contactsDidChangeNotificationName {
-	return TGContactsDidChangeNotification;
 }
 
 @end

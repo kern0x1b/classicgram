@@ -322,18 +322,15 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 				[strongSelf refreshHeaderRestingSubtitle];
 		}];
 		__weak typeof(self) weakStatus = self;
-		self.userStatusObserverToken = [[NSNotificationCenter defaultCenter]
-			addObserverForName:TGUserStatusDidChangeNotification
-						object:nil
-						 queue:[NSOperationQueue mainQueue]
-					usingBlock:^(NSNotification *note) {
-						TGChatViewController *strongSelf = weakStatus;
-						if (!strongSelf)
-							return;
-						if ([note.userInfo[@"userId"] longLongValue] != TGChatHeaderStatusUserId(strongSelf))
-							return;
-						[strongSelf applyUserStatusInfo:[[TGClient shared] cachedPresenceForUserId:TGChatHeaderStatusUserId(strongSelf)]];
-					}];
+		self.userStatusObserverToken = [TGUserStatusDidChange
+			observeOnMainQueue:^(TGUserStatusDidChangePayload *payload) {
+				TGChatViewController *strongSelf = weakStatus;
+				if (!strongSelf)
+					return;
+				if (payload.userId != TGChatHeaderStatusUserId(strongSelf))
+					return;
+				[strongSelf applyUserStatusInfo:[[TGClient shared] cachedPresenceForUserId:TGChatHeaderStatusUserId(strongSelf)]];
+			}];
 		[self refreshHeaderRestingSubtitle];
 		return;
 	}

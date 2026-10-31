@@ -17,10 +17,10 @@ TGTestOutcome TGServiceNotificationAlertTestServerNoticesReachTheUser(void) {
 	});
 	NSDictionary *alert = TGServiceNotificationAlertFor(login);
 	TGTestExpectTrue(&outcome,
-			[alert[TGServiceNotificationTextKey]
+			[alert[@"text"]
 					isEqualToString:@"New login from an unrecognised device."],
 			"a service notice from the server carries its text to the alert");
-	TGTestExpectTrue(&outcome, ![alert[TGServiceNotificationNeedsLogOutKey] boolValue],
+	TGTestExpectTrue(&outcome, ![alert[@"needsLogOut"] boolValue],
 			"an ordinary notice offers no log-out button");
 
 	NSDictionary *keyDrop = TDFixtureJSON(@"updateServiceNotification", @{
@@ -29,9 +29,9 @@ TGTestOutcome TGServiceNotificationAlertTestServerNoticesReachTheUser(void) {
 	});
 	NSDictionary *dropAlert = TGServiceNotificationAlertFor(keyDrop);
 	TGTestExpectTrue(&outcome,
-			[dropAlert[TGServiceNotificationTextKey] isEqualToString:@"Session revoked."],
+			[dropAlert[@"text"] isEqualToString:@"Session revoked."],
 			"surrounding whitespace is not part of the message");
-	TGTestExpectTrue(&outcome, [dropAlert[TGServiceNotificationNeedsLogOutKey] boolValue],
+	TGTestExpectTrue(&outcome, [dropAlert[@"needsLogOut"] boolValue],
 			"an AUTH_KEY_DROP notice is the one that offers to log out");
 
 	NSDictionary *photo = TDFixtureJSON(@"updateServiceNotification", @{
@@ -39,7 +39,7 @@ TGTestOutcome TGServiceNotificationAlertTestServerNoticesReachTheUser(void) {
 		@"content" : TDFixtureJSON(@"messagePhoto", @{ @"caption" : TDFixtureJSON(@"formattedText", @{ @"text" : @"Look at this"})}),
 	});
 	TGTestExpectTrue(&outcome,
-		[TGServiceNotificationAlertFor(photo)[TGServiceNotificationTextKey]
+		[TGServiceNotificationAlertFor(photo)[@"text"]
 			isEqualToString:@"Look at this"],
 		"a notice sent as a captioned photo still reads as its caption");
 

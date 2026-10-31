@@ -2,9 +2,6 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-extern NSString *const TGNotificationManagerDidRequestOpenChatNotification;
-extern NSString *const TGNotificationManagerChatIdKey;
-
 @interface TGNotificationManager : NSObject
 
 + (instancetype)shared;

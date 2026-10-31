@@ -5,7 +5,6 @@
 #import "TGDecodeFault.h"
 #import "TGPreferences.h"
 #import "TGClient+ChatStore.h"
-#import "TGFloodWaitNotice.h"
 #import "TGClient+MessageContent.h"
 #import "TGCacheTrim.h"
 #import "TGUserDisplayName.h"
@@ -371,10 +370,7 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 		case TGUpdateGroupServiceNotification: {
 			NSDictionary *alert = TGServiceNotificationAlert((TDUpdateServiceNotification *)typed);
 			if (alert)
-				[[NSNotificationCenter defaultCenter]
-					postNotificationName:TGServiceNotificationDidArriveNotification
-								  object:nil
-								userInfo:alert];
+				[TGServiceNotificationDidArrive postObject:nil text:alert[@"text"] needsLogOut:[alert[@"needsLogOut"] boolValue]];
 			break;
 		}
 		case TGUpdateGroupAuthorizationState:
@@ -765,10 +761,7 @@ static NSInteger TGOptionIntegerValue(TDOptionValue *value) {
 	NSInteger seconds = TGResultFloodWaitSeconds(result);
 	if (seconds <= 0)
 		return;
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGClientFloodWaitNotification
-					  object:self
-					userInfo:@{TGClientFloodWaitSecondsKey : @(seconds)}];
+	[TGClientFloodWait postObject:self seconds:(int32_t)seconds];
 }
 
 - (void)handleUpdateChatBlockList:(TDUpdateChatBlockList *)update {
@@ -1173,10 +1166,7 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 	if (record)
 		self.userRecordsById[@(statusUserId)] = [TDUserRepository applyUserStatus:update toUser:record];
 
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGUserStatusDidChangeNotification
-					  object:self
-					userInfo:@{@"userId" : @(statusUserId), @"status" : status}];
+	[TGUserStatusDidChange postObject:self userId:statusUserId status:status];
 
 	if (TGChatIsPrivate([self chatForId:statusUserId]) &&
 		wasOnline != [self cachedPresenceForUserId:statusUserId].isOnline)

@@ -20,9 +20,6 @@ NSString *const TGScopeNotificationSettingsDidChangeNotification =
 
 const NSInteger kNotificationMuteForever = INT32_MAX;
 
-NSString *const TGServiceNotificationDidArriveNotification =
-	@"TGServiceNotificationDidArriveNotification";
-
 static NSString *TGNotifActorOrSomeone(NSString *actor) {
 	return actor.length ? actor : TGStr_Premium_GiftedTitle_Someone();
 }

@@ -709,7 +709,6 @@ static const NSUInteger kInboxHighWater = 512;
 
 #pragma mark - shared notification names and flatten context
 
-NSString *const TGUserStatusDidChangeNotification = @"TGUserStatusDidChangeNotification";
 NSString *const TGUserProfileDidChangeNotification = @"TGUserProfileDidChangeNotification";
 NSString *const TGChatPinnedMessagesDidChangeNotification = @"TGChatPinnedMessagesDidChangeNotification";
 NSString *const TGChatAppearanceCatalogDidChangeNotification = @"TGChatAppearanceCatalogDidChangeNotification";
@@ -732,8 +731,6 @@ NSString *const TGFileStateFileIdKey = @"fileId";
 NSString *const TGMessageInteractionInfoDidChangeNotification = @"TGMessageInteractionInfoDidChangeNotification";
 NSString *const TGChatUnreadMentionsDidChangeNotification = @"TGChatUnreadMentionsDidChangeNotification";
 NSString *const TGChatUnreadReactionsDidChangeNotification = @"TGChatUnreadReactionsDidChangeNotification";
-NSString *const TGAuthStateDidChangeNotification = @"TGAuthStateDidChangeNotification";
-NSString *const TGAuthStateKey = @"authState";
 NSString *const TGChatsDidChangeNotification = @"TGChatsDidChangeNotification";
 NSString *const TGArchivedChatsDidChangeNotification = @"TGArchivedChatsDidChangeNotification";
 NSString *const TGFileProgressDidChangeNotification = @"TGFileProgressDidChangeNotification";

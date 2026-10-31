@@ -12,7 +12,6 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-extern NSString *const TGUserStatusDidChangeNotification;
 extern NSString *const TGUserProfileDidChangeNotification;
 extern NSString *const TGChatPinnedMessagesDidChangeNotification;
 extern NSString *const TGChatAppearanceCatalogDidChangeNotification;
@@ -38,9 +37,6 @@ extern NSString *const TGChatUnreadReactionsDidChangeNotification;
 
 extern NSString *const TGFileStateDidChangeNotification;
 extern NSString *const TGFileStateFileIdKey;
-
-extern NSString *const TGAuthStateDidChangeNotification;
-extern NSString *const TGAuthStateKey;
 
 extern NSString *const TGChatsDidChangeNotification;
 extern NSString *const TGArchivedChatsDidChangeNotification;

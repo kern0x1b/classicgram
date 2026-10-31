@@ -20,10 +20,6 @@
 #import "TGTheme.h"
 #import <AudioToolbox/AudioToolbox.h>
 
-NSString *const TGNotificationManagerDidRequestOpenChatNotification =
-	@"TGNotificationManagerDidRequestOpenChatNotification";
-NSString *const TGNotificationManagerChatIdKey = @"chatId";
-
 @interface TGInAppBannerView : UIView
 @property (nonatomic, assign) int64_t chatId;
 @end

@@ -466,19 +466,16 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 		[strongSelf refreshRowForUser:payload.userId];
 	}];
 
-	self.userStatusObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGUserStatusDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					TGGroupMembersDataSource *strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					int64_t userId = [note.userInfo[@"userId"] longLongValue];
-					if (!userId || [strongSelf rowIndexForUser:userId] < 0)
-						return;
-					[strongSelf refreshRowForUser:userId];
-				}];
+	self.userStatusObserverToken = [TGUserStatusDidChange
+		observeOnMainQueue:^(TGUserStatusDidChangePayload *payload) {
+			TGGroupMembersDataSource *strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			int64_t userId = payload.userId;
+			if (!userId || [strongSelf rowIndexForUser:userId] < 0)
+				return;
+			[strongSelf refreshRowForUser:userId];
+		}];
 }
 
 - (BOOL)status:(NSString *)status belongsToMode:(NSInteger)mode {

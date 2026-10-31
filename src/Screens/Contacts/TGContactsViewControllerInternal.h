@@ -135,11 +135,13 @@ NSString *TGContactSectionLetter(TDUser *u, BOOL byFirstName);
 
 @end
 
+#import "TGNotificationCatalog.h"
+
 @interface TGContactsViewController (Refresh)
 
 - (void)refreshTable;
 - (void)reloadTableSoon;
-- (void)userStatusChanged:(NSNotification *)note;
+- (void)userStatusChanged:(TGUserStatusDidChangePayload *)payload;
 
 @end
 

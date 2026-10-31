@@ -2,7 +2,6 @@
 #import "TGNotificationCatalog.h"
 #import "TGPreferences.h"
 #import "TDError.h"
-#import "TGFloodWaitNotice.h"
 #import "TGFloodWaitText.h"
 #import "AppDelegate.h"
 #import "TGBotAddToChat.h"
@@ -827,16 +826,13 @@ static void TGWatchForIncomingCalls(void) {
 			[[TGNotificationManager shared] threadIdForLocalNotification:launchNotification];
 	}
 
-	self.notificationManagerOpenChatObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGNotificationManagerDidRequestOpenChatNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf notificationManagerDidRequestOpenChat:note];
-				}];
+	self.notificationManagerOpenChatObserverToken = [TGNotificationManagerDidRequestOpenChat
+		observe:^(TGNotificationManagerDidRequestOpenChatPayload *payload) {
+			__strong typeof(weakSelf) strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			[strongSelf notificationManagerDidRequestOpenChat:payload];
+		}];
 
 	[self installMusicPlayerBarHooks];
 	[self installCrossLayerProviders];
@@ -890,8 +886,8 @@ static void TGWatchForIncomingCalls(void) {
 	}];
 }
 
-- (void)notificationManagerDidRequestOpenChat:(NSNotification *)note {
-	int64_t chatId = [note.userInfo[TGNotificationManagerChatIdKey] longLongValue];
+- (void)notificationManagerDidRequestOpenChat:(TGNotificationManagerDidRequestOpenChatPayload *)payload {
+	int64_t chatId = payload.chatId;
 	[self openChatFromNotification:chatId];
 }
 
@@ -1201,16 +1197,13 @@ static void TGWatchForIncomingCalls(void) {
 	TGClient *tg = [TGClient shared];
 	__weak typeof(self) weakSelf = self;
 
-	self.authStateObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGAuthStateDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					AppDelegate *strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf applyAuthState:(TGAuthState)[note.userInfo[TGAuthStateKey] integerValue]];
-				}];
+	self.authStateObserverToken = [TGAuthStateDidChange
+		observeOnMainQueue:^(TGAuthStateDidChangePayload *payload) {
+			AppDelegate *strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			[strongSelf applyAuthState:(TGAuthState)payload.authState];
+		}];
 
 	self.clientErrorObserverToken = [TGClientError observeOnMainQueue:^(TGClientErrorPayload *payload) {
 		AppDelegate *strongSelf = weakSelf;
@@ -1222,13 +1215,12 @@ static void TGWatchForIncomingCalls(void) {
 			[strongSelf showMessage:msg];
 	}];
 
-	self.floodWaitObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGClientFloodWaitNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
+	self.floodWaitObserverToken = [TGClientFloodWait
+		observeObject:nil
+				queue:[NSOperationQueue mainQueue]
+				block:^(TGClientFloodWaitPayload *payload) {
 					AppDelegate *strongSelf = weakSelf;
-					NSString *text = TGFloodWaitNoticeText([note.userInfo[TGClientFloodWaitSecondsKey] integerValue]);
+					NSString *text = TGFloodWaitNoticeText(payload.seconds);
 					if (!text.length || !strongSelf.window.rootViewController.view)
 						return;
 					[TGSnackbar showInView:strongSelf.window.rootViewController.view
