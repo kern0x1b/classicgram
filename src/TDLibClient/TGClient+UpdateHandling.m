@@ -202,9 +202,7 @@ static void TGPostMessageChange(TGClient *client, int64_t chatId, TGMessagePrese
 }
 
 static void TGPostNotificationUpdate(TDUpdate *update) {
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGNotificationUpdateNotification
-					  object:update.rawJSON];
+	[TGNotificationUpdate postObject:nil update:update];
 }
 
 @implementation TGClient (UpdateHandling)

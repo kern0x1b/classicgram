@@ -613,15 +613,14 @@ NSString *TGFormatByteCount(long long bytes) {
 					[strongSelf savedMessagesTagLabelsChanged];
 				}];
 	if (self.backButtonView)
-		self.unreadCounterObserverToken = [centre
-			addObserverForName:TGNotificationUpdateNotification
-						object:nil
-						 queue:nil
-					usingBlock:^(NSNotification *note) {
+		self.unreadCounterObserverToken = [TGNotificationUpdate
+			observeObject:nil
+					queue:nil
+					block:^(TGNotificationUpdatePayload *payload) {
 						__strong typeof(weakSelf) strongSelf = weakSelf;
 						if (!strongSelf)
 							return;
-						[strongSelf unreadCounterRelevantUpdateReceived:note];
+						[strongSelf unreadCounterRelevantUpdateReceived:payload];
 					}];
 
 	TGBeginOpenTiming();

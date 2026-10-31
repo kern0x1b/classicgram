@@ -18,6 +18,7 @@
 @class TGChatNotificationSettingsDidChangePayload;
 @class TGChatReadOutboxDidChangePayload;
 @class TGChatVideoChatDidChangePayload;
+@class TGNotificationUpdatePayload;
 #import "TGMessagePresentation.h"
 #import "TGVoiceRecorder.h"
 #import "TGMusicPlayer.h"
@@ -747,7 +748,7 @@ BOOL TGChatIsPad(void);
 - (void)buildTitleView;
 - (void)buildBackButton;
 - (void)updateBackButtonUnreadBadge;
-- (void)unreadCounterRelevantUpdateReceived:(NSNotification *)note;
+- (void)unreadCounterRelevantUpdateReceived:(TGNotificationUpdatePayload *)payload;
 - (void)buildAvatarButton;
 
 @end

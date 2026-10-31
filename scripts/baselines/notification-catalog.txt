@@ -13,7 +13,7 @@ src/Screens/Chat/TGChatViewController+Header.m 13 5
 src/Screens/Chat/TGChatViewController+Playback.m 0 2
 src/Screens/Chat/TGChatViewController+Taps.m 1 3
 src/Screens/Chat/TGChatViewController+VoiceVideo.m 1 0
-src/Screens/Chat/TGChatViewController.m 15 6
+src/Screens/Chat/TGChatViewController.m 14 6
 src/Screens/Chat/TGDirectMessagesViewController.m 1 0
 src/Screens/Chat/TGQuickReplyListViewController.m 3 0
 src/Screens/Chat/TGSavedMessagesTagsViewController.m 2 1
@@ -38,8 +38,6 @@ src/Screens/Settings/TGAccountSettingsViewController.m 1 1
 src/Screens/Settings/TGBlockedUsersViewController.m 1 0
 src/Screens/Settings/TGFolderListViewController.m 3 0
 src/Screens/Settings/TGFrozenAccountViewController.m 1 0
-src/Screens/Settings/TGNotificationExceptionsViewController.m 1 0
-src/Screens/Settings/TGNotificationSettingsViewController.m 1 0
 src/Screens/Settings/TGProxyViewController.m 2 0
 src/Screens/Settings/TGRootSettingsViewController.m 3 0
 src/Screens/Settings/TGSessionsDataSource.m 1 0
@@ -51,9 +49,9 @@ src/Screens/Stickers/TGGifPickerViewController.m 1 0
 src/Screens/Stickers/TGStickersViewController.m 4 2
 src/Screens/Storage/TGStorageDownloadsViewController.m 2 1
 src/Services/TGReactionService.m 1 0
-src/Storage/TGNotificationManager.m 2 3
+src/Storage/TGNotificationManager.m 1 3
 src/TDLibClient/TGClient+Stories.m 1 0
-src/TDLibClient/TGClient+UpdateHandling.m 6 0
+src/TDLibClient/TGClient+UpdateHandling.m 5 0
 src/Utilities/TGActionsMenu.m 2 0
 src/Views/TGAlertView.m 1 0
 src/Views/TGMusicPlayerBar.m 7 0

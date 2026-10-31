@@ -136,7 +136,9 @@ function entries()
         {name = "TGNotificationManagerDidRequestOpenChatNotification", fields = {
             {name = "chatId", type = "int64"},
         }},
-        {name = "TGNotificationUpdateNotification"},
+        {name = "TGNotificationUpdateNotification", fields = {
+            {name = "update", type = "object", class = "TDUpdate", header = "TDUpdate.h"},
+        }},
         {name = "TGPasscodeLockDidUnlockNotification"},
         {name = "TGPollDidChangeNotification", fields = {
             {name = "poll", type = "object", class = "TDPoll", header = "TDPoll.h"},

@@ -1,4 +1,5 @@
 #import "TGNotificationSettingsViewController.h"
+#import "TGNotificationCatalog.h"
 #import "TDLib.h"
 #import "TGNetworkDerivation.h"
 #import "TGNotificationsScreen.h"
@@ -100,11 +101,10 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 	[super viewDidLoad];
 	[self loadNotificationsPage];
 	__weak typeof(self) weakSelf = self;
-	self.notificationUpdateObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGNotificationUpdateNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
+	self.notificationUpdateObserverToken = [TGNotificationUpdate
+		observeObject:nil
+				queue:nil
+				block:^(TGNotificationUpdatePayload *payload) {
 					TGNotificationSettingsViewController *strongSelf = weakSelf;
 					if (!strongSelf)
 						return;

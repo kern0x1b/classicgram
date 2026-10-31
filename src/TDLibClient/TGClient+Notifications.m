@@ -20,8 +20,6 @@ NSString *const TGScopeNotificationSettingsDidChangeNotification =
 
 const NSInteger kNotificationMuteForever = INT32_MAX;
 
-NSString *const TGNotificationUpdateNotification =
-	@"TGNotificationUpdateNotification";
 NSString *const TGServiceNotificationDidArriveNotification =
 	@"TGServiceNotificationDidArriveNotification";
 

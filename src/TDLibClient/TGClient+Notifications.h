@@ -18,7 +18,6 @@ extern const NSInteger kNotificationMuteForever;
 
 extern NSString *const TGScopeNotificationSettingsDidChangeNotification;
 
-extern NSString *const TGNotificationUpdateNotification;
 extern NSString *const TGServiceNotificationDidArriveNotification;
 
 @interface TGClient (Notifications)

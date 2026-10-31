@@ -193,15 +193,14 @@ static NSString *TGNotificationSoundName(long long soundId) {
 		[self requestAlertPermission];
 		NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
 		__weak typeof(self) weakSelf = self;
-		self.clientUpdateObserverToken = [center
-			addObserverForName:TGNotificationUpdateNotification
-						object:nil
-						 queue:nil
-					usingBlock:^(NSNotification *note) {
+		self.clientUpdateObserverToken = [TGNotificationUpdate
+			observeObject:nil
+					queue:nil
+					block:^(TGNotificationUpdatePayload *payload) {
 						__strong typeof(weakSelf) strongSelf = weakSelf;
 						if (!strongSelf)
 							return;
-						[strongSelf handleClientUpdate:note];
+						[strongSelf handleClientUpdate:payload];
 					}];
 		self.scopeUpdateObserverToken = [center
 			addObserverForName:TGScopeNotificationSettingsDidChangeNotification
@@ -272,36 +271,25 @@ static NSString *TGNotificationSoundName(long long soundId) {
 
 #pragma mark - updates
 
-- (void)handleClientUpdate:(NSNotification *)note {
-	NSDictionary *update = note.object;
-	if (![update isKindOfClass:[NSDictionary class]])
-		return;
-	NSString *type = TGTDLibTypeOf(update);
-	if (!type.length)
-		return;
-
-	if ([type isEqualToString:@"updateNotificationGroup"])
-		[self applyNotificationGroup:(TDUpdateNotificationGroup *)[TDUpdate objectWithJSON:update]];
-	else if ([type isEqualToString:@"updateActiveNotifications"])
-		[self applyActiveNotifications:update[@"groups"]];
-	else if ([type isEqualToString:@"updateChatReadInbox"])
-		[self applyReadInbox:update];
-	else if ([type isEqualToString:@"updateChatNotificationSettings"])
-		[self applyChatNotificationSettings:update];
-	else if ([type isEqualToString:@"updateUnreadMessageCount"])
-		[self applyUnreadMessageCount:update];
+- (void)handleClientUpdate:(TGNotificationUpdatePayload *)payload {
+	TDUpdate *update = payload.update;
+	if ([update isKindOfClass:[TDUpdateNotificationGroup class]])
+		[self applyNotificationGroup:(TDUpdateNotificationGroup *)update];
+	else if ([update isKindOfClass:[TDUpdateActiveNotifications class]])
+		[self applyActiveNotifications:(TDUpdateActiveNotifications *)update];
+	else if ([update isKindOfClass:[TDUpdateChatReadInbox class]])
+		[self applyReadInbox:(TDUpdateChatReadInbox *)update];
+	else if ([update isKindOfClass:[TDUpdateChatNotificationSettings class]])
+		[self applyChatNotificationSettings:(TDUpdateChatNotificationSettings *)update];
+	else if ([update isKindOfClass:[TDUpdateUnreadMessageCount class]])
+		[self applyUnreadMessageCount:(TDUpdateUnreadMessageCount *)update];
 }
 
-- (void)applyActiveNotifications:(NSArray *)groups {
-	if (![groups isKindOfClass:[NSArray class]])
-		return;
-	for (NSDictionary *group in groups) {
-		if (![group isKindOfClass:[NSDictionary class]])
+- (void)applyActiveNotifications:(TDUpdateActiveNotifications *)update {
+	for (TDNotificationGroup *group in update.groups) {
+		if (!group.chatId)
 			continue;
-		int64_t chatId = [group[@"chat_id"] longLongValue];
-		if (!chatId)
-			continue;
-		self.chatIdByGroup[@([group[@"id"] integerValue])] = @(chatId);
+		self.chatIdByGroup[@(group.identifier)] = @(group.chatId);
 	}
 }
 
@@ -342,24 +330,23 @@ static NSString *TGNotificationSoundName(long long soundId) {
 	}
 }
 
-- (void)applyReadInbox:(NSDictionary *)update {
-	if ([update[@"unread_count"] integerValue] != 0)
+- (void)applyReadInbox:(TDUpdateChatReadInbox *)update {
+	if (update.unreadCount != 0)
 		return;
-	[self clearNotificationsForChat:[update[@"chat_id"] longLongValue]];
+	[self clearNotificationsForChat:update.chatId];
 }
 
-- (void)applyChatNotificationSettings:(NSDictionary *)update {
-	NSDictionary *settings = update[@"notification_settings"];
-	if (![settings isKindOfClass:[NSDictionary class]])
+- (void)applyChatNotificationSettings:(TDUpdateChatNotificationSettings *)update {
+	TDChatNotificationSettings *settings = update.notificationSettings;
+	if (!settings)
 		return;
-	int64_t chatId = [update[@"chat_id"] longLongValue];
+	int64_t chatId = update.chatId;
 	TGClient *tg = [TGClient shared];
 	TDChat *chat = [tg chatInfoForId:chatId];
 	if (!chat)
 		return;
 	NSNumber *scopeDefault = tg.scopeMuteForByScope[TGChatNotificationScope(chat)];
-	if (!TGEffectiveChatMuted([settings[@"use_default_mute_for"] boolValue],
-			[settings[@"mute_for"] longLongValue], scopeDefault.longLongValue))
+	if (!TGEffectiveChatMuted(settings.useDefaultMuteFor, settings.muteFor, scopeDefault.longLongValue))
 		return;
 	[self clearNotificationsForChat:chatId];
 }
@@ -381,14 +368,16 @@ static NSString *TGNotificationSoundName(long long soundId) {
 	}
 }
 
-- (void)applyUnreadMessageCount:(NSDictionary *)update {
-	NSDictionary *list = update[@"chat_list"];
-	NSString *listType = TGTDLibTypeOf(list);
-	if (![listType isEqualToString:@"chatListMain"] &&
-		![listType isEqualToString:@"chatListArchive"])
+- (void)applyUnreadMessageCount:(TDUpdateUnreadMessageCount *)update {
+	NSString *listType = nil;
+	if ([update.chatList isKindOfClass:[TDChatListMain class]])
+		listType = @"chatListMain";
+	else if ([update.chatList isKindOfClass:[TDChatListArchive class]])
+		listType = @"chatListArchive";
+	if (!listType)
 		return;
 
-	self.unreadByList[listType] = @([update[@"unread_unmuted_count"] integerValue]);
+	self.unreadByList[listType] = @(update.unreadUnmutedCount);
 
 	NSInteger total = 0;
 	for (NSNumber *count in [self.unreadByList allValues])

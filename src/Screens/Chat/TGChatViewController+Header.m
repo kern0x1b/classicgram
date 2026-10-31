@@ -489,7 +489,7 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 	[TGIcons setUnreadCount:total onBackButton:self.backButtonView];
 }
 
-- (void)unreadCounterRelevantUpdateReceived:(NSNotification *)note {
+- (void)unreadCounterRelevantUpdateReceived:(TGNotificationUpdatePayload *)payload {
 	if (self.backButtonUnreadUpdateScheduled)
 		return;
 	self.backButtonUnreadUpdateScheduled = YES;
