@@ -324,7 +324,7 @@
 }
 
 - (void)presentSendAsPickerForSenders:(NSArray *)senders {
-	UIActionSheet *sheet = [[UIActionSheet alloc]
+	TGActionSheet *sheet = [[TGActionSheet alloc]
 				 initWithTitle:TGStr_Conversation_SendMessageAs()
 					  delegate:self
 			 cancelButtonTitle:nil

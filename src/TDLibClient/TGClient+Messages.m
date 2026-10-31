@@ -24,10 +24,6 @@ static TDError *TGMessagesFailure(NSString *message) {
 	return [[TDError alloc] initWithCode:400 message:message];
 }
 
-static NSString *TGMsgStringOf(id value) {
-	return [value isKindOfClass:NSString.class] ? value : @"";
-}
-
 static BOOL TGMsgChatIsForum(TGClient *client, int64_t chatId) {
 	return [client isForumChat:[client chatForId:chatId]];
 }
@@ -199,30 +195,6 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 													 options:TGMsgSendOptions(options)
 												 replyMarkup:nil
 										 inputMessageContent:TGMessagesTextContent(text, entities, YES)]
-		typedCompletion:^(TDMessage *result, TDError *error) {
-			if (!completion)
-				return;
-			completion(error ? nil : TGMsgBrief(result.rawJSON));
-		}];
-}
-
-- (void)sendText:(NSString *)text
-			toChat:(int64_t)chatId
-	replyToMessage:(int64_t)messageId
-		  fromChat:(int64_t)sourceChatId
-		completion:(void (^)(NSDictionary *))completion {
-	TDInputMessageReplyToExternalMessage *replyTo = [[TDInputMessageReplyToExternalMessage alloc]
-		 initWithChatId:sourceChatId
-			  messageId:messageId
-				  quote:nil
-		checklistTaskId:0
-		   pollOptionId:@""];
-	[self sendFunction:[[TDSendMessage alloc] initWithChatId:chatId
-													 topicId:nil
-													 replyTo:replyTo
-													 options:TGMsgSendOptions(nil)
-												 replyMarkup:nil
-										 inputMessageContent:TGMessagesTextContent(text, nil, YES)]
 		typedCompletion:^(TDMessage *result, TDError *error) {
 			if (!completion)
 				return;
@@ -689,26 +661,6 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 		typedCompletion:nil];
 }
 
-- (void)readAllMentionsInChat:(int64_t)chatId {
-	[self tdReadAllChatMentionsWithChatId:chatId completion:nil];
-}
-
-- (void)readAllMentionsInChat:(int64_t)chatId forumTopicId:(int64_t)topicId {
-	if (topicId == 0) {
-		[self readAllMentionsInChat:chatId];
-		return;
-	}
-	[self tdReadAllForumTopicMentionsWithChatId:chatId forumTopicId:(int32_t)topicId completion:nil];
-}
-
-- (void)readAllReactionsInChat:(int64_t)chatId {
-	[self tdReadAllChatReactionsWithChatId:chatId completion:nil];
-}
-
-- (void)readAllPollVotesInChat:(int64_t)chatId {
-	[self tdReadAllChatPollVotesWithChatId:chatId completion:nil];
-}
-
 - (void)readDateOfMessage:(int64_t)messageId
 				   inChat:(int64_t)chatId
 			   completion:(void (^)(NSString *, NSTimeInterval))completion {
@@ -801,22 +753,6 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 												   pollOptionId:@""
 													   forAlbum:NO
 												inMessageThread:inThread]
-		typedCompletion:^(TDMessageLink *result, TDError *error) {
-			TGMsgLinkCompletion(result, error, completion);
-		}];
-}
-
-- (void)linkForMessage:(int64_t)messageId
-				inChat:(int64_t)chatId
-		  pollOptionId:(NSString *)pollOptionId
-			completion:(void (^)(NSString *, BOOL))completion {
-	[self sendFunction:[[TDGetMessageLink alloc] initWithChatId:chatId
-													  messageId:messageId
-												 mediaTimestamp:0
-												checklistTaskId:0
-												   pollOptionId:pollOptionId ?: @""
-													   forAlbum:NO
-												inMessageThread:NO]
 		typedCompletion:^(TDMessageLink *result, TDError *error) {
 			TGMsgLinkCompletion(result, error, completion);
 		}];
@@ -979,10 +915,6 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 		}];
 }
 
-- (void)loadQuickReplyShortcuts {
-	[self tdLoadQuickReplyShortcutsWithCompletion:nil];
-}
-
 - (void)checkQuickReplyShortcutName:(NSString *)name completion:(void (^)(BOOL valid))completion {
 	if (!name.length) {
 		if (completion)
@@ -1015,10 +947,6 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 	}];
 	[ordered addObjectsFromArray:rest];
 	return ordered;
-}
-
-- (void)loadQuickReplyShortcutMessages:(NSInteger)shortcutId {
-	[self tdLoadQuickReplyShortcutMessagesWithShortcutId:(int32_t)shortcutId completion:nil];
 }
 
 - (NSArray *)cachedQuickReplyShortcutMessages:(NSInteger)shortcutId {

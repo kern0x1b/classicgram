@@ -10,6 +10,7 @@
 
 #import <objc/runtime.h>
 #import "TGThemeGeometry.h"
+#import "TGImageRender.h"
 
 NSString *const TGThemeChangedNotification = @"TGThemeChangedNotification";
 
@@ -22,20 +23,18 @@ UIImage *TGBoxBlurredImage(UIImage *image) {
 	if (small.width < 1 || small.height < 1)
 		return image;
 
-	UIGraphicsBeginImageContextWithOptions(small, YES, 1.0f);
-	[image drawInRect:CGRectMake(0, 0, small.width, small.height)];
-	UIImage *shrunk = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *shrunk = TGRenderImage(small, YES, 1.0f, ^{
+		[image drawInRect:CGRectMake(0, 0, small.width, small.height)];
+	});
 	if (!shrunk)
 		return image;
 
-	UIGraphicsBeginImageContextWithOptions(size, YES, 1.0f);
-	CGContextRef context = UIGraphicsGetCurrentContext();
-	if (context)
-		CGContextSetInterpolationQuality(context, kCGInterpolationHigh);
-	[shrunk drawInRect:CGRectMake(0, 0, size.width, size.height)];
-	UIImage *blurred = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *blurred = TGRenderImage(size, YES, 1.0f, ^{
+		CGContextRef context = UIGraphicsGetCurrentContext();
+		if (context)
+			CGContextSetInterpolationQuality(context, kCGInterpolationHigh);
+		[shrunk drawInRect:CGRectMake(0, 0, size.width, size.height)];
+	});
 	return blurred ?: image;
 }
 
@@ -48,57 +47,48 @@ UIImage *TGCompositeWallpaperPattern(UIImage *fill, UIImage *pattern, NSInteger 
 	CGRect fillRect = CGRectMake(0, 0, size.width, size.height);
 	CGRect patternRect = CGRectMake(0, 0, pattern.size.width, pattern.size.height);
 
-	UIGraphicsBeginImageContextWithOptions(size, YES, 1.0f);
-	CGContextRef context = UIGraphicsGetCurrentContext();
-	if (!context) {
-		UIGraphicsEndImageContext();
-		return fill;
-	}
+	UIImage *result = TGRenderImage(size, YES, 1.0f, ^{
+		CGContextRef context = UIGraphicsGetCurrentContext();
+		if (isInverted) {
+			CGContextSetFillColorWithColor(context, [UIColor blackColor].CGColor);
+			CGContextFillRect(context, fillRect);
 
-	if (isInverted) {
-		CGContextSetFillColorWithColor(context, [UIColor blackColor].CGColor);
-		CGContextFillRect(context, fillRect);
+			UIImage *maskedFill = TGRenderImage(pattern.size, NO, pattern.scale, ^{
+				CGContextRef maskContext = UIGraphicsGetCurrentContext();
+				if (maskContext) {
+					CGContextClipToMask(maskContext, patternRect, pattern.CGImage);
+					[fill drawInRect:patternRect];
+				}
+			});
 
-		UIGraphicsBeginImageContextWithOptions(pattern.size, NO, pattern.scale);
-		CGContextRef maskContext = UIGraphicsGetCurrentContext();
-		if (maskContext) {
-			CGContextClipToMask(maskContext, patternRect, pattern.CGImage);
-			[fill drawInRect:patternRect];
-		}
-		UIImage *maskedFill = UIGraphicsGetImageFromCurrentImageContext();
-		UIGraphicsEndImageContext();
-
-		if (maskedFill) {
-			CGContextSaveGState(context);
-			CGContextSetAlpha(context, alpha > 0.0f ? alpha : 1.0f);
-			[maskedFill drawInRect:fillRect];
-			CGContextRestoreGState(context);
-		}
-	} else {
-		[fill drawInRect:fillRect];
-
-		if (alpha > 0.0f) {
-			UIGraphicsBeginImageContextWithOptions(pattern.size, NO, pattern.scale);
-			CGContextRef maskContext = UIGraphicsGetCurrentContext();
-			if (maskContext) {
-				CGContextClipToMask(maskContext, patternRect, pattern.CGImage);
-				CGContextSetFillColorWithColor(maskContext, [UIColor blackColor].CGColor);
-				CGContextFillRect(maskContext, patternRect);
-			}
-			UIImage *tinted = UIGraphicsGetImageFromCurrentImageContext();
-			UIGraphicsEndImageContext();
-
-			if (tinted) {
+			if (maskedFill) {
 				CGContextSaveGState(context);
-				CGContextSetAlpha(context, alpha);
-				[tinted drawInRect:fillRect];
+				CGContextSetAlpha(context, alpha > 0.0f ? alpha : 1.0f);
+				[maskedFill drawInRect:fillRect];
 				CGContextRestoreGState(context);
 			}
-		}
-	}
+		} else {
+			[fill drawInRect:fillRect];
 
-	UIImage *result = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+			if (alpha > 0.0f) {
+				UIImage *tinted = TGRenderImage(pattern.size, NO, pattern.scale, ^{
+					CGContextRef maskContext = UIGraphicsGetCurrentContext();
+					if (maskContext) {
+						CGContextClipToMask(maskContext, patternRect, pattern.CGImage);
+						CGContextSetFillColorWithColor(maskContext, [UIColor blackColor].CGColor);
+						CGContextFillRect(maskContext, patternRect);
+					}
+				});
+
+				if (tinted) {
+					CGContextSaveGState(context);
+					CGContextSetAlpha(context, alpha);
+					[tinted drawInRect:fillRect];
+					CGContextRestoreGState(context);
+				}
+			}
+		}
+	});
 	return result ?: fill;
 }
 
@@ -203,10 +193,9 @@ static UIImage *TGThemeScaledWallpaper(UIImage *image) {
 	if (scale >= 1.0f)
 		return image;
 	CGSize size = CGSizeMake(image.size.width * scale, image.size.height * scale);
-	UIGraphicsBeginImageContextWithOptions(size, YES, 1);
-	[image drawInRect:CGRectMake(0, 0, size.width, size.height)];
-	UIImage *scaled = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *scaled = TGRenderImage(size, YES, 1, ^{
+		[image drawInRect:CGRectMake(0, 0, size.width, size.height)];
+	});
 	return scaled;
 }
 

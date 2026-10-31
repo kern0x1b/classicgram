@@ -55,7 +55,7 @@ static void TGContactsAddressBookExternalChangeCallback(ABAddressBookRef address
 }
 
 - (void)phonebookDeniedBannerPressed {
-	[[[UIAlertView alloc] initWithTitle:TGStr_AccessDenied_Title()
+	[[[TGAlertView alloc] initWithTitle:TGStr_AccessDenied_Title()
 								message:TGStr_AccessDenied_Contacts()
 							   delegate:nil
 					  cancelButtonTitle:TGStr_Common_OK()

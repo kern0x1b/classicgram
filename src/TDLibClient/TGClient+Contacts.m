@@ -21,14 +21,6 @@ static TDError *TGContactsFailure(NSString *message) {
 	return [[TDError alloc] initWithCode:500 message:message];
 }
 
-static NSDictionary *TGDict(id value) {
-	return [value isKindOfClass:NSDictionary.class] ? value : nil;
-}
-
-static NSArray *TGArray(id value) {
-	return [value isKindOfClass:NSArray.class] ? value : nil;
-}
-
 static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 	NSMutableArray *out = [NSMutableArray array];
 	for (NSDictionary *entry in contacts) {

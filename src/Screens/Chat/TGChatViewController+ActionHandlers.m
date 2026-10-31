@@ -245,7 +245,7 @@
 	NSString *message = price.length
 		? TGStr_Chat_PostApproval_WillPay(price)
 		: TGStr_Chat_PostSuggestion_Approve_AdminConfirmationText(senderName.length ? senderName : @"");
-	UIAlertView *confirmAlloc = [UIAlertView alloc];
+	TGAlertView *confirmAlloc = [TGAlertView alloc];
 	UIAlertView *confirm = [confirmAlloc initWithTitle:TGStr_Chat_PostApproval_Message_ActionApprove()
 											   message:message
 											  delegate:self
@@ -310,7 +310,7 @@
 }
 
 - (void)showSuggestPostTimingSheet {
-	UIActionSheet *sheet = [[UIActionSheet alloc] initWithTitle:nil delegate:self
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:nil delegate:self
 											  cancelButtonTitle:nil
 										 destructiveButtonTitle:nil
 											  otherButtonTitles:TGStr_SuggestPost_SetTimeFormat_Any(),
@@ -434,7 +434,7 @@
 	self.pendingDeleteForEveryone = forEveryone;
 	NSTimeInterval sentAt = m.message.date;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] optionNamed:@"suggested_post_lifetime_min" completion:^(TDOptionValue *value, TDError *error) {
+	[[TGClient shared] tdGetOptionWithName:@"suggested_post_lifetime_min" completion:^(TDOptionValue *value, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -448,7 +448,7 @@
 			[strongSelf performDeleteMessage:readyMessage forEveryone:readyForEveryone];
 			return;
 		}
-		UIAlertView *warn = [UIAlertView alloc];
+		TGAlertView *warn = [TGAlertView alloc];
 		warn = [warn initWithTitle:TGStr_Chat_PostApproval_DeleteWarning_Title()
 							message:TGStr_Chat_PostApproval_DeleteWarning_Text()
 						   delegate:strongSelf
@@ -541,7 +541,7 @@
 														 [titles addObject:TGStr_Conversation_ReportSpam()];
 													 }
 
-													 UIActionSheet *sheetAlloc = [UIActionSheet alloc];
+													 TGActionSheet *sheetAlloc = [TGActionSheet alloc];
 													 UIActionSheet *sheet =
 														 [sheetAlloc initWithTitle:name
 																	   delegate:innerSelf
@@ -633,7 +633,7 @@
 
 - (void)showPinOptionsForMessage:(int64_t)messageId {
 	self.pinMessageId = messageId;
-	UIActionSheet *sheetAlloc = [UIActionSheet alloc];
+	TGActionSheet *sheetAlloc = [TGActionSheet alloc];
 	UIActionSheet *sheet = [sheetAlloc initWithTitle:TGStr_Conversation_PinOlderMessageAlertTitle()
 											delegate:self
 								   cancelButtonTitle:nil
@@ -674,7 +674,7 @@
 	NSString *title = (self.forwardIds.count > 1)
 		? TGStr_Conversation_ForwardOptions_ForwardTitle((NSInteger)self.forwardIds.count)
 		: TGStr_Conversation_ForwardOptions_ForwardTitleSingle();
-	UIActionSheet *sheetAlloc = [UIActionSheet alloc];
+	TGActionSheet *sheetAlloc = [TGActionSheet alloc];
 	UIActionSheet *sheet = [sheetAlloc initWithTitle:title
 											delegate:self
 								   cancelButtonTitle:nil
@@ -1124,7 +1124,7 @@
 			if ([status isEqualToString:@"chooseOption"] && [result[@"options"] count]) {
 				strongSelf.reportMessageIds = messageIds;
 				strongSelf.reportOptions = result[@"options"];
-				UIActionSheet *sheetAlloc = [UIActionSheet alloc];
+				TGActionSheet *sheetAlloc = [TGActionSheet alloc];
 				UIActionSheet *sheet =
 					[sheetAlloc initWithTitle:(result[@"title"] ?: TGStr_ReportPeer_Report())
 									  delegate:strongSelf

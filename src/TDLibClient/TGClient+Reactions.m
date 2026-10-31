@@ -717,18 +717,6 @@ static NSArray *TGReactionChipsFromInfo(TDMessageInteractionInfo *info, int64_t 
 							  }];
 }
 
-- (void)markReactionsReadInChat:(int64_t)chatId {
-	[self tdReadAllChatReactionsWithChatId:chatId completion:nil];
-}
-
-- (void)markReactionsReadInChat:(int64_t)chatId forumTopicId:(int64_t)topicId {
-	if (topicId == 0) {
-		[self markReactionsReadInChat:chatId];
-		return;
-	}
-	[self tdReadAllForumTopicReactionsWithChatId:chatId forumTopicId:(int32_t)topicId completion:nil];
-}
-
 #pragma mark - moderation
 
 - (void)reactionPermissionsForMessage:(int64_t)messageId
@@ -909,13 +897,6 @@ static NSArray *TGReactionChipsFromInfo(TDMessageInteractionInfo *info, int64_t 
 			}
 		}];
 	}
-}
-
-- (void)clearRecentReactionsWithCompletion:(void (^)(TDError *error))completion {
-	[self tdClearRecentReactionsWithCompletion:^(TDOk *result, TDError *error) {
-		if (completion)
-			completion(error);
-	}];
 }
 
 @end

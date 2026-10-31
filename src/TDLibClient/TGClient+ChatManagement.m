@@ -38,10 +38,6 @@ static BOOL TGCMChatIsForum(TGClient *client, int64_t chatId) {
 	return [client isForumChat:[client chatForId:chatId]];
 }
 
-static NSDictionary *TGCMDict(id value) {
-	return [value isKindOfClass:NSDictionary.class] ? value : nil;
-}
-
 @implementation TGClient (ChatManagement)
 
 #pragma mark - shared plumbing
@@ -202,39 +198,6 @@ static NSDictionary *TGCMDict(id value) {
 							function:^TDFunction *(int64_t supergroupId) {
 								return [[TDToggleSupergroupIsAllHistoryAvailable alloc] initWithSupergroupId:supergroupId
 																					   isAllHistoryAvailable:available];
-							}
-						  completion:completion];
-}
-
-- (void)setChat:(int64_t)chatId joinByRequest:(BOOL)joinByRequest
-	   completion:(void (^)(TDError *error))completion {
-	[self cm_toggleSupergroupForChat:chatId
-							function:^TDFunction *(int64_t supergroupId) {
-								return [[TDToggleSupergroupJoinByRequest alloc] initWithSupergroupId:supergroupId
-																					   joinByRequest:joinByRequest
-																					  guardBotUserId:0
-																				  applyToInviteLinks:YES];
-							}
-						  completion:completion];
-}
-
-- (void)setChat:(int64_t)chatId joinToSendMessages:(BOOL)joinToSend
-			completion:(void (^)(TDError *error))completion {
-	[self cm_toggleSupergroupForChat:chatId
-							function:^TDFunction *(int64_t supergroupId) {
-								return [[TDToggleSupergroupJoinToSendMessages alloc] initWithSupergroupId:supergroupId
-																					   joinToSendMessages:joinToSend];
-							}
-						  completion:completion];
-}
-
-- (void)setChat:(int64_t)chatId signMessages:(BOOL)sign showSender:(BOOL)showSender
-	  completion:(void (^)(TDError *error))completion {
-	[self cm_toggleSupergroupForChat:chatId
-							function:^TDFunction *(int64_t supergroupId) {
-								return [[TDToggleSupergroupSignMessages alloc] initWithSupergroupId:supergroupId
-																					   signMessages:sign
-																				  showMessageSender:sign && showSender];
 							}
 						  completion:completion];
 }
@@ -1125,10 +1088,6 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 			}
 			completion(out, nil);
 		}];
-}
-
-- (void)userProfile:(int64_t)userId completion:(void (^)(TDUserFullInfo *info, TDError *error))completion {
-	[self tdGetUserFullInfoWithUserId:userId completion:completion];
 }
 
 - (void)chatProfile:(int64_t)chatId completion:(void (^)(NSDictionary *info, TDError *error))completion {

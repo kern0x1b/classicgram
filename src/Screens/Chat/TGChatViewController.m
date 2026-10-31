@@ -78,6 +78,7 @@
 #import "TGActionSheet.h"
 #import "TGDayCalendarView.h"
 #import "TGPlateMetrics.h"
+#import "TGImageRender.h"
 
 const NSTimeInterval kDeferredActionDelay = 1.0;
 const NSTimeInterval kTranscriptFallbackDelay = 30.0;
@@ -209,18 +210,17 @@ UIImage *TGUnreadArrowImage(void) {
 	if (image)
 		return image;
 	CGSize size = CGSizeMake(11, 8);
-	UIGraphicsBeginImageContextWithOptions(size, NO, 0.0f);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	CGContextSetLineWidth(ctx, 2.0f);
-	CGContextSetLineCap(ctx, kCGLineCapRound);
-	CGContextSetLineJoin(ctx, kCGLineJoinRound);
-	CGContextSetRGBStrokeColor(ctx, 140 / 255.0f, 162 / 255.0f, 182 / 255.0f, 1.0f);
-	CGContextMoveToPoint(ctx, 1.5f, 1.5f);
-	CGContextAddLineToPoint(ctx, 5.5f, 6.0f);
-	CGContextAddLineToPoint(ctx, 9.5f, 1.5f);
-	CGContextStrokePath(ctx);
-	image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	image = TGRenderImage(size, NO, 0.0f, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		CGContextSetLineWidth(ctx, 2.0f);
+		CGContextSetLineCap(ctx, kCGLineCapRound);
+		CGContextSetLineJoin(ctx, kCGLineJoinRound);
+		CGContextSetRGBStrokeColor(ctx, 140 / 255.0f, 162 / 255.0f, 182 / 255.0f, 1.0f);
+		CGContextMoveToPoint(ctx, 1.5f, 1.5f);
+		CGContextAddLineToPoint(ctx, 5.5f, 6.0f);
+		CGContextAddLineToPoint(ctx, 9.5f, 1.5f);
+		CGContextStrokePath(ctx);
+	});
 	return image;
 }
 
@@ -254,10 +254,9 @@ UIImage *TGImageDrawnAtPointSize(UIImage *source, CGSize points) {
 	if (source.size.width * source.scale <= points.width * screen &&
 		source.size.height * source.scale <= points.height * screen)
 		return source;
-	UIGraphicsBeginImageContextWithOptions(points, NO, 0.0f);
-	[source drawInRect:CGRectMake(0, 0, points.width, points.height)];
-	UIImage *smaller = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *smaller = TGRenderImage(points, NO, 0.0f, ^{
+		[source drawInRect:CGRectMake(0, 0, points.width, points.height)];
+	});
 	return smaller ?: source;
 }
 

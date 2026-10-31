@@ -16,6 +16,7 @@
 #import "TGSnackbar.h"
 #import "TGPendingRunShift.h"
 #import "TGDiceEmoji.h"
+#import "TGImageRender.h"
 
 static const CGFloat kComposerBaseTextHeight = 36.0f;
 static const CGFloat kComposerHistoryFloor = 44.0f;
@@ -205,52 +206,50 @@ static UIImage *TGChatStickerGlyph(UIColor *colour) {
 	const CGFloat inset = 3.0f;
 	const CGFloat corner = 4.5f;
 	const CGFloat fold = 7.0f;
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(box, box), NO, 0);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	CGContextSetLineWidth(ctx, 1.5f);
-	CGContextSetLineCap(ctx, kCGLineCapRound);
-	CGContextSetLineJoin(ctx, kCGLineJoinRound);
-	[colour setStroke];
+	UIImage *glyph = TGRenderImage(CGSizeMake(box, box), NO, 0, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		CGContextSetLineWidth(ctx, 1.5f);
+		CGContextSetLineCap(ctx, kCGLineCapRound);
+		CGContextSetLineJoin(ctx, kCGLineJoinRound);
+		[colour setStroke];
 
-	CGFloat left = inset;
-	CGFloat top = inset;
-	CGFloat right = box - inset;
-	CGFloat bottom = box - inset;
+		CGFloat left = inset;
+		CGFloat top = inset;
+		CGFloat right = box - inset;
+		CGFloat bottom = box - inset;
 
-	UIBezierPath *body = [UIBezierPath bezierPath];
-	[body moveToPoint:CGPointMake(left + corner, top)];
-	[body addLineToPoint:CGPointMake(right - corner, top)];
-	[body addArcWithCenter:CGPointMake(right - corner, top + corner)
-					radius:corner
-				startAngle:(CGFloat)(-M_PI / 2.0)
-				  endAngle:0.0f
-				 clockwise:YES];
-	[body addLineToPoint:CGPointMake(right, bottom - fold)];
-	[body addLineToPoint:CGPointMake(right - fold, bottom)];
-	[body addLineToPoint:CGPointMake(left + corner, bottom)];
-	[body addArcWithCenter:CGPointMake(left + corner, bottom - corner)
-					radius:corner
-				startAngle:(CGFloat)(M_PI / 2.0)
-				  endAngle:(CGFloat)M_PI
-				 clockwise:YES];
-	[body addLineToPoint:CGPointMake(left, top + corner)];
-	[body addArcWithCenter:CGPointMake(left + corner, top + corner)
-					radius:corner
-				startAngle:(CGFloat)M_PI
-				  endAngle:(CGFloat)(-M_PI / 2.0)
-				 clockwise:YES];
-	CGContextAddPath(ctx, body.CGPath);
-	CGContextStrokePath(ctx);
+		UIBezierPath *body = [UIBezierPath bezierPath];
+		[body moveToPoint:CGPointMake(left + corner, top)];
+		[body addLineToPoint:CGPointMake(right - corner, top)];
+		[body addArcWithCenter:CGPointMake(right - corner, top + corner)
+						radius:corner
+					startAngle:(CGFloat)(-M_PI / 2.0)
+					  endAngle:0.0f
+					 clockwise:YES];
+		[body addLineToPoint:CGPointMake(right, bottom - fold)];
+		[body addLineToPoint:CGPointMake(right - fold, bottom)];
+		[body addLineToPoint:CGPointMake(left + corner, bottom)];
+		[body addArcWithCenter:CGPointMake(left + corner, bottom - corner)
+						radius:corner
+					startAngle:(CGFloat)(M_PI / 2.0)
+					  endAngle:(CGFloat)M_PI
+					 clockwise:YES];
+		[body addLineToPoint:CGPointMake(left, top + corner)];
+		[body addArcWithCenter:CGPointMake(left + corner, top + corner)
+						radius:corner
+					startAngle:(CGFloat)M_PI
+					  endAngle:(CGFloat)(-M_PI / 2.0)
+					 clockwise:YES];
+		CGContextAddPath(ctx, body.CGPath);
+		CGContextStrokePath(ctx);
 
-	UIBezierPath *flap = [UIBezierPath bezierPath];
-	[flap moveToPoint:CGPointMake(right - fold, bottom)];
-	[flap addLineToPoint:CGPointMake(right - fold, bottom - fold)];
-	[flap addLineToPoint:CGPointMake(right, bottom - fold)];
-	CGContextAddPath(ctx, flap.CGPath);
-	CGContextStrokePath(ctx);
-
-	UIImage *glyph = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		UIBezierPath *flap = [UIBezierPath bezierPath];
+		[flap moveToPoint:CGPointMake(right - fold, bottom)];
+		[flap addLineToPoint:CGPointMake(right - fold, bottom - fold)];
+		[flap addLineToPoint:CGPointMake(right, bottom - fold)];
+		CGContextAddPath(ctx, flap.CGPath);
+		CGContextStrokePath(ctx);
+	});
 	return glyph;
 }
 
@@ -306,27 +305,25 @@ static UIImage *TGChatStickerGlyph(UIColor *colour) {
 }
 
 static UIImage *TGChatVideoNoteGlyph(UIColor *colour, CGFloat side) {
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(side, side), NO, 0);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	[colour setFill];
+	UIImage *glyph = TGRenderImage(CGSizeMake(side, side), NO, 0, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		[colour setFill];
 
-	CGFloat bodyWidth = side * 0.66f;
-	CGFloat bodyHeight = side * 0.58f;
-	CGRect body = CGRectMake(side * 0.06f, (side - bodyHeight) / 2, bodyWidth, bodyHeight);
-	UIBezierPath *shell = [UIBezierPath bezierPathWithRoundedRect:body cornerRadius:side * 0.14f];
-	CGContextAddPath(ctx, shell.CGPath);
-	CGContextFillPath(ctx);
+		CGFloat bodyWidth = side * 0.66f;
+		CGFloat bodyHeight = side * 0.58f;
+		CGRect body = CGRectMake(side * 0.06f, (side - bodyHeight) / 2, bodyWidth, bodyHeight);
+		UIBezierPath *shell = [UIBezierPath bezierPathWithRoundedRect:body cornerRadius:side * 0.14f];
+		CGContextAddPath(ctx, shell.CGPath);
+		CGContextFillPath(ctx);
 
-	UIBezierPath *lens = [UIBezierPath bezierPath];
-	[lens moveToPoint:CGPointMake(CGRectGetMaxX(body) + side * 0.04f, side / 2)];
-	[lens addLineToPoint:CGPointMake(side * 0.94f, side * 0.25f)];
-	[lens addLineToPoint:CGPointMake(side * 0.94f, side * 0.75f)];
-	[lens closePath];
-	CGContextAddPath(ctx, lens.CGPath);
-	CGContextFillPath(ctx);
-
-	UIImage *glyph = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		UIBezierPath *lens = [UIBezierPath bezierPath];
+		[lens moveToPoint:CGPointMake(CGRectGetMaxX(body) + side * 0.04f, side / 2)];
+		[lens addLineToPoint:CGPointMake(side * 0.94f, side * 0.25f)];
+		[lens addLineToPoint:CGPointMake(side * 0.94f, side * 0.75f)];
+		[lens closePath];
+		CGContextAddPath(ctx, lens.CGPath);
+		CGContextFillPath(ctx);
+	});
 	return glyph;
 }
 

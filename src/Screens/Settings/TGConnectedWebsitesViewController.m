@@ -2,6 +2,7 @@
 #import "TGConnectedWebsitesDataSource.h"
 #import "TGConnectedWebsitesScreen.h"
 #import "TGClient+Privacy.h"
+#import "TGClient+TDSenders.h"
 #import "TGPrivacyViewControllerInternal.h"
 #import "TDLib.h"
 #import "TGUserDisplayNameStore.h"
@@ -55,7 +56,8 @@
 
 - (void)disconnectSite:(TDConnectedWebsite *)site {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] disconnectWebsite:site.identifier completion:^(BOOL ok) {
+	[[TGClient shared] tdDisconnectWebsiteWithWebsiteId:site.identifier completion:^(TDOk *result, TDError *error) {
+		BOOL ok = !error;
 		if (!ok)
 			TGPrivacyComplain(TGStr_AuthSessions_WebsiteDisconnectFailed());
 		[weakSelf reload];
@@ -64,7 +66,8 @@
 
 - (void)disconnectAllWithCompletion:(void (^)(BOOL success))completion {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] disconnectAllWebsitesWithCompletion:^(BOOL ok) {
+	[[TGClient shared] tdDisconnectAllWebsitesWithCompletion:^(TDOk *result, TDError *error) {
+		BOOL ok = !error;
 		[weakSelf reload];
 		completion(ok);
 	}];

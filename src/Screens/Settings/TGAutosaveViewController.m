@@ -6,6 +6,7 @@
 #import "TGTableRow.h"
 #import "TGFriendlyError.h"
 #import "TDLib.h"
+#import "TGAlertView.h"
 
 static const long long TGAutosaveDefaultMaxVideoBytes = 10 * 1024 * 1024;
 
@@ -213,7 +214,7 @@ static const long long TGAutosaveDefaultMaxVideoBytes = 10 * 1024 * 1024;
 }
 
 - (void)confirmClearAutosaveExceptions {
-	UIAlertView *confirm = [[UIAlertView alloc]
+	TGAlertView *confirm = [[TGAlertView alloc]
 			initWithTitle:TGStr_Autosave_DeleteAllExceptions()
 				  message:TGStr_Notification_Exceptions_DeleteAllConfirmation()
 				 delegate:self

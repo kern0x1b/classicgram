@@ -136,8 +136,6 @@ local host_sources = {
     "../src/Wire/Flatten/TGChatListPreviewAuthor.m",
     "../src/Views/TGProfileChartView.m",
     "../src/Views/TGProfileSectionMetrics.m",
-    "../src/Views/TGSegmentedMetrics.m",
-    "../src/Theme/TGGroupedMetrics.m",
     "../src/Views/TGTableChartCell.m",
     "../src/Views/TGTableChartData.m",
     "../src/Views/TGTableDiskUsageCell.m",
@@ -148,15 +146,8 @@ local host_sources = {
     "../src/Views/TGTableCallSummaryData.m",
     "../src/Views/TGTableStoryPreviewCell.m",
     "../src/Views/TGTableStoryPreviewData.m",
-    "../src/Views/TGTableFormat.m",
     "../src/Views/TGTableLocationMapCell.m",
-    "../src/Views/TGTableBarItem.m",
     "../src/Views/TGTableLocationMapData.m",
-    "../src/Views/TGTableOption.m",
-    "../src/Views/TGTableRow.m",
-    "../src/Views/TGTableSection.m",
-    "../src/Views/TGTableScreen.m",
-    "../src/Views/TGTableScreenLayout.m",
     "../src/Screens/Chat/TGChatTitleMute.m",
     "../src/Views/TGChatTitleCredibility.m",
     "../src/Views/TGChatTitlePremium.m",
@@ -194,7 +185,6 @@ local host_sources = {
     "../src/Screens/Search/TGSearchResultCell.m",
     "../src/Screens/Search/TGSearchRowMetrics.m",
     "../src/Screens/Search/TGSearchChatHits.m",
-    "../src/Theme/TGHexColour.m",
     "../src/Screens/Profile/Items/TGProfileDetailItem.m",
     "../src/Screens/Profile/Items/TGProfileDetailItemBuilder.m",
     "../src/Screens/Chat/TGQuoteEntitySelection.m",
@@ -308,6 +298,7 @@ local host_tests = {
     "support/host_shim/MapKit/MapKit.m",
     "support/host_shim/UIKit/UIKit.m",
     "support/host_stubs.m",
+    "support/tg_table_environment_double.m",
     "support/tg_flatten_message_fixture.m",
     "layout/tg_chat_message_layout_tests.m",
     "layout_builder/tg_layout_builder_tests.m",
@@ -433,7 +424,6 @@ local host_tests = {
     "../src/Screens/Settings/TGFolderChatCount.m",
     "message_layout_cache/tg_message_layout_cache_tests.m",
     "../src/Utilities/TGCacheTrim.m",
-    "../src/Views/TGTableReloadCoalescer.m",
     "../src/Screens/Contacts/Cells/TGContactRowMeasurement.m",
     "../src/Screens/ChatList/TGChatBadgeSlots.m",
     "saved_mode_sheet_action/tg_saved_mode_sheet_action_tests.m",
@@ -666,7 +656,6 @@ local host_includes = {
 }
 
 local switch_sources = {
-    "../src/TDLibClient/TGUpdateRoute.m",
     "../src/Wire/Flatten/TGFlattenTranslationAnswer.m",
 }
 
@@ -747,6 +736,12 @@ target("host-tests")
         import("notification_catalog.roundtrip", {rootdir = path.join(os.projectdir(), "tests")}).generate(os.projectdir(), roundtrip)
         target:add("files", path.join(roundtrip, "*.m"))
         target:add("includedirs", roundtrip)
+        local uigen = path.join(os.projectdir(), "build", "generated", "uigen")
+        import("uigen.generator.copy", {rootdir = os.projectdir()}).copy(os.projectdir(), uigen, "TG")
+        for _, name in ipairs({"TGGroupedMetrics.m", "TGHexColour.m", "TGSegmentedMetrics.m", "TGTableBarItem.m", "TGTableFormat.m", "TGTableKit.m", "TGTableOption.m", "TGTableReloadCoalescer.m", "TGTableRow.m", "TGTableScreen.m", "TGTableScreenLayout.m", "TGTableSection.m"}) do
+            target:add("files", path.join(uigen, name))
+        end
+        target:add("includedirs", uigen)
     end)
 target_end()
 

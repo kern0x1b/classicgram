@@ -52,8 +52,6 @@ TDTextEntity *TGMentionNameEntity(NSInteger offset, NSInteger length, int64_t us
 					inChat:(int64_t)chatId
 				completion:(void (^ _Nullable)(BOOL hasMedia))completion;
 
-- (void)openContentOfMessage:(int64_t)messageId inChat:(int64_t)chatId;
-
 - (NSString *)placeholderTextForContentKind:(NSString *)kind;
 
 #pragma mark - sending media
@@ -203,12 +201,6 @@ TDTextEntity *TGMentionNameEntity(NSInteger offset, NSInteger length, int64_t us
 				 completion:(void (^ _Nullable)(BOOL ok, NSArray *voters, NSInteger total))completion;
 
 #pragma mark - links
-
-- (void)linkForMessage:(int64_t)messageId
-				inChat:(int64_t)chatId
-		mediaTimestamp:(NSInteger)mediaTimestamp
-			  forAlbum:(BOOL)forAlbum
-			completion:(void (^ _Nullable)(NSString *link))completion;
 
 - (void)resolveMessageLink:(NSString *)url
 				completion:(void (^ _Nullable)(NSDictionary *info))completion;

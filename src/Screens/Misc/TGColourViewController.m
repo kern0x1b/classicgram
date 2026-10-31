@@ -6,10 +6,12 @@
 #import "TGSettingsService.h"
 #import "TGNotificationCatalog.h"
 #import "TDLib.h"
+#import "TGAlertView.h"
+#import "TGImageRender.h"
 
 static void TGColourComplain(NSString *message) {
 	UIAlertView *alert =
-		[[UIAlertView alloc] initWithTitle:nil
+		[[TGAlertView alloc] initWithTitle:nil
 								   message:message
 								  delegate:nil
 						 cancelButtonTitle:TGStr_Common_OK()
@@ -34,12 +36,11 @@ static NSString *TGColourName(NSInteger colorId) {
 
 static UIImage *TGColourSwatch(UIColor *colour) {
 	CGRect rect = CGRectMake(0, 0, 28, 28);
-	UIGraphicsBeginImageContextWithOptions(rect.size, NO, 0.0f);
-	UIBezierPath *path = [UIBezierPath bezierPathWithOvalInRect:rect];
-	[colour setFill];
-	[path fill];
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *image = TGRenderImage(rect.size, NO, 0.0f, ^{
+		UIBezierPath *path = [UIBezierPath bezierPathWithOvalInRect:rect];
+		[colour setFill];
+		[path fill];
+	});
 	return image;
 }
 

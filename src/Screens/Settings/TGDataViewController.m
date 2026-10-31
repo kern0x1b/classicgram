@@ -21,6 +21,7 @@
 #import "TGStrings.h"
 #import "TGTableRow.h"
 #import "TGWebBrowserSettingsViewController.h"
+#import "TGAlertView.h"
 
 static NSString *const TGSettingsTopChatsOption = @"disable_top_chats";
 
@@ -319,7 +320,7 @@ static NSArray *TGDataArchiveTitles(void) {
 }
 
 - (void)confirmClearDatabase {
-	UIAlertView *confirm = [[UIAlertView alloc]
+	TGAlertView *confirm = [[TGAlertView alloc]
 			initWithTitle:TGStr_Cache_ClearCache()
 				  message:TGStr_ClearCache_Description()
 				 delegate:self
@@ -330,7 +331,7 @@ static NSArray *TGDataArchiveTitles(void) {
 }
 
 - (void)confirmDeleteSyncedContacts {
-	UIAlertView *confirm = [[UIAlertView alloc]
+	TGAlertView *confirm = [[TGAlertView alloc]
 			initWithTitle:nil
 				  message:TGStr_Privacy_ContactsResetConfirmation()
 				 delegate:self
@@ -352,7 +353,7 @@ static NSArray *TGDataArchiveTitles(void) {
 - (void)confirmedClearLocalDatabase {
 	[TGSettingsService clearLocalDatabaseWithCompletion:^(long long freed, TDError *error) {
 		NSString *message = TGStorageClearResultText(freed, error);
-		UIAlertView *alert = [[UIAlertView alloc]
+		TGAlertView *alert = [[TGAlertView alloc]
 				initWithTitle:TGStr_Cache_Title()
 					  message:message
 					 delegate:nil

@@ -17,8 +17,6 @@ extern NSString *const TGConnectionStateDidChangeNotification;
 
 #pragma mark - proxy list
 
-- (void)proxiesWithCompletion:(void (^ _Nullable)(TDAddedProxies * _Nullable list, TDError * _Nullable error))completion;
-
 - (void)addProxy:(TDProxy *)proxy
 		  enable:(BOOL)enable
 	  completion:(void (^ _Nullable)(TDAddedProxy * _Nullable added, TDError * _Nullable error))completion;
@@ -37,9 +35,6 @@ extern NSString *const TGConnectionStateDidChangeNotification;
 - (void)activeProxyWithCompletion:(void (^ _Nullable)(TDAddedProxy * _Nullable proxy, TDError * _Nullable error))completion;
 
 #pragma mark - proxy checks
-
-- (void)pingProxy:(nullable TDProxy *)proxy
-	   completion:(void (^ _Nullable)(TDSeconds * _Nullable seconds, TDError * _Nullable error))completion;
 
 - (void)pingAllProxies:(NSArray<TDAddedProxy *> *)proxies
 			completion:(void (^ _Nullable)(NSDictionary<NSNumber *, TDSeconds *> *secondsByProxyId,
@@ -66,11 +61,6 @@ extern NSString *const TGConnectionStateDidChangeNotification;
 - (void)setDataSaverEnabled:(BOOL)enabled completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 #pragma mark - diagnostics
-
-- (void)optionNamed:(NSString *)name
-		 completion:(void (^ _Nullable)(TDOptionValue * _Nullable value, TDError * _Nullable error))completion;
-
-- (void)setOptionNamed:(NSString *)name value:(TDOptionValue *)value;
 
 - (NSString *)connectionStateTitle;
 

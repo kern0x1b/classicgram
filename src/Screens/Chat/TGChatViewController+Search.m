@@ -1,6 +1,7 @@
 #import "TDLib.h"
 #import "TGChatDerivation.h"
 #import "TGClient+ChatManagement.h"
+#import "TGClient+TDSenders.h"
 #import "TGStringTruncation.h"
 #import "TGMessageModel.h"
 #import "TGChatViewController.h"
@@ -17,6 +18,7 @@
 #import "TGBubbleCellBase.h"
 #import "TGFileBubbleCell.h"
 #import "TGDiskCache.h"
+#import "TGImageRender.h"
 
 static const NSInteger kChatSearchPageSize = 50;
 static const NSTimeInterval kChatSearchDebounce = 0.35;
@@ -406,12 +408,11 @@ static UIImage *TGImageWithRoundedCorners(UIImage *source, CGFloat radius) {
 	CGSize size = source.size;
 	if (size.width < 1 || size.height < 1)
 		return source;
-	UIGraphicsBeginImageContextWithOptions(size, NO, source.scale);
-	CGRect box = CGRectMake(0, 0, size.width, size.height);
-	[[UIBezierPath bezierPathWithRoundedRect:box cornerRadius:radius] addClip];
-	[source drawInRect:box];
-	UIImage *rounded = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *rounded = TGRenderImage(size, NO, source.scale, ^{
+		CGRect box = CGRectMake(0, 0, size.width, size.height);
+		[[UIBezierPath bezierPathWithRoundedRect:box cornerRadius:radius] addClip];
+		[source drawInRect:box];
+	});
 	return rounded ?: source;
 }
 
@@ -489,7 +490,7 @@ static NSString *TGChatAvatarDiskKey(int64_t chatId) {
 			fetch(cachedFile);
 			return;
 		}
-		[[TGClient shared] userInfo:userId completion:^(TDUser *user, TDError *error) {
+		[[TGClient shared] tdGetUserWithUserId:userId completion:^(TDUser *user, TDError *error) {
 			if (error)
 				return;
 			[[TGClient shared] cacheProfilePhoto:user];

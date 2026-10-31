@@ -381,7 +381,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 		return;
 	}
 	if ([action isEqualToString:@"stopPoll"]) {
-		UIActionSheet *sheet = [[UIActionSheet alloc]
+		TGActionSheet *sheet = [[TGActionSheet alloc]
 					 initWithTitle:TGStr_Conversation_StopPollAlertText()
 						  delegate:self
 				 cancelButtonTitle:TGStr_Common_Cancel()
@@ -446,7 +446,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 		return;
 	}
 	if ([action isEqualToString:@"deleteDay"]) {
-		UIActionSheet *sheet = [[UIActionSheet alloc]
+		TGActionSheet *sheet = [[TGActionSheet alloc]
 					 initWithTitle:TGStr_MessageCalendar_DeleteAlertText(1)
 						  delegate:self
 				 cancelButtonTitle:TGStr_Common_Cancel()
@@ -475,7 +475,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 
 - (void)rateTranscript:(BOOL)good {
 	TGClient *client = [TGClient shared];
-	[client rateSpeechRecognitionForMessage:self.messageId inChat:self.chatId good:good];
+	[client tdRateSpeechRecognitionWithChatId:self.chatId messageId:self.messageId isGood:good completion:nil];
 	[self say:@"" message:TGStr_Chat_AudioTranscriptionFeedbackTip()];
 	NSMutableArray *list = _rows[@"Voice"];
 	for (NSInteger i = (NSInteger)list.count - 1; i >= 0; i--)
@@ -553,7 +553,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 }
 
 - (void)say:(NSString *)title message:(NSString *)message {
-	[[[UIAlertView alloc] initWithTitle:(title ?: @"")
+	[[[TGAlertView alloc] initWithTitle:(title ?: @"")
 								message:message
 							   delegate:nil
 					  cancelButtonTitle:TGStr_Common_OK()
@@ -620,7 +620,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 
 - (void)showLoadFailure {
 	[self applyGraph:nil];
-	[[[UIAlertView alloc] initWithTitle:@""
+	[[[TGAlertView alloc] initWithTitle:@""
 								message:TGStr_Login_UnknownError()
 							   delegate:nil
 					  cancelButtonTitle:TGStr_Common_OK()

@@ -109,6 +109,13 @@ function self_test()
     local two = render(facade.resolve(SERVICE, {"statusForUser:completion:"}, facade.client_api(forward)))
     tree.ensure(one == two, "the generator is deterministic whatever order the TGClient headers are read in")
 
+    local SENDERS = "- (void)tdGetOptionWithName:(NSString *)name completion:(nullable void (^)(TDOptionValue *_Nullable result, TDError *_Nullable error))completion;"
+    local with_senders = facade.client_api({{path = "src/TDLibClient/TGClient+Fixture.h", text = CLIENT}, {path = "build/generated/tdlib/TGClient+TDSenders.h", text = SENDERS}})
+    local option, problem = facade.resolve(SERVICE, {{"tdGetOptionWithName:completion:", as = "optionNamed:completion:"}}, with_senders)
+    tree.ensure(option, "a generated sender resolves through as: " .. (problem or ""))
+    tree.ensure(render(option):find("[[TGClient shared] tdGetOptionWithName:name completion:completion];", 1, true),
+        "a generated sender is forwarded under its own selector")
+
     print("lint-service-facade: self-test passed")
 end
 

@@ -35,6 +35,7 @@
 #import "TGVisibleAlerts.h"
 #import "TGChatLayoutBridge.h"
 #import "TGDiskCache.h"
+#import "TGImageRender.h"
 
 @implementation AppDelegate (DebugHarness)
 
@@ -1053,19 +1054,18 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 	if ([host isEqualToString:@"screenshot"]) {
 		dispatch_async(dispatch_get_main_queue(), ^{
 			@autoreleasepool {
-				UIGraphicsBeginImageContextWithOptions(self.window.bounds.size, YES, 0.0f);
-				CGContextRef ctx = UIGraphicsGetCurrentContext();
+				UIImage *img = TGRenderImage(self.window.bounds.size, YES, 0.0f, ^{
+					CGContextRef ctx = UIGraphicsGetCurrentContext();
 
-				for (UIWindow *w in [UIApplication sharedApplication].windows) {
-					if (w.hidden || w.alpha <= 0.01f)
-						continue;
-					CGContextSaveGState(ctx);
-					CGContextTranslateCTM(ctx, w.frame.origin.x, w.frame.origin.y);
-					[w.layer renderInContext:ctx];
-					CGContextRestoreGState(ctx);
-				}
-				UIImage *img = UIGraphicsGetImageFromCurrentImageContext();
-				UIGraphicsEndImageContext();
+					for (UIWindow *w in [UIApplication sharedApplication].windows) {
+						if (w.hidden || w.alpha <= 0.01f)
+							continue;
+						CGContextSaveGState(ctx);
+						CGContextTranslateCTM(ctx, w.frame.origin.x, w.frame.origin.y);
+						[w.layer renderInContext:ctx];
+						CGContextRestoreGState(ctx);
+					}
+				});
 
 				NSString *dir = [NSSearchPathForDirectoriesInDomains(
 					NSCachesDirectory, NSUserDomainMask, YES) objectAtIndex:0];

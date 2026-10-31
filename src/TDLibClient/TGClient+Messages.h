@@ -41,12 +41,6 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 		  options:(NSDictionary * _Nullable)options
 	   completion:(void (^ _Nullable)(NSDictionary *message))completion;
 
-- (void)sendText:(NSString *)text
-			toChat:(int64_t)chatId
-	replyToMessage:(int64_t)messageId
-		  fromChat:(int64_t)sourceChatId
-		completion:(void (^ _Nullable)(NSDictionary *message))completion;
-
 - (void)resendMessages:(NSArray *)messageIds
 				inChat:(int64_t)chatId
 			completion:(void (^ _Nullable)(NSArray *messages))completion;
@@ -162,14 +156,6 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 		  inChat:(int64_t)chatId
 		  source:(NSString *)source;
 
-- (void)readAllMentionsInChat:(int64_t)chatId;
-
-- (void)readAllMentionsInChat:(int64_t)chatId forumTopicId:(int64_t)topicId;
-
-- (void)readAllReactionsInChat:(int64_t)chatId;
-
-- (void)readAllPollVotesInChat:(int64_t)chatId;
-
 - (void)readDateOfMessage:(int64_t)messageId
 				   inChat:(int64_t)chatId
 			   completion:(void (^ _Nullable)(NSString *status, NSTimeInterval date))completion;
@@ -187,11 +173,6 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 - (void)linkForMessage:(int64_t)messageId
 				inChat:(int64_t)chatId
 			  inThread:(BOOL)inThread
-			completion:(void (^ _Nullable)(NSString *link, BOOL isPublic))completion;
-
-- (void)linkForMessage:(int64_t)messageId
-				inChat:(int64_t)chatId
-		  pollOptionId:(NSString *)pollOptionId
 			completion:(void (^ _Nullable)(NSString *link, BOOL isPublic))completion;
 
 #pragma mark - threads
@@ -235,13 +216,9 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 						toChat:(int64_t)chatId
 					completion:(void (^ _Nullable)(NSArray *messages, BOOL ok))completion;
 
-- (void)loadQuickReplyShortcuts;
-
 - (void)checkQuickReplyShortcutName:(NSString *)name completion:(void (^ _Nullable)(BOOL valid))completion;
 
 - (NSArray<TDQuickReplyShortcut *> *)quickReplyShortcuts;
-
-- (void)loadQuickReplyShortcutMessages:(NSInteger)shortcutId;
 
 - (NSArray *)cachedQuickReplyShortcutMessages:(NSInteger)shortcutId;
 

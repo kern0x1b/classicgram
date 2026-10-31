@@ -135,8 +135,6 @@ extern NSString *const TGUnreadChatCountDidChangeNotification;
 
 - (void)removeTopChat:(int64_t)chatId;
 
-- (void)clearRecentlyFoundChats;
-
 #pragma mark - chat titles
 
 - (NSString *)cachedTitleForChatId:(int64_t)chatId;

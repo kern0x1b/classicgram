@@ -81,10 +81,6 @@ int64_t TGSavedOriginChatId(TDSavedMessagesTopic *topic);
 
 #pragma mark - per-topic drafts
 
-- (void)setSavedMessagesTopic:(int64_t)topicId
-					draftText:(NSString *)text
-				   completion:(void (^ _Nullable)(BOOL ok))completion;
-
 #pragma mark - links
 
 #pragma mark - tags

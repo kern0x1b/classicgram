@@ -49,8 +49,6 @@ NS_ASSUME_NONNULL_BEGIN
 			matchingPrefix:(NSString *)prefix
 				completion:(void (^ _Nullable)(NSArray *_Nullable commands, TDError *_Nullable error))completion;
 
-- (void)menuButtonForBot:(int64_t)userId completion:(void (^ _Nullable)(TDBotMenuButton *_Nullable button, TDError *_Nullable error))completion;
-
 - (void)botCommandsInGroup:(int64_t)chatId completion:(void (^ _Nullable)(NSArray *_Nullable bots, TDError *_Nullable error))completion;
 
 #pragma mark - starting a bot
@@ -105,8 +103,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)similarBotsFor:(int64_t)botUserId
 			completion:(void (^ _Nullable)(NSArray *_Nullable bots, NSInteger total, TDError *_Nullable error))completion;
-
-- (void)openSimilarBot:(int64_t)openedBotUserId fromBot:(int64_t)botUserId;
 
 #pragma mark - message decoration
 

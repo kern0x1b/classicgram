@@ -15,6 +15,7 @@
 #import "TGStrings.h"
 #import "TGTheme.h"
 #import <AddressBook/AddressBook.h>
+#import "TGAlertView.h"
 
 @interface TGNewContactPhoneEntry : NSObject
 
@@ -613,7 +614,7 @@
 		[actions addObject:@"library"];
 	}
 	if (!actions.count) {
-		[[[UIAlertView alloc] initWithTitle:TGStr_NewContact_Title()
+		[[[TGAlertView alloc] initWithTitle:TGStr_NewContact_Title()
 									message:TGStr_Settings_ThereIsNoCameraAndNo()
 								   delegate:nil
 						  cancelButtonTitle:TGStr_Common_OK()
@@ -688,7 +689,7 @@
 				NSString *codeMessage = recognizedCode
 					? TGStr_AuthSessions_AddDevice_InvalidQRCode()
 					: TGStr_Contacts_QrCode_NoCodeFound();
-				[[[UIAlertView alloc] initWithTitle:TGStr_PeerInfo_QRCode_Title()
+				[[[TGAlertView alloc] initWithTitle:TGStr_PeerInfo_QRCode_Title()
 											message:codeMessage
 										   delegate:nil
 								  cancelButtonTitle:TGStr_Common_OK()

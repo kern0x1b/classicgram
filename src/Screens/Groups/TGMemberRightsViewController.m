@@ -346,7 +346,7 @@
 		strongSelf.saving = NO;
 		if (error) {
 			[strongSelf refreshScreen];
-			[[[UIAlertView alloc] initWithTitle:nil
+			[[[TGAlertView alloc] initWithTitle:nil
 										message:TGStr_GroupMembers_CouldNotSaveChanges()
 									   delegate:nil
 							  cancelButtonTitle:TGStr_Common_OK()
@@ -391,7 +391,7 @@
 							  strongSelf.saving = NO;
 							  if (statusError) {
 								  [strongSelf refreshScreen];
-								  [[[UIAlertView alloc] initWithTitle:nil
+								  [[[TGAlertView alloc] initWithTitle:nil
 															  message:TGStr_GroupMembers_CouldNotSaveChanges()
 															 delegate:nil
 													cancelButtonTitle:TGStr_Common_OK()
@@ -399,7 +399,7 @@
 								  return;
 							  }
 							  if (tagError) {
-								  [[[UIAlertView alloc] initWithTitle:nil
+								  [[[TGAlertView alloc] initWithTitle:nil
 															  message:TGStr_GroupMembers_CouldNotSaveCustomTitle()
 															 delegate:nil
 													cancelButtonTitle:TGStr_Common_OK()

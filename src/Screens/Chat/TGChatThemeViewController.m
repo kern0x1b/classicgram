@@ -8,9 +8,10 @@
 #import "TDError.h"
 #import "TGTheme.h"
 #import "TGNotificationCatalog.h"
+#import "TGAlertView.h"
 
 static void TGCTComplain(NSString *message) {
-	UIAlertView *alertAlloc = [UIAlertView alloc];
+	TGAlertView *alertAlloc = [TGAlertView alloc];
 	UIAlertView *alert = [alertAlloc initWithTitle:nil
 										   message:message
 										  delegate:nil

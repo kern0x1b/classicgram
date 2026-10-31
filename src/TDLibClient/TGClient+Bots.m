@@ -21,16 +21,8 @@ static NSDictionary *TGBDict(id value) {
 	return [value isKindOfClass:NSDictionary.class] ? value : nil;
 }
 
-static NSArray *TGBArray(id value) {
-	return [value isKindOfClass:NSArray.class] ? value : nil;
-}
-
 static NSString *TGBString(id value) {
 	return [value isKindOfClass:NSString.class] ? value : @"";
-}
-
-static NSNumber *TGBNumber(id value) {
-	return [value isKindOfClass:NSNumber.class] ? value : @0;
 }
 
 static BOOL TGBotsChatIsForum(TGClient *client, int64_t chatId) {
@@ -437,10 +429,6 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 	}];
 }
 
-- (void)menuButtonForBot:(int64_t)userId completion:(void (^)(TDBotMenuButton *, TDError *))completion {
-	[self tdGetMenuButtonWithUserId:userId completion:completion];
-}
-
 #pragma mark - starting a bot
 
 - (void)startBot:(int64_t)botUserId
@@ -739,11 +727,6 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 					completion(bots, users.totalCount, usersError);
 			}];
 		}];
-}
-
-- (void)openSimilarBot:(int64_t)openedBotUserId fromBot:(int64_t)botUserId {
-	[self sendFunction:[[TDOpenBotSimilarBot alloc] initWithBotUserId:botUserId openedBotUserId:openedBotUserId]
-		typedCompletion:nil];
 }
 
 #pragma mark - message decoration

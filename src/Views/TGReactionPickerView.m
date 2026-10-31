@@ -5,6 +5,7 @@
 #import "TGReactionService.h"
 
 #import <QuartzCore/QuartzCore.h>
+#import "TGImageRender.h"
 
 const CGFloat kStripHeight = 41.0f;
 const CGFloat kStripButtonWidth = 44.0f;
@@ -48,10 +49,9 @@ UIImage *TGReactionScaledIcon(UIImage *image, CGFloat side) {
 	if ([[UIScreen mainScreen] respondsToSelector:@selector(scale)])
 		scale = [[UIScreen mainScreen] scale];
 
-	UIGraphicsBeginImageContextWithOptions(target, NO, scale);
-	[image drawInRect:CGRectMake(0, 0, target.width, target.height)];
-	UIImage *result = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *result = TGRenderImage(target, NO, scale, ^{
+		[image drawInRect:CGRectMake(0, 0, target.width, target.height)];
+	});
 	return result;
 }
 

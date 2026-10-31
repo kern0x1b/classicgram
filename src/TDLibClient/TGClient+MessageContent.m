@@ -17,20 +17,8 @@
 #import "TGClient+TypedAnswer.h"
 #import "TGClient+TDSenders.h"
 
-static NSDictionary *TGMCDict(id value) {
-	return [value isKindOfClass:[NSDictionary class]] ? value : nil;
-}
-
 static NSArray *TGMCArray(id value) {
 	return [value isKindOfClass:[NSArray class]] ? value : nil;
-}
-
-static NSString *TGMCString(id value) {
-	return [value isKindOfClass:[NSString class]] ? value : @"";
-}
-
-static NSNumber *TGMCNumber(id value) {
-	return [value isKindOfClass:[NSNumber class]] ? value : @0;
 }
 
 static TDInputFile *TGMCLocalFile(NSString *path) {
@@ -48,11 +36,6 @@ TDTextEntity *TGCustomEmojiEntity(NSInteger offset, NSInteger length, long long 
 
 TDTextEntity *TGMentionNameEntity(NSInteger offset, NSInteger length, int64_t userId) {
 	return TGTypedEntityMake(offset, length, @{@"@type" : @"textEntityTypeMentionName", @"user_id" : @(userId)});
-}
-
-static NSNumber *TGMCFileId(id file) {
-	NSDictionary *dict = TGMCDict(file);
-	return dict ? TGMCNumber(dict[@"id"]) : @0;
 }
 
 @implementation TGClient (MessageContent)
@@ -281,10 +264,6 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 				return;
 			completion(!TGResultIsError(result) && TGMCHasMediaInfo(result));
 		}];
-}
-
-- (void)openContentOfMessage:(int64_t)messageId inChat:(int64_t)chatId {
-	[self tdOpenMessageContentWithChatId:chatId messageId:messageId completion:nil];
 }
 
 - (NSString *)placeholderTextForContentKind:(NSString *)kind {
@@ -820,18 +799,6 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 }
 
 #pragma mark - links
-
-- (void)linkForMessage:(int64_t)messageId
-				inChat:(int64_t)chatId
-		mediaTimestamp:(NSInteger)mediaTimestamp
-			  forAlbum:(BOOL)forAlbum
-			completion:(void (^)(NSString *))completion {
-	[self tdGetMessageLinkWithChatId:chatId messageId:messageId mediaTimestamp:(int32_t)(mediaTimestamp > 0 ? mediaTimestamp : 0) checklistTaskId:0 pollOptionId:@"" forAlbum:forAlbum inMessageThread:NO completion:^(TDMessageLink *result, TDError *error) {
-		if (!completion)
-			return;
-		completion((error || !result.link.length) ? nil : result.link);
-	}];
-}
 
 - (void)resolveMessageLink:(NSString *)url
 				completion:(void (^)(NSDictionary *))completion {

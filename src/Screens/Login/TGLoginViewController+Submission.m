@@ -15,6 +15,7 @@
 #import "TGLoginToolbarButton.h"
 #import <QuartzCore/QuartzCore.h>
 #import "TGLoginViewControllerInternal.h"
+#import "TGAlertView.h"
 
 @implementation TGLoginViewController (Submission)
 
@@ -28,7 +29,7 @@
 	if (existing >= 0) {
 		[self setBusy:NO];
 		self.slotToSwitchTo = existing;
-		UIAlertView *alert = [[UIAlertView alloc]
+		TGAlertView *alert = [[TGAlertView alloc]
 				initWithTitle:nil
 					  message:TGStr_Login_PhoneNumberAlreadyAuthorized()
 					 delegate:self
@@ -205,7 +206,7 @@
 }
 
 - (void)showLoginAlert:(NSString *)message {
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:@""
 						 message:message
 						delegate:nil

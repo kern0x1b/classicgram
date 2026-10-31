@@ -1,5 +1,6 @@
 #import "TGChatListHelpers.h"
 #import "TGTheme.h"
+#import "TGImageRender.h"
 
 const CGFloat kRowHeight = 73.0f;
 const CGFloat kAvatar = 56.0f;
@@ -95,28 +96,26 @@ static UIImage *TGDialogListPinBadgeDraw(BOOL highlighted) {
 		return nil;
 
 	CGSize size = CGSizeMake(kPinBadgeWidth, kPinBadgeHeight);
-	UIGraphicsBeginImageContextWithOptions(size, NO, 0);
-	[plate drawInRect:CGRectMake(0, 0, size.width, size.height)];
+	UIImage *image = TGRenderImage(size, NO, 0, ^{
+		[plate drawInRect:CGRectMake(0, 0, size.width, size.height)];
 
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
 
-	if (highlighted)
-		CGContextSetRGBFillColor(ctx, 0x23 / 255.0f, 0x71 / 255.0f,
-			0xc2 / 255.0f, 1.0f);
-	else
-		CGContextSetRGBFillColor(ctx, 1, 1, 1, 1);
+		if (highlighted)
+			CGContextSetRGBFillColor(ctx, 0x23 / 255.0f, 0x71 / 255.0f,
+				0xc2 / 255.0f, 1.0f);
+		else
+			CGContextSetRGBFillColor(ctx, 1, 1, 1, 1);
 
-	CGFloat midX = size.width / 2;
-	CGContextFillEllipseInRect(ctx, CGRectMake(midX - 3.5f, 4.0f, 7, 7));
-	CGContextFillRect(ctx, CGRectMake(midX - 5, 11.0f, 10, 1.5f));
-	CGContextMoveToPoint(ctx, midX - 1.5f, 12.5f);
-	CGContextAddLineToPoint(ctx, midX + 1.5f, 12.5f);
-	CGContextAddLineToPoint(ctx, midX, 17.0f);
-	CGContextClosePath(ctx);
-	CGContextFillPath(ctx);
-
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		CGFloat midX = size.width / 2;
+		CGContextFillEllipseInRect(ctx, CGRectMake(midX - 3.5f, 4.0f, 7, 7));
+		CGContextFillRect(ctx, CGRectMake(midX - 5, 11.0f, 10, 1.5f));
+		CGContextMoveToPoint(ctx, midX - 1.5f, 12.5f);
+		CGContextAddLineToPoint(ctx, midX + 1.5f, 12.5f);
+		CGContextAddLineToPoint(ctx, midX, 17.0f);
+		CGContextClosePath(ctx);
+		CGContextFillPath(ctx);
+	});
 
 	return image;
 }
@@ -137,22 +136,20 @@ static UIImage *TGDialogListMentionBadgeDraw(BOOL highlighted) {
 		return nil;
 
 	CGSize size = CGSizeMake(kPinBadgeWidth, kPinBadgeHeight);
-	UIGraphicsBeginImageContextWithOptions(size, NO, 0);
-	[plate drawInRect:CGRectMake(0, 0, size.width, size.height)];
+	UIImage *image = TGRenderImage(size, NO, 0, ^{
+		[plate drawInRect:CGRectMake(0, 0, size.width, size.height)];
 
-	UIFont *font = [UIFont boldSystemFontOfSize:14];
-	NSString *glyph = @"@";
-	CGSize glyphSize = [glyph sizeWithFont:font];
-	UIColor *ink = highlighted
-		? [UIColor colorWithRed:0x23 / 255.0f green:0x71 / 255.0f blue:0xc2 / 255.0f alpha:1.0f]
-		: [UIColor whiteColor];
-	[ink set];
-	[glyph drawAtPoint:CGPointMake((size.width - glyphSize.width) / 2,
-						   (size.height - glyphSize.height) / 2)
-			  withFont:font];
-
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		UIFont *font = [UIFont boldSystemFontOfSize:14];
+		NSString *glyph = @"@";
+		CGSize glyphSize = [glyph sizeWithFont:font];
+		UIColor *ink = highlighted
+			? [UIColor colorWithRed:0x23 / 255.0f green:0x71 / 255.0f blue:0xc2 / 255.0f alpha:1.0f]
+			: [UIColor whiteColor];
+		[ink set];
+		[glyph drawAtPoint:CGPointMake((size.width - glyphSize.width) / 2,
+							   (size.height - glyphSize.height) / 2)
+				  withFont:font];
+	});
 
 	return image;
 }
@@ -173,30 +170,28 @@ static UIImage *TGDialogListReactionBadgeDraw(BOOL highlighted) {
 		return nil;
 
 	CGSize size = CGSizeMake(kPinBadgeWidth, kPinBadgeHeight);
-	UIGraphicsBeginImageContextWithOptions(size, NO, 0);
-	[plate drawInRect:CGRectMake(0, 0, size.width, size.height)];
+	UIImage *image = TGRenderImage(size, NO, 0, ^{
+		[plate drawInRect:CGRectMake(0, 0, size.width, size.height)];
 
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	if (highlighted)
-		CGContextSetRGBFillColor(ctx, 0x23 / 255.0f, 0x71 / 255.0f, 0xc2 / 255.0f, 1.0f);
-	else
-		CGContextSetRGBFillColor(ctx, 1, 1, 1, 1);
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		if (highlighted)
+			CGContextSetRGBFillColor(ctx, 0x23 / 255.0f, 0x71 / 255.0f, 0xc2 / 255.0f, 1.0f);
+		else
+			CGContextSetRGBFillColor(ctx, 1, 1, 1, 1);
 
-	CGFloat midX = size.width / 2;
-	CGFloat lobeRadius = 3.0f;
-	CGFloat lobeY = size.height / 2 - 1.5f;
-	CGContextFillEllipseInRect(ctx,
-		CGRectMake(midX - lobeRadius * 2, lobeY - lobeRadius, lobeRadius * 2, lobeRadius * 2));
-	CGContextFillEllipseInRect(ctx,
-		CGRectMake(midX, lobeY - lobeRadius, lobeRadius * 2, lobeRadius * 2));
-	CGContextMoveToPoint(ctx, midX - lobeRadius * 2, lobeY);
-	CGContextAddLineToPoint(ctx, midX + lobeRadius * 2, lobeY);
-	CGContextAddLineToPoint(ctx, midX, lobeY + lobeRadius * 2 + 0.5f);
-	CGContextClosePath(ctx);
-	CGContextFillPath(ctx);
-
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		CGFloat midX = size.width / 2;
+		CGFloat lobeRadius = 3.0f;
+		CGFloat lobeY = size.height / 2 - 1.5f;
+		CGContextFillEllipseInRect(ctx,
+			CGRectMake(midX - lobeRadius * 2, lobeY - lobeRadius, lobeRadius * 2, lobeRadius * 2));
+		CGContextFillEllipseInRect(ctx,
+			CGRectMake(midX, lobeY - lobeRadius, lobeRadius * 2, lobeRadius * 2));
+		CGContextMoveToPoint(ctx, midX - lobeRadius * 2, lobeY);
+		CGContextAddLineToPoint(ctx, midX + lobeRadius * 2, lobeY);
+		CGContextAddLineToPoint(ctx, midX, lobeY + lobeRadius * 2 + 0.5f);
+		CGContextClosePath(ctx);
+		CGContextFillPath(ctx);
+	});
 
 	return image;
 }
@@ -254,15 +249,14 @@ UIImage *TGTitleCaretImage(void) {
 	if (caret)
 		return caret;
 	CGSize size = CGSizeMake(10, 6);
-	UIGraphicsBeginImageContextWithOptions(size, NO, 0.0f);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	CGContextSetFillColorWithColor(ctx, [UIColor whiteColor].CGColor);
-	CGContextMoveToPoint(ctx, 0, 0);
-	CGContextAddLineToPoint(ctx, size.width, 0);
-	CGContextAddLineToPoint(ctx, size.width / 2, size.height);
-	CGContextClosePath(ctx);
-	CGContextFillPath(ctx);
-	caret = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	caret = TGRenderImage(size, NO, 0.0f, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		CGContextSetFillColorWithColor(ctx, [UIColor whiteColor].CGColor);
+		CGContextMoveToPoint(ctx, 0, 0);
+		CGContextAddLineToPoint(ctx, size.width, 0);
+		CGContextAddLineToPoint(ctx, size.width / 2, size.height);
+		CGContextClosePath(ctx);
+		CGContextFillPath(ctx);
+	});
 	return caret;
 }

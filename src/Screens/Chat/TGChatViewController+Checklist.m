@@ -168,7 +168,7 @@
 	self.checklistMenuTaskId = taskId;
 	self.checklistMenuTaskText = text;
 
-	UIActionSheet *sheetAlloc = [UIActionSheet alloc];
+	TGActionSheet *sheetAlloc = [TGActionSheet alloc];
 	UIActionSheet *sheet = [sheetAlloc initWithTitle:nil
 											delegate:self
 								   cancelButtonTitle:nil
@@ -219,7 +219,7 @@
 }
 
 - (void)promptDeleteChecklistTask {
-	UIActionSheet *sheetAlloc = [UIActionSheet alloc];
+	TGActionSheet *sheetAlloc = [TGActionSheet alloc];
 	UIActionSheet *sheet = [sheetAlloc initWithTitle:nil
 											delegate:self
 								   cancelButtonTitle:TGStr_Common_Cancel()

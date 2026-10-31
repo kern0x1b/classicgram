@@ -100,9 +100,9 @@ xmake lua tools/coverage/coverage.lua
 The first tests the parser, naming rules and emitters. The second is the feature coverage report: it lists the
 functions, updates and other schema items that `src` never names, and `--check` is the gate.
 
-`switch_sources` in `tests/xmake.lua` compiles the two switches that must name every variant with `-Werror=switch`:
-`TGUpdateRoute.m` and the translation entity switch in `TGFlattenTranslationAnswer.m`. Other switches over a `kind`
-name what they handle and end in `default`.
+The generated `TGUpdateRoutes.m` turns `-Wswitch` into an error by pragma. `switch_sources` in `tests/xmake.lua` compiles
+the translation entity switch in `TGFlattenTranslationAnswer.m` with `-Werror=switch`. Both must name every variant.
+Other switches over a `kind` name what they handle and end in `default`.
 
 ```
 xmake lua tools/tdlib/variants.lua

@@ -24,8 +24,6 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 - (void)activeStoriesForChat:(int64_t)chatId
 				  completion:(void (^ _Nullable)(NSDictionary * _Nullable active, TDError * _Nullable error))completion;
 
-- (void)setChat:(int64_t)chatId storiesArchived:(BOOL)archived;
-
 #pragma mark - viewing
 
 - (void)storyWithId:(NSInteger)storyId
@@ -198,8 +196,6 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 					   limit:(NSInteger)limit
 				  completion:(void (^ _Nullable)(NSArray *stories, NSArray *pinnedIds, NSInteger total,
 					  TDError *_Nullable error))completion;
-
-- (void)setStory:(NSInteger)storyId inChat:(int64_t)chatId onProfile:(BOOL)onProfile;
 
 - (void)setPinnedStories:(NSArray *)storyIds inChat:(int64_t)chatId;
 

@@ -9,14 +9,16 @@
 #import "TGStrings.h"
 #import "TGClient+Account.h"
 #import "TGClient+UserStatus.h"
+#import "TGClient+TDSenders.h"
 #import "TGImageDecode.h"
 #import "TGPopupMenu.h"
 #import "TGActionSheet.h"
+#import "TGAlertView.h"
 
 static const CGFloat kThumbSide = 28.0f;
 
 static void TGEmojiStatusComplain(NSString *message) {
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:nil
 						 message:message
 						delegate:nil
@@ -234,7 +236,7 @@ static int64_t TGEmojiStatusThumbFileId(TGEmojiBadge *icon) {
 
 - (void)clearRecentStatuses {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] clearRecentEmojiStatusesWithCompletion:^(TDError *error) {
+	[[TGClient shared] tdClearRecentEmojiStatusesWithCompletion:^(TDOk *result, TDError *error) {
 		TGEmojiStatusPickerViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

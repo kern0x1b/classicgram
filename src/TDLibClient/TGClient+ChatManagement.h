@@ -64,15 +64,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)setChat:(int64_t)chatId allHistoryAvailable:(BOOL)available
 	 completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
-- (void)setChat:(int64_t)chatId joinByRequest:(BOOL)joinByRequest
-	 completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
-- (void)setChat:(int64_t)chatId joinToSendMessages:(BOOL)joinToSend
-	 completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
-- (void)setChat:(int64_t)chatId signMessages:(BOOL)sign showSender:(BOOL)showSender
-	 completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
 - (void)setChat:(int64_t)chatId protectedContent:(BOOL)protectedContent
 	 completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
@@ -220,7 +211,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (NSNumber *)photoFileIdForUserId:(int64_t)userId;
 - (NSString *)photoKeyForUserId:(int64_t)userId;
 - (void)cacheProfilePhoto:(TDUser *)user;
-- (void)userProfile:(int64_t)userId completion:(void (^ _Nullable)(TDUserFullInfo *info, TDError *_Nullable error))completion;
 - (void)chatProfile:(int64_t)chatId completion:(void (^ _Nullable)(NSDictionary *info, TDError *_Nullable error))completion;
 
 #pragma mark - send gate

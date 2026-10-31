@@ -31,15 +31,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)groupInfoForChat:(int64_t)chatId
 			  completion:(void (^ _Nullable)(NSDictionary *_Nullable info, TDError *_Nullable error))completion;
 
-- (void)setGroupChat:(int64_t)chatId title:(NSString *)title
-		  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
-- (void)setGroupChat:(int64_t)chatId description:(NSString *)description
-		  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
-- (void)setGroupChat:(int64_t)chatId photoAtPath:(NSString *)path
-		  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
 #pragma mark - members
 
 - (void)membersInGroup:(int64_t)chatId
@@ -178,27 +169,10 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)replacePrimaryInviteLinkForGroup:(int64_t)chatId
 							  completion:(void (^ _Nullable)(NSDictionary *_Nullable link, TDError *_Nullable error))completion;
 
-- (void)editInviteLink:(NSString *)inviteLink
-			   inGroup:(int64_t)chatId
-				  name:(NSString *)name
-		expirationDate:(NSInteger)expirationDate
-		   memberLimit:(NSInteger)memberLimit
-	createsJoinRequest:(BOOL)createsJoinRequest
-			completion:(void (^ _Nullable)(NSDictionary *_Nullable link, TDError *_Nullable error))completion;
-
-- (void)revokeInviteLink:(NSString *)inviteLink
-				 inGroup:(int64_t)chatId
-			  completion:(void (^ _Nullable)(NSDictionary *_Nullable link, TDError *_Nullable error))completion;
-
 - (void)inviteLinkCountsInGroup:(int64_t)chatId
 					 completion:(void (^ _Nullable)(NSArray *counts, TDError *_Nullable error))completion;
 
 #pragma mark - joining
-
-- (void)processJoinRequestFromUser:(int64_t)userId
-						   inGroup:(int64_t)chatId
-						   approve:(BOOL)approve
-						completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 #pragma mark - group settings
 
@@ -208,18 +182,11 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)setGroup:(int64_t)chatId hiddenMembers:(BOOL)hidden
 	   completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
-- (void)setGroup:(int64_t)chatId aggressiveAntiSpam:(BOOL)enabled
-			completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
 - (void)reportSpamMessages:(NSArray *)messageIds inGroup:(int64_t)chatId
 				completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 - (void)setGroup:(int64_t)chatId signMessages:(BOOL)sign
 	  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
-- (void)setGroup:(int64_t)chatId joinToSend:(BOOL)joinToSend
-	joinByRequest:(BOOL)joinByRequest
-	   completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 - (void)setGroup:(int64_t)chatId isForum:(BOOL)isForum
 	  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;

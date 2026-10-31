@@ -212,8 +212,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)commitPaidReactionsOnMessage:(int64_t)messageId
 							   inChat:(int64_t)chatId
 						   completion:(void (^ _Nullable)(BOOL ok))completion;
-- (void)cancelPaidReactionsOnMessage:(int64_t)messageId inChat:(int64_t)chatId;
-
 - (BOOL)defaultPaidReactionIsAnonymous;
 - (void)setDefaultPaidReactionAnonymous:(BOOL)anonymous;
 - (void)applyServerDefaultPaidReactionType:(NSDictionary *)type;

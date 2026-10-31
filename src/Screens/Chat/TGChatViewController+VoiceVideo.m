@@ -18,6 +18,7 @@
 #import "TGMusicPlayer.h"
 #import "TGLazyFramework.h"
 #import "TGVideoNoteRingResume.h"
+#import "TGImageRender.h"
 
 @implementation TGChatViewController (VoiceVideo)
 
@@ -323,34 +324,32 @@ UIImage *TGRoundNoteMuteBadge(void) {
 		return badge;
 
 	CGFloat side = kRoundNoteBadgeSide;
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(side, side), NO, 0.0f);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	CGContextSetFillColorWithColor(ctx, [UIColor colorWithWhite:0 alpha:0.4f].CGColor);
-	CGContextFillEllipseInRect(ctx, CGRectMake(0, 0, side, side));
+	badge = TGRenderImage(CGSizeMake(side, side), NO, 0.0f, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		CGContextSetFillColorWithColor(ctx, [UIColor colorWithWhite:0 alpha:0.4f].CGColor);
+		CGContextFillEllipseInRect(ctx, CGRectMake(0, 0, side, side));
 
-	[[UIColor whiteColor] setFill];
-	UIBezierPath *speaker = [UIBezierPath bezierPath];
-	[speaker moveToPoint:CGPointMake(6.5f, 10.0f)];
-	[speaker addLineToPoint:CGPointMake(9.5f, 10.0f)];
-	[speaker addLineToPoint:CGPointMake(13.0f, 6.0f)];
-	[speaker addLineToPoint:CGPointMake(13.0f, 18.0f)];
-	[speaker addLineToPoint:CGPointMake(9.5f, 14.0f)];
-	[speaker addLineToPoint:CGPointMake(6.5f, 14.0f)];
-	[speaker closePath];
-	[speaker fill];
+		[[UIColor whiteColor] setFill];
+		UIBezierPath *speaker = [UIBezierPath bezierPath];
+		[speaker moveToPoint:CGPointMake(6.5f, 10.0f)];
+		[speaker addLineToPoint:CGPointMake(9.5f, 10.0f)];
+		[speaker addLineToPoint:CGPointMake(13.0f, 6.0f)];
+		[speaker addLineToPoint:CGPointMake(13.0f, 18.0f)];
+		[speaker addLineToPoint:CGPointMake(9.5f, 14.0f)];
+		[speaker addLineToPoint:CGPointMake(6.5f, 14.0f)];
+		[speaker closePath];
+		[speaker fill];
 
-	UIBezierPath *slash = [UIBezierPath bezierPath];
-	slash.lineWidth = 1.5f;
-	slash.lineCapStyle = kCGLineCapRound;
-	[slash moveToPoint:CGPointMake(15.5f, 9.0f)];
-	[slash addLineToPoint:CGPointMake(19.5f, 15.0f)];
-	[slash moveToPoint:CGPointMake(19.5f, 9.0f)];
-	[slash addLineToPoint:CGPointMake(15.5f, 15.0f)];
-	[[UIColor whiteColor] setStroke];
-	[slash stroke];
-
-	badge = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		UIBezierPath *slash = [UIBezierPath bezierPath];
+		slash.lineWidth = 1.5f;
+		slash.lineCapStyle = kCGLineCapRound;
+		[slash moveToPoint:CGPointMake(15.5f, 9.0f)];
+		[slash addLineToPoint:CGPointMake(19.5f, 15.0f)];
+		[slash moveToPoint:CGPointMake(19.5f, 9.0f)];
+		[slash addLineToPoint:CGPointMake(15.5f, 15.0f)];
+		[[UIColor whiteColor] setStroke];
+		[slash stroke];
+	});
 	return badge;
 }
 

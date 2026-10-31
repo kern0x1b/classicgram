@@ -31,6 +31,7 @@
 #import "TGLinkPreviewFetchDecision.h"
 #import "TGChatUpgradeMarkerFilter.h"
 #import "TGAnimatedStickerFormat.h"
+#import "TGImageRender.h"
 
 @implementation TGChatViewController (Data)
 
@@ -596,50 +597,47 @@ static void TGDrawMapPin(CGContextRef ctx, CGPoint tip, CGFloat side) {
 static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	if (!tile || points.width < 1 || points.height < 1)
 		return tile;
-	UIGraphicsBeginImageContextWithOptions(points, YES, 0);
-	[tile drawInRect:CGRectMake(0, 0, points.width, points.height)];
-	TGDrawMapPin(UIGraphicsGetCurrentContext(),
-		CGPointMake(points.width / 2, points.height / 2 + 8), 26.0f);
-	UIImage *card = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *card = TGRenderImage(points, YES, 0, ^{
+		[tile drawInRect:CGRectMake(0, 0, points.width, points.height)];
+		TGDrawMapPin(UIGraphicsGetCurrentContext(),
+			CGPointMake(points.width / 2, points.height / 2 + 8), 26.0f);
+	});
 	return card ?: tile;
 }
 
 - (UIImage *)mapCardForLatitude:(double)lat longitude:(double)lon {
 	CGSize size = CGSizeMake(kMapCardW, kMapCardH);
-	UIGraphicsBeginImageContextWithOptions(size, YES, 0);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
+	UIImage *card = TGRenderImage(size, YES, 0, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
 
-	CGContextSetRGBFillColor(ctx, 0.90f, 0.91f, 0.87f, 1.0f);
-	CGContextFillRect(ctx, CGRectMake(0, 0, size.width, size.height));
+		CGContextSetRGBFillColor(ctx, 0.90f, 0.91f, 0.87f, 1.0f);
+		CGContextFillRect(ctx, CGRectMake(0, 0, size.width, size.height));
 
-	CGContextSetRGBStrokeColor(ctx, 1.0f, 1.0f, 1.0f, 1.0f);
-	CGContextSetLineWidth(ctx, 6);
-	double seed = fabs(lat * 1000 + lon * 1000);
-	for (NSInteger i = 0; i < 3; i++) {
-		double y = 20 + fmod(seed * (i + 3), 90);
-		CGContextMoveToPoint(ctx, 0, y);
-		CGContextAddLineToPoint(ctx, size.width, y - 12 + fmod(seed * (i + 1), 24));
-		CGContextStrokePath(ctx);
+		CGContextSetRGBStrokeColor(ctx, 1.0f, 1.0f, 1.0f, 1.0f);
+		CGContextSetLineWidth(ctx, 6);
+		double seed = fabs(lat * 1000 + lon * 1000);
+		for (NSInteger i = 0; i < 3; i++) {
+			double y = 20 + fmod(seed * (i + 3), 90);
+			CGContextMoveToPoint(ctx, 0, y);
+			CGContextAddLineToPoint(ctx, size.width, y - 12 + fmod(seed * (i + 1), 24));
+			CGContextStrokePath(ctx);
 
-		double x = 20 + fmod(seed * (i + 5), 180);
-		CGContextMoveToPoint(ctx, x, 0);
-		CGContextAddLineToPoint(ctx, x - 10 + fmod(seed * (i + 2), 20), size.height);
-		CGContextStrokePath(ctx);
-	}
+			double x = 20 + fmod(seed * (i + 5), 180);
+			CGContextMoveToPoint(ctx, x, 0);
+			CGContextAddLineToPoint(ctx, x - 10 + fmod(seed * (i + 2), 20), size.height);
+			CGContextStrokePath(ctx);
+		}
 
-	CGContextSetRGBFillColor(ctx, 0.78f, 0.86f, 0.74f, 1.0f);
-	CGContextFillEllipseInRect(ctx, CGRectMake(fmod(seed, 120), fmod(seed, 60), 70, 44));
+		CGContextSetRGBFillColor(ctx, 0.78f, 0.86f, 0.74f, 1.0f);
+		CGContextFillEllipseInRect(ctx, CGRectMake(fmod(seed, 120), fmod(seed, 60), 70, 44));
 
-	TGDrawMapPin(ctx, CGPointMake(size.width / 2, size.height / 2 + 8), 26.0f);
+		TGDrawMapPin(ctx, CGPointMake(size.width / 2, size.height / 2 + 8), 26.0f);
 
-	NSString *coords = [NSString stringWithFormat:@"%.4f, %.4f", lat, lon];
-	CGContextSetRGBFillColor(ctx, 0.25f, 0.27f, 0.24f, 1.0f);
-	[coords drawAtPoint:CGPointMake(8, size.height - 18)
-			   withFont:[UIFont systemFontOfSize:12]];
-
-	UIImage *card = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		NSString *coords = [NSString stringWithFormat:@"%.4f, %.4f", lat, lon];
+		CGContextSetRGBFillColor(ctx, 0.25f, 0.27f, 0.24f, 1.0f);
+		[coords drawAtPoint:CGPointMake(8, size.height - 18)
+				   withFont:[UIFont systemFontOfSize:12]];
+	});
 	return card;
 }
 
@@ -1321,37 +1319,35 @@ static const CGFloat kEmptyPlateHeight = 116.0f;
 
 - (UIImage *)plainConversationGlyph {
 	CGSize size = CGSizeMake(47, 39);
-	UIGraphicsBeginImageContextWithOptions(size, NO, 0.0f);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	CGContextSetRGBStrokeColor(ctx, 1.0f, 1.0f, 1.0f, 1.0f);
-	CGContextSetRGBFillColor(ctx, 1.0f, 1.0f, 1.0f, 1.0f);
-	CGContextSetLineWidth(ctx, 1.5f);
-	CGContextSetLineJoin(ctx, kCGLineJoinRound);
+	UIImage *image = TGRenderImage(size, NO, 0.0f, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		CGContextSetRGBStrokeColor(ctx, 1.0f, 1.0f, 1.0f, 1.0f);
+		CGContextSetRGBFillColor(ctx, 1.0f, 1.0f, 1.0f, 1.0f);
+		CGContextSetLineWidth(ctx, 1.5f);
+		CGContextSetLineJoin(ctx, kCGLineJoinRound);
 
-	CGRect body = CGRectMake(1, 1, 45, 30);
-	CGFloat radius = 6;
-	CGContextBeginPath(ctx);
-	CGContextMoveToPoint(ctx, CGRectGetMinX(body) + radius, CGRectGetMinY(body));
-	CGContextAddArcToPoint(ctx, CGRectGetMaxX(body), CGRectGetMinY(body),
-		CGRectGetMaxX(body), CGRectGetMaxY(body), radius);
-	CGContextAddArcToPoint(ctx, CGRectGetMaxX(body), CGRectGetMaxY(body),
-		CGRectGetMinX(body), CGRectGetMaxY(body), radius);
-	CGContextAddArcToPoint(ctx, CGRectGetMinX(body), CGRectGetMaxY(body),
-		CGRectGetMinX(body), CGRectGetMinY(body), radius);
-	CGContextAddArcToPoint(ctx, CGRectGetMinX(body), CGRectGetMinY(body),
-		CGRectGetMaxX(body), CGRectGetMinY(body), radius);
-	CGContextClosePath(ctx);
-	CGContextStrokePath(ctx);
+		CGRect body = CGRectMake(1, 1, 45, 30);
+		CGFloat radius = 6;
+		CGContextBeginPath(ctx);
+		CGContextMoveToPoint(ctx, CGRectGetMinX(body) + radius, CGRectGetMinY(body));
+		CGContextAddArcToPoint(ctx, CGRectGetMaxX(body), CGRectGetMinY(body),
+			CGRectGetMaxX(body), CGRectGetMaxY(body), radius);
+		CGContextAddArcToPoint(ctx, CGRectGetMaxX(body), CGRectGetMaxY(body),
+			CGRectGetMinX(body), CGRectGetMaxY(body), radius);
+		CGContextAddArcToPoint(ctx, CGRectGetMinX(body), CGRectGetMaxY(body),
+			CGRectGetMinX(body), CGRectGetMinY(body), radius);
+		CGContextAddArcToPoint(ctx, CGRectGetMinX(body), CGRectGetMinY(body),
+			CGRectGetMaxX(body), CGRectGetMinY(body), radius);
+		CGContextClosePath(ctx);
+		CGContextStrokePath(ctx);
 
-	CGContextBeginPath(ctx);
-	CGContextMoveToPoint(ctx, 11, 30.5f);
-	CGContextAddLineToPoint(ctx, 23, 30.5f);
-	CGContextAddLineToPoint(ctx, 12, 38.5f);
-	CGContextClosePath(ctx);
-	CGContextFillPath(ctx);
-
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		CGContextBeginPath(ctx);
+		CGContextMoveToPoint(ctx, 11, 30.5f);
+		CGContextAddLineToPoint(ctx, 23, 30.5f);
+		CGContextAddLineToPoint(ctx, 12, 38.5f);
+		CGContextClosePath(ctx);
+		CGContextFillPath(ctx);
+	});
 	return image;
 }
 

@@ -4,6 +4,7 @@
 #import <Foundation/Foundation.h>
 #import "../support/tg_client_test_double.h"
 #import "TGClient+Translation.h"
+#import "TGClient+TDSenders.h"
 
 typedef NSArray *(*TGTypedRequestsCapture)(void);
 
@@ -290,13 +291,13 @@ static NSArray *TGTypedRequestsSentBySpeechTranscript(void) {
 
 static NSArray *TGTypedRequestsSentByRateSpeechRecognition(void) {
 	TGClient *client = TGTypedRequestsNewClient();
-	[client rateSpeechRecognitionForMessage:77 inChat:1001 good:YES];
+	[client tdRateSpeechRecognitionWithChatId:1001 messageId:77 isGood:YES completion:nil];
 	return client.tgTestSentRequests;
 }
 
 static NSArray *TGTypedRequestsSentByRateSpeechRecognitionNotGood(void) {
 	TGClient *client = TGTypedRequestsNewClient();
-	[client rateSpeechRecognitionForMessage:77 inChat:1001 good:NO];
+	[client tdRateSpeechRecognitionWithChatId:1001 messageId:77 isGood:NO completion:nil];
 	return client.tgTestSentRequests;
 }
 

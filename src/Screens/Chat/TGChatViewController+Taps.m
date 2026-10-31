@@ -4,6 +4,7 @@
 #import "TGFriendlyError.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
+#import "TGClient+TDSenders.h"
 #import "UIImage+WebP.h"
 #import "TGLazyFramework.h"
 #import "TGLottieView.h"
@@ -200,8 +201,7 @@
 		[kind isEqualToString:@"messageVideoNote"] || [kind isEqualToString:@"messageVideo"] ||
 		[kind isEqualToString:@"messagePhoto"]) {
 		if ([m.messageId isKindOfClass:NSNumber.class])
-			[[TGClient shared] openContentOfMessage:m.message.identifier
-											 inChat:self.chatId];
+			[[TGClient shared] tdOpenMessageContentWithChatId:self.chatId messageId:m.message.identifier completion:nil];
 	}
 
 	if ([m.messageId isKindOfClass:NSNumber.class] && [self largeEmojiCountFor:m] > 0) {
@@ -550,7 +550,7 @@
 		[self showAlertTitle:@"" message:TGStr_Toast_CouldNotSaveMedia()];
 		return;
 	}
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:@""
 						 message:TGStr_WebApp_Download_SavedToPhotos()
 		delegate:nil
@@ -560,7 +560,7 @@
 }
 
 - (void)showAlertTitle:(NSString *)title message:(NSString *)message {
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:(title ?: @"")
 						 message:(message ?: @"")
 		delegate:nil
@@ -591,7 +591,7 @@
 }
 
 - (void)showRecordingFailure {
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:@""
 						 message:TGStr_Chat_CouldNotStartRecording()
 						delegate:nil

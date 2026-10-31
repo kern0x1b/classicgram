@@ -136,7 +136,7 @@
 	NSString *title = url;
 	if (title.length > 60)
 		title = [TGSafeSubstringToIndex(title, 57) stringByAppendingString:@"..."];
-	UIActionSheet *sheet = [UIActionSheet alloc];
+	TGActionSheet *sheet = [TGActionSheet alloc];
 	sheet = [sheet initWithTitle:title
 						delegate:self
 			   cancelButtonTitle:nil
@@ -199,7 +199,7 @@
 						   actions:(NSArray *)actions {
 	self.bankCardNumber = cardNumber;
 	self.bankCardActions = actions;
-	UIActionSheet *sheet = [[UIActionSheet alloc]
+	TGActionSheet *sheet = [[TGActionSheet alloc]
 				 initWithTitle:(title.length ? title : nil)
 					  delegate:self
 			 cancelButtonTitle:nil

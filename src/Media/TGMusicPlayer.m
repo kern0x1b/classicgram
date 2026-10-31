@@ -17,6 +17,7 @@
 #import <MediaPlayer/MediaPlayer.h>
 #import "TGLazyFramework.h"
 #import "TDLib.h"
+#import "TGAlertView.h"
 
 NSString *const TGMusicPlayerStateChangedNotification = @"TGMusicPlayerStateChangedNotification";
 NSString *const TGMusicPlayerProgressNotification = @"TGMusicPlayerProgressNotification";
@@ -559,7 +560,7 @@ static AVAudioPlayer *TGMusicOpenPlayer(NSString *path, NSString *fileName, BOOL
 - (void)failedWithMessage:(NSString *)message {
 	_loading = NO;
 	[self stop];
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:@""
 						 message:message
 						delegate:nil

@@ -3,6 +3,7 @@
 #import "TGNetworkDerivation.h"
 #import "TGStrings.h"
 #import "TGClient.h"
+#import "TGClient+TDSenders.h"
 #import "TGClient+Network.h"
 #import "TGDirectMessagesSettingsViewController.h"
 #import "TGLocalization.h"
@@ -24,7 +25,7 @@ static const NSInteger kTGDMDefaultCommissionPercent = 85;
 
 - (void)loadCommission {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] optionNamed:@"paid_message_earnings_per_mille" completion:^(TDOptionValue *value, TDError *error) {
+	[[TGClient shared] tdGetOptionWithName:@"paid_message_earnings_per_mille" completion:^(TDOptionValue *value, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		NSNumber *earnings = error ? nil : TGNetworkOptionNumber(value);
 		if (!strongSelf || !earnings)

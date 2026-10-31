@@ -1,9 +1,11 @@
 import("model", {rootdir = os.scriptdir()})
 import("schema", {rootdir = os.scriptdir()})
 import("repository_spec", {rootdir = os.scriptdir()})
+import("routing", {rootdir = os.scriptdir()})
+import("route_spec", {rootdir = os.scriptdir()})
 local sorted_keys = import("lib.tables", {rootdir = path.join(os.scriptdir(), "..")}).sorted_keys
 
-local ROUTE = path.join("src", "TDLibClient", "TGUpdateRoute.m")
+local ROUTE = path.join("tools", "tdlib", "route_spec.lua")
 
 local function update_items(m)
     local items = {}
@@ -16,24 +18,6 @@ local function update_items(m)
         return a.name < b.name
     end)
     return items
-end
-
-function parse_routes(text)
-    local groups, pending = {}, {}
-    for line in (text .. "\n"):gmatch("(.-)\n") do
-        local label = line:match("case TDUpdateKind(%w+):")
-        if label then
-            table.insert(pending, label)
-        end
-        local group = line:match("return TGUpdateGroup(%w+);")
-        if group then
-            for _, name in ipairs(pending) do
-                groups[name] = group
-            end
-            pending = {}
-        end
-    end
-    return groups
 end
 
 local function candidate_for(m, spec, item)
@@ -260,10 +244,6 @@ function files(m, spec, routes)
     return out, generated
 end
 
-function read_routes(root)
-    return parse_routes(io.readfile(path.join(root, ROUTE)))
-end
-
 function main(mode)
     if mode ~= "--check" then
         raise("usage: repository.lua --check")
@@ -272,7 +252,7 @@ function main(mode)
     local m = model.build(schema.parse(io.readfile(path.join(root, "tdlib", "td_api.tl"))))
     model.select_roots(m, {})
     local spec = repository_spec.spec()
-    local _, generated = files(m, spec, read_routes(root))
+    local _, generated = files(m, spec, routing.group_map(route_spec.spec()))
     local total = 0
     for _, key in ipairs(sorted_keys(generated)) do
         total = total + #generated[key]

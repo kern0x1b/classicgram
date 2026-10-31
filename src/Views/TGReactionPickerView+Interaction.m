@@ -174,7 +174,7 @@
 																				  completion:^(BOOL commitOk) {
 																					  if (commitOk)
 																						  return;
-																					  [TGReactionService cancelPaidReactionsOnMessage:messageId inChat:chatId];
+																					  [TGReactionService cancelPaidReactionsInChat:chatId messageId:messageId];
 																					  if (host)
 																						  [TGSnackbar showInView:host
 																											text:TGStr_Toast_CouldNotSendPaidReaction()
