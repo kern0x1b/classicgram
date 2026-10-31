@@ -376,23 +376,18 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		case TGUpdateGroupNotifyingUnreadMessageCount: {
 			TGPostNotificationUpdate(obj);
-			NSNumber *unread = [obj[@"unread_count"] isKindOfClass:NSNumber.class] ? obj[@"unread_count"] : nil;
-			NSNumber *unmutedUnread = [obj[@"unread_unmuted_count"] isKindOfClass:NSNumber.class]
-				? obj[@"unread_unmuted_count"]
-				: nil;
-			if (unread && unmutedUnread) {
-				TGChatListId listId = 0;
-				if (!TGChatListIdFromTD(((TDUpdateUnreadMessageCount *)typed).chatList, &listId))
-					break;
-				[[NSNotificationCenter defaultCenter]
-					postNotificationName:TGUnreadMessageCountDidChangeNotification
-								  object:self
-								userInfo:@{
-									@"listId" : @(listId),
-									@"unreadCount" : unread,
-									@"unmutedUnreadCount" : unmutedUnread
-								}];
-			}
+			TDUpdateUnreadMessageCount *update = (TDUpdateUnreadMessageCount *)typed;
+			TGChatListId listId = 0;
+			if (!TGChatListIdFromTD(update.chatList, &listId))
+				break;
+			[[NSNotificationCenter defaultCenter]
+				postNotificationName:TGUnreadMessageCountDidChangeNotification
+							  object:self
+							userInfo:@{
+								@"listId" : @(listId),
+								@"unreadCount" : @(update.unreadCount),
+								@"unmutedUnreadCount" : @(update.unreadUnmutedCount)
+							}];
 			break;
 		}
 		case TGUpdateGroupServiceNotification: {
@@ -434,9 +429,12 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 		case TGUpdateGroupDeleteMessages:
 			[self handleUpdateDeleteMessages:obj];
 			break;
-		case TGUpdateGroupNewChat:
-			[self mergeChat:TGChatFromNewChatUpdate(obj)];
+		case TGUpdateGroupNewChat: {
+			TDChat *chat = ((TDUpdateNewChat *)typed).chat;
+			if (chat)
+				[self mergeChat:chat];
 			break;
+		}
 		case TGUpdateGroupChatState:
 			[self applyChatUpdate:typed];
 			break;
@@ -494,8 +492,9 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 							  object:@(TGChatIdOfChatUpdate(typed))];
 			break;
 		case TGUpdateGroupDefaultBackground: {
-			BOOL forDarkTheme = [obj[@"for_dark_theme"] boolValue];
-			TDBackground *background = obj[@"background"];
+			TDUpdateDefaultBackground *update = (TDUpdateDefaultBackground *)typed;
+			BOOL forDarkTheme = update.forDarkTheme;
+			TDBackground *background = update.background;
 			if (!forDarkTheme) {
 				BOOL isPhoto = background.type.kind == TDBackgroundTypeKindBackgroundTypeWallpaper;
 				[TGTheme shared].defaultBackgroundId = isPhoto ? TGASBackgroundIdentifier(background) : nil;
@@ -544,7 +543,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupRecentStickers:
-			if ([obj[@"is_attached"] boolValue])
+			if (((TDUpdateRecentStickers *)typed).isAttached)
 				break;
 			[[NSNotificationCenter defaultCenter]
 				postNotificationName:TGRecentStickersDidChangeNotification
@@ -561,14 +560,11 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 							  object:nil];
 			break;
 		case TGUpdateGroupSecretChat: {
-			NSDictionary *secretChat = [obj[@"secret_chat"] isKindOfClass:NSDictionary.class]
-				? obj[@"secret_chat"]
-				: nil;
-			NSNumber *secretId = [secretChat[@"id"] isKindOfClass:NSNumber.class] ? secretChat[@"id"] : nil;
-			if (secretId)
+			TDSecretChat *secretChat = ((TDUpdateSecretChat *)typed).secretChat;
+			if (secretChat)
 				[[NSNotificationCenter defaultCenter]
 					postNotificationName:TGSecretChatStateDidChangeNotification
-								  object:secretId];
+								  object:@(secretChat.identifier)];
 			break;
 		}
 		case TGUpdateGroupAvailableMessageEffects: {
@@ -588,13 +584,11 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		case TGUpdateGroupTextCompositionStyles: {
 			NSMutableArray *styles = [NSMutableArray array];
-			for (NSDictionary *raw in obj[@"styles"]) {
-				if (![raw isKindOfClass:NSDictionary.class])
-					continue;
-				NSString *name = [raw[@"name"] isKindOfClass:NSString.class] ? raw[@"name"] : @"";
+			for (TDTextCompositionStyle *raw in ((TDUpdateTextCompositionStyles *)typed).styles) {
+				NSString *name = raw.name;
 				if (!name.length)
 					continue;
-				NSString *title = [raw[@"title"] isKindOfClass:NSString.class] ? raw[@"title"] : name;
+				NSString *title = raw.title;
 				[styles addObject:@{@"name" : name, @"title" : title}];
 			}
 			self.textCompositionStyles = styles;
@@ -631,21 +625,19 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			[self handleUpdateSupergroup:obj];
 			break;
 		case TGUpdateGroupForumTopicInfo: {
-			NSDictionary *topicInfo = [obj[@"info"] isKindOfClass:NSDictionary.class] ? obj[@"info"] : nil;
-			TGPostForumTopicChange(self, [topicInfo[@"chat_id"] longLongValue],
-				(int32_t)[topicInfo[@"forum_topic_id"] longLongValue]);
+			TDForumTopicInfo *topicInfo = ((TDUpdateForumTopicInfo *)typed).info;
+			TGPostForumTopicChange(self, topicInfo.chatId, topicInfo.forumTopicId);
 			break;
 		}
 		case TGUpdateGroupForumTopic: {
-			int64_t topicChatId = [obj[@"chat_id"] longLongValue];
-			int32_t topicId = (int32_t)[obj[@"forum_topic_id"] longLongValue];
-			NSDictionary *topicSettings = [obj[@"notification_settings"] isKindOfClass:NSDictionary.class]
-				? obj[@"notification_settings"]
-				: nil;
+			TDUpdateForumTopic *topic = (TDUpdateForumTopic *)typed;
+			int64_t topicChatId = topic.chatId;
+			int32_t topicId = topic.forumTopicId;
+			TDChatNotificationSettings *topicSettings = topic.notificationSettings;
 			[self cacheForumTopicNotificationSettingsForChat:topicChatId
 													   topic:topicId
-												  useDefault:[topicSettings[@"use_default_mute_for"] boolValue]
-													 muteFor:[topicSettings[@"mute_for"] longLongValue]];
+												  useDefault:topicSettings.useDefaultMuteFor
+													 muteFor:topicSettings.muteFor];
 			TGPostForumTopicChange(self, topicChatId, topicId);
 			break;
 		}
@@ -659,10 +651,11 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			[self handleUpdateConnectionState:(TDUpdateConnectionState *)typed];
 			break;
 		case TGUpdateGroupCallSignalingData: {
-			int32_t callId = [obj[@"call_id"] intValue];
+			TDUpdateNewCallSignalingData *signaling = (TDUpdateNewCallSignalingData *)typed;
+			int32_t callId = signaling.callId;
 			if (callId != [TGCall shared].callId)
 				break;
-			NSData *data = TGCliBase64(obj[@"data"]);
+			NSData *data = signaling.data;
 			[[TGCall shared] handleSignalingData:data];
 			break;
 		}
@@ -670,8 +663,8 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			[[TGCall shared] handleUpdate:((TDUpdateCall *)typed).call];
 			break;
 		case TGUpdateGroupGroupCall: {
-			NSDictionary *groupCall = [obj[@"group_call"] isKindOfClass:NSDictionary.class] ? obj[@"group_call"] : nil;
-			int32_t groupCallId = [groupCall[@"id"] intValue];
+			TDGroupCall *groupCall = ((TDUpdateGroupCall *)typed).groupCall;
+			int32_t groupCallId = groupCall.identifier;
 			if (groupCallId)
 				[[NSNotificationCenter defaultCenter]
 					postNotificationName:TGGroupCallDidChangeNotification
@@ -679,7 +672,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupGroupCallParticipant: {
-			int32_t groupCallId = [obj[@"group_call_id"] intValue];
+			int32_t groupCallId = ((TDUpdateGroupCallParticipant *)typed).groupCallId;
 			if (groupCallId)
 				[[NSNotificationCenter defaultCenter]
 					postNotificationName:TGGroupCallDidChangeNotification
@@ -764,7 +757,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		case TGUpdateGroupChatHasProtectedContent: {
 			TDUpdateChatHasProtectedContent *update = (TDUpdateChatHasProtectedContent *)typed;
-				int64_t protectedChatId = update.chatId;
+			int64_t protectedChatId = update.chatId;
 			BOOL nowProtected = update.hasProtectedContent;
 			[self applyChatUpdate:typed];
 			[TGChatProtectedContentDidChange postObject:self chatId:protectedChatId hasProtectedContent:nowProtected];

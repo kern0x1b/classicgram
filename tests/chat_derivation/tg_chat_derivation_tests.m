@@ -1,6 +1,8 @@
 #import "tg_chat_derivation_tests.h"
 #import "TDFixtures.h"
 #import "TDLib.h"
+#import "TDObject+Decode.h"
+#import "TGDecodeFault.h"
 #import "../../src/TDLibClient/TGChatDerivation.h"
 #import "TGStrings.h"
 
@@ -179,14 +181,14 @@ TGTestOutcome TGChatDerivationTestNewChatUpdateYieldsTypedChat(void) {
 			@"positions" : @[],
 		}),
 	});
-	TDChat *chat = TGChatFromNewChatUpdate(update);
+	TDChat *chat = [TDUpdateNewChat decodeJSON:update source:TGDecodeSourceUpdate].chat;
 	TGTestExpectTrue(&outcome, [chat isKindOfClass:TDChat.class],
 		"a new chat from updateNewChat must arrive as a typed TDChat, not a dictionary");
 	TGTestExpectTrue(&outcome, chat.identifier == 77 && [chat.title isEqualToString:@"Fresh"],
 		"the typed chat must keep the id and title of the update");
 	TGTestExpectTrue(&outcome, TGChatBasicGroupId(chat) == 3,
 		"the typed chat must keep its basic group");
-	TGTestExpectTrue(&outcome, TGChatFromNewChatUpdate(TDFixtureJSON(@"updateNewChat", @{})) == nil,
+	TGTestExpectTrue(&outcome, [TDUpdateNewChat decodeJSON:TDFixtureJSON(@"updateNewChat", @{}) source:TGDecodeSourceUpdate].chat == nil,
 		"an update without a chat must yield no chat");
 
 	return outcome;

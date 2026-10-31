@@ -4,10 +4,6 @@
 #import "TGBase64.h"
 #import "TGStrings.h"
 
-TDChat *_Nullable TGChatFromNewChatUpdate(NSDictionary *update) {
-	return [TDChat objectWithJSON:update[@"chat"]];
-}
-
 BOOL TGChatIsPrivate(TDChat *chat) {
 	return chat.type.kind == TDChatTypeKindChatTypePrivate;
 }
