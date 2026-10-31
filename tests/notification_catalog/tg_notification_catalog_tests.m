@@ -82,3 +82,21 @@ TGTestOutcome TGNotificationCatalogTestMistypedFieldSkipsBlockAndReports(void) {
 		"the mistyped field must be reported by its key");
 	return outcome;
 }
+
+NSArray<NSString *> *TGNotificationCatalogRoundTripRun(NSUInteger *checkedCount, NSArray<NSString *> **skippedNames);
+
+TGTestOutcome TGNotificationCatalogTestEveryPayloadRoundTrips(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSUInteger checked = 0;
+	NSArray<NSString *> *skipped = nil;
+	NSArray<NSString *> *failures = TGNotificationCatalogRoundTripRun(&checked, &skipped);
+	for (NSString *failure in failures)
+		NSLog(@"notification round trip: %@", failure);
+	for (NSString *name in skipped)
+		NSLog(@"notification round trip skipped: %@", name);
+	TGTestExpectTrue(&outcome, failures.count == 0,
+		"every sampled payload must deliver its fields and carry a matching and a non-matching scope id");
+	NSLog(@"notification round trip sampled %lu payloads, skipped %lu", (unsigned long)checked, (unsigned long)skipped.count);
+	TGTestExpectTrue(&outcome, checked > 0, "the round trip must sample the payload-bearing catalog");
+	return outcome;
+}

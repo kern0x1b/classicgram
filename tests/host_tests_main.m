@@ -2775,6 +2775,8 @@ int main(void) {
 				TGNotificationCatalogTestMissingFieldSkipsBlockAndReports},
 			{"notification_catalog_mistyped_field_skips_block_and_reports",
 				TGNotificationCatalogTestMistypedFieldSkipsBlockAndReports},
+			{"notification_catalog_every_payload_round_trips",
+				TGNotificationCatalogTestEveryPayloadRoundTrips},
 			{"chat_row_reactions_every_chip_accessor_reads_the_typed_chip",
 				TGChatRowReactionsTestEveryChipAccessorReadsTheTypedChip},
 			{"chat_row_reactions_item_builder_keeps_the_typed_chips",

@@ -6,5 +6,6 @@
 TGTestOutcome TGNotificationCatalogTestCompletePayloadReachesBlock(void);
 TGTestOutcome TGNotificationCatalogTestMissingFieldSkipsBlockAndReports(void);
 TGTestOutcome TGNotificationCatalogTestMistypedFieldSkipsBlockAndReports(void);
+TGTestOutcome TGNotificationCatalogTestEveryPayloadRoundTrips(void);
 
 #endif
