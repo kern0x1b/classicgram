@@ -12,8 +12,6 @@ NS_ASSUME_NONNULL_BEGIN
 extern NSString *const TGProxyListDidChangeNotification;
 
 extern NSString *const TGConnectionStateDidChangeNotification;
-extern NSString *const TGConnectionStateKey;
-extern NSString *const TGConnectionStateTitleKey;
 
 @interface TGClient (Network)
 

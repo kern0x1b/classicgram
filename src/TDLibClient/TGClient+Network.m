@@ -15,8 +15,6 @@
 
 NSString *const TGProxyListDidChangeNotification = @"TGProxyListDidChangeNotification";
 NSString *const TGConnectionStateDidChangeNotification = @"TGConnectionStateDidChangeNotification";
-NSString *const TGConnectionStateKey = @"state";
-NSString *const TGConnectionStateTitleKey = @"title";
 
 static NSInteger TGNetStateObservers = 0;
 static NSTimer *TGNetStateTimer = nil;

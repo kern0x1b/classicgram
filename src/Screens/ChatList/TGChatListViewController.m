@@ -494,17 +494,13 @@ static void TGMarkFirstLayoutCommit(void) {
 														  [strongSelf rebuildTableHeader];
 													  [strongSelf refreshScreen];
 												  }];
-	self.connectionStateObserver = [centre addObserverForName:TGConnectionStateDidChangeNotification
-													   object:nil
-														queue:[NSOperationQueue mainQueue]
-												   usingBlock:^(NSNotification *note) {
-													   TGChatListViewController *strongSelf = weakSelf;
-													   id rawText = note.userInfo[TGConnectionStateTitleKey];
-													   NSString *line = [rawText isKindOfClass:NSString.class] ? rawText : nil;
-													   strongSelf.connectionText = line.length ? line : nil;
-													   [strongSelf applyTitleView];
-													   [strongSelf updateEmptyState];
-												   }];
+	self.connectionStateObserver = [TGConnectionStateDidChange
+		observeOnMainQueue:^(TGConnectionStateDidChangePayload *payload) {
+			TGChatListViewController *strongSelf = weakSelf;
+			strongSelf.connectionText = payload.title;
+			[strongSelf applyTitleView];
+			[strongSelf updateEmptyState];
+		}];
 	self.accountSwitchObserver = [centre addObserverForName:TGAccountDidSwitchNotification
 													 object:nil
 													  queue:[NSOperationQueue mainQueue]
