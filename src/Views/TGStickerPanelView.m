@@ -270,7 +270,6 @@ const NSTimeInterval kStickerPanelSnapshotLifetime = 600.0;
 			   forControlEvents:UIControlEventTouchUpInside];
 		[self addSubview:_retryButton];
 
-		NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
 		__weak typeof(self) weakSelf = self;
 		self.memoryWarningObserverToken = [TGApplicationDidReceiveMemoryWarning observe:^{
 			__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -289,27 +288,19 @@ const NSTimeInterval kStickerPanelSnapshotLifetime = 600.0;
 						[strongSelf installedStickerSetsChanged:payload];
 					}];
 
-		self.recentStickersObserverToken = [centre
-			addObserverForName:TGRecentStickersDidChangeNotification
-						object:nil
-						 queue:nil
-					usingBlock:^(NSNotification *note) {
-						__strong typeof(weakSelf) strongSelf = weakSelf;
-						if (!strongSelf)
-							return;
-						[strongSelf refreshRecent];
-					}];
+		self.recentStickersObserverToken = [TGRecentStickersDidChange observe:^{
+			__strong typeof(weakSelf) strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			[strongSelf refreshRecent];
+		}];
 
-		self.favoriteStickersObserverToken = [centre
-			addObserverForName:TGFavoriteStickersDidChangeNotification
-						object:nil
-						 queue:nil
-					usingBlock:^(NSNotification *note) {
-						__strong typeof(weakSelf) strongSelf = weakSelf;
-						if (!strongSelf)
-							return;
-						[strongSelf refreshFavourites];
-					}];
+		self.favoriteStickersObserverToken = [TGFavoriteStickersDidChange observe:^{
+			__strong typeof(weakSelf) strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			[strongSelf refreshFavourites];
+		}];
 
 		_openedAt = [NSDate timeIntervalSinceReferenceDate];
 		[TGStickerThumbnailCache resetStatistics];

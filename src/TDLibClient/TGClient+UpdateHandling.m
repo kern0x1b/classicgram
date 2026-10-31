@@ -835,14 +835,7 @@ static NSInteger TGOptionIntegerValue(TDOptionValue *value) {
 
 - (void)handleUpdateMessageInteractionInfo:(TDUpdateMessageInteractionInfo *)update {
 	NSArray *chips = [TGClient reactionChipsFromTypedInfo:update.interactionInfo chatId:update.chatId];
-	NSDictionary *payload = @{
-		@"chatId" : @(update.chatId),
-		@"messageId" : @(update.messageId),
-		@"chips" : chips,
-		@"reactions" : [TGClient reactionSummaryFromChips:chips],
-		@"views" : @(update.interactionInfo.viewCount),
-	};
-	[TGMessageInteractionInfoDidChange postObject:payload
+	[TGMessageInteractionInfoDidChange postObject:nil
 		chatId:update.chatId
 		messageId:update.messageId
 		chips:chips

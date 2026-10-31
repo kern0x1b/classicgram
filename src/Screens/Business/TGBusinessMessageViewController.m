@@ -1,4 +1,5 @@
 #import "TGBusinessMessageViewController.h"
+#import "TGNotificationCatalog.h"
 #import "TGBusinessMessageScreen.h"
 #import "TGFormSaveState.h"
 #import "TDError.h"
@@ -79,17 +80,13 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 - (void)viewDidLoad {
 	[super viewDidLoad];
 	__weak typeof(self) weakSelf = self;
-	self.shortcutsChangedObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGQuickReplyShortcutsUpdatedNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					strongSelf.shortcutsLoaded = YES;
-					[strongSelf resolveShortcutName];
-				}];
+	self.shortcutsChangedObserverToken = [TGQuickReplyShortcutsUpdated observeOnMainQueue:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		strongSelf.shortcutsLoaded = YES;
+		[strongSelf resolveShortcutName];
+	}];
 	[self reload];
 }
 

@@ -1,4 +1,5 @@
 #import "TGEmojiStatusPickerViewController.h"
+#import "TGNotificationCatalog.h"
 #import "TDLib.h"
 #import "TGEmojiStatusPickerScreen.h"
 #import "TGTableRow.h"
@@ -66,19 +67,15 @@ static int64_t TGEmojiStatusThumbFileId(TGEmojiBadge *icon) {
 	[self reload];
 
 	__weak typeof(self) weakSelf = self;
-	self.userProfileObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGUserProfileDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					TGEmojiStatusPickerViewController *strongSelf = weakSelf;
-					if (!strongSelf || strongSelf.chatId)
-						return;
-					int64_t myUserId = [[TGClient shared].me[@"id"] longLongValue];
-					if (!myUserId || [note.userInfo[@"userId"] longLongValue] != myUserId)
-						return;
-					[strongSelf reload];
-				}];
+	self.userProfileObserverToken = [TGUserProfileDidChange observeOnMainQueue:^(TGUserProfileDidChangePayload *payload) {
+		TGEmojiStatusPickerViewController *strongSelf = weakSelf;
+		if (!strongSelf || strongSelf.chatId)
+			return;
+		int64_t myUserId = [[TGClient shared].me[@"id"] longLongValue];
+		if (!myUserId || payload.userId != myUserId)
+			return;
+		[strongSelf reload];
+	}];
 }
 
 - (void)dealloc {

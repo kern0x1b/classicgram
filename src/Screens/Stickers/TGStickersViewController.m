@@ -295,14 +295,14 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
 		[self reloadTrending];
 }
 
-- (void)favoriteStickersChanged:(__unused NSNotification *)note {
+- (void)favoriteStickersChanged {
 	if (self.page != TGStickersPageFavourites)
 		return;
 	if (self.loaded && !self.editing && !self.searching)
 		[self reload];
 }
 
-- (void)recentStickersChanged:(__unused NSNotification *)note {
+- (void)recentStickersChanged {
 	if ((NSInteger)self.page != kStickersPageRecent)
 		return;
 	if (self.loaded && !self.editing && !self.searching)
@@ -344,27 +344,19 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
 					[strongSelf trendingStickerSetsChanged:payload];
 				}];
 
-	self.favoriteStickersObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGFavoriteStickersDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf favoriteStickersChanged:note];
-				}];
+	self.favoriteStickersObserverToken = [TGFavoriteStickersDidChange observeOnMainQueue:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf favoriteStickersChanged];
+	}];
 
-	self.recentStickersObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGRecentStickersDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf recentStickersChanged:note];
-				}];
+	self.recentStickersObserverToken = [TGRecentStickersDidChange observeOnMainQueue:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf recentStickersChanged];
+	}];
 
 	[self reload];
 

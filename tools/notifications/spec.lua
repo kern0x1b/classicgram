@@ -110,7 +110,9 @@ function entries()
         }},
         {name = "TGContactsDidChangeNotification"},
         {name = "TGCustomEmojiImagesDidChangeNotification"},
-        {name = "TGDirectMessagesChatTopicsUpdatedNotification"},
+        {name = "TGDirectMessagesChatTopicsUpdatedNotification", fields = {
+            {name = "chatId", type = "int64"},
+        }},
         {name = "TGDiskCacheAccountScopeChangedNotification"},
         {name = "TGDownloadsDidChangeNotification"},
         {name = "TGFavoriteStickersDidChangeNotification"},
@@ -157,7 +159,9 @@ function entries()
         }},
         {name = "TGPreferenceChatListLayoutChangedNotification"},
         {name = "TGProxyListDidChangeNotification"},
-        {name = "TGQuickReplyShortcutMessagesUpdatedNotification"},
+        {name = "TGQuickReplyShortcutMessagesUpdatedNotification", fields = {
+            {name = "shortcutId", type = "int64"},
+        }},
         {name = "TGQuickReplyShortcutsUpdatedNotification"},
         {name = "TGReactionCustomEmojiResolvedNotification"},
         {name = "TGRecentStickersDidChangeNotification"},
@@ -235,7 +239,7 @@ function entries()
             {name = "interruptionOptions", key = "AVAudioSessionInterruptionOptionKey", type = "number", optional = true},
         }},
         {name = "AVAudioSessionRouteChangeNotification", system = true, framework = "AVFoundation", class = "TGAVAudioSessionRouteChange"},
-        {name = "AVPlayerItemDidPlayToEndTimeNotification", unsupported = "AVFoundation name, read raw; not modelled yet"},
+        {name = "AVPlayerItemDidPlayToEndTimeNotification", system = true, framework = "AVFoundation", class = "TGAVPlayerItemDidPlayToEndTime"},
         {name = "MPMoviePlayerPlaybackDidFinishNotification", unsupported = "MediaPlayer name, read raw; not modelled yet"},
     }
 end

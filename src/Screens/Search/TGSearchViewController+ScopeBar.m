@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TGNotificationCatalog.h"
 #import "TGClient+ChatManagement.h"
 #import "TGDateUtils.h"
 #import "TGSearchViewController.h"
@@ -83,26 +84,18 @@
 	self.chatTypeStrip.contentSize = CGSizeMake(chatTypeX, kSearchTagStripHeight);
 
 	__weak typeof(self) weakSelf = self;
-	self.savedTagsObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGSavedMessagesTagsDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf loadSavedTagsIfNeeded];
-				}];
-	self.savedTagImagesObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGCustomEmojiImagesDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf rebuildTagStrip];
-				}];
+	self.savedTagsObserverToken = [TGSavedMessagesTagsDidChange observe:^(TGSavedMessagesTagsDidChangePayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf loadSavedTagsIfNeeded];
+	}];
+	self.savedTagImagesObserverToken = [TGCustomEmojiImagesDidChange observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf rebuildTagStrip];
+	}];
 }
 
 - (void)dealloc {

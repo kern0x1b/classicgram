@@ -1,4 +1,5 @@
 #import "TGQuickReplyListViewController.h"
+#import "TGNotificationCatalog.h"
 #import "TGMessageModel.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
@@ -91,27 +92,19 @@ static const NSInteger kAddMessageAlertTag = 5;
 	}
 
 	__weak typeof(self) weakSelf = self;
-	self.messagesUpdatedObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGQuickReplyShortcutMessagesUpdatedNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf messagesUpdated:note];
-				}];
+	self.messagesUpdatedObserverToken = [TGQuickReplyShortcutMessagesUpdated observe:^(TGQuickReplyShortcutMessagesUpdatedPayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf messagesUpdated:payload];
+	}];
 
-	self.shortcutsUpdatedObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGQuickReplyShortcutsUpdatedNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf shortcutRenamedIfNeeded];
-				}];
+	self.shortcutsUpdatedObserverToken = [TGQuickReplyShortcutsUpdated observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf shortcutRenamedIfNeeded];
+	}];
 
 	NSArray *cached = [[TGClient shared] cachedQuickReplyShortcutMessages:self.shortcutId];
 	if (cached)
@@ -142,9 +135,8 @@ static const NSInteger kAddMessageAlertTag = 5;
 		self.view.bounds.size.width - 48, ceil(size.height));
 }
 
-- (void)messagesUpdated:(NSNotification *)note {
-	NSNumber *shortcutId = note.object;
-	if ([shortcutId isKindOfClass:NSNumber.class] && shortcutId.integerValue != self.shortcutId)
+- (void)messagesUpdated:(TGQuickReplyShortcutMessagesUpdatedPayload *)payload {
+	if (payload.shortcutId != self.shortcutId)
 		return;
 	NSObject *cancelToken = self;
 	[NSObject cancelPreviousPerformRequestsWithTarget:cancelToken selector:@selector(loadTimedOut) object:nil];
@@ -448,16 +440,12 @@ static const NSInteger kAddMessageAlertTag = 5;
 	[super viewDidLoad];
 
 	__weak typeof(self) weakSelf = self;
-	self.shortcutsChangedObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGQuickReplyShortcutsUpdatedNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf shortcutsChanged];
-				}];
+	self.shortcutsChangedObserverToken = [TGQuickReplyShortcutsUpdated observeOnMainQueue:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf shortcutsChanged];
+	}];
 
 	[self reload];
 	[[TGClient shared] loadQuickReplyShortcuts];

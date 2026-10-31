@@ -550,16 +550,12 @@ UIImage *TGRoundNoteMuteBadge(void) {
 	[self.view addSubview:plate];
 
 	__weak typeof(self) weakSelf = self;
-	self.videoNoteReachedEndObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGAVString(AVPlayerItemDidPlayToEndTimeNotification)
-					object:player.currentItem
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf videoNoteReachedEnd:note];
-				}];
+	self.videoNoteReachedEndObserverToken = [TGAVPlayerItemDidPlayToEndTime observeObject:player.currentItem queue:nil block:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf videoNoteReachedEnd];
+	}];
 	self.videoNoteInterruptionObserverToken = [TGAVAudioSessionInterruption observeObject:nil queue:nil block:^(TGAVAudioSessionInterruptionPayload *payload) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
@@ -681,7 +677,7 @@ UIImage *TGRoundNoteMuteBadge(void) {
 	[self videoNoteTicked];
 }
 
-- (void)videoNoteReachedEnd:(NSNotification *)note {
+- (void)videoNoteReachedEnd {
 	if (!self.videoNotePlayer)
 		return;
 	if (!self.videoNoteMuted) {

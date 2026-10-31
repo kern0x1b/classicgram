@@ -664,7 +664,7 @@ BOOL TGChatIsPad(void);
 - (void)playVideoNoteAtPlaylistIndex:(NSInteger)index;
 - (void)playVideoNoteAtPath:(NSString *)path row:(NSInteger)row;
 - (void)cancelPendingVideoNoteDownload;
-- (void)videoNoteReachedEnd:(NSNotification *)note;
+- (void)videoNoteReachedEnd;
 
 @end
 
@@ -952,7 +952,7 @@ BOOL TGChatIsPad(void);
 - (void)runSendAsPickerIndex:(NSInteger)index;
 - (void)runSendOption:(NSString *)title;
 - (void)restoreDraft;
-- (void)flushDraftOnAppState:(NSNotification *)note;
+- (void)flushDraftOnAppState;
 - (void)saveDraft;
 - (void)chatDraftChanged:(TGChatDraftDidChangePayload *)payload;
 - (void)sendHeld:(UILongPressGestureRecognizer *)hold;

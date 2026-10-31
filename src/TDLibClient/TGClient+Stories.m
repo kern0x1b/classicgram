@@ -1,4 +1,5 @@
 #import "TGClient+ChatState.h"
+#import "TGNotificationCatalog.h"
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
 #import "TGBase64.h"
@@ -110,16 +111,12 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 	watcher->_completion = [completion copy];
 	[TGStoryPostWatchers() addObject:watcher];
 	__weak TGStoryPostWatcher *weakWatcher = watcher;
-	watcher->_storyUpdateObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGStoryUpdateNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong TGStoryPostWatcher *strongWatcher = weakWatcher;
-					if (!strongWatcher)
-						return;
-					[strongWatcher handleStoryUpdate:note];
-				}];
+	watcher->_storyUpdateObserverToken = [TGStoryUpdate observe:^(TGStoryUpdatePayload *payload) {
+		__strong TGStoryPostWatcher *strongWatcher = weakWatcher;
+		if (!strongWatcher)
+			return;
+		[strongWatcher handleStoryUpdate:payload];
+	}];
 	[watcher armDeadline];
 }
 
@@ -193,8 +190,8 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 	_progress(fraction);
 }
 
-- (void)handleStoryUpdate:(NSNotification *)note {
-	TDUpdate *update = note.object;
+- (void)handleStoryUpdate:(TGStoryUpdatePayload *)payload {
+	TDUpdate *update = payload.update;
 	TDUpdateKind kind = update.kind;
 
 	if (kind == TDUpdateKindUpdateFile) {

@@ -117,8 +117,8 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side);
 - (void)installedStickerSetsChanged:(TGInstalledStickerSetsDidChangePayload *)payload;
 - (BOOL)trendingStickerSetsChangeAffectsThisPage:(TDStickerType *)stickerType;
 - (void)trendingStickerSetsChanged:(TGTrendingStickerSetsDidChangePayload *)payload;
-- (void)favoriteStickersChanged:(NSNotification *)note;
-- (void)recentStickersChanged:(NSNotification *)note;
+- (void)favoriteStickersChanged;
+- (void)recentStickersChanged;
 @end
 
 @interface TGStickersViewController (Loading)

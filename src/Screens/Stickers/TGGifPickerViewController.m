@@ -205,17 +205,13 @@ static const CGFloat kGifWindowMargin = 220.0f;
 			return;
 		[strongSelf keyboardWillHide:payload];
 	}];
-	self.savedAnimationsObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGSavedAnimationsDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					if (strongSelf.query.length == 0 && strongSelf.scopeControl.selectedSegmentIndex == 0)
-						[strongSelf reloadSaved];
-				}];
+	self.savedAnimationsObserverToken = [TGSavedAnimationsDidChange observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (strongSelf.query.length == 0 && strongSelf.scopeControl.selectedSegmentIndex == 0)
+			[strongSelf reloadSaved];
+	}];
 	[self loadCategories];
 	[self reloadSaved];
 }

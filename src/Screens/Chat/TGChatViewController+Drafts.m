@@ -67,7 +67,7 @@
 						 }];
 }
 
-- (void)flushDraftOnAppState:(NSNotification *)note {
+- (void)flushDraftOnAppState {
 	[self saveDraft];
 }
 

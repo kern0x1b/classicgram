@@ -455,7 +455,6 @@ NSString *TGFormatByteCount(long long bytes) {
 	[self prefetchRecentInlineBots];
 	[self loadScheduledMessages];
 
-	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
 	__weak typeof(self) weakSelf = self;
 
 	self.hasScheduledMessagesObserverToken = [TGChatHasScheduledMessagesDidChange
@@ -485,26 +484,18 @@ NSString *TGFormatByteCount(long long bytes) {
 		[strongSelf keyboardWillChangeFrame:payload];
 	}];
 
-	self.backgroundFlushDraftObserverToken = [centre
-		addObserverForName:UIApplicationDidEnterBackgroundNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf flushDraftOnAppState:note];
-				}];
-	self.terminateFlushDraftObserverToken = [centre
-		addObserverForName:UIApplicationWillTerminateNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf flushDraftOnAppState:note];
-				}];
+	self.backgroundFlushDraftObserverToken = [TGApplicationDidEnterBackground observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf flushDraftOnAppState];
+	}];
+	self.terminateFlushDraftObserverToken = [TGApplicationWillTerminate observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf flushDraftOnAppState];
+	}];
 	self.chatDraftObserverToken = [TGChatDraftDidChange observe:^(TGChatDraftDidChangePayload *payload) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)

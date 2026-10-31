@@ -50,22 +50,15 @@
 - (void)startObservingChanges {
 	if (self.readStateObserverToken)
 		return;
-	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
-	NSOperationQueue *main = [NSOperationQueue mainQueue];
 	__weak typeof(self) weakSelf = self;
 	self.readStateObserverToken = [TGChatReadOutboxDidChange observeOnMainQueue:^(TGChatReadOutboxDidChangePayload *payload) {
 		TGSeenByViewController *strongSelf = weakSelf;
 		if (strongSelf && payload.chatId == strongSelf.chatId)
 			[strongSelf fetchViewers];
 	}];
-	self.interactionObserverToken = [centre addObserverForName:TGMessageInteractionInfoDidChangeNotification
-														object:nil
-														 queue:main
-													usingBlock:^(NSNotification *note) {
+	self.interactionObserverToken = [TGMessageInteractionInfoDidChange observeOnMainQueue:^(TGMessageInteractionInfoDidChangePayload *payload) {
 		TGSeenByViewController *strongSelf = weakSelf;
-		NSDictionary *payload = note.object;
-		if (strongSelf && [payload[@"chatId"] longLongValue] == strongSelf.chatId
-			&& [payload[@"messageId"] longLongValue] == strongSelf.messageId)
+		if (strongSelf && payload.chatId == strongSelf.chatId && payload.messageId == strongSelf.messageId)
 			[strongSelf fetchViewers];
 	}];
 }

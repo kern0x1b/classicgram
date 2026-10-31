@@ -8,6 +8,7 @@
 #import "TGMessageMedia.h"
 #import "TGClient.h"
 #import "TGClient+Private.h"
+#import "TGNotificationCatalog.h"
 #import "TGClient+ChatStore.h"
 #import "TGClient+UpdateHandling.h"
 #import "TGClient+ChatList.h"
@@ -359,22 +360,21 @@ TGTestOutcome TGChatRowsRunFixture(NSString *name) {
 	run.source = @"interaction";
 	NSDictionary *interaction = [json[@"interaction_info"] isKindOfClass:NSDictionary.class] ? json[@"interaction_info"] : nil;
 	if (interaction) {
-		__block NSDictionary *payload = nil;
-		id infoToken = [[NSNotificationCenter defaultCenter] addObserverForName:TGMessageInteractionInfoDidChangeNotification
-			object:nil queue:nil usingBlock:^(NSNotification *note) {
-				payload = note.object;
-			}];
+		__block TGMessageInteractionInfoDidChangePayload *payload = nil;
+		id infoToken = [TGMessageInteractionInfoDidChange observeObject:nil queue:nil block:^(TGMessageInteractionInfoDidChangePayload *note) {
+			payload = note;
+		}];
 		[run guardStage:@"interaction" key:@"updateMessageInteractionInfo" work:^{
 			[client handleUpdate:TDFixtureJSON(@"updateMessageInteractionInfo", @{ @"chat_id": json[@"chat_id"] ?: @0,
 				@"message_id": json[@"id"] ?: @0, @"interaction_info": interaction})];
 		}];
 		[[NSNotificationCenter defaultCenter] removeObserver:infoToken];
-		[run expect:[payload isKindOfClass:NSDictionary.class] stage:@"interaction" key:@"TGMessageInteractionInfoDidChangeNotification"
+		[run expect:payload != nil stage:@"interaction" key:@"TGMessageInteractionInfoDidChangeNotification"
 			reason:@"interaction info update posted no payload"];
-		if ([payload isKindOfClass:NSDictionary.class]) {
-			TGChatRowsCheckReactionChips(run, payload[@"chips"] ?: @[]);
-			[run guardStage:@"interaction" key:@"views" work:^{ (void)[payload[@"views"] longLongValue]; }];
-			[run guardStage:@"interaction" key:@"reactions" work:^{ (void)[payload[@"reactions"] length]; }];
+		if (payload) {
+			TGChatRowsCheckReactionChips(run, payload.chips);
+			[run guardStage:@"interaction" key:@"views" work:^{ (void)payload.views; }];
+			[run guardStage:@"interaction" key:@"reactions" work:^{ (void)[payload.reactions length]; }];
 		}
 	}
 

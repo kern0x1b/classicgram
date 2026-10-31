@@ -141,7 +141,7 @@ static void TGDMStoreTopic(TDDirectMessagesChatTopic *topic) {
 	if (!topic)
 		return;
 	TGDMStoreTopic(topic);
-	[TGDirectMessagesChatTopicsUpdated postObject:@(topic.chatId)];
+	[TGDirectMessagesChatTopicsUpdated postObject:nil chatId:topic.chatId];
 }
 
 #pragma mark - account switch

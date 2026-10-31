@@ -1,4 +1,5 @@
 #import "TGSavedMessagesViewController.h"
+#import "TGNotificationCatalog.h"
 
 #import "TGClient.h"
 #import "TGClient+SavedMessages.h"
@@ -24,16 +25,12 @@
 	[super viewDidLoad];
 
 	__weak typeof(self) weakSelf = self;
-	self.themeChangedObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGThemeChangedNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf themeChanged];
-				}];
+	self.themeChangedObserverToken = [TGThemeChanged observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf themeChanged];
+	}];
 
 	[self.source start];
 }
