@@ -285,7 +285,7 @@ function main(mode)
     if mode ~= "--check" then
         raise("usage: repository.lua --check")
     end
-    local root = os.projectdir()
+    local root = path.join(os.scriptdir(), "..", "..")
     local m = model.build(schema.parse(io.readfile(path.join(root, "tdlib", "td_api.tl"))))
     model.select_roots(m, {})
     local spec = repository_spec.spec()
