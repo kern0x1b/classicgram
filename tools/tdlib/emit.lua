@@ -638,7 +638,6 @@ local function fixture_zero(field)
     return "@0"
 end
 
--- The test-only skeletons: every schema field of every constructor, at the zero TDLib writes for an absent field.
 function fixtures_header()
     local lines = {"#import <Foundation/Foundation.h>", "", "NS_ASSUME_NONNULL_BEGIN", "",
         "/// The JSON for one constructor: every field of its schema, with the zero value TDLib writes for an absent field,",

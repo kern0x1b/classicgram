@@ -736,7 +736,7 @@ local function check(name, script, files, opt)
     target_end()
 end
 
-check("source-comments", {"xmake", "lua", "tools/lint/lint.lua","source-comments", "--check"}, {"**.m", "**.mm", "**.h", "**.c"}, {pass_files = true, needs_files = true})
+check("source-comments", {"xmake", "lua", "tools/lint/lint.lua","source-comments", "--check"}, {"**.m", "**.mm", "**.h", "**.c", "tools/**.lua", "scripts/**.lua", "tests/**.lua", "screens/**.lua", "services/**.lua", "components/**.lua", "tokens/**.lua", "registry/**.lua", "tweaks/**.lua", ".claude/hooks/**.lua"}, {pass_files = true, needs_files = true})
 check("sdk-ceiling", {"xmake", "lua", "tools/lint/lint.lua","sdk-ceiling"}, sources)
 check("recursive-setters", {"xmake", "lua", "tools/lint/lint.lua","recursive-setters"}, sources)
 check("layer-imports", {"xmake", "lua", "tools/lint/lint.lua","layer-imports", "--baseline-rank", "scripts/baselines/layer-rank.txt", "--baseline-screen-wall", "scripts/baselines/layer-screen-wall.txt", "--baseline-tdlib-schema", "scripts/baselines/tdlib-schema.txt"}, sources)
