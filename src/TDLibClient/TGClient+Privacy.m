@@ -409,7 +409,7 @@ static NSData *TGPrivacyOptionData(NSString *encoded) {
 }
 
 - (void)cancelRecoveryEmailCodeWithCompletion:(void (^)(TDPasswordState *state))completion {
-	[self tdCancelRecoveryEmailAddressVerificationStrictWithCompletion:^(TDPasswordState *state, TDError *error) {
+	[self tdCancelRecoveryEmailAddressVerificationWithCompletion:^(TDPasswordState *state, TDError *error) {
 		if (completion)
 			completion(error ? nil : state);
 	}];

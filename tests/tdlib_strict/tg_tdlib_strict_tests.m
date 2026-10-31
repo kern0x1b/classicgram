@@ -153,21 +153,21 @@ TGTestOutcome TGTDLibStrictTestSenderDeliversDecodeErrors(void) {
 	__block BOOL done = NO;
 	__block TDMessage *result = nil;
 	__block TDError *error = nil;
-	[client tdGetMessageStrictWithChatId:1001 messageId:77 completion:^(TDMessage *message, TDError *failure) {
+	[client tdGetMessageWithChatId:1001 messageId:77 completion:^(TDMessage *message, TDError *failure) {
 		result = message;
 		error = failure;
 		done = YES;
 	}];
 	void (^raw)(NSDictionary *) = client.tgTestSentCompletions[0];
 	raw(@{@"@type" : @"message", @"is_outgoing" : @1});
-	TGTestExpectTrue(&outcome, TGTDLibStrictWait(^BOOL{ return done; }), "the strict sender delivers its completion on the main queue");
+	TGTestExpectTrue(&outcome, TGTDLibStrictWait(^BOOL{ return done; }), "the sender delivers its completion on the main queue");
 	TGTestExpectTrue(&outcome, result == nil && [error.message isEqualToString:@"TDMessage.is_outgoing expected boolean, got number"],
 			"a decode failure reaches the completion as its TDError, with no defaulted object");
 
 	__block BOOL secondDone = NO;
 	__block TDMessage *decoded = nil;
 	__block TDError *secondError = nil;
-	[client tdGetMessageStrictWithChatId:1001 messageId:78 completion:^(TDMessage *message, TDError *failure) {
+	[client tdGetMessageWithChatId:1001 messageId:78 completion:^(TDMessage *message, TDError *failure) {
 		decoded = message;
 		secondError = failure;
 		secondDone = YES;

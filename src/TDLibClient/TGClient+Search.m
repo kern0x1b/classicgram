@@ -525,7 +525,7 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 - (void)messageInSavedTopic:(int64_t)savedTopicId
 			  closestToDate:(NSInteger)date
 				 completion:(void (^)(int64_t, TDError *))completion {
-	[self tdGetSavedMessagesTopicMessageByDateStrictWithSavedMessagesTopicId:savedTopicId date:(int32_t)date completion:^(TDMessage *message, TDError *error) {
+	[self tdGetSavedMessagesTopicMessageByDateWithSavedMessagesTopicId:savedTopicId date:(int32_t)date completion:^(TDMessage *message, TDError *error) {
 		if (!completion)
 			return;
 		if (error) {
@@ -540,7 +540,7 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 							  inChat:(int64_t)chatId
 					   closestToDate:(NSInteger)date
 						  completion:(void (^)(int64_t, TDError *))completion {
-	[self tdGetDirectMessagesChatTopicMessageByDateStrictWithChatId:chatId topicId:topicId date:(int32_t)date completion:^(TDMessage *message, TDError *error) {
+	[self tdGetDirectMessagesChatTopicMessageByDateWithChatId:chatId topicId:topicId date:(int32_t)date completion:^(TDMessage *message, TDError *error) {
 		if (!completion)
 			return;
 		if (error) {

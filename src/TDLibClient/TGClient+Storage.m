@@ -448,7 +448,7 @@ static void TGStorageRememberAutoDownload(TDAutoDownloadSettings *settings, TDNe
 - (void)suggestedFileNameForFile:(long long)fileId
 					 inDirectory:(NSString *)directory
 					  completion:(void (^)(NSString *))completion {
-	[self tdGetSuggestedFileNameStrictWithFileId:(int32_t)fileId directory:directory ?: @"" completion:^(TDText *text, TDError *error) {
+	[self tdGetSuggestedFileNameWithFileId:(int32_t)fileId directory:directory ?: @"" completion:^(TDText *text, TDError *error) {
 		if (!completion)
 			return;
 		completion(error ? nil : text.text);

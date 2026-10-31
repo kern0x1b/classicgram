@@ -370,7 +370,7 @@ static NSString *TGForumsTopicSettingsKey(int64_t chatId, int32_t topicId) {
 
 - (void)viewAsTopicsForChat:(int64_t)chatId
 				 completion:(void (^)(BOOL viewAsTopics, TDError *error))completion {
-	[self tdGetChatStrictWithChatId:chatId completion:^(TDChat *chat, TDError *error) {
+	[self tdGetChatWithChatId:chatId completion:^(TDChat *chat, TDError *error) {
 		if (!completion)
 			return;
 		if (error) {
@@ -384,7 +384,7 @@ static NSString *TGForumsTopicSettingsKey(int64_t chatId, int32_t topicId) {
 - (void)setViewAsTopics:(BOOL)viewAsTopics
 				forChat:(int64_t)chatId
 			 completion:(void (^)(TDError *error))completion {
-	[self tdToggleChatViewAsTopicsStrictWithChatId:chatId viewAsTopics:viewAsTopics completion:^(TDOk *result, TDError *error) {
+	[self tdToggleChatViewAsTopicsWithChatId:chatId viewAsTopics:viewAsTopics completion:^(TDOk *result, TDError *error) {
 		if (completion)
 			completion(error);
 	}];

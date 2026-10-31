@@ -296,7 +296,7 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 - (void)canEditMessage:(int64_t)messageId
 				inChat:(int64_t)chatId
 			completion:(void (^)(BOOL canEdit, TDError *error))completion {
-	[self tdGetMessagePropertiesStrictWithChatId:chatId
+	[self tdGetMessagePropertiesWithChatId:chatId
 									   messageId:messageId
 									  completion:^(TDMessageProperties *properties, TDError *error) {
 		if (!completion)

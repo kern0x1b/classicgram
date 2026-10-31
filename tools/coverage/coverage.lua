@@ -64,7 +64,7 @@ local function sender_bases(token, into)
     if not token:match("^td%u") then
         return
     end
-    for _, marker in ipairs({"With", "Strict"}) do
+    for _, marker in ipairs({"With"}) do
         local from = 1
         while true do
             local at = token:find(marker, from, true)

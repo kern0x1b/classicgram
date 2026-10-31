@@ -51,10 +51,9 @@ the actual JSON type. The strict check covers JSON types only; it does not check
 `sendFunction:completion:`, and calls back with the answer decoded as `[[request class] resultClass]`. Use it for
 new code; a completion that needs the raw dictionary keeps using `sendFunction:completion:`.
 
-Every typed sender also has a strict family, named with `Strict` after the sender's prefix:
-`[client tdGetMessageStrictWithChatId:messageId:completion:]` takes the same arguments as `tdGetMessageWithChatId:messageId:completion:`.
-Both families decode the answer the same way, with `objectWithJSON:error:` (see below). The strict family is kept for the
-call sites that already use it.
+Each function has one sender, a typed one: `[client tdGetMessageWithChatId:messageId:completion:]`. It decodes its answer
+with `objectWithJSON:error:` (see below), so a malformed answer reaches the completion as its `TDError`. There is no second
+sender for the same function.
 
 - Call it on the main thread, as with `sendFunction:completion:`.
 - The answer is decoded with `objectWithJSON:error:` on the serial queue `TDAnswerDecode`, never on the main thread.

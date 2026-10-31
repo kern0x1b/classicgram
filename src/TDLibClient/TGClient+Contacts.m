@@ -738,7 +738,7 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 }
 
 - (void)supportChatWithCompletion:(void (^)(int64_t chatId, NSString *title, TDError *error))completion {
-	[self tdGetSupportUserStrictWithCompletion:^(TDUser *user, TDError *error) {
+	[self tdGetSupportUserWithCompletion:^(TDUser *user, TDError *error) {
 		if (error) {
 			if (completion)
 				completion(0, nil, error);

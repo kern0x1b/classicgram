@@ -889,7 +889,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 		return;
 	}
 
-	[self tdGetChatStrictWithChatId:chatId completion:^(TDChat *chat, TDError *error) {
+	[self tdGetChatWithChatId:chatId completion:^(TDChat *chat, TDError *error) {
 		if (error)
 			return;
 		TDChatType *chatType = chat.type;
@@ -1405,7 +1405,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 	self.authState = s;
 	if (s == TGAuthStateReady) {
 		[TGPreferences setWasSignedIn:YES];
-		[self tdGetMeStrictWithCompletion:nil];
+		[self tdGetMeWithCompletion:nil];
 		[self loadChats];
 		[self loadNotificationScopeDefaults];
 		[self migrateLegacyAutoDownloadMirror];

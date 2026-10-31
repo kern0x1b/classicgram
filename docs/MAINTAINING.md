@@ -93,7 +93,7 @@ substituted silently.
 
 ## What counts as used
 
-- Function: `src` names its request class `TD<Name>` or its sender `td<Name>With...` / `td<Name>Strict...`.
+- Function: `src` names its request class `TD<Name>` or its sender `td<Name>With...`.
 - Update: `src/TDLibClient/TGUpdateRoute.m` routes its kind to a group, or another file names the kind.
   Kinds routed to `TGUpdateGroupIgnored` are declared, not used.
 - Message content, text entity, page block, chat action: `src` names the class or the kind constant.
