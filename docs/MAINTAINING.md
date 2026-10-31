@@ -177,6 +177,15 @@ a gap, not a decision; leave it missing until someone decides.
    with a reason. `tools/tdlib/variants.lua` lists new variants no flatten file names.
 5. Commit the schema, the package pin and the allowlist change together.
 
+## Analysis tools
+
+Two scanners are run by hand. No check gates on them.
+
+- `xmake lua tools/dupes/dupes.lua [src] [param|exact]` prints the duplicated-code report over `src`: the instances of
+  windows of 40, 60 and 100 lines, then the largest classes of 60 lines. `selftest` checks the scanner.
+- `xmake lua tools/unused/unused.lua resources` lists the localization keys and the images that nothing names;
+  `symbols` prints the symbol sites it scans. `selftest` checks its rules.
+
 ## Limits
 
 - Usage is a name match, not a call graph: a name that appears in `src` counts as used.

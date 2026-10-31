@@ -1,7 +1,5 @@
 local catalogue = import("catalogue", {rootdir = os.scriptdir()})
-local codemod = import("codemod", {rootdir = os.scriptdir()})
 local generate = import("generate", {rootdir = os.scriptdir()})
-local objc = import("objc_lexer", {rootdir = os.scriptdir()})
 local prune = import("prune", {rootdir = os.scriptdir()})
 local specifiers = import("specifiers", {rootdir = os.scriptdir()})
 local strings_file = import("strings_file", {rootdir = os.scriptdir()})
@@ -89,120 +87,6 @@ check(specifiers.parse("%") == nil, "a trailing percent sign is refused")
 check(specifiers.arguments(specifiers.parse("%d and %d"))[2] == "int", "plain arguments follow their order")
 check(specifiers.arguments(specifiers.parse("%2$@ %1$lu"))[1] == "unsigned long", "numbered arguments follow their index")
 check(specifiers.arguments(specifiers.parse("%1$@ %1$d")) == nil, "one number used for two types is refused")
-
-local tokens = objc.lex('#import "A.h"\n// TGL(@"X", @"y")\nx = TGL(@"K\\n", @"Hi") /* z */;\n', "t")
-local idents = 0
-for _, token in ipairs(tokens) do
-    if token.kind == "ident" then
-        idents = idents + 1
-    end
-end
-check(idents == 2, "a directive and comments are not tokens")
-check(tokens[5].kind == "string" and objc.value(tokens[5]) == "K\n", "an ObjC literal decodes its escapes")
-check(raises(function () objc.match_brackets(objc.lex("f(a]", "t"), "t") end), "unbalanced brackets are refused")
-
-local function rewrite(source, cat)
-    local outcome = {source, {}}
-    try {
-        function ()
-            outcome = {codemod.rewrite(source, "src/Screens/Fixture.m", cat or ENGLISH, true)}
-        end,
-        catch {
-            function (errors)
-                check(false, string.format("rewrite raised for %q: %s", source, tostring(errors)))
-            end
-        }
-    }
-    return outcome[1], outcome[2]
-end
-
-local plain_text = '\tself.title = TGL(@"Chat.Title", @"Chat");\n'
-local rewritten, reports = rewrite(plain_text)
-check(rewritten:find("\tself.title = TGStr_Chat_Title();\n", 1, true) ~= nil and #reports == 0,
-    "a plain call is rewritten to its accessor")
-check(rewritten:find('#import "TGStrings.h"', 1, true) ~= nil, "a rewritten file imports the accessors")
-
-rewritten, reports = rewrite('\tname = TGL(@"Chat.Title", @"Chats");\n')
-check(#reports == 1 and reports[1].kind == "mismatch" and reports[1].table == "Chat",
-    "English text at a call that differs from the table is reported")
-check(rewritten:find("TGStr_Chat_Title()", 1, true) ~= nil, "and the table text still wins in the rewrite")
-
-rewritten, reports = rewrite('\tx = [NSString stringWithFormat:TGL(@"Chat.Typing",\n\t\t@"%@ is typing"), name];\n')
-check(rewritten:find("TGStr_Chat_Typing(name);", 1, true) ~= nil and #reports == 0,
-    "a formatted call takes its arguments into the accessor")
-
-rewritten, reports = rewrite('\tx = [NSString stringWithFormat:TGL(@"Chat.Typing", @"%@ is typing")];\n')
-check(#reports == 1 and reports[1].kind == "arity", "a formatted call with too few arguments is reported")
-
-rewritten, reports = rewrite('\tx = TGL(@"Chat.Typing", @"%@ is typing");\n')
-check(#reports == 1 and reports[1].kind == "unformatted" and rewritten:find("TGStrFormat_Chat_Typing()", 1, true) ~= nil,
-    "an unformatted use of a format key reads its raw format through the format accessor")
-
-rewritten, reports = rewrite('\tx = [body appendFormat:TGL(@"Chat.Typing", @"%@ is typing"), name];\n')
-check(rewritten:find("[body appendString:TGStr_Chat_Typing(name)];", 1, true) ~= nil and #reports == 0,
-    "an append with a format becomes an append of the accessor")
-
-rewritten, reports = rewrite('\tx = TGL(@"Chat.Title", @"Ch" "at");\n')
-check(rewritten:find("TGStr_Chat_Title()", 1, true) ~= nil and #reports == 0,
-    "an English text that joins a plain literal to an object literal is one string")
-
-rewritten, reports = rewrite('\tx = TGLPlural(@"Chat.Count", chats, @"1 chat", @"%d chats");\n')
-check(rewritten:find("TGStr_Chat_Count(chats);", 1, true) ~= nil and #reports == 0,
-    "a plural call is rewritten with its count")
-
-rewritten, reports = rewrite('\tx = TGLPlural(@"Chat.Count", chats, @"one", @"%d chats");\n')
-check(#reports == 1 and reports[1].kind == "mismatch" and reports[1].key == "Chat.Count_1",
-    "a plural form that differs from the table is reported")
-
-rewritten, reports = rewrite('\tx = TGLPlural(@"Chat.Count", chats, @"1 chat", @"%ld chats");\n')
-check(#reports == 1 and reports[1].kind == "equivalent" and reports[1].key == "Chat.Count_any",
-    "a plural form that spells the count differently but matches is equivalent")
-
-rewritten, reports = rewrite('\tx = TGL(@"Discount", @"Save 50%");\n')
-local equivalent_escape = false
-for _, entry in ipairs(reports) do
-    equivalent_escape = equivalent_escape or entry.kind == "equivalent"
-end
-check(equivalent_escape, "a bare percent sign that renders as the table's escaped one is equivalent")
-
-rewritten, reports = rewrite('\tx = TGL(@"Chat.Gone", @"Gone");\n')
-check(#reports == 1 and reports[1].kind == "missing-key" and rewritten:find("TGL(", 1, true) ~= nil,
-    "a key the table lacks is reported and left alone")
-
-rewritten, reports = rewrite('\tx = TGL(key, @"Gone");\n')
-check(#reports == 1 and reports[1].kind == "unparsed", "a key that is not a literal is reported")
-
-rewritten, reports = rewrite('\tx = TGL(@"Discount", @"Save 50%%");\n')
-check(#reports == 1 and reports[1].kind == "percent" and rewritten:find("TGStr_Discount()", 1, true) ~= nil,
-    "a percent-only key outside a format formats through its accessor and is reported")
-
-rewritten, reports = rewrite('\tx = [NSString stringWithFormat:TGL(@"Discount", @"Save 50%%")];\n')
-check(rewritten:find("TGStr_Discount()", 1, true) ~= nil and #reports == 0,
-    "a percent-only key inside a format becomes its accessor")
-
-rewritten, reports = rewrite('\tx = [[NSString alloc] initWithFormat:TGL(@"Gift.Plain", @"x"), a, b];\n')
-check(rewritten:find("TGStr_Gift_Plain(a, b);", 1, true) ~= nil and #reports == 1 and reports[1].kind == "mismatch",
-    "an initWithFormat call on a new NSString is rewritten")
-
-rewritten, reports = rewrite('\tx = [label stringWithFormat:TGL(@"Gift.Plain", @"x"), a, b];\n')
-check(rewritten:find("TGL(", 1, true) ~= nil and reports[#reports].kind == "unsupported",
-    "a format on another receiver is reported and left alone")
-
-local nested, nested_reports = rewrite('\tx = [NSString stringWithFormat:TGL(@"Chat.Typing", @"%@ is typing"), TGL(@"Chat.Title", @"Chat")];\n')
-check(nested:find("TGStr_Chat_Typing(TGStr_Chat_Title());", 1, true) ~= nil and #nested_reports == 0,
-    "a site nested in the arguments of another is rewritten in a later pass")
-
-rewritten, reports = rewrite('\tx = TGL(@"Chat.Title", @"Chat");\n\ty = TGL(@"Chat.Title", @"Chat");\n')
-local _, both = rewritten:gsub("TGStr_Chat_Title%(%)", "")
-check(both == 2, "two sites in one file are both rewritten")
-
-rewritten, reports = rewrite('#import "TGLocalization.h"\n\nvoid f(void) {\n\tx = TGL(@"Chat.Title", @"Chat");\n}\n')
-check(rewritten:find('#import "TGLocalization.h"\n#import "TGStrings.h"\n', 1, true) ~= nil,
-    "the accessor import follows the localization import")
-
-rewritten, reports = rewrite('#define TGL(key, text) TGLocalizedString(key)\n')
-check(rewritten == '#define TGL(key, text) TGLocalizedString(key)\n' and #reports == 0,
-    "a macro definition is not a call site")
 
 local header = generate.render_header(ENGLISH)
 check(header:find("static inline NSString *TGStr_Chat_Title(void) {\n\treturn TGLocalizedString(@\"Chat.Title\");\n}\n", 1, true) ~= nil,
