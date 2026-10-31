@@ -771,7 +771,12 @@ static NSString *TGString(id value) {
 			completion(nil, error);
 			return;
 		}
-		completion([chat.permissions flagDictionary] ?: @{}, nil);
+		NSDictionary *permissions = [chat.permissions flagDictionary];
+		if (!permissions) {
+			completion(nil, TGGroupsFailure(@"Chat has no default permissions"));
+			return;
+		}
+		completion(permissions, nil);
 	}];
 }
 

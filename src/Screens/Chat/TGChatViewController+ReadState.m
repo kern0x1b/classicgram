@@ -2,6 +2,7 @@
 #import "TGChatViewController.h"
 #import "TGMessageModel.h"
 #import "TGChatViewControllerInternal.h"
+#import "TGChatOpenAnchor.h"
 #import "TGClient.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Messages.h"
@@ -55,19 +56,13 @@
 }
 
 - (NSInteger)unreadMessagesStillBelow {
-	if (self.lastReadInboxOnOpen == 0)
-		return 0;
-
 	NSInteger unread = 0;
 	for (TGMessagePresentation *m in self.messages) {
-		if (m.message.isOutgoing || m.isService)
+		if (![m.messageId isKindOfClass:NSNumber.class])
 			continue;
-		NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
-		if (!messageId || [messageId longLongValue] <= self.lastReadInboxOnOpen)
-			continue;
-		if ([self.readMessageIds containsObject:messageId])
-			continue;
-		unread++;
+		if (TGChatMessageCountsAsUnread(m.message.isOutgoing || m.isService, m.message.identifier,
+				self.lastReadInboxOnOpen, [self.readMessageIds containsObject:m.messageId]))
+			unread++;
 	}
 	return unread;
 }

@@ -21,11 +21,16 @@
 #import "TGMessagePresentation.h"
 #import "TGMessagesDerivation.h"
 
+static NSString *TGMessageContentKindNameLabel(TDMessageContentKind contentKind, TDMessageContent *typed);
+
 NSString *TGMessageContentKindLabel(TDMessageContent *typed) {
 	NSString *disappearing = TGMediaContentDisappears(typed) ? TGDisappearingMediaLabel(typed) : nil;
 	if (disappearing)
 		return disappearing;
-	TDMessageContentKind contentKind = typed.kind;
+	return TGMessageContentKindNameLabel(typed.kind, typed);
+}
+
+static NSString *TGMessageContentKindNameLabel(TDMessageContentKind contentKind, TDMessageContent *typed) {
 	switch (contentKind) {
 		case TDMessageContentKindMessagePhoto:
 			return TGStr_Message_Photo();
@@ -124,7 +129,7 @@ NSString *TGMessageContentKindLabel(TDMessageContent *typed) {
 NSString *TGMessageKindLabel(NSString *kind) {
 	if (![kind isKindOfClass:NSString.class] || !TGFlattenLength(kind))
 		return nil;
-	return TGMessageContentKindLabel([TDMessageContent objectWithJSON:@{@"@type" : kind}]);
+	return TGMessageContentKindNameLabel(TDMessageContentKindForTypeName(kind), nil);
 }
 
 NSString *TGMessagePreview(TDMessage *message, TGFlattenContext *context) {

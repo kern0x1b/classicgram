@@ -273,7 +273,6 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 				 thread:(int64_t)threadId
 			 savedTopic:(int64_t)savedTopicId
 				options:(NSDictionary * _Nullable)options;
-- (void)sendVideoAtPath:(NSString *)path toChat:(int64_t)chatId;
 - (void)sendLocation:(double)latitude longitude:(double)longitude toChat:(int64_t)chatId options:(NSDictionary * _Nullable)options;
 - (void)sendContactFirstName:(NSString *)firstName
 					 lastName:(NSString *)lastName

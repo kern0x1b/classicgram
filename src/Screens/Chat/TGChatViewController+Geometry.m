@@ -1,6 +1,7 @@
 #import "TDError.h"
 #import "TDLib.h"
 #import "TGClient+Private.h"
+#import "TGChatOpenAnchor.h"
 #import "TGStickerDerivation.h"
 #import "TGClient+Contacts.h"
 #import "TGMessageModel.h"
@@ -1378,29 +1379,25 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 	NSInteger count = [self displayRowCount];
 	for (NSInteger i = 0; i < count; i++) {
 		TGMessagePresentation *m = [self messageAtRow:i];
-		if (m.message.isOutgoing || m.isService)
-			continue;
 		if (![m.messageId isKindOfClass:NSNumber.class])
 			continue;
-		if (m.message.identifier > self.lastReadInboxOnOpen)
+		if (TGChatMessageCountsAsUnread(m.message.isOutgoing || m.isService, m.message.identifier,
+				self.lastReadInboxOnOpen, NO))
 			return i;
 	}
 	return NSNotFound;
 }
 
-- (NSInteger)rowCountingBackTheUnreadOnes {
-	NSInteger remaining = self.unreadOnOpen;
-	NSInteger row = NSNotFound;
-	for (NSInteger i = [self displayRowCount] - 1; i >= 0; i--) {
-		TGMessagePresentation *m = [self messageAtRow:i];
-		if (m.message.isOutgoing || m.isService)
+- (NSInteger)unreadCountLoadedAtOpen {
+	NSInteger unread = 0;
+	for (TGMessagePresentation *m in self.messages) {
+		if (![m.messageId isKindOfClass:NSNumber.class])
 			continue;
-		row = i;
-		remaining -= (NSInteger)[self messagesAtRow:i].count;
-		if (remaining <= 0)
-			break;
+		if (TGChatMessageCountsAsUnread(m.message.isOutgoing || m.isService, m.message.identifier,
+				self.lastReadInboxOnOpen, NO))
+			unread++;
 	}
-	return (row == 0) ? NSNotFound : row;
+	return unread;
 }
 
 - (NSInteger)unreadDividerRow {
@@ -1408,9 +1405,9 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 		return NSNotFound;
 	if (self.messages && self.cachedUnreadKey == self.messages)
 		return self.cachedUnreadRow;
-	NSInteger row = self.lastReadInboxOnOpen != 0
-		? [self firstRowPastTheReadMark]
-		: [self rowCountingBackTheUnreadOnes];
+	NSInteger row = NSNotFound;
+	if (TGChatUnreadStartIsLoaded(self.lastReadInboxOnOpen, self.unreadOnOpen, [self unreadCountLoadedAtOpen]))
+		row = [self firstRowPastTheReadMark];
 	self.cachedUnreadKey = self.messages;
 	self.cachedUnreadRow = row;
 	return row;

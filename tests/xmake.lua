@@ -2,6 +2,7 @@ local host_sources = {
     "../src/Screens/ChatList/TGAvatarArrivalCoalescer.m",
     "../src/Screens/ChatList/Cells/TGChatRowFontCache.m",
     "../src/Screens/Chat/TGBotCommandsDataSource.m",
+    "../src/Screens/Chat/TGChatOpenAnchor.m",
     "../src/Model/TGChatComposerState.m",
     "../src/Layout/TGChatMessageLayout.m",
     "../src/Layout/TGMessageLayout.m",
@@ -471,6 +472,7 @@ local host_tests = {
     "td_models/tg_td_models_tests.m",
     "tdlib_strict/tg_tdlib_strict_tests.m",
     "decode_faults/tg_decode_fault_tests.m",
+    "decode_fault_log/tg_decode_fault_log_tests.m",
     "groups_derivation/tg_groups_derivation_tests.m",
     "channels_derivation/tg_channels_derivation_tests.m",
     "messages_derivation/tg_messages_derivation_tests.m",
@@ -483,6 +485,8 @@ local host_tests = {
     "chat_rows/tg_chat_rows_host_doubles.m",
     "typed_requests/tg_typed_requests_tests.m",
     "typed_answer/tg_typed_answer_tests.m",
+    "chat_list_name_lookup/tg_chat_list_name_lookup_tests.m",
+    "chat_open_anchor/tg_chat_open_anchor_tests.m",
     "translation_answer/tg_translation_answer_tests.m",
     "preference_flags/tg_preference_flags_tests.m",
     "internal_link_username/tg_internal_link_username_tests.m",
@@ -656,7 +660,6 @@ local host_includes = {
 }
 
 local switch_sources = {
-    "../src/TDLibClient/TGUpdateRoute.m",
     "../src/Wire/Flatten/TGFlattenTranslationAnswer.m",
 }
 

@@ -10,6 +10,7 @@
 #import <MobileCoreServices/MobileCoreServices.h>
 
 #import "TGClient+Stories.h"
+#import "TDLib.h"
 #import "TGClient+TDSenders.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
@@ -44,7 +45,10 @@
 		return;
 
 	NSString *value = emoji ?: @"";
-	[[TGClient shared] reactToStory:storyId inChat:_chatId emoji:value];
+	TDReactionType *reaction = nil;
+	if (value.length)
+		reaction = [[TDReactionTypeEmoji alloc] initWithEmoji:value];
+	[[TGClient shared] tdSetStoryReactionWithStoryPosterChatId:_chatId storyId:(int32_t)storyId reactionType:reaction updateRecentReactions:YES completion:nil];
 
 	NSDictionary *story = [self currentStory];
 	if (story == nil)

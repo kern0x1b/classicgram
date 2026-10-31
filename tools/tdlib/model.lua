@@ -16,10 +16,6 @@ function capitalize(text)
     return text:sub(1, 1):upper() .. text:sub(2)
 end
 
-function lower_first(text)
-    return text:sub(1, 1):lower() .. text:sub(2)
-end
-
 function camel(snake)
     return (snake:gsub("_(%w)", function(letter)
         return letter:upper()
@@ -38,6 +34,15 @@ function property_name(field_name)
         return name .. "Value"
     end
     return name
+end
+
+function field_named(item, name)
+    for _, field in ipairs(item.fields) do
+        if field.name == name then
+            return field
+        end
+    end
+    return nil
 end
 
 function parse_type(token)

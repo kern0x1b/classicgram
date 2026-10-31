@@ -1,6 +1,8 @@
 import("schema", {rootdir = os.scriptdir()})
 import("model", {rootdir = os.scriptdir()})
 import("repository", {rootdir = os.scriptdir()})
+import("routing", {rootdir = os.scriptdir()})
+local contains = import("lib.text", {rootdir = path.join(os.scriptdir(), "..")}).contains
 
 local SCHEMA = [[
 double ? = Double;
@@ -29,17 +31,11 @@ updateNewChat chat:chat = Update;
 updateChatMuted chat_id:int53 = Update;
 ]]
 
-local ROUTES = [[
-case TDUpdateKindUpdateChatTitle:
-	return TGUpdateGroupChatState;
-case TDUpdateKindUpdateChatLastMessage:
-	return TGUpdateGroupChatState;
-case TDUpdateKindUpdateNewChat:
-	return TGUpdateGroupNewChat;
-case TDUpdateKindUpdateChatHidden:
-case TDUpdateKindUpdateChatMuted:
-	return TGUpdateGroupIgnored;
-]]
+local ROUTES = {
+    {"ChatState", "UpdateChatTitle", "UpdateChatLastMessage"},
+    {"NewChat", "UpdateNewChat"},
+    {"Ignored", "UpdateChatHidden", "UpdateChatMuted"},
+}
 
 local function spec(overrides)
     local value = {
@@ -53,10 +49,10 @@ local function spec(overrides)
     return value
 end
 
-local function build(routes_text, spec_value)
+local function build(route_groups, spec_value)
     local m = model.build(schema.parse(SCHEMA))
     model.select_roots(m, {})
-    return repository.files(m, spec_value, repository.parse_routes(routes_text))
+    return repository.files(m, spec_value, routing.group_map({groups = route_groups}))
 end
 
 local function expect(condition, message)
@@ -65,9 +61,6 @@ local function expect(condition, message)
     end
 end
 
-local function contains(text, fragment)
-    return text:find(fragment, 1, true) ~= nil
-end
 
 local function rejection(action)
     local message = nil
@@ -103,7 +96,11 @@ function main()
     failure = rejection(function () build(ROUTES, spec({ignored = {updateChatHidden = "x", updateChatMuted = "x"}})) end)
     expect(failure and contains(failure, "updateChatMuted"), "a declared ignored update that matches no entity must be rejected as stale")
 
-    local unrouted = ROUTES:gsub("case TDUpdateKindUpdateChatTitle:\n\treturn TGUpdateGroupChatState;\n", "")
+    local unrouted = {
+        {"ChatState", "UpdateChatLastMessage"},
+        {"NewChat", "UpdateNewChat"},
+        {"Ignored", "UpdateChatHidden", "UpdateChatMuted"},
+    }
     failure = rejection(function () build(unrouted, spec()) end)
     expect(failure and contains(failure, "updateChatTitle"), "an update the route table does not name must be rejected")
 

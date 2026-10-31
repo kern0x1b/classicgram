@@ -85,5 +85,7 @@ expect_problem({{name = "TGAlphaDidChangeNotification"}}, {TGAlphaDidChange = tr
 expect_problem({{name = "TGDeltaNotification", unsupported = ""}}, {}, "unsupported needs a reason")
 expect_problem({{name = "UIKeyboardWillShowNotification", system = true}}, {}, "must start with TG")
 expect_problem({{name = "notAName"}}, {}, "a notification name is an identifier ending in Notification")
+expect_problem({{name = "TGDeltaNotification", colour = 1}}, {}, "TGDeltaNotification: unknown key colour")
+expect_problem({{name = "TGDeltaNotification", fields = {{name = "flag", type = "bool", colour = 1}}}}, {}, "TGDeltaNotification.flag: unknown key colour")
 
 print("notification catalog self-test: ok")

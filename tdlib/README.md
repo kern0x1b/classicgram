@@ -24,8 +24,12 @@ and its host test (see Checks) say which new variants no flatten source names.
 ## Strict decoding
 
 Every decodable class has two entry points. `objectWithJSON:` is lenient: a wrong-typed field reads as 0, NO, `@""`
-or nil, and it stays exactly as it is for existing callers. `objectWithJSON:error:` is strict and returns nil with an
-error for the first problem it finds, so a caller never receives a value that was defaulted silently.
+or nil. Only the runtime's field readers and the `TGClient` files still call it.
+`objectWithJSON:error:` is strict and
+returns nil with an error for the first problem it finds, so a caller never receives a value that was defaulted
+silently. `decodeJSON:source:` wraps the strict entry point and reports a failure as a `TGDecodeFault`; call sites use
+it. A record of booleans also has `objectWithFlags:`, which takes a dictionary holding every flag and decodes it
+strictly: a missing or non-boolean flag is a fault and the result is nil.
 
 The rule the strict entry point applies, in the order it checks:
 
@@ -90,15 +94,15 @@ then one line per record with its Unix time in seconds, source, class and reason
 
 ```
 xmake lua tools/tdlib/selftest.lua
-xmake lua tools/tdlib/coverage.lua tdlib/td_api.tl .
+xmake lua tools/coverage/coverage.lua
 ```
 
-The first tests the parser, naming rules and emitters. The second lists the updates, functions and variants
-that `src` never names.
+The first tests the parser, naming rules and emitters. The second is the feature coverage report: it lists the
+functions, updates and other schema items that `src` never names, and `--check` is the gate.
 
-`switch_sources` in `tests/xmake.lua` compiles the two switches that must name every variant with `-Werror=switch`:
-`TGUpdateRoute.m` and the translation entity switch in `TGFlattenTranslationAnswer.m`. Other switches over a `kind`
-name what they handle and end in `default`.
+The generated `TGUpdateRoutes.m` turns `-Wswitch` into an error by pragma. `switch_sources` in `tests/xmake.lua` compiles
+the translation entity switch in `TGFlattenTranslationAnswer.m` with `-Werror=switch`. Both must name every variant.
+Other switches over a `kind` name what they handle and end in `default`.
 
 ```
 xmake lua tools/tdlib/variants.lua

@@ -1,4 +1,6 @@
 import("spec", {rootdir = os.scriptdir()})
+local write_outputs = import("lib.files", {rootdir = path.join(os.scriptdir(), "..")}).write_outputs
+local unknown_keys = import("lib.declared_keys", {rootdir = path.join(os.scriptdir(), "..")}).unknown_keys
 
 local SPEC = spec
 local OUT = path.join("build", "generated", "preferences")
@@ -10,17 +12,12 @@ local TYPES = {
     string = {object = "NSString *"},
 }
 local SCOPES = {global = true, account = true}
+local SPEC_FIELDS = {class = true, keys = true}
+local KEY_FIELDS = {name = true, key = true, type = true, default = true, durable = true, valid = true, scope = true}
+local EXCEPTION_FIELDS = {key = true, files = true, reason = true}
 local NAME_PATTERN = "^[A-Za-z_][A-Za-z0-9_]*$"
 local KEY_PATTERN = "^[A-Za-z0-9_]+$"
 local FAULT_LOG_LIMIT = 16
-
-local function write_if_changed(file, content)
-    if os.isfile(file) and io.readfile(file) == content then
-        return false
-    end
-    io.writefile(file, content)
-    return true
-end
 
 local function default_problem(entry)
     if entry.type == "bool" then
@@ -67,12 +64,14 @@ end
 function problems(root, spec, exceptions)
     local found = {}
     local function report(text) found[#found + 1] = text end
+    for _, text in ipairs(unknown_keys(spec, SPEC_FIELDS, "spec")) do report(text) end
     if not (type(spec.class) == "string" and spec.class:match(NAME_PATTERN)) then
         report("class name is not an identifier: " .. tostring(spec.class))
     end
     local names, keys = {}, {}
     for index, entry in ipairs(spec.keys) do
         local where = string.format("keys[%d] %s", index, tostring(entry.key))
+        for _, text in ipairs(unknown_keys(entry, KEY_FIELDS, where)) do report(text) end
         if not (type(entry.name) == "string" and entry.name:match(NAME_PATTERN)) then
             report(where .. ": the name is not an identifier")
         elseif names[entry.name] then
@@ -92,6 +91,7 @@ function problems(root, spec, exceptions)
     local seen = {}
     for index, entry in ipairs(exceptions) do
         local where = string.format("exceptions[%d] %s", index, tostring(entry.key))
+        for _, text in ipairs(unknown_keys(entry, EXCEPTION_FIELDS, where)) do report(text) end
         if type(entry.key) ~= "string" or entry.key == "" then
             report(where .. ": the key is missing")
         elseif keys[entry.key] then
@@ -141,6 +141,7 @@ local function self_test()
         {entry({type = "bool", default = false}), 1, "a bool with a valid list is a finding"},
         {entry({type = "double", default = 1, valid = {1.0, 1.5, "2"}}), 1, "a string in a double valid list is a finding"},
         {entry({type = "string", default = "a", valid = {"a", "b"}}), 0, "a string valid list is clean"},
+        {entry({colour = "red"}), 1, "an unknown key is a finding"},
     }
     for _, check in ipairs(checks) do
         local got = count(check[1])
@@ -401,22 +402,11 @@ end
 function generate(root, out_dir)
     local spec = SPEC.preferences()
     raise_problems(problems(root, spec, SPEC.exceptions()))
-    os.mkdir(out_dir)
     local outputs = {
         [spec.class .. ".h"] = header_text(spec),
         [spec.class .. ".m"] = implementation_text(spec),
     }
-    local written = 0
-    for name, content in pairs(outputs) do
-        if write_if_changed(path.join(out_dir, name), content) then
-            written = written + 1
-        end
-    end
-    for _, existing in ipairs(os.files(path.join(out_dir, "*"))) do
-        if not outputs[path.filename(existing)] then
-            os.rm(existing)
-        end
-    end
+    local written = write_outputs(out_dir, outputs)
     return {written = written, keys = #spec.keys, exceptions = #SPEC.exceptions()}
 end
 

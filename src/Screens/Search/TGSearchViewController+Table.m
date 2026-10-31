@@ -6,6 +6,7 @@
 #import "TGActionSheet.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGClient+Files.h"
+#import "TGClient+TDSenders.h"
 #import "TGSearchViewControllerInternal.h"
 #import "TGSearchCalendarViewController.h"
 #import "TGSearchResultItem.h"
@@ -222,7 +223,8 @@
 }
 
 - (void)forgetUsedHashtag:(NSString *)hashtag {
-	[[TGClient shared] removeRecentHashtag:hashtag];
+	if (hashtag.length)
+		[[TGClient shared] tdRemoveRecentHashtagWithHashtag:hashtag completion:nil];
 	NSMutableArray *kept = [NSMutableArray array];
 	for (NSDictionary *old in self.hashtagHits) {
 		if ([old[@"usedHashtag"] isEqualToString:hashtag])
@@ -244,7 +246,7 @@
 		[self forgetUsedHashtag:usedTag];
 		return;
 	}
-	[[TGClient shared] removeSearchedForTag:tag];
+	[[TGClient shared] tdRemoveSearchedForTagWithTag:tag completion:nil];
 	NSMutableArray *kept = [NSMutableArray array];
 	for (id entry in self.recentTags) {
 		NSString *entryString = [entry isKindOfClass:NSString.class] ? entry : nil;

@@ -1,4 +1,5 @@
 import("model", {rootdir = os.scriptdir()})
+local byte_less = import("lib.text", {rootdir = path.join(os.scriptdir(), "..")}).byte_less
 
 local SCALAR = {Int32 = "int32_t", Int53 = "int64_t", Int64 = "int64_t", Double = "double", Bool = "BOOL"}
 local BOXED = {Int32 = "NSNumber *", Int53 = "NSNumber *", Int64 = "NSNumber *", Double = "NSNumber *", Bool = "NSNumber *", String = "NSString *", Bytes = "NSData *"}
@@ -210,17 +211,6 @@ function abstract_header(m, class_name, members)
     return table.concat(lines, "\n") .. "\n"
 end
 
-local function byte_less(a, b)
-    local length = math.min(#a, #b)
-    for index = 1, length do
-        local left, right = a:byte(index), b:byte(index)
-        if left ~= right then
-            return left < right
-        end
-    end
-    return #a < #b
-end
-
 function abstract_implementation(m, class_name, members)
     local objc = m.class_class[class_name]
     local sorted = {}
@@ -349,7 +339,7 @@ function header(m, item, is_function)
     end
     if not is_function and is_flag_record(fields) then
         table.insert(lines, "+ (NSArray<NSString *> *)flagNames;")
-        table.insert(lines, "+ (instancetype)objectWithFlags:(nullable NSDictionary *)flags;")
+        table.insert(lines, "+ (instancetype)objectWithFlags:(NSDictionary *)flags;")
         table.insert(lines, "- (NSDictionary<NSString *, NSNumber *> *)flagDictionary;")
         table.insert(lines, "")
     end
@@ -434,13 +424,13 @@ function implementation(m, item, is_function)
         table.insert(lines, "\t];")
         table.insert(lines, "}")
         table.insert(lines, "")
-        table.insert(lines, "+ (instancetype)objectWithFlags:(nullable NSDictionary *)flags {")
+        table.insert(lines, "+ (instancetype)objectWithFlags:(NSDictionary *)flags {")
         table.insert(lines, string.format('\tNSMutableDictionary *json = [NSMutableDictionary dictionaryWithCapacity:%d];', #fields + 1))
         table.insert(lines, string.format('\tjson[@"@type"] = @"%s";', item.name))
-        for _, field in ipairs(fields) do
-            table.insert(lines, string.format('\tjson[@"%s"] = @([flags[@"%s"] boolValue]);', field.json, field.json))
-        end
-        table.insert(lines, "\treturn [self objectWithJSON:json];")
+        table.insert(lines, "\tfor (NSString *name in [self flagNames])")
+        table.insert(lines, "\t\tif (flags[name])")
+        table.insert(lines, "\t\t\tjson[name] = flags[name];")
+        table.insert(lines, "\treturn [self decodeJSON:json source:TGDecodeSourceLocal];")
         table.insert(lines, "}")
         table.insert(lines, "")
         table.insert(lines, "- (NSDictionary<NSString *, NSNumber *> *)flagDictionary {")
@@ -648,7 +638,6 @@ local function fixture_zero(field)
     return "@0"
 end
 
--- The test-only skeletons: every schema field of every constructor, at the zero TDLib writes for an absent field.
 function fixtures_header()
     local lines = {"#import <Foundation/Foundation.h>", "", "NS_ASSUME_NONNULL_BEGIN", "",
         "/// The JSON for one constructor: every field of its schema, with the zero value TDLib writes for an absent field,",

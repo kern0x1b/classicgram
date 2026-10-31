@@ -1,26 +1,11 @@
 import("model", {rootdir = os.scriptdir()})
 import("schema", {rootdir = os.scriptdir()})
 import("repository_spec", {rootdir = os.scriptdir()})
+import("routing", {rootdir = os.scriptdir()})
+import("route_spec", {rootdir = os.scriptdir()})
+local sorted_keys = import("lib.tables", {rootdir = path.join(os.scriptdir(), "..")}).sorted_keys
 
-local ROUTE = path.join("src", "TDLibClient", "TGUpdateRoute.m")
-
-local function sorted_keys(map)
-    local keys = {}
-    for key in pairs(map) do
-        table.insert(keys, key)
-    end
-    table.sort(keys)
-    return keys
-end
-
-local function field_named(item, name)
-    for _, field in ipairs(item.fields) do
-        if field.name == name then
-            return field
-        end
-    end
-    return nil
-end
+local ROUTE = path.join("tools", "tdlib", "route_spec.lua")
 
 local function update_items(m)
     local items = {}
@@ -35,35 +20,17 @@ local function update_items(m)
     return items
 end
 
-function parse_routes(text)
-    local groups, pending = {}, {}
-    for line in (text .. "\n"):gmatch("(.-)\n") do
-        local label = line:match("case TDUpdateKind(%w+):")
-        if label then
-            table.insert(pending, label)
-        end
-        local group = line:match("return TGUpdateGroup(%w+);")
-        if group then
-            for _, name in ipairs(pending) do
-                groups[name] = group
-            end
-            pending = {}
-        end
-    end
-    return groups
-end
-
 local function candidate_for(m, spec, item)
     local found = nil
     for _, key in ipairs(sorted_keys(spec.entities)) do
         local entry = spec.entities[key]
         local ctor = m.parsed.by_name[entry.ctor]
-        local id_field = field_named(item, entry.id)
+        local id_field = model.field_named(item, entry.id)
         local candidate = nil
         if id_field and id_field.type == "int53" then
             local steps = {}
             for _, field in ipairs(item.fields) do
-                local target = field_named(ctor, field.name)
+                local target = model.field_named(ctor, field.name)
                 if field.name ~= entry.id and target and target.type == field.type then
                     table.insert(steps, {
                         source = field,
@@ -277,10 +244,6 @@ function files(m, spec, routes)
     return out, generated
 end
 
-function read_routes(root)
-    return parse_routes(io.readfile(path.join(root, ROUTE)))
-end
-
 function main(mode)
     if mode ~= "--check" then
         raise("usage: repository.lua --check")
@@ -289,7 +252,7 @@ function main(mode)
     local m = model.build(schema.parse(io.readfile(path.join(root, "tdlib", "td_api.tl"))))
     model.select_roots(m, {})
     local spec = repository_spec.spec()
-    local _, generated = files(m, spec, read_routes(root))
+    local _, generated = files(m, spec, routing.group_map(route_spec.spec()))
     local total = 0
     for _, key in ipairs(sorted_keys(generated)) do
         total = total + #generated[key]

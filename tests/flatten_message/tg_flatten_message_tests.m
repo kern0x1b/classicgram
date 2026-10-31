@@ -503,7 +503,7 @@ TGTestOutcome TGFlattenMessageTestFlattensDice(void) {
 					@"sticker" : TDFixtureJSON(@"file", @{ @"id" : @999}),
 					@"width" : @512,
 					@"height" : @512,
-					@"set_id" : @123,
+					@"set_id" : @"123",
 				}),
 			}),
 		}),
@@ -671,7 +671,7 @@ TGTestOutcome TGFlattenMessageTestFlattensChatSetBackgroundOldMessageId(void) {
 		@"content" : TDFixtureJSON(@"messageChatSetBackground", @{
 			@"old_background_message_id" : @5000000000,
 			@"background" : TDFixtureJSON(@"chatBackground", @{
-				@"background" : TDFixtureJSON(@"background", @{ @"id" : @900}),
+				@"background" : TDFixtureJSON(@"background", @{ @"id" : @"900"}),
 			}),
 			@"only_for_self" : @NO,
 		}),
@@ -697,7 +697,7 @@ TGTestOutcome TGFlattenMessageTestFlattensChatSetBackgroundOldMessageId(void) {
 		@"content" : TDFixtureJSON(@"messageChatSetBackground", @{
 			@"old_background_message_id" : @5000000000,
 			@"background" : TDFixtureJSON(@"chatBackground", @{
-				@"background" : TDFixtureJSON(@"background", @{ @"id" : @901}),
+				@"background" : TDFixtureJSON(@"background", @{ @"id" : @"901"}),
 			}),
 			@"only_for_self" : @YES,
 		}),
@@ -1170,7 +1170,7 @@ TGTestOutcome TGFlattenMessageTestFlattensMessageEffectId(void) {
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
 		@"date" : @1700000030,
-		@"effect_id" : @1234567890123,
+		@"effect_id" : @"1234567890123",
 		@"content" : TDFixtureJSON(@"messageText", @{
 			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"party time", @"entities" : @[]}),
 		}),
@@ -1214,35 +1214,35 @@ TGTestOutcome TGFlattenMessageTestFlattensSlotMachineDice(void) {
 					@"sticker" : TDFixtureJSON(@"file", @{ @"id" : @901}),
 					@"width" : @512,
 					@"height" : @512,
-					@"set_id" : @123,
+					@"set_id" : @"123",
 				}),
 				@"lever" : TDFixtureJSON(@"sticker", @{
 					@"format" : TDFixtureJSON(@"stickerFormatWebp", @{}),
 					@"sticker" : TDFixtureJSON(@"file", @{ @"id" : @902}),
 					@"width" : @512,
 					@"height" : @512,
-					@"set_id" : @123,
+					@"set_id" : @"123",
 				}),
 				@"left_reel" : TDFixtureJSON(@"sticker", @{
 					@"format" : TDFixtureJSON(@"stickerFormatWebp", @{}),
 					@"sticker" : TDFixtureJSON(@"file", @{ @"id" : @903}),
 					@"width" : @512,
 					@"height" : @512,
-					@"set_id" : @123,
+					@"set_id" : @"123",
 				}),
 				@"center_reel" : TDFixtureJSON(@"sticker", @{
 					@"format" : TDFixtureJSON(@"stickerFormatWebp", @{}),
 					@"sticker" : TDFixtureJSON(@"file", @{ @"id" : @904}),
 					@"width" : @512,
 					@"height" : @512,
-					@"set_id" : @123,
+					@"set_id" : @"123",
 				}),
 				@"right_reel" : TDFixtureJSON(@"sticker", @{
 					@"format" : TDFixtureJSON(@"stickerFormatWebp", @{}),
 					@"sticker" : TDFixtureJSON(@"file", @{ @"id" : @905}),
 					@"width" : @512,
 					@"height" : @512,
-					@"set_id" : @123,
+					@"set_id" : @"123",
 				}),
 			}),
 		}),
@@ -1809,7 +1809,7 @@ TGTestOutcome TGFlattenMessageTestADisappearingCaptionNeverLeavesTheChat(void) {
 		@"is_outgoing" : @NO,
 		@"date" : @1700000082,
 		@"content" : TDFixtureJSON(@"messageText", @{
-			@"text" : @{@"text" : @"answering", @"entities" : @[]}}),
+			@"text" : TDFixtureJSON(@"formattedText", @{@"text" : @"answering", @"entities" : @[]})}),
 		@"reply_to" : TDFixtureJSON(@"messageReplyToMessage", @{
 			@"message_id" : @9301,
 			@"chat_id" : @2001,
@@ -1837,7 +1837,7 @@ TGTestOutcome TGFlattenMessageTestAReplyNamesEveryKindItCanQuote(void) {
 			@"is_outgoing" : @NO,
 			@"date" : @1700000090,
 			@"content" : TDFixtureJSON(@"messageText", @{
-				@"text" : @{@"text" : @"answering", @"entities" : @[]}}),
+				@"text" : TDFixtureJSON(@"formattedText", @{@"text" : @"answering", @"entities" : @[]})}),
 			@"reply_to" : TDFixtureJSON(@"messageReplyToMessage", @{
 				@"message_id" : @9400,
 				@"chat_id" : @2001,
@@ -1916,7 +1916,7 @@ TGTestOutcome TGFlattenMessageTestPaidAndUnsupportedKindsAreNamedEverywhere(void
 		@"is_outgoing" : @NO,
 		@"date" : @1700000102,
 		@"content" : TDFixtureJSON(@"messageText", @{
-			@"text" : @{@"text" : @"answering", @"entities" : @[]}}),
+			@"text" : TDFixtureJSON(@"formattedText", @{@"text" : @"answering", @"entities" : @[]})}),
 		@"reply_to" : TDFixtureJSON(@"messageReplyToMessage", @{
 			@"message_id" : @9501,
 			@"chat_id" : @2001,

@@ -321,3 +321,4 @@ setChatActiveStoriesList | not implemented: stories
 setReactionNotificationSettings | not implemented: notifications
 toggleSupergroupJoinToSendMessages | not implemented: groups
 toggleSupergroupJoinByRequest | not implemented: groups
+toggleDownloadIsPaused | not implemented: no caller

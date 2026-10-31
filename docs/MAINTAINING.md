@@ -14,6 +14,8 @@
 | `tools/notifications/spec.lua` | yes | you |
 | `build/generated/notifications` (`TGNotificationCatalog`) | no | `tools/notifications`, at build time |
 | `scripts/baselines/notification-catalog.txt` | yes | `xmake lua tools/lint/lint.lua notification-catalog --counts`, then review |
+| `tools/preferences/spec.lua` | yes | you |
+| `build/generated/preferences` (`TGPreferences`) | no | `tools/preferences/generate.lua`, at build time |
 
 ## Notifications
 
@@ -32,8 +34,6 @@ decode faults of every source; see `tdlib/README.md`, "Decode faults".
 - `xmake lua tools/lint/lint.lua notification-catalog` fails for a name that is not in the spec. Raw calls and `userInfo`
   subscripts outside the generated code are counted per file against `scripts/baselines/notification-catalog.txt`, which
   can only shrink: migrate the call, then lower the count with `--counts`.
-| `tools/preferences/spec.lua` | yes | you |
-| `build/generated/preferences` (`TGPreferences`) | no | `tools/preferences/generate.lua`, at build time |
 
 ## Screens
 
@@ -94,8 +94,8 @@ substituted silently.
 ## What counts as used
 
 - Function: `src` names its request class `TD<Name>` or its sender `td<Name>With...`, or a `services/*.lua` spec names the sender it forwards.
-- Update: `src/TDLibClient/TGUpdateRoute.m` routes its kind to a group, or another file names the kind.
-  Kinds routed to `TGUpdateGroupIgnored` are declared, not used.
+- Update: `tools/tdlib/route_spec.lua` routes its kind to a group, or another file names the kind.
+  Kinds in the `Ignored` group are declared, not used.
 - Message content, text entity, page block, chat action: `src` names the class or the kind constant.
 - Bot-only functions and updates are left out; a user account cannot call them.
 - Areas (`AREAS` in `coverage.lua`) are keyword lists on the name's words; no match means `other`.
@@ -157,7 +157,7 @@ reviewed.
 1. Open `build/coverage/COVERAGE.md` or read the check output; find the item.
 2. Implement it through the generated classes and senders. Use `TD` request objects and typed
    answers (`tdlib/README.md`). Name the class or sender in `src`, which marks it used.
-3. For an update, add a `case` in `TGUpdateRoute.m` with a group, not `TGUpdateGroupIgnored`.
+3. For an update, add its kind to a group in `tools/tdlib/route_spec.lua`, not to `Ignored`.
 4. Delete its line from `allowlist.txt` if it was listed. Stale lines are reported, not failed.
 5. Run `xmakew check -P .`.
 
@@ -176,6 +176,15 @@ a gap, not a decision; leave it missing until someone decides.
 4. `xmakew check -P .` fails on each new function, update or type. Implement it, or allowlist it
    with a reason. `tools/tdlib/variants.lua` lists new variants no flatten file names.
 5. Commit the schema, the package pin and the allowlist change together.
+
+## Analysis tools
+
+Two scanners are run by hand. No check gates on them.
+
+- `xmake lua tools/dupes/dupes.lua [src] [param|exact]` prints the duplicated-code report over `src`: the instances of
+  windows of 40, 60 and 100 lines, then the largest classes of 60 lines. `selftest` checks the scanner.
+- `xmake lua tools/unused/unused.lua resources` lists the localization keys and the images that nothing names;
+  `symbols` prints the symbol sites it scans. `selftest` checks its rules.
 
 ## Limits
 

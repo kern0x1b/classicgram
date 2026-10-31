@@ -320,12 +320,8 @@ static long long TGStickerSetEditorFileId(id item) {
 
 - (void)beginReordering {
 	self.tableView.editing = YES;
-	UIBarButtonItem *done = [UIBarButtonItem alloc];
-	done = [done initWithTitle:TGStr_Common_Done()
-						 style:UIBarButtonItemStyleDone
-						target:self
-						action:@selector(finishReordering)];
-	self.navigationItem.rightBarButtonItem = done;
+	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Done() bold:YES
+		target:self action:@selector(finishReordering)];
 }
 
 - (void)finishReordering {

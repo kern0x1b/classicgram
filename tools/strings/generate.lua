@@ -1,6 +1,7 @@
 local catalogue = import("catalogue", {rootdir = os.scriptdir()})
 local specifiers = import("specifiers", {rootdir = os.scriptdir()})
 local strings_file = import("strings_file", {rootdir = os.scriptdir()})
+local write_outputs = import("lib.files", {rootdir = path.join(os.scriptdir(), "..")}).write_outputs
 
 local LOCALIZATION = path.join("src", "Resources", "Localization")
 local ENGLISH = path.join(LOCALIZATION, "en.lproj", "Localizable.strings")
@@ -184,32 +185,12 @@ function build(root)
     }
 end
 
-local function write_if_changed(file, content)
-    if os.isfile(file) and io.readfile(file) == content then
-        return false
-    end
-    io.writefile(file, content)
-    return true
-end
-
 function generate(root, out_dir)
     local result = build(root)
     if #result.problems > 0 then
         raise("%s", "the strings tables do not agree:\n  " .. table.concat(result.problems, "\n  "))
     end
-    os.mkdir(out_dir)
-    local outputs = {["TGStrings.h"] = result.header}
-    local written = 0
-    for name, content in pairs(outputs) do
-        if write_if_changed(path.join(out_dir, name), content) then
-            written = written + 1
-        end
-    end
-    for _, existing in ipairs(os.files(path.join(out_dir, "*"))) do
-        if not outputs[path.filename(existing)] then
-            os.rm(existing)
-        end
-    end
+    local written = write_outputs(out_dir, {["TGStrings.h"] = result.header})
     return {
         keys = #result.catalogue.keys,
         languages = result.languages,

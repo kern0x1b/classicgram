@@ -4,6 +4,7 @@
 #import "TGChatHistoryCache.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGChatHistoryMerge.h"
+#import "TGChatOpenAnchor.h"
 #import "TGMessageModel.h"
 #import "TGMessageMedia.h"
 #import "TGTheme.h"
@@ -119,6 +120,15 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 	[defaults synchronize];
 }
 
++ (NSDictionary *)forgetStoredScrollPositions {
+	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+	NSString *key = [TGAccountManager defaultsKey:TGChatScrollPositionsKey];
+	NSDictionary *removed = [defaults dictionaryForKey:key] ?: @{};
+	[defaults removeObjectForKey:key];
+	[defaults synchronize];
+	return removed;
+}
+
 - (void)resolveOpenAnchor {
 	if (self.unreadOnOpenKnown)
 		return;
@@ -134,10 +144,11 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 		[client isChatMarkedAsUnread:self.chatId])
 		[client setChat:self.chatId markedAsUnread:NO completion:nil];
 
-	if (self.focusMessageId != 0 || self.threadId != 0)
-		return;
-
-	if (self.unreadOnOpen > 0 && self.lastReadInboxOnOpen != 0) {
+	NSDictionary *stored = TGStoredChatPosition(self.chatId, self.threadId);
+	int64_t remembered = [stored[@"m"] longLongValue];
+	TGChatOpenAnchorKind kind = TGChatOpenAnchorKindFor(self.focusMessageId != 0 || self.threadId != 0,
+		self.unreadOnOpen, remembered != 0);
+	if (kind == TGChatOpenAnchorUnread) {
 		NSInteger newer = self.unreadOnOpen + kUnreadSlack;
 		if (newer > kHistoryPageLimit - kUnreadContextRows)
 			newer = kHistoryPageLimit - kUnreadContextRows;
@@ -146,10 +157,7 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 		self.openAnchorIsUnread = YES;
 		return;
 	}
-
-	NSDictionary *stored = TGStoredChatPosition(self.chatId, self.threadId);
-	int64_t remembered = [stored[@"m"] longLongValue];
-	if (remembered == 0)
+	if (kind != TGChatOpenAnchorRemembered)
 		return;
 	self.openAnchorFetchId = remembered;
 	self.openAnchorRestoreId = remembered;
@@ -239,7 +247,7 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 		return;
 	}
 
-	BOOL anchored = (self.openAnchorFetchId != 0);
+	BOOL anchored = (self.openAnchorFetchId != 0 || self.openAnchorIsUnread);
 	if (anchored) {
 		NSInteger row = self.openAnchorIsUnread
 			? [self unreadDividerRow]

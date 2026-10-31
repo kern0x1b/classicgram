@@ -68,13 +68,7 @@ NSInteger TGAccountCodeLength(TDAuthenticationCodeType *type) {
 }
 
 TDUsernames *TGAccountUsernamesWithLists(TDUsernames *usernames, NSArray<NSString *> *active, NSArray<NSString *> *disabled) {
-	return [TDUsernames objectWithJSON:@{
-		@"@type" : @"usernames",
-		@"active_usernames" : active,
-		@"disabled_usernames" : disabled,
-		@"editable_username" : usernames.editableUsername ?: @"",
-		@"collectible_usernames" : usernames.collectibleUsernames ?: @[],
-	}];
+	return [[TDUsernames alloc] initWithActiveUsernames:active disabledUsernames:disabled editableUsername:usernames.editableUsername ?: @"" collectibleUsernames:usernames.collectibleUsernames ?: @[]];
 }
 
 NSArray<TDReceivedGift *> *TGAccountGiftsPinnedFirst(TDReceivedGifts *gifts) {

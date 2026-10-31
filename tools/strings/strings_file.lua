@@ -1,16 +1,5 @@
 local ESCAPES = {['"'] = '"', n = "\n", t = "\t", r = "\r"}
 
-function byte_less(a, b)
-    local length = math.min(#a, #b)
-    for index = 1, length do
-        local x, y = a:byte(index), b:byte(index)
-        if x ~= y then
-            return x < y
-        end
-    end
-    return #a < #b
-end
-
 function parse(text, name)
     local entries, values = {}, {}
     local length = #text

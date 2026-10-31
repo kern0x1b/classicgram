@@ -75,7 +75,8 @@ TDAutoDownloadSettings *TGAutoDownloadSettingsFromLegacyMirror(NSDictionary *leg
 }
 
 TDAutoDownloadSettings *TGAutoDownloadSettingsFromStored(NSDictionary *stored) {
-	TDAutoDownloadSettings *settings = [TDAutoDownloadSettings objectWithJSON:stored];
+	TDError *probeError = nil;
+	TDAutoDownloadSettings *settings = [TDAutoDownloadSettings objectWithJSON:stored error:&probeError];
 	if (settings)
 		return settings;
 	return TGAutoDownloadSettingsFromLegacyMirror(stored);

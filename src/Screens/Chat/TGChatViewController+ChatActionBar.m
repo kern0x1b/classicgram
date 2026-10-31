@@ -234,7 +234,8 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	NSDictionary *dismissed = self.chatActionBar;
 	[self setChatActionBarInfo:nil];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] removeActionBarForChat:chatId completion:^(BOOL ok) {
+	[[TGClient shared] tdRemoveChatActionBarWithChatId:chatId completion:^(TDOk *result, TDError *error) {
+		BOOL ok = !error;
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf || ok)
 			return;

@@ -2,6 +2,7 @@ import("schema", {rootdir = os.scriptdir()})
 import("model", {rootdir = os.scriptdir()})
 import("emit", {rootdir = os.scriptdir()})
 import("strict", {rootdir = os.scriptdir()})
+local contains = import("lib.text", {rootdir = path.join(os.scriptdir(), "..")}).contains
 
 local SNIPPET = [[
 double ? = Double;
@@ -56,14 +57,28 @@ local function expect(condition, message)
     assert(condition, message)
 end
 
-local function contains(text, part)
-    return text:find(part, 1, true) ~= nil
-end
 
 function main()
     local parsed = schema.parse(SNIPPET)
     expect(#parsed.classes.Shape == 2, "a class with two constructors must list both")
     expect(parsed.by_name.holder.fields[1].type == "Shape", "a field must keep its TL type")
+    local function refused(text, needle)
+        local failure
+        try {
+            function ()
+                schema.parse(text)
+            end,
+            catch {
+                function (errors)
+                    failure = tostring(errors)
+                end
+            }
+        }
+        expect(failure ~= nil and failure:find(needle, 1, true) ~= nil, "a schema line that does not parse must be refused with its file and line: " .. needle)
+    end
+    refused("holder id:int53 = Holder;\nnot a declaration\n", "td_api.tl:2: not a TL declaration: not a declaration")
+    refused("holder id:int53 flag = Holder;\n", "td_api.tl:1: field flag is not name:type")
+    expect(#schema.parse("vector {t:Type} # [ t ] = Vector t;\n").constructors == 0, "the built-in vector declaration is declared and skipped")
     expect(parsed.by_name.shapeCircle.description == "A circle", "the description token must be read")
     expect(parsed.class_docs.Shape == "A shape", "the class description must be read")
     expect(#parsed.functions == 4, "all four functions must parse")
@@ -154,7 +169,7 @@ function main()
     expect(contains(flag_header, "+ (NSArray<NSString *> *)flagNames;") and contains(flag_header, "- (NSDictionary<NSString *, NSNumber *> *)flagDictionary;"), "a record of only booleans must declare its flag accessors")
     local flag_text = emit.implementation(m, parsed.by_name.flagRecord, false)
     expect(contains(flag_text, '@"can_a",') and contains(flag_text, '@"can_b" : @(_canB),'), "a flag accessor must name each wire field and read its property")
-    expect(contains(flag_text, 'json[@"can_a"] = @([flags[@"can_a"] boolValue]);'), "objectWithFlags must read each wire field as a bool")
+    expect(contains(flag_text, "\t\t\tjson[name] = flags[name];") and contains(flag_text, "return [self decodeJSON:json source:TGDecodeSourceLocal];"), "objectWithFlags must decode its dictionary strictly, so a missing flag is a fault")
     expect(not contains(holder_text, "flagDictionary"), "a record with a non-boolean field must not get flag accessors")
 
     expect(contains(header_text, "- (instancetype)withRadius:(double)radius;"), "every property must declare a copy method that replaces it")

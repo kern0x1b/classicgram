@@ -49,6 +49,7 @@
 #import "TGImageRender.h"
 
 static const CGFloat kTGRootProfileAvatarSize = 70;
+static const CGFloat kTGRootEditingPhotoGap = 18;
 
 static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	if (!target || ![RootViewController isSplitLayoutActive])
@@ -145,6 +146,14 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 - (void)setEditing:(BOOL)editing animated:(BOOL)animated {
 	[super setEditing:editing animated:animated];
 	[self refreshScreen];
+}
+
+- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
+	CGFloat height = [super tableView:tableView heightForHeaderInSection:section];
+	TGTableSection *own = self.screen.sections[(NSUInteger)section];
+	if (self.tableView.isEditing && [own.identifier isEqualToString:@"photo"])
+		return height + kTGRootEditingPhotoGap;
+	return height;
 }
 
 #pragma mark - header

@@ -1,5 +1,7 @@
 import("tree", {rootdir = os.scriptdir()})
 import("regex", {rootdir = os.scriptdir()})
+import("route_spec", {rootdir = path.join(os.scriptdir(), "..", "tdlib")})
+import("dispatching", {rootdir = path.join(os.scriptdir(), "..", "tdlib")})
 
 local CLIENT = path.join(tree.src(), "TDLibClient")
 local BASELINE = path.join(tree.root(), "scripts", "baselines", "dead-client-api.txt")
@@ -33,6 +35,11 @@ local function counts()
             local name = regex.group(m, 1)
             defs[name] = (defs[name] or 0) + 1
         end
+    end
+    local fragment = dispatching.files(route_spec.spec())["TGUpdateDispatch.inc"]
+    for _, m in ipairs(regex.finditer(SEND, fragment, "")) do
+        local name = regex.group(m, 1)
+        sends[name] = (sends[name] or 0) + 1
     end
     return sends, defs
 end

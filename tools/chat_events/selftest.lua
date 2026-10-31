@@ -1,4 +1,5 @@
 import("generate", {rootdir = os.scriptdir()})
+local contains = import("lib.text", {rootdir = path.join(os.scriptdir(), "..")}).contains
 
 local SCHEMA = [[
 chatEventAlpha = ChatEventAction;
@@ -39,13 +40,12 @@ local function expect_problem(covered, unsupported, fragment, english)
     error(string.format("expected a problem containing %q, got: %s", fragment, table.concat(result.problems, " | ")))
 end
 
-local function contains(text, line)
-    return text:find(line, 1, true) ~= nil
-end
-
 local covered, unsupported = complete()
 local result = run(covered, unsupported)
 assert(#result.problems == 0, "a complete spec must have no problems: " .. table.concat(result.problems, " | "))
+local typo_covered, typo_unsupported = complete()
+typo_covered.chatEventAlpha.colour = true
+assert(contains(table.concat(run(typo_covered, typo_unsupported).problems, " | "), "chatEventAlpha: unknown key colour"), "a covered action with an unknown key must be a problem")
 assert(contains(result.implementation, "\t\tcase TDChatEventActionKindChatEventAlpha: return TGStr_ChatEvents_Joined(who);"),
     "a key-only action must return its accessor with who")
 assert(contains(result.implementation, "TGStr_ChatEvents_ChangedTheTitleTo(who, ((TDChatEventBeta *)action).tdNewTitle ?: @\"\")"),

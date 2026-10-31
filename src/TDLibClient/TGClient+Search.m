@@ -312,18 +312,6 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 			completion:completion];
 }
 
-- (void)removeSearchedForTag:(NSString *)tag {
-	if (!tag.length)
-		return;
-	[self sendFunction:[[TDRemoveSearchedForTag alloc] initWithTag:tag] typedCompletion:nil];
-}
-
-- (void)removeRecentHashtag:(NSString *)hashtag {
-	if (!hashtag.length)
-		return;
-	[self sendFunction:[[TDRemoveRecentHashtag alloc] initWithHashtag:hashtag] typedCompletion:nil];
-}
-
 #pragma mark - public chats
 
 - (void)tgs_summaryForChat:(TDChat *)chat completion:(void (^)(TGChatSummary *, TDError *))completion {

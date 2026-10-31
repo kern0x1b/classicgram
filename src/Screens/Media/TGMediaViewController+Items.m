@@ -1,4 +1,6 @@
 #import "TGClient+ChatState.h"
+#import "TGDecodeFault.h"
+#import "TDObject+Decode.h"
 #import "TGSharedMediaVisibility.h"
 #import "TGDateUtils.h"
 #import "TGMediaViewControllerInternal.h"
@@ -128,7 +130,7 @@ static NSString *TGMediaSenderName(TDMessage *message) {
 NSDictionary *TGMediaItemFromMessage(NSDictionary *message) {
 	if (![message isKindOfClass:NSDictionary.class])
 		return nil;
-	TDMessage *typed = TGMessageModel(message) ?: [TDMessage objectWithJSON:message];
+	TDMessage *typed = TGMessageModel(message) ?: [TDMessage decodeJSON:message source:TGDecodeSourceAnswer];
 	if (!typed || !TGSharedMediaShowsMessage(typed))
 		return nil;
 
@@ -344,7 +346,7 @@ NSMutableDictionary *TGMediaVoiceFields(TDMessageContent *content) {
 NSDictionary *TGMediaListItemFromMessage(NSDictionary *message, NSInteger scope) {
 	if (![message isKindOfClass:NSDictionary.class])
 		return nil;
-	TDMessage *typed = TGMessageModel(message) ?: [TDMessage objectWithJSON:message];
+	TDMessage *typed = TGMessageModel(message) ?: [TDMessage decodeJSON:message source:TGDecodeSourceAnswer];
 	if (!typed || !TGSharedMediaShowsMessage(typed))
 		return nil;
 

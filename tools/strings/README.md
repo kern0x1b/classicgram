@@ -10,7 +10,7 @@ Plain keys become accessors without arguments. Keys with placeholders become acc
 
 The generator refuses to write the header and names the key and the file when any of these holds:
 
-- a key used by an accessor, a screen description (`screens/**/*.lua`) or the codemod is missing from `en.lproj`;
+- a key used by an accessor or a screen description (`screens/**/*.lua`) is missing from `en.lproj`;
 - a shipped language lacks a key that English has, or has a key English lacks;
 - a translation has different format placeholders from the English text;
 - a plural family has forms that the language does not allow, or is incomplete;
@@ -43,12 +43,6 @@ Before a pack value replaces a bundled value, the runtime compares the printf pl
 
 Any key can be overridden by a pack. The plural families and the format keys carry the most risk, because a pack value changes what the arguments must be; the placeholder check above guards them, and a pack value that fails it is not installed. The list in `src/Resources/CustomKeys.txt` is the key list the app's translation dump reads. It does not say which keys the server overrides.
 
-## Codemod
-
-`codemod.lua` rewrites `TGL` and `TGLPlural` call sites to the generated accessors. Its `--check` mode reports what it would do and its `--write` mode rewrites the files, over the directories it is given.
-
-Every site gets one of these kinds in the report. An equivalent site has the same text as the table once the specifiers are compared by meaning, such as `%ld` in code and `%@` in the table. A mismatch has code text that differs from the table, and the rewrite uses the table text. A percent site and an unformatted site are rewritten with the matching accessor. A missing-key site is not rewritten: the key must be added to `en.lproj` by hand, and every such key is listed in the change. The codemod never adds keys itself. Plural-plain and plural-formatted sites, unparsed sites, unsupported sites, arity mismatches and sites whose key is not a plural family are reported and left for hand work.
-
 ## The fallback check
 
 `nofallback.lua` finds the identifier `fallback` in `src/**/*.m`, `src/**/*.mm`, `src/**/*.h`, `screens/**/*.lua` and the templates of the generator and emitter tools. The check fails on any file that is not in `nofallback.allow`, on a listed file whose count of the word grew, and on a listed file that no longer contains the word, which must then be removed from the list.
@@ -57,4 +51,4 @@ The allowlist may only shrink. Its entries are a count and a path, sorted by pat
 
 ## Self-test
 
-`selftest.lua` checks the parser, the specifier comparison, the untranslated listing, the accessor generation and the codemod's reporting on fixtures, without the app.
+`selftest.lua` checks the parser, the specifier comparison, the untranslated listing, the accessor generation and the pruning on fixtures, without the app.

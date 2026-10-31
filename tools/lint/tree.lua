@@ -232,8 +232,47 @@ function strip_comments(text)
     return (stripped:gsub("^\n+", ""))
 end
 
+local function lua_long_open(text, index)
+    return text:match("^%[(=*)%[", index)
+end
+
+function strip_lua_comments(text)
+    local out, index, last = {}, 1, #text
+    while index <= last do
+        local char = text:sub(index, index)
+        local level = char == "[" and lua_long_open(text, index)
+        if char == '"' or char == "'" then
+            local stop = index + 1
+            while stop <= last and text:sub(stop, stop) ~= char do
+                stop = text:sub(stop, stop) == "\\" and stop + 2 or stop + 1
+            end
+            ensure(stop <= last, "unterminated string at byte " .. index)
+            out[#out + 1] = text:sub(index, stop)
+            index = stop + 1
+        elseif level then
+            local _, stop = text:find("]" .. level .. "]", index + #level + 2, true)
+            ensure(stop, "unterminated long string at byte " .. index)
+            out[#out + 1] = text:sub(index, stop)
+            index = stop + 1
+        elseif text:sub(index, index + 1) == "--" then
+            local comment = text:match("^%-%-%[(=*)%[", index)
+            if comment then
+                local _, stop = text:find("]" .. comment .. "]", index + #comment + 4, true)
+                ensure(stop, "unterminated long comment at byte " .. index)
+                index = stop + 1
+            else
+                index = text:find("\n", index, true) or (last + 1)
+            end
+        else
+            out[#out + 1] = char
+            index = index + 1
+        end
+    end
+    return table.concat(out)
+end
+
 function self_test()
-    local own = "@implementation TGExample\n- (id)init { return [self initWithStyle:UITableViewStyleGrouped]; }\n"
+    local own ="@implementation TGExample\n- (id)init { return [self initWithStyle:UITableViewStyleGrouped]; }\n"
     local other = "@implementation TGOther (Actions)\nTGInfo *info = [[TGInfo alloc] initWithStyle:UITableViewStyleGrouped];\n"
     local plainer = "@implementation TGPlain\n- (id)init { return [super initWithStyle:UITableViewStylePlain]; }\n"
     local grouped, plain = classes_by_style({
