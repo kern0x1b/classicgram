@@ -39,16 +39,12 @@ function format_allowlist(counts)
     for file in pairs(counts) do
         files[#files + 1] = file
     end
-    table.sort(files, byte_less_text)
+    table.sort(files)
     local lines = {}
     for _, file in ipairs(files) do
         lines[#lines + 1] = string.format("%d %s", counts[file], file)
     end
     return table.concat(lines, "\n") .. "\n"
-end
-
-function byte_less_text(a, b)
-    return a < b
 end
 
 function evaluate(counts, allowed)
@@ -62,7 +58,7 @@ function evaluate(counts, allowed)
             files[#files + 1] = file
         end
     end
-    table.sort(files, byte_less_text)
+    table.sort(files)
     for _, file in ipairs(files) do
         local now, before = counts[file] or 0, allowed[file]
         if before == nil then

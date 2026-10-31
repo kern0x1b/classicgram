@@ -66,7 +66,7 @@ function main()
         local failure
         try {
             function ()
-                schema.parse(text, "snippet.tl")
+                schema.parse(text)
             end,
             catch {
                 function (errors)
@@ -76,9 +76,9 @@ function main()
         }
         expect(failure ~= nil and failure:find(needle, 1, true) ~= nil, "a schema line that does not parse must be refused with its file and line: " .. needle)
     end
-    refused("holder id:int53 = Holder;\nnot a declaration\n", "snippet.tl:2: not a TL declaration: not a declaration")
-    refused("holder id:int53 flag = Holder;\n", "snippet.tl:1: field flag is not name:type")
-    expect(#schema.parse("vector {t:Type} # [ t ] = Vector t;\n", "snippet.tl").constructors == 0, "the built-in vector declaration is declared and skipped")
+    refused("holder id:int53 = Holder;\nnot a declaration\n", "td_api.tl:2: not a TL declaration: not a declaration")
+    refused("holder id:int53 flag = Holder;\n", "td_api.tl:1: field flag is not name:type")
+    expect(#schema.parse("vector {t:Type} # [ t ] = Vector t;\n").constructors == 0, "the built-in vector declaration is declared and skipped")
     expect(parsed.by_name.shapeCircle.description == "A circle", "the description token must be read")
     expect(parsed.class_docs.Shape == "A shape", "the class description must be read")
     expect(#parsed.functions == 4, "all four functions must parse")

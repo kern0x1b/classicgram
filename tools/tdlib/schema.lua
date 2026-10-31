@@ -1,5 +1,6 @@
 local BUILTIN_RESULTS = {Double = true, String = true, Int32 = true, Int53 = true, Int64 = true, Bytes = true, Bool = true}
 local BUILTIN_DECLARATIONS = {["vector {t:Type} # [ t ] = Vector t;"] = true}
+local SCHEMA_NAME = "td_api.tl"
 
 local function doc_tokens(block)
     local tokens = {}
@@ -39,8 +40,7 @@ local function parse_fields(text, where)
     return fields
 end
 
-function parse(text, source)
-    local origin = source or "td_api.tl"
+function parse(text)
     local schema = {constructors = {}, functions = {}, classes = {}, class_docs = {}, by_name = {}}
     local section = "types"
     local block = {}
@@ -48,7 +48,7 @@ function parse(text, source)
     for line in (text .. "\n"):gmatch("(.-)\n") do
         number = number + 1
         local trimmed = line:gsub("^%s+", ""):gsub("%s+$", "")
-        local where = string.format("%s:%d", origin, number)
+        local where = string.format("%s:%d", SCHEMA_NAME, number)
         if trimmed == "---functions---" then
             section = "functions"
             block = {}

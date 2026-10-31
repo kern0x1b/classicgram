@@ -16,10 +16,6 @@ function capitalize(text)
     return text:sub(1, 1):upper() .. text:sub(2)
 end
 
-function lower_first(text)
-    return text:sub(1, 1):lower() .. text:sub(2)
-end
-
 function camel(snake)
     return (snake:gsub("_(%w)", function(letter)
         return letter:upper()
