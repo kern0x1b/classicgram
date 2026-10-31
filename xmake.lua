@@ -648,6 +648,10 @@ local function telegram_application(harness)
         import("tools.preferences.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), preferences)
         target:add("files", path.join(preferences, "*.m"))
         target:add("includedirs", preferences)
+        local uigen = path.join(os.projectdir(), "build", "generated", "uigen")
+        import("uigen.generator.copy", {rootdir = os.projectdir()}).copy(os.projectdir(), uigen, "TG")
+        target:add("files", path.join(uigen, "*.m"))
+        target:add("includedirs", uigen)
     end)
     on_config(function (target)
         if not os.isfile(path.join(os.projectdir(), "src", "Resources", "Config", "tg_config.h")) then
@@ -787,5 +791,7 @@ check("notification-catalog-self-test", {"xmake", "lua", "tools/notifications/se
 check("preferences-spec", {"xmake", "lua", "-P", ".", "tools/preferences/generate.lua", "--check"}, {"tools/preferences/**.lua"})
 check("preferences", {"xmake", "lua", "tools/lint/lint.lua", "preferences"}, {"src/**.m", "src/**.mm", "src/**.h", "tools/preferences/**.lua", "tools/lint/preferences.lua"})
 check("guard-device-self-test", {"xmake", "lua", ".claude/hooks/guard-device.lua", "--self-test"}, {".claude/hooks/**.lua"})
+check("uigen-app-identifiers", {"xmake", "lua", "uigen/lint/app_identifiers.lua"}, {"uigen/**.h", "uigen/**.m", "uigen/**.lua"})
+check("uigen-self-test", {"xmake", "lua", "uigen/tests/selftest.lua"}, {"uigen/**.h", "uigen/**.m", "uigen/**.lua"})
 
 includes("tests")
