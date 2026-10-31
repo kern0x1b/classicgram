@@ -1,6 +1,7 @@
 import("schema", {rootdir = os.scriptdir()})
 import("model", {rootdir = os.scriptdir()})
 import("repository", {rootdir = os.scriptdir()})
+local contains = import("lib.text", {rootdir = path.join(os.scriptdir(), "..")}).contains
 
 local SCHEMA = [[
 double ? = Double;
@@ -65,9 +66,6 @@ local function expect(condition, message)
     end
 end
 
-local function contains(text, fragment)
-    return text:find(fragment, 1, true) ~= nil
-end
 
 local function rejection(action)
     local message = nil

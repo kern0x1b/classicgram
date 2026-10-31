@@ -1,4 +1,5 @@
 import("generate", {rootdir = os.scriptdir()})
+local contains = import("lib.text", {rootdir = path.join(os.scriptdir(), "..")}).contains
 
 local SCHEMA = [[
 chatEventAlpha = ChatEventAction;
@@ -37,10 +38,6 @@ local function expect_problem(covered, unsupported, fragment, english)
         end
     end
     error(string.format("expected a problem containing %q, got: %s", fragment, table.concat(result.problems, " | ")))
-end
-
-local function contains(text, line)
-    return text:find(line, 1, true) ~= nil
 end
 
 local covered, unsupported = complete()

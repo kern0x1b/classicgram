@@ -40,6 +40,15 @@ function property_name(field_name)
     return name
 end
 
+function field_named(item, name)
+    for _, field in ipairs(item.fields) do
+        if field.name == name then
+            return field
+        end
+    end
+    return nil
+end
+
 function parse_type(token)
     local depth = 0
     local inner = token

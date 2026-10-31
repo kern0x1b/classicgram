@@ -1,4 +1,7 @@
 local HERE = os.scriptdir()
+local LIB = path.join(HERE, "..")
+local sorted_keys = import("lib.tables", {rootdir = LIB}).sorted_keys
+local write_outputs = import("lib.files", {rootdir = LIB}).write_outputs
 
 local TYPES = {
     int64 = {ctype = "int64_t", class = "NSNumber", read = "longLongValue", box = "@(%s)"},
@@ -25,13 +28,6 @@ local FOUNDATION_CLASSES = {NSNumber = true, NSString = true, NSDictionary = tru
 
 local function identifier(text)
     return type(text) == "string" and text:match("^[%a_][%w_]*$") ~= nil
-end
-
-local function sorted_keys(set)
-    local list = {}
-    for key in pairs(set) do list[#list + 1] = key end
-    table.sort(list)
-    return list
 end
 
 local function field_model(owner, field, problems)
@@ -460,26 +456,10 @@ function build(root)
     return outputs(spec.entries(), declared_classes(root))
 end
 
-local function write_if_changed(file, content)
-    if os.isfile(file) and io.readfile(file) == content then
-        return false
-    end
-    io.writefile(file, content)
-    return true
-end
-
 function generate(root, out_dir)
     local result, problems = build(root)
     if #problems > 0 then
         raise("notification catalog: " .. table.concat(problems, "; "))
     end
-    os.mkdir(out_dir)
-    for _, name in ipairs(sorted_keys(result)) do
-        write_if_changed(path.join(out_dir, name), result[name])
-    end
-    for _, existing in ipairs(os.files(path.join(out_dir, "*"))) do
-        if not result[path.filename(existing)] then
-            os.rm(existing)
-        end
-    end
+    write_outputs(out_dir, result)
 end

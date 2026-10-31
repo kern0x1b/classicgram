@@ -1,26 +1,9 @@
 import("model", {rootdir = os.scriptdir()})
 import("schema", {rootdir = os.scriptdir()})
 import("repository_spec", {rootdir = os.scriptdir()})
+local sorted_keys = import("lib.tables", {rootdir = path.join(os.scriptdir(), "..")}).sorted_keys
 
 local ROUTE = path.join("src", "TDLibClient", "TGUpdateRoute.m")
-
-local function sorted_keys(map)
-    local keys = {}
-    for key in pairs(map) do
-        table.insert(keys, key)
-    end
-    table.sort(keys)
-    return keys
-end
-
-local function field_named(item, name)
-    for _, field in ipairs(item.fields) do
-        if field.name == name then
-            return field
-        end
-    end
-    return nil
-end
 
 local function update_items(m)
     local items = {}
@@ -58,12 +41,12 @@ local function candidate_for(m, spec, item)
     for _, key in ipairs(sorted_keys(spec.entities)) do
         local entry = spec.entities[key]
         local ctor = m.parsed.by_name[entry.ctor]
-        local id_field = field_named(item, entry.id)
+        local id_field = model.field_named(item, entry.id)
         local candidate = nil
         if id_field and id_field.type == "int53" then
             local steps = {}
             for _, field in ipairs(item.fields) do
-                local target = field_named(ctor, field.name)
+                local target = model.field_named(ctor, field.name)
                 if field.name ~= entry.id and target and target.type == field.type then
                     table.insert(steps, {
                         source = field,

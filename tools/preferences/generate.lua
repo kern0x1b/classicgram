@@ -1,4 +1,5 @@
 import("spec", {rootdir = os.scriptdir()})
+local write_outputs = import("lib.files", {rootdir = path.join(os.scriptdir(), "..")}).write_outputs
 
 local SPEC = spec
 local OUT = path.join("build", "generated", "preferences")
@@ -13,14 +14,6 @@ local SCOPES = {global = true, account = true}
 local NAME_PATTERN = "^[A-Za-z_][A-Za-z0-9_]*$"
 local KEY_PATTERN = "^[A-Za-z0-9_]+$"
 local FAULT_LOG_LIMIT = 16
-
-local function write_if_changed(file, content)
-    if os.isfile(file) and io.readfile(file) == content then
-        return false
-    end
-    io.writefile(file, content)
-    return true
-end
 
 local function default_problem(entry)
     if entry.type == "bool" then
@@ -401,22 +394,11 @@ end
 function generate(root, out_dir)
     local spec = SPEC.preferences()
     raise_problems(problems(root, spec, SPEC.exceptions()))
-    os.mkdir(out_dir)
     local outputs = {
         [spec.class .. ".h"] = header_text(spec),
         [spec.class .. ".m"] = implementation_text(spec),
     }
-    local written = 0
-    for name, content in pairs(outputs) do
-        if write_if_changed(path.join(out_dir, name), content) then
-            written = written + 1
-        end
-    end
-    for _, existing in ipairs(os.files(path.join(out_dir, "*"))) do
-        if not outputs[path.filename(existing)] then
-            os.rm(existing)
-        end
-    end
+    local written = write_outputs(out_dir, outputs)
     return {written = written, keys = #spec.keys, exceptions = #SPEC.exceptions()}
 end
 

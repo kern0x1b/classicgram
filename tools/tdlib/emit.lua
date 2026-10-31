@@ -1,4 +1,5 @@
 import("model", {rootdir = os.scriptdir()})
+local byte_less = import("lib.text", {rootdir = path.join(os.scriptdir(), "..")}).byte_less
 
 local SCALAR = {Int32 = "int32_t", Int53 = "int64_t", Int64 = "int64_t", Double = "double", Bool = "BOOL"}
 local BOXED = {Int32 = "NSNumber *", Int53 = "NSNumber *", Int64 = "NSNumber *", Double = "NSNumber *", Bool = "NSNumber *", String = "NSString *", Bytes = "NSData *"}
@@ -208,17 +209,6 @@ function abstract_header(m, class_name, members)
     table.insert(lines, "")
     table.insert(lines, "NS_ASSUME_NONNULL_END")
     return table.concat(lines, "\n") .. "\n"
-end
-
-local function byte_less(a, b)
-    local length = math.min(#a, #b)
-    for index = 1, length do
-        local left, right = a:byte(index), b:byte(index)
-        if left ~= right then
-            return left < right
-        end
-    end
-    return #a < #b
 end
 
 function abstract_implementation(m, class_name, members)

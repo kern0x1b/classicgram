@@ -2,6 +2,7 @@ import("schema", {rootdir = os.scriptdir()})
 import("model", {rootdir = os.scriptdir()})
 import("emit", {rootdir = os.scriptdir()})
 import("strict", {rootdir = os.scriptdir()})
+local contains = import("lib.text", {rootdir = path.join(os.scriptdir(), "..")}).contains
 
 local SNIPPET = [[
 double ? = Double;
@@ -56,9 +57,6 @@ local function expect(condition, message)
     assert(condition, message)
 end
 
-local function contains(text, part)
-    return text:find(part, 1, true) ~= nil
-end
 
 function main()
     local parsed = schema.parse(SNIPPET)
