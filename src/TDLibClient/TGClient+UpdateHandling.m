@@ -372,7 +372,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		case TGUpdateGroupNotifyingChatState:
 			TGPostNotificationUpdate(obj);
-			[self applyChatUpdate:obj];
+			[self applyChatUpdate:typed];
 			break;
 		case TGUpdateGroupNotifyingUnreadMessageCount: {
 			TGPostNotificationUpdate(obj);
@@ -438,7 +438,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			[self mergeChat:TGChatFromNewChatUpdate(obj)];
 			break;
 		case TGUpdateGroupChatState:
-			[self applyChatUpdate:obj];
+			[self applyChatUpdate:typed];
 			break;
 		case TGUpdateGroupPoll:
 			[self handleUpdatePoll:obj];
@@ -449,27 +449,27 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 		case TGUpdateGroupMessageIsPinned:
 			[[NSNotificationCenter defaultCenter]
 				postNotificationName:TGChatPinnedMessagesDidChangeNotification
-							  object:obj[@"chat_id"]];
+							  object:@(TGChatIdOfChatUpdate(typed))];
 			break;
 		case TGUpdateGroupUnreadMentions: {
-			[self applyChatUpdate:obj];
+			[self applyChatUpdate:typed];
 			[[NSNotificationCenter defaultCenter]
 				postNotificationName:TGChatUnreadMentionsDidChangeNotification
-							  object:obj[@"chat_id"]];
+							  object:@(TGChatIdOfChatUpdate(typed))];
 			break;
 		}
 		case TGUpdateGroupUnreadReactions: {
-			[self applyChatUpdate:obj];
+			[self applyChatUpdate:typed];
 			[[NSNotificationCenter defaultCenter]
 				postNotificationName:TGChatUnreadReactionsDidChangeNotification
-							  object:obj[@"chat_id"]];
+							  object:@(TGChatIdOfChatUpdate(typed))];
 			break;
 		}
 		case TGUpdateGroupMessageAutoDeleteTime: {
-			[self applyChatUpdate:obj];
+			[self applyChatUpdate:typed];
 			[[NSNotificationCenter defaultCenter]
 				postNotificationName:TGChatMessageAutoDeleteTimeDidChangeNotification
-							  object:obj[@"chat_id"]];
+							  object:@(TGChatIdOfChatUpdate(typed))];
 			break;
 		}
 		case TGUpdateGroupOnlineMemberCount: {
@@ -479,19 +479,19 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 		}
 		case TGUpdateGroupPendingJoinRequests: {
 			TDUpdateChatPendingJoinRequests *update = (TDUpdateChatPendingJoinRequests *)typed;
-			[self applyChatUpdate:obj];
+			[self applyChatUpdate:typed];
 			[TGChatPendingJoinRequestsDidChange postObject:@(update.chatId) chatId:update.chatId pendingJoinRequests:update.pendingJoinRequests];
 			break;
 		}
 		case TGUpdateGroupBlockList:
-			[self applyChatUpdate:obj];
+			[self applyChatUpdate:typed];
 			[self handleUpdateChatBlockList:obj];
 			break;
 		case TGUpdateGroupChatBackground:
-			[self applyChatUpdate:obj];
+			[self applyChatUpdate:typed];
 			[[NSNotificationCenter defaultCenter]
 				postNotificationName:TGChatBackgroundDidChangeNotification
-							  object:obj[@"chat_id"]];
+							  object:@(TGChatIdOfChatUpdate(typed))];
 			break;
 		case TGUpdateGroupDefaultBackground: {
 			BOOL forDarkTheme = [obj[@"for_dark_theme"] boolValue];
@@ -506,13 +506,13 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupChatTheme:
-			[self applyChatUpdate:obj];
+			[self applyChatUpdate:typed];
 			[[NSNotificationCenter defaultCenter]
 				postNotificationName:TGChatThemeDidChangeNotification
-							  object:obj[@"chat_id"]];
+							  object:@(TGChatIdOfChatUpdate(typed))];
 			break;
 		case TGUpdateGroupChatMessageSender: {
-			[self applyChatUpdate:obj];
+			[self applyChatUpdate:typed];
 			NSNumber *senderChatId = obj[@"chat_id"];
 			int64_t senderId = 0;
 			BOOL isChat = NO;
@@ -522,10 +522,10 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupChatHasScheduledMessages:
-			[self applyChatUpdate:obj];
+			[self applyChatUpdate:typed];
 			[[NSNotificationCenter defaultCenter]
 				postNotificationName:TGChatHasScheduledMessagesDidChangeNotification
-							  object:obj[@"chat_id"]];
+							  object:@(TGChatIdOfChatUpdate(typed))];
 			break;
 		case TGUpdateGroupInstalledStickerSets: {
 			NSString *stickerType = obj[@"sticker_type"][@"@type"];
@@ -611,12 +611,12 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupChatPermissions: {
-			NSNumber *permsChatId = obj[@"chat_id"];
-			[self applyChatUpdate:obj];
+			int64_t permsChatId = TGChatIdOfChatUpdate(typed);
+			[self applyChatUpdate:typed];
 			if (permsChatId)
 				[[NSNotificationCenter defaultCenter]
 					postNotificationName:TGChatPermissionsDidChangeNotification
-								  object:permsChatId];
+								  object:@(permsChatId)];
 			break;
 		}
 		case TGUpdateGroupBasicGroup:
@@ -651,7 +651,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 		}
 		case TGUpdateGroupChatActionBar: {
 			TDUpdateChatActionBar *update = (TDUpdateChatActionBar *)typed;
-			[self applyChatUpdate:obj];
+			[self applyChatUpdate:typed];
 			[TGChatActionBarDidChange postObject:@(update.chatId) chatId:update.chatId actionBar:TGChatActionBarInfo(obj[@"action_bar"])];
 			break;
 		}
@@ -763,9 +763,10 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			[self handleUpdateOption:obj];
 			break;
 		case TGUpdateGroupChatHasProtectedContent: {
-			int64_t protectedChatId = [obj[@"chat_id"] longLongValue];
-			BOOL nowProtected = [obj[@"has_protected_content"] boolValue];
-			[self applyChatUpdate:obj];
+			TDUpdateChatHasProtectedContent *update = (TDUpdateChatHasProtectedContent *)typed;
+				int64_t protectedChatId = update.chatId;
+			BOOL nowProtected = update.hasProtectedContent;
+			[self applyChatUpdate:typed];
 			[TGChatProtectedContentDidChange postObject:self chatId:protectedChatId hasProtectedContent:nowProtected];
 			break;
 		}

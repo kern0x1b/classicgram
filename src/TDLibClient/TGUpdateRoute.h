@@ -83,3 +83,4 @@ typedef NS_ENUM(NSInteger, TGUpdateGroup) {
 };
 
 TGUpdateGroup TGUpdateGroupForKind(TDUpdateKind kind);
+int64_t TGChatIdOfChatUpdate(TDUpdate *update);

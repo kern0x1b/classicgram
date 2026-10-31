@@ -1,4 +1,68 @@
 #import "TGUpdateRoute.h"
+#import "TDLib.h"
+#import "TGDecodeFault.h"
+
+int64_t TGChatIdOfChatUpdate(TDUpdate *update) {
+	switch (update.kind) {
+		case TDUpdateKindUpdateChatActionBar:
+			return ((TDUpdateChatActionBar *)update).chatId;
+		case TDUpdateKindUpdateChatBackground:
+			return ((TDUpdateChatBackground *)update).chatId;
+		case TDUpdateKindUpdateChatBlockList:
+			return ((TDUpdateChatBlockList *)update).chatId;
+		case TDUpdateKindUpdateChatDraftMessage:
+			return ((TDUpdateChatDraftMessage *)update).chatId;
+		case TDUpdateKindUpdateChatEmojiStatus:
+			return ((TDUpdateChatEmojiStatus *)update).chatId;
+		case TDUpdateKindUpdateChatHasProtectedContent:
+			return ((TDUpdateChatHasProtectedContent *)update).chatId;
+		case TDUpdateKindUpdateChatHasScheduledMessages:
+			return ((TDUpdateChatHasScheduledMessages *)update).chatId;
+		case TDUpdateKindUpdateChatIsMarkedAsUnread:
+			return ((TDUpdateChatIsMarkedAsUnread *)update).chatId;
+		case TDUpdateKindUpdateChatIsTranslatable:
+			return ((TDUpdateChatIsTranslatable *)update).chatId;
+		case TDUpdateKindUpdateChatLastMessage:
+			return ((TDUpdateChatLastMessage *)update).chatId;
+		case TDUpdateKindUpdateChatMessageAutoDeleteTime:
+			return ((TDUpdateChatMessageAutoDeleteTime *)update).chatId;
+		case TDUpdateKindUpdateChatMessageSender:
+			return ((TDUpdateChatMessageSender *)update).chatId;
+		case TDUpdateKindUpdateChatNotificationSettings:
+			return ((TDUpdateChatNotificationSettings *)update).chatId;
+		case TDUpdateKindUpdateChatPendingJoinRequests:
+			return ((TDUpdateChatPendingJoinRequests *)update).chatId;
+		case TDUpdateKindUpdateChatPermissions:
+			return ((TDUpdateChatPermissions *)update).chatId;
+		case TDUpdateKindUpdateChatPhoto:
+			return ((TDUpdateChatPhoto *)update).chatId;
+		case TDUpdateKindUpdateChatPosition:
+			return ((TDUpdateChatPosition *)update).chatId;
+		case TDUpdateKindUpdateChatReadInbox:
+			return ((TDUpdateChatReadInbox *)update).chatId;
+		case TDUpdateKindUpdateChatReadOutbox:
+			return ((TDUpdateChatReadOutbox *)update).chatId;
+		case TDUpdateKindUpdateChatTheme:
+			return ((TDUpdateChatTheme *)update).chatId;
+		case TDUpdateKindUpdateChatTitle:
+			return ((TDUpdateChatTitle *)update).chatId;
+		case TDUpdateKindUpdateChatUnreadMentionCount:
+			return ((TDUpdateChatUnreadMentionCount *)update).chatId;
+		case TDUpdateKindUpdateChatUnreadReactionCount:
+			return ((TDUpdateChatUnreadReactionCount *)update).chatId;
+		case TDUpdateKindUpdateChatVideoChat:
+			return ((TDUpdateChatVideoChat *)update).chatId;
+		case TDUpdateKindUpdateMessageIsPinned:
+			return ((TDUpdateMessageIsPinned *)update).chatId;
+		case TDUpdateKindUpdateMessageMentionRead:
+			return ((TDUpdateMessageMentionRead *)update).chatId;
+		case TDUpdateKindUpdateMessageUnreadReactions:
+			return ((TDUpdateMessageUnreadReactions *)update).chatId;
+		default:
+			[TGDecodeFault reportTypeName:@"TDUpdate" source:TGDecodeSourceUpdate reason:@"update carries no chat id"];
+			return 0;
+	}
+}
 
 TGUpdateGroup TGUpdateGroupForKind(TDUpdateKind kind) {
 	switch (kind) {

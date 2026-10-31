@@ -3,6 +3,7 @@
 @class TDChat;
 @class TDMessage;
 @class TDSupergroup;
+@class TDUpdate;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -11,7 +12,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (nullable TDChat *)chatForId:(int64_t)chatId;
 - (void)mergeChat:(TDChat *)chat;
 - (void)replaceChatId:(int64_t)chatId with:(TDChat * (^)(TDChat *chat))change;
-- (void)applyChatUpdate:(NSDictionary *)update;
+- (void)applyChatUpdate:(TDUpdate *)typed;
 - (void)storeSupergroup:(TDSupergroup *)group;
 - (nullable TDSupergroup *)supergroupForChat:(TDChat *)chat;
 - (void)mergeForumFlagForChat:(TDChat *)chat;

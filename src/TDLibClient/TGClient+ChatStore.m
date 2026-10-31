@@ -13,6 +13,7 @@
 #import "TGNotificationCatalog.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TGUpdateRoute.h"
 
 static NSArray<TDChatPosition *> *TGChatStoreReplacingPosition(NSArray<TDChatPosition *> *positions,
 	TDChatPosition *position) {
@@ -120,8 +121,8 @@ static void TGChatStorePostChangeNotification(TDUpdateKind kind, int64_t chatId)
 		self.chatsById[@(chatId)] = change(chat);
 }
 
-- (void)applyChatUpdate:(NSDictionary *)update {
-	int64_t chatIdValue = [update[@"chat_id"] longLongValue];
+- (void)applyChatUpdate:(TDUpdate *)typed {
+	int64_t chatIdValue = TGChatIdOfChatUpdate(typed);
 	if (!chatIdValue)
 		return;
 	NSNumber *chatId = @(chatIdValue);
@@ -130,7 +131,6 @@ static void TGChatStorePostChangeNotification(TDUpdateKind kind, int64_t chatId)
 		self.chatsConfirmedByServer = [NSMutableSet set];
 	[self.chatsConfirmedByServer addObject:chatId];
 
-	TDUpdate *typed = [TDUpdate objectWithJSON:update];
 	TDChat *chat = self.chatsById[chatId];
 	if (typed.kind == TDUpdateKindUpdateChatPosition) {
 		TDUpdateChatPosition *u = (TDUpdateChatPosition *)typed;
