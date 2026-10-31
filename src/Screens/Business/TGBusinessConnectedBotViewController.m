@@ -26,12 +26,19 @@
 
 @end
 
+static NSDictionary *TGBusinessBotNoRightFlags(void) {
+	NSMutableDictionary *flags = [NSMutableDictionary dictionary];
+	for (NSString *name in [TDBusinessBotRights flagNames])
+		flags[name] = @NO;
+	return flags;
+}
+
 @implementation TGBusinessConnectedBotViewController
 
 - (instancetype)init {
 	self = [super init];
 	if (self) {
-		_rights = [TDBusinessBotRights objectWithFlags:nil];
+		_rights = [TDBusinessBotRights objectWithFlags:TGBusinessBotNoRightFlags()];
 	}
 	return self;
 }
@@ -76,7 +83,7 @@
 		strongSelf.botUserId = bot.botUserId;
 		strongSelf.botName = strongSelf.botUserId ? [TGUserDisplayNameStore nameForUserId:strongSelf.botUserId] : nil;
 		[strongSelf applyRecipients:bot.recipients];
-		strongSelf.rights = bot.rights ?: [TDBusinessBotRights objectWithFlags:nil];
+		strongSelf.rights = bot.rights ?: [TDBusinessBotRights objectWithFlags:TGBusinessBotNoRightFlags()];
 		[strongSelf refreshScreen];
 	}];
 }

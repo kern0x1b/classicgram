@@ -1,4 +1,6 @@
 #import "TGUserStatusDerivation.h"
+#import "TGDecodeFault.h"
+#import "TDObject+Decode.h"
 #import "TDLib.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -172,7 +174,7 @@ NSArray<NSNumber *> *TGUserStatusMergePickableEmojiIds(NSArray<NSNumber *> *them
 }
 
 NSDictionary *TGUserStatusInfo(NSDictionary *status) {
-	TGUserPresence *presence = [TGUserPresence presenceForStatus:[TDUserStatus objectWithJSON:status]];
+	TGUserPresence *presence = [TGUserPresence presenceForStatus:[TDUserStatus decodeJSON:status source:TGDecodeSourceUpdate]];
 	return @{
 		@"isOnline" : @(presence.isOnline),
 		@"text" : presence.text,

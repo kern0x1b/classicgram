@@ -339,7 +339,7 @@ function header(m, item, is_function)
     end
     if not is_function and is_flag_record(fields) then
         table.insert(lines, "+ (NSArray<NSString *> *)flagNames;")
-        table.insert(lines, "+ (instancetype)objectWithFlags:(nullable NSDictionary *)flags;")
+        table.insert(lines, "+ (instancetype)objectWithFlags:(NSDictionary *)flags;")
         table.insert(lines, "- (NSDictionary<NSString *, NSNumber *> *)flagDictionary;")
         table.insert(lines, "")
     end
@@ -424,13 +424,13 @@ function implementation(m, item, is_function)
         table.insert(lines, "\t];")
         table.insert(lines, "}")
         table.insert(lines, "")
-        table.insert(lines, "+ (instancetype)objectWithFlags:(nullable NSDictionary *)flags {")
+        table.insert(lines, "+ (instancetype)objectWithFlags:(NSDictionary *)flags {")
         table.insert(lines, string.format('\tNSMutableDictionary *json = [NSMutableDictionary dictionaryWithCapacity:%d];', #fields + 1))
         table.insert(lines, string.format('\tjson[@"@type"] = @"%s";', item.name))
-        for _, field in ipairs(fields) do
-            table.insert(lines, string.format('\tjson[@"%s"] = @([flags[@"%s"] boolValue]);', field.json, field.json))
-        end
-        table.insert(lines, "\treturn [self objectWithJSON:json];")
+        table.insert(lines, "\tfor (NSString *name in [self flagNames])")
+        table.insert(lines, "\t\tif (flags[name])")
+        table.insert(lines, "\t\t\tjson[name] = flags[name];")
+        table.insert(lines, "\treturn [self decodeJSON:json source:TGDecodeSourceLocal];")
         table.insert(lines, "}")
         table.insert(lines, "")
         table.insert(lines, "- (NSDictionary<NSString *, NSNumber *> *)flagDictionary {")

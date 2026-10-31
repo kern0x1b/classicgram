@@ -1,4 +1,6 @@
 #import "TGFlattenMessages.h"
+#import "TGDecodeFault.h"
+#import "TDObject+Decode.h"
 #import "TGDisappearingMedia.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -80,10 +82,7 @@ NSDictionary *TGMsgBrief(NSDictionary *m) {
 	if (![m isKindOfClass:NSDictionary.class])
 		return nil;
 
-	NSDictionary *content = [TGFlattenDictOf(m)[@"content"] isKindOfClass:NSDictionary.class]
-		? TGFlattenDictOf(m)[@"content"]
-		: @{};
-	TDMessageContent *typedContent = [TDMessageContent objectWithJSON:content];
+	TDMessageContent *typedContent = [TDMessageContent decodeJSON:TGFlattenDictOf(m)[@"content"] source:TGDecodeSourceUpdate];
 
 	NSString *text = @"";
 	if (TGMessageDisappears(m))
@@ -113,7 +112,7 @@ NSDictionary *TGMsgBrief(NSDictionary *m) {
 		? TGFlattenLongLong(TGFlattenDictOf(sendingState)[@"required_paid_message_star_count"])
 		: 0;
 
-	TDMessage *typedMessage = [TDMessage objectWithJSON:m];
+	TDMessage *typedMessage = [TDMessage decodeJSON:m source:TGDecodeSourceUpdate];
 	return @{
 		@"text" : text,
 		TGMessageModelKey : typedMessage ?: (id)[NSNull null],
@@ -122,7 +121,7 @@ NSDictionary *TGMsgBrief(NSDictionary *m) {
 		@"needAnotherReplyQuote" : @(needAnotherReplyQuote),
 		@"needDropReply" : @(needDropReply),
 		@"requiredPaidMessageStarCount" : @(requiredPaidMessageStarCount),
-		@"sendErrorMessage" : TGSendFailureMessage([TDMessageSendingState objectWithJSON:sendingState], NO) ?: @"",
+		@"sendErrorMessage" : TGSendFailureMessage([TDMessageSendingState decodeJSON:sendingState source:TGDecodeSourceUpdate], NO) ?: @"",
 	};
 }
 
@@ -202,6 +201,8 @@ NSArray *TGFlattenPublicForwards(TDPublicForwards *result) {
 	return out;
 }
 
+static NSDictionary *TGFlattenTypedMessage(NSDictionary *m, TDMessage *message, TGFlattenContext *context);
+
 NSArray *TGFlattenQuickReplyMessages(NSDictionary *result, TGFlattenContext *context) {
 	NSMutableArray *out = [NSMutableArray array];
 	NSArray *messages = result[@"messages"];
@@ -212,10 +213,10 @@ NSArray *TGFlattenQuickReplyMessages(NSDictionary *result, TGFlattenContext *con
 			continue;
 		NSMutableDictionary *asMessage = [m mutableCopy];
 		asMessage[@"@type"] = @"message";
-		NSDictionary *flat = TGFlattenMessage(asMessage, context);
+		NSDictionary *flat = TGFlattenTypedMessage(asMessage, [TDMessage objectWithJSON:asMessage], context);
 		if (!flat)
 			continue;
-		TDQuickReplyMessage *typed = [TDQuickReplyMessage objectWithJSON:m];
+		TDQuickReplyMessage *typed = [TDQuickReplyMessage decodeJSON:m source:TGDecodeSourceUpdate];
 		NSMutableDictionary *entry = [flat mutableCopy];
 		entry[@"canBeEdited"] = @(typed.canBeEdited);
 		[out addObject:entry];
@@ -270,7 +271,10 @@ static TDFile *TGMessageMainFile(TDMessageContent *content) {
 }
 
 NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
-	TDMessage *message = [TDMessage objectWithJSON:m];
+	return TGFlattenTypedMessage(m, [TDMessage decodeJSON:m source:TGDecodeSourceUpdate], context);
+}
+
+static NSDictionary *TGFlattenTypedMessage(NSDictionary *m, TDMessage *message, TGFlattenContext *context) {
 	TDFile *mainFile = TGMessageMainFile(message.content);
 	if (mainFile && context.rememberFileState)
 		context.rememberFileState(mainFile);

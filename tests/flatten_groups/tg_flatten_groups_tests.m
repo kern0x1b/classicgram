@@ -137,7 +137,11 @@ TGTestOutcome TGFlattenGroupsTestAdminRightKeysContainsExpectedKeysInOrder(void)
 TGTestOutcome TGFlattenGroupsTestObjectWithFlagsSetsTypeAndReadsEachKeyAsBool(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDChatPermissions *permissions = [TDChatPermissions objectWithFlags:@{@"can_pin_messages" : @YES, @"can_invite_users" : @NO}];
+	NSMutableDictionary *flags = [NSMutableDictionary dictionary];
+	for (NSString *name in [TDChatPermissions flagNames])
+		flags[name] = @NO;
+	flags[@"can_pin_messages"] = @YES;
+	TDChatPermissions *permissions = [TDChatPermissions objectWithFlags:flags];
 
 	TGTestExpectTrue(&outcome, [[permissions jsonRepresentation][@"@type"] isEqualToString:@"chatPermissions"],
 			"objectWithFlags must stamp the chatPermissions @type discriminator");
@@ -149,13 +153,13 @@ TGTestOutcome TGFlattenGroupsTestObjectWithFlagsSetsTypeAndReadsEachKeyAsBool(vo
 	return outcome;
 }
 
-TGTestOutcome TGFlattenGroupsTestObjectWithFlagsDefaultsMissingKeysToFalse(void) {
+TGTestOutcome TGFlattenGroupsTestObjectWithFlagsRefusesMissingKeys(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TDChatPermissions *permissions = [TDChatPermissions objectWithFlags:@{}];
 
-	TGTestExpectTrue(&outcome, permissions.canChangeInfo == NO,
-			"a flag absent from the dictionary must default to NO rather than crash");
+	TGTestExpectTrue(&outcome, permissions == nil,
+			"a flag absent from the dictionary must be refused as a decode fault, not read as NO");
 
 	return outcome;
 }

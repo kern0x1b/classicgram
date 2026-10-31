@@ -12,7 +12,7 @@ local write_outputs = import("lib.files", {rootdir = lib}).write_outputs
 local CHUNK = 50
 
 local function chunk_text(units, index)
-    local imports, seen = {'#import "TDRuntime.h"', '#import "TDStrictDecode.h"'}, {}
+    local imports, seen = {'#import "TDRuntime.h"', '#import "TDStrictDecode.h"', '#import "TDObject+Decode.h"'}, {}
     local bodies = {}
     for _, unit in ipairs(units) do
         for _, name in ipairs(unit.imports) do

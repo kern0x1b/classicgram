@@ -28,12 +28,12 @@ TGTestOutcome TGComposerStateTestNilPermissionsGiveNoAttachmentFlagsEvenWhenSend
 TGTestOutcome TGComposerStateTestExplicitPermissionsDriveEveryAttachmentFlag(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDChatPermissions *permissions = [TDChatPermissions objectWithFlags:@{
-		@"can_send_photos" : @NO,
-		@"can_send_videos" : @YES,
-		@"can_send_polls" : @NO,
-		@"can_send_other_messages" : @YES,
-	}];
+	NSMutableDictionary *flags = [NSMutableDictionary dictionary];
+	for (NSString *name in [TDChatPermissions flagNames])
+		flags[name] = @NO;
+	flags[@"can_send_videos"] = @YES;
+	flags[@"can_send_other_messages"] = @YES;
+	TDChatPermissions *permissions = [TDChatPermissions objectWithFlags:flags];
 	TGChatComposerState *state = [TGChatComposerState stateWithCanSend:YES isChannel:NO permissions:permissions
 											  slowModeSecondsRemaining:0
 															  isMember:YES

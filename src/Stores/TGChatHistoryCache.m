@@ -36,7 +36,8 @@ static id TGChatHistoryRawWithFileIdsStripped(id raw) {
 	}
 	if (![raw isKindOfClass:NSDictionary.class])
 		return raw;
-	BOOL isFile = [TDFile objectWithJSON:raw] != nil;
+	TDError *probeError = nil;
+	BOOL isFile = [TDFile objectWithJSON:raw error:&probeError] != nil;
 	NSMutableDictionary *out = [NSMutableDictionary dictionary];
 	for (NSString *key in raw) {
 		if (isFile && [key isEqualToString:@"id"])
@@ -53,7 +54,8 @@ static id TGChatHistoryMessageRestored(id message) {
 	for (NSString *key in TGChatHistoryVolatileFileIdKeys())
 		[mutable removeObjectForKey:key];
 	for (NSString *key in message) {
-		TDMessage *typed = [TDMessage objectWithJSON:message[key]];
+		TDError *probeError = nil;
+		TDMessage *typed = [TDMessage objectWithJSON:message[key] error:&probeError];
 		if (typed)
 			mutable[key] = typed;
 	}

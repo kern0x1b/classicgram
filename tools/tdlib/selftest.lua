@@ -169,7 +169,7 @@ function main()
     expect(contains(flag_header, "+ (NSArray<NSString *> *)flagNames;") and contains(flag_header, "- (NSDictionary<NSString *, NSNumber *> *)flagDictionary;"), "a record of only booleans must declare its flag accessors")
     local flag_text = emit.implementation(m, parsed.by_name.flagRecord, false)
     expect(contains(flag_text, '@"can_a",') and contains(flag_text, '@"can_b" : @(_canB),'), "a flag accessor must name each wire field and read its property")
-    expect(contains(flag_text, 'json[@"can_a"] = @([flags[@"can_a"] boolValue]);'), "objectWithFlags must read each wire field as a bool")
+    expect(contains(flag_text, "\t\t\tjson[name] = flags[name];") and contains(flag_text, "return [self decodeJSON:json source:TGDecodeSourceLocal];"), "objectWithFlags must decode its dictionary strictly, so a missing flag is a fault")
     expect(not contains(holder_text, "flagDictionary"), "a record with a non-boolean field must not get flag accessors")
 
     expect(contains(header_text, "- (instancetype)withRadius:(double)radius;"), "every property must declare a copy method that replaces it")
