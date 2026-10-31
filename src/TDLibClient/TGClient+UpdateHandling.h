@@ -8,6 +8,7 @@
 @class TDUpdateConnectionState;
 @class TDUpdateDeleteMessages;
 @class TDUpdateNewMessage;
+@class TDUpdateOption;
 @class TDUpdatePoll;
 @class TDUpdateSupergroup;
 @class TDUpdateSupergroupFullInfo;
@@ -25,7 +26,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)startPendingSweepTimer;
 - (void)handleUpdate:(NSDictionary *)obj;
 - (void)dispatchUpdate:(NSDictionary *)obj typed:(TDUpdate *)typed group:(TGUpdateGroup)group;
-- (void)handleUpdateOption:(NSDictionary *)obj;
+- (void)handleUpdateOption:(TDUpdateOption *)update;
 - (void)handleMeUser:(TDUser *)user;
 - (void)handleUpdateUser:(TDUpdateUser *)update;
 - (void)handleUpdateUserFullInfo:(TDUpdateUserFullInfo *)update;

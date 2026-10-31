@@ -2,6 +2,8 @@
 #import "TGUserStatusDerivation.h"
 
 @class TDChat;
+@class TDUpdateAccentColors;
+@class TDUpdateProfileAccentColors;
 @class TDUser;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -86,9 +88,9 @@ extern NSString *const TGAccentColorCatalogDidChangeNotification;
 
 + (NSArray *)pickableProfileAccentColorIds;
 
-- (void)handleUpdateAccentColors:(NSDictionary *)update;
+- (void)handleUpdateAccentColors:(TDUpdateAccentColors *)update;
 
-- (void)handleUpdateProfileAccentColors:(NSDictionary *)update;
+- (void)handleUpdateProfileAccentColors:(TDUpdateProfileAccentColors *)update;
 
 - (void)setMyAccentColorId:(NSInteger)colorId
 	backgroundCustomEmojiId:(int64_t)customEmojiId

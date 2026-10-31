@@ -3,6 +3,7 @@
 @class TDError;
 @class TDNewChatPrivacySettings;
 @class TDReadDatePrivacySettings;
+@class TDUpdateUnconfirmedSession;
 @class TGBlockedSender;
 @class TGPrivacyRule;
 @class TDConnectedWebsite;
@@ -65,7 +66,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - sessions
 
-- (void)handleUpdateUnconfirmedSession:(NSDictionary *)update;
+- (void)handleUpdateUnconfirmedSession:(TDUpdateUnconfirmedSession *)update;
 
 #pragma mark - connected websites
 

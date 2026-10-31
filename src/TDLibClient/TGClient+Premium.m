@@ -1045,13 +1045,12 @@ static int64_t TGPremiumPrizeStars(TDGiveawayPrize *prize) {
 
 #pragma mark - voice recognition
 
-- (void)handleUpdateSpeechRecognitionTrial:(NSDictionary *)update {
-	NSDictionary *body = TGPremiumDict(update);
+- (void)handleUpdateSpeechRecognitionTrial:(TDUpdateSpeechRecognitionTrial *)update {
 	self.speechRecognitionTrialKnown = YES;
-	self.speechRecognitionTrialMaxMediaDuration = [TGPremiumNumber(body[@"max_media_duration"]) integerValue];
-	self.speechRecognitionTrialWeeklyCount = [TGPremiumNumber(body[@"weekly_count"]) integerValue];
-	self.speechRecognitionTrialLeftCount = [TGPremiumNumber(body[@"left_count"]) integerValue];
-	self.speechRecognitionTrialNextResetDate = [TGPremiumInt64(body[@"next_reset_date"]) longLongValue];
+	self.speechRecognitionTrialMaxMediaDuration = update.maxMediaDuration;
+	self.speechRecognitionTrialWeeklyCount = update.weeklyCount;
+	self.speechRecognitionTrialLeftCount = update.leftCount;
+	self.speechRecognitionTrialNextResetDate = update.nextResetDate;
 	[TGSpeechRecognitionTrialDidChange postObject:nil];
 }
 

@@ -84,8 +84,7 @@ static NSString *TGScopeNameOf(TDNotificationSettingsScope *scope) {
 	}
 }
 
-- (void)applyScopeNotificationSettingsUpdate:(NSDictionary *)update {
-	TDUpdateScopeNotificationSettings *typed = [TDUpdateScopeNotificationSettings objectWithJSON:update];
+- (void)applyScopeNotificationSettingsUpdate:(TDUpdateScopeNotificationSettings *)typed {
 	[self storeScopeDefaultMuteFor:@(typed.notificationSettings.muteFor) forScope:TGScopeNameOf(typed.scope)];
 }
 

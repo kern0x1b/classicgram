@@ -294,8 +294,7 @@ static NSData *TGPrivacyOptionData(NSString *encoded) {
 
 #pragma mark - sessions
 
-- (void)handleUpdateUnconfirmedSession:(NSDictionary *)update {
-	TDUpdateUnconfirmedSession *typed = [TDUpdateUnconfirmedSession objectWithJSON:update];
+- (void)handleUpdateUnconfirmedSession:(TDUpdateUnconfirmedSession *)typed {
 	[TGUnconfirmedSessionDidChange postObject:nil unconfirmedSessionCount:typed.unconfirmedSessionCount];
 }
 

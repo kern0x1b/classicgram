@@ -2,6 +2,7 @@
 
 @class TDChat;
 @class TDError;
+@class TDUpdateScopeNotificationSettings;
 @class TDUser;
 @class TGPeerBadges;
 
@@ -39,7 +40,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (BOOL)effectiveMutedForChat:(TDChat *)chat;
 - (void)storeScopeDefaultMuteFor:(NSNumber *)muteFor forScope:(NSString *)scope;
 - (void)loadNotificationScopeDefaults;
-- (void)applyScopeNotificationSettingsUpdate:(NSDictionary *)update;
+- (void)applyScopeNotificationSettingsUpdate:(TDUpdateScopeNotificationSettings *)update;
 
 @end
 

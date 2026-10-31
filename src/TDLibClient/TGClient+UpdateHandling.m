@@ -371,7 +371,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		case TGUpdateGroupNotifyingScopeSettings:
 			TGPostNotificationUpdate(obj);
-			[self applyScopeNotificationSettingsUpdate:obj];
+			[self applyScopeNotificationSettingsUpdate:(TDUpdateScopeNotificationSettings *)typed];
 			break;
 		case TGUpdateGroupNotifyingChatState:
 			TGPostNotificationUpdate(obj);
@@ -732,10 +732,10 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			[self handleUpdateEmojiChatThemes:(TDUpdateEmojiChatThemes *)typed];
 			break;
 		case TGUpdateGroupAccentColors:
-			[self handleUpdateAccentColors:obj];
+			[self handleUpdateAccentColors:(TDUpdateAccentColors *)typed];
 			break;
 		case TGUpdateGroupProfileAccentColors:
-			[self handleUpdateProfileAccentColors:obj];
+			[self handleUpdateProfileAccentColors:(TDUpdateProfileAccentColors *)typed];
 			break;
 		case TGUpdateGroupWebBrowserSettings:
 			[self handleUpdateWebBrowserSettings:(TDUpdateWebBrowserSettings *)typed];
@@ -747,16 +747,16 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			[self handleUpdateAgeVerificationParameters:(TDUpdateAgeVerificationParameters *)typed];
 			break;
 		case TGUpdateGroupSpeechRecognitionTrial:
-			[self handleUpdateSpeechRecognitionTrial:obj];
+			[self handleUpdateSpeechRecognitionTrial:(TDUpdateSpeechRecognitionTrial *)typed];
 			break;
 		case TGUpdateGroupUnconfirmedSession:
-			[self handleUpdateUnconfirmedSession:obj];
+			[self handleUpdateUnconfirmedSession:(TDUpdateUnconfirmedSession *)typed];
 			break;
 		case TGUpdateGroupTermsOfService:
 			[self handleUpdateTermsOfService:(TDUpdateTermsOfService *)typed];
 			break;
 		case TGUpdateGroupOption:
-			[self handleUpdateOption:obj];
+			[self handleUpdateOption:(TDUpdateOption *)typed];
 			break;
 		case TGUpdateGroupChatHasProtectedContent: {
 			TDUpdateChatHasProtectedContent *update = (TDUpdateChatHasProtectedContent *)typed;
@@ -790,34 +790,42 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 	}
 }
 
-- (void)handleUpdateOption:(NSDictionary *)obj {
-	if ([obj[@"name"] isEqualToString:@"ignore_sensitive_content_restrictions"]) {
-		NSDictionary *value = [obj[@"value"] isKindOfClass:NSDictionary.class] ? obj[@"value"] : nil;
-		self.ignoresSensitiveContentRestrictions = [value[@"value"] boolValue];
+static BOOL TGOptionBoolValue(TDOptionValue *value) {
+	return value.kind == TDOptionValueKindOptionValueBoolean && ((TDOptionValueBoolean *)value).value;
+}
+
+static NSInteger TGOptionIntegerValue(TDOptionValue *value) {
+	return value.kind == TDOptionValueKindOptionValueInteger ? ((TDOptionValueInteger *)value).value : 0;
+}
+
+- (void)handleUpdateOption:(TDUpdateOption *)update {
+	if ([update.name isEqualToString:@"ignore_sensitive_content_restrictions"]) {
+		TDOptionValue *value = update.value;
+		self.ignoresSensitiveContentRestrictions = TGOptionBoolValue(value);
 		return;
 	}
-	if ([obj[@"name"] isEqualToString:@"can_ignore_sensitive_content_restrictions"]) {
-		NSDictionary *value = [obj[@"value"] isKindOfClass:NSDictionary.class] ? obj[@"value"] : nil;
-		self.canIgnoreSensitiveContentRestrictions = [value[@"value"] boolValue];
+	if ([update.name isEqualToString:@"can_ignore_sensitive_content_restrictions"]) {
+		TDOptionValue *value = update.value;
+		self.canIgnoreSensitiveContentRestrictions = TGOptionBoolValue(value);
 		return;
 	}
-	if ([obj[@"name"] isEqualToString:@"pinned_forum_topic_count_max"]) {
-		NSDictionary *value = [obj[@"value"] isKindOfClass:NSDictionary.class] ? obj[@"value"] : nil;
-		NSInteger max = [value[@"value"] integerValue];
+	if ([update.name isEqualToString:@"pinned_forum_topic_count_max"]) {
+		TDOptionValue *value = update.value;
+		NSInteger max = TGOptionIntegerValue(value);
 		if (max > 0)
 			self.pinnedForumTopicCountMax = max;
 		return;
 	}
-	if ([obj[@"name"] isEqualToString:@"pinned_chat_count_max"]) {
-		NSDictionary *value = [obj[@"value"] isKindOfClass:NSDictionary.class] ? obj[@"value"] : nil;
-		NSInteger max = [value[@"value"] integerValue];
+	if ([update.name isEqualToString:@"pinned_chat_count_max"]) {
+		TDOptionValue *value = update.value;
+		NSInteger max = TGOptionIntegerValue(value);
 		if (max > 0)
 			self.pinnedChatCountMax = max;
 		return;
 	}
-	if ([obj[@"name"] isEqualToString:@"pinned_archived_chat_count_max"]) {
-		NSDictionary *value = [obj[@"value"] isKindOfClass:NSDictionary.class] ? obj[@"value"] : nil;
-		NSInteger max = [value[@"value"] integerValue];
+	if ([update.name isEqualToString:@"pinned_archived_chat_count_max"]) {
+		TDOptionValue *value = update.value;
+		NSInteger max = TGOptionIntegerValue(value);
 		if (max > 0)
 			self.pinnedArchivedChatCountMax = max;
 		return;
