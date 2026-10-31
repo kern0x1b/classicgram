@@ -458,16 +458,13 @@ NSString *TGFormatByteCount(long long bytes) {
 	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
 	__weak typeof(self) weakSelf = self;
 
-	self.hasScheduledMessagesObserverToken = [centre
-		addObserverForName:TGChatHasScheduledMessagesDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf hasScheduledMessagesChanged:note];
-				}];
+	self.hasScheduledMessagesObserverToken = [TGChatHasScheduledMessagesDidChange
+		observeOnMainQueue:^{
+			__strong typeof(weakSelf) strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			[strongSelf hasScheduledMessagesChanged:nil];
+		}];
 
 	self.keyboardWillShowObserverToken = [TGKeyboardWillShow observe:^(TGKeyboardWillShowPayload *payload) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -515,103 +512,67 @@ NSString *TGFormatByteCount(long long bytes) {
 		[strongSelf chatDraftChanged:payload];
 	}];
 
-	self.musicPlayerStateObserverToken = [centre
-		addObserverForName:TGMusicPlayerStateChangedNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf musicPlayerStateChanged];
-				}];
-	self.musicPlayerProgressObserverToken = [centre
-		addObserverForName:TGMusicPlayerProgressNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf musicPlayerProgressed];
-				}];
-	self.audioMetadataObserverToken = [centre
-		addObserverForName:TGAudioMetadataChangedNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf audioTagsArrived:note];
-				}];
+	self.musicPlayerStateObserverToken = [TGMusicPlayerStateChanged observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf musicPlayerStateChanged];
+	}];
+	self.musicPlayerProgressObserverToken = [TGMusicPlayerProgress observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf musicPlayerProgressed];
+	}];
+	self.audioMetadataObserverToken = [TGAudioMetadataChanged observe:^(TGAudioMetadataChangedPayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf audioTagsArrived:payload];
+	}];
 
-	self.interactionInfoObserverToken = [centre
-		addObserverForName:TGMessageInteractionInfoDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf interactionInfoChanged:note];
-				}];
-	self.customReactionEmojiObserverToken = [centre
-		addObserverForName:TGReactionCustomEmojiResolvedNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf customReactionEmojiResolved];
-				}];
-	self.mentionsUpdateObserverToken = [centre
-		addObserverForName:TGChatUnreadMentionsDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf unreadMentionsUpdateReceived:note];
-				}];
-	self.reactionsUpdateObserverToken = [centre
-		addObserverForName:TGChatUnreadReactionsDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf unreadReactionsUpdateReceived:note];
-				}];
-	self.fileStateObserverToken = [centre
-		addObserverForName:TGFileStateDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf fileStateChanged:note];
-				}];
-	self.savedMessagesTagsObserverToken = [centre
-		addObserverForName:TGSavedMessagesTagsDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					if (strongSelf.chatId != [[TGClient shared] savedMessagesChatId])
-						return;
-					int64_t changedTopicId = [note.userInfo[TGSavedMessagesTagsTopicIdKey] longLongValue];
-					if (changedTopicId != 0 && strongSelf.savedTopicId != 0 &&
-						changedTopicId != strongSelf.savedTopicId)
-						return;
-					[strongSelf savedMessagesTagLabelsChanged];
-				}];
+	self.interactionInfoObserverToken = [TGMessageInteractionInfoDidChange observe:^(TGMessageInteractionInfoDidChangePayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf interactionInfoChanged:payload];
+	}];
+	self.customReactionEmojiObserverToken = [TGReactionCustomEmojiResolved observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf customReactionEmojiResolved];
+	}];
+	self.mentionsUpdateObserverToken = [TGChatUnreadMentionsDidChange observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf unreadMentionsUpdateReceived:nil];
+	}];
+	self.reactionsUpdateObserverToken = [TGChatUnreadReactionsDidChange observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf unreadReactionsUpdateReceived:nil];
+	}];
+	self.fileStateObserverToken = [TGFileStateDidChange observe:^(TGFileStateDidChangePayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf fileStateChanged:payload];
+	}];
+	self.savedMessagesTagsObserverToken = [TGSavedMessagesTagsDidChange
+		observe:^(TGSavedMessagesTagsDidChangePayload *payload) {
+			__strong typeof(weakSelf) strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			if (strongSelf.chatId != [[TGClient shared] savedMessagesChatId])
+				return;
+			if (payload.topicId != 0 && strongSelf.savedTopicId != 0 &&
+				payload.topicId != strongSelf.savedTopicId)
+				return;
+			[strongSelf savedMessagesTagLabelsChanged];
+		}];
 	if (self.backButtonView)
 		self.unreadCounterObserverToken = [TGNotificationUpdate
 			observeObject:nil
@@ -671,17 +632,14 @@ NSString *TGFormatByteCount(long long bytes) {
 	if (self.pollObserverToken)
 		return;
 	__weak typeof(self) weakSelf = self;
-	self.pollObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGPollDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
+	self.pollObserverToken = [TGPollDidChange
+		observeOnMainQueue:^(TGPollDidChangePayload *payload) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		NSIndexSet *changed = nil;
 		NSArray *merged = TGMessagesWithUpdatedPoll(strongSelf.messages,
-				note.userInfo[TGPollDataKey], &changed);
+				payload.poll, &changed);
 		if (!changed.count)
 			return;
 		strongSelf.messages = [merged mutableCopy];
@@ -698,22 +656,18 @@ NSString *TGFormatByteCount(long long bytes) {
 	if (self.messageObserverToken)
 		return;
 	__weak typeof(self) weakSelf = self;
-	self.messageObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGMessageDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
+	self.messageObserverToken = [TGMessageDidChange
+		observeOnMainQueue:^(TGMessageDidChangePayload *payload) {
 		TGChatViewController *strongSelf = weakSelf;
-		int64_t chatId = [note.userInfo[TGMessageChatIdKey] longLongValue];
-		if (!strongSelf || chatId != strongSelf.chatId)
+		if (!strongSelf || payload.chatId != strongSelf.chatId)
 			return;
-		TGMessagePresentation *message = [note.userInfo[TGMessageDataKey] isKindOfClass:TGMessagePresentation.class] ? note.userInfo[TGMessageDataKey] : nil;
-		int64_t deletedId = [note.userInfo[TGMessageDeletedIdKey] longLongValue];
+		TGMessagePresentation *message = payload.message;
+		int64_t deletedId = payload.deletedId ? [payload.deletedId longLongValue] : 0;
 
-		if (message.message.schedulingState)
+		if (message && message.message.schedulingState)
 			return;
 
-		if (TGMessageIsChatUpgradeMarker(message))
+		if (message && TGMessageIsChatUpgradeMarker(message))
 			return;
 
 		if (strongSelf.chatSearchBar) {
@@ -846,7 +800,7 @@ NSString *TGFormatByteCount(long long bytes) {
 			[strongSelf setNeedsFetchMissingImages];
 			[strongSelf fetchMissingQuotes];
 			if (newId && follow)
-				[[TGClient shared] markRead:@[ newId ] inChat:chatId];
+				[[TGClient shared] markRead:@[ newId ] inChat:strongSelf.chatId];
 			if (follow && !message.message.isOutgoing) {
 				int64_t effectId = message.effectId;
 				if (effectId) {

@@ -8,9 +8,9 @@ src/Screens/Business/TGBusinessMessageViewController.m 1 0
 src/Screens/Calls/TGCallViewController.m 1 0
 src/Screens/Calls/TGGroupCallViewController.m 1 0
 src/Screens/Chat/TGChatEventsViewController.m 1 0
-src/Screens/Chat/TGChatViewController.m 14 6
-src/Screens/Chat/TGChatViewController+Downloads.m 1 4
-src/Screens/Chat/TGChatViewController+Playback.m 0 2
+src/Screens/Chat/TGChatViewController.m 2 0
+src/Screens/Chat/TGChatViewController+Downloads.m 1 2
+src/Screens/Chat/TGChatViewController+Playback.m 0 0
 src/Screens/Chat/TGChatViewController+Taps.m 1 3
 src/Screens/Chat/TGChatViewController+VoiceVideo.m 1 0
 src/Screens/Chat/TGDirectMessagesViewController.m 1 0

@@ -452,19 +452,19 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 						  withRowAnimation:UITableViewRowAnimationNone];
 }
 
-- (void)fileStateChanged:(NSNotification *)note {
-	NSNumber *fileId = [note.userInfo[TGFileStateFileIdKey] isKindOfClass:NSNumber.class]
-		? note.userInfo[TGFileStateFileIdKey]
-		: nil;
+- (void)fileStateChanged:(id)payload {
+	TGFileStateDidChangePayload *p = payload;
+	int64_t fileId = p.fileId;
 	if (!fileId)
 		return;
-	[self refreshFileStatusForFile:fileId];
+	NSNumber *fileIdNum = @(fileId);
+	[self refreshFileStatusForFile:fileIdNum];
 
 	for (TGMessagePresentation *m in self.messages) {
 		if (![m.kind isEqualToString:@"messageVoiceNote"])
 			continue;
 		NSNumber *docId = [TGMessageMedia mediaOf:m.message].fileId;
-		if (!docId || ![docId isEqualToNumber:fileId])
+		if (!docId || ![docId isEqualToNumber:fileIdNum])
 			continue;
 		NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 		if (messageId)

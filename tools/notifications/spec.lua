@@ -130,7 +130,13 @@ function entries()
             {name = "message", type = "object", class = "TGMessagePresentation", header = "TGMessagePresentation.h", optional = true},
             {name = "deletedId", type = "number", optional = true},
         }},
-        {name = "TGMessageInteractionInfoDidChangeNotification"},
+        {name = "TGMessageInteractionInfoDidChangeNotification", fields = {
+			{name = "chatId", type = "int64"},
+			{name = "messageId", type = "int64"},
+			{name = "chips", type = "array"},
+			{name = "reactions", type = "string"},
+			{name = "views", type = "int64"},
+		}},
         {name = "TGMusicPlayerProgressNotification"},
         {name = "TGMusicPlayerStateChangedNotification"},
         {name = "TGNotificationManagerDidRequestOpenChatNotification", fields = {

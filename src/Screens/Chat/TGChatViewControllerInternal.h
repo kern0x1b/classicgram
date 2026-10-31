@@ -6,6 +6,7 @@
 #import <EventKitUI/EventKitUI.h>
 #import <AVFoundation/AVFoundation.h>
 #import "TGChatViewController.h"
+#import "TGNotificationCatalog.h"
 @class TDBackground;
 @class TDQuickReplyShortcut;
 @class TDUser;
@@ -19,6 +20,7 @@
 @class TGChatReadOutboxDidChangePayload;
 @class TGChatVideoChatDidChangePayload;
 @class TGNotificationUpdatePayload;
+@class TGFileStateDidChangePayload;
 #import "TGMessagePresentation.h"
 #import "TGVoiceRecorder.h"
 #import "TGMusicPlayer.h"
@@ -771,7 +773,7 @@ BOOL TGChatIsPad(void);
 
 - (void)musicPlayerStateChanged;
 - (void)musicPlayerProgressed;
-- (void)audioTagsArrived:(NSNotification *)note;
+- (void)audioTagsArrived:(id)payload;
 - (int64_t)playingMessageId;
 - (CGFloat)playedFraction;
 
@@ -779,7 +781,7 @@ BOOL TGChatIsPad(void);
 
 @interface TGChatViewController (Downloads)
 
-- (void)fileStateChanged:(NSNotification *)note;
+- (void)fileStateChanged:(id)payload;
 - (void)storeImage:(UIImage *)image forFile:(NSNumber *)fileId;
 - (void)beginDownloadHUDForFile:(long long)fileId;
 - (void)endDownloadHUDForFile:(long long)fileId;
@@ -882,7 +884,7 @@ BOOL TGChatIsPad(void);
 - (void)customReactionEmojiResolved;
 - (void)savedMessagesTagLabelsChanged;
 - (BOOL)historyStopsShortOfTheNewest;
-- (void)interactionInfoChanged:(NSNotification *)note;
+- (void)interactionInfoChanged:(id)payload;
 - (void)loadNewestHistoryAndShowIt;
 - (void)resolveOpenAnchor;
 

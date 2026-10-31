@@ -83,18 +83,17 @@
 	return [self playingMessageId] ? [TGMusicPlayer shared].playedFraction : 0;
 }
 
-- (void)audioTagsArrived:(NSNotification *)note {
+- (void)audioTagsArrived:(id)payload {
 	if (!self.isViewLoaded || !self.view.window)
 		return;
-	NSNumber *fileId = [note.userInfo[TGAudioMetadataFileIdKey] isKindOfClass:NSNumber.class]
-		? note.userInfo[TGAudioMetadataFileIdKey]
-		: nil;
+	int64_t fileId = ((TGAudioMetadataChangedPayload *)payload).fileId;
+	NSNumber *fileIdNum = @(fileId);
 	for (TGMessagePresentation *m in self.messages) {
 		NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 		NSNumber *docId = [TGMessageMedia mediaOf:m.message].fileId;
 		if (!messageId || !docId)
 			continue;
-		if (fileId && ![docId isEqualToNumber:fileId])
+		if (fileId && ![docId isEqualToNumber:fileIdNum])
 			continue;
 		[self tg_invalidateLayoutForMessageId:messageId.longLongValue];
 	}
