@@ -30,6 +30,7 @@
       "required": ["title"],
       "props": {
         "title": "text",
+        "titleStyle": "enum:bold17",
         "subtitle": "text",
         "detail": "text",
         "userId": "number",

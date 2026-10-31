@@ -17,7 +17,7 @@ local FLATLIST_PROPS = {data = true, keyExtractor = true}
 local KEY_FORMATS = {text = "%@", int = "%lld", int64 = "%lld"}
 local ROW_PROPS = {
     TextInput = {value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, when = true},
-    Cell = {title = true, subtitle = true, accessory = true, value = true, detail = true, userId = true, chatId = true, onValueChange = true, destructive = true, onPress = true, when = true},
+    Cell = {title = true, subtitle = true, accessory = true, value = true, detail = true, userId = true, chatId = true, titleStyle = true, onValueChange = true, destructive = true, onPress = true, when = true},
     Map = {height = true, latitude = true, longitude = true, onPress = true, when = true},
 }
 local COMPLETION = {label = "completion", type = "void (^)(NSError *error)", name = "completion"}
@@ -291,6 +291,10 @@ local function cell_row(ctx, id, props)
     if not avatar and (props.subtitle or props.userId or props.chatId) then
         fail("subtitle, userId and chatId are for an avatar Cell")
     end
+    local checkmark = props.accessory and props.accessory.kind == "string" and props.accessory.value == "checkmark"
+    if props.titleStyle and not checkmark then
+        fail("titleStyle is for a checkmark Cell")
+    end
     local title = text_value(required(props, "title", "Cell"), ctx, "Cell title")
     if props.accessory and props.accessory.kind == "string" and props.accessory.value == "switch" then
         local value = required(props, "value", "Cell")
@@ -316,10 +320,14 @@ local function cell_row(ctx, id, props)
         end
         fail("an avatar Cell takes exactly one of userId and chatId")
     end
-    if props.accessory and props.accessory.kind == "string" and props.accessory.value == "checkmark" then
+    if checkmark then
         local checked = expression(required(props, "value", "Cell"), ctx)
         local action = event_block(required(props, "onPress", "Cell"), ctx)
-        return chain("[UGTableRow actionRowWithIdentifier:" .. id .. " title:" .. title .. " enabled:YES action:" .. action .. "]", "checkedWhen:" .. checked)
+        local row = "[UGTableRow actionRowWithIdentifier:" .. id .. " title:" .. title .. " enabled:YES action:" .. action .. "]"
+        if props.titleStyle then
+            row = chain(row, "styledWithTitleStyle:UGTableTextStyleBold17 detailStyle:UGTableTextStyleSystem detailLines:1 disclosed:NO")
+        end
+        return chain(row, "checkedWhen:" .. checked)
     end
     fail("this Cell form is not in this slice of the emitter")
 end

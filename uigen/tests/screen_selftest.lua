@@ -255,6 +255,24 @@ expect_has(similar_files["UGSimilarBotsController.m"], "section1.loadingFooter =
 expect(not has(similar_files["UGSimilarBotsController.m"], "- (void)save {"), "a screen without a save emits no save")
 expect(not has(similar_files["UGSimilarBotsBridge.h"], "BOOL selected;"), "an item without a selected read has no selected property")
 
+local styled_report, styled_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} accessory="checkmark" value={item.selected} titleStyle="bold17" onPress={{select: true}} />'))
+expect(#styled_report.errors == 0, "a bold checkmark row passes the checker", table.concat(styled_report.errors, "; "))
+expect_has(styled_emit()["UGBusinessLocationController.m"], "[[UGTableRow actionRowWithIdentifier:[NSString stringWithFormat:@\"section1_%lld\", (long long)item.userId] title:item.title enabled:YES action:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }] styledWithTitleStyle:UGTableTextStyleBold17 detailStyle:UGTableTextStyleSystem detailLines:1 disclosed:NO] checkedWhen:item.selected]];", "a bold title style is set on a checkmark row before it is checked")
+local styled_bad_report, styled_bad_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} accessory="disclosure" titleStyle="bold17" onPress={delegate.tapRow} />'))
+expect(#styled_bad_report.errors == 0 and refused(styled_bad_emit), "a title style on a cell that is not a checkmark is refused by the emitter")
+
+local layout_text = io.readfile(path.join(ROOT, "screens", "settings", "chat_list_layout.tsx"))
+local layout_module = reader.parse_module(layout_text, "chat_list_layout.tsx")
+local layout_report = checker.check_module(layout_module, catalog, "chat_list_layout.tsx")
+expect(#layout_report.errors == 0, "the chat list layout spec passes the checker", table.concat(layout_report.errors, "; "))
+local layout_files = screen.emit_screen(layout_module, layout_report, "ChatListLayout", start_page_options)
+expect_has(layout_files["UGChatListLayoutController.m"], "UGTableSection *section1 = [UGTableSection sectionWithIdentifier:@\"section1\" header:nil footer:UGStr_ChatSettings_ChatListLayoutFooter()];", "the chat list layout footer is localized")
+expect_has(layout_files["UGChatListLayoutController.m"], "styledWithTitleStyle:UGTableTextStyleBold17 detailStyle:UGTableTextStyleSystem detailLines:1 disclosed:NO] checkedWhen:item.selected]];", "a chat list layout row is bold and checked by its item")
+expect_has(layout_files["UGChatListLayoutController.m"], "[weakSelf.bridge selectItem:item]; [weakSelf refreshScreen];", "a chat list layout row selects its item")
+expect_has(layout_files["UGChatListLayoutBridge.h"], "- (void)selectItem:(id<UGChatListLayoutItem>)item;", "the chat list layout bridge takes the selected item")
+expect_has(layout_files["UGChatListLayoutBridge.h"], "@property (nonatomic, readonly, assign) BOOL selected;", "every chat list layout item has a selected state")
+expect(not has(layout_files["UGChatListLayoutBridge.h"], "- (void)save"), "the chat list layout has no save")
+
 io.write(string.format("screen self-test: %d checks, %d failures\n", checks, failures))
 if failures > 0 then
     raise("screen self-test failed")

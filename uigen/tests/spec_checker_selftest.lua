@@ -116,6 +116,7 @@ local refusals = {
     {"select outside a list", BASE, '<Cell title="x" onPress={{select: true}} />', "select is only in a FlatList row"},
     {"pick outside a list", BASE, '<Cell title="x" onPress={{pick: true}} />', "pick is only in a FlatList row"},
     {"pick that is false", BASE, '<Cell title="x" onPress={{pick: false}} />', "pick takes true"},
+    {"title style that is not bold17", BASE, '<Cell title="x" accessory="checkmark" value={dto.on} titleStyle="italic" onPress={delegate.p} />', "expects one of bold17"},
     {"element inside Text", BASE, '<Text><Cell title="x" /></Text>', "<Text> takes text and bindings, not elements"},
     {"text inside Section", BASE, '<Section>hello</Section>', "text and values are only allowed inside <Text>"},
     {"list prop given text", BASE, '<FlatList data={dto.t}><Cell title="x" /></FlatList>', "dto.t is text, expected a list"},
