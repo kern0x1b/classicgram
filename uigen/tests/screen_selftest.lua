@@ -1,0 +1,149 @@
+local ROOT = path.absolute(path.join(os.scriptdir(), "..", ".."))
+local reader = import("spec.reader", {rootdir = path.join(ROOT, "uigen")})
+local checker = import("spec.checker", {rootdir = path.join(ROOT, "uigen")})
+local screen = import("generator.screen", {rootdir = path.join(ROOT, "uigen")})
+
+local checks, failures = 0, 0
+
+local function expect(condition, label, detail)
+    checks = checks + 1
+    if not condition then
+        failures = failures + 1
+        io.write("FAIL " .. label .. (detail and (": " .. detail) or "") .. "\n")
+    end
+end
+
+local function has(text, piece)
+    return text:find(piece, 1, true) ~= nil
+end
+
+local function expect_has(text, piece, label)
+    expect(has(text, piece), label, piece)
+end
+
+local function replace(source, old, new)
+    local first, last = source:find(old, 1, true)
+    expect(first ~= nil, "the fixture contains " .. old)
+    if not first then
+        return source
+    end
+    return source:sub(1, first - 1) .. new .. source:sub(last + 1)
+end
+
+local function refused(fn)
+    local failure = nil
+    try {
+        function () fn() end,
+        catch { function (errors) failure = errors or "refused" end }
+    }
+    return failure ~= nil
+end
+
+local catalog = checker.load_catalog(path.join(ROOT, "uigen", "schema", "catalog.json"))
+local fixture = path.join(ROOT, "uigen", "tests", "fixtures", "business_location.tsx")
+local source = io.readfile(fixture)
+local options = {fidelity = {settings_grouped_reload = {separator = "system", alignment = "system", link_highlight = "system", appear = "reload", untitled_header = 8, untitled_footer = 1, row_height = 44}}}
+
+local function check_and_emit(text)
+    local module = reader.parse_module(text, "business_location.tsx")
+    local report = checker.check_module(module, catalog, "business_location.tsx")
+    return report, function ()
+        return screen.emit_screen(module, report, "BusinessLocation", options)
+    end
+end
+
+local report, emit = check_and_emit(source)
+expect(#report.errors == 0, "the fixture passes the checker", table.concat(report.errors, "; "))
+local files = emit()
+
+local content_h = files["UGBusinessLocationContent.h"]
+local bridge_h = files["UGBusinessLocationBridge.h"]
+local controller_h = files["UGBusinessLocationController.h"]
+local controller_m = files["UGBusinessLocationController.m"]
+expect(content_h ~= nil and bridge_h ~= nil and controller_h ~= nil and controller_m ~= nil, "the emitter writes the content, bridge and controller files")
+
+expect_has(content_h, "@property (nonatomic, copy) NSString *addressText;", "the content holds the text field")
+expect_has(content_h, "@property (nonatomic, assign) BOOL hasPoint;", "the content holds the bool field")
+expect_has(content_h, "@property (nonatomic, assign) double latitude;", "the content holds the double field")
+expect(not has(content_h, "deleteShown"), "the content leaves out the derived field")
+
+expect_has(bridge_h, "- (UGBusinessLocationContent *)content;", "the bridge returns the content")
+expect_has(bridge_h, "- (void)loadWithCompletion:(void (^)(NSError *error))completion;", "the bridge loads with a completion")
+expect_has(bridge_h, "- (void)saveAddress:(NSString *)addressText latitude:(double)latitude longitude:(double)longitude hasPoint:(BOOL)hasPoint completion:(void (^)(NSError *error))completion;", "the save takes the args in contract order")
+expect_has(bridge_h, "- (BOOL)deleteRowShownWithAddressText:(NSString *)addressText hasPoint:(BOOL)hasPoint;", "the derived value is a bridge getter")
+expect_has(bridge_h, "- (void)setAddressText:(NSString *)value;", "the text delegate takes a string")
+expect_has(bridge_h, "- (void)setPointOff;", "the off delegate takes no payload")
+expect_has(bridge_h, "- (void)clearLocation;", "the destructive delegate takes no payload")
+expect_has(bridge_h, "- (void)pickedLocation:(NSDictionary *)value;", "the navigation result takes a dictionary")
+
+expect_has(controller_h, "@interface UGBusinessLocationController : UGTableScreenController", "the controller is a table screen controller")
+expect_has(controller_h, "- (instancetype)initWithBridge:(id<UGBusinessLocationBridge>)bridge;", "the controller is built on the bridge")
+
+expect_has(controller_m, '#import "AcmeLocationPickerViewController.h"', "the navigation target is imported")
+expect_has(controller_m, "UGTableScreen *screen = [UGTableScreen screenWithTitle:UGStr_Business_Location() copiedText:nil fidelity:UGTableFidelityMake(UGTableSeparatorSystem, UGTableAlignmentSystem, UGTableLinkHighlightSystem, UGTableAppearReload, 8, 1, 44)];", "the screen takes the fidelity preset")
+expect_has(controller_m, "style:UGTableStyleGrouped]", "the table style comes from the screen")
+expect_has(controller_m, "rightBarItem.action = ^{ [weakSelf save]; };", "the right item calls save")
+expect_has(controller_m, "rightBarItem.enabled = [self canSave];", "the right item is enabled by canSave")
+expect_has(controller_m, "BOOL deleteShown = [self.bridge deleteRowShownWithAddressText:content.addressText hasPoint:content.hasPoint];", "the derived value is read from the bridge in the build")
+expect_has(controller_m, '[UGTableRow textRowWithIdentifier:@"section1_row1" title:nil text:content.addressText placeholder:UGStr_BusinessLocationSetup_AddressPlaceholder() numeric:NO secure:NO changed:^(NSString *text) { [weakSelf.bridge setAddressText:text]; }]', "the text row is wired to the bridge")
+expect_has(controller_m, "limitedToLength:96]", "the text row keeps its limit")
+expect_has(controller_m, "fillingRow]", "the text row fills")
+expect_has(controller_m, 'switchRowWithIdentifier:@"section2_row1" title:UGStr_BusinessLocationSetup_SetLocationOnMap() on:content.hasPoint changed:^(BOOL on) { if (on) { [weakSelf openLocationPicker]; } else { [weakSelf.bridge setPointOff]; [weakSelf refreshScreen]; } }]', "the switch opens the picker when on and clears the point when off")
+expect_has(controller_m, 'componentRowWithIdentifier:@"section2_row2" height:160 data:[UGTableLocationMapData dataWithLatitude:content.latitude longitude:content.longitude]] tappedWith:^{ [weakSelf openLocationPicker]; }]', "the map row opens the picker")
+expect_has(controller_m, "if (content.hasPoint) [section2 addRow:", "the map row is shown when there is a point")
+expect_has(controller_m, "if (deleteShown) [screen addSection:section3];", "the delete section is shown when derived")
+expect_has(controller_m, 'destructiveRowWithIdentifier:@"section3_row1" title:UGStr_BusinessLocationSetup_DeleteLocation() enabled:YES action:^{ [weakSelf.bridge clearLocation]; [weakSelf refreshScreen]; }]', "the destructive row clears the location")
+expect_has(controller_m, "- (BOOL)canSave {\n\treturn !self.saving && self.loaded && !self.loadFailed;\n}", "canSave reads the load state and the saving flag")
+
+expect_has(controller_m, "- (void)loadContent {", "the controller loads the content")
+expect_has(controller_m, "[[UGTableKit environment] presentToastText:UGStr_Toast_CouldNotLoadBusinessSettings() inView:strongSelf.navigationController.view];", "a failed load shows its toast")
+expect_has(controller_m, "NSString *trimmedAddressText = [content.addressText stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];", "the save trims the guarded text")
+expect_has(controller_m, "if (!trimmedAddressText.length && content.hasPoint) {", "the guard checks the trimmed text and the flag")
+expect_has(controller_m, "[[UGTableKit environment] presentAlertText:UGStr_BusinessLocationSetup_ErrorAddressEmpty_Text()];", "the guard alert is the alert text")
+expect_has(controller_m, "[self.bridge saveAddress:trimmedAddressText latitude:content.latitude longitude:content.longitude hasPoint:content.hasPoint completion:^(NSError *error) {", "the save passes the trimmed text")
+expect_has(controller_m, "[strongSelf.screen finishRequestWithSuccess:error == nil successPolicy:(UGTableRequestPolicyPop | UGTableRequestPolicyToast) failurePolicy:(UGTableRequestPolicyReload | UGTableRequestPolicyToast) errorText:(error == nil ? UGStr_Toast_BusinessLocationSaved() : UGStr_Toast_CouldNotSaveBusinessLocation())];", "the save result goes through the screen's policies")
+
+expect_has(controller_m, "- (void)openLocationPicker {", "the picker opens from its own method")
+expect_has(controller_m, "AcmeLocationPickerViewController *locationPicker = [[AcmeLocationPickerViewController alloc] initWithHasPoint:content.hasPoint latitude:content.latitude longitude:content.longitude];", "the picker is built from the contract init")
+expect_has(controller_m, "locationPicker.onPicked = ^(double latitude, double longitude) {", "the picker result block takes the declared args")
+expect_has(controller_m, '[weakSelf.bridge pickedLocation:@{@"latitude": @(latitude), @"longitude": @(longitude)}];', "the picker result goes to the bridge")
+expect_has(controller_m, "[self.navigationController pushViewController:locationPicker animated:YES];", "the picker is pushed")
+
+for name, text in pairs(files) do
+    expect(not has(text, "//") and not has(text, "/*"), "the generated " .. name .. " has no comments")
+end
+
+local function variant(old, new)
+    local text = replace(source, old, new)
+    local variant_report, variant_emit = check_and_emit(text)
+    return variant_report, variant_emit
+end
+
+local _, style_emit = variant("maxLength={96} fill />", "maxLength={96} fill style={styles.field} />")
+expect(refused(style_emit), "a style attribute is refused by the emitter")
+
+local _, fidelity_emit = variant('fidelity="settings_grouped_reload"', "")
+expect(refused(fidelity_emit), "a screen without fidelity is refused")
+
+local _, preset_emit = variant('fidelity="settings_grouped_reload"', 'fidelity="no_such_preset"')
+expect(refused(preset_emit), "an unknown fidelity preset is refused")
+
+local _, table_emit = variant('tableStyle="grouped" ', "")
+expect(refused(table_emit), "a screen without tableStyle is refused")
+
+local missing_report = variant('to: "LocationPicker", params: {hasPoint: dto.hasPoint, latitude: dto.latitude, longitude: dto.longitude}, onResult: delegate.pickedLocation}, off', 'to: "Missing", params: {hasPoint: dto.hasPoint, latitude: dto.latitude, longitude: dto.longitude}, onResult: delegate.pickedLocation}, off')
+expect(#missing_report.errors > 0, "an undeclared navigate target is a checker error")
+
+local success_report, success_emit = variant('success: {pop: true, toast: {key: "Toast.BusinessLocationSaved"}}', 'success: "toast"')
+expect(#success_report.errors == 0 and refused(success_emit), "a save success that is not pop is refused by the emitter")
+
+local failure_report, failure_emit = variant('failure: {toast: {key: "Toast.CouldNotSaveBusinessLocation"}}', 'failure: "none"')
+expect(#failure_report.errors == 0 and refused(failure_emit), "a save failure without a toast is refused by the emitter")
+
+local image_report, image_emit = variant('<Section footer={{key: "BusinessLocationSetup.Text"}}>', '<Section footer={{key: "BusinessLocationSetup.Text"}}><Image source="x" />')
+expect(#image_report.errors == 0 and refused(image_emit), "an element outside the table rows is refused by the emitter")
+
+io.write(string.format("screen self-test: %d checks, %d failures\n", checks, failures))
+if failures > 0 then
+    raise("screen self-test failed")
+end

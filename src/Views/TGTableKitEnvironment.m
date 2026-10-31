@@ -8,6 +8,7 @@
 #import "TGIcons.h"
 #import "TGListBackground.h"
 #import "TGLocalization.h"
+#import "TGSnackbar.h"
 #import "TGStrings.h"
 #import "TGTableAvatarLoader.h"
 #import "TGTableRichFooterView.h"
@@ -174,6 +175,15 @@ static TGActionButtonKind TGActionButtonKindForTable(TGTableButtonKind kind) {
 
 - (void)presentErrorText:(NSString *)text {
 	TGPrivacyComplain(text);
+}
+
+- (void)presentAlertText:(NSString *)text {
+	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:nil message:text delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil];
+	[alert show];
+}
+
+- (void)presentToastText:(NSString *)text inView:(UIView *)view {
+	[TGSnackbar showInView:view text:text seconds:2 onCommit:nil];
 }
 
 - (void)presentConfirmWithTitle:(NSString *)title message:(NSString *)message button:(NSString *)button perform:(void (^)(void))perform {

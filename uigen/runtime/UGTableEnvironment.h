@@ -52,6 +52,8 @@ typedef NS_ENUM(NSInteger, UGTableButtonKind) {
 - (NSString *)localizedHoursAgo:(NSInteger)hours;
 
 - (void)presentErrorText:(NSString *)text;
+- (void)presentAlertText:(NSString *)text;
+- (void)presentToastText:(NSString *)text inView:(UIView *)view;
 - (void)presentConfirmWithTitle:(NSString *)title message:(NSString *)message button:(NSString *)button perform:(void (^)(void))perform;
 - (void)presentPromptWithTitle:(NSString *)title message:(NSString *)message placeholder:(NSString *)placeholder keyboard:(UGTableKeyboard)keyboard initial:(NSString *)initial button:(NSString *)button perform:(void (^)(NSString *value))perform;
 - (id)presentChoiceWithTitle:(NSString *)title titles:(NSArray *)titles target:(id)target fromRect:(CGRect)rect inView:(UIView *)view selected:(void (^)(NSInteger index))selected;

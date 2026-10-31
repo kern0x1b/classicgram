@@ -1,10 +1,12 @@
 local reader = import("reader", {rootdir = os.scriptdir()})
 local styles = import("styles", {rootdir = os.scriptdir()})
 local sorted_keys = reader.sorted_keys
+local plain = reader.plain
 
 local CONTENT_TYPES = {text = true, bool = true, int = true, int64 = true, double = true}
 local NUMERIC = {int = true, int64 = true, double = true}
-local CONTRACT_KEYS = {content = true, item = true, load = true, save = true, derived = true, choices = true}
+local CONTRACT_KEYS = {content = true, item = true, load = true, save = true, derived = true, choices = true, targets = true}
+local TARGET_KEYS = {class = true, init = true, params = true, result = true}
 local PENDING_KEYS = {input = true, select = true, observe = true, navigate = true}
 local LOAD_KEYS = {bridge = true, failed = true}
 local SAVE_KEYS = {bridge = true, args = true, guard = true, success = true, failure = true}
@@ -229,6 +231,23 @@ function check_contract(node, report)
             contract.actions[choice.key] = true
         end
     end
+    contract.targets = {}
+    if map.targets then
+        local targets = object_of(map.targets, report)
+        for _, target in ipairs(targets and targets.entries or {}) do
+            local fields = object_of(target, report)
+            if fields then
+                check_keys(fields, TARGET_KEYS, report, "target " .. target.key)
+                local value = plain(fields)
+                if type(value.class) ~= "string" or type(value.init) ~= "table" or type(value.params) ~= "table" or type(value.result) ~= "table" then
+                    complain(report, target, "target " .. target.key .. " needs class, init, params and result")
+                elseif #value.init ~= #value.params then
+                    complain(report, target, "target " .. target.key .. " has " .. #value.init .. " init keywords and " .. #value.params .. " params")
+                end
+                contract.targets[target.key] = value
+            end
+        end
+    end
     return contract
 end
 
@@ -347,6 +366,10 @@ function check_event_object(value, ctx)
         if not fields.to or fields.to.value.kind ~= "string" then
             complain(report, entry, "navigate needs to: the screen name")
         end
+        local target = fields.to and fields.to.value.kind == "string" and ctx.contract.targets[fields.to.value.value]
+        if fields.to and fields.to.value.kind == "string" and not target then
+            complain(report, fields.to.value, "navigate to '" .. fields.to.value.value .. "' is not a declared target")
+        end
         for _, field in ipairs(entry.value.entries) do
             if field.key == "onResult" then
                 local kind, name = nil, nil
@@ -364,9 +387,37 @@ function check_event_object(value, ctx)
         end
         if fields.params then
             check_any(fields.params.value, ctx, "params")
+            if fields.params.value.kind ~= "object" then
+                complain(report, fields.params, "params takes an object of the target's params")
+            elseif target then
+                local given = {}
+                for _, param in ipairs(fields.params.value.entries) do
+                    given[param.key] = true
+                end
+                for _, name in ipairs(target.params) do
+                    if not given[name] then
+                        complain(report, fields.params, "navigate to '" .. fields.to.value.value .. "' needs param " .. name)
+                    end
+                end
+                if #fields.params.value.entries ~= #target.params then
+                    complain(report, fields.params, "navigate to '" .. fields.to.value.value .. "' takes " .. #target.params .. " params")
+                end
+            end
         end
     else
         check_any(entry.value, ctx, "alert")
+    end
+end
+
+function check_off(entry, ctx)
+    local kind, name = nil, nil
+    if entry.value.kind == "path" then
+        kind, name = resolve(entry.value, ctx)
+    end
+    if kind ~= "delegate" then
+        complain(ctx.report, entry, "off names a delegate method")
+    else
+        record_delegate(ctx, name, "none", entry.value)
     end
 end
 
@@ -464,7 +515,15 @@ function check_prop(value, ptype, ctx, at)
                 complain(report, value, "expects an event: delegate.<name>, actions.<name> or an event object")
             end
         elseif value.kind == "object" then
-            check_event_object(value, ctx)
+            local fields = entry_map(value)
+            if not fields.off then
+                check_event_object(value, ctx)
+            elseif payload ~= "bool" or not fields.navigate or #value.entries ~= 2 then
+                complain(report, fields.off, "off goes with navigate on a bool event, as its second key")
+            else
+                check_off(fields.off, ctx)
+                check_event_object({kind = "object", entries = {fields.navigate}}, ctx)
+            end
         else
             complain(report, value, "expects an event: delegate.<name>, actions.<name> or an event object")
         end

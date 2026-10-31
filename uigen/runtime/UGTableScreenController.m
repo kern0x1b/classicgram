@@ -625,6 +625,8 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 		[self refreshScreen];
 	if (policy & UGTableRequestPolicyAlert)
 		[[UGTableKit environment] presentErrorText:errorText];
+	if (policy & UGTableRequestPolicyToast)
+		[[UGTableKit environment] presentToastText:errorText inView:self.navigationController.view];
 	if (policy & UGTableRequestPolicyPop)
 		[self.navigationController popViewControllerAnimated:YES];
 }
