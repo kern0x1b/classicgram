@@ -592,6 +592,7 @@
 - (void)applyLiveSlowModeDelay:(NSInteger)delay {
 	if (self.userId || !self.managementLoaded)
 		return;
+	self.slowModeDelayKnown = YES;
 	self.slowModeDelay = delay;
 	[self rebuildManageRows];
 }
@@ -599,6 +600,7 @@
 - (void)applyLivePendingJoinRequestsCount:(NSInteger)count {
 	if (self.userId || !self.managementLoaded)
 		return;
+	self.pendingJoinRequestsKnown = YES;
 	self.pendingJoinRequests = count;
 	[self rebuildManageRows];
 }

@@ -1,4 +1,5 @@
 #import "TGClient+ChatState.h"
+#import "TGNotificationCatalog.h"
 #import "TGPreferences.h"
 #import "TDLib.h"
 #import "TGChatDerivation.h"
@@ -10,10 +11,10 @@
 #import "TGDatabaseEncryptionKey.h"
 #import "TGLocalization.h"
 
-NSString *const TGAccountsDidChangeNotification = @"TGAccountsDidChange";
-NSString *const TGAccountWillSwitchNotification = @"TGAccountWillSwitch";
-NSString *const TGAccountDidSwitchNotification = @"TGAccountDidSwitch";
-NSString *const TGAccountSignOutFailedNotification = @"TGAccountSignOutFailed";
+NSString *const TGAccountsDidChangeNotification = @"TGAccountsDidChangeNotification";
+NSString *const TGAccountWillSwitchNotification = @"TGAccountWillSwitchNotification";
+NSString *const TGAccountDidSwitchNotification = @"TGAccountDidSwitchNotification";
+NSString *const TGAccountSignOutFailedNotification = @"TGAccountSignOutFailedNotification";
 
 const NSInteger kAccountSlotLimit = 3;
 
@@ -224,9 +225,7 @@ static NSString *const TGAccountRecordsKey = @"TGAccountRecords";
 	}
 
 	[self save];
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGAccountsDidChangeNotification
-					  object:nil];
+	[TGAccountsDidChange postObject:nil];
 }
 
 - (void)noteUnreadCount:(NSInteger)unread {
@@ -253,9 +252,7 @@ static NSString *const TGAccountRecordsKey = @"TGAccountRecords";
 	[self rememberCurrentAccount];
 	[[TGClient shared] saveCachedChats];
 
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGAccountWillSwitchNotification
-					  object:nil];
+	[TGAccountWillSwitch postObject:nil];
 
 	NSLog(@"TGAccountManager: switching from slot %ld to slot %ld",
 		(long)self.currentSlot, (long)slot);
@@ -276,12 +273,8 @@ static NSString *const TGAccountRecordsKey = @"TGAccountRecords";
 		[TGDiskCache setAccountScope:[TGAccountManager scopeForSlot:slot]];
 		[strongSelf save];
 		strongSelf.switching = NO;
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGAccountDidSwitchNotification
-						  object:nil];
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGAccountsDidChangeNotification
-						  object:nil];
+		[TGAccountDidSwitch postObject:nil];
+		[TGAccountsDidChange postObject:nil];
 		[[TGClient shared] resumeFromBackground];
 		if (strongSelf.slotAwaitingSignOut == slot) {
 			NSInteger resumeSlot = strongSelf.slotToResumeAfterSignOut;
@@ -291,9 +284,7 @@ static NSString *const TGAccountRecordsKey = @"TGAccountRecords";
 					return;
 				innerSelf.slotAwaitingSignOut = -1;
 				innerSelf.slotToResumeAfterSignOut = -1;
-				[[NSNotificationCenter defaultCenter]
-					postNotificationName:TGAccountSignOutFailedNotification
-								  object:nil];
+				[TGAccountSignOutFailed postObject:nil];
 				if (resumeSlot >= 0 && resumeSlot != slot)
 					[innerSelf switchToSlot:resumeSlot];
 			}];
@@ -339,9 +330,7 @@ static NSString *const TGAccountRecordsKey = @"TGAccountRecords";
 		return;
 	[self.records removeObjectAtIndex:index];
 	[self save];
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGAccountsDidChangeNotification
-					  object:nil];
+	[TGAccountsDidChange postObject:nil];
 }
 
 - (void)signOutOfSlot:(NSInteger)slot {

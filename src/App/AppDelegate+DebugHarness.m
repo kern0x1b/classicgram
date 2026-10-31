@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGNotificationCatalog.h"
 #import "TGDecodeFault.h"
 #import "TGPreferences.h"
 #import "TGChatDerivation.h"
@@ -874,10 +875,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 			return YES;
 		TDPoll *poll = [[TDPoll alloc] initWithIdentifier:pollId question:nil options:@[] totalVoterCount:(int32_t)total recentVoterIds:@[] canGetVoters:NO canSeeResults:NO isAnonymous:NO allowsMultipleAnswers:NO allowsRevoting:NO membersOnly:NO countryCodes:@[] optionOrder:@[] type:nil openPeriod:0 closeDate:0 isClosed:(parts.count > 2 && [parts[2] isEqualToString:@"closed"]) voteRestrictionReason:nil];
 		dispatch_async(dispatch_get_main_queue(), ^{
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGPollDidChangeNotification
-							  object:[TGClient shared]
-							userInfo:@{TGPollDataKey : poll}];
+			[TGPollDidChange postObject:[TGClient shared] poll:poll];
 			NSLog(@"pollupdate: poll %lld now shows %ld votes", pollId, (long)total);
 		});
 		return YES;

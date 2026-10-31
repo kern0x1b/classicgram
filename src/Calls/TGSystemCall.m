@@ -1,4 +1,5 @@
 #import "TGSystemCall.h"
+#import "TGNotificationCatalog.h"
 
 #import "TGCall.h"
 #import "TGUserDisplayNameStore.h"
@@ -161,9 +162,7 @@ static const char *const TGSystemCallDeclineName = "com.kern0x1b.telegram.call.d
 }
 
 - (void)presentCallScreenIfNeededForCall:(TGCall *)call {
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGCallStateDidChangeNotification
-					  object:call];
+	[TGCallStateDidChange postObject:call];
 }
 
 @end

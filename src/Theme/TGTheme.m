@@ -1,4 +1,5 @@
 #import "TGRowColours.h"
+#import "TGNotificationCatalog.h"
 #import "TGPreferences.h"
 #import "TGGroupedCaption.h"
 #import "TGTheme.h"
@@ -10,7 +11,7 @@
 #import <objc/runtime.h>
 #import "TGThemeGeometry.h"
 
-NSString *const TGThemeChangedNotification = @"TGThemeChanged";
+NSString *const TGThemeChangedNotification = @"TGThemeChangedNotification";
 
 UIImage *TGBoxBlurredImage(UIImage *image) {
 	CGSize size = image.size;
@@ -177,7 +178,7 @@ static const char kTGStyleGenerationKey = 0;
 	[TGMessageFontSize setSize:size];
 	[self noteStyleChanged];
 	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
-	[centre postNotificationName:TGThemeChangedNotification object:nil];
+	[TGThemeChanged postObject:nil];
 }
 
 #pragma mark - wallpaper
@@ -225,7 +226,7 @@ static UIImage *TGThemeScaledWallpaper(UIImage *image) {
 	self.builtinWallpaperName = nil;
 	[self noteStyleChanged];
 	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
-	[centre postNotificationName:TGThemeChangedNotification object:nil];
+	[TGThemeChanged postObject:nil];
 }
 
 - (NSString *)builtinWallpaperName {
@@ -262,7 +263,7 @@ static UIImage *TGThemeScaledWallpaper(UIImage *image) {
 	[self storeWallpaperImage:image];
 	self.builtinWallpaperName = name;
 	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
-	[centre postNotificationName:TGThemeChangedNotification object:nil];
+	[TGThemeChanged postObject:nil];
 	return YES;
 }
 

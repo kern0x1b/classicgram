@@ -1,4 +1,5 @@
 #import "TGClient+Private.h"
+#import "TGNotificationCatalog.h"
 #import "TGClient+Network.h"
 #import "TGClient+TypedAnswer.h"
 #import "TGNetworkDerivation.h"
@@ -24,7 +25,7 @@ static BOOL TGNetHasLastState = NO;
 
 static void TGNetPostProxyListChanged(id client) {
 	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
-	[centre postNotificationName:TGProxyListDidChangeNotification object:client];
+	[TGProxyListDidChange postObject:client];
 }
 
 static TDAnswerCompletion TGNetProxyAcknowledgement(TGClient *client, void (^completion)(TDError *error)) {
@@ -234,15 +235,8 @@ static TDAnswerCompletion TGNetProxyAcknowledgement(TGClient *client, void (^com
 		return;
 	TGNetHasLastState = YES;
 	TGNetLastState = state;
-	NSMutableDictionary *info = [NSMutableDictionary dictionary];
-	[info setObject:[NSNumber numberWithInteger:(NSInteger)state] forKey:TGConnectionStateKey];
 	NSString *title = [self connectionStateTitleForState:state];
-	if (title)
-		[info setObject:title forKey:TGConnectionStateTitleKey];
-	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
-	[centre postNotificationName:TGConnectionStateDidChangeNotification
-						  object:self
-						userInfo:info];
+	[TGConnectionStateDidChange postObject:self state:(int32_t)state title:title];
 }
 
 - (void)beginBroadcastingConnectionState {

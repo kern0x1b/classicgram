@@ -1,4 +1,5 @@
 #import "TGCustomEmojiCache.h"
+#import "TGNotificationCatalog.h"
 #import "TGStickerCatalogService.h"
 #import "TGStickerDerivation.h"
 #import "TGStickerThumbnailCache.h"
@@ -34,9 +35,7 @@ UIImage *TGCustomEmojiCachedImage(long long customEmojiId) {
 }
 
 static void TGCustomEmojiNotifyChanged(void) {
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGCustomEmojiImagesDidChangeNotification
-					  object:nil];
+	[TGCustomEmojiImagesDidChange postObject:nil];
 }
 
 void TGCustomEmojiRequestImage(long long customEmojiId) {

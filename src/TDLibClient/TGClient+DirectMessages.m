@@ -1,4 +1,5 @@
 #import "TGClient+DirectMessages.h"
+#import "TGNotificationCatalog.h"
 #import "TGMessageTopic.h"
 #import "TGMessagesDerivation.h"
 #import "TDLib.h"
@@ -140,9 +141,7 @@ static void TGDMStoreTopic(TDDirectMessagesChatTopic *topic) {
 	if (!topic)
 		return;
 	TGDMStoreTopic(topic);
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGDirectMessagesChatTopicsUpdatedNotification
-					  object:@(topic.chatId)];
+	[TGDirectMessagesChatTopicsUpdated postObject:@(topic.chatId)];
 }
 
 #pragma mark - account switch

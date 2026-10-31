@@ -64,8 +64,4 @@
 	return kNotificationMuteForever;
 }
 
-+ (NSString *)accentColorCatalogDidChangeNotificationName {
-	return TGAccentColorCatalogDidChangeNotification;
-}
-
 @end

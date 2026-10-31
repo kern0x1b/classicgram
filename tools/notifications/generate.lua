@@ -122,13 +122,20 @@ local function entry_model(entry, problems, declared)
     if payload and declared[payload] then
         problems[#problems + 1] = name .. ": class " .. payload .. " already exists in src"
     end
+    local framework = entry.framework
+    if framework ~= nil and (entry.system ~= true or not identifier(framework)) then
+        problems[#problems + 1] = name .. ": framework needs system = true and a framework name such as AVFoundation"
+        return nil
+    end
     return {
         name = name,
         class = class,
         payload = payload,
         system = entry.system == true,
         fields = fields,
-        constant = entry.system and name or (class .. "Name"),
+        framework = framework,
+        resolver = framework and (class .. "Name") or nil,
+        constant = framework and (class .. "Name()") or (entry.system and name or (class .. "Name")),
     }
 end
 
@@ -183,8 +190,6 @@ local function class_methods(model)
         end
         out[#out + 1] = signature("+", "void", parts) .. ";"
         out[#out + 1] = ""
-        out[#out + 1] = signature("+", "void", {{kw = "reportDecodeFault", type = "NSString *", name = "reason"}}) .. ";"
-        out[#out + 1] = ""
     end
     out[#out + 1] = signature("+", "id<NSObject>", {{kw = "observe", type = block, name = "block"}}) .. ";"
     out[#out + 1] = ""
@@ -222,15 +227,17 @@ local function header(models)
 end
 
 local function implementation_imports(models)
-    local headers = {}
+    local headers, lazy = {}, false
     for _, model in ipairs(models) do
+        lazy = lazy or model.framework ~= nil
         for _, field in ipairs(model.fields or {}) do
             if field.object and not FOUNDATION_CLASSES[field.class] and not field.class:match("^NS") then
                 headers[field.header] = true
             end
         end
     end
-    local out = {'#import "TGNotificationCatalog.h"', '#import "TGDecodeFault.h"'}
+    local out = {'#import "TGNotificationCatalog.h"'}
+    if lazy then out[#out + 1] = '#import "TGLazyFramework.h"' end
     for _, name in ipairs(sorted_keys(headers)) do out[#out + 1] = '#import "' .. name .. '"' end
     return out
 end
@@ -336,8 +343,23 @@ local function post_implementation(model)
     return out
 end
 
+local function resolver_implementation(model)
+    return {
+        "static NSString *" .. model.resolver .. "(void) {",
+        "\tstatic NSString *name;",
+        "\tstatic dispatch_once_t once;",
+        "\tdispatch_once(&once, ^{",
+        '\t\tname = TGFrameworkString(@"' .. model.framework .. '", "' .. model.name .. '");',
+        "\t});",
+        "\treturn name;",
+        "}",
+        "",
+    }
+end
+
 local function observer_implementation(model)
     local block = block_type(model)
+    local target = model.constant
     local call = model.payload and {
         "\t\t" .. model.payload .. " *payload = [" .. model.payload .. " catalogPayloadFromInfo:note.userInfo];",
         "\t\tif (payload)",
@@ -357,7 +379,13 @@ local function observer_implementation(model)
         {kw = "queue", type = "NSOperationQueue *", name = "queue"},
         {kw = "block", type = block, name = "block"},
     }) .. " {"
-    out[#out + 1] = "\treturn [[NSNotificationCenter defaultCenter] addObserverForName:" .. model.constant .. " object:object queue:queue usingBlock:^(NSNotification *note) {"
+    if model.resolver then
+        out[#out + 1] = "\tNSString *name = " .. model.constant .. ";"
+        out[#out + 1] = "\tif (!name)"
+        out[#out + 1] = "\t\treturn nil;"
+        target = "name"
+    end
+    out[#out + 1] = "\treturn [[NSNotificationCenter defaultCenter] addObserverForName:" .. target .. " object:object queue:queue usingBlock:^(NSNotification *note) {"
     for _, line in ipairs(call) do out[#out + 1] = line end
     out[#out + 1] = "\t}];"
     out[#out + 1] = "}"
@@ -365,20 +393,10 @@ local function observer_implementation(model)
     return out
 end
 
-local function decode_fault_implementation(model)
-    return {
-        signature("+", "void", {{kw = "reportDecodeFault", type = "NSString *", name = "reason"}}) .. " {",
-        "\t[TGDecodeFault reportTypeName:" .. model.constant .. " source:TGDecodeSourceUpdate reason:reason];",
-        "}",
-        "",
-    }
-end
-
 local function class_implementation(model)
     local out = {"@implementation " .. model.class, ""}
     if not model.system then
         for _, line in ipairs(post_implementation(model)) do out[#out + 1] = line end
-        for _, line in ipairs(decode_fault_implementation(model)) do out[#out + 1] = line end
     end
     for _, line in ipairs(observer_implementation(model)) do out[#out + 1] = line end
     out[#out + 1] = "@end"
@@ -395,6 +413,9 @@ local function implementation(models)
     out[#out + 1] = ""
     for _, model in ipairs(models) do
         if not model.unsupported then
+            if model.resolver then
+                for _, line in ipairs(resolver_implementation(model)) do out[#out + 1] = line end
+            end
             if model.payload then
                 for _, line in ipairs(payload_implementation(model)) do out[#out + 1] = line end
             end

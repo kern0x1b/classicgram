@@ -1,4 +1,5 @@
 #import "TGTabBar.h"
+#import "TGNotificationCatalog.h"
 #import "TGPreferences.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -132,9 +133,7 @@ static const CGFloat kTabBarPadLabelFontSize = 13.0f;
 	if (enabled == [TGTabBar callsTabEnabled])
 		return;
 	[TGPreferences setCallsTabEnabled:enabled];
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGCallsTabVisibilityChangedNotification
-					  object:nil];
+	[TGCallsTabVisibilityChanged postObject:nil];
 }
 
 + (NSArray *)defaultVisibleTabs {

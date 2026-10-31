@@ -1,4 +1,5 @@
 #import "TGClient+ChatState.h"
+#import "TGNotificationCatalog.h"
 #import "TGClient+Private.h"
 #import "TGClient+Account.h"
 #import "TGClient+Notifications.h"
@@ -243,9 +244,7 @@ static NSData *TGPrivacyOptionData(NSString *encoded) {
 		blockList = [[TDBlockListMain alloc] init];
 	[self tdSetMessageSenderBlockListWithSenderId:sender blockList:blockList completion:^(TDOk *ok, TDError *error) {
 		if (!error) {
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGUserBlockedStateDidChangeNotification
-							  object:@(senderId)];
+			[TGUserBlockedStateDidChange postObject:@(senderId)];
 		}
 		if (completion)
 			completion(error);
@@ -297,10 +296,7 @@ static NSData *TGPrivacyOptionData(NSString *encoded) {
 
 - (void)handleUpdateUnconfirmedSession:(NSDictionary *)update {
 	TDUpdateUnconfirmedSession *typed = [TDUpdateUnconfirmedSession objectWithJSON:update];
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGUnconfirmedSessionDidChangeNotification
-					  object:nil
-					userInfo:@{@"unconfirmedSessionCount" : @(typed.unconfirmedSessionCount)}];
+	[TGUnconfirmedSessionDidChange postObject:nil unconfirmedSessionCount:typed.unconfirmedSessionCount];
 }
 
 #pragma mark - connected websites

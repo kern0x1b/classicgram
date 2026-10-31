@@ -23,8 +23,6 @@
 
 + (NSInteger)notificationMuteForever;
 
-+ (NSString *)accentColorCatalogDidChangeNotificationName;
-
 @end
 
 #import "TGSettingsService+Facade.h"

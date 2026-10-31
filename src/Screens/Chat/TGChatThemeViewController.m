@@ -7,6 +7,7 @@
 #import "TGClient+AppSettings.h"
 #import "TDError.h"
 #import "TGTheme.h"
+#import "TGNotificationCatalog.h"
 
 static void TGCTComplain(NSString *message) {
 	UIAlertView *alertAlloc = [UIAlertView alloc];
@@ -20,6 +21,7 @@ static void TGCTComplain(NSString *message) {
 
 @interface TGChatThemeViewController () <TGChatThemeScreenSource> {
 	int64_t _chatId;
+	id _catalogObserverToken;
 }
 
 @property (nonatomic, copy) NSString *peerTitle;
@@ -70,19 +72,19 @@ static void TGCTComplain(NSString *message) {
 - (void)viewDidLoad {
 	[super viewDidLoad];
 	[self buildTitleView];
-	[[NSNotificationCenter defaultCenter] addObserver:self
-											 selector:@selector(catalogChanged:)
-												 name:TGChatAppearanceCatalogDidChangeNotification
-											   object:nil];
+	__weak typeof(self) weakSelf = self;
+	_catalogObserverToken = [TGChatAppearanceCatalogDidChange observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf refreshScreen];
+	}];
 	[self loadCurrentTheme];
 }
 
 - (void)dealloc {
-	[[NSNotificationCenter defaultCenter] removeObserver:self];
-}
-
-- (void)catalogChanged:(NSNotification *)note {
-	[self refreshScreen];
+	if (_catalogObserverToken)
+		[[NSNotificationCenter defaultCenter] removeObserver:_catalogObserverToken];
 }
 
 - (void)loadCurrentTheme {

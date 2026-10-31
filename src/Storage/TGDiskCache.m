@@ -1,4 +1,5 @@
 #import "TGDiskCache.h"
+#import "TGNotificationCatalog.h"
 #include <sys/time.h>
 
 static const unsigned long long TGDiskCacheImageCap = 24ULL * 1024 * 1024;
@@ -196,7 +197,7 @@ static void TGDiskCacheStamp(NSString *path, NSTimeInterval when) {
 		return;
 	gTGDiskCacheAccountScope = next;
 	NSLog(@"TGDiskCache: account scope is now %@", next ?: @"primary");
-	[[NSNotificationCenter defaultCenter] postNotificationName:TGDiskCacheAccountScopeChangedNotification object:nil];
+	[TGDiskCacheAccountScopeChanged postObject:nil];
 }
 
 + (NSString *)databaseDirectory {

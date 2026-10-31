@@ -48,6 +48,7 @@ local host_sources = {
     "../src/Screens/Stickers/TGOwnedSetPageMerge.m",
     "../src/Utilities/TGPlainEmojiText.m",
     "../src/Utilities/TGSingleLinePreview.m",
+    "../src/Utilities/TGLazyFramework.m",
     "../src/TDLibClient/TGInternalLinkUsername.m",
     "../src/TDLibClient/TGBase64.m",
     "../src/TDLibClient/TGResultIsError.m",

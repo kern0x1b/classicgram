@@ -1,4 +1,5 @@
 #import "TGChatDerivation.h"
+#import "TGNotificationCatalog.h"
 #import "TGClient+ChatManagement.h"
 #import "TGNotificationManager.h"
 #import "TGNotificationTone.h"
@@ -603,10 +604,7 @@ static NSString *TGNotificationSoundName(long long soundId) {
 	[self dismissInAppBanner];
 	if (!chatId)
 		return;
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGNotificationManagerDidRequestOpenChatNotification
-					  object:self
-					userInfo:@{TGNotificationManagerChatIdKey : @(chatId)}];
+	[TGNotificationManagerDidRequestOpenChat postObject:self chatId:chatId];
 }
 
 - (BOOL)consumeBudget {

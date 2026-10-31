@@ -1,4 +1,5 @@
 #import "TGClient+ChatManagement.h"
+#import "TGNotificationCatalog.h"
 #import "TGClient+ChatStore.h"
 #import "TGSearchBarPin.h"
 #import "TGFriendlyError.h"
@@ -62,8 +63,7 @@ static void TGMarkFirstLayoutCommit(void) {
 			CFRunLoopRemoveObserver(CFRunLoopGetMain(), observer, kCFRunLoopCommonModes);
 			TGMarkLaunchStage([NSString stringWithFormat:@"first layout commit done: +%.1f ms",
 				(CFAbsoluteTimeGetCurrent() - laidOutAt) * 1000.0]);
-			[[NSNotificationCenter defaultCenter] postNotificationName:TGChatListFirstLayoutCommittedNotification
-																object:nil];
+			[TGChatListFirstLayoutCommitted postObject:nil];
 		});
 	CFRunLoopAddObserver(CFRunLoopGetMain(), committed, kCFRunLoopCommonModes);
 	CFRelease(committed);

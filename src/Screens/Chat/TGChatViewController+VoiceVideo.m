@@ -10,6 +10,7 @@
 #import "TGMessageMedia.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
+#import "TGNotificationCatalog.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGVoiceRecorder.h"
@@ -559,16 +560,12 @@ UIImage *TGRoundNoteMuteBadge(void) {
 						return;
 					[strongSelf videoNoteReachedEnd:note];
 				}];
-	self.videoNoteInterruptionObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGAVString(AVAudioSessionInterruptionNotification)
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf videoNoteAudioSessionInterruptionDidChange:note];
-				}];
+	self.videoNoteInterruptionObserverToken = [TGAVAudioSessionInterruption observeObject:nil queue:nil block:^(TGAVAudioSessionInterruptionPayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf videoNoteAudioSessionInterruptionDidChange:payload];
+	}];
 	self.videoNoteMessageId = m.message.identifier;
 
 	[[TGMusicPlayer shared] attachExternalTrack:[self videoNoteTrackForMessage:m]
@@ -626,19 +623,17 @@ UIImage *TGRoundNoteMuteBadge(void) {
 	layer.beginTime = timeSincePause;
 }
 
-- (void)videoNoteAudioSessionInterruptionDidChange:(NSNotification *)note {
+- (void)videoNoteAudioSessionInterruptionDidChange:(TGAVAudioSessionInterruptionPayload *)payload {
 	if (!self.videoNotePlayer)
 		return;
-	NSNumber *typeValue = note.userInfo[TGAVString(AVAudioSessionInterruptionTypeKey)];
-	if (typeValue.unsignedIntegerValue == AVAudioSessionInterruptionTypeBegan) {
+	if (payload.interruptionType.unsignedIntegerValue == AVAudioSessionInterruptionTypeBegan) {
 		[self.videoNotePlayer pause];
 		[self pauseVideoNoteRing];
 		return;
 	}
-	if (typeValue.unsignedIntegerValue != AVAudioSessionInterruptionTypeEnded)
+	if (payload.interruptionType.unsignedIntegerValue != AVAudioSessionInterruptionTypeEnded)
 		return;
-	NSNumber *optionsValue = note.userInfo[TGAVString(AVAudioSessionInterruptionOptionKey)];
-	if (optionsValue.unsignedIntegerValue & AVAudioSessionInterruptionOptionShouldResume) {
+	if (payload.interruptionOptions.unsignedIntegerValue & AVAudioSessionInterruptionOptionShouldResume) {
 		[self.videoNotePlayer play];
 		self.videoNotePlayer.rate = [TGMusicPlayer shared].voiceRate;
 		[self resumeVideoNoteRing];
