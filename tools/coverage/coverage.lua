@@ -7,7 +7,7 @@ local ROUTER = "TGUpdateRoute.m"
 local ROUTER_IGNORED = "TGUpdateGroupIgnored"
 local ALLOWLIST = "tools/coverage/allowlist.txt"
 local REPORT = "build/coverage/COVERAGE.md"
-local SOURCES = {"src/**.m", "src/**.mm", "src/**.h"}
+local SOURCES = {"src/**.m", "src/**.mm", "src/**.h", "services/**.lua"}
 
 local AREAS = {
     {"stories", {"story", "stories"}},

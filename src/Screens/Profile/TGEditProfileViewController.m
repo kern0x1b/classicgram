@@ -68,7 +68,7 @@ static const NSTimeInterval kUsernameCheckDelay = 0.5;
 			strongSelf.bio = bio;
 		[strongSelf refreshScreen];
 	}];
-	[[TGClient shared] optionNamed:@"bio_length_max" completion:^(TDOptionValue *value, TDError *error) {
+	[[TGClient shared] tdGetOptionWithName:@"bio_length_max" completion:^(TDOptionValue *value, TDError *error) {
 		TGEditProfileViewController *strongSelf = weakSelf;
 		NSNumber *lengthMax = error ? nil : TGNetworkOptionNumber(value);
 		if (!strongSelf || lengthMax.integerValue <= 0)
