@@ -204,35 +204,11 @@ static TDNotificationSettingsScope *TGNotificationSettingsScopeNamed(NSString *s
 
 #pragma mark - exceptions
 
-- (void)exceptionChatIdsForScope:(NSString *)scope
-					compareSound:(BOOL)compareSound
-					  completion:(void (^)(NSArray *chatIds, TDError *error))completion {
-	TDNotificationSettingsScope *typed = nil;
-	if (scope.length) {
-		typed = TGNotificationSettingsScopeNamed(scope);
-		if (!typed) {
-			if (completion)
-				completion(@[], TGNotificationScopeFailure(scope, @"is unknown"));
-			return;
-		}
-	}
-	[self sendFunction:[[TDGetChatNotificationSettingsExceptions alloc] initWithScope:typed compareSound:compareSound]
-		typedCompletion:^(TDChats *chats, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(@[], error);
-				return;
-			}
-			completion(chats.chatIds, nil);
-		}];
-}
-
 - (void)notificationExceptionsForScope:(NSString *)scope
 						  compareSound:(BOOL)compareSound
 							completion:(void (^_Nullable)(NSArray *chats, TDError *_Nullable error))completion {
 	__weak typeof(self) weakSelf = self;
-	[self exceptionChatIdsForScope:scope compareSound:compareSound completion:^(NSArray *chatIds, TDError *error) {
+	void (^done)(NSArray *chatIds, TDError *error) = ^(NSArray *chatIds, TDError *error) {
 		if (error) {
 			if (completion)
 				completion(@[], error);
@@ -274,7 +250,23 @@ static TDNotificationSettingsScope *TGNotificationSettingsScopeNamed(NSString *s
 					   completion(rows, nil);
 				   }];
 		}
-	}];
+	};
+	TDNotificationSettingsScope *typed = nil;
+	if (scope.length) {
+		typed = TGNotificationSettingsScopeNamed(scope);
+		if (!typed) {
+			done(@[], TGNotificationScopeFailure(scope, @"is unknown"));
+			return;
+		}
+	}
+	[self sendFunction:[[TDGetChatNotificationSettingsExceptions alloc] initWithScope:typed compareSound:compareSound]
+		typedCompletion:^(TDChats *chats, TDError *error) {
+			if (error) {
+				done(@[], error);
+				return;
+			}
+			done(chats.chatIds, nil);
+		}];
 }
 
 - (void)resetAllNotificationSettingsWithCompletion:(nullable void (^)(TDError *error))completion {

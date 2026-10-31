@@ -819,43 +819,79 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 			  optionId:(NSString *)optionId
 				  text:(NSString *)text
 			completion:(void (^)(NSDictionary *))completion {
-	[self reportChat:chatId
-		  messageIds:messageIds
-			optionId:optionId
-				text:text
-		  completion:^(NSDictionary *result) {
-			  if (!completion)
-				  return;
-			  if (!result) {
-				  completion(@{@"status" : @"error"});
-				  return;
-			  }
+	void (^report)(NSDictionary *) = ^(NSDictionary *result) {
+		  if (!completion)
+			  return;
+		  if (!result) {
+			  completion(@{@"status" : @"error"});
+			  return;
+		  }
 
-			  NSString *status = [result[@"status"] isKindOfClass:NSString.class]
-				  ? result[@"status"]
-				  : @"";
+		  NSString *status = [result[@"status"] isKindOfClass:NSString.class]
+			  ? result[@"status"]
+			  : @"";
 
-			  if ([status isEqualToString:@"options"]) {
-				  completion(@{@"status" : @"chooseOption",
-					  @"title" : result[@"title"] ?: @"",
-					  @"options" : result[@"options"] ?: @[]});
-				  return;
-			  }
+		  if ([status isEqualToString:@"options"]) {
+			  completion(@{@"status" : @"chooseOption",
+				  @"title" : result[@"title"] ?: @"",
+				  @"options" : result[@"options"] ?: @[]});
+			  return;
+		  }
 
-			  if ([status isEqualToString:@"text"]) {
-				  completion(@{@"status" : @"needText",
-					  @"optionId" : result[@"optionId"] ?: @"",
-					  @"optional" : result[@"optional"] ?: @NO});
-				  return;
-			  }
+		  if ([status isEqualToString:@"text"]) {
+			  completion(@{@"status" : @"needText",
+				  @"optionId" : result[@"optionId"] ?: @"",
+				  @"optional" : result[@"optional"] ?: @NO});
+			  return;
+		  }
 
-			  if ([status isEqualToString:@"messages"]) {
-				  completion(@{@"status" : @"messagesRequired"});
-				  return;
-			  }
+		  if ([status isEqualToString:@"messages"]) {
+			  completion(@{@"status" : @"messagesRequired"});
+			  return;
+		  }
 
-			  completion(@{@"status" : [status isEqualToString:@"ok"] ? @"ok" : @"error"});
-		  }];
+		  completion(@{@"status" : [status isEqualToString:@"ok"] ? @"ok" : @"error"});
+	};
+	NSArray *ids = [messageIds isKindOfClass:[NSArray class]] ? messageIds : [NSArray array];
+	[self tdReportChatWithChatId:chatId
+		optionId:TGBase64Decode(optionId) ?: [NSData data]
+		messageIds:ids
+		text:text ?: @""
+		completion:^(TDReportChatResult *result, TDError *error) {
+			if (error) {
+				report(nil);
+				return;
+			}
+			if ([result isKindOfClass:TDReportChatResultOptionRequired.class]) {
+				NSMutableArray *options = [NSMutableArray array];
+				for (TDReportOption *option in ((TDReportChatResultOptionRequired *)result).options) {
+					[options addObject:@{
+						@"id" : TGBase64Encode(option.identifier),
+						@"text" : option.text ?: @"",
+					}];
+				}
+				report(@{
+					@"status" : @"options",
+					@"title" : ((TDReportChatResultOptionRequired *)result).title ?: @"",
+					@"options" : options,
+				});
+				return;
+			}
+			if ([result isKindOfClass:TDReportChatResultTextRequired.class]) {
+				TDReportChatResultTextRequired *required = (TDReportChatResultTextRequired *)result;
+				report(@{
+					@"status" : @"text",
+					@"optionId" : TGBase64Encode(required.optionId),
+					@"optional" : @(required.isOptional),
+				});
+				return;
+			}
+			if ([result isKindOfClass:TDReportChatResultMessagesRequired.class]) {
+				report(@{@"status" : @"messages"});
+				return;
+			}
+			report(@{@"status" : @"ok"});
+		}];
 }
 
 #pragma mark - quick replies

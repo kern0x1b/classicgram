@@ -15,7 +15,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)applyChatUpdate:(TDUpdate *)typed;
 - (void)storeSupergroup:(TDSupergroup *)group;
 - (nullable TDSupergroup *)supergroupForChat:(TDChat *)chat;
-- (void)mergeForumFlagForChat:(TDChat *)chat;
 - (BOOL)isForumChat:(TDChat *)chat;
 - (BOOL)isAdministeredDirectMessagesChat:(TDChat *)chat;
 - (NSString *)previewTextForChat:(TDChat *)chat;
