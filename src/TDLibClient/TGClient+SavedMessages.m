@@ -6,7 +6,6 @@
 #import "TGClient+Messages.h"
 #import "TGClient+TDSenders.h"
 #import "TGMessageModel.h"
-#import "TGSavedMessagesRoute.h"
 #import "TGStrings.h"
 #import "TGLocalization.h"
 #import "TDLib.h"
@@ -108,58 +107,38 @@ static void TGSavedReportFailure(TDError *error, NSString *operation) {
 		NSLog(@"TGClient: %@ failed: %@", operation, error.message);
 }
 
-@interface TGClient (SavedMessagesSwizzle)
-- (void)handleUpdate:(NSDictionary *)obj;
-- (void)tgsm_handleUpdate:(NSDictionary *)obj;
-@end
-
 @implementation TGClient (SavedMessages)
 
-+ (void)load {
-	Method original = class_getInstanceMethod(self, @selector(handleUpdate:));
-	Method replacement = class_getInstanceMethod(self, @selector(tgsm_handleUpdate:));
-	if (original && replacement)
-		method_exchangeImplementations(original, replacement);
-}
-
-- (void)tgsm_handleUpdate:(NSDictionary *)obj {
-	if ([obj isKindOfClass:NSDictionary.class] && ![obj[@"@extra"] isKindOfClass:NSString.class]) {
-		switch (TGSavedMessagesUpdateForTypeName(obj[@"@type"])) {
-			case TGSavedMessagesUpdateTopic: {
-				TDSavedMessagesTopic *topic = [TDUpdateSavedMessagesTopic objectWithJSON:obj].topic;
-				if (topic) {
-					BOOL isEmptyAndUnpinned = topic.order == 0 && !topic.isPinned;
-					if (isEmptyAndUnpinned)
-						[TGSavedTopics() removeObjectForKey:@(topic.identifier)];
-					else
-						[TGSavedTopics() setObject:topic forKey:@(topic.identifier)];
-					if (TGSavedTopicsChanged)
-						TGSavedTopicsChanged();
-					if (!isEmptyAndUnpinned)
-						TGSavedResolveTopicTitle(topic);
-				}
-				break;
-			}
-			case TGSavedMessagesUpdateTopicCount: {
-				TGSavedTopicCount = [TDUpdateSavedMessagesTopicCount objectWithJSON:obj].topicCount;
-				if (TGSavedTopicsChanged)
-					TGSavedTopicsChanged();
-				break;
-			}
-			case TGSavedMessagesUpdateTags: {
-				TDUpdateSavedMessagesTags *update = [TDUpdateSavedMessagesTags objectWithJSON:obj];
-				TGSavedUpdateTagLabelsCache(update.tags.tags, update.savedMessagesTopicId);
-				[[NSNotificationCenter defaultCenter]
-					postNotificationName:TGSavedMessagesTagsDidChangeNotification
-								  object:self
-								userInfo:@{TGSavedMessagesTagsTopicIdKey : @(update.savedMessagesTopicId)}];
-				break;
-			}
-			case TGSavedMessagesUpdateNone:
-				break;
+- (void)applySavedMessagesUpdate:(TDUpdate *)update {
+	if ([update isKindOfClass:TDUpdateSavedMessagesTopic.class]) {
+		TDSavedMessagesTopic *topic = ((TDUpdateSavedMessagesTopic *)update).topic;
+		if (topic) {
+			BOOL isEmptyAndUnpinned = topic.order == 0 && !topic.isPinned;
+			if (isEmptyAndUnpinned)
+				[TGSavedTopics() removeObjectForKey:@(topic.identifier)];
+			else
+				[TGSavedTopics() setObject:topic forKey:@(topic.identifier)];
+			if (TGSavedTopicsChanged)
+				TGSavedTopicsChanged();
+			if (!isEmptyAndUnpinned)
+				TGSavedResolveTopicTitle(topic);
 		}
+		return;
 	}
-	[self tgsm_handleUpdate:obj];
+	if ([update isKindOfClass:TDUpdateSavedMessagesTopicCount.class]) {
+		TGSavedTopicCount = ((TDUpdateSavedMessagesTopicCount *)update).topicCount;
+		if (TGSavedTopicsChanged)
+			TGSavedTopicsChanged();
+		return;
+	}
+	if ([update isKindOfClass:TDUpdateSavedMessagesTags.class]) {
+		TDUpdateSavedMessagesTags *tags = (TDUpdateSavedMessagesTags *)update;
+		TGSavedUpdateTagLabelsCache(tags.tags.tags, tags.savedMessagesTopicId);
+		[[NSNotificationCenter defaultCenter]
+			postNotificationName:TGSavedMessagesTagsDidChangeNotification
+						  object:self
+						userInfo:@{TGSavedMessagesTagsTopicIdKey : @(tags.savedMessagesTopicId)}];
+	}
 }
 
 #pragma mark - topics list

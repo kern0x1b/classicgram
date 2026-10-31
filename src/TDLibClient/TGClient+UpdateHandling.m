@@ -1,5 +1,8 @@
 #import "TGChatDerivation.h"
 #import "TGNotificationCatalog.h"
+#import "TDObject+Decode.h"
+#import "TGClient+SavedMessages.h"
+#import "TGDecodeFault.h"
 #import "TGPreferences.h"
 #import "TGClient+ChatStore.h"
 #import "TGFloodWaitNotice.h"
@@ -338,7 +341,9 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 
 	TDUpdateKind kind = TDUpdateKindForTypeName(type);
 	if (kind != TDUpdateKindUnknown) {
-		[self dispatchUpdate:obj group:TGUpdateGroupForKind(kind)];
+		TDUpdate *update = [TDUpdate decodeJSON:obj source:TGDecodeSourceUpdate];
+		if (update)
+			[self dispatchUpdate:obj typed:update group:TGUpdateGroupForKind(kind)];
 		return;
 	}
 	Class target = [type isKindOfClass:NSString.class] ? TDClassForTypeName(type) : Nil;
@@ -350,11 +355,13 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 		[self handleMeUser:obj];
 }
 
-- (void)dispatchUpdate:(NSDictionary *)obj group:(TGUpdateGroup)group {
+- (void)dispatchUpdate:(NSDictionary *)obj typed:(TDUpdate *)typed group:(TGUpdateGroup)group {
 	switch (group) {
 		case TGUpdateGroupNone:
 		case TGUpdateGroupIgnored:
+			break;
 		case TGUpdateGroupSavedMessages:
+			[self applySavedMessagesUpdate:typed];
 			break;
 		case TGUpdateGroupNotification:
 			TGPostNotificationUpdate(obj);
@@ -375,7 +382,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 				: nil;
 			if (unread && unmutedUnread) {
 				TGChatListId listId = 0;
-				if (!TGChatListIdFromTD([TDChatList objectWithJSON:obj[@"chat_list"]], &listId))
+				if (!TGChatListIdFromTD(((TDUpdateUnreadMessageCount *)typed).chatList, &listId))
 					break;
 				[[NSNotificationCenter defaultCenter]
 					postNotificationName:TGUnreadMessageCountDidChangeNotification
@@ -389,7 +396,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupServiceNotification: {
-			NSDictionary *alert = TGServiceNotificationAlert([TDUpdateServiceNotification objectWithJSON:obj]);
+			NSDictionary *alert = TGServiceNotificationAlert((TDUpdateServiceNotification *)typed);
 			if (alert)
 				[[NSNotificationCenter defaultCenter]
 					postNotificationName:TGServiceNotificationDidArriveNotification
@@ -398,13 +405,13 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupAuthorizationState:
-			[self handleAuthState:[TDAuthorizationState objectWithJSON:obj[@"authorization_state"]]];
+			[self handleAuthState:((TDUpdateAuthorizationState *)typed).authorizationState];
 			break;
 		case TGUpdateGroupReactionNotificationSettings:
-			[self applyReactionNotificationSettingsUpdate:[TDUpdateReactionNotificationSettings objectWithJSON:obj]];
+			[self applyReactionNotificationSettingsUpdate:(TDUpdateReactionNotificationSettings *)typed];
 			break;
 		case TGUpdateGroupAutosaveSettings:
-			[self applyAutosaveSettingsUpdate:[TDUpdateAutosaveSettings objectWithJSON:obj]];
+			[self applyAutosaveSettingsUpdate:(TDUpdateAutosaveSettings *)typed];
 			break;
 		case TGUpdateGroupUser:
 			[self handleUpdateUser:obj];
@@ -413,7 +420,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			[self handleUpdateUserFullInfo:obj];
 			break;
 		case TGUpdateGroupContactCloseBirthdays:
-			[self handleUpdateContactCloseBirthdays:[TDUpdateContactCloseBirthdays objectWithJSON:obj]];
+			[self handleUpdateContactCloseBirthdays:(TDUpdateContactCloseBirthdays *)typed];
 			break;
 		case TGUpdateGroupNewMessage:
 			[self handleUpdateNewMessage:obj];
@@ -466,23 +473,13 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupOnlineMemberCount: {
-			TDError *decodeError = nil;
-			TDUpdateChatOnlineMemberCount *update = [TDUpdateChatOnlineMemberCount objectWithJSON:obj error:&decodeError];
-			if (!update) {
-				[TGChatOnlineMemberCountDidChange reportDecodeFault:decodeError.message];
-				break;
-			}
+			TDUpdateChatOnlineMemberCount *update = (TDUpdateChatOnlineMemberCount *)typed;
 			[TGChatOnlineMemberCountDidChange postObject:@(update.chatId) chatId:update.chatId onlineMemberCount:update.onlineMemberCount];
 			break;
 		}
 		case TGUpdateGroupPendingJoinRequests: {
-			TDError *decodeError = nil;
-			TDUpdateChatPendingJoinRequests *update = [TDUpdateChatPendingJoinRequests objectWithJSON:obj error:&decodeError];
+			TDUpdateChatPendingJoinRequests *update = (TDUpdateChatPendingJoinRequests *)typed;
 			[self applyChatUpdate:obj];
-			if (!update) {
-				[TGChatPendingJoinRequestsDidChange reportDecodeFault:decodeError.message];
-				break;
-			}
 			[TGChatPendingJoinRequestsDidChange postObject:@(update.chatId) chatId:update.chatId pendingJoinRequests:update.pendingJoinRequests];
 			break;
 		}
@@ -607,12 +604,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupChatMember: {
-			TDError *decodeError = nil;
-			TDUpdateChatMember *update = [TDUpdateChatMember objectWithJSON:obj error:&decodeError];
-			if (!update) {
-				[TGChatMemberDidChange reportDecodeFault:decodeError.message];
-				break;
-			}
+			TDUpdateChatMember *update = (TDUpdateChatMember *)typed;
 			TDMessageSender *member = update.tdNewChatMember.memberId;
 			int64_t affectedUserId = member.kind == TDMessageSenderKindMessageSenderUser ? ((TDMessageSenderUser *)member).userId : 0;
 			[TGChatMemberDidChange postObject:@(update.chatId) chatId:update.chatId userId:affectedUserId];
@@ -658,13 +650,8 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupChatActionBar: {
-			TDError *decodeError = nil;
-			TDUpdateChatActionBar *update = [TDUpdateChatActionBar objectWithJSON:obj error:&decodeError];
+			TDUpdateChatActionBar *update = (TDUpdateChatActionBar *)typed;
 			[self applyChatUpdate:obj];
-			if (!update) {
-				[TGChatActionBarDidChange reportDecodeFault:decodeError.message];
-				break;
-			}
 			[TGChatActionBarDidChange postObject:@(update.chatId) chatId:update.chatId actionBar:TGChatActionBarInfo(obj[@"action_bar"])];
 			break;
 		}
@@ -680,7 +667,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupCall:
-			[[TGCall shared] handleUpdate:[TDUpdateCall objectWithJSON:obj].call];
+			[[TGCall shared] handleUpdate:((TDUpdateCall *)typed).call];
 			break;
 		case TGUpdateGroupGroupCall: {
 			NSDictionary *groupCall = [obj[@"group_call"] isKindOfClass:NSDictionary.class] ? obj[@"group_call"] : nil;
@@ -737,16 +724,16 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupSupergroupFullInfo:
-			[self handleUpdateSupergroupFullInfo:obj];
+			[self handleUpdateSupergroupFullInfo:(TDUpdateSupergroupFullInfo *)typed];
 			break;
 		case TGUpdateGroupUserStatus:
 			[self handleUpdateUserStatus:obj];
 			break;
 		case TGUpdateGroupChatFolders:
-			[self handleUpdateChatFolders:[TDUpdateChatFolders objectWithJSON:obj]];
+			[self handleUpdateChatFolders:(TDUpdateChatFolders *)typed];
 			break;
 		case TGUpdateGroupEmojiChatThemes:
-			[self handleUpdateEmojiChatThemes:[TDUpdateEmojiChatThemes objectWithJSON:obj]];
+			[self handleUpdateEmojiChatThemes:(TDUpdateEmojiChatThemes *)typed];
 			break;
 		case TGUpdateGroupAccentColors:
 			[self handleUpdateAccentColors:obj];
@@ -755,13 +742,13 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			[self handleUpdateProfileAccentColors:obj];
 			break;
 		case TGUpdateGroupWebBrowserSettings:
-			[self handleUpdateWebBrowserSettings:[TDUpdateWebBrowserSettings objectWithJSON:obj]];
+			[self handleUpdateWebBrowserSettings:(TDUpdateWebBrowserSettings *)typed];
 			break;
 		case TGUpdateGroupFreezeState:
-			[self handleUpdateFreezeState:[TDUpdateFreezeState objectWithJSON:obj]];
+			[self handleUpdateFreezeState:(TDUpdateFreezeState *)typed];
 			break;
 		case TGUpdateGroupAgeVerificationParameters:
-			[self handleUpdateAgeVerificationParameters:[TDUpdateAgeVerificationParameters objectWithJSON:obj]];
+			[self handleUpdateAgeVerificationParameters:(TDUpdateAgeVerificationParameters *)typed];
 			break;
 		case TGUpdateGroupSpeechRecognitionTrial:
 			[self handleUpdateSpeechRecognitionTrial:obj];
@@ -770,7 +757,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			[self handleUpdateUnconfirmedSession:obj];
 			break;
 		case TGUpdateGroupTermsOfService:
-			[self handleUpdateTermsOfService:[TDUpdateTermsOfService objectWithJSON:obj]];
+			[self handleUpdateTermsOfService:(TDUpdateTermsOfService *)typed];
 			break;
 		case TGUpdateGroupOption:
 			[self handleUpdateOption:obj];
@@ -783,7 +770,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupUnreadChatCount: {
-			TDUpdateUnreadChatCount *update = [TDUpdateUnreadChatCount objectWithJSON:obj];
+			TDUpdateUnreadChatCount *update = (TDUpdateUnreadChatCount *)typed;
 			TGChatListId listId = 0;
 			if (!TGChatListIdFromTD(update.chatList, &listId))
 				break;
@@ -1266,15 +1253,9 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 	[self storeSupergroup:[TDSupergroupRepository applySupergroup:update toSupergroup:previous]];
 }
 
-- (void)handleUpdateSupergroupFullInfo:(NSDictionary *)obj {
-	TDError *decodeError = nil;
-	TDUpdateSupergroupFullInfo *update = [TDUpdateSupergroupFullInfo objectWithJSON:obj error:&decodeError];
-	if (!update) {
-		[TGChatSlowModeDelayDidChange reportDecodeFault:decodeError.message];
-		return;
-	}
+- (void)handleUpdateSupergroupFullInfo:(TDUpdateSupergroupFullInfo *)update {
 	if (!update.supergroupFullInfo) {
-		[TGChatSlowModeDelayDidChange reportDecodeFault:@"supergroup_full_info is null"];
+		[TGDecodeFault reportTypeName:@"TDUpdateSupergroupFullInfo" source:TGDecodeSourceUpdate reason:@"TDUpdateSupergroupFullInfo.supergroup_full_info is null"];
 		return;
 	}
 	int32_t slowModeDelay = update.supergroupFullInfo.slowModeDelay;
@@ -1346,6 +1327,10 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 }
 
 - (void)handleAuthState:(TDAuthorizationState *)state {
+	if (!state) {
+		[TGDecodeFault reportTypeName:@"TDAuthorizationState" source:TGDecodeSourceUpdate reason:@"updateAuthorizationState has no authorization_state"];
+		return;
+	}
 	NSLog(@"TGClient: auth state %@", NSStringFromClass(state.class));
 
 	TGAuthState s = TGAuthStateUnknown;

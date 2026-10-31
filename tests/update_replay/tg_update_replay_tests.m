@@ -4,6 +4,7 @@
 #import "TGClient+Private.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+ChatStore.h"
+#import "TGClient+UpdateHandling.h"
 #import "TGDecodeFault.h"
 
 static NSArray<NSNumber *> *TGUpdateReplayChatIds(void) {
@@ -348,13 +349,64 @@ static TGTestOutcome TGUpdateReplayMalformedChatUpdatesAreReported(void) {
 	for (id token in tokens)
 		[[NSNotificationCenter defaultCenter] removeObserver:token];
 	TGTestExpectEqualInteger(&outcome, posts, 0, "a malformed chat update posts nothing");
-	NSMutableArray<NSString *> *decodeFaults = [NSMutableArray array];
+	NSDictionary<NSString *, NSString *> *updateTypes = @{
+		@"TGChatActionBarDidChangeNotification" : @"TDUpdateChatActionBar",
+		@"TGChatMemberDidChangeNotification" : @"TDUpdateChatMember",
+		@"TGChatOnlineMemberCountDidChangeNotification" : @"TDUpdateChatOnlineMemberCount",
+		@"TGChatPendingJoinRequestsDidChangeNotification" : @"TDUpdateChatPendingJoinRequests",
+		@"TGChatSlowModeDelayDidChangeNotification" : @"TDUpdateSupergroupFullInfo",
+	};
+	NSMutableArray<NSString *> *reasons = [NSMutableArray array];
 	for (TGDecodeFaultRecord *record in [TGDecodeFault recentFaults])
 		if (record.source == TGDecodeSourceUpdate)
-			[decodeFaults addObject:record.typeName];
-	TGTestExpectEqualInteger(&outcome, [decodeFaults count], names.count, "each malformed chat update is reported once as a decode fault");
-	for (NSString *name in names)
-		TGTestExpectTrue(&outcome, [decodeFaults containsObject:name], "a malformed update is reported under its own notification");
+			[reasons addObject:record.reason];
+	TGTestExpectEqualInteger(&outcome, [reasons count], names.count, "each malformed chat update is reported once as a decode fault");
+	for (NSString *name in names) {
+		NSString *prefix = [updateTypes[name] stringByAppendingString:@"."];
+		BOOL reported = NO;
+		for (NSString *reason in reasons)
+			reported = reported || [reason hasPrefix:prefix];
+		TGTestExpectTrue(&outcome, reported, "a malformed update is reported under its own update type");
+	}
+	return outcome;
+}
+
+static TGTestOutcome TGUpdateReplayMalformedUpdatesAreNotDispatched(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSArray<NSDictionary *> *malformed = @[
+		@{@"@type" : @"updateChatOnlineMemberCount", @"chat_id" : @"1", @"online_member_count" : @2},
+		@{@"@type" : @"updateChatPendingJoinRequests", @"chat_id" : @"1"},
+		@{@"@type" : @"updateChatMember", @"chat_id" : @"1"},
+		@{@"@type" : @"updateChatActionBar", @"chat_id" : @"1"},
+		@{@"@type" : @"updateSupergroupFullInfo", @"supergroup_id" : @"1"},
+	];
+	for (NSDictionary *update in malformed) {
+		[TGDecodeFault clear];
+		__block NSUInteger posts = 0;
+		id token = [[NSNotificationCenter defaultCenter] addObserverForName:nil object:nil queue:nil
+			usingBlock:^(NSNotification *note) {
+				posts++;
+			}];
+		TGClient *client = TGReplayNewClient();
+		[client handleUpdate:update];
+		[[NSNotificationCenter defaultCenter] removeObserver:token];
+		NSArray<TGDecodeFaultRecord *> *faults = [TGDecodeFault recentFaults];
+		TGTestExpectEqualInteger(&outcome, faults.count, 1, "a malformed update is recorded as one decode fault");
+		TGTestExpectTrue(&outcome, faults.count == 1 && faults.firstObject.source == TGDecodeSourceUpdate &&
+			[faults.firstObject.typeName isEqualToString:@"TDUpdate"],
+			"the fault names the update source and the update type");
+		TGTestExpectEqualInteger(&outcome, posts, 0, "a malformed update is not dispatched, so nothing is posted");
+	}
+	[TGDecodeFault clear];
+	__block NSUInteger validPosts = 0;
+	id validToken = [[NSNotificationCenter defaultCenter] addObserverForName:nil object:nil queue:nil
+		usingBlock:^(NSNotification *note) {
+			validPosts++;
+		}];
+	[TGReplayNewClient() handleUpdate:@{@"@type" : @"updateChatOnlineMemberCount", @"chat_id" : @1, @"online_member_count" : @2}];
+	[[NSNotificationCenter defaultCenter] removeObserver:validToken];
+	TGTestExpectEqualInteger(&outcome, [[TGDecodeFault recentFaults] count], 0, "a valid update is not a decode fault");
+	TGTestExpectTrue(&outcome, validPosts > 0, "a valid update is still dispatched");
 	return outcome;
 }
 
@@ -379,6 +431,7 @@ const TGTestCaseEntry TGUpdateReplayCases[] = {
 	{"update_replay_user_replace_keeps_the_carried_raw_json", TGUpdateReplayUserReplaceKeepsTheCarriedRawJSON},
 	{"update_replay_supergroup_replace_keeps_the_carried_raw_json", TGUpdateReplaySupergroupReplaceKeepsTheCarriedRawJSON},
 	{"update_replay_malformed_chat_updates_are_reported", TGUpdateReplayMalformedChatUpdatesAreReported},
+	{"update_replay_malformed_updates_are_not_dispatched", TGUpdateReplayMalformedUpdatesAreNotDispatched},
 };
 
 const size_t TGUpdateReplayCaseCount = sizeof(TGUpdateReplayCases) / sizeof(TGUpdateReplayCases[0]);

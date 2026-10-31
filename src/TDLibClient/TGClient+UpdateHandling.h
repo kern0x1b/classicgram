@@ -2,7 +2,9 @@
 #import "TGUpdateRoute.h"
 
 @class TDAuthorizationState;
+@class TDUpdate;
 @class TDUpdateChatFolders;
+@class TDUpdateSupergroupFullInfo;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -12,7 +14,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)sweepPendingRequests;
 - (void)startPendingSweepTimer;
 - (void)handleUpdate:(NSDictionary *)obj;
-- (void)dispatchUpdate:(NSDictionary *)obj group:(TGUpdateGroup)group;
+- (void)dispatchUpdate:(NSDictionary *)obj typed:(TDUpdate *)typed group:(TGUpdateGroup)group;
 - (void)handleUpdateOption:(NSDictionary *)obj;
 - (void)handleMeUser:(NSDictionary *)obj;
 - (void)handleUpdateUser:(NSDictionary *)obj;
@@ -33,7 +35,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)invalidateAllChatActionTimers;
 - (void)expireChatActionTimer:(NSTimer *)timer;
 - (void)handleUpdateSupergroup:(NSDictionary *)obj;
-- (void)handleUpdateSupergroupFullInfo:(NSDictionary *)obj;
+- (void)handleUpdateSupergroupFullInfo:(TDUpdateSupergroupFullInfo *)update;
 - (void)handleUpdateUserStatus:(NSDictionary *)obj;
 - (void)handleUpdateChatFolders:(TDUpdateChatFolders *)update;
 - (void)handleErrorObject:(NSDictionary *)obj;
