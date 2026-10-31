@@ -12,6 +12,7 @@
 #import "TGImageDecode.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TGNotificationCatalog.h"
 #import "TGNotificationManager.h"
 #import "TGEmoji.h"
 #import "RootViewController.h"
@@ -79,19 +80,15 @@
 	[self reload];
 
 	__weak typeof(self) weakSelf = self;
-	self.userProfileObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGUserProfileDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					TGAccountSettingsViewController *strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					int64_t myUserId = [[TGClient shared].me[@"id"] longLongValue];
-					if (!myUserId || [note.userInfo[@"userId"] longLongValue] != myUserId)
-						return;
-					[strongSelf reloadEmojiStatus];
-				}];
+	self.userProfileObserverToken = [TGUserProfileDidChange observeOnMainQueue:^(TGUserProfileDidChangePayload *payload) {
+		TGAccountSettingsViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		int64_t myUserId = [[TGClient shared].me[@"id"] longLongValue];
+		if (!myUserId || payload.userId != myUserId)
+			return;
+		[strongSelf reloadEmojiStatus];
+	}];
 }
 
 - (void)dealloc {

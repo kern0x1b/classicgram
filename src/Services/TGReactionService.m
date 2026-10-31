@@ -1,4 +1,5 @@
 #import "TGClient+ChatManagement.h"
+#import "TGNotificationCatalog.h"
 #import "TGClient.h"
 #import "TGReactionService.h"
 #import "TGClient+Reactions.h"
@@ -14,14 +15,10 @@
 }
 
 + (id)addCustomEmojiResolvedObserver:(void (^)(void))handler {
-	return [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGReactionCustomEmojiResolvedNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					if (handler)
-						handler();
-				}];
+	return [TGReactionCustomEmojiResolved observe:^{
+		if (handler)
+			handler();
+	}];
 }
 
 @end

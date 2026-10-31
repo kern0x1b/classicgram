@@ -187,7 +187,6 @@ static NSString *TGNotificationSoundName(long long soundId) {
 	if (!self.started) {
 		self.started = YES;
 		[self requestAlertPermission];
-		NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
 		__weak typeof(self) weakSelf = self;
 		self.clientUpdateObserverToken = [TGNotificationUpdate
 			observeObject:nil
@@ -198,16 +197,12 @@ static NSString *TGNotificationSoundName(long long soundId) {
 							return;
 						[strongSelf handleClientUpdate:payload];
 					}];
-		self.scopeUpdateObserverToken = [center
-			addObserverForName:TGScopeNotificationSettingsDidChangeNotification
-						object:nil
-						 queue:nil
-					usingBlock:^(NSNotification *note) {
-						__strong typeof(weakSelf) strongSelf = weakSelf;
-						if (!strongSelf)
-							return;
-						[strongSelf handleScopeNotificationSettingsChange:note];
-					}];
+		self.scopeUpdateObserverToken = [TGScopeNotificationSettingsDidChange observe:^(TGScopeNotificationSettingsDidChangePayload *payload) {
+			__strong typeof(weakSelf) strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			[strongSelf handleScopeNotificationSettingsChange:payload];
+		}];
 	}
 
 	TGClient *tg = [TGClient shared];
@@ -347,10 +342,8 @@ static NSString *TGNotificationSoundName(long long soundId) {
 	[self clearNotificationsForChat:chatId];
 }
 
-- (void)handleScopeNotificationSettingsChange:(NSNotification *)note {
-	NSString *scope = note.userInfo[@"scope"];
-	if (![scope isKindOfClass:[NSString class]])
-		return;
+- (void)handleScopeNotificationSettingsChange:(TGScopeNotificationSettingsDidChangePayload *)payload {
+	NSString *scope = payload.scope;
 	TGClient *tg = [TGClient shared];
 	NSNumber *scopeDefault = tg.scopeMuteForByScope[scope];
 	for (TDChat *chat in [tg.chatsById.allValues copy]) {
