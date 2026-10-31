@@ -12,6 +12,7 @@
 #import "TGStickerTile.h"
 #import "TGStickerDerivation.h"
 #import "TDLib.h"
+@class TGInstalledStickerSetsDidChangePayload;
 
 extern const CGFloat kStickerPanelKeyBarHeight;
 extern const CGFloat kStickerPanelKeyHeight;
@@ -141,7 +142,7 @@ extern const NSTimeInterval kStickerPanelSnapshotLifetime;
 
 - (void)handleMemoryWarning;
 
-- (void)installedStickerSetsChanged:(NSNotification *)note;
+- (void)installedStickerSetsChanged:(TGInstalledStickerSetsDidChangePayload *)payload;
 
 - (void)invalidateSectionSnapshot;
 

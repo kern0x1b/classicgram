@@ -122,7 +122,7 @@ function entries()
         {name = "TGFreezeStateDidChangeNotification"},
         {name = "TGGroupCallDidChangeNotification"},
         {name = "TGInstalledStickerSetsDidChangeNotification", fields = {
-            {name = "stickerType", type = "string"},
+            {name = "stickerType", type = "object", class = "TDStickerType", header = "TDStickerType.h", optional = true},
         }},
         {name = "TGLocalizationDidChangeNotification"},
         {name = "TGMessageDidChangeNotification", fields = {
@@ -166,7 +166,7 @@ function entries()
         {name = "TGTermsOfServiceDidChangeNotification"},
         {name = "TGThemeChangedNotification"},
         {name = "TGTrendingStickerSetsDidChangeNotification", fields = {
-            {name = "stickerType", type = "string"},
+            {name = "stickerType", type = "object", class = "TDStickerType", header = "TDStickerType.h", optional = true},
         }},
         {name = "TGUnconfirmedSessionDidChangeNotification", fields = {
             {name = "unconfirmedSessionCount", type = "int32"},

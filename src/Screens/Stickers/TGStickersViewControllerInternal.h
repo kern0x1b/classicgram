@@ -3,6 +3,9 @@
 #import "TGStickerCoverSource.h"
 #import "TGActionSheet.h"
 #import "TGStickerCatalogService.h"
+@class TDStickerType;
+@class TGInstalledStickerSetsDidChangePayload;
+@class TGTrendingStickerSetsDidChangePayload;
 
 @class TGStickersDataSource;
 @class TDSticker;
@@ -109,11 +112,11 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side);
 						  completion:(void (^)(NSArray *sets, NSInteger totalCount, TDError *error))completion;
 - (void)captureArchivedSnapshot;
 - (void)checkAutoArchivedSets;
-- (BOOL)stickerTypeMatchesTrendingDisplay:(NSString *)stickerType;
-- (BOOL)installedStickerSetsChangeAffectsThisPage:(NSString *)stickerType;
-- (void)installedStickerSetsChanged:(NSNotification *)note;
-- (BOOL)trendingStickerSetsChangeAffectsThisPage:(NSString *)stickerType;
-- (void)trendingStickerSetsChanged:(NSNotification *)note;
+- (BOOL)stickerTypeMatchesTrendingDisplay:(TDStickerType *)stickerType;
+- (BOOL)installedStickerSetsChangeAffectsThisPage:(TDStickerType *)stickerType;
+- (void)installedStickerSetsChanged:(TGInstalledStickerSetsDidChangePayload *)payload;
+- (BOOL)trendingStickerSetsChangeAffectsThisPage:(TDStickerType *)stickerType;
+- (void)trendingStickerSetsChanged:(TGTrendingStickerSetsDidChangePayload *)payload;
 - (void)favoriteStickersChanged:(NSNotification *)note;
 - (void)recentStickersChanged:(NSNotification *)note;
 @end

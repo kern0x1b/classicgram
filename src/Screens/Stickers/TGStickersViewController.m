@@ -6,6 +6,7 @@
 #import "TDLib.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TGNotificationCatalog.h"
 
 const CGFloat kSetRowHeight = 51.0f;
 const CGFloat kCoverSide = 40.0f;
@@ -256,39 +257,39 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
 	[self fetchArchivedSnapshotOfType:stickerType completion:completion];
 }
 
-- (BOOL)stickerTypeMatchesTrendingDisplay:(NSString *)stickerType {
+- (BOOL)stickerTypeMatchesTrendingDisplay:(TDStickerType *)stickerType {
 	if ((NSInteger)self.page == kStickersPageEmojiTrending)
-		return [stickerType isEqualToString:@"stickerTypeCustomEmoji"];
-	return [stickerType isEqualToString:@"stickerTypeRegular"];
+		return stickerType.kind == TDStickerTypeKindStickerTypeCustomEmoji;
+	return stickerType.kind == TDStickerTypeKindStickerTypeRegular;
 }
 
-- (BOOL)installedStickerSetsChangeAffectsThisPage:(NSString *)stickerType {
+- (BOOL)installedStickerSetsChangeAffectsThisPage:(TDStickerType *)stickerType {
 	if ([self isMaskPage])
-		return [stickerType isEqualToString:@"stickerTypeMask"];
+		return stickerType.kind == TDStickerTypeKindStickerTypeMask;
 	if ([self isEmojiListPage])
-		return [stickerType isEqualToString:@"stickerTypeCustomEmoji"];
+		return stickerType.kind == TDStickerTypeKindStickerTypeCustomEmoji;
 	if (self.page == TGStickersPageRoot)
-		return [stickerType isEqualToString:@"stickerTypeRegular"];
+		return stickerType.kind == TDStickerTypeKindStickerTypeRegular;
 	if ([self isTrendingPage])
 		return [self stickerTypeMatchesTrendingDisplay:stickerType];
 	return NO;
 }
 
-- (void)installedStickerSetsChanged:(NSNotification *)note {
-	if (![self installedStickerSetsChangeAffectsThisPage:note.userInfo[TGInstalledStickerSetsTypeKey]])
+- (void)installedStickerSetsChanged:(TGInstalledStickerSetsDidChangePayload *)payload {
+	if (!payload.stickerType || ![self installedStickerSetsChangeAffectsThisPage:payload.stickerType])
 		return;
 	if (self.loaded && !self.editing && !self.searching)
 		[self reload];
 }
 
-- (BOOL)trendingStickerSetsChangeAffectsThisPage:(NSString *)stickerType {
+- (BOOL)trendingStickerSetsChangeAffectsThisPage:(TDStickerType *)stickerType {
 	if (![self isTrendingPage])
 		return NO;
 	return [self stickerTypeMatchesTrendingDisplay:stickerType];
 }
 
-- (void)trendingStickerSetsChanged:(NSNotification *)note {
-	if (![self trendingStickerSetsChangeAffectsThisPage:note.userInfo[TGTrendingStickerSetsTypeKey]])
+- (void)trendingStickerSetsChanged:(TGTrendingStickerSetsDidChangePayload *)payload {
+	if (!payload.stickerType || ![self trendingStickerSetsChangeAffectsThisPage:payload.stickerType])
 		return;
 	if (self.loaded && !self.editing && !self.searching)
 		[self reloadTrending];
@@ -323,26 +324,24 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
 	[super viewDidLoad];
 
 	__weak typeof(self) weakSelf = self;
-	self.stickerSetsObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGInstalledStickerSetsDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
+	self.stickerSetsObserverToken = [TGInstalledStickerSetsDidChange
+		observeObject:nil
+				queue:[NSOperationQueue mainQueue]
+				block:^(TGInstalledStickerSetsDidChangePayload *payload) {
 					__strong typeof(weakSelf) strongSelf = weakSelf;
 					if (!strongSelf)
 						return;
-					[strongSelf installedStickerSetsChanged:note];
+					[strongSelf installedStickerSetsChanged:payload];
 				}];
 
-	self.trendingStickerSetsObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGTrendingStickerSetsDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
+	self.trendingStickerSetsObserverToken = [TGTrendingStickerSetsDidChange
+		observeObject:nil
+				queue:[NSOperationQueue mainQueue]
+				block:^(TGTrendingStickerSetsDidChangePayload *payload) {
 					__strong typeof(weakSelf) strongSelf = weakSelf;
 					if (!strongSelf)
 						return;
-					[strongSelf trendingStickerSetsChanged:note];
+					[strongSelf trendingStickerSetsChanged:payload];
 				}];
 
 	self.favoriteStickersObserverToken = [[NSNotificationCenter defaultCenter]

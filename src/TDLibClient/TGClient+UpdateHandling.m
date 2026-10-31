@@ -488,22 +488,12 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 			[self applyChatUpdate:typed];
 			[TGChatHasScheduledMessagesDidChange postObject:@(TGChatIdOfChatUpdate(typed))];
 			break;
-		case TGUpdateGroupInstalledStickerSets: {
-			NSString *stickerType = obj[@"sticker_type"][@"@type"];
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGInstalledStickerSetsDidChangeNotification
-							  object:nil
-							userInfo:@{TGInstalledStickerSetsTypeKey : stickerType ?: @""}];
+				case TGUpdateGroupInstalledStickerSets:
+			[TGInstalledStickerSetsDidChange postObject:nil stickerType:((TDUpdateInstalledStickerSets *)typed).stickerType];
 			break;
-		}
-		case TGUpdateGroupTrendingStickerSets: {
-			NSString *stickerType = obj[@"sticker_type"][@"@type"];
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGTrendingStickerSetsDidChangeNotification
-							  object:nil
-							userInfo:@{TGTrendingStickerSetsTypeKey : stickerType ?: @""}];
+		case TGUpdateGroupTrendingStickerSets:
+			[TGTrendingStickerSetsDidChange postObject:nil stickerType:((TDUpdateTrendingStickerSets *)typed).stickerType];
 			break;
-		}
 		case TGUpdateGroupRecentStickers:
 			if (((TDUpdateRecentStickers *)typed).isAttached)
 				break;

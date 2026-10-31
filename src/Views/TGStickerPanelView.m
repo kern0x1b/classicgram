@@ -279,15 +279,14 @@ const NSTimeInterval kStickerPanelSnapshotLifetime = 600.0;
 			[strongSelf handleMemoryWarning];
 		}];
 
-		self.stickerSetsObserverToken = [centre
-			addObserverForName:TGInstalledStickerSetsDidChangeNotification
-						object:nil
-						 queue:nil
-					usingBlock:^(NSNotification *note) {
+		self.stickerSetsObserverToken = [TGInstalledStickerSetsDidChange
+			observeObject:nil
+					queue:nil
+					block:^(TGInstalledStickerSetsDidChangePayload *payload) {
 						__strong typeof(weakSelf) strongSelf = weakSelf;
 						if (!strongSelf)
 							return;
-						[strongSelf installedStickerSetsChanged:note];
+						[strongSelf installedStickerSetsChanged:payload];
 					}];
 
 		self.recentStickersObserverToken = [centre
@@ -368,7 +367,7 @@ const NSTimeInterval kStickerPanelSnapshotLifetime = 600.0;
 	[self invalidateSectionSnapshot];
 }
 
-- (void)installedStickerSetsChanged:(NSNotification *)note {
+- (void)installedStickerSetsChanged:(TGInstalledStickerSetsDidChangePayload *)payload {
 	[self invalidateSectionSnapshot];
 }
 
