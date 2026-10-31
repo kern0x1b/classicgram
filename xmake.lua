@@ -750,6 +750,7 @@ check("topic-threading", {"xmake", "lua", "tools/lint/lint.lua","topic-threading
 check("text-truncation", {"xmake", "lua", "tools/lint/lint.lua","text-truncation", "src"}, implementation)
 check("navbar-buttons", {"xmake", "lua", "tools/lint/lint.lua","navbar-buttons", "src"}, implementation)
 check("raw-alerts", {"xmake", "lua", "tools/lint/lint.lua","raw-alerts", "src"}, implementation)
+check("raw-image-contexts", {"xmake", "lua", "tools/lint/lint.lua","raw-image-contexts", "src"}, implementation)
 check("grouped-background", {"xmake", "lua", "tools/lint/lint.lua","grouped-background", "src"}, implementation)
 check("row-colours", {"xmake", "lua", "tools/lint/lint.lua","row-colours", "src"}, implementation)
 check("lint-self-tests", {"xmake", "lua", "tools/lint/lint.lua", "--self-test"}, {"tools/lint/**.lua"})
