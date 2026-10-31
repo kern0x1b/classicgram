@@ -242,6 +242,8 @@ static id TGChatHistoryPlistSafe(id value) {
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.0 * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{
 			TGChatHistoryCache *strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
 			strongSelf->_persistScheduled = NO;
 			[strongSelf persist];
 		});

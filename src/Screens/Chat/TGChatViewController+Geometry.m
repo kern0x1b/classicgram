@@ -1388,29 +1388,12 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 	return NSNotFound;
 }
 
-- (NSInteger)rowCountingBackTheUnreadOnes {
-	NSInteger remaining = self.unreadOnOpen;
-	NSInteger row = NSNotFound;
-	for (NSInteger i = [self displayRowCount] - 1; i >= 0; i--) {
-		TGMessagePresentation *m = [self messageAtRow:i];
-		if (m.message.isOutgoing || m.isService)
-			continue;
-		row = i;
-		remaining -= (NSInteger)[self messagesAtRow:i].count;
-		if (remaining <= 0)
-			break;
-	}
-	return (row == 0) ? NSNotFound : row;
-}
-
 - (NSInteger)unreadDividerRow {
 	if (self.chatSearchBar || self.unreadOnOpen <= 0)
 		return NSNotFound;
 	if (self.messages && self.cachedUnreadKey == self.messages)
 		return self.cachedUnreadRow;
-	NSInteger row = self.lastReadInboxOnOpen != 0
-		? [self firstRowPastTheReadMark]
-		: [self rowCountingBackTheUnreadOnes];
+	NSInteger row = [self firstRowPastTheReadMark];
 	self.cachedUnreadKey = self.messages;
 	self.cachedUnreadRow = row;
 	return row;

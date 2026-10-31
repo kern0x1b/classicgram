@@ -129,6 +129,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "typed_requests/tg_typed_requests_tests.h"
 #import "typed_answer/tg_typed_answer_tests.h"
 #import "chat_list_name_lookup/tg_chat_list_name_lookup_tests.h"
+#import "chat_open_anchor/tg_chat_open_anchor_tests.h"
 #import "translation_answer/tg_translation_answer_tests.h"
 #import "preference_flags/tg_preference_flags_tests.h"
 #import "internal_link_username/tg_internal_link_username_tests.h"
@@ -1670,6 +1671,26 @@ int main(void) {
 				TGChatListNameLookupTestTypingFromUnknownUserAsksOnceAndNeverRebuildsTheList},
 			{"chat_list_registry_cap_starts_a_new_name_lookup_cycle",
 				TGChatListNameLookupTestRegistryCapStartsANewCycle},
+			{"chat_list_failed_lookup_is_retried_at_most_three_times",
+				TGChatListNameLookupTestFailedLookupIsRetriedAtMostThreeTimes},
+			{"chat_list_exhausted_lookup_stays_exhausted_across_the_registry_cap",
+				TGChatListNameLookupTestExhaustedLookupStaysExhaustedAcrossTheRegistryCap},
+			{"chat_list_retry_that_resolves_rebuilds_the_list_once",
+				TGChatListNameLookupTestRetryThatResolvesRebuildsTheListOnce},
+			{"chat_open_anchor_unread_beats_a_remembered_position",
+				TGChatOpenAnchorTestUnreadBeatsARememberedPosition},
+			{"chat_open_anchor_unread_without_a_remembered_position_opens_on_unread",
+				TGChatOpenAnchorTestUnreadWithoutARememberedPositionOpensOnUnread},
+			{"chat_open_anchor_nothing_unread_opens_on_the_remembered_position",
+				TGChatOpenAnchorTestNothingUnreadOpensOnTheRememberedPosition},
+			{"chat_open_anchor_nothing_unread_nothing_remembered_opens_at_the_bottom",
+				TGChatOpenAnchorTestNothingUnreadNothingRememberedOpensAtTheBottom},
+			{"chat_open_anchor_pinned_to_a_message_has_no_anchor",
+				TGChatOpenAnchorTestPinnedToAMessageHasNoAnchor},
+			{"chat_open_anchor_nothing_read_anchors_on_the_oldest_message",
+				TGChatOpenAnchorTestNothingReadAnchorsOnTheOldestMessage},
+			{"chat_open_anchor_read_mark_anchors_on_itself",
+				TGChatOpenAnchorTestReadMarkAnchorsOnItself},
 			{"translation_answer_translate_text_matches_old_parser_for_every_entity_kind",
 				TGTranslationAnswerTestTranslateTextMatchesTheOldParserForEveryEntityKind},
 			{"translation_answer_malformed_entity_fails_the_translation_explicitly",
@@ -2796,6 +2817,8 @@ int main(void) {
 				TGChatHistoryCacheTestAnotherFormatIsDiscarded},
 			{"chat_history_cache_matching_format_restores",
 				TGChatHistoryCacheTestMatchingFormatRestores},
+			{"chat_history_cache_released_before_persist_does_not_crash",
+				TGChatHistoryCacheTestCacheReleasedBeforePersistRunsDoesNotCrash},
 			{"notification_catalog_complete_payload_reaches_block",
 				TGNotificationCatalogTestCompletePayloadReachesBlock},
 			{"notification_catalog_missing_field_skips_block_and_reports",

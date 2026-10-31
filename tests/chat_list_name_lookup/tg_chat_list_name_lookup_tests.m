@@ -199,6 +199,88 @@ TGTestOutcome TGChatListNameLookupTestTypingFromUnknownUserAsksOnceAndNeverRebui
 	return outcome;
 }
 
+static void TGChatListNameLookupWaitForRequests(TGClient *client, NSUInteger count) {
+	NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:2.0];
+	while (client.tgTestSentRequests.count < count && [deadline timeIntervalSinceNow] > 0)
+		[[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.005]];
+}
+
+static void TGChatListNameLookupFailRequests(TGClient *client, NSUInteger requests) {
+	for (NSUInteger attempt = 1; attempt <= requests; attempt++) {
+		TGChatListNameLookupWaitForRequests(client, attempt);
+		if (client.tgTestSentCompletions.count < attempt)
+			return;
+		void (^answer)(NSDictionary *) = client.tgTestSentCompletions[attempt - 1];
+		answer(TGChatListNameLookupFailedAnswerJSON());
+		TGChatListNameLookupPump(0.05);
+	}
+}
+
+TGTestOutcome TGChatListNameLookupTestFailedLookupIsRetriedAtMostThreeTimes(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	TDChat *chat = nil;
+	TGClient *client = TGChatListNameLookupClient(&chat);
+	client.userNameRetryDelay = 0.01;
+
+	[client previewTextForChat:chat];
+	TGChatListNameLookupFailRequests(client, 4);
+	TGChatListNameLookupPump(0.2);
+
+	TGTestExpectEqualInteger(&outcome, client.tgTestSentRequests.count, 4,
+		"a failed lookup is retried three times after its first attempt, and no more");
+	TGTestExpectTrue(&outcome, TGChatListNameLookupShowsUnknownSender([client previewTextForChat:chat]),
+		"a sender whose retries are used up is shown as an unknown sender");
+	return outcome;
+}
+
+TGTestOutcome TGChatListNameLookupTestExhaustedLookupStaysExhaustedAcrossTheRegistryCap(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	TDChat *chat = nil;
+	TGClient *client = TGChatListNameLookupClient(&chat);
+	client.userNameRetryDelay = 0.01;
+
+	[client previewTextForChat:chat];
+	TGChatListNameLookupFailRequests(client, 4);
+	TGChatListNameLookupPump(0.1);
+
+	for (int64_t userId = 1; userId <= 2001; userId++)
+		client.usersById[@(userId)] = @"Filler";
+	[client capUserRegistriesIfNeeded];
+	[client previewTextForChat:chat];
+	TGChatListNameLookupPump(0.2);
+
+	TGTestExpectEqualInteger(&outcome, client.tgTestSentRequests.count, 4,
+		"clearing the user registries does not restore a sender's retries within the session");
+	return outcome;
+}
+
+TGTestOutcome TGChatListNameLookupTestRetryThatResolvesRebuildsTheListOnce(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	TDChat *chat = nil;
+	TGClient *client = TGChatListNameLookupClient(&chat);
+	client.userNameRetryDelay = 0.01;
+
+	[client previewTextForChat:chat];
+	TGChatListNameLookupWaitForRequests(client, 1);
+	TGChatListNameLookupAnswer(client)(TGChatListNameLookupFailedAnswerJSON());
+	TGChatListNameLookupWaitForRequests(client, 2);
+	TGTestExpectEqualInteger(&outcome, client.tgTestSentRequests.count, 2,
+		"a failed lookup is retried once its delay has passed");
+	NSArray *chatsBeforeRetryAnswer = client.chats;
+
+	void (^retryAnswer)(NSDictionary *) = client.tgTestSentCompletions[1];
+	retryAnswer(TGChatListNameLookupUserJSON());
+	TGChatListNameLookupPump(0.2);
+
+	TGTestExpectTrue(&outcome, [[client nameForUserId:TGChatListNameLookupSenderId] isEqualToString:@"Grace Hopper"],
+		"a retry that gets a decodable answer stores the sender's display name");
+	TGTestExpectTrue(&outcome, client.chats != chatsBeforeRetryAnswer,
+		"a retry that resolves the name rebuilds the chat list");
+	TGTestExpectEqualInteger(&outcome, client.tgTestSentRequests.count, 2,
+		"a resolved sender is not asked again");
+	return outcome;
+}
+
 TGTestOutcome TGChatListNameLookupTestRegistryCapStartsANewCycle(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	TDChat *chat = nil;

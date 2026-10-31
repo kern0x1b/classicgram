@@ -43,6 +43,25 @@ TGTestOutcome TGChatHistoryCacheTestMissingChatReturnsNil(void) {
 	return outcome;
 }
 
+TGTestOutcome TGChatHistoryCacheTestCacheReleasedBeforePersistRunsDoesNotCrash(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSString *directory = TGTestCacheDirectory();
+
+	@autoreleasepool {
+		TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
+		[cache setMessages:@[ @{@"id" : @1} ] forChat:100 thread:0];
+	}
+	NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:2.5];
+	while ([deadline timeIntervalSinceNow] > 0)
+		[[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
+
+	TGTestExpectTrue(&outcome, YES,
+			"a cache released while its persist is pending must not crash when the persist runs");
+
+	TGTestRemoveCacheDirectory(directory);
+	return outcome;
+}
+
 TGTestOutcome TGChatHistoryCacheTestSetThenGetReturnsSameMessages(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	NSString *directory = TGTestCacheDirectory();
