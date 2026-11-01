@@ -651,6 +651,64 @@ local function reactions_line()
     return obj("availableReactions", {top_reactions = top, recent_reactions = {}, popular_reactions = {}, allow_custom_emoji = false, are_tags = false})
 end
 
+local SAVED_TOPICS = {
+    {origin = 1000002, items = {"Herbal tea shop on Fifth Street. Closed on Mondays.", "photo"}},
+    {origin = 1000005, items = {"Receipts for the quarter are in the blue folder.", "Rent schedule for next year."}},
+    {origin = -2000001, items = {"photo", "Trail map link is pinned in the group."}},
+    {origin = -2000004, items = {"Ride home on Sunday, same spot as last time."}},
+    {origin = nil, items = {"Ferry times: 07:10, 09:40 and 17:55.", "photo"}},
+}
+
+local function saved_origin(origin)
+    if origin > 0 then
+        return obj("messageOriginUser", {sender_user_id = origin})
+    end
+    return obj("messageOriginChat", {sender_chat_id = origin, author_signature = ""})
+end
+
+local function build_saved_topics()
+    local topics, messages, serial = {}, {}, 0
+    for _, entry in ipairs(SAVED_TOPICS) do
+        local topic_id = entry.origin or ME
+        local last
+        for _, item in ipairs(entry.items) do
+            serial = serial + 1
+            local content
+            if item == "photo" then
+                content = photo_content(draw_photo(), nil)
+            else
+                content = obj("messageText", {text = text(item)})
+            end
+            local message = obj("message", {
+                id = serial * 1024,
+                chat_id = ME,
+                date = NOW - 2000000 + serial * 3600,
+                is_pinned = false,
+                is_outgoing = true,
+                sender_id = user_sender(ME),
+                content = content,
+                topic_id = obj("messageTopicSavedMessages", {saved_messages_topic_id = topic_id}),
+            })
+            if entry.origin then
+                message.forward_info = obj("messageForwardInfo", {origin = saved_origin(entry.origin), date = message.date - 7200, public_service_announcement_type = ""})
+            end
+            messages[#messages + 1] = message
+            last = message
+        end
+        local kind
+        if entry.origin then
+            kind = obj("savedMessagesTopicTypeSavedFromChat", {chat_id = entry.origin})
+        else
+            kind = obj("savedMessagesTopicTypeMyNotes")
+        end
+        topics[#topics + 1] = obj("savedMessagesTopic", {id = topic_id, type = kind, is_pinned = entry.origin == nil, order = tostring(last.date), last_message = last})
+    end
+    table.sort(topics, function(a, b)
+        return a.last_message.date > b.last_message.date
+    end)
+    return topics, messages
+end
+
 local function compose()
     local users, profiles = {}, {}
     for _, user in ipairs(USERS) do
@@ -660,7 +718,11 @@ local function compose()
     emit("users", users)
     emit("profile", profiles)
 
+    local saved_topics, saved_messages = build_saved_topics()
     local chats, messages, folder_ids, typing, groups = {}, {}, {}, {}, {}
+    for _, message in ipairs(saved_messages) do
+        messages[#messages + 1] = message
+    end
     for index, entry in ipairs(CHATS) do
         local chat = resolve(entry)
         local built = build_chat(chat)
@@ -683,6 +745,7 @@ local function compose()
     end
     emit("chats", chats)
     emit("messages", messages)
+    emit("saved_topics", saved_topics)
     emit("groups", groups)
     emit("folders", folder_lines(folder_ids))
     emit("reactions", {reactions_line()})

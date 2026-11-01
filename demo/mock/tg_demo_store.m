@@ -81,8 +81,26 @@ static NSString *TGDemoPlainText(NSDictionary *message) {
 	return content[@"caption"][@"text"] ?: @"";
 }
 
+static NSArray<NSDictionary *> *TGDemoPage(NSArray<NSDictionary *> *list, long long messageID, long long offset, NSInteger limit) {
+	NSInteger count = (NSInteger)list.count;
+	NSInteger pivot = count;
+	if (messageID != 0) {
+		pivot = 0;
+		while (pivot < count && [list[pivot][@"id"] longLongValue] <= messageID)
+			pivot++;
+	}
+	NSInteger start = pivot - 1 - (NSInteger)offset;
+	if (start >= count)
+		start = count - 1;
+	NSMutableArray<NSDictionary *> *result = [NSMutableArray array];
+	for (NSInteger index = start; index >= 0 && (NSInteger)result.count < limit; index--)
+		[result addObject:list[index]];
+	return result;
+}
+
 @interface TGDemoStore ()
 - (NSMutableArray<NSNumber *> *)announcedIDsForKey:(NSString *)key;
+- (NSArray<NSDictionary *> *)savedTopicMessages:(NSNumber *)topicID;
 - (NSArray<NSNumber *> *)chatIDsInListKey:(NSString *)key;
 - (NSMutableArray<NSDictionary *> *)messagesInChat:(NSNumber *)chatID;
 - (void)moveChatToTop:(NSNumber *)chatID;
@@ -110,6 +128,7 @@ static NSString *TGDemoPlainText(NSDictionary *message) {
 	NSMutableArray *_stickerSets;
 	NSMutableArray *_updates;
 	NSMutableArray *_typing;
+	NSMutableArray *_savedTopics;
 	NSDictionary *_folder;
 	NSDictionary *_reactions;
 	NSDictionary *_autosave;
@@ -137,6 +156,7 @@ static NSString *TGDemoPlainText(NSDictionary *message) {
 		_stickerSets = [NSMutableArray array];
 		_updates = [NSMutableArray array];
 		_typing = [NSMutableArray array];
+		_savedTopics = [NSMutableArray array];
 		for (NSString *line in TGDemoScenarioLines(@"users")) {
 			NSDictionary *user = [self loadObject:line];
 			_users[user[@"id"]] = user;
@@ -182,6 +202,9 @@ static NSString *TGDemoPlainText(NSDictionary *message) {
 		}
 		for (NSString *line in TGDemoScenarioLines(@"typing")) {
 			[_typing addObject:[self loadObject:line]];
+		}
+		for (NSString *line in TGDemoScenarioLines(@"saved_topics")) {
+			[_savedTopics addObject:[self loadObject:line]];
 		}
 		for (NSString *line in TGDemoScenarioLines(@"options")) {
 			NSDictionary *update = [self loadObject:line];
@@ -506,21 +529,40 @@ static NSString *TGDemoPlainText(NSDictionary *message) {
 }
 
 - (NSArray<NSDictionary *> *)historyInChat:(NSNumber *)chatID fromMessageID:(long long)messageID offset:(long long)offset limit:(NSInteger)limit {
-	NSArray<NSDictionary *> *list = [self messagesInChat:chatID];
-	NSInteger count = (NSInteger)list.count;
-	NSInteger pivot = count;
-	if (messageID != 0) {
-		pivot = 0;
-		while (pivot < count && [list[pivot][@"id"] longLongValue] <= messageID)
-			pivot++;
+	return TGDemoPage([self messagesInChat:chatID], messageID, offset, limit);
+}
+
+- (NSArray<NSDictionary *> *)historyInSavedTopic:(NSNumber *)topicID fromMessageID:(long long)messageID offset:(long long)offset limit:(NSInteger)limit {
+	return TGDemoPage([self savedTopicMessages:topicID], messageID, offset, limit);
+}
+
+- (NSUInteger)messageCountInSavedTopic:(NSNumber *)topicID {
+	return [self savedTopicMessages:topicID].count;
+}
+
+- (NSArray<NSDictionary *> *)savedTopicMessages:(NSNumber *)topicID {
+	NSMutableArray<NSDictionary *> *list = [NSMutableArray array];
+	for (NSDictionary *message in [self messagesInChat:[self accountID]]) {
+		if ([message[@"topic_id"][@"saved_messages_topic_id"] isEqualToNumber:topicID])
+			[list addObject:message];
 	}
-	NSInteger start = pivot - 1 - (NSInteger)offset;
-	if (start >= count)
-		start = count - 1;
-	NSMutableArray<NSDictionary *> *result = [NSMutableArray array];
-	for (NSInteger index = start; index >= 0 && (NSInteger)result.count < limit; index--)
-		[result addObject:list[index]];
-	return result;
+	return list;
+}
+
+- (NSArray<NSDictionary *> *)announceSavedTopicsWithLimit:(NSInteger)limit {
+	NSMutableArray<NSNumber *> *announced = [self announcedIDsForKey:@"saved-topics"];
+	NSMutableArray<NSDictionary *> *updates = [NSMutableArray array];
+	for (NSDictionary *topic in _savedTopics) {
+		if ((NSInteger)updates.count == limit)
+			break;
+		if ([announced containsObject:topic[@"id"]])
+			continue;
+		[updates addObject:@{@"@type": @"updateSavedMessagesTopic", @"topic": topic}];
+		[announced addObject:topic[@"id"]];
+	}
+	if (updates.count > 0)
+		[updates insertObject:@{@"@type": @"updateSavedMessagesTopicCount", @"topic_count": @(_savedTopics.count)} atIndex:0];
+	return updates;
 }
 
 - (NSDictionary *)pinnedMessageInChat:(NSNumber *)chatID {

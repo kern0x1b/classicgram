@@ -63,7 +63,7 @@ holds no canned data: a handler answers with the scenario object of the type it 
 | `folders.jsonl` | 2 | Two chat folders. "Work" holds Dmitri Sorokin, Elena Ruiz, Design Crit and Morning Brief. |
 | `groups.jsonl` | 14 | Basic group, supergroup and full-info objects for the seven groups. |
 | `group_<id>.jsonl` | 1 to 6 each | Member lists for the seven groups. |
-| `messages.jsonl` | 431 | Every message, with its `chat_id`. |
+| `messages.jsonl` | 440 | Every message, with its `chat_id`. The nine saved messages come first, in the Saved Messages chat, with ids below the chat's own messages. |
 | `profile.jsonl` | 12 | Full info for the 12 users. |
 | `account.jsonl` | 11 | Three sessions (iPhone, iPad, Mac), account TTL, privacy rule for status, password state, network statistics, auto-download presets, Premium state, country code, proxies. |
 | `settings.jsonl` | 5 | Three notification scopes, autosave settings, storage statistics. |
@@ -71,6 +71,7 @@ holds no canned data: a handler answers with the scenario object of the type it 
 | `stickers.jsonl` | 1 | One regular set of three TGS stickers. |
 | `reactions.jsonl` | 1 | The five reactions the picker offers. |
 | `typing.jsonl` | 1 | Anna Kovacs is typing. The mock sends it when her chat opens. |
+| `saved_topics.jsonl` | 5 | Saved Messages topics: My Notes, and the topics saved from Anna Kovacs, Dmitri Sorokin, Weekend Hikers and Old Carpool. Each topic's last message is also in `messages.jsonl`. |
 
 Chats and unread state:
 
@@ -148,14 +149,17 @@ Startup, in the order the app sends it (`TGClient+UpdateHandling.m`, `TGClient+C
 | Chat | `openChat`, `closeChat`, `getChatHistory`, `viewMessages`, `getMessage`, `getChatMessageByDate`, `sendMessage`, `sendChatAction` | History is newest first, with `from_message_id`, `offset` and `limit` slicing. A send appends to state as pending, then as sent (section 3.2). `viewMessages` clears the unread count, which is how a chat's badge clears when it is opened. `sendChatAction` answers `ok` and records nothing. `openChat` sends the typing update of that chat, if the scenario has one. |
 | Message actions | `editMessageText`, `deleteMessages`, `forwardMessages`, `addMessageReaction`, `setPollAnswer`, `pinChatMessage`, `unpinChatMessage`, `unpinAllChatMessages`, `getChatPinnedMessage`, `getMessageAvailableReactions`, `searchChatMessages` | Each change emits its update: `updateMessageContent`, `updateMessageEdited`, `updateDeleteMessages`, `updateMessageInteractionInfo`, `updatePoll`, `updateMessageIsPinned`, `updateChatLastMessage`. Edits apply to the account's own text messages only. A poll vote recounts the options. |
 | Profile, group, channel | `getUser`, `getUserFullInfo`, `getUserProfilePhotos`, `getBasicGroup`, `getBasicGroupFullInfo`, `getSupergroup`, `getSupergroupFullInfo`, `getSupergroupMembers`, `getChatMember`, `getChatAdministrators` | From the scenario. |
-| Contacts | `getContacts`, `createPrivateChat`, `searchUserByPhoneNumber`, `checkChatUsername` | From the scenario. `importContacts` is not mocked, so device contacts never reach the mock. |
+| Contacts | `getContacts`, `createPrivateChat`, `searchUserByPhoneNumber`, `checkChatUsername`, `getImportedContactCount` | From the scenario. The imported count is the number of contacts (six). `importContacts` is not mocked, so device contacts never reach the mock. |
+| Saved Messages | `loadSavedMessagesTopics`, `getSavedMessagesTopicHistory` | The five topics of `saved_topics.jsonl`, announced once each with `updateSavedMessagesTopic`, preceded by `updateSavedMessagesTopicCount`. A second load answers 404, which is TDLib's answer when every topic is loaded. History is the topic's messages in the Saved Messages chat, newest first, with the same `from_message_id`, `offset` and `limit` slicing as chat history. `getSavedMessagesTopicMessageByDate` is not mocked. |
+| Links | `getInternalLink`, `getUserLink`, `getLinkPreview` | `getInternalLink` builds the link from the request: `https://t.me/<name>` or `tg://resolve?domain=` for a public chat, and the `proxy` and `socks` forms for an MTProto or SOCKS5 proxy. Any other link type, and an HTTP proxy, answers 501. `getUserLink` is `https://t.me/` plus the account's username. `getLinkPreview` answers 404 (no preview), because the scenario has no link previews. |
+| Network, reactions, bots | `setNetworkType`, `getRecentInlineBots`, `getEmojiReaction` | `setNetworkType` answers `ok` and changes nothing. `getRecentInlineBots` is an empty list, because the scenario has no bots. `getEmojiReaction` answers 404, because the scenario has no emoji reaction records. |
 | Settings | `getActiveSessions`, `terminateSession`, `setName`, `setBio`, `setUsername`, `getAccountTtl`, `setAccountTtl`, `getUserPrivacySettingRules`, `setUserPrivacySettingRules`, `getBlockedMessageSenders`, `getPasswordState`, `getStorageStatistics`, `getNetworkStatistics`, `getAutoDownloadSettingsPresets`, `getPremiumState`, `getCountryCode`, `getProxies` | Reads come from the scenario. Writes change state and emit the matching update. |
 | Files | `getFile`, `downloadFile`, `cancelDownloadFile` | Each file is complete. Its local path is the file in the bundle root (the images and generated files of `build/generated/demo/media` are copied to the bundle root), and its size is read from that file. An unknown id answers 404. |
 | Stickers, GIFs | `getInstalledStickerSets`, `getRecentStickers`, `getFavoriteStickers`, `getSavedAnimations`, `getGreetingStickers` | The regular set from `stickers.jsonl`. The recent, favourite, saved and greeting lists are empty by scenario. |
-| Stories | `getChatActiveStories` | Empty, so the stories row stays hidden. `loadActiveStories` is not mocked. |
+| Stories | `getChatActiveStories`, `loadActiveStories` | Empty, so the stories row stays hidden. `loadActiveStories` answers 404: the scenario has no active stories, so none are left to load. |
 | Settings footer | none | Demo build only: a "DEMO" footer under the Settings root (section 4.1). |
 
-The mock answers 77 request names in total (commit 3 had 51, commit 4 adds 22, commit 5 adds 4).
+The mock answers 87 request names in total (commit 3 had 51, commit 4 adds 22, commit 5 adds 4, the mock commit adds 10).
 
 ### 3.2 Send and read rules
 
@@ -182,10 +186,10 @@ Gaps, which a screen can reach in the demo. Do not use these in screenshots:
 
 - Chat list: `setPinnedChats` (reordering the pinned chats), `getChatFolderChatCount` (folder badge counts).
 - Search: `searchChats`, `searchContacts`, `searchPublicChats`, `searchRecentlyFoundChats`.
-- Chat: `sendMessageAlbum`, `getMessageThreadHistory`, `getSavedMessagesTopicHistory`, `getMessageLink`,
-  `getChatSparseMessagePositions`, `getChatMessageCalendar`.
+- Chat: `sendMessageAlbum`, `getMessageThreadHistory`, `getMessageLink`,
+  `getChatSparseMessagePositions`, `getChatMessageCalendar`, `getSavedMessagesTopicMessageByDate`.
 - Groups and contacts: `getChatInviteLinks`, `getChatStatistics`, `getStatisticalGraph`, `importContacts`.
-- Stories: `loadActiveStories`. Profile: `setProfilePhoto`.
+- Profile: `setProfilePhoto`.
 - Calls: `createCall`, `acceptCall`, `discardCall`. The call engine never starts.
 
 Never answered, by design: `logOut`, `deleteAccount`, `registerDevice`, every login request after ready, payments,
@@ -341,8 +345,8 @@ After launch, the coordinator should see:
   and the headers 85. `NSJSONSerialization` parses and writes, so no JSON parser is hand-written.
 - App side: `demo/app/` is 23 lines (the helper and the footer view). The guards are `#ifdef TG_DEMO` branches in 14
   source files besides the scheme header, the list in section 4.1. The scheme macro, `src/App/TGDebugScheme.h`, is 5 lines.
-- Generator and composer: `tools/demo/compose.lua` 693 lines, `tools/demo/generate.lua` 232, `tools/demo/media.lua` 99, and the media and scenario check `tools/demo/check.lua` 148.
-  The composer is longer than the 544 lines of scenario it writes. The gain is regeneration and determinism, not
+- Generator and composer: `tools/demo/compose.lua` 756 lines, `tools/demo/generate.lua` 232, `tools/demo/media.lua` 99, and the media and scenario check `tools/demo/check.lua` 148.
+  The composer is longer than the 558 lines of scenario it writes. The gain is regeneration and determinism, not
   size.
 - Tests: `tests/demo/tg_demo_tests.m` (101 lines: the C ABI) and `tests/demo/tg_demo_scenario_tests.m` (445 lines:
   scenario lines and mocked answers, decoded through the generated `TD*` classes with `objectWithJSON:error:`). A decode

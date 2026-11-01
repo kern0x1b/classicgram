@@ -79,7 +79,7 @@ static TGTestOutcome TGDemoScenarioObjectsDecodeStrictly(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	NSInteger total = 0;
 	NSInteger failures = 0;
-	for (NSString *name in @[@"users", @"chats", @"messages", @"options", @"settings", @"profile", @"account", @"stickers", @"folders", @"reactions", @"typing", @"groups", @"group_1000001700001", @"group_1000001700002", @"group_1000001700003", @"group_2000001", @"group_2000002", @"group_2000003", @"group_2000004"]) {
+	for (NSString *name in @[@"users", @"chats", @"messages", @"options", @"settings", @"profile", @"account", @"stickers", @"folders", @"reactions", @"typing", @"saved_topics", @"groups", @"group_1000001700001", @"group_1000001700002", @"group_1000001700003", @"group_2000001", @"group_2000002", @"group_2000003", @"group_2000004"]) {
 		for (NSString *line in TGDemoScenarioLines(name)) {
 			total++;
 			if (!TGDemoDecodes(TGDemoParse(line)))
@@ -87,7 +87,7 @@ static TGTestOutcome TGDemoScenarioObjectsDecodeStrictly(void) {
 		}
 	}
 	TGTestExpectEqualInteger(&outcome, failures, 0, "every scenario object decodes through its generated class");
-	TGTestExpectEqualInteger(&outcome, total, 544, "the scenario holds 12 users, 14 chats, 431 messages, 11 options, 5 settings, 12 profiles, 11 account objects, 1 sticker set, 2 folder lines, 1 reaction line, 1 typing line, 14 group updates and 29 group members");
+	TGTestExpectEqualInteger(&outcome, total, 558, "the scenario holds 12 users, 14 chats, 440 messages, 11 options, 5 settings, 12 profiles, 11 account objects, 1 sticker set, 2 folder lines, 1 reaction line, 1 typing line, 5 saved topics, 14 group updates and 29 group members");
 	return outcome;
 }
 
@@ -427,6 +427,63 @@ static TGTestOutcome TGDemoMessageActionsAnswer(void) {
 	return outcome;
 }
 
+static TGTestOutcome TGDemoSavedMessagesAndLinksAnswer(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	void *client = td_json_client_create();
+	TGDemoDrain(client);
+	NSMutableArray *answers = [NSMutableArray array];
+	NSArray *topics = TGDemoRequest(client, @"{\"@type\":\"loadSavedMessagesTopics\",\"limit\":10,\"@extra\":\"a\"}");
+	[answers addObjectsFromArray:topics];
+	TGTestExpectEqualInteger(&outcome, TGDemoCountOf(topics, @"updateSavedMessagesTopic"), 5, "loading the Saved Messages topics announces the five from the scenario");
+	TGTestExpectEqualInteger(&outcome, TGDemoCountOf(topics, @"updateSavedMessagesTopicCount"), 1, "the topic count comes with the first page");
+	TGTestExpectTrue(&outcome, [[TGDemoAnswerTo(topics, @"a") objectForKey:@"@type"] isEqualToString:@"ok"], "the topic load answers ok");
+	NSArray *again = TGDemoRequest(client, @"{\"@type\":\"loadSavedMessagesTopics\",\"limit\":10,\"@extra\":\"b\"}");
+	[answers addObjectsFromArray:again];
+	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(again, @"b")[@"code"] integerValue], 404, "a second topic load finds every topic already announced");
+	NSArray *anna = TGDemoRequest(client, @"{\"@type\":\"getSavedMessagesTopicHistory\",\"saved_messages_topic_id\":1000002,\"from_message_id\":0,\"offset\":0,\"limit\":10,\"@extra\":\"c\"}");
+	[answers addObjectsFromArray:anna];
+	NSDictionary *annaPage = TGDemoAnswerTo(anna, @"c");
+	TGTestExpectEqualInteger(&outcome, [annaPage[@"total_count"] integerValue], 2, "the Anna topic counts its two saved messages");
+	TGTestExpectEqualInteger(&outcome, (NSInteger)[annaPage[@"messages"] count], 2, "the Anna topic history returns both messages");
+	TGTestExpectEqualInteger(&outcome, [[annaPage[@"messages"] firstObject][@"topic_id"][@"saved_messages_topic_id"] integerValue], 1000002, "the history holds only that topic");
+	NSArray *notes = TGDemoRequest(client, @"{\"@type\":\"getSavedMessagesTopicHistory\",\"saved_messages_topic_id\":1000001,\"from_message_id\":0,\"offset\":0,\"limit\":10,\"@extra\":\"d\"}");
+	[answers addObjectsFromArray:notes];
+	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(notes, @"d")[@"total_count"] integerValue], 2, "the My Notes topic counts its two messages");
+	NSArray *preview = TGDemoRequest(client, @"{\"@type\":\"getLinkPreview\",\"text\":{\"@type\":\"formattedText\",\"text\":\"https://example.com\",\"entities\":[]},\"link_preview_options\":null,\"@extra\":\"e\"}");
+	[answers addObjectsFromArray:preview];
+	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(preview, @"e")[@"code"] integerValue], 404, "a text without a link preview answers 404");
+	NSArray *reaction = TGDemoRequest(client, @"{\"@type\":\"getEmojiReaction\",\"emoji\":\"👍\",\"@extra\":\"f\"}");
+	[answers addObjectsFromArray:reaction];
+	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(reaction, @"f")[@"code"] integerValue], 404, "an emoji reaction the scenario does not carry answers 404");
+	NSArray *network = TGDemoRequest(client, @"{\"@type\":\"setNetworkType\",\"type\":{\"@type\":\"networkTypeWiFi\"},\"@extra\":\"g\"}");
+	[answers addObjectsFromArray:network];
+	TGTestExpectTrue(&outcome, [[TGDemoAnswerTo(network, @"g") objectForKey:@"@type"] isEqualToString:@"ok"], "setNetworkType answers ok");
+	NSArray *contacts = TGDemoRequest(client, @"{\"@type\":\"getImportedContactCount\",\"@extra\":\"h\"}");
+	[answers addObjectsFromArray:contacts];
+	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(contacts, @"h")[@"count"] integerValue], 6, "the imported contact count is the six contacts in the scenario");
+	NSArray *userLink = TGDemoRequest(client, @"{\"@type\":\"getUserLink\",\"@extra\":\"i\"}");
+	[answers addObjectsFromArray:userLink];
+	TGTestExpectTrue(&outcome, [[TGDemoAnswerTo(userLink, @"i")[@"url"] description] isEqualToString:@"https://t.me/demo_me"], "the user link is the account's username link");
+	NSArray *bots = TGDemoRequest(client, @"{\"@type\":\"getRecentInlineBots\",\"@extra\":\"j\"}");
+	[answers addObjectsFromArray:bots];
+	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(bots, @"j")[@"total_count"] integerValue], 0, "the scenario has no recent inline bots");
+	NSArray *stories = TGDemoRequest(client, @"{\"@type\":\"loadActiveStories\",\"story_list\":{\"@type\":\"storyListMain\"},\"@extra\":\"k\"}");
+	[answers addObjectsFromArray:stories];
+	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(stories, @"k")[@"code"] integerValue], 404, "the scenario has no active stories, so none are left to load");
+	NSArray *publicLink = TGDemoRequest(client, @"{\"@type\":\"getInternalLink\",\"type\":{\"@type\":\"internalLinkTypePublicChat\",\"chat_username\":\"demo_anna\",\"draft_text\":\"\",\"open_profile\":false},\"is_http\":true,\"@extra\":\"l\"}");
+	[answers addObjectsFromArray:publicLink];
+	TGTestExpectTrue(&outcome, [[TGDemoAnswerTo(publicLink, @"l")[@"url"] description] isEqualToString:@"https://t.me/demo_anna"], "a public chat link is the t.me address of its username");
+	NSArray *proxyLink = TGDemoRequest(client, @"{\"@type\":\"getInternalLink\",\"type\":{\"@type\":\"internalLinkTypeProxy\",\"proxy\":{\"@type\":\"proxy\",\"server\":\"203.0.113.7\",\"port\":443,\"is_enabled\":false,\"last_used_date\":0,\"type\":{\"@type\":\"proxyTypeMtproto\",\"secret\":\"ee0102\"}}},\"is_http\":false,\"@extra\":\"m\"}");
+	[answers addObjectsFromArray:proxyLink];
+	TGTestExpectTrue(&outcome, [[TGDemoAnswerTo(proxyLink, @"m")[@"url"] description] isEqualToString:@"tg://proxy?server=203.0.113.7&port=443&secret=ee0102"], "an MTProto proxy link carries the server, port and secret of the request");
+	NSArray *unmocked = TGDemoRequest(client, @"{\"@type\":\"getInternalLink\",\"type\":{\"@type\":\"internalLinkTypeStickerSet\",\"sticker_set_name\":\"demo\"},\"is_http\":true,\"@extra\":\"n\"}");
+	[answers addObjectsFromArray:unmocked];
+	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(unmocked, @"n")[@"code"] integerValue], 501, "a link type the demo does not mock answers 501, not 404");
+	TGTestExpectTrue(&outcome, TGDemoAllDecode(answers), "every new answer and update decodes strictly");
+	td_json_client_destroy(client);
+	return outcome;
+}
+
 const TGTestCaseEntry TGDemoScenarioCases[] = {
 	{"demo_scenario_objects_decode_strictly", TGDemoScenarioObjectsDecodeStrictly},
 	{"demo_startup_reaches_ready_state", TGDemoStartupReachesReadyState},
@@ -440,6 +497,7 @@ const TGTestCaseEntry TGDemoScenarioCases[] = {
 	{"demo_groups_folders_and_reactions_answer", TGDemoGroupsFoldersAndReactionsAnswer},
 	{"demo_message_actions_answer", TGDemoMessageActionsAnswer},
 	{"demo_chat_list_actions_answer", TGDemoChatListActionsAnswer},
+	{"demo_saved_messages_and_links_answer", TGDemoSavedMessagesAndLinksAnswer},
 };
 
 const size_t TGDemoScenarioCaseCount = sizeof(TGDemoScenarioCases) / sizeof(TGDemoScenarioCases[0]);
