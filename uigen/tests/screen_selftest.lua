@@ -282,6 +282,12 @@ expect_has(icon_files["UGFolderIconController.m"], "- (void)pickItem:(id<UGFolde
 expect_has(icon_files["UGFolderIconController.h"], "@property (nonatomic, copy) void (^onPick)(id<UGFolderIconItem> item);", "the folder icon controller exposes a typed onPick block")
 expect(not has(icon_files["UGFolderIconBridge.h"], "selectItem"), "a folder icon screen with only a pick has no select method")
 
+local heading_text = replace(replace(list_text, 'content: {rows: {list: "item"}},', 'content: {rows: {list: "item"}, heading: "text"},\n  derived: {heading: {bridge: "heading", args: []}},'), '<Screen title={{key: "Business.Location"}}', '<Screen title={dto.heading}')
+local heading_report, heading_emit = check_and_emit(heading_text)
+expect(#heading_report.errors == 0, "a derived screen title passes the checker", table.concat(heading_report.errors, "; "))
+expect_has(heading_emit()["UGBusinessLocationController.m"], "screenWithTitle:heading copiedText:nil", "a screen title can be a derived text")
+expect_has(heading_emit()["UGBusinessLocationBridge.h"], "- (NSString *)heading;", "a derived screen title is a bridge method")
+
 io.write(string.format("screen self-test: %d checks, %d failures\n", checks, failures))
 if failures > 0 then
     raise("screen self-test failed")
