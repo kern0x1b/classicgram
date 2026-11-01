@@ -1,0 +1,5 @@
+{"@type":"updateScopeNotificationSettings","scope":{"@type":"notificationSettingsScopePrivateChats"},"notification_settings":{"@type":"scopeNotificationSettings","mute_for":0,"show_preview":true}}
+{"@type":"updateScopeNotificationSettings","scope":{"@type":"notificationSettingsScopeGroupChats"},"notification_settings":{"@type":"scopeNotificationSettings","mute_for":0,"show_preview":true}}
+{"@type":"updateScopeNotificationSettings","scope":{"@type":"notificationSettingsScopeChannelChats"},"notification_settings":{"@type":"scopeNotificationSettings","mute_for":0,"show_preview":true}}
+{"@type":"autosaveSettings","exceptions":[]}
+{"@type":"storageStatistics","size":104857600,"count":12,"by_chat":[]}

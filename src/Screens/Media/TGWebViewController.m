@@ -85,9 +85,13 @@ static BOOL TGWVIsWebScheme(NSString *scheme) {
 	self.spinner.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleRightMargin | UIViewAutoresizingFlexibleTopMargin | UIViewAutoresizingFlexibleBottomMargin;
 	[self.view addSubview:self.spinner];
 
+#ifdef TG_DEMO
+	[self webView:self.webView didFailLoadWithError:[NSError errorWithDomain:NSURLErrorDomain code:NSURLErrorNotConnectedToInternet userInfo:nil]];
+#else
 	NSURL *url = [NSURL URLWithString:self.urlString ?: @""];
 	if (url)
 		[self.webView loadRequest:[NSURLRequest requestWithURL:url]];
+#endif
 }
 
 - (void)closeTapped {

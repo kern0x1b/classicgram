@@ -1,0 +1,7 @@
+{"@type":"updateUserFullInfo","user_id":1000001,"user_full_info":{"@type":"userFullInfo","bio":{"@type":"formattedText","text":"Coffee first, then everything else.","entities":[]},"can_be_called":true,"supports_video_calls":true}}
+{"@type":"updateUserFullInfo","user_id":1000002,"user_full_info":{"@type":"userFullInfo","bio":{"@type":"formattedText","text":"Photographer. Runs on tea.","entities":[]},"can_be_called":true,"supports_video_calls":true}}
+{"@type":"updateUserFullInfo","user_id":1000003,"user_full_info":{"@type":"userFullInfo","bio":{"@type":"formattedText","text":"Board games on Thursdays.","entities":[]},"can_be_called":true}}
+{"@type":"updateUserFullInfo","user_id":1000004,"user_full_info":{"@type":"userFullInfo","bio":{"@type":"formattedText","text":"Curator. Tram depot is my second home.","entities":[]},"can_be_called":true,"supports_video_calls":true}}
+{"@type":"updateUserFullInfo","user_id":1000005,"user_full_info":{"@type":"userFullInfo","bio":{"@type":"formattedText","text":"Accounting, mostly.","entities":[]},"can_be_called":true}}
+{"@type":"updateUserFullInfo","user_id":1000006,"user_full_info":{"@type":"userFullInfo","bio":{"@type":"formattedText","text":"Baker of birthday cakes.","entities":[]},"can_be_called":true,"supports_video_calls":true}}
+{"@type":"updateUserFullInfo","user_id":1000007,"user_full_info":{"@type":"userFullInfo","bio":{"@type":"formattedText","text":"Archive keeper.","entities":[]},"can_be_called":true}}
