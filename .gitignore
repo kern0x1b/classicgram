@@ -4,6 +4,10 @@ build/
 # Certificates and local configs
 certificates
 src/Resources/Config/tg_config.h
+
+# Device credentials: the phone's address and password, never committed
+device.env
+device.*.env
 .vim*
 *~
 
