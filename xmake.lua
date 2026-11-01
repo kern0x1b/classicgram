@@ -11,6 +11,7 @@ add_repositories("revenant " .. revenant)
 add_addons("revenant", {sourcedir = path.join(revenant, "toolchain")})
 set_config("apple_minimum", "6.0")
 includes("@addon/revenant/apple-ios")
+includes(path.join(revenant, "frameworks", "Backports"))
 on_config(function () import("@addon.revenant.binding", {anonymous = true}).check() end)
 
 set_allowedplats("iphoneos")
@@ -473,24 +474,6 @@ package("tgcalls")
     end)
 package_end()
 
-package("quirc")
-    set_homepage("https://github.com/dlbeer/quirc")
-    set_description("quirc, a QR-code recognition library, built by its own Makefile")
-    set_license("ISC")
-    revision("2")
-    add_urls("https://github.com/dlbeer/quirc.git")
-    add_versions("1.2+7.g927d680", "927d680904dc95fdff4cd9d022eb374b438ff8f2")
-    on_install(function (package)
-        import("package.tools.make").build(package, {"libquirc.a", "SDL_CFLAGS=", "OPENCV_CFLAGS="})
-        os.cp("libquirc.a", package:installdir("lib"))
-        os.cp("lib/quirc.h", package:installdir("include"))
-        import("@addon.revenant.apple.install").finish(package, {licenses = {"LICENSE"}})
-    end)
-    on_test(function (package)
-        assert(package:has_cfuncs("quirc_new", {includes = "quirc.h"}))
-    end)
-package_end()
-
 package("qrcodegen")
     set_homepage("https://github.com/nayuki/QR-Code-generator")
     set_description("Project Nayuki's QR Code generator, its C library, compiled by its own Makefile and archived")
@@ -523,7 +506,6 @@ local dependencies = {
     {"libwebm", "1.0.0.32+7.g6184f44"},
     {"libyuv", "1971+2dd4257"},
     {"tdlib", "1.8.67"},
-    {"quirc", "1.2+7.g927d680"},
     {"qrcodegen", "1.8.0+31.g3c6d0b3"},
     {"openssl", "4.0.2", "revenant@"},
     {"libcxx", "23.1.1", "revenant@"},
@@ -590,7 +572,8 @@ local function telegram_application(harness)
     add_mxflags(table.unpack(table.join(common, {"-Wobjc-missing-super-calls", "-fobjc-arc"})))
     add_mxxflags("-fno-cxx-modules", "-std=c++14")
     add_ldflags("-Wl,-dead_strip", "-nostdlib++", "-ObjC")
-    add_frameworks("UIKit", "Foundation", "CoreGraphics", "QuartzCore", "AudioToolbox", "CoreMedia", "CoreVideo", "AddressBook", "AddressBookUI", "MobileCoreServices", "ImageIO", "CoreText", "CFNetwork", "SystemConfiguration", "Security", "MapKit", "CoreLocation")
+    add_frameworks("UIKit", "Foundation", "CoreGraphics", "QuartzCore", "AudioToolbox", "CoreMedia", "CoreVideo", "AVFoundation", "AddressBook", "AddressBookUI", "MobileCoreServices", "ImageIO", "CoreText", "CFNetwork", "SystemConfiguration", "Security", "MapKit", "CoreLocation")
+    add_deps("AVFoundationBackports", "GraphicsBackports", "FoundationBackports")
     add_syslinks("z", "pthread")
     add_packages(table.unpack(packages))
     set_values("app.plist-file", "src/Resources/Info.plist")
@@ -599,16 +582,7 @@ local function telegram_application(harness)
     add_values("app.frameworks", "libcxx", "tdlib", "TGCallsEngine")
     set_values("revenant.entitlements", "src/Resources/entitlements.plist")
     set_values("revenant.strip", "-S -x")
-    set_values("revenant.waive.weak-imports",
-        "libTGCallsEngine.dylib weakly imports five symbols iOS 6 does not export, and every use " ..
-        "is behind a check: AVAudioSessionMediaServicesWereLostNotification (iOS 7) and " ..
-        "AVAudioSessionSilenceSecondaryAudioHintNotification (iOS 8) are read only inside " ..
-        "if (&symbol != NULL) in patches/tgcalls/audio-session-on-ios-6.patch; " ..
-        "AVAudioSessionSilenceSecondaryAudioHintTypeKey is read only by the handler of that " ..
-        "second notification, which is never registered when the notification is absent; " ..
-        "__darwin_check_fd_set_overflow is called by the SDK's own __darwin_check_fd_set inline, " ..
-        "which compares its address with zero first; and __availability_version_check is reached " ..
-        "only through compiler-rt's os_version_check, which looks the symbol up before calling it")
+    set_values("revenant.rebind", "Frameworks/libTGCallsEngine.dylib")
     on_load(function (target)
         local generated = path.join(os.projectdir(), "build", "generated", "tdlib")
         local senders = path.join(os.projectdir(), "build", "generated", "tdlib-senders")
