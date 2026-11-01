@@ -3,10 +3,7 @@
   "types": {
     "GeoPoint": {"class": "TDLocation", "fields": {"latitude": "double", "longitude": "double"}},
     "BusinessLocation": {"class": "TDBusinessLocation", "fields": {"address": "string?", "location": "GeoPoint?"}},
-    "Sticker": {"class": "TDSticker", "fields": {}},
-    "BusinessStartPage": {"class": "TDBusinessStartPage", "fields": {"title": "string", "message": "string", "sticker": "Sticker?"}},
-    "InputBusinessStartPage": {"class": "TDInputBusinessStartPage", "fields": {"title": "string", "message": "string"}},
-    "BusinessInfo": {"class": "TDBusinessInfo", "fields": {"location": "BusinessLocation?", "startPage": "BusinessStartPage?"}},
+    "BusinessInfo": {"class": "TDBusinessInfo", "fields": {"location": "BusinessLocation?"}},
     "UserFullInfo": {"class": "TDUserFullInfo", "fields": {"businessInfo": "BusinessInfo?"}},
     "User": {"class": "TDUser", "fields": {"identifier": "int64", "firstName": "string?", "lastName": "string?", "username": "string?"}},
     "UserList": {"class": "TDUsers", "fields": {"userIds": "int64[]", "totalCount": "int64"}},
@@ -20,10 +17,6 @@
     "setBusinessLocation": {
       "input": {"location": "BusinessLocation?"}, "output": "Ok", "errors": ["failed"],
       "sender": {"class": "TDSetBusinessLocation", "init": "initWithLocation:", "inputs": ["location"]}
-    },
-    "setBusinessStartPage": {
-      "input": {"startPage": "InputBusinessStartPage?"}, "output": "Ok", "errors": ["failed"],
-      "sender": {"class": "TDSetBusinessStartPage", "init": "initWithStartPage:", "inputs": ["startPage"]}
     },
     "getBotSimilarBots": {
       "input": {"botUserId": "int64"}, "output": "UserList", "errors": ["failed"],

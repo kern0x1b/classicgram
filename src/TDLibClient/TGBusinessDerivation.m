@@ -13,13 +13,10 @@ TDInputFile *TGBusinessStartPageStickerInput(TDSticker *sticker) {
 }
 
 TDInputBusinessStartPage *TGBusinessStartPageInput(NSString *title, NSString *message, TDSticker *sticker) {
-	NSCharacterSet *whitespace = [NSCharacterSet whitespaceAndNewlineCharacterSet];
-	NSString *trimmedTitle = [title stringByTrimmingCharactersInSet:whitespace];
-	NSString *trimmedMessage = [message stringByTrimmingCharactersInSet:whitespace];
-	if (!trimmedTitle.length && !trimmedMessage.length)
+	if (!title.length && !message.length)
 		return nil;
-	return [[TDInputBusinessStartPage alloc] initWithTitle:trimmedTitle
-												   message:trimmedMessage
+	return [[TDInputBusinessStartPage alloc] initWithTitle:title
+												   message:message
 												   sticker:TGBusinessStartPageStickerInput(sticker)];
 }
 
@@ -35,10 +32,4 @@ void TGBusinessLocationContentFromLocation(TDBusinessLocation *location, NSStrin
 	*hasPoint = location.location != nil;
 	*latitude = location.location.latitude;
 	*longitude = location.location.longitude;
-}
-
-void TGBusinessStartPageContentFromPage(TDBusinessStartPage *page, NSString **titleText, NSString **messageText, id *sticker) {
-	*titleText = page.title ?: @"";
-	*messageText = page.message ?: @"";
-	*sticker = page.sticker;
 }

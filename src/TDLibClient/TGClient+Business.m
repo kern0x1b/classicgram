@@ -43,6 +43,17 @@ static void TGBusinessParseMarkdown(TGClient *client, NSString *text, void (^com
 	}];
 }
 
+- (void)setBusinessStartPageTitle:(NSString *)title
+						  message:(NSString *)message
+						  sticker:(TDSticker *)sticker
+					   completion:(void (^)(TDError *))completion {
+	TDSetBusinessStartPage *function = [[TDSetBusinessStartPage alloc] initWithStartPage:TGBusinessStartPageInput(title, message, sticker)];
+	[self sendFunction:function typedCompletion:^(__unused TDOk *ok, TDError *error) {
+		if (completion)
+			completion(error);
+	}];
+}
+
 - (void)businessChatLinksWithCompletion:(void (^)(NSArray<TDBusinessChatLink *> *, TDError *))completion {
 	[self sendFunction:[[TDGetBusinessChatLinks alloc] init] typedCompletion:^(TDBusinessChatLinks *result, TDError *error) {
 		if (!completion)

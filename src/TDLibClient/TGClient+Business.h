@@ -27,6 +27,11 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)setBusinessOpeningHours:(nullable TDBusinessOpeningHours *)openingHours
 					 completion:(void (^_Nullable)(TDError *_Nullable error))completion;
 
+- (void)setBusinessStartPageTitle:(NSString *)title
+						  message:(NSString *)message
+						  sticker:(nullable TDSticker *)sticker
+					   completion:(void (^_Nullable)(TDError *_Nullable error))completion;
+
 - (void)businessChatLinksWithCompletion:(void (^_Nullable)(NSArray<TDBusinessChatLink *> *_Nullable links, TDError *_Nullable error))completion;
 
 - (void)businessChatLinkCountMaxWithCompletion:(void (^ _Nullable)(NSInteger maxCount, TDError * _Nullable error))completion;
