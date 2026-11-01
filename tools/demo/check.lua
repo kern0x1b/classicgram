@@ -1,0 +1,112 @@
+local media = import("media", {rootdir = os.scriptdir()})
+local ROOT = path.join(os.scriptdir(), "..", "..")
+local MEDIA = path.join(ROOT, "demo", "media")
+local SCENARIO = path.join(ROOT, "demo", "scenario")
+local BUDGET = 1500000
+
+local failures = {}
+
+local function fail(message)
+    failures[#failures + 1] = message
+end
+
+local function jpeg_dimensions(bytes)
+    if bytes:byte(1) ~= 0xFF or bytes:byte(2) ~= 0xD8 then
+        return nil
+    end
+    local position = 3
+    while position + 8 <= #bytes do
+        if bytes:byte(position) ~= 0xFF then
+            return nil
+        end
+        local marker = bytes:byte(position + 1)
+        local length = bytes:byte(position + 2) * 256 + bytes:byte(position + 3)
+        if marker == 0xC0 or marker == 0xC2 then
+            local height = bytes:byte(position + 5) * 256 + bytes:byte(position + 6)
+            local width = bytes:byte(position + 7) * 256 + bytes:byte(position + 8)
+            return width, height
+        end
+        position = position + 2 + length
+    end
+    return nil
+end
+
+local manifest = media.manifest(ROOT)
+local listed = {}
+local total = 0
+for _, image in ipairs(manifest) do
+    listed[image.file] = image
+    local file = path.join(MEDIA, image.file)
+    if not os.isfile(file) then
+        fail("manifest lists " .. image.file .. " but it is not in demo/media")
+    else
+        local bytes = io.readfile(file, {encoding = "binary"})
+        total = total + #bytes
+        local width, height = jpeg_dimensions(bytes)
+        if not width then
+            fail(image.file .. " is not a JPEG with a readable size")
+        elseif width ~= image.width or height ~= image.height then
+            fail(string.format("%s is %dx%d but the manifest says %dx%d", image.file, width, height, image.width, image.height))
+        end
+    end
+end
+
+for _, file in ipairs(os.files(path.join(MEDIA, "*.jpg"))) do
+    if not listed[path.filename(file)] then
+        fail(path.filename(file) .. " is in demo/media but not in the manifest")
+    end
+end
+
+if total > BUDGET then
+    fail(string.format("the images total %d bytes, over the %d byte budget", total, BUDGET))
+end
+
+local sources = io.readfile(path.join(MEDIA, "SOURCES.md"))
+for _, image in ipairs(manifest) do
+    local file = path.join(MEDIA, image.file)
+    if os.isfile(file) then
+        local heading = "### " .. image.file .. " (" .. #io.readfile(file, {encoding = "binary"}) .. " bytes)"
+        if not sources:find(heading, 1, true) then
+            fail("SOURCES.md has no entry '" .. heading .. "'")
+        end
+    end
+end
+
+local referenced = {}
+local generated = {["itinerary.txt"] = true}
+for index = 1, 3 do
+    generated[string.format("sticker_%d.tgs", index)] = true
+end
+
+for _, file in ipairs(os.files(path.join(SCENARIO, "*.jsonl"))) do
+    local text = io.readfile(file)
+    for name in text:gmatch('"path":"([^"]+)"') do
+        if listed[name] then
+            referenced[name] = true
+        elseif not generated[name] then
+            fail(path.filename(file) .. " refers to " .. name .. ", which is neither in the manifest nor generated")
+        end
+    end
+    for height, middle, width in text:gmatch('"height":(%d+),"photo":(.-)"width":(%d+)') do
+        local name = middle:match('"path":"([^"]+)"')
+        local image = name and listed[name]
+        if image and (image.width ~= tonumber(width) or image.height ~= tonumber(height)) then
+            fail(string.format("%s is %sx%s in the scenario but %dx%d in the manifest", name, width, height, image.width, image.height))
+        end
+    end
+end
+
+for _, image in ipairs(manifest) do
+    if not referenced[image.file] then
+        fail(image.file .. " is in the manifest but no scenario line uses it")
+    end
+end
+
+if #failures > 0 then
+    for _, message in ipairs(failures) do
+        print("demo media check: " .. message)
+    end
+    os.exit(1)
+end
+
+print(string.format("demo media check: %d images, %d bytes (budget %d), every scenario reference and size matches", #manifest, total, BUDGET))

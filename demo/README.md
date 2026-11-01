@@ -43,8 +43,8 @@ request names (`demo/mock/tg_demo_handlers.m`). No request falls through to a de
 ## 2. Scenario data
 
 Location: `demo/scenario/`, 19 JSONL files, 544 lines, one TDLib object per line. Everything in it is fictional:
-names, usernames (`demo_*`), and phone numbers in `+1 555-01xx`, the block reserved for fiction. No photograph and no
-third-party artwork is used.
+names, usernames (`demo_*`), and phone numbers in `+1 555-01xx`, the block reserved for fiction. Every image is a real
+public-domain or CC0 photograph or artwork, listed with its source and license in `demo/media/SOURCES.md`.
 
 `tools/demo/compose.lua` writes the scenario from a fixed seed (20261101) and a fixed clock. Run it with
 `xmake lua tools/demo/compose.lua` from the worktree root. Two runs give identical bytes (checked with `diff -r`). The
@@ -90,13 +90,21 @@ Groups: the three supergroups have `member_count` 40, 58 and 1200, and their sam
 The four basic groups' counts match their lists (6, 4, 5 and 3). The members screen shows the sample; the count line
 shows the count.
 
-Media come from `tools/demo/media.lua`, through `tools/demo/generate.lua`, at build time. No binary is committed.
+Images are real photographs and public-domain artworks, committed in `demo/media/` with `manifest.tsv` (file, width,
+height) and `SOURCES.md` (per file: subject, source page, title and author as listed, license as shown, date fetched).
+Only public-domain or CC0 sources are used: Wikimedia Commons, The Met Open Access, and the NASA image library. No
+stock-photo site and no identifiable person appears. `tools/demo/media.lua` copies them into
+`build/generated/demo/media` at build time, with the generated files. `tools/demo/check.lua` (run by `xmake check`)
+checks the manifest against the JPEG headers, the byte budget (1.5 MB), `SOURCES.md` entries, and every scenario
+reference and photo size.
+
 The 31 files in `build/generated/demo/media` are:
 
-- 12 avatars and 7 group avatars: 160 by 160 PNG gradients with a lighter circle, no text.
-- 8 photos: 320 by 240 PNG gradients, the attachments in the photo messages.
-- 3 stickers: TGS, a gzip stored stream around a small Lottie JSON. The app renders TGS through `TGLottieView`.
-- 1 file: `itinerary.txt`, the document attachment.
+- 12 avatars and 7 group avatars: 160 by 160 JPEG, cropped square from the source.
+- 8 photos: 480 by 320 JPEG (3:2), the attachments in the photo messages.
+- 3 stickers: TGS, a gzip stored stream around a small Lottie JSON. The app renders TGS through `TGLottieView`. These are
+  still generated (not photographs).
+- 1 file: `itinerary.txt`, the document attachment, generated.
 
 WebP would need an encoder, which the tree does not have. No voice notes and no video are generated (section 6, item 6).
 
@@ -137,7 +145,7 @@ Startup, in the order the app sends it (`TGClient+UpdateHandling.m`, `TGClient+C
 | Profile, group, channel | `getUser`, `getUserFullInfo`, `getUserProfilePhotos`, `getBasicGroup`, `getBasicGroupFullInfo`, `getSupergroup`, `getSupergroupFullInfo`, `getSupergroupMembers`, `getChatMember`, `getChatAdministrators` | From the scenario. |
 | Contacts | `getContacts`, `createPrivateChat`, `searchUserByPhoneNumber`, `checkChatUsername` | From the scenario. `importContacts` is not mocked, so device contacts never reach the mock. |
 | Settings | `getActiveSessions`, `terminateSession`, `setName`, `setBio`, `setUsername`, `getAccountTtl`, `setAccountTtl`, `getUserPrivacySettingRules`, `setUserPrivacySettingRules`, `getBlockedMessageSenders`, `getPasswordState`, `getStorageStatistics`, `getNetworkStatistics`, `getAutoDownloadSettingsPresets`, `getPremiumState`, `getCountryCode`, `getProxies` | Reads come from the scenario. Writes change state and emit the matching update. |
-| Files | `getFile`, `downloadFile`, `cancelDownloadFile` | Each file is complete. Its local path is the file in the bundle root (the 31 files of `build/generated/demo/media` are copied to the bundle root), and its size is read from that file. An unknown id answers 404. |
+| Files | `getFile`, `downloadFile`, `cancelDownloadFile` | Each file is complete. Its local path is the file in the bundle root (the images and generated files of `build/generated/demo/media` are copied to the bundle root), and its size is read from that file. An unknown id answers 404. |
 | Stickers, GIFs | `getInstalledStickerSets`, `getRecentStickers`, `getFavoriteStickers`, `getSavedAnimations`, `getGreetingStickers` | The regular set from `stickers.jsonl`. The recent, favourite, saved and greeting lists are empty by scenario. |
 | Stories | `getChatActiveStories` | Empty, so the stories row stays hidden. `loadActiveStories` is not mocked. |
 | Settings footer | none | Demo build only: a "DEMO" footer under the Settings root (section 4.1). |
@@ -328,7 +336,7 @@ After launch, the coordinator should see:
   and the headers 85. `NSJSONSerialization` parses and writes, so no JSON parser is hand-written.
 - App side: `demo/app/` is 23 lines (the helper and the footer view). The guards are `#ifdef TG_DEMO` branches in 14
   source files besides the scheme header, the list in section 4.1. The scheme macro, `src/App/TGDebugScheme.h`, is 5 lines.
-- Generator and composer: `tools/demo/compose.lua` 662 lines, `tools/demo/generate.lua` 220, `tools/demo/media.lua` 180.
+- Generator and composer: `tools/demo/compose.lua` 662 lines, `tools/demo/generate.lua` 232, `tools/demo/media.lua` 99, and the media and scenario check `tools/demo/check.lua` 112.
   The composer is longer than the 544 lines of scenario it writes. The gain is regeneration and determinism, not
   size.
 - Tests: `tests/demo/tg_demo_tests.m` (101 lines: the C ABI) and `tests/demo/tg_demo_scenario_tests.m` (445 lines:
@@ -371,6 +379,10 @@ After launch, the coordinator should see:
    runs them in the demo only.
 10. Supergroup member counts (`member_count` 40, 58, 1200) do not match the sample member lists (6, 4, 1). The
     members screen shows the sample. Screenshots of the member list will look short.
+11. Image provenance: nine images come from The Met. Their object pages returned HTTP 429 when `SOURCES.md` was written,
+    so those entries rely on the Collection API field `isPublicDomain` and do not quote the page wording. Check them
+    against the object pages before the demo leaves the project. Photo 4 shows tiny distant figures that cannot be
+    identified at this size.
 
 ## 7. Status
 
@@ -401,7 +413,8 @@ Owner-approved (earlier commits and the coordinator's decisions):
 - The DEMO footer is demo-only, placed under the last section of the Settings root, with no new screen.
 - Outward actions are refused in the demo with one shared helper and an explicit alert (section 4.1).
 - Stories and login screens are out of v1. The demo starts authorized; stories answer empty.
-- Media: no voice notes or video in v1. Stickers are TGS. Avatars are gradients with a lighter circle and no text.
+- Media: no voice notes or video in v1. Stickers are TGS. Avatars and photos are real public-domain or CC0 images, listed
+  in `demo/media/SOURCES.md`.
 - The scenario is generated by `tools/demo/compose.lua`, not written by hand. The composer's seed is fixed.
 - Commit 5 (coordinator's decision): the demo target gets its own executable (`TelegramDemo`) and URL scheme
   (`telegramdemo`), and the harness commands run under that scheme in the demo. The real app stays byte-identical.

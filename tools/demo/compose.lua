@@ -244,8 +244,8 @@ local function user_line(user)
         have_access = true,
         profile_photo = obj("profilePhoto", {
             id = tostring(800000 + number),
-            small = file(2000000 + number, "avatar_" .. user.id .. ".png", "demo_avatar_" .. number .. "_small"),
-            big = file(2100000 + number, "avatar_" .. user.id .. ".png", "demo_avatar_" .. number .. "_big"),
+            small = file(2000000 + number, "avatar_" .. user.id .. ".jpg", "demo_avatar_" .. number .. "_small"),
+            big = file(2100000 + number, "avatar_" .. user.id .. ".jpg", "demo_avatar_" .. number .. "_big"),
         }),
     })
 end
@@ -346,7 +346,7 @@ local function photo_content(number, caption)
     return obj("messagePhoto", {
         photo = obj("photo", {
             has_stickers = false,
-            sizes = {obj("photoSize", {type = "x", photo = file(4000000 + number, "photo_" .. number .. ".png", "demo_photo_" .. number), width = 320, height = 240, progressive_sizes = {}})},
+            sizes = {obj("photoSize", {type = "x", photo = file(4000000 + number, "photo_" .. number .. ".jpg", "demo_photo_" .. number), width = 480, height = 320, progressive_sizes = {}})},
         }),
         caption = caption and text(caption) or nil,
     })
@@ -535,8 +535,8 @@ local function chat_line(chat, index, built)
     if chat.group_record then
         local number = math.abs(chat.id)
         record.photo = obj("chatPhotoInfo", {
-            small = file(2200000 + index, "group_" .. number .. ".png", "demo_group_" .. index .. "_small"),
-            big = file(2300000 + index, "group_" .. number .. ".png", "demo_group_" .. index .. "_big"),
+            small = file(2200000 + index, "group_" .. number .. ".jpg", "demo_group_" .. index .. "_small"),
+            big = file(2300000 + index, "group_" .. number .. ".jpg", "demo_group_" .. index .. "_big"),
             has_animation = false,
             is_personal = false,
         })

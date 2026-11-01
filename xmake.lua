@@ -828,6 +828,7 @@ check("feature-repository-self-test", {"xmake", "lua", "tools/tdlib/repository_s
 check("update-routes", {"xmake", "lua", "-P", ".", "tools/lint/lint.lua", "update-routes"}, {"tdlib/td_api.tl", "tools/tdlib/route_spec.lua", "tools/tdlib/routing.lua", "tools/lint/update_routes.lua"})
 check("tdlib-fixtures", {"xmake", "lua", "tools/tdlib/fixtures.lua", "--check"}, {"tdlib/td_api.tl", "tools/tdlib/fixtures.lua", "tests/chat_rows/fixtures/*.json", "tests/update_replay/fixtures/*.jsonl"})
 check("chat-events",{"xmake", "lua", "-P", ".", "tools/chat_events/generate.lua", "--check"},{"tdlib/td_api.tl", "tools/chat_events/**.lua", "tools/lib/**.lua", "src/Resources/Localization/en.lproj/Localizable.strings"})
+check("demo-media", {"xmake", "lua", "tools/demo/check.lua"}, {"demo/media/**", "demo/scenario/*.jsonl", "tools/demo/**.lua"})
 check("chat-events-self-test", {"xmake", "lua", "tools/chat_events/selftest.lua"}, {"tools/chat_events/**.lua", "tools/lib/**.lua"})
 check("notification-catalog", {"xmake", "lua", "tools/lint/lint.lua", "notification-catalog"}, {"src/**.m", "src/**.mm", "src/**.h", "tools/notifications/**.lua", "tools/lint/notification_catalog.lua", "scripts/baselines/notification-catalog.txt"})
 check("notification-catalog-self-test", {"xmake", "lua", "tools/notifications/selftest.lua"}, {"tools/notifications/**.lua", "tools/lib/**.lua"})
