@@ -15,8 +15,7 @@ local function write_if_changed(file, text)
     io.writefile(file, text, {encoding = "binary"})
 end
 
-function copy(root, out, prefix)
-    local source = path.join(root, "uigen", "runtime")
+function copy(source, out, prefix)
     os.mkdir(out)
     local files = os.files(path.join(source, "*"))
     table.sort(files)

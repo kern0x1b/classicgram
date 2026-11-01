@@ -51,11 +51,11 @@ end
 
 local BASE = '{content: {t: "text", on: "bool"}}'
 
-local fixture_path = path.join(ROOT, "uigen", "tests", "fixtures", "business_location.tsx")
-local fixture, fixture_failure = run(io.readfile(fixture_path), "business_location")
-expect(fixture ~= nil, "the business location fixture is checked", fixture_failure)
+local fixture_path = path.join(ROOT, "uigen", "tests", "fixtures", "venue.tsx")
+local fixture, fixture_failure = run(io.readfile(fixture_path), "venue")
+expect(fixture ~= nil, "the venue fixture is checked", fixture_failure)
 if fixture then
-    expect(#fixture.errors == 0, "the business location fixture has no errors", table.concat(fixture.errors, "; "))
+    expect(#fixture.errors == 0, "the venue fixture has no errors", table.concat(fixture.errors, "; "))
     expect(fixture.delegates.setAddressText and fixture.delegates.setAddressText.payload == "string", "setAddressText takes a string")
     expect(fixture.delegates.setPointOff and fixture.delegates.setPointOff.payload == "none", "setPointOff takes nothing")
     expect(fixture.delegates.pickedLocation and fixture.delegates.pickedLocation.payload == "result", "pickedLocation takes a target's result")
@@ -76,10 +76,10 @@ if fixture then
     expect(module_dts:find('    accessory?: "none" | "disclosure" | "switch" | "checkmark" | "avatar";', 1, true) ~= nil, "an enum prop lists its options")
     expect(module_dts:find("KeyboardAvoidingView", 1, true) == nil, "an unsupported component is not an intrinsic element")
 
-    local screen_dts = dts.emit_screen(fixture, "BusinessLocation")
+    local screen_dts = dts.emit_screen(fixture, "Venue")
     for _, expected in ipairs({
         "saveAddress(addressText: string, latitude: number, longitude: number, hasPoint: boolean): SaveResult;",
-        "loadWithCompletion(): LoadResult<BusinessLocationContent>;",
+        "loadWithCompletion(): LoadResult<VenueContent>;",
         "deleteRowShownWithAddressText(addressText: string, hasPoint: boolean): boolean;",
         "setAddressText(payload: string): void;",
         "setPointOff(): void;",

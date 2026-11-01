@@ -20,8 +20,9 @@ check(generator.rewrite_text("UGSegmentedSwitch UGGroupedMetrics", "XX") == "XXS
 check(generator.rewrite_name("UGTableScreen.h", "XX") == "XXTableScreen.h", "a file name is renamed")
 check(generator.rewrite_name("UGtable.h", "XX") == "UGtable.h", "a file name without an uppercase letter after the prefix is kept")
 
-local out = path.join(ROOT, "build", "uigen-selftest")
-local copied = generator.copy(ROOT, out, "XX")
+local out = path.join(os.tmpdir(), "uigen-selftest")
+os.tryrm(out)
+local copied = generator.copy(path.join(ROOT, "uigen", "runtime"), out, "XX")
 local expected = #os.files(path.join(ROOT, "uigen", "runtime", "*.h")) + #os.files(path.join(ROOT, "uigen", "runtime", "*.m"))
 check(#copied == expected, "every kit header and implementation is copied")
 local residue = 0
