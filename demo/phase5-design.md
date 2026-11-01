@@ -11,10 +11,10 @@ Not record-and-replay: no real traffic is read at any stage, and no owner data e
 3. No DATA table. The binding spec already says which request field keys which object and which fields a screen consumes. A second table would repeat it and drift.
 4. Every required field of every answer has a source: the world object carries it, and the build checks every world object against the schema. A missing field is a build error. The generator has no default-value path.
 5. The mock keeps no state. Writes answer by policy: `ok` results answer `ok` and change nothing; object results answer an error. Nothing the user does persists.
-6. Lua: about 1,400 lines after the cut (2,904 now). The 1,200 target is not reached; section 9 says what the remaining 200 would have to be.
+6. Lua: about 1,400 lines after the cut (2,904 now), check scripts included. The owner's rule is zero hand-written code except the generator, so the budget is not a hard 1,200; the aim is as small as the KEPT list allows (section 9).
 7. Existing files: 1,519 lines of hand-written Objective-C are deleted (store, handlers, store header); 149 are kept (C functions and session, the session trimmed). 651 lines of scenario tests are deleted. No existing file becomes generated in place: generated outputs are new files in `build/generated/demo`, never committed.
 8. Not built, not tested: the generator and the binding format do not exist yet.
-9. The binding spec must name a service call for all 87 mocked functions, or the unbound ones fall to a generated 501 (section 13, point 2).
+9. An unbound mocked function gets a generated explicit 501, `demo: <type> is not mocked`, never a static answer (decided by the coordinator; section 13, point 2).
 10. The proof is app versus our pinned schema (1.8.67). It is not the TDLib binary on the device and not the server (section 11).
 
 ## 1. Question and answer
@@ -107,13 +107,23 @@ Behaviour that no longer persists (the results below follow the schema's result 
 - Chat list actions (pin chat, add to list, mark unread, read the list; ok): the chat stays where it was.
 - Profile (name, bio, username), session termination, account TTL, privacy rules and options (ok): unchanged.
 - Visible breaks: a screen that expects the new state after an action shows the old state (the chat list after a pin or a move, the reaction chip, the poll count, the sessions list after a terminate, the name after a rename), or an error alert where the write returns an object (send, edit, forward).
-- Not affected: `TGDemoRefuseOutwardAction` in `demo/app`, which refuses outward actions on the app side.
+- Not affected: `TGDemoRefuseOutwardAction` in `demo/app`, which refuses outward actions on the app side. It stays app-side for now. Target: once the binding spec carries N3 `effect=write`, its guards are derived from the bindings (each write that must be refused outward is a binding entry), and the hand-written guard goes.
 
 ## 7. Contract tests, generated from the table
 
 - `TGDemoContractCases.m` holds one case per mocked function: the function name; a sample request built by the generator (key roles from world ids, scope from a world object, `page:` from 0, offset 0 and limit 10, filter from a word-list line or the binding's sample, literals as given); the expected result (`object`, `vector` or `ok`); and the write policy.
 - The host test runs each case through the session. It decodes the answer with the app's generated TD model, and asserts: the answer decodes; `@extra` is echoed; `@type` is the expected result, or `error` for an absent key and for writes. The request is schema-valid before it is sent, because the generator checked it.
-- The decoder entry point in the app's generated model is not verified in this pass. Bindback or the test owner names it.
+- Decoder entry point, verified against the source. The answer path the app itself uses is `TDDecodeAnswer(json, resultClass, &error)` (`src/Wire/TD/TDAnswer.h` and `.m`); `TDDeliverAnswer` calls it on a decode queue. The contract driver calls it synchronously:
+
+  ```
+  Class request = NSClassFromString(@"TDGetChat");      // "TD" + capitalised function name, generated in build/generated/tdlib
+  TDError *error = nil;
+  id answer = TDDecodeAnswer(answerJSON, [request resultClass], &error);
+  ```
+
+  `resultClass` is a generated class method on each `TDFunction` subclass: `TDGetChat` returns `[TDChat class]` (`build/generated/tdlib/TDGenerated017.m`). For an `error` answer, `TDDecodeAnswer` decodes a `TDError` into `error` and returns nil. A failed decode is also reported through `TGDecodeFault`, which is expected in negative cases.
+- Registry caveat: `TDClassForTypeName` (`build/generated/tdlib/TDRegistry.m`, declared in `src/Wire/TD/TDRegistry.h`) covers type names only; its table has no function names. So the request class comes from `NSClassFromString`, the pattern of `TGDemoDecodes` in `tests/demo/tg_demo_scenario_tests.m`, which is deleted with that file. A per-object check, when needed, is `[TDChat objectWithJSON:json error:&error]` (`build/generated/tdlib/TDStrictDecode.h`).
+- The host test target compiles `build/generated/tdlib/*.m` and adds its directory to the include path (`tests/xmake.lua` lines 701 to 707), so the driver needs no new source path.
 - `tests/demo/tg_demo_tests.m` (160 lines) stays. It tests the five C functions and the queue. Its 501 case reads the generated table.
 - `tests/demo/tg_demo_scenario_tests.m` (651 lines) is deleted. Its expectations come from the manifest, and its decode helpers move into the generated driver.
 - The test proves the app decodes the answer. It does not prove the screen shows it correctly; that needs the look checks and a device run, which this design does not cover.
@@ -155,7 +165,7 @@ Lua, measured now and planned:
 | `tools/demo/mocked.lua` | 91 | 0 | Delete: the mocked list comes from the binding. |
 | `tools/demo/request_table.lua` | 110 | 0 | Delete: folded into `generate`. |
 | `tools/demo/write_world.lua` | 17 | 0 | Delete: it writes the JSONL that stage B removes. |
-| **Total** | **2,904** | **about 1,400** | 1,200 is not reached. Getting 200 lower needs cuts in `compose` or `generate` that depend on the binding reader's size, which is unknown until the format is fixed. |
+| **Total** | **2,904** | **about 1,400** | Check scripts are in this total. Not a hard 1,200 (owner's rule); kept as small as the KEPT list allows. Further cuts in `compose` or `generate` depend on the binding reader's size, unknown until the format is fixed. |
 
 Checked-in data, not code, and outside the Lua count: word lists 183 lines (17 files); media 27 JPEG files, `manifest.tsv` 27 lines and `SOURCES.md` 219 lines; scenario JSONL 620 lines (20 files), removed in stage B once the generated world passes the same checks.
 
@@ -167,7 +177,7 @@ Measured now (the earlier table was stale: store 744 to 871, handlers 396 to 580
 |---|---|---|---|
 | `demo/README.md` | 478 | Keep, update | The demo's documentation. |
 | `demo/phase5-design.md` | 223 | Keep | This design. |
-| `demo/app/TGDemoSupport.h`, `.m` | 4, 19 | Keep | App side, refuses outward actions. Not part of the mock (open point 7). |
+| `demo/app/TGDemoSupport.h`, `.m` | 4, 19 | Keep | App side, refuses outward actions. Not part of the mock. Stays app-side; target in section 6 (decided, section 13, point 7). |
 | `demo/config/api_id.h`, `tg_config.h` | 9, 7 | Keep | Demo build configuration; not generated. |
 | `demo/mock/tdjson.m` | 35 | Keep | The five exported C functions. |
 | `demo/mock/tg_demo_session.h`, `.m` | 27, 87 | Keep, trim to about 80 | The answer queue. |
@@ -205,14 +215,21 @@ Coverage fact: the prototype bound four screens (Business Location, Similar Bots
 - Lua fakers: the four LuaRocks and GitHub candidates from the earlier pass (`fast-faker`, `faker`, `faker2`, `lua-namegen`) were searched once in standard mode. Only `fast-faker`'s licence was confirmed; none was verified for seeding or size. Decision unchanged: a minimal seeded faker, `tools/demo/faker.lua`, with checked-in word lists.
 - Prism (dynamic mode), json-server, MSW, Hypothesis and Schemathesis were not searched online in this pass. From general knowledge: Prism generates responses from OpenAPI schemas, json-server is a stateful REST fake, MSW intercepts requests in the browser, and Hypothesis and Schemathesis generate and test from schemas. None reads TDLib's TL schema, none runs on iOS 6 armv7, and all need a Node or Python runtime at build time. They are references for the design, not dependencies.
 
-## 13. Open points for the owner's go
+## 13. Decisions and open points
 
-1. Write answers: `ok` with no change for `ok` results, and error 403 for object results (section 6). Alternatives are not recommended.
-2. Mocked functions with no binding: a generated 501 (the screen shows an error), or a static answer? The count depends on the restored binding; the 87 functions are the upper bound.
-3. Lua budget: about 1,400 is reachable; 1,200 is not. Do the check scripts count toward the budget, and what gets cut from `compose` and `generate`?
-4. Content data (183 word-list lines, scene parameters, 27 images): counted as data, not code?
+Decided by the coordinator (recorded here):
+
+1. Write answers: `ok` with no change for `ok` results; error 403 for object results (section 6).
+2. Unbound mocked functions: a generated explicit 501, `demo: <type> is not mocked`. Never a static answer.
+3. Lua budget: not a hard 1,200. Keep it as small as the KEPT list allows. Check scripts count, and they are in the section 9 total.
+6. Decoder entry point: verified and recorded in section 7 (`TDDecodeAnswer` with the function's `resultClass`).
+7. `TGDemoRefuseOutwardAction` stays app-side for now. Target: its guards are derived from the bindings once N3 `effect=write` lands (section 6).
+8. `xmake-requires.lock` is never committed (it holds machine paths). It stays modified and uncommitted.
+9. `xmake.lua` line 8 `os.raise` is fixed on `main` (`cbcbf302`). Not part of this change.
+
+Still open:
+
+4. Content data (183 word-list lines, scene parameters, 27 images): counted as data, not code? The coordinator's rule is "zero hand code except the generator", so this doc counts them as data. Confirm.
 5. The request and response log (earlier section 2.6): part of stage 0 or stage A?
-6. The decoder entry point in the app's generated TD model, used by the contract driver.
-7. `TGDemoRefuseOutwardAction` (`demo/app`, 23 lines): stays app-side?
-8. `xmake-requires.lock` is modified and not committed; the decision is still open.
-9. `xmake.lua` line 8 calls `os.raise`, which does not exist (a latent bug, found when configuring against the new Revenant). Not fixed in this change.
+
+Stage A waits for the restored binding spec (bindback worker, `6dc31fd8`, records N1 to N8) and the coordinator's "go". No xmake run and no code change until then.
