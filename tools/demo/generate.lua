@@ -1,5 +1,6 @@
 import("core.base.json")
 import("schema", {rootdir = path.join(os.scriptdir(), "..", "tdlib")})
+import("media", {rootdir = os.scriptdir()})
 
 local REAL_BUNDLE = "com%.kern0x1b%.telegram"
 local DEMO_BUNDLE = "com.kern0x1b.telegram.demo"
@@ -18,7 +19,7 @@ local function objc_string(line)
 end
 
 local function json_string(text)
-    return '"' .. (text:gsub('[%c"\\]', function(c)
+    return '"' .. (text:gsub('[\0-\31"\\]', function(c)
         return ESCAPES[c] or string.format("\\u%04x", c:byte())
     end)) .. '"'
 end
@@ -184,6 +185,9 @@ end
 
 function generate(projectdir, outdir)
     os.mkdir(outdir)
+    local mediadir = path.join(outdir, "media")
+    os.mkdir(mediadir)
+    media.generate(mediadir)
     local parsed = schema.parse(io.readfile(path.join(projectdir, "tdlib", "td_api.tl")))
     write_if_changed(path.join(outdir, "TGDemoScenario.m"), scenario_source(scenario_lines(projectdir, parsed.by_name)))
     write_if_changed(path.join(outdir, "entitlements.plist"), entitlements_source(projectdir))

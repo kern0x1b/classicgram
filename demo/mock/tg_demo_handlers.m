@@ -9,6 +9,11 @@ static NSDictionary *TGDemoNotFound(NSString *what) {
 	return TGDemoError(404, [NSString stringWithFormat:@"%@ not found", what]);
 }
 
+static NSDictionary *TGDemoFileAnswer(TGDemoSession *session, NSDictionary *request) {
+	NSDictionary *file = [session.store fileWithID:request[@"file_id"]];
+	return file ? file : TGDemoNotFound(@"File");
+}
+
 NSDictionary<NSString *, TGDemoHandler> *TGDemoHandlers(void) {
 	static NSDictionary<NSString *, TGDemoHandler> *handlers;
 	static dispatch_once_t once;
@@ -117,6 +122,117 @@ NSDictionary<NSString *, TGDemoHandler> *TGDemoHandlers(void) {
 				[session enqueueAfterAnswer:@{@"@type": @"updateMessageSendSucceeded", @"message": sent, @"old_message_id": sent[@"id"]}];
 				[session enqueueAfterAnswer:@{@"@type": @"updateChatLastMessage", @"chat_id": chatID, @"last_message": sent, @"positions": [session.store positionsOfChat:chatID]}];
 				return pending;
+			},
+			@"getUserFullInfo": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				NSDictionary *info = [session.store fullInfoOfUser:request[@"user_id"]];
+				return info ? info : TGDemoNotFound(@"User");
+			},
+			@"getUserProfilePhotos": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				if (![session.store userWithID:request[@"user_id"]])
+					return TGDemoNotFound(@"User");
+				return @{@"@type": @"chatPhotos", @"total_count": @0, @"photos": @[]};
+			},
+			@"getContacts": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				NSArray<NSNumber *> *ids = [session.store contactIDs];
+				return @{@"@type": @"users", @"total_count": @(ids.count), @"user_ids": ids};
+			},
+			@"searchUserByPhoneNumber": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				NSDictionary *user = [session.store userWithPhoneNumber:request[@"phone_number"]];
+				return user ? user : TGDemoNotFound(@"User");
+			},
+			@"createPrivateChat": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				NSDictionary *chat = [session.store privateChatWithUserID:request[@"user_id"]];
+				return chat ? chat : TGDemoNotFound(@"Chat");
+			},
+			@"checkChatUsername": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				return @{@"@type": @"checkChatUsernameResultOk"};
+			},
+			@"setName": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				NSDictionary *user = [session.store renameAccountFirstName:request[@"first_name"] lastName:request[@"last_name"]];
+				[session enqueue:@{@"@type": @"updateUser", @"user": user}];
+				return TGDemoOK();
+			},
+			@"setBio": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				NSDictionary *info = [session.store setAccountBio:request[@"bio"]];
+				if (!info)
+					return nil;
+				[session enqueue:@{@"@type": @"updateUserFullInfo", @"user_id": session.store.accountID, @"user_full_info": info}];
+				return TGDemoOK();
+			},
+			@"setUsername": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				NSDictionary *user = [session.store setAccountUsername:request[@"username"]];
+				[session enqueue:@{@"@type": @"updateUser", @"user": user}];
+				return TGDemoOK();
+			},
+			@"getActiveSessions": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				return @{@"@type": @"sessions", @"sessions": session.store.sessions, @"inactive_session_ttl_days": @180};
+			},
+			@"terminateSession": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				[session.store terminateSessionWithID:request[@"session_id"]];
+				return TGDemoOK();
+			},
+			@"getAccountTtl": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				return [session.store accountObjectOfType:@"accountTtl"];
+			},
+			@"setAccountTtl": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				[session.store setAccountObject:request[@"ttl"]];
+				return TGDemoOK();
+			},
+			@"getUserPrivacySettingRules": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				return [session.store privacyRulesForSetting:request[@"setting"]];
+			},
+			@"setUserPrivacySettingRules": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				[session.store setPrivacyRules:request[@"rules"] forSetting:request[@"setting"]];
+				return TGDemoOK();
+			},
+			@"getBlockedMessageSenders": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				return @{@"@type": @"messageSenders", @"total_count": @0, @"senders": @[]};
+			},
+			@"getPasswordState": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				return [session.store accountObjectOfType:@"passwordState"];
+			},
+			@"getStorageStatistics": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				return session.store.storageStatistics;
+			},
+			@"getNetworkStatistics": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				return [session.store accountObjectOfType:@"networkStatistics"];
+			},
+			@"getAutoDownloadSettingsPresets": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				return [session.store accountObjectOfType:@"autoDownloadSettingsPresets"];
+			},
+			@"getPremiumState": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				return [session.store accountObjectOfType:@"premiumState"];
+			},
+			@"getCountryCode": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				return [session.store accountObjectOfType:@"text"];
+			},
+			@"getProxies": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				return [session.store accountObjectOfType:@"addedProxies"];
+			},
+			@"getFile": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				return TGDemoFileAnswer(session, request);
+			},
+			@"downloadFile": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				return TGDemoFileAnswer(session, request);
+			},
+			@"cancelDownloadFile": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				return TGDemoOK();
+			},
+			@"getInstalledStickerSets": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				NSArray<NSDictionary *> *sets = [session.store stickerSetsOfType:request[@"sticker_type"][@"@type"]];
+				return @{@"@type": @"stickerSets", @"total_count": @(sets.count), @"sets": sets};
+			},
+			@"getRecentStickers": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				return @{@"@type": @"stickers", @"stickers": @[]};
+			},
+			@"getFavoriteStickers": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				return @{@"@type": @"stickers", @"stickers": @[]};
+			},
+			@"getGreetingStickers": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				return @{@"@type": @"stickers", @"stickers": @[]};
+			},
+			@"getSavedAnimations": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				return @{@"@type": @"animations", @"animations": @[]};
 			},
 			@"close": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
 				[session enqueueAfterAnswer:@{@"@type": @"updateAuthorizationState", @"authorization_state": @{@"@type": @"authorizationStateClosed"}}];

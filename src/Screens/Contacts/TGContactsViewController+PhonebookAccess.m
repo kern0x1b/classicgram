@@ -14,12 +14,20 @@ static void TGContactsAddressBookExternalChangeCallback(ABAddressBookRef address
 @implementation TGContactsViewController (PhonebookAccess)
 
 - (BOOL)phonebookAccessDenied {
+#ifdef TG_DEMO
+	return YES;
+#else
 	ABAuthorizationStatus status = ABAddressBookGetAuthorizationStatus();
 	return status == kABAuthorizationStatusDenied || status == kABAuthorizationStatusRestricted;
+#endif
 }
 
 - (BOOL)phonebookAccessUndetermined {
+#ifdef TG_DEMO
+	return NO;
+#else
 	return ABAddressBookGetAuthorizationStatus() == kABAuthorizationStatusNotDetermined;
+#endif
 }
 
 - (BOOL)phonebookBannerVisible {
@@ -77,7 +85,11 @@ static void TGContactsAddressBookExternalChangeCallback(ABAddressBookRef address
 - (void)startObservingAddressBookExternalChanges {
 	if (self.addressBookRef)
 		return;
+#ifdef TG_DEMO
+	ABAddressBookRef book = NULL;
+#else
 	ABAddressBookRef book = ABAddressBookCreateWithOptions(NULL, NULL);
+#endif
 	if (!book)
 		return;
 	ABAddressBookRegisterExternalChangeCallback(book, TGContactsAddressBookExternalChangeCallback, (__bridge void *)self);

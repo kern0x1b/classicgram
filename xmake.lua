@@ -602,6 +602,7 @@ local function telegram_application(harness, demo)
         add_defines("TG_DEMO")
         add_includedirs(path.join(os.scriptdir(), "demo", "config"))
         add_values("app.plist", "CFBundleIdentifier=com.kern0x1b.telegram.demo", "CFBundleDisplayName=Telegram DEMO")
+        add_values("app.resources", "build/generated/demo/media")
         add_deps("tdjson-mock", {inherit = false})
     end
     add_includedirs(source_include_dirs())

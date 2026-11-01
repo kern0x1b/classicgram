@@ -230,7 +230,11 @@
 		[self shareInviteLinkDirectly];
 		return;
 	}
+#ifdef TG_DEMO
+	ABAddressBookRef book = NULL;
+#else
 	ABAddressBookRef book = ABAddressBookCreateWithOptions(NULL, NULL);
+#endif
 	if (!book) {
 		[self shareInviteLinkDirectly];
 		return;

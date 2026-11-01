@@ -79,7 +79,7 @@ static TGTestOutcome TGDemoScenarioObjectsDecodeStrictly(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	NSInteger total = 0;
 	NSInteger failures = 0;
-	for (NSString *name in @[@"users", @"chats", @"messages", @"options", @"settings"]) {
+	for (NSString *name in @[@"users", @"chats", @"messages", @"options", @"settings", @"profile", @"account", @"stickers"]) {
 		for (NSString *line in TGDemoScenarioLines(name)) {
 			total++;
 			if (!TGDemoDecodes(TGDemoParse(line)))
@@ -87,7 +87,7 @@ static TGTestOutcome TGDemoScenarioObjectsDecodeStrictly(void) {
 		}
 	}
 	TGTestExpectEqualInteger(&outcome, failures, 0, "every scenario object decodes through its generated class");
-	TGTestExpectEqualInteger(&outcome, total, 70, "the scenario holds 7 users, 7 chats, 40 messages, 11 options and 5 settings");
+	TGTestExpectEqualInteger(&outcome, total, 89, "the scenario holds 7 users, 7 chats, 40 messages, 11 options, 5 settings, 7 profiles, 11 account objects and 1 sticker set");
 	return outcome;
 }
 
@@ -227,6 +227,92 @@ static TGTestOutcome TGDemoEveryMockedAnswerDecodes(void) {
 	return outcome;
 }
 
+static TGTestOutcome TGDemoProfileAndAccountAnswer(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	void *client = td_json_client_create();
+	TGDemoDrain(client);
+	NSArray<NSString *> *requests = @[
+		@"{\"@type\":\"getUserFullInfo\",\"user_id\":1000002,\"@extra\":\"a\"}",
+		@"{\"@type\":\"getUserProfilePhotos\",\"user_id\":1000002,\"offset\":0,\"limit\":10,\"@extra\":\"b\"}",
+		@"{\"@type\":\"getContacts\",\"@extra\":\"c\"}",
+		@"{\"@type\":\"searchUserByPhoneNumber\",\"phone_number\":\"+1 555 0102\",\"only_local\":false,\"@extra\":\"d\"}",
+		@"{\"@type\":\"createPrivateChat\",\"user_id\":1000002,\"force\":false,\"@extra\":\"e\"}",
+		@"{\"@type\":\"checkChatUsername\",\"chat_id\":1000002,\"username\":\"demo_anna\",\"@extra\":\"f\"}",
+		@"{\"@type\":\"setName\",\"first_name\":\"Sam\",\"last_name\":\"Vale\",\"@extra\":\"g\"}",
+		@"{\"@type\":\"setBio\",\"bio\":\"Demo bio.\",\"@extra\":\"h\"}",
+		@"{\"@type\":\"setUsername\",\"username\":\"demo_sam\",\"@extra\":\"i\"}",
+		@"{\"@type\":\"getActiveSessions\",\"@extra\":\"j\"}",
+		@"{\"@type\":\"terminateSession\",\"session_id\":\"5100002\",\"@extra\":\"k\"}",
+		@"{\"@type\":\"getAccountTtl\",\"@extra\":\"l\"}",
+		@"{\"@type\":\"setAccountTtl\",\"ttl\":{\"@type\":\"accountTtl\",\"days\":365},\"@extra\":\"m\"}",
+		@"{\"@type\":\"getUserPrivacySettingRules\",\"setting\":{\"@type\":\"userPrivacySettingShowStatus\"},\"@extra\":\"n\"}",
+		@"{\"@type\":\"setUserPrivacySettingRules\",\"setting\":{\"@type\":\"userPrivacySettingShowStatus\"},\"rules\":{\"@type\":\"userPrivacySettingRules\",\"rules\":[{\"@type\":\"userPrivacySettingRuleAllowAll\"}]},\"@extra\":\"o\"}",
+		@"{\"@type\":\"getBlockedMessageSenders\",\"block_list\":{\"@type\":\"blockListMain\"},\"offset\":0,\"limit\":10,\"@extra\":\"p\"}",
+		@"{\"@type\":\"getPasswordState\",\"@extra\":\"q\"}",
+		@"{\"@type\":\"getStorageStatistics\",\"chat_limit\":10,\"@extra\":\"r\"}",
+		@"{\"@type\":\"getNetworkStatistics\",\"only_current\":false,\"@extra\":\"s\"}",
+		@"{\"@type\":\"getAutoDownloadSettingsPresets\",\"@extra\":\"t\"}",
+		@"{\"@type\":\"getPremiumState\",\"@extra\":\"u\"}",
+		@"{\"@type\":\"getCountryCode\",\"@extra\":\"v\"}",
+		@"{\"@type\":\"getProxies\",\"@extra\":\"w\"}",
+		@"{\"@type\":\"importContacts\",\"contacts\":[],\"@extra\":\"x\"}",
+		@"{\"@type\":\"getMe\",\"@extra\":\"y\"}",
+	];
+	for (NSString *request in requests)
+		td_json_client_send(client, request.UTF8String);
+	NSArray *answers = TGDemoDrain(client);
+	td_json_client_send(client, "{\"@type\":\"getActiveSessions\",\"@extra\":\"z\"}");
+	NSArray *after = TGDemoDrain(client);
+	TGTestExpectTrue(&outcome, TGDemoAllDecode(answers), "every profile, account and contact answer decodes strictly");
+	TGTestExpectEqualInteger(&outcome, TGDemoCountOf(answers, @"error"), 1, "importContacts is the only unmocked request");
+	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(answers, @"x")[@"code"] integerValue], 501, "importContacts answers 501");
+	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(answers, @"a")[@"@type"] isEqualToString:@"userFullInfo"], "a user's full info is the scenario's profile");
+	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(answers, @"c")[@"total_count"] integerValue], 6, "every user marked as a contact is listed");
+	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(answers, @"d")[@"id"] longLongValue], 1000002, "a phone number finds its user");
+	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(answers, @"e")[@"@type"] isEqualToString:@"chat"], "a private chat with a known user is returned");
+	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(answers, @"y")[@"first_name"] isEqualToString:@"Sam"], "setName changes the account that getMe returns");
+	TGTestExpectEqualInteger(&outcome, (NSInteger)[TGDemoAnswerTo(answers, @"j")[@"sessions"] count], 3, "the account lists three sessions");
+	TGTestExpectEqualInteger(&outcome, (NSInteger)[TGDemoAnswerTo(after, @"z")[@"sessions"] count], 2, "terminateSession removes the session from the list");
+	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(answers, @"n")[@"@type"] isEqualToString:@"userPrivacySettingRules"], "the status privacy rule is the scenario's");
+	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(answers, @"l")[@"days"] integerValue], 180, "the account self-destruct period starts at 180 days");
+	td_json_client_destroy(client);
+	return outcome;
+}
+
+static TGTestOutcome TGDemoStickersAndFilesAnswer(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	void *client = td_json_client_create();
+	TGDemoDrain(client);
+	NSArray<NSString *> *requests = @[
+		@"{\"@type\":\"getInstalledStickerSets\",\"sticker_type\":{\"@type\":\"stickerTypeRegular\"},\"@extra\":\"a\"}",
+		@"{\"@type\":\"getInstalledStickerSets\",\"sticker_type\":{\"@type\":\"stickerTypeMask\"},\"@extra\":\"b\"}",
+		@"{\"@type\":\"getRecentStickers\",\"is_attached\":false,\"@extra\":\"c\"}",
+		@"{\"@type\":\"getFavoriteStickers\",\"@extra\":\"d\"}",
+		@"{\"@type\":\"getGreetingStickers\",\"@extra\":\"e\"}",
+		@"{\"@type\":\"getSavedAnimations\",\"@extra\":\"f\"}",
+		@"{\"@type\":\"getFile\",\"file_id\":3000001,\"@extra\":\"g\"}",
+		@"{\"@type\":\"downloadFile\",\"file_id\":3000002,\"priority\":1,\"offset\":0,\"limit\":0,\"synchronous\":false,\"@extra\":\"h\"}",
+		@"{\"@type\":\"cancelDownloadFile\",\"file_id\":3000002,\"only_if_pending\":false,\"@extra\":\"i\"}",
+		@"{\"@type\":\"getFile\",\"file_id\":999,\"@extra\":\"j\"}",
+	];
+	for (NSString *request in requests)
+		td_json_client_send(client, request.UTF8String);
+	NSArray *answers = TGDemoDrain(client);
+	TGTestExpectTrue(&outcome, TGDemoAllDecode(answers), "every sticker and file answer decodes strictly");
+	NSArray *sets = TGDemoAnswerTo(answers, @"a")[@"sets"];
+	TGTestExpectEqualInteger(&outcome, (NSInteger)sets.count, 1, "the regular sticker set is installed");
+	TGTestExpectTrue(&outcome, [sets.firstObject[@"name"] isEqualToString:@"demo_faces"], "the installed set is demo_faces");
+	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(answers, @"b")[@"total_count"] integerValue], 0, "no mask sets are installed");
+	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(answers, @"g")[@"id"] integerValue], 3000001, "a sticker file is found by id");
+	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(answers, @"g")[@"local"][@"path"] hasPrefix:@"/"], "a sticker file's path is absolute inside the bundle");
+	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(answers, @"h")[@"local"][@"is_downloading_completed"] boolValue], "a download answers with a completed file");
+	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(answers, @"i")[@"@type"] isEqualToString:@"ok"], "cancelDownloadFile answers ok");
+	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(answers, @"j")[@"code"] integerValue], 404, "an unknown file answers 404");
+	TGTestExpectEqualInteger(&outcome, TGDemoCountOf(answers, @"error"), 1, "only the unknown file answers an error");
+	td_json_client_destroy(client);
+	return outcome;
+}
+
 const TGTestCaseEntry TGDemoScenarioCases[] = {
 	{"demo_scenario_objects_decode_strictly", TGDemoScenarioObjectsDecodeStrictly},
 	{"demo_startup_reaches_ready_state", TGDemoStartupReachesReadyState},
@@ -235,6 +321,8 @@ const TGTestCaseEntry TGDemoScenarioCases[] = {
 	{"demo_send_announces_answers_then_confirms", TGDemoSendAnnouncesThenAnswersThenConfirms},
 	{"demo_view_messages_clears_unread", TGDemoViewMessagesClearsUnread},
 	{"demo_every_mocked_answer_decodes", TGDemoEveryMockedAnswerDecodes},
+	{"demo_profile_and_account_answer", TGDemoProfileAndAccountAnswer},
+	{"demo_stickers_and_files_answer", TGDemoStickersAndFilesAnswer},
 };
 
 const size_t TGDemoScenarioCaseCount = sizeof(TGDemoScenarioCases) / sizeof(TGDemoScenarioCases[0]);

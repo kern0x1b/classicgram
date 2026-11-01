@@ -6,6 +6,32 @@ static NSMutableDictionary *TGDemoObject(NSString *line) {
 	return [NSJSONSerialization JSONObjectWithData:[line dataUsingEncoding:NSUTF8StringEncoding] options:NSJSONReadingMutableContainers error:NULL];
 }
 
+static void TGDemoPlaceFile(NSMutableDictionary *file) {
+	NSMutableDictionary *local = file[@"local"];
+	NSString *path = [[NSBundle mainBundle].resourcePath stringByAppendingPathComponent:local[@"path"]];
+	long long size = [[[NSFileManager defaultManager] attributesOfItemAtPath:path error:NULL][NSFileSize] longLongValue];
+	local[@"path"] = path;
+	file[@"size"] = @(size);
+	file[@"expected_size"] = @(size);
+	local[@"downloaded_size"] = @(size);
+	local[@"downloaded_prefix_size"] = @(size);
+}
+
+static void TGDemoIndexFiles(id node, NSMutableDictionary *files) {
+	if ([node isKindOfClass:NSArray.class]) {
+		for (id child in node)
+			TGDemoIndexFiles(child, files);
+	} else if ([node isKindOfClass:NSDictionary.class]) {
+		NSMutableDictionary *object = node;
+		if ([object[@"@type"] isEqualToString:@"file"]) {
+			TGDemoPlaceFile(object);
+			files[object[@"id"]] = object;
+		}
+		for (id child in object.allValues)
+			TGDemoIndexFiles(child, files);
+	}
+}
+
 static NSString *TGDemoListKey(NSDictionary *list) {
 	return [NSString stringWithFormat:@"%@/%@", list[@"@type"], list[@"chat_folder_id"]];
 }
@@ -31,6 +57,7 @@ static NSString *TGDemoMainListKey(void) {
 - (NSArray<NSNumber *> *)chatIDsInListKey:(NSString *)key;
 - (NSMutableArray<NSDictionary *> *)messagesInChat:(NSNumber *)chatID;
 - (void)moveChatToTop:(NSNumber *)chatID;
+- (NSMutableDictionary *)loadObject:(NSString *)line;
 @end
 
 @implementation TGDemoStore {
@@ -40,6 +67,12 @@ static NSString *TGDemoMainListKey(void) {
 	NSMutableDictionary *_options;
 	NSMutableDictionary *_scopes;
 	NSMutableDictionary *_announced;
+	NSMutableDictionary *_files;
+	NSMutableDictionary *_fullInfos;
+	NSMutableDictionary *_privacyRules;
+	NSMutableDictionary *_account;
+	NSMutableArray *_sessions;
+	NSMutableArray *_stickerSets;
 	NSMutableArray *_updates;
 	NSDictionary *_autosave;
 	NSDictionary *_storage;
@@ -54,17 +87,23 @@ static NSString *TGDemoMainListKey(void) {
 		_options = [NSMutableDictionary dictionary];
 		_scopes = [NSMutableDictionary dictionary];
 		_announced = [NSMutableDictionary dictionary];
+		_files = [NSMutableDictionary dictionary];
+		_fullInfos = [NSMutableDictionary dictionary];
+		_privacyRules = [NSMutableDictionary dictionary];
+		_account = [NSMutableDictionary dictionary];
+		_sessions = [NSMutableArray array];
+		_stickerSets = [NSMutableArray array];
 		_updates = [NSMutableArray array];
 		for (NSString *line in TGDemoScenarioLines(@"users")) {
-			NSDictionary *user = TGDemoObject(line);
+			NSDictionary *user = [self loadObject:line];
 			_users[user[@"id"]] = user;
 		}
 		for (NSString *line in TGDemoScenarioLines(@"chats")) {
-			NSMutableDictionary *chat = TGDemoObject(line);
+			NSMutableDictionary *chat = [self loadObject:line];
 			_chats[chat[@"id"]] = chat;
 		}
 		for (NSString *line in TGDemoScenarioLines(@"messages")) {
-			NSMutableDictionary *message = TGDemoObject(line);
+			NSMutableDictionary *message = [self loadObject:line];
 			[[self messagesInChat:message[@"chat_id"]] addObject:message];
 		}
 		for (NSNumber *chatID in _messages) {
@@ -75,12 +114,12 @@ static NSString *TGDemoMainListKey(void) {
 			_chats[chatID][@"last_message"] = list.lastObject;
 		}
 		for (NSString *line in TGDemoScenarioLines(@"options")) {
-			NSDictionary *update = TGDemoObject(line);
+			NSDictionary *update = [self loadObject:line];
 			[_updates addObject:update];
 			_options[update[@"name"]] = update[@"value"];
 		}
 		for (NSString *line in TGDemoScenarioLines(@"settings")) {
-			NSDictionary *object = TGDemoObject(line);
+			NSDictionary *object = [self loadObject:line];
 			NSString *type = object[@"@type"];
 			if ([type isEqualToString:@"updateScopeNotificationSettings"]) {
 				_scopes[object[@"scope"][@"@type"]] = object[@"notification_settings"];
@@ -90,8 +129,32 @@ static NSString *TGDemoMainListKey(void) {
 				_storage = object;
 			}
 		}
+		for (NSString *line in TGDemoScenarioLines(@"profile")) {
+			NSDictionary *update = [self loadObject:line];
+			_fullInfos[update[@"user_id"]] = update[@"user_full_info"];
+		}
+		for (NSString *line in TGDemoScenarioLines(@"account")) {
+			NSDictionary *object = [self loadObject:line];
+			NSString *type = object[@"@type"];
+			if ([type isEqualToString:@"session"]) {
+				[_sessions addObject:object];
+			} else if ([type isEqualToString:@"updateUserPrivacySettingRules"]) {
+				_privacyRules[object[@"setting"][@"@type"]] = object[@"rules"];
+			} else {
+				_account[type] = object;
+			}
+		}
+		for (NSString *line in TGDemoScenarioLines(@"stickers")) {
+			[_stickerSets addObject:[self loadObject:line]];
+		}
 	}
 	return self;
+}
+
+- (NSMutableDictionary *)loadObject:(NSString *)line {
+	NSMutableDictionary *object = TGDemoObject(line);
+	TGDemoIndexFiles(object, _files);
+	return object;
 }
 
 - (NSArray<NSDictionary *> *)optionUpdates {
@@ -106,6 +169,10 @@ static NSString *TGDemoMainListKey(void) {
 	return _storage;
 }
 
+- (NSArray<NSDictionary *> *)sessions {
+	return _sessions;
+}
+
 - (NSNumber *)accountID {
 	return @([_options[@"my_id"][@"value"] longLongValue]);
 }
@@ -114,8 +181,40 @@ static NSString *TGDemoMainListKey(void) {
 	return _users[userID];
 }
 
+- (NSDictionary *)userWithPhoneNumber:(NSString *)phoneNumber {
+	NSCharacterSet *separators = [[NSCharacterSet decimalDigitCharacterSet] invertedSet];
+	NSString *digits = [[phoneNumber componentsSeparatedByCharactersInSet:separators] componentsJoinedByString:@""];
+	for (NSDictionary *user in _users.allValues) {
+		if ([user[@"phone_number"] isEqualToString:digits])
+			return user;
+	}
+	return nil;
+}
+
+- (NSArray<NSNumber *> *)contactIDs {
+	NSMutableArray<NSNumber *> *ids = [NSMutableArray array];
+	for (NSDictionary *user in _users.allValues) {
+		if ([user[@"is_contact"] boolValue])
+			[ids addObject:user[@"id"]];
+	}
+	return [ids sortedArrayUsingSelector:@selector(compare:)];
+}
+
+- (NSDictionary *)fullInfoOfUser:(NSNumber *)userID {
+	return _fullInfos[userID];
+}
+
 - (NSDictionary *)chatWithID:(NSNumber *)chatID {
 	return _chats[chatID];
+}
+
+- (NSDictionary *)privateChatWithUserID:(NSNumber *)userID {
+	for (NSDictionary *chat in _chats.allValues) {
+		NSDictionary *type = chat[@"type"];
+		if ([type[@"@type"] isEqualToString:@"chatTypePrivate"] && [type[@"user_id"] isEqualToNumber:userID])
+			return chat;
+	}
+	return nil;
 }
 
 - (NSDictionary *)optionNamed:(NSString *)name {
@@ -128,6 +227,62 @@ static NSString *TGDemoMainListKey(void) {
 
 - (NSDictionary *)scopeSettingsForScope:(NSDictionary *)scope {
 	return _scopes[scope[@"@type"]];
+}
+
+- (NSDictionary *)fileWithID:(NSNumber *)fileID {
+	return _files[fileID];
+}
+
+- (NSArray<NSDictionary *> *)stickerSetsOfType:(NSString *)type {
+	NSMutableArray<NSDictionary *> *sets = [NSMutableArray array];
+	for (NSDictionary *set in _stickerSets) {
+		if ([set[@"sticker_type"][@"@type"] isEqualToString:type])
+			[sets addObject:set];
+	}
+	return sets;
+}
+
+- (NSDictionary *)accountObjectOfType:(NSString *)type {
+	return _account[type];
+}
+
+- (void)setAccountObject:(NSDictionary *)object {
+	_account[object[@"@type"]] = object;
+}
+
+- (NSDictionary *)privacyRulesForSetting:(NSDictionary *)setting {
+	return _privacyRules[setting[@"@type"]];
+}
+
+- (void)setPrivacyRules:(NSDictionary *)rules forSetting:(NSDictionary *)setting {
+	_privacyRules[setting[@"@type"]] = rules;
+}
+
+- (void)terminateSessionWithID:(NSString *)sessionID {
+	for (NSDictionary *object in [_sessions copy]) {
+		if ([object[@"id"] isEqualToString:sessionID])
+			[_sessions removeObject:object];
+	}
+}
+
+- (NSDictionary *)renameAccountFirstName:(NSString *)firstName lastName:(NSString *)lastName {
+	NSMutableDictionary *me = _users[self.accountID];
+	me[@"first_name"] = firstName;
+	me[@"last_name"] = lastName;
+	return me;
+}
+
+- (NSDictionary *)setAccountUsername:(NSString *)username {
+	NSMutableDictionary *me = _users[self.accountID];
+	NSMutableDictionary *usernames = me[@"usernames"];
+	usernames[@"active_usernames"] = username.length > 0 ? @[username] : @[];
+	return me;
+}
+
+- (NSDictionary *)setAccountBio:(NSString *)bio {
+	NSMutableDictionary *info = _fullInfos[self.accountID];
+	info[@"bio"] = @{@"@type": @"formattedText", @"text": bio, @"entities": @[]};
+	return info;
 }
 
 - (NSMutableArray<NSNumber *> *)announcedIDsForKey:(NSString *)key {
