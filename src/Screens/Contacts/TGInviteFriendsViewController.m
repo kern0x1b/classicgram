@@ -1,3 +1,6 @@
+#ifdef TG_DEMO
+#import "TGDemoSupport.h"
+#endif
 #import "TGInviteFriendsViewController.h"
 #import "TGInviteFriendsScreen.h"
 #import "TGTableRow.h"
@@ -13,6 +16,7 @@
 - (void)setMessageComposeDelegate:(id)delegate;
 @end
 
+#ifndef TG_DEMO
 static Class TGMessageComposerClass(void) {
 	Class cls = NSClassFromString(@"MFMessageComposeViewController");
 	if (cls)
@@ -36,6 +40,7 @@ static BOOL TGCanSendSMS(void) {
 	[invocation getReturnValue:&result];
 	return result;
 }
+#endif
 
 @interface TGInviteFriendsViewController () <TGInviteFriendsScreenSource> {
 	NSMutableSet *_selected;
@@ -100,10 +105,14 @@ static BOOL TGCanSendSMS(void) {
 	NSString *text = self.inviteText.length ? self.inviteText : @"";
 	if (!text.length)
 		return;
+#ifdef TG_DEMO
+	TGDemoRefuseOutwardAction();
+#else
 	UIActivityViewController *sheet = [[UIActivityViewController alloc]
 		initWithActivityItems:@[ text ]
 		applicationActivities:nil];
 	[self presentViewController:sheet animated:YES completion:nil];
+#endif
 }
 
 - (void)invite {
@@ -118,6 +127,9 @@ static BOOL TGCanSendSMS(void) {
 	if (!recipients.count)
 		return;
 
+#ifdef TG_DEMO
+	TGDemoRefuseOutwardAction();
+#else
 	Class composerClass = TGCanSendSMS() ? TGMessageComposerClass() : nil;
 	if (!composerClass) {
 		[self shareFallback];
@@ -135,6 +147,7 @@ static BOOL TGCanSendSMS(void) {
 	if ([composer respondsToSelector:@selector(setMessageComposeDelegate:)])
 		[composer setMessageComposeDelegate:self];
 	[self presentModalViewController:composer animated:YES];
+#endif
 }
 
 - (void)messageComposeViewController:(id)controller didFinishWithResult:(int)result {

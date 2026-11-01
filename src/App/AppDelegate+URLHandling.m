@@ -1,5 +1,6 @@
 #import "TDLib.h"
 #import "AppDelegate+Private.h"
+#import "TGDebugScheme.h"
 #import "TGClient.h"
 #import "TGClient+WebLinks.h"
 #import "TGClient+MessageContent.h"
@@ -41,7 +42,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 	if ([scheme isEqualToString:@"tg"] || [scheme isEqualToString:@"telegram"])
 		return [self handleTelegramLinkURL:url host:host];
 
-	if ([scheme isEqualToString:@"telegramdev"] &&
+	if ([scheme isEqualToString:TG_DEBUG_SCHEME] &&
 		[self respondsToSelector:@selector(handleDebugHarnessURL:)])
 		return [self handleDebugHarnessURL:url];
 

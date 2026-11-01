@@ -1,3 +1,6 @@
+#ifdef TG_DEMO
+#import "TGDemoSupport.h"
+#endif
 #import "TGStoriesViewController.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -308,7 +311,11 @@
 		latitude, longitude, query];
 	NSURL *url = [NSURL URLWithString:mapsUrl];
 	if (url != nil)
+#ifdef TG_DEMO
+		TGDemoRefuseOutwardAction();
+#else
 		[[UIApplication sharedApplication] openURL:url];
+#endif
 }
 
 - (void)presentVenueAreaOptionsWithLatitude:(double)latitude longitude:(double)longitude

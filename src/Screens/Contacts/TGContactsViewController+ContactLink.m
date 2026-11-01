@@ -1,3 +1,6 @@
+#ifdef TG_DEMO
+#import "TGDemoSupport.h"
+#endif
 #import "TDError.h"
 #import "TGContactsViewController.h"
 #import "TGActionSheetIndexBuilder.h"
@@ -173,10 +176,14 @@
 		return;
 	}
 	if (index == 1) {
+#ifdef TG_DEMO
+		TGDemoRefuseOutwardAction();
+#else
 		UIActivityViewController *share = [[UIActivityViewController alloc]
 			initWithActivityItems:@[ link ]
 			applicationActivities:nil];
 		[self presentViewController:share animated:YES completion:nil];
+#endif
 	}
 }
 

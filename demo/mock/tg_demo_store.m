@@ -6,6 +6,11 @@ static NSMutableDictionary *TGDemoObject(NSString *line) {
 	return [NSJSONSerialization JSONObjectWithData:[line dataUsingEncoding:NSUTF8StringEncoding] options:NSJSONReadingMutableContainers error:NULL];
 }
 
+static NSMutableDictionary *TGDemoDeepCopy(NSDictionary *object) {
+	NSData *json = [NSJSONSerialization dataWithJSONObject:object options:0 error:NULL];
+	return [NSJSONSerialization JSONObjectWithData:json options:NSJSONReadingMutableContainers error:NULL];
+}
+
 static void TGDemoPlaceFile(NSMutableDictionary *file) {
 	NSMutableDictionary *local = file[@"local"];
 	NSString *path = [[NSBundle mainBundle].resourcePath stringByAppendingPathComponent:local[@"path"]];
@@ -52,12 +57,38 @@ static NSString *TGDemoMainListKey(void) {
 	return TGDemoListKey(@{@"@type": @"chatListMain"});
 }
 
+static long long TGDemoDateOrder(NSDictionary *chat) {
+	return [chat[@"last_message"][@"date"] longLongValue] * 1000 + 1;
+}
+
+static long long TGDemoNextPinnedOrder(NSDictionary *chats, NSString *key) {
+	long long top = 9000000000000000;
+	for (NSNumber *chatID in chats) {
+		NSDictionary *position = TGDemoPositionInList(chats[chatID], key);
+		if ([position[@"is_pinned"] boolValue] && TGDemoOrder(position) > top)
+			top = TGDemoOrder(position);
+	}
+	return top + 1;
+}
+
+static NSString *TGDemoPlainText(NSDictionary *message) {
+	NSDictionary *content = message[@"content"];
+	NSString *type = content[@"@type"];
+	if ([type isEqualToString:@"messageText"])
+		return content[@"text"][@"text"];
+	if ([type isEqualToString:@"messagePoll"])
+		return content[@"poll"][@"question"][@"text"];
+	return content[@"caption"][@"text"] ?: @"";
+}
+
 @interface TGDemoStore ()
 - (NSMutableArray<NSNumber *> *)announcedIDsForKey:(NSString *)key;
 - (NSArray<NSNumber *> *)chatIDsInListKey:(NSString *)key;
 - (NSMutableArray<NSDictionary *> *)messagesInChat:(NSNumber *)chatID;
 - (void)moveChatToTop:(NSNumber *)chatID;
 - (NSMutableDictionary *)loadObject:(NSString *)line;
+- (NSMutableDictionary *)appendMessageCopyOf:(NSDictionary *)source toChat:(NSNumber *)chatID date:(NSInteger)date;
+- (NSDictionary *)originOfMessage:(NSDictionary *)message;
 @end
 
 @implementation TGDemoStore {
@@ -71,9 +102,16 @@ static NSString *TGDemoMainListKey(void) {
 	NSMutableDictionary *_fullInfos;
 	NSMutableDictionary *_privacyRules;
 	NSMutableDictionary *_account;
+	NSMutableDictionary *_basicGroups;
+	NSMutableDictionary *_supergroups;
+	NSMutableDictionary *_basicGroupInfos;
+	NSMutableDictionary *_supergroupInfos;
 	NSMutableArray *_sessions;
 	NSMutableArray *_stickerSets;
 	NSMutableArray *_updates;
+	NSMutableArray *_typing;
+	NSDictionary *_folder;
+	NSDictionary *_reactions;
 	NSDictionary *_autosave;
 	NSDictionary *_storage;
 }
@@ -91,9 +129,14 @@ static NSString *TGDemoMainListKey(void) {
 		_fullInfos = [NSMutableDictionary dictionary];
 		_privacyRules = [NSMutableDictionary dictionary];
 		_account = [NSMutableDictionary dictionary];
+		_basicGroups = [NSMutableDictionary dictionary];
+		_supergroups = [NSMutableDictionary dictionary];
+		_basicGroupInfos = [NSMutableDictionary dictionary];
+		_supergroupInfos = [NSMutableDictionary dictionary];
 		_sessions = [NSMutableArray array];
 		_stickerSets = [NSMutableArray array];
 		_updates = [NSMutableArray array];
+		_typing = [NSMutableArray array];
 		for (NSString *line in TGDemoScenarioLines(@"users")) {
 			NSDictionary *user = [self loadObject:line];
 			_users[user[@"id"]] = user;
@@ -112,6 +155,33 @@ static NSString *TGDemoMainListKey(void) {
 				return [first[@"id"] compare:second[@"id"]];
 			}];
 			_chats[chatID][@"last_message"] = list.lastObject;
+		}
+		for (NSString *line in TGDemoScenarioLines(@"groups")) {
+			NSDictionary *update = [self loadObject:line];
+			NSString *type = update[@"@type"];
+			if ([type isEqualToString:@"updateBasicGroup"]) {
+				_basicGroups[update[@"basic_group"][@"id"]] = update[@"basic_group"];
+			} else if ([type isEqualToString:@"updateSupergroup"]) {
+				_supergroups[update[@"supergroup"][@"id"]] = update[@"supergroup"];
+			} else if ([type isEqualToString:@"updateBasicGroupFullInfo"]) {
+				_basicGroupInfos[update[@"basic_group_id"]] = update[@"basic_group_full_info"];
+			} else if ([type isEqualToString:@"updateSupergroupFullInfo"]) {
+				_supergroupInfos[update[@"supergroup_id"]] = update[@"supergroup_full_info"];
+			}
+		}
+		for (NSString *line in TGDemoScenarioLines(@"folders")) {
+			NSDictionary *object = [self loadObject:line];
+			if ([object[@"@type"] isEqualToString:@"chatFolder"]) {
+				_folder = object;
+			} else {
+				[_updates addObject:object];
+			}
+		}
+		for (NSString *line in TGDemoScenarioLines(@"reactions")) {
+			_reactions = [self loadObject:line];
+		}
+		for (NSString *line in TGDemoScenarioLines(@"typing")) {
+			[_typing addObject:[self loadObject:line]];
 		}
 		for (NSString *line in TGDemoScenarioLines(@"options")) {
 			NSDictionary *update = [self loadObject:line];
@@ -173,6 +243,14 @@ static NSString *TGDemoMainListKey(void) {
 	return _sessions;
 }
 
+- (NSDictionary *)chatFolder {
+	return _folder;
+}
+
+- (NSDictionary *)availableReactions {
+	return _reactions;
+}
+
 - (NSNumber *)accountID {
 	return @([_options[@"my_id"][@"value"] longLongValue]);
 }
@@ -215,6 +293,64 @@ static NSString *TGDemoMainListKey(void) {
 			return chat;
 	}
 	return nil;
+}
+
+- (NSDictionary *)basicGroupWithID:(NSNumber *)groupID {
+	return _basicGroups[groupID];
+}
+
+- (NSDictionary *)basicGroupFullInfoWithID:(NSNumber *)groupID {
+	return _basicGroupInfos[groupID];
+}
+
+- (NSDictionary *)supergroupWithID:(NSNumber *)groupID {
+	return _supergroups[groupID];
+}
+
+- (NSDictionary *)supergroupFullInfoWithID:(NSNumber *)groupID {
+	return _supergroupInfos[groupID];
+}
+
+- (NSNumber *)chatIDOfSupergroup:(NSNumber *)supergroupID {
+	return @(-1000000000000LL - [supergroupID longLongValue]);
+}
+
+- (NSArray<NSDictionary *> *)membersOfChat:(NSNumber *)chatID {
+	NSMutableArray<NSDictionary *> *members = [NSMutableArray array];
+	NSString *name = [NSString stringWithFormat:@"group_%lld", llabs([chatID longLongValue])];
+	for (NSString *line in TGDemoScenarioLines(name))
+		[members addObject:TGDemoObject(line)];
+	return members;
+}
+
+- (NSDictionary *)memberOfChat:(NSNumber *)chatID userID:(NSNumber *)userID {
+	for (NSDictionary *member in [self membersOfChat:chatID]) {
+		if ([member[@"member_id"][@"user_id"] isEqualToNumber:userID])
+			return member;
+	}
+	return nil;
+}
+
+- (NSArray<NSDictionary *> *)groupUpdatesOfChat:(NSDictionary *)chat {
+	NSDictionary *type = chat[@"type"];
+	if ([type[@"@type"] isEqualToString:@"chatTypeBasicGroup"]) {
+		NSDictionary *group = _basicGroups[type[@"basic_group_id"]];
+		return group ? @[@{@"@type": @"updateBasicGroup", @"basic_group": group}] : @[];
+	}
+	if ([type[@"@type"] isEqualToString:@"chatTypeSupergroup"]) {
+		NSDictionary *group = _supergroups[type[@"supergroup_id"]];
+		return group ? @[@{@"@type": @"updateSupergroup", @"supergroup": group}] : @[];
+	}
+	return @[];
+}
+
+- (NSArray<NSDictionary *> *)typingUpdatesForChat:(NSNumber *)chatID {
+	NSMutableArray<NSDictionary *> *updates = [NSMutableArray array];
+	for (NSDictionary *update in _typing) {
+		if ([update[@"chat_id"] isEqualToNumber:chatID])
+			[updates addObject:update];
+	}
+	return updates;
 }
 
 - (NSDictionary *)optionNamed:(NSString *)name {
@@ -321,6 +457,7 @@ static NSString *TGDemoMainListKey(void) {
 		if ([announced containsObject:chatID])
 			continue;
 		NSDictionary *chat = _chats[chatID];
+		[updates addObjectsFromArray:[self groupUpdatesOfChat:chat]];
 		[updates addObject:@{@"@type": @"updateNewChat", @"chat": chat}];
 		for (NSDictionary *position in chat[@"positions"])
 			[updates addObject:@{@"@type": @"updateChatPosition", @"chat_id": chatID, @"position": position}];
@@ -386,6 +523,56 @@ static NSString *TGDemoMainListKey(void) {
 	return result;
 }
 
+- (NSDictionary *)pinnedMessageInChat:(NSNumber *)chatID {
+	NSArray<NSDictionary *> *list = [self messagesInChat:chatID];
+	for (NSInteger index = (NSInteger)list.count - 1; index >= 0; index--) {
+		if ([list[index][@"is_pinned"] boolValue])
+			return list[index];
+	}
+	return nil;
+}
+
+- (NSArray<NSDictionary *> *)searchMessagesInChat:(NSNumber *)chatID query:(NSString *)query pinnedOnly:(BOOL)pinnedOnly fromMessageID:(long long)messageID {
+	NSArray<NSDictionary *> *list = [self messagesInChat:chatID];
+	NSMutableArray<NSDictionary *> *found = [NSMutableArray array];
+	for (NSInteger index = (NSInteger)list.count - 1; index >= 0; index--) {
+		NSDictionary *message = list[index];
+		if (messageID != 0 && [message[@"id"] longLongValue] >= messageID)
+			continue;
+		if (pinnedOnly && ![message[@"is_pinned"] boolValue])
+			continue;
+		if (query.length > 0 && [TGDemoPlainText(message) rangeOfString:query options:NSCaseInsensitiveSearch].location == NSNotFound)
+			continue;
+		[found addObject:message];
+	}
+	return found;
+}
+
+- (NSArray<NSDictionary *> *)searchMessagesWithQuery:(NSString *)query {
+	NSMutableArray<NSDictionary *> *found = [NSMutableArray array];
+	if (query.length == 0)
+		return found;
+	for (NSNumber *chatID in _messages) {
+		for (NSDictionary *message in _messages[chatID]) {
+			if ([TGDemoPlainText(message) rangeOfString:query options:NSCaseInsensitiveSearch].location != NSNotFound)
+				[found addObject:message];
+		}
+	}
+	return [found sortedArrayUsingComparator:^NSComparisonResult(NSDictionary *first, NSDictionary *second) {
+		return [second[@"date"] compare:first[@"date"]];
+	}];
+}
+
+- (NSDictionary *)messageNearDate:(NSInteger)date inChat:(NSNumber *)chatID {
+	NSArray<NSDictionary *> *list = [self messagesInChat:chatID];
+	NSDictionary *found = list.firstObject;
+	for (NSDictionary *message in list) {
+		if ([message[@"date"] integerValue] <= date)
+			found = message;
+	}
+	return found;
+}
+
 - (void)moveChatToTop:(NSNumber *)chatID {
 	NSString *key = TGDemoMainListKey();
 	long long top = 0;
@@ -408,22 +595,156 @@ static NSString *TGDemoMainListKey(void) {
 	chat[@"positions"] = positions;
 }
 
-- (NSDictionary *)appendTextMessage:(NSString *)text toChat:(NSNumber *)chatID date:(NSInteger)date {
+- (NSDictionary *)originOfMessage:(NSDictionary *)message {
+	if ([message[@"sender_id"][@"@type"] isEqualToString:@"messageSenderUser"])
+		return @{@"@type": @"messageOriginUser", @"sender_user_id": message[@"sender_id"][@"user_id"]};
+	return @{@"@type": @"messageOriginChannel", @"chat_id": message[@"chat_id"], @"message_id": message[@"id"], @"author_signature": @""};
+}
+
+- (NSMutableDictionary *)appendMessageCopyOf:(NSDictionary *)source toChat:(NSNumber *)chatID date:(NSInteger)date {
 	NSMutableArray<NSDictionary *> *list = [self messagesInChat:chatID];
-	NSMutableDictionary *message = [list.lastObject mutableCopy];
-	if (!message)
-		return nil;
-	message[@"id"] = @([message[@"id"] longLongValue] + TGDemoMessageIDStep);
+	NSMutableDictionary *message = TGDemoDeepCopy(source);
+	message[@"id"] = @([list.lastObject[@"id"] longLongValue] + TGDemoMessageIDStep);
 	[message removeObjectsForKeys:@[@"reply_to", @"forward_info", @"interaction_info", @"reply_markup", @"sending_state", @"scheduling_state"]];
+	message[@"chat_id"] = chatID;
 	message[@"date"] = @(date);
 	message[@"sender_id"] = @{@"@type": @"messageSenderUser", @"user_id": self.accountID};
 	message[@"is_outgoing"] = @YES;
 	message[@"is_pinned"] = @NO;
-	message[@"content"] = @{@"@type": @"messageText", @"text": @{@"@type": @"formattedText", @"text": text, @"entities": @[]}};
 	[list addObject:message];
 	_chats[chatID][@"last_message"] = message;
 	[self moveChatToTop:chatID];
 	return message;
+}
+
+- (NSDictionary *)appendTextMessage:(NSString *)text toChat:(NSNumber *)chatID date:(NSInteger)date {
+	NSDictionary *template = [self messagesInChat:chatID].lastObject;
+	if (!template)
+		return nil;
+	NSMutableDictionary *message = [self appendMessageCopyOf:template toChat:chatID date:date];
+	message[@"content"] = @{@"@type": @"messageText", @"text": @{@"@type": @"formattedText", @"text": text, @"entities": @[]}};
+	return message;
+}
+
+- (NSArray<NSMutableDictionary *> *)forwardMessages:(NSArray<NSNumber *> *)messageIDs fromChat:(NSNumber *)fromChatID toChat:(NSNumber *)chatID date:(NSInteger)date {
+	NSMutableArray<NSMutableDictionary *> *copies = [NSMutableArray array];
+	for (NSNumber *messageID in messageIDs) {
+		NSDictionary *source = [self messageWithID:messageID inChat:fromChatID];
+		if (!source)
+			continue;
+		NSMutableDictionary *copy = [self appendMessageCopyOf:source toChat:chatID date:date];
+		copy[@"forward_info"] = @{@"@type": @"messageForwardInfo", @"origin": [self originOfMessage:source], @"date": source[@"date"], @"public_service_announcement_type": @""};
+		[copies addObject:copy];
+	}
+	return copies;
+}
+
+- (NSArray<NSDictionary *> *)deleteMessages:(NSArray<NSNumber *> *)messageIDs inChat:(NSNumber *)chatID {
+	NSMutableArray<NSDictionary *> *list = [self messagesInChat:chatID];
+	NSMutableArray<NSNumber *> *removed = [NSMutableArray array];
+	for (NSDictionary *message in [list copy]) {
+		if ([messageIDs containsObject:message[@"id"]]) {
+			[removed addObject:message[@"id"]];
+			[list removeObject:message];
+		}
+	}
+	if (removed.count == 0)
+		return @[];
+	NSMutableDictionary *chat = _chats[chatID];
+	id last = list.lastObject ?: [NSNull null];
+	chat[@"last_message"] = last;
+	return @[
+		@{@"@type": @"updateDeleteMessages", @"chat_id": chatID, @"message_ids": removed, @"is_permanent": @YES, @"from_cache": @NO},
+		@{@"@type": @"updateChatLastMessage", @"chat_id": chatID, @"last_message": last, @"positions": chat[@"positions"]},
+	];
+}
+
+- (NSArray<NSDictionary *> *)editMessage:(NSNumber *)messageID inChat:(NSNumber *)chatID text:(NSString *)text date:(NSInteger)date {
+	NSMutableDictionary *message = (NSMutableDictionary *)[self messageWithID:messageID inChat:chatID];
+	if (![message[@"is_outgoing"] boolValue] || ![message[@"content"][@"@type"] isEqualToString:@"messageText"])
+		return nil;
+	message[@"content"] = @{@"@type": @"messageText", @"text": @{@"@type": @"formattedText", @"text": text, @"entities": @[]}};
+	message[@"edit_date"] = @(date);
+	return @[
+		@{@"@type": @"updateMessageContent", @"chat_id": chatID, @"message_id": messageID, @"new_content": message[@"content"]},
+		@{@"@type": @"updateMessageEdited", @"chat_id": chatID, @"message_id": messageID, @"edit_date": @(date)},
+	];
+}
+
+- (NSArray<NSDictionary *> *)addReaction:(NSDictionary *)type toMessage:(NSNumber *)messageID inChat:(NSNumber *)chatID {
+	NSMutableDictionary *message = (NSMutableDictionary *)[self messageWithID:messageID inChat:chatID];
+	if (!message)
+		return nil;
+	NSMutableDictionary *info = message[@"interaction_info"];
+	if (!info) {
+		info = [@{@"@type": @"messageInteractionInfo", @"view_count": @0, @"forward_count": @0} mutableCopy];
+		info[@"reactions"] = [@{@"@type": @"messageReactions", @"reactions": [NSMutableArray array], @"are_tags": @NO, @"paid_reactors": [NSMutableArray array], @"can_get_added_reactions": @NO} mutableCopy];
+		message[@"interaction_info"] = info;
+	}
+	NSMutableDictionary *reactions = info[@"reactions"];
+	NSMutableArray *list = reactions[@"reactions"];
+	NSMutableDictionary *existing = nil;
+	for (NSMutableDictionary *item in list) {
+		if ([item[@"type"][@"emoji"] isEqualToString:type[@"emoji"]])
+			existing = item;
+	}
+	if (existing) {
+		if ([existing[@"is_chosen"] boolValue])
+			return @[];
+		existing[@"total_count"] = @([existing[@"total_count"] integerValue] + 1);
+		existing[@"is_chosen"] = @YES;
+	} else {
+		[list addObject:[@{@"@type": @"messageReaction", @"type": type, @"total_count": @1, @"is_chosen": @YES, @"recent_sender_ids": @[]} mutableCopy]];
+	}
+	return @[@{@"@type": @"updateMessageInteractionInfo", @"chat_id": chatID, @"message_id": messageID, @"interaction_info": info}];
+}
+
+- (NSArray<NSDictionary *> *)answerPollWithOptions:(NSArray<NSNumber *> *)options message:(NSNumber *)messageID inChat:(NSNumber *)chatID {
+	NSMutableDictionary *message = (NSMutableDictionary *)[self messageWithID:messageID inChat:chatID];
+	NSMutableDictionary *content = message[@"content"];
+	if (![content[@"@type"] isEqualToString:@"messagePoll"])
+		return nil;
+	NSMutableArray *list = content[@"poll"][@"options"];
+	long long total = 0;
+	for (NSUInteger index = 0; index < list.count; index++) {
+		NSMutableDictionary *option = list[index];
+		BOOL chosen = [options containsObject:@((NSInteger)index)];
+		NSInteger votes = [option[@"voter_count"] integerValue];
+		if (chosen && ![option[@"is_chosen"] boolValue])
+			votes++;
+		if (!chosen && [option[@"is_chosen"] boolValue])
+			votes--;
+		option[@"voter_count"] = @(votes);
+		option[@"is_chosen"] = @(chosen);
+		total += votes;
+	}
+	for (NSMutableDictionary *option in list)
+		option[@"vote_percentage"] = @(total > 0 ? [option[@"voter_count"] longLongValue] * 100 / total : 0);
+	content[@"poll"][@"total_voter_count"] = @(total);
+	return @[@{@"@type": @"updateMessageContent", @"chat_id": chatID, @"message_id": messageID, @"new_content": content}];
+}
+
+- (NSArray<NSDictionary *> *)setPinned:(BOOL)pinned message:(NSNumber *)messageID inChat:(NSNumber *)chatID {
+	NSMutableDictionary *message = (NSMutableDictionary *)[self messageWithID:messageID inChat:chatID];
+	if (!message)
+		return nil;
+	message[@"is_pinned"] = @(pinned);
+	return @[@{@"@type": @"updateMessageIsPinned", @"chat_id": chatID, @"message_id": messageID, @"is_pinned": @(pinned)}];
+}
+
+- (NSArray<NSDictionary *> *)unpinAllInChat:(NSNumber *)chatID {
+	NSMutableArray<NSDictionary *> *updates = [NSMutableArray array];
+	for (NSMutableDictionary *message in [self messagesInChat:chatID]) {
+		if ([message[@"is_pinned"] boolValue]) {
+			message[@"is_pinned"] = @NO;
+			[updates addObject:@{@"@type": @"updateMessageIsPinned", @"chat_id": chatID, @"message_id": message[@"id"], @"is_pinned": @NO}];
+		}
+	}
+	return updates;
+}
+
+- (NSDictionary *)activeStoriesOfChat:(NSNumber *)chatID {
+	return @{@"@type": @"chatActiveStories", @"chat_id": chatID, @"list": @{@"@type": @"storyListMain"}, @"order": @0, @"can_be_archived": @NO, @"max_read_story_id": @0, @"stories": @[]};
 }
 
 - (NSDictionary *)markChatReadInbox:(NSNumber *)chatID {
@@ -432,6 +753,76 @@ static NSString *TGDemoMainListKey(void) {
 	chat[@"unread_count"] = @0;
 	chat[@"last_read_inbox_message_id"] = last[@"id"];
 	return @{@"@type": @"updateChatReadInbox", @"chat_id": chatID, @"last_read_inbox_message_id": last[@"id"], @"unread_count": @0};
+}
+
+- (NSDictionary *)setMarkedAsUnread:(BOOL)marked inChat:(NSNumber *)chatID {
+	NSMutableDictionary *chat = _chats[chatID];
+	chat[@"is_marked_as_unread"] = @(marked);
+	return @{@"@type": @"updateChatIsMarkedAsUnread", @"chat_id": chatID, @"is_marked_as_unread": @(marked)};
+}
+
+- (NSDictionary *)setChatPinned:(BOOL)pinned inList:(NSDictionary *)list chat:(NSNumber *)chatID {
+	NSString *key = TGDemoListKey(list);
+	NSMutableDictionary *chat = _chats[chatID];
+	NSDictionary *current = TGDemoPositionInList(chat, key);
+	if (!current)
+		return nil;
+	NSDictionary *updated = current;
+	if ([current[@"is_pinned"] boolValue] != pinned) {
+		NSMutableDictionary *moved = [current mutableCopy];
+		moved[@"is_pinned"] = @(pinned);
+		moved[@"order"] = [NSString stringWithFormat:@"%lld", pinned ? TGDemoNextPinnedOrder(_chats, key) : TGDemoDateOrder(chat)];
+		updated = moved;
+	}
+	NSMutableArray *positions = [NSMutableArray array];
+	for (NSDictionary *position in chat[@"positions"])
+		[positions addObject:[TGDemoListKey(position[@"list"]) isEqualToString:key] ? updated : position];
+	chat[@"positions"] = positions;
+	return @{@"@type": @"updateChatPosition", @"chat_id": chatID, @"position": updated};
+}
+
+- (NSArray<NSDictionary *> *)moveChat:(NSNumber *)chatID toList:(NSDictionary *)list {
+	NSString *key = TGDemoListKey(list);
+	NSMutableDictionary *chat = _chats[chatID];
+	if (TGDemoPositionInList(chat, key))
+		return @[];
+	NSString *leaving = nil;
+	if ([list[@"@type"] isEqualToString:@"chatListArchive"])
+		leaving = TGDemoMainListKey();
+	else if ([list[@"@type"] isEqualToString:@"chatListMain"])
+		leaving = TGDemoListKey(@{@"@type": @"chatListArchive"});
+	NSMutableArray *positions = [NSMutableArray array];
+	NSMutableArray *updates = [NSMutableArray array];
+	for (NSDictionary *position in chat[@"positions"]) {
+		if (leaving && [TGDemoListKey(position[@"list"]) isEqualToString:leaving]) {
+			NSMutableDictionary *gone = [position mutableCopy];
+			gone[@"order"] = @"0";
+			gone[@"is_pinned"] = @NO;
+			[updates addObject:@{@"@type": @"updateChatPosition", @"chat_id": chatID, @"position": gone}];
+		} else {
+			[positions addObject:position];
+		}
+	}
+	NSDictionary *added = @{@"@type": @"chatPosition", @"list": list, @"order": [NSString stringWithFormat:@"%lld", TGDemoDateOrder(chat)], @"is_pinned": @NO};
+	[positions addObject:added];
+	[updates addObject:@{@"@type": @"updateChatPosition", @"chat_id": chatID, @"position": added}];
+	chat[@"positions"] = positions;
+	return updates;
+}
+
+- (NSArray<NSDictionary *> *)markListRead:(NSDictionary *)list {
+	NSString *key = TGDemoListKey(list);
+	NSMutableArray *updates = [NSMutableArray array];
+	for (NSNumber *chatID in [[_chats allKeys] sortedArrayUsingSelector:@selector(compare:)]) {
+		NSMutableDictionary *chat = _chats[chatID];
+		if (!TGDemoPositionInList(chat, key))
+			continue;
+		if ([chat[@"unread_count"] integerValue] > 0 && [self messagesInChat:chatID].count)
+			[updates addObject:[self markChatReadInbox:chatID]];
+		if ([chat[@"is_marked_as_unread"] boolValue])
+			[updates addObject:[self setMarkedAsUnread:NO inChat:chatID]];
+	}
+	return updates;
 }
 
 @end

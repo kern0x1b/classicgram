@@ -1,3 +1,6 @@
+#ifdef TG_DEMO
+#import "TGDemoSupport.h"
+#endif
 #import "TDError.h"
 #import "TGContactsViewController.h"
 #import "TGActionSheetIndexBuilder.h"
@@ -216,10 +219,14 @@
 }
 
 - (void)shareInviteLinkDirectly {
+#ifdef TG_DEMO
+	TGDemoRefuseOutwardAction();
+#else
 	UIActivityViewController *sheet = [[UIActivityViewController alloc]
 		initWithActivityItems:@[ [self inviteMessageText] ]
 		applicationActivities:nil];
 	[self presentViewController:sheet animated:YES completion:nil];
+#endif
 }
 
 - (void)inviteFriendsTapped {

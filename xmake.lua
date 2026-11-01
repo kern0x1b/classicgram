@@ -586,7 +586,7 @@ target_end()
 
 local function telegram_application(harness, demo)
     add_rules("@addon/revenant/app")
-    set_basename("Telegram")
+    set_basename(demo and "TelegramDemo" or "Telegram")
     if harness or demo then
         set_default(false)
         set_targetdir(demo and "$(builddir)/demo" or "$(builddir)/harness")
@@ -601,6 +601,8 @@ local function telegram_application(harness, demo)
     if demo then
         add_defines("TG_DEMO")
         add_includedirs(path.join(os.scriptdir(), "demo", "config"))
+        add_files("demo/app/*.m")
+        add_includedirs(path.join(os.scriptdir(), "demo", "app"))
         add_values("app.plist", "CFBundleIdentifier=com.kern0x1b.telegram.demo", "CFBundleDisplayName=Telegram DEMO")
         add_values("app.resources", "build/generated/demo/media")
         add_deps("tdjson-mock", {inherit = false})
@@ -620,7 +622,7 @@ local function telegram_application(harness, demo)
         end
     end
     add_packages(table.unpack(shipped))
-    set_values("app.plist-file", "src/Resources/Info.plist")
+    set_values("app.plist-file", demo and "build/generated/demo/Info.plist" or "src/Resources/Info.plist")
     add_values("app.resources", "src/Resources/images", "build/generated/localization", "src/Resources/AppIcon")
     add_deps("TGCallsEngine", {inherit = false})
     add_values("app.frameworks", "libcxx", demo and "tdjson-mock" or "tdlib", "TGCallsEngine")

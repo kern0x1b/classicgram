@@ -1,3 +1,6 @@
+#ifdef TG_DEMO
+#import "TGDemoSupport.h"
+#endif
 #import "TGQRViewController.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -700,7 +703,11 @@ static Class TGQRMetadataOutputClass(void) {
 			return;
 		}
 		if (url && [[UIApplication sharedApplication] canOpenURL:url]) {
+#ifdef TG_DEMO
+			TGDemoRefuseOutwardAction();
+#else
 			[[UIApplication sharedApplication] openURL:url];
+#endif
 			return;
 		}
 	}
