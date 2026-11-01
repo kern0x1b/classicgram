@@ -1,14 +1,19 @@
 import("core.base.json")
 
 local media = import("media", {rootdir = os.scriptdir()})
+local faker = import("faker", {rootdir = os.scriptdir()})
 
-local SCENARIO = path.join(os.scriptdir(), "..", "..", "demo", "scenario")
 local ME = 1000001
 local NOW = 1793400000
 local ONLINE = NOW + 31536000
 local ONE = 1048576
-local sticker_count = 0
-local poll_count = 0
+local SCENE_MIN = 20
+local SCENE_MAX = 50
+local REPLY_WINDOW = 10
+local FORWARD_PERCENT = 4
+local EDIT_PERCENT = 4
+local REACTION_PERCENT = 25
+local MIX = {small = 60, logistics = 15, media = 10, links = 10, polls = 5}
 
 local USERS = {
     {id = 1000001, first = "Morgan", last = "Vale", username = "demo_me", status = {"online", ONLINE}, bio = "Coffee first, then everything else."},
@@ -36,107 +41,22 @@ local GROUPS = {
 }
 
 local CHATS = {
-    {id = ME, kind = "self", user = ME, title = "Saved Messages", bank = "self", unread = 0},
-    {id = 1000002, kind = "private", user = 1000002, title = "Anna Kovacs", bank = "private", unread = 2, pinned = true, pin_message = true, typing = true},
-    {id = 1000003, kind = "private", user = 1000003, title = "Ben Okafor", bank = "private", unread = 0},
-    {id = 1000004, kind = "private", user = 1000004, title = "Chloe Park", bank = "private", unread = 4, marked = true},
-    {id = 1000005, kind = "private", user = 1000005, title = "Dmitri Sorokin", bank = "private", unread = 0, folder = true},
-    {id = 1000006, kind = "private", user = 1000006, title = "Elena Ruiz", bank = "private", unread = 1, folder = true},
-    {id = 1000007, kind = "private", user = 1000007, title = "Farid Haddad", bank = "private", unread = 0},
-    {group = 2000001, unread = 12, pin_message = true},
-    {group = 2000002, unread = 0},
-    {group = 2000003, unread = 3, poll = true},
-    {group = 2000004, unread = 0, archived = true},
-    {group = 1700001, unread = 5, pinned = true, folder = true, pin_message = true, poll = true},
-    {group = 1700002, unread = 7},
-    {group = 1700003, unread = 0, folder = true},
+    {id = ME, kind = "self", user = ME, title = "Saved Messages", topic = "small_talk", unread = 0},
+    {id = 1000002, kind = "private", user = 1000002, title = "Anna Kovacs", topic = "photos", unread = 2, pinned = true, pin_message = true, typing = true},
+    {id = 1000003, kind = "private", user = 1000003, title = "Ben Okafor", topic = "plans", unread = 0},
+    {id = 1000004, kind = "private", user = 1000004, title = "Chloe Park", topic = "shopping", unread = 4, marked = true},
+    {id = 1000005, kind = "private", user = 1000005, title = "Dmitri Sorokin", topic = "logistics", unread = 0, folder = true},
+    {id = 1000006, kind = "private", user = 1000006, title = "Elena Ruiz", topic = "small_talk", unread = 1, folder = true},
+    {id = 1000007, kind = "private", user = 1000007, title = "Farid Haddad", topic = "plans", unread = 0},
+    {group = 2000001, topic = "trip", unread = 12, pin_message = true},
+    {group = 2000002, topic = "logistics", unread = 0},
+    {group = 2000003, topic = "plans", unread = 3, poll = true},
+    {group = 2000004, topic = "logistics", unread = 0, archived = true},
+    {group = 1700001, topic = "photos", unread = 5, pinned = true, folder = true, pin_message = true, poll = true},
+    {group = 1700002, topic = "trip", unread = 7},
+    {group = 1700003, topic = "news", unread = 0, folder = true},
 }
 
-local BANKS = {
-    self = {
-        "Reminder: renew the bike insurance before the 15th.",
-        "Photos from Lisbon, sorting them tonight.",
-        "Milk, bread, the good coffee.",
-        "Call the dentist back on Monday.",
-        "Draft of the talk: slides 1 to 12 are done.",
-        "Idea: a bench by the river with a plaque.",
-        "Check the train times for the coast trip.",
-        "Book the guesthouse, the other one is full.",
-        "Passport form, page 2 needs a signature.",
-        "Water the plants on Sunday, not Saturday.",
-    },
-    private = {
-        "Are we still on for Thursday?",
-        "Yes, still on. Same place as last time?",
-        "The noodle bar at seven, then?",
-        "Perfect. I will bring the photos from the trip.",
-        "Did you finish the report?",
-        "Almost. One more section and it is done.",
-        "Call me when you are free.",
-        "Running ten minutes late, sorry!",
-        "No worries, I have a book.",
-        "Did you see the forecast? Rain all weekend.",
-        "The museum booking is for Saturday, eleven o'clock.",
-        "Can you send me that recipe again?",
-        "Sent it. Tell me how it turns out.",
-        "Thanks for looking after the plants.",
-        "Bike is in the hallway, I checked.",
-        "Let me know what time works tomorrow.",
-        "Morning! Coffee at ten?",
-        "Ten works. I will grab a table outside.",
-        "That exhibition was better than I expected.",
-        "We should do the coast trip in the spring.",
-        "Agreed. I will look up train times tonight.",
-        "Quick question about the lease. Did you sign it?",
-        "Signed yesterday, I will drop the copy off.",
-        "The tiles in Lisbon were amazing, look at this one.",
-        "Happy birthday to your sister, by the way!",
-    },
-    group = {
-        "Saturday hike: the trail is open again, so the ridge loop works.",
-        "Who is bringing the cooler? I can do the drinks.",
-        "Picnic list is in the notes, add what you like.",
-        "Weather looks fine for Saturday, bring a layer.",
-        "Transfer for the cabin is done, check your app.",
-        "Bills for March are split, the total is in the sheet.",
-        "Can someone fix the hallway light, it is still out.",
-        "Board game night moved to my place this week.",
-        "Bringing the new expansion, it has a lot of cards.",
-        "Who has the dice? The blue set went missing.",
-        "Late again, sorry. Start without me.",
-        "Good game! Same time next week?",
-        "Carpool to the depot at 7:10 tomorrow, same seat.",
-        "I can take the car on Friday if someone takes Monday.",
-        "Thanks for the rides this term, it was fun.",
-        "Found the scissors, they were in the bin. Do not ask.",
-    },
-    super = {
-        "Posted the new poster layout, feedback welcome before Thursday.",
-        "Typography: the subtitle is too light on the grey.",
-        "The spacing in the header works better now, see attached.",
-        "Can we check the contrast on the dark theme?",
-        "Good crit tonight, thanks everyone.",
-        "Photos from the walk are in the shared folder.",
-        "Route for Sunday: start at the station, finish at the river.",
-        "Bring a tripod if you have one, the bridge is long.",
-        "Reminder: the monthly theme is early morning.",
-        "Shot of the fog this morning, not edited at all.",
-        "Who wants to meet at the bakery before the walk?",
-    },
-    channel = {
-        "Markets opened flat. The index closed up 0.3 percent.",
-        "Weather: light rain in the morning, clearing by noon.",
-        "Transit: the blue line is running a diversion this weekend.",
-        "Local: the library extends its opening hours from Monday.",
-        "Science: a new study on urban cycling routes was published.",
-        "Sport: the home match is moved to Sunday at 15:00.",
-        "Culture: the harbour festival programme is now online.",
-    },
-}
-
-local REPLIES = {"Sounds good.", "Agreed.", "Ha, exactly.", "On my way.", "Let me check and get back to you.", "Done, thanks!", "Yes please.", "Not sure yet, I will tell you tonight.", "Perfect, see you there."}
-local CAPTIONS = {"From the ridge, this morning.", "The new place, finally.", "Sorting the trip photos.", "Look at the light on the river.", "Tuesday market find."}
-local LEAD = {"Found this one for the trip:", "Worth a read:", "Saw this and thought of you:"}
 local LINKS = {
     {url = "https://example.com/cafe-guide", display = "example.com/cafe-guide", site = "Example Guides", title = "Cafe guide for the old town", desc = "Ten places for coffee, with opening hours and which ones take cards."},
     {url = "https://example.com/river-route", display = "example.com/river-route", site = "Example Maps", title = "The river bike route", desc = "Forty kilometres along the river, mostly flat, two ferry crossings."},
@@ -147,49 +67,30 @@ local EMOJI = {"👍", "❤️", "😂", "🔥", "👀"}
 local STICKER_EMOJI = {"😀", "🙂", "😎"}
 local POLL_OPTIONS = {"Riverside", "City library", "Hill trail"}
 
-local function generator(seed)
-    local value = seed
-    return function(count)
-        value = (value * 1103515245 + 12345) & 0x7fffffff
-        return (value >> 8) % count + 1
-    end
-end
-
-local rand = generator(20261101)
-local image_rand = generator(20261101)
-
-local function pick(list)
-    return list[rand(#list)]
-end
-
-local function chance(percent)
-    return rand(100) <= percent
-end
-
-local function deck(images)
-    local cards = {}
-    return function()
-        if #cards == 0 then
-            for index, image in ipairs(images) do
-                cards[index] = image
-            end
-            for index = #cards, 2, -1 do
-                local other = image_rand(index)
-                cards[index], cards[other] = cards[other], cards[index]
-            end
-        end
-        return table.remove(cards)
-    end
-end
-
 local POOLS = {avatar = {}, photo = {}}
 for _, image in ipairs(media.manifest(path.join(os.scriptdir(), "..", ".."))) do
     local pool = POOLS[image.pool]
     pool[#pool + 1] = image
     image.slot = #pool
 end
-local draw_avatar = deck(POOLS.avatar)
-local draw_photo = deck(POOLS.photo)
+
+local function deck(images, seed)
+    local cards = {}
+    local shuffle = faker.new(seed)
+    return function()
+        if #cards == 0 then
+            for index, image in ipairs(images) do
+                cards[index] = image
+            end
+            for index = #cards, 2, -1 do
+                local other = shuffle.int(1, index)
+                cards[index], cards[other] = cards[other], cards[index]
+            end
+        end
+        return table.remove(cards)
+    end
+end
+local draw_avatar = deck(POOLS.avatar, faker.derive(faker.seed(), 800))
 
 local function obj(kind, fields)
     fields = fields or {}
@@ -216,7 +117,7 @@ local function user_sender(id)
     return obj("messageSenderUser", {user_id = id})
 end
 
-local function encode(value)
+function encode(value)
     if type(value) ~= "table" then
         return json.encode(value)
     end
@@ -236,14 +137,6 @@ local function encode(value)
         parts[index] = json.encode(key) .. ":" .. encode(value[key])
     end
     return "{" .. table.concat(parts, ",") .. "}"
-end
-
-local function emit(name, objects)
-    local lines = {}
-    for index, object in ipairs(objects) do
-        lines[index] = encode(object)
-    end
-    io.writefile(path.join(SCENARIO, name .. ".jsonl"), table.concat(lines, "\n") .. "\n")
 end
 
 local function status_of(user)
@@ -398,10 +291,19 @@ local function positions(chat, index, last_date)
     return list
 end
 
-local function link_content()
-    local link = pick(LINKS)
+local function fill_values(g)
+    return {
+        day = g.pick(faker.list("days")),
+        time = g.pick(faker.list("times")),
+        place = g.pick(faker.list("places")),
+        item = g.pick(faker.list("items")),
+    }
+end
+
+local function link_content(g)
+    local link = g.pick(LINKS)
     return obj("messageText", {
-        text = text(pick(LEAD) .. " " .. link.url),
+        text = text(g.pick(faker.list("leads")) .. " " .. link.url),
         link_preview = obj("linkPreview", {
             url = link.url,
             display_url = link.display,
@@ -455,8 +357,8 @@ local function sticker_content(number)
     })
 end
 
-local function poll_content(number)
-    local votes = {rand(30) + 5, rand(30) + 5, rand(30) + 5}
+local function poll_content(g, number)
+    local votes = {g.int(5, 35), g.int(5, 35), g.int(5, 35)}
     local total = votes[1] + votes[2] + votes[3]
     local options = {}
     for position, label in ipairs(POLL_OPTIONS) do
@@ -496,118 +398,248 @@ local function poll_content(number)
     })
 end
 
-local function interaction(chat)
-    local first = rand(#EMOJI)
-    local reactions = {}
-    for offset = 0, rand(2) - 1 do
-        reactions[#reactions + 1] = obj("messageReaction", {
-            type = obj("reactionTypeEmoji", {emoji = EMOJI[(first + offset - 1) % #EMOJI + 1]}),
-            total_count = rand(6),
-            is_chosen = chance(10),
-            recent_sender_ids = {},
-        })
+local function pick_distinct(g, list, count)
+    local pool = {table.unpack(list)}
+    local chosen = {}
+    for _ = 1, math.min(count, #pool) do
+        chosen[#chosen + 1] = table.remove(pool, g.int(1, #pool))
     end
-    local channel = chat.kind == "channel"
-    return obj("messageInteractionInfo", {
-        view_count = channel and (rand(900) + 100) or 0,
-        forward_count = channel and rand(40) or 0,
-        reactions = obj("messageReactions", {reactions = reactions, are_tags = false, paid_reactors = {}, can_get_added_reactions = false}),
-    })
+    return chosen
 end
 
-local function build_chat(chat)
-    local count = 20 + rand(31) - 1
-    local date = NOW - 1000000 + rand(300000)
-    local bank = BANKS[chat.bank]
-    local messages = {}
-    local pinned_at = chat.pin_message and (rand(count - 6) + 3) or 0
-    local poll_at = chat.poll and (rand(count - 10) + 5) or 0
-    local speakers = chat.members or {chat.user}
-    for number = 1, count do
-        date = date + 300 + rand(5700)
-        local message = {
-            id = number * ONE,
-            chat_id = chat.id,
-            date = date,
-            is_pinned = number == pinned_at,
-            is_outgoing = false,
-            author_signature = "",
-            auto_delete_in = 0,
-            can_be_saved = false,
-            chat_instance = "0",
-            contains_unread_mention = false,
-            contains_unread_poll_votes = false,
-            edit_date = 0,
-            effect_id = "0",
-            ephemeral_message_id = 0,
-            has_timestamped_media = false,
-            is_channel_post = false,
-            is_from_offline = false,
-            is_paid_gram_suggested_post = false,
-            is_paid_star_suggested_post = false,
-            media_album_id = "0",
-            paid_message_star_count = 0,
-            self_destruct_in = 0,
-            sender_boost_count = 0,
-            sender_business_bot_user_id = 0,
-            sender_tag = "",
-            summary_language_code = "",
-            unread_reactions = {},
-            via_bot_user_id = 0,
-        }
-        local speaker
-        if chat.kind == "self" then
-            speaker = ME
-        elseif chat.kind == "private" then
-            speaker = chance(50) and ME or chat.user
-        elseif chat.kind ~= "channel" then
-            speaker = pick(speakers)
+local function speakers_of(chat, g)
+    if chat.kind == "self" then
+        return {ME}
+    elseif chat.kind == "private" then
+        return {ME, chat.user}
+    elseif chat.kind == "channel" then
+        return {}
+    end
+    local others = {}
+    for _, user in ipairs(chat.members) do
+        if user ~= ME then
+            others[#others + 1] = user
         end
-        if speaker then
-            message.sender_id = user_sender(speaker)
-            message.is_outgoing = speaker == ME
-        else
-            message.sender_id = obj("messageSenderChat", {chat_id = chat.id})
+    end
+    local speakers = {ME, ME}
+    for _, user in ipairs(pick_distinct(g, others, g.int(1, 4))) do
+        speakers[#speakers + 1] = user
+    end
+    return speakers
+end
+
+local function participants_of(speakers)
+    local seen, list = {}, {}
+    for _, user in ipairs(speakers) do
+        if not seen[user] then
+            seen[user] = true
+            list[#list + 1] = user
         end
-        local roll = rand(100)
-        if number == poll_at then
-            poll_count = poll_count + 1
-            message.content = poll_content(poll_count)
-        elseif chat.kind ~= "channel" and roll <= 4 then
-            message.content = link_content()
-        elseif roll <= 8 then
-            message.content = photo_content(draw_photo(), chance(50) and pick(CAPTIONS) or nil)
-        elseif roll <= 10 then
-            message.content = document_content()
-        elseif roll <= 13 then
-            sticker_count = sticker_count + 1
-            message.content = sticker_content(sticker_count % 3 + 1)
-        else
-            message.content = obj("messageText", {text = text(chance(40) and pick(REPLIES) or pick(bank))})
-            if chat.kind ~= "channel" and number > 3 and chance(15) then
-                local target = messages[rand(number - 1)]
-                message.reply_to = obj("messageReplyToMessage", {chat_id = chat.id, message_id = target.id, checklist_task_id = 0, origin_send_date = 0, poll_option_id = ""})
+    end
+    return list
+end
+
+local function reactions_of(g, sender, participants)
+    local others = {}
+    for _, user in ipairs(participants) do
+        if user ~= sender then
+            others[#others + 1] = user
+        end
+    end
+    local reactors = pick_distinct(g, others, g.int(1, 2))
+    local recent, chosen = {}, false
+    for position, user in ipairs(reactors) do
+        recent[position] = user_sender(user)
+        if user == ME then
+            chosen = true
+        end
+    end
+    local reactions = {}
+    if #reactors > 0 then
+        reactions[1] = obj("messageReaction", {
+            type = obj("reactionTypeEmoji", {emoji = EMOJI[g.int(1, #EMOJI)]}),
+            total_count = #reactors,
+            is_chosen = chosen,
+            recent_sender_ids = recent,
+        })
+    end
+    return obj("messageReactions", {reactions = reactions, are_tags = false, paid_reactors = {}, can_get_added_reactions = false})
+end
+
+local function interaction(g, chat, sender, participants)
+    if chat.kind == "channel" then
+        return obj("messageInteractionInfo", {
+            view_count = g.int(100, 1000),
+            forward_count = g.int(0, 40),
+            reactions = obj("messageReactions", {reactions = {}, are_tags = false, paid_reactors = {}, can_get_added_reactions = false}),
+        })
+    end
+    return obj("messageInteractionInfo", {view_count = 0, forward_count = 0, reactions = reactions_of(g, sender, participants)})
+end
+
+local function new_message(chat, number, date)
+    return {
+        id = number * ONE,
+        chat_id = chat.id,
+        date = date,
+        is_pinned = false,
+        is_outgoing = false,
+        author_signature = "",
+        auto_delete_in = 0,
+        can_be_saved = false,
+        chat_instance = "0",
+        contains_unread_mention = false,
+        contains_unread_poll_votes = false,
+        edit_date = 0,
+        effect_id = "0",
+        ephemeral_message_id = 0,
+        has_timestamped_media = false,
+        is_channel_post = false,
+        is_from_offline = false,
+        is_paid_gram_suggested_post = false,
+        is_paid_star_suggested_post = false,
+        media_album_id = "0",
+        paid_message_star_count = 0,
+        self_destruct_in = 0,
+        sender_boost_count = 0,
+        sender_business_bot_user_id = 0,
+        sender_tag = "",
+        summary_language_code = "",
+        unread_reactions = {},
+        via_bot_user_id = 0,
+    }
+end
+
+local function scene_text(g, category, values, topic)
+    if category == "small" then
+        if topic == "notes" then
+            return faker.fill(g.pick(faker.list("notes")), values)
+        end
+        if g.chance(40) then
+            return g.pick(faker.list("replies"))
+        end
+        return faker.fill(g.pick(faker.list("small_talk")), values)
+    end
+    return faker.fill(g.pick(faker.list("logistics")), values)
+end
+
+local function read_index_of(messages, unread)
+    if unread == 0 then
+        return #messages
+    end
+    local seen = 0
+    for number = #messages, 1, -1 do
+        if not messages[number].is_outgoing then
+            seen = seen + 1
+            if seen == unread then
+                return number - 1
             end
         end
-        if chat.kind ~= "channel" and chance(4) then
-            message.forward_info = obj("messageForwardInfo", {
-                origin = obj("messageOriginUser", {sender_user_id = pick(speakers)}),
-                date = date - 3600 * rand(40),
-                public_service_announcement_type = "",
-            })
+    end
+    return 0
+end
+
+local function origin_of(message, chat)
+    if message.sender_id["@type"] == "messageSenderUser" then
+        return obj("messageOriginUser", {sender_user_id = message.sender_id.user_id})
+    end
+    return obj("messageOriginChannel", {chat_id = chat.id, message_id = message.id, author_signature = ""})
+end
+
+local function build_chat(chat, index, pools)
+    local g = faker.new(faker.derive(faker.seed(), index))
+    local count = g.int(SCENE_MIN, SCENE_MAX)
+    local date = NOW - 1000000 + g.int(0, 299999)
+    local speakers = speakers_of(chat, g)
+    local participants = participants_of(speakers)
+    local is_group = chat.kind == "basic" or chat.kind == "super"
+    local pin_at = chat.pin_message and g.int(3, count - 3) or 0
+    local poll_at = chat.poll and g.int(5, count - 5) or 0
+    local pool = pools[chat.topic] or {}
+    local messages, categories = {}, {}
+    for number = 1, count do
+        date = date + g.int(300, 6000)
+        local message = new_message(chat, number, date)
+        local sender
+        if chat.kind == "channel" then
+            message.sender_id = obj("messageSenderChat", {chat_id = chat.id})
+        else
+            sender = g.pick(speakers)
+            message.sender_id = user_sender(sender)
+            message.is_outgoing = sender == ME
         end
-        if chat.kind == "channel" or chance(25) then
-            message.interaction_info = interaction(chat)
+        local values = fill_values(g)
+        local roll = g.int(1, 100)
+        local category
+        local forwarded = nil
+        if number == poll_at or (is_group and roll > 100 - MIX.polls) then
+            category = "polls"
+            message.content = poll_content(g, index * 100 + number)
+        elseif chat.kind == "channel" then
+            if roll <= 70 then
+                category = "small"
+                message.content = obj("messageText", {text = text(faker.fill(g.pick(faker.list("news")), values))})
+            else
+                category = "links"
+                message.content = link_content(g)
+            end
+        elseif roll <= MIX.small then
+            category = "small"
+            message.content = obj("messageText", {text = text(scene_text(g, "small", values, chat.topic))})
+        elseif roll <= MIX.small + MIX.logistics then
+            category = "logistics"
+            message.content = obj("messageText", {text = text(scene_text(g, "logistics", values, chat.topic))})
+        elseif roll <= MIX.small + MIX.logistics + MIX.media then
+            category = "media"
+            if chat.topic == "trip" and g.chance(30) then
+                message.content = document_content()
+            elseif g.chance(15) then
+                message.content = sticker_content(g.int(1, 3))
+            else
+                local image = g.pick(POOLS.photo)
+                message.content = photo_content(image, g.chance(50) and g.pick(faker.list("captions")) or nil)
+            end
+        elseif roll <= 100 - MIX.polls then
+            category = "links"
+            message.content = link_content(g)
+        else
+            category = "small"
+            message.content = obj("messageText", {text = text(scene_text(g, "small", values, chat.topic))})
         end
-        if message.content["@type"] == "messageText" and chance(4) then
+        if chat.kind ~= "channel" and #pool > 0 and g.chance(FORWARD_PERCENT) then
+            local candidates = {}
+            for _, entry in ipairs(pool) do
+                if entry.chat ~= chat.id then
+                    candidates[#candidates + 1] = entry
+                end
+            end
+            if #candidates > 0 then
+                forwarded = g.pick(candidates)
+                category = forwarded.category
+                message.content = forwarded.content
+                message.forward_info = obj("messageForwardInfo", {origin = forwarded.origin, date = forwarded.date, public_service_announcement_type = ""})
+            end
+        end
+        if chat.kind ~= "channel" and number > 3 and (category == "small" or category == "logistics") and g.chance(15) then
+            local low = math.max(1, number - REPLY_WINDOW)
+            local target = messages[g.int(low, number - 1)]
+            message.reply_to = obj("messageReplyToMessage", {chat_id = chat.id, message_id = target.id, checklist_task_id = 0, origin_send_date = 0, poll_option_id = ""})
+        end
+        if message.content["@type"] == "messageText" and g.chance(EDIT_PERCENT) then
             message.edit_date = date + 90
         end
+        if chat.kind == "channel" or g.chance(REACTION_PERCENT) then
+            message.interaction_info = interaction(g, chat, sender, participants)
+        end
+        message.is_pinned = number == pin_at
         messages[number] = obj("message", message)
+        categories[number] = category
     end
-    local read_index = math.max(count - chat.unread, 0)
+    local read_index = read_index_of(messages, chat.unread)
     local read_id = read_index > 0 and messages[read_index].id or 0
     local unread = 0
     local outbox = 0
+    local pinned_id = 0
     for number, message in ipairs(messages) do
         if number > read_index and not message.is_outgoing then
             unread = unread + 1
@@ -615,12 +647,31 @@ local function build_chat(chat)
         if message.is_outgoing then
             outbox = message.id
         end
+        if message.is_pinned then
+            pinned_id = message.id
+        end
+    end
+    local kept = {}
+    for number, message in ipairs(messages) do
+        kept[#kept + 1] = {
+            content = message.content,
+            category = categories[number],
+            origin = origin_of(message, chat),
+            date = message.date,
+            chat = chat.id,
+        }
+    end
+    pools[chat.topic] = pool
+    for _, entry in ipairs(kept) do
+        pool[#pool + 1] = entry
     end
     return {
         messages = messages,
+        categories = categories,
         unread = unread,
         read = read_id,
         outbox = outbox,
+        pinned = pinned_id,
         last = messages[count],
         last_date = messages[count].date,
     }
@@ -823,6 +874,7 @@ local function saved_origin(origin)
 end
 
 local function build_saved_topics()
+    local g = faker.new(faker.derive(faker.seed(), 900))
     local topics, messages, serial = {}, {}, 0
     for _, entry in ipairs(SAVED_TOPICS) do
         local topic_id = entry.origin or ME
@@ -831,7 +883,7 @@ local function build_saved_topics()
             serial = serial + 1
             local content
             if item == "photo" then
-                content = photo_content(draw_photo(), nil)
+                content = photo_content(g.pick(POOLS.photo), nil)
             else
                 content = obj("messageText", {text = text(item)})
             end
@@ -888,29 +940,79 @@ local function build_saved_topics()
     return topics, messages
 end
 
-local function compose()
+local function identities(users, chats)
+    local ids = {}
+    for _, user in ipairs(users) do
+        ids[#ids + 1] = user.id
+    end
+    for _, group in ipairs(GROUPS) do
+        ids[#ids + 1] = group.id
+    end
+    for _, chat in ipairs(chats) do
+        ids[#ids + 1] = chat.id
+    end
+    table.sort(ids)
+    local unique = {}
+    for _, id in ipairs(ids) do
+        if unique[#unique] ~= id then
+            unique[#unique + 1] = id
+        end
+    end
+    return unique
+end
+
+function world()
     local users, profiles, avatars = {}, {}, {}
     for _, user in ipairs(USERS) do
         users[#users + 1] = user_line(user, avatars)
         profiles[#profiles + 1] = profile_line(user)
     end
-    emit("users", users)
-    emit("profile", profiles)
 
+    local scenario = {users = users, profile = profiles}
     local saved_topics, saved_messages = build_saved_topics()
     local chats, messages, folder_ids, typing, groups = {}, {}, {}, {}, {}
     for _, message in ipairs(saved_messages) do
         messages[#messages + 1] = message
     end
+    local pools = {}
+    local facts = {chats = {}, categories = {small = 0, logistics = 0, media = 0, links = 0, polls = 0}, messages = 0, unread = 0, pinned = 0, archived = 0, folders = 0, main = 0, members = 0}
+    local resolved = {}
     for index, entry in ipairs(CHATS) do
         local chat = resolve(entry)
-        local built = build_chat(chat)
+        resolved[#resolved + 1] = chat
+        local built = build_chat(chat, index, pools)
         chats[#chats + 1] = chat_line(chat, index, built, avatars)
         for _, message in ipairs(built.messages) do
             messages[#messages + 1] = message
         end
+        for _, category in ipairs(built.categories) do
+            facts.categories[category] = facts.categories[category] + 1
+        end
+        facts.messages = facts.messages + #built.messages
+        facts.unread = facts.unread + built.unread
+        facts.chats[#facts.chats + 1] = {
+            id = chat.id,
+            messages = #built.messages,
+            unread = built.unread,
+            read_message_id = built.read,
+            last_message_id = built.last.id,
+            pinned_message_id = built.pinned,
+            members = chat.group_record and #chat.group_record.members or 0,
+            archived = chat.archived or false,
+            folder = chat.folder or false,
+            pinned = chat.pinned or false,
+        }
+        if chat.pinned then
+            facts.pinned = facts.pinned + 1
+        end
+        if chat.archived then
+            facts.archived = facts.archived + 1
+        else
+            facts.main = facts.main + 1
+        end
         if chat.folder then
             folder_ids[#folder_ids + 1] = chat.id
+            facts.folders = facts.folders + 1
         end
         if chat.typing then
             typing[#typing + 1] = obj("updateChatAction", {chat_id = chat.id, sender_id = user_sender(chat.user), action = obj("chatActionTyping")})
@@ -919,17 +1021,74 @@ local function compose()
             for _, update in ipairs(group_updates(chat)) do
                 groups[#groups + 1] = update
             end
-            emit("group_" .. math.abs(chat.id), group_members(chat.group_record))
+            scenario["group_" .. math.abs(chat.id)] = group_members(chat.group_record)
+            facts.members = facts.members + #chat.group_record.members
         end
     end
-    emit("chats", chats)
-    emit("messages", messages)
-    emit("saved_topics", saved_topics)
-    emit("groups", groups)
-    emit("folders", folder_lines(folder_ids))
-    emit("reactions", {reactions_line()})
-    emit("typing", typing)
-    print(string.format("chats %d, messages %d, users %d", #chats, #messages, #users))
+    scenario.chats = chats
+    scenario.messages = messages
+    scenario.saved_topics = saved_topics
+    scenario.groups = groups
+    scenario.folders = folder_lines(folder_ids)
+    scenario.reactions = {reactions_line()}
+    scenario.typing = typing
+
+    local contacts = 0
+    for _, user in ipairs(USERS) do
+        if user.contact then
+            contacts = contacts + 1
+        end
+    end
+    facts.chats_total = #CHATS
+    local topic_messages = {}
+    for _, message in ipairs(saved_messages) do
+        local topic = message.topic_id.saved_messages_topic_id
+        topic_messages[topic] = (topic_messages[topic] or 0) + 1
+    end
+    local topic_facts = {}
+    for _, topic in ipairs(saved_topics) do
+        topic_facts[#topic_facts + 1] = {id = topic.id, messages = topic_messages[topic.id] or 0}
+    end
+    local manifest = {
+        seed = faker.seed(),
+        chat_count = #CHATS,
+        main_chat_count = facts.main,
+        archived_chat_count = facts.archived,
+        folder_chat_count = facts.folders,
+        pinned_chat_count = facts.pinned,
+        unread_total = facts.unread,
+        user_count = #USERS,
+        contact_count = contacts,
+        group_count = #GROUPS,
+        group_member_count = facts.members,
+        scene_message_count = facts.messages,
+        saved_message_count = #saved_messages,
+        saved_topic_count = #saved_topics,
+        saved_topics = topic_facts,
+        top_reaction_count = #EMOJI,
+        small_count = facts.categories.small,
+        logistics_count = facts.categories.logistics,
+        media_count = facts.categories.media,
+        links_count = facts.categories.links,
+        polls_count = facts.categories.polls,
+        mix_small = MIX.small,
+        mix_logistics = MIX.logistics,
+        mix_media = MIX.media,
+        mix_links = MIX.links,
+        mix_polls = MIX.polls,
+        scene_min = SCENE_MIN,
+        scene_max = SCENE_MAX,
+        reply_window = REPLY_WINDOW,
+        chats = facts.chats,
+        identities = identities(USERS, resolved),
+    }
+    return {scenario = scenario, manifest = manifest}
 end
 
-compose()
+function mix_targets()
+    return MIX
+end
+
+function message_step()
+    return ONE
+end

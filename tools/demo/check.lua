@@ -1,3 +1,4 @@
+local json = import("core.base.json")
 local media = import("media", {rootdir = os.scriptdir()})
 local generate = import("generate", {rootdir = os.scriptdir()})
 local ROOT = path.join(os.scriptdir(), "..", "..")
@@ -151,19 +152,28 @@ for _, file in ipairs(os.files(path.join(SCENARIO, "*.jsonl"))) do
     end
     slots.avatar = slots.avatar + occurrences(text, '"@type":"profilePhoto"') + occurrences(text, '"@type":"chatPhotoInfo"')
     slots.photo = slots.photo + occurrences(text, '"@type":"messagePhoto"')
-    for line in text:gmatch("[^\n]+") do
-        local expected
-        if line:find('"@type":"profilePhoto"', 1, true) or line:find('"@type":"chatPhotoInfo"', 1, true) then
+    local function check_pools(node, expected)
+        if type(node) ~= "table" then
+            return
+        end
+        local kind = node["@type"]
+        if kind == "profilePhoto" or kind == "chatPhotoInfo" then
             expected = "avatar"
-        elseif line:find('"@type":"messagePhoto"', 1, true) then
+        elseif kind == "messagePhoto" then
             expected = "photo"
         end
-        for name in line:gmatch('"path":"([^"]+)"') do
-            local image = listed[name]
-            if expected and image and image.pool ~= expected then
-                fail(path.filename(file) .. " uses " .. name .. " as a " .. expected .. ", but it is in the " .. image.pool .. " pool")
+        if kind == "localFile" and expected then
+            local image = listed[node.path]
+            if image and image.pool ~= expected then
+                fail(path.filename(file) .. " uses " .. node.path .. " as a " .. expected .. ", but it is in the " .. image.pool .. " pool")
             end
         end
+        for _, child in pairs(node) do
+            check_pools(child, expected)
+        end
+    end
+    for line in text:gmatch("[^\n]+") do
+        check_pools(json.decode(line), nil)
     end
 end
 

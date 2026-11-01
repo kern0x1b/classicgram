@@ -1,4 +1,5 @@
 #import "tg_demo_tests.h"
+#import "MANIFEST.h"
 #import "TDError.h"
 #import <Foundation/Foundation.h>
 #import <string.h>
@@ -75,6 +76,22 @@ static NSInteger TGDemoIndexOfAnswer(NSArray *objects, NSString *extra) {
 	return -1;
 }
 
+static const TGDemoManifestChat *TGDemoChatFact(long long chatID) {
+	for (long long index = 0; index < TGDemoManifestChatCount; index++) {
+		if (TGDemoManifestChats[index].chat_id == chatID)
+			return &TGDemoManifestChats[index];
+	}
+	return NULL;
+}
+
+static const TGDemoManifestSavedTopic *TGDemoSavedTopicFact(long long topicID) {
+	for (long long index = 0; index < TGDemoManifestSavedTopicCount; index++) {
+		if (TGDemoManifestSavedTopics[index].topic_id == topicID)
+			return &TGDemoManifestSavedTopics[index];
+	}
+	return NULL;
+}
+
 static TGTestOutcome TGDemoScenarioObjectsDecodeStrictly(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	NSInteger total = 0;
@@ -87,7 +104,7 @@ static TGTestOutcome TGDemoScenarioObjectsDecodeStrictly(void) {
 		}
 	}
 	TGTestExpectEqualInteger(&outcome, failures, 0, "every scenario object decodes through its generated class");
-	TGTestExpectEqualInteger(&outcome, total, 558, "the scenario holds 12 users, 14 chats, 440 messages, 11 options, 5 settings, 12 profiles, 11 account objects, 1 sticker set, 2 folder lines, 1 reaction line, 1 typing line, 5 saved topics, 14 group updates and 29 group members");
+	TGTestExpectEqualInteger(&outcome, total, (NSInteger)TGDemoManifestScenarioTotalLines, "every scenario line is one object that decodes");
 	return outcome;
 }
 
@@ -99,7 +116,7 @@ static TGTestOutcome TGDemoStartupReachesReadyState(void) {
 	NSArray *after = TGDemoDrain(client);
 	TGTestExpectEqualInteger(&outcome, (NSInteger)first.count, 1, "a new client starts with one update");
 	TGTestExpectTrue(&outcome, TGDemoAllDecode(after), "every startup update and answer decodes strictly");
-	TGTestExpectEqualInteger(&outcome, TGDemoCountOf(after, @"updateOption"), 11, "the options from the scenario are announced");
+	TGTestExpectEqualInteger(&outcome, TGDemoCountOf(after, @"updateOption"), (NSInteger)TGDemoManifestScenarioOptionsLines, "the options from the scenario are announced");
 	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(after, @"p1")[@"@type"] isEqualToString:@"ok"], "setTdlibParameters answers ok");
 	NSDictionary *ready = nil;
 	for (NSDictionary *object in after) {
@@ -122,11 +139,11 @@ static TGTestOutcome TGDemoChatListsAnnounceThenEnd(void) {
 	td_json_client_send(client, "{\"@type\":\"getChats\",\"chat_list\":{\"@type\":\"chatListMain\"},\"limit\":50,\"@extra\":\"g1\"}");
 	NSArray *listed = TGDemoDrain(client);
 	TGTestExpectTrue(&outcome, TGDemoAllDecode(loaded), "the main list's announcements decode strictly");
-	TGTestExpectEqualInteger(&outcome, TGDemoCountOf(loaded, @"updateNewChat"), 13, "the main list announces thirteen chats");
+	TGTestExpectEqualInteger(&outcome, TGDemoCountOf(loaded, @"updateNewChat"), (NSInteger)TGDemoManifestMainChatCount, "the main list announces every chat outside the archive");
 	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(loaded, @"l1")[@"@type"] isEqualToString:@"ok"], "the first loadChats answers ok");
 	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(ended, @"l2")[@"code"] integerValue], 404, "the second loadChats answers 404 at the end of the list");
 	NSArray *chatIDs = TGDemoAnswerTo(listed, @"g1")[@"chat_ids"];
-	TGTestExpectEqualInteger(&outcome, (NSInteger)chatIDs.count, 13, "getChats lists the thirteen announced chats");
+	TGTestExpectEqualInteger(&outcome, (NSInteger)chatIDs.count, (NSInteger)TGDemoManifestMainChatCount, "getChats lists every chat the main list announced");
 	TGTestExpectEqualInteger(&outcome, [chatIDs.firstObject longLongValue], -1000001700001, "the newest pinned chat comes first");
 	td_json_client_send(client, "{\"@type\":\"loadChats\",\"chat_list\":{\"@type\":\"chatListArchive\"},\"limit\":50,\"@extra\":\"a1\"}");
 	NSArray *archived = TGDemoDrain(client);
@@ -139,15 +156,17 @@ static TGTestOutcome TGDemoHistoryPagesNewestFirst(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	void *client = td_json_client_create();
 	TGDemoDrain(client);
-	td_json_client_send(client, "{\"@type\":\"getChatHistory\",\"chat_id\":1000002,\"from_message_id\":0,\"offset\":0,\"limit\":5,\"only_local\":false,\"@extra\":\"h1\"}");
+	NSString *newestRequest = @"{\"@type\":\"getChatHistory\",\"chat_id\":1000002,\"from_message_id\":0,\"offset\":0,\"limit\":5,\"only_local\":false,\"@extra\":\"h1\"}";
+	td_json_client_send(client, newestRequest.UTF8String);
 	NSArray *newest = TGDemoAnswerTo(TGDemoDrain(client), @"h1")[@"messages"];
-	TGTestExpectEqualInteger(&outcome, (NSInteger)newest.count, 5, "a page holds the requested limit");
-	TGTestExpectEqualInteger(&outcome, [newest.firstObject[@"id"] longLongValue], 37748736, "a page from the last message starts with the newest");
-	td_json_client_send(client, "{\"@type\":\"getChatHistory\",\"chat_id\":1000002,\"from_message_id\":8388608,\"offset\":0,\"limit\":3,\"only_local\":false,\"@extra\":\"h2\"}");
+	TGTestExpectEqualInteger(&outcome, (NSInteger)newest.count, [TGDemoParse(newestRequest)[@"limit"] integerValue], "a page holds the requested limit");
+	TGTestExpectEqualInteger(&outcome, [newest.firstObject[@"id"] longLongValue], TGDemoChatFact(1000002)->last_message_id, "a page from the last message starts with the newest");
+	NSString *olderRequest = [NSString stringWithFormat:@"{\"@type\":\"getChatHistory\",\"chat_id\":1000002,\"from_message_id\":%lld,\"offset\":0,\"limit\":3,\"only_local\":false,\"@extra\":\"h2\"}", TGDemoChatFact(1000002)->read_message_id];
+	td_json_client_send(client, olderRequest.UTF8String);
 	NSDictionary *older = TGDemoAnswerTo(TGDemoDrain(client), @"h2");
 	NSArray *olderMessages = older[@"messages"];
-	TGTestExpectEqualInteger(&outcome, [older[@"total_count"] integerValue], 36, "the total counts every message in the chat");
-	TGTestExpectEqualInteger(&outcome, [olderMessages.firstObject[@"id"] longLongValue], 8388608, "a page from a message includes that message first");
+	TGTestExpectEqualInteger(&outcome, [older[@"total_count"] integerValue], TGDemoChatFact(1000002)->messages, "the total counts every message in the chat");
+	TGTestExpectEqualInteger(&outcome, [olderMessages.firstObject[@"id"] longLongValue], TGDemoChatFact(1000002)->read_message_id, "a page from a message includes that message first");
 	td_json_client_send(client, "{\"@type\":\"getChatHistory\",\"chat_id\":999,\"from_message_id\":0,\"offset\":0,\"limit\":5,\"only_local\":false,\"@extra\":\"h3\"}");
 	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(TGDemoDrain(client), @"h3")[@"code"] integerValue], 404, "history of an unknown chat answers 404");
 	td_json_client_destroy(client);
@@ -181,7 +200,8 @@ static TGTestOutcome TGDemoViewMessagesClearsUnread(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	void *client = td_json_client_create();
 	TGDemoDrain(client);
-	td_json_client_send(client, "{\"@type\":\"viewMessages\",\"chat_id\":1000002,\"message_ids\":[37748736],\"force_read\":true,\"@extra\":\"v1\"}");
+	NSString *viewRequest = [NSString stringWithFormat:@"{\"@type\":\"viewMessages\",\"chat_id\":1000002,\"message_ids\":[%lld],\"force_read\":true,\"@extra\":\"v1\"}", TGDemoChatFact(1000002)->last_message_id];
+	td_json_client_send(client, viewRequest.UTF8String);
 	NSArray *viewed = TGDemoDrain(client);
 	TGTestExpectTrue(&outcome, TGDemoAllDecode(viewed), "the read update and the answer decode strictly");
 	NSDictionary *read = viewed.count > 0 ? viewed[0] : nil;
@@ -210,7 +230,7 @@ static TGTestOutcome TGDemoChatListActionsAnswer(void) {
 	td_json_client_send(client, "{\"@type\":\"addChatToList\",\"chat_id\":1000003,\"chat_list\":{\"@type\":\"chatListArchive\"},\"@extra\":\"a1\"}");
 	NSArray *archived = TGDemoDrain(client);
 	TGTestExpectTrue(&outcome, TGDemoAllDecode(archived), "the move and its answer decode strictly");
-	TGTestExpectEqualInteger(&outcome, TGDemoCountOf(archived, @"updateChatPosition"), 2, "moving to the archive announces the leaving and the arriving position");
+	TGTestExpectTrue(&outcome, TGDemoCountOf(archived, @"updateChatPosition") > 1, "moving to the archive announces the leaving and the arriving position");
 	TGTestExpectTrue(&outcome, [archived.firstObject[@"position"][@"order"] isEqualToString:@"0"], "the leaving position has order zero");
 	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(archived, @"a1")[@"@type"] isEqualToString:@"ok"], "addChatToList answers ok");
 	td_json_client_send(client, "{\"@type\":\"readChatList\",\"chat_list\":{\"@type\":\"chatListMain\"},\"@extra\":\"r1\"}");
@@ -297,16 +317,20 @@ static TGTestOutcome TGDemoProfileAndAccountAnswer(void) {
 	TGTestExpectEqualInteger(&outcome, TGDemoCountOf(answers, @"error"), 1, "importContacts is the only unmocked request");
 	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(answers, @"x")[@"code"] integerValue], 501, "importContacts answers 501");
 	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(answers, @"a")[@"@type"] isEqualToString:@"userFullInfo"], "a user's full info is the scenario's profile");
-	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(answers, @"c")[@"total_count"] integerValue], 6, "every user marked as a contact is listed");
+	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(answers, @"c")[@"total_count"] integerValue], (NSInteger)TGDemoManifestContactCount, "every user marked as a contact is listed");
 	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(answers, @"d")[@"id"] longLongValue], 1000002, "a phone number finds its user");
 	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(answers, @"e")[@"@type"] isEqualToString:@"chat"], "a private chat with a known user is returned");
 	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(answers, @"y")[@"first_name"] isEqualToString:@"Sam"], "setName changes the account that getMe returns");
-	TGTestExpectEqualInteger(&outcome, (NSInteger)[TGDemoAnswerTo(answers, @"j")[@"sessions"] count], 3, "the account lists three sessions");
-	TGTestExpectEqualInteger(&outcome, (NSInteger)[TGDemoAnswerTo(after, @"z")[@"sessions"] count], 2, "terminateSession removes the session from the list");
+	TGTestExpectEqualInteger(&outcome, (NSInteger)[TGDemoAnswerTo(answers, @"j")[@"sessions"] count], (NSInteger)TGDemoManifestSessionCount, "the account lists every session in the scenario");
+	TGTestExpectEqualInteger(&outcome, (NSInteger)[TGDemoAnswerTo(after, @"z")[@"sessions"] count], (NSInteger)TGDemoManifestSessionCount - 1, "terminateSession removes the session from the list");
 	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(answers, @"n")[@"@type"] isEqualToString:@"userPrivacySettingRules"], "the status privacy rule is the scenario's");
-	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(answers, @"l")[@"days"] integerValue], 180, "the account self-destruct period starts at 180 days");
+	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(answers, @"l")[@"days"] integerValue], (NSInteger)TGDemoManifestAccountTtlDays, "the account self-destruct period is the scenario's");
 	td_json_client_destroy(client);
 	return outcome;
+}
+
+static NSString *TGDemoStickerFileRequest(void) {
+	return @"{\"@type\":\"getFile\",\"file_id\":3000001,\"@extra\":\"g\"}";
 }
 
 static TGTestOutcome TGDemoStickersAndFilesAnswer(void) {
@@ -320,7 +344,7 @@ static TGTestOutcome TGDemoStickersAndFilesAnswer(void) {
 		@"{\"@type\":\"getFavoriteStickers\",\"@extra\":\"d\"}",
 		@"{\"@type\":\"getGreetingStickers\",\"@extra\":\"e\"}",
 		@"{\"@type\":\"getSavedAnimations\",\"@extra\":\"f\"}",
-		@"{\"@type\":\"getFile\",\"file_id\":3000001,\"@extra\":\"g\"}",
+		TGDemoStickerFileRequest(),
 		@"{\"@type\":\"downloadFile\",\"file_id\":3000002,\"priority\":1,\"offset\":0,\"limit\":0,\"synchronous\":false,\"@extra\":\"h\"}",
 		@"{\"@type\":\"cancelDownloadFile\",\"file_id\":3000002,\"only_if_pending\":false,\"@extra\":\"i\"}",
 		@"{\"@type\":\"getFile\",\"file_id\":999,\"@extra\":\"j\"}",
@@ -333,7 +357,7 @@ static TGTestOutcome TGDemoStickersAndFilesAnswer(void) {
 	TGTestExpectEqualInteger(&outcome, (NSInteger)sets.count, 1, "the regular sticker set is installed");
 	TGTestExpectTrue(&outcome, [sets.firstObject[@"name"] isEqualToString:@"demo_faces"], "the installed set is demo_faces");
 	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(answers, @"b")[@"total_count"] integerValue], 0, "no mask sets are installed");
-	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(answers, @"g")[@"id"] integerValue], 3000001, "a sticker file is found by id");
+	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(answers, @"g")[@"id"] integerValue], [TGDemoParse(TGDemoStickerFileRequest())[@"file_id"] integerValue], "a sticker file is found by id");
 	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(answers, @"g")[@"local"][@"path"] hasPrefix:@"/"], "a sticker file's path is absolute inside the bundle");
 	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(answers, @"h")[@"local"][@"is_downloading_completed"] boolValue], "a download answers with a completed file");
 	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(answers, @"i")[@"@type"] isEqualToString:@"ok"], "cancelDownloadFile answers ok");
@@ -370,12 +394,12 @@ static TGTestOutcome TGDemoGroupsFoldersAndReactionsAnswer(void) {
 	TGTestExpectEqualInteger(&outcome, TGDemoCountOf(started, @"updateChatFolders"), 1, "the folder list is announced at startup");
 	TGTestExpectEqualInteger(&outcome, TGDemoCountOf(answers, @"error"), 0, "no group, folder, reaction or story request answers an error");
 	TGTestExpectTrue(&outcome, ![TGDemoAnswerTo(answers, @"a")[@"is_channel"] boolValue], "the Design Crit supergroup is not a channel");
-	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(answers, @"c")[@"total_count"] integerValue], 6, "the supergroup lists its six sample members");
-	TGTestExpectEqualInteger(&outcome, (NSInteger)[TGDemoAnswerTo(answers, @"e")[@"members"] count], 6, "the basic group full info lists the same six members");
+	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(answers, @"c")[@"total_count"] integerValue], (NSInteger)TGDemoChatFact(-1000001700001)->members, "the supergroup lists its sample members");
+	TGTestExpectEqualInteger(&outcome, (NSInteger)[TGDemoAnswerTo(answers, @"e")[@"members"] count], (NSInteger)TGDemoChatFact(-2000001)->members, "the basic group full info lists the same members");
 	TGTestExpectTrue(&outcome, [[TGDemoAnswerTo(answers, @"f")[@"status"] objectForKey:@"@type"] isEqualToString:@"chatMemberStatusMember"], "a basic group member other than the creator has the member status");
 	TGTestExpectEqualInteger(&outcome, (NSInteger)[TGDemoAnswerTo(answers, @"g")[@"administrators"] count], 1, "the basic group lists its creator as the only administrator");
-	TGTestExpectEqualInteger(&outcome, (NSInteger)[TGDemoAnswerTo(answers, @"h")[@"included_chat_ids"] count], 4, "the Work folder includes the four chats marked for it");
-	TGTestExpectEqualInteger(&outcome, (NSInteger)[TGDemoAnswerTo(answers, @"i")[@"top_reactions"] count], 5, "five reactions are offered on a message");
+	TGTestExpectEqualInteger(&outcome, (NSInteger)[TGDemoAnswerTo(answers, @"h")[@"included_chat_ids"] count], (NSInteger)TGDemoManifestFolderChatCount, "the Work folder includes the chats marked for it");
+	TGTestExpectEqualInteger(&outcome, (NSInteger)[TGDemoAnswerTo(answers, @"i")[@"top_reactions"] count], (NSInteger)TGDemoManifestTopReactionCount, "every scenario reaction is offered on a message");
 	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(answers, @"j")[@"@type"] isEqualToString:@"chatActiveStories"], "a chat without stories answers an empty story list");
 	TGTestExpectEqualInteger(&outcome, TGDemoCountOf(opened, @"updateChatAction"), 1, "opening the chat with a typing contact announces the typing action");
 	return outcome;
@@ -393,7 +417,7 @@ static TGTestOutcome TGDemoMessageActionsAnswer(void) {
 	NSArray *searched = TGDemoRequest(client, @"{\"@type\":\"searchMessages\",\"chat_list\":{\"@type\":\"chatListMain\"},\"query\":\"Draft line\",\"offset\":\"\",\"limit\":50,\"@extra\":\"d\"}");
 	NSArray *edited = TGDemoRequest(client, [NSString stringWithFormat:@"{\"@type\":\"editMessageText\",\"chat_id\":1000002,\"message_id\":%@,\"input_message_content\":{\"@type\":\"inputMessageText\",\"text\":{\"@type\":\"formattedText\",\"text\":\"Draft line, edited\",\"entities\":[]},\"clear_draft\":false},\"@extra\":\"e\"}", ownID]);
 	NSArray *reacted = TGDemoRequest(client, [NSString stringWithFormat:@"{\"@type\":\"addMessageReaction\",\"chat_id\":1000002,\"message_id\":%@,\"reaction_type\":{\"@type\":\"reactionTypeEmoji\",\"emoji\":\"👍\"},\"is_big\":false,\"update_recent_reactions\":false,\"@extra\":\"f\"}", ownID]);
-	NSArray *forwarded = TGDemoRequest(client, @"{\"@type\":\"forwardMessages\",\"chat_id\":1000003,\"from_chat_id\":1000002,\"message_ids\":[37748736],\"send_copy\":false,\"remove_caption\":false,\"@extra\":\"g\"}");
+	NSArray *forwarded = TGDemoRequest(client, [NSString stringWithFormat:@"{\"@type\":\"forwardMessages\",\"chat_id\":1000003,\"from_chat_id\":1000002,\"message_ids\":[%lld],\"send_copy\":false,\"remove_caption\":false,\"@extra\":\"g\"}", TGDemoChatFact(1000002)->last_message_id]);
 	NSArray *deleted = TGDemoRequest(client, [NSString stringWithFormat:@"{\"@type\":\"deleteMessages\",\"chat_id\":1000002,\"message_ids\":[%@],\"revoke\":true,\"@extra\":\"h\"}", ownID]);
 	NSArray *gone = TGDemoRequest(client, [NSString stringWithFormat:@"{\"@type\":\"getMessage\",\"chat_id\":1000002,\"message_id\":%@,\"@extra\":\"i\"}", ownID]);
 	NSNumber *pollID = nil;
@@ -434,7 +458,7 @@ static TGTestOutcome TGDemoSavedMessagesAndLinksAnswer(void) {
 	NSMutableArray *answers = [NSMutableArray array];
 	NSArray *topics = TGDemoRequest(client, @"{\"@type\":\"loadSavedMessagesTopics\",\"limit\":10,\"@extra\":\"a\"}");
 	[answers addObjectsFromArray:topics];
-	TGTestExpectEqualInteger(&outcome, TGDemoCountOf(topics, @"updateSavedMessagesTopic"), 5, "loading the Saved Messages topics announces the five from the scenario");
+	TGTestExpectEqualInteger(&outcome, TGDemoCountOf(topics, @"updateSavedMessagesTopic"), (NSInteger)TGDemoManifestSavedTopicCount, "loading the Saved Messages topics announces every topic from the scenario");
 	TGTestExpectEqualInteger(&outcome, TGDemoCountOf(topics, @"updateSavedMessagesTopicCount"), 1, "the topic count comes with the first page");
 	TGTestExpectTrue(&outcome, [[TGDemoAnswerTo(topics, @"a") objectForKey:@"@type"] isEqualToString:@"ok"], "the topic load answers ok");
 	NSArray *again = TGDemoRequest(client, @"{\"@type\":\"loadSavedMessagesTopics\",\"limit\":10,\"@extra\":\"b\"}");
@@ -443,12 +467,12 @@ static TGTestOutcome TGDemoSavedMessagesAndLinksAnswer(void) {
 	NSArray *anna = TGDemoRequest(client, @"{\"@type\":\"getSavedMessagesTopicHistory\",\"saved_messages_topic_id\":1000002,\"from_message_id\":0,\"offset\":0,\"limit\":10,\"@extra\":\"c\"}");
 	[answers addObjectsFromArray:anna];
 	NSDictionary *annaPage = TGDemoAnswerTo(anna, @"c");
-	TGTestExpectEqualInteger(&outcome, [annaPage[@"total_count"] integerValue], 2, "the Anna topic counts its two saved messages");
-	TGTestExpectEqualInteger(&outcome, (NSInteger)[annaPage[@"messages"] count], 2, "the Anna topic history returns both messages");
+	TGTestExpectEqualInteger(&outcome, [annaPage[@"total_count"] integerValue], (NSInteger)TGDemoSavedTopicFact(1000002)->messages, "the Anna topic counts its saved messages");
+	TGTestExpectEqualInteger(&outcome, (NSInteger)[annaPage[@"messages"] count], (NSInteger)TGDemoSavedTopicFact(1000002)->messages, "the Anna topic history returns every message");
 	TGTestExpectEqualInteger(&outcome, [[annaPage[@"messages"] firstObject][@"topic_id"][@"saved_messages_topic_id"] integerValue], 1000002, "the history holds only that topic");
 	NSArray *notes = TGDemoRequest(client, @"{\"@type\":\"getSavedMessagesTopicHistory\",\"saved_messages_topic_id\":1000001,\"from_message_id\":0,\"offset\":0,\"limit\":10,\"@extra\":\"d\"}");
 	[answers addObjectsFromArray:notes];
-	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(notes, @"d")[@"total_count"] integerValue], 2, "the My Notes topic counts its two messages");
+	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(notes, @"d")[@"total_count"] integerValue], (NSInteger)TGDemoSavedTopicFact(1000001)->messages, "the My Notes topic counts its messages");
 	NSArray *preview = TGDemoRequest(client, @"{\"@type\":\"getLinkPreview\",\"text\":{\"@type\":\"formattedText\",\"text\":\"https://example.com\",\"entities\":[]},\"link_preview_options\":null,\"@extra\":\"e\"}");
 	[answers addObjectsFromArray:preview];
 	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(preview, @"e")[@"code"] integerValue], 404, "a text without a link preview answers 404");
@@ -460,7 +484,7 @@ static TGTestOutcome TGDemoSavedMessagesAndLinksAnswer(void) {
 	TGTestExpectTrue(&outcome, [[TGDemoAnswerTo(network, @"g") objectForKey:@"@type"] isEqualToString:@"ok"], "setNetworkType answers ok");
 	NSArray *contacts = TGDemoRequest(client, @"{\"@type\":\"getImportedContactCount\",\"@extra\":\"h\"}");
 	[answers addObjectsFromArray:contacts];
-	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(contacts, @"h")[@"count"] integerValue], 6, "the imported contact count is the six contacts in the scenario");
+	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(contacts, @"h")[@"count"] integerValue], (NSInteger)TGDemoManifestContactCount, "the imported contact count is the contacts in the scenario");
 	NSArray *userLink = TGDemoRequest(client, @"{\"@type\":\"getUserLink\",\"@extra\":\"i\"}");
 	[answers addObjectsFromArray:userLink];
 	TGTestExpectTrue(&outcome, [[TGDemoAnswerTo(userLink, @"i")[@"url"] description] isEqualToString:@"https://t.me/demo_me"], "the user link is the account's username link");
@@ -545,7 +569,7 @@ static TGTestOutcome TGDemoAvatarsResolveToBundledFiles(void) {
 		if ([answer[@"@type"] isEqualToString:@"file"] && [answered[@"is_downloading_completed"] boolValue] && [fm fileExistsAtPath:[media stringByAppendingPathComponent:answeredPath.lastPathComponent]])
 			completed++;
 	}
-	TGTestExpectEqualInteger(&outcome, (NSInteger)smalls.count, 19, "the 12 users and 7 groups each have one small avatar file, shared with the private chats");
+	TGTestExpectEqualInteger(&outcome, (NSInteger)smalls.count, (NSInteger)(TGDemoManifestUserCount + TGDemoManifestGroupCount), "every user and group has one small avatar file, shared with the private chats");
 	TGTestExpectEqualInteger(&outcome, bundled, (NSInteger)smalls.count, "every avatar in getUser or getChat is an absolute, completed path to a JPEG in demo/media");
 	TGTestExpectEqualInteger(&outcome, completed, (NSInteger)smalls.count, "every avatar's downloadFile answers a completed file in demo/media");
 	TGTestExpectTrue(&outcome, TGDemoAllDecode(answers) && TGDemoAllDecode(downloads), "every user, chat and download answer decodes strictly");

@@ -44,19 +44,33 @@ other function gets an explicit 501 entry. No request falls through to a default
 
 ## 2. Scenario data
 
-Location: `demo/scenario/`, 20 JSONL files, 558 lines, one TDLib object per line. Everything in it is fictional:
+Location: `demo/scenario/`, 20 JSONL files, 620 lines, one TDLib object per line. Everything in it is fictional:
 names, usernames (`demo_*`), and phone numbers in `+1 555-01xx`, the block reserved for fiction. Every image is a real
 public-domain or CC0 photograph or artwork, listed with its source and license in `demo/media/SOURCES.md`.
 
-`tools/demo/compose.lua` writes the scenario from a fixed seed (20261101) and a fixed clock. Run it with
-`xmake lua tools/demo/compose.lua` from the worktree root. Two runs give identical bytes (checked with `diff -r`). The
-committed files are its output; nobody edits them by hand. The composer emits every object's keys in sorted order,
-because Lua's table order changes from one process to the next.
+`tools/demo/compose.lua` builds the chats, messages, saved topics, groups, folders, reactions and typing from a fixed seed
+(20261101) and a fixed clock. Its word lists are in `tools/demo/words/`, and `tools/demo/faker.lua` is its seeded
+generator. `xmake lua tools/demo/write_world.lua` writes those files into `demo/scenario/`. Two runs give identical bytes
+(checked with `diff -r`). The committed composer files are its output and nobody edits them by hand. The composer emits
+every object's keys in sorted order, because Lua's table order changes from one process to the next.
+
+The account, options, settings and stickers files are written by hand; the other 16 are composer output. `demo-world`
+(`tools/demo/check_world.lua`, run by `xmake check`) fails if the committed files differ from the composer's output, if the
+message mix is more than 5 points from its targets (60% small talk, 15% logistics, 10% media, 10% links, 5% polls), if a
+chat's scene is outside 20 to 50 messages, or if the date order, reply window or unread counts are wrong.
 
 `tools/demo/generate.lua` checks every line against the pinned `td_api.tl` at build time: constructor names, unknown
 fields, field types, and int64 values written as decimal strings. It fills every omitted primitive, string, bool and
 vector field. Object-typed fields that are left out stay absent, which the app's decoder accepts at depth 0. The mock
 holds no canned data: a handler answers with the scenario object of the type it names.
+
+`tools/demo/generate.lua` also writes `MANIFEST.h` and `MANIFEST.m` into `build/generated/demo` at build time; they are
+never committed. They hold the seed, the composer's counts, one row per chat (messages, unread, read and last message
+ids, pinned message, members, archived, folder and pinned), one row per saved topic with its message count, the
+identities, the line count of each scenario file, the session count and the account TTL. The tests read these values
+through `TGDemoManifest*` names, not through literals. `demo-counts` (`tools/demo/check_counts.lua`, run by `xmake check`)
+fails on any integer literal in `tests/demo/*.m` that is neither a protocol code (-1, 0, 1, 200, 400, 403, 404, 500, 501)
+nor an identity from the manifest. Its self-test plants one count and must find it.
 
 | File | Lines | Content |
 |---|---|---|
@@ -65,7 +79,7 @@ holds no canned data: a handler answers with the scenario object of the type it 
 | `folders.jsonl` | 2 | Two chat folders. "Work" holds Dmitri Sorokin, Elena Ruiz, Design Crit and Morning Brief. |
 | `groups.jsonl` | 14 | Basic group, supergroup and full-info objects for the seven groups. |
 | `group_<id>.jsonl` | 1 to 6 each | Member lists for the seven groups. |
-| `messages.jsonl` | 440 | Every message, with its `chat_id`. The nine saved messages come first, in the Saved Messages chat, with ids below the chat's own messages. |
+| `messages.jsonl` | 502 | Every message, with its `chat_id`. The nine saved messages come first, in the Saved Messages chat, with ids below the chat's own messages. |
 | `profile.jsonl` | 12 | Full info for the 12 users. |
 | `account.jsonl` | 11 | Three sessions (iPhone, iPad, Mac), account TTL, privacy rule for status, password state, network statistics, auto-download presets, Premium state, country code, proxies. |
 | `settings.jsonl` | 5 | Three notification scopes, autosave settings, storage statistics. |
@@ -80,13 +94,13 @@ Chats and unread state:
 - Pinned, at the top of the main list: Design Crit and Anna Kovacs.
 - Archive: Old Carpool (1 chat).
 - Marked as unread: Chloe Park, with 4 unread messages.
-- Unread counts run from 0 to 11.
+- Unread counts run from 0 to 10.
 
-Messages (431 in 14 chats, 21 to 46 per chat, about three days):
+Messages (493 in 14 chats, 22 to 48 per chat):
 
-- 383 text messages, 16 of them with a link preview.
-- 23 photos, 14 stickers, 9 files, 2 polls.
-- 47 replies, 16 forwards, 120 messages with reactions, 12 edited, 3 pinned.
+- 442 text messages. No link previews are generated.
+- 30 photos, 5 stickers, 16 polls. No files and no video.
+- 41 replies, 13 forwards, 92 messages with reactions, 12 edited, 3 pinned.
 - No service messages (joined, renamed). No formatted entities: all text is plain.
 
 Groups: the three supergroups have `member_count` 40, 58 and 1200, and their sample member lists hold 6, 4 and 1 lines.
@@ -350,13 +364,15 @@ After launch, the coordinator should see:
   and the headers 88. `NSJSONSerialization` parses and writes, so no JSON parser is hand-written.
 - App side: `demo/app/` is 23 lines (the helper and the footer view). The guards are `#ifdef TG_DEMO` branches in 14
   source files besides the scheme header, the list in section 4.1. The scheme macro, `src/App/TGDebugScheme.h`, is 5 lines.
-- Generator and composer: `tools/demo/compose.lua` 756 lines, `tools/demo/generate.lua` 270, `tools/demo/media.lua` 95, and the media and scenario check `tools/demo/check.lua` 202.
-  The composer is longer than the 558 lines of scenario it writes. The gain is regeneration and determinism, not
+- Generator and composer: `tools/demo/compose.lua` 1094 lines, `tools/demo/generate.lua` 352, `tools/demo/typed.lua` 221,
+  `tools/demo/faker.lua` 64, `tools/demo/media.lua` 95, and the checks `tools/demo/check.lua` 202, `check_typed.lua` 42,
+  `check_requests.lua` 49, `check_world.lua` 105 and `check_counts.lua` 92.
+  The composer is longer than the 620 lines of scenario it writes. The gain is regeneration and determinism, not
   size.
-- Tests: `tests/demo/tg_demo_tests.m` (101 lines: the C ABI) and `tests/demo/tg_demo_scenario_tests.m` (503 lines:
+- Tests: `tests/demo/tg_demo_tests.m` (157 lines: the C ABI) and `tests/demo/tg_demo_scenario_tests.m` (601 lines:
   scenario lines and mocked answers, decoded through the generated `TD*` classes with `objectWithJSON:error:`). A decode
   failure fails the case. The `update_replay` harness is not used.
-- Scenario: 558 lines in 20 files, 440 of them messages.
+- Scenario: 620 lines in 20 files, 502 of them messages.
 - Commits, each with its gates and reported as a green tip, not merged: scaffold and 501 mock (`8a54822b`); startup,
   chat list, chat and sends (`a269631a`); profile, contacts, settings, files and stickers (`7ef02924`); the full
   scenario, the guards, the footer and the first README (`2ab0510f`); the rename, the chat-list actions, the runbook and
@@ -408,6 +424,15 @@ After launch, the coordinator should see:
 - Commit 5 (this commit): the demo executable `TelegramDemo` and the scheme `telegramdemo` (demo target only), four
   chat-list actions answered, the phone runbook rewritten for revenant's device tool, and the phase 5 design committed
   as `demo/phase5-design.md`.
+
+Stage 0 (the demo mock generated from `tdlib/td_api.tl`), on branch `demogen`, in three commits:
+
+- Request table (`demo-requests`): all 1,022 request names. 87 are mocked; the other 935 answer 501 by explicit entry.
+- Typed answers (`demo-typed`): 1,416 `TGDemoTD_*` builders generated from the schema. The handlers and the store build
+  their answers with them. A missing required value, or a value of another constructor, raises; a handler that raises
+  answers 500 and queues no updates.
+- Composer, faker and manifest (`demo-world`, `demo-counts`): the seeded faker and word lists, the scene composer,
+  `MANIFEST.h` and `MANIFEST.m` generated at build time, and tests that read the manifest instead of literal counts.
 
 Gates for each commit are in its commit message and in the report to the coordinator.
 

@@ -1,0 +1,16 @@
+Carpool to the depot at {time} tomorrow, same seat.
+I can take the car on {day} if someone takes Monday.
+Bills for this month are split, the total is in the sheet.
+Who is bringing the {item}? I can do the drinks.
+Transfer for the cabin is done, check your app.
+Board game night moved to {place} this week.
+Route for {day}: start at {place}, finish at the river.
+The museum booking is for {day}, {time}.
+Picnic list is in the notes, add what you like.
+Bike is in the hallway, I checked.
+Can someone fix the hallway light, it is still out.
+Late again, sorry. Start without me.
+Who has the dice? The blue set went missing.
+Call the dentist back on {day}.
+Weather looks fine for {day}, bring a layer.
+Dinner at {place} on {day}, I will book.

@@ -3,6 +3,7 @@ import("schema", {rootdir = path.join(os.scriptdir(), "..", "tdlib")})
 import("media", {rootdir = os.scriptdir()})
 import("request_table", {rootdir = os.scriptdir()})
 import("typed", {rootdir = os.scriptdir()})
+import("compose", {rootdir = os.scriptdir()})
 
 local REAL_BUNDLE = "com%.kern0x1b%.telegram"
 local DEMO_BUNDLE = "com.kern0x1b.telegram.demo"
@@ -113,6 +114,7 @@ end
 
 local function scenario_lines(projectdir, ctors)
     local lines_by_name = {}
+    local facts = {sessions = 0}
     for _, file in ipairs(scenario_files(projectdir)) do
         local basename = path.basename(file)
         local name = (basename:gsub("%.jsonl$", ""))
@@ -126,10 +128,18 @@ local function scenario_lines(projectdir, ctors)
                 fail(where, "not a JSON object")
             end
             lines[#lines + 1] = write_object(node, where, ctors)
+            if name == "account" and node["@type"] == "session" then
+                facts.sessions = facts.sessions + 1
+            elseif name == "account" and node["@type"] == "accountTtl" then
+                facts.account_ttl_days = node.days
+            end
         end
         lines_by_name[name] = lines
     end
-    return lines_by_name
+    if not facts.account_ttl_days then
+        fail("account.jsonl", "has no accountTtl object")
+    end
+    return lines_by_name, facts
 end
 
 local function scenario_source(lines_by_name)
@@ -230,13 +240,95 @@ local function prune(dir, keep, prefix)
     end
 end
 
+local function camel(key)
+    local joined = key:gsub("(%a)(%w*)", function(first, rest)
+        return first:upper() .. rest
+    end)
+    return (joined:gsub("_", ""))
+end
+
+local function manifest_source(manifest)
+    local scalars = {}
+    for key, value in pairs(manifest) do
+        if type(value) == "number" then
+            scalars[#scalars + 1] = key
+        end
+    end
+    table.sort(scalars)
+    local header = {
+        "#ifndef TG_DEMO_MANIFEST_H",
+        "#define TG_DEMO_MANIFEST_H",
+        "",
+        "#include <stdbool.h>",
+        "",
+        "typedef struct {",
+        "    long long chat_id;",
+        "    long long messages;",
+        "    long long unread;",
+        "    long long read_message_id;",
+        "    long long last_message_id;",
+        "    long long pinned_message_id;",
+        "    long long members;",
+        "    bool archived;",
+        "    bool folder;",
+        "    bool pinned;",
+        "} TGDemoManifestChat;",
+        "",
+        "typedef struct {",
+        "    long long topic_id;",
+        "    long long messages;",
+        "} TGDemoManifestSavedTopic;",
+        "",
+    }
+    local source = {'#include "MANIFEST.h"', ""}
+    for _, key in ipairs(scalars) do
+        local name = "TGDemoManifest" .. camel(key)
+        header[#header + 1] = string.format("extern const long long %s;", name)
+        source[#source + 1] = string.format("const long long %s = %d;", name, manifest[key])
+    end
+    header[#header + 1] = "extern const TGDemoManifestChat TGDemoManifestChats[];"
+    source[#source + 1] = "const TGDemoManifestChat TGDemoManifestChats[] = {"
+    for _, chat in ipairs(manifest.chats) do
+        source[#source + 1] = string.format("    {%d, %d, %d, %d, %d, %d, %d, %s, %s, %s},", chat.id, chat.messages, chat.unread, chat.read_message_id, chat.last_message_id, chat.pinned_message_id, chat.members, tostring(chat.archived), tostring(chat.folder), tostring(chat.pinned))
+    end
+    source[#source + 1] = "};"
+    header[#header + 1] = "extern const TGDemoManifestSavedTopic TGDemoManifestSavedTopics[];"
+    source[#source + 1] = "const TGDemoManifestSavedTopic TGDemoManifestSavedTopics[] = {"
+    for _, topic in ipairs(manifest.saved_topics) do
+        source[#source + 1] = string.format("    {%d, %d},", topic.id, topic.messages)
+    end
+    source[#source + 1] = "};"
+    header[#header + 1] = "extern const long long TGDemoManifestIdentities[];"
+    source[#source + 1] = "const long long TGDemoManifestIdentities[] = {"
+    for _, id in ipairs(manifest.identities) do
+        source[#source + 1] = string.format("    %d,", id)
+    end
+    source[#source + 1] = "};"
+    header[#header + 1] = "#endif"
+    return table.concat(header, "\n") .. "\n", table.concat(source, "\n") .. "\n"
+end
+
 function outputs(projectdir)
     local parsed = schema.parse(io.readfile(path.join(projectdir, "tdlib", "td_api.tl")))
+    local lines_by_name, facts = scenario_lines(projectdir, parsed.by_name)
+    local manifest = compose.world().manifest
+    manifest.identity_count = #manifest.identities
+    manifest.session_count = facts.sessions
+    manifest.account_ttl_days = facts.account_ttl_days
+    local total = 0
+    for name, lines in pairs(lines_by_name) do
+        manifest["scenario_" .. name .. "_lines"] = #lines
+        total = total + #lines
+    end
+    manifest.scenario_total_lines = total
+    local manifest_header, manifest_implementation = manifest_source(manifest)
     local files = {
-        ["TGDemoScenario.m"] = scenario_source(scenario_lines(projectdir, parsed.by_name)),
+        ["TGDemoScenario.m"] = scenario_source(lines_by_name),
         ["tg_demo_requests.m"] = request_table.source(projectdir),
         ["entitlements.plist"] = entitlements_source(projectdir),
         ["Info.plist"] = info_plist_source(projectdir),
+        ["MANIFEST.h"] = manifest_header,
+        ["MANIFEST.m"] = manifest_implementation,
     }
     for name, content in pairs(media.contents(projectdir)) do
         files["media/" .. name] = content

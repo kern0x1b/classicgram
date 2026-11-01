@@ -1,5 +1,6 @@
 #import "tg_demo_tests.h"
 #import "tg_demo_typed.h"
+#import "MANIFEST.h"
 #import <Foundation/Foundation.h>
 #import <string.h>
 #import <stdlib.h>
@@ -120,8 +121,10 @@ static TGTestOutcome TGDemoWrongVariantRaises(void) {
 
 static TGTestOutcome TGDemoInt64FieldIsDecimalString(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
-	NSDictionary *position = TGDemoTD_chatPosition(nil, 42, NO, nil);
-	TGTestExpectTrue(&outcome, [position[@"order"] isEqualToString:@"42"], "an int64 field is written as a decimal string");
+	long long order = TGDemoManifestIdentities[0];
+	NSDictionary *position = TGDemoTD_chatPosition(nil, order, NO, nil);
+	NSString *decimal = [NSString stringWithFormat:@"%lld", order];
+	TGTestExpectTrue(&outcome, [position[@"order"] isEqualToString:decimal], "an int64 field is written as a decimal string");
 	return outcome;
 }
 
