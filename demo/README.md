@@ -93,8 +93,9 @@ shows the count.
 Images are real photographs and public-domain artworks, committed in `demo/media/` with `manifest.tsv` (file, width,
 height, pool) and `SOURCES.md` (per file: subject, source page, title and author as listed, license as shown, date
 fetched). The pool is `avatar` (user avatars and chat photos, 19 files) or `photo` (message photos, 8 files). The
-composer draws from each pool with its seeded generator: a deck per pool, shuffled, so every file is used before any
-is repeated. The draw is random but identical from run to run; no image is assigned by hand.
+composer draws from each pool with a seeded generator of its own (seed 20261101, a separate stream from the one that
+writes the messages, so the chats and messages do not move when the pools change): a deck per pool, shuffled, so every
+file is used before any is repeated. The draw is random but identical from run to run; no image is assigned by hand.
 Only public-domain or CC0 sources are used: Wikimedia Commons, The Met Open Access, and the NASA image library. No
 stock-photo site and no identifiable person appears. `tools/demo/media.lua` copies them into
 `build/generated/demo/media` at build time, with the generated files. `tools/demo/check.lua` (run by `xmake check`)
@@ -340,8 +341,8 @@ After launch, the coordinator should see:
   and the headers 85. `NSJSONSerialization` parses and writes, so no JSON parser is hand-written.
 - App side: `demo/app/` is 23 lines (the helper and the footer view). The guards are `#ifdef TG_DEMO` branches in 14
   source files besides the scheme header, the list in section 4.1. The scheme macro, `src/App/TGDebugScheme.h`, is 5 lines.
-- Generator and composer: `tools/demo/compose.lua` 688 lines, `tools/demo/generate.lua` 232, `tools/demo/media.lua` 99, and the media and scenario check `tools/demo/check.lua` 148.
-  The composer is longer than the 643 lines of scenario it writes. The gain is regeneration and determinism, not
+- Generator and composer: `tools/demo/compose.lua` 693 lines, `tools/demo/generate.lua` 232, `tools/demo/media.lua` 99, and the media and scenario check `tools/demo/check.lua` 148.
+  The composer is longer than the 544 lines of scenario it writes. The gain is regeneration and determinism, not
   size.
 - Tests: `tests/demo/tg_demo_tests.m` (101 lines: the C ABI) and `tests/demo/tg_demo_scenario_tests.m` (445 lines:
   scenario lines and mocked answers, decoded through the generated `TD*` classes with `objectWithJSON:error:`). A decode

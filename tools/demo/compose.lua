@@ -7,7 +7,6 @@ local ME = 1000001
 local NOW = 1793400000
 local ONLINE = NOW + 31536000
 local ONE = 1048576
-local state = 20261101
 local sticker_count = 0
 local poll_count = 0
 
@@ -148,10 +147,16 @@ local EMOJI = {"👍", "❤️", "😂", "🔥", "👀"}
 local STICKER_EMOJI = {"😀", "🙂", "😎"}
 local POLL_OPTIONS = {"Riverside", "City library", "Hill trail"}
 
-local function rand(count)
-    state = (state * 1103515245 + 12345) & 0x7fffffff
-    return (state >> 8) % count + 1
+local function generator(seed)
+    local value = seed
+    return function(count)
+        value = (value * 1103515245 + 12345) & 0x7fffffff
+        return (value >> 8) % count + 1
+    end
 end
+
+local rand = generator(20261101)
+local image_rand = generator(20261101)
 
 local function pick(list)
     return list[rand(#list)]
@@ -169,7 +174,7 @@ local function deck(images)
                 cards[index] = image
             end
             for index = #cards, 2, -1 do
-                local other = rand(index)
+                local other = image_rand(index)
                 cards[index], cards[other] = cards[other], cards[index]
             end
         end
