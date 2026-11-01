@@ -37,8 +37,10 @@ Wire rules, as TDLib writes them:
 
 An unmocked request answers `{"@type":"error","code":501,"message":"demo: <@type> is not mocked","@extra":...}`
 and logs the same line with `NSLog`. The `@extra` is echoed, so the waiting completion fires at once. A silent
-timeout would look like a network fault, which is the wrong message. The dispatch table is an explicit list of 77
-request names (`demo/mock/tg_demo_handlers.m`). No request falls through to a default answer.
+timeout would look like a network fault, which is the wrong message. The request table is generated from
+`tdlib/td_api.tl` at build time (`tools/demo/request_table.lua`): one entry per function, 1,022 in all. The 87 mocked
+names are listed by hand in `tools/demo/mocked.lua`, and each has its handler in `demo/mock/tg_demo_handlers.m`. Every
+other function gets an explicit 501 entry. No request falls through to a default answer.
 
 ## 2. Scenario data
 
@@ -199,8 +201,8 @@ Never answered, by design: `logOut`, `deleteAccount`, `registerDevice`, every lo
 gifts, Stars and Premium purchases, bots and inline queries, Business, collectibles, posting stories, call history,
 message viewers and read dates, sponsored messages.
 
-The pinned schema has 1,022 functions (`tdlib/td_api.tl`); the mock answers 77 of them. Phase 5 would generate the full
-table instead of listing it by hand.
+The pinned schema has 1,022 functions (`tdlib/td_api.tl`); the mock answers 87 of them. Every function has its entry in
+the generated table (section 1), so a new function in a schema bump answers 501 until someone mocks it.
 
 ## 4. Build and run
 
@@ -383,8 +385,8 @@ After launch, the coordinator should see:
    video. Video messages are not in the scenario.
 7. Stickers. TGS is unverified on iOS 6. If the Lottie view fails, stickers show their placeholder, and that is a
    visible fault.
-8. Coverage. 77 request names are answered. The gaps in section 3.3 answer 501. The rule is an explicit table, so a
-   missing request shows as a 501 and never as a silent default.
+8. Coverage. 87 request names are answered. The gaps in section 3.3 answer 501. The rule is an explicit table, generated
+   from the schema, so a missing request shows as a 501 and never as a silent default.
 9. Name collisions: resolved in commit 5. The demo's executable is `TelegramDemo` and its scheme is `telegramdemo`, so
    `killall Telegram` and `telegramdev://` never reach the demo, and both apps can sit on one device (section 4.1,
    items 3, 8 and 9). The demo still compiles the harness commands, under its own scheme: a `telegramdemo://` URL

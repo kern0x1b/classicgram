@@ -9,6 +9,12 @@ static inline NSDictionary *TGDemoError(NSInteger code, NSString *message) {
 	return @{@"@type": @"error", @"code": @(code), @"message": message};
 }
 
+static inline TGDemoHandler TGDemoNotMockedHandler(NSString *name) {
+	return ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+		return TGDemoError(501, [NSString stringWithFormat:@"demo: %@ is not mocked", name]);
+	};
+}
+
 NSDictionary<NSString *, TGDemoHandler> *TGDemoHandlers(void);
 
 @interface TGDemoSession : NSObject

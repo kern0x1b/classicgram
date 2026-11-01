@@ -1,6 +1,7 @@
 import("core.base.json")
 import("schema", {rootdir = path.join(os.scriptdir(), "..", "tdlib")})
 import("media", {rootdir = os.scriptdir()})
+import("request_table", {rootdir = os.scriptdir()})
 
 local REAL_BUNDLE = "com%.kern0x1b%.telegram"
 local DEMO_BUNDLE = "com.kern0x1b.telegram.demo"
@@ -249,6 +250,7 @@ function outputs(projectdir)
     local parsed = schema.parse(io.readfile(path.join(projectdir, "tdlib", "td_api.tl")))
     local files = {
         ["TGDemoScenario.m"] = scenario_source(scenario_lines(projectdir, parsed.by_name)),
+        ["tg_demo_requests.m"] = request_table.source(projectdir),
         ["entitlements.plist"] = entitlements_source(projectdir),
         ["Info.plist"] = info_plist_source(projectdir),
     }
