@@ -1,5 +1,6 @@
 local EXEMPT = "uigen/lint/neutral_names.lua"
 local KIT_PREFIX = "UG"
+local ENTRY_POINT = "main"
 
 function names_app(word, rules)
     for _, prefix in ipairs(rules.prefixes) do
@@ -22,7 +23,7 @@ function global_names(line)
         return names
     end
     local function add(name)
-        if name then
+        if name and name ~= ENTRY_POINT then
             names[name] = true
         end
     end
@@ -143,6 +144,7 @@ function self_test()
     expect_names("- (void)reloadRows {", nil, "a method is not a global")
     expect_names("static CGFloat ACHidden(void) {", nil, "a static function is not a global")
     expect_names("typedef NS_ENUM(NSInteger, ACRow) {", nil, "a typedef is not a global")
+    expect_names("int main(int argc, char *argv[]) {", nil, "the C entry point names no app function")
     expect_names("\tif (ready) {", nil, "an indented statement is not a global")
     io.write(string.format("uigen neutral names self-test: %d failure(s)\n", failures))
     return failures

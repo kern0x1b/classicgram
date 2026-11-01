@@ -1,0 +1,29 @@
+final class {{name}}Controller: UGTableScreenController {
+    private let bridge: {{name}}Bridge
+    private var loaded = false
+    private var loadFailed = false
+    private var saving = false
+{{#has_picks}}
+    var onPick: (({{name}}Item) -> Void)?
+{{/has_picks}}
+
+    init(bridge: {{name}}Bridge) {
+        self.bridge = bridge
+        weak var controller: {{name}}Controller?
+        super.init(builder: { controller!.buildScreen() }, style: {{table_style}})
+        controller = self
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        loadContent()
+    }
+
+    func canSave() -> Bool {
+        return !saving && loaded && !loadFailed
+    }
+{{#methods}}
+
+{{.}}
+{{/methods}}
+}

@@ -712,21 +712,23 @@ Measured with `grep -rnE "Telegram|tdjson|tdlib|TDLib|TGClient|\bTD[A-Z]|\bTG[A-
 
 The runtime needs no change: it has no Telegram name, and the `UG` prefix is rewritten at copy time. The generator's `TG` prefix comes from the config (`prefix` in `uigen.json`), not from the source.
 
+The mechanism collects the app's global names from `src/` by reading each function or constant definition. The app's `int main(` made `main` an app name, so the toy's host driver (its C entry point, which every C program defines) was refused. `global_names` in `lint/neutral_names.lua` skips that one name (`ENTRY_POINT`), and its self-test has a case for it (G5). No other name is exempted, so the lint still refuses every other app identifier.
+
 ### 17.5 Steps and gates
 
 1. G2: this section and section 18 and 19, documentation only.
 2. G3: the move. `git mv uigen library/uigen`, with the path edits in `xmake.lua` in the same commit and no content edits. The full gate chain must be green before step 3.
 3. G3b: the emitters become templates and config with no change of output. Golden copies of the current generated output (the nine spec-path screens, five files each, 45 files) are kept under `tests/uigen_golden/expected/`, and `tests/uigen_golden/golden_selftest.lua` compares them byte for byte through the entry point. A difference stops the step and is reported. Done: 137 checks, 0 failures; the runtime copy is not in the golden set and is unchanged by G3b.
 4. G4: the library-neutral lint in `tools/lint/`, the removal of the leftovers of 17.4, and the neutral example screen.
-5. G5: the toy (`library/uigen/examples/toy/`), with two screens, a hand-written delegate in both, generated through the same `generate.lua` as Classicgram. Objc output is compiled and driven by a host test. Swift output is generated and golden-tested; it is not built, because the iOS 6 SDK cannot build Swift (18.6). The one template override and the one flipped option are checked by the golden test.
+5. G5: the toy (`library/uigen/examples/toy/`), with two screens, a hand-written delegate in both, generated through the same `generate.lua` as Classicgram. Objc output is compiled and driven by a host test. Swift output is generated and golden-tested; it is not built, because the iOS 6 SDK cannot build Swift (18.6). The one template override and the one flipped option are checked by the golden test. Done: two screens, delegates in `app/objc` and `app/swift`, the override `templates/content.m.tmpl` (through `templateDir`), the flipped option `generator: swift`; the objc host test (`host/`, run by `tests/host.lua`, 31 checks), the Swift golden and parse check (`tests/golden.lua`, 55 checks; `tests/swift.lua`). The host test drives the real table model and a stand-in for the screen controller; see 18.8.
 
 ### 17.6 Accounting
 
-Moved lines are not cost. The one-time cost is the new library code: the template engine, the codegen model, the config reader, the lint mechanism and the toy. Each is reported with its line count when it lands.
+Moved lines are not cost. The one-time cost is the new library code: the template engine, the codegen model, the config reader, the lint mechanism and the toy. Each is reported with its line count when it lands. Landed in G5: `generator/screen_swift.lua` (537 lines) and `templates/swift/screen/` (about 100 lines); the toy's own code (specs, delegates, host shim, harness) is about 790 lines, and its reviewed output about 440 lines of goldens. The Swift builders are a second spelling of the objc statement builders; a shared statement layer would remove that duplication and is not built.
 
 ## 18. Generator architecture
 
-Status: G3b done (2026-11-01). The emitter (`library/uigen/generator/screen.lua`, 872 lines before G3b) built Objective-C text by string concatenation. It now builds a per-screen model and renders the objc screen templates (`library/uigen/templates/objc/screen/`); its output is byte-identical to the goldens. The full model of 18.2, the interface and styles split of 18.3, and Swift are not built yet; each section below says which part is built.
+Status: G3b and G5 done (2026-11-01). The emitter (`library/uigen/generator/screen.lua`, 872 lines before G3b) built Objective-C text by string concatenation. It now builds a per-screen model and renders the objc screen templates (`library/uigen/templates/objc/screen/`); its output is byte-identical to the goldens. The full model of 18.2 and the interface and styles split of 18.3 are not built yet; the Swift target (18.6) is built for the forms the toy uses. Each section below says which part is built.
 
 ### 18.1 Pipeline
 
@@ -759,9 +761,9 @@ library/uigen/templates/swift/interface/  the same artifact grouping, Swift synt
 library/uigen/templates/swift/styles/
 ```
 
-Built in G3b: only `templates/objc/screen/` exists. It holds `content.h`, `content.m`, `bridge.h`, `controller.h` and `controller.m`, one per file the emitter writes, and six method frames: `method_build`, `method_load`, `method_save`, `method_save_completion`, `method_open` and `method_pick`. Each file is `<name>.tmpl`. The frames are fragments: the generator renders them and removes the final newline, then places them in the controller. Lookup: the option `templateDir`, when set, is searched first, and a file with the same name there replaces the set's file. That is the only override mechanism; the list of directories (`templateDirs`) is not built. A template is never patched by the generator. The runtime is not a template: it is copied, with the prefix rewrite of `copy.lua`.
+Built in G3b: `templates/objc/screen/`. Built in G5: `templates/swift/screen/`, the same grouping in Swift syntax (`content.swift`, `bridge.swift`, `controller.swift`, and the fragments `method_build`, `method_load`, `method_save`, `method_pick`). The objc set holds `content.h`, `content.m`, `bridge.h`, `controller.h` and `controller.m`, one per file the emitter writes, and six method frames: `method_build`, `method_load`, `method_save`, `method_save_completion`, `method_open` and `method_pick`. Each file is `<name>.tmpl`. The frames are fragments: the generator renders them and removes the final newline, then places them in the controller. Lookup: the option `templateDir`, when set, is searched first, and a file with the same name there replaces the set's file. That is the only override mechanism; the list of directories (`templateDirs`) is not built. A template is never patched by the generator. The runtime is not a template: it is copied, with the prefix rewrite of `copy.lua`.
 
-Target generators are selected by `target`. A target has its own template set, its own `typeMappings` (objc: `long long`, `NSString *`, `BOOL`, `double`; swift: `Int64`, `String`, `Bool`, `Double`), its own reserved words and its own file extensions. Nothing else differs; the model is the same for both.
+Target generators are selected by `generator`. A target has its own template set, its own `typeMappings` (objc: `long long`, `NSString *`, `BOOL`, `double`; swift: `Int64`, `String`, `Bool`, `Double`), its own reserved words and its own file extensions. Nothing else differs; the model is the same for both.
 
 ### 18.4 The template subset (`library/uigen/template/engine.lua`)
 
@@ -783,7 +785,7 @@ Built options:
 
 | Option | Flag | Type | Default | Meaning | Classicgram (`uigen.json`) |
 |---|---|---|---|---|---|
-| `generator` | `--generator` | `objc` (the only value) | `objc` | the template set, `templates/<generator>/screen/` | `objc` (default) |
+| `generator` | `--generator` | `objc` or `swift` | `objc` | the template set and the statement builders of the target, `templates/<generator>/screen/`; swift covers the forms the toy uses and refuses the rest by name | `objc` (default) |
 | `prefix` | `--prefix` | string | `UG` | the class prefix written in place of `UG` in every name and line | `TG` |
 | `screens` | `--screens` | string | `screens` | the spec directory, relative to the root, read as `<screens>/<group>/<screen>.tsx` | `screens` (default) |
 | `output` | `--out` | string | `build/generated/uigen_screens` | the output directory; relative paths come from the root | `build/generated/uigen_screens` |
@@ -802,11 +804,11 @@ xmakew lua -P . library/uigen/generator/generate.lua --config uigen.json --out b
 xmakew lua -P . library/uigen/generator/generate.lua --config uigen.json --template-dir templates-overrides
 ```
 
-Not built in G3b, kept as the design for later steps: the `target` option and the Swift set, `artifacts` (writing only some files), `protocols`, `baseClass`, `stringsPrefix`, `fileLayout`, `vendorExtensions`, a `--set key=value` flag, and `--dump-config`.
+Not built, kept as the design for later steps: `artifacts` (writing only some files), `protocols`, `baseClass`, `stringsPrefix`, `fileLayout`, `vendorExtensions`, a `--set key=value` flag, and `--dump-config`.
 
 ### 18.6 The Swift target and the iOS 6 ceiling
 
-AGENTS.md sets the iOS 6 SDK as the ceiling. Swift arrived with Xcode 6, and its toolchain and runtime come with that Xcode, which has no iOS 6 SDK. So Swift cannot be built against the ceiling. The Swift target is generated and golden-tested by the library, and it is not built for Classicgram. It serves apps whose deployment target allows Swift. Its cost is its own template set and its own type and reserved-word tables, about the size of the objc set (estimate). Nothing in the library's model is objc-specific, so a second target does not change the model.
+AGENTS.md sets the iOS 6 SDK as the ceiling. Swift arrived with Xcode 6, and its toolchain and runtime come with that Xcode, which has no iOS 6 SDK. So Swift cannot be built against the ceiling. The Swift target is generated and golden-tested by the library, and it is not built for Classicgram. It is built in G5 for the forms the toy uses (18.8); any other form is refused with its name. Its output is checked with `swiftc -parse` and not compiled, because the iOS 6 SDK cannot build Swift. It serves apps whose deployment target allows Swift. Its cost is its own template set and its own type and reserved-word tables, about the size of the objc set (estimate). Nothing in the library's model is objc-specific, so a second target does not change the model.
 
 ### 18.7 Kept hand-written Lua, and why it stays
 
@@ -820,6 +822,12 @@ The generator code that is not a template is listed here so that every line has 
 - The type and name mapping: a table lookup from the config, with no code path per target language.
 
 Done in G3b: the text of every generated file and of every method frame (the signatures, the fixed lines, the block skeletons) is a template, and the string-concatenating functions that wrote it are gone. What stays in the emitter is the statement text inside a method body (the expressions, the row constructors, the navigation calls): it is computed from the checked spec, so it is logic, not fixed text.
+
+### 18.8 The toy and its host test
+
+`library/uigen/examples/toy/` is the second app. `screens/` holds two specs: `shelf/pick_shelf.tsx` (a list whose rows pick an item) and `notes/note_editor.tsx` (a form with a save guard, a switch, a row derived from the content, and a destructive row). `uigen.json` sets the prefix `TY`, the fidelity module and `templateDir: templates`. `templates/content.m.tmpl` is the one override. `app/objc` and `app/swift` hold the hand-written strings and delegates, which implement the bridges. `expected/objc` and `expected/swift` are the reviewed output. `host/` is the objc host test, and `tests/` holds `host.lua` (the objc host test, run through `generate.lua` and the runtime copy), `golden.lua` (both targets byte for byte, and the override and the flip) and `swift.lua` (`swiftc -parse` on the generated and the hand-written Swift).
+
+The objc host test compiles the generated objc with the runtime's model files (`UGTableScreen`, `UGTableRow`, `UGTableSection`, `UGTableBarItem`, `UGTableKit`, `UGTableOption`, copied with the toy's prefix) and drives the generated controllers through them. The real `UGTableScreenController.m` is not compiled: it uses about 90 UIKit identifiers, and the toy's shim (`host/shim/UIKit/`) provides only those the generated code and the model reach. The real header is compiled, so every name the generated code calls is checked against the kit. The driver's `int main` is the C entry point; the neutral lint reads it as no app name (17.4). `host/stand_in/UGTableScreenController.m` implements that header for the test: it builds the screen through the generated builder and records each finished request, and its search and layout methods raise, so a call the toy does not support fails loudly. A library-owned shim that compiles the real controller is the follow-up, and it belongs before the library becomes its own repository (P6).
 
 ## 19. What else belongs in the interface generator
 
