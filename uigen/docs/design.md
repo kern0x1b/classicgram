@@ -634,7 +634,7 @@ Made at the go:
 
 ## 16. Binding layer: library calls and field maps
 
-Status: built as a prototype on Business Location, Similar Bots and Close Friends (commits 6222d21b, 2b0053a3 and a36e2e86). Section 16.11 says what does not bind, 16.12 has the measurements, and 16.14 lists every place the built code differs from this text. Where they differ, the built code is right.
+Status: designed here. The prototype on Business Location, Similar Bots and Close Friends (section 16.11) is the first build; the column "Prototype" in 16.3 says which forms it exercises. Where the built code differs from this text, the built code is right and this section is corrected in a later commit.
 
 ### 16.1 The job
 
@@ -670,7 +670,7 @@ A binding is `screens/<area>/<name>.bind.ts`, TS-data read by the same literal r
 | Form | Meaning | Prototype |
 |---|---|---|
 | `steps: [{call: "op", id: "x", input: {...}}]` | one service operation; its response is `x` | yes |
-| `{each: "x.userIds", call: "op", id: "users", input: {userId: "element"}, cache: "hook"}` | fan-out: one call per element, results in input order; the first error fails the step; `cache` names an override hook that returns a stored value or nil, and several steps may name one hook | yes |
+| `{each: "x.userIds", call: "op", id: "users", input: {userId: "element"}, cache: "hook", onError: "first"}` | fan-out: one call per element, results in input order; the first error fails the step; `cache` names an override hook that returns a stored value or nil | yes |
 | `map: [{from: "x.path", via: "Fn", to: ["content.f", ...]}]` | copy a response path to fields; `via` names a converter; several `to` names are the outputs of one converter | yes |
 | `input: {field: {via: "Fn", from: [...]}}` | a converter builds one request field from several sources | yes |
 | `assign: {"content.f": "args.v", "state.g": 0}` | local state, no call | yes |
@@ -723,10 +723,10 @@ Scalar kinds are `int64`, `double`, `bool` and `string`. `X?` is optional: the l
 5. A path through an optional field with no `via`. This is the nil rule of section 10.4, item 5.
 6. A `map` or `assign` target is not a content or state field, or a content field is written by no step, no `map` and no hook. It would stay at a zero value, which is the silent default the mapper rules forbid (section 10.4, item 2).
 7. A `via` converter is not declared, its header does not declare it, or its input or output count differs from the binding.
-8. An `each` path is not a list, or a `toggle` list is not a list of items with that key.
+8. An `each` path is not a list, a `cache` hook name repeats, or a `toggle` list is not a list of items with that key.
 9. A step id repeats, or a reference names a step that runs later.
 10. A `session.<name>` is used with no `session` entry.
-11. The `sender` class of a seam operation is not declared by the generated TDLib headers (or the adapter's equivalent). Not built: in the prototype a wrong sender class fails when the generated base compiles, not at generation.
+11. The `sender` class of a seam operation is not declared by the generated TDLib headers (or the adapter's equivalent). For the prototype this is a grep of the generated headers.
 
 ### 16.6 The deep delegate: the generated base
 
@@ -746,7 +746,7 @@ The hooks the subclass may implement:
 | `before<Keyword>` | returns YES (proceed) | subclass, a guard that skips a call |
 | `after<Keyword>` | empty | subclass, follow-up state |
 | hook method (`hook: true`) | raises `NSInternalInconsistencyException` with `not implemented: <Class> <selector>` | subclass, a business rule |
-| the binding's `cache` name (from `each`), for example `cachedUser` | returns nil, so the call goes out | subclass, a value already stored by the app |
+| `cache<Op>` (from `each`) | returns nil, so the call goes out | subclass, a value already stored by the app |
 | `call<Step>` (escape hatch) | sends the generated sender | subclass, only when a call cannot be bound (16.11), counted in the measurements |
 
 An unbound method and an unoverridden hook raise in every build. A missing override is a developer error, and the host test of section 16.10 catches it before a device build. The generator prints one build note per screen that lists its hook methods and its unbound methods, so the state appears in build output.
@@ -754,7 +754,7 @@ An unbound method and an unoverridden hook raise in every build. A missing overr
 ### 16.7 Where the generated calls come from
 
 - Adapter `tdlib` (designed, not built): reads `tdlib/td_api.tl` with `schema.parse`, the call that `tools/tdlib/repository.lua` already makes. It writes `services/tdlib.json`: one type per TDLib object, one operation per function, the sender class and init that the existing generator emits (for example `TDGetUserFullInfo` and `initWithUserId:`), and `failed` as the error kind of a TDError result. The typed answers are the classes that `tools/tdlib` generates.
-- Prototype: `services/tdlib.json` is hand-written for the seven operations the three screens use. Its names are the ones the adapter would write. Check 11 (16.5) is not built, so the sender classes are checked when the generated base compiles. The adapter replaces the file, not the bindings.
+- Prototype: `services/tdlib.json` is hand-written for the seven operations the three screens use. Its names are the ones the adapter would write, and check 11 (16.5) tests the sender classes against the generated headers. The adapter replaces the file, not the bindings.
 - Accessor templates come from the app's configuration (16.13): the client expression (`[[TGClient shared]]`) and the send form (`sendFunction:%s typedCompletion:%s`). The generic generator never names the client class.
 
 ### 16.8 What stays hand-written
@@ -775,8 +775,8 @@ import type { ScreenBinding } from "uibind";
 export const binding: ScreenBinding = {
   session: {userId: "int64"},
   converters: {
-    TGBusinessLocationContentFromLocation: {header: "src/TDLibClient/TGBusinessDerivation.h", in: ["BusinessLocation"], out: ["string", "bool", "double", "double"]},
-    TGBusinessLocationInput: {header: "src/TDLibClient/TGBusinessDerivation.h", in: ["string", "double", "double", "bool"], out: ["BusinessLocation"]},
+    TGBusinessLocationContentFromLocation: {header: "TGBusinessConverters.h", in: ["TDBusinessLocation"], out: ["string", "bool", "double", "double"]},
+    TGBusinessLocationInput: {header: "TGBusinessDerivation.h", in: ["string", "double", "double", "bool"], out: ["TDBusinessLocation"]},
   },
   methods: {
     loadWithCompletion: {
@@ -848,11 +848,11 @@ Hand override (`src/Screens/Business/TGBusinessLocationScreenBridge.{h,m}`, the 
 @end
 ```
 
-The before file is 6 header lines and 80 implementation lines (16.12 has the measured counts). The hand code left is the session value and the delete-row rule. The converter is `TGBusinessLocationContentFromLocation` in `src/TDLibClient/TGBusinessDerivation.m`, next to the existing input converter.
+The before file is 6 header lines and 80 implementation lines (section 16.11 has the measured counts). The hand code left is the session value, one rule and the converters; the converters are the pure functions in `TGBusinessConverters.m`.
 
 ### 16.10 Testing: a delegate against a generated fake (designed, not built)
 
-The seam describes every operation, so uibind can also emit `<Prefix>Fake<Service>`: one stub per operation that returns a typed fixture set by the test. The test accessor template points `client` at the fake. A host test then runs `load`, `save` and `select` on the subclass and checks the content and the calls the fake recorded. This is the MockMvc pattern with a mocked repository. The prototype builds no fake and no converter tests. Its test is the self-test of the checker and emitter (`uibind/tests/selftest.lua`, 32 checks), which runs in `check`.
+The seam describes every operation, so uibind can also emit `<Prefix>Fake<Service>`: one stub per operation that returns a typed fixture set by the test. The test accessor template points `client` at the fake. A host test then runs `load`, `save` and `select` on the subclass and checks the content and the calls the fake recorded. This is the MockMvc pattern with a mocked repository. The prototype builds no fake; its host tests cover converters only, if the host target can compile them without the app (to be checked in the prototype).
 
 ### 16.11 What cannot be bound, from the three screens
 
@@ -864,17 +864,11 @@ The seam describes every operation, so uibind can also emit `<Prefix>Fake<Servic
 | Delete-row rule | Business Location | a rule over two fields | hook |
 | Session user id from `self.me` | Business Location | a value from the session | `session` hook |
 | Name fallback: name, then username, then the localised bot string | Similar Bots | a converter over two fields and a string | converter (bindable) |
-| Partial failure of the fan-out | Similar Bots, Close Friends | the first error fails the step | bound: the fan-out fails on its first error, with no option |
+| Partial failure of the fan-out | Similar Bots, Close Friends | the first error fails the step | bindable: `onError: "first"` |
 | Load guard on a zero bot id | Similar Bots | a rule before the call | `before` hook |
 | Pagination, observers, error kinds | none of the three | not used by these screens | designed only (16.3) |
 
-### 16.12 Measured counts (built prototype)
-
-Hand bridge lines, `.h` plus `.m`, before and after: Business Location 86 → 19 (6 + 80 → 5 + 14); Similar Bots 85 → 38 (8 + 77 → 7 + 31); Close Friends 118 → 23 (6 + 112 → 5 + 18). Hand code added: converters 88 lines (Business Location 8 in `TGBusinessDerivation`, Similar Bots 30 in `Screens/Chat/TGSimilarBotsRows`, Close Friends 50 in `Screens/Settings/TGCloseFriendsRows`). Binding lines: 24, 22 and 28. TDLib methods and a facade line removed: 40 (`setBusinessAddress:`, `similarBotsFor:`, the facade entry).
-
-Over the three screens: 329 lines before and 242 after, a change of −87, or −29 per screen. Generated per screen, not in the repository: Business Location base 135 lines; Similar Bots base and row 128; Close Friends base and row 212.
-
-One-time cost: `uibind/` 1,097 lines (read 23, check 589, emit 446, generate 39), the seam 42, `uibind.json` 9, and the `uigen/generator/screen.lua` refactor +26 net. That is about 1,174 lines. Break-even against −29 per screen is about 40 screens of this shape. Section 12's stop rule reads the marginal average and the growth of generator lines per screen, and this batch's growth is about 390 lines per screen, so the rule stops the batch here.
+Measured counts for the prototype, the accounting of section 12, and the comparison with section 10 are added in a later commit, after the build.
 
 ### 16.12 Accounting
 
@@ -882,31 +876,16 @@ Marginal per screen = hand lines after (hooks, converters, subclass; `.h` plus `
 
 ### 16.13 App configuration
 
-Each app provides one `uibind.json` with these keys (built):
+Each app provides one `app.json` (section 2) with these keys:
 
-- `prefix`: the app's symbol prefix (`TG`). The build checks it against the prefix of the uigen build.
-- `seam`: the seam file (`services/tdlib.json`).
-- `imports`: the headers the generated base imports (`TDLib.h`, `TGClient.h`, `TGClient+TypedAnswer.h`).
-- `client`, `send`, `completion`, `error`: the accessor expressions (`[TGClient shared]`, `sendFunction`, `typedCompletion`, `TDError`).
-
-Not built: `adapters`, `fakes` and `targets`. They arrive with the adapter (16.7) and the fake (16.10).
+- `prefix`: the app's symbol prefix (`TG`).
+- `adapters`: the adapter list (`["tdlib"]`), or `[]` for an app with no external library.
+- `services`: the seam files (`services/tdlib.json`, or a hand-written seam, or none).
+- `accessors`: `client` (`[[TGClient shared]]`) and `send` (`sendFunction:%s typedCompletion:%s`).
+- `fakes`: `true` or `false`.
+- `targets`: as today.
 
 An app with no external library sets `adapters` to `[]` and writes its seam by hand, or has no seam. A screen without a binding keeps its hand bridge, which implements the generated protocol as it does today; uibind runs only over bindings that exist, so no screen fails generation for lacking one.
-
-### 16.14 Differences from the built prototype
-
-- The fan-out has no `onError` option. The first error fails the step.
-- A `cache` name is the hook's name (`cachedUser`), not `cache<Op>`. Several steps may name one hook.
-- A converter's `header` is a path from the repository root. The generated base imports the header by its file name.
-- Converter types are seam type names (`BusinessLocation`, `User[]`), and `row` is the generated row class of the screen's item.
-- A toggle may flip `selected`. uigen reserves it as the checkmark bool of an item, so the spec does not declare it, and uibind accepts it as the boolean field.
-- A state field of list type is `copy`; a scalar state field is `assign`.
-- The base keeps `loadFinished` and `loadFailed` for load methods. The error `NSError` uses the generated protocol's name (`TG<Name>Bridge`) as its domain, not the hand class's name.
-- A fan-out element completion returns when the bridge is gone, as the top-level completions do.
-- A bare step id is a reference when it is a converter source or the source of an `each` map. Literal strings are unchanged.
-- Check 8 no longer rejects a repeated `cache` name, and check 11 is not built (16.5).
-- `uibind.json` replaces `app.json` for uibind's own configuration (16.13).
-- `services/**.json` joins the feature-coverage sources, so a sender named by the seam counts as used.
 
 ## 17. Layering for reuse
 
@@ -919,7 +898,7 @@ The generation layer must be extractable as a reusable repository for iOS 6 apps
 | 3 uibind | `uibind/` | bindings, seam, converter headers | deep delegate base, checks, build note | no |
 | 4 adapters | `adapters/<name>/`, `tdlib` first | the library's description (`td_api.tl`) | seam JSON, sender templates | yes, only here |
 | 5 fake | `fake/` | seam, screen roles | fake services and fixtures | no |
-| 6 app | `screens/`, bindings, converters, hooks, `uibind.json` | all of the above | the app | yes |
+| 6 app | `screens/`, bindings, converters, hooks, `app.json` | all of the above | the app | yes |
 
 Repository layout:
 
@@ -929,13 +908,13 @@ uibind/                 layer 3: bind/ (reader, checker), emit/ (deep delegate b
 services/               layer 2: seam files, one per library (written by an adapter or by hand)
 adapters/tdlib/         layer 4: td_api.tl to seam JSON, sender templates
 fake/                   layer 5: fake emitter, fixtures
-app/                    layer 6: screens/, bindings, converters, hooks, uibind.json, vendor/manifest
+app/                    layer 6: screens/, bindings, converters, hooks, app.json, vendor/manifest
 ```
 
 Lint rules, run by the repository's own build:
 
 - `no-app-identifiers` (in `uigen/`, `uibind/`, `fake/`): fails on `TG`, `TD`, `Telegram` or `tdjson` as whole words, and on any identifier from the app's configuration.
-- `no-library-identifiers` (in `uigen/`, `uibind/`, `fake/`): fails on any sender class, any name taken from `td_api.tl`, and any header that the adapter writes. The only layer that may name them is layer 4, and layer 6 names them through `uibind.json`.
+- `no-library-identifiers` (in `uigen/`, `uibind/`, `fake/`): fails on any sender class, any name taken from `td_api.tl`, and any header that the adapter writes. The only layer that may name them is layer 4, and layer 6 names them through `app.json`.
 
 Vendoring: an app vendors layers 1 to 5 through `vendor/uigen.manifest.json`. The manifest lists every file with its SHA-256 and the upstream commit. The build recomputes the hashes; a changed, missing or extra file in a vendored directory fails the build. The P6 stop rule is unchanged: stop if the app build needs a file that is not in the manifest.
 
