@@ -42,7 +42,7 @@ request names (`demo/mock/tg_demo_handlers.m`). No request falls through to a de
 
 ## 2. Scenario data
 
-Location: `demo/scenario/`, 19 JSONL files, 544 lines, one TDLib object per line. Everything in it is fictional:
+Location: `demo/scenario/`, 20 JSONL files, 558 lines, one TDLib object per line. Everything in it is fictional:
 names, usernames (`demo_*`), and phone numbers in `+1 555-01xx`, the block reserved for fiction. Every image is a real
 public-domain or CC0 photograph or artwork, listed with its source and license in `demo/media/SOURCES.md`.
 
@@ -102,7 +102,10 @@ stock-photo site and no identifiable person appears. `tools/demo/media.lua` copi
 `build/generated/demo/media` at build time, with the generated files. `tools/demo/check.lua` (run by `xmake check`)
 checks the manifest against the JPEG headers, the byte budget (1.5 MB), `SOURCES.md` entries, every scenario
 reference and photo size, that each avatar and photo reference sits in its own pool, and prints the slots needed
-against each pool's size.
+against each pool's size. The generator empties what it owns: `tools/demo/generate.lua` removes every file and directory
+under `build/generated/demo` that the current run does not produce, so a retired image cannot survive beside its
+replacement. `check.lua` proves it by planting stale files in a scratch tree, running the generator, and failing on any
+extra or missing path, and it compares `build/generated/demo` too when that exists.
 
 The 31 files in `build/generated/demo/media` are:
 
@@ -248,7 +251,7 @@ table instead of listing it by hand.
 - The real app's compiled code is unchanged by commit 5 as well. The scheme is a macro, `TG_DEBUG_SCHEME`, in
   `src/App/TGDebugScheme.h`: in the harness build it expands to the same `@"telegramdev"` literal as before.
   Section 7 has the object-file proof.
-- Size: the bundle is 43 MB, of which the armv7 binary is 14.4 MB. The media are 31 files.
+- Size: the bundle is 41,600 KiB on disk (`du -sk` of `TelegramDemo.app`), of which the armv7 binary is 14.4 MB. The media are 31 files.
 
 ### 4.2 Install on the iPhone 4S (runbook, not run)
 
@@ -341,17 +344,17 @@ After launch, the coordinator should see:
 
 ## 5. Size, language, time
 
-- Mock: Objective-C, 1,448 lines in `demo/mock`: the store 828, the handler table 421, the session 79, the C ABI 35,
-  and the headers 85. `NSJSONSerialization` parses and writes, so no JSON parser is hand-written.
+- Mock: Objective-C, 1,576 lines in `demo/mock`: the store 870, the handler table 504, the session 79, the C ABI 35,
+  and the headers 88. `NSJSONSerialization` parses and writes, so no JSON parser is hand-written.
 - App side: `demo/app/` is 23 lines (the helper and the footer view). The guards are `#ifdef TG_DEMO` branches in 14
   source files besides the scheme header, the list in section 4.1. The scheme macro, `src/App/TGDebugScheme.h`, is 5 lines.
-- Generator and composer: `tools/demo/compose.lua` 756 lines, `tools/demo/generate.lua` 232, `tools/demo/media.lua` 99, and the media and scenario check `tools/demo/check.lua` 148.
+- Generator and composer: `tools/demo/compose.lua` 756 lines, `tools/demo/generate.lua` 270, `tools/demo/media.lua` 95, and the media and scenario check `tools/demo/check.lua` 202.
   The composer is longer than the 558 lines of scenario it writes. The gain is regeneration and determinism, not
   size.
-- Tests: `tests/demo/tg_demo_tests.m` (101 lines: the C ABI) and `tests/demo/tg_demo_scenario_tests.m` (445 lines:
+- Tests: `tests/demo/tg_demo_tests.m` (101 lines: the C ABI) and `tests/demo/tg_demo_scenario_tests.m` (503 lines:
   scenario lines and mocked answers, decoded through the generated `TD*` classes with `objectWithJSON:error:`). A decode
   failure fails the case. The `update_replay` harness is not used.
-- Scenario: 544 lines in 19 files, 431 of them messages.
+- Scenario: 558 lines in 20 files, 440 of them messages.
 - Commits, each with its gates and reported as a green tip, not merged: scaffold and 501 mock (`8a54822b`); startup,
   chat list, chat and sends (`a269631a`); profile, contacts, settings, files and stickers (`7ef02924`); the full
   scenario, the guards, the footer and the first README (`2ab0510f`); the rename, the chat-list actions, the runbook and

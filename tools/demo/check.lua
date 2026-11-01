@@ -1,7 +1,11 @@
 local media = import("media", {rootdir = os.scriptdir()})
+local generate = import("generate", {rootdir = os.scriptdir()})
 local ROOT = path.join(os.scriptdir(), "..", "..")
 local MEDIA = path.join(ROOT, "demo", "media")
 local SCENARIO = path.join(ROOT, "demo", "scenario")
+local GENERATED = path.join(ROOT, "build", "generated", "demo")
+local SCRATCH = path.join(ROOT, "build", "scratch", "demo-generate-check")
+local STALE = {"media/avatar_1000001.png", "media/group_2000001.png", "media/photo_1.png", "retired/old.m", "Info.bak"}
 local BUDGET = 1500000
 local POOLS = {avatar = true, photo = true}
 
@@ -41,6 +45,38 @@ local function occurrences(text, needle)
         end
         count = count + 1
         start = found + #needle
+    end
+end
+
+local function sorted_keys(set)
+    local keys = {}
+    for key in pairs(set) do
+        keys[#keys + 1] = key
+    end
+    table.sort(keys)
+    return keys
+end
+
+local function tree(dir)
+    local found = {}
+    if os.isdir(dir) then
+        for _, file in ipairs(os.files(path.join(dir, "**"))) do
+            found[path.relative(file, dir)] = true
+        end
+    end
+    return found
+end
+
+local function compare_tree(where, actual, wanted)
+    for _, name in ipairs(sorted_keys(wanted)) do
+        if not actual[name] then
+            fail(where .. " is missing " .. name)
+        end
+    end
+    for _, name in ipairs(sorted_keys(actual)) do
+        if not wanted[name] then
+            fail(where .. " has " .. name .. ", which the generator does not produce")
+        end
     end
 end
 
@@ -137,6 +173,23 @@ for _, image in ipairs(manifest) do
     end
 end
 
+local wanted = {}
+for name in pairs(generate.outputs(ROOT)) do
+    wanted[name] = true
+end
+os.rm(SCRATCH)
+for _, name in ipairs(STALE) do
+    local file = path.join(SCRATCH, name)
+    os.mkdir(path.directory(file))
+    io.writefile(file, "stale")
+end
+generate.generate(ROOT, SCRATCH)
+compare_tree("generator output with stale files planted", tree(SCRATCH), wanted)
+os.rm(SCRATCH)
+if os.isdir(GENERATED) then
+    compare_tree("build/generated/demo", tree(GENERATED), wanted)
+end
+
 if #failures > 0 then
     for _, message in ipairs(failures) do
         print("demo media check: " .. message)
@@ -146,3 +199,4 @@ end
 
 print(string.format("demo media check: %d images (%d avatar, %d photo), %d bytes (budget %d), every scenario reference and size matches", #manifest, pools.avatar or 0, pools.photo or 0, total, BUDGET))
 print(string.format("demo media check: avatar slots %d, avatar pool %d; photo slots %d, photo pool %d", slots.avatar, pools.avatar or 0, slots.photo, pools.photo or 0))
+print(string.format("demo generate check: %d output files match the generator; planted stale files were pruned", #sorted_keys(wanted)))

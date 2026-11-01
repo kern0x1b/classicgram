@@ -215,18 +215,56 @@ local function info_plist_source(projectdir)
 end
 
 local function write_if_changed(file, content)
-    if not (os.isfile(file) and io.readfile(file) == content) then
-        io.writefile(file, content)
+    if not (os.isfile(file) and io.readfile(file, {encoding = "binary"}) == content) then
+        io.writefile(file, content, {encoding = "binary"})
     end
 end
 
-function generate(projectdir, outdir)
-    os.mkdir(outdir)
-    local mediadir = path.join(outdir, "media")
-    os.mkdir(mediadir)
-    media.generate(projectdir, mediadir)
+local function holds_directory(keep, relative)
+    for name in pairs(keep) do
+        if name:sub(1, #relative) == relative then
+            return true
+        end
+    end
+    return false
+end
+
+local function prune(dir, keep, prefix)
+    for _, file in ipairs(os.files(path.join(dir, "*"))) do
+        if not keep[prefix .. path.filename(file)] then
+            os.rm(file)
+        end
+    end
+    for _, sub in ipairs(os.dirs(path.join(dir, "*"))) do
+        local relative = prefix .. path.filename(sub) .. "/"
+        if holds_directory(keep, relative) then
+            prune(sub, keep, relative)
+        else
+            os.rm(sub)
+        end
+    end
+end
+
+function outputs(projectdir)
     local parsed = schema.parse(io.readfile(path.join(projectdir, "tdlib", "td_api.tl")))
-    write_if_changed(path.join(outdir, "TGDemoScenario.m"), scenario_source(scenario_lines(projectdir, parsed.by_name)))
-    write_if_changed(path.join(outdir, "entitlements.plist"), entitlements_source(projectdir))
-    write_if_changed(path.join(outdir, "Info.plist"), info_plist_source(projectdir))
+    local files = {
+        ["TGDemoScenario.m"] = scenario_source(scenario_lines(projectdir, parsed.by_name)),
+        ["entitlements.plist"] = entitlements_source(projectdir),
+        ["Info.plist"] = info_plist_source(projectdir),
+    }
+    for name, content in pairs(media.contents(projectdir)) do
+        files["media/" .. name] = content
+    end
+    return files
+end
+
+function generate(projectdir, outdir)
+    local files = outputs(projectdir)
+    os.mkdir(outdir)
+    prune(outdir, files, "")
+    for relative, content in pairs(files) do
+        local file = path.join(outdir, relative)
+        os.mkdir(path.directory(file))
+        write_if_changed(file, content)
+    end
 end

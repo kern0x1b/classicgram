@@ -72,12 +72,6 @@ local function itinerary()
     }, "\n") .. "\n"
 end
 
-local function write_if_changed(file, content)
-    if not (os.isfile(file) and io.readfile(file, {encoding = "binary"}) == content) then
-        io.writefile(file, content, {encoding = "binary"})
-    end
-end
-
 function manifest(projectdir)
     local entries = {}
     local text = io.readfile(path.join(projectdir, "demo", "media", "manifest.tsv"))
@@ -87,13 +81,15 @@ function manifest(projectdir)
     return entries
 end
 
-function generate(projectdir, outdir)
+function contents(projectdir)
     local source = path.join(projectdir, "demo", "media")
+    local files = {}
     for _, image in ipairs(manifest(projectdir)) do
-        write_if_changed(path.join(outdir, image.file), io.readfile(path.join(source, image.file), {encoding = "binary"}))
+        files[image.file] = io.readfile(path.join(source, image.file), {encoding = "binary"})
     end
     for index = 1, 3 do
-        write_if_changed(path.join(outdir, string.format("sticker_%d.tgs", index)), tgs(index))
+        files[string.format("sticker_%d.tgs", index)] = tgs(index)
     end
-    write_if_changed(path.join(outdir, "itinerary.txt"), itinerary())
+    files["itinerary.txt"] = itinerary()
+    return files
 end
