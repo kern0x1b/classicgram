@@ -134,7 +134,7 @@ local function resolve_path(text, env, complain, at)
 end
 
 local function resolve_operand(value, env, complain, at)
-    if is_reference(value, env) then
+    if is_reference(value, env) or (type(value) == "string" and env.steps[value]) then
         return resolve_path(value, env, complain, at)
     end
     if type(value) == "number" or type(value) == "boolean" or type(value) == "string" then
@@ -323,12 +323,7 @@ local function check_map(entry, env, complain, at, plan)
     end
     local sources = type(entry.from) == "table" and entry.from or {entry.from}
     if entry.each == true then
-        local source
-        if type(entry.from) == "string" and env.steps[entry.from] then
-            source = resolve_path(entry.from, env, complain, at)
-        else
-            source = resolve_operand(entry.from, env, complain, at)
-        end
+        local source = resolve_operand(entry.from, env, complain, at)
         if not source or source.literal ~= nil or not listed(source.type) then
             complain(at .. ": each maps a list")
             return
@@ -413,7 +408,8 @@ local function check_toggle(entry, env, complain, at, plan)
     if not env.item[entry.key] then
         complain(at .. ": " .. tostring(entry.key) .. " is not an item field")
     end
-    if env.item[entry.field] ~= "bool" then
+    local field_type = env.item[entry.field] or (entry.field == "selected" and "bool" or nil)
+    if field_type ~= "bool" then
         complain(at .. ": " .. tostring(entry.field) .. " is not a boolean item field")
     end
     if env.args[entry.arg] ~= "object" then
