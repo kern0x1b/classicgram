@@ -298,6 +298,21 @@ expect_has(channels_files["UGSimilarChannelsController.m"], "[UGTableRow chatAva
 expect_has(channels_files["UGSimilarChannelsController.m"], "- (void)pickItem:(id<UGSimilarChannelsItem>)item {", "a similar channel row picks its item")
 expect_has(channels_files["UGSimilarChannelsBridge.h"], "- (NSString *)titleText;", "the similar channels title is a bridge method")
 
+local bar_screen = '<Screen title={{key: "Business.Location"}} tableStyle="grouped" fidelity="settings_grouped_reload">'
+local dismiss_report, dismiss_emit = check_and_emit(replace(list_text, bar_screen, '<Screen title={{key: "Business.Location"}} tableStyle="grouped" fidelity="settings_grouped_reload" leftItem={{title: {key: "Common.Cancel"}, onPress: {dismiss: true}}}>'))
+expect(#dismiss_report.errors == 0, "a left item that dismisses passes the checker", table.concat(dismiss_report.errors, "; "))
+expect_has(dismiss_emit()["UGBusinessLocationController.m"], "screen.leftBarItems = @[ leftBarItem ];", "a left item is a left bar item")
+expect_has(dismiss_emit()["UGBusinessLocationController.m"], "leftBarItem.action = ^{ [weakSelf.navigationController.presentingViewController dismissViewControllerAnimated:YES completion:nil]; };", "a dismissing left item dismisses the presenting controller")
+local left_call_report, left_call_emit = check_and_emit(replace(list_text, bar_screen, '<Screen title={{key: "Business.Location"}} tableStyle="grouped" fidelity="settings_grouped_reload" leftItem={{title: {key: "Common.Cancel"}, onPress: delegate.cancelTapped}}>'))
+expect(#left_call_report.errors == 0, "a left item that calls the bridge passes the checker", table.concat(left_call_report.errors, "; "))
+expect_has(left_call_emit()["UGBusinessLocationController.m"], "leftBarItem.action = ^{ [weakSelf.bridge cancelTapped]; [weakSelf refreshScreen]; };", "a left item calls its bridge method")
+expect_has(left_call_emit()["UGBusinessLocationBridge.h"], "- (void)cancelTapped;", "the bridge method of a left item is declared")
+local right_call_report, right_call_emit = check_and_emit(replace(list_text, bar_screen, '<Screen title={{key: "Business.Location"}} tableStyle="grouped" fidelity="settings_grouped_reload" rightItem={{title: {key: "Common.Done"}, onPress: delegate.donePicker, enabled: true}}>'))
+expect(#right_call_report.errors == 0, "a right item that calls the bridge passes the checker", table.concat(right_call_report.errors, "; "))
+expect_has(right_call_emit()["UGBusinessLocationController.m"], "rightBarItem.action = ^{ [weakSelf.bridge donePicker]; [weakSelf refreshScreen]; };", "a right item calls its bridge method")
+local left_bad_report, left_bad_emit = check_and_emit(replace(list_text, bar_screen, '<Screen title={{key: "Business.Location"}} tableStyle="grouped" fidelity="settings_grouped_reload" leftItem={{title: {key: "Common.Cancel"}, onPress: {dismiss: true}, enabled: true}}>'))
+expect(#left_bad_report.errors == 0 and refused(left_bad_emit), "a left item with an enabled flag is refused by the emitter")
+
 io.write(string.format("screen self-test: %d checks, %d failures\n", checks, failures))
 if failures > 0 then
     raise("screen self-test failed")
