@@ -1,0 +1,7 @@
+^(NSError *error) {
+		__strong {{name}}Controller *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		strongSelf.saving = NO;
+		[strongSelf.screen finishRequestWithSuccess:error == nil successPolicy:{{success_policy}} failurePolicy:{{failure_policy}} errorText:(error == nil ? {{success_text}} : {{failure_text}})];
+	}

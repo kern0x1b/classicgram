@@ -1,0 +1,11 @@
+- (UGTableScreen *)buildScreen {
+	{{name}}Content *content = [self.bridge content];
+{{#derived}}
+	{{.}}
+{{/derived}}
+	__weak {{name}}Controller *weakSelf = self;
+{{#body}}
+	{{.}}
+{{/body}}
+	return screen;
+}

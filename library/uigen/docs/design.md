@@ -706,17 +706,17 @@ Measured with `grep -rnE "Telegram|tdjson|tdlib|TDLib|TGClient|\bTD[A-Z]|\bTG[A-
 | Where | What | Removal step |
 |---|---|---|
 | `uigen/lint/app_identifiers.lua`, lines 12 and 110 to 129 | the lint's word list (`telegram`, `tdjson`, the `TG` and `TD` rules) and its tests, which name app classes | the word list moves to `tools/lint/library_neutral.lua` in the app; the library keeps the mechanism, which reads its words from a file given by the caller (17.5, step 4) |
-| `uigen/generator/screen.lua`, line 246 | the error message names the app's file `tokens/fidelity.lua` | the presets arrive as an argument and the message names the argument (step 2) |
-| `uigen/generator/copy.lua` and `screen.lua` `generate_specs` | they assume `root/uigen/runtime` and `root/screens` | the paths arrive as options `specDir` and `runtimeDir` (step 2, after the move in step 3) |
+| `uigen/generator/screen.lua`, line 246 | the error message names the app's file `tokens/fidelity.lua` | the presets arrive as an argument (done in G3b: `fidelityModule` or the caller's table) and the message names the argument (step 4) |
+| `uigen/generator/copy.lua` and `screen.lua` `generate_specs` | they assume `root/uigen/runtime` and `root/screens` | the spec and output directories arrive as the options `screens` and `output` (done in G3b); `copy.lua` still assumes `root/uigen/runtime` and moves to an option in step 4 |
 | `uigen/tests/fixtures/business_location.tsx` and `uigen/tests/screen_selftest.lua` (lines 45 and 83) | fixtures that are this app's screen and its string keys (`Business.Location`) | renamed to a neutral example screen with the same shape (step 4) |
 
-The runtime needs no change: it has no Telegram name, and the `UG` prefix is rewritten at copy time. The generator's `TG` prefix comes from the config (`namePrefix`), not from the source.
+The runtime needs no change: it has no Telegram name, and the `UG` prefix is rewritten at copy time. The generator's `TG` prefix comes from the config (`prefix` in `uigen.json`), not from the source.
 
 ### 17.5 Steps and gates
 
 1. G2: this section and section 18 and 19, documentation only.
 2. G3: the move. `git mv uigen library/uigen`, with the path edits in `xmake.lua` in the same commit and no content edits. The full gate chain must be green before step 3.
-3. G3b: the emitters become templates and config with no change of output. Golden copies of the current generated output (the nine spec-path screens, their DTOs, controllers and the runtime copy) are kept under `tests/golden/` and a Lua test compares them byte for byte. A difference stops the step and is reported.
+3. G3b: the emitters become templates and config with no change of output. Golden copies of the current generated output (the nine spec-path screens, five files each, 45 files) are kept under `tests/uigen_golden/expected/`, and `tests/uigen_golden/golden_selftest.lua` compares them byte for byte through the entry point. A difference stops the step and is reported. Done: 137 checks, 0 failures; the runtime copy is not in the golden set and is unchanged by G3b.
 4. G4: the library-neutral lint in `tools/lint/`, the removal of the leftovers of 17.4, and the neutral example screen.
 5. G5: the toy (`library/uigen/examples/toy/`), with two screens, a hand-written delegate in both, generated through the same `generate.lua` as Classicgram. Objc output is compiled and driven by a host test. Swift output is generated and golden-tested; it is not built, because the iOS 6 SDK cannot build Swift (18.6). The one template override and the one flipped option are checked by the golden test.
 
@@ -726,7 +726,7 @@ Moved lines are not cost. The one-time cost is the new library code: the templat
 
 ## 18. Generator architecture
 
-Status: designed (2026-11-01). The current emitter (`uigen/generator/screen.lua`, 983 lines) builds Objective-C text with string concatenation. Step 2 of 17.5 converts it to the model and the templates below with no change of output.
+Status: G3b done (2026-11-01). The emitter (`library/uigen/generator/screen.lua`, 872 lines before G3b) built Objective-C text by string concatenation. It now builds a per-screen model and renders the objc screen templates (`library/uigen/templates/objc/screen/`); its output is byte-identical to the goldens. The full model of 18.2, the interface and styles split of 18.3, and Swift are not built yet; each section below says which part is built.
 
 ### 18.1 Pipeline
 
@@ -759,55 +759,50 @@ library/uigen/templates/swift/interface/  the same artifact grouping, Swift synt
 library/uigen/templates/swift/styles/
 ```
 
-Lookup order for a template path: each directory in the config's `templateDirs` in order, then the library's own set. A file in an earlier directory replaces the later one with the same relative path. That is the only override mechanism. A template is never patched by the generator. The runtime is not a template: it is copied, with the prefix rewrite of `copy.lua`.
+Built in G3b: only `templates/objc/screen/` exists. It holds `content.h`, `content.m`, `bridge.h`, `controller.h` and `controller.m`, one per file the emitter writes, and six method frames: `method_build`, `method_load`, `method_save`, `method_save_completion`, `method_open` and `method_pick`. Each file is `<name>.tmpl`. The frames are fragments: the generator renders them and removes the final newline, then places them in the controller. Lookup: the option `templateDir`, when set, is searched first, and a file with the same name there replaces the set's file. That is the only override mechanism; the list of directories (`templateDirs`) is not built. A template is never patched by the generator. The runtime is not a template: it is copied, with the prefix rewrite of `copy.lua`.
 
 Target generators are selected by `target`. A target has its own template set, its own `typeMappings` (objc: `long long`, `NSString *`, `BOOL`, `double`; swift: `Int64`, `String`, `Bool`, `Double`), its own reserved words and its own file extensions. Nothing else differs; the model is the same for both.
 
 ### 18.4 The template subset (`library/uigen/template/engine.lua`)
 
-Written in Lua and kept small: no filters, no lambdas, no inheritance.
+Written in Lua and kept small: no filters, no lambdas, no inheritance. Built in G3b; `library/uigen/tests/template_selftest.lua` checks each rule below (30 checks).
 
-- `{{name}}`: the value, escaped by the target's rule. The rule is identifier-only: a name in `{{name}}` must match the identifier pattern of its target or the engine refuses it. Text that needs quoting uses `{{"name}}`, which emits a string literal with the target's escaping.
-- `{{{name}}}`: the value unescaped, for code the model has already checked.
-- `{{#name}}...{{/name}}`: iterates a list (each element is the context, `{{.}}` is the element) or renders once for a true value. A nested section sees its parent through names the model gives it, never by searching outward.
-- `{{^name}}...{{/name}}`: renders when the value is empty, false or absent. A required key that is absent is an error, not an empty value.
-- `{{> name}}`: a partial, looked up through the chain of 18.3, with the tag's indentation applied to every line.
-- Templates carry no comments of any kind. `{{!` is not in the subset, and the source-comments lint covers template files.
-- Errors name the template file and line: an unknown tag, an unclosed or mismatched section, a missing required key, and an identifier that fails its target's pattern. None of them falls back to an empty string.
+- `{{name}}`: the value, written as it is. There is no escaping rule: the model already holds target text, so the engine does not rewrite it. The tag name must be an identifier. `{{.}}` is the current element of a list of scalars.
+- `{{#name}}...{{/name}}`: over a list, renders once per element (a table element is the new frame, a scalar element is `{{.}}`); over a boolean, renders once when true; over an object, renders once with the object as the frame. Names resolve through the frames from the innermost outward, so a nested section sees its parent's names.
+- `{{^name}}...{{/name}}`: renders when the value is false or an empty list. A missing value is an error in both forms, never an empty value.
+- `{{> name}}`: a partial, looked up through the template chain of 18.3. When the tag is alone on its line, that line's indentation is applied to every line of the partial.
+- A section or partial tag alone on its line takes its line's indentation and newline with it, so the tags leave no blank lines.
+- Not in the subset: `{{{name}}}` and `{{"name}}` (neither exists), comments (`{{!` is refused), filters and lambdas.
+- Errors name the template file and line: an empty or unclosed tag, a name that is not an identifier, an unclosed section, a mismatched or unopened closing tag, a missing value, a value of the wrong kind for its tag, and a partial that the loader does not have. None falls back to an empty string.
 
 ### 18.5 The config file, the flags and `config-help`
 
-One file, `uigen.json`, in the app root. It is read by the same literal reader as the specs. Flags override it: `--set key=value` for a scalar, and a JSON array in the value for a list. `generate.lua --dump-config` prints the effective config. Every option is explicit: a required option that is absent is a build error, and an optional list is written as `[]`, never left out.
+Built in G3b. One optional file, `uigen.json`, at the app root (the xmake json module reads it; a missing file means the defaults). Flags override it. Every key in the file must be an option of the table; an unknown key, a value of the wrong type, or an unknown `generator` is an error that names the file. The table is data in `library/uigen/schema/options.json`, and `generate.lua --config-help` prints it, so the two cannot disagree.
 
-The option table is data, in `library/uigen/schema/options.json`. `generate.lua config-help` prints it, so the table in this section and the command cannot disagree:
+Built options:
 
-| Option | Type | Required | Meaning | Classicgram |
-|---|---|---|---|---|
-| `target` | `objc` or `swift` | yes | the target generator (18.3) | `objc` |
-| `artifacts` | list of `dto`, `delegate`, `controller`, `styles`, `runtime` | yes | which artifacts are written | all five |
-| `namePrefix` | string | yes, may be `""` | the prefix of generated class names; the runtime copy uses it too | `TG` |
-| `baseClass` | string | yes | the superclass of generated screen controllers (the table kit's controller, renamed) | `TGTableScreenController` |
-| `protocols` | list of strings | yes, may be `[]` | app protocols the generated delegate protocol and controllers adopt, so they connect to the app's own types | `[]` |
-| `specDir` | path, relative to the app root | yes | where the `.tsx` specs are read | `screens` |
-| `fidelityPresets` | path, relative to the app root | yes | the app's table of table-kit presets | `tokens/fidelity.lua` |
-| `stringsPrefix` | string | yes | the prefix of the localized string functions the app provides | `TGStr_` |
-| `typeMappings` | object, neutral kind to target type | yes | the DTO scalar spellings (18.3) | objc set |
-| `nameMappings` | object, neutral name to target name | yes, may be `{}` | renames for names the target reserves; the target's reserved list applies on top | `{}` |
-| `templateDirs` | list of paths | yes, may be `[]` | directories searched before the library's templates (18.3) | `[]` |
-| `fileLayout` | `flat` or `per-screen` | yes | file placement under the output directory | `flat` |
-| `vendorExtensions` | string | yes | the prefix of pass-through keys in the specs | `x-` |
+| Option | Flag | Type | Default | Meaning | Classicgram (`uigen.json`) |
+|---|---|---|---|---|---|
+| `generator` | `--generator` | `objc` (the only value) | `objc` | the template set, `templates/<generator>/screen/` | `objc` (default) |
+| `prefix` | `--prefix` | string | `UG` | the class prefix written in place of `UG` in every name and line | `TG` |
+| `screens` | `--screens` | string | `screens` | the spec directory, relative to the root, read as `<screens>/<group>/<screen>.tsx` | `screens` (default) |
+| `output` | `--out` | string | `build/generated/uigen_screens` | the output directory; relative paths come from the root | `build/generated/uigen_screens` |
+| `templateDir` | `--template-dir` | string | `""` | template overrides, relative to the root; a file named like a template replaces that template | none |
+| `fidelityModule` | `--fidelity-module` | string | `""` | a module, relative to the root, whose `tokens()` returns the fidelity presets | `tokens.fidelity` |
+| `typeMappings` | config file only | object, spec type to Objective-C type | `{}` | overrides for `text`, `bool`, `int`, `int64`, `double`, `object`; an unknown spec type is an error | none |
+| `nameMappings` | config file only | object, spec file stem to screen name | `{}` | the screen name in place of the CamelCase of the stem | none |
+
+The root is the project directory, or `--root`. The entry point is `library/uigen/generator/generate.lua`: `generate.settings_for(root, config, overrides)` resolves the settings, `generate.generate(settings)` writes the files, and `main(...)` runs the command line. The Classicgram build calls the first two with `uigen.json`; the golden test does too.
 
 Command-line examples:
 
 ```
-xmakew lua library/uigen/generate.lua --config uigen.json --out build/generated/uigen
-xmakew lua library/uigen/generate.lua --config uigen.json --set target=swift --out build/generated/uigen-swift
-xmakew lua library/uigen/generate.lua --config uigen.json --template-dir templates/objc-overrides --out build/generated/uigen
-xmakew lua library/uigen/generate.lua --config uigen.json --artifacts dto,delegate --out build/generated/uigen-dto
-xmakew lua library/uigen/generate.lua config-help
+xmakew lua -P . library/uigen/generator/generate.lua --config-help
+xmakew lua -P . library/uigen/generator/generate.lua --config uigen.json --out build/generated/uigen_screens
+xmakew lua -P . library/uigen/generator/generate.lua --config uigen.json --template-dir templates-overrides
 ```
 
-The second command is how the Swift set is exercised; the third replaces one template per file and nothing else; the fourth writes only the DTOs and the delegate protocol, for an app that writes its own controller.
+Not built in G3b, kept as the design for later steps: the `target` option and the Swift set, `artifacts` (writing only some files), `protocols`, `baseClass`, `stringsPrefix`, `fileLayout`, `vendorExtensions`, a `--set key=value` flag, and `--dump-config`.
 
 ### 18.6 The Swift target and the iOS 6 ceiling
 
@@ -817,14 +812,14 @@ AGENTS.md sets the iOS 6 SDK as the ceiling. Swift arrived with Xcode 6, and its
 
 The generator code that is not a template is listed here so that every line has a reason.
 
-- `library/uigen/generate.lua`: the command line, the config read and the artifact selection. Parsing flags and calling stages cannot be a template.
+- `library/uigen/generator/generate.lua`: the command line, the config read and the flag parsing. Parsing flags and calling stages cannot be a template.
 - The spec reader and the checkers in `uigen/spec/`: parsing and checking must refuse what they do not know, with a position. A template cannot do that.
-- `library/uigen/model/`: builds the model from checked inputs. It decides what a field is (nullable, list, record), which is logic, not text.
+- The screen model: `library/uigen/generator/screen.lua` computes each statement and the data of each template from the checked spec. It decides what a field is and which row builder applies, which is logic, not text. A separate `library/uigen/model/` is not built.
 - `library/uigen/template/engine.lua`: the subset of 18.4.
 - The file writer and the copy of the runtime: write a file only when it changed, rewrite the prefix.
 - The type and name mapping: a table lookup from the config, with no code path per target language.
 
-What is not kept by hand: the text of any generated declaration, method body or file header. Each of those becomes a template in G3b, and the emitter functions that build text are deleted.
+Done in G3b: the text of every generated file and of every method frame (the signatures, the fixed lines, the block skeletons) is a template, and the string-concatenating functions that wrote it are gone. What stays in the emitter is the statement text inside a method body (the expressions, the row constructors, the navigation calls): it is computed from the checked spec, so it is logic, not fixed text.
 
 ## 19. What else belongs in the interface generator
 

@@ -1,6 +1,5 @@
 local ROOT = path.absolute(path.join(os.scriptdir(), "..", ".."))
-local screen = import("library.uigen.generator.screen", {rootdir = ROOT})
-local fidelity = import("tokens.fidelity", {rootdir = ROOT}).tokens()
+local generate = import("library.uigen.generator.generate", {rootdir = ROOT})
 
 local checks, failures = 0, 0
 
@@ -16,7 +15,7 @@ local expected_dir = path.join(os.scriptdir(), "expected")
 local out = path.join(os.tmpdir(), "uigen-golden")
 os.tryrm(out)
 os.mkdir(out)
-screen.generate_specs(ROOT, out, "TG", fidelity)
+generate.generate(generate.settings_for(ROOT, path.join(ROOT, "uigen.json"), {output = out}))
 
 local expected = os.files(path.join(expected_dir, "*"))
 local actual = os.files(path.join(out, "*"))

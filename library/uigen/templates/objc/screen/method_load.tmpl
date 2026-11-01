@@ -1,0 +1,18 @@
+- (void)loadContent {
+	__weak {{name}}Controller *weakSelf = self;
+	[self.bridge {{load_name}}:^(NSError *error) {
+		__strong {{name}}Controller *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error != nil) {
+			strongSelf.loadFailed = YES;
+			[strongSelf refreshScreen];
+{{#has_failed_toast}}
+			[[UGTableKit environment] presentToastText:{{failed_toast}} inView:strongSelf.navigationController.view];
+{{/has_failed_toast}}
+			return;
+		}
+		strongSelf.loaded = YES;
+		[strongSelf refreshScreen];
+	}];
+}
