@@ -1,13 +1,17 @@
 import("core.base.json")
 import("schema", {rootdir = path.join(os.scriptdir(), "..")})
+import("runtime", {rootdir = os.scriptdir()})
 
 local ESCAPES = {['"'] = '\\"', ["\\"] = "\\\\", ["\n"] = "\\n", ["\r"] = "\\r", ["\t"] = "\\t"}
-local CONNECTION_UPDATES = {
-    updateConnectionState = {["@type"] = "updateConnectionState", state = {["@type"] = "connectionStateReady"}},
-}
 local PAGE_SAMPLE = {from = 0, offset = 0, limit = 10}
-local PAGED = {updateNewChat = "Chat list", updateSavedMessagesTopic = "Saved Messages topic"}
 local ELEMENT_TYPE = "^vector<(.+)>$"
+
+local function is_empty(tbl)
+    for _ in pairs(tbl) do
+        return false
+    end
+    return true
+end
 
 local function sorted_keys(tbl)
     local keys = {}
@@ -190,7 +194,7 @@ local function plan(name, fn, op, tl, overlay)
     elseif op["x-fake-world"] then
         return {kind = "world", ctor = op["x-fake-world"]}
     elseif op["x-fake-error"] then
-        return {kind = "error", what = op["x-fake-error"].what}
+        return {kind = "error", what = op["x-fake-error"].what, code = op["x-fake-error"].code}
     elseif op["x-fake-reads"] then
         return {kind = "state"}
     elseif op["x-fake-account"] then
@@ -199,7 +203,6 @@ local function plan(name, fn, op, tl, overlay)
         return {kind = "derive", rule = op["x-fake-derive"]}
     elseif op["x-fake-list"] then
         local list = op["x-fake-list"]
-        local item = list.entity or list.inline
         if list.entity and list.sort == "date" then
             return {kind = "nearest"}
         elseif list.entity and tl.classes[result] then
@@ -230,7 +233,7 @@ local function plan(name, fn, op, tl, overlay)
     return {kind = "owned"}
 end
 
-local function describe_list(name, fn, op, tl, overlay, kind)
+local function list_descriptor(name, fn, op, tl, overlay, kind)
     local list = op["x-fake-list"]
     local item = list.entity or list.inline
     local d = {}
@@ -252,15 +255,28 @@ local function describe_list(name, fn, op, tl, overlay, kind)
     elseif d.limit then
         d.paging = "limit"
     end
-    if d.paging == "search" then
-        d.filterField = find_field(fn, op, function(_, f) return f.name == "filter" end)
+    local where = {}
+    if list.where then
+        for field, value in pairs(list.where) do
+            where[field] = value
+        end
     end
-    if list.scope then
-        d.scope = list.scope
+    if list.filter == "pinned" then
+        where.is_pinned = true
+    end
+    local same = {}
+    if list.same then
+        for field, value in pairs(list.same) do
+            same[field] = value
+        end
     end
     local scope_key = list.scope and op[list.scope]["x-fake-key"]
     if list.inline then
-        if not list.scope then
+        if list.scope and scope_key == "supergroup" then
+            d.base = "members"
+            d.chat = list.scope
+            d.chatBase = overlay.chat_ids.supergroup_base
+        elseif not list.scope then
             d.base = "worldObjects"
             d.type = item
             local ctor = nil
@@ -269,23 +285,23 @@ local function describe_list(name, fn, op, tl, overlay, kind)
                     ctor = c
                 end
             end
-            d.match = find_field(fn, op, function(ann, f)
+            local match = find_field(fn, op, function(ann, f)
                 local literal = ann["x-fake-literal"]
                 return type(literal) == "table" and literal["@type"] ~= nil and field_named(ctor, f.name) ~= nil
             end)
-        elseif scope_key == "supergroup" then
-            d.base = "supergroupMembers"
-            d.type = item
+            if match then
+                same[match .. ".@type"] = match .. ".@type"
+            end
         else
             d.base = "none"
         end
     elseif item == "message" then
         if not list.scope then
-            d.base = "allMessages"
-        elseif scope_key == "chat" then
-            d.base = "chatMessages"
+            d.base = "worldObjects"
+            d.type = "message"
         else
-            d.base = "savedTopicMessages"
+            d.base = "messages"
+            d.chat = list.account and overlay.account.key or list.scope
         end
     elseif item == "chat" then
         d.base = "chatsInList"
@@ -294,15 +310,24 @@ local function describe_list(name, fn, op, tl, overlay, kind)
         d.base = "entities"
         d.type = item
     end
-    if list.where then
-        d.where = list.where
+    if scope_key == "chat" then
+        d.requires = {entity = "chat", keys = {[overlay.entities.chat.key[1]] = list.scope}, missing = overlay.entities.chat.display .. " not found"}
     end
-    if list.filter == "pinned" then
-        d.pinned = true
+    d.emptyQueryMatches = not (d.base == "worldObjects" and d.type == "message")
+    local filter_field = find_field(fn, op, function(_, f) return f.name == "filter" end)
+    if d.paging == "search" and filter_field then
+        d.pinnedFilter = {path = filter_field .. ".@type", value = overlay.filters.pinned, where = {is_pinned = true}}
     end
-    if list.sort == "id-desc" or list.sort == "id-asc" or list.sort == "current-first" then
-        d.sort = list.sort
+    if not is_empty(where) then
+        d.where = where
     end
+    if not is_empty(same) then
+        d.same = same
+    end
+    if list.sort and overlay.sorts[list.sort] then
+        d.sort = overlay.sorts[list.sort]
+    end
+    d.text = overlay.text_of
     if kind == "nearest" or kind == "first" then
         d.notFound = overlay.entities[item].display
         if kind == "first" then
@@ -333,11 +358,89 @@ local function describe_list(name, fn, op, tl, overlay, kind)
             constants[f.name] = list.fields[f.name]
         end
     end
-    for _ in pairs(constants) do
+    if not is_empty(constants) then
         d.constants = constants
-        break
     end
     return d
+end
+
+local function entity_spec(name, fn, op, overlay, entity)
+    local via = op["x-fake-via"]
+    if via then
+        local rule = overlay.via[via]
+        return {entity = rule.entity, where = rule.where, same = rule.same}
+    end
+    local field, key = nil, nil
+    for _, f in ipairs(fn.fields) do
+        local value = op[f.name]["x-fake-key"]
+        if value and (value == entity or value:find(entity .. ".", 1, true) == 1) then
+            field, key = f.name, value
+            break
+        end
+    end
+    require_value(field, "key field of " .. name)
+    if key:find(".", 1, true) then
+        return {entity = entity, same = {[key:match("%.([%w_]+)$")] = field}}
+    end
+    local key_fields = overlay.entities[entity].key
+    local keys = {}
+    if entity == "message" then
+        local within = require_value(op[field]["x-fake-within"], "chat of " .. name)
+        keys[key_fields[1]] = within
+        keys[key_fields[2]] = field
+    else
+        keys[key_fields[1]] = field
+    end
+    return {entity = entity, keys = keys}
+end
+
+local function account_spec(overlay)
+    local account = overlay.account
+    return {entity = account.entity, keys = {[overlay.entities[account.entity].key[1]] = account.key}}
+end
+
+local function owned_spec(fn, op, overlay)
+    if fn.result == "ChatMember" then
+        local chat = find_field(fn, op, function(ann) return ann["x-fake-key"] == "chat" end)
+        local match = overlay.members.match
+        return {members = chat, same = {[match] = match}}
+    end
+    local key = find_field(fn, op, function(ann) return ann["x-fake-key"] ~= nil end)
+    return {table = lower_first(fn.result), key = key}
+end
+
+local function derive_rule(name, overlay)
+    local rule = overlay.derives[name]
+    if not rule then
+        raise("demo answers: no derive rule for " .. name)
+    end
+    local out = {name = name}
+    for field, value in pairs(rule) do
+        out[field] = value
+    end
+    if rule.link then
+        out.links = overlay.links
+    end
+    if rule.account then
+        out.entity = overlay.account.entity
+        out.keys = account_spec(overlay).keys
+    end
+    return out
+end
+
+local function announce_rule(name, overlay)
+    local rule = overlay.announce[name]
+    if not rule then
+        raise("demo answers: no announce rule for " .. name)
+    end
+    local out = {}
+    for field, value in pairs(rule) do
+        out[field] = value
+    end
+    if rule.groups then
+        out.groups = overlay.chat_groups
+    end
+    return out
 end
 
 local function request_value(name, fn, op, ctx)
@@ -425,19 +528,24 @@ local function responder_clause(name, op, fn, tl, overlay, p)
         add(string.format("session.authorizationState = %s;", objc_string(sets.authorization)))
     end
     for _, update in ipairs(op["x-fake-after"] or {}) do
-        if PAGED[update] then
-            add(string.format("NSArray<NSDictionary *> *page = [session.index loadPageOf:%s request:request announced:session.announced];", objc_string(update)))
-            add(string.format("if (!page) return TGDemoTD_error(404, %s);", objc_string(PAGED[update] .. " not found")))
-            add("for (NSDictionary *update in page) [session enqueueAfterAnswer:update];")
-        elseif update == "updateAuthorizationState" then
+        if update == "updateAuthorizationState" then
             if not sets then
                 raise("demo answers: " .. name .. " enqueues an authorization update without a state")
             end
             add(string.format("[session enqueueAfterAnswer:%s];", objc_value({["@type"] = update, authorization_state = {["@type"] = sets.authorization}})))
-        elseif CONNECTION_UPDATES[update] then
-            add(string.format("[session enqueueAfterAnswer:%s];", objc_value(CONNECTION_UPDATES[update])))
         else
-            add(string.format("for (NSDictionary *update in [session.index updatesAfter:%s request:request]) [session enqueueAfterAnswer:update];", objc_string(update)))
+            local rule = announce_rule(update, overlay)
+            if rule.literal then
+                add(string.format("[session enqueueAfterAnswer:%s];", objc_value(rule.literal)))
+            elseif rule.missing then
+                add("{")
+                add(string.format("    NSArray<NSDictionary *> *page = TGDemoAnnounce(session.index, %s, request, session.announced);", objc_value(rule)))
+                add(string.format("    if (!page) return TGDemoTD_error(404, %s);", objc_string(rule.missing)))
+                add("    for (NSDictionary *update in page) [session enqueueAfterAnswer:update];")
+                add("}")
+            else
+                add(string.format("for (NSDictionary *update in TGDemoAnnounce(session.index, %s, request, session.announced)) [session enqueueAfterAnswer:update];", objc_value(rule)))
+            end
         end
     end
     local kind = p.kind
@@ -449,51 +557,30 @@ local function responder_clause(name, op, fn, tl, overlay, p)
     elseif kind == "literal" then
         expression = objc_value(p.literal)
     elseif kind == "world" then
-        expression = string.format("[session.index answerSingleton:%s what:%s]", objc_string(p.ctor), objc_string(humanise(p.ctor)))
+        expression = string.format("TGDemoFound([session.index objectsOfType:%s].firstObject, %s)", objc_string(p.ctor), objc_string(humanise(p.ctor)))
     elseif kind == "error" then
-        expression = string.format("TGDemoTD_error(404, %s)", objc_string(p.what .. " not found"))
+        expression = string.format("TGDemoTD_error(%d, %s)", p.code, objc_string(p.what .. " not found"))
     elseif kind == "state" then
-        expression = "@{@\"@type\": session.authorizationState}"
+        expression = '@{@"@type": session.authorizationState}'
     elseif kind == "account" then
-        expression = string.format("[session.index answerEntity:[session.index entityOfType:@\"user\" key:[session.index accountID]] what:@\"User\"]")
+        expression = string.format("TGDemoFound(TGDemoEntity(session.index, %s, request), %s)", objc_value(account_spec(overlay)), objc_string(overlay.entities[overlay.account.entity].display))
     elseif kind == "derive" then
-        expression = string.format("[session.index answerForDerivation:%s request:request]", objc_string(p.rule))
+        expression = string.format("TGDemoDerive(session.index, %s, request)", objc_value(derive_rule(p.rule, overlay)))
     elseif kind == "list" or kind == "first" or kind == "nearest" then
-        expression = string.format("[session.index answerForList:%s request:request]", objc_value(describe_list(name, fn, op, tl, overlay, kind)))
+        expression = string.format("TGDemoAnswerList(session.index, %s, request)", objc_value(list_descriptor(name, fn, op, tl, overlay, kind)))
     elseif kind == "table" then
-        expression = string.format("[session.index answerTable:%s key:request[%s] what:%s]", objc_string(p.table), objc_string(p.field), objc_string(overlay.tables[p.table].display))
-    elseif kind == "owned" then
-        local key_field = find_field(fn, op, function(ann) return ann["x-fake-key"] ~= nil and ann["x-fake-key"] ~= "messageSender" end)
-        local member_field = find_field(fn, op, function(ann) return ann["x-fake-key"] == "messageSender" end)
-        expression = string.format("[session.index answerOwned:%s key:request[%s] member:%s what:%s]", objc_string(lower_first(fn.result)), objc_string(key_field), member_field and string.format("request[%s]", objc_string(member_field)) or "nil", objc_string(humanise(fn.result)))
-    elseif kind == "entity" then
-        local entity = entity_of_result(tl, overlay, fn.result)
-        if op["x-fake-via"] == "private-chat" then
-            local user_field = find_field(fn, op, function(ann) return ann["x-fake-key"] == "user" end)
-            expression = string.format("[session.index answerEntity:[session.index privateChatWithUserID:request[%s]] what:@\"Chat\"]", objc_string(user_field))
+        local table_def = overlay.tables[p.table]
+        if table_def.singleton then
+            expression = string.format("TGDemoFound([session.index objectsOfType:%s].firstObject, %s)", objc_string(p.table), objc_string(table_def.display))
         else
-            local field, key = nil, nil
-            for _, f in ipairs(fn.fields) do
-                local value = op[f.name]["x-fake-key"]
-                if value and (value == entity or value:find(entity .. ".", 1, true) == 1) then
-                    field, key = f.name, value
-                    break
-                end
-            end
-            local found
-            if key:find(".", 1, true) then
-                found = string.format("[session.index entityOfType:%s field:%s value:request[%s]]", objc_string(entity), objc_string(key:match("%.([%w_]+)$")), objc_string(field))
-            elseif entity == "message" then
-                local within = op[field]["x-fake-within"]
-                if not within then
-                    raise("demo answers: " .. name .. " reads a message without a chat")
-                end
-                found = string.format("[session.index messageWithID:request[%s] inChat:request[%s]]", objc_string(field), objc_string(within))
-            else
-                found = string.format("[session.index entityOfType:%s key:request[%s]]", objc_string(entity), objc_string(field))
-            end
-            expression = string.format("[session.index answerEntity:%s what:%s]", found, objc_string(overlay.entities[entity].display))
+            local key_path = p.field .. (table_def.key and ("." .. table_def.key) or "")
+            expression = string.format("TGDemoTable(session.index, %s, TGDemoPath(request, %s), %s, %s)", objc_string(p.table), objc_string(key_path), objc_string(table_def.display), table_def.unmocked and "YES" or "NO")
         end
+    elseif kind == "owned" then
+        expression = string.format("TGDemoFound(TGDemoOwned(session.index, %s, request), %s)", objc_value(owned_spec(fn, op, overlay)), objc_string(humanise(fn.result)))
+    elseif kind == "entity" then
+        local entity = op["x-fake-via"] and overlay.via[op["x-fake-via"]].entity or entity_of_result(tl, overlay, fn.result)
+        expression = string.format("TGDemoFound(TGDemoEntity(session.index, %s, request), %s)", objc_value(entity_spec(name, fn, op, overlay, entity)), objc_string(overlay.entities[entity].display))
     else
         raise("demo answers: no answer kind for " .. name)
     end
@@ -505,7 +592,36 @@ local function responder_clause(name, op, fn, tl, overlay, p)
     return string.format("    if ([type isEqualToString:%s]) {\n%s\n    }\n", objc_string(name), table.concat(body, "\n"))
 end
 
-local function responder_source(projectdir, tl, overlay)
+local function catalog_source(overlay)
+    local keys = {}
+    for entity, def in pairs(overlay.entities) do
+        keys[entity] = def.key
+    end
+    return table.concat({
+        "NSDictionary<NSString *, NSArray<NSString *> *> *TGDemoEntityKeys(void) {",
+        "    return " .. objc_value(keys) .. ";",
+        "}",
+        "",
+        "NSDictionary *TGDemoStoreRules(void) {",
+        "    return " .. objc_value(overlay.stores) .. ";",
+        "}",
+        "",
+        "NSArray<NSString *> *TGDemoWorldFileNames(void) {",
+        "    return " .. objc_value(overlay.files) .. ";",
+        "}",
+        "",
+        "NSArray<NSString *> *TGDemoDigitFields(void) {",
+        "    return " .. objc_value(overlay.digits) .. ";",
+        "}",
+        "",
+        "NSString *TGDemoMembersFileName(id chatID) {",
+        "    return [NSString stringWithFormat:@\"%@%lld\", " .. objc_string(overlay.members.file) .. ", llabs([chatID longLongValue])];",
+        "}",
+        "",
+    }, "\n")
+end
+
+local function responder_source(tl, overlay)
     local names = {}
     for name in pairs(overlay.operations) do
         names[#names + 1] = name
@@ -518,6 +634,7 @@ local function responder_source(projectdir, tl, overlay)
     local out = {
         '#import "tg_demo_session.h"',
         '#import "tg_demo_index.h"',
+        '#import "tg_demo_query.h"',
         '#import "tg_demo_typed.h"',
         "",
         "NSDictionary *TGDemoRespond(TGDemoSession *session, NSString *type, NSDictionary *request) {",
@@ -541,27 +658,12 @@ local function responder_source(projectdir, tl, overlay)
     for _, f in ipairs(tl.functions) do
         all[#all + 1] = objc_string(f.name)
     end
-    local entities = {}
-    for entity in pairs(overlay.entities) do
-        if entity ~= "message" then
-            entities[#entities + 1] = entity
-        end
-    end
-    table.sort(entities)
-    local entity_objc = {}
-    for _, entity in ipairs(entities) do
-        entity_objc[#entity_objc + 1] = objc_string(entity)
-    end
     out[#out + 1] = "NSArray<NSString *> *TGDemoMockedFunctionNames(void) {"
     out[#out + 1] = "    return @[" .. table.concat(mocked, ", ") .. "];"
     out[#out + 1] = "}"
     out[#out + 1] = ""
     out[#out + 1] = "NSArray<NSString *> *TGDemoFunctionNames(void) {"
     out[#out + 1] = "    return @[" .. table.concat(all, ", ") .. "];"
-    out[#out + 1] = "}"
-    out[#out + 1] = ""
-    out[#out + 1] = "NSArray<NSString *> *TGDemoEntityTypeNames(void) {"
-    out[#out + 1] = "    return @[" .. table.concat(entity_objc, ", ") .. "];"
     out[#out + 1] = "}"
     out[#out + 1] = ""
     out[#out + 1] = "NSString *TGDemoInitialAuthorizationStateName(void) {"
@@ -610,10 +712,12 @@ end
 function outputs(projectdir)
     local tl = schema.parse(io.readfile(path.join(projectdir, "tdlib", "td_api.tl")))
     local overlay = json.decode(io.readfile(path.join(projectdir, "tdlib", "fake.json")))
-    local responder, plans = responder_source(projectdir, tl, overlay)
+    local responder, plans = responder_source(tl, overlay)
     local world = load_world(projectdir)
     return {
         ["tg_demo_responder.m"] = responder,
         ["tg_demo_contract_cases.m"] = contract_source(projectdir, tl, overlay, plans, world),
+        ["tg_demo_query.h"] = runtime.header(),
+        ["tg_demo_query.m"] = runtime.source() .. catalog_source(overlay),
     }
 end

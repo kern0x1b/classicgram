@@ -41,10 +41,54 @@
     "authorization": {"class": "AuthorizationState", "initial": "authorizationStateWaitTdlibParameters"}
   },
   "tables": {
-    "option": {"answer": "OptionValue", "display": "Option"},
-    "scopeNotificationSettings": {"answer": "ScopeNotificationSettings", "display": "Notification settings"},
-    "privacySetting": {"answer": "UserPrivacySettingRules", "display": "Privacy setting"},
-    "chatFolder": {"answer": "ChatFolder", "display": "Chat folder"}
+    "option": {"answer": "OptionValue", "display": "Option", "unmocked": true},
+    "scopeNotificationSettings": {"answer": "ScopeNotificationSettings", "display": "Notification settings", "key": "@type"},
+    "privacySetting": {"answer": "UserPrivacySettingRules", "display": "Privacy setting", "key": "@type"},
+    "chatFolder": {"answer": "ChatFolder", "display": "Chat folder", "singleton": true}
+  },
+  "files": ["users", "chats", "messages", "groups", "folders", "reactions", "typing", "saved_topics", "options", "settings", "profile", "account", "stickers"],
+  "members": {"file": "group_", "match": "member_id.user_id"},
+  "digits": ["phone_number"],
+  "filters": {"pinned": "searchMessagesFilterPinned"},
+  "sorts": {"id-asc": [["id", false]], "id-desc": [["id", true]], "current-first": [["is_current", true], ["id", false]]},
+  "text_of": {"messageText": "text.text", "messagePoll": "poll.question.text", "default": "caption.text"},
+  "via": {"private-chat": {"entity": "chat", "where": {"type.@type": "chatTypePrivate"}, "same": {"type.user_id": "user_id"}}},
+  "account": {"entity": "user", "key": {"table": "option", "key": "my_id", "path": "value"}},
+  "chat_ids": {"supergroup_base": -1000000000000},
+  "chat_groups": {
+    "chatTypeBasicGroup": {"id": "basic_group_id", "type": "basicGroup", "update": {"@type": "updateBasicGroup", "basic_group": "$group"}},
+    "chatTypeSupergroup": {"id": "supergroup_id", "type": "supergroup", "update": {"@type": "updateSupergroup", "supergroup": "$group"}}
+  },
+  "links": {
+    "internalLinkTypePublicChat": {"http": "https://t.me/{chat_username}", "tg": "tg://resolve?domain={chat_username}"},
+    "internalLinkTypeProxy": {"by": "proxy.type", "http": "https://t.me/{path}?{query}", "tg": "tg://{path}?{query}", "kinds": {
+      "proxyTypeMtproto": {"path": "proxy", "query": "server={proxy.server}&port={proxy.port}&secret={proxy.type.secret}"},
+      "proxyTypeSocks5": {"path": "socks", "query": "server={proxy.server}&port={proxy.port}&user={proxy.type.username}&pass={proxy.type.password}"}
+    }}
+  },
+  "derives": {
+    "internal-link": {"link": true, "template": {"@type": "httpUrl", "url": "{link}"}},
+    "user-link": {"entity": "user", "account": true, "template": {"@type": "userLink", "url": "https://t.me/{usernames.active_usernames.0}", "expires_in": 0}, "missing": "User link not found"},
+    "active-stories": {"template": {"@type": "chatActiveStories", "chat_id": "$chat_id", "list": {"@type": "storyListMain"}, "order": 0, "can_be_archived": false, "max_read_story_id": 0, "stories": []}},
+    "administrators": {"members": {"chat": "chat_id", "where": {"status.@type": "chatMemberStatusCreator"}, "item": {"@type": "chatAdministrator", "user_id": "$member_id.user_id", "custom_title": "", "is_owner": true, "can_be_edited": false}}, "template": {"@type": "chatAdministrators", "administrators": "$items"}}
+  },
+  "stores": {
+    "updateOption": {"table": "option", "key": "name", "value": "value"},
+    "updateScopeNotificationSettings": {"table": "scopeNotificationSettings", "key": "scope.@type", "value": "notification_settings"},
+    "updateUserPrivacySettingRules": {"table": "privacySetting", "key": "setting.@type", "value": "rules"},
+    "updateUserFullInfo": {"table": "userFullInfo", "key": "user_id", "value": "user_full_info"},
+    "updateBasicGroupFullInfo": {"table": "basicGroupFullInfo", "key": "basic_group_id", "value": "basic_group_full_info"},
+    "updateSupergroupFullInfo": {"table": "supergroupFullInfo", "key": "supergroup_id", "value": "supergroup_full_info"},
+    "file": {"place": true},
+    "message": {"group": "chat_id", "order": "id", "last": {"entity": "chat", "field": "last_message"}}
+  },
+  "announce": {
+    "updateOption": {"type": "updateOption"},
+    "updateChatFolders": {"type": "updateChatFolders"},
+    "updateChatAction": {"type": "updateChatAction", "filter": "chat_id"},
+    "updateNewChat": {"type": "updateNewChat", "set": {"base": "chatsInList", "chatList": "chat_list"}, "limit": "limit", "cursor": "chat_list", "groups": true, "item": {"@type": "updateNewChat", "chat": "$item"}, "each": {"field": "positions", "item": {"@type": "updateChatPosition", "chat_id": "$item.id", "position": "$each"}}, "missing": "Chat list not found"},
+    "updateSavedMessagesTopic": {"type": "updateSavedMessagesTopic", "set": {"base": "worldObjects", "type": "savedMessagesTopic"}, "limit": "limit", "item": {"@type": "updateSavedMessagesTopic", "topic": "$item"}, "count": {"@type": "updateSavedMessagesTopicCount", "topic_count": "$total"}, "missing": "Saved Messages topic not found"},
+    "updateConnectionState": {"literal": {"@type": "updateConnectionState", "state": {"@type": "connectionStateReady"}}}
   },
   "operations": {
     "addChatToList": {"x-fake-effect": "write", "chat_id": {"x-fake-key": "chat"}, "chat_list": {"x-fake-literal": {"@type": "chatListMain"}}},
@@ -96,7 +140,7 @@
     "getRecentInlineBots": {"x-fake-effect": "read", "x-fake-literal": {"@type": "users", "total_count": 0, "user_ids": []}},
     "getRecentStickers": {"x-fake-effect": "read", "x-fake-literal": {"@type": "stickers", "stickers": []}, "is_attached": {"x-fake-literal": false}},
     "getSavedAnimations": {"x-fake-effect": "read", "x-fake-literal": {"@type": "animations", "animations": []}},
-    "getSavedMessagesTopicHistory": {"x-fake-effect": "read", "x-fake-list": {"entity": "message", "sort": "id-desc", "scope": "saved_messages_topic_id"}, "saved_messages_topic_id": {"x-fake-key": "savedMessagesTopic"}, "from_message_id": {"x-fake-page": "from"}, "offset": {"x-fake-page": "offset"}, "limit": {"x-fake-page": "limit"}},
+    "getSavedMessagesTopicHistory": {"x-fake-effect": "read", "x-fake-list": {"entity": "message", "sort": "id-desc", "account": true, "same": {"topic_id.saved_messages_topic_id": "saved_messages_topic_id"}}, "saved_messages_topic_id": {"x-fake-key": "savedMessagesTopic"}, "from_message_id": {"x-fake-page": "from"}, "offset": {"x-fake-page": "offset"}, "limit": {"x-fake-page": "limit"}},
     "getScopeNotificationSettings": {"x-fake-effect": "read", "scope": {"x-fake-table": "scopeNotificationSettings"}},
     "getStorageStatistics": {"x-fake-effect": "read", "x-fake-world": "storageStatistics", "chat_limit": {"x-fake-literal": 10}},
     "getSupergroup": {"x-fake-effect": "read", "supergroup_id": {"x-fake-key": "supergroup"}},
