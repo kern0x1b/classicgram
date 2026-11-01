@@ -6,7 +6,7 @@ local SCHEMA = "tdlib/td_api.tl"
 local PIN = "tdlib/PIN"
 local ALLOWLIST = "tools/coverage/allowlist.txt"
 local REPORT = "build/coverage/COVERAGE.md"
-local SOURCES = {"src/**.m", "src/**.mm", "src/**.h", "services/**.lua", "services/**.json"}
+local SOURCES = {"src/**.m", "src/**.mm", "src/**.h", "services/**.lua"}
 
 local AREAS = {
     {"stories", {"story", "stories"}},

@@ -1,5 +1,6 @@
-#import "TGBusinessLocationBridgeBase.h"
+#import <Foundation/Foundation.h>
+#import "TGBusinessLocationBridge.h"
 
-@interface TGBusinessLocationScreenBridge : TGBusinessLocationBridgeBase
+@interface TGBusinessLocationScreenBridge : NSObject <TGBusinessLocationBridge>
 
 @end
