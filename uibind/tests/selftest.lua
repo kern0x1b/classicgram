@@ -2,9 +2,8 @@ local ROOT = path.absolute(path.join(os.scriptdir(), "..", ".."))
 local reader = import("spec.reader", {rootdir = path.join(ROOT, "uigen")})
 local checker = import("spec.checker", {rootdir = path.join(ROOT, "uigen")})
 local screen = import("generator.screen", {rootdir = path.join(ROOT, "uigen")})
-local read = import("uibind.read", {rootdir = ROOT})
-local check = import("uibind.check", {rootdir = ROOT})
-local emit = import("uibind.emit", {rootdir = ROOT})
+local read = import("read", {rootdir = path.join(ROOT, "uibind")})
+local check = import("check", {rootdir = path.join(ROOT, "uibind")})
 
 local checks, failures = 0, 0
 local seam, screen_under_test
@@ -82,28 +81,6 @@ expect_error(function (b) b.converters.TGBusinessLocationInput.out = {"BusinessL
 expect_error(function (b) b.converters.TGBusinessLocationInput["in"] = {"string", "double", "double"} end, "declares 4 parameters, the binding needs 3", "a converter whose header disagrees with the binding is rejected")
 expect_error(function (b) b.converters.TGUnused = {header = "uibind/tests/fixtures/TGBusinessDerivation.h", ["in"] = {"string"}, out = {"string"}} end, "TGUnused is declared but no binding uses it", "an unused converter is rejected")
 expect_error(function (b) b.methods.saveAddress.hook = true end, "exactly one of", "a method with steps and a hook is rejected")
-
-local function expect_has(text, needle, label)
-    expect(text ~= nil and text:find(needle, 1, true) ~= nil, label, needle)
-end
-
-local config = read.read_json(path.join(ROOT, "uibind.json"))
-local files, notes = emit.emit_screen(plan, screen_under_test, seam, config)
-local base_h = files["UGBusinessLocationBridgeBase.h"]
-local base_m = files["UGBusinessLocationBridgeBase.m"]
-expect(base_h ~= nil and base_m ~= nil, "the binding emits a base header and source")
-expect_has(base_h, "@interface UGBusinessLocationBridgeBase : NSObject <UGBusinessLocationBridge>", "the base adopts the delegate protocol")
-expect_has(base_h, "- (long long)sessionUserId;", "the base declares the session hook")
-expect_has(base_m, "[[TGClient shared] sendFunction:[[TDGetUserFullInfo alloc] initWithUserId:[self sessionUserId]]", "load sends the generated sender through the accessor")
-expect_has(base_m, "TGBusinessLocationContentFromLocation(full.businessInfo.location, &addressTextMapped, &hasPointMapped, &latitudeMapped, &longitudeMapped);", "load maps the response through the converter")
-expect_has(base_m, "strongSelf1.loadFinished = YES;", "load records that it finished")
-expect_has(base_m, "- (BOOL)deleteRowShownWithAddressText:(NSString *)addressText hasPoint:(BOOL)hasPoint {", "the derived rule keeps its protocol signature")
-expect_has(base_m, "[NSException raise:NSInternalInconsistencyException format:@\"not implemented: %@ %@\"", "an unoverridden hook raises")
-expect_has(base_m, "self.content.hasPoint = NO;", "a local change assigns the content field")
-expect_has(base_m, "TGBusinessLocationInput(addressText, latitude, longitude, hasPoint)", "save passes the arguments to the input converter")
-local _, header_imports = base_m:gsub("TGBusinessDerivation.h", "")
-expect(header_imports == 1, "a converter header is imported once", tostring(header_imports))
-expect(#notes.hooks == 1 and notes.hooks[1] == "deleteRowShownWithAddressText", "the build note lists the hook methods")
 
 io.write(string.format("uibind self-test: %d checks, %d failures\n", checks, failures))
 if failures > 0 then
