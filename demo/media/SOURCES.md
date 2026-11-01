@@ -68,17 +68,17 @@ Statements used:
   Bequest of Edward C. Moore, 1891.
 - License as shown: Collection API record, `isPublicDomain: true`. Object page not readable at fetch time (see notes).
 
-### avatar_1000007.jpg (10869 bytes)
-- Subject: the Horsehead Nebula, space photograph.
-- Source: NASA image library. Item: https://images.nasa.gov/details/PIA04215
-- Title and author as listed: "Horsehead Nebula"; center JPL; no photographer listed. Date listed: 1999-12-01.
-- License as shown: NASA media usage statement (above). No copyright mark on the item.
+### avatar_sunflower.jpg (14304 bytes)
+- Subject: one sunflower head with its bracts, close-up.
+- Source: Wikimedia Commons. Page: https://commons.wikimedia.org/wiki/File:Sunflower_head_2015_G1.jpg
+- Title and author as listed: "File:Sunflower head 2015 G1.jpg"; George Chernilevsky. Date listed: 2015-07-27.
+- License as shown: Public domain. The Commons licence field reads "Public domain".
 
-### avatar_1000008.jpg (6564 bytes)
-- Subject: Saturn with its rings, space photograph.
-- Source: NASA image library. Item: https://images.nasa.gov/details/PIA06423
-- Title and author as listed: "Bold Saturn"; center JPL; no photographer listed. Date listed: 2004-08-19.
-- License as shown: NASA media usage statement (above). No copyright mark on the item.
+### avatar_owl_snowy.jpg (13999 bytes)
+- Subject: a snowy owl on a wooden post in front of a wooden fence, head and body.
+- Source: Wikimedia Commons. Page: https://commons.wikimedia.org/wiki/File:Snowy.owl.overall.arp.750pix.jpg
+- Title and author as listed: "File:Snowy.owl.overall.arp.750pix.jpg"; no artist field; uploaded by Achim Raschka. Date listed: 2005-04-24.
+- License as shown: Public domain. The Commons licence field reads "Public domain".
 
 ### avatar_1000009.jpg (7916 bytes)
 - Subject: cowrie-shell bowl with silver mounts, object.
@@ -108,18 +108,19 @@ Statements used:
 
 ## Group avatars (160 × 160)
 
-### group_2000001.jpg (10937 bytes)
-- Subject: Lake George, New York, landscape painting.
-- Source: The Met, Open Access. Object: https://www.metmuseum.org/art/collection/search/11315
-- Title and author as listed: "Lake George, New York"; John Frederick Kensett. Date listed: 1872. Credit: Gift of Thomas
-  Kensett, 1874.
-- License as shown: Collection API record, `isPublicDomain: true`. Object page not readable at fetch time (see notes).
+### group_owl_spotted.jpg (11200 bytes)
+- Subject: a northern spotted owl on a branch, head and upper body.
+- Source: Wikimedia Commons. Page: https://commons.wikimedia.org/wiki/File:Northern_Spotted_Owl.USFWS.jpg
+- Title and author as listed: "File:Northern Spotted Owl.USFWS.jpg"; Hollingsworth, John and Karen; photo by USFS Region 5
+  (Pacific Southwest); credit US Fish and Wildlife Service. Date listed: 2013-10-29.
+- License as shown: Public domain. The Commons licence field reads "Public domain".
 
-### group_2000002.jpg (7688 bytes)
-- Subject: mountain range, landscape painting.
-- Source: The Met, Open Access. Object: https://www.metmuseum.org/art/collection/search/11007
-- Title and author as listed: "Mountain Range"; James M. Hart. Date listed: 1850–55. Credit: Rogers Fund, 1973.
-- License as shown: Collection API record, `isPublicDomain: true`. Object page not readable at fetch time (see notes).
+### group_butterfly_jezebel.jpg (11945 bytes)
+- Subject: a common jezebel butterfly (Delias eucharis) on a yellow flower.
+- Source: Wikimedia Commons. Page: https://commons.wikimedia.org/wiki/File:Common_Jezebel_Delias_eucharis_by_kadavoor_3.jpg
+- Title and author as listed: "File:Common Jezebel Delias eucharis by kadavoor 3.jpg"; Jeevan Jose, Kerala, India; uploaded
+  by Jkadavoor. Date listed: 2014-04-13.
+- License as shown: Creative Commons Zero, Public Domain Dedication (CC0 1.0).
 
 ### group_2000003.jpg (16836 bytes)
 - Subject: the Ant Nebula, space photograph.
@@ -127,31 +128,32 @@ Statements used:
 - Title and author as listed: "Ant Nebula"; center JPL; no photographer listed. Date listed: 1999-12-10.
 - License as shown: NASA media usage statement (above). No copyright mark on the item.
 
-### group_2000004.jpg (6757 bytes)
-- Subject: the sea, landscape painting.
-- Source: The Met, Open Access. Object: https://www.metmuseum.org/art/collection/search/11321
-- Title and author as listed: "The Sea"; John Frederick Kensett. Date listed: 1872. Credit: Gift of Thomas Kensett, 1874.
-- License as shown: Collection API record, `isPublicDomain: true`. Object page not readable at fetch time (see notes).
+### group_tulip_semper_augustus.jpg (11061 bytes)
+- Subject: the Semper Augustus tulip, a 17th-century painting; the flower and the top of its stem, cropped from the sheet.
+  The signature is outside the frame.
+- Source: Wikimedia Commons. Page: https://commons.wikimedia.org/wiki/File:Semper_Augustus_Tulip_17th_century.jpg
+- Title and author as listed: "File:Semper Augustus Tulip 17th century.jpg"; "Unknown artist" in the Commons record; credit
+  Norton Simon Museum. Date listed: 2005-12-06 (upload); the file record dates the work before 1640.
+- License as shown: Public domain. The Commons licence field reads "Public domain".
 
-### group_1000001700001.jpg (12881 bytes)
-- Subject: mountain torrent, watercolour.
-- Source: The Met, Open Access. Object: https://www.metmuseum.org/art/collection/search/12139
-- Title and author as listed: "Mountain Torrent"; John Singer Sargent. Date listed: ca. 1910. Credit: Gift of Mrs. Francis
-  Ormond, 1950.
-- License as shown: Collection API record, `isPublicDomain: true`. Object page not readable at fetch time (see notes).
+### group_galaxy_blackeye.jpg (7861 bytes)
+- Subject: the Black Eye Galaxy (M64), space photograph; a square crop across the full width, around the galaxy's centre.
+- Source: Wikimedia Commons. Page: https://commons.wikimedia.org/wiki/File:Blackeyegalaxy.jpg
+- Title and author as listed: "File:Blackeyegalaxy.jpg"; NASA and The Hubble Heritage Team (AURA/STScI). Date listed: 2005-06-02.
+- License as shown: Public domain. The Commons licence field reads "Public domain".
 
-### group_1000001700002.jpg (6506 bytes)
-- Subject: palm tree, drawing.
-- Source: The Met, Open Access. Object: https://www.metmuseum.org/art/collection/search/14860
-- Title and author as listed: "Palm Tree"; Elihu Vedder. Date listed: not given. Credit: Rogers Fund, 1973.
-- License as shown: Collection API record, `isPublicDomain: true`. Object page not readable at fetch time (see notes).
+### group_galaxy_whirlpool.jpg (8759 bytes)
+- Subject: the Whirlpool Galaxy (M51), space photograph; the square crop keeps the core and leaves out the companion galaxy
+  at the upper right.
+- Source: Wikimedia Commons. Page: https://commons.wikimedia.org/wiki/File:Messier51_sRGB.jpg
+- Title and author as listed: "File:Messier51 sRGB.jpg"; NASA and European Space Agency. Date listed: 2010-10-09.
+- License as shown: Public domain. The Commons licence field reads "Public domain".
 
-### group_1000001700003.jpg (14339 bytes)
-- Subject: dunes above Lake Ontario, landscape painting.
-- Source: The Met, Open Access. Object: https://www.metmuseum.org/art/collection/search/11515
-- Title and author as listed: "Behind Dunes, Lake Ontario"; Homer Dodge Martin. Date listed: 1883–87. Credit: Gift of George
-  A. Hearn, 1906.
-- License as shown: Collection API record, `isPublicDomain: true`. Object page not readable at fetch time (see notes).
+### group_apple_red.jpg (8398 bytes)
+- Subject: one red apple with its stem on a wooden desk, photograph.
+- Source: Wikimedia Commons. Page: https://commons.wikimedia.org/wiki/File:Apple_on_desk.jpg
+- Title and author as listed: "File:Apple on desk.jpg"; Bapple4747 (own work). Date listed: 2024-07-25.
+- License as shown: Creative Commons Zero, Public Domain Dedication (CC0 1.0).
 
 ## Photographs (480 × 320)
 
@@ -210,7 +212,7 @@ Statements used:
 
 1. Met object pages: at fetch time the Met's site returned HTTP 429 for every object page and for the open-access
    policy page. The Met entries rely on the Collection API field `isPublicDomain: true`. Their page wording is not
-   quoted. Re-check these nine entries against the object pages before the demo is shared outside the project.
+   quoted. Re-check these three entries against the object pages before the demo is shared outside the project.
 2. The owner's rule on people: no file was chosen with a person as its subject. Photo 4 has small, distant figures on
    the path; they are not identifiable.
 3. Dates and author names are copied as the source lists them; some Commons dates are upload or capture dates as
