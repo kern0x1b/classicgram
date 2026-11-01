@@ -1,0 +1,19 @@
+{
+  "links": [
+    {"url": "https://example.com/cafe-guide", "display": "example.com/cafe-guide", "site": "Example Guides", "title": "Cafe guide for the old town", "desc": "Ten places for coffee, with opening hours and which ones take cards."},
+    {"url": "https://example.com/river-route", "display": "example.com/river-route", "site": "Example Maps", "title": "The river bike route", "desc": "Forty kilometres along the river, mostly flat, two ferry crossings."},
+    {"url": "https://example.org/recipes/lentil-soup", "display": "example.org/recipes/lentil-soup", "site": "Example Kitchen", "title": "Lentil soup, the easy way", "desc": "Twenty minutes in one pot. Put the bread in the oven while it simmers."},
+    {"url": "https://example.org/trip-budget", "display": "example.org/trip-budget", "site": "Example Docs", "title": "Trip budget template", "desc": "A layout for splitting costs between friends."}
+  ],
+  "emoji": ["👍", "❤️", "🔥", "👀"],
+  "sticker_emoji": ["😀", "🙂", "😎"],
+  "poll_options": ["Riverside", "City library", "Hill trail"],
+  "mix": {"small": 60, "logistics": 15, "media": 10, "links": 10, "polls": 5},
+  "saved_topics": [
+    {"origin": 1000002, "items": ["Herbal tea shop on Fifth Street. Closed on Mondays.", "photo"]},
+    {"origin": 1000005, "items": ["Receipts for the quarter are in the blue folder.", "Rent schedule for next year."]},
+    {"origin": -2000001, "items": ["photo", "Trail map link is pinned in the group."]},
+    {"origin": -2000004, "items": ["Ride home on Sunday, same spot as last time."]},
+    {"items": ["Ferry times: 07:10, 09:40 and 17:55.", "photo"]}
+  ]
+}
