@@ -1,3 +1,6 @@
+#ifdef TG_DEMO
+#import "TGDemoSupport.h"
+#endif
 #import "TGRootSettingsViewController.h"
 #import "TGNotificationCatalog.h"
 #import "TGClient.h"
@@ -87,6 +90,9 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
+#ifdef TG_DEMO
+	self.tableView.tableFooterView = TGDemoFooterView(self.view.bounds.size.width);
+#endif
 
 	__weak typeof(self) weakSelf = self;
 	self.connectionStateObserverToken = [TGConnectionStateDidChange observeOnMainQueue:^(TGConnectionStateDidChangePayload *payload) {

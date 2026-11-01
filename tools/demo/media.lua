@@ -125,17 +125,56 @@ local function tgs(index)
     return gzip_stored(json)
 end
 
+local function photo(seed)
+    local width, height = 320, 240
+    local first = PALETTE[seed % #PALETTE + 1]
+    local second = PALETTE[(seed + 2) % #PALETTE + 1]
+    local light = mix(first, {1, 1, 1}, 0.4)
+    return png(width, height, function(x, y)
+        local color = mix(first, second, (x / width + y / height) / 2)
+        local dx, dy = x - width * 0.62, y - height * 0.45
+        if dx * dx + dy * dy < 40 * 40 then
+            color = light
+        end
+        if x > 30 and x < 130 and y > 150 and y < 200 then
+            color = second
+        end
+        return channel(color[1]), channel(color[2]), channel(color[3])
+    end)
+end
+
+local function itinerary()
+    return table.concat({
+        "Coast trip, plan v3",
+        "",
+        "Friday    Train to the harbour, check in at the guesthouse, dinner at the noodle bar.",
+        "Saturday  Bike the river route, lunch at the market, museum in the afternoon.",
+        "Sunday    Early ferry, two hours on the cliffs, train home at 18:40.",
+        "",
+        "Budget: 240 per person, split evenly. Bring a warm layer for the ferry.",
+    }, "\n") .. "\n"
+end
+
 local function write_if_changed(file, content)
     if not (os.isfile(file) and io.readfile(file) == content) then
         io.writefile(file, content)
     end
 end
 
+local GROUP_PHOTOS = {"2000001", "2000002", "2000003", "2000004", "1000001700001", "1000001700002", "1000001700003"}
+
 function generate(outdir)
-    for index = 1, 7 do
+    for index = 1, 12 do
         write_if_changed(path.join(outdir, string.format("avatar_%d.png", 1000000 + index)), avatar(index))
+    end
+    for index, group in ipairs(GROUP_PHOTOS) do
+        write_if_changed(path.join(outdir, "group_" .. group .. ".png"), avatar(index + 5))
+    end
+    for index = 1, 8 do
+        write_if_changed(path.join(outdir, string.format("photo_%d.png", index)), photo(index))
     end
     for index = 1, 3 do
         write_if_changed(path.join(outdir, string.format("sticker_%d.tgs", index)), tgs(index))
     end
+    write_if_changed(path.join(outdir, "itinerary.txt"), itinerary())
 end

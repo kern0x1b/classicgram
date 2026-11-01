@@ -14,6 +14,26 @@ static NSDictionary *TGDemoFileAnswer(TGDemoSession *session, NSDictionary *requ
 	return file ? file : TGDemoNotFound(@"File");
 }
 
+static void TGDemoEnqueueAll(TGDemoSession *session, NSArray<NSDictionary *> *updates) {
+	for (NSDictionary *update in updates)
+		[session enqueue:update];
+}
+
+static NSInteger TGDemoNow(void) {
+	return (NSInteger)[[NSDate date] timeIntervalSince1970];
+}
+
+static NSArray<NSDictionary *> *TGDemoPage(NSArray<NSDictionary *> *found, id limit) {
+	NSUInteger count = MIN((NSUInteger)[limit integerValue], found.count);
+	return [found subarrayWithRange:NSMakeRange(0, count)];
+}
+
+static NSDictionary *TGDemoFoundChatMessages(NSArray<NSDictionary *> *found, id limit) {
+	NSArray<NSDictionary *> *page = TGDemoPage(found, limit);
+	NSNumber *next = page.count < found.count ? page.lastObject[@"id"] : @0;
+	return @{@"@type": @"foundChatMessages", @"total_count": @(found.count), @"messages": page, @"next_from_message_id": next};
+}
+
 NSDictionary<NSString *, TGDemoHandler> *TGDemoHandlers(void) {
 	static NSDictionary<NSString *, TGDemoHandler> *handlers;
 	static dispatch_once_t once;
@@ -52,8 +72,7 @@ NSDictionary<NSString *, TGDemoHandler> *TGDemoHandlers(void) {
 				NSArray<NSDictionary *> *updates = [session.store announceChatsInList:request[@"chat_list"] limit:[request[@"limit"] integerValue]];
 				if (updates.count == 0)
 					return TGDemoNotFound(@"Chat list");
-				for (NSDictionary *update in updates)
-					[session enqueue:update];
+				TGDemoEnqueueAll(session, updates);
 				return TGDemoOK();
 			},
 			@"getChats": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
@@ -94,6 +113,7 @@ NSDictionary<NSString *, TGDemoHandler> *TGDemoHandlers(void) {
 			@"openChat": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
 				if (![session.store chatWithID:request[@"chat_id"]])
 					return TGDemoNotFound(@"Chat");
+				TGDemoEnqueueAll(session, [session.store typingUpdatesForChat:request[@"chat_id"]]);
 				return TGDemoOK();
 			},
 			@"closeChat": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
@@ -113,7 +133,7 @@ NSDictionary<NSString *, TGDemoHandler> *TGDemoHandlers(void) {
 					return nil;
 				if (![session.store chatWithID:chatID])
 					return TGDemoNotFound(@"Chat");
-				NSDictionary *sent = [session.store appendTextMessage:input[@"text"][@"text"] toChat:chatID date:(NSInteger)[[NSDate date] timeIntervalSince1970]];
+				NSDictionary *sent = [session.store appendTextMessage:input[@"text"][@"text"] toChat:chatID date:TGDemoNow()];
 				if (!sent)
 					return nil;
 				NSMutableDictionary *pending = [sent mutableCopy];
@@ -122,6 +142,138 @@ NSDictionary<NSString *, TGDemoHandler> *TGDemoHandlers(void) {
 				[session enqueueAfterAnswer:@{@"@type": @"updateMessageSendSucceeded", @"message": sent, @"old_message_id": sent[@"id"]}];
 				[session enqueueAfterAnswer:@{@"@type": @"updateChatLastMessage", @"chat_id": chatID, @"last_message": sent, @"positions": [session.store positionsOfChat:chatID]}];
 				return pending;
+			},
+			@"editMessageText": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				NSDictionary *input = request[@"input_message_content"];
+				if (![input[@"@type"] isEqualToString:@"inputMessageText"] || !input[@"text"][@"text"])
+					return nil;
+				NSArray<NSDictionary *> *updates = [session.store editMessage:request[@"message_id"] inChat:request[@"chat_id"] text:input[@"text"][@"text"] date:TGDemoNow()];
+				if (!updates)
+					return TGDemoError(400, @"Message can't be edited");
+				TGDemoEnqueueAll(session, updates);
+				return [session.store messageWithID:request[@"message_id"] inChat:request[@"chat_id"]];
+			},
+			@"forwardMessages": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				NSNumber *chatID = request[@"chat_id"];
+				if (![session.store chatWithID:chatID] || ![session.store chatWithID:request[@"from_chat_id"]])
+					return TGDemoNotFound(@"Chat");
+				NSArray<NSMutableDictionary *> *copies = [session.store forwardMessages:request[@"message_ids"] fromChat:request[@"from_chat_id"] toChat:chatID date:TGDemoNow()];
+				for (NSDictionary *copy in copies)
+					[session enqueue:@{@"@type": @"updateNewMessage", @"message": copy}];
+				if (copies.count > 0)
+					[session enqueue:@{@"@type": @"updateChatLastMessage", @"chat_id": chatID, @"last_message": copies.lastObject, @"positions": [session.store positionsOfChat:chatID]}];
+				return @{@"@type": @"messages", @"total_count": @(copies.count), @"messages": copies};
+			},
+			@"deleteMessages": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				if (![session.store chatWithID:request[@"chat_id"]])
+					return TGDemoNotFound(@"Chat");
+				TGDemoEnqueueAll(session, [session.store deleteMessages:request[@"message_ids"] inChat:request[@"chat_id"]]);
+				return TGDemoOK();
+			},
+			@"getChatPinnedMessage": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				NSDictionary *message = [session.store pinnedMessageInChat:request[@"chat_id"]];
+				return message ? message : TGDemoNotFound(@"Message");
+			},
+			@"pinChatMessage": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				NSArray<NSDictionary *> *updates = [session.store setPinned:YES message:request[@"message_id"] inChat:request[@"chat_id"]];
+				if (!updates)
+					return TGDemoNotFound(@"Message");
+				TGDemoEnqueueAll(session, updates);
+				return TGDemoOK();
+			},
+			@"unpinChatMessage": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				NSArray<NSDictionary *> *updates = [session.store setPinned:NO message:request[@"message_id"] inChat:request[@"chat_id"]];
+				if (!updates)
+					return TGDemoNotFound(@"Message");
+				TGDemoEnqueueAll(session, updates);
+				return TGDemoOK();
+			},
+			@"unpinAllChatMessages": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				if (![session.store chatWithID:request[@"chat_id"]])
+					return TGDemoNotFound(@"Chat");
+				TGDemoEnqueueAll(session, [session.store unpinAllInChat:request[@"chat_id"]]);
+				return TGDemoOK();
+			},
+			@"searchChatMessages": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				if (![session.store chatWithID:request[@"chat_id"]])
+					return TGDemoNotFound(@"Chat");
+				BOOL pinned = [request[@"filter"][@"@type"] isEqualToString:@"searchMessagesFilterPinned"];
+				NSArray<NSDictionary *> *found = [session.store searchMessagesInChat:request[@"chat_id"] query:request[@"query"] pinnedOnly:pinned fromMessageID:[request[@"from_message_id"] longLongValue]];
+				return TGDemoFoundChatMessages(found, request[@"limit"]);
+			},
+			@"searchMessages": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				NSArray<NSDictionary *> *found = [session.store searchMessagesWithQuery:request[@"query"]];
+				return @{@"@type": @"foundMessages", @"total_count": @(found.count), @"messages": TGDemoPage(found, request[@"limit"]), @"next_offset": @""};
+			},
+			@"getChatMessageByDate": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				if (![session.store chatWithID:request[@"chat_id"]])
+					return TGDemoNotFound(@"Chat");
+				NSDictionary *message = [session.store messageNearDate:[request[@"date"] integerValue] inChat:request[@"chat_id"]];
+				return message ? message : TGDemoNotFound(@"Message");
+			},
+			@"addMessageReaction": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				NSDictionary *type = request[@"reaction_type"];
+				if (!type)
+					return nil;
+				NSArray<NSDictionary *> *updates = [session.store addReaction:type toMessage:request[@"message_id"] inChat:request[@"chat_id"]];
+				if (!updates)
+					return TGDemoNotFound(@"Message");
+				TGDemoEnqueueAll(session, updates);
+				return TGDemoOK();
+			},
+			@"setPollAnswer": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				NSArray<NSDictionary *> *updates = [session.store answerPollWithOptions:request[@"option_ids"] message:request[@"message_id"] inChat:request[@"chat_id"]];
+				if (!updates)
+					return TGDemoError(400, @"Message is not a poll");
+				TGDemoEnqueueAll(session, updates);
+				return TGDemoOK();
+			},
+			@"getChatActiveStories": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				if (![session.store chatWithID:request[@"chat_id"]])
+					return TGDemoNotFound(@"Chat");
+				return [session.store activeStoriesOfChat:request[@"chat_id"]];
+			},
+			@"getMessageAvailableReactions": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				NSDictionary *reactions = session.store.availableReactions;
+				return reactions ? reactions : TGDemoNotFound(@"Reactions");
+			},
+			@"getChatFolder": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				NSDictionary *folder = session.store.chatFolder;
+				return folder ? folder : TGDemoNotFound(@"Chat folder");
+			},
+			@"getBasicGroup": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				NSDictionary *group = [session.store basicGroupWithID:request[@"basic_group_id"]];
+				return group ? group : TGDemoNotFound(@"Basic group");
+			},
+			@"getBasicGroupFullInfo": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				NSDictionary *info = [session.store basicGroupFullInfoWithID:request[@"basic_group_id"]];
+				return info ? info : TGDemoNotFound(@"Basic group");
+			},
+			@"getSupergroup": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				NSDictionary *group = [session.store supergroupWithID:request[@"supergroup_id"]];
+				return group ? group : TGDemoNotFound(@"Supergroup");
+			},
+			@"getSupergroupFullInfo": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				NSDictionary *info = [session.store supergroupFullInfoWithID:request[@"supergroup_id"]];
+				return info ? info : TGDemoNotFound(@"Supergroup");
+			},
+			@"getSupergroupMembers": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				NSArray<NSDictionary *> *members = [session.store membersOfChat:[session.store chatIDOfSupergroup:request[@"supergroup_id"]]];
+				NSUInteger start = MIN((NSUInteger)[request[@"offset"] integerValue], members.count);
+				NSUInteger length = MIN((NSUInteger)[request[@"limit"] integerValue], members.count - start);
+				return @{@"@type": @"chatMembers", @"total_count": @(members.count), @"members": [members subarrayWithRange:NSMakeRange(start, length)]};
+			},
+			@"getChatMember": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				NSDictionary *member = [session.store memberOfChat:request[@"chat_id"] userID:request[@"member_id"][@"user_id"]];
+				return member ? member : TGDemoNotFound(@"Chat member");
+			},
+			@"getChatAdministrators": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				NSMutableArray *administrators = [NSMutableArray array];
+				for (NSDictionary *member in [session.store membersOfChat:request[@"chat_id"]]) {
+					if ([member[@"status"][@"@type"] isEqualToString:@"chatMemberStatusCreator"])
+						[administrators addObject:@{@"@type": @"chatAdministrator", @"user_id": member[@"member_id"][@"user_id"], @"custom_title": @"", @"is_owner": @YES, @"can_be_edited": @NO}];
+				}
+				return @{@"@type": @"chatAdministrators", @"administrators": administrators};
 			},
 			@"getUserFullInfo": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
 				NSDictionary *info = [session.store fullInfoOfUser:request[@"user_id"]];

@@ -1,3 +1,6 @@
+#ifdef TG_DEMO
+#import "TGDemoSupport.h"
+#endif
 #import "TGWebViewController.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
@@ -37,7 +40,11 @@ static BOOL TGWVIsWebScheme(NSString *scheme) {
 		NSURL *url = [NSURL URLWithString:urlString];
 		if (!url)
 			return NO;
+#ifdef TG_DEMO
+		TGDemoRefuseOutwardAction();
+#else
 		[[UIApplication sharedApplication] openURL:url];
+#endif
 		return YES;
 	}
 
@@ -104,7 +111,11 @@ static BOOL TGWVIsWebScheme(NSString *scheme) {
 	if (!url)
 		url = [NSURL URLWithString:self.urlString ?: @""];
 	if (url)
+#ifdef TG_DEMO
+		TGDemoRefuseOutwardAction();
+#else
 		[[UIApplication sharedApplication] openURL:url];
+#endif
 }
 
 - (BOOL)webView:(UIWebView *)webView
@@ -113,7 +124,11 @@ static BOOL TGWVIsWebScheme(NSString *scheme) {
 	if (TGWVIsWebScheme(request.URL.scheme))
 		return YES;
 	if (request.URL && navigationType == UIWebViewNavigationTypeLinkClicked)
+#ifdef TG_DEMO
+		TGDemoRefuseOutwardAction();
+#else
 		[[UIApplication sharedApplication] openURL:request.URL];
+#endif
 	return NO;
 }
 
