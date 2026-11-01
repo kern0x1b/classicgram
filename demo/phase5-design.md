@@ -1,185 +1,170 @@
-# Demo mode of the service generator (phase 5, revised)
+# Demo mode of the TDLib service generator (phase 5)
 
-Status: design only. No go, nothing built, no xmake run. This revision replaces the screen-based design of commits `3a551cb1` and `a384a171`. The owner's direction: the demo is a backend option of the service generator, at the service and protocol level, not a mock derived from screens. The binding layer is a UI-generator matter now; the demo does not depend on it.
-
-Not record-and-replay: no real traffic is read at any stage, and no owner data enters the scenario.
+Status: Stage 0 and Stage 1 are being implemented (commits after this one). Stage 2, deleting the screen-based mock, waits for the coordinator's review of the Stage 1 report. Not record-and-replay: no real traffic is read at any stage, and no owner data enters the scenario.
 
 ## Summary (for the owner)
 
-1. The demo is a backend of the service generator: `backend: real | fake`, next to the other generator options. Telegram-demo uses `fake`; the app's code does not change.
-2. The input is the neutral service interface: operations, types and errors. It is not in the repo yet. For TDLib, the adapter writes it from `tdlib/td_api.tl` in stage 0: 1,022 operations and 2,192 constructors.
-3. Annotations are `x-fake-*` extensions on that interface. TL has no extension syntax, so for TDLib they come from an overlay, `tdlib/fake.json`, checked against the interface.
-4. Entities and relations are declared, not inferred. `message.chat_id` references a chat. `chat.last_message` is an inline message, not an id (the schema has no `last_message_id`), so the generator makes it the chat's newest message. Named invariants (unread count, last message, sender is the account) are checked by the generator.
-5. Screens and bindings are no longer inputs, so the chat-list and history gap disappears: those operations get annotations, not bindings. N1 to N8 become annotations; N6 (navigation edges) and N8 (count roles) drop out.
-6. Two levels. L1, recommended for Classicgram: the fake is a generated transport behind the five `td_json_client_*` symbols that `TGClient` loads with `dlsym`. The sender, receive loop, update routing and TD decoding run unchanged. L2, the library default, later: a generated facade returns typed objects with no transport. It skips the update path, which is the path this demo must show.
-7. Hand-written runtime for L1: `tdjson.m` (35), the answer queue (about 80) and the index (about 140). About 255 lines of Objective-C, under 300, unchanged from the earlier design.
-8. Lua, estimated (not measured): about 910 lines in the library's fake part, which is reusable, and about 445 in the Classicgram demo part. Total about 1,360, from 2,904 now.
-9. Build-time contract: every annotated operation's answer is built from the world and validated against the interface before the build succeeds. Every annotation target is checked against the interface.
-10. Stages: 0 writes the interface and the overlay, deletes nothing. 1 is L1 for the mocked operations. 2 deletes the screen-based mock. L2 comes later.
-11. Not built, not tested. No xmake run and no code change until the owner's go.
-12. The proof is the app against the pinned schema (1.8.67): not the TDLib binary on the device and not the server (section 11).
+1. The demo is the `backend: fake` option of the TDLib service generator in this repository (`tools/tdlib`, `services/*.lua`). The external library is the interface generator only; it has no binding generator and no service seam, and this design depends on neither.
+2. Inputs of the fake generator: `tdlib/td_api.tl`; our service layer description (`services/*.lua` and `tools/tdlib`); the overlay `tdlib/fake.json` (x-fake annotations: request roles, effect, list semantics, after-answer updates, entities, relations, invariants, value sources); and the world content (Classicgram content as data).
+3. Level L1, protocol level. The fake is a generated transport behind the five `td_json_client_*` symbols that `TGClient` loads with `dlsym` (`src/TDLibClient/TGClient.m` lines 207 to 211). The sender, receive loop, update routing and TD decoding run unchanged.
+4. Ten entity types, four named invariants, and the reference fields between them (section 4). They are declarations in the overlay, not code.
+5. The overlay is checked at build time against `td_api.tl` and `services/*.lua`. Every operation in the mocked set is either annotated (a generated answer and a contract case) or a generated 501. Nothing is a static answer.
+6. Hand-written Objective-C at runtime: `tdjson.m` (35 lines), the answer queue (about 80), the index (about 140). About 255 lines, the target.
+7. Writes answer by policy: `ok` results answer `ok` and change nothing; object results answer error 403. Nothing the user does persists.
+8. Stage 0 writes the overlay and its checker and deletes nothing. Stage 1 generates the answers for the mocked operations and their contract tests, and switches the demo target and the host tests to the generated mock. Stage 2 deletes the screen-based mock after the coordinator's review.
+9. The proof is the app against the pinned schema (1.8.67): not the TDLib binary on the device and not the server (section 12).
 
-## 1. The decision
+## 1. Inputs and outputs
 
-- The demo is `backend: fake` of the service generator. `backend: real` (the default) emits exactly what the generator emits today: the senders, the facade and the routing. `backend: fake` emits the world, the answers and the update stream, and links the fake transport.
-- The neutral service interface is the single input, for every adapter. For TDLib, the adapter is `tools/tdlib`, and it writes the interface from `td_api.tl`. The interface holds operations (name, request type, result type, errors), types (constructors with fields; each field has a kind of int32, int53, int64, double, bool, string, bytes, object or list, and is required or optional, and nullable where it is an object), and the error type. It is generated into `build/generated/interface` and never committed.
-- Screens, UI specs and bindings are not inputs. The binding layer keeps its UI role (R1 to R4 for the UI generator).
+Inputs, all in this repository:
 
-## 2. Two levels, and what the code already shows
+- `tdlib/td_api.tl`: 1,022 operations and 2,192 constructors (`types` section, abstract classes included).
+- The service layer description: `services/*.lua` (14 files, the facade selectors the app uses) and `tools/tdlib` (the generator that writes the senders, routing and TD model). The fake reads them to know which operations the app calls, and the build checks that every such operation is annotated or a generated 501.
+- The overlay `tdlib/fake.json`, format 1. It moves to `adapters/tdlib/fake.json` when the TDLib adapter moves to `adapters/tdlib/` (bindback's task G3).
+- World content: `demo/world/classicgram.json`, data. Until the generic world generator lands (section 9, Stage 1b), the world is the composer's output (`demo/scenario/*.jsonl`).
 
-### 2.1 The seam exists
+Outputs, generated into `build/generated/demo` and never committed:
 
-- `src/TDLibClient/TGClient.m` lines 207 to 211 `dlsym` the five symbols `td_json_client_execute`, `_create`, `_send`, `_receive` and `_destroy`. The transport is already a swappable seam, and the current `tdjson-mock` exports these five symbols.
-- The receive loop (`receiveLoop`, from line 508) parses each line as JSON and passes it to `enqueueUpdate`, which drains on the main queue. Routing is generated: `build/generated/tdlib/TGUpdateRoutes.m`, `TGUpdateRouteTable.h` and `TGUpdateDispatch.inc`. Senders are generated: `build/generated/tdlib-senders/TGClient+TDSenders.m`. A routing test exists (`tests/update_routing`).
+- The responder table: one entry per function in `td_api.tl`. A mocked function points to its generated answer; every other entry is a generated 501 `demo: <type> is not mocked`.
+- The answers: one generated function per mocked operation. It looks up the request's keys in the index, returns the world object or list, or returns the write policy's answer.
+- The world: TDLib JSON objects, one C string per object, indexed at start-up.
+- The update stream: the start-up updates and the after-answer updates of each operation.
+- The index configuration: the entity keys and the list definitions.
+- The contract cases: one per mocked operation (section 11).
+- The manifest: per operation, the result counts and the ids the world promises.
 
-### 2.2 Relations in `td_api.tl`
+## 2. The seam, as the code is today
 
-- `chat`: `id:int53`, `last_message:message` (inline, no id), `last_read_inbox_message_id:int53`, `unread_count:int32`, `type:ChatType`.
-- `message`: `id:int53`, `chat_id:int53`, `sender_id:MessageSender`, `is_outgoing:Bool`.
-- `chatTypePrivate.user_id`, `chatTypeBasicGroup.basic_group_id` and `chatTypeSupergroup.supergroup_id` reference `user`, `basicGroup` and `supergroup`. `messageSenderUser.user_id` references `user`.
-- Entity identities: `chat.id`, `message` (`chat_id` and `id` together), `user.id`, `basicGroup.id`, `supergroup.id`, `file.id` (int32).
+- `TGClient.m` lines 207 to 211 `dlsym` `td_json_client_execute`, `_create`, `_send`, `_receive` and `_destroy`. The current `tdjson-mock` exports these five symbols.
+- The receive loop (`receiveLoop`, from line 508) parses each line as JSON and passes it to `enqueueUpdate`, which drains on the main queue. Routing is generated: `build/generated/tdlib/TGUpdateRoutes.m`, `TGUpdateRouteTable.h` and `TGUpdateDispatch.inc`. Senders are generated: `build/generated/tdlib-senders/TGClient+TDSenders.m`. `tests/update_routing` tests the routing.
+- Consequence: the fake needs no change in the app. It is a second implementation of the same five symbols, selected by the build.
 
-### 2.3 L1: protocol level (recommended for Classicgram)
+## 3. The overlay `tdlib/fake.json`
 
-- The fake is a generated transport. It exports the same five symbols, so `TGClient` is unchanged.
-- Generated: a responder (the request's `@type` selects the answer, built from the world, with `@extra` echoed) and the initial update stream (built from the world, and from `x-fake-after` on each operation).
-- Exercised by the demo: the receive loop, enqueue and drain, generated update routing, generated senders (the request JSON), and TD decoding of answers and updates.
-- Not exercised: the server's behaviour, and TDLib's own threading.
+The overlay has four blocks, each checked against `td_api.tl` (section 10):
 
-### 2.4 L2: service level (library default, later)
+- `entities`: the entity types and their identity fields (section 4).
+- `refs`: the reference fields, `"message.chat_id": "chat"` and so on.
+- `invariants`: the named invariants that apply to fields (section 5).
+- `operations`: one entry per mocked operation, with its annotations:
+  - `x-fake-effect`: `"read"` or `"write"` (drives the write policy, section 9).
+  - `x-fake-after`: the update types enqueued after the answer, each carrying its entity type.
+  - `x-fake-list`: `{"type", "sort", "scope"}` for a list answer. The paging algorithm lives once, in the index.
+  - Per request field: `x-fake-key` (selects one entity), `x-fake-page` (`from`, `offset` or `limit`), `x-fake-filter` (`query` or `pinned`), `x-fake-literal` (a fixed value), `x-fake-words` (a text sample from a word list).
+- `values`: where each required field of an entity type comes from when it is not a reference or an invariant: `x-fake-words`, `x-fake-range`, `x-fake-value` (a path in the content), or `x-fake-zero` at type level for `Bool` and vector fields. Every other required field must have a source, or the build fails.
 
-- A generated facade returns seeded typed objects, with no transport. It suits libraries whose clients call functions and do not depend on an update stream.
-- For Classicgram, L2 skips the update path, which the demo must show. It also needs a second answer path (typed objects instead of JSON) and a second update emitter. The saving over L1 is JSON writing and parsing, which is small in a demo.
+Example, `getChatHistory`: `chat_id` with `x-fake-key: "chat"`, `from_message_id` with `x-fake-page: "from"`, `offset` with `"offset"`, `limit` with `"limit"`, and the operation with `x-fake-list: {"type": "message", "sort": "id-desc", "scope": "chat_id"}`, which restricts the messages to that chat. Example, `getChats`: `x-fake-list: {"type": "chat", "sort": "position"}` and `x-fake-after: ["updateNewChat"]`.
 
-### 2.5 Recommendation and costs
+Overlay size: about two annotation lines per mocked operation, plus the entity and value blocks. An estimate, measured when written.
 
-- Classicgram uses L1. `TGClient` is update-driven, the seam already exists, and the current mock already plugs into it.
-- The library default is L2, for libraries that are not update-driven. Both levels share the world generator, the faker and the annotations. The only difference is the serialiser (a JSON writer for L1, a typed constructor for L2), so L2 is an added backend, not a rewrite.
-- Cost of L1: one generated responder case per annotated operation (the request table is reused), a generated update stream, and no change to the app. Runtime stays at about 255 lines.
-- Cost of L2: a generated facade per service (the facade generator exists, `tools/services/facade.lua`, 275 lines, for 14 service specs in `services/`), a second answer serialiser, and a generated update emitter. Not estimated in lines this pass.
+## 4. Entity set (proposed from the TL types)
 
-## 3. Interface, entities and annotations
+The entities are the types with an identity field that the 87 mocked operations reach, through their answers or their after-answer updates. The mapping below comes from the result types in `td_api.tl`.
 
-### 3.1 Step 0: the interface
-
-- The TDLib adapter writes the interface as JSON from `td_api.tl`: operations with request and result types, constructors with fields, and the `error` type.
-- The overlay `tdlib/fake.json` holds the annotations, keyed by the operation or type and field name. Every key is checked against the interface at build time.
-
-### 3.2 Entities and relations
-
-- `x-fake-entity` on a type declares an entity and its identity: `{"id": "id"}`, or `{"key": ["chat_id", "id"]}` for a message. The entity set is declared, not inferred. A first proposal for Classicgram: `chat`, `message`, `user`, `basicGroup`, `supergroup` and `file`. Everything else is an inline value, generated with its owner. To confirm in stage 0.
-- `x-fake-ref` on a field names the entity it references: `message.chat_id` to `chat`, `chatTypePrivate.user_id` to `user`, and so on. The generator checks that the target exists.
-- `x-fake-derive` on a field names an invariant the generator implements once: `unread-count` (the chat's `unread_count` is the number of incoming messages after `last_read_inbox_message_id`), `last-message` (the inline `last_message` is the chat's newest message) and `sender-is-account` (`is_outgoing` matches the sender). These three are the only semantic code the generator keeps.
-- Relations replace navigation edges. Ids are consistent by construction, and referential integrity is a build check, so no edge list is written.
-
-### 3.3 Operation and field annotations (replacing N1 to N8)
-
-| Earlier item | Annotation in the interface | Note |
-|---|---|---|
-| N1 request roles | `x-fake-key: "<type>"` (selects one entity), `x-fake-page: "from" \| "offset" \| "limit"`, `x-fake-filter: "query" \| "pinned"`, `x-fake-literal: <value>` | `@extra` is implicit. A list's scope is the `scope` field of its `x-fake-list`, not a request role |
-| N2 result form | none | Taken from the result type in the interface |
-| N3 effect | `x-fake-effect: "read" \| "write"` on the operation | Drives the write policy (section 9) |
-| N4 after-answer updates | `x-fake-after: ["updateNewChat", ...]` on the operation | Each update's entity type comes from the update's field type |
-| N5 list semantics | `x-fake-list: {"type": "message", "sort": "id-desc", "scope": "chat_id"}` | The paging algorithm lives once, in the index |
-| N6 navigation edges | dropped | Replaced by `x-fake-ref` and the build check |
-| N7 samples | `x-fake-words: "<list>"` on a text request field | Otherwise the sample is generated from the type; a required field with neither is a build error |
-| N8 count roles | dropped | Counts are computed per operation from the world |
-
-Example: `getChatHistory` has `chat_id` with `x-fake-key: "chat"` (the chat it selects), `from_message_id` with `x-fake-page: "from"`, `offset` with `"offset"`, `limit` with `"limit"`, and the operation has `x-fake-list: {"type": "message", "sort": "id-desc", "scope": "chat_id"}`, which restricts the messages to that chat. `getChats` has `x-fake-list: {"type": "chat", "sort": "position"}` and `x-fake-after: ["updateNewChat"]`.
-
-The overlay burden is about two annotation lines per mocked operation, so roughly 200 lines for the 87 operations mocked today. This is an estimate, not measured.
-
-## 4. Generated outputs, by level
-
-| Artifact | L1 | L2 | Source |
+| Entity | Identity | Reached by (mocked operations) | Reference fields |
 |---|---|---|---|
-| Request table, 1,022 entries (mocked to responder case; the rest a generated 501 `demo: <type> is not mocked`) | yes | yes (facade selectors) | interface |
-| Typed builders for the reachable result types | JSON writers | typed constructors | interface |
-| World: entities, relations, derived fields | yes | yes | annotations, faker, word lists |
-| Initial and after-answer update stream | yes | yes (facade update hook) | world, `x-fake-after` |
-| Five transport symbols (`tdjson-mock`) | yes | no | fixed ABI |
-| Facade per service | no | yes | `tools/services/facade.lua` |
-| Manifest per operation (result counts, ids) | yes | yes | world |
-| Contract cases (section 9) | yes | yes | interface, world |
+| `user` | `id:int53` | `getMe`, `getUser`, `searchUserByPhoneNumber`, `getContacts`, `getRecentInlineBots` | none (the account is one user, from the content) |
+| `chat` | `id:int53` | `getChat`, `createPrivateChat`, `getChats` (ids), `loadChats` (updates) | `type` (`chatTypePrivate.user_id` to `user`, `chatTypeBasicGroup.basic_group_id` to `basicGroup`, `chatTypeSupergroup.supergroup_id` to `supergroup`); `last_message` is inline (below); `last_read_inbox_message_id` to `message` of the chat |
+| `message` | `(chat_id, id)`, both `int53` | `getMessage`, `getChatHistory`, `sendMessage`, `editMessageText`, `forwardMessages`, `searchChatMessages`, `searchMessages`, `getChatPinnedMessage`, `getChatMessageByDate`, `getSavedMessagesTopicHistory` | `chat_id` to `chat`; `sender_id` (`messageSenderUser.user_id` to `user`, `messageSenderChat.chat_id` to `chat`); `reply_to` (`messageReplyToMessage` `chat_id` and `message_id` to `message`) |
+| `basicGroup` | `id:int53` | `getBasicGroup` (and `basicGroupFullInfo` by id) | `upgraded_to_supergroup_id` to `supergroup` |
+| `supergroup` | `id:int53` | `getSupergroup` (and `supergroupFullInfo`, `getSupergroupMembers` by id) | none |
+| `file` | `id:int32` | `getFile`, `downloadFile` | none |
+| `stickerSet` | `id:int64` | `getInstalledStickerSets` | `stickers` is inline `sticker` values (each carries `set_id`) |
+| `sticker` | `id:int64` | `getRecentStickers`, `getFavoriteStickers`, `getGreetingStickers` | `set_id` to `stickerSet`; `sticker` is `file` (inline) |
+| `session` | `id:int64` | `getActiveSessions` | none |
+| `savedMessagesTopic` | `id:int53` | `loadSavedMessagesTopics` (updates), `getSavedMessagesTopicHistory` | `last_message` is inline `message` (below) |
 
-## 5. What moves into the library's fake part, and what changes
+Inline values, not entities: `userFullInfo`, `basicGroupFullInfo` and `supergroupFullInfo` (keyed by their owner's id), `chatMember` (keyed by chat and member), `chatPhotos` (keyed by user), `chatAdministrators`, `emojiReaction`, `linkPreview`, `httpUrl`, `userLink`, the settings and statistics types, and the `ok` answer.
 
-Unchanged in logic, moved into the library's fake part:
+Not in the set: `secretChat` and `chatFolderInfo` are not reached by the 87 mocked operations (`getChatFolder` returns a `chatFolder` with no identity). A mocked operation that starts to reach one of them adds it to the set.
 
-- The request table generator (`tools/demo/request_table.lua` and its output `tg_demo_requests.m`): the responder's dispatch table.
-- The typed builders (`tools/demo/typed.lua`, output `tg_demo_typed.m`): the JSON writers. Their input becomes the interface's types, not the composer's needs.
-- The faker (`tools/demo/faker.lua`, 64 lines): the seeded generator, `derive` and `fill`. The word lists move to per-locale directories (`words/<locale>/`), selected by the `locale` option.
-- The answer queue (`tg_demo_session`): unchanged logic; it replays the generated update stream.
-- `tdjson.m`: unchanged; it is the L1 transport.
-- The index (`tg_demo_index`, new): unchanged in concept; its keys come from `x-fake-entity` and `x-fake-key`, not from a hand-written list.
-- The coherence checks (`check_world.lua`): the generic part (relations, required fields, named invariants) moves into the library; the content part stays with Classicgram (section 6).
+## 5. Named invariants
 
-Changed:
+The generator implements each invariant once. The overlay names the fields it applies to.
 
-- `tools/demo/generate.lua` (382 lines): becomes the library generator, with the interface reader and the `backend` option. The packaging code (`entitlements_source`, `info_plist_source`, `plist_string`) is not library code; it moves to the Classicgram demo part.
-- `tools/demo/compose.lua` (1,224 lines): splits in two. The generic world generator (entities by annotation, seeded counts, relations, derived fields) joins the library part. The Classicgram scenes (the 14 chats, their titles and topics, Saved Messages, the reply, forward and reaction rules by topic) become a content file, which is data, plus a small shaper in Lua.
-- The per-screen manifest becomes a per-operation manifest. The demo has no screens, so screen-level expectations are not checked by it.
-- `demo/scenario/*.jsonl` (620 lines) is removed once the generated world passes the same checks.
-- `tg_demo_store.m` and `tg_demo_handlers.m` (1,451 lines) are deleted: the responder and the index replace them.
-- `mocked.lua`, `check_requests.lua`, `check_typed.lua`, `check_counts.lua`, `write_world.lua` and `request_table.lua` are folded into the library generator or deleted.
-- `media.lua`, `check.lua`, the JPEGs and `manifest.tsv` are Classicgram content and stay with the Classicgram demo part.
+- `inline-owner`: an inline entity carries its owner's id. `chat.last_message.chat_id` equals `chat.id`; `sticker.set_id` equals its `stickerSet.id`; `savedMessagesTopic.last_message.chat_id` equals the saved-messages chat.
+- `unread-count`: `chat.unread_count` equals the number of incoming messages (`is_outgoing` false) with an id above `chat.last_read_inbox_message_id`.
+- `newest-is-last`: `chat.last_message`, and a topic's `last_message`, is the message with the largest id in that chat (or topic).
+- `sender-is-account`: `message.is_outgoing` is true exactly when the sender is `messageSenderUser` with the account's user id (the account is declared in the content).
 
-## 6. Hand-written runtime (L1) and the KEPT list
+These four are the only semantic code in the fake generator. Content rules (topics per chat, no repeats within 10 messages, reactions the app draws) are content checks, not invariants, and stay with the Classicgram content.
 
-| File | Lines | Caller count | Reason |
-|---|---|---|---|
-| `demo/mock/tdjson.m` | 35 | 5 symbols, loaded at `TGClient.m` 207 to 211 | The five exported C functions the app `dlsym`s. Unchanged. |
-| `demo/mock/tg_demo_session.h`, `.m` | about 80 (114 now) | 3 transport functions (`send`, `receive`, `execute`) | The answer queue and the update queue. Trimmed. |
-| `demo/mock/tg_demo_index.h`, `.m` | about 140 (new) | every annotated operation's generated answer (87 today) | Entity index by type and key, and list windows (TDLib paging, sort, scope). Relations are resolved at build time, so the index does not grow. |
-| Classicgram content (chats, titles, topics) | data | 1 (the world generator) | Content, not code. |
-| Classicgram media (27 JPEG, `manifest.tsv`, `SOURCES.md`) | data | 1 (the world generator) | Licensed images and their record. |
-| `tdlib/fake.json` (overlay) | data | 1 (the TDLib adapter) | The annotations; checked against the interface. |
-| `tools/demo/faker.lua` | 64 | 2 (the world generator, the typed text fields) | Seeded generator. |
-| Named invariants (`unread-count`, `last-message`, `sender-is-account`) | in the library generator | 1 (the world generator) | The only semantic code. |
+## 6. Source of each required field
 
-Hand-written Objective-C at runtime: 255 lines (35, about 80 and about 140). Under 300.
+A generated object is complete: every required field of its constructor has a source, or the build fails. A required field is a primitive or a vector. Object fields are optional in TDLib JSON, so they are written only when the overlay gives them a source, and absence is never a default.
 
-## 7. Lua, estimated
+Sources, in order of precedence:
 
-| Part | Estimate | Note |
+1. A reference (`refs`) to an entity: the id of a generated entity of that type.
+2. An invariant (`invariants`).
+3. `x-fake-value`: a path in the content file.
+4. `x-fake-words` or `x-fake-range`: seeded generation.
+5. `x-fake-zero` at type level, for `Bool` and vector fields. This is a declared zero in the overlay, reviewed like any other value, not a silent default. The build lists every field that takes it, so the list can be reviewed.
+
+Ids are generated by the entity's identity rule (section 4) and are unique by construction.
+
+## 7. Generated outputs and what changes from the current generator
+
+| Output (`build/generated/demo`) | From today's generator | Change |
 |---|---|---|
-| Library: faker | 64 | Unchanged logic |
-| Library: generator core (interface reader, responder, JSON writers, update stream, manifest, backend switch) | about 400 | From `generate.lua` and `typed.lua` |
-| Library: generic world generator | about 300 | From `compose.lua`, generic part |
-| Library: generic checks (relations, required fields, named invariants) | about 150 | From `check_world.lua`, generic part |
-| Library subtotal | about 910 | Reusable for other libraries |
-| Classicgram: content shaper | about 150 | Reads the content data |
-| Classicgram: `media.lua` | 95 | Unchanged |
-| Classicgram: packaging (Info.plist, entitlements) | about 80 | Moved out of `generate.lua` |
-| Classicgram: content checks (repeats, reactions drawn, topic words) | about 120 | From `check_world.lua`, content part |
-| Classicgram subtotal | about 445 | |
-| **Total** | **about 1,360** | From 2,904 now. Estimates, not measured. |
+| `tg_demo_responder.m`: the 1,022-entry table | `tg_demo_requests.m` | Points to generated answers instead of store handlers; the 501 entries are unchanged |
+| `tg_demo_answers.m`: one function per mocked operation | `tg_demo_typed.m` plus `tg_demo_handlers.m` (hand-written) | Generated. Answers are the world objects, which are complete TDLib JSON, so the builders are no longer needed for answers |
+| `tg_demo_world.m`: the world, one C string per object | `TGDemoScenario.m` | Same form. The world's source changes in Stage 1b |
+| `tg_demo_updates.m`: start-up and after-answer updates | none (hand-written in the store) | Generated from `x-fake-after` and the world |
+| `tg_demo_index_config.m`: keys and lists | none (hand-written in the store) | Generated from `entities` and `x-fake-list` |
+| `tg_demo_contract_cases.m` | none | Generated, one per mocked operation (section 11) |
+| `MANIFEST.h/.m`: per operation | per screen | Per operation: result counts and promised ids |
+| `tg_demo_typed.m` (builders) | yes | Kept for the typed answers that are not world objects (lists and wrappers); the closure is smaller |
 
-## 8. Configuration
+The faker (`tools/demo/faker.lua`, 64 lines) moves into `tools/tdlib/fake/faker.lua` with its word lists (`tools/demo/words/*.txt`, moved to `tools/tdlib/fake/words/en/`). Its logic is unchanged; the locale becomes a parameter.
 
-```
-generate(schema, out, {backend = "fake", seed = 20261101, world = "classicgram", locale = "en", size = "small"})
-```
+## 8. Hand-written runtime and the KEPT list
 
-- `backend`: `real` (default) or `fake`.
-- `real`: today's generator output. The Telegram target uses it, and the fake is not emitted at all.
-- `fake`: the world, the responder, the update stream and the contract cases, and the fake transport (`tdjson-mock`). Telegram-demo uses it, with no code change in the app.
-- Fake options: `seed` (20261101), `world` (a named content set), `locale` (the word-list directory), and `size` (the entity counts per type, default small).
-- The options sit beside the existing generator calls: `xmake.lua` lines 620 and 621, and `tests/xmake.lua` line 704.
+| File | Lines (now, target) | Callers | Reason |
+|---|---|---|---|
+| `demo/mock/tdjson.m` | 35, 35 | 5 symbols, loaded at `TGClient.m` 207 to 211 | The five exported C functions the app `dlsym`s. Unchanged. |
+| `demo/mock/tg_demo_session.h`, `.m` | 27 and 87, about 80 | 3 transport functions (`send`, `receive`, `execute`) | The answer queue and the update queue. Trimmed to the generic queue. |
+| `demo/mock/tg_demo_index.h`, `.m` | new, about 140 | every generated answer for an annotated operation | Entity index by type and key, list windows (TDLib paging, sort, scope). Relations are resolved at build time, so the index does not grow. |
+| `demo/mock/tg_demo_store.h`, `.m`; `tg_demo_handlers.m` | 68, 871; 580 | none after Stage 2 | Screen-based state. Deleted in Stage 2. |
 
-## 9. Build-time contract and writes
+Hand-written Objective-C at runtime: 255 lines after Stage 2 (35, about 80, about 140). Under 300.
 
-Build-time checks, each an error:
+## 9. Lua, by file
 
-1. Every annotation key and target exists in the interface (the overlay is checked against the schema).
-2. Each annotated operation's answer is built from the world and validated against its result type: required fields present, kinds right, int64 as decimal strings, every `x-fake-ref` target present, and the named invariants hold.
-3. Each request sample is validated against the request type. A required field with neither a role, a sample nor a generator is a build error.
-4. Every operation is either annotated (a responder case) or a generated 501. None is a static answer.
-5. Each generated update is validated against the update type.
+Kept, with the reason and the caller count:
 
-Run-time checks (the host test):
+| File | Lines now | Target | Callers | Reason |
+|---|---|---|---|---|
+| `tools/tdlib/fake/faker.lua` (from `tools/demo/faker.lua`) | 64 | 64 | 2 (the world generator, the text fields) | Seeded generator, the only RNG |
+| `tools/tdlib/fake/overlay.lua` (new) | 0 | about 200 | 1 (the build) | Reads `tdlib/fake.json` and checks it against the schema and the service layer |
+| `tools/tdlib/fake/answers.lua` (new) | 0 | about 250 | 1 (the build) | Emits the responder table, the answers, the update stream and the index config |
+| `tools/tdlib/fake/world.lua` (new, Stage 1b) | 0 | about 300 | 1 (the build) | Generates the world from the entities, the values and the content |
+| `tools/tdlib/fake/contract.lua` (new) | 0 | about 120 | 1 (the build) | Emits one contract case per mocked operation; validates each answer against its result type |
+| `tools/tdlib/fake/checks.lua` (new) | 0 | about 150 | 1 (the build) | The four invariants and the content checks that stay with Classicgram |
+| `tools/demo/media.lua` | 95 | 95 | 1 (the build) | Media manifest and JPEG checks for the Classicgram images |
+| `tools/demo/check.lua` | 212 | about 120 | 1 (the build) | Media checks only; the scenario checks move into `checks.lua` |
+| `tools/demo/generate.lua` | 382 | about 150 | 1 (the build) | Packaging only (Info.plist, entitlements), the Classicgram demo target |
+| `tools/demo/compose.lua` | 1,224 | about 400 (Stage 1b) | 1 (the world, until Stage 1b) | The Classicgram content shaper after Stage 1b; until then the world source |
 
-- For each case, the driver sends the sample through the responder and decodes the answer with the call verified in the source (`src/Wire/TD/TDAnswer.h`):
+Deleted or folded: `tools/demo/typed.lua` (the builders are kept for lists and wrappers; see section 7, so it is trimmed to about 180), `request_table.lua` (into `answers.lua`), `mocked.lua` (the mocked set comes from the overlay), `check_requests.lua`, `check_typed.lua`, `check_counts.lua` (into `checks.lua`), `check_world.lua` (into `checks.lua` and the content checks), `write_world.lua`.
+
+Checked-in data, outside the Lua count: word lists (17 files, 183 lines), the world content file (Stage 1b), the overlay (about 200 lines of JSON), 27 JPEG files, `manifest.tsv`, `SOURCES.md`.
+
+## 10. Build-time checks (each an error)
+
+1. Every key in the overlay exists in `td_api.tl` (types, fields, operations).
+2. Every `refs` target and every `x-fake-key` type is an entity in the overlay.
+3. Every mocked operation is annotated, and every operation the app's service layer calls is annotated or listed as a generated 501. The list is printed, so its size is reviewed.
+4. Every request sample is valid against the request type. A required request field with no key, literal, words or generator is an error.
+5. Every required field of a generated object has a source (section 6). The build prints the fields that take `x-fake-zero`.
+6. Every answer built from the world is validated against its result type: kinds, int64 as decimal strings, reference targets present, and the four invariants.
+7. Every generated update is validated against its update type.
+8. The responder table has one entry per `td_api.tl` function.
+
+## 11. Contract tests
+
+- `tg_demo_contract_cases.m` (generated) holds one case per mocked operation: the function name, a request sample from the index (key values are ids of world entities), the expected answer type, and the write policy.
+- The host test runs each case through the responder and decodes the answer with the call verified in the source (`src/Wire/TD/TDAnswer.h`):
 
   ```
   Class request = NSClassFromString(@"TDGetChat");      // "TD" + capitalised function name, generated in build/generated/tdlib
@@ -187,55 +172,58 @@ Run-time checks (the host test):
   id answer = TDDecodeAnswer(answerJSON, [request resultClass], &error);
   ```
 
-  `resultClass` is generated on each `TDFunction` subclass (`TDGetChat` returns `[TDChat class]`). `TDClassForTypeName` covers type names only, so the request class is looked up by name. The driver asserts that `@extra` is echoed and that `@type` is the expected result, or `error`.
+  `resultClass` is generated on each `TDFunction` subclass (`TDGetChat` returns `[TDChat class]`). `TDClassForTypeName` covers type names only, so the request class is looked up by name.
+- The driver asserts that `@extra` is echoed and that `@type` is the expected result, or `error` for an absent key and for the write policy.
 - Each generated update is decoded with its `TDUpdate` class, as `tests/update_routing` does.
-- The full `TGClient` path (receive loop, drain, routing) is exercised in the demo run on the harness, not in the host test.
+- The full `TGClient` path (receive loop, drain, routing) runs in the demo build on the harness, not in the host test.
+- The existing host tests `tests/demo/tg_demo_tests.m` (the C functions and the queue) and `tests/demo/tg_demo_scenario_tests.m` run against the generated mock in Stage 1. The scenario assertions that expect state to change (send, read marks, edits) are rewritten to the write policy; they are a change, not a deletion.
 
-Writes: the policy is unchanged, now driven by `x-fake-effect`. A `write` with result `ok` answers `ok` and changes nothing. A `write` with an object or vector result answers error 403 `demo: read-only`. Echoing a saved object is rejected: it would be a fake success.
+## 12. Writes, what no longer persists, and what this does not prove
 
-The behaviour that no longer persists, and the screen-level breaks, are the same list as before, now stated per operation: `viewMessages` (unread stays), `sendMessage` (error), `editMessageText` and `forwardMessages` (error), `deleteMessages` (ok, messages stay), `addMessageReaction` and `setPollAnswer` (ok, nothing counted), the pin operations (ok, no change), the chat-list operations (ok, the chat stays put), profile, session, TTL, privacy and option writes (ok, unchanged). Which screen shows which break is an app-level observation, not something the demo checks.
+Writes answer by policy, driven by `x-fake-effect`. A `write` with result `ok` answers `ok` and changes nothing. A `write` with an object or vector result answers error 403 `demo: read-only`. Echoing a saved object is rejected: it would be a fake success.
 
-`TGDemoRefuseOutwardAction` (`demo/app`) stays app-side. Its target is unchanged: once `x-fake-effect: write` is in the interface, its guards are derived from the annotations.
+What no longer persists, per operation: `viewMessages` (the unread count stays), `sendMessage` (error), `editMessageText` and `forwardMessages` (error), `deleteMessages` (ok, the messages stay), `addMessageReaction` and `setPollAnswer` (ok, nothing counted), the pin operations (ok, no change), the chat-list operations (ok, the chat stays put), the profile, session, TTL, privacy and option writes (ok, unchanged).
 
-## 10. Stages
+Screen-level expectations are out of the demo. Which screen shows which break is checked by the look checks and the app's own tests.
 
-- Stage 0 (after the owner's go): the TDLib adapter writes the interface JSON from `td_api.tl`; the overlay format and its checks; the generated 501 table. Nothing is deleted.
-- Stage 1: L1 for the mocked operations: annotations for the 87 operations (or the subset the services use), the responder, the update stream, the contract cases, the `backend` option, and the Telegram-demo target switched to `fake`. The old mock still builds until stage 2.
-- Stage 2: delete the screen-based mock (`tg_demo_store`, `tg_demo_handlers`, `tests/demo/tg_demo_scenario_tests.m`, the scenario JSONL), once every annotated operation's contract case passes.
-- Stage 3 (later): the L2 backend for libraries that are not update-driven. Not for Classicgram now.
+`TGDemoRefuseOutwardAction` (`demo/app`) stays app-side. Its guards are derived from `x-fake-effect` once that annotation is used by the app's own generator.
 
-No binding is needed for any of these stages. The binding worker's N1 to N8 requests for the demo are superseded by the annotations; the binding restoration continues for the UI generator (R1 to R4) only.
+What the fake proves: the app decodes and routes answers and updates built from our pinned `td_api.tl` (1.8.67). It does not prove that the TDLib binary on the device speaks that schema, and it does not prove the server's behaviour: ordering under load, flood waits, error codes beyond those returned, and updates a real account would receive. Screen-level correctness needs the look checks and a device run.
 
-## 11. Armv7 packaging, and what this does not prove
+Armv7: the generated answers, the index and the world are Objective-C over Foundation, and they compile into `tdjson-mock`, which links only Foundation, as now. No `TGClient` and no TDLib code. The app's generated TD model (263,132 lines of `.h` and `.m` in `build/generated`) is not linked into the mock; it stays in the host test. Not measured: the armv7 size with the generated answers. Stage 1 measures it on the first build.
 
-- The generated responder, builders and world are Objective-C over Foundation. They compile into `tdjson-mock`, which links only Foundation, as now. No `TGClient` and no TDLib code.
-- The app's generated TD model (263,132 lines of `.h` and `.m` in `build/generated`, measured earlier) is not linked into the mock. It stays in the host test.
-- Not measured: the armv7 size with the generated builders. Stage 1 measures it on the first build.
-- The fake proves that the app decodes and routes answers and updates built from our pinned `td_api.tl` (1.8.67). It does not prove that the TDLib binary on the device speaks that schema, and it does not prove the server's behaviour: ordering under load, flood waits, error codes beyond those returned, and updates a real account would receive. Stage 2 does not change that. Screen-level correctness is the look checks' job.
+## 13. Stages
 
-## 12. Faker and tools searched
+- Stage 0: the overlay `tdlib/fake.json` for the entities, refs, invariants and the 87 mocked operations; `overlay.lua` and its checks (section 10, items 1 to 3 and 8); the generated 501 table. Nothing is deleted. Gates before the commit.
+- Stage 1: the answers, the update stream, the index configuration, the contract cases, and the `backend` option. The demo target and the host tests use the generated mock. The world source is still the composer's output (`demo/scenario/*.jsonl`).
+- Stage 1b: the world generated from the entities, the values and `demo/world/classicgram.json`. The composer is reduced to the content shaper. Still inside Stage 1; reported separately.
+- Stage 2: delete the screen-based mock (`tg_demo_store`, `tg_demo_handlers`, `tests/demo/tg_demo_scenario_tests.m` where replaced, the scenario JSONL once Stage 1b passes). Only after the coordinator has reviewed the Stage 1 report.
 
-- Lua fakers: the four LuaRocks and GitHub candidates from the earlier pass (`fast-faker`, `faker`, `faker2`, `lua-namegen`) were searched once in standard mode. Only `fast-faker`'s licence was confirmed; none was verified for seeding or size. Decision unchanged: a minimal seeded faker, `tools/demo/faker.lua`, with checked-in word lists.
-- Prism, json-server, MSW, Hypothesis and Schemathesis were not searched online in this pass. From general knowledge: Prism generates responses from OpenAPI schemas, which is close to the interface format proposed here, but it runs on Node and does not know TDLib's TL schema. Neither that nor any of the others runs on iOS 6 armv7 or fits a build without a Node or Python runtime. They are references, not dependencies.
+Config (`tools/tdlib`, called from `xmake.lua` lines 620 and 621, and `tests/xmake.lua` line 704): `backend = "real"` (default; the app's generated output, no fake) or `backend = "fake"` (the answers, the world, the update stream, the contract cases, and the fake transport `tdjson-mock`). The Telegram target uses `real`; Telegram-demo uses `fake` with no change in the app. Options: `seed` (20261101), `world` (`"classicgram"`), `locale` (`"en"`), `size` (`"small"`).
 
-## 13. Decisions and open points
+## 14. Faker and tools searched
 
-Decided by the coordinator (recorded):
+- Lua fakers: `fast-faker`, `faker`, `faker2` and `lua-namegen` were searched once in standard mode in an earlier pass. Only `fast-faker`'s licence was confirmed; none was verified for seeding or size. Decision unchanged: the minimal seeded faker in `tools/tdlib/fake/faker.lua`.
+- Prism, json-server, MSW, Hypothesis and Schemathesis were not searched online in this pass. They are references, not dependencies: Prism generates responses from OpenAPI schemas, which is close to the overlay's idea, but it runs on Node and does not know TDLib's TL schema.
+
+## 15. Decisions and open points
+
+Decided by the coordinator:
 
 1. Write answers: `ok` with no change for `ok` results; error 403 for object results.
-2. Unbound (unannotated) mocked functions: a generated explicit 501, `demo: <type> is not mocked`. Never a static answer.
-3. The Lua budget is not a hard 1,200. Keep it as small as the KEPT list allows; check scripts count.
-4. `TGDemoRefuseOutwardAction` stays app-side for now; its guards are derived from the annotations once `x-fake-effect` lands.
+2. Unannotated mocked functions: a generated explicit 501, `demo: <type> is not mocked`. Never a static answer.
+3. The Lua budget is not a hard 1,200; keep it as small as the KEPT list allows; check scripts count.
+4. `TGDemoRefuseOutwardAction` stays app-side for now.
 5. `xmake-requires.lock` is never committed.
-6. `xmake.lua` line 8 `os.raise` is fixed on `main` (`cbcbf302`).
-7. The decoder entry point is verified (section 9).
-8. The owner's architecture: the demo is a generator backend (`backend: real | fake`), with L1 for Classicgram and L2 as the library default.
+6. L1 for Classicgram; L2 is a later option for libraries that are not update-driven, not part of this work.
+7. The overlay is `tdlib/fake.json` now, moving to `adapters/tdlib/fake.json` with bindback's G3.
+8. Screen-level expectations leave the demo.
+9. Content data counts as data, not code.
+10. The fake generator is part of the TDLib service generator in this repository, not extracted.
+11. Stage 2 waits for the coordinator's review of the Stage 1 report.
 
-Still open:
+Still open, for the coordinator:
 
-1. Confirm L1 for Classicgram. This revision recommends it; section 2.5 gives the costs.
-2. The overlay's location: `tdlib/fake.json`, next to `td_api.tl`. Recommended, so the adapter owns its annotations.
-3. Screen-level expectations (what a screen shows after an action): the demo no longer checks them. They belong to the look checks and the app's own tests. Confirm.
-4. The entity set for Classicgram (section 3.2) is a proposal, to confirm in stage 0.
-5. Content data (the word lists, the scene content, the 27 images) counted as data, not code. The owner's rule is zero hand-written code except the generator, so this revision counts them as data. Confirm.
-6. The request and response log (earlier section 2.6): stage 0 or stage 1?
+1. The entity set in section 4 (ten entities), to confirm before Stage 0 commits.
+2. The `x-fake-zero` declaration for `Bool` and vector fields (section 6): a reviewed declared zero, not a silent default. Confirm, or name another source for those fields.
+3. The request and response log (earlier design, section 2.6): not in Stages 0 to 2.
