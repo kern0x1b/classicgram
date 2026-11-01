@@ -41,21 +41,25 @@ Outputs, generated into `build/generated/demo` and never committed:
 
 ## 3. The overlay `tdlib/fake.json`
 
-The overlay has four blocks, each checked against `td_api.tl` (section 10):
+The overlay has six blocks, each checked against `td_api.tl` by `tools/tdlib/fake/overlay.lua` (section 10):
 
-- `entities`: the entity types and their identity fields (section 4).
+- `entities`: the entity types and their identity keys (section 4).
 - `refs`: the reference fields, `"message.chat_id": "chat"` and so on.
+- `inline`: the inline entity fields, `"chat.last_message": "message"`, and vectors such as `"stickerSet.stickers": "sticker"`.
 - `invariants`: the named invariants that apply to fields (section 5).
-- `operations`: one entry per mocked operation, with its annotations:
-  - `x-fake-effect`: `"read"` or `"write"` (drives the write policy, section 9).
-  - `x-fake-after`: the update types enqueued after the answer, each carrying its entity type.
-  - `x-fake-list`: `{"type", "sort", "scope"}` for a list answer. The paging algorithm lives once, in the index.
-  - Per request field: `x-fake-key` (selects one entity), `x-fake-page` (`from`, `offset` or `limit`), `x-fake-filter` (`query` or `pinned`), `x-fake-literal` (a fixed value), `x-fake-words` (a text sample from a word list).
+- `states`: the state a call reads or sets, with its class and initial constructor (`authorization`: `AuthorizationState`, starting at `authorizationStateWaitTdlibParameters`).
+- `tables`: keyed content that is not an entity (`option` by name, `chatFolder` by id, `privacySetting` by setting, `scopeNotificationSettings` by scope), each with its answer class.
+- `operations`: the 87 mocked operations. Each has `x-fake-effect` (`read` or `write`; section 12 gives the write policy), exactly one source per request field, and one answer source:
+  - Request field sources: `x-fake-key` (an entity; `entity.field` for a string key such as `user.phone_number`; or `messageSender`), `x-fake-page` (`from`, `offset` or `limit`), `x-fake-filter` (`query`), `x-fake-table` (a keyed table), `x-fake-literal` (a sample value; `null` for an unset object). `x-fake-within` names the request field that scopes a message key.
+  - Answer sources: `x-fake-list` (`{entity or inline, sort, scope, where, fields, filter, field}`, sorts `id-desc`, `id-asc`, `position`, `date`, `current-first`), `x-fake-literal` (a constant answer, validated against the result class), `x-fake-world` (the world object of one constructor), `x-fake-derive` (a named rule in `answers.lua`: `internal-link`, `user-link`), `x-fake-account` (`getMe`), `x-fake-error` (404), `x-fake-reads` (a state). With none of these the answer follows from the result type: `ok` (result `Ok`), `entity` (a result entity found by a request key), `owned` (an inline result keyed by its owner), `table`, `write-ok` and `write-refused`.
+  - `x-fake-after`: the update constructors enqueued after a read answer. A write enqueues nothing (section 12). `x-fake-sets`: the state a call sets after its answer.
+
+Measured in this stage: 10 entities, 87 operations, 174 request fields, 94 literal values, and 15 answer kinds (`write-ok` 21, `list` 11, `world` 10, `entity` 9, `literal` 7, `owned` 6, `ok` 6, `table` 4, `write-refused` 4, `error` 3, `derive` 2, `account` 1, `first` 1, `nearest` 1, `state` 1). The overlay is checked by `demo-overlay` in `xmake check`.
 - `values`: where each required field of an entity type comes from when it is not a reference or an invariant: `x-fake-words`, `x-fake-range`, `x-fake-value` (a path in the content), or `x-fake-zero` at type level for `Bool` and vector fields. Every other required field must have a source, or the build fails.
 
-Example, `getChatHistory`: `chat_id` with `x-fake-key: "chat"`, `from_message_id` with `x-fake-page: "from"`, `offset` with `"offset"`, `limit` with `"limit"`, and the operation with `x-fake-list: {"type": "message", "sort": "id-desc", "scope": "chat_id"}`, which restricts the messages to that chat. Example, `getChats`: `x-fake-list: {"type": "chat", "sort": "position"}` and `x-fake-after: ["updateNewChat"]`.
+Example, `getChatHistory`: `chat_id` with `x-fake-key: "chat"`, `from_message_id` with `x-fake-page: "from"`, `offset` with `"offset"`, `limit` with `"limit"`, and the operation with `x-fake-list: {"entity": "message", "sort": "id-desc", "scope": "chat_id"}`, which restricts the messages to that chat. Example, `getChats`: `x-fake-list: {"entity": "chat", "sort": "position"}`; `loadChats` is the operation that enqueues `updateNewChat` (`x-fake-after`).
 
-Overlay size: about two annotation lines per mocked operation, plus the entity and value blocks. An estimate, measured when written.
+Overlay size, measured: `tdlib/fake.json` is 138 lines of JSON for 87 operations (one line per operation).
 
 ## 4. Entity set (proposed from the TL types)
 
@@ -63,14 +67,14 @@ The entities are the types with an identity field that the 87 mocked operations 
 
 | Entity | Identity | Reached by (mocked operations) | Reference fields |
 |---|---|---|---|
-| `user` | `id:int53` | `getMe`, `getUser`, `searchUserByPhoneNumber`, `getContacts`, `getRecentInlineBots` | none (the account is one user, from the content) |
+| `user` | `id:int53` | `getMe`, `getUser`, `searchUserByPhoneNumber`, `getContacts`, `getImportedContactCount` | none (the account is one user, from the content) |
 | `chat` | `id:int53` | `getChat`, `createPrivateChat`, `getChats` (ids), `loadChats` (updates) | `type` (`chatTypePrivate.user_id` to `user`, `chatTypeBasicGroup.basic_group_id` to `basicGroup`, `chatTypeSupergroup.supergroup_id` to `supergroup`); `last_message` is inline (below); `last_read_inbox_message_id` to `message` of the chat |
 | `message` | `(chat_id, id)`, both `int53` | `getMessage`, `getChatHistory`, `sendMessage`, `editMessageText`, `forwardMessages`, `searchChatMessages`, `searchMessages`, `getChatPinnedMessage`, `getChatMessageByDate`, `getSavedMessagesTopicHistory` | `chat_id` to `chat`; `sender_id` (`messageSenderUser.user_id` to `user`, `messageSenderChat.chat_id` to `chat`); `reply_to` (`messageReplyToMessage` `chat_id` and `message_id` to `message`) |
 | `basicGroup` | `id:int53` | `getBasicGroup` (and `basicGroupFullInfo` by id) | `upgraded_to_supergroup_id` to `supergroup` |
 | `supergroup` | `id:int53` | `getSupergroup` (and `supergroupFullInfo`, `getSupergroupMembers` by id) | none |
 | `file` | `id:int32` | `getFile`, `downloadFile` | none |
-| `stickerSet` | `id:int64` | `getInstalledStickerSets` | `stickers` is inline `sticker` values (each carries `set_id`) |
-| `sticker` | `id:int64` | `getRecentStickers`, `getFavoriteStickers`, `getGreetingStickers` | `set_id` to `stickerSet`; `sticker` is `file` (inline) |
+| `stickerSet` | `id:int64` | none directly; `getInstalledStickerSets` lists `stickerSetInfo` (inline), see the open points in section 13 | `stickers` is inline `sticker` values (each carries `set_id`) |
+| `sticker` | `id:int64` | none directly: `getRecentStickers`, `getFavoriteStickers` and `getGreetingStickers` answer empty literals | `set_id` to `stickerSet`; `sticker` is `file` (inline) |
 | `session` | `id:int64` | `getActiveSessions` | none |
 | `savedMessagesTopic` | `id:int53` | `loadSavedMessagesTopics` (updates), `getSavedMessagesTopicHistory` | `last_message` is inline `message` (below) |
 
@@ -107,7 +111,7 @@ Ids are generated by the entity's identity rule (section 4) and are unique by co
 
 | Output (`build/generated/demo`) | From today's generator | Change |
 |---|---|---|
-| `tg_demo_responder.m`: the 1,022-entry table | `tg_demo_requests.m` | Points to generated answers instead of store handlers; the 501 entries are unchanged |
+| `tg_demo_responder.m`: the 1,022-entry table | `tg_demo_requests.m` | Points to generated answers instead of store handlers; the 935 unmocked entries answer HTTP 501, as now (1,022 minus the 87 mocked) |
 | `tg_demo_answers.m`: one function per mocked operation | `tg_demo_typed.m` plus `tg_demo_handlers.m` (hand-written) | Generated. Answers are the world objects, which are complete TDLib JSON, so the builders are no longer needed for answers |
 | `tg_demo_world.m`: the world, one C string per object | `TGDemoScenario.m` | Same form. The world's source changes in Stage 1b |
 | `tg_demo_updates.m`: start-up and after-answer updates | none (hand-written in the store) | Generated from `x-fake-after` and the world |
@@ -136,7 +140,7 @@ Kept, with the reason and the caller count:
 | File | Lines now | Target | Callers | Reason |
 |---|---|---|---|---|
 | `tools/tdlib/fake/faker.lua` (from `tools/demo/faker.lua`) | 64 | 64 | 2 (the world generator, the text fields) | Seeded generator, the only RNG |
-| `tools/tdlib/fake/overlay.lua` (new) | 0 | about 200 | 1 (the build) | Reads `tdlib/fake.json` and checks it against the schema and the service layer |
+| `tools/tdlib/fake/overlay.lua` (new) | 0 | 608 (measured at Stage 0; target was about 200) | 1 (the build) | Reads `tdlib/fake.json` and checks it against `td_api.tl`, the mocked set and the app's use of the TD classes; carries the literal validator (the schema types, one function) and a self-test with planted faults |
 | `tools/tdlib/fake/answers.lua` (new) | 0 | about 250 | 1 (the build) | Emits the responder table, the answers, the update stream and the index config |
 | `tools/tdlib/fake/world.lua` (new, Stage 1b) | 0 | about 300 | 1 (the build) | Generates the world from the entities, the values and the content |
 | `tools/tdlib/fake/contract.lua` (new) | 0 | about 120 | 1 (the build) | Emits one contract case per mocked operation; validates each answer against its result type |
@@ -182,7 +186,7 @@ Checked-in data, outside the Lua count: word lists (17 files, 183 lines), the wo
 
 Writes answer by policy, driven by `x-fake-effect`. A `write` with result `ok` answers `ok` and changes nothing. A `write` with an object or vector result answers error 403 `demo: read-only`. Echoing a saved object is rejected: it would be a fake success.
 
-What no longer persists, per operation: `viewMessages` (the unread count stays), `sendMessage` (error), `editMessageText` and `forwardMessages` (error), `deleteMessages` (ok, the messages stay), `addMessageReaction` and `setPollAnswer` (ok, nothing counted), the pin operations (ok, no change), the chat-list operations (ok, the chat stays put), the profile, session, TTL, privacy and option writes (ok, unchanged).
+What no longer persists, per operation: `viewMessages` (the unread count stays), `sendMessage` (error), `editMessageText` and `forwardMessages` (error), `deleteMessages` (ok, the messages stay), `addMessageReaction` and `setPollAnswer` (ok, nothing counted), the pin operations (ok, no change), the chat-list operations (ok, the chat stays put), the profile, session, TTL, privacy and option writes (ok, unchanged). `optimizeStorage` returns the statistics today; its result is an object, so it is refused (403) under the policy.
 
 Screen-level expectations are out of the demo. Which screen shows which break is checked by the look checks and the app's own tests.
 
@@ -194,7 +198,8 @@ Armv7: the generated answers, the index and the world are Objective-C over Found
 
 ## 13. Stages
 
-- Stage 0: the overlay `tdlib/fake.json` for the entities, refs, invariants and the 87 mocked operations; `overlay.lua` and its checks (section 10, items 1 to 3 and 8); the generated 501 table. Nothing is deleted. Gates before the commit.
+- Stage 0: the overlay `tdlib/fake.json` for the entities, refs, inline, invariants, states, tables and the 87 mocked operations; `overlay.lua` and its checks (section 10, items 1 to 3 and 8). Done: the overlay checks pass (`demo-overlay`), and the mocked set agrees with `tools/demo/mocked.lua`. Not yet: the generated responder table (the 935 unmocked entries are still answered by `tg_demo_requests.m`). Nothing is deleted.
+- Open for the coordinator, from Stage 0: (a) `stickerSet` and `sticker` are reached only through `stickerSet.stickers`, `sticker.set_id` and the `stickerSetInfo` list (`getInstalledStickerSets`); the three sticker-list operations answer empty literals, as the handlers do. Confirm the entity set with that in mind. (b) `getPremiumState`, `getStorageStatistics` and the other `x-fake-world` singletons read the world, which is the composer's output until Stage 1b. (c) The privacy rules are keyed by setting, a union key rather than an entity; the world must hold one object per setting.
 - Stage 1: the answers, the update stream, the index configuration, the contract cases, and the `backend` option. The demo target and the host tests use the generated mock. The world source is still the composer's output (`demo/scenario/*.jsonl`).
 - Stage 1b: the world generated from the entities, the values and `demo/world/classicgram.json`. The composer is reduced to the content shaper. Still inside Stage 1; reported separately.
 - Stage 2: delete the screen-based mock (`tg_demo_store`, `tg_demo_handlers`, `tests/demo/tg_demo_scenario_tests.m` where replaced, the scenario JSONL once Stage 1b passes). Only after the coordinator has reviewed the Stage 1 report.

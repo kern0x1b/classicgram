@@ -808,6 +808,7 @@ check("tdlib-fixtures", {"xmake", "lua", "tools/tdlib/fixtures.lua", "--check"},
 check("chat-events",{"xmake", "lua", "-P", ".", "tools/chat_events/generate.lua", "--check"},{"tdlib/td_api.tl", "tools/chat_events/**.lua", "tools/lib/**.lua", "src/Resources/Localization/en.lproj/Localizable.strings"})
 check("demo-media", {"xmake", "lua", "tools/demo/check.lua"}, {"demo/media/**", "demo/scenario/*.jsonl", "tools/demo/**.lua"})
 check("demo-requests", {"xmake", "lua", "tools/demo/check_requests.lua"}, {"tdlib/td_api.tl", "demo/mock/*.m", "demo/mock/*.h", "tools/demo/**.lua"})
+check("demo-overlay", {"xmake", "lua", "tools/tdlib/fake/overlay.lua"}, {"tdlib/td_api.tl", "tdlib/fake.json", "tools/tdlib/fake/**.lua", "tools/tdlib/schema.lua", "tools/demo/mocked.lua"})
 check("demo-typed", {"xmake", "lua", "tools/demo/check_typed.lua"}, {"demo/mock/*.m", "demo/mock/*.h", "tools/demo/**.lua"})
 check("demo-world", {"xmake", "lua", "tools/demo/check_world.lua"}, {"demo/scenario/*.jsonl", "tools/demo/**.lua", "tools/demo/words/*.txt"})
 check("demo-counts", {"xmake", "lua", "tools/demo/check_counts.lua"}, {"tests/demo/*.m", "tools/demo/**.lua", "tools/demo/words/*.txt"})
