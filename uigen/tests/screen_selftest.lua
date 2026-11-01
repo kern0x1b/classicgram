@@ -202,7 +202,8 @@ expect(#select_report.errors == 0, "a select row passes the checker", table.conc
 local select_files = select_emit()
 expect_has(select_files["UGBusinessLocationBridge.h"], "- (void)selectItem:(id<UGBusinessLocationItem>)item;", "a select row sends its item to the bridge")
 expect_has(select_files["UGBusinessLocationBridge.h"], "@property (nonatomic, readonly, assign) BOOL selected;", "every item has a selected state")
-expect_has(select_files["UGBusinessLocationController.m"], [=[[[UGTableRow actionRowWithIdentifier:[NSString stringWithFormat:@"section1_%lld", (long long)item.userId] title:item.title enabled:YES action:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }] checkedWhen:item.selected]];]=], "a checkmark row is checked by its item and selects it")
+expect_has(select_files["UGBusinessLocationController.m"], [=[[[[UGTableRow valueRowWithIdentifier:[NSString stringWithFormat:@"section1_%lld", (long long)item.userId] title:item.title detail:nil copyable:NO] tappedWith:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }] checkedWhen:item.selected]];]=], "a checkmark row is a plain value row, checked by its item and tapped to select it")
+expect(not has(select_files["UGBusinessLocationController.m"], "UGTableRow actionRowWithIdentifier"), "a checkmark row is never a plate action row")
 
 local status_report, status_emit = check_and_emit(replace(list_text, "<Section>", '<Section status={{loading: {key: "Common.Loading"}, empty: {key: "Common.Empty"}}}>'))
 expect(#status_report.errors == 0, "a section status passes the checker", table.concat(status_report.errors, "; "))
@@ -220,6 +221,8 @@ local close_friends_files = screen.emit_screen(close_friends_module, close_frien
 expect_has(close_friends_files["UGCloseFriendsController.m"], "UGTableSection *section1 = [UGTableSection sectionWithIdentifier:@\"section1\" header:nil footer:captionText];", "a section footer can be a derived text")
 expect_has(close_friends_files["UGCloseFriendsController.m"], "section1.loadFailedFooter = UGStr_CloseFriends_LoadFailedFooter();", "a failed load shows its footer")
 expect_has(close_friends_files["UGCloseFriendsController.m"], "for (id<UGCloseFriendsItem> item in content.items) {", "the close friends rows loop over the contact items")
+expect_has(close_friends_files["UGCloseFriendsController.m"], "[UGTableRow valueRowWithIdentifier:", "a close friends row is a plain contact row, not a plate button")
+expect_has(close_friends_files["UGCloseFriendsController.m"], "tappedWith:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }] checkedWhen:item.selected]", "a close friends row shows its check mark from the item and toggles on tap")
 expect_has(close_friends_files["UGCloseFriendsBridge.h"], "- (void)commit:(void (^)(NSError *error))completion;", "a save with no fields takes only its completion")
 expect_has(close_friends_files["UGCloseFriendsController.m"], "[self.bridge commit:^(NSError *error) {", "a save with no fields calls its bridge method with the completion")
 
@@ -257,7 +260,7 @@ expect(not has(similar_files["UGSimilarBotsBridge.h"], "BOOL selected;"), "an it
 
 local styled_report, styled_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} accessory="checkmark" value={item.selected} titleStyle="bold17" onPress={{select: true}} />'))
 expect(#styled_report.errors == 0, "a bold checkmark row passes the checker", table.concat(styled_report.errors, "; "))
-expect_has(styled_emit()["UGBusinessLocationController.m"], "[[UGTableRow actionRowWithIdentifier:[NSString stringWithFormat:@\"section1_%lld\", (long long)item.userId] title:item.title enabled:YES action:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }] styledWithTitleStyle:UGTableTextStyleBold17 detailStyle:UGTableTextStyleSystem detailLines:1 disclosed:NO] checkedWhen:item.selected]];", "a bold title style is set on a checkmark row before it is checked")
+expect_has(styled_emit()["UGBusinessLocationController.m"], "[[[[UGTableRow valueRowWithIdentifier:[NSString stringWithFormat:@\"section1_%lld\", (long long)item.userId] title:item.title detail:nil copyable:NO] tappedWith:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }] styledWithTitleStyle:UGTableTextStyleBold17 detailStyle:UGTableTextStyleSystem detailLines:1 disclosed:NO] checkedWhen:item.selected]];", "a bold title style is set on a checkmark value row before it is checked")
 local styled_bad_report, styled_bad_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} accessory="disclosure" titleStyle="bold17" onPress={delegate.tapRow} />'))
 expect(#styled_bad_report.errors == 0 and refused(styled_bad_emit), "a title style on a cell that is not a checkmark is refused by the emitter")
 

@@ -323,7 +323,7 @@ local function cell_row(ctx, id, props)
     if checkmark then
         local checked = expression(required(props, "value", "Cell"), ctx)
         local action = event_block(required(props, "onPress", "Cell"), ctx)
-        local row = "[UGTableRow actionRowWithIdentifier:" .. id .. " title:" .. title .. " enabled:YES action:" .. action .. "]"
+        local row = chain("[UGTableRow valueRowWithIdentifier:" .. id .. " title:" .. title .. " detail:nil copyable:NO]", "tappedWith:" .. action)
         if props.titleStyle then
             row = chain(row, "styledWithTitleStyle:UGTableTextStyleBold17 detailStyle:UGTableTextStyleSystem detailLines:1 disclosed:NO")
         end
