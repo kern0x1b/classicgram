@@ -6,7 +6,7 @@ local CONTENT = {text = "string", bool = "bool", int = "int64", int64 = "int64",
 local ARG = {["NSString *"] = "string", BOOL = "bool", double = "double", ["long long"] = "int64", NSInteger = "int64"}
 local PRIMITIVE = {string = true, bool = true, double = true, int64 = true, object = true, list = true, row = true}
 local METHOD_KEYS = {steps = true, map = true, assign = true, toggle = true, hook = true, unbound = true}
-local STEP_KEYS = {call = true, id = true, input = true, each = true, cache = true, escape = true, output = true}
+local STEP_KEYS = {call = true, id = true, input = true, each = true, cache = true}
 local MAP_KEYS = {from = true, via = true, to = true, each = true}
 local TOGGLE_KEYS = {list = true, key = true, arg = true, field = true}
 
@@ -213,22 +213,6 @@ local function resolve_target(text, env, complain, at)
     return nil
 end
 
-local function check_escape(step, env, complain, here, plan)
-    if step.call ~= nil or step.input ~= nil or step.each ~= nil or step.cache ~= nil then
-        complain(here .. ": escape takes no call, input, each or cache")
-    end
-    if type(step.id) ~= "string" or not step.id:match("^[%a_][%w_]*$") or ROOTS[step.id] or env.steps[step.id] then
-        complain(here .. ": id must be a new identifier")
-        return
-    end
-    if type(step.output) ~= "string" or not env.seam.types[base(step.output)] then
-        complain(here .. ": output is a seam type, optionally a list")
-        return
-    end
-    env.steps[step.id] = {type = step.output}
-    plan.steps[#plan.steps + 1] = {escape = true, id = step.id, output = step.output, hook = "call" .. cap(step.id)}
-end
-
 local function check_steps(steps, env, complain, at, plan)
     for index, step in ipairs(steps) do
         local here = at .. ".steps[" .. index .. "]"
@@ -238,9 +222,7 @@ local function check_steps(steps, env, complain, at, plan)
             end
         end
         local op = env.seam.operations[step.call]
-        if step.escape ~= nil then
-            check_escape(step, env, complain, here, plan)
-        elseif not op then
+        if not op then
             complain(here .. ": no operation " .. tostring(step.call) .. " in the seam")
         else
             local inputs = op.input or {}
