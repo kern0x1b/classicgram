@@ -10,7 +10,8 @@
 #import "TGNotificationManager.h"
 #import "TGNotificationTone.h"
 #import "TGNotificationSoundsViewController.h"
-#import "TGNotificationToneViewController.h"
+#import "TGNotificationToneController.h"
+#import "TGNotificationToneScreenBridge.h"
 #import "TGPreferenceFlags.h"
 #import "TGPreferences.h"
 #import "TGReactionNotificationDraft.h"
@@ -437,7 +438,7 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 }
 
 - (void)openNotificationTone {
-	[self.navigationController pushViewController:[[TGNotificationToneViewController alloc] init] animated:YES];
+	[self.navigationController pushViewController:[[TGNotificationToneController alloc] initWithBridge:[[TGNotificationToneScreenBridge alloc] init]] animated:YES];
 }
 
 - (void)openNotificationSounds {

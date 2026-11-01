@@ -323,6 +323,16 @@ expect_has(label_files["UGPhoneLabelController.m"], "- (void)pickItem:(id<UGPhon
 expect_has(label_files["UGPhoneLabelController.h"], "@property (nonatomic, copy) void (^onPick)(id<UGPhoneLabelItem> item);", "the phone label controller exposes a typed onPick block")
 expect(not has(label_files["UGPhoneLabelBridge.h"], "selectItem"), "a phone label screen with only a pick has no select method")
 
+local tone_text = io.readfile(path.join(ROOT, "screens", "settings", "notification_tone.tsx"))
+local tone_module = reader.parse_module(tone_text, "notification_tone.tsx")
+local tone_report = checker.check_module(tone_module, catalog, "notification_tone.tsx")
+expect(#tone_report.errors == 0, "the notification tone spec passes the checker", table.concat(tone_report.errors, "; "))
+local tone_files = screen.emit_screen(tone_module, tone_report, "NotificationTone", start_page_options)
+expect_has(tone_files["UGNotificationToneController.m"], "UGTableSection *section1 = [UGTableSection sectionWithIdentifier:@\"section1\" header:nil footer:UGStr_Notifications_ToneSectionFooter()];", "the notification tone footer is localized")
+expect_has(tone_files["UGNotificationToneController.m"], "styledWithTitleStyle:UGTableTextStyleBold17 detailStyle:UGTableTextStyleSystem detailLines:1 disclosed:NO] checkedWhen:item.selected]];", "a notification tone row is bold and checked by its item")
+expect_has(tone_files["UGNotificationToneController.m"], "[weakSelf.bridge selectItem:item]; [weakSelf refreshScreen];", "a notification tone row selects its item")
+expect_has(tone_files["UGNotificationToneBridge.h"], "- (void)selectItem:(id<UGNotificationToneItem>)item;", "the notification tone bridge takes the selected item")
+
 io.write(string.format("screen self-test: %d checks, %d failures\n", checks, failures))
 if failures > 0 then
     raise("screen self-test failed")
