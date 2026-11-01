@@ -490,6 +490,12 @@ local host_tests = {
     "update_replay/tg_update_replay_tests.m",
     "update_replay/tg_update_replay_harness.m",
     "update_replay/tg_update_replay_accessors.m",
+    "../demo/mock/tdjson.m",
+    "../demo/mock/tg_demo_session.m",
+    "../demo/mock/tg_demo_store.m",
+    "../demo/mock/tg_demo_handlers.m",
+    "demo/tg_demo_tests.m",
+    "demo/tg_demo_scenario_tests.m",
     "chat_rows/tg_chat_rows_run.m",
     "chat_rows/tg_chat_rows_flat.m",
     "chat_rows/tg_chat_rows_host_doubles.m",
@@ -756,7 +762,12 @@ target("host-tests")
         import("update_replay.fixtures", {rootdir = path.join(os.projectdir(), "tests")}).generate(os.projectdir(), replay)
         target:add("files", path.join(replay, "*.m"))
         target:add("includedirs", replay, path.join(os.projectdir(), "tests", "update_replay"))
-        local chat_rows = path.join(os.projectdir(), "build", "generated", "chat_rows")
+        local demo = path.join(os.projectdir(), "build", "generated", "demo")
+        import("tools.demo.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), demo)
+        target:add("files", path.join(demo, "TGDemoScenario.m"))
+        target:add("includedirs", path.join(os.projectdir(), "tests", "demo"))
+        target:add("defines", 'TG_DEMO_MEDIA_DIRECTORY="' .. path.join(demo, "media") .. '"')
+        local chat_rows =path.join(os.projectdir(), "build", "generated", "chat_rows")
         import("chat_rows.fixtures", {rootdir = path.join(os.projectdir(), "tests")}).generate(os.projectdir(), chat_rows)
         target:add("files", path.join(chat_rows, "*.m"))
         target:add("includedirs", chat_rows, path.join(os.projectdir(), "tests", "chat_rows"))

@@ -526,6 +526,7 @@ static UIBackgroundTaskIdentifier TGBackgroundTask;
 static BOOL TGBackgroundTaskActive = NO;
 static BOOL TGTDLibStartDeferred = NO;
 static BOOL TGTDLibStartPending = NO;
+static BOOL TGChatListWillLayOut = YES;
 static BOOL TGSafeMode = NO;
 static int64_t TGPendingNotificationChatId = 0;
 static int64_t TGPendingNotificationThreadId = 0;
@@ -662,6 +663,10 @@ static void TGWatchForIncomingCalls(void) {
 
 - (void)scheduleTDLibStart {
 	TGTDLibStartPending = YES;
+	if (!TGChatListWillLayOut) {
+		[self startTDLibAfterFirstLayout];
+		return;
+	}
 	[TGChatListFirstLayoutCommitted observe:^{
 		[self startTDLibAfterFirstLayout];
 	}];
@@ -679,7 +684,8 @@ static void TGWatchForIncomingCalls(void) {
 	[TGLocalization shared];
 	TGAuthState knownState = [TGClient shared].authState;
 	BOOL wasSignedIn = [TGPreferences wasSignedIn];
-	switch (TGLaunchScreenForAuthState(knownState, wasSignedIn)) {
+	TGLaunchScreen launchScreen = TGLaunchScreenForAuthState(knownState, wasSignedIn);
+	TGChatListWillLayOut = launchScreen == TGLaunchScreenMain;	switch (launchScreen) {
 		case TGLaunchScreenMain:
 			[[TGClient shared] loadCachedChats];
 			TGMarkLaunchStage(@"snapshot loaded");
@@ -697,6 +703,8 @@ static void TGWatchForIncomingCalls(void) {
 	[self.window makeKeyAndVisible];
 	TGMarkFirstFrame(@"FIRST FRAME");
 	self.deferredUIBuild = NO;
+	if (!TGChatListWillLayOut)
+		[self startTDLibAfterFirstLayout];
 	if (knownState != TGAuthStateUnknown) {
 		[self applyAuthState:knownState];
 	}

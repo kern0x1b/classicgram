@@ -1,0 +1,3 @@
+{"@type":"chatMember","inviter_user_id":0,"joined_chat_date":1792501000,"member_id":{"@type":"messageSenderUser","user_id":1000006},"status":{"@type":"chatMemberStatusCreator","is_anonymous":false,"is_member":true},"tag":""}
+{"@type":"chatMember","inviter_user_id":0,"joined_chat_date":1792502000,"member_id":{"@type":"messageSenderUser","user_id":1000001},"status":{"@type":"chatMemberStatusMember"},"tag":""}
+{"@type":"chatMember","inviter_user_id":0,"joined_chat_date":1792503000,"member_id":{"@type":"messageSenderUser","user_id":1000011},"status":{"@type":"chatMemberStatusMember"},"tag":""}

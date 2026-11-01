@@ -570,12 +570,26 @@ target("TGCallsEngine")
     add_shflags("-Wl,-dead_strip", "-nostdlib++", "-Wl,-exported_symbol,_OBJC_CLASS_$_TGCallsEngineSession", "-Wl,-exported_symbol,_OBJC_METACLASS_$_TGCallsEngineSession", {force = true})
 target_end()
 
-local function telegram_application(harness)
+target("tdjson-mock")
+    add_rules("@addon/revenant/library")
+    set_default(false)
+    set_basename("tdjson")
+    add_files("demo/mock/*.m")
+    add_frameworks("Foundation")
+    add_mflags("-fobjc-arc", "-fvisibility=hidden", "-Wall", "-Wno-unused-parameter")
+    on_load(function (target)
+        local generated = path.join(os.projectdir(), "build", "generated", "demo")
+        import("tools.demo.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), generated)
+        target:add("files", path.join(generated, "TGDemoScenario.m"))
+    end)
+target_end()
+
+local function telegram_application(harness, demo)
     add_rules("@addon/revenant/app")
-    set_basename("Telegram")
-    if harness then
+    set_basename(demo and "TelegramDemo" or "Telegram")
+    if harness or demo then
         set_default(false)
-        set_targetdir("$(builddir)/harness")
+        set_targetdir(demo and "$(builddir)/demo" or "$(builddir)/harness")
         add_files("src/**.m|Resources/**|CallsEngine/**", "src/**.c|Resources/**|CallsEngine/**", "src/**.mm|Resources/**|CallsEngine/**")
         add_values("app.resources", "src/Resources/CustomKeys.txt")
     else
@@ -583,6 +597,15 @@ local function telegram_application(harness)
         add_files("src/**.m|Resources/**|CallsEngine/**|App/AppDelegate+DebugHarness.m|App/AppDelegate+I18nDump.m", "src/**.c|Resources/**|CallsEngine/**", "src/**.mm|Resources/**|CallsEngine/**")
         set_values("revenant.control", "packaging/control")
         add_values("revenant.licenses", "LICENSE", "NOTICE")
+    end
+    if demo then
+        add_defines("TG_DEMO")
+        add_includedirs(path.join(os.scriptdir(), "demo", "config"))
+        add_files("demo/app/*.m")
+        add_includedirs(path.join(os.scriptdir(), "demo", "app"))
+        add_values("app.plist", "CFBundleIdentifier=com.kern0x1b.telegram.demo", "CFBundleDisplayName=Telegram DEMO")
+        add_values("app.resources", "build/generated/demo/media")
+        add_deps("tdjson-mock", {inherit = false})
     end
     add_includedirs(source_include_dirs())
     local common = {"-O2", "-fPIC", "-fno-modules", "-Wall", "-Wconditional-uninitialized", "-Wunreachable-code", "-Wno-macro-redefined", "-Wno-deprecated-declarations", "-Wno-error"}
@@ -592,12 +615,18 @@ local function telegram_application(harness)
     add_ldflags("-Wl,-dead_strip", "-nostdlib++", "-ObjC")
     add_frameworks("UIKit", "Foundation", "CoreGraphics", "QuartzCore", "AudioToolbox", "CoreMedia", "CoreVideo", "AddressBook", "AddressBookUI", "MobileCoreServices", "ImageIO", "CoreText", "CFNetwork", "SystemConfiguration", "Security", "MapKit", "CoreLocation")
     add_syslinks("z", "pthread")
-    add_packages(table.unpack(packages))
-    set_values("app.plist-file", "src/Resources/Info.plist")
+    local shipped = {}
+    for _, name in ipairs(packages) do
+        if not (demo and name == "tdlib") then
+            table.insert(shipped, name)
+        end
+    end
+    add_packages(table.unpack(shipped))
+    set_values("app.plist-file", demo and "build/generated/demo/Info.plist" or "src/Resources/Info.plist")
     add_values("app.resources", "src/Resources/images", "build/generated/localization", "src/Resources/AppIcon")
     add_deps("TGCallsEngine", {inherit = false})
-    add_values("app.frameworks", "libcxx", "tdlib", "TGCallsEngine")
-    set_values("revenant.entitlements", "src/Resources/entitlements.plist")
+    add_values("app.frameworks", "libcxx", demo and "tdjson-mock" or "tdlib", "TGCallsEngine")
+    set_values("revenant.entitlements", demo and "build/generated/demo/entitlements.plist" or "src/Resources/entitlements.plist")
     set_values("revenant.strip", "-S -x")
     set_values("revenant.waive.weak-imports",
         "libTGCallsEngine.dylib weakly imports five symbols iOS 6 does not export, and every use " ..
@@ -610,6 +639,9 @@ local function telegram_application(harness)
         "which compares its address with zero first; and __availability_version_check is reached " ..
         "only through compiler-rt's os_version_check, which looks the symbol up before calling it")
     on_load(function (target)
+        if demo then
+            import("tools.demo.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), path.join(os.projectdir(), "build", "generated", "demo"))
+        end
         local generated = path.join(os.projectdir(), "build", "generated", "tdlib")
         local senders = path.join(os.projectdir(), "build", "generated", "tdlib-senders")
         import("tools.tdlib.generate", {rootdir = os.projectdir()}).generate(path.join(os.projectdir(), "tdlib", "td_api.tl"), generated, {xmake_lua = path.join(os.projectdir(), "xmake.lua"), senders_dir = senders, encode_all = true})
@@ -659,7 +691,7 @@ local function telegram_application(harness)
         target:add("includedirs", uigen_screens)
     end)
     on_config(function (target)
-        if not os.isfile(path.join(os.projectdir(), "src", "Resources", "Config", "tg_config.h")) then
+        if not demo and not os.isfile(path.join(os.projectdir(), "src", "Resources", "Config", "tg_config.h")) then
             raise("src/Resources/Config/tg_config.h is missing: copy src/Resources/Config/tg_config.h.example to it and fill in the API credentials, or run xmake lua scripts/worktree-prepare.lua in a worktree")
         end
     end)
@@ -671,6 +703,10 @@ target_end()
 
 target("Telegram-harness")
     telegram_application(true)
+target_end()
+
+target("Telegram-demo")
+    telegram_application(true, true)
 target_end()
 
 target("TelegramSystemCall")
@@ -793,6 +829,7 @@ check("feature-repository-self-test", {"xmake", "lua", "tools/tdlib/repository_s
 check("update-routes", {"xmake", "lua", "-P", ".", "tools/lint/lint.lua", "update-routes"}, {"tdlib/td_api.tl", "tools/tdlib/route_spec.lua", "tools/tdlib/routing.lua", "tools/lint/update_routes.lua"})
 check("tdlib-fixtures", {"xmake", "lua", "tools/tdlib/fixtures.lua", "--check"}, {"tdlib/td_api.tl", "tools/tdlib/fixtures.lua", "tests/chat_rows/fixtures/*.json", "tests/update_replay/fixtures/*.jsonl"})
 check("chat-events",{"xmake", "lua", "-P", ".", "tools/chat_events/generate.lua", "--check"},{"tdlib/td_api.tl", "tools/chat_events/**.lua", "tools/lib/**.lua", "src/Resources/Localization/en.lproj/Localizable.strings"})
+check("demo-media", {"xmake", "lua", "tools/demo/check.lua"}, {"demo/media/**", "demo/scenario/*.jsonl", "tools/demo/**.lua"})
 check("chat-events-self-test", {"xmake", "lua", "tools/chat_events/selftest.lua"}, {"tools/chat_events/**.lua", "tools/lib/**.lua"})
 check("notification-catalog", {"xmake", "lua", "tools/lint/lint.lua", "notification-catalog"}, {"src/**.m", "src/**.mm", "src/**.h", "tools/notifications/**.lua", "tools/lint/notification_catalog.lua", "scripts/baselines/notification-catalog.txt"})
 check("notification-catalog-self-test", {"xmake", "lua", "tools/notifications/selftest.lua"}, {"tools/notifications/**.lua", "tools/lib/**.lua"})

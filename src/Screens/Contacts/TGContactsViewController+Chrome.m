@@ -78,7 +78,11 @@
 }
 
 - (void)addContactTapped {
+#ifdef TG_DEMO
+	ABAuthorizationStatus status = kABAuthorizationStatusDenied;
+#else
 	ABAuthorizationStatus status = ABAddressBookGetAuthorizationStatus();
+#endif
 	if (status == kABAuthorizationStatusDenied || status == kABAuthorizationStatusRestricted) {
 		[[[TGAlertView alloc] initWithTitle:TGStr_AccessDenied_Title()
 									message:TGStr_AccessDenied_Contacts()

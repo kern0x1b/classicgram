@@ -513,7 +513,11 @@
 }
 
 - (void)saveToAddressBookFirst:(NSString *)first last:(NSString *)last phones:(NSArray *)phones {
+#ifdef TG_DEMO
+	ABAddressBookRef book = NULL;
+#else
 	ABAddressBookRef book = ABAddressBookCreateWithOptions(NULL, NULL);
+#endif
 	if (!book)
 		return;
 	UIImage *photo = self.avatarImage;
@@ -556,7 +560,11 @@
 	NSString *targetDigits = [self digitsOf:phone];
 	if (!targetDigits.length)
 		return;
+#ifdef TG_DEMO
+	ABAddressBookRef book = NULL;
+#else
 	ABAddressBookRef book = ABAddressBookCreateWithOptions(NULL, NULL);
+#endif
 	if (!book)
 		return;
 	ABAddressBookRequestAccessWithCompletion(book, ^(bool granted, CFErrorRef error) {
@@ -564,7 +572,7 @@
 			CFRelease(book);
 			return;
 		}
-		dispatch_async(dispatch_get_main_queue(), ^{
+	dispatch_async(dispatch_get_main_queue(), ^{
 			ABRecordRef matchedPerson = NULL;
 			CFArrayRef people = ABAddressBookCopyArrayOfAllPeople(book);
 			if (people) {
