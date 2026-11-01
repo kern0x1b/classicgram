@@ -4,8 +4,7 @@
 #import "../support/tg_test.h"
 
 TGTestOutcome TGCloseFriendsBridgeTestEverySuccessfulAnswerFinishesTheLoad(void);
-TGTestOutcome TGCloseFriendsBridgeTestA404BeforeTheOthersFailsTheLoad(void);
-TGTestOutcome TGCloseFriendsBridgeTestA404AfterTheOthersFailsTheLoad(void);
+TGTestOutcome TGCloseFriendsBridgeTestA404ForACloseFriendFailsTheLoad(void);
 TGTestOutcome TGCloseFriendsBridgeTestAnEmptyCloseListFinishesTheLoad(void);
 TGTestOutcome TGCloseFriendsBridgeTestAFailedCloseListFailsTheLoad(void);
 TGTestOutcome TGCloseFriendsBridgeTestTheRealContactsLoadFinishesWithItsCaption(void);

@@ -90,7 +90,6 @@ local host_sources = {
     "../src/Screens/Stars/TGStarsAction.m",
     "../src/Screens/Chat/TGScheduledFooterText.m",
     "../src/Screens/Settings/TGCloseFriendsStatus.m",
-    "../src/Screens/Settings/TGCloseFriendsRows.m",
     "../src/Screens/Settings/TGCloseFriendsScreenBridge.m",
     "../uigen/runtime/UGGroupedMetrics.m",
     "../uigen/runtime/UGTableRow.m",
@@ -718,11 +717,8 @@ target("host-tests")
         import("tools.screens.generate", {rootdir = os.projectdir()}).generate_controllers(os.projectdir(), controllers)
         target:add("includedirs", controllers)
         local uigen_screens = path.join(os.projectdir(), "build", "generated", "uigen_screens")
-        local screens_specs = import("uigen.generator.screen", {rootdir = os.projectdir()}).generate_specs(os.projectdir(), uigen_screens, "TG", import("tokens.fidelity", {rootdir = os.projectdir()}).tokens())
-        import("uibind.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), uigen_screens, "TG", screens_specs)
-        for _, name in ipairs({"TGCloseFriendsBridgeBase.m", "TGCloseFriendsContent.m", "TGCloseFriendsRow.m"}) do
-            target:add("files", path.join(uigen_screens, name))
-        end
+        import("uigen.generator.screen", {rootdir = os.projectdir()}).generate_specs(os.projectdir(), uigen_screens, "TG", import("tokens.fidelity", {rootdir = os.projectdir()}).tokens())
+        target:add("files", path.join(uigen_screens, "TGCloseFriendsContent.m"))
         target:add("includedirs", uigen_screens)
         target:add("includedirs", path.join(os.projectdir(), "src", "Screens", "Settings"))
         target:add("includedirs", path.join(os.projectdir(), "src", "Services"))
