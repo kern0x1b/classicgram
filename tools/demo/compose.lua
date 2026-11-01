@@ -1,12 +1,13 @@
 import("core.base.json")
 
+local media = import("media", {rootdir = os.scriptdir()})
+
 local SCENARIO = path.join(os.scriptdir(), "..", "..", "demo", "scenario")
 local ME = 1000001
 local NOW = 1793400000
 local ONLINE = NOW + 31536000
 local ONE = 1048576
 local state = 20261101
-local photo_count = 0
 local sticker_count = 0
 local poll_count = 0
 
@@ -160,6 +161,31 @@ local function chance(percent)
     return rand(100) <= percent
 end
 
+local function deck(images)
+    local cards = {}
+    return function()
+        if #cards == 0 then
+            for index, image in ipairs(images) do
+                cards[index] = image
+            end
+            for index = #cards, 2, -1 do
+                local other = rand(index)
+                cards[index], cards[other] = cards[other], cards[index]
+            end
+        end
+        return table.remove(cards)
+    end
+end
+
+local POOLS = {avatar = {}, photo = {}}
+for _, image in ipairs(media.manifest(path.join(os.scriptdir(), "..", ".."))) do
+    local pool = POOLS[image.pool]
+    pool[#pool + 1] = image
+    image.slot = #pool
+end
+local draw_avatar = deck(POOLS.avatar)
+local draw_photo = deck(POOLS.photo)
+
 local function obj(kind, fields)
     fields = fields or {}
     fields["@type"] = kind
@@ -231,6 +257,7 @@ end
 
 local function user_line(user)
     local number = user.id - 1000000
+    local avatar = draw_avatar()
     return obj("user", {
         id = user.id,
         first_name = user.first,
@@ -244,8 +271,8 @@ local function user_line(user)
         have_access = true,
         profile_photo = obj("profilePhoto", {
             id = tostring(800000 + number),
-            small = file(2000000 + number, "avatar_" .. user.id .. ".jpg", "demo_avatar_" .. number .. "_small"),
-            big = file(2100000 + number, "avatar_" .. user.id .. ".jpg", "demo_avatar_" .. number .. "_big"),
+            small = file(2000000 + number, avatar.file, "demo_avatar_" .. number .. "_small"),
+            big = file(2100000 + number, avatar.file, "demo_avatar_" .. number .. "_big"),
         }),
     })
 end
@@ -342,11 +369,11 @@ local function link_content()
     })
 end
 
-local function photo_content(number, caption)
+local function photo_content(image, caption)
     return obj("messagePhoto", {
         photo = obj("photo", {
             has_stickers = false,
-            sizes = {obj("photoSize", {type = "x", photo = file(4000000 + number, "photo_" .. number .. ".jpg", "demo_photo_" .. number), width = 480, height = 320, progressive_sizes = {}})},
+            sizes = {obj("photoSize", {type = "x", photo = file(4000000 + image.slot, image.file, "demo_photo_" .. image.slot), width = image.width, height = image.height, progressive_sizes = {}})},
         }),
         caption = caption and text(caption) or nil,
     })
@@ -465,8 +492,7 @@ local function build_chat(chat)
         elseif chat.kind ~= "channel" and roll <= 4 then
             message.content = link_content()
         elseif roll <= 8 then
-            photo_count = photo_count + 1
-            message.content = photo_content(photo_count % 8 + 1, chance(50) and pick(CAPTIONS) or nil)
+            message.content = photo_content(draw_photo(), chance(50) and pick(CAPTIONS) or nil)
         elseif roll <= 10 then
             message.content = document_content()
         elseif roll <= 13 then
@@ -533,10 +559,10 @@ local function chat_line(chat, index, built)
         client_data = "",
     }
     if chat.group_record then
-        local number = math.abs(chat.id)
+        local avatar = draw_avatar()
         record.photo = obj("chatPhotoInfo", {
-            small = file(2200000 + index, "group_" .. number .. ".jpg", "demo_group_" .. index .. "_small"),
-            big = file(2300000 + index, "group_" .. number .. ".jpg", "demo_group_" .. index .. "_big"),
+            small = file(2200000 + index, avatar.file, "demo_group_" .. index .. "_small"),
+            big = file(2300000 + index, avatar.file, "demo_group_" .. index .. "_big"),
             has_animation = false,
             is_personal = false,
         })

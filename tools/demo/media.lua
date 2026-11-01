@@ -81,8 +81,8 @@ end
 function manifest(projectdir)
     local entries = {}
     local text = io.readfile(path.join(projectdir, "demo", "media", "manifest.tsv"))
-    for file, width, height in text:gmatch("([^\t\n]+)\t(%d+)\t(%d+)") do
-        entries[#entries + 1] = {file = file, width = tonumber(width), height = tonumber(height)}
+    for file, width, height, pool in text:gmatch("([^\t\n]+)\t(%d+)\t(%d+)\t(%a+)") do
+        entries[#entries + 1] = {file = file, width = tonumber(width), height = tonumber(height), pool = pool}
     end
     return entries
 end

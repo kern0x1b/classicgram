@@ -3,6 +3,7 @@ local ROOT = path.join(os.scriptdir(), "..", "..")
 local MEDIA = path.join(ROOT, "demo", "media")
 local SCENARIO = path.join(ROOT, "demo", "scenario")
 local BUDGET = 1500000
+local POOLS = {avatar = true, photo = true}
 
 local failures = {}
 
@@ -31,11 +32,28 @@ local function jpeg_dimensions(bytes)
     return nil
 end
 
+local function occurrences(text, needle)
+    local count, start = 0, 1
+    while true do
+        local found = text:find(needle, start, true)
+        if not found then
+            return count
+        end
+        count = count + 1
+        start = found + #needle
+    end
+end
+
 local manifest = media.manifest(ROOT)
 local listed = {}
 local total = 0
+local pools = {}
 for _, image in ipairs(manifest) do
     listed[image.file] = image
+    pools[image.pool] = (pools[image.pool] or 0) + 1
+    if not POOLS[image.pool] then
+        fail(image.file .. " is in pool '" .. image.pool .. "', which is neither avatar nor photo")
+    end
     local file = path.join(MEDIA, image.file)
     if not os.isfile(file) then
         fail("manifest lists " .. image.file .. " but it is not in demo/media")
@@ -78,6 +96,7 @@ for index = 1, 3 do
     generated[string.format("sticker_%d.tgs", index)] = true
 end
 
+local slots = {avatar = 0, photo = 0}
 for _, file in ipairs(os.files(path.join(SCENARIO, "*.jsonl"))) do
     local text = io.readfile(file)
     for name in text:gmatch('"path":"([^"]+)"') do
@@ -92,6 +111,22 @@ for _, file in ipairs(os.files(path.join(SCENARIO, "*.jsonl"))) do
         local image = name and listed[name]
         if image and (image.width ~= tonumber(width) or image.height ~= tonumber(height)) then
             fail(string.format("%s is %sx%s in the scenario but %dx%d in the manifest", name, width, height, image.width, image.height))
+        end
+    end
+    slots.avatar = slots.avatar + occurrences(text, '"@type":"profilePhoto"') + occurrences(text, '"@type":"chatPhotoInfo"')
+    slots.photo = slots.photo + occurrences(text, '"@type":"messagePhoto"')
+    for line in text:gmatch("[^\n]+") do
+        local expected
+        if line:find('"@type":"profilePhoto"', 1, true) or line:find('"@type":"chatPhotoInfo"', 1, true) then
+            expected = "avatar"
+        elseif line:find('"@type":"messagePhoto"', 1, true) then
+            expected = "photo"
+        end
+        for name in line:gmatch('"path":"([^"]+)"') do
+            local image = listed[name]
+            if expected and image and image.pool ~= expected then
+                fail(path.filename(file) .. " uses " .. name .. " as a " .. expected .. ", but it is in the " .. image.pool .. " pool")
+            end
         end
     end
 end
@@ -109,4 +144,5 @@ if #failures > 0 then
     os.exit(1)
 end
 
-print(string.format("demo media check: %d images, %d bytes (budget %d), every scenario reference and size matches", #manifest, total, BUDGET))
+print(string.format("demo media check: %d images (%d avatar, %d photo), %d bytes (budget %d), every scenario reference and size matches", #manifest, pools.avatar or 0, pools.photo or 0, total, BUDGET))
+print(string.format("demo media check: avatar slots %d, avatar pool %d; photo slots %d, photo pool %d", slots.avatar, pools.avatar or 0, slots.photo, pools.photo or 0))
