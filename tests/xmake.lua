@@ -92,6 +92,11 @@ local host_sources = {
     "../src/Screens/Settings/TGCloseFriendsStatus.m",
     "../src/Screens/Settings/TGCloseFriendsRows.m",
     "../src/Screens/Settings/TGCloseFriendsScreenBridge.m",
+    "../uigen/runtime/UGGroupedMetrics.m",
+    "../uigen/runtime/UGTableRow.m",
+    "../uigen/runtime/UGTableScreen.m",
+    "../uigen/runtime/UGTableScreenLayout.m",
+    "../uigen/runtime/UGTableSection.m",
     "../src/Services/TGContactsService.m",
     "../src/Screens/Settings/TGSessionText.m",
     "../src/Utilities/TGFormSaveState.m",
@@ -343,6 +348,7 @@ local host_tests = {
     "scheduled_footer/tg_scheduled_footer_tests.m",
     "close_friends_status/tg_close_friends_status_tests.m",
     "close_friends_bridge/tg_close_friends_bridge_tests.m",
+    "uigen_table_footers/tg_uigen_table_footers_tests.m",
     "form_save_state/tg_form_save_state_tests.m",
     "wallpaper_list_text/tg_wallpaper_list_text_tests.m",
     "list_state_text/tg_list_state_text_tests.m",
@@ -619,6 +625,7 @@ local host_tests = {
 
 local host_includes = {
     "support/host_shim",
+    "../uigen/runtime",
     "support/host_shim/MapKit",
     "support/host_shim/UIKit",
     "../src/Layout",

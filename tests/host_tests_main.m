@@ -75,6 +75,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "scheduled_footer/tg_scheduled_footer_tests.h"
 #import "close_friends_status/tg_close_friends_status_tests.h"
 #import "close_friends_bridge/tg_close_friends_bridge_tests.h"
+#import "uigen_table_footers/tg_uigen_table_footers_tests.h"
 #import "form_save_state/tg_form_save_state_tests.h"
 #import "wallpaper_list_text/tg_wallpaper_list_text_tests.h"
 #import "list_state_text/tg_list_state_text_tests.h"
@@ -762,6 +763,14 @@ int main(void) {
 				TGCloseFriendsBridgeTestTheRealContactsLoadFinishesWithItsCaption},
 			{"close_friends_bridge_a_404_for_a_contact_fails_the_real_load_with_its_caption",
 				TGCloseFriendsBridgeTestA404ForAContactFailsTheRealLoadWithItsCaption},
+			{"close_friends_bridge_the_last_notification_carries_the_finished_caption",
+				TGCloseFriendsBridgeTestTheLastNotificationCarriesTheFinishedCaption},
+			{"uigen_table_footers_a_plain_footer_change_is_not_updated_in_place",
+				TGUIGenTableFootersTestAPlainFooterChangeIsNotUpdatedInPlace},
+			{"uigen_table_footers_a_grouped_footer_change_is_updated_in_place",
+				TGUIGenTableFootersTestAGroupedFooterChangeIsUpdatedInPlace},
+			{"uigen_table_footers_an_unchanged_plain_footer_needs_no_redraw",
+				TGUIGenTableFootersTestAnUnchangedPlainFooterNeedsNoRedraw},
 			{"form_save_state_a_failed_read_is_not_an_empty_form",
 				TGFormSaveStateTestAFailedReadIsNotAnEmptyForm},
 			{"wallpaper_list_text_three_states_not_one",

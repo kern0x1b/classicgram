@@ -215,6 +215,10 @@ NSIndexSet *UGTableScreenFooterChanges(UGTableScreen *from, UGTableScreen *to) {
 	return changed;
 }
 
+BOOL UGTableScreenFootersInPlace(UGTableScreen *from, UGTableScreen *to, UGTableStyle style) {
+	return style != UGTableStylePlain || UGTableScreenFooterChanges(from, to).count == 0;
+}
+
 BOOL UGTableScreenRichFootersChanged(UGTableScreen *from, UGTableScreen *to) {
 	if (from.sections.count != to.sections.count)
 		return YES;

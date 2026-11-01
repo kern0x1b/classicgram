@@ -71,6 +71,17 @@ static NSDictionary *TGCloseFriendsBridgeNotFound(void) {
 	return TDFixtureJSON(@"error", @{ @"code" : @404, @"message" : @"Not found" });
 }
 
+static void TGCloseFriendsBridgeAnswerRealContactsLoad(TGClient *client) {
+	TGCloseFriendsBridgeAnswer(client, @"getContacts", 0, TGCloseFriendsBridgeUserList(@[ @1, @2 ]));
+	TGCloseFriendsBridgeWait(^BOOL{ return TGCloseFriendsBridgePending(client, @"getUser") == 2; });
+	TGCloseFriendsBridgeAnswer(client, @"getUser", 1, TDFixtureJSON(@"user", @{ @"id" : @1 }));
+	TGCloseFriendsBridgeAnswer(client, @"getUser", 2, TDFixtureJSON(@"user", @{ @"id" : @2 }));
+	TGCloseFriendsBridgeWait(^BOOL{ return TGCloseFriendsBridgePending(client, @"getCloseFriends") == 1; });
+	TGCloseFriendsBridgeAnswer(client, @"getCloseFriends", 0, TGCloseFriendsBridgeUserList(@[ @2 ]));
+	TGCloseFriendsBridgeWait(^BOOL{ return TGCloseFriendsBridgePending(client, @"getUser") == 1; });
+	TGCloseFriendsBridgeAnswer(client, @"getUser", 2, TDFixtureJSON(@"user", @{ @"id" : @2 }));
+}
+
 TGTestOutcome TGCloseFriendsBridgeTestEverySuccessfulAnswerFinishesTheLoad(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
@@ -196,14 +207,7 @@ TGTestOutcome TGCloseFriendsBridgeTestTheRealContactsLoadFinishesWithItsCaption(
 	TGCloseFriendsScreenBridge *bridge = [[TGCloseFriendsScreenBridge alloc] init];
 	NSMutableArray *results = [NSMutableArray array];
 	TGCloseFriendsBridgeLoad(bridge, results);
-	TGCloseFriendsBridgeAnswer(client, @"getContacts", 0, TGCloseFriendsBridgeUserList(@[ @1, @2 ]));
-	TGCloseFriendsBridgeWait(^BOOL{ return TGCloseFriendsBridgePending(client, @"getUser") == 2; });
-	TGCloseFriendsBridgeAnswer(client, @"getUser", 1, TDFixtureJSON(@"user", @{ @"id" : @1 }));
-	TGCloseFriendsBridgeAnswer(client, @"getUser", 2, TDFixtureJSON(@"user", @{ @"id" : @2 }));
-	TGCloseFriendsBridgeWait(^BOOL{ return TGCloseFriendsBridgePending(client, @"getCloseFriends") == 1; });
-	TGCloseFriendsBridgeAnswer(client, @"getCloseFriends", 0, TGCloseFriendsBridgeUserList(@[ @2 ]));
-	TGCloseFriendsBridgeWait(^BOOL{ return TGCloseFriendsBridgePending(client, @"getUser") == 1; });
-	TGCloseFriendsBridgeAnswer(client, @"getUser", 2, TDFixtureJSON(@"user", @{ @"id" : @2 }));
+	TGCloseFriendsBridgeAnswerRealContactsLoad(client);
 	TGCloseFriendsBridgeWait(^BOOL{ return results.count > 0; });
 	[TGClient setSharedInstanceForTesting:nil];
 
@@ -241,6 +245,28 @@ TGTestOutcome TGCloseFriendsBridgeTestA404ForAContactFailsTheRealLoadWithItsCapt
 			"the real footer shows the failed text after a 404 for a contact");
 	TGTestExpectTrue(&outcome, ![[bridge captionText] isEqualToString:TGCloseFriendsFooterText(NO, NO, 0)],
 			"the real footer does not keep the loading text after a 404 for a contact");
+
+	return outcome;
+}
+
+TGTestOutcome TGCloseFriendsBridgeTestTheLastNotificationCarriesTheFinishedCaption(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGClient *client = [[TGClient alloc] init];
+	[TGClient setSharedInstanceForTesting:client];
+	client.contactWaiters = [NSMutableArray array];
+	TGCloseFriendsScreenBridge *bridge = [[TGCloseFriendsScreenBridge alloc] init];
+	NSMutableArray *captions = [NSMutableArray array];
+	[bridge loadWithCompletion:^(NSError *error) {
+		[captions addObject:[bridge captionText] ?: @""];
+	}];
+	TGCloseFriendsBridgeAnswerRealContactsLoad(client);
+	TGCloseFriendsBridgeWait(^BOOL{ return captions.count > 0; });
+	[TGClient setSharedInstanceForTesting:nil];
+
+	TGTestExpectEqualInteger(&outcome, captions.count, 1, "the real load notifies its caller exactly once");
+	TGTestExpectTrue(&outcome, [captions.lastObject isEqualToString:TGCloseFriendsFooterText(YES, NO, 1)],
+			"the caption seen at the last notification is the finished caption, not the loading one");
 
 	return outcome;
 }

@@ -10,5 +10,6 @@ TGTestOutcome TGCloseFriendsBridgeTestAnEmptyCloseListFinishesTheLoad(void);
 TGTestOutcome TGCloseFriendsBridgeTestAFailedCloseListFailsTheLoad(void);
 TGTestOutcome TGCloseFriendsBridgeTestTheRealContactsLoadFinishesWithItsCaption(void);
 TGTestOutcome TGCloseFriendsBridgeTestA404ForAContactFailsTheRealLoadWithItsCaption(void);
+TGTestOutcome TGCloseFriendsBridgeTestTheLastNotificationCarriesTheFinishedCaption(void);
 
 #endif
