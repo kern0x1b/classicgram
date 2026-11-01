@@ -1,0 +1,12 @@
+Thanks for the rides, all.
+Can you do the pickup on {day}? I have a dentist appointment.
+I can drive on {day}, leaving at {time}.
+Who has the car seat this week?
+Running late, start without me.
+Left my bag in the back seat, can someone check?
+Same route as last week, meet at {place}.
+Fuel split for {day} is on me this time.
+Traffic on the ring road is bad, add ten minutes.
+Thanks, I owe you one.
+Carpool list is updated, check your days.
+Pickup at {time} sharp, the gate closes after that.

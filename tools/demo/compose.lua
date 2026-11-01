@@ -12,6 +12,8 @@ local MISSING_ID = 999
 local SCENE_MIN = 20
 local SCENE_MAX = 50
 local REPLY_WINDOW = 10
+local REPEAT_WINDOW = 10
+local FRESH_DRAWS = 100
 local FORWARD_PERCENT = 4
 local EDIT_PERCENT = 4
 local REACTION_PERCENT = 25
@@ -43,20 +45,20 @@ local GROUPS = {
 }
 
 local CHATS = {
-    {id = ME, kind = "self", user = ME, title = "Saved Messages", topic = "small_talk", unread = 0},
+    {id = ME, kind = "self", user = ME, title = "Saved Messages", topic = "notes", unread = 0},
     {id = 1000002, kind = "private", user = 1000002, title = "Anna Kovacs", topic = "photos", unread = 2, pinned = true, pin_message = true, typing = true},
     {id = 1000003, kind = "private", user = 1000003, title = "Ben Okafor", topic = "plans", unread = 0},
     {id = 1000004, kind = "private", user = 1000004, title = "Chloe Park", topic = "shopping", unread = 4, marked = true},
-    {id = 1000005, kind = "private", user = 1000005, title = "Dmitri Sorokin", topic = "logistics", unread = 0, folder = true},
+    {id = 1000005, kind = "private", user = 1000005, title = "Dmitri Sorokin", topic = "household", unread = 0, folder = true},
     {id = 1000006, kind = "private", user = 1000006, title = "Elena Ruiz", topic = "small_talk", unread = 1, folder = true},
     {id = 1000007, kind = "private", user = 1000007, title = "Farid Haddad", topic = "plans", unread = 0},
     {group = 2000001, topic = "trip", unread = 12, pin_message = true},
-    {group = 2000002, topic = "logistics", unread = 0},
-    {group = 2000003, topic = "plans", unread = 3, poll = true},
-    {group = 2000004, topic = "logistics", unread = 0, archived = true},
-    {group = 1700001, topic = "photos", unread = 5, pinned = true, folder = true, pin_message = true, poll = true},
-    {group = 1700002, topic = "trip", unread = 7},
-    {group = 1700003, topic = "news", unread = 0, folder = true},
+    {group = 2000002, topic = "household", unread = 0},
+    {group = 2000003, topic = "games", unread = 3, poll = true},
+    {group = 2000004, topic = "rides", unread = 0, archived = true},
+    {group = 1700001, topic = "design", unread = 5, pinned = true, folder = true, pin_message = true, poll = true},
+    {group = 1700002, topic = "photos", unread = 7},
+    {group = 1700003, topic = "brief", unread = 0, folder = true},
 }
 
 local LINKS = {
@@ -65,7 +67,7 @@ local LINKS = {
     {url = "https://example.org/recipes/lentil-soup", display = "example.org/recipes/lentil-soup", site = "Example Kitchen", title = "Lentil soup, the easy way", desc = "Twenty minutes in one pot. Put the bread in the oven while it simmers."},
     {url = "https://example.org/trip-budget", display = "example.org/trip-budget", site = "Example Docs", title = "Trip budget template", desc = "A layout for splitting costs between friends."},
 }
-local EMOJI = {"👍", "❤️", "😂", "🔥", "👀"}
+local EMOJI = {"👍", "❤️", "🔥", "👀"}
 local STICKER_EMOJI = {"😀", "🙂", "😎"}
 local POLL_OPTIONS = {"Riverside", "City library", "Hill trail"}
 
@@ -302,10 +304,17 @@ local function fill_values(g)
     }
 end
 
-local function link_content(g)
-    local link = g.pick(LINKS)
+local LINK_PAIRS = {}
+for _, lead in ipairs(faker.list("leads")) do
+    for _, link in ipairs(LINKS) do
+        LINK_PAIRS[#LINK_PAIRS + 1] = {lead = lead, link = link}
+    end
+end
+
+local function link_content(pair)
+    local link = pair.link
     return obj("messageText", {
-        text = text(g.pick(faker.list("leads")) .. " " .. link.url),
+        text = text(pair.lead .. " " .. link.url),
         link_preview = obj("linkPreview", {
             url = link.url,
             display_url = link.display,
@@ -512,17 +521,17 @@ local function new_message(chat, number, date)
     }
 end
 
-local function scene_text(g, category, values, topic)
-    if category == "small" then
-        if topic == "notes" then
-            return faker.fill(g.pick(faker.list("notes")), values)
+local function lines_where(topic, wanted)
+    local found = {}
+    for _, line in ipairs(faker.list(topic)) do
+        if (line:find("{", 1, true) ~= nil) == wanted then
+            found[#found + 1] = line
         end
-        if g.chance(40) then
-            return g.pick(faker.list("replies"))
-        end
-        return faker.fill(g.pick(faker.list("small_talk")), values)
     end
-    return faker.fill(g.pick(faker.list("logistics")), values)
+    if #found == 0 then
+        raise("demo composer: topic %s has no %s line", topic, wanted and "templated" or "plain")
+    end
+    return found
 end
 
 local function read_index_of(messages, unread)
@@ -548,6 +557,44 @@ local function origin_of(message, chat)
     return obj("messageOriginChannel", {chat_id = chat.id, message_id = message.id, author_signature = ""})
 end
 
+local function word_deck(g, words)
+    local cards = {}
+    return function()
+        if #cards == 0 then
+            for index, word in ipairs(words) do
+                cards[index] = word
+            end
+            for index = #cards, 2, -1 do
+                local other = g.int(1, index)
+                cards[index], cards[other] = cards[other], cards[index]
+            end
+        end
+        return table.remove(cards)
+    end
+end
+
+local function repeated(texts, number, value)
+    if not value then
+        return false
+    end
+    for previous = math.max(1, number - REPEAT_WINDOW), number - 1 do
+        if texts[previous] == value then
+            return true
+        end
+    end
+    return false
+end
+
+local function text_of(content)
+    if content["@type"] == "messageText" then
+        return content.text.text
+    end
+    if content["@type"] == "messagePhoto" and content.caption then
+        return content.caption.text
+    end
+    return nil
+end
+
 local function build_chat(chat, index, pools)
     local g = faker.new(faker.derive(faker.seed(), index))
     local count = g.int(SCENE_MIN, SCENE_MAX)
@@ -558,7 +605,48 @@ local function build_chat(chat, index, pools)
     local pin_at = chat.pin_message and g.int(3, count - 3) or 0
     local poll_at = chat.poll and g.int(5, count - 5) or 0
     local pool = pools[chat.topic] or {}
-    local messages, categories = {}, {}
+    local messages, categories, texts, decks = {}, {}, {}, {}
+    local category_stream = faker.new(faker.derive(faker.seed(), 500 + index))
+    local function draw(key, words)
+        if decks[key] == nil then
+            decks[key] = word_deck(g, words)
+        end
+        return decks[key]()
+    end
+    local function fresh(number, make)
+        for _ = 1, FRESH_DRAWS do
+            local content, value = make()
+            if not repeated(texts, number, value) then
+                return content, value
+            end
+        end
+        raise("demo composer: chat %d has no text outside its last %d messages", chat.id, REPEAT_WINDOW)
+    end
+    local function text_content(number, key, words, values)
+        return fresh(number, function()
+            local rendered = faker.fill(draw(key, words), values)
+            return obj("messageText", {text = text(rendered)}), rendered
+        end)
+    end
+    local function fresh_line(number, key, words)
+        local _, line = fresh(number, function()
+            local picked = draw(key, words)
+            return picked, picked
+        end)
+        return line
+    end
+    local function link_message(number)
+        return fresh(number, function()
+            local pair = draw("links", LINK_PAIRS)
+            return link_content(pair), pair.lead .. " " .. pair.link.url
+        end)
+    end
+    local function small_message(number, values)
+        if chat.topic ~= "notes" and g.chance(40) then
+            return text_content(number, "replies", faker.list("replies"), values)
+        end
+        return text_content(number, "small:" .. chat.topic, faker.list(chat.topic), values)
+    end
     for number = 1, count do
         date = date + g.int(300, 6000)
         local message = new_message(chat, number, date)
@@ -571,7 +659,7 @@ local function build_chat(chat, index, pools)
             message.is_outgoing = sender == ME
         end
         local values = fill_values(g)
-        local roll = g.int(1, 100)
+        local roll = category_stream.int(1, 100)
         local category
         local forwarded = nil
         if number == poll_at or (is_group and roll > 100 - MIX.polls) then
@@ -580,17 +668,17 @@ local function build_chat(chat, index, pools)
         elseif chat.kind == "channel" then
             if roll <= 70 then
                 category = "small"
-                message.content = obj("messageText", {text = text(faker.fill(g.pick(faker.list("news")), values))})
+                message.content = text_content(number, "small:" .. chat.topic, faker.list(chat.topic), values)
             else
                 category = "links"
-                message.content = link_content(g)
+                message.content = link_message(number)
             end
         elseif roll <= MIX.small then
             category = "small"
-            message.content = obj("messageText", {text = text(scene_text(g, "small", values, chat.topic))})
+            message.content = small_message(number, values)
         elseif roll <= MIX.small + MIX.logistics then
             category = "logistics"
-            message.content = obj("messageText", {text = text(scene_text(g, "logistics", values, chat.topic))})
+            message.content = text_content(number, "logistics:" .. chat.topic, lines_where(chat.topic, true), values)
         elseif roll <= MIX.small + MIX.logistics + MIX.media then
             category = "media"
             if chat.topic == "trip" and g.chance(30) then
@@ -599,19 +687,17 @@ local function build_chat(chat, index, pools)
                 message.content = sticker_content(g.int(1, 3))
             else
                 local image = g.pick(POOLS.photo)
-                message.content = photo_content(image, g.chance(50) and g.pick(faker.list("captions")) or nil)
+                local caption = g.chance(50) and fresh_line(number, "plain:" .. chat.topic, lines_where(chat.topic, false)) or nil
+                message.content = photo_content(image, caption)
             end
-        elseif roll <= 100 - MIX.polls then
-            category = "links"
-            message.content = link_content(g)
         else
-            category = "small"
-            message.content = obj("messageText", {text = text(scene_text(g, "small", values, chat.topic))})
+            category = "links"
+            message.content = link_message(number)
         end
         if chat.kind ~= "channel" and #pool > 0 and g.chance(FORWARD_PERCENT) then
             local candidates = {}
             for _, entry in ipairs(pool) do
-                if entry.chat ~= chat.id then
+                if entry.chat ~= chat.id and not repeated(texts, number, entry.text) then
                     candidates[#candidates + 1] = entry
                 end
             end
@@ -634,6 +720,7 @@ local function build_chat(chat, index, pools)
             message.interaction_info = interaction(g, chat, sender, participants)
         end
         message.is_pinned = number == pin_at
+        texts[number] = text_of(message.content) or false
         messages[number] = obj("message", message)
         categories[number] = category
     end
@@ -661,6 +748,7 @@ local function build_chat(chat, index, pools)
             origin = origin_of(message, chat),
             date = message.date,
             chat = chat.id,
+            text = texts[number] or nil,
         }
     end
     pools[chat.topic] = pool
@@ -978,10 +1066,11 @@ function world()
     end
     local pools = {}
     local facts = {chats = {}, categories = {small = 0, logistics = 0, media = 0, links = 0, polls = 0}, messages = 0, unread = 0, pinned = 0, archived = 0, folders = 0, main = 0, members = 0}
-    local resolved = {}
+    local resolved, topics = {}, {}
     for index, entry in ipairs(CHATS) do
         local chat = resolve(entry)
         resolved[#resolved + 1] = chat
+        topics[chat.id] = chat.topic
         local built = build_chat(chat, index, pools)
         chats[#chats + 1] = chat_line(chat, index, built, avatars)
         for _, message in ipairs(built.messages) do
@@ -1115,7 +1204,15 @@ function world()
         chats = facts.chats,
         identities = identities(USERS, resolved),
     }
-    return {scenario = scenario, manifest = manifest}
+    return {scenario = scenario, manifest = manifest, topics = topics}
+end
+
+function repeat_window()
+    return REPEAT_WINDOW
+end
+
+function reaction_emoji()
+    return EMOJI
 end
 
 function mix_targets()

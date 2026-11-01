@@ -1,0 +1,12 @@
+Markets opened flat. The index closed up 0.3 percent.
+Weather: light rain in the morning, clearing by noon.
+Transit: the blue line is running a diversion this weekend.
+Local: the library extends its opening hours from Monday.
+Science: a new study on urban cycling routes was published.
+Culture: the harbour festival programme is now online.
+Weather: frost is expected on the night of {day}.
+Transit: the number 9 bus is back on its normal route from {day}.
+Local: the council meets on {day} to discuss the riverside works.
+Markets: the pound eased against the dollar before noon.
+Science: a telescope survey of the northern sky has begun.
+Culture: the harbour festival opens on {day} with a parade at {time}.

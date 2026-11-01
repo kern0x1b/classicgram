@@ -1,0 +1,14 @@
+Milk, bread, the good coffee.
+Can you pick up milk on the way home?
+Did you get the {item} on sale at {place}?
+The shop on {place} street has the lamps back in stock.
+Is the {item} worth it, or should we wait until {day}?
+Sent you the link for the {item}. The price dropped again.
+Returns desk closes at {time} on {day}, so we need to go today.
+Do we still need batteries? I can grab them.
+Got the {item}, it was cheaper than the other shop.
+Quick check: are we buying the big one or the small one?
+Receipt is in the blue bag, keep it for the warranty.
+Bought the good coffee. You owe me one.
+Ordered the {item}, delivery is on {day}.
+The {item} is out of stock until {day}, I will check again.

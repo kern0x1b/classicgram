@@ -1,4 +1,5 @@
 local compose = import("compose", {rootdir = os.scriptdir()})
+local faker = import("faker", {rootdir = os.scriptdir()})
 local ROOT = path.join(os.scriptdir(), "..", "..")
 local TOLERANCE = 5
 
@@ -62,6 +63,121 @@ local function scene_failures(messages, manifest)
     return found
 end
 
+local function pattern_of(template)
+    local escaped = template:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")
+    return "^" .. (escaped:gsub("{%w+}", ".-")) .. "$"
+end
+
+local function fits(text, lines)
+    for _, line in ipairs(lines) do
+        if text:match(pattern_of(line)) ~= nil then
+            return true
+        end
+    end
+    return false
+end
+
+local function topic_failure(topic, text)
+    if fits(text, faker.list(topic)) or fits(text, faker.list("replies")) then
+        return nil
+    end
+    if text:find("://", 1, true) then
+        for _, lead in ipairs(faker.list("leads")) do
+            if text:sub(1, #lead + 1) == lead .. " " then
+                return nil
+            end
+        end
+    end
+    return string.format("%q is not a line of the topic %s", text, topic)
+end
+
+local DRAWN_REACTIONS = {["👍"] = true, ["❤️"] = true, ["🔥"] = true, ["👀"] = true}
+
+local function reaction_types(node, found)
+    if type(node) ~= "table" then
+        return found
+    end
+    if node["@type"] == "reactionTypeEmoji" then
+        found[#found + 1] = node.emoji
+    end
+    for _, child in pairs(node) do
+        reaction_types(child, found)
+    end
+    return found
+end
+
+local function reaction_failures(emojis)
+    local found = {}
+    for _, emoji in ipairs(emojis) do
+        if not DRAWN_REACTIONS[emoji] then
+            found[#found + 1] = string.format("reaction %s is not in the set the chip draws", emoji)
+        end
+    end
+    return found
+end
+
+local function message_text(message)
+    local content = message.content
+    if content["@type"] == "messageText" then
+        return content.text.text
+    end
+    if content["@type"] == "messagePhoto" and content.caption then
+        return content.caption.text
+    end
+    return nil
+end
+
+local function repeat_failures(messages, window)
+    local found = {}
+    local by_chat = {}
+    local chats = {}
+    for _, message in ipairs(messages) do
+        if message.id % compose.message_step() == 0 then
+            if not by_chat[message.chat_id] then
+                by_chat[message.chat_id] = {}
+                chats[#chats + 1] = message.chat_id
+            end
+            table.insert(by_chat[message.chat_id], {id = message.id, text = message_text(message)})
+        end
+    end
+    table.sort(chats)
+    for _, chat_id in ipairs(chats) do
+        local list = by_chat[chat_id]
+        for index, entry in ipairs(list) do
+            if entry.text then
+                for earlier = math.max(1, index - window + 1), index - 1 do
+                    if list[earlier].text == entry.text then
+                        found[#found + 1] = string.format("chat %d: message %d repeats the text of message %d within %d messages", chat_id, entry.id, list[earlier].id, window)
+                    end
+                end
+            end
+        end
+    end
+    return found
+end
+
+local function text_failures(messages, topics)
+    local found = {}
+    for _, message in ipairs(messages) do
+        if message.id % compose.message_step() == 0 then
+            local text = message_text(message)
+            if text then
+                local topic = topics[message.chat_id]
+                local reason
+                if topic == nil then
+                    reason = "the chat has no topic"
+                else
+                    reason = topic_failure(topic, text)
+                end
+                if reason then
+                    found[#found + 1] = string.format("chat %d message %d: %s", message.chat_id, message.id, reason)
+                end
+            end
+        end
+    end
+    return found
+end
+
 local world = compose.world()
 local manifest = world.manifest
 
@@ -89,10 +205,35 @@ end
 for _, message in ipairs(scene_failures(world.scenario.messages, manifest)) do
     fail(message)
 end
+for _, message in ipairs(text_failures(world.scenario.messages, world.topics)) do
+    fail(message)
+end
+for _, message in ipairs(repeat_failures(world.scenario.messages, compose.repeat_window())) do
+    fail(message)
+end
+for _, message in ipairs(reaction_failures(compose.reaction_emoji())) do
+    fail("the composer's list: " .. message)
+end
+for _, message in ipairs(reaction_failures(reaction_types(world.scenario, {}))) do
+    fail("the scenario: " .. message)
+end
 
 local planted = mix_failures({small = 90, logistics = 2, media = 2, links = 2, polls = 4}, compose.mix_targets(), TOLERANCE)
 if #planted ~= 4 then
     fail(string.format("the mix self-test found %d of 4 planted shares", #planted))
+end
+if topic_failure("photos", "Good game! Same time next week?") == nil then
+    fail("the topic self-test accepted a board-game line in the photos topic")
+end
+local planted_repeats = {}
+for step, line in ipairs({"Sounds good.", "Yes please.", "Sounds good."}) do
+    planted_repeats[#planted_repeats + 1] = {id = step * compose.message_step(), chat_id = 1, content = {["@type"] = "messageText", text = {text = line}}}
+end
+if #repeat_failures(planted_repeats, compose.repeat_window()) ~= 1 then
+    fail("the repeat self-test did not find the planted repeat within the window")
+end
+if #reaction_failures({"👍", "😂"}) ~= 1 then
+    fail("the reaction self-test did not find the planted 😂 outside the drawn set")
 end
 
 if #failures > 0 then

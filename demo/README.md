@@ -54,10 +54,18 @@ generator. `xmake lua tools/demo/write_world.lua` writes those files into `demo/
 (checked with `diff -r`). The committed composer files are its output and nobody edits them by hand. The composer emits
 every object's keys in sorted order, because Lua's table order changes from one process to the next.
 
+Each chat names its topic in the chat table of `compose.lua` (photos, plans, shopping, household, rides, trip, games,
+design, brief for the channel, notes for Saved Messages, small_talk for the one-to-one chat with Elena). Its text comes
+from `tools/demo/words/<topic>.txt`: a plain line for small talk and photo captions, a line with a day, time, place or
+item for logistics. The words come from a deck per chat, so a text is not drawn again until the deck is spent, and no
+text repeats within the 10 messages before it in the same chat. Reactions come from the four emoji the app draws
+(👍 ❤️ 🔥 👀); the list is `EMOJI` in `compose.lua`, and the check compares it with its own copy.
+
 The account, options, settings and stickers files are written by hand; the other 16 are composer output. `demo-world`
 (`tools/demo/check_world.lua`, run by `xmake check`) fails if the committed files differ from the composer's output, if the
 message mix is more than 5 points from its targets (60% small talk, 15% logistics, 10% media, 10% links, 5% polls), if a
-chat's scene is outside 20 to 50 messages, or if the date order, reply window or unread counts are wrong.
+chat's scene is outside 20 to 50 messages, if the date order, reply window or unread counts are wrong, if a message's text
+is not a line of its chat's topic, if a text repeats within 10 messages of its chat, or if a reaction is outside the four.
 
 `tools/demo/generate.lua` checks every line against the pinned `td_api.tl` at build time: constructor names, unknown
 fields, field types, and int64 values written as decimal strings. It fills every omitted primitive, string, bool and
@@ -89,7 +97,7 @@ named exception). Each rule has a self-test that plants a violation and must fin
 | `settings.jsonl` | 5 | Three notification scopes, autosave settings, storage statistics. |
 | `options.jsonl` | 11 | TDLib options, among them `my_id` and `version` = `demo`. |
 | `stickers.jsonl` | 1 | One regular set of three TGS stickers. |
-| `reactions.jsonl` | 1 | The five reactions the picker offers. |
+| `reactions.jsonl` | 1 | The four reactions the picker offers: 👍 ❤️ 🔥 👀. |
 | `typing.jsonl` | 1 | Anna Kovacs is typing. The mock sends it when her chat opens. |
 | `saved_topics.jsonl` | 5 | Saved Messages topics: My Notes, and the topics saved from Anna Kovacs, Dmitri Sorokin, Weekend Hikers and Old Carpool. Each topic's last message is also in `messages.jsonl`. |
 
@@ -102,9 +110,9 @@ Chats and unread state:
 
 Messages (493 in 14 chats, 22 to 48 per chat):
 
-- 442 text messages. No link previews are generated.
-- 30 photos, 5 stickers, 16 polls. No files and no video.
-- 41 replies, 13 forwards, 92 messages with reactions, 12 edited, 3 pinned.
+- 435 text messages, 62 of them with a link preview.
+- 42 photos, 3 stickers, 12 polls, 1 document. No video.
+- 33 replies, 3 forwards, 107 messages with reactions, 14 edited, 3 pinned.
 - No service messages (joined, renamed). No formatted entities: all text is plain.
 
 Groups: the three supergroups have `member_count` 40, 58 and 1200, and their sample member lists hold 6, 4 and 1 lines.

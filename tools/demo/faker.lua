@@ -1,7 +1,7 @@
 local WORDS = path.join(os.scriptdir(), "words")
 local MODULUS = 2147483648
 local SEED = 20261101
-local LISTS = {"small_talk", "notes", "logistics", "news", "replies", "captions", "leads", "days", "times", "places", "items"}
+local LISTS = {"small_talk", "notes", "plans", "shopping", "household", "rides", "photos", "trip", "games", "design", "brief", "replies", "leads", "days", "times", "places", "items"}
 
 local loaded = {}
 for _, name in ipairs(LISTS) do

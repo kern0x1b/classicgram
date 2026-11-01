@@ -1,0 +1,12 @@
+Posted the new poster layout, feedback welcome before {day}.
+Typography: the subtitle is too light on the grey.
+Good crit tonight, thanks everyone.
+Work in progress, not final, please be kind.
+Can we see the second colour set before {day}?
+The icon grid still breaks at the small size.
+Moved the logo two pixels left, it feels better now.
+Feedback on the onboarding flow, screens 3 and 4 please.
+Who can review the spacing on the cards by {day}?
+Idea: a darker header for the detail screen.
+Contrast check passed on the buttons, the body text still needs work.
+Export is in the shared folder, use the @2x files.

@@ -1,7 +1,0 @@
-Markets opened flat. The index closed up 0.3 percent.
-Weather: light rain in the morning, clearing by noon.
-Transit: the blue line is running a diversion this weekend.
-Local: the library extends its opening hours from Monday.
-Science: a new study on urban cycling routes was published.
-Sport: the home match is moved to {day} at 15:00.
-Culture: the harbour festival programme is now online.
