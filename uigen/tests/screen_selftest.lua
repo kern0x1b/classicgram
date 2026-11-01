@@ -313,6 +313,16 @@ expect_has(right_call_emit()["UGBusinessLocationController.m"], "rightBarItem.ac
 local left_bad_report, left_bad_emit = check_and_emit(replace(list_text, bar_screen, '<Screen title={{key: "Business.Location"}} tableStyle="grouped" fidelity="settings_grouped_reload" leftItem={{title: {key: "Common.Cancel"}, onPress: {dismiss: true}, enabled: true}}>'))
 expect(#left_bad_report.errors == 0 and refused(left_bad_emit), "a left item with an enabled flag is refused by the emitter")
 
+local label_text = io.readfile(path.join(ROOT, "screens", "contacts", "phone_label.tsx"))
+local label_module = reader.parse_module(label_text, "phone_label.tsx")
+local label_report = checker.check_module(label_module, catalog, "phone_label.tsx")
+expect(#label_report.errors == 0, "the phone label spec passes the checker", table.concat(label_report.errors, "; "))
+local label_files = screen.emit_screen(label_module, label_report, "PhoneLabel", start_page_options)
+expect_has(label_files["UGPhoneLabelController.m"], "leftBarItem.action = ^{ [weakSelf.navigationController.presentingViewController dismissViewControllerAnimated:YES completion:nil]; };", "the phone label cancel dismisses the presenting controller")
+expect_has(label_files["UGPhoneLabelController.m"], "- (void)pickItem:(id<UGPhoneLabelItem>)item {", "a phone label row picks its label")
+expect_has(label_files["UGPhoneLabelController.h"], "@property (nonatomic, copy) void (^onPick)(id<UGPhoneLabelItem> item);", "the phone label controller exposes a typed onPick block")
+expect(not has(label_files["UGPhoneLabelBridge.h"], "selectItem"), "a phone label screen with only a pick has no select method")
+
 io.write(string.format("screen self-test: %d checks, %d failures\n", checks, failures))
 if failures > 0 then
     raise("screen self-test failed")

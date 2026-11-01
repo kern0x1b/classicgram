@@ -4,7 +4,8 @@
 #import "TGNewContactViewController.h"
 #import "TGNewContactHeaderView.h"
 #import "TGNewContactScreen.h"
-#import "TGPhoneLabelViewController.h"
+#import "TGPhoneLabelController.h"
+#import "TGPhoneLabelScreenBridge.h"
 #import "TGTableRow.h"
 #import "TGTableScreenController.h"
 #import "TGContactsService.h"
@@ -430,16 +431,15 @@
 	UIViewController *host = self.controller;
 	[host.view endEditing:YES];
 	__weak typeof(self) weakSelf = self;
-	TGPhoneLabelViewController *picker = [[TGPhoneLabelViewController alloc]
-		initWithLabels:[self phoneLabels]
-			  selected:entry.label
-				onPick:^(NSString *label) {
-					TGNewContactDataSource *strongSelf = weakSelf;
-					if (label.length)
-						entry.label = label;
-					[strongSelf refreshScreenIfAttached];
-					[strongSelf.controller dismissViewControllerAnimated:YES completion:nil];
-				}];
+	TGPhoneLabelController *picker = [[TGPhoneLabelController alloc]
+		initWithBridge:[[TGPhoneLabelScreenBridge alloc] initWithLabels:[self phoneLabels] selected:entry.label]];
+	picker.onPick = ^(id<TGPhoneLabelItem> item) {
+		TGNewContactDataSource *strongSelf = weakSelf;
+		if (item.title.length)
+			entry.label = item.title;
+		[strongSelf refreshScreenIfAttached];
+		[strongSelf.controller dismissViewControllerAnimated:YES completion:nil];
+	};
 	UINavigationController *navigation = [[UINavigationController alloc] initWithRootViewController:picker];
 	[[TGTheme shared] styleNavigationBar:navigation.navigationBar];
 	[host presentViewController:navigation animated:YES completion:nil];
