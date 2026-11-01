@@ -4,7 +4,6 @@
 #import "TGClient+TypedAnswer.h"
 #import "TDLib.h"
 #import "TGLocalization.h"
-#import "TGFlattenMessage.h"
 #import "TGHistoryDerivation.h"
 #import "TGMessageTopic.h"
 #import "AppDelegate.h"
@@ -14,13 +13,7 @@ static BOOL TGHistoryChatIsForum(TGClient *client, int64_t chatId) {
 }
 
 static NSArray *TGHistoryFlattened(NSArray<TDMessage *> *messages) {
-	NSMutableArray *out = [NSMutableArray arrayWithCapacity:messages.count];
-	for (TDMessage *message in messages) {
-		NSDictionary *flat = TGFlattenMessage(message.rawJSON, TGCurrentFlattenContext());
-		if (flat)
-			[out addObject:flat];
-	}
-	return out;
+	return [TGClient presentationsOfMessages:messages];
 }
 
 static void TGHistoryReply(TDMessages *answer, TDError *error, NSString *source,
@@ -179,31 +172,6 @@ static void TGHistoryReply(TDMessages *answer, TDError *error, NSString *source,
 		}];
 }
 
-- (void)searchMessages:(NSString *)query completion:(void (^)(NSArray *))completion {
-	__weak typeof(self) weakSelf = self;
-	[self sendFunction:[[TDSearchMessages alloc] initWithChatList:nil query:query ?: @""
-														   offset:@""
-															limit:50
-														   filter:nil
-												   chatTypeFilter:nil
-														  minDate:0
-														  maxDate:0]
-		typedCompletion:^(TDFoundMessages *answer, TDError *error) {
-			TGClient *strongSelf = weakSelf;
-			NSMutableArray *out = [NSMutableArray array];
-			for (TDMessage *message in answer.messages) {
-				NSMutableDictionary *flat = [TGFlattenMessage(message.rawJSON, TGCurrentFlattenContext()) mutableCopy];
-				if (!flat)
-					continue;
-				flat[@"chatId"] = @(message.chatId);
-				flat[@"chatTitle"] = [strongSelf titleForChat:message.chatId] ?: @"";
-				[out addObject:flat];
-			}
-			if (completion)
-				completion(out);
-		}];
-}
-
 - (void)searchInChat:(int64_t)chatId
 				  query:(NSString *)query
 			   threadId:(int64_t)threadId
@@ -243,10 +211,6 @@ static void TGHistoryReply(TDMessages *answer, TDError *error, NSString *source,
 		}];
 }
 
-- (NSString *)titleForChat:(int64_t)chatId {
-	return [self chatForId:chatId].title;
-}
-
 - (void)historyForChat:(int64_t)chatId
 				 limit:(NSInteger)limit
 			completion:(void (^)(NSArray *))completion {
@@ -269,10 +233,66 @@ static void TGHistoryReply(TDMessages *answer, TDError *error, NSString *source,
 			completion:(void (^)(NSArray *))completion {
 	int64_t head = [self chatForId:chatId].lastMessage.identifier;
 	if (head != 0) {
-		[self pipelinedHistoryForChat:chatId head:head limit:limit
-							onlyLocal:onlyLocal
-							 progress:progress
-						   completion:completion];
+		__block NSArray<TDMessage *> *newest = nil;
+		__block NSArray<TDMessage *> *below = nil;
+		__block BOOL newestFailed = NO;
+		__block BOOL belowFailed = NO;
+		__block BOOL finished = NO;
+		__weak typeof(self) weakSelf = self;
+
+		void (^join)(void) = ^{
+			if (finished)
+				return;
+			BOOL enough = newest && (NSInteger)newest.count >= limit;
+			if (!enough && (!newest || !below))
+				return;
+			finished = YES;
+			TGClient *strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			if (newestFailed && belowFailed) {
+				if (completion)
+					completion(nil);
+				return;
+			}
+			[strongSelf finishPipelinedHistoryForChat:chatId head:head
+											   newest:(newest ?: @[])
+				below:(below ?: @[])
+				limit:limit
+											onlyLocal:onlyLocal
+											 progress:progress
+										   completion:completion];
+		};
+
+		[self sendFunction:[[TDGetChatHistory alloc] initWithChatId:chatId fromMessageId:0 offset:0
+															  limit:(int32_t)limit
+														  onlyLocal:onlyLocal]
+			typedCompletion:^(TDMessages *answer, TDError *error) {
+				if (answer) {
+					newest = answer.messages;
+				} else {
+					newest = @[];
+					newestFailed = YES;
+				}
+				TGMarkOpenStage([NSString stringWithFormat:@"getChatHistory(%@) head of %lu",
+					onlyLocal ? @"local" : @"net", (unsigned long)newest.count]);
+				join();
+			}];
+
+		[self sendFunction:[[TDGetChatHistory alloc] initWithChatId:chatId fromMessageId:head offset:0
+															  limit:(int32_t)limit
+														  onlyLocal:onlyLocal]
+			typedCompletion:^(TDMessages *answer, TDError *error) {
+				if (answer) {
+					below = answer.messages;
+				} else {
+					below = @[];
+					belowFailed = YES;
+				}
+				TGMarkOpenStage([NSString stringWithFormat:@"getChatHistory(%@) page of %lu",
+					onlyLocal ? @"local" : @"net", (unsigned long)below.count]);
+				join();
+			}];
 		return;
 	}
 
@@ -283,74 +303,6 @@ static void TGHistoryReply(TDMessages *answer, TDError *error, NSString *source,
 						 collected:[NSMutableArray array]
 						  progress:progress
 						completion:completion];
-}
-
-- (void)pipelinedHistoryForChat:(int64_t)chatId
-						   head:(int64_t)head
-						  limit:(NSInteger)limit
-					  onlyLocal:(BOOL)onlyLocal
-					   progress:(void (^)(NSArray *))progress
-					 completion:(void (^)(NSArray *))completion {
-	__block NSArray<TDMessage *> *newest = nil;
-	__block NSArray<TDMessage *> *below = nil;
-	__block BOOL newestFailed = NO;
-	__block BOOL belowFailed = NO;
-	__block BOOL finished = NO;
-	__weak typeof(self) weakSelf = self;
-
-	void (^join)(void) = ^{
-		if (finished)
-			return;
-		BOOL enough = newest && (NSInteger)newest.count >= limit;
-		if (!enough && (!newest || !below))
-			return;
-		finished = YES;
-		TGClient *strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		if (newestFailed && belowFailed) {
-			if (completion)
-				completion(nil);
-			return;
-		}
-		[strongSelf finishPipelinedHistoryForChat:chatId head:head
-										   newest:(newest ?: @[])
-			below:(below ?: @[])
-			limit:limit
-										onlyLocal:onlyLocal
-										 progress:progress
-									   completion:completion];
-	};
-
-	[self sendFunction:[[TDGetChatHistory alloc] initWithChatId:chatId fromMessageId:0 offset:0
-														  limit:(int32_t)limit
-													  onlyLocal:onlyLocal]
-		typedCompletion:^(TDMessages *answer, TDError *error) {
-			if (answer) {
-				newest = answer.messages;
-			} else {
-				newest = @[];
-				newestFailed = YES;
-			}
-			TGMarkOpenStage([NSString stringWithFormat:@"getChatHistory(%@) head of %lu",
-				onlyLocal ? @"local" : @"net", (unsigned long)newest.count]);
-			join();
-		}];
-
-	[self sendFunction:[[TDGetChatHistory alloc] initWithChatId:chatId fromMessageId:head offset:0
-														  limit:(int32_t)limit
-													  onlyLocal:onlyLocal]
-		typedCompletion:^(TDMessages *answer, TDError *error) {
-			if (answer) {
-				below = answer.messages;
-			} else {
-				below = @[];
-				belowFailed = YES;
-			}
-			TGMarkOpenStage([NSString stringWithFormat:@"getChatHistory(%@) page of %lu",
-				onlyLocal ? @"local" : @"net", (unsigned long)below.count]);
-			join();
-		}];
 }
 
 - (void)finishPipelinedHistoryForChat:(int64_t)chatId

@@ -5,9 +5,11 @@
 #import "TGLazyFramework.h"
 #import "TGVideoRecorder.h"
 #import "TGTheme.h"
+#import "TGNotificationCatalog.h"
 
 #import <AVFoundation/AVFoundation.h>
 #import <QuartzCore/QuartzCore.h>
+#import "TGImageRender.h"
 
 static const CGFloat kVideoCaptureShutterSide = 68.0f;
 static const NSTimeInterval kVideoCaptureMinimum = 0.6;
@@ -43,35 +45,33 @@ static UIColor *TGNoteHintColour(void) {
 
 static UIImage *TGVideoCaptureShutterImage(BOOL recording, BOOL pressed) {
 	CGFloat side = kVideoCaptureShutterSide;
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(side, side), NO, 0.0f);
-	CGContextRef context = UIGraphicsGetCurrentContext();
+	UIImage *image = TGRenderImage(CGSizeMake(side, side), NO, 0.0f, ^{
+		CGContextRef context = UIGraphicsGetCurrentContext();
 
-	CGContextSetShadowWithColor(context, CGSizeMake(0, 1), 2.0f,
-		[UIColor colorWithWhite:0 alpha:0.4f].CGColor);
-	CGContextSetStrokeColorWithColor(context,
-		[UIColor colorWithWhite:1 alpha:pressed ? 0.7f : 1.0f].CGColor);
-	CGContextSetLineWidth(context, 4.0f);
-	CGContextStrokeEllipseInRect(context, CGRectMake(4, 4, side - 8, side - 8));
-	CGContextSetShadowWithColor(context, CGSizeZero, 0, NULL);
+		CGContextSetShadowWithColor(context, CGSizeMake(0, 1), 2.0f,
+			[UIColor colorWithWhite:0 alpha:0.4f].CGColor);
+		CGContextSetStrokeColorWithColor(context,
+			[UIColor colorWithWhite:1 alpha:pressed ? 0.7f : 1.0f].CGColor);
+		CGContextSetLineWidth(context, 4.0f);
+		CGContextStrokeEllipseInRect(context, CGRectMake(4, 4, side - 8, side - 8));
+		CGContextSetShadowWithColor(context, CGSizeZero, 0, NULL);
 
-	CGContextSetFillColorWithColor(context,
-		[UIColor colorWithRed:0.85f green:0.16f blue:0.14f
-						alpha:pressed ? 0.7f : 1.0f]
-			.CGColor);
-	if (recording) {
-		CGFloat inner = 26.0f;
-		CGRect square = CGRectMake((side - inner) / 2, (side - inner) / 2, inner, inner);
-		CGContextAddPath(context,
-			[UIBezierPath bezierPathWithRoundedRect:square cornerRadius:4].CGPath);
-		CGContextFillPath(context);
-	} else {
-		CGFloat inner = side - 20;
-		CGContextFillEllipseInRect(context,
-			CGRectMake((side - inner) / 2, (side - inner) / 2, inner, inner));
-	}
-
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		CGContextSetFillColorWithColor(context,
+			[UIColor colorWithRed:0.85f green:0.16f blue:0.14f
+							alpha:pressed ? 0.7f : 1.0f]
+				.CGColor);
+		if (recording) {
+			CGFloat inner = 26.0f;
+			CGRect square = CGRectMake((side - inner) / 2, (side - inner) / 2, inner, inner);
+			CGContextAddPath(context,
+				[UIBezierPath bezierPathWithRoundedRect:square cornerRadius:4].CGPath);
+			CGContextFillPath(context);
+		} else {
+			CGFloat inner = side - 20;
+			CGContextFillEllipseInRect(context,
+				CGRectMake((side - inner) / 2, (side - inner) / 2, inner, inner));
+		}
+	});
 	return image;
 }
 
@@ -81,119 +81,113 @@ static UIImage *TGNoteMuteBadgeImage(void) {
 		return badge;
 
 	CGFloat side = kNoteMuteSide;
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(side, side), NO, 0.0f);
-	CGContextRef context = UIGraphicsGetCurrentContext();
-	CGContextSetFillColorWithColor(context,
-		[UIColor colorWithWhite:0 alpha:0.4f].CGColor);
-	CGContextFillEllipseInRect(context, CGRectMake(0, 0, side, side));
+	badge = TGRenderImage(CGSizeMake(side, side), NO, 0.0f, ^{
+		CGContextRef context = UIGraphicsGetCurrentContext();
+		CGContextSetFillColorWithColor(context,
+			[UIColor colorWithWhite:0 alpha:0.4f].CGColor);
+		CGContextFillEllipseInRect(context, CGRectMake(0, 0, side, side));
 
-	[[UIColor whiteColor] setFill];
-	UIBezierPath *speaker = [UIBezierPath bezierPath];
-	[speaker moveToPoint:CGPointMake(6.5f, 10.0f)];
-	[speaker addLineToPoint:CGPointMake(9.5f, 10.0f)];
-	[speaker addLineToPoint:CGPointMake(13.0f, 6.0f)];
-	[speaker addLineToPoint:CGPointMake(13.0f, 18.0f)];
-	[speaker addLineToPoint:CGPointMake(9.5f, 14.0f)];
-	[speaker addLineToPoint:CGPointMake(6.5f, 14.0f)];
-	[speaker closePath];
-	[speaker fill];
+		[[UIColor whiteColor] setFill];
+		UIBezierPath *speaker = [UIBezierPath bezierPath];
+		[speaker moveToPoint:CGPointMake(6.5f, 10.0f)];
+		[speaker addLineToPoint:CGPointMake(9.5f, 10.0f)];
+		[speaker addLineToPoint:CGPointMake(13.0f, 6.0f)];
+		[speaker addLineToPoint:CGPointMake(13.0f, 18.0f)];
+		[speaker addLineToPoint:CGPointMake(9.5f, 14.0f)];
+		[speaker addLineToPoint:CGPointMake(6.5f, 14.0f)];
+		[speaker closePath];
+		[speaker fill];
 
-	UIBezierPath *slash = [UIBezierPath bezierPath];
-	slash.lineWidth = 1.5f;
-	slash.lineCapStyle = kCGLineCapRound;
-	[slash moveToPoint:CGPointMake(15.5f, 9.0f)];
-	[slash addLineToPoint:CGPointMake(19.5f, 15.0f)];
-	[slash moveToPoint:CGPointMake(19.5f, 9.0f)];
-	[slash addLineToPoint:CGPointMake(15.5f, 15.0f)];
-	[[UIColor whiteColor] setStroke];
-	[slash stroke];
-
-	badge = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		UIBezierPath *slash = [UIBezierPath bezierPath];
+		slash.lineWidth = 1.5f;
+		slash.lineCapStyle = kCGLineCapRound;
+		[slash moveToPoint:CGPointMake(15.5f, 9.0f)];
+		[slash addLineToPoint:CGPointMake(19.5f, 15.0f)];
+		[slash moveToPoint:CGPointMake(19.5f, 9.0f)];
+		[slash addLineToPoint:CGPointMake(15.5f, 15.0f)];
+		[[UIColor whiteColor] setStroke];
+		[slash stroke];
+	});
 	return badge;
 }
 
 static UIImage *TGNoteLockPlateImage(BOOL engaged) {
 	CGFloat width = kNoteLockWidth;
 	CGFloat height = kNoteLockHeight;
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(width, height), NO, 0.0f);
-	CGContextRef context = UIGraphicsGetCurrentContext();
-	UIColor *accent = [[TGTheme shared] accentColour];
+	UIImage *image = TGRenderImage(CGSizeMake(width, height), NO, 0.0f, ^{
+		CGContextRef context = UIGraphicsGetCurrentContext();
+		UIColor *accent = [[TGTheme shared] accentColour];
 
-	CGRect plate = CGRectInset(CGRectMake(0, 0, width, height), 1.0f, 1.0f);
-	CGFloat plateRadius = plate.size.width / 2;
-	UIBezierPath *shell = [UIBezierPath bezierPathWithRoundedRect:plate cornerRadius:plateRadius];
-	CGContextSetShadowWithColor(context, CGSizeMake(0, 1), 2.0f,
-		[UIColor colorWithWhite:0 alpha:0.25f].CGColor);
-	[(engaged ? accent : [UIColor whiteColor]) setFill];
-	[shell fill];
-	CGContextSetShadowWithColor(context, CGSizeZero, 0, NULL);
-	shell.lineWidth = 1.0f;
-	[[UIColor colorWithWhite:0 alpha:0.15f] setStroke];
-	[shell stroke];
+		CGRect plate = CGRectInset(CGRectMake(0, 0, width, height), 1.0f, 1.0f);
+		CGFloat plateRadius = plate.size.width / 2;
+		UIBezierPath *shell = [UIBezierPath bezierPathWithRoundedRect:plate cornerRadius:plateRadius];
+		CGContextSetShadowWithColor(context, CGSizeMake(0, 1), 2.0f,
+			[UIColor colorWithWhite:0 alpha:0.25f].CGColor);
+		[(engaged ? accent : [UIColor whiteColor]) setFill];
+		[shell fill];
+		CGContextSetShadowWithColor(context, CGSizeZero, 0, NULL);
+		shell.lineWidth = 1.0f;
+		[[UIColor colorWithWhite:0 alpha:0.15f] setStroke];
+		[shell stroke];
 
-	UIColor *ink = engaged ? [UIColor whiteColor] : accent;
-	[ink setFill];
-	[ink setStroke];
+		UIColor *ink = engaged ? [UIColor whiteColor] : accent;
+		[ink setFill];
+		[ink setStroke];
 
-	CGFloat centre = width / 2;
-	CGFloat bodyTop = 17.0f;
-	CGPoint shackleCentre = CGPointMake(centre, bodyTop);
-	UIBezierPath *shackle = [UIBezierPath
-		bezierPathWithArcCenter:shackleCentre
-						 radius:4.0f
-					 startAngle:M_PI
-					   endAngle:0
-					  clockwise:YES];
-	shackle.lineWidth = 1.5f;
-	[shackle stroke];
-	if (!engaged) {
-		UIBezierPath *stem = [UIBezierPath bezierPath];
-		stem.lineWidth = 1.5f;
-		[stem moveToPoint:CGPointMake(centre + 4.0f, bodyTop)];
-		[stem addLineToPoint:CGPointMake(centre + 4.0f, bodyTop + 2.5f)];
-		[stem stroke];
-	}
-	[[UIBezierPath bezierPathWithRoundedRect:
-			CGRectMake(centre - 6.0f, bodyTop, 12.0f, 10.0f)
-								cornerRadius:2.0f] fill];
+		CGFloat centre = width / 2;
+		CGFloat bodyTop = 17.0f;
+		CGPoint shackleCentre = CGPointMake(centre, bodyTop);
+		UIBezierPath *shackle = [UIBezierPath
+			bezierPathWithArcCenter:shackleCentre
+							 radius:4.0f
+						 startAngle:M_PI
+						   endAngle:0
+						  clockwise:YES];
+		shackle.lineWidth = 1.5f;
+		[shackle stroke];
+		if (!engaged) {
+			UIBezierPath *stem = [UIBezierPath bezierPath];
+			stem.lineWidth = 1.5f;
+			[stem moveToPoint:CGPointMake(centre + 4.0f, bodyTop)];
+			[stem addLineToPoint:CGPointMake(centre + 4.0f, bodyTop + 2.5f)];
+			[stem stroke];
+		}
+		[[UIBezierPath bezierPathWithRoundedRect:
+				CGRectMake(centre - 6.0f, bodyTop, 12.0f, 10.0f)
+									cornerRadius:2.0f] fill];
 
-	if (!engaged) {
-		UIBezierPath *chevron = [UIBezierPath bezierPath];
-		chevron.lineWidth = 1.5f;
-		chevron.lineCapStyle = kCGLineCapRound;
-		chevron.lineJoinStyle = kCGLineJoinRound;
-		[chevron moveToPoint:CGPointMake(centre - 4.0f, height - 8.0f)];
-		[chevron addLineToPoint:CGPointMake(centre, height - 12.0f)];
-		[chevron addLineToPoint:CGPointMake(centre + 4.0f, height - 8.0f)];
-		[chevron stroke];
-	}
-
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		if (!engaged) {
+			UIBezierPath *chevron = [UIBezierPath bezierPath];
+			chevron.lineWidth = 1.5f;
+			chevron.lineCapStyle = kCGLineCapRound;
+			chevron.lineJoinStyle = kCGLineJoinRound;
+			[chevron moveToPoint:CGPointMake(centre - 4.0f, height - 8.0f)];
+			[chevron addLineToPoint:CGPointMake(centre, height - 12.0f)];
+			[chevron addLineToPoint:CGPointMake(centre + 4.0f, height - 8.0f)];
+			[chevron stroke];
+		}
+	});
 	return image;
 }
 
 static UIImage *TGNoteStopImage(BOOL pressed) {
 	CGFloat side = kNoteControlSide;
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(side, side), NO, 0.0f);
-	CGContextRef context = UIGraphicsGetCurrentContext();
+	UIImage *image = TGRenderImage(CGSizeMake(side, side), NO, 0.0f, ^{
+		CGContextRef context = UIGraphicsGetCurrentContext();
 
-	CGRect disc = CGRectInset(CGRectMake(0, 0, side, side), 5.0f, 5.0f);
-	CGContextSetShadowWithColor(context, CGSizeMake(0, 1), 1.5f,
-		[UIColor colorWithWhite:0 alpha:0.25f].CGColor);
-	CGContextSetFillColorWithColor(context,
-		[TGNoteRecordColour() colorWithAlphaComponent:pressed ? 0.7f : 1.0f].CGColor);
-	CGContextFillEllipseInRect(context, disc);
-	CGContextSetShadowWithColor(context, CGSizeZero, 0, NULL);
+		CGRect disc = CGRectInset(CGRectMake(0, 0, side, side), 5.0f, 5.0f);
+		CGContextSetShadowWithColor(context, CGSizeMake(0, 1), 1.5f,
+			[UIColor colorWithWhite:0 alpha:0.25f].CGColor);
+		CGContextSetFillColorWithColor(context,
+			[TGNoteRecordColour() colorWithAlphaComponent:pressed ? 0.7f : 1.0f].CGColor);
+		CGContextFillEllipseInRect(context, disc);
+		CGContextSetShadowWithColor(context, CGSizeZero, 0, NULL);
 
-	CGFloat inner = 13.0f;
-	CGRect square = CGRectMake((side - inner) / 2, (side - inner) / 2, inner, inner);
-	[[UIColor whiteColor] setFill];
-	[[UIBezierPath bezierPathWithRoundedRect:square cornerRadius:2.0f] fill];
-
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		CGFloat inner = 13.0f;
+		CGRect square = CGRectMake((side - inner) / 2, (side - inner) / 2, inner, inner);
+		[[UIColor whiteColor] setFill];
+		[[UIBezierPath bezierPathWithRoundedRect:square cornerRadius:2.0f] fill];
+	});
 	return image;
 }
 
@@ -208,15 +202,14 @@ static UIImage *TGNotePlateImage(NSString *name, UIColor *tint) {
 	UIImage *plate = art;
 	if (tint != nil) {
 		CGSize size = art.size;
-		UIGraphicsBeginImageContextWithOptions(size, NO, art.scale);
-		CGContextRef context = UIGraphicsGetCurrentContext();
-		[art drawAtPoint:CGPointZero];
-		CGContextSetBlendMode(context, kCGBlendModeColor);
-		[tint setFill];
-		CGContextFillRect(context, CGRectMake(0, 0, size.width, size.height));
-		[art drawAtPoint:CGPointZero blendMode:kCGBlendModeDestinationIn alpha:1.0f];
-		plate = UIGraphicsGetImageFromCurrentImageContext();
-		UIGraphicsEndImageContext();
+		plate = TGRenderImage(size, NO, art.scale, ^{
+			CGContextRef context = UIGraphicsGetCurrentContext();
+			[art drawAtPoint:CGPointZero];
+			CGContextSetBlendMode(context, kCGBlendModeColor);
+			[tint setFill];
+			CGContextFillRect(context, CGRectMake(0, 0, size.width, size.height));
+			[art drawAtPoint:CGPointZero blendMode:kCGBlendModeDestinationIn alpha:1.0f];
+		});
 	}
 	return [plate stretchableImageWithLeftCapWidth:(int)(art.size.width / 2)
 									  topCapHeight:0];
@@ -808,16 +801,12 @@ static UIImage *TGNotePlateImage(NSString *name, UIColor *tint) {
 	[self.circle bringSubviewToFront:self.muteBadge];
 
 	__weak typeof(self) weakSelf = self;
-	self.circlePreviewReachedEndObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGAVString(AVPlayerItemDidPlayToEndTimeNotification)
-					object:self.player.currentItem
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf playbackReachedEnd:note];
-				}];
+	self.circlePreviewReachedEndObserverToken = [TGAVPlayerItemDidPlayToEndTime observeObject:self.player.currentItem queue:nil block:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf playbackReachedEnd];
+	}];
 	[self.player play];
 
 	self.recorder.previewLayer.hidden = YES;
@@ -1226,21 +1215,17 @@ static UIImage *TGNotePlateImage(NSString *name, UIColor *tint) {
 	[self.stage.layer addSublayer:self.playerLayer];
 
 	__weak typeof(self) weakStageSelf = self;
-	self.stagePreviewReachedEndObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGAVString(AVPlayerItemDidPlayToEndTimeNotification)
-					object:self.player.currentItem
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakStageSelf) strongSelf = weakStageSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf playbackReachedEnd:note];
-				}];
+	self.stagePreviewReachedEndObserverToken = [TGAVPlayerItemDidPlayToEndTime observeObject:self.player.currentItem queue:nil block:^{
+		__strong typeof(weakStageSelf) strongSelf = weakStageSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf playbackReachedEnd];
+	}];
 	[self.player play];
 	[self updateChrome];
 }
 
-- (void)playbackReachedEnd:(NSNotification *)notification {
+- (void)playbackReachedEnd {
 	[self.player seekToTime:kCMTimeZero];
 	if (self.roundVideoNote && !self.previewMuted)
 		[self setPreviewMutedState:YES];

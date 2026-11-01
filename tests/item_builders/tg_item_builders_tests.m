@@ -1,4 +1,5 @@
 #import "tg_item_builders_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Screens/Calls/Items/TGCallsItemBuilder.h"
 #import "../../src/Calls/TGCallHistoryGroup.h"
 #import "../../src/Calls/TGCallHistoryItem.h"
@@ -89,8 +90,8 @@ TGTestOutcome TGItemBuildersTestConnectedWebsitesDetailJoinsOnlyThePartsThatAppl
 }
 
 static TDUser *TGItemBuildersTestUser(NSDictionary *fields) {
-	NSMutableDictionary *json = [@{@"@type" : @"user",
-		@"id" : @1} mutableCopy];
+	NSMutableDictionary *json = [TDFixtureJSON(@"user", @{
+		@"id" : @1}) mutableCopy];
 	[json addEntriesFromDictionary:fields];
 	return [TDUser objectWithJSON:json];
 }
@@ -109,7 +110,7 @@ TGTestOutcome TGItemBuildersTestPrivacyContactPickerComposesAName(void) {
 		[[TGPrivacyContactPickerData nameOfUser:TGItemBuildersTestUser(@{@"last_name" : @"Lovelace"})] isEqualToString:@"Lovelace"],
 		"a last name alone carries no leading space");
 	TGTestExpectTrue(&outcome,
-		[[TGPrivacyContactPickerData nameOfUser:TGItemBuildersTestUser(@{@"usernames" : @{@"@type" : @"usernames", @"active_usernames" : @[ @"ada" ]}})]
+		[[TGPrivacyContactPickerData nameOfUser:TGItemBuildersTestUser(@{@"usernames" : TDFixtureJSON(@"usernames", @{ @"active_usernames" : @[ @"ada" ]})})]
 			isEqualToString:@"ada"],
 		"a nameless contact falls back to its username");
 	TGTestExpectTrue(&outcome,

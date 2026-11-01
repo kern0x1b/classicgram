@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TGNotificationCatalog.h"
 #import "TGClient+ChatManagement.h"
 #import "TGDateUtils.h"
 #import "TGSearchViewController.h"
@@ -20,6 +21,7 @@
 #import "UIButton+TGScopeButtonStyle.h"
 #import "TDLib.h"
 #import "TGSavedMessagesText.h"
+#import "TGAlertView.h"
 
 @implementation TGSearchViewController (ScopeBar)
 
@@ -83,26 +85,18 @@
 	self.chatTypeStrip.contentSize = CGSizeMake(chatTypeX, kSearchTagStripHeight);
 
 	__weak typeof(self) weakSelf = self;
-	self.savedTagsObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGSavedMessagesTagsDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf loadSavedTagsIfNeeded];
-				}];
-	self.savedTagImagesObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGCustomEmojiImagesDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf rebuildTagStrip];
-				}];
+	self.savedTagsObserverToken = [TGSavedMessagesTagsDidChange observe:^(TGSavedMessagesTagsDidChangePayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf loadSavedTagsIfNeeded];
+	}];
+	self.savedTagImagesObserverToken = [TGCustomEmojiImagesDidChange observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf rebuildTagStrip];
+	}];
 }
 
 - (void)dealloc {
@@ -182,7 +176,7 @@
 								limit:20
 						   completion:^(NSArray *members, NSInteger totalCount, TDError *error) {
 							   if (error) {
-								   [[[UIAlertView alloc] initWithTitle:@"" message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+								   [[[TGAlertView alloc] initWithTitle:@"" message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 								   return;
 							   }
 							   TGSearchViewController *strongSelf = weakSelf;

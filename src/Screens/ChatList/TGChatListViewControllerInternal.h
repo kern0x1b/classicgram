@@ -3,11 +3,15 @@
 #import "TGChatCell.h"
 #import "TGChatListId.h"
 #import "TGPlaceholderView.h"
+#import "TGNotificationCatalog.h"
 
+@class TDUpdate;
 @class TGChatListDataSource;
 @class TGAvatarArrivalCoalescer;
 @class TDSession;
 @class TDChat;
+@class TGUnreadMessageCountDidChangePayload;
+@class TGUnreadChatCountDidChangePayload;
 
 extern const NSTimeInterval kChatListDeferredActionDelay;
 
@@ -156,8 +160,8 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 - (void)reload;
 - (void)pumpFolderIfEmpty:(NSInteger)folderId;
 - (void)refreshUnreadCounters;
-- (void)handleUnreadMessageCountUpdate:(NSDictionary *)info;
-- (void)handleUnreadChatCountUpdate:(NSDictionary *)info;
+- (void)handleUnreadMessageCountUpdate:(TGUnreadMessageCountDidChangePayload *)payload;
+- (void)handleUnreadChatCountUpdate:(TGUnreadChatCountDidChangePayload *)payload;
 - (NSString *)unreadSuffixForList:(TGChatListId)list;
 - (void)loadMoreIfNeeded;
 - (NSArray *)headerRows;
@@ -197,7 +201,7 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 - (void)fetchMissingAvatars;
 - (void)fetchMissingAvatarsThrottled;
 - (NSString *)secretHandshakeTextForChat:(TDChat *)chat;
-- (void)secretChatStateNotificationReceived:(NSNotification *)note;
+- (void)secretChatStateNotificationReceived:(TGSecretChatStateDidChangePayload *)payload;
 
 @end
 
@@ -281,7 +285,7 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 - (void)foldersChanged;
 - (BOOL)folderExists:(NSInteger)folderId;
 - (void)installStoryObserver;
-- (void)handleStoryUpdate:(id)update;
+- (void)handleStoryUpdate:(TGStoryUpdatePayload *)payload;
 - (NSString *)storyTitleForChat:(int64_t)chatId;
 - (NSNumber *)storyPhotoFileIdForChat:(int64_t)chatId;
 - (void)mergeStoryPosterForChat:(int64_t)chatId attempt:(NSInteger)attempt;

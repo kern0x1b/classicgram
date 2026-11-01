@@ -2,6 +2,7 @@
 
 @class TDDirectMessagesChatTopic;
 @class TDMessage;
+@class TDUpdateDirectMessagesChatTopic;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -22,10 +23,6 @@ extern NSString *const TGDirectMessagesChatTopicsUpdatedNotification;
 						 completion:(void (^ _Nullable)(NSArray *topics))completion;
 
 - (NSArray<TDDirectMessagesChatTopic *> *)cachedDirectMessagesTopicsForChat:(int64_t)chatId;
-
-- (void)directMessagesTopic:(int64_t)topicId
-					 inChat:(int64_t)chatId
-				 completion:(void (^_Nullable)(TDDirectMessagesChatTopic *_Nullable topic))completion;
 
 - (void)setDirectMessagesTopicInChat:(int64_t)chatId
 							   topic:(int64_t)topicId
@@ -51,7 +48,7 @@ extern NSString *const TGDirectMessagesChatTopicsUpdatedNotification;
 
 #pragma mark - live updates
 
-- (void)handleDirectMessagesTopicUpdate:(NSDictionary *)obj;
+- (void)handleDirectMessagesTopicUpdate:(TDUpdateDirectMessagesChatTopic *)update;
 
 #pragma mark - account switch
 

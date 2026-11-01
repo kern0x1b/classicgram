@@ -1,18 +1,17 @@
 #import "tg_group_call_info_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Calls/TGGroupCallInfo.h"
 #import "TDGroupCall.h"
 
 static NSDictionary *TGGroupCallInfoTestSpeaker(NSDictionary *participant, BOOL isSpeaking) {
-	return @{
-		@"@type" : @"groupCallRecentSpeaker",
+	return TDFixtureJSON(@"groupCallRecentSpeaker", @{
 		@"participant_id" : participant,
 		@"is_speaking" : @(isSpeaking),
-	};
+	});
 }
 
 static NSDictionary *TGGroupCallInfoTestCall(NSArray *speakers) {
-	return @{
-		@"@type" : @"groupCall",
+	return TDFixtureJSON(@"groupCall", @{
 		@"id" : @7,
 		@"unique_id" : @123456,
 		@"title" : @"Weekly sync",
@@ -44,15 +43,15 @@ static NSDictionary *TGGroupCallInfoTestCall(NSArray *speakers) {
 		@"record_duration" : @0,
 		@"is_video_recorded" : @NO,
 		@"duration" : @0,
-	};
+	});
 }
 
 static NSDictionary *TGGroupCallInfoTestUserSender(int64_t userId) {
-	return @{@"@type" : @"messageSenderUser", @"user_id" : @(userId)};
+	return TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @(userId)});
 }
 
 static NSDictionary *TGGroupCallInfoTestChatSender(int64_t chatId) {
-	return @{@"@type" : @"messageSenderChat", @"chat_id" : @(chatId)};
+	return TDFixtureJSON(@"messageSenderChat", @{ @"chat_id" : @(chatId)});
 }
 
 static NSArray *TGGroupCallInfoTestTwoSpeakers(void) {
@@ -167,7 +166,7 @@ TGTestOutcome TGGroupCallInfoTestSpeakerWithoutAParticipantIsDropped(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSArray *speakers = @[
-		@{@"@type" : @"groupCallRecentSpeaker", @"is_speaking" : @YES},
+		TDFixtureJSON(@"groupCallRecentSpeaker", @{ @"is_speaking" : @YES}),
 		TGGroupCallInfoTestSpeaker(TGGroupCallInfoTestUserSender(42), NO),
 	];
 	TDGroupCall *call = [TDGroupCall objectWithJSON:TGGroupCallInfoTestCall(speakers)];

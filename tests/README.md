@@ -65,7 +65,7 @@ compared; check it with `-fsyntax-only` against the base commit instead.
 ## What it covers, and why these files
 
 `src/Layout/TGChatMessageLayout.m`, the `TGMessageLayoutBuilder` family under
-`src/Screens/Chat/Layout/`, and `src/Wire/Flatten/TGFlattenMessage.m` are pure in the sense the host
+`src/Screens/Chat/Layout/`, and `src/Wire/Flatten/TGMessagePreview.m` are pure in the sense the host
 tests need: a value in, an immutable value out, no `UIKit`, no `[TGClient shared]`, no ambient
 state. Everything the chat screen draws is derived from what the flattener and the layout builder
 return, so a case here catches a whole screen's worth of wrong pixels before a build reaches a
@@ -92,7 +92,7 @@ device.
 
 The rest of `tests/` covers pure logic found elsewhere in `src/` by the same "value in, value out,
 no ambient state" bar, some of it always host-testable and some of it extracted out of an otherwise
-impure file the same way `TGFlattenMessage.m` itself was split out of `TGClient.m` originally:
+impure file the same way the flatten code was split out of `TGClient.m` originally:
 
 - `tests/mosaic_layout/` (18 cases) exercises `TGMosaicLayoutTiles` — the photo-album/mosaic tile
   geometry solver, same caliber of bug surface as the chat-bubble layout tests but for a different
@@ -186,8 +186,9 @@ file it came from and that file now just `#import`s it, same call sites, same be
 A third pass swept the last handful of category files a prior survey hadn't reached:
 
 - `tests/flatten_chat_state/` (8 cases) extracts `TGScopeType`/`TGPacksFrom` from
-  `TGClient+ChatState.m` plus `TGFlattenFileObjectState` — a `+stateOfFileObject:` class method
-  pulled out of `TGClient+UpdateHandling.m` and turned into a plain function; a second, previously
+  `TGClient+ChatState.m` plus a file-state helper — a `+stateOfFileObject:` class method
+  pulled out of `TGClient+UpdateHandling.m`, since replaced by the typed `TGFileState` and covered
+  by `typed_files/`; a second, previously
   unnoticed call site for the same method inside `TGClient.m` itself was found and updated to match
   while extracting it.
 - `tests/flatten_files/` (10 cases) extracts `TGFilesDataFromBase64` from
@@ -280,7 +281,7 @@ Roughly 236 of the 725 sources carry no impurity marker at all (no `[TGClient sh
 
 ## Fuzzing the TDLib JSON boundary
 
-`src/Wire/Flatten/TGFlattenMessage.m` is the only place raw TDLib JSON becomes an app-level message
+`TGFlattenMessage()` in `src/Wire/Flatten/TGFlattenMessages.m` is the only place raw TDLib JSON becomes an app-level message
 — every field read out of a dictionary that came over the wire is untyped until this function
 touches it. The thirteen hand-built cases in `tests/flatten_message/` prove it does the right thing
 with well-formed input; the fuzzer's job is to throw malformed and adversarial input at it instead

@@ -12,6 +12,7 @@
 #import "TGSavedMessagesText.h"
 #import "TGSingleLinePreview.h"
 #import "TGStrings.h"
+#import "TGAlertView.h"
 
 @implementation TGSavedMessagesDataSource (Topics)
 
@@ -314,7 +315,7 @@
 
 	if ([key isEqualToString:@"delete"]) {
 		NSString *message = TGStr_ChatList_DeleteSavedPeerConfirmation(TGSavedTopicTitle(topic));
-		UIAlertView *alert = [UIAlertView alloc];
+		TGAlertView *alert = [TGAlertView alloc];
 		alert = [alert initWithTitle:TGStr_ChatList_DeleteTopicConfirmationAction()
 							 message:message
 							delegate:self

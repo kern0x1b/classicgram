@@ -1,4 +1,5 @@
 #import "TGClient+ChatState.h"
+#import "TGPreferences.h"
 #import "TGDisappearingMedia.h"
 #import "TGClient+Notifications.h"
 #import "TGLocalization.h"
@@ -6,7 +7,7 @@
 #import "TGClient+Private.h"
 #import "TGAccountManager.h"
 #import "TGArchiveChatListSettings.h"
-#import "TGFlattenMessage.h"
+#import "TGMessagePreview.h"
 #import "TGNotificationPushText.h"
 #import "TDLib.h"
 #import "TGClient+TypedAnswer.h"
@@ -18,11 +19,6 @@ NSString *const TGScopeNotificationSettingsDidChangeNotification =
 	@"TGScopeNotificationSettingsDidChangeNotification";
 
 const NSInteger kNotificationMuteForever = INT32_MAX;
-
-NSString *const TGNotificationUpdateNotification =
-	@"TGNotificationUpdateNotification";
-NSString *const TGServiceNotificationDidArriveNotification =
-	@"TGServiceNotificationDidArriveNotification";
 
 static NSString *TGNotifActorOrSomeone(NSString *actor) {
 	return actor.length ? actor : TGStr_Premium_GiftedTitle_Someone();
@@ -208,35 +204,11 @@ static TDNotificationSettingsScope *TGNotificationSettingsScopeNamed(NSString *s
 
 #pragma mark - exceptions
 
-- (void)exceptionChatIdsForScope:(NSString *)scope
-					compareSound:(BOOL)compareSound
-					  completion:(void (^)(NSArray *chatIds, TDError *error))completion {
-	TDNotificationSettingsScope *typed = nil;
-	if (scope.length) {
-		typed = TGNotificationSettingsScopeNamed(scope);
-		if (!typed) {
-			if (completion)
-				completion(@[], TGNotificationScopeFailure(scope, @"is unknown"));
-			return;
-		}
-	}
-	[self sendFunction:[[TDGetChatNotificationSettingsExceptions alloc] initWithScope:typed compareSound:compareSound]
-		typedCompletion:^(TDChats *chats, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(@[], error);
-				return;
-			}
-			completion(chats.chatIds, nil);
-		}];
-}
-
 - (void)notificationExceptionsForScope:(NSString *)scope
 						  compareSound:(BOOL)compareSound
 							completion:(void (^_Nullable)(NSArray *chats, TDError *_Nullable error))completion {
 	__weak typeof(self) weakSelf = self;
-	[self exceptionChatIdsForScope:scope compareSound:compareSound completion:^(NSArray *chatIds, TDError *error) {
+	void (^done)(NSArray *chatIds, TDError *error) = ^(NSArray *chatIds, TDError *error) {
 		if (error) {
 			if (completion)
 				completion(@[], error);
@@ -278,7 +250,23 @@ static TDNotificationSettingsScope *TGNotificationSettingsScopeNamed(NSString *s
 					   completion(rows, nil);
 				   }];
 		}
-	}];
+	};
+	TDNotificationSettingsScope *typed = nil;
+	if (scope.length) {
+		typed = TGNotificationSettingsScopeNamed(scope);
+		if (!typed) {
+			done(@[], TGNotificationScopeFailure(scope, @"is unknown"));
+			return;
+		}
+	}
+	[self sendFunction:[[TDGetChatNotificationSettingsExceptions alloc] initWithScope:typed compareSound:compareSound]
+		typedCompletion:^(TDChats *chats, TDError *error) {
+			if (error) {
+				done(@[], error);
+				return;
+			}
+			done(chats.chatIds, nil);
+		}];
 }
 
 - (void)resetAllNotificationSettingsWithCompletion:(nullable void (^)(TDError *error))completion {
@@ -291,45 +279,33 @@ static TDNotificationSettingsScope *TGNotificationSettingsScopeNamed(NSString *s
 
 #pragma mark - reactions
 
-NSString *const TGReactionNotificationMessageSourceKey = @"TGReactionNotificationSource";
 NSString *const TGReactionNotificationStorySourceKey = @"TGStoryReactionSource";
-NSString *const TGReactionNotificationPollVoteSourceKey = @"TGPollVoteNotificationSource";
-NSString *const TGReactionNotificationPreviewKey = @"TGReactionNotificationPreview";
-NSString *const TGReactionNotificationSoundIdKey = @"TGReactionNotificationSoundId";
 
 - (TGReactionNotificationDraft *)reactionNotificationSettings {
 	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
 	TGReactionNotificationDraft *draft = [TGReactionNotificationDraft initialState];
-	NSString *messageSource = [defaults stringForKey:[TGAccountManager defaultsKey:TGReactionNotificationMessageSourceKey]];
+	NSString *messageSource = [TGPreferences reactionMessageSource];
 	if (messageSource.length)
 		draft.messageSource = [TGReactionNotificationDraft sourceKindForName:messageSource];
 	NSString *storySource = [defaults stringForKey:[TGAccountManager defaultsKey:TGReactionNotificationStorySourceKey]];
 	if (storySource.length)
 		draft.storySource = [TGReactionNotificationDraft sourceKindForName:storySource];
-	NSString *pollVoteSource = [defaults stringForKey:[TGAccountManager defaultsKey:TGReactionNotificationPollVoteSourceKey]];
+	NSString *pollVoteSource = [TGPreferences reactionPollVoteSource];
 	if (pollVoteSource.length)
 		draft.pollVoteSource = [TGReactionNotificationDraft sourceKindForName:pollVoteSource];
-	NSNumber *soundId = [defaults objectForKey:[TGAccountManager defaultsKey:TGReactionNotificationSoundIdKey]];
-	if (soundId)
-		draft.soundId = soundId.longLongValue;
-	NSNumber *preview = [defaults objectForKey:[TGAccountManager defaultsKey:TGReactionNotificationPreviewKey]];
-	if (preview)
-		draft.showPreview = preview.boolValue;
+	draft.soundId = [TGPreferences reactionNotificationSoundId];
+	draft.showPreview = [TGPreferences reactionNotificationPreview];
 	return draft;
 }
 
 - (void)rememberReactionNotificationSettings:(TGReactionNotificationDraft *)draft {
 	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	[defaults setObject:[TGReactionNotificationDraft nameForSourceKind:draft.messageSource]
-				 forKey:[TGAccountManager defaultsKey:TGReactionNotificationMessageSourceKey]];
+	[TGPreferences setReactionMessageSource:[TGReactionNotificationDraft nameForSourceKind:draft.messageSource]];
 	[defaults setObject:[TGReactionNotificationDraft nameForSourceKind:draft.storySource]
 				 forKey:[TGAccountManager defaultsKey:TGReactionNotificationStorySourceKey]];
-	[defaults setObject:[TGReactionNotificationDraft nameForSourceKind:draft.pollVoteSource]
-				 forKey:[TGAccountManager defaultsKey:TGReactionNotificationPollVoteSourceKey]];
-	[defaults setObject:@(draft.showPreview)
-				 forKey:[TGAccountManager defaultsKey:TGReactionNotificationPreviewKey]];
-	[defaults setObject:@(draft.soundId)
-				 forKey:[TGAccountManager defaultsKey:TGReactionNotificationSoundIdKey]];
+	[TGPreferences setReactionPollVoteSource:[TGReactionNotificationDraft nameForSourceKind:draft.pollVoteSource]];
+	[TGPreferences setReactionNotificationPreview:draft.showPreview];
+	[TGPreferences setReactionNotificationSoundId:draft.soundId];
 	[defaults synchronize];
 }
 

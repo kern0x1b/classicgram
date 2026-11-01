@@ -21,16 +21,8 @@ static NSDictionary *TGBDict(id value) {
 	return [value isKindOfClass:NSDictionary.class] ? value : nil;
 }
 
-static NSArray *TGBArray(id value) {
-	return [value isKindOfClass:NSArray.class] ? value : nil;
-}
-
 static NSString *TGBString(id value) {
 	return [value isKindOfClass:NSString.class] ? value : @"";
-}
-
-static NSNumber *TGBNumber(id value) {
-	return [value isKindOfClass:NSNumber.class] ? value : @0;
 }
 
 static BOOL TGBotsChatIsForum(TGClient *client, int64_t chatId) {
@@ -437,21 +429,6 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 	}];
 }
 
-- (void)menuButtonForBot:(int64_t)userId completion:(void (^)(NSDictionary *, TDError *))completion {
-	[self request:@{@"@type" : @"getMenuButton", @"user_id" : @(userId)}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			if (TGResultIsError(result)) {
-				completion(nil, TGBotsFailure(TGResultErrorMessage(result)));
-				return;
-			}
-			completion(@{@"text" : TGBString(result[@"text"]),
-				@"url" : TGBString(result[@"url"])},
-				nil);
-		}];
-}
-
 #pragma mark - starting a bot
 
 - (void)startBot:(int64_t)botUserId
@@ -752,11 +729,6 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 		}];
 }
 
-- (void)openSimilarBot:(int64_t)openedBotUserId fromBot:(int64_t)botUserId {
-	[self sendFunction:[[TDOpenBotSimilarBot alloc] initWithBotUserId:botUserId openedBotUserId:openedBotUserId]
-		typedCompletion:nil];
-}
-
 #pragma mark - message decoration
 
 - (void)viaBotForMessage:(NSDictionary *)message completion:(void (^)(NSString *, TDError *))completion {
@@ -783,27 +755,25 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 		}];
 }
 
-- (NSString *)botServiceTextForMessage:(NSDictionary *)message {
-	NSDictionary *m = TGBDict(message);
-	NSDictionary *content = TGBDict(m[@"content"]) ?: m;
-	TDMessageContentKind type = [TDMessageContent objectWithJSON:TGBDict(m[@"content"])].kind;
+- (NSString *)botServiceTextForMessage:(TDMessage *)message {
+	TDMessageContent *content = message.content;
+	TDMessageContentKind type = content.kind;
 
 	if (type == TDMessageContentKindMessageBotWriteAccessAllowed) {
-		TDBotWriteAccessAllowReasonKind reason = [TDBotWriteAccessAllowReason objectWithJSON:TGBDict(content[@"reason"])].kind;
-		if (reason == TDBotWriteAccessAllowReasonKindBotWriteAccessAllowReasonLaunchedWebApp) {
-			NSString *appTitle = TGBString(TGBDict(TGBDict(content[@"reason"])[@"web_app"])[@"title"]);
+		TDBotWriteAccessAllowReason *reason = ((TDMessageBotWriteAccessAllowed *)content).reason;
+		if (reason.kind == TDBotWriteAccessAllowReasonKindBotWriteAccessAllowReasonLaunchedWebApp) {
+			NSString *appTitle = ((TDBotWriteAccessAllowReasonLaunchedWebApp *)reason).webApp.title;
 			return TGStr_AuthSessions_MessageApp(appTitle);
 		}
 		return TGStr_Notification_BotWriteAllowedRequest();
 	}
 
 	if (type == TDMessageContentKindMessageUsersShared) {
-		NSString *botName = TGBString(self.chatsById[m[@"chat_id"]].title);
+		NSString *botName = self.chatsById[@(message.chatId)].title;
 		NSMutableArray *names = [NSMutableArray array];
-		for (NSDictionary *rawUser in TGBArray(content[@"users"])) {
-			NSDictionary *user = TGBDict(rawUser);
+		for (TDSharedUser *user in ((TDMessageUsersShared *)content).users) {
 			NSString *full = [[NSString stringWithFormat:@"%@ %@",
-				TGBString(user[@"first_name"]), TGBString(user[@"last_name"])]
+				user.firstName, user.lastName]
 				stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
 			if (full.length)
 				[names addObject:full];
@@ -815,14 +785,16 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 	}
 
 	if (type == TDMessageContentKindMessageChatShared) {
-		NSString *botName = TGBString(self.chatsById[m[@"chat_id"]].title);
-		NSString *sharedChatTitle = TGBString(TGBDict(content[@"chat"])[@"title"]);
+		NSString *botName = self.chatsById[@(message.chatId)].title;
+		NSString *sharedChatTitle = ((TDMessageChatShared *)content).chat.title;
 		return TGStr_Notification_RequestedPeer(sharedChatTitle, botName);
 	}
 
 	if (type == TDMessageContentKindMessageWebAppDataSent ||
 		type == TDMessageContentKindMessageWebAppDataReceived) {
-		NSString *buttonText = TGBString(content[@"button_text"]);
+		NSString *buttonText = type == TDMessageContentKindMessageWebAppDataSent
+			? ((TDMessageWebAppDataSent *)content).buttonText
+			: ((TDMessageWebAppDataReceived *)content).buttonText;
 		return TGStr_Notification_WebAppSentData(buttonText);
 	}
 

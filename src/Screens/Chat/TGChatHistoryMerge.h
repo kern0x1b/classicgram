@@ -3,8 +3,10 @@
 
 #import <Foundation/Foundation.h>
 
-NSArray *TGHistoryWithOlderPagePrepended(NSArray *existing,
-	NSArray *incoming,
+@class TGMessagePresentation;
+
+NSArray<TGMessagePresentation *> *TGHistoryWithOlderPagePrepended(NSArray<TGMessagePresentation *> *existing,
+	NSArray<TGMessagePresentation *> *incoming,
 	long long anchorMessageId);
 
 #endif

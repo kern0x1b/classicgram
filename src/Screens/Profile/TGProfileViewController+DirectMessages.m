@@ -15,6 +15,7 @@
 #import "TGStrings.h"
 #import "TGProfileService.h"
 #import "TGContactsService.h"
+#import "TGFlattenContacts.h"
 #import "TGFileDownloadService.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
@@ -45,6 +46,7 @@
 #import "TGDateUtils.h"
 #import "TGAlertView.h"
 #import "TGActionSheetIndexBuilder.h"
+#import "TGImageRender.h"
 
 @implementation TGProfileViewController (DirectMessages)
 
@@ -92,6 +94,7 @@
 		TGProfileViewController *strongSelf = weakSelf;
 		if (strongSelf && ok) {
 			strongSelf.directMessagesGroup = enabled;
+			strongSelf.directMessagesStarCountKnown = YES;
 			strongSelf.directMessagesStarCount = starCount;
 			[strongSelf loadManagement];
 		}
@@ -307,7 +310,7 @@
 }
 
 - (void)confirmUpgradeToSupergroup {
-	UIAlertView *confirm = [UIAlertView alloc];
+	TGAlertView *confirm = [TGAlertView alloc];
 	confirm = [confirm initWithTitle:TGStr_GroupInfo_UpgradeButton()
 							 message:TGStr_ConvertToSupergroup_HelpText()
 							delegate:self
@@ -336,7 +339,7 @@
 		[self setForumMode:NO];
 		return;
 	}
-	UIAlertView *confirm = [UIAlertView alloc];
+	TGAlertView *confirm = [TGAlertView alloc];
 	confirm = [confirm initWithTitle:TGStr_ChatList_Search_FilterTopics()
 							 message:TGStr_PeerInfo_Topics_EnableTopicsInfo()
 							delegate:self
@@ -629,10 +632,9 @@
 		CGFloat factor = MIN(1.0f, maxSide / side);
 		CGSize target = CGSizeMake(floor(image.size.width * factor),
 			floor(image.size.height * factor));
-		UIGraphicsBeginImageContextWithOptions(target, YES, 1.0f);
-		[image drawInRect:CGRectMake(0, 0, target.width, target.height)];
-		scaled = UIGraphicsGetImageFromCurrentImageContext();
-		UIGraphicsEndImageContext();
+		scaled = TGRenderImage(target, YES, 1.0f, ^{
+			[image drawInRect:CGRectMake(0, 0, target.width, target.height)];
+		});
 	}
 	NSData *data = UIImageJPEGRepresentation(scaled, 0.87f);
 	if (!data.length)
@@ -844,17 +846,17 @@
 
 - (void)loadUserDetailRows {
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService userInfo:self.userId completion:^(NSDictionary *user) {
-		if (![user isKindOfClass:[NSDictionary class]])
+	[TGProfileService userInfo:self.userId completion:^(TDUser *user, TDError *error) {
+		if (error)
 			return;
 		NSMutableArray *rows = [NSMutableArray array];
 		[weakSelf appendPhoneRowTo:rows fromUser:user];
-		weakSelf.firstName = TGProfileText(user[@"first_name"]);
-		weakSelf.lastName = TGProfileText(user[@"last_name"]);
-		weakSelf.contact = TGProfileBool(user[@"is_contact"]) || TGProfileBool(user[@"is_mutual_contact"]);
+		weakSelf.firstName = TGProfileText(user.firstName);
+		weakSelf.lastName = TGProfileText(user.lastName);
+		weakSelf.contact = user.isContact || user.isMutualContact;
 		[weakSelf applyFallbackNameFromUser];
 		[weakSelf appendUsernameRowTo:rows fromUser:user];
-		if (TGProfileBool(user[@"is_premium"]))
+		if (user.isPremium)
 			[rows addObject:@[ @"subscription", TGStr_Premium_Title() ]];
 		weakSelf.baseDetailRows = rows;
 		[weakSelf rebuildDetailRows];
@@ -867,8 +869,8 @@
 	}];
 }
 
-- (void)appendPhoneRowTo:(NSMutableArray *)rows fromUser:(NSDictionary *)user {
-	NSString *phone = TGProfileText(user[@"phone_number"]);
+- (void)appendPhoneRowTo:(NSMutableArray *)rows fromUser:(TDUser *)user {
+	NSString *phone = TGProfileText(user.phoneNumber);
 	if (phone) {
 		[rows addObject:@[ @"mobile", [@"+" stringByAppendingString:phone] ]];
 		self.phoneNumber = phone;
@@ -895,59 +897,41 @@
 		[self showPlaceholderAvatarPlate];
 }
 
-- (void)appendUsernameRowTo:(NSMutableArray *)rows fromUser:(NSDictionary *)user {
-	NSString *username = nil;
-	id usernames = user[@"usernames"];
-	NSArray *collectible = nil;
-	if ([usernames isKindOfClass:[NSDictionary class]]) {
-		id active = usernames[@"active_usernames"];
-		if ([active isKindOfClass:[NSArray class]] && [active count])
-			username = TGProfileText([active objectAtIndex:0]);
-		if ([usernames[@"collectible_usernames"] isKindOfClass:[NSArray class]])
-			collectible = usernames[@"collectible_usernames"];
-	}
-	if (!username)
-		username = TGProfileText(user[@"username"]);
+- (void)appendUsernameRowTo:(NSMutableArray *)rows fromUser:(TDUser *)user {
+	NSString *username = TGProfileText(user.usernames.activeUsernames.firstObject);
 	if (username) {
 		[rows addObject:@[ @"username", [@"@" stringByAppendingString:username] ]];
-		self.usernameIsCollectible = [collectible containsObject:username];
+		self.usernameIsCollectible = [user.usernames.collectibleUsernames containsObject:username];
 		self.collectibleUsername = self.usernameIsCollectible ? username : nil;
 	}
 }
 
 - (void)loadFullUserProfile {
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService userProfile:self.userId completion:^(NSDictionary *info, TDError *error) {
-		if (error || ![info isKindOfClass:[NSDictionary class]])
+	[TGProfileService userProfile:self.userId completion:^(TDUserFullInfo *info, TDError *error) {
+		if (error)
 			return;
-		weakSelf.profileBio = TGProfileText(info[@"bio"]);
-		weakSelf.profileBioEntities = [info[@"bioEntities"] isKindOfClass:[NSArray class]]
-			? info[@"bioEntities"]
-			: @[];
-		weakSelf.profileBirthdayText = TGProfileText(info[@"birthday"]);
-		weakSelf.profileCommonGroupCount =
-			TGProfileNumberText(info[@"commonGroups"]).integerValue;
-		weakSelf.personalPhoto = TGProfileBool(info[@"hasPersonalPhoto"]);
-		weakSelf.canCall = TGProfileBool(info[@"canCall"]);
-		weakSelf.canVideoCall = TGProfileBool(info[@"canVideoCall"]);
-		id hours = info[@"businessHours"];
-		weakSelf.businessHours = [hours isKindOfClass:TDBusinessOpeningHours.class] ? hours : nil;
+		weakSelf.profileBio = TGProfileText(info.bio.text);
+		weakSelf.profileBioEntities = info.bio.entities ?: @[];
+		weakSelf.profileBirthdayText = TGProfileText(TGBirthdateText(info.birthdate));
+		weakSelf.profileCommonGroupCount = info.groupInCommonCount;
+		weakSelf.personalPhoto = info.personalPhoto != nil;
+		weakSelf.canCall = info.canBeCalled;
+		weakSelf.canVideoCall = info.supportsVideoCalls;
+		weakSelf.businessHours = info.businessInfo.openingHours;
 		weakSelf.fullProfileLoaded = YES;
 		[weakSelf rebuildDetailRows];
 	}];
 }
 
-- (void)loadAvatarFromUserRecord:(NSDictionary *)user {
-	id photo = user[@"profile_photo"];
-	id small = [photo isKindOfClass:[NSDictionary class]] ? photo[@"small"] : nil;
-	id photoId = [small isKindOfClass:[NSDictionary class]] ? small[@"id"] : nil;
+- (void)loadAvatarFromUserRecord:(TDUser *)user {
 	if (self.avatarImage)
 		return;
-	if ([photo isKindOfClass:[NSDictionary class]])
-		[self showPlaceholderAvatarFromData:
-				[TGFileDownloadService minithumbnailData:photo[@"minithumbnail"]]];
-	if ([photoId isKindOfClass:[NSNumber class]])
-		[self loadAvatarFile:[photoId longLongValue]];
+	TDFile *small = user.profilePhoto.small;
+	if (user.profilePhoto)
+		[self showPlaceholderAvatarFromData:user.profilePhoto.minithumbnail.data];
+	if (small.identifier)
+		[self loadAvatarFile:small.identifier];
 }
 
 - (NSString *)businessHoursText {

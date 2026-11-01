@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGNotificationCatalog.h"
 #import "TGUnreadSummaryKey.h"
 #import "TDError.h"
 #import "TGStringTruncation.h"
@@ -34,6 +35,7 @@
 #import "TGActionsMenu.h"
 #import "TGSavedMessagesViewController.h"
 #import "TGPreferenceFlags.h"
+#import "TGPreferences.h"
 #import "UIView+SafeTint.h"
 #import "TGDiskCache.h"
 #import "TGImageDecode.h"
@@ -44,6 +46,7 @@
 #import "TGChatListHelpers.h"
 #import "TGChatCell.h"
 #import "TGStoriesViewController.h"
+#import "TGImageRender.h"
 
 static NSString *TGAvatarKeyForPoster(NSDictionary *poster);
 
@@ -482,7 +485,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 	int64_t chatId = [[TGClient shared] savedMessagesChatId];
 	if (!chatId)
 		return;
-	if ([TGPreferenceFlags savedMessagesShowsTopics]) {
+	if ([TGPreferences savedMessagesShowsTopics]) {
 		[self.navigationController pushViewController:
 				[[TGSavedMessagesViewController alloc] init]
 											 animated:YES];
@@ -611,8 +614,8 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 
 - (void)refreshUnreadCounters {
 	TGClient *client = [TGClient shared];
-	BOOL includeMuted = [TGPreferenceFlags badgeIncludesMuted];
-	BOOL countChats = [TGPreferenceFlags badgeCountsUnreadChats];
+	BOOL includeMuted = [TGPreferences badgeIncludesMuted];
+	BOOL countChats = [TGPreferences badgeCountsUnreadChats];
 	NSString *messagesKey = TGUnreadSummaryKeyForBadge(countChats, includeMuted);
 	if (![self.listUnreadIsNative containsObject:@(TGChatListMain)]) {
 		NSDictionary *main = TGReplyDictionary([client unreadSummaryForList:TGChatListMain]);
@@ -656,16 +659,12 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 	}
 }
 
-- (void)handleUnreadMessageCountUpdate:(NSDictionary *)info {
-	NSNumber *listIdNumber = info[@"listId"];
-	if (![listIdNumber isKindOfClass:[NSNumber class]])
+- (void)handleUnreadMessageCountUpdate:(TGUnreadMessageCountDidChangePayload *)payload {
+	NSNumber *listIdNumber = @(payload.listId);
+	if ([TGPreferences badgeCountsUnreadChats])
 		return;
-	if ([TGPreferenceFlags badgeCountsUnreadChats])
-		return;
-	BOOL includeMuted = [TGPreferenceFlags badgeIncludesMuted];
-	NSNumber *count = includeMuted ? info[@"unreadCount"] : info[@"unmutedUnreadCount"];
-	if (![count isKindOfClass:[NSNumber class]])
-		return;
+	BOOL includeMuted = [TGPreferences badgeIncludesMuted];
+	NSNumber *count = @(includeMuted ? payload.unreadCount : payload.unmutedUnreadCount);
 	[self.listUnreadIsNative addObject:listIdNumber];
 	if ([self.listUnread[listIdNumber] isEqual:count])
 		return;
@@ -673,16 +672,12 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 	[self rebuildTableHeader];
 }
 
-- (void)handleUnreadChatCountUpdate:(NSDictionary *)info {
-	NSNumber *listIdNumber = info[@"listId"];
-	if (![listIdNumber isKindOfClass:[NSNumber class]])
+- (void)handleUnreadChatCountUpdate:(TGUnreadChatCountDidChangePayload *)payload {
+	NSNumber *listIdNumber = @(payload.listId);
+	if (![TGPreferences badgeCountsUnreadChats])
 		return;
-	if (![TGPreferenceFlags badgeCountsUnreadChats])
-		return;
-	BOOL includeMuted = [TGPreferenceFlags badgeIncludesMuted];
-	NSNumber *count = includeMuted ? info[@"unreadChats"] : info[@"unmutedUnreadChats"];
-	if (![count isKindOfClass:[NSNumber class]])
-		return;
+	BOOL includeMuted = [TGPreferences badgeIncludesMuted];
+	NSNumber *count = @(includeMuted ? payload.unreadChats : payload.unmutedUnreadChats);
 	[self.listUnreadIsNative addObject:listIdNumber];
 	if ([self.listUnread[listIdNumber] isEqual:count])
 		return;
@@ -950,16 +945,15 @@ static UIImage *TGRoundedAvatarImageOfSide(UIImage *source, CGFloat side, CGFloa
 	if (size.width < 1 || size.height < 1)
 		return source;
 	CGRect box = CGRectMake(0, 0, side, side);
-	UIGraphicsBeginImageContextWithOptions(box.size, NO, scale);
-	[[UIBezierPath bezierPathWithRoundedRect:box
-								cornerRadius:kAvatarRadius * side / kAvatar] addClip];
-	CGFloat factor = MAX(side / size.width, side / size.height);
-	CGSize drawn = CGSizeMake(size.width * factor, size.height * factor);
-	[source drawInRect:CGRectMake((side - drawn.width) / 2,
-						   (side - drawn.height) / 2,
-						   drawn.width, drawn.height)];
-	UIImage *rounded = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *rounded = TGRenderImage(box.size, NO, scale, ^{
+		[[UIBezierPath bezierPathWithRoundedRect:box
+									cornerRadius:kAvatarRadius * side / kAvatar] addClip];
+		CGFloat factor = MAX(side / size.width, side / size.height);
+		CGSize drawn = CGSizeMake(size.width * factor, size.height * factor);
+		[source drawInRect:CGRectMake((side - drawn.width) / 2,
+							   (side - drawn.height) / 2,
+							   drawn.width, drawn.height)];
+	});
 	return rounded ?: source;
 }
 
@@ -1480,10 +1474,8 @@ UIColor *TGSecretChatColour(void) {
 	return nil;
 }
 
-- (void)secretChatStateNotificationReceived:(NSNotification *)note {
-	if (![note.object respondsToSelector:@selector(intValue)])
-		return;
-	int secretId = [(NSNumber *)note.object intValue];
+- (void)secretChatStateNotificationReceived:(TGSecretChatStateDidChangePayload *)payload {
+	int64_t secretId = payload.secretChatId;
 
 	NSMutableSet *keys = [NSMutableSet setWithSet:self.secretStatusesRequested];
 	[keys addObjectsFromArray:self.secretStatuses.allKeys];

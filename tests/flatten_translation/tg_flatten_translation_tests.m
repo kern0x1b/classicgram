@@ -1,4 +1,5 @@
 #import "tg_flatten_translation_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Wire/Flatten/TGFlattenTranslationAnswer.h"
 #import "TDLib.h"
 #import <Foundation/Foundation.h>
@@ -6,10 +7,9 @@
 TGTestOutcome TGFlattenTranslationTestTranscriptTextResultReadsItsText(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDSpeechRecognitionResult *result = [TDSpeechRecognitionResult objectWithJSON:@{
-		@"@type" : @"speechRecognitionResultText",
+	TDSpeechRecognitionResult *result = [TDSpeechRecognitionResult objectWithJSON:TDFixtureJSON(@"speechRecognitionResultText", @{
 		@"text" : @"hello there",
-	}];
+	})];
 
 	TGTestExpectTrue(&outcome, result.kind == TDSpeechRecognitionResultKindSpeechRecognitionResultText,
 		"a speechRecognitionResultText must be read as a text transcript");
@@ -24,10 +24,9 @@ TGTestOutcome TGFlattenTranslationTestTranscriptTextResultReadsItsText(void) {
 TGTestOutcome TGFlattenTranslationTestTranscriptPendingResultReadsPartialText(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDSpeechRecognitionResult *result = [TDSpeechRecognitionResult objectWithJSON:@{
-		@"@type" : @"speechRecognitionResultPending",
+	TDSpeechRecognitionResult *result = [TDSpeechRecognitionResult objectWithJSON:TDFixtureJSON(@"speechRecognitionResultPending", @{
 		@"partial_text" : @"hello th",
-	}];
+	})];
 
 	TGTestExpectTrue(&outcome, result.kind == TDSpeechRecognitionResultKindSpeechRecognitionResultPending,
 		"a speechRecognitionResultPending must be read as a pending transcript");
@@ -40,10 +39,9 @@ TGTestOutcome TGFlattenTranslationTestTranscriptPendingResultReadsPartialText(vo
 TGTestOutcome TGFlattenTranslationTestTranscriptErrorResultCarriesItsMessage(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDSpeechRecognitionResult *result = [TDSpeechRecognitionResult objectWithJSON:@{
-		@"@type" : @"speechRecognitionResultError",
-		@"error" : @{@"@type" : @"error", @"code" : @400, @"message" : @"Audio too short"},
-	}];
+	TDSpeechRecognitionResult *result = [TDSpeechRecognitionResult objectWithJSON:TDFixtureJSON(@"speechRecognitionResultError", @{
+		@"error" : TDFixtureJSON(@"error", @{ @"code" : @400, @"message" : @"Audio too short"}),
+	})];
 
 	TGTestExpectTrue(&outcome, result.kind == TDSpeechRecognitionResultKindSpeechRecognitionResultError,
 		"a speechRecognitionResultError must be read as an error transcript");
@@ -58,10 +56,9 @@ TGTestOutcome TGFlattenTranslationTestTranscriptErrorResultCarriesItsMessage(voi
 TGTestOutcome TGFlattenTranslationTestTranscriptErrorResultFallsBackWhenItHasNoMessage(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDSpeechRecognitionResult *result = [TDSpeechRecognitionResult objectWithJSON:@{
-		@"@type" : @"speechRecognitionResultError",
-		@"error" : @{@"@type" : @"error", @"code" : @400},
-	}];
+	TDSpeechRecognitionResult *result = [TDSpeechRecognitionResult objectWithJSON:TDFixtureJSON(@"speechRecognitionResultError", @{
+		@"error" : TDFixtureJSON(@"error", @{ @"code" : @400}),
+	})];
 
 	TGTestExpectTrue(&outcome, [TGTranscriptErrorText(result) length] > 0,
 		"an error transcript with no message must still carry a non-empty fallback error string");

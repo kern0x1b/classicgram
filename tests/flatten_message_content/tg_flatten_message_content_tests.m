@@ -1,4 +1,5 @@
 #import "tg_flatten_message_content_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Wire/Flatten/TGFlattenMessageContent.h"
 #import "../../src/Wire/Message/TGMessageModel.h"
 #import "TDLib.h"
@@ -23,7 +24,7 @@ TGTestOutcome TGFlattenMessageContentTestHasMediaInfoForMediaKinds(void) {
 TGTestOutcome TGFlattenMessageContentTestHasNoMediaInfoForOtherContent(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *text = @{@"content" : @{@"@type" : @"messageText", @"text" : @{@"text" : @"hi"}}};
+	NSDictionary *text = @{@"content" : TDFixtureJSON(@"messageText", @{ @"text" : @{@"text" : @"hi"}})};
 	TGTestExpectTrue(&outcome, !TGMCHasMediaInfo(text),
 			"a content kind with no media mapping, such as messageText, must report no media info");
 	TGTestExpectTrue(&outcome, !TGMCHasMediaInfo(@{@"content" : @{}}),
@@ -40,17 +41,17 @@ TGTestOutcome TGFlattenMessageContentTestFlattenEntitiesMapsVariousKindsAndSkips
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSArray *raw = @[
-		@{@"@type" : @"textEntity", @"offset" : @0, @"length" : @4,
-			@"type" : @{@"@type" : @"textEntityTypeBold"}},
-		@{@"@type" : @"textEntity", @"offset" : @5, @"length" : @3,
-			@"type" : @{@"@type" : @"textEntityTypeTextUrl", @"url" : @"https://example.com"}},
-		@{@"@type" : @"textEntity", @"offset" : @9, @"length" : @6,
-			@"type" : @{@"@type" : @"textEntityTypeMentionName", @"user_id" : @12345}},
-		@{@"@type" : @"textEntity", @"offset" : @16, @"length" : @10,
-			@"type" : @{@"@type" : @"textEntityTypePreCode", @"language" : @"swift"}},
-		@{@"@type" : @"textEntity", @"offset" : @26, @"length" : @2,
-			@"type" : @{@"@type" : @"textEntityTypeCustomEmoji", @"custom_emoji_id" : @"5368324170671202286"}},
-		@{@"@type" : @"textEntity", @"offset" : @30, @"length" : @2},
+		TDFixtureJSON(@"textEntity", @{ @"offset" : @0, @"length" : @4,
+			@"type" : TDFixtureJSON(@"textEntityTypeBold", @{})}),
+		TDFixtureJSON(@"textEntity", @{ @"offset" : @5, @"length" : @3,
+			@"type" : TDFixtureJSON(@"textEntityTypeTextUrl", @{ @"url" : @"https://example.com"})}),
+		TDFixtureJSON(@"textEntity", @{ @"offset" : @9, @"length" : @6,
+			@"type" : TDFixtureJSON(@"textEntityTypeMentionName", @{ @"user_id" : @12345})}),
+		TDFixtureJSON(@"textEntity", @{ @"offset" : @16, @"length" : @10,
+			@"type" : TDFixtureJSON(@"textEntityTypePreCode", @{ @"language" : @"swift"})}),
+		TDFixtureJSON(@"textEntity", @{ @"offset" : @26, @"length" : @2,
+			@"type" : TDFixtureJSON(@"textEntityTypeCustomEmoji", @{ @"custom_emoji_id" : @"5368324170671202286"})}),
+		TDFixtureJSON(@"textEntity", @{ @"offset" : @30, @"length" : @2}),
 		@"not a dictionary entity",
 	];
 

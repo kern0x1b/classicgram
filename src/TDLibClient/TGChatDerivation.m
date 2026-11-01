@@ -4,10 +4,6 @@
 #import "TGBase64.h"
 #import "TGStrings.h"
 
-TDChat *_Nullable TGChatFromNewChatUpdate(NSDictionary *update) {
-	return [TDChat objectWithJSON:update[@"chat"]];
-}
-
 BOOL TGChatIsPrivate(TDChat *chat) {
 	return chat.type.kind == TDChatTypeKindChatTypePrivate;
 }
@@ -117,17 +113,17 @@ NSInteger TGChatUnreadBadgeCount(NSArray<TDChat *> *chats, BOOL countsChats, BOO
 	return total;
 }
 
-BOOL TGChatFolderExclusionAllows(NSDictionary *folder, TDChat *chat, BOOL muted) {
-	if (![folder isKindOfClass:NSDictionary.class] || !chat)
+BOOL TGChatFolderExclusionAllows(TDChatFolder *_Nullable folder, TDChat *_Nullable chat, BOOL muted) {
+	if (!folder || !chat)
 		return YES;
 
 	if (chat.unreadMentionCount <= 0) {
-		if ([folder[@"excludeMuted"] boolValue] && muted)
+		if (folder.excludeMuted && muted)
 			return NO;
-		if ([folder[@"excludeRead"] boolValue] && chat.unreadCount <= 0 && !chat.isMarkedAsUnread)
+		if (folder.excludeRead && chat.unreadCount <= 0 && !chat.isMarkedAsUnread)
 			return NO;
 	}
-	if ([folder[@"excludeArchived"] boolValue] && TGChatArchiveListOrder(chat) > 0)
+	if (folder.excludeArchived && TGChatArchiveListOrder(chat) > 0)
 		return NO;
 	return YES;
 }

@@ -1,4 +1,5 @@
 #import "tg_quick_reply_trigger_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Utilities/TGQuickReplyTrigger.h"
 #import "TDLib.h"
 
@@ -30,17 +31,17 @@ TGTestOutcome TGQuickReplyTriggerTestWhenTheSlashCounts(void) {
 TGTestOutcome TGQuickReplyTriggerTestWhichRepliesMatch(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	NSArray *shortcuts = @[
-		[TDQuickReplyShortcut objectWithJSON:@{@"@type" : @"quickReplyShortcut",
+		[TDQuickReplyShortcut objectWithJSON:TDFixtureJSON(@"quickReplyShortcut", @{
 			@"id" : @1,
-			@"name" : @"hello"}],
-		[TDQuickReplyShortcut objectWithJSON:@{@"@type" : @"quickReplyShortcut",
+			@"name" : @"hello"})],
+		[TDQuickReplyShortcut objectWithJSON:TDFixtureJSON(@"quickReplyShortcut", @{
 			@"id" : @2,
-			@"name" : @"Help"}],
-		[TDQuickReplyShortcut objectWithJSON:@{@"@type" : @"quickReplyShortcut",
+			@"name" : @"Help"})],
+		[TDQuickReplyShortcut objectWithJSON:TDFixtureJSON(@"quickReplyShortcut", @{
 			@"id" : @3,
-			@"name" : @"bye"}],
-		[TDQuickReplyShortcut objectWithJSON:@{@"@type" : @"quickReplyShortcut",
-			@"id" : @4}],
+			@"name" : @"bye"})],
+		[TDQuickReplyShortcut objectWithJSON:TDFixtureJSON(@"quickReplyShortcut", @{
+			@"id" : @4})],
 	];
 
 	TGTestExpectEqualInteger(&outcome, TGQuickReplyMatches(shortcuts, @"").count, 3,

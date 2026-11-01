@@ -4,16 +4,7 @@ local INDEX_MAGIC = "TGL1"
 local HEADER_SIZE = 12
 local ROW_SIZE = 16
 
-local function byte_less(a, b)
-    local length = math.min(#a, #b)
-    for index = 1, length do
-        local x, y = a:byte(index), b:byte(index)
-        if x ~= y then
-            return x < y
-        end
-    end
-    return #a < #b
-end
+local byte_less = import("lib.text", {rootdir = path.join(os.scriptdir(), "..")}).byte_less
 
 local function write_index(strings_file, file, target)
     local entries = strings_file.parse(strings_file.read(file), file).entries

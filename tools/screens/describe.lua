@@ -35,10 +35,21 @@ local SCREEN_FIELDS = {style = true, typed = true, title = true, copied = true, 
     left = true, right = true, left_items = true, right_items = true, search = true, reveal_checked = true, intro = true,
     refresh = true, section_list = true, table_header = true,
     section_index = true, segmented = true, bottom_button = true, empty_state = true, data_source = true}
-local SEGMENTED_FIELDS = {items = true, selected = true, select = true, placement = true}
-local SEGMENTED_PLACEMENTS = {header = true, top = true}
-local BOTTOM_BUTTON_FIELDS = {title = true, action = true, enabled = true, visible = true, destructive = true}
-local EMPTY_STATE_FIELDS = {title = true, text = true, button = true}
+local SEGMENTED_FIELDS = {items = true, selected = true, select = true, placement = true, style = true, divided = true,
+    background = true, inset = true, shown_above = true, touch = true}
+local SEGMENTED_PLACEMENTS = {header = true, top = true, bar = true}
+local SEGMENTED_BACKGROUNDS = {
+    plate = "TGSegmentedBarBackgroundPlate",
+    list = "TGSegmentedBarBackgroundList",
+    scope = "TGSegmentedBarBackgroundScope",
+}
+local SEGMENTED_STYLES = {
+    buttonGroup = "TGSegmentedStyleButtonGroup",
+    scopePlates = "TGSegmentedStyleScopePlates",
+    pillTabs = "TGSegmentedStylePillTabs",
+}
+local BOTTOM_BUTTON_FIELDS = {title = true, action = true, enabled = true, visible = true, destructive = true, positive = true}
+local EMPTY_STATE_FIELDS = {title = true, text = true, image = true, button = true}
 local EMPTY_BUTTON_FIELDS = {title = true, action = true}
 local BAR_FIELDS = {title = true, action = true, enabled = true, busy = true, visible = true, bold = true}
 local REFRESH_FIELDS = {action = true}
@@ -1098,8 +1109,8 @@ local function bar_item_of(context, value, english, registry, default_bold)
         raise(context .. " must be a table with a title and an action")
     end
     check_fields(context, value, BAR_FIELDS)
-    if value.bold ~= nil and type(value.bold) ~= "boolean" then
-        raise(context .. ": bold must be true or false, got '" .. tostring(value.bold) .. "'")
+    if value.bold ~= nil and type(value.bold) ~= "boolean" and type(value.bold) ~= "string" then
+        raise(context .. ": bold must be true, false or a BOOL getter of the data source, got '" .. tostring(value.bold) .. "'")
     end
     if value.title == nil and value.action == nil and value.busy == nil then
         raise(context .. ": a bar item needs a title and an action, or a busy getter that shows a spinner")
@@ -1113,6 +1124,9 @@ local function bar_item_of(context, value, english, registry, default_bold)
     local item = {}
     if value.bold == nil then
         item.bold = default_bold
+    elseif type(value.bold) == "string" then
+        item.bold = register(registry, context, selector(context, "bold", value.bold, GETTER,
+            "a BOOL getter of the data source, true while the item is bold"), "bool")
     else
         item.bold = value.bold
     end
@@ -1324,8 +1338,8 @@ function screen(name, source, english, presets, types)
     if source.done ~= nil and type(source.done) ~= "boolean" then
         raise(context .. ": done must be true or false, got '" .. tostring(source.done) .. "'")
     end
-    if source.editable ~= nil and type(source.editable) ~= "boolean" then
-        raise(context .. ": editable must be true or false, got '" .. tostring(source.editable) .. "'")
+    if source.editable ~= nil and source.editable ~= true and source.editable ~= false and source.editable ~= "left" then
+        raise(context .. ": editable must be true, false or left, got '" .. tostring(source.editable) .. "'")
     end
     if source.data_source ~= nil and (type(source.data_source) ~= "string" or not source.data_source:match("^TG%u%w*DataSource$")) then
         raise(context .. ": data_source must name the data source class, TG<Name>DataSource, got '" .. tostring(source.data_source) .. "'")
@@ -1358,7 +1372,8 @@ function screen(name, source, english, presets, types)
         copied = copied,
         fidelity = fidelity,
         closes = source.done == true,
-        editable = source.editable == true,
+        editable = source.editable == true or source.editable == "left",
+        editable_left = source.editable == "left",
         table_style = source.style == "plain" and "TGTableStylePlain" or "TGTableStyleGrouped",
         style_getter = style_getter,
         style_function = class .. "Style",
@@ -1454,6 +1469,9 @@ function screen(name, source, english, presets, types)
     if #model.bar_right_items > 0 and source.editable == true then
         raise(context .. ": a right bar item replaces the edit button, give editable or right, not both")
     end
+    if #model.bar_left_items > 0 and source.editable == "left" then
+        raise(context .. ": a left bar item replaces the edit button, give editable left or left, not both")
+    end
     if source.section_list ~= nil then
         model.section_list = register(registry, context, selector(context, "section_list", source.section_list, GETTER,
             "a getter of the data source returning the sections"), "sections")
@@ -1468,12 +1486,40 @@ function screen(name, source, english, presets, types)
         end
         check_fields(context .. " segmented", source.segmented, SEGMENTED_FIELDS)
         local segmented = source.segmented
-        if segmented.items == nil or segmented.selected == nil or segmented.select == nil then
-            raise(context .. " segmented: a segmented bar needs items, selected and select")
+        if segmented.items == nil or segmented.selected == nil or segmented.select == nil or segmented.style == nil then
+            raise(context .. " segmented: a segmented bar needs items, selected, select and style")
+        end
+        local style_symbol = SEGMENTED_STYLES[segmented.style]
+        if style_symbol == nil then
+            raise(context .. " segmented: style must be buttonGroup, scopePlates or pillTabs, got '" .. tostring(segmented.style) .. "'")
+        end
+        if segmented.divided ~= nil and type(segmented.divided) ~= "boolean" then
+            raise(context .. " segmented: divided must be true or false")
+        end
+        if segmented.divided == true and segmented.style ~= "scopePlates" then
+            raise(context .. " segmented: divided only applies to scopePlates")
+        end
+        if segmented.touch ~= "down" and segmented.touch ~= "up" then
+            raise(context .. " segmented: touch must be down or up, got '" .. tostring(segmented.touch) .. "'")
         end
         local placement = segmented.placement or "header"
         if not SEGMENTED_PLACEMENTS[placement] then
-            raise(context .. " segmented: placement must be header or top, got '" .. tostring(placement) .. "'")
+            raise(context .. " segmented: placement must be header, top or bar, got '" .. tostring(placement) .. "'")
+        end
+        local in_bar = placement == "bar"
+        if in_bar then
+            if SEGMENTED_BACKGROUNDS[segmented.background] == nil then
+                raise(context .. " segmented: a bar needs background plate, list or scope, got '" .. tostring(segmented.background) .. "'")
+            end
+            if type(segmented.inset) ~= "number" or segmented.inset < 0 then
+                raise(context .. " segmented: a bar needs an inset of zero points or more")
+            end
+        elseif segmented.background ~= nil or segmented.inset ~= nil or segmented.shown_above ~= nil then
+            raise(context .. " segmented: background, inset and shown_above only apply to a bar placement")
+        end
+        if segmented.shown_above ~= nil and (type(segmented.shown_above) ~= "number"
+            or segmented.shown_above < 0 or segmented.shown_above ~= math.floor(segmented.shown_above)) then
+            raise(context .. " segmented: shown_above must be a whole number of segments zero or more")
         end
         model.segmented = {
             items = register(registry, context .. " segmented", selector(context .. " segmented", "items", segmented.items, GETTER,
@@ -1483,6 +1529,13 @@ function screen(name, source, english, presets, types)
             select = register(registry, context .. " segmented", selector(context .. " segmented", "select", segmented.select, SETTER,
                 "a setter taking one integer, ending in a colon like selectTab:"), "integer_setter"),
             top = placement == "top",
+            bar = in_bar,
+            background = SEGMENTED_BACKGROUNDS[segmented.background],
+            inset = segmented.inset,
+            shown_above = segmented.shown_above,
+            touch_down = segmented.touch == "down",
+            style = style_symbol,
+            divided = segmented.divided == true,
         }
     end
     if source.bottom_button ~= nil then
@@ -1512,10 +1565,14 @@ function screen(name, source, english, presets, types)
             model.bottom_button.destructive = register(registry, context .. " bottom_button", selector(context .. " bottom_button", "destructive",
                 bottom.destructive, GETTER, "a BOOL getter of the data source, true while the button removes something"), "bool")
         end
+        if bottom.positive ~= nil then
+            model.bottom_button.positive = register(registry, context .. " bottom_button", selector(context .. " bottom_button", "positive",
+                bottom.positive, GETTER, "a BOOL getter of the data source, true while the button adds something"), "bool")
+        end
     end
     if source.empty_state ~= nil then
         if type(source.empty_state) ~= "table" then
-            raise(context .. ": empty_state must be a table with title, an optional text and an optional button")
+            raise(context .. ": empty_state must be a table with title, an optional text, an optional image and an optional button")
         end
         check_fields(context .. " empty_state", source.empty_state, EMPTY_STATE_FIELDS)
         local empty = source.empty_state
@@ -1529,6 +1586,10 @@ function screen(name, source, english, presets, types)
         if empty.text ~= nil then
             model.empty_state.text = register(registry, context .. " empty_state", selector(context .. " empty_state", "text", empty.text, GETTER,
                 "a text getter of the data source returning the text under the title"), "value")
+        end
+        if empty.image ~= nil then
+            model.empty_state.image = register(registry, context .. " empty_state", selector(context .. " empty_state", "image", empty.image, GETTER,
+                "an image getter of the data source returning the picture shown above the title, or nil for none"), "image")
         end
         if empty.button ~= nil then
             if type(empty.button) ~= "table" then

@@ -1,11 +1,13 @@
 #import "TGFolderEditorViewController.h"
+#import "TGFlattenChatList.h"
 
+@class TDChatFolder;
 @class TDChatFolderInviteLink;
 
 @interface TGFolderEditorViewController () <UIAlertViewDelegate, UIActionSheetDelegate>
 
 @property (nonatomic, assign, readonly) NSInteger folderId;
-@property (nonatomic, strong) NSMutableDictionary *draft;
+@property (nonatomic, strong) TDChatFolder *draft;
 @property (nonatomic, assign) BOOL draftLoaded;
 @property (nonatomic, assign) BOOL savingDraft;
 @property (nonatomic, assign) NSInteger chosenChatLimit;
@@ -25,7 +27,6 @@
 - (void)loadDraft;
 - (void)commitDraft;
 - (void)refreshDefaultIcon;
-- (NSMutableArray *)mutableIdsFrom:(id)value;
 - (void)loadChosenChatLimit;
 - (void)loadFolderLimit;
 - (BOOL)folderLimitReached;
@@ -35,15 +36,15 @@
 - (NSArray *)excludeTitles;
 - (BOOL)draftHasExcludeOrFilterSet;
 - (NSArray *)sectionRowsIncluding:(BOOL)included;
-- (void)setFlag:(NSString *)flag on:(BOOL)on;
-- (void)removeChatId:(NSNumber *)chatId fromKey:(NSString *)key;
-- (void)addChatsToKey:(NSString *)key included:(BOOL)included;
+- (void)setFlag:(TGChatFolderFlagKey)flag on:(BOOL)on;
+- (void)removeChatId:(NSNumber *)chatId fromKey:(TGChatFolderChatIdsKey)key;
+- (void)addChatsToKey:(TGChatFolderChatIdsKey)key included:(BOOL)included;
 - (void)nameChanged:(NSString *)text;
 - (NSInteger)draftColourId;
 - (void)selectColourId:(NSInteger)colourId;
 - (NSString *)titleForChatId:(NSNumber *)identifier;
 - (NSString *)iconDetail;
-- (void)pushPickerForKey:(NSString *)key title:(NSString *)title;
+- (void)pushPickerForKey:(TGChatFolderChatIdsKey)key title:(NSString *)title;
 - (void)pushIconPicker;
 - (void)pushChatPickerWithFixedChats:(NSArray *)chats selected:(NSArray *)selectedChatIds title:(NSString *)title completion:(void (^)(NSArray *chatIds))completion;
 - (void)confirmDeleteFolder;

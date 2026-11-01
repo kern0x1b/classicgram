@@ -3,9 +3,6 @@
 NS_ASSUME_NONNULL_BEGIN
 
 extern NSString *const TGAnimatedEmojiClickedNotification;
-extern NSString *const TGAnimatedEmojiClickedChatIdKey;
-extern NSString *const TGAnimatedEmojiClickedStickerFileIdKey;
-extern NSString *const TGAnimatedEmojiClickedIsAnimatedKey;
 
 extern const NSInteger kSelfDestructViewOnce;
 
@@ -54,8 +51,6 @@ TDTextEntity *TGMentionNameEntity(NSInteger offset, NSInteger length, int64_t us
 - (void)hasMediaForMessage:(int64_t)messageId
 					inChat:(int64_t)chatId
 				completion:(void (^ _Nullable)(BOOL hasMedia))completion;
-
-- (void)openContentOfMessage:(int64_t)messageId inChat:(int64_t)chatId;
 
 - (NSString *)placeholderTextForContentKind:(NSString *)kind;
 
@@ -206,12 +201,6 @@ TDTextEntity *TGMentionNameEntity(NSInteger offset, NSInteger length, int64_t us
 				 completion:(void (^ _Nullable)(BOOL ok, NSArray *voters, NSInteger total))completion;
 
 #pragma mark - links
-
-- (void)linkForMessage:(int64_t)messageId
-				inChat:(int64_t)chatId
-		mediaTimestamp:(NSInteger)mediaTimestamp
-			  forAlbum:(BOOL)forAlbum
-			completion:(void (^ _Nullable)(NSString *link))completion;
 
 - (void)resolveMessageLink:(NSString *)url
 				completion:(void (^ _Nullable)(NSDictionary *info))completion;

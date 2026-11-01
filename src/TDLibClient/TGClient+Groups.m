@@ -14,10 +14,6 @@ static TDError *TGGroupsFailure(NSString *message) {
 	return [[TDError alloc] initWithCode:400 message:message];
 }
 
-static NSDictionary *TGDict(id value) {
-	return [value isKindOfClass:[NSDictionary class]] ? value : nil;
-}
-
 static NSString *TGString(id value) {
 	return [value isKindOfClass:[NSString class]] ? value : @"";
 }
@@ -272,25 +268,6 @@ static NSString *TGString(id value) {
 					}];
 			}];
 	}];
-}
-
-- (void)setGroupChat:(int64_t)chatId title:(NSString *)title
-		  completion:(void (^)(TDError *))completion {
-	[self grp_run:[[TDSetChatTitle alloc] initWithChatId:chatId title:title ?: @""] completion:completion];
-}
-
-- (void)setGroupChat:(int64_t)chatId description:(NSString *)description
-		  completion:(void (^)(TDError *))completion {
-	[self grp_run:[[TDSetChatDescription alloc] initWithChatId:chatId descriptionValue:description ?: @""]
-		completion:completion];
-}
-
-- (void)setGroupChat:(int64_t)chatId photoAtPath:(NSString *)path
-		  completion:(void (^)(TDError *))completion {
-	TDInputChatPhotoStatic *photo = nil;
-	if (path.length)
-		photo = [[TDInputChatPhotoStatic alloc] initWithPhoto:[[TDInputFileLocal alloc] initWithPath:path]];
-	[self grp_run:[[TDSetChatPhoto alloc] initWithChatId:chatId photo:photo] completion:completion];
 }
 
 #pragma mark - members
@@ -794,7 +771,12 @@ static NSString *TGString(id value) {
 			completion(nil, error);
 			return;
 		}
-		completion([chat.permissions flagDictionary] ?: @{}, nil);
+		NSDictionary *permissions = [chat.permissions flagDictionary];
+		if (!permissions) {
+			completion(nil, TGGroupsFailure(@"Chat has no default permissions"));
+			return;
+		}
+		completion(permissions, nil);
 	}];
 }
 
@@ -921,28 +903,6 @@ static NSString *TGString(id value) {
 	[self grp_link:[[TDReplacePrimaryChatInviteLink alloc] initWithChatId:chatId] completion:completion];
 }
 
-- (void)editInviteLink:(NSString *)inviteLink
-			   inGroup:(int64_t)chatId
-				  name:(NSString *)name
-		expirationDate:(NSInteger)expirationDate
-		   memberLimit:(NSInteger)memberLimit
-	createsJoinRequest:(BOOL)createsJoinRequest
-			completion:(void (^)(NSDictionary *, TDError *))completion {
-	[self grp_link:[[TDEditChatInviteLink alloc] initWithChatId:chatId inviteLink:inviteLink ?: @""
-														   name:name ?: @""
-												 expirationDate:(int32_t)expirationDate
-													memberLimit:(int32_t)(createsJoinRequest ? 0 : memberLimit)
-					   createsJoinRequest:createsJoinRequest]
-		completion:completion];
-}
-
-- (void)revokeInviteLink:(NSString *)inviteLink
-				 inGroup:(int64_t)chatId
-			  completion:(void (^)(NSDictionary *, TDError *))completion {
-	[self grp_link:[[TDRevokeChatInviteLink alloc] initWithChatId:chatId inviteLink:inviteLink ?: @""]
-		completion:completion];
-}
-
 - (void)inviteLinkCountsInGroup:(int64_t)chatId
 					 completion:(void (^)(NSArray *, TDError *))completion {
 	[self sendFunction:[[TDGetChatInviteLinkCounts alloc] initWithChatId:chatId]
@@ -970,14 +930,6 @@ static NSString *TGString(id value) {
 
 #pragma mark - joining
 
-- (void)processJoinRequestFromUser:(int64_t)userId
-						   inGroup:(int64_t)chatId
-						   approve:(BOOL)approve
-						completion:(void (^)(TDError *))completion {
-	[self grp_run:[[TDProcessChatJoinRequest alloc] initWithChatId:chatId userId:userId approve:approve]
-		completion:completion];
-}
-
 #pragma mark - group settings
 
 - (void)setGroup:(int64_t)chatId allHistoryAvailable:(BOOL)available
@@ -993,14 +945,6 @@ static NSString *TGString(id value) {
 	[self grp_withSupergroup:chatId function:^TDFunction *(int64_t supergroupId) {
 		return [[TDToggleSupergroupHasHiddenMembers alloc] initWithSupergroupId:supergroupId
 															   hasHiddenMembers:hidden];
-	} completion:completion];
-}
-
-- (void)setGroup:(int64_t)chatId aggressiveAntiSpam:(BOOL)enabled
-			completion:(void (^)(TDError *))completion {
-	[self grp_withSupergroup:chatId function:^TDFunction *(int64_t supergroupId) {
-		return [[TDToggleSupergroupHasAggressiveAntiSpamEnabled alloc] initWithSupergroupId:supergroupId
-															   hasAggressiveAntiSpamEnabled:enabled];
 	} completion:completion];
 }
 
@@ -1023,27 +967,6 @@ static NSString *TGString(id value) {
 															   signMessages:sign
 														  showMessageSender:sign];
 	} completion:completion];
-}
-
-- (void)setGroup:(int64_t)chatId joinToSend:(BOOL)joinToSend
-	joinByRequest:(BOOL)joinByRequest
-	   completion:(void (^)(TDError *))completion {
-	[self grp_withSupergroup:chatId function:^TDFunction *(int64_t supergroupId) {
-		return [[TDToggleSupergroupJoinToSendMessages alloc] initWithSupergroupId:supergroupId
-															   joinToSendMessages:joinToSend];
-	} completion:^(TDError *error) {
-		if (error) {
-			if (completion)
-				completion(error);
-			return;
-		}
-		[self grp_withSupergroup:chatId function:^TDFunction *(int64_t supergroupId) {
-			return [[TDToggleSupergroupJoinByRequest alloc] initWithSupergroupId:supergroupId
-																   joinByRequest:joinByRequest
-																  guardBotUserId:0
-															  applyToInviteLinks:NO];
-		} completion:completion];
-	}];
 }
 
 - (void)setGroup:(int64_t)chatId isForum:(BOOL)isForum

@@ -271,21 +271,20 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 	[self.locationManager stopUpdatingLocation];
 }
 
-- (NSDictionary *)trackedLiveLocationMessage {
+- (TGMessagePresentation *)trackedLiveLocationMessage {
 	if (!self.liveLocationMessageId)
 		return nil;
-	for (NSDictionary *m in self.messages)
-		if (TGMessageModel(m).identifier == self.liveLocationMessageId)
+	for (TGMessagePresentation *m in self.messages)
+		if (m.message.identifier == self.liveLocationMessageId)
 			return m;
 	return nil;
 }
 
 - (BOOL)liveLocationTrackingHasExpired {
-	NSDictionary *tracked = [self trackedLiveLocationMessage];
+	TGMessagePresentation *tracked = [self trackedLiveLocationMessage];
 	if (!tracked)
 		return NO;
-	return TGLiveLocationHasExpired([tracked[@"livePeriod"] integerValue],
-		[tracked[@"liveExpiresAt"] doubleValue], [NSDate timeIntervalSinceReferenceDate]);
+	return TGLiveLocationHasExpired(tracked.livePeriod, tracked.liveExpiresAt, [NSDate timeIntervalSinceReferenceDate]);
 }
 
 - (void)stopExpiredLiveLocationTracking {
@@ -301,10 +300,10 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 	if (self.liveLocationMessageId)
 		return YES;
 	NSTimeInterval now = [NSDate timeIntervalSinceReferenceDate];
-	for (NSDictionary *m in self.messages) {
-		if (![TGMessageModel(m).content.typeName isEqualToString:@"messageLiveLocation"])
+	for (TGMessagePresentation *m in self.messages) {
+		if (![m.message.content.typeName isEqualToString:@"messageLiveLocation"])
 			continue;
-		if (!TGLiveLocationHasExpired([m[@"livePeriod"] integerValue], [m[@"liveExpiresAt"] doubleValue], now))
+		if (!TGLiveLocationHasExpired(m.livePeriod, m.liveExpiresAt, now))
 			return YES;
 	}
 	return NO;
@@ -329,10 +328,10 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 - (void)liveLocationRefreshTimerFired {
 	if ([self liveLocationTrackingHasExpired])
 		[self stopExpiredLiveLocationTracking];
-	for (NSDictionary *m in self.messages) {
-		if (![TGMessageModel(m).content.typeName isEqualToString:@"messageLiveLocation"])
+	for (TGMessagePresentation *m in self.messages) {
+		if (![m.message.content.typeName isEqualToString:@"messageLiveLocation"])
 			continue;
-		NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
+		NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 		if (messageId)
 			[self tg_invalidateLayoutForMessageId:messageId.longLongValue];
 	}
@@ -562,11 +561,19 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 }
 
 - (void)pickContact {
+#ifdef TG_DEMO
+	[[[TGAlertView alloc] initWithTitle:TGStr_AccessDenied_Title()
+								message:TGStr_AccessDenied_Contacts()
+							   delegate:nil
+					  cancelButtonTitle:TGStr_Common_OK()
+					  otherButtonTitles:nil] show];
+#else
 	ABPeoplePickerNavigationController *picker =
 		[[ABPeoplePickerNavigationController alloc] init];
 	picker.peoplePickerDelegate = self;
 	picker.displayedProperties = @[ @(kABPersonPhoneProperty) ];
 	[self presentViewController:picker animated:YES completion:nil];
+#endif
 }
 
 - (BOOL)peoplePickerNavigationController:(ABPeoplePickerNavigationController *)picker

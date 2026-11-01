@@ -1,4 +1,5 @@
 #import "TGClient+Private.h"
+#import "TGNotificationCatalog.h"
 #import "TGClient+Account.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Network.h"
@@ -55,9 +56,7 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 	self.freezingDate = update.freezingDate;
 	self.freezeDeletionDate = update.deletionDate;
 	self.freezeAppealLink = update.appealLink;
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGFreezeStateDidChangeNotification
-						  object:nil];
+	[TGFreezeStateDidChange postObject:nil];
 }
 
 - (void)clearFreezeState {
@@ -65,9 +64,7 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 	self.freezingDate = 0;
 	self.freezeDeletionDate = 0;
 	self.freezeAppealLink = nil;
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGFreezeStateDidChangeNotification
-						  object:nil];
+	[TGFreezeStateDidChange postObject:nil];
 }
 
 #pragma mark - age verification
@@ -78,9 +75,7 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 	self.ageVerificationMinAge = parameters.minAge;
 	self.ageVerificationBotUsername = parameters.verificationBotUsername;
 	self.ageVerificationCountry = parameters.country;
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGAgeVerificationParametersDidChangeNotification
-						  object:nil];
+	[TGAgeVerificationParametersDidChange postObject:nil];
 }
 
 - (void)clearAgeVerificationParameters {
@@ -88,9 +83,7 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 	self.ageVerificationMinAge = 0;
 	self.ageVerificationBotUsername = nil;
 	self.ageVerificationCountry = nil;
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGAgeVerificationParametersDidChangeNotification
-						  object:nil];
+	[TGAgeVerificationParametersDidChange postObject:nil];
 }
 
 #pragma mark - terms of service update
@@ -101,9 +94,7 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 	self.pendingTermsOfServiceText = terms.text.text;
 	self.pendingTermsOfServiceEntities = terms.text.entities;
 	self.pendingTermsOfServiceMinAge = terms.minUserAge;
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGTermsOfServiceDidChangeNotification
-					  object:nil];
+	[TGTermsOfServiceDidChange postObject:nil];
 }
 
 - (void)clearPendingTermsOfService {
@@ -111,9 +102,7 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 	self.pendingTermsOfServiceText = nil;
 	self.pendingTermsOfServiceEntities = nil;
 	self.pendingTermsOfServiceMinAge = 0;
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGTermsOfServiceDidChangeNotification
-					  object:nil];
+	[TGTermsOfServiceDidChange postObject:nil];
 }
 
 #pragma mark - countries and phone numbers
@@ -604,7 +593,7 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 				completion(nil, nil);
 			return;
 		}
-		[self optionNamed:@"premium_expiration_date"
+		[self tdGetOptionWithName:@"premium_expiration_date"
 			   completion:^(TDOptionValue *value, TDError *optionError) {
 				   if (!completion)
 					   return;

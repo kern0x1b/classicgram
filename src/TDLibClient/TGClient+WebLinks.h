@@ -63,8 +63,6 @@ NS_ASSUME_NONNULL_BEGIN
 		  allowPhoneNumberAccess:(BOOL)allowPhoneNumberAccess
 					  completion:(void (^ _Nullable)(NSString *_Nullable openUrl, TDError *_Nullable error))completion;
 
-- (void)declineOauthRequestForUrl:(NSString *)url;
-
 #pragma mark - link previews
 
 - (void)linkPreviewForText:(NSString *)text

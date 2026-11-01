@@ -1,4 +1,5 @@
 #import "TGClient+ChatState.h"
+#import "TGNotificationCatalog.h"
 #import "TGClient+Private.h"
 #import "TGClient+TDSenders.h"
 #import "TGClient+UserStatus.h"
@@ -347,13 +348,6 @@ static NSMutableArray *TGProfileAccentColorAvailableIdsCache(void) {
 	}];
 }
 
-- (void)clearRecentEmojiStatusesWithCompletion:(void (^)(TDError *error))completion {
-	[self tdClearRecentEmojiStatusesStrictWithCompletion:^(TDOk *result, TDError *error) {
-		if (completion)
-			completion(error);
-	}];
-}
-
 - (void)pickableEmojiStatusIconsWithCompletion:(void (^)(NSArray<TGEmojiBadge *> *))completion {
 	if (!completion)
 		return;
@@ -464,8 +458,7 @@ static NSMutableArray *TGProfileAccentColorAvailableIdsCache(void) {
 NSString *const TGAccentColorCatalogDidChangeNotification =
 	@"TGAccentColorCatalogDidChangeNotification";
 
-- (void)handleUpdateAccentColors:(NSDictionary *)update {
-	TDUpdateAccentColors *typed = [TDUpdateAccentColors objectWithJSON:update];
+- (void)handleUpdateAccentColors:(TDUpdateAccentColors *)typed {
 	NSMutableDictionary *cache = TGAccentColorRGBCache();
 	for (TDAccentColor *colour in typed.colors) {
 		if (colour.lightThemeColors.count)
@@ -477,13 +470,10 @@ NSString *const TGAccentColorCatalogDidChangeNotification =
 		[available removeAllObjects];
 		[available addObjectsFromArray:ids];
 	}
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGAccentColorCatalogDidChangeNotification
-					  object:nil];
+	[TGAccentColorCatalogDidChange postObject:nil];
 }
 
-- (void)handleUpdateProfileAccentColors:(NSDictionary *)update {
-	TDUpdateProfileAccentColors *typed = [TDUpdateProfileAccentColors objectWithJSON:update];
+- (void)handleUpdateProfileAccentColors:(TDUpdateProfileAccentColors *)typed {
 	NSMutableDictionary *cache = TGProfileAccentColorGradientCache();
 	for (TDProfileAccentColor *colour in typed.colors) {
 		NSArray<NSNumber *> *background = colour.lightThemeColors.backgroundColors;
@@ -499,9 +489,7 @@ NSString *const TGAccentColorCatalogDidChangeNotification =
 		[available removeAllObjects];
 		[available addObjectsFromArray:ids];
 	}
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGAccentColorCatalogDidChangeNotification
-					  object:nil];
+	[TGAccentColorCatalogDidChange postObject:nil];
 }
 
 + (NSNumber *)rgbForAccentColorId:(NSInteger)colorId {

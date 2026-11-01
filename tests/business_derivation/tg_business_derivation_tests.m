@@ -1,4 +1,5 @@
 #import "tg_business_derivation_tests.h"
+#import "TDFixtures.h"
 #import "TDBusinessLocation.h"
 #import "TDInputBusinessStartPage.h"
 #import "TDInputFileRemote.h"
@@ -15,11 +16,10 @@ TGTestOutcome TGBusinessDerivationTestStartPageAndLocation(void) {
 			"the start page keeps its title and message");
 	TGTestExpectTrue(&outcome, page.sticker == nil,
 			"a start page without a sticker has no sticker");
-	TDSticker *remoteSticker = [TDSticker objectWithJSON:@{
-		@"@type" : @"sticker",
+	TDSticker *remoteSticker = [TDSticker objectWithJSON:TDFixtureJSON(@"sticker", @{
 		@"id" : @0,
-		@"sticker" : @{@"@type" : @"file", @"id" : @0, @"remote" : @{@"@type" : @"remoteFile", @"id" : @"abc"}},
-	}];
+		@"sticker" : TDFixtureJSON(@"file", @{ @"id" : @0, @"remote" : TDFixtureJSON(@"remoteFile", @{ @"id" : @"abc"})}),
+	})];
 	TDInputBusinessStartPage *withRemote = TGBusinessStartPageInput(@"Hi", @"", remoteSticker);
 	TGTestExpectTrue(&outcome, [((TDInputFileRemote *)withRemote.sticker).identifier isEqualToString:@"abc"],
 			"a remote sticker keeps its file id");

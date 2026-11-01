@@ -159,7 +159,6 @@ static NSString *TGProfileAudioSubtitle(TDAudio *audio) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.navigationItem.leftBarButtonItem = self.editButtonItem;
 	[self reload];
 }
 

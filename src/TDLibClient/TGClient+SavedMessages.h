@@ -4,6 +4,7 @@
 @class TDMessage;
 @class TDSavedMessagesTag;
 @class TDSavedMessagesTopic;
+@class TDUpdate;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -13,6 +14,10 @@ extern NSString *const TGSavedMessagesTagsTopicIdKey;
 int64_t TGSavedOriginChatId(TDSavedMessagesTopic *topic);
 
 @interface TGClient (SavedMessages)
+
+#pragma mark - updates
+
+- (void)applySavedMessagesUpdate:(TDUpdate *)update;
 
 #pragma mark - topics list
 
@@ -75,10 +80,6 @@ int64_t TGSavedOriginChatId(TDSavedMessagesTopic *topic);
 						  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 #pragma mark - per-topic drafts
-
-- (void)setSavedMessagesTopic:(int64_t)topicId
-					draftText:(NSString *)text
-				   completion:(void (^ _Nullable)(BOOL ok))completion;
 
 #pragma mark - links
 

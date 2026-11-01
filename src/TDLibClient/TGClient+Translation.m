@@ -5,7 +5,6 @@
 #import "TGClient+TypedAnswer.h"
 #import "TGLocalization.h"
 #import "TGFlattenTranslationAnswer.h"
-#import "TGFlattenMessage.h"
 #import "TDLib.h"
 
 static NSString *TGTrString(id value) {
@@ -134,18 +133,7 @@ static id TGTrStringValue(TDLanguagePackStringValue *value) {
 	TDGetLocalizationTargetInfo *remoteRequest = [[TDGetLocalizationTargetInfo alloc] initWithOnlyLocal:NO];
 	[self sendFunction:remoteRequest
 		typedCompletion:^(TDLocalizationTargetInfo *target, TDError *error) {
-			NSArray *packs = TGTrPacks(target);
-			if (packs.count) {
-				answer(packs, NO);
-				return;
-			}
-			BOOL remoteFailed = error != nil;
-			TDGetLocalizationTargetInfo *localRequest = [[TDGetLocalizationTargetInfo alloc] initWithOnlyLocal:YES];
-			[weakSelf sendFunction:localRequest
-				   typedCompletion:^(TDLocalizationTargetInfo *local, TDError *localError) {
-					   NSArray *localPacks = TGTrPacks(local);
-					   answer(localPacks, localPacks.count ? NO : remoteFailed || localError != nil);
-				   }];
+			answer(TGTrPacks(target), error != nil);
 		}];
 }
 
@@ -300,13 +288,6 @@ static id TGTrStringValue(TDLanguagePackStringValue *value) {
 			}
 			completion(TGTranscriptOfMessage(message));
 		}];
-}
-
-- (void)rateSpeechRecognitionForMessage:(int64_t)messageId
-								 inChat:(int64_t)chatId
-								   good:(BOOL)good {
-	TDRateSpeechRecognition *request = [[TDRateSpeechRecognition alloc] initWithChatId:chatId messageId:messageId isGood:good];
-	[self sendFunction:request completion:nil];
 }
 
 @end

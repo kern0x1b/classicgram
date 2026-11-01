@@ -1,10 +1,11 @@
 #import "tg_forums_derivation_tests.h"
+#import "TDFixtures.h"
 #import "../../src/TDLibClient/TGForumsDerivation.h"
 #import "TDLib.h"
 #import <Foundation/Foundation.h>
 
 static TDMessage *TGForumsDerivationMessageOfContent(NSDictionary *content) {
-	return [TDMessage objectWithJSON:@{@"@type" : @"message", @"content" : content}];
+	return [TDMessage objectWithJSON:TDFixtureJSON(@"message", @{ @"content" : content})];
 }
 
 static TDMessage *TGForumsDerivationMessageOfType(NSString *type) {
@@ -146,7 +147,7 @@ TGTestOutcome TGForumsDerivationTestMessagePreviewForTopicCreated(void) {
 TGTestOutcome TGForumsDerivationTestMessagePreviewForTopicEditedRenamed(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDMessage *message = TGForumsDerivationMessageOfContent(@{@"@type" : @"messageForumTopicEdited", @"name" : @"Bugs"});
+	TDMessage *message = TGForumsDerivationMessageOfContent(TDFixtureJSON(@"messageForumTopicEdited", @{ @"name" : @"Bugs"}));
 
 	TGTestExpectTrue(&outcome,
 		[TGForumsMessagePreview(message) isEqualToString:@"Topic renamed to \"Bugs\""],
@@ -159,10 +160,9 @@ TGTestOutcome TGForumsDerivationTestMessagePreviewForTopicEditedRenamed(void) {
 TGTestOutcome TGForumsDerivationTestMessagePreviewForTopicEditedIconOnly(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDMessage *message = TGForumsDerivationMessageOfContent(@{
-		@"@type" : @"messageForumTopicEdited",
+	TDMessage *message = TGForumsDerivationMessageOfContent(TDFixtureJSON(@"messageForumTopicEdited", @{
 		@"edit_icon_custom_emoji_id" : @YES,
-	});
+	}));
 
 	TGTestExpectTrue(&outcome,
 		[TGForumsMessagePreview(message) isEqualToString:@"Topic icon changed"],
@@ -213,15 +213,15 @@ TGTestOutcome TGForumsDerivationTestTopicRowsNameEveryKind(void) {
 			isEqualToString:@"Checklist"],
 		"a checklist names itself in a topic row, where the row used to be blank");
 
-	TDMessage *groupCall = TGForumsDerivationMessageOfContent(@{@"@type" : @"messageGroupCall",
-		@"was_missed" : @YES});
+	TDMessage *groupCall = TGForumsDerivationMessageOfContent(TDFixtureJSON(@"messageGroupCall", @{
+		@"was_missed" : @YES}));
 	TGTestExpectTrue(&outcome,
 		[TGForumsMessagePreview(groupCall) isEqualToString:@"Missed Group Call"],
 		"a missed group call names itself in the words the chat uses");
 
-	TDMessage *secret = TGForumsDerivationMessageOfContent(@{@"@type" : @"messageVideo",
+	TDMessage *secret = TGForumsDerivationMessageOfContent(TDFixtureJSON(@"messageVideo", @{
 		@"is_secret" : @YES,
-		@"caption" : @{@"text" : @"the words meant to be seen once"}});
+		@"caption" : TDFixtureJSON(@"formattedText", @{@"text" : @"the words meant to be seen once"})}));
 	TGTestExpectTrue(&outcome,
 		[TGForumsMessagePreview(secret) isEqualToString:@"Disappearing Video"],
 		"a disappearing video names itself rather than lending its caption to the row");

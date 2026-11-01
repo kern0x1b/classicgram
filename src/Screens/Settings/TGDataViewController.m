@@ -13,6 +13,7 @@
 #import "TGDevice.h"
 #import "TGDeviceViewController.h"
 #import "TGPreferenceFlags.h"
+#import "TGPreferences.h"
 #import "TGSettingsService.h"
 #import "TGSettingsDefaults.h"
 #import "TGSnackbar.h"
@@ -20,6 +21,7 @@
 #import "TGStrings.h"
 #import "TGTableRow.h"
 #import "TGWebBrowserSettingsViewController.h"
+#import "TGAlertView.h"
 
 static NSString *const TGSettingsTopChatsOption = @"disable_top_chats";
 
@@ -114,7 +116,7 @@ static NSArray *TGDataArchiveTitles(void) {
 }
 
 - (BOOL)dataSaver {
-	return [[NSUserDefaults standardUserDefaults] boolForKey:@"TGDataSaver"];
+	return [TGPreferences dataSaver];
 }
 
 - (void)setDataSaver:(BOOL)enabled {
@@ -137,7 +139,7 @@ static NSArray *TGDataArchiveTitles(void) {
 
 - (void)applyDataSaver:(BOOL)on {
 	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	[defaults setBool:on forKey:@"TGDataSaver"];
+	[TGPreferences setDataSaver:on];
 
 	__weak typeof(self) weakSelf = self;
 	void (^reportFailure)(void) = ^{
@@ -229,9 +231,9 @@ static NSArray *TGDataArchiveTitles(void) {
 	__weak typeof(self) weakSelf = self;
 	TGTableRow *syncContacts = [TGTableRow switchRowWithIdentifier:@"privacy.sync_contacts"
 		title:TGStr_Privacy_ContactsSync()
-		on:[TGPreferenceFlags syncContactsEnabled]
+		on:[TGPreferences syncContactsEnabled]
 		changed:^(BOOL on) {
-			[TGPreferenceFlags setSyncContactsEnabled:on];
+			[TGPreferences setSyncContactsEnabled:on];
 		}];
 	TGTableRow *topPeers = [TGTableRow switchRowWithIdentifier:@"privacy.top_peers"
 		title:TGStr_Privacy_TopPeers()
@@ -243,9 +245,9 @@ static NSArray *TGDataArchiveTitles(void) {
 		}];
 	TGTableRow *linkPreviews = [TGTableRow switchRowWithIdentifier:@"privacy.secret_link_previews"
 		title:TGStr_Privacy_SecretChatsLinkPreviews()
-		on:[TGPreferenceFlags secretChatLinkPreviewsEnabled]
+		on:[TGPreferences secretChatLinkPreviewsEnabled]
 		changed:^(BOOL on) {
-			[TGPreferenceFlags setSecretChatLinkPreviewsEnabled:on];
+			[TGPreferences setSecretChatLinkPreviewsEnabled:on];
 		}];
 	TGTableRow *resetContacts = [TGTableRow destructiveRowWithIdentifier:@"privacy.reset_contacts"
 		title:TGStr_Privacy_ContactsReset()
@@ -318,7 +320,7 @@ static NSArray *TGDataArchiveTitles(void) {
 }
 
 - (void)confirmClearDatabase {
-	UIAlertView *confirm = [[UIAlertView alloc]
+	TGAlertView *confirm = [[TGAlertView alloc]
 			initWithTitle:TGStr_Cache_ClearCache()
 				  message:TGStr_ClearCache_Description()
 				 delegate:self
@@ -329,7 +331,7 @@ static NSArray *TGDataArchiveTitles(void) {
 }
 
 - (void)confirmDeleteSyncedContacts {
-	UIAlertView *confirm = [[UIAlertView alloc]
+	TGAlertView *confirm = [[TGAlertView alloc]
 			initWithTitle:nil
 				  message:TGStr_Privacy_ContactsResetConfirmation()
 				 delegate:self
@@ -351,7 +353,7 @@ static NSArray *TGDataArchiveTitles(void) {
 - (void)confirmedClearLocalDatabase {
 	[TGSettingsService clearLocalDatabaseWithCompletion:^(long long freed, TDError *error) {
 		NSString *message = TGStorageClearResultText(freed, error);
-		UIAlertView *alert = [[UIAlertView alloc]
+		TGAlertView *alert = [[TGAlertView alloc]
 				initWithTitle:TGStr_Cache_Title()
 					  message:message
 					 delegate:nil

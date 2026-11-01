@@ -1,4 +1,5 @@
 #import "TGDirectMessagesViewController.h"
+#import "TGNotificationCatalog.h"
 #import "TGDirectMessagesScreen.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -58,16 +59,12 @@ static NSString *TGDMTopicPartnerName(TDDirectMessagesChatTopic *topic) {
 	[super viewDidLoad];
 
 	__weak typeof(self) weakSelf = self;
-	self.topicsChangedObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGDirectMessagesChatTopicsUpdatedNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf topicsChanged:note];
-				}];
+	self.topicsChangedObserverToken = [TGDirectMessagesChatTopicsUpdated observeOnMainQueue:^(TGDirectMessagesChatTopicsUpdatedPayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf topicsChanged:payload];
+	}];
 
 	NSArray *cached = [[TGClient shared] cachedDirectMessagesTopicsForChat:self.chatId];
 	self.loaded = cached.count > 0;
@@ -81,9 +78,8 @@ static NSString *TGDMTopicPartnerName(TDDirectMessagesChatTopic *topic) {
 	[self reloadFromCache];
 }
 
-- (void)topicsChanged:(NSNotification *)note {
-	if ([note.object isKindOfClass:NSNumber.class] &&
-		[note.object longLongValue] != self.chatId)
+- (void)topicsChanged:(TGDirectMessagesChatTopicsUpdatedPayload *)payload {
+	if (payload.chatId != self.chatId)
 		return;
 	[NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(loadTimedOut) object:nil];
 	self.loaded = YES;

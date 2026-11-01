@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGMemberRightsViewController.h"
 #import "TGMemberRightsScreen.h"
 #import "TGTableRow.h"
@@ -332,11 +333,10 @@
 	self.saving = YES;
 	[self refreshScreen];
 
+	NSArray *flagNames = _defaults || _restricting ? [TDChatPermissions flagNames] : [TDChatAdministratorRights flagNames];
 	NSMutableDictionary *payload = [NSMutableDictionary dictionary];
-	for (NSString *key in self.keys) {
-		if ([[self.values objectForKey:key] boolValue])
-			[payload setObject:[NSNumber numberWithBool:YES] forKey:key];
-	}
+	for (NSString *key in flagNames)
+		payload[key] = @([[self.values objectForKey:key] boolValue]);
 
 	__weak typeof(self) weakSelf = self;
 	void (^done)(TDError *) = ^(TDError *error) {
@@ -346,7 +346,7 @@
 		strongSelf.saving = NO;
 		if (error) {
 			[strongSelf refreshScreen];
-			[[[UIAlertView alloc] initWithTitle:nil
+			[[[TGAlertView alloc] initWithTitle:nil
 										message:TGStr_GroupMembers_CouldNotSaveChanges()
 									   delegate:nil
 							  cancelButtonTitle:TGStr_Common_OK()
@@ -391,7 +391,7 @@
 							  strongSelf.saving = NO;
 							  if (statusError) {
 								  [strongSelf refreshScreen];
-								  [[[UIAlertView alloc] initWithTitle:nil
+								  [[[TGAlertView alloc] initWithTitle:nil
 															  message:TGStr_GroupMembers_CouldNotSaveChanges()
 															 delegate:nil
 													cancelButtonTitle:TGStr_Common_OK()
@@ -399,7 +399,7 @@
 								  return;
 							  }
 							  if (tagError) {
-								  [[[UIAlertView alloc] initWithTitle:nil
+								  [[[TGAlertView alloc] initWithTitle:nil
 															  message:TGStr_GroupMembers_CouldNotSaveCustomTitle()
 															 delegate:nil
 													cancelButtonTitle:TGStr_Common_OK()

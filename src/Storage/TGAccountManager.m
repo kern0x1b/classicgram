@@ -1,4 +1,6 @@
 #import "TGClient+ChatState.h"
+#import "TGNotificationCatalog.h"
+#import "TGPreferences.h"
 #import "TDLib.h"
 #import "TGChatDerivation.h"
 #import "TGAccountManager.h"
@@ -9,19 +11,19 @@
 #import "TGDatabaseEncryptionKey.h"
 #import "TGLocalization.h"
 
-NSString *const TGAccountsDidChangeNotification = @"TGAccountsDidChange";
-NSString *const TGAccountWillSwitchNotification = @"TGAccountWillSwitch";
-NSString *const TGAccountDidSwitchNotification = @"TGAccountDidSwitch";
-NSString *const TGAccountSignOutFailedNotification = @"TGAccountSignOutFailed";
+NSString *const TGAccountsDidChangeNotification = @"TGAccountsDidChangeNotification";
+NSString *const TGAccountWillSwitchNotification = @"TGAccountWillSwitchNotification";
+NSString *const TGAccountDidSwitchNotification = @"TGAccountDidSwitchNotification";
+NSString *const TGAccountSignOutFailedNotification = @"TGAccountSignOutFailedNotification";
 
 const NSInteger kAccountSlotLimit = 3;
 
 static NSString *const TGAccountRecordsKey = @"TGAccountRecords";
-static NSString *const TGAccountCurrentSlotKey = @"TGAccountCurrentSlot";
 
 @interface TGAccountManager ()
 @property (nonatomic, strong) NSMutableArray *records;
 @property (nonatomic, assign) NSInteger currentSlot;
+@property (nonatomic, strong) NSError *slotError;
 @property (nonatomic, assign) BOOL switching;
 @property (nonatomic, assign) BOOL addingAccount;
 @property (nonatomic, assign) NSInteger slotBeforeAdding;
@@ -60,9 +62,10 @@ static NSString *const TGAccountCurrentSlotKey = @"TGAccountCurrentSlot";
 	self.slotBeforeAdding = -1;
 	self.slotAwaitingSignOut = -1;
 	self.slotToResumeAfterSignOut = -1;
-	self.currentSlot = [defaults integerForKey:TGAccountCurrentSlotKey];
-	if (self.currentSlot < 0 || self.currentSlot >= kAccountSlotLimit)
-		self.currentSlot = 0;
+	NSError *slotError = nil;
+	NSInteger slot = [TGPreferences accountCurrentSlotWithError:&slotError];
+	self.slotError = slotError;
+	self.currentSlot = slotError ? -1 : slot;
 
 	self.records = [NSMutableArray array];
 	id stored = [defaults arrayForKey:TGAccountRecordsKey];
@@ -86,7 +89,8 @@ static NSString *const TGAccountCurrentSlotKey = @"TGAccountCurrentSlot";
 - (void)saveWithoutFlush {
 	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
 	[defaults setObject:[self.records copy] forKey:TGAccountRecordsKey];
-	[defaults setInteger:self.currentSlot forKey:TGAccountCurrentSlotKey];
+	if (!self.slotError)
+		[TGPreferences setAccountCurrentSlot:self.currentSlot];
 }
 
 - (void)save {
@@ -147,18 +151,33 @@ static NSString *const TGAccountCurrentSlotKey = @"TGAccountCurrentSlot";
 #pragma mark - launch
 
 - (void)prepareForLaunch {
+	if (self.slotError) {
+		NSLog(@"TGAccountManager: no account is opened, the saved account slot is not valid");
+		return;
+	}
 	[TGDiskCache setAccountScope:[TGAccountManager scopeForSlot:self.currentSlot]];
-	if ([[NSUserDefaults standardUserDefaults] boolForKey:@"tgWasSignedIn"])
+	if ([TGPreferences wasSignedIn])
 		[self recordForSlot:self.currentSlot create:YES];
 	[self saveIfChanged];
 	NSLog(@"TGAccountManager: launching on account slot %ld of %lu known",
 		(long)self.currentSlot, (unsigned long)self.records.count);
 }
 
+- (BOOL)recoverSlotSelection {
+	if (!self.slotError)
+		return NO;
+	[TGPreferences setAccountCurrentSlot:0];
+	self.slotError = nil;
+	self.currentSlot = 0;
+	return YES;
+}
+
 - (void)saveIfChanged {
+	if (self.slotError)
+		return;
 	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
 	if ([[defaults arrayForKey:TGAccountRecordsKey] isEqualToArray:self.records] &&
-		[defaults integerForKey:TGAccountCurrentSlotKey] == self.currentSlot)
+		[TGPreferences accountCurrentSlotWithError:NULL] == self.currentSlot)
 		return;
 	[self save];
 }
@@ -206,9 +225,7 @@ static NSString *const TGAccountCurrentSlotKey = @"TGAccountCurrentSlot";
 	}
 
 	[self save];
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGAccountsDidChangeNotification
-					  object:nil];
+	[TGAccountsDidChange postObject:nil];
 }
 
 - (void)noteUnreadCount:(NSInteger)unread {
@@ -235,9 +252,7 @@ static NSString *const TGAccountCurrentSlotKey = @"TGAccountCurrentSlot";
 	[self rememberCurrentAccount];
 	[[TGClient shared] saveCachedChats];
 
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGAccountWillSwitchNotification
-					  object:nil];
+	[TGAccountWillSwitch postObject:nil];
 
 	NSLog(@"TGAccountManager: switching from slot %ld to slot %ld",
 		(long)self.currentSlot, (long)slot);
@@ -258,12 +273,8 @@ static NSString *const TGAccountCurrentSlotKey = @"TGAccountCurrentSlot";
 		[TGDiskCache setAccountScope:[TGAccountManager scopeForSlot:slot]];
 		[strongSelf save];
 		strongSelf.switching = NO;
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGAccountDidSwitchNotification
-						  object:nil];
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGAccountsDidChangeNotification
-						  object:nil];
+		[TGAccountDidSwitch postObject:nil];
+		[TGAccountsDidChange postObject:nil];
 		[[TGClient shared] resumeFromBackground];
 		if (strongSelf.slotAwaitingSignOut == slot) {
 			NSInteger resumeSlot = strongSelf.slotToResumeAfterSignOut;
@@ -273,9 +284,7 @@ static NSString *const TGAccountCurrentSlotKey = @"TGAccountCurrentSlot";
 					return;
 				innerSelf.slotAwaitingSignOut = -1;
 				innerSelf.slotToResumeAfterSignOut = -1;
-				[[NSNotificationCenter defaultCenter]
-					postNotificationName:TGAccountSignOutFailedNotification
-								  object:nil];
+				[TGAccountSignOutFailed postObject:nil];
 				if (resumeSlot >= 0 && resumeSlot != slot)
 					[innerSelf switchToSlot:resumeSlot];
 			}];
@@ -321,9 +330,7 @@ static NSString *const TGAccountCurrentSlotKey = @"TGAccountCurrentSlot";
 		return;
 	[self.records removeObjectAtIndex:index];
 	[self save];
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGAccountsDidChangeNotification
-					  object:nil];
+	[TGAccountsDidChange postObject:nil];
 }
 
 - (void)signOutOfSlot:(NSInteger)slot {

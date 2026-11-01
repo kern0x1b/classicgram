@@ -4,6 +4,7 @@
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
+#import "TGClient+TDSenders.h"
 #import "TGClient+Messages.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -73,7 +74,7 @@
 		}
 		strongSelf.pendingBotStartLink = url;
 		NSString *botTitle = [NSString stringWithFormat:@"@%@", username];
-		UIAlertView *ask = [UIAlertView alloc];
+		TGAlertView *ask = [TGAlertView alloc];
 		ask = [ask initWithTitle:botTitle
 						 message:TGStr_Chat_StartAChatWithThisBot()
 						delegate:strongSelf
@@ -93,7 +94,7 @@
 		[self toggleStickerPanel];
 }
 
-- (void)openLinkInMessage:(NSDictionary *)m {
+- (void)openLinkInMessage:(TGMessagePresentation *)m {
 	NSString *text = [self originalTextOf:m];
 	if (!text.length) {
 		[self touchedMessageBackground];
@@ -147,7 +148,7 @@
 			return;
 		}
 		strongSelf.tappedLinkTargets = targets;
-		UIActionSheet *sheet = [UIActionSheet alloc];
+		TGActionSheet *sheet = [TGActionSheet alloc];
 		sheet = [sheet initWithTitle:TGStr_PeerInfo_PaneLinks()
 							delegate:strongSelf
 				   cancelButtonTitle:nil
@@ -212,9 +213,9 @@
 	if ([kind isEqualToString:@"timestamp"]) {
 		NSTimeInterval seconds = [value doubleValue];
 		if (![self openMediaTimestamp:seconds forRow:row]) {
-			NSDictionary *m = [self messageAtRow:row];
-			if ([m[@"kind"] isEqualToString:@"messageVoiceNote"] ||
-				[m[@"kind"] isEqualToString:@"messageAudio"])
+			TGMessagePresentation *m = [self messageAtRow:row];
+			if ([m.kind isEqualToString:@"messageVoiceNote"] ||
+				[m.kind isEqualToString:@"messageAudio"])
 				[self playAudioMessage:m fromSeconds:seconds];
 		}
 		return;
@@ -239,8 +240,8 @@
 	CGPoint point = [body convertPoint:[touchTracked lastTouchInCell]
 							  fromView:raw.contentView];
 	CGRect box = body.bounds;
-	NSDictionary *m = [self messageAtRow:row];
-	NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
+	TGMessagePresentation *m = [self messageAtRow:row];
+	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 
 	NSDictionary *link = [layout linkAtPoint:point inRect:box];
 	if (link) {
@@ -433,7 +434,7 @@
 				name = TGStr_Settings_AppLanguage();
 			}
 			strongSelf.pendingLanguagePackId = packId;
-			UIAlertView *ask = [UIAlertView alloc];
+			TGAlertView *ask = [TGAlertView alloc];
 			ask = [ask initWithTitle:name
 							 message:TGStr_ApplyLanguage_ChangeLanguageOfficialText(name)
 							delegate:strongSelf
@@ -719,7 +720,7 @@
 			  if (!strongSelf)
 				  return;
 			  if ([action isEqualToString:@"cancel"]) {
-				  [[TGClient shared] declineOauthRequestForUrl:url];
+				  [[TGClient shared] tdDeclineOauthRequestWithUrl:url completion:nil];
 				  return;
 			  }
 			  [[TGClient shared] checkOauthMatchCode:action forUrl:url completion:^(TDError *error) {
@@ -727,7 +728,7 @@
 				  if (!innerSelf)
 					  return;
 				  if (error) {
-					  [[TGClient shared] declineOauthRequestForUrl:url];
+					  [[TGClient shared] tdDeclineOauthRequestWithUrl:url completion:nil];
 					  [innerSelf showAlertTitle:TGStr_AuthConfirmation_LoginFail_Title() message:TGStr_AuthConfirmation_LoginFail_TextUnknown()];
 					  return;
 				  }
@@ -768,7 +769,7 @@
 		  completionBlock:^(bool okButtonPressed) {
 			  TGClient *client = [TGClient shared];
 			  if (!okButtonPressed) {
-				  [client declineOauthRequestForUrl:url];
+				  [client tdDeclineOauthRequestWithUrl:url completion:nil];
 				  return;
 			  }
 			  [client acceptOauthRequestForUrl:url
@@ -876,7 +877,7 @@
 			domain = [[NSURL URLWithString:url] host] ?: url;
 
 		strongSelf.pendingLinkURL = target;
-		UIActionSheet *sheet = [UIActionSheet alloc];
+		TGActionSheet *sheet = [TGActionSheet alloc];
 		sheet = [sheet initWithTitle:domain
 							delegate:strongSelf
 				   cancelButtonTitle:nil
@@ -920,18 +921,16 @@
 	[self.navigationController pushViewController:reader animated:YES];
 }
 
-- (void)openRichMessage:(NSDictionary *)m {
-	NSArray *blocks = [m[@"richMessageBlocks"] isKindOfClass:NSArray.class]
-		? m[@"richMessageBlocks"]
-		: @[];
-	NSString *title = m[@"richTitle"];
+- (void)openRichMessage:(TGMessagePresentation *)m {
+	NSArray *blocks = m.richMessageBlocks;
+	NSString *title = m.richTitle;
 
-	if ([m[@"richMessageIsFull"] boolValue] || ![m[@"id"] isKindOfClass:NSNumber.class]) {
+	if (m.richMessageIsFull || ![m.messageId isKindOfClass:NSNumber.class]) {
 		[self pushRichMessageReaderWithBlocks:blocks title:title];
 		return;
 	}
 
-	int64_t messageId = TGMessageModel(m).identifier;
+	int64_t messageId = m.message.identifier;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] fullRichMessageForMessage:messageId inChat:self.chatId
 									  completion:^(NSArray *fullBlocks, BOOL isRtl, TDError *error) {
@@ -943,7 +942,7 @@
 									  }];
 }
 
-- (NSTimeInterval)mediaTimestampInMessage:(NSDictionary *)m {
+- (NSTimeInterval)mediaTimestampInMessage:(TGMessagePresentation *)m {
 	NSString *text = [self textOf:m];
 	if (!text.length)
 		return -1;
@@ -980,20 +979,20 @@
 }
 
 - (BOOL)openMediaTimestamp:(NSTimeInterval)seconds forRow:(NSInteger)row {
-	NSDictionary *m = [self messageAtRow:row];
-	NSDictionary *target = nil;
+	TGMessagePresentation *m = [self messageAtRow:row];
+	TGMessagePresentation *target = nil;
 
-	NSNumber *replyTo = [m[@"replyId"] isKindOfClass:NSNumber.class] ? m[@"replyId"] : nil;
-	int64_t replyChatId = [m[@"replyChatId"] longLongValue];
+	NSNumber *replyTo = m.replyId;
+	int64_t replyChatId = m.replyChatId;
 	if (replyTo && (!replyChatId || replyChatId == self.chatId)) {
-		for (NSDictionary *candidate in self.messages)
-			if ([candidate[@"id"] isEqual:replyTo])
+		for (TGMessagePresentation *candidate in self.messages)
+			if ([candidate.messageId isEqual:replyTo])
 				target = candidate;
 	}
 	if (!target)
 		return NO;
 
-	NSString *kind = target[@"kind"];
+	NSString *kind = target.kind;
 	if (![@"messageVoiceNote" isEqualToString:kind] &&
 		![@"messageAudio" isEqualToString:kind])
 		return NO;

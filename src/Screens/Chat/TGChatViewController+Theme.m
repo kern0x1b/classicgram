@@ -70,13 +70,13 @@ void TGResetActiveChatThemeCachesForAccountSwitch(void) {
 									 }];
 }
 
-- (void)chatThemeChanged:(NSNotification *)note {
-	if (note.object && ![note.object isEqual:@(self.chatId)])
+- (void)chatThemeChanged:(TGChatThemeDidChangePayload *)payload {
+	if (payload.chatId != self.chatId)
 		return;
 	[self loadChatTheme];
 }
 
-- (void)chatThemeCatalogChanged:(NSNotification *)note {
+- (void)chatThemeCatalogChanged {
 	if (!self.chatThemeUnresolved)
 		return;
 	[self loadChatTheme];

@@ -1,3 +1,6 @@
+#ifdef TG_DEMO
+#import "TGDemoSupport.h"
+#endif
 #import "TGQRViewController.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -8,6 +11,7 @@
 #import "TGWebViewController.h"
 #import <AVFoundation/AVFoundation.h>
 #import <QuartzCore/QuartzCore.h>
+#import "TGAlertView.h"
 
 @interface TGQRViewController () <AVCaptureMetadataOutputObjectsDelegate, UIAlertViewDelegate>
 @property (nonatomic, strong) AVCaptureSession *session;
@@ -380,7 +384,7 @@
 		self.hint.text = text;
 		BOOL isLink = [text hasPrefix:@"http://"] || [text hasPrefix:@"https://"] || [text hasPrefix:@"mailto:"] || [text hasPrefix:@"tel:"];
 		self.pendingLink = isLink ? text : nil;
-		UIAlertView *alert = [[UIAlertView alloc]
+		TGAlertView *alert = [[TGAlertView alloc]
 				initWithTitle:TGStr_PeerInfo_QRCode_Title()
 					  message:text
 					 delegate:self
@@ -425,7 +429,11 @@
 			return;
 		}
 		if (url && [[UIApplication sharedApplication] canOpenURL:url]) {
+#ifdef TG_DEMO
+			TGDemoRefuseOutwardAction();
+#else
 			[[UIApplication sharedApplication] openURL:url];
+#endif
 			return;
 		}
 	}

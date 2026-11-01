@@ -1188,11 +1188,30 @@ refuses("a remove names a setter taking the index", "device", with_dynamic({id =
     {"section 'tiers' remove", "setter must name a setter of the data source taking one row index"})
 refuses("a remove names its swipe title", "device", with_dynamic({id = "tiers", dynamic = "capabilityRows",
     remove = {setter = "removeRowAt:"}}), {"section 'tiers'", "needs a title for the swipe button"})
-refuses("editable is true or false", "device", (function ()
+refuses("editable is true, false or left", "device", (function ()
     local source = base()
     source.editable = "yes"
     return source
-end)(), {"editable must be true or false, got 'yes'"})
+end)(), {"editable must be true, false or left, got 'yes'"})
+local left_edit = accepts("an edit button can sit on the left beside a right item", "device", (function ()
+    local source = base()
+    source.editable = "left"
+    source.right = {title = {key = "Device.Model"}, action = "forget"}
+    return source
+end)())
+if left_edit then
+    local implementation = emit.implementation(left_edit)
+    check(string.find(implementation, "screen.editableLeft = YES;", 1, true) ~= nil,
+        "an edit button on the left is emitted as the left edit")
+    check(string.find(implementation, "screen.editable = YES;", 1, true) ~= nil,
+        "an edit button on the left is still an editable screen")
+end
+refuses("an edit button on the left needs no left bar item", "device", (function ()
+    local source = base()
+    source.editable = "left"
+    source.left = {title = {key = "Device.Tier"}, action = "reset"}
+    return source
+end)(), {"a left bar item replaces the edit button"})
 local checked_row = accepts("a value row shows a checkmark when its getter says so", "device", with_row({id = "model", kind = "value",
     title = {key = "Device.Model"}, value = "modelName", checked = "isNotifying"}))
 if checked_row then
@@ -1504,6 +1523,22 @@ if hidden_bar then
     check(string.find(emit.header(hidden_bar), "- (BOOL)isShowingReset;", 1, true) ~= nil,
         "a bar item's visible getter is declared on the data source as a BOOL")
 end
+local bold_bar = accepts("a bar item is bold from a getter", "device", (function ()
+    local source = base()
+    source.right = {title = {key = "Device.Tier"}, action = "reset", bold = "isResetBold"}
+    return source
+end)())
+if bold_bar then
+    check(string.find(emit.implementation(bold_bar), "rightBarItem1.bold = [weakSource isResetBold];", 1, true) ~= nil,
+        "a bar item's bold is read from its getter when the screen is built")
+    check(string.find(emit.header(bold_bar), "- (BOOL)isResetBold;", 1, true) ~= nil,
+        "a bar item's bold getter is declared on the data source as a BOOL")
+end
+refuses("a bar item's bold is true, false or a getter", "device", (function ()
+    local source = base()
+    source.right = {title = {key = "Device.Tier"}, action = "reset", bold = 1}
+    return source
+end)(), {"bold must be true, false or a BOOL getter of the data source"})
 refuses("a bar item's visible needs a title to hide", "device", (function ()
     local source = base()
     source.right = {busy = "isSaving", visible = "isShowingReset"}
@@ -1863,7 +1898,7 @@ local function segmented_source(segmented)
 end
 
 local bar = accepts("a screen can take a segmented bar in its header", "device",
-    segmented_source({items = "tabTitles", selected = "selectedTab", select = "selectTab:"}))
+    segmented_source({items = "tabTitles", selected = "selectedTab", touch = "up",select = "selectTab:", style = "buttonGroup"}))
 local bar_implementation = emit.implementation(bar)
 check(string.find(bar_implementation, "screen.segmentedTitles = [source tabTitles];", 1, true) ~= nil,
     "the segment titles are read from the source")
@@ -1876,7 +1911,7 @@ check(string.find(bar_implementation, "screen.segmentedInTop", 1, true) == nil,
 check(string.find(bar_implementation, "__weak id<", 1, true) ~= nil,
     "a segmented bar alone declares the weak source its select block calls")
 local top_bar = accepts("a screen can take a segmented bar in its top bar", "device",
-    segmented_source({items = "tabTitles", selected = "selectedTab", select = "selectTab:", placement = "top"}))
+    segmented_source({items = "tabTitles", selected = "selectedTab", touch = "up",select = "selectTab:", placement = "top", style = "buttonGroup"}))
 check(string.find(emit.implementation(top_bar), "screen.segmentedInTop = YES;", 1, true) ~= nil,
     "a top bar segmented control is marked for the navigation bar")
 check(string.find(emit.header(bar), "- (NSArray *)tabTitles;", 1, true) ~= nil,
@@ -1886,12 +1921,73 @@ check(string.find(emit.header(bar), "- (NSInteger)selectedTab;", 1, true) ~= nil
 check(string.find(emit.header(bar), "- (void)selectTab:(NSInteger)value;", 1, true) ~= nil,
     "the source declares the select setter taking the index")
 refuses("a segmented bar needs its select setter", "device",
-    segmented_source({items = "tabTitles", selected = "selectedTab"}), {"a segmented bar needs items, selected and select"})
-refuses("a segmented bar is placed in the header or the top bar", "device",
-    segmented_source({items = "tabTitles", selected = "selectedTab", select = "selectTab:", placement = "bottom"}),
-    {"placement must be header or top"})
+    segmented_source({items = "tabTitles", selected = "selectedTab", touch = "up",style = "buttonGroup"}),
+    {"a segmented bar needs items, selected, select and style"})
+refuses("a segmented bar is placed in the header, the top bar or the body bar", "device",
+    segmented_source({items = "tabTitles", selected = "selectedTab", touch = "up",select = "selectTab:", placement = "bottom", style = "buttonGroup"}),
+    {"placement must be header, top or bar"})
 refuses("a segmented select must name a setter", "device",
-    segmented_source({items = "tabTitles", selected = "selectedTab", select = "selectTab"}), {"select must name a setter"})
+    segmented_source({items = "tabTitles", selected = "selectedTab", touch = "up",select = "selectTab", style = "buttonGroup"}), {"select must name a setter"})
+local scope_bar = accepts("a screen can take scope plates, divided", "device",
+    segmented_source({items = "tabTitles", selected = "selectedTab", touch = "up",select = "selectTab:", style = "scopePlates", divided = true}))
+check(string.find(emit.implementation(scope_bar), "screen.segmentedStyle = TGSegmentedStyleScopePlates;", 1, true) ~= nil,
+    "scope plates are named to the table screen by their style constant")
+check(string.find(emit.implementation(scope_bar), "screen.segmentedDivided = YES;", 1, true) ~= nil,
+    "divided scope plates are marked for the table screen")
+check(string.find(emit.implementation(bar), "screen.segmentedDivided", 1, true) == nil,
+    "a segmented bar that is not divided is not marked divided")
+refuses("a segmented bar takes one of the closed list of styles", "device",
+    segmented_source({items = "tabTitles", selected = "selectedTab", touch = "up",select = "selectTab:", style = "chipRow"}),
+    {"style must be buttonGroup, scopePlates or pillTabs"})
+refuses("a segmented bar needs a style", "device",
+    segmented_source({items = "tabTitles", selected = "selectedTab", touch = "up",select = "selectTab:"}),
+    {"a segmented bar needs items, selected, select and style"})
+refuses("only scope plates may be divided", "device",
+    segmented_source({items = "tabTitles", selected = "selectedTab", touch = "up",select = "selectTab:", style = "buttonGroup", divided = true}),
+    {"divided only applies to scopePlates"})
+local body_bar = accepts("a screen can take a segmented bar above its table", "device",
+    segmented_source({items = "tabTitles", selected = "selectedTab", touch = "up",select = "selectTab:", placement = "bar", background = "plate", inset = 10, style = "buttonGroup"}))
+check(string.find(emit.implementation(body_bar), "screen.segmentedInBar = YES;", 1, true) ~= nil,
+    "a body bar segmented control is marked for the table screen's bar")
+check(string.find(emit.implementation(body_bar), "screen.segmentedBarBackground = TGSegmentedBarBackgroundPlate;", 1, true) ~= nil,
+    "the body bar background is named by its constant")
+check(string.find(emit.implementation(body_bar), "screen.segmentedBarInset = 10;", 1, true) ~= nil,
+    "the body bar inset is declared by the screen")
+check(string.find(emit.implementation(body_bar), "screen.segmentedShownAbove", 1, true) == nil,
+    "a body bar without shown_above is always shown")
+check(string.find(emit.implementation(body_bar), "screen.segmentedInTop", 1, true) == nil,
+    "a body bar is not moved to the navigation bar")
+local filtered_bar = accepts("a body bar can declare the segment count it shows above", "device",
+    segmented_source({items = "tabTitles", selected = "selectedTab", touch = "up",select = "selectTab:", placement = "bar", background = "plate", inset = 8, shown_above = 2, style = "buttonGroup"}))
+check(string.find(emit.implementation(filtered_bar), "screen.segmentedShownAbove = 2;", 1, true) ~= nil,
+    "the shown_above count is declared for the table screen")
+refuses("a body bar needs a background", "device",
+    segmented_source({items = "tabTitles", selected = "selectedTab", touch = "up",select = "selectTab:", placement = "bar", inset = 10, style = "buttonGroup"}),
+    {"a bar needs background plate, list or scope, got 'nil'"})
+refuses("a body bar background is one of the closed list", "device",
+    segmented_source({items = "tabTitles", selected = "selectedTab", touch = "up",select = "selectTab:", placement = "bar", background = "chrome", inset = 10, style = "buttonGroup"}),
+    {"a bar needs background plate, list or scope, got 'chrome'"})
+refuses("a body bar needs an inset", "device",
+    segmented_source({items = "tabTitles", selected = "selectedTab", touch = "up",select = "selectTab:", placement = "bar", background = "plate", style = "buttonGroup"}),
+    {"a bar needs an inset of zero points or more"})
+refuses("a background only applies to a body bar", "device",
+    segmented_source({items = "tabTitles", selected = "selectedTab", touch = "up",select = "selectTab:", background = "plate", style = "buttonGroup"}),
+    {"background, inset and shown_above only apply to a bar placement"})
+local down_bar = accepts("a screen can take a segmented bar that fires on touch down", "device",
+    segmented_source({items = "tabTitles", selected = "selectedTab", touch = "down", select = "selectTab:", style = "buttonGroup"}))
+check(string.find(emit.implementation(down_bar), "screen.segmentedTouchDown = YES;", 1, true) ~= nil,
+    "a touch down segmented bar is marked for the table screen")
+check(string.find(emit.implementation(bar), "screen.segmentedTouchDown", 1, true) == nil,
+    "a touch up segmented bar is not marked touch down")
+refuses("a segmented bar declares when its touch fires", "device",
+    segmented_source({items = "tabTitles", selected = "selectedTab", select = "selectTab:", style = "buttonGroup"}),
+    {"touch must be down or up, got 'nil'"})
+refuses("a segmented touch is down or up", "device",
+    segmented_source({items = "tabTitles", selected = "selectedTab", touch = "press", select = "selectTab:", style = "buttonGroup"}),
+    {"touch must be down or up, got 'press'"})
+refuses("shown_above is a whole number", "device",
+    segmented_source({items = "tabTitles", selected = "selectedTab", touch = "up",select = "selectTab:", placement = "bar", background = "plate", inset = 8, shown_above = 1.5, style = "buttonGroup"}),
+    {"shown_above must be a whole number of segments zero or more"})
 
 local function bottom_source(bottom)
     local source = base()
@@ -1926,8 +2022,29 @@ if removing_bottom then
     check(string.find(emit.header(removing_bottom), "- (BOOL)removing;", 1, true) ~= nil,
         "the source declares the destructive bottom button getter")
 end
+local adding_bottom = accepts("a bottom button can be positive", "device",
+    bottom_source({title = "addTitle", action = "addPressed", positive = "adding"}))
+if adding_bottom then
+    check(string.find(emit.implementation(adding_bottom), "screen.bottomButtonPositive = [source adding];", 1, true) ~= nil,
+        "a positive bottom button reads its style from the source")
+    check(string.find(emit.header(adding_bottom), "- (BOOL)adding;", 1, true) ~= nil,
+        "the source declares the positive bottom button getter")
+end
+local empty_image = accepts("an empty state can show an image from a getter", "device", (function ()
+    local source = base()
+    source.empty_state = {title = "emptyTitle", image = "emptyImage"}
+    return source
+end)())
+if empty_image then
+    check(string.find(emit.implementation(empty_image), "screen.emptyImage = [source emptyImage];", 1, true) ~= nil,
+        "an empty state reads its image from the source")
+    check(string.find(emit.header(empty_image), "- (UIImage *)emptyImage;", 1, true) ~= nil,
+        "the source declares the empty state image getter")
+end
 check(string.find(emit.implementation(plain_bottom), "bottomButtonDestructive", 1, true) == nil,
     "a bottom button without a destructive getter keeps the neutral style")
+check(string.find(emit.implementation(plain_bottom), "bottomButtonPositive", 1, true) == nil,
+    "a bottom button without a positive getter keeps the neutral style")
 refuses("a bottom button needs a title getter", "device",
     bottom_source({action = "joinPressed"}), {"a bottom button needs a title getter and an action"})
 refuses("a bottom button needs an action", "device",
@@ -1949,7 +2066,7 @@ check(string.find(emit.header(hidden_bottom), "- (BOOL)needsJoin;", 1, true) ~= 
 refuses("a bottom button visible getter must name a getter", "device",
     bottom_source({title = "joinTitle", action = "joinPressed", visible = "Join"}), {"visible must name a BOOL getter"})
 
-check(#realScreens == 138, "the one hundred and thirty-eight migrated screens are found under screens/ in their area folders")
+check(#realScreens == 129, "the one hundred and twenty-nine Lua screens are found under screens/ in their area folders; business_location, business_start_page, close_friends, similar_bots, chat_list_layout, folder_icon, similar_channels, phone_label and notification_tone are uigen TSX specs")
 for _, entry in ipairs(realScreens) do
     accepts_run("the migrated screen " .. entry.name .. " generates", function ()
         local source = library.expand(entry.description, LIBRARY, "screens/" .. entry.area .. ".lua")

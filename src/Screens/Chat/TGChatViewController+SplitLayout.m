@@ -1,4 +1,5 @@
 #import "TGChatViewController.h"
+#import "TGNotificationCatalog.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGChatHistoryCache.h"
 #import "TGClient.h"
@@ -128,11 +129,11 @@
 	NSMutableSet *keepReplies = [NSMutableSet set];
 	NSMutableSet *keepSenders = [NSMutableSet set];
 	for (NSIndexPath *path in [self.table indexPathsForVisibleRows]) {
-		for (NSDictionary *m in [self messagesAtRow:path.row]) {
-			if ([m[@"id"] isKindOfClass:NSNumber.class])
-				[keep addObject:m[@"id"]];
-			if ([m[@"replyId"] isKindOfClass:NSNumber.class])
-				[keepReplies addObject:m[@"replyId"]];
+		for (TGMessagePresentation *m in [self messagesAtRow:path.row]) {
+			if ([m.messageId isKindOfClass:NSNumber.class])
+				[keep addObject:m.messageId];
+			if (m.replyId)
+				[keepReplies addObject:m.replyId];
 			[keepSenders addObject:@(TGMessageSenderUserId(m))];
 			NSNumber *fileId = [self pictureFileIdFor:m];
 			if (fileId)
@@ -287,16 +288,16 @@
 	[self refreshComposerCustomEmojiOverlay];
 }
 
-- (void)outgoingReadStateChanged:(NSNotification *)note {
-	if ([note.object longLongValue] != self.chatId)
+- (void)outgoingReadStateChanged:(TGChatReadOutboxDidChangePayload *)payload {
+	if (payload.chatId != self.chatId)
 		return;
 	dispatch_async(dispatch_get_main_queue(), ^{
 		[self reloadTicksInVisibleRows];
 	});
 }
 
-- (void)isTranslatableChanged:(NSNotification *)note {
-	if ([note.object longLongValue] != self.chatId)
+- (void)isTranslatableChanged:(TGChatIsTranslatableDidChangePayload *)payload {
+	if (payload.chatId != self.chatId)
 		return;
 	dispatch_async(dispatch_get_main_queue(), ^{
 		if ([[TGClient shared] isChatTranslatable:self.chatId])
@@ -306,8 +307,8 @@
 	});
 }
 
-- (void)pinnedMessagesChanged:(NSNotification *)note {
-	if ([note.object longLongValue] != self.chatId)
+- (void)pinnedMessagesChanged:(TGChatPinnedMessagesDidChangePayload *)payload {
+	if (payload.chatId != self.chatId)
 		return;
 	dispatch_async(dispatch_get_main_queue(), ^{
 		[self loadPinnedMessage];
@@ -321,10 +322,10 @@
 	long long readTo = [[TGClient shared] lastReadOutgoingMessageInChat:self.chatId];
 	NSMutableArray *changedPaths = [NSMutableArray array];
 	for (NSIndexPath *path in visible) {
-		NSDictionary *m = [self messageAtRow:path.row];
-		if (!m || !TGMessageModel(m).isOutgoing)
+		TGMessagePresentation *m = [self messageAtRow:path.row];
+		if (!m || !m.message.isOutgoing)
 			continue;
-		long long thisId = TGMessageModel(m).identifier;
+		long long thisId = m.message.identifier;
 		if (thisId == 0 || thisId > readTo)
 			continue;
 		[self tg_invalidateLayoutForMessageId:thisId];

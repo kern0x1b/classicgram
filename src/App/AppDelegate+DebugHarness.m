@@ -1,10 +1,14 @@
 #import "TDLib.h"
+#import "TGNotificationCatalog.h"
+#import "TGDecodeFault.h"
+#import "TGPreferences.h"
 #import "TGChatDerivation.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+ChatStore.h"
 #import "TDLib.h"
 #import "TGChatDerivation.h"
 #import "AppDelegate+Private.h"
+#import "TGDebugScheme.h"
 #import <objc/runtime.h>
 #import "TGClient.h"
 #import "TGClient+Account.h"
@@ -32,6 +36,7 @@
 #import "TGVisibleAlerts.h"
 #import "TGChatLayoutBridge.h"
 #import "TGDiskCache.h"
+#import "TGImageRender.h"
 
 @implementation AppDelegate (DebugHarness)
 
@@ -144,7 +149,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 	NSString *host = url.host;
 	NSString *arg = [url.path stringByReplacingOccurrencesOfString:@"/" withString:@""];
 
-	if (![url.scheme isEqualToString:@"telegramdev"])
+	if (![url.scheme isEqualToString:TG_DEBUG_SCHEME])
 		return NO;
 
 	NSArray<NSString *> *harnessCommandsExemptFromPasscodeLock = @[
@@ -230,9 +235,8 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 	}
 
 	if ([host isEqualToString:@"captureframes"]) {
-		[[NSUserDefaults standardUserDefaults] setBool:[arg isEqualToString:@"on"]
-												forKey:@"tgCaptureFrames"];
-		[[NSUserDefaults standardUserDefaults] synchronize];
+		[TGPreferences setCaptureFrames:[arg isEqualToString:@"on"]];
+		[TGPreferences flush];
 		NSLog(@"PERF captureframes %@", arg);
 		return YES;
 	}
@@ -334,9 +338,8 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 	}
 
 	if ([host isEqualToString:@"stacksatlaunch"]) {
-		[[NSUserDefaults standardUserDefaults] setBool:[arg isEqualToString:@"on"]
-												forKey:@"tgStacksAtLaunch"];
-		[[NSUserDefaults standardUserDefaults] synchronize];
+		[TGPreferences setStacksAtLaunch:[arg isEqualToString:@"on"]];
+		[TGPreferences flush];
 		NSLog(@"PERF stacksatlaunch %@", arg);
 		return YES;
 	}
@@ -451,6 +454,28 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 		NSInteger level = MAX(0, MIN(10, [arg integerValue]));
 		[[TGClient shared] setTdlibLogVerbosity:level];
 		NSLog(@"tdlog verbosity %ld", (long)level);
+		return YES;
+	}
+
+	if ([host isEqualToString:@"faults"]) {
+		NSString *dir = [NSSearchPathForDirectoriesInDomains(
+			NSCachesDirectory, NSUserDomainMask, YES) objectAtIndex:0];
+		NSString *path = [dir stringByAppendingPathComponent:@"faults.txt"];
+		NSString *text = [NSString stringWithFormat:@"%@--- persisted faults.log ---\n%@", [TGDecodeFault textDump], [TGDecodeFault persistedText]];
+		BOOL ok = [text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:NULL];
+		NSLog(@"faults %@ -> %@", ok ? @"written" : @"FAILED", path);
+		return YES;
+	}
+
+	if ([host isEqualToString:@"clearpositions"]) {
+		NSDictionary *removed = [TGChatViewController forgetStoredScrollPositions];
+		NSString *dir = [NSSearchPathForDirectoriesInDomains(
+			NSCachesDirectory, NSUserDomainMask, YES) objectAtIndex:0];
+		NSString *path = [dir stringByAppendingPathComponent:@"positions.txt"];
+		NSString *text = [NSString stringWithFormat:@"removed %lu saved chat positions\n%@\n",
+			(unsigned long)removed.count, removed];
+		BOOL ok = [text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:NULL];
+		NSLog(@"clearpositions removed %lu -> %@ (%@)", (unsigned long)removed.count, ok ? @"written" : @"FAILED", path);
 		return YES;
 	}
 
@@ -865,10 +890,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 			return YES;
 		TDPoll *poll = [[TDPoll alloc] initWithIdentifier:pollId question:nil options:@[] totalVoterCount:(int32_t)total recentVoterIds:@[] canGetVoters:NO canSeeResults:NO isAnonymous:NO allowsMultipleAnswers:NO allowsRevoting:NO membersOnly:NO countryCodes:@[] optionOrder:@[] type:nil openPeriod:0 closeDate:0 isClosed:(parts.count > 2 && [parts[2] isEqualToString:@"closed"]) voteRestrictionReason:nil];
 		dispatch_async(dispatch_get_main_queue(), ^{
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGPollDidChangeNotification
-							  object:[TGClient shared]
-							userInfo:@{TGPollDataKey : poll}];
+			[TGPollDidChange postObject:[TGClient shared] poll:poll];
 			NSLog(@"pollupdate: poll %lld now shows %ld votes", pollId, (long)total);
 		});
 		return YES;
@@ -910,7 +932,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 		dispatch_async(dispatch_get_main_queue(), ^{
 			NSString *text = [[[url absoluteString]
 				substringFromIndex:MIN([url absoluteString].length,
-									   [@"telegramdev://compose/" length])]
+									   [(TG_DEBUG_SCHEME @"://compose/") length])]
 				stringByReplacingPercentEscapesUsingEncoding:NSUTF8StringEncoding];
 			UIViewController *top = [self topControllerOnScreen];
 			if ([top isKindOfClass:[TGChatViewController class]])
@@ -1046,19 +1068,18 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 	if ([host isEqualToString:@"screenshot"]) {
 		dispatch_async(dispatch_get_main_queue(), ^{
 			@autoreleasepool {
-				UIGraphicsBeginImageContextWithOptions(self.window.bounds.size, YES, 0.0f);
-				CGContextRef ctx = UIGraphicsGetCurrentContext();
+				UIImage *img = TGRenderImage(self.window.bounds.size, YES, 0.0f, ^{
+					CGContextRef ctx = UIGraphicsGetCurrentContext();
 
-				for (UIWindow *w in [UIApplication sharedApplication].windows) {
-					if (w.hidden || w.alpha <= 0.01f)
-						continue;
-					CGContextSaveGState(ctx);
-					CGContextTranslateCTM(ctx, w.frame.origin.x, w.frame.origin.y);
-					[w.layer renderInContext:ctx];
-					CGContextRestoreGState(ctx);
-				}
-				UIImage *img = UIGraphicsGetImageFromCurrentImageContext();
-				UIGraphicsEndImageContext();
+					for (UIWindow *w in [UIApplication sharedApplication].windows) {
+						if (w.hidden || w.alpha <= 0.01f)
+							continue;
+						CGContextSaveGState(ctx);
+						CGContextTranslateCTM(ctx, w.frame.origin.x, w.frame.origin.y);
+						[w.layer renderInContext:ctx];
+						CGContextRestoreGState(ctx);
+					}
+				});
 
 				NSString *dir = [NSSearchPathForDirectoriesInDomains(
 					NSCachesDirectory, NSUserDomainMask, YES) objectAtIndex:0];

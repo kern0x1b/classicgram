@@ -1,0 +1,691 @@
+local reader = import("reader", {rootdir = os.scriptdir()})
+local styles = import("styles", {rootdir = os.scriptdir()})
+local sorted_keys = reader.sorted_keys
+local plain = reader.plain
+
+local CONTENT_TYPES = {text = true, bool = true, int = true, int64 = true, double = true, object = true}
+local NUMERIC = {int = true, int64 = true, double = true}
+local CONTRACT_KEYS = {content = true, item = true, load = true, save = true, derived = true, choices = true, targets = true}
+local TARGET_KEYS = {class = true, init = true, params = true, result = true}
+local PENDING_KEYS = {input = true, select = true, observe = true, navigate = true}
+local LOAD_KEYS = {bridge = true, failed = true}
+local SAVE_KEYS = {bridge = true, args = true, guard = true, success = true, failure = true}
+local DERIVED_KEYS = {bridge = true, args = true}
+local GENERATED = {canSave = "bool", loading = "bool", loaded = "bool", failed = "bool"}
+local PAYLOADS = {none = true, string = true, bool = true, number = true}
+local CHILDREN = {none = true, elements = true, text = true, template = true}
+local PROP_KINDS = {text = true, bool = true, number = true, string = true, style = true, list = true, object = true, path = true, status = true}
+local STATUS_KEYS = {loading = true, failed = true, empty = true}
+local EVENT_KEYS = {select = true, pick = true, choose = true, navigate = true, alert = true}
+local ITEM_RESERVED = {id = true, class = true, description = true, hash = true, selected = true}
+
+function new_report(file)
+    return {file = file, errors = {}, delegates = {}, bridges = {}, content = {}, item = {}, actions = {}}
+end
+
+function complain(report, at, message)
+    table.insert(report.errors, string.format("%s:%d:%d: %s", report.file, at.line or 1, at.col or 1, message))
+end
+
+function complain_plain(report, message)
+    table.insert(report.errors, report.file .. ": " .. message)
+end
+
+function shown(value)
+    if value.kind == "path" then
+        return value.text
+    end
+    if type(value.value) == "string" then
+        return value.value
+    end
+    return value.kind
+end
+
+function prop_type_valid(ptype)
+    if PROP_KINDS[ptype] then
+        return true
+    end
+    if type(ptype) ~= "string" then
+        return false
+    end
+    if ptype:match("^enum:[%w%-]+[|%w%-]*$") then
+        return true
+    end
+    local payload = ptype:match("^event:(%a+)$")
+    return payload ~= nil and PAYLOADS[payload] == true
+end
+
+function check_catalog(catalog, report)
+    for _, kind_name in ipairs(sorted_keys(catalog.kinds)) do
+        local kind = catalog.kinds[kind_name]
+        if not CHILDREN[kind.children] then
+            complain_plain(report, kind_name .. " has children '" .. tostring(kind.children) .. "'; use none, elements, text or template")
+        end
+        for _, prop in ipairs(sorted_keys(kind.props or {})) do
+            if not prop_type_valid(kind.props[prop]) then
+                complain_plain(report, kind_name .. "." .. prop .. " has type '" .. tostring(kind.props[prop]) .. "'")
+            end
+        end
+        for _, prop in ipairs(kind.required or {}) do
+            if not (kind.props or {})[prop] then
+                complain_plain(report, kind_name .. " requires prop '" .. prop .. "' that it does not declare")
+            end
+        end
+    end
+    for _, prop in ipairs(sorted_keys(catalog.common or {})) do
+        if not prop_type_valid(catalog.common[prop]) then
+            complain_plain(report, "common prop " .. prop .. " has type '" .. tostring(catalog.common[prop]) .. "'")
+        end
+    end
+end
+
+function entry_map(object)
+    local map = {}
+    for _, entry in ipairs(object.entries) do
+        map[entry.key] = entry
+    end
+    return map
+end
+
+function object_of(entry, report)
+    if entry.value.kind ~= "object" then
+        complain(report, entry, "'" .. entry.key .. "' takes an object")
+        return nil
+    end
+    return entry.value
+end
+
+function check_keys(object, allowed, report, what)
+    for _, entry in ipairs(object.entries) do
+        if not allowed[entry.key] then
+            complain(report, entry, what .. " has no key '" .. entry.key .. "'")
+        end
+    end
+end
+
+function field_type(entry, report, allow_list)
+    local value = entry.value
+    if value.kind == "string" and CONTENT_TYPES[value.value] then
+        return value.value
+    end
+    if allow_list and value.kind == "object" and #value.entries == 1 and value.entries[1].key == "list" then
+        local target = value.entries[1].value
+        if target.kind == "string" and target.value == "item" then
+            return {list = "item"}
+        end
+        complain(report, value.entries[1], "a list names the contract item: {list: \"item\"}")
+        return nil
+    end
+    local allowed = allow_list and "text, bool, int, int64, double, object or {list: \"item\"}" or "text, bool, int, int64, double or object"
+    complain(report, entry, "'" .. entry.key .. "' is " .. allowed)
+    return nil
+end
+
+function read_identifier(value, report, at, what)
+    if value.kind ~= "string" or not value.value:match("^[%a_][%w_]*$") then
+        complain(report, at, what .. " names a method, written as a string")
+        return nil
+    end
+    return value.value
+end
+
+function bridge_of(object, report, at, what)
+    local entry = entry_map(object).bridge
+    if not entry then
+        complain(report, at, what .. " needs bridge: the method name")
+        return nil
+    end
+    return read_identifier(entry.value, report, entry, what .. ".bridge"), entry
+end
+
+function read_args(object, contract, report, what)
+    local args = {}
+    local entry = entry_map(object).args
+    if not entry then
+        return args
+    end
+    if entry.value.kind ~= "array" then
+        complain(report, entry, what .. ".args takes an array of content fields")
+        return args
+    end
+    for _, arg in ipairs(entry.value.items) do
+        if arg.kind ~= "string" or not contract.content[arg.value] then
+            complain(report, arg, what .. ".args names content fields, and " .. shown(arg) .. " is not one")
+        elseif type(contract.content[arg.value]) == "table" then
+            complain(report, arg, what .. ".args cannot take the list " .. arg.value)
+        else
+            table.insert(args, arg.value)
+        end
+    end
+    return args
+end
+
+function check_contract(node, report)
+    local contract = {content = {}, item = {}, actions = {}}
+    for _, entry in ipairs(node.entries) do
+        if PENDING_KEYS[entry.key] then
+            complain(report, entry, "the contract key '" .. entry.key .. "' is not in this checker yet")
+        elseif not CONTRACT_KEYS[entry.key] then
+            complain(report, entry, "the contract has no key '" .. entry.key .. "'")
+        end
+    end
+    local map = entry_map(node)
+    if map.item then
+        local fields = object_of(map.item, report)
+        for _, field in ipairs(fields and fields.entries or {}) do
+            if ITEM_RESERVED[field.key] then
+                complain(report, field, "'" .. field.key .. "' is reserved in an item, and an item cannot use it")
+            end
+            contract.item[field.key] = field_type(field, report, false)
+        end
+    end
+    if map.content then
+        local fields = object_of(map.content, report)
+        for _, field in ipairs(fields and fields.entries or {}) do
+            local ftype = field_type(field, report, true)
+            if type(ftype) == "table" and not map.item then
+                complain(report, field, "'" .. field.key .. "' is a list, and the contract declares no item")
+            end
+            contract.content[field.key] = ftype
+        end
+    end
+    if map.load then
+        local fields = object_of(map.load, report)
+        if fields then
+            check_keys(fields, LOAD_KEYS, report, "load")
+            local name, entry = bridge_of(fields, report, map.load, "load")
+            if name then
+                table.insert(report.bridges, {name = name, kind = "load", line = entry.line, col = entry.col})
+            end
+        end
+    end
+    if map.save then
+        local fields = object_of(map.save, report)
+        if fields then
+            check_keys(fields, SAVE_KEYS, report, "save")
+            local name, entry = bridge_of(fields, report, map.save, "save")
+            local args = read_args(fields, contract, report, "save")
+            if name then
+                table.insert(report.bridges, {name = name, kind = "save", args = args, line = entry.line, col = entry.col})
+            end
+            contract.actions.save = true
+        end
+    end
+    if map.derived then
+        local fields = object_of(map.derived, report)
+        for _, field in ipairs(fields and fields.entries or {}) do
+            local what = "derived '" .. field.key .. "'"
+            local ftype = contract.content[field.key]
+            if not ftype then
+                complain(report, field, what .. " is not in the contract content")
+            elseif type(ftype) == "table" then
+                complain(report, field, what .. " returns text, bool or a number, not a list")
+            elseif ftype == "object" then
+                complain(report, field, what .. " returns text, bool or a number, not an object")
+            end
+            local bridge_fields = object_of(field, report)
+            if bridge_fields then
+                check_keys(bridge_fields, DERIVED_KEYS, report, what)
+                local name, entry = bridge_of(bridge_fields, report, field, what)
+                local args = read_args(bridge_fields, contract, report, what)
+                if name then
+                    table.insert(report.bridges, {name = name, kind = "derived", field = field.key, args = args, line = entry.line, col = entry.col})
+                end
+            end
+        end
+    end
+    if map.choices then
+        local choices = object_of(map.choices, report)
+        for _, choice in ipairs(choices and choices.entries or {}) do
+            contract.actions[choice.key] = true
+        end
+    end
+    contract.targets = {}
+    if map.targets then
+        local targets = object_of(map.targets, report)
+        for _, target in ipairs(targets and targets.entries or {}) do
+            local fields = object_of(target, report)
+            if fields then
+                check_keys(fields, TARGET_KEYS, report, "target " .. target.key)
+                local value = plain(fields)
+                if type(value.class) ~= "string" or type(value.init) ~= "table" or type(value.params) ~= "table" or type(value.result) ~= "table" then
+                    complain(report, target, "target " .. target.key .. " needs class, init, params and result")
+                elseif #value.init ~= #value.params then
+                    complain(report, target, "target " .. target.key .. " has " .. #value.init .. " init keywords and " .. #value.params .. " params")
+                elseif type(value.result.selector) ~= "string" or type(value.result.args) ~= "table" then
+                    complain(report, target, "target " .. target.key .. " result needs selector and args")
+                else
+                    for _, arg in ipairs(value.result.args) do
+                        if not contract.content[arg] then
+                            complain(report, target, "target " .. target.key .. " result arg " .. arg .. " is not in the contract content")
+                        elseif type(contract.content[arg]) == "table" then
+                            complain(report, target, "target " .. target.key .. " result arg " .. arg .. " is a list")
+                        end
+                    end
+                end
+                contract.targets[target.key] = value
+            end
+        end
+    end
+    return contract
+end
+
+function resolve(path, ctx)
+    local parts = path.parts
+    local root = parts[1]
+    local report = ctx.report
+    if root == "dto" then
+        if #parts ~= 2 then
+            complain(report, path, "dto is read one field at a time, as dto.<field>")
+            return nil
+        end
+        if GENERATED[parts[2]] then
+            return GENERATED[parts[2]]
+        end
+        local ftype = ctx.contract.content[parts[2]]
+        if not ftype then
+            complain(report, path, path.text .. " is not in the contract content")
+            return nil
+        end
+        if type(ftype) == "table" then
+            return "list", ftype.list
+        end
+        return ftype
+    elseif root == "item" then
+        if not ctx.in_item then
+            complain(report, path, "item is only bound inside a list template")
+            return nil
+        end
+        if #parts ~= 2 then
+            complain(report, path, "item is read one field at a time, as item.<field>")
+            return nil
+        end
+        if parts[2] == "selected" then
+            return "bool"
+        end
+        local ftype = ctx.contract.item[parts[2]]
+        if not ftype then
+            complain(report, path, path.text .. " is not in the contract item")
+            return nil
+        end
+        return ftype
+    elseif root == "delegate" then
+        if #parts ~= 2 then
+            complain(report, path, "delegate members are referenced as delegate.<name>")
+            return nil
+        end
+        return "delegate", parts[2]
+    elseif root == "actions" then
+        if #parts ~= 2 then
+            complain(report, path, "actions are referenced as actions.<name>")
+            return nil
+        end
+        if not ctx.contract.actions[parts[2]] then
+            complain(report, path, path.text .. " is not declared by the contract")
+            return nil
+        end
+        return "action", parts[2]
+    end
+    return root == "styles" and "style" or "token"
+end
+
+function record_delegate(ctx, name, payload, at, args)
+    args = args or {}
+    local signature = payload .. ":" .. table.concat(args, ",")
+    local known = ctx.report.delegates[name]
+    if known and known.signature ~= signature then
+        local detail = known.payload ~= payload and ("payloads " .. known.payload .. " and " .. payload) or "different result fields"
+        complain(ctx.report, at, "delegate." .. name .. " is used with " .. detail)
+        return
+    end
+    if not known then
+        ctx.report.delegates[name] = {payload = payload, args = args, signature = signature, line = at.line, col = at.col}
+    end
+end
+
+function check_any(value, ctx, key)
+    if value.kind == "array" then
+        for _, item in ipairs(value.items) do
+            check_any(item, ctx, nil)
+        end
+    elseif value.kind == "object" then
+        for _, entry in ipairs(value.entries) do
+            check_any(entry.value, ctx, entry.key)
+        end
+    elseif value.kind == "path" then
+        local kind, detail = resolve(value, ctx)
+        if kind == "delegate" then
+            record_delegate(ctx, detail, "none", value)
+        end
+    end
+end
+
+function check_event_object(value, ctx)
+    local report = ctx.report
+    if #value.entries ~= 1 then
+        complain(report, value, "an event object has exactly one of select, choose, navigate or alert")
+        return
+    end
+    local entry = value.entries[1]
+    if not EVENT_KEYS[entry.key] then
+        complain(report, entry, "an event object has no key '" .. entry.key .. "'; use select, pick, choose, navigate or alert")
+        return
+    end
+    if entry.key == "select" or entry.key == "pick" then
+        if entry.value.kind ~= "bool" or entry.value.value ~= true then
+            complain(report, entry, entry.key .. " takes true")
+        elseif not ctx.in_item then
+            complain(report, entry, entry.key .. " is only in a FlatList row")
+        end
+    elseif entry.key == "choose" then
+        if entry.value.kind ~= "string" or not ctx.contract.actions[entry.value.value] then
+            complain(report, entry, "choose names a contract choice")
+        end
+    elseif entry.key == "navigate" then
+        if entry.value.kind ~= "object" then
+            complain(report, entry, "navigate takes an object with to, params and onResult")
+            return
+        end
+        local fields = entry_map(entry.value)
+        if not fields.to or fields.to.value.kind ~= "string" then
+            complain(report, entry, "navigate needs to: the screen name")
+        end
+        local target = fields.to and fields.to.value.kind == "string" and ctx.contract.targets[fields.to.value.value]
+        if fields.to and fields.to.value.kind == "string" and not target then
+            complain(report, fields.to.value, "navigate to '" .. fields.to.value.value .. "' is not a declared target")
+        end
+        for _, field in ipairs(entry.value.entries) do
+            if field.key == "onResult" then
+                local kind, name = nil, nil
+                if field.value.kind == "path" then
+                    kind, name = resolve(field.value, ctx)
+                end
+                if kind ~= "delegate" then
+                    complain(report, field, "onResult names a delegate method")
+                elseif target then
+                    record_delegate(ctx, name, "result", field.value, target.result.args)
+                end
+            elseif field.key ~= "to" and field.key ~= "params" then
+                complain(report, field, "navigate has no key '" .. field.key .. "'")
+            end
+        end
+        if fields.params then
+            check_any(fields.params.value, ctx, "params")
+            if fields.params.value.kind ~= "object" then
+                complain(report, fields.params, "params takes an object of the target's params")
+            elseif target then
+                local given = {}
+                for _, param in ipairs(fields.params.value.entries) do
+                    given[param.key] = true
+                end
+                for _, name in ipairs(target.params) do
+                    if not given[name] then
+                        complain(report, fields.params, "navigate to '" .. fields.to.value.value .. "' needs param " .. name)
+                    end
+                end
+                if #fields.params.value.entries ~= #target.params then
+                    complain(report, fields.params, "navigate to '" .. fields.to.value.value .. "' takes " .. #target.params .. " params")
+                end
+            end
+        end
+    else
+        check_any(entry.value, ctx, "alert")
+    end
+end
+
+function check_off(entry, ctx)
+    local kind, name = nil, nil
+    if entry.value.kind == "path" then
+        kind, name = resolve(entry.value, ctx)
+    end
+    if kind ~= "delegate" then
+        complain(ctx.report, entry, "off names a delegate method")
+    else
+        record_delegate(ctx, name, "none", entry.value)
+    end
+end
+
+function check_prop(value, ptype, ctx, at)
+    local report = ctx.report
+    local base = ptype:match("^enum") and "enum" or ptype:match("^event") and "event" or ptype
+    if base == "bool" then
+        if value.kind == "bool" then
+            return
+        end
+        if value.kind == "path" then
+            local kind = resolve(value, ctx)
+            if kind and kind ~= "bool" then
+                complain(report, value, value.text .. " is " .. kind .. ", expected bool")
+            end
+            return
+        end
+        complain(report, value, "expects true, false or a bool binding")
+    elseif base == "text" then
+        if value.kind == "string" then
+            return
+        end
+        if value.kind == "object" and #value.entries == 1 and value.entries[1].key == "key" and value.entries[1].value.kind == "string" then
+            return
+        end
+        if value.kind == "path" then
+            local kind = resolve(value, ctx)
+            if kind and kind ~= "text" then
+                complain(report, value, value.text .. " is " .. kind .. ", expected text")
+            end
+            return
+        end
+        complain(report, value, "expects a string, {key: \"...\"} or a text binding")
+    elseif base == "number" then
+        if value.kind == "number" then
+            return
+        end
+        if value.kind == "path" then
+            local kind = resolve(value, ctx)
+            if kind and not NUMERIC[kind] then
+                complain(report, value, value.text .. " is " .. kind .. ", expected a number")
+            end
+            return
+        end
+        complain(report, value, "expects a number or a number binding")
+    elseif base == "string" then
+        if value.kind ~= "string" then
+            complain(report, value, "expects a string")
+        end
+    elseif base == "enum" then
+        local options = ptype:sub(6)
+        if value.kind ~= "string" or not ("|" .. options .. "|"):find("|" .. value.value .. "|", 1, true) then
+            complain(report, value, "expects one of " .. options:gsub("|", ", "))
+        end
+    elseif base == "style" then
+        if value.kind == "path" then
+            local kind = resolve(value, ctx)
+            if kind and kind ~= "style" and kind ~= "token" then
+                complain(report, value, "expects a style: styles.<name>")
+            end
+            return
+        end
+        complain(report, value, "expects a style: styles.<name>")
+    elseif base == "status" then
+        if value.kind ~= "object" then
+            complain(report, value, "expects {loading, failed, empty} with {key} values")
+        end
+        for _, entry in ipairs(value.kind == "object" and value.entries or {}) do
+            local text = entry.value
+            if not STATUS_KEYS[entry.key] then
+                complain(report, entry, "status has no key '" .. entry.key .. "'; use loading, failed or empty")
+            elseif not (text.kind == "object" and #text.entries == 1 and text.entries[1].key == "key" and text.entries[1].value.kind == "string") then
+                complain(report, entry, "status " .. entry.key .. " takes {key: \"...\"}")
+            end
+        end
+    elseif base == "list" then
+        if value.kind == "path" then
+            local kind = resolve(value, ctx)
+            if kind and kind ~= "list" then
+                complain(report, value, value.text .. " is " .. kind .. ", expected a list")
+            end
+            return
+        end
+        complain(report, value, "expects a list binding: dto.<list>")
+    elseif base == "path" then
+        if value.kind ~= "string" then
+            complain(report, value, "expects a path string: M, L, C, Z, H and V commands")
+        else
+            local ops, message = styles.parse_path(value.value)
+            if not ops then
+                complain(report, value, message)
+            end
+        end
+    elseif base == "object" then
+        if value.kind ~= "object" then
+            complain(report, value, "expects an object literal")
+            return
+        end
+        check_any(value, ctx, nil)
+    elseif base == "event" then
+        local payload = ptype:sub(7)
+        if value.kind == "path" then
+            local kind, detail = resolve(value, ctx)
+            if kind == "delegate" then
+                record_delegate(ctx, detail, payload, value)
+            elseif kind ~= "action" and kind ~= nil then
+                complain(report, value, "expects an event: delegate.<name>, actions.<name> or an event object")
+            end
+        elseif value.kind == "object" then
+            local fields = entry_map(value)
+            if not fields.off then
+                check_event_object(value, ctx)
+            elseif payload ~= "bool" or not fields.navigate or #value.entries ~= 2 then
+                complain(report, fields.off, "off goes with navigate on a bool event, as its second key")
+            else
+                check_off(fields.off, ctx)
+                check_event_object({kind = "object", entries = {fields.navigate}}, ctx)
+            end
+        else
+            complain(report, value, "expects an event: delegate.<name>, actions.<name> or an event object")
+        end
+    end
+end
+
+function check_text_child(child, ctx)
+    if child.kind == "text" then
+        return
+    end
+    local value = child.value
+    if value.kind == "path" then
+        local kind = resolve(value, ctx)
+        if kind and kind ~= "text" and not NUMERIC[kind] then
+            complain(ctx.report, child, value.text .. " is " .. kind .. "; text shows text or a number")
+        end
+    elseif value.kind ~= "string" and value.kind ~= "number" then
+        complain(ctx.report, child, "a child expression is text, a number or a binding")
+    end
+end
+
+function check_children(element, kind, ctx)
+    local report = ctx.report
+    local rule = kind.children
+    if rule == "none" then
+        if #element.children > 0 then
+            complain(report, element.children[1], "<" .. element.name .. "> takes no children")
+        end
+    elseif rule == "elements" then
+        for _, child in ipairs(element.children) do
+            if child.kind == "element" then
+                check_element(child, ctx)
+            else
+                complain(report, child, "text and values are only allowed inside <Text>")
+            end
+        end
+    elseif rule == "text" then
+        for _, child in ipairs(element.children) do
+            if child.kind == "element" then
+                complain(report, child, "<" .. element.name .. "> takes text and bindings, not elements")
+            else
+                check_text_child(child, ctx)
+            end
+        end
+    elseif rule == "template" then
+        local rows = {}
+        for _, child in ipairs(element.children) do
+            if child.kind == "element" then
+                table.insert(rows, child)
+            else
+                complain(report, child, "<" .. element.name .. "> takes one element as its row template")
+            end
+        end
+        if #rows ~= 1 then
+            complain(report, element, "<" .. element.name .. "> takes exactly one element as its row template")
+            return
+        end
+        for _, attribute in ipairs(element.attributes) do
+            if attribute.name == "keyExtractor" and attribute.value.kind == "string" then
+                if not ctx.contract.item[attribute.value.value] then
+                    complain(report, attribute.value, "keyExtractor names an item field, and " .. attribute.value.value .. " is not one")
+                end
+            end
+        end
+        check_element(rows[1], {report = report, catalog = ctx.catalog, contract = ctx.contract, in_item = true})
+    end
+end
+
+function check_element(element, ctx)
+    local report = ctx.report
+    local catalog = ctx.catalog
+    local kind = catalog.kinds[element.name]
+    if not kind then
+        local reason = (catalog.unsupported or {})[element.name]
+        if reason then
+            complain(report, element, "<" .. element.name .. "> is not supported: " .. reason)
+        else
+            complain(report, element, "<" .. element.name .. "> is not a catalog component")
+        end
+        return
+    end
+    local seen = {}
+    for _, attribute in ipairs(element.attributes) do
+        seen[attribute.name] = true
+        local ptype = (kind.props or {})[attribute.name] or (catalog.common or {})[attribute.name]
+        if not ptype then
+            complain(report, attribute, "<" .. element.name .. "> has no prop '" .. attribute.name .. "'")
+        else
+            check_prop(attribute.value, ptype, ctx, attribute)
+        end
+    end
+    for _, name in ipairs(kind.required or {}) do
+        if not seen[name] then
+            complain(report, element, "<" .. element.name .. "> requires prop '" .. name .. "'")
+        end
+    end
+    check_children(element, kind, ctx)
+end
+
+function check_module(module, catalog, file)
+    local report = new_report(file)
+    check_catalog(catalog, report)
+    local contract = check_contract(module.contract, report)
+    report.content = contract.content
+    report.item = contract.item
+    report.actions = contract.actions
+    local bridges = {}
+    for _, bridge in ipairs(report.bridges) do
+        if bridges[bridge.name] then
+            complain(report, bridge, "bridge '" .. bridge.name .. "' is used twice")
+        end
+        bridges[bridge.name] = bridge
+    end
+    check_element(module.root, {report = report, catalog = catalog, contract = contract, in_item = false})
+    for _, name in ipairs(sorted_keys(report.delegates)) do
+        if bridges[name] then
+            complain(report, report.delegates[name], "delegate." .. name .. " is also a contract bridge method")
+        end
+    end
+    return report
+end
+
+function check_source(text, file, catalog)
+    return check_module(reader.parse_module(text, file), catalog, file)
+end
+
+function load_catalog(file)
+    return reader.plain(reader.read_literal_file(file))
+end

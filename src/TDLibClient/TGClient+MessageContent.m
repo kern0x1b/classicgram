@@ -17,20 +17,8 @@
 #import "TGClient+TypedAnswer.h"
 #import "TGClient+TDSenders.h"
 
-static NSDictionary *TGMCDict(id value) {
-	return [value isKindOfClass:[NSDictionary class]] ? value : nil;
-}
-
 static NSArray *TGMCArray(id value) {
 	return [value isKindOfClass:[NSArray class]] ? value : nil;
-}
-
-static NSString *TGMCString(id value) {
-	return [value isKindOfClass:[NSString class]] ? value : @"";
-}
-
-static NSNumber *TGMCNumber(id value) {
-	return [value isKindOfClass:[NSNumber class]] ? value : @0;
 }
 
 static TDInputFile *TGMCLocalFile(NSString *path) {
@@ -48,11 +36,6 @@ TDTextEntity *TGCustomEmojiEntity(NSInteger offset, NSInteger length, long long 
 
 TDTextEntity *TGMentionNameEntity(NSInteger offset, NSInteger length, int64_t userId) {
 	return TGTypedEntityMake(offset, length, @{@"@type" : @"textEntityTypeMentionName", @"user_id" : @(userId)});
-}
-
-static NSNumber *TGMCFileId(id file) {
-	NSDictionary *dict = TGMCDict(file);
-	return dict ? TGMCNumber(dict[@"id"]) : @0;
 }
 
 @implementation TGClient (MessageContent)
@@ -145,7 +128,7 @@ static BOOL TGMCChatIsForum(TGClient *client, int64_t chatId) {
 			completion(@[]);
 		return;
 	}
-	[self tdGetTextEntitiesStrictWithText:text completion:^(TDTextEntities *result, TDError *error) {
+	[self tdGetTextEntitiesWithText:text completion:^(TDTextEntities *result, TDError *error) {
 		if (!completion)
 			return;
 		completion(error ? @[] : result.entities);
@@ -248,7 +231,7 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 - (void)actualAuthorOfMessage:(int64_t)messageId
 					   inChat:(int64_t)chatId
 				   completion:(void (^)(NSString *name, int64_t userId))completion {
-	[self tdGetMessageAuthorStrictWithChatId:chatId messageId:messageId completion:^(TDUser *user, TDError *error) {
+	[self tdGetMessageAuthorWithChatId:chatId messageId:messageId completion:^(TDUser *user, TDError *error) {
 		if (!completion)
 			return;
 		if (error || !user) {
@@ -281,10 +264,6 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 				return;
 			completion(!TGResultIsError(result) && TGMCHasMediaInfo(result));
 		}];
-}
-
-- (void)openContentOfMessage:(int64_t)messageId inChat:(int64_t)chatId {
-	[self tdOpenMessageContentStrictWithChatId:chatId messageId:messageId completion:nil];
 }
 
 - (NSString *)placeholderTextForContentKind:(NSString *)kind {
@@ -775,7 +754,7 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 - (void)stopPoll:(int64_t)messageId
 		  inChat:(int64_t)chatId
 	  completion:(void (^)(BOOL ok))completion {
-	[self tdStopPollStrictWithChatId:chatId
+	[self tdStopPollWithChatId:chatId
 						   messageId:messageId
 						 replyMarkup:nil
 						  completion:^(TDOk *result, TDError *error) {
@@ -791,7 +770,7 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 					  limit:(NSInteger)limit
 				 completion:(void (^)(BOOL, NSArray *, NSInteger))completion {
 	__weak TGClient *weakSelf = self;
-	[self tdGetPollVotersStrictWithChatId:chatId
+	[self tdGetPollVotersWithChatId:chatId
 								messageId:messageId
 								 optionId:(int32_t)optionIndex
 								   offset:(int32_t)(offset > 0 ? offset : 0)
@@ -821,18 +800,6 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 
 #pragma mark - links
 
-- (void)linkForMessage:(int64_t)messageId
-				inChat:(int64_t)chatId
-		mediaTimestamp:(NSInteger)mediaTimestamp
-			  forAlbum:(BOOL)forAlbum
-			completion:(void (^)(NSString *))completion {
-	[self tdGetMessageLinkStrictWithChatId:chatId messageId:messageId mediaTimestamp:(int32_t)(mediaTimestamp > 0 ? mediaTimestamp : 0) checklistTaskId:0 pollOptionId:@"" forAlbum:forAlbum inMessageThread:NO completion:^(TDMessageLink *result, TDError *error) {
-		if (!completion)
-			return;
-		completion((error || !result.link.length) ? nil : result.link);
-	}];
-}
-
 - (void)resolveMessageLink:(NSString *)url
 				completion:(void (^)(NSDictionary *))completion {
 	if (!url.length) {
@@ -840,7 +807,7 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 			completion(nil);
 		return;
 	}
-	[self tdGetMessageLinkInfoStrictWithUrl:url
+	[self tdGetMessageLinkInfoWithUrl:url
 								 completion:^(TDMessageLinkInfo *result, TDError *error) {
 		if (!completion)
 			return;
@@ -861,7 +828,7 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 			completion(nil, nil);
 		return;
 	}
-	[self tdGetBankCardInfoStrictWithBankCardNumber:cardNumber completion:^(TDBankCardInfo *info, TDError *error) {
+	[self tdGetBankCardInfoWithBankCardNumber:cardNumber completion:^(TDBankCardInfo *info, TDError *error) {
 		if (!completion)
 			return;
 		if (error) {
@@ -881,7 +848,7 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 				  inChat:(int64_t)chatId
 			  toLanguage:(NSString *)languageCode
 			  completion:(void (^)(NSString *))completion {
-	[self tdTranslateMessageTextStrictWithChatId:chatId messageId:messageId toLanguageCode:languageCode.length ? languageCode : @"en" tone:@"" completion:^(TDFormattedText *result, TDError *error) {
+	[self tdTranslateMessageTextWithChatId:chatId messageId:messageId toLanguageCode:languageCode.length ? languageCode : @"en" tone:@"" completion:^(TDFormattedText *result, TDError *error) {
 		if (!completion)
 			return;
 		completion((error || !result.text.length) ? nil : result.text);
@@ -897,7 +864,7 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 						 inChat:(int64_t)chatId
 					 completion:(void (^)(long long))completion {
 	TDLocation *location = [[TDLocation alloc] initWithLatitude:latitude longitude:longitude horizontalAccuracy:0];
-	[self tdGetMapThumbnailFileStrictWithLocation:location
+	[self tdGetMapThumbnailFileWithLocation:location
 											 zoom:(int32_t)zoom
 											width:(int32_t)width
 										   height:(int32_t)height
@@ -910,15 +877,10 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 	}];
 }
 
-NSString *const TGAnimatedEmojiClickedNotification = @"TGAnimatedEmojiClickedNotification";
-NSString *const TGAnimatedEmojiClickedChatIdKey = @"chatId";
-NSString *const TGAnimatedEmojiClickedStickerFileIdKey = @"stickerFileId";
-NSString *const TGAnimatedEmojiClickedIsAnimatedKey = @"isAnimated";
-
 - (void)clickAnimatedEmojiInMessage:(int64_t)messageId
 							 inChat:(int64_t)chatId
 						 completion:(void (^)(long long, BOOL))completion {
-	[self tdClickAnimatedEmojiMessageStrictWithChatId:chatId messageId:messageId completion:^(TDSticker *sticker, TDError *error) {
+	[self tdClickAnimatedEmojiMessageWithChatId:chatId messageId:messageId completion:^(TDSticker *sticker, TDError *error) {
 		if (!completion)
 			return;
 		if (error) {
@@ -934,7 +896,7 @@ NSString *const TGAnimatedEmojiClickedIsAnimatedKey = @"isAnimated";
 				 inChat:(int64_t)chatId
 			 completion:(void (^)(NSDictionary *))completion {
 	__weak TGClient *weakSelf = self;
-	[self tdGetMessageStrictWithChatId:chatId messageId:messageId completion:^(TDMessage *message, TDError *error) {
+	[self tdGetMessageWithChatId:chatId messageId:messageId completion:^(TDMessage *message, TDError *error) {
 		TGClient *strongSelf = weakSelf;
 		if (!strongSelf || error || ![message.content isKindOfClass:[TDMessageStory class]]) {
 			if (completion)
@@ -942,7 +904,7 @@ NSString *const TGAnimatedEmojiClickedIsAnimatedKey = @"isAnimated";
 			return;
 		}
 		TDMessageStory *content = (TDMessageStory *)message.content;
-		[strongSelf tdGetStoryStrictWithStoryPosterChatId:content.storyPosterChatId storyId:content.storyId onlyLocal:NO completion:^(TDStory *story, TDError *storyError) {
+		[strongSelf tdGetStoryWithStoryPosterChatId:content.storyPosterChatId storyId:content.storyId onlyLocal:NO completion:^(TDStory *story, TDError *storyError) {
 			if (!completion)
 				return;
 			if (storyError) {

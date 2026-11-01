@@ -16,6 +16,7 @@
 #import "UIImage+WebP.h"
 #import "TGStickerThumbnailCache.h"
 #import "TGStickerCoverSource.h"
+#import "TGImageRender.h"
 
 @implementation TGStickersViewController (Loading)
 
@@ -225,13 +226,6 @@
 		strongSelf.emojiSetCount = (NSInteger)sets.count;
 		[strongSelf refreshScreen];
 	}];
-
-	if (![[NSUserDefaults standardUserDefaults] objectForKey:TGStickerSuggestModeKey]) {
-		[[NSUserDefaults standardUserDefaults] setInteger:TGStickerSuggestModeAll
-													forKey:TGStickerSuggestModeKey];
-		[[NSUserDefaults standardUserDefaults] synchronize];
-		[self refreshScreen];
-	}
 }
 
 - (void)reloadMasks {
@@ -478,10 +472,9 @@
 	if (target.width < 1 || target.height < 1)
 		return nil;
 
-	UIGraphicsBeginImageContextWithOptions(target, NO, scale);
-	[image drawInRect:CGRectMake(0, 0, target.width, target.height)];
-	UIImage *result = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *result = TGRenderImage(target, NO, scale, ^{
+		[image drawInRect:CGRectMake(0, 0, target.width, target.height)];
+	});
 	return result;
 }
 
@@ -602,12 +595,11 @@
 
 	UIImage *result = nil;
 	@autoreleasepool {
-		UIGraphicsBeginImageContextWithOptions(target, NO, [UIScreen mainScreen].scale);
-		UIColor *fill = TGColourFromHex(0xd8dde2);
-		[fill setFill];
-		[bezier fill];
-		result = UIGraphicsGetImageFromCurrentImageContext();
-		UIGraphicsEndImageContext();
+		result = TGRenderImage(target, NO, [UIScreen mainScreen].scale, ^{
+			UIColor *fill = TGColourFromHex(0xd8dde2);
+			[fill setFill];
+			[bezier fill];
+		});
 	}
 	return result;
 }

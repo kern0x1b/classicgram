@@ -8,6 +8,8 @@
 @class TDChatInviteLinkMember;
 @class TDChatJoinRequest;
 @class TDError;
+@class TDUser;
+@class TDUserFullInfo;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -60,15 +62,6 @@ NS_ASSUME_NONNULL_BEGIN
 #pragma mark - supergroup switches
 
 - (void)setChat:(int64_t)chatId allHistoryAvailable:(BOOL)available
-	 completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
-- (void)setChat:(int64_t)chatId joinByRequest:(BOOL)joinByRequest
-	 completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
-- (void)setChat:(int64_t)chatId joinToSendMessages:(BOOL)joinToSend
-	 completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
-- (void)setChat:(int64_t)chatId signMessages:(BOOL)sign showSender:(BOOL)showSender
 	 completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 - (void)setChat:(int64_t)chatId protectedContent:(BOOL)protectedContent
@@ -217,8 +210,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (int64_t)savedMessagesChatId;
 - (NSNumber *)photoFileIdForUserId:(int64_t)userId;
 - (NSString *)photoKeyForUserId:(int64_t)userId;
-- (void)cacheProfilePhoto:(NSDictionary *)user;
-- (void)userProfile:(int64_t)userId completion:(void (^ _Nullable)(NSDictionary *info, TDError *_Nullable error))completion;
+- (void)cacheProfilePhoto:(TDUser *)user;
 - (void)chatProfile:(int64_t)chatId completion:(void (^ _Nullable)(NSDictionary *info, TDError *_Nullable error))completion;
 
 #pragma mark - send gate

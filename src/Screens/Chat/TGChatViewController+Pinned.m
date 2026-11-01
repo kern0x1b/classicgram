@@ -1,4 +1,5 @@
 #import "TGClient+ChatManagement.h"
+#import "TGClient+Private.h"
 #import "TGMessageModel.h"
 #import "TDError.h"
 #import "TGChatViewController.h"
@@ -62,19 +63,19 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 		if (!strongSelf || error)
 			return;
 		if (found.count || strongSelf.threadId != 0 || strongSelf.savedTopicId != 0) {
-			[strongSelf adoptPinnedMessages:[found valueForKey:@"flat"]];
+			[strongSelf adoptPinnedMessages:found];
 			return;
 		}
 		[[TGClient shared] pinnedMessageForChat:strongSelf.chatId completion:^(NSDictionary *m, TDError *innerError) {
 			TGChatViewController *innerSelf = weakSelf;
 			if (!innerSelf || innerError)
 				return;
-			[innerSelf adoptPinnedMessages:[m isKindOfClass:NSDictionary.class] ? @[ m ] : @[]];
+			[innerSelf adoptPinnedMessages:[m isKindOfClass:NSDictionary.class] ? @[ [TGMessagePresentation presentationOfFlat:m context:TGCurrentFlattenContext()] ] : @[]];
 		}];
 	}];
 }
 
-- (void)adoptPinnedMessages:(NSArray *)messages {
+- (void)adoptPinnedMessages:(NSArray<TGMessagePresentation *> *)messages {
 	int64_t previous = self.pinnedMessageId;
 	self.pinnedMessages = messages ?: @[];
 	if (!self.pinnedMessages.count) {
@@ -88,7 +89,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 
 	NSInteger keep = NSNotFound;
 	for (NSInteger i = 0; i < (NSInteger)self.pinnedMessages.count; i++) {
-		if ([self.pinnedMessages[i][@"id"] longLongValue] == previous) {
+		if (self.pinnedMessages[i].message.identifier == previous) {
 			keep = i;
 			break;
 		}
@@ -108,9 +109,9 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 		index = 0;
 	self.pinnedIndex = index;
 
-	NSDictionary *m = self.pinnedMessages[index];
+	TGMessagePresentation *m = self.pinnedMessages[index];
 	self.pinnedMessage = m;
-	self.pinnedMessageId = TGMessageModel(m).identifier;
+	self.pinnedMessageId = m.message.identifier;
 
 	NSString *text = [self pinnedBannerBodyFor:m];
 	NSString *caption = [self pinnedBannerCaption];
@@ -128,14 +129,12 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 		[self resolvePinnedMessageAtIndex:index];
 }
 
-- (NSString *)pinnedBannerBodyFor:(NSDictionary *)m {
-	if (![m isKindOfClass:NSDictionary.class])
+- (NSString *)pinnedBannerBodyFor:(TGMessagePresentation *)m {
+	if (!m.flat)
 		return TGPinnedBannerLoadingText();
 
-	NSString *kind = [m[@"kind"] isKindOfClass:NSString.class] ? m[@"kind"] : @"";
-	NSString *text = TGFirstLineOfText([m[@"text"] isKindOfClass:NSString.class]
-			? m[@"text"]
-			: nil);
+	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : @"";
+	NSString *text = TGFirstLineOfText(m.text);
 
 	if ([kind isEqualToString:@"messageSticker"] ||
 		[kind isEqualToString:@"messageAnimatedEmoji"])
@@ -144,7 +143,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	if (text.length)
 		return text;
 
-	NSString *label = [self quoteKindLabelFor:m];
+	NSString *label = [self quoteKindLabelFor:m.flat];
 	if (label.length)
 		return label;
 	if (kind.length)
@@ -152,12 +151,12 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	return TGPinnedBannerLoadingText();
 }
 
-- (BOOL)pinnedMessageIsResolved:(NSDictionary *)m {
-	if (![m isKindOfClass:NSDictionary.class])
+- (BOOL)pinnedMessageIsResolved:(TGMessagePresentation *)m {
+	if (!m.flat)
 		return NO;
-	if ([m[@"text"] isKindOfClass:NSString.class] && [m[@"text"] length])
+	if (m.text.length)
 		return YES;
-	return [m[@"kind"] isKindOfClass:NSString.class] && [m[@"kind"] length];
+	return [m.kind isKindOfClass:NSString.class] && [m.kind length];
 }
 
 - (void)resolvePinnedMessageAtIndex:(NSInteger)index {
@@ -168,17 +167,16 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] messageWithId:messageId inChat:self.chatId
 						  completion:^(TGMessagePresentation *presented) {
-							  NSDictionary *fetched = presented.flat;
 							  TGChatViewController *strongSelf = weakSelf;
-							  if (!strongSelf || ![strongSelf pinnedMessageIsResolved:fetched])
+							  if (!strongSelf || ![strongSelf pinnedMessageIsResolved:presented])
 								  return;
 							  if (index < 0 || index >= (NSInteger)strongSelf.pinnedMessages.count)
 								  return;
-							  if ([strongSelf.pinnedMessages[index][@"id"] longLongValue] != messageId)
+							  if (strongSelf.pinnedMessages[index].message.identifier != messageId)
 								  return;
 
 							  NSMutableArray *merged = [strongSelf.pinnedMessages mutableCopy];
-							  [merged replaceObjectAtIndex:index withObject:fetched];
+							  [merged replaceObjectAtIndex:index withObject:presented];
 							  strongSelf.pinnedMessages = merged;
 							  if (strongSelf.pinnedIndex == index)
 								  [strongSelf showPinnedMessageAtIndex:index];
@@ -325,7 +323,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	if (self.pinnedMessageId == 0)
 		return;
 
-	NSDictionary *target = self.pinnedMessage;
+	TGMessagePresentation *target = self.pinnedMessage;
 	int64_t targetId = self.pinnedMessageId;
 	[self advancePinnedBanner];
 	[self jumpToPinnedMessage:target withId:targetId];
@@ -361,7 +359,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 		dispatch_get_main_queue(), ^{ [weakSelf loadPinnedMessage]; });
 }
 
-- (void)jumpToPinnedMessage:(NSDictionary *)message withId:(int64_t)messageId {
+- (void)jumpToPinnedMessage:(TGMessagePresentation *)message withId:(int64_t)messageId {
 	(void)message;
 	__weak typeof(self) weakSelf = self;
 	[self jumpToMessageId:messageId inCurrentChatNotFound:^{
@@ -390,7 +388,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 							   }
 							   if ([strongSelf scrollToMessageId:messageId])
 								   return;
-							   if ([strongSelf insertMessagePlaceholder:fetched]) {
+							   if ([strongSelf insertMessagePlaceholder:[TGMessagePresentation presentationOfFlat:fetched context:TGCurrentFlattenContext()]]) {
 								   [strongSelf.table reloadData];
 								   if ([strongSelf scrollToMessageId:messageId])
 									   return;
@@ -458,8 +456,8 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 
 	BOOL affected = self.pinnedMessageId == messageId;
 	NSMutableArray *filtered = [NSMutableArray arrayWithCapacity:self.pinnedMessages.count];
-	for (NSDictionary *m in self.pinnedMessages) {
-		if (TGMessageModel(m).identifier == messageId)
+	for (TGMessagePresentation *m in self.pinnedMessages) {
+		if (m.message.identifier == messageId)
 			affected = YES;
 		else
 			[filtered addObject:m];
@@ -469,17 +467,17 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	[self adoptPinnedMessages:filtered];
 }
 
-- (void)refreshEditedPinnedMessage:(NSDictionary *)message {
-	if (![message isKindOfClass:NSDictionary.class] || !self.pinnedMessages.count)
+- (void)refreshEditedPinnedMessage:(TGMessagePresentation *)message {
+	if (!message.flat || !self.pinnedMessages.count)
 		return;
 
-	int64_t messageId = TGMessageModel(message).identifier;
+	int64_t messageId = message.message.identifier;
 	if (messageId == 0)
 		return;
 
 	NSInteger index = NSNotFound;
 	for (NSInteger i = 0; i < (NSInteger)self.pinnedMessages.count; i++) {
-		if (TGMessageModel(self.pinnedMessages[i]).identifier == messageId) {
+		if (self.pinnedMessages[i].message.identifier == messageId) {
 			index = i;
 			break;
 		}
@@ -497,8 +495,8 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 - (BOOL)isMessagePinnedLocally:(int64_t)messageId {
 	if (messageId == 0)
 		return NO;
-	for (NSDictionary *m in self.pinnedMessages)
-		if (TGMessageModel(m).identifier == messageId)
+	for (TGMessagePresentation *m in self.pinnedMessages)
+		if (m.message.identifier == messageId)
 			return YES;
 	return self.pinnedMessageId == messageId;
 }
@@ -508,18 +506,15 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 		[self leavePinnedList];
 }
 
-- (BOOL)insertMessagePlaceholder:(NSDictionary *)message {
-	if (![message isKindOfClass:NSDictionary.class] ||
-		![message[@"id"] isKindOfClass:NSNumber.class])
-		return NO;
-	int64_t messageId = TGMessageModel(message).identifier;
+- (BOOL)insertMessagePlaceholder:(TGMessagePresentation *)message {
+	int64_t messageId = message.message.identifier;
 	if (messageId == 0 || [self rowForMessageId:messageId] != NSNotFound)
 		return NO;
 
-	NSMutableArray *merged = [self.messages mutableCopy] ?: [NSMutableArray array];
+	NSMutableArray<TGMessagePresentation *> *merged = [self.messages mutableCopy] ?: [NSMutableArray array];
 	NSInteger index = 0;
 	while (index < (NSInteger)merged.count &&
-		[merged[index][@"id"] longLongValue] < messageId)
+		merged[index].message.identifier < messageId)
 		index++;
 	[merged insertObject:message atIndex:index];
 	self.messages = merged;
@@ -576,9 +571,9 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	NSMutableDictionary *byId = [NSMutableDictionary dictionary];
 	NSMutableArray *unkeyed = [NSMutableArray array];
 	for (NSArray *source in @[ self.messages ?: @[], TGMessagesWithChatUpgradeMarkersRemoved(incoming) ?: @[] ]) {
-		for (NSDictionary *m in source) {
-			if ([m[@"id"] isKindOfClass:NSNumber.class] && [m[@"id"] longLongValue] != 0)
-				byId[m[@"id"]] = m;
+		for (TGMessagePresentation *m in source) {
+			if (m.message.identifier != 0)
+				byId[@(m.message.identifier)] = m;
 			else
 				[unkeyed addObject:m];
 		}
@@ -619,7 +614,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 }
 
 - (void)presentPinnedBannerMenuCanUnpinAll:(BOOL)canUnpinAll {
-	UIActionSheet *sheetAlloc = [UIActionSheet alloc];
+	TGActionSheet *sheetAlloc = [TGActionSheet alloc];
 	UIActionSheet *sheet = canUnpinAll
 		? [sheetAlloc initWithTitle:TGStr_Channel_AdminLogFilter_EventsPinned()
 							delegate:self

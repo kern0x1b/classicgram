@@ -1,4 +1,5 @@
 #import "tg_page_blocks_typed_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Wire/Message/TGPageBlocks.h"
 #import "TDLib.h"
 #import <Foundation/Foundation.h>
@@ -6,20 +7,17 @@
 TGTestOutcome TGPageBlocksTypedTestRichTextEntitiesFollowNesting(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDRichText *node = [TDRichText objectWithJSON:@{
-		@"@type" : @"richTexts",
+	TDRichText *node = [TDRichText objectWithJSON:TDFixtureJSON(@"richTexts", @{
 		@"texts" : @[
-			@{@"@type" : @"richTextPlain", @"text" : @"see "},
-			@{
-				@"@type" : @"richTextBold",
-				@"text" : @{
-					@"@type" : @"richTextUrl",
+			TDFixtureJSON(@"richTextPlain", @{ @"text" : @"see "}),
+			TDFixtureJSON(@"richTextBold", @{
+				@"text" : TDFixtureJSON(@"richTextUrl", @{
 					@"url" : @"https://example.com",
-					@"text" : @{@"@type" : @"richTextPlain", @"text" : @"link"},
-				},
-			},
+					@"text" : TDFixtureJSON(@"richTextPlain", @{ @"text" : @"link"}),
+				}),
+			}),
 		],
-	}];
+	})];
 	NSArray<TDTextEntity *> *entities = nil;
 	NSString *text = TGPageRichText(node, &entities);
 
@@ -48,12 +46,11 @@ TGTestOutcome TGPageBlocksTypedTestRichTextEntitiesFollowNesting(void) {
 TGTestOutcome TGPageBlocksTypedTestAnchorAndEmptyRichTextEntities(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDRichText *anchor = [TDRichText objectWithJSON:@{
-		@"@type" : @"richTextAnchorLink",
+	TDRichText *anchor = [TDRichText objectWithJSON:TDFixtureJSON(@"richTextAnchorLink", @{
 		@"anchor_name" : @"sec1",
 		@"url" : @"",
-		@"text" : @{@"@type" : @"richTextPlain", @"text" : @"jump"},
-	}];
+		@"text" : TDFixtureJSON(@"richTextPlain", @{ @"text" : @"jump"}),
+	})];
 	NSArray<TDTextEntity *> *anchorEntities = nil;
 	NSString *anchorText = TGPageRichText(anchor, &anchorEntities);
 
@@ -66,15 +63,14 @@ TGTestOutcome TGPageBlocksTypedTestAnchorAndEmptyRichTextEntities(void) {
 			[TGPageAnchorLinkScheme stringByAppendingString:@"sec1"]],
 		"an anchor link must address the anchor through the instant view scheme, not its empty url");
 
-	TDRichText *empty = [TDRichText objectWithJSON:@{@"@type" : @"richTextPlain", @"text" : @""}];
+	TDRichText *empty = [TDRichText objectWithJSON:TDFixtureJSON(@"richTextPlain", @{ @"text" : @""})];
 	NSArray<TDTextEntity *> *emptyEntities = nil;
 	TGTestExpectTrue(&outcome, [TGPageRichText(empty, &emptyEntities) length] == 0 && emptyEntities.count == 0,
 			"an empty plain node must produce no text and no entities");
 
-	TDRichText *subscript = [TDRichText objectWithJSON:@{
-		@"@type" : @"richTextSubscript",
-		@"text" : @{@"@type" : @"richTextPlain", @"text" : @"2"},
-	}];
+	TDRichText *subscript = [TDRichText objectWithJSON:TDFixtureJSON(@"richTextSubscript", @{
+		@"text" : TDFixtureJSON(@"richTextPlain", @{ @"text" : @"2"}),
+	})];
 	NSArray<TDTextEntity *> *subscriptEntities = nil;
 	TGTestExpectTrue(&outcome, [TGPageRichText(subscript, &subscriptEntities) isEqualToString:@"2"],
 			"a subscript must keep its text");
@@ -87,11 +83,10 @@ TGTestOutcome TGPageBlocksTypedTestAnchorAndEmptyRichTextEntities(void) {
 TGTestOutcome TGPageBlocksTypedTestMentionNameCarriesUserId(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDRichText *node = [TDRichText objectWithJSON:@{
-		@"@type" : @"richTextMentionName",
+	TDRichText *node = [TDRichText objectWithJSON:TDFixtureJSON(@"richTextMentionName", @{
 		@"user_id" : @42,
-		@"text" : @{@"@type" : @"richTextPlain", @"text" : @"Ann"},
-	}];
+		@"text" : TDFixtureJSON(@"richTextPlain", @{ @"text" : @"Ann"}),
+	})];
 	NSArray<TDTextEntity *> *entities = nil;
 	TGPageRichText(node, &entities);
 
@@ -108,24 +103,22 @@ TGTestOutcome TGPageBlocksTypedTestMentionNameCarriesUserId(void) {
 TGTestOutcome TGPageBlocksTypedTestPlainTextJoinsNestedBlocks(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDPageBlock *quote = [TDPageBlock objectWithJSON:@{
-		@"@type" : @"pageBlockBlockQuote",
+	TDPageBlock *quote = [TDPageBlock objectWithJSON:TDFixtureJSON(@"pageBlockBlockQuote", @{
 		@"blocks" : @[
-			@{@"@type" : @"pageBlockParagraph", @"text" : @{@"@type" : @"richTextPlain", @"text" : @"one"}},
-			@{@"@type" : @"pageBlockParagraph", @"text" : @{@"@type" : @"richTextPlain", @"text" : @"two"}},
+			TDFixtureJSON(@"pageBlockParagraph", @{ @"text" : TDFixtureJSON(@"richTextPlain", @{ @"text" : @"one"})}),
+			TDFixtureJSON(@"pageBlockParagraph", @{ @"text" : TDFixtureJSON(@"richTextPlain", @{ @"text" : @"two"})}),
 		],
-		@"credit" : @{@"@type" : @"richTextPlain", @"text" : @""},
-	}];
+		@"credit" : TDFixtureJSON(@"richTextPlain", @{ @"text" : @""}),
+	})];
 
 	TGTestExpectTrue(&outcome, TGPageBlockText(quote) == nil,
 			"a block quote has no text of its own, only nested blocks");
 	TGTestExpectTrue(&outcome, [TGPageBlockPlainText(quote) isEqualToString:@"one two"],
 			"a block quote's plain text must join its nested paragraphs with single spaces");
 
-	TDPageBlock *title = [TDPageBlock objectWithJSON:@{
-		@"@type" : @"pageBlockTitle",
-		@"title" : @{@"@type" : @"richTextPlain", @"text" : @"Headline"},
-	}];
+	TDPageBlock *title = [TDPageBlock objectWithJSON:TDFixtureJSON(@"pageBlockTitle", @{
+		@"title" : TDFixtureJSON(@"richTextPlain", @{ @"text" : @"Headline"}),
+	})];
 	TGTestExpectTrue(&outcome, [TGPageBlockPlainText(title) isEqualToString:@"Headline"],
 			"a title block's plain text must be its own rich text");
 
@@ -135,23 +128,20 @@ TGTestOutcome TGPageBlocksTypedTestPlainTextJoinsNestedBlocks(void) {
 TGTestOutcome TGPageBlocksTypedTestPhotoSizeFileIdAndCoverURL(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDPageBlock *photo = [TDPageBlock objectWithJSON:@{
-		@"@type" : @"pageBlockPhoto",
-		@"photo" : @{
-			@"@type" : @"photo",
+	TDPageBlock *photo = [TDPageBlock objectWithJSON:TDFixtureJSON(@"pageBlockPhoto", @{
+		@"photo" : TDFixtureJSON(@"photo", @{
 			@"sizes" : @[
-				@{@"@type" : @"photoSize", @"photo" : @{@"@type" : @"file", @"id" : @112}, @"width" : @400, @"height" : @300},
-				@{@"@type" : @"photoSize", @"photo" : @{@"@type" : @"file", @"id" : @555}, @"width" : @800, @"height" : @600},
+				TDFixtureJSON(@"photoSize", @{ @"photo" : TDFixtureJSON(@"file", @{ @"id" : @112}), @"width" : @400, @"height" : @300}),
+				TDFixtureJSON(@"photoSize", @{ @"photo" : TDFixtureJSON(@"file", @{ @"id" : @555}), @"width" : @800, @"height" : @600}),
 			],
-		},
-		@"caption" : @{
-			@"@type" : @"pageBlockCaption",
-			@"text" : @{@"@type" : @"richTextPlain", @"text" : @"Lead"},
-			@"credit" : @{@"@type" : @"richTextPlain", @"text" : @""},
-		},
+		}),
+		@"caption" : TDFixtureJSON(@"pageBlockCaption", @{
+			@"text" : TDFixtureJSON(@"richTextPlain", @{ @"text" : @"Lead"}),
+			@"credit" : TDFixtureJSON(@"richTextPlain", @{ @"text" : @""}),
+		}),
 		@"url" : @"https://example.com/photo",
 		@"has_spoiler" : @NO,
-	}];
+	})];
 	NSInteger width = 0, height = 0;
 	TGPageMediaSize(photo, &width, &height);
 
@@ -166,20 +156,17 @@ TGTestOutcome TGPageBlocksTypedTestPhotoSizeFileIdAndCoverURL(void) {
 	TGTestExpectTrue(&outcome, [TGPageRichText(TGPageMediaCaptionText(photo), nil) isEqualToString:@"Lead"],
 			"a photo block must expose its caption text");
 
-	TDPageBlock *cover = [TDPageBlock objectWithJSON:@{
-		@"@type" : @"pageBlockCover",
-		@"cover" : @{
-			@"@type" : @"pageBlockPhoto",
-			@"photo" : @{@"@type" : @"photo", @"sizes" : @[]},
-			@"caption" : @{
-				@"@type" : @"pageBlockCaption",
-				@"text" : @{@"@type" : @"richTextPlain", @"text" : @""},
-				@"credit" : @{@"@type" : @"richTextPlain", @"text" : @""},
-			},
+	TDPageBlock *cover = [TDPageBlock objectWithJSON:TDFixtureJSON(@"pageBlockCover", @{
+		@"cover" : TDFixtureJSON(@"pageBlockPhoto", @{
+			@"photo" : TDFixtureJSON(@"photo", @{ @"sizes" : @[]}),
+			@"caption" : TDFixtureJSON(@"pageBlockCaption", @{
+				@"text" : TDFixtureJSON(@"richTextPlain", @{ @"text" : @""}),
+				@"credit" : TDFixtureJSON(@"richTextPlain", @{ @"text" : @""}),
+			}),
 			@"url" : @"https://example.com/cover",
 			@"has_spoiler" : @NO,
-		},
-	}];
+		}),
+	})];
 
 	TGTestExpectTrue(&outcome, TGPageBlockMedia(cover) != nil && TGPageBlockMedia(cover).kind == TDPageBlockKindPageBlockPhoto,
 			"a cover's media must be its inner block");
@@ -193,23 +180,23 @@ TGTestOutcome TGPageBlocksTypedTestLinkAndFormattingKindsMapToEntityTypes(void) 
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSArray<NSDictionary *> *nodes = @[
-		@{@"@type" : @"richTextEmailAddress", @"email_address" : @"a@b.com",
-		  @"text" : @{@"@type" : @"richTextPlain", @"text" : @"a@b.com"}},
-		@{@"@type" : @"richTextPhoneNumber", @"phone_number" : @"+123456789",
-		  @"text" : @{@"@type" : @"richTextPlain", @"text" : @"+123456789"}},
-		@{@"@type" : @"richTextMention", @"username" : @"durov",
-		  @"text" : @{@"@type" : @"richTextPlain", @"text" : @"@durov"}},
-		@{@"@type" : @"richTextHashtag", @"hashtag" : @"telegram",
-		  @"text" : @{@"@type" : @"richTextPlain", @"text" : @"#telegram"}},
-		@{@"@type" : @"richTextCashtag", @"cashtag" : @"BTC",
-		  @"text" : @{@"@type" : @"richTextPlain", @"text" : @"$BTC"}},
-		@{@"@type" : @"richTextBankCardNumber", @"bank_card_number" : @"4111111111111111",
-		  @"text" : @{@"@type" : @"richTextPlain", @"text" : @"4111 1111 1111 1111"}},
-		@{@"@type" : @"richTextFixed", @"text" : @{@"@type" : @"richTextPlain", @"text" : @"code"}},
-		@{@"@type" : @"richTextStrikethrough", @"text" : @{@"@type" : @"richTextPlain", @"text" : @"s"}},
-		@{@"@type" : @"richTextSpoiler", @"text" : @{@"@type" : @"richTextPlain", @"text" : @"hidden"}},
-		@{@"@type" : @"richTextUnderline", @"text" : @{@"@type" : @"richTextPlain", @"text" : @"u"}},
-		@{@"@type" : @"richTextItalic", @"text" : @{@"@type" : @"richTextPlain", @"text" : @"i"}},
+		TDFixtureJSON(@"richTextEmailAddress", @{ @"email_address" : @"a@b.com",
+		  @"text" : TDFixtureJSON(@"richTextPlain", @{ @"text" : @"a@b.com"})}),
+		TDFixtureJSON(@"richTextPhoneNumber", @{ @"phone_number" : @"+123456789",
+		  @"text" : TDFixtureJSON(@"richTextPlain", @{ @"text" : @"+123456789"})}),
+		TDFixtureJSON(@"richTextMention", @{ @"username" : @"durov",
+		  @"text" : TDFixtureJSON(@"richTextPlain", @{ @"text" : @"@durov"})}),
+		TDFixtureJSON(@"richTextHashtag", @{ @"hashtag" : @"telegram",
+		  @"text" : TDFixtureJSON(@"richTextPlain", @{ @"text" : @"#telegram"})}),
+		TDFixtureJSON(@"richTextCashtag", @{ @"cashtag" : @"BTC",
+		  @"text" : TDFixtureJSON(@"richTextPlain", @{ @"text" : @"$BTC"})}),
+		TDFixtureJSON(@"richTextBankCardNumber", @{ @"bank_card_number" : @"4111111111111111",
+		  @"text" : TDFixtureJSON(@"richTextPlain", @{ @"text" : @"4111 1111 1111 1111"})}),
+		TDFixtureJSON(@"richTextFixed", @{ @"text" : TDFixtureJSON(@"richTextPlain", @{ @"text" : @"code"})}),
+		TDFixtureJSON(@"richTextStrikethrough", @{ @"text" : TDFixtureJSON(@"richTextPlain", @{ @"text" : @"s"})}),
+		TDFixtureJSON(@"richTextSpoiler", @{ @"text" : TDFixtureJSON(@"richTextPlain", @{ @"text" : @"hidden"})}),
+		TDFixtureJSON(@"richTextUnderline", @{ @"text" : TDFixtureJSON(@"richTextPlain", @{ @"text" : @"u"})}),
+		TDFixtureJSON(@"richTextItalic", @{ @"text" : TDFixtureJSON(@"richTextPlain", @{ @"text" : @"i"})}),
 	];
 	NSArray<NSString *> *types = @[
 		@"textEntityTypeEmailAddress",

@@ -1,4 +1,5 @@
 #import "TGEmojiStatusPickerViewController.h"
+#import "TGNotificationCatalog.h"
 #import "TDLib.h"
 #import "TGEmojiStatusPickerScreen.h"
 #import "TGTableRow.h"
@@ -8,14 +9,16 @@
 #import "TGStrings.h"
 #import "TGClient+Account.h"
 #import "TGClient+UserStatus.h"
+#import "TGClient+TDSenders.h"
 #import "TGImageDecode.h"
 #import "TGPopupMenu.h"
 #import "TGActionSheet.h"
+#import "TGAlertView.h"
 
 static const CGFloat kThumbSide = 28.0f;
 
 static void TGEmojiStatusComplain(NSString *message) {
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:nil
 						 message:message
 						delegate:nil
@@ -66,19 +69,15 @@ static int64_t TGEmojiStatusThumbFileId(TGEmojiBadge *icon) {
 	[self reload];
 
 	__weak typeof(self) weakSelf = self;
-	self.userProfileObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGUserProfileDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					TGEmojiStatusPickerViewController *strongSelf = weakSelf;
-					if (!strongSelf || strongSelf.chatId)
-						return;
-					int64_t myUserId = [[TGClient shared].me[@"id"] longLongValue];
-					if (!myUserId || [note.userInfo[@"userId"] longLongValue] != myUserId)
-						return;
-					[strongSelf reload];
-				}];
+	self.userProfileObserverToken = [TGUserProfileDidChange observeOnMainQueue:^(TGUserProfileDidChangePayload *payload) {
+		TGEmojiStatusPickerViewController *strongSelf = weakSelf;
+		if (!strongSelf || strongSelf.chatId)
+			return;
+		int64_t myUserId = [[TGClient shared].me[@"id"] longLongValue];
+		if (!myUserId || payload.userId != myUserId)
+			return;
+		[strongSelf reload];
+	}];
 }
 
 - (void)dealloc {
@@ -237,7 +236,7 @@ static int64_t TGEmojiStatusThumbFileId(TGEmojiBadge *icon) {
 
 - (void)clearRecentStatuses {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] clearRecentEmojiStatusesWithCompletion:^(TDError *error) {
+	[[TGClient shared] tdClearRecentEmojiStatusesWithCompletion:^(TDOk *result, TDError *error) {
 		TGEmojiStatusPickerViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

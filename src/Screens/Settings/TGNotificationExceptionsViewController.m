@@ -1,4 +1,5 @@
 #import "TGNotificationExceptionsViewController.h"
+#import "TGNotificationCatalog.h"
 #import "TGNotificationExceptionsScreen.h"
 #import "TGClient+Notifications.h"
 #import "TGChatNotificationDraft.h"
@@ -43,11 +44,10 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 	[super viewDidLoad];
 
 	__weak typeof(self) weakSelf = self;
-	self.notificationUpdateObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGNotificationUpdateNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
+	self.notificationUpdateObserverToken = [TGNotificationUpdate
+		observeObject:nil
+				queue:nil
+				block:^(TGNotificationUpdatePayload *payload) {
 					TGNotificationExceptionsViewController *strongSelf = weakSelf;
 					if (!strongSelf)
 						return;

@@ -1,9 +1,11 @@
 #import "TGLocalization.h"
 #import "TGGroupedCaption.h"
+#import "TGNotificationCatalog.h"
 #import "TGIcons.h"
 #import "TGIconsInternal.h"
 #import "TGHexColour.h"
 #import "TGTheme.h"
+#import "TGImageRender.h"
 
 static const NSInteger kTGActionRowButtonTag = 7710;
 
@@ -38,18 +40,16 @@ UIImage *TGArtworkMasked(NSString *name, UIColor *colour, CGSize target) {
 		return nil;
 
 	CGSize size = target.width > 0 && target.height > 0 ? target : src.size;
-	UIGraphicsBeginImageContextWithOptions(size, NO, 0);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	CGRect rect = CGRectMake(0, 0, size.width, size.height);
+	UIImage *image = TGRenderImage(size, NO, 0, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		CGRect rect = CGRectMake(0, 0, size.width, size.height);
 
-	CGContextTranslateCTM(ctx, 0, size.height);
-	CGContextScaleCTM(ctx, 1, -1);
-	CGContextClipToMask(ctx, rect, src.CGImage);
-	[colour set];
-	CGContextFillRect(ctx, rect);
-
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		CGContextTranslateCTM(ctx, 0, size.height);
+		CGContextScaleCTM(ctx, 1, -1);
+		CGContextClipToMask(ctx, rect, src.CGImage);
+		[colour set];
+		CGContextFillRect(ctx, rect);
+	});
 	return image;
 }
 
@@ -67,13 +67,9 @@ NSCache *TGAvatarCache(void) {
 
 + (void)load {
 	@autoreleasepool {
-		[[NSNotificationCenter defaultCenter]
-			addObserverForName:UIApplicationDidReceiveMemoryWarningNotification
-						object:nil
-						 queue:[NSOperationQueue mainQueue]
-					usingBlock:^(NSNotification *note) {
-						[TGIcons flush];
-					}];
+		[TGApplicationDidReceiveMemoryWarning observeOnMainQueue:^{
+			[TGIcons flush];
+		}];
 	}
 }
 
@@ -272,26 +268,36 @@ static const NSInteger kTGBackButtonBadgeLabelTag = 894612003;
 			[self headerButtonWithTitle:title bold:bold target:target action:action]];
 }
 
++ (UIBarButtonItem *)headerAddBarButtonItemWithTarget:(id)target action:(SEL)action {
+	UIButton *add = [UIButton buttonWithType:UIButtonTypeCustom];
+	[self styleHeaderButton:add];
+	[add addTarget:target action:action forControlEvents:UIControlEventTouchUpInside];
+	UIImage *addIcon = [UIImage imageNamed:@"AddIcon"];
+	[add setImage:addIcon forState:UIControlStateNormal];
+	add.frame = CGRectMake(0, 0, MAX(35.0f, addIcon.size.width + 12), 30);
+	return [[UIBarButtonItem alloc] initWithCustomView:add];
+}
+
 + (UIButton *)actionButtonWithTitle:(NSString *)title
 							   kind:(TGActionButtonKind)kind
 							 target:(id)target
 							 action:(SEL)action {
 	BOOL destructive = (kind == TGActionButtonKindDestructive);
+	BOOL positive = (kind == TGActionButtonKindPositive);
 	UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
 	button.titleLabel.font = [UIFont boldSystemFontOfSize:17];
-	button.titleLabel.shadowOffset = CGSizeMake(0, destructive ? -1 : 1);
+	button.titleLabel.shadowOffset = CGSizeMake(0, (destructive || positive) ? -1 : 1);
 	button.adjustsImageWhenHighlighted = NO;
 	button.adjustsImageWhenDisabled = NO;
 	button.exclusiveTouch = YES;
 	[button setTitle:title forState:UIControlStateNormal];
 
-	if (destructive) {
+	if (destructive || positive) {
 		[button setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
 		[button setTitleColor:[UIColor whiteColor] forState:UIControlStateHighlighted];
-		[button setTitleShadowColor:[UIColor colorWithRed:0xa1 / 255.0f
-													green:0x06 / 255.0f
-													 blue:0x03 / 255.0f
-													alpha:0.5f]
+		[button setTitleShadowColor:(destructive
+			? [UIColor colorWithRed:0xa1 / 255.0f green:0x06 / 255.0f blue:0x03 / 255.0f alpha:0.5f]
+			: [UIColor colorWithRed:0x12 / 255.0f green:0x46 / 255.0f blue:0x06 / 255.0f alpha:0.3f])
 						   forState:UIControlStateNormal];
 	} else {
 		[button setTitleColor:TGColourFromHex(0x4a6587) forState:UIControlStateNormal];
@@ -301,9 +307,10 @@ static const NSInteger kTGBackButtonBadgeLabelTag = 894612003;
 		[button setTitleShadowColor:[UIColor clearColor] forState:UIControlStateHighlighted];
 	}
 
-	NSString *plate = destructive ? @"MenuRedButton.png" : @"GroupedActionButton.png";
+	NSString *plate = destructive ? @"MenuRedButton.png"
+		: positive ? @"GroupedActionButtonGreen.png" : @"GroupedActionButton.png";
 	NSString *platePressed = destructive ? @"MenuRedButton_Highlighted.png"
-										 : @"GroupedActionButton_Highlighted.png";
+		: positive ? @"GroupedActionButtonGreen_Highlighted.png" : @"GroupedActionButton_Highlighted.png";
 	UIImage *raw = [UIImage imageNamed:plate];
 	UIImage *rawPressed = [UIImage imageNamed:platePressed];
 	if (raw)
@@ -379,22 +386,20 @@ static const NSInteger kTGBackButtonBadgeLabelTag = 894612003;
 		return cached;
 
 	CGFloat side = 28;
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(side, side), NO, 0);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
+	UIImage *image = TGRenderImage(CGSizeMake(side, side), NO, 0, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
 
-	CGContextSaveGState(ctx);
-	CGContextTranslateCTM(ctx, 0, 1);
-	CGContextSetRGBFillColor(ctx, 1, 1, 1, 0.55f);
-	CGContextSetRGBStrokeColor(ctx, 1, 1, 1, 0.55f);
-	draw(ctx, side);
-	CGContextRestoreGState(ctx);
+		CGContextSaveGState(ctx);
+		CGContextTranslateCTM(ctx, 0, 1);
+		CGContextSetRGBFillColor(ctx, 1, 1, 1, 0.55f);
+		CGContextSetRGBStrokeColor(ctx, 1, 1, 1, 0.55f);
+		draw(ctx, side);
+		CGContextRestoreGState(ctx);
 
-	CGContextSetRGBFillColor(ctx, 0, 0, 0, 1);
-	CGContextSetRGBStrokeColor(ctx, 0, 0, 0, 1);
-	draw(ctx, side);
-
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		CGContextSetRGBFillColor(ctx, 0, 0, 0, 1);
+		CGContextSetRGBStrokeColor(ctx, 0, 0, 0, 1);
+		draw(ctx, side);
+	});
 
 	if ([image respondsToSelector:@selector(imageWithRenderingMode:)])
 		image = [image imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];

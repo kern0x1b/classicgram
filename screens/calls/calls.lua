@@ -3,9 +3,9 @@ function description()
         style = "grouped",
         fidelity = "settings_grouped",
         title = {key = "Calls.TabTitle"},
-        segmented = {items = "modeTitles", selected = "modeIndex", select = "selectMode:", placement = "top"},
+        segmented = {items = "modeTitles", selected = "modeIndex", select = "selectMode:", placement = "top", touch = "up", style = "buttonGroup"},
         left = {title = {source = "clearTitle"}, action = "clearHistoryTapped", enabled = "hasCalls", visible = "isTabRoot"},
-        right = {title = {source = "rightTitle"}, action = "rightPressed"},
+        right = {title = {source = "rightTitle"}, action = "rightPressed", bold = false},
         sections = {
             {
                 id = "calls",

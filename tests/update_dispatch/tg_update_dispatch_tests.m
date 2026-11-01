@@ -1,0 +1,104 @@
+#import "tg_update_dispatch_tests.h"
+#import "TDFixtures.h"
+#import "TDLib.h"
+#import "TGClient+UpdateHandling.h"
+#import "TGDecodeFault.h"
+#import "TGUpdateRoutes.h"
+#import "TGUpdateRouteTable.h"
+#import "TGClient+MessageContent.h"
+#import "TGNotificationCatalog.h"
+#import "../update_replay/tg_update_replay_harness.h"
+
+static NSArray<NSString *> *TGUpdateDispatchTypeNames(void) {
+	NSMutableArray<NSString *> *names = [NSMutableArray array];
+	for (size_t i = 0; i < TGUpdateRouteEntryCount; i++)
+		[names addObject:[NSString stringWithUTF8String:TGUpdateRouteEntries[i].type]];
+	return names;
+}
+
+static NSSet<NSString *> *TGUpdateDispatchHostUnlinked(void) {
+	return [NSSet setWithObjects:@"updateCall", @"updateNewCallSignalingData", nil];
+}
+
+static NSDictionary<NSString *, NSDictionary *> *TGUpdateDispatchOverrides(void) {
+	return @{
+		@"updateAnimatedEmojiMessageClicked" : @{@"sticker" : TDFixtureJSON(@"sticker", @{@"sticker" : TDFixtureJSON(@"file", @{@"id" : @7})})},
+		@"updateAuthorizationState" : @{@"authorization_state" : TDFixtureJSON(@"authorizationStateReady", @{})},
+		@"updateConnectionState" : @{@"state" : TDFixtureJSON(@"connectionStateReady", @{})},
+		@"updateSupergroupFullInfo" : @{@"supergroup_full_info" : TDFixtureJSON(@"supergroupFullInfo", @{})},
+		@"updateUnreadChatCount" : @{@"chat_list" : TDFixtureJSON(@"chatListMain", @{})},
+		@"updateUnreadMessageCount" : @{@"chat_list" : TDFixtureJSON(@"chatListMain", @{})},
+	};
+}
+
+TGTestOutcome TGUpdateDispatchEveryConsumedKindIsFaultFreeAndDispatches(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	TGClient *client = TGReplayNewClient();
+	NSDictionary *overrides = TGUpdateDispatchOverrides();
+
+	for (NSString *typeName in TGUpdateDispatchTypeNames()) {
+		TDUpdateKind kind = TDUpdateKindForTypeName(typeName);
+		TGUpdateGroup expected = TGUpdateGroupForKind(kind);
+		TGTestExpectTrue(&outcome, kind != TDUpdateKindUnknown,
+				"every listed update type name is a schema update kind");
+		TGTestExpectTrue(&outcome, expected != TGUpdateGroupNone && expected != TGUpdateGroupIgnored,
+				"every listed update kind is one that dispatch consumes");
+
+		__block NSInteger dispatches = 0;
+		__block TGUpdateGroup dispatched = TGUpdateGroupNone;
+		TGUpdateSetDispatchProbe(^(TGUpdateGroup group) {
+			dispatches++;
+			dispatched = group;
+		});
+		[TGDecodeFault clear];
+		BOOL raised = NO;
+		@try {
+			[client handleUpdate:TDFixtureJSON(typeName, overrides[typeName] ?: @{})];
+		} @catch (NSException *exception) {
+			raised = YES;
+			NSLog(@"update dispatch: %@ raised %@", typeName, exception.reason);
+		}
+		TGUpdateSetDispatchProbe(nil);
+
+		NSUInteger faults = 0;
+		NSMutableArray<NSString *> *reasons = [NSMutableArray array];
+		for (TGDecodeFaultRecord *record in [TGDecodeFault recentFaults]) {
+			faults += record.count;
+			[reasons addObject:record.reason];
+		}
+		if (faults || dispatches != 1 || dispatched != expected)
+			NSLog(@"update dispatch: %@ faults=%lu dispatches=%ld group=%ld expected=%ld reasons=%@", typeName,
+				(unsigned long)faults, (long)dispatches, (long)dispatched, (long)expected, reasons);
+		TGTestExpectTrue(&outcome, !raised || [TGUpdateDispatchHostUnlinked() containsObject:typeName],
+				"a valid update of every consumed kind is handled without raising");
+		TGTestExpectTrue(&outcome, faults == 0,
+				"a valid update of every consumed kind decodes without a decode fault");
+		TGTestExpectTrue(&outcome, dispatches == 1,
+				"a valid update of every consumed kind reaches dispatch exactly once");
+		TGTestExpectTrue(&outcome, dispatched == expected,
+				"dispatch receives the group the route assigns to the update's kind");
+	}
+
+	return outcome;
+}
+
+TGTestOutcome TGUpdateDispatchAnimatedEmojiWithoutStickerReportsFaultAndPostsNothing(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	TGClient *client = TGReplayNewClient();
+	__block NSInteger clicks = 0;
+	id token = [TGAnimatedEmojiClicked observe:^(TGAnimatedEmojiClickedPayload *payload) {
+		clicks++;
+	}];
+	[TGDecodeFault clear];
+	[client handleUpdate:TDFixtureJSON(@"updateAnimatedEmojiMessageClicked", @{})];
+	[NSNotificationCenter.defaultCenter removeObserver:token];
+
+	NSArray<TGDecodeFaultRecord *> *faults = [TGDecodeFault recentFaults];
+	TGTestExpectEqualInteger(&outcome, faults.count, 1,
+			"a click without a sticker file reports exactly one decode fault");
+	TGTestExpectTrue(&outcome, [faults.firstObject.reason isEqualToString:@"animated emoji click carries no sticker file"],
+			"the decode fault names the missing sticker file");
+	TGTestExpectEqualInteger(&outcome, clicks, 0,
+			"a click without a sticker file posts no animated emoji click, so no file id 0 reaches the screen");
+	return outcome;
+}

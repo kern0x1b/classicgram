@@ -1,6 +1,8 @@
 #import "TGMessageModel.h"
+#import "TGDecodeFault.h"
+#import "TDObject+Decode.h"
 #import "TGDisappearingMedia.h"
-#import "TGFlattenMessage.h"
+#import "TGMessagePreview.h"
 #import "TGMediaPreviewName.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -18,7 +20,7 @@ TDMessage *TGMessageModel(id message) {
 TDTextEntity *TGTypedEntityMake(NSInteger offset, NSInteger length, NSDictionary *typeJSON) {
 	NSDictionary *json = @{@"@type" : @"textEntity", @"offset" : @((int32_t)offset),
 		@"length" : @((int32_t)length), @"type" : typeJSON};
-	return [TDTextEntity objectWithJSON:json];
+	return [TDTextEntity decodeJSON:json source:TGDecodeSourceLocal];
 }
 
 NSDictionary *TGTextEntityTypeJSON(NSString *typeName, NSDictionary *fields) {
@@ -32,7 +34,7 @@ NSArray<TDTextEntity *> *TGTypedEntitiesFromWire(id raw) {
 		return @[];
 	NSMutableArray<TDTextEntity *> *out = [NSMutableArray array];
 	for (id item in raw) {
-		TDTextEntity *entity = [item isKindOfClass:NSDictionary.class] ? [TDTextEntity objectWithJSON:item] : nil;
+		TDTextEntity *entity = [item isKindOfClass:NSDictionary.class] ? [TDTextEntity decodeJSON:item source:TGDecodeSourceUpdate] : nil;
 		if (entity.type)
 			[out addObject:entity];
 	}
@@ -46,7 +48,7 @@ NSArray<TDTextEntity *> *TGShiftedTypedEntities(NSArray<TDTextEntity *> *entitie
 		if (!json)
 			continue;
 		json[@"offset"] = @((int32_t)(entity.offset + shift));
-		TDTextEntity *moved = [TDTextEntity objectWithJSON:json];
+		TDTextEntity *moved = [TDTextEntity decodeJSON:json source:TGDecodeSourceLocal];
 		if (moved)
 			[out addObject:moved];
 	}

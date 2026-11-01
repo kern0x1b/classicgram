@@ -365,6 +365,46 @@ static void TGEmojiAppendPlain(NSMutableAttributedString *target, NSString *text
 	[target appendAttributedString:chunk];
 }
 
+static NSString *TGEmojiMatchAt(const unichar *units, NSInteger length, NSInteger i, NSInteger size, UTF32Char code, NSInteger *consumed, BOOL *replaceable) {
+	if (!TGEmojiScalarIsCandidate(code)) {
+		*consumed = i + size;
+		return nil;
+	}
+
+	UTF32Char scalars[2] = {code, 0};
+	NSInteger scalarCount = 1;
+	NSInteger end = i + size;
+	if (code >= 0x1F1E6 && code <= 0x1F1FF && end + 1 < length &&
+		units[end] >= 0xD800 && units[end] <= 0xDBFF) {
+		UTF32Char next = ((UTF32Char)(units[end] - 0xD800) << 10) +
+			(units[end + 1] - 0xDC00) + 0x10000;
+		if (next >= 0x1F1E6 && next <= 0x1F1FF) {
+			scalars[1] = next;
+			scalarCount = 2;
+			end += 2;
+		}
+	}
+
+	NSInteger stop = end;
+	while (stop < length &&
+		(units[stop] == 0xFE0F || units[stop] == 0xFE0E))
+		stop++;
+	*consumed = stop;
+
+	BOOL drawable = scalarCount == 2
+		? TGEmojiSystemDrawsPair(scalars[0], scalars[1])
+		: TGEmojiSystemDrawsScalar(code);
+	if (drawable)
+		return nil;
+
+	NSString *key = TGEmojiKeyForScalars(scalars, scalarCount);
+	*replaceable = TGEmojiHasImage(key);
+	if (!*replaceable && !TGEmojiScalarIsRemovable(code))
+		return nil;
+
+	return key;
+}
+
 static BOOL TGEmojiWalk(NSString *text, UIFont *font, UIColor *colour,
 	NSAttributedString *styled, NSMutableArray *paragraphs) {
 	NSInteger length = text.length;
@@ -407,41 +447,10 @@ static BOOL TGEmojiWalk(NSString *text, UIFont *font, UIColor *colour,
 			continue;
 		}
 
-		if (!TGEmojiScalarIsCandidate(code)) {
-			i += size;
-			continue;
-		}
-
-		UTF32Char scalars[2] = {code, 0};
-		NSInteger scalarCount = 1;
-		NSInteger end = i + size;
-		if (code >= 0x1F1E6 && code <= 0x1F1FF && end + 1 < length &&
-			units[end] >= 0xD800 && units[end] <= 0xDBFF) {
-			UTF32Char next = ((UTF32Char)(units[end] - 0xD800) << 10) +
-				(units[end + 1] - 0xDC00) + 0x10000;
-			if (next >= 0x1F1E6 && next <= 0x1F1FF) {
-				scalars[1] = next;
-				scalarCount = 2;
-				end += 2;
-			}
-		}
-
-		NSInteger consumed = end;
-		while (consumed < length &&
-			(units[consumed] == 0xFE0F || units[consumed] == 0xFE0E))
-			consumed++;
-
-		BOOL drawable = scalarCount == 2
-			? TGEmojiSystemDrawsPair(scalars[0], scalars[1])
-			: TGEmojiSystemDrawsScalar(code);
-		if (drawable) {
-			i = consumed;
-			continue;
-		}
-
-		NSString *key = TGEmojiKeyForScalars(scalars, scalarCount);
-		BOOL replaceable = TGEmojiHasImage(key);
-		if (!replaceable && !TGEmojiScalarIsRemovable(code)) {
+		NSInteger consumed = 0;
+		BOOL replaceable = NO;
+		NSString *key = TGEmojiMatchAt(units, length, i, size, code, &consumed, &replaceable);
+		if (!key) {
 			i = consumed;
 			continue;
 		}
@@ -715,41 +724,10 @@ NSAttributedString *TGEmojiSubstituteInString(NSAttributedString *source) {
 			size = 2;
 		}
 
-		if (!TGEmojiScalarIsCandidate(code)) {
-			i += size;
-			continue;
-		}
-
-		UTF32Char scalars[2] = {code, 0};
-		NSInteger scalarCount = 1;
-		NSInteger end = i + size;
-		if (code >= 0x1F1E6 && code <= 0x1F1FF && end + 1 < length &&
-			units[end] >= 0xD800 && units[end] <= 0xDBFF) {
-			UTF32Char next = ((UTF32Char)(units[end] - 0xD800) << 10) +
-				(units[end + 1] - 0xDC00) + 0x10000;
-			if (next >= 0x1F1E6 && next <= 0x1F1FF) {
-				scalars[1] = next;
-				scalarCount = 2;
-				end += 2;
-			}
-		}
-
-		NSInteger consumed = end;
-		while (consumed < length &&
-			(units[consumed] == 0xFE0F || units[consumed] == 0xFE0E))
-			consumed++;
-
-		BOOL drawable = scalarCount == 2
-			? TGEmojiSystemDrawsPair(scalars[0], scalars[1])
-			: TGEmojiSystemDrawsScalar(code);
-		if (drawable) {
-			i = consumed;
-			continue;
-		}
-
-		NSString *key = TGEmojiKeyForScalars(scalars, scalarCount);
-		BOOL replaceable = TGEmojiHasImage(key);
-		if (!replaceable && !TGEmojiScalarIsRemovable(code)) {
+		NSInteger consumed = 0;
+		BOOL replaceable = NO;
+		NSString *key = TGEmojiMatchAt(units, length, i, size, code, &consumed, &replaceable);
+		if (!key) {
 			i = consumed;
 			continue;
 		}

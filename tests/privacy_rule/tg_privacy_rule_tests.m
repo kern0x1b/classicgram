@@ -1,4 +1,5 @@
 #import "tg_privacy_rule_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Model/TGPrivacyRule.h"
 #import "TDUserPrivacySettingRule.h"
 #import "TDUserPrivacySettingRuleAllowAll.h"
@@ -7,7 +8,7 @@
 #import "TDUserPrivacySettingRules.h"
 
 static TDUserPrivacySettingRules *TGPrivacyRuleTestRules(NSArray *rules) {
-	return [TDUserPrivacySettingRules objectWithJSON:@{@"@type" : @"userPrivacySettingRules", @"rules" : rules}];
+	return [TDUserPrivacySettingRules objectWithJSON:TDFixtureJSON(@"userPrivacySettingRules", @{ @"rules" : rules})];
 }
 
 static NSDictionary *TGPrivacyRuleTestRule(NSString *type) {

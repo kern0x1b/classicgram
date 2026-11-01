@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TGNotificationCatalog.h"
 #import "TGScheduledMessagesViewController.h"
 #import "TGScheduledMessagesDataSource.h"
 #import "TGScheduledMessagesScreen.h"
@@ -68,19 +69,15 @@ static const NSInteger kItemSheetTag = 71;
 
 - (void)installMessageObserver {
 	__weak typeof(self) weakSelf = self;
-	self.messageObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGMessageDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
+	self.messageObserverToken = [TGMessageDidChange
+		observeOnMainQueue:^(TGMessageDidChangePayload *payload) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		int64_t chatId = [note.userInfo[TGMessageChatIdKey] longLongValue];
-		if (chatId != strongSelf.chatId)
+		if (payload.chatId != strongSelf.chatId)
 			return;
-		NSDictionary *message = [note.userInfo[TGMessageDataKey] isKindOfClass:TGMessagePresentation.class] ? [note.userInfo[TGMessageDataKey] flat] : nil;
-		int64_t deletedId = [note.userInfo[TGMessageDeletedIdKey] longLongValue];
+		NSDictionary *message = payload.message ? payload.message.flat : nil;
+		int64_t deletedId = payload.deletedId ? [payload.deletedId longLongValue] : 0;
 		if (message && TGMessageModel(message).schedulingState) {
 			[strongSelf upsertScheduledMessage:message replacingId:deletedId];
 			return;
@@ -92,11 +89,11 @@ static const NSInteger kItemSheetTag = 71;
 }
 
 - (void)upsertScheduledMessage:(NSDictionary *)message replacingId:(int64_t)replacingId {
-	int64_t newId = [message[@"id"] isKindOfClass:[NSNumber class]] ? [message[@"id"] longLongValue] : 0;
+	int64_t newId = TGMessageModel(message).identifier;
 	NSArray *messages = self.source.messages;
 	NSInteger row = -1;
 	for (NSInteger i = 0; i < (NSInteger)messages.count; i++) {
-		int64_t candidateId = [messages[i][@"id"] longLongValue];
+		int64_t candidateId = TGMessageModel(messages[i]).identifier;
 		if (candidateId == replacingId || (newId && candidateId == newId)) {
 			row = i;
 			break;
@@ -115,7 +112,7 @@ static const NSInteger kItemSheetTag = 71;
 	NSArray *messages = self.source.messages;
 	NSInteger row = -1;
 	for (NSInteger i = 0; i < (NSInteger)messages.count; i++) {
-		if ([messages[i][@"id"] longLongValue] == messageId) {
+		if (TGMessageModel(messages[i]).identifier == messageId) {
 			row = i;
 			break;
 		}
@@ -157,14 +154,14 @@ static const NSInteger kItemSheetTag = 71;
 	if (!messageId)
 		return nil;
 	for (NSDictionary *m in self.source.messages) {
-		if ([m[@"id"] isKindOfClass:[NSNumber class]] && [m[@"id"] longLongValue] == messageId)
+		if (TGMessageModel(m).identifier == messageId)
 			return m;
 	}
 	return nil;
 }
 
 - (BOOL)messageSupportsTextEdit:(NSDictionary *)m {
-	NSString *kind = [m[@"kind"] isKindOfClass:[NSString class]] ? m[@"kind"] : nil;
+	NSString *kind = TGMessageModel(m).content.typeName;
 	if (!kind.length)
 		return NO;
 	if ([kind isEqualToString:@"messageText"])
@@ -174,7 +171,7 @@ static const NSInteger kItemSheetTag = 71;
 }
 
 - (void)presentActionsForMessage:(NSDictionary *)m {
-	self.chosenMessageId = [m[@"id"] isKindOfClass:[NSNumber class]] ? [m[@"id"] longLongValue] : 0;
+	self.chosenMessageId = TGMessageModel(m).identifier;
 
 	BOOL canEdit = self.onEdit != nil && [self messageSupportsTextEdit:m];
 	NSMutableArray *titles = [NSMutableArray arrayWithObject:

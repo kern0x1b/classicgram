@@ -1,4 +1,5 @@
 #import "tg_screen_schema_migrated_screens_tests.h"
+#import "TDFixtures.h"
 #import <Foundation/Foundation.h>
 #import "TDBusinessChatLink.h"
 #import "TGChatLinksDataSource.h"
@@ -10,6 +11,7 @@
 #import "TDChatInviteLinkMember.h"
 #import "TGBotSearchDataSource.h"
 #import "TGBotSearchScreen.h"
+#import "../support/tg_flatten_message_fixture.h"
 #import "TGStoryMessagePickerDataSource.h"
 #import "TGStoryMessagePickerScreen.h"
 #import "TGStrings.h"
@@ -17,9 +19,9 @@
 #import "TGTableScreen.h"
 
 static TDBusinessChatLink *TGScreenSchemaChatLink(NSString *link, NSString *text, NSString *title) {
-	NSMutableDictionary *json = [@{ @"@type" : @"businessChatLink", @"link" : link, @"title" : title, @"view_count" : @0 } mutableCopy];
+	NSMutableDictionary *json = [TDFixtureJSON(@"businessChatLink", @{ @"link" : link, @"title" : title, @"view_count" : @0 }) mutableCopy];
 	if (text)
-		json[@"text"] = @{ @"@type" : @"formattedText", @"text" : text, @"entities" : @[] };
+		json[@"text"] = TDFixtureJSON(@"formattedText", @{ @"text" : text, @"entities" : @[] });
 	return [TDBusinessChatLink objectWithJSON:json];
 }
 
@@ -194,7 +196,10 @@ TGTestOutcome TGScreenSchemaStoryMessagePickerTestRows(void) {
 		"the story message picker is titled with the chat's title");
 	TGTestExpectTrue(&outcome, [loading isLoading], "messages that have not loaded are loading");
 
-	NSArray *messages = @[ @{ @"id" : @7, @"text" : @"Hello", @"date" : @0 }, @{ @"kind" : @"messagePhoto" } ];
+	NSArray *messages = @[
+		TGFlattenMessageFixturePresentation(@{ @"id" : @7, @"text" : @"Hello", @"date" : @0 }),
+		TGFlattenMessageFixturePresentation(@{ @"kind" : @"messagePhoto" }),
+	];
 	TGStoryMessagePickerDataSource *listed = [[TGStoryMessagePickerDataSource alloc] init];
 	listed.messages = messages;
 	listed.loaded = YES;

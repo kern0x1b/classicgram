@@ -1,4 +1,5 @@
 #import "TGChatDerivation.h"
+#import "TGPreferences.h"
 #import "TGMessageModel.h"
 #import "TGChatManagementDerivation.h"
 #import "TGClient+ChatStore.h"
@@ -15,10 +16,11 @@
 #import "TGClient+Private.h"
 #import "TGClient+SecretChats.h"
 #import "TGClient+TypedAnswer.h"
+#import "TGClient+TDSenders.h"
 #import "TGDateUtils.h"
 #import "TGFlattenChatManagement.h"
 #import "TGFlattenContacts.h"
-#import "TGFlattenMessage.h"
+#import "TGFlattenMessages.h"
 #import "TGLocalization.h"
 #import "TGTDLibInt64.h"
 
@@ -34,10 +36,6 @@ static int64_t TGCMSupergroupIdOf(TDChat *chat) {
 
 static BOOL TGCMChatIsForum(TGClient *client, int64_t chatId) {
 	return [client isForumChat:[client chatForId:chatId]];
-}
-
-static NSDictionary *TGCMDict(id value) {
-	return [value isKindOfClass:NSDictionary.class] ? value : nil;
 }
 
 @implementation TGClient (ChatManagement)
@@ -200,39 +198,6 @@ static NSDictionary *TGCMDict(id value) {
 							function:^TDFunction *(int64_t supergroupId) {
 								return [[TDToggleSupergroupIsAllHistoryAvailable alloc] initWithSupergroupId:supergroupId
 																					   isAllHistoryAvailable:available];
-							}
-						  completion:completion];
-}
-
-- (void)setChat:(int64_t)chatId joinByRequest:(BOOL)joinByRequest
-	   completion:(void (^)(TDError *error))completion {
-	[self cm_toggleSupergroupForChat:chatId
-							function:^TDFunction *(int64_t supergroupId) {
-								return [[TDToggleSupergroupJoinByRequest alloc] initWithSupergroupId:supergroupId
-																					   joinByRequest:joinByRequest
-																					  guardBotUserId:0
-																				  applyToInviteLinks:YES];
-							}
-						  completion:completion];
-}
-
-- (void)setChat:(int64_t)chatId joinToSendMessages:(BOOL)joinToSend
-			completion:(void (^)(TDError *error))completion {
-	[self cm_toggleSupergroupForChat:chatId
-							function:^TDFunction *(int64_t supergroupId) {
-								return [[TDToggleSupergroupJoinToSendMessages alloc] initWithSupergroupId:supergroupId
-																					   joinToSendMessages:joinToSend];
-							}
-						  completion:completion];
-}
-
-- (void)setChat:(int64_t)chatId signMessages:(BOOL)sign showSender:(BOOL)showSender
-	  completion:(void (^)(TDError *error))completion {
-	[self cm_toggleSupergroupForChat:chatId
-							function:^TDFunction *(int64_t supergroupId) {
-								return [[TDToggleSupergroupSignMessages alloc] initWithSupergroupId:supergroupId
-																					   signMessages:sign
-																				  showMessageSender:sign && showSender];
 							}
 						  completion:completion];
 }
@@ -1125,30 +1090,6 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 		}];
 }
 
-- (void)userProfile:(int64_t)userId completion:(void (^)(NSDictionary *info, TDError *error))completion {
-	[self sendFunction:[[TDGetUserFullInfo alloc] initWithUserId:userId]
-		typedCompletion:^(TDUserFullInfo *full, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, error);
-				return;
-			}
-			NSString *birthday = TGBirthdateText(full.birthdate) ?: @"";
-			completion(@{@"bio" : full.bio.text ?: @"",
-				@"bioEntities" : full.bio.entities ?: @[],
-				@"commonGroups" : @(full.groupInCommonCount),
-				@"birthday" : birthday,
-
-				@"canCall" : @(full.canBeCalled),
-				@"canVideoCall" : @(full.supportsVideoCalls),
-				@"hasPersonalPhoto" : @(full.personalPhoto != nil),
-				@"businessHours" : full.businessInfo.openingHours ?: [NSNull null],
-			},
-				nil);
-		}];
-}
-
 - (void)chatProfile:(int64_t)chatId completion:(void (^)(NSDictionary *info, TDError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[self cm_chat:chatId completion:^(TDChat *chat, TDError *error) {
@@ -1346,28 +1287,24 @@ NSString *TGDraftText(id draftMessage) {
 	return [text isKindOfClass:NSString.class] ? text : @"";
 }
 
-- (void)cacheProfilePhoto:(NSDictionary *)user {
+- (void)cacheProfilePhoto:(TDUser *)user {
 	if (self.userPhotosById.count > 2000 || self.userPhotoKeysById.count > 2000) {
 		[self.userPhotosById removeAllObjects];
 		[self.userPhotoKeysById removeAllObjects];
 	}
 
-	NSDictionary *small = TGCMDict(TGCMDict(user[@"profile_photo"])[@"small"]);
-	NSNumber *fileId = small[@"id"];
-	if (user[@"id"] && fileId)
-		self.userPhotosById[user[@"id"]] = fileId;
-
-	NSString *uniqueId = TGCMDict(small[@"remote"])[@"unique_id"];
-	if (user[@"id"] && [uniqueId isKindOfClass:NSString.class] && uniqueId.length)
-		self.userPhotoKeysById[user[@"id"]] = uniqueId;
+	TDFile *small = user.profilePhoto.small;
+	if (small.identifier)
+		self.userPhotosById[@(user.identifier)] = @(small.identifier);
+	if (small.remote.uniqueId.length)
+		self.userPhotoKeysById[@(user.identifier)] = small.remote.uniqueId;
 }
 
 - (int64_t)savedMessagesChatId {
 	int64_t ownId = [self.me[@"id"] longLongValue];
 	if (ownId != 0)
 		return ownId;
-	id remembered = [[NSUserDefaults standardUserDefaults] objectForKey:TGSavedMessagesChatIdKey()];
-	return [remembered isKindOfClass:NSNumber.class] ? [remembered longLongValue] : 0;
+	return [TGPreferences savedMessagesChatId];
 }
 
 - (void)statusForUser:(int64_t)userId completion:(void (^)(NSString *status, TDError *error))completion {
@@ -1409,7 +1346,7 @@ NSString *TGDraftText(id draftMessage) {
 				completion(nil, error);
 				return;
 			}
-			[strongSelf cacheProfilePhoto:user.rawJSON];
+			[strongSelf cacheProfilePhoto:user];
 			completion(strongSelf.userPhotosById[@(userId)], nil);
 		}];
 }

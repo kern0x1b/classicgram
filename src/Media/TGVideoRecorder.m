@@ -1,5 +1,6 @@
 #import "TGVideoRecorder.h"
 #import "TGLazyFramework.h"
+#import "TGNotificationCatalog.h"
 #import <CoreMedia/CoreMedia.h>
 
 NSString *const TGVideoRecorderErrorDomain = @"TGVideoRecorderErrorDomain";
@@ -462,58 +463,37 @@ static const long long TGVideoRecorderNoteDiskFloor = 12ll * 1024ll * 1024ll;
 	if (self.observing)
 		return;
 	self.observing = YES;
-	NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
 	__weak typeof(self) weakSelf = self;
-	self.sessionRuntimeErrorObserverToken = [center
-		addObserverForName:TGAVString(AVCaptureSessionRuntimeErrorNotification)
-					object:self.session
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf sessionRuntimeError:note];
-				}];
-	self.sessionWasInterruptedObserverToken = [center
-		addObserverForName:TGAVString(AVCaptureSessionWasInterruptedNotification)
-					object:self.session
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf sessionWasInterrupted:note];
-				}];
-	self.sessionInterruptionEndedObserverToken = [center
-		addObserverForName:TGAVString(AVCaptureSessionInterruptionEndedNotification)
-					object:self.session
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf sessionInterruptionEnded:note];
-				}];
-	self.applicationDidEnterBackgroundObserverToken = [center
-		addObserverForName:UIApplicationDidEnterBackgroundNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf applicationDidEnterBackground:note];
-				}];
-	self.applicationWillEnterForegroundObserverToken = [center
-		addObserverForName:UIApplicationWillEnterForegroundNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf applicationWillEnterForeground:note];
-				}];
+	self.sessionRuntimeErrorObserverToken = [TGAVCaptureSessionRuntimeError observeObject:self.session queue:nil block:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf sessionRuntimeError];
+	}];
+	self.sessionWasInterruptedObserverToken = [TGAVCaptureSessionWasInterrupted observeObject:self.session queue:nil block:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf sessionWasInterrupted];
+	}];
+	self.sessionInterruptionEndedObserverToken = [TGAVCaptureSessionInterruptionEnded observeObject:self.session queue:nil block:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf sessionInterruptionEnded];
+	}];
+	self.applicationDidEnterBackgroundObserverToken = [TGApplicationDidEnterBackground observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf applicationDidEnterBackground];
+	}];
+	self.applicationWillEnterForegroundObserverToken = [TGApplicationWillEnterForeground observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf applicationWillEnterForeground];
+	}];
 }
 
 - (void)stopObserving {
@@ -533,28 +513,27 @@ static const long long TGVideoRecorderNoteDiskFloor = 12ll * 1024ll * 1024ll;
 		[[NSNotificationCenter defaultCenter] removeObserver:self.applicationWillEnterForegroundObserverToken];
 }
 
-- (void)sessionRuntimeError:(NSNotification *)notification {
-	NSError *error = notification.userInfo[TGAVString(AVCaptureSessionErrorKey)];
-	NSLog(@"TGVideoRecorder: runtime error %@", error);
+- (void)sessionRuntimeError {
+	NSLog(@"TGVideoRecorder: runtime error");
 	if (self.recording) {
 		self.pendingError = [self errorWithCode:TGVideoRecorderErrorRecordingFailed];
 		[self stopRecording];
 	}
 }
 
-- (void)sessionWasInterrupted:(NSNotification *)notification {
+- (void)sessionWasInterrupted {
 	if (self.recording) {
 		self.pendingError = [self errorWithCode:TGVideoRecorderErrorInterrupted];
 		[self stopRecording];
 	}
 }
 
-- (void)sessionInterruptionEnded:(NSNotification *)notification {
+- (void)sessionInterruptionEnded {
 	if (self.session && !self.session.isRunning && [UIApplication sharedApplication].applicationState != UIApplicationStateBackground)
 		[self.session startRunning];
 }
 
-- (void)applicationDidEnterBackground:(NSNotification *)notification {
+- (void)applicationDidEnterBackground {
 	self.sessionWasRunning = self.session.isRunning;
 	if (self.recording) {
 		self.pendingError = [self errorWithCode:TGVideoRecorderErrorEnteredBackground];
@@ -565,7 +544,7 @@ static const long long TGVideoRecorderNoteDiskFloor = 12ll * 1024ll * 1024ll;
 		[self.session stopRunning];
 }
 
-- (void)applicationWillEnterForeground:(NSNotification *)notification {
+- (void)applicationWillEnterForeground {
 	if (self.session && self.sessionWasRunning && !self.session.isRunning)
 		[self.session startRunning];
 }

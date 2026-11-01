@@ -1,4 +1,5 @@
 #import "tg_direct_messages_tests.h"
+#import "TDFixtures.h"
 #import "TDDirectMessagesChatTopic.h"
 #import "TDMessage.h"
 #import "TDMessageSenderUser.h"
@@ -6,7 +7,7 @@
 #import <Foundation/Foundation.h>
 
 static TDMessage *TGDirectMessagesTestMessage(NSDictionary *content) {
-	return [TDMessage objectWithJSON:@{@"@type" : @"message", @"content" : content}];
+	return [TDMessage objectWithJSON:TDFixtureJSON(@"message", @{ @"content" : content})];
 }
 
 static TDMessage *TGDirectMessagesTestMessageOfType(NSString *type) {
@@ -78,10 +79,9 @@ TGTestOutcome TGDirectMessagesTestPreviewForDocument(void) {
 TGTestOutcome TGDirectMessagesTestPreviewForDocumentUsesFileName(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDMessage *message = TGDirectMessagesTestMessage(@{
-		@"@type" : @"messageDocument",
-		@"document" : @{@"@type" : @"document", @"file_name" : @"Legacy Archive.zip"},
-	});
+	TDMessage *message = TGDirectMessagesTestMessage(TDFixtureJSON(@"messageDocument", @{
+		@"document" : TDFixtureJSON(@"document", @{ @"file_name" : @"Legacy Archive.zip"}),
+	}));
 
 	TGTestExpectTrue(&outcome, [TGDirectMessagesPreviewText(message) isEqualToString:@"Legacy Archive.zip"],
 		"a document with a file name must preview as that file name");
@@ -92,10 +92,9 @@ TGTestOutcome TGDirectMessagesTestPreviewForDocumentUsesFileName(void) {
 TGTestOutcome TGDirectMessagesTestPreviewPrefersTextOverKind(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDMessage *message = TGDirectMessagesTestMessage(@{
-		@"@type" : @"messageText",
-		@"text" : @{@"@type" : @"formattedText", @"text" : @"hello"},
-	});
+	TDMessage *message = TGDirectMessagesTestMessage(TDFixtureJSON(@"messageText", @{
+		@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"hello"}),
+	}));
 
 	TGTestExpectTrue(&outcome, [TGDirectMessagesPreviewText(message) isEqualToString:@"hello"],
 		"a non-empty text must take priority over the content kind's fixed label");
@@ -106,10 +105,9 @@ TGTestOutcome TGDirectMessagesTestPreviewPrefersTextOverKind(void) {
 TGTestOutcome TGDirectMessagesTestPreviewFallsBackToCaptionWhenNoText(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDMessage *message = TGDirectMessagesTestMessage(@{
-		@"@type" : @"messagePhoto",
-		@"caption" : @{@"@type" : @"formattedText", @"text" : @"a caption"},
-	});
+	TDMessage *message = TGDirectMessagesTestMessage(TDFixtureJSON(@"messagePhoto", @{
+		@"caption" : TDFixtureJSON(@"formattedText", @{ @"text" : @"a caption"}),
+	}));
 
 	TGTestExpectTrue(&outcome, [TGDirectMessagesPreviewText(message) isEqualToString:@"a caption"],
 		"with no text, a non-empty caption must take priority over the content kind's fixed label");
@@ -130,10 +128,9 @@ TGTestOutcome TGDirectMessagesTestPreviewForAudio(void) {
 TGTestOutcome TGDirectMessagesTestPreviewForAudioUsesTitleAndPerformer(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDMessage *message = TGDirectMessagesTestMessage(@{
-		@"@type" : @"messageAudio",
-		@"audio" : @{@"@type" : @"audio", @"title" : @"Blue in Green", @"performer" : @"Miles Davis"},
-	});
+	TDMessage *message = TGDirectMessagesTestMessage(TDFixtureJSON(@"messageAudio", @{
+		@"audio" : TDFixtureJSON(@"audio", @{ @"title" : @"Blue in Green", @"performer" : @"Miles Davis"}),
+	}));
 
 	TGTestExpectTrue(&outcome, [TGDirectMessagesPreviewText(message) isEqualToString:@"Blue in Green — Miles Davis"],
 		"an audio file with a title and a performer must preview as both, joined");
@@ -203,23 +200,21 @@ TGTestOutcome TGDirectMessagesTestPreviewFallsBackForNilMessage(void) {
 TGTestOutcome TGDirectMessagesTestTopicDecodesRealisticPayload(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDDirectMessagesChatTopic *topic = [TDDirectMessagesChatTopic objectWithJSON:@{
-		@"@type" : @"directMessagesChatTopic",
+	TDDirectMessagesChatTopic *topic = [TDDirectMessagesChatTopic objectWithJSON:TDFixtureJSON(@"directMessagesChatTopic", @{
 		@"id" : @9,
 		@"chat_id" : @1002,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @55},
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @55}),
 		@"order" : @123456,
 		@"can_send_unpaid_messages" : @YES,
 		@"is_marked_as_unread" : @YES,
 		@"unread_count" : @4,
 		@"unread_reaction_count" : @2,
-		@"last_message" : @{
-			@"@type" : @"message",
-			@"content" : @{@"@type" : @"messageSticker"},
+		@"last_message" : TDFixtureJSON(@"message", @{
+			@"content" : TDFixtureJSON(@"messageSticker", @{}),
 			@"date" : @5000,
 			@"is_outgoing" : @YES,
-		},
-	}];
+		}),
+	})];
 
 	TGTestExpectTrue(&outcome, topic != nil, "a well-formed direct-messages topic must decode, not return nil");
 	TGTestExpectEqualLongLong(&outcome, topic.identifier, 9, "identifier must round-trip from topic.id");

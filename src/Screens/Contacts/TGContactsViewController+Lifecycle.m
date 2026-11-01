@@ -1,5 +1,6 @@
 #import "TDError.h"
 #import "TGContactsViewControllerInternal.h"
+#import "TGNotificationCatalog.h"
 #import "TGContactsService.h"
 #import "TGTheme.h"
 
@@ -14,36 +15,25 @@
 	self.tableView.tableFooterView = [[UIView alloc] init];
 
 	__weak typeof(self) weakSelf = self;
-	self.userStatusChangedObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:[TGContactsService userStatusDidChangeNotificationName]
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf userStatusChanged:note];
-				}];
-	self.addressBookOrderMayHaveChangedObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:UIApplicationWillEnterForegroundNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf addressBookOrderMayHaveChanged];
-				}];
-	self.contactsDidChangeObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:[TGContactsService contactsDidChangeNotificationName]
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf reloadContactList];
-				}];
+	self.userStatusChangedObserverToken = [TGUserStatusDidChange
+		observe:^(TGUserStatusDidChangePayload *payload) {
+			__strong typeof(weakSelf) strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			[strongSelf userStatusChanged:payload];
+		}];
+	self.addressBookOrderMayHaveChangedObserverToken = [TGApplicationWillEnterForeground observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf addressBookOrderMayHaveChanged];
+	}];
+	self.contactsDidChangeObserverToken = [TGContactsDidChange observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf reloadContactList];
+	}];
 	[self startObservingAddressBookExternalChanges];
 
 	[self updatePhonebookAccess];

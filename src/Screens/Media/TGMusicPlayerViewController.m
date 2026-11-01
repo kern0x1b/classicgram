@@ -6,6 +6,8 @@
 #import "TGAudioMetadata.h"
 #import "TGIcons.h"
 #import "TGPlayerClock.h"
+#import "TGNotificationCatalog.h"
+#import "TGImageRender.h"
 
 static const CGFloat kTitleHeight = 22.0f;
 static const CGFloat kPerformerHeight = 18.0f;
@@ -41,119 +43,117 @@ static UIImage *TGPlayerGlyph(NSString *name, UIColor *colour, CGFloat side) {
 		return cached;
 
 	const CGFloat s = side;
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(s, s), NO, 0);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	CGContextSetFillColorWithColor(ctx, colour.CGColor);
-	CGContextSetStrokeColorWithColor(ctx, colour.CGColor);
-	CGContextSetLineCap(ctx, kCGLineCapRound);
-	CGContextSetLineJoin(ctx, kCGLineJoinRound);
+	UIImage *image = TGRenderImage(CGSizeMake(s, s), NO, 0, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		CGContextSetFillColorWithColor(ctx, colour.CGColor);
+		CGContextSetStrokeColorWithColor(ctx, colour.CGColor);
+		CGContextSetLineCap(ctx, kCGLineCapRound);
+		CGContextSetLineJoin(ctx, kCGLineJoinRound);
 
-	if ([name isEqualToString:@"play"]) {
-		CGFloat h = s * 0.56f, w = s * 0.50f;
-		CGFloat x = (s - w) / 2 + s * 0.035f;
-		CGContextMoveToPoint(ctx, x, (s - h) / 2);
-		CGContextAddLineToPoint(ctx, x + w, s / 2);
-		CGContextAddLineToPoint(ctx, x, (s + h) / 2);
-		CGContextClosePath(ctx);
-		CGContextFillPath(ctx);
-	} else if ([name isEqualToString:@"pause"]) {
-		CGFloat h = s * 0.52f, w = s * 0.15f, gap = s * 0.14f;
-		CGContextFillRect(ctx, CGRectMake(s / 2 - gap / 2 - w, (s - h) / 2, w, h));
-		CGContextFillRect(ctx, CGRectMake(s / 2 + gap / 2, (s - h) / 2, w, h));
-	} else if ([name isEqualToString:@"previous"] || [name isEqualToString:@"next"]) {
-		CGContextSaveGState(ctx);
-		CGContextTranslateCTM(ctx, s / 2, s / 2);
-		if ([name isEqualToString:@"previous"])
-			CGContextScaleCTM(ctx, -1, 1);
-		CGFloat h = s * 0.46f, w = s * 0.34f, bar = s * 0.09f;
-		for (NSInteger i = 0; i < 2; i++) {
-			CGFloat x = -w + i * w * 0.92f;
-			CGContextMoveToPoint(ctx, x, -h / 2);
-			CGContextAddLineToPoint(ctx, x + w * 0.92f, 0);
-			CGContextAddLineToPoint(ctx, x, h / 2);
+		if ([name isEqualToString:@"play"]) {
+			CGFloat h = s * 0.56f, w = s * 0.50f;
+			CGFloat x = (s - w) / 2 + s * 0.035f;
+			CGContextMoveToPoint(ctx, x, (s - h) / 2);
+			CGContextAddLineToPoint(ctx, x + w, s / 2);
+			CGContextAddLineToPoint(ctx, x, (s + h) / 2);
+			CGContextClosePath(ctx);
+			CGContextFillPath(ctx);
+		} else if ([name isEqualToString:@"pause"]) {
+			CGFloat h = s * 0.52f, w = s * 0.15f, gap = s * 0.14f;
+			CGContextFillRect(ctx, CGRectMake(s / 2 - gap / 2 - w, (s - h) / 2, w, h));
+			CGContextFillRect(ctx, CGRectMake(s / 2 + gap / 2, (s - h) / 2, w, h));
+		} else if ([name isEqualToString:@"previous"] || [name isEqualToString:@"next"]) {
+			CGContextSaveGState(ctx);
+			CGContextTranslateCTM(ctx, s / 2, s / 2);
+			if ([name isEqualToString:@"previous"])
+				CGContextScaleCTM(ctx, -1, 1);
+			CGFloat h = s * 0.46f, w = s * 0.34f, bar = s * 0.09f;
+			for (NSInteger i = 0; i < 2; i++) {
+				CGFloat x = -w + i * w * 0.92f;
+				CGContextMoveToPoint(ctx, x, -h / 2);
+				CGContextAddLineToPoint(ctx, x + w * 0.92f, 0);
+				CGContextAddLineToPoint(ctx, x, h / 2);
+				CGContextClosePath(ctx);
+				CGContextFillPath(ctx);
+			}
+			CGContextFillRect(ctx, CGRectMake(w * 0.86f, -h / 2, bar, h));
+			CGContextRestoreGState(ctx);
+		} else if ([name isEqualToString:@"shuffle"]) {
+			CGFloat f = s / 24.0f;
+			CGContextSetLineWidth(ctx, 2.0f * f);
+			CGContextMoveToPoint(ctx, 2 * f, 7 * f);
+			CGContextAddLineToPoint(ctx, 8 * f, 7 * f);
+			CGContextAddLineToPoint(ctx, 15 * f, 17 * f);
+			CGContextAddLineToPoint(ctx, 18 * f, 17 * f);
+			CGContextStrokePath(ctx);
+			CGContextMoveToPoint(ctx, 2 * f, 17 * f);
+			CGContextAddLineToPoint(ctx, 8 * f, 17 * f);
+			CGContextAddLineToPoint(ctx, 15 * f, 7 * f);
+			CGContextAddLineToPoint(ctx, 18 * f, 7 * f);
+			CGContextStrokePath(ctx);
+			for (NSInteger i = 0; i < 2; i++) {
+				CGFloat y = i ? 17 * f : 7 * f;
+				CGContextMoveToPoint(ctx, 17 * f, y - 4 * f);
+				CGContextAddLineToPoint(ctx, 22.5f * f, y);
+				CGContextAddLineToPoint(ctx, 17 * f, y + 4 * f);
+				CGContextClosePath(ctx);
+				CGContextFillPath(ctx);
+			}
+		} else if ([name isEqualToString:@"repeat"] || [name isEqualToString:@"repeatone"]) {
+			CGFloat f = s / 24.0f;
+			CGFloat line = 2.0f * f;
+			CGRect loop = CGRectMake(3.5f * f, 5 * f, 17 * f, 14 * f);
+			CGContextSetLineWidth(ctx, line);
+			CGFloat radius = 4.5f * f;
+			CGContextMoveToPoint(ctx, CGRectGetMinX(loop) + radius, CGRectGetMinY(loop));
+			CGContextAddLineToPoint(ctx, CGRectGetMaxX(loop) - radius - 3 * f,
+				CGRectGetMinY(loop));
+			CGContextStrokePath(ctx);
+			CGContextAddArc(ctx, CGRectGetMaxX(loop) - radius, CGRectGetMinY(loop) + radius,
+				radius, -(CGFloat)M_PI_2, 0, 0);
+			CGContextAddLineToPoint(ctx, CGRectGetMaxX(loop), CGRectGetMaxY(loop) - radius);
+			CGContextAddArc(ctx, CGRectGetMaxX(loop) - radius, CGRectGetMaxY(loop) - radius,
+				radius, 0, (CGFloat)M_PI_2, 0);
+			CGContextAddLineToPoint(ctx, CGRectGetMinX(loop) + radius, CGRectGetMaxY(loop));
+			CGContextAddArc(ctx, CGRectGetMinX(loop) + radius, CGRectGetMaxY(loop) - radius,
+				radius, (CGFloat)M_PI_2, (CGFloat)M_PI, 0);
+			CGContextAddLineToPoint(ctx, CGRectGetMinX(loop), CGRectGetMinY(loop) + radius);
+			CGContextAddArc(ctx, CGRectGetMinX(loop) + radius, CGRectGetMinY(loop) + radius,
+				radius, (CGFloat)M_PI, (CGFloat)(M_PI * 1.5f), 0);
+			CGContextStrokePath(ctx);
+			CGFloat tipX = CGRectGetMaxX(loop) - radius - 3 * f;
+			CGContextMoveToPoint(ctx, tipX - 3.4f * f, CGRectGetMinY(loop) - 3.6f * f);
+			CGContextAddLineToPoint(ctx, tipX + 1.6f * f, CGRectGetMinY(loop));
+			CGContextAddLineToPoint(ctx, tipX - 3.4f * f, CGRectGetMinY(loop) + 3.6f * f);
+			CGContextClosePath(ctx);
+			CGContextFillPath(ctx);
+			if ([name isEqualToString:@"repeatone"]) {
+				UIFont *font = [UIFont boldSystemFontOfSize:9 * f];
+				CGRect box = CGRectMake(0, (s - font.lineHeight) / 2 + f, s, font.lineHeight);
+				[@"1" drawInRect:box withFont:font
+					lineBreakMode:NSLineBreakByClipping
+						alignment:NSTextAlignmentCenter];
+			}
+		} else if ([name isEqualToString:@"list"]) {
+			CGFloat rowH = MAX((CGFloat)1.5, s * 0.10f);
+			CGFloat dot = s * 0.16f;
+			for (NSInteger i = 0; i < 3; i++) {
+				CGFloat y = s * 0.20f + i * s * 0.30f;
+				CGContextFillEllipseInRect(ctx, CGRectMake(0, y - dot / 2, dot, dot));
+				CGContextFillRect(ctx, CGRectMake(dot * 1.8f, y - rowH / 2, s - dot * 1.8f, rowH));
+			}
+		} else if ([name isEqualToString:@"artwork"]) {
+			CGFloat line = MAX((CGFloat)1.5, s * 0.08f);
+			CGContextSetLineWidth(ctx, line);
+			CGContextStrokeRect(ctx, CGRectInset(CGRectMake(0, 0, s, s), line, line));
+			CGContextFillEllipseInRect(ctx, CGRectMake(s * 0.26f, s * 0.26f, s * 0.2f, s * 0.2f));
+			CGContextMoveToPoint(ctx, s * 0.16f, s * 0.78f);
+			CGContextAddLineToPoint(ctx, s * 0.42f, s * 0.46f);
+			CGContextAddLineToPoint(ctx, s * 0.66f, s * 0.78f);
 			CGContextClosePath(ctx);
 			CGContextFillPath(ctx);
 		}
-		CGContextFillRect(ctx, CGRectMake(w * 0.86f, -h / 2, bar, h));
-		CGContextRestoreGState(ctx);
-	} else if ([name isEqualToString:@"shuffle"]) {
-		CGFloat f = s / 24.0f;
-		CGContextSetLineWidth(ctx, 2.0f * f);
-		CGContextMoveToPoint(ctx, 2 * f, 7 * f);
-		CGContextAddLineToPoint(ctx, 8 * f, 7 * f);
-		CGContextAddLineToPoint(ctx, 15 * f, 17 * f);
-		CGContextAddLineToPoint(ctx, 18 * f, 17 * f);
-		CGContextStrokePath(ctx);
-		CGContextMoveToPoint(ctx, 2 * f, 17 * f);
-		CGContextAddLineToPoint(ctx, 8 * f, 17 * f);
-		CGContextAddLineToPoint(ctx, 15 * f, 7 * f);
-		CGContextAddLineToPoint(ctx, 18 * f, 7 * f);
-		CGContextStrokePath(ctx);
-		for (NSInteger i = 0; i < 2; i++) {
-			CGFloat y = i ? 17 * f : 7 * f;
-			CGContextMoveToPoint(ctx, 17 * f, y - 4 * f);
-			CGContextAddLineToPoint(ctx, 22.5f * f, y);
-			CGContextAddLineToPoint(ctx, 17 * f, y + 4 * f);
-			CGContextClosePath(ctx);
-			CGContextFillPath(ctx);
-		}
-	} else if ([name isEqualToString:@"repeat"] || [name isEqualToString:@"repeatone"]) {
-		CGFloat f = s / 24.0f;
-		CGFloat line = 2.0f * f;
-		CGRect loop = CGRectMake(3.5f * f, 5 * f, 17 * f, 14 * f);
-		CGContextSetLineWidth(ctx, line);
-		CGFloat radius = 4.5f * f;
-		CGContextMoveToPoint(ctx, CGRectGetMinX(loop) + radius, CGRectGetMinY(loop));
-		CGContextAddLineToPoint(ctx, CGRectGetMaxX(loop) - radius - 3 * f,
-			CGRectGetMinY(loop));
-		CGContextStrokePath(ctx);
-		CGContextAddArc(ctx, CGRectGetMaxX(loop) - radius, CGRectGetMinY(loop) + radius,
-			radius, -(CGFloat)M_PI_2, 0, 0);
-		CGContextAddLineToPoint(ctx, CGRectGetMaxX(loop), CGRectGetMaxY(loop) - radius);
-		CGContextAddArc(ctx, CGRectGetMaxX(loop) - radius, CGRectGetMaxY(loop) - radius,
-			radius, 0, (CGFloat)M_PI_2, 0);
-		CGContextAddLineToPoint(ctx, CGRectGetMinX(loop) + radius, CGRectGetMaxY(loop));
-		CGContextAddArc(ctx, CGRectGetMinX(loop) + radius, CGRectGetMaxY(loop) - radius,
-			radius, (CGFloat)M_PI_2, (CGFloat)M_PI, 0);
-		CGContextAddLineToPoint(ctx, CGRectGetMinX(loop), CGRectGetMinY(loop) + radius);
-		CGContextAddArc(ctx, CGRectGetMinX(loop) + radius, CGRectGetMinY(loop) + radius,
-			radius, (CGFloat)M_PI, (CGFloat)(M_PI * 1.5f), 0);
-		CGContextStrokePath(ctx);
-		CGFloat tipX = CGRectGetMaxX(loop) - radius - 3 * f;
-		CGContextMoveToPoint(ctx, tipX - 3.4f * f, CGRectGetMinY(loop) - 3.6f * f);
-		CGContextAddLineToPoint(ctx, tipX + 1.6f * f, CGRectGetMinY(loop));
-		CGContextAddLineToPoint(ctx, tipX - 3.4f * f, CGRectGetMinY(loop) + 3.6f * f);
-		CGContextClosePath(ctx);
-		CGContextFillPath(ctx);
-		if ([name isEqualToString:@"repeatone"]) {
-			UIFont *font = [UIFont boldSystemFontOfSize:9 * f];
-			CGRect box = CGRectMake(0, (s - font.lineHeight) / 2 + f, s, font.lineHeight);
-			[@"1" drawInRect:box withFont:font
-				lineBreakMode:NSLineBreakByClipping
-					alignment:NSTextAlignmentCenter];
-		}
-	} else if ([name isEqualToString:@"list"]) {
-		CGFloat rowH = MAX((CGFloat)1.5, s * 0.10f);
-		CGFloat dot = s * 0.16f;
-		for (NSInteger i = 0; i < 3; i++) {
-			CGFloat y = s * 0.20f + i * s * 0.30f;
-			CGContextFillEllipseInRect(ctx, CGRectMake(0, y - dot / 2, dot, dot));
-			CGContextFillRect(ctx, CGRectMake(dot * 1.8f, y - rowH / 2, s - dot * 1.8f, rowH));
-		}
-	} else if ([name isEqualToString:@"artwork"]) {
-		CGFloat line = MAX((CGFloat)1.5, s * 0.08f);
-		CGContextSetLineWidth(ctx, line);
-		CGContextStrokeRect(ctx, CGRectInset(CGRectMake(0, 0, s, s), line, line));
-		CGContextFillEllipseInRect(ctx, CGRectMake(s * 0.26f, s * 0.26f, s * 0.2f, s * 0.2f));
-		CGContextMoveToPoint(ctx, s * 0.16f, s * 0.78f);
-		CGContextAddLineToPoint(ctx, s * 0.42f, s * 0.46f);
-		CGContextAddLineToPoint(ctx, s * 0.66f, s * 0.78f);
-		CGContextClosePath(ctx);
-		CGContextFillPath(ctx);
-	}
-
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	});
 	sPlayerGlyphs[key] = image;
 	return image;
 }
@@ -167,22 +167,21 @@ static UIImage *TGPlayerRowPlate(void) {
 	if (cached)
 		return cached;
 
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(kRowTile, kRowTile), NO, 0);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	CGRect box = CGRectMake(0, 0, kRowTile, kRowTile);
-	[[UIBezierPath bezierPathWithRoundedRect:box cornerRadius:3.0f] addClip];
-	[[theme fileTileColour] set];
-	CGContextFillRect(ctx, box);
-	[[theme separatorColour] setStroke];
-	CGContextSetLineWidth(ctx, 1);
-	CGContextStrokeRect(ctx, CGRectInset(box, 0.5f, 0.5f));
-	UIImage *note = [TGIcons musicNoteOfSide:kRowTile * 0.52f
-									  colour:[[theme secondaryTextColour]
-												 colorWithAlphaComponent:0.5f]];
-	[note drawAtPoint:CGPointMake((kRowTile - note.size.width) / 2,
-						  (kRowTile - note.size.height) / 2)];
-	UIImage *plate = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *plate = TGRenderImage(CGSizeMake(kRowTile, kRowTile), NO, 0, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		CGRect box = CGRectMake(0, 0, kRowTile, kRowTile);
+		[[UIBezierPath bezierPathWithRoundedRect:box cornerRadius:3.0f] addClip];
+		[[theme fileTileColour] set];
+		CGContextFillRect(ctx, box);
+		[[theme separatorColour] setStroke];
+		CGContextSetLineWidth(ctx, 1);
+		CGContextStrokeRect(ctx, CGRectInset(box, 0.5f, 0.5f));
+		UIImage *note = [TGIcons musicNoteOfSide:kRowTile * 0.52f
+										  colour:[[theme secondaryTextColour]
+													 colorWithAlphaComponent:0.5f]];
+		[note drawAtPoint:CGPointMake((kRowTile - note.size.width) / 2,
+							  (kRowTile - note.size.height) / 2)];
+	});
 	sPlayerGlyphs[key] = plate;
 	return plate;
 }
@@ -192,18 +191,17 @@ static UIImage *TGPlayerRowTile(UIImage *cover, BOOL current, BOOL playing) {
 	if (!current)
 		return base;
 
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(kRowTile, kRowTile), NO, 0);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	[base drawInRect:CGRectMake(0, 0, kRowTile, kRowTile)];
-	CGFloat disc = kRowTile * 0.74f;
-	[[UIColor colorWithWhite:0 alpha:0.45f] set];
-	CGContextFillEllipseInRect(ctx, CGRectMake((kRowTile - disc) / 2, (kRowTile - disc) / 2, disc, disc));
-	UIImage *glyph = TGPlayerGlyph(playing ? @"pause" : @"play",
-		[UIColor whiteColor], disc);
-	[glyph drawAtPoint:CGPointMake((kRowTile - glyph.size.width) / 2,
-						   (kRowTile - glyph.size.height) / 2)];
-	UIImage *tile = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *tile = TGRenderImage(CGSizeMake(kRowTile, kRowTile), NO, 0, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		[base drawInRect:CGRectMake(0, 0, kRowTile, kRowTile)];
+		CGFloat disc = kRowTile * 0.74f;
+		[[UIColor colorWithWhite:0 alpha:0.45f] set];
+		CGContextFillEllipseInRect(ctx, CGRectMake((kRowTile - disc) / 2, (kRowTile - disc) / 2, disc, disc));
+		UIImage *glyph = TGPlayerGlyph(playing ? @"pause" : @"play",
+			[UIColor whiteColor], disc);
+		[glyph drawAtPoint:CGPointMake((kRowTile - glyph.size.width) / 2,
+							   (kRowTile - glyph.size.height) / 2)];
+	});
 	return tile;
 }
 
@@ -410,48 +408,31 @@ static UIImage *TGPlayerRowTile(UIImage *cover, BOOL current, BOOL playing) {
 	_flipItem = [[UIBarButtonItem alloc] initWithCustomView:_flipButton];
 	self.navigationItem.rightBarButtonItem = _flipItem;
 
-	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
 	__weak typeof(self) weakSelf = self;
-	_musicPlayerStateObserverToken = [centre
-		addObserverForName:TGMusicPlayerStateChangedNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf playerNotified:note];
-				}];
-	_musicPlayerProgressObserverToken = [centre
-		addObserverForName:TGMusicPlayerProgressNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf progressNotified:note];
-				}];
-	_audioMetadataObserverToken = [centre
-		addObserverForName:TGAudioMetadataChangedNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf playerNotified:note];
-				}];
-	_themeChangedObserverToken = [centre
-		addObserverForName:TGThemeChangedNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf themeNotified:note];
-				}];
+	_musicPlayerStateObserverToken = [TGMusicPlayerStateChanged observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf playerNotified];
+	}];
+	_musicPlayerProgressObserverToken = [TGMusicPlayerProgress observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf progressNotified];
+	}];
+	_audioMetadataObserverToken = [TGAudioMetadataChanged observe:^(TGAudioMetadataChangedPayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf playerNotified];
+	}];
+	_themeChangedObserverToken = [TGThemeChanged observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf themeNotified];
+	}];
 
 	[self restyle];
 	[self sync];
@@ -465,14 +446,14 @@ static UIImage *TGPlayerRowTile(UIImage *cover, BOOL current, BOOL playing) {
 
 #pragma mark - notifications
 
-- (void)playerNotified:(NSNotification *)note {
+- (void)playerNotified {
 	[self sync];
 }
-- (void)progressNotified:(NSNotification *)note {
+- (void)progressNotified {
 	[self progressed];
 }
 
-- (void)themeNotified:(NSNotification *)note {
+- (void)themeNotified {
 	[sPlayerGlyphs removeAllObjects];
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 	[self restyle];

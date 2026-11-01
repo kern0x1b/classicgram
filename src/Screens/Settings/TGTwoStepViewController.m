@@ -5,6 +5,7 @@
 #import "TGDateUtils.h"
 #import "TGStrings.h"
 #import "TGClient+Privacy.h"
+#import "TGClient+TDSenders.h"
 #import "TGTableRow.h"
 #import "TGTwoStepScreen.h"
 #import "TGSecurityStepViewController.h"
@@ -400,7 +401,8 @@
 			return;
 		}
 		[sender setBusy:YES];
-		[[TGClient shared] checkRecoveryEmailCode:text completion:^(TDPasswordState *state) {
+		[[TGClient shared] tdCheckRecoveryEmailAddressCodeWithCode:text completion:^(TDPasswordState *sentState, TDError *error) {
+			TDPasswordState *state = error ? nil : sentState;
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -418,7 +420,8 @@
 		if (!strongCode)
 			return;
 		[strongCode setBusy:YES];
-		[[TGClient shared] resendRecoveryEmailCodeWithCompletion:^(TDPasswordState *state) {
+		[[TGClient shared] tdResendRecoveryEmailAddressCodeWithCompletion:^(TDPasswordState *sentState, TDError *error) {
+			TDPasswordState *state = error ? nil : sentState;
 			__strong TGSecurityStepViewController *innerCode = weakCode;
 			if (innerCode)
 				[innerCode setBusy:NO];
@@ -431,7 +434,8 @@
 		if (!strongCode)
 			return;
 		[strongCode setBusy:YES];
-		[[TGClient shared] cancelRecoveryEmailCodeWithCompletion:^(TDPasswordState *state) {
+		[[TGClient shared] tdCancelRecoveryEmailAddressVerificationWithCompletion:^(TDPasswordState *sentState, TDError *error) {
+			TDPasswordState *state = error ? nil : sentState;
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -584,8 +588,8 @@
 			return;
 		}
 		[sender setBusy:YES];
-		[[TGClient shared] setRecoveryEmail:text password:password
-								 completion:^(TDPasswordState *state) {
+		[[TGClient shared] tdSetRecoveryEmailAddressWithPassword:password tdNewRecoveryEmailAddress:text completion:^(TDPasswordState *sentState, TDError *error) {
+									 TDPasswordState *state = error ? nil : sentState;
 									 __strong typeof(weakSelf) strongSelf = weakSelf;
 									 if (!strongSelf)
 										 return;
@@ -639,7 +643,8 @@
 			return;
 		}
 		[sender setBusy:YES];
-		[[TGClient shared] checkRecoveryCode:text completion:^(BOOL ok) {
+		[[TGClient shared] tdCheckPasswordRecoveryCodeWithRecoveryCode:text completion:^(TDOk *result, TDError *error) {
+			BOOL ok = !error;
 			[sender setBusy:NO];
 			if (!ok) {
 				[sender refuseWithMessage:TGStr_TwoStepAuth_ThatCodeIsWrongOrHasExpired()];
@@ -704,7 +709,7 @@
 	};
 	__weak TGSecurityStepViewController *weakStep = step;
 	step.onSkip = ^{
-		[weakSelf recoverPassword:password hint:nil code:code fromStep:weakStep];
+		[weakSelf recoverPassword:password hint:@"" code:code fromStep:weakStep];
 	};
 	[self.navigationController pushViewController:step animated:YES];
 }
@@ -713,8 +718,8 @@
 			   fromStep:(TGSecurityStepViewController *)step {
 	[step setBusy:YES];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] recoverPasswordWithCode:code newPassword:password hint:hint
-									completion:^(BOOL ok) {
+	[[TGClient shared] tdRecoverPasswordWithRecoveryCode:code tdNewPassword:password tdNewHint:hint completion:^(TDPasswordState *state, TDError *error) {
+										BOOL ok = !error;
 										__strong typeof(weakSelf) strongSelf = weakSelf;
 										if (!strongSelf)
 											return;
@@ -796,7 +801,8 @@
 
 - (void)cancelPasswordReset {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] cancelPasswordResetWithCompletion:^(BOOL ok) {
+	[[TGClient shared] tdCancelPasswordResetWithCompletion:^(TDOk *result, TDError *error) {
+		BOOL ok = !error;
 		if (!ok) {
 			TGPrivacyComplain(TGStr_TwoStepAuth_ResetCouldNotBeCalledOffMessage());
 			return;

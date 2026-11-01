@@ -16,7 +16,6 @@ extern const NSUInteger kContactPhotoCacheCount;
 extern const NSUInteger kContactPhotoCacheBytes;
 extern const NSUInteger kContactInitialsCacheCount;
 
-extern NSString *const TGContactsSortByLastSeenKey;
 NSString *TGContactsSortedByPresenceTitle(void);
 extern NSString *const TGContactActionInvite;
 extern NSString *const TGContactActionNewGroup;
@@ -136,11 +135,13 @@ NSString *TGContactSectionLetter(TDUser *u, BOOL byFirstName);
 
 @end
 
+#import "TGNotificationCatalog.h"
+
 @interface TGContactsViewController (Refresh)
 
 - (void)refreshTable;
 - (void)reloadTableSoon;
-- (void)userStatusChanged:(NSNotification *)note;
+- (void)userStatusChanged:(TGUserStatusDidChangePayload *)payload;
 
 @end
 

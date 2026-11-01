@@ -1,4 +1,5 @@
 #import "tg_secret_chat_derivation_tests.h"
+#import "TDFixtures.h"
 #import "../../src/TDLibClient/TGSecretChatDerivation.h"
 #import "TDChatType.h"
 #import "TDSecretChat.h"
@@ -22,13 +23,13 @@ TGTestOutcome TGSecretChatDerivationTestStateNames(void) {
 TGTestOutcome TGSecretChatDerivationTestSecretIdForType(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDChatType *secret = [TDChatType objectWithJSON:@{@"@type" : @"chatTypeSecret", @"secret_chat_id" : @7, @"user_id" : @42}];
+	TDChatType *secret = [TDChatType objectWithJSON:TDFixtureJSON(@"chatTypeSecret", @{ @"secret_chat_id" : @7, @"user_id" : @42})];
 	TGTestExpectEqualInteger(&outcome, TGSecretChatSecretIdForType(secret), 7,
 			"a secret chat type carries its secret chat id");
 	TGTestExpectEqualLongLong(&outcome, TGSecretChatPeerUserIdForType(secret), 42,
 			"a secret chat type carries its peer user id");
 
-	TDChatType *privateChat = [TDChatType objectWithJSON:@{@"@type" : @"chatTypePrivate", @"user_id" : @42}];
+	TDChatType *privateChat = [TDChatType objectWithJSON:TDFixtureJSON(@"chatTypePrivate", @{ @"user_id" : @42})];
 	TGTestExpectEqualInteger(&outcome, TGSecretChatSecretIdForType(privateChat), 0,
 			"a private chat is not a secret chat, so it has no secret chat id");
 	TGTestExpectEqualLongLong(&outcome, TGSecretChatPeerUserIdForType(privateChat), 0,
@@ -61,15 +62,14 @@ TGTestOutcome TGSecretChatDerivationTestStatusForState(void) {
 TGTestOutcome TGSecretChatDerivationTestInfoFromSecretChat(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDSecretChat *ready = [TDSecretChat objectWithJSON:@{
-		@"@type" : @"secretChat",
+	TDSecretChat *ready = [TDSecretChat objectWithJSON:TDFixtureJSON(@"secretChat", @{
 		@"id" : @7,
 		@"user_id" : @42,
-		@"state" : @{@"@type" : @"secretChatStateReady"},
+		@"state" : TDFixtureJSON(@"secretChatStateReady", @{}),
 		@"is_outbound" : @YES,
 		@"key_hash" : @"AAAA",
 		@"layer" : @143,
-	}];
+	})];
 	NSDictionary *info = TGSecretChatInfoFrom(ready, 99, @"Ann");
 	TGTestExpectEqualInteger(&outcome, [info[@"secretChatId"] intValue], 7,
 			"the info carries the secret chat id");
@@ -86,14 +86,13 @@ TGTestOutcome TGSecretChatDerivationTestInfoFromSecretChat(void) {
 	TGTestExpectTrue(&outcome, unnamed != nil && unnamed[@"name"] == nil,
 			"the info has no name key when the peer name is unknown");
 
-	TDSecretChat *noState = [TDSecretChat objectWithJSON:@{
-		@"@type" : @"secretChat",
+	TDSecretChat *noState = [TDSecretChat objectWithJSON:TDFixtureJSON(@"secretChat", @{
 		@"id" : @7,
 		@"user_id" : @42,
 		@"is_outbound" : @NO,
 		@"key_hash" : @"AAAA",
 		@"layer" : @143,
-	}];
+	})];
 	TGTestExpectTrue(&outcome, TGSecretChatInfoFrom(noState, 99, @"Ann") == nil,
 			"a secret chat without a known state yields no info, so the caller reports an error");
 

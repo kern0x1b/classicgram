@@ -4,7 +4,8 @@
 #import "TGNewContactViewController.h"
 #import "TGNewContactHeaderView.h"
 #import "TGNewContactScreen.h"
-#import "TGPhoneLabelViewController.h"
+#import "TGPhoneLabelController.h"
+#import "TGPhoneLabelScreenBridge.h"
 #import "TGTableRow.h"
 #import "TGTableScreenController.h"
 #import "TGContactsService.h"
@@ -15,6 +16,7 @@
 #import "TGStrings.h"
 #import "TGTheme.h"
 #import <AddressBook/AddressBook.h>
+#import "TGAlertView.h"
 
 @interface TGNewContactPhoneEntry : NSObject
 
@@ -429,16 +431,15 @@
 	UIViewController *host = self.controller;
 	[host.view endEditing:YES];
 	__weak typeof(self) weakSelf = self;
-	TGPhoneLabelViewController *picker = [[TGPhoneLabelViewController alloc]
-		initWithLabels:[self phoneLabels]
-			  selected:entry.label
-				onPick:^(NSString *label) {
-					TGNewContactDataSource *strongSelf = weakSelf;
-					if (label.length)
-						entry.label = label;
-					[strongSelf refreshScreenIfAttached];
-					[strongSelf.controller dismissViewControllerAnimated:YES completion:nil];
-				}];
+	TGPhoneLabelController *picker = [[TGPhoneLabelController alloc]
+		initWithBridge:[[TGPhoneLabelScreenBridge alloc] initWithLabels:[self phoneLabels] selected:entry.label]];
+	picker.onPick = ^(id<TGPhoneLabelItem> item) {
+		TGNewContactDataSource *strongSelf = weakSelf;
+		if (item.title.length)
+			entry.label = item.title;
+		[strongSelf refreshScreenIfAttached];
+		[strongSelf.controller dismissViewControllerAnimated:YES completion:nil];
+	};
 	UINavigationController *navigation = [[UINavigationController alloc] initWithRootViewController:picker];
 	[[TGTheme shared] styleNavigationBar:navigation.navigationBar];
 	[host presentViewController:navigation animated:YES completion:nil];
@@ -512,7 +513,11 @@
 }
 
 - (void)saveToAddressBookFirst:(NSString *)first last:(NSString *)last phones:(NSArray *)phones {
+#ifdef TG_DEMO
+	ABAddressBookRef book = NULL;
+#else
 	ABAddressBookRef book = ABAddressBookCreateWithOptions(NULL, NULL);
+#endif
 	if (!book)
 		return;
 	UIImage *photo = self.avatarImage;
@@ -555,7 +560,11 @@
 	NSString *targetDigits = [self digitsOf:phone];
 	if (!targetDigits.length)
 		return;
+#ifdef TG_DEMO
+	ABAddressBookRef book = NULL;
+#else
 	ABAddressBookRef book = ABAddressBookCreateWithOptions(NULL, NULL);
+#endif
 	if (!book)
 		return;
 	ABAddressBookRequestAccessWithCompletion(book, ^(bool granted, CFErrorRef error) {
@@ -563,7 +572,7 @@
 			CFRelease(book);
 			return;
 		}
-		dispatch_async(dispatch_get_main_queue(), ^{
+	dispatch_async(dispatch_get_main_queue(), ^{
 			ABRecordRef matchedPerson = NULL;
 			CFArrayRef people = ABAddressBookCopyArrayOfAllPeople(book);
 			if (people) {
@@ -613,7 +622,7 @@
 		[actions addObject:@"library"];
 	}
 	if (!actions.count) {
-		[[[UIAlertView alloc] initWithTitle:TGStr_NewContact_Title()
+		[[[TGAlertView alloc] initWithTitle:TGStr_NewContact_Title()
 									message:TGStr_Settings_ThereIsNoCameraAndNo()
 								   delegate:nil
 						  cancelButtonTitle:TGStr_Common_OK()
@@ -688,7 +697,7 @@
 				NSString *codeMessage = recognizedCode
 					? TGStr_AuthSessions_AddDevice_InvalidQRCode()
 					: TGStr_Contacts_QrCode_NoCodeFound();
-				[[[UIAlertView alloc] initWithTitle:TGStr_PeerInfo_QRCode_Title()
+				[[[TGAlertView alloc] initWithTitle:TGStr_PeerInfo_QRCode_Title()
 											message:codeMessage
 										   delegate:nil
 								  cancelButtonTitle:TGStr_Common_OK()

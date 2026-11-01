@@ -236,6 +236,14 @@ NSData *UIImagePNGRepresentation(UIImage *image);
 
 extern NSString *const UIApplicationDidReceiveMemoryWarningNotification;
 extern NSString *const UIApplicationDidEnterBackgroundNotification;
+extern NSString *const UIApplicationDidBecomeActiveNotification;
+extern NSString *const UIApplicationDidChangeStatusBarOrientationNotification;
+extern NSString *const UIApplicationWillChangeStatusBarOrientationNotification;
+extern NSString *const UIApplicationWillEnterForegroundNotification;
+extern NSString *const UIApplicationWillTerminateNotification;
+extern NSString *const UIKeyboardWillChangeFrameNotification;
+extern NSString *const UIKeyboardWillHideNotification;
+extern NSString *const UIKeyboardWillShowNotification;
 
 @interface UIBarButtonItem : NSObject
 @end

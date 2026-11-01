@@ -1,22 +1,23 @@
 #import "tg_chat_list_outgoing_state_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Wire/Flatten/TGChatListOutgoingState.h"
 #import "TDMessage.h"
 
 TGTestOutcome TGChatListOutgoingStateTestASentMessageShowsItsTick(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *state = TGChatListOutgoingState([TDMessage objectWithJSON:@{@"@type" : @"message", @"is_outgoing" : @YES}], YES);
+	NSDictionary *state = TGChatListOutgoingState([TDMessage objectWithJSON:TDFixtureJSON(@"message", @{ @"is_outgoing" : @YES})], YES);
 
 	TGTestExpectTrue(&outcome, [state[@"outgoing"] boolValue],
 		"a message the server has accepted is drawn with its tick");
 	TGTestExpectTrue(&outcome, ![state[@"pending"] boolValue] && ![state[@"failed"] boolValue],
 		"a sent message is neither on its way nor failed");
 
-	NSDictionary *inChannel = TGChatListOutgoingState([TDMessage objectWithJSON:@{@"@type" : @"message", @"is_outgoing" : @YES}], NO);
+	NSDictionary *inChannel = TGChatListOutgoingState([TDMessage objectWithJSON:TDFixtureJSON(@"message", @{ @"is_outgoing" : @YES})], NO);
 	TGTestExpectTrue(&outcome, ![inChannel[@"outgoing"] boolValue],
 		"a channel post and a saved message have no reader, so no tick is drawn");
 
-	NSDictionary *incoming = TGChatListOutgoingState([TDMessage objectWithJSON:@{@"@type" : @"message", @"is_outgoing" : @NO}], YES);
+	NSDictionary *incoming = TGChatListOutgoingState([TDMessage objectWithJSON:TDFixtureJSON(@"message", @{ @"is_outgoing" : @NO})], YES);
 	TGTestExpectTrue(&outcome, ![incoming[@"outgoing"] boolValue],
 		"someone else's message is not marked as ours");
 
@@ -30,8 +31,8 @@ TGTestOutcome TGChatListOutgoingStateTestASentMessageShowsItsTick(void) {
 TGTestOutcome TGChatListOutgoingStateTestAMessageOnItsWayIsPendingNotSent(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *state = TGChatListOutgoingState([TDMessage objectWithJSON:@{@"@type" : @"message", @"is_outgoing" : @YES,
-		@"sending_state" : @{@"@type" : @"messageSendingStatePending"}}],
+	NSDictionary *state = TGChatListOutgoingState([TDMessage objectWithJSON:TDFixtureJSON(@"message", @{ @"is_outgoing" : @YES,
+		@"sending_state" : TDFixtureJSON(@"messageSendingStatePending", @{})})],
 		YES);
 
 	TGTestExpectTrue(&outcome, [state[@"pending"] boolValue],
@@ -40,8 +41,8 @@ TGTestOutcome TGChatListOutgoingStateTestAMessageOnItsWayIsPendingNotSent(void) 
 		"it must not also claim to be delivered");
 	TGTestExpectTrue(&outcome, ![state[@"failed"] boolValue], "and it has not failed");
 
-	NSDictionary *theirs = TGChatListOutgoingState([TDMessage objectWithJSON:@{@"@type" : @"message", @"is_outgoing" : @NO,
-		@"sending_state" : @{@"@type" : @"messageSendingStatePending"}}],
+	NSDictionary *theirs = TGChatListOutgoingState([TDMessage objectWithJSON:TDFixtureJSON(@"message", @{ @"is_outgoing" : @NO,
+		@"sending_state" : TDFixtureJSON(@"messageSendingStatePending", @{})})],
 		YES);
 	TGTestExpectTrue(&outcome, ![theirs[@"pending"] boolValue],
 		"a sending state on a message that is not ours changes nothing");
@@ -52,8 +53,8 @@ TGTestOutcome TGChatListOutgoingStateTestAMessageOnItsWayIsPendingNotSent(void) 
 TGTestOutcome TGChatListOutgoingStateTestAFailedMessageIsFailedOnly(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *state = TGChatListOutgoingState([TDMessage objectWithJSON:@{@"@type" : @"message", @"is_outgoing" : @YES,
-		@"sending_state" : @{@"@type" : @"messageSendingStateFailed", @"can_retry" : @YES}}],
+	NSDictionary *state = TGChatListOutgoingState([TDMessage objectWithJSON:TDFixtureJSON(@"message", @{ @"is_outgoing" : @YES,
+		@"sending_state" : TDFixtureJSON(@"messageSendingStateFailed", @{ @"can_retry" : @YES})})],
 		YES);
 
 	TGTestExpectTrue(&outcome, [state[@"failed"] boolValue],
@@ -63,8 +64,8 @@ TGTestOutcome TGChatListOutgoingStateTestAFailedMessageIsFailedOnly(void) {
 	TGTestExpectTrue(&outcome, ![state[@"outgoing"] boolValue],
 		"and it is certainly not delivered");
 
-	NSDictionary *unknownState = TGChatListOutgoingState([TDMessage objectWithJSON:@{@"@type" : @"message", @"is_outgoing" : @YES,
-		@"sending_state" : @{@"@type" : @"messageSendingStateSomethingNew"}}],
+	NSDictionary *unknownState = TGChatListOutgoingState([TDMessage objectWithJSON:TDFixtureJSON(@"message", @{ @"is_outgoing" : @YES,
+		@"sending_state" : @{@"@type" : @"messageSendingStateSomethingNew"}})],
 		YES);
 	TGTestExpectTrue(&outcome, [unknownState[@"pending"] boolValue] && ![unknownState[@"failed"] boolValue],
 		"a sending state this build does not know is treated as still on its way, not as a failure");

@@ -1,4 +1,5 @@
 #import "TGClient+Premium.h"
+#import "TGNotificationCatalog.h"
 #import "TGDateUtils.h"
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
@@ -25,20 +26,8 @@ static NSString *TGPremiumShortDate(NSTimeInterval seconds) {
 
 NSString *const TGSpeechRecognitionTrialDidChangeNotification = @"TGSpeechRecognitionTrialDidChangeNotification";
 
-static NSDictionary *TGPremiumDict(id value) {
-	return [value isKindOfClass:[NSDictionary class]] ? value : nil;
-}
-
 static NSNumber *TGPremiumNumber(id value) {
 	return [value isKindOfClass:[NSNumber class]] ? value : [NSNumber numberWithInt:0];
-}
-
-static NSNumber *TGPremiumInt64(id value) {
-	if ([value isKindOfClass:[NSNumber class]])
-		return value;
-	if ([value isKindOfClass:[NSString class]])
-		return [NSNumber numberWithLongLong:[value longLongValue]];
-	return [NSNumber numberWithInt:0];
 }
 
 static NSArray *TGPremiumDisplayLimitTypes(void) {
@@ -1044,16 +1033,13 @@ static int64_t TGPremiumPrizeStars(TDGiveawayPrize *prize) {
 
 #pragma mark - voice recognition
 
-- (void)handleUpdateSpeechRecognitionTrial:(NSDictionary *)update {
-	NSDictionary *body = TGPremiumDict(update);
+- (void)handleUpdateSpeechRecognitionTrial:(TDUpdateSpeechRecognitionTrial *)update {
 	self.speechRecognitionTrialKnown = YES;
-	self.speechRecognitionTrialMaxMediaDuration = [TGPremiumNumber(body[@"max_media_duration"]) integerValue];
-	self.speechRecognitionTrialWeeklyCount = [TGPremiumNumber(body[@"weekly_count"]) integerValue];
-	self.speechRecognitionTrialLeftCount = [TGPremiumNumber(body[@"left_count"]) integerValue];
-	self.speechRecognitionTrialNextResetDate = [TGPremiumInt64(body[@"next_reset_date"]) longLongValue];
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGSpeechRecognitionTrialDidChangeNotification
-					  object:nil];
+	self.speechRecognitionTrialMaxMediaDuration = update.maxMediaDuration;
+	self.speechRecognitionTrialWeeklyCount = update.weeklyCount;
+	self.speechRecognitionTrialLeftCount = update.leftCount;
+	self.speechRecognitionTrialNextResetDate = update.nextResetDate;
+	[TGSpeechRecognitionTrialDidChange postObject:nil];
 }
 
 - (void)clearSpeechRecognitionTrialForAccountSwitch {
@@ -1062,9 +1048,7 @@ static int64_t TGPremiumPrizeStars(TDGiveawayPrize *prize) {
 	self.speechRecognitionTrialWeeklyCount = 0;
 	self.speechRecognitionTrialLeftCount = 0;
 	self.speechRecognitionTrialNextResetDate = 0;
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGSpeechRecognitionTrialDidChangeNotification
-					  object:nil];
+	[TGSpeechRecognitionTrialDidChange postObject:nil];
 }
 
 @end

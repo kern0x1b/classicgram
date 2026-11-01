@@ -6,8 +6,8 @@
 #import "TGTheme.h"
 #import "TGMessageModel.h"
 
-static NSString *TGCarriedSendState(id message) {
-	TDMessage *typed = TGMessageModel(message);
+static NSString *TGCarriedSendState(TGMessagePresentation *message) {
+	TDMessage *typed = message.message;
 	if (!typed)
 		return nil;
 	switch (typed.sendingState.kind) {
@@ -22,10 +22,10 @@ static NSString *TGCarriedSendState(id message) {
 
 @implementation TGChatViewController (SendState)
 
-- (NSString *)sendStateForMessage:(NSDictionary *)m {
-	if (![m[@"id"] isKindOfClass:NSNumber.class] || !TGMessageModel(m).isOutgoing)
+- (NSString *)sendStateForMessage:(TGMessagePresentation *)m {
+	if (![m.messageId isKindOfClass:NSNumber.class] || !m.message.isOutgoing)
 		return @"sent";
-	NSNumber *messageId = m[@"id"];
+	NSNumber *messageId = m.messageId;
 	NSString *known = self.sendStates[messageId];
 	if (known)
 		return known;
@@ -55,10 +55,10 @@ static NSString *TGCarriedSendState(id message) {
 	return @"sent";
 }
 
-- (BOOL)canResendMessage:(NSDictionary *)m {
+- (BOOL)canResendMessage:(TGMessagePresentation *)m {
 	if (![[self sendStateForMessage:m] isEqualToString:@"failed"])
 		return NO;
-	return [m[@"canRetry"] boolValue];
+	return m.canRetry;
 }
 
 @end

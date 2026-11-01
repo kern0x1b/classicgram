@@ -1,16 +1,19 @@
 #import "TGNotificationSettingsViewController.h"
+#import "TGNotificationCatalog.h"
 #import "TDLib.h"
 #import "TGNetworkDerivation.h"
 #import "TGNotificationsScreen.h"
 #import "TGActionSheet.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGClient+Notifications.h"
-#import "TGInAppNotificationPreferences.h"
 #import "TGNotificationExceptionsViewController.h"
 #import "TGNotificationManager.h"
+#import "TGNotificationTone.h"
 #import "TGNotificationSoundsViewController.h"
-#import "TGNotificationToneViewController.h"
+#import "TGNotificationToneController.h"
+#import "TGNotificationToneScreenBridge.h"
 #import "TGPreferenceFlags.h"
+#import "TGPreferences.h"
 #import "TGReactionNotificationDraft.h"
 #import "TGScopeNotificationDraft.h"
 #import "TGSettingsService.h"
@@ -19,6 +22,7 @@
 #import "TGTableRow.h"
 #import "RootViewController.h"
 #import "TGAccountManager.h"
+#import "TGAlertView.h"
 
 static NSString *const TGSettingsContactRegisteredOption =
 	@"disable_contact_registered_notifications";
@@ -99,11 +103,10 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 	[super viewDidLoad];
 	[self loadNotificationsPage];
 	__weak typeof(self) weakSelf = self;
-	self.notificationUpdateObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGNotificationUpdateNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
+	self.notificationUpdateObserverToken = [TGNotificationUpdate
+		observeObject:nil
+				queue:nil
+				block:^(TGNotificationUpdatePayload *payload) {
 					TGNotificationSettingsViewController *strongSelf = weakSelf;
 					if (!strongSelf)
 						return;
@@ -412,7 +415,7 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 	__weak typeof(self) weakSelf = self;
 	TGTableRow *tone = [TGTableRow disclosureRowWithIdentifier:@"sounds.tone"
 		title:TGStr_Notifications_TextTone()
-		detail:[TGNotificationManager nameForToneId:[TGNotificationManager selectedToneId]]
+		detail:[TGNotificationTone nameForToneId:[TGNotificationTone selectedToneId]]
 		action:^{
 			[weakSelf openNotificationTone];
 		}];
@@ -435,7 +438,7 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 }
 
 - (void)openNotificationTone {
-	[self.navigationController pushViewController:[[TGNotificationToneViewController alloc] init] animated:YES];
+	[self.navigationController pushViewController:[[TGNotificationToneController alloc] initWithBridge:[[TGNotificationToneScreenBridge alloc] init]] animated:YES];
 }
 
 - (void)openNotificationSounds {
@@ -456,16 +459,16 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 	__weak typeof(self) weakSelf = self;
 	TGTableRow *countsMessages = [TGTableRow switchRowWithIdentifier:@"badge.counts_messages"
 		title:TGStr_Notifications_Badge_CountUnreadMessages()
-		on:![TGPreferenceFlags badgeCountsUnreadChats]
+		on:![TGPreferences badgeCountsUnreadChats]
 		changed:^(BOOL isOn) {
-			[TGPreferenceFlags setBadgeCountsUnreadChats:!isOn];
+			[TGPreferences setBadgeCountsUnreadChats:!isOn];
 			[weakSelf updateUnreadBadge];
 		}];
 	TGTableRow *includesMuted = [TGTableRow switchRowWithIdentifier:@"badge.includes_muted"
 		title:TGStr_Notifications_Badge_IncludeMutedChats()
-		on:[TGPreferenceFlags badgeIncludesMuted]
+		on:[TGPreferences badgeIncludesMuted]
 		changed:^(BOOL isOn) {
-			[TGPreferenceFlags setBadgeIncludesMuted:isOn];
+			[TGPreferences setBadgeIncludesMuted:isOn];
 			[weakSelf updateUnreadBadge];
 		}];
 	return @[
@@ -484,19 +487,27 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 	NSArray *titles = @[ TGStr_Notifications_InAppSounds(),
 		TGStr_Notifications_InAppVibrate(),
 		TGStr_Notifications_InAppPreview() ];
-	NSArray *keys = @[ TGSettingsInAppSoundsKey, TGSettingsInAppVibrateKey, TGSettingsInAppPreviewKey ];
-	NSArray *values = @[ @([TGInAppNotificationPreferences inAppSoundsEnabled]),
-		@([TGInAppNotificationPreferences inAppVibrateEnabled]),
-		@([TGInAppNotificationPreferences inAppPreviewEnabled]) ];
+	NSArray *identifiers = @[ @"in_app.TGInAppSounds", @"in_app.TGInAppVibrate", @"in_app.TGInAppPreview" ];
+	NSArray *values = @[ @([TGPreferences inAppSoundsEnabled]),
+		@([TGPreferences inAppVibrateEnabled]),
+		@([TGPreferences inAppPreviewEnabled]) ];
 	NSMutableArray *rows = [NSMutableArray array];
-	for (NSUInteger i = 0; i < keys.count; i++) {
-		NSString *key = keys[i];
-		TGTableRow *row = [TGTableRow switchRowWithIdentifier:[@"in_app." stringByAppendingString:key]
+	for (NSUInteger i = 0; i < titles.count; i++) {
+		TGTableRow *row = [TGTableRow switchRowWithIdentifier:identifiers[i]
 			title:titles[i]
 			on:[values[i] boolValue]
 			changed:^(BOOL isOn) {
-				[[NSUserDefaults standardUserDefaults] setBool:isOn forKey:key];
-				[[NSUserDefaults standardUserDefaults] synchronize];
+				switch (i) {
+					case 0:
+						[TGPreferences setInAppSoundsEnabled:isOn];
+						break;
+					case 1:
+						[TGPreferences setInAppVibrateEnabled:isOn];
+						break;
+					case 2:
+						[TGPreferences setInAppPreviewEnabled:isOn];
+						break;
+				}
 			}];
 		[rows addObject:[row styledWithTitleStyle:TGTableTextStyleBold17
 			detailStyle:TGTableTextStyleSystem
@@ -507,7 +518,7 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 }
 
 - (void)confirmResetAllNotifications {
-	UIAlertView *confirm = [[UIAlertView alloc]
+	TGAlertView *confirm = [[TGAlertView alloc]
 			initWithTitle:TGStr_Notifications_ResetAllNotifications()
 				  message:TGStr_Notifications_ResetAllNotificationsText()
 				 delegate:self

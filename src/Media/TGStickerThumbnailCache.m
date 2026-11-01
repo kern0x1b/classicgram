@@ -1,6 +1,7 @@
 #import "TGStickerThumbnailCache.h"
 
 #import "TGFileDownloadService.h"
+#import "TGNotificationCatalog.h"
 #import "TGDiskCache.h"
 #import "TGImageDecode.h"
 #import "webp/decode.h"
@@ -47,20 +48,12 @@ static NSCache *TGStickerThumbnailMemory(void) {
 	dispatch_once(&once, ^{
 		cache = [[NSCache alloc] init];
 		cache.totalCostLimit = kStickerThumbnailMemoryLimit;
-		[[NSNotificationCenter defaultCenter]
-			addObserverForName:UIApplicationDidReceiveMemoryWarningNotification
-						object:nil
-						 queue:[NSOperationQueue mainQueue]
-					usingBlock:^(NSNotification *__unused note) {
-						[cache removeAllObjects];
-					}];
-		[[NSNotificationCenter defaultCenter]
-			addObserverForName:UIApplicationDidEnterBackgroundNotification
-						object:nil
-						 queue:[NSOperationQueue mainQueue]
-					usingBlock:^(NSNotification *__unused note) {
-						[cache removeAllObjects];
-					}];
+		[TGApplicationDidReceiveMemoryWarning observeOnMainQueue:^{
+			[cache removeAllObjects];
+		}];
+		[TGApplicationDidEnterBackground observeOnMainQueue:^{
+			[cache removeAllObjects];
+		}];
 	});
 	return cache;
 }

@@ -1,7 +1,9 @@
 #import "tg_flatten_messages_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Wire/Flatten/TGFlattenMessages.h"
 #import "../support/tg_flatten_message_fixture.h"
 #import "../../src/Wire/Message/TGMessageModel.h"
+#import "../../src/Wire/Message/TGMessagePresentation.h"
 #import "TDLib.h"
 #import "../../src/TDLibClient/TGMessagesDerivation.h"
 #import <Foundation/Foundation.h>
@@ -13,25 +15,24 @@ static NSString *TGQuickReplyLabelForType(NSString *ctype) {
 TGTestOutcome TGFlattenMessagesTestBriefMapsSentStateWithTextFallback(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *message = @{
-		@"@type" : @"message",
+	NSDictionary *message = TDFixtureJSON(@"message", @{
 		@"id" : @1001,
 		@"date" : @1700000000,
 		@"is_outgoing" : @YES,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @42},
-		@"content" : @{@"@type" : @"messageText",
-			@"text" : @{@"@type" : @"formattedText", @"text" : @"Hello there"}},
-	};
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @42}),
+		@"content" : TDFixtureJSON(@"messageText", @{
+			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"Hello there"})}),
+	});
 
 	NSDictionary *flat = TGMsgBrief(message);
 
 	TGTestExpectTrue(&outcome, flat != nil,
 			"a well-formed message must flatten to a dictionary, not nil");
-	TGTestExpectTrue(&outcome, [flat[@"text"] isEqualToString:@"Hello there"],
+	TGTestExpectTrue(&outcome, [TGFlattenMessageFixturePresentation(flat).text isEqualToString:@"Hello there"],
 			"text must be read from content.text.text when it is present");
-	TGTestExpectTrue(&outcome, [flat[@"kind"] isEqualToString:@"messageText"],
+	TGTestExpectTrue(&outcome, [TGMessageModel(flat).content.typeName isEqualToString:@"messageText"],
 			"kind must be the raw content type");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"id"] longLongValue], 1001,
+	TGTestExpectEqualLongLong(&outcome, TGMessageModel(flat).identifier, 1001,
 			"id must round-trip verbatim");
 	TGTestExpectEqualLongLong(&outcome, TGMessageSenderUserId(flat), 42,
 		"senderId must come from sender_id.user_id");
@@ -50,8 +51,8 @@ TGTestOutcome TGFlattenMessagesTestBriefMapsPendingState(void) {
 
 	NSDictionary *message = @{
 		@"id" : @2,
-		@"content" : @{@"@type" : @"messageText"},
-		@"sending_state" : @{@"@type" : @"messageSendingStatePending"},
+		@"content" : TDFixtureJSON(@"messageText", @{}),
+		@"sending_state" : TDFixtureJSON(@"messageSendingStatePending", @{}),
 	};
 
 	NSDictionary *flat = TGMsgBrief(message);
@@ -69,13 +70,13 @@ TGTestOutcome TGFlattenMessagesTestBriefMapsFailedStateWithCanRetryTrueAndFalse(
 
 	NSDictionary *retryable = @{
 		@"id" : @3,
-		@"content" : @{@"@type" : @"messageText"},
-		@"sending_state" : @{@"@type" : @"messageSendingStateFailed", @"can_retry" : @YES},
+		@"content" : TDFixtureJSON(@"messageText", @{}),
+		@"sending_state" : TDFixtureJSON(@"messageSendingStateFailed", @{ @"can_retry" : @YES}),
 	};
 	NSDictionary *notRetryable = @{
 		@"id" : @4,
-		@"content" : @{@"@type" : @"messageText"},
-		@"sending_state" : @{@"@type" : @"messageSendingStateFailed", @"can_retry" : @NO},
+		@"content" : TDFixtureJSON(@"messageText", @{}),
+		@"sending_state" : TDFixtureJSON(@"messageSendingStateFailed", @{ @"can_retry" : @NO}),
 	};
 
 	NSDictionary *flatRetryable = TGMsgBrief(retryable);
@@ -98,12 +99,12 @@ TGTestOutcome TGFlattenMessagesTestBriefFallsBackToCaptionWhenNoText(void) {
 
 	NSDictionary *withCaption = @{
 		@"id" : @5,
-		@"content" : @{@"@type" : @"messagePhoto",
-			@"caption" : @{@"@type" : @"formattedText", @"text" : @"A caption"}},
+		@"content" : TDFixtureJSON(@"messagePhoto", @{
+			@"caption" : TDFixtureJSON(@"formattedText", @{ @"text" : @"A caption"})}),
 	};
 	NSDictionary *withNeither = @{
 		@"id" : @6,
-		@"content" : @{@"@type" : @"messageSticker"},
+		@"content" : TDFixtureJSON(@"messageSticker", @{}),
 	};
 
 	NSDictionary *flatWithCaption = TGMsgBrief(withCaption);
@@ -120,15 +121,14 @@ TGTestOutcome TGFlattenMessagesTestBriefFallsBackToCaptionWhenNoText(void) {
 TGTestOutcome TGFlattenMessagesTestBriefMapsChatSenderIdentity(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *message = @{
-		@"@type" : @"message",
+	NSDictionary *message = TDFixtureJSON(@"message", @{
 		@"id" : @1002,
 		@"date" : @1700000002,
 		@"is_outgoing" : @NO,
-		@"sender_id" : @{@"@type" : @"messageSenderChat", @"chat_id" : @3003},
-		@"content" : @{@"@type" : @"messageText",
-			@"text" : @{@"@type" : @"formattedText", @"text" : @"sent as a channel identity"}},
-	};
+		@"sender_id" : TDFixtureJSON(@"messageSenderChat", @{ @"chat_id" : @3003}),
+		@"content" : TDFixtureJSON(@"messageText", @{
+			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"sent as a channel identity"})}),
+	});
 
 	NSDictionary *flat = TGMsgBrief(message);
 
@@ -145,14 +145,14 @@ TGTestOutcome TGFlattenMessagesTestBriefExposesRequiredPaidMessageStarCountFromF
 
 	NSDictionary *underpriced = @{
 		@"id" : @9,
-		@"content" : @{@"@type" : @"messageText"},
-		@"sending_state" : @{@"@type" : @"messageSendingStateFailed",
-			@"error" : @{@"code" : @400, @"message" : @"ALLOW_PAYMENT_REQUIRED_142"},
-			@"required_paid_message_star_count" : @142},
+		@"content" : TDFixtureJSON(@"messageText", @{}),
+		@"sending_state" : TDFixtureJSON(@"messageSendingStateFailed", @{
+			@"error" : TDFixtureJSON(@"error", @{ @"code" :@400, @"message" : @"ALLOW_PAYMENT_REQUIRED_142"}),
+			@"required_paid_message_star_count" : @142}),
 	};
 	NSDictionary *sent = @{
 		@"id" : @10,
-		@"content" : @{@"@type" : @"messageText"},
+		@"content" : TDFixtureJSON(@"messageText", @{}),
 	};
 
 	NSDictionary *flatUnderpriced = TGMsgBrief(underpriced);
@@ -301,14 +301,13 @@ TGTestOutcome TGFlattenMessagesTestSendOptionsMultipliesPaidStarCountByMessageCo
 TGTestOutcome TGFlattenMessagesTestCanReactToTrueWhenReactionsAvailable(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *reactions = @{
-		@"@type" : @"availableReactions",
-		@"top_reactions" : @[ @{@"@type" : @"availableReaction"} ],
+	NSDictionary *reactions = TDFixtureJSON(@"availableReactions", @{
+		@"top_reactions" : @[ TDFixtureJSON(@"availableReaction", @{}) ],
 		@"recent_reactions" : @[],
 		@"popular_reactions" : @[],
-	};
+	});
 
-	TGTestExpectTrue(&outcome, TGMsgCanReactTo(reactions) == YES,
+	TGTestExpectTrue(&outcome, TGMsgCanReactTo([TDAvailableReactions objectWithJSON:reactions]) == YES,
 			"a non-empty top_reactions list must allow reacting");
 
 	return outcome;
@@ -317,24 +316,21 @@ TGTestOutcome TGFlattenMessagesTestCanReactToTrueWhenReactionsAvailable(void) {
 TGTestOutcome TGFlattenMessagesTestCanReactToFalseWhenUnavailable(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *errorResult = @{@"@type" : @"error", @"code" : @400};
-	NSDictionary *restricted = @{
-		@"@type" : @"availableReactions",
-		@"unavailability_reason" : @{@"@type" : @"chatReactionsAllowedReactionsRestricted"},
-		@"top_reactions" : @[ @{@"@type" : @"availableReaction"} ],
-	};
-	NSDictionary *empty = @{
-		@"@type" : @"availableReactions",
+	NSDictionary *restricted = TDFixtureJSON(@"availableReactions", @{
+		@"unavailability_reason" : TDFixtureJSON(@"reactionUnavailabilityReasonRestricted", @{}),
+		@"top_reactions" : @[ TDFixtureJSON(@"availableReaction", @{}) ],
+	});
+	NSDictionary *empty = TDFixtureJSON(@"availableReactions", @{
 		@"top_reactions" : @[],
 		@"recent_reactions" : @[],
 		@"popular_reactions" : @[],
-	};
+	});
 
-	TGTestExpectTrue(&outcome, TGMsgCanReactTo(errorResult) == NO,
-			"an error result must never allow reacting");
-	TGTestExpectTrue(&outcome, TGMsgCanReactTo(restricted) == NO,
+	TGTestExpectTrue(&outcome, TGMsgCanReactTo(nil) == NO,
+			"a missing reactions answer must never allow reacting");
+	TGTestExpectTrue(&outcome, TGMsgCanReactTo([TDAvailableReactions objectWithJSON:restricted]) == NO,
 			"a present unavailability_reason must forbid reacting even with reactions listed");
-	TGTestExpectTrue(&outcome, TGMsgCanReactTo(empty) == NO,
+	TGTestExpectTrue(&outcome, TGMsgCanReactTo([TDAvailableReactions objectWithJSON:empty]) == NO,
 			"all-empty reaction lists must forbid reacting");
 
 	return outcome;
@@ -394,11 +390,10 @@ TGTestOutcome TGFlattenMessagesTestQuickReplyContentLabelFallsBackForUnknownKind
 TGTestOutcome TGFlattenMessagesTestQuickReplyPreviewUsesFirstMessageText(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDQuickReplyMessage *first = [TDQuickReplyMessage objectWithJSON:@{
-		@"@type" : @"quickReplyMessage",
-		@"content" : @{@"@type" : @"messageText",
-			@"text" : @{@"@type" : @"formattedText", @"text" : @"Hi there"}},
-	}];
+	TDQuickReplyMessage *first = [TDQuickReplyMessage objectWithJSON:TDFixtureJSON(@"quickReplyMessage", @{
+		@"content" : TDFixtureJSON(@"messageText", @{
+			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"Hi there"})}),
+	})];
 
 	TGTestExpectTrue(&outcome, [TGQuickReplyPreview(first) isEqualToString:@"Hi there"],
 		"the preview must be the first message's text when it has one");
@@ -409,10 +404,9 @@ TGTestOutcome TGFlattenMessagesTestQuickReplyPreviewUsesFirstMessageText(void) {
 TGTestOutcome TGFlattenMessagesTestQuickReplyPreviewFallsBackToContentLabel(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDQuickReplyMessage *photo = [TDQuickReplyMessage objectWithJSON:@{
-		@"@type" : @"quickReplyMessage",
-		@"content" : @{@"@type" : @"messagePhoto"},
-	}];
+	TDQuickReplyMessage *photo = [TDQuickReplyMessage objectWithJSON:TDFixtureJSON(@"quickReplyMessage", @{
+		@"content" : TDFixtureJSON(@"messagePhoto", @{}),
+	})];
 
 	TGTestExpectTrue(&outcome, [TGQuickReplyPreview(photo) isEqualToString:@"Photo"],
 		"when the first message has no text, the preview must fall back to its content label");
@@ -434,12 +428,12 @@ TGTestOutcome TGFlattenMessagesTestCustomEmojiRunsValidRange(void) {
 
 	NSString *text = @"Hello";
 	NSArray *entities = @[
-		@{@"@type" : @"textEntity", @"type" : @{@"@type" : @"textEntityTypeBold"}, @"offset" : @0, @"length" : @2},
-		@{@"@type" : @"textEntity", @"type" : @{@"@type" : @"textEntityTypeCustomEmoji", @"custom_emoji_id" : @"777"},
-			@"offset" : @1, @"length" : @2},
+		TDFixtureJSON(@"textEntity", @{ @"type" : TDFixtureJSON(@"textEntityTypeBold", @{}), @"offset" : @0, @"length" : @2}),
+		TDFixtureJSON(@"textEntity", @{ @"type" : TDFixtureJSON(@"textEntityTypeCustomEmoji", @{ @"custom_emoji_id" : @"777"}),
+			@"offset" : @1, @"length" : @2}),
 		@"not a dictionary",
-		@{@"@type" : @"textEntity", @"type" : @{@"@type" : @"textEntityTypeCustomEmoji", @"custom_emoji_id" : @"0"},
-			@"offset" : @0, @"length" : @1},
+		TDFixtureJSON(@"textEntity", @{ @"type" : TDFixtureJSON(@"textEntityTypeCustomEmoji", @{ @"custom_emoji_id" : @"0"}),
+			@"offset" : @0, @"length" : @1}),
 	];
 
 	NSArray *runs = TGCustomEmojiRunsFromEntities(TGTypedEntitiesFromWire(entities), text);
@@ -462,8 +456,8 @@ TGTestOutcome TGFlattenMessagesTestCustomEmojiRunsOutOfBoundsRange(void) {
 
 	NSString *text = @"Hello";
 	NSArray *entities = @[
-		@{@"@type" : @"textEntity", @"type" : @{@"@type" : @"textEntityTypeCustomEmoji", @"custom_emoji_id" : @"1"},
-			@"offset" : @4, @"length" : @5},
+		TDFixtureJSON(@"textEntity", @{ @"type" : TDFixtureJSON(@"textEntityTypeCustomEmoji", @{ @"custom_emoji_id" : @"1"}),
+			@"offset" : @4, @"length" : @5}),
 	];
 
 	NSArray *runs = TGCustomEmojiRunsFromEntities(TGTypedEntitiesFromWire(entities), text);
@@ -479,8 +473,8 @@ TGTestOutcome TGFlattenMessagesTestCustomEmojiRunsAtTextLengthBoundary(void) {
 
 	NSString *text = @"Hello";
 	NSArray *entities = @[
-		@{@"@type" : @"textEntity", @"type" : @{@"@type" : @"textEntityTypeCustomEmoji", @"custom_emoji_id" : @"42"},
-			@"offset" : @3, @"length" : @2},
+		TDFixtureJSON(@"textEntity", @{ @"type" : TDFixtureJSON(@"textEntityTypeCustomEmoji", @{ @"custom_emoji_id" : @"42"}),
+			@"offset" : @3, @"length" : @2}),
 	];
 
 	NSArray *runs = TGCustomEmojiRunsFromEntities(TGTypedEntitiesFromWire(entities), text);
@@ -498,12 +492,12 @@ TGTestOutcome TGFlattenMessagesTestMentionNameRunsValidRange(void) {
 
 	NSString *text = @"Hi John, welcome";
 	NSArray *entities = @[
-		@{@"@type" : @"textEntity", @"type" : @{@"@type" : @"textEntityTypeBold"}, @"offset" : @0, @"length" : @2},
-		@{@"@type" : @"textEntity", @"type" : @{@"@type" : @"textEntityTypeMentionName", @"user_id" : @555},
-			@"offset" : @3, @"length" : @4},
+		TDFixtureJSON(@"textEntity", @{ @"type" : TDFixtureJSON(@"textEntityTypeBold", @{}), @"offset" : @0, @"length" : @2}),
+		TDFixtureJSON(@"textEntity", @{ @"type" : TDFixtureJSON(@"textEntityTypeMentionName", @{ @"user_id" : @555}),
+			@"offset" : @3, @"length" : @4}),
 		@"not a dictionary",
-		@{@"@type" : @"textEntity", @"type" : @{@"@type" : @"textEntityTypeMentionName", @"user_id" : @0},
-			@"offset" : @0, @"length" : @1},
+		TDFixtureJSON(@"textEntity", @{ @"type" : TDFixtureJSON(@"textEntityTypeMentionName", @{ @"user_id" : @0}),
+			@"offset" : @0, @"length" : @1}),
 	];
 
 	NSArray *runs = TGMentionNameRunsFromEntities(TGTypedEntitiesFromWire(entities), text);
@@ -526,8 +520,8 @@ TGTestOutcome TGFlattenMessagesTestMentionNameRunsOutOfBoundsRange(void) {
 
 	NSString *text = @"Hi John";
 	NSArray *entities = @[
-		@{@"@type" : @"textEntity", @"type" : @{@"@type" : @"textEntityTypeMentionName", @"user_id" : @1},
-			@"offset" : @5, @"length" : @9},
+		TDFixtureJSON(@"textEntity", @{ @"type" : TDFixtureJSON(@"textEntityTypeMentionName", @{ @"user_id" : @1}),
+			@"offset" : @5, @"length" : @9}),
 	];
 
 	NSArray *runs = TGMentionNameRunsFromEntities(TGTypedEntitiesFromWire(entities), text);
@@ -543,8 +537,8 @@ TGTestOutcome TGFlattenMessagesTestMentionNameRunsAtTextLengthBoundary(void) {
 
 	NSString *text = @"Hi John";
 	NSArray *entities = @[
-		@{@"@type" : @"textEntity", @"type" : @{@"@type" : @"textEntityTypeMentionName", @"user_id" : @42},
-			@"offset" : @3, @"length" : @4},
+		TDFixtureJSON(@"textEntity", @{ @"type" : TDFixtureJSON(@"textEntityTypeMentionName", @{ @"user_id" : @42}),
+			@"offset" : @3, @"length" : @4}),
 	];
 
 	NSArray *runs = TGMentionNameRunsFromEntities(TGTypedEntitiesFromWire(entities), text);
@@ -563,9 +557,9 @@ TGTestOutcome TGFlattenMessagesTestSendFailureMessageReturnsNilForNonFailedOrMis
 	TGTestExpectTrue(&outcome, TGSendFailureMessage(nil, NO) == nil,
 			"a nil sending state must not be reported as a failure");
 	TGTestExpectTrue(&outcome,
-			TGSendFailureMessage(@{@"@type" : @"messageSendingStatePending"}, NO) == nil,
+			TGSendFailureMessage([TDMessageSendingState objectWithJSON:TDFixtureJSON(@"messageSendingStatePending", @{})], NO) == nil,
 			"a pending sending state must not be reported as a failure");
-	TGTestExpectTrue(&outcome, TGSendFailureMessage((id)@"not a dictionary", NO) == nil,
+	TGTestExpectTrue(&outcome, TGSendFailureMessage([TDMessageSendingState objectWithJSON:(id)@"not a dictionary"], NO) == nil,
 			"a sending state of the wrong type must not crash and must report no failure");
 
 	return outcome;
@@ -574,13 +568,12 @@ TGTestOutcome TGFlattenMessagesTestSendFailureMessageReturnsNilForNonFailedOrMis
 TGTestOutcome TGFlattenMessagesTestSendFailureMessageParsesSlowmodeWaitPrefix(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *state = @{
-		@"@type" : @"messageSendingStateFailed",
-		@"error" : @{@"code" : @420, @"message" : @"SLOWMODE_WAIT_45"},
+	NSDictionary *state = TDFixtureJSON(@"messageSendingStateFailed", @{
+		@"error" : TDFixtureJSON(@"error", @{ @"code" :@420, @"message" : @"SLOWMODE_WAIT_45"}),
 		@"retry_after" : @45.0,
-	};
+	});
 
-	NSString *message = TGSendFailureMessage(state, NO);
+	NSString *message = TGSendFailureMessage([TDMessageSendingState objectWithJSON:state], NO);
 
 	TGTestExpectTrue(&outcome, message.length > 0,
 			"a SLOWMODE_WAIT_ error must produce a non-empty message");
@@ -593,13 +586,12 @@ TGTestOutcome TGFlattenMessagesTestSendFailureMessageParsesSlowmodeWaitPrefix(vo
 TGTestOutcome TGFlattenMessagesTestSendFailureMessageFallsBackToRetryAfterWhenNoSlowmodePrefix(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *state = @{
-		@"@type" : @"messageSendingStateFailed",
-		@"error" : @{@"code" : @420, @"message" : @"FLOOD_WAIT_20"},
+	NSDictionary *state = TDFixtureJSON(@"messageSendingStateFailed", @{
+		@"error" : TDFixtureJSON(@"error", @{ @"code" :@420, @"message" : @"FLOOD_WAIT_20"}),
 		@"retry_after" : @20.0,
-	};
+	});
 
-	NSString *message = TGSendFailureMessage(state, NO);
+	NSString *message = TGSendFailureMessage([TDMessageSendingState objectWithJSON:state], NO);
 
 	TGTestExpectTrue(&outcome, message.length > 0,
 			"a non-slow-mode failure with a positive retry_after must still produce a non-empty message");
@@ -612,14 +604,13 @@ TGTestOutcome TGFlattenMessagesTestSendFailureMessageFallsBackToRetryAfterWhenNo
 TGTestOutcome TGFlattenMessagesTestSendFailureMessageDisambiguatesSlowModeFromFloodWaitWhenSlowModeIsActive(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *state = @{
-		@"@type" : @"messageSendingStateFailed",
-		@"error" : @{@"code" : @429, @"message" : @"Too Many Requests: retry after 300"},
+	NSDictionary *state = TDFixtureJSON(@"messageSendingStateFailed", @{
+		@"error" : TDFixtureJSON(@"error", @{ @"code" :@429, @"message" : @"Too Many Requests: retry after 300"}),
 		@"retry_after" : @300.0,
-	};
+	});
 
-	NSString *slowModeMessage = TGSendFailureMessage(state, YES);
-	NSString *floodWaitMessage = TGSendFailureMessage(state, NO);
+	NSString *slowModeMessage = TGSendFailureMessage([TDMessageSendingState objectWithJSON:state], YES);
+	NSString *floodWaitMessage = TGSendFailureMessage([TDMessageSendingState objectWithJSON:state], NO);
 
 	TGTestExpectTrue(&outcome, slowModeMessage.length > 0 && floodWaitMessage.length > 0,
 			"both the slow-mode and flood-wait readings of the same failed state must produce text");
@@ -636,23 +627,21 @@ TGTestOutcome TGFlattenMessagesTestSendFailureMessageDisambiguatesSlowModeFromFl
 TGTestOutcome TGFlattenMessagesTestSendFailureMessageFormatsLongWaitsAsMinutesAndHours(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *minuteState = @{
-		@"@type" : @"messageSendingStateFailed",
-		@"error" : @{@"code" : @420, @"message" : @"SLOWMODE_WAIT_90"},
+	NSDictionary *minuteState = TDFixtureJSON(@"messageSendingStateFailed", @{
+		@"error" : TDFixtureJSON(@"error", @{ @"code" :@420, @"message" : @"SLOWMODE_WAIT_90"}),
 		@"retry_after" : @90.0,
-	};
-	NSString *minuteMessage = TGSendFailureMessage(minuteState, NO);
+	});
+	NSString *minuteMessage = TGSendFailureMessage([TDMessageSendingState objectWithJSON:minuteState], NO);
 	TGTestExpectTrue(&outcome, [minuteMessage rangeOfString:@"90"].location == NSNotFound,
 			"90 raw seconds must not be shown as a bare second count once minute formatting applies");
 	TGTestExpectTrue(&outcome, [minuteMessage rangeOfString:@"2"].location != NSNotFound,
 			"90 seconds must round up to 2 minutes");
 
-	NSDictionary *hourState = @{
-		@"@type" : @"messageSendingStateFailed",
-		@"error" : @{@"code" : @420, @"message" : @"SLOWMODE_WAIT_3600"},
+	NSDictionary *hourState = TDFixtureJSON(@"messageSendingStateFailed", @{
+		@"error" : TDFixtureJSON(@"error", @{ @"code" :@420, @"message" : @"SLOWMODE_WAIT_3600"}),
 		@"retry_after" : @3600.0,
-	};
-	NSString *hourMessage = TGSendFailureMessage(hourState, NO);
+	});
+	NSString *hourMessage = TGSendFailureMessage([TDMessageSendingState objectWithJSON:hourState], NO);
 	TGTestExpectTrue(&outcome, [hourMessage rangeOfString:@"3600"].location == NSNotFound,
 			"3600 raw seconds must not be shown as a bare second count once hour formatting applies");
 	TGTestExpectTrue(&outcome, [hourMessage rangeOfString:@"1"].location != NSNotFound,
@@ -664,14 +653,13 @@ TGTestOutcome TGFlattenMessagesTestSendFailureMessageFormatsLongWaitsAsMinutesAn
 TGTestOutcome TGFlattenMessagesTestSendFailureMessageTranslatesRequiredPaidMessageStarCount(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *state = @{
-		@"@type" : @"messageSendingStateFailed",
-		@"error" : @{@"code" : @400, @"message" : @"ALLOW_PAYMENT_REQUIRED_142"},
+	NSDictionary *state = TDFixtureJSON(@"messageSendingStateFailed", @{
+		@"error" : TDFixtureJSON(@"error", @{ @"code" :@400, @"message" : @"ALLOW_PAYMENT_REQUIRED_142"}),
 		@"required_paid_message_star_count" : @142,
 		@"retry_after" : @0.0,
-	};
+	});
 
-	NSString *message = TGSendFailureMessage(state, NO);
+	NSString *message = TGSendFailureMessage([TDMessageSendingState objectWithJSON:state], NO);
 
 	TGTestExpectTrue(&outcome, message.length > 0,
 			"an underpriced paid message must produce a non-empty, human-readable message");
@@ -686,13 +674,12 @@ TGTestOutcome TGFlattenMessagesTestSendFailureMessageTranslatesRequiredPaidMessa
 TGTestOutcome TGFlattenMessagesTestSendFailureMessageFallsBackToRawErrorTextWhenNoRetryAfter(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *state = @{
-		@"@type" : @"messageSendingStateFailed",
-		@"error" : @{@"code" : @400, @"message" : @"MESSAGE_TOO_LONG"},
+	NSDictionary *state = TDFixtureJSON(@"messageSendingStateFailed", @{
+		@"error" : TDFixtureJSON(@"error", @{ @"code" :@400, @"message" : @"MESSAGE_TOO_LONG"}),
 		@"retry_after" : @0.0,
-	};
+	});
 
-	NSString *message = TGSendFailureMessage(state, NO);
+	NSString *message = TGSendFailureMessage([TDMessageSendingState objectWithJSON:state], NO);
 
 	TGTestExpectTrue(&outcome, [message isEqualToString:@"MESSAGE_TOO_LONG"],
 			"with no retry_after and no slow mode prefix, the raw error message must be surfaced verbatim");
@@ -703,9 +690,9 @@ TGTestOutcome TGFlattenMessagesTestSendFailureMessageFallsBackToRawErrorTextWhen
 TGTestOutcome TGFlattenMessagesTestSendFailureMessageReturnsNilWhenNothingToReport(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *state = @{@"@type" : @"messageSendingStateFailed"};
+	NSDictionary *state = TDFixtureJSON(@"messageSendingStateFailed", @{});
 
-	TGTestExpectTrue(&outcome, TGSendFailureMessage(state, NO) == nil,
+	TGTestExpectTrue(&outcome, TGSendFailureMessage([TDMessageSendingState objectWithJSON:state], NO) == nil,
 			"a failed state with no error and no retry_after must report nil rather than an empty toast");
 
 	return outcome;
@@ -716,14 +703,14 @@ TGTestOutcome TGFlattenMessagesTestBriefKeepsADisappearingCaptionBack(void) {
 
 	NSDictionary *viewOnce = @{
 		@"id" : @7,
-		@"self_destruct_type" : @{@"@type" : @"messageSelfDestructTypeImmediately"},
-		@"content" : @{@"@type" : @"messagePhoto",
-			@"caption" : @{@"@type" : @"formattedText", @"text" : @"meet me at six"}},
+		@"self_destruct_type" : TDFixtureJSON(@"messageSelfDestructTypeImmediately", @{}),
+		@"content" : TDFixtureJSON(@"messagePhoto", @{
+			@"caption" : TDFixtureJSON(@"formattedText", @{ @"text" : @"meet me at six"})}),
 	};
 	NSDictionary *secret = @{
 		@"id" : @8,
-		@"content" : @{@"@type" : @"messageVideo", @"is_secret" : @YES,
-			@"caption" : @{@"@type" : @"formattedText", @"text" : @"the codeword"}},
+		@"content" : TDFixtureJSON(@"messageVideo", @{ @"is_secret" : @YES,
+			@"caption" : TDFixtureJSON(@"formattedText", @{ @"text" : @"the codeword"})}),
 	};
 
 	TGTestExpectTrue(&outcome,
@@ -740,11 +727,11 @@ TGTestOutcome TGFlattenMessagesTestBriefKeepsADisappearingCaptionBack(void) {
 TGTestOutcome TGFlattenMessagesTestNotificationSoundPathFromDocument(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *file = @{@"size" : @1000, @"local" : @{@"is_downloading_completed" : @YES, @"path" : @"/downloads/song.mp3"}};
-	NSDictionary *message = @{@"content" : @{@"@type" : @"messageDocument",
-		@"document" : @{@"mime_type" : @"audio/mpeg", @"file_name" : @"song.mp3", @"duration" : @10, @"document" : file}}};
+	NSDictionary *file = TDFixtureJSON(@"file", @{ @"size" : @1000, @"local" : TDFixtureJSON(@"localFile", @{ @"is_downloading_completed" : @YES, @"path" : @"/downloads/song.mp3"})});
+	NSDictionary *message = TDFixtureJSON(@"message", @{ @"content" : TDFixtureJSON(@"messageDocument", @{
+		@"document" : TDFixtureJSON(@"document", @{ @"mime_type" : @"audio/mpeg", @"file_name" : @"song.mp3", @"document" : file})})});
 	TGTestExpectTrue(&outcome,
-			[TGMsgNotificationSoundPathFromRaw(message) isEqualToString:@"/downloads/song.mp3"],
+			[TGMsgNotificationSoundPath([TDMessage objectWithJSON:message]) isEqualToString:@"/downloads/song.mp3"],
 			"a downloaded small mp3 document must be a notification sound and give its local path");
 
 	return outcome;
@@ -753,11 +740,11 @@ TGTestOutcome TGFlattenMessagesTestNotificationSoundPathFromDocument(void) {
 TGTestOutcome TGFlattenMessagesTestNotificationSoundPathFromAudio(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *file = @{@"size" : @1000, @"local" : @{@"is_downloading_completed" : @YES, @"path" : @"/downloads/song.mp3"}};
-	NSDictionary *message = @{@"content" : @{@"@type" : @"messageAudio",
-		@"audio" : @{@"mime_type" : @"audio/mpeg", @"file_name" : @"song.mp3", @"duration" : @10, @"audio" : file}}};
+	NSDictionary *file = TDFixtureJSON(@"file", @{ @"size" : @1000, @"local" : TDFixtureJSON(@"localFile", @{ @"is_downloading_completed" : @YES, @"path" : @"/downloads/song.mp3"})});
+	NSDictionary *message = TDFixtureJSON(@"message", @{ @"content" : TDFixtureJSON(@"messageAudio", @{
+		@"audio" : TDFixtureJSON(@"audio", @{ @"mime_type" : @"audio/mpeg", @"file_name" : @"song.mp3", @"duration" : @10, @"audio" : file})})});
 	TGTestExpectTrue(&outcome,
-			[TGMsgNotificationSoundPathFromRaw(message) isEqualToString:@"/downloads/song.mp3"],
+			[TGMsgNotificationSoundPath([TDMessage objectWithJSON:message]) isEqualToString:@"/downloads/song.mp3"],
 			"a downloaded small mp3 audio message must be a notification sound and give its local path");
 
 	return outcome;
@@ -766,12 +753,38 @@ TGTestOutcome TGFlattenMessagesTestNotificationSoundPathFromAudio(void) {
 TGTestOutcome TGFlattenMessagesTestNotificationSoundPathIsNilForVideo(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *file = @{@"size" : @1000, @"local" : @{@"is_downloading_completed" : @YES, @"path" : @"/downloads/song.mp3"}};
-	NSDictionary *message = @{@"content" : @{@"@type" : @"messageVideo",
-		@"video" : @{@"mime_type" : @"audio/mpeg", @"file_name" : @"song.mp3", @"duration" : @10, @"video" : file}}};
+	NSDictionary *file = TDFixtureJSON(@"file", @{ @"size" : @1000, @"local" : TDFixtureJSON(@"localFile", @{ @"is_downloading_completed" : @YES, @"path" : @"/downloads/song.mp3"})});
+	NSDictionary *message = TDFixtureJSON(@"message", @{ @"content" : TDFixtureJSON(@"messageVideo", @{
+		@"video" : TDFixtureJSON(@"video", @{ @"mime_type" : @"audio/mpeg", @"file_name" : @"song.mp3", @"duration" : @10, @"video" : file})})});
 	TGTestExpectTrue(&outcome,
-			TGMsgNotificationSoundPathFromRaw(message) == nil,
+			TGMsgNotificationSoundPath([TDMessage objectWithJSON:message]) == nil,
 			"a video message is never a notification sound, whatever its file looks like");
+
+	return outcome;
+}
+
+TGTestOutcome TGFlattenMessagesTestQuickReplyReadsTheRealShape(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	NSDictionary *real = TDFixtureJSON(@"quickReplyMessage", @{
+		@"id" : @7,
+		@"can_be_edited" : @NO,
+		@"sending_state" : TDFixtureJSON(@"messageSendingStateFailed", @{@"can_retry" : @YES}),
+		@"content" : TDFixtureJSON(@"messageText", @{
+			@"text" : TDFixtureJSON(@"formattedText", @{@"text" : @"hello there"})}),
+	});
+	NSArray *flat = TGFlattenQuickReplyMessages(@{@"messages" : @[real]});
+
+	TGTestExpectEqualInteger(&outcome, (NSInteger)flat.count, 1,
+			"a quickReplyMessage has no chat_id, date or is_outgoing and must still reach the list");
+	TGTestExpectTrue(&outcome, [flat[0][@"text"] isEqualToString:@"hello there"],
+			"the entry's text must be the message's own text");
+	TGTestExpectTrue(&outcome, [flat[0][@"canRetry"] boolValue],
+			"a failed quick reply that TDLib can retry must say so");
+	TGTestExpectTrue(&outcome, ![flat[0][@"canBeEdited"] boolValue],
+			"a quick reply TDLib does not mark editable must not be editable");
+	TGTestExpectEqualLongLong(&outcome, TGQuickReplyMessageOf(flat[0]).identifier, 7,
+			"the typed quick reply must carry its identifier");
 
 	return outcome;
 }
@@ -779,28 +792,25 @@ TGTestOutcome TGFlattenMessagesTestNotificationSoundPathIsNilForVideo(void) {
 TGTestOutcome TGFlattenMessagesTestQuickReplyCarriesTheTypedEditFlag(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *editable = @{
-		@"@type" : @"quickReplyMessage",
+	NSDictionary *editable = TDFixtureJSON(@"quickReplyMessage", @{
 		@"id" : @1,
 		@"can_be_edited" : @YES,
-		@"content" : @{@"@type" : @"messageText",
-			@"text" : @{@"@type" : @"formattedText", @"text" : @"one"}},
-	};
-	NSDictionary *fixed = @{
-		@"@type" : @"quickReplyMessage",
+		@"content" : TDFixtureJSON(@"messageText", @{
+			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"one"})}),
+	});
+	NSDictionary *fixed = TDFixtureJSON(@"quickReplyMessage", @{
 		@"id" : @2,
 		@"can_be_edited" : @NO,
-		@"content" : @{@"@type" : @"messageText",
-			@"text" : @{@"@type" : @"formattedText", @"text" : @"two"}},
-	};
-	NSArray *flat = TGFlattenQuickReplyMessages(@{@"messages" : @[editable, fixed]},
-			TGFlattenMessageFixtureContext());
+		@"content" : TDFixtureJSON(@"messageText", @{
+			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"two"})}),
+	});
+	NSArray *flat = TGFlattenQuickReplyMessages(@{@"messages" : @[editable, fixed]});
 
 	TGTestExpectEqualInteger(&outcome, (NSInteger)flat.count, 2,
 			"both quick reply messages must reach the list");
 	TGTestExpectTrue(&outcome, [flat[0][@"canBeEdited"] boolValue],
 			"a quick reply message TDLib marks can_be_edited is editable from the list");
-	TGTestExpectEqualLongLong(&outcome, [flat[1][@"id"] longLongValue], 2,
+	TGTestExpectEqualLongLong(&outcome, TGQuickReplyMessageOf(flat[1]).identifier, 2,
 			"the edit flag must stay on the message it was read from, in list order");
 	TGTestExpectTrue(&outcome, ![flat[1][@"canBeEdited"] boolValue],
 			"a quick reply message TDLib marks can_be_edited false is not editable");
@@ -811,11 +821,10 @@ TGTestOutcome TGFlattenMessagesTestQuickReplyCarriesTheTypedEditFlag(void) {
 TGTestOutcome TGFlattenMessagesTestPollVoterUserIdentity(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDPollVoter *voter = [TDPollVoter objectWithJSON:@{
-		@"@type" : @"pollVoter",
-		@"voter_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @42},
+	TDPollVoter *voter = [TDPollVoter objectWithJSON:TDFixtureJSON(@"pollVoter", @{
+		@"voter_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @42}),
 		@"date" : @1700000000,
-	}];
+	})];
 
 	TGTestExpectTrue(&outcome, !TGPollVoterIsChat(voter),
 			"a user voter must not be read as a chat, or its name would be looked up among chats");
@@ -828,11 +837,10 @@ TGTestOutcome TGFlattenMessagesTestPollVoterUserIdentity(void) {
 TGTestOutcome TGFlattenMessagesTestPollVoterChatIdentity(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDPollVoter *voter = [TDPollVoter objectWithJSON:@{
-		@"@type" : @"pollVoter",
-		@"voter_id" : @{@"@type" : @"messageSenderChat", @"chat_id" : @(-1001234)},
+	TDPollVoter *voter = [TDPollVoter objectWithJSON:TDFixtureJSON(@"pollVoter", @{
+		@"voter_id" : TDFixtureJSON(@"messageSenderChat", @{ @"chat_id" : @(-1001234)}),
 		@"date" : @1700000000,
-	}];
+	})];
 
 	TGTestExpectTrue(&outcome, TGPollVoterIsChat(voter),
 			"a chat voter must be read as a chat so its title, not a user name, is shown");
@@ -845,13 +853,12 @@ TGTestOutcome TGFlattenMessagesTestPollVoterChatIdentity(void) {
 TGTestOutcome TGFlattenMessagesTestMessageLinkTargetCarriesTheMessage(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDMessageLinkInfo *info = [TDMessageLinkInfo objectWithJSON:@{
-		@"@type" : @"messageLinkInfo",
+	TDMessageLinkInfo *info = [TDMessageLinkInfo objectWithJSON:TDFixtureJSON(@"messageLinkInfo", @{
 		@"is_public" : @YES,
 		@"chat_id" : @(-1001234),
-		@"message" : @{@"@type" : @"message", @"id" : @777},
+		@"message" : TDFixtureJSON(@"message", @{ @"id" : @777}),
 		@"media_timestamp" : @12,
-	}];
+	})];
 	NSDictionary *target = TGMessageLinkTargetFromInfo(info);
 
 	TGTestExpectEqualLongLong(&outcome, [target[@"chatId"] longLongValue], -1001234,
@@ -867,12 +874,11 @@ TGTestOutcome TGFlattenMessagesTestMessageLinkTargetCarriesTheMessage(void) {
 TGTestOutcome TGFlattenMessagesTestMessageLinkTargetWithoutMessageIsChatOnly(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDMessageLinkInfo *info = [TDMessageLinkInfo objectWithJSON:@{
-		@"@type" : @"messageLinkInfo",
+	TDMessageLinkInfo *info = [TDMessageLinkInfo objectWithJSON:TDFixtureJSON(@"messageLinkInfo", @{
 		@"is_public" : @YES,
 		@"chat_id" : @(-1001234),
 		@"message" : [NSNull null],
-	}];
+	})];
 	NSDictionary *target = TGMessageLinkTargetFromInfo(info);
 
 	TGTestExpectEqualLongLong(&outcome, [target[@"chatId"] longLongValue], -1001234,
@@ -886,15 +892,14 @@ TGTestOutcome TGFlattenMessagesTestMessageLinkTargetWithoutMessageIsChatOnly(voi
 TGTestOutcome TGFlattenMessagesTestPlainMessageCarriesNoEditFlag(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *message = @{
-		@"@type" : @"message",
+	NSDictionary *message = TDFixtureJSON(@"message", @{
 		@"id" : @3,
 		@"date" : @1700000000,
 		@"is_outgoing" : @YES,
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @42},
-		@"content" : @{@"@type" : @"messageText",
-			@"text" : @{@"@type" : @"formattedText", @"text" : @"plain"}},
-	};
+		@"sender_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @42}),
+		@"content" : TDFixtureJSON(@"messageText", @{
+			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"plain"})}),
+	});
 	NSDictionary *flat = TGFlattenMessage(message, TGFlattenMessageFixtureContext());
 
 	TGTestExpectTrue(&outcome, flat != nil && flat[@"canBeEdited"] == nil,
@@ -906,19 +911,18 @@ TGTestOutcome TGFlattenMessagesTestPlainMessageCarriesNoEditFlag(void) {
 TGTestOutcome TGFlattenMessagesTestPublicForwardsMapsEachMessageForward(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDPublicForwards *result = [TDPublicForwards objectWithJSON:@{
-		@"@type" : @"publicForwards",
+	TDPublicForwards *result = [TDPublicForwards objectWithJSON:TDFixtureJSON(@"publicForwards", @{
 		@"total_count" : @3,
 		@"forwards" : @[
-			@{@"@type" : @"publicForwardMessage",
-				@"message" : @{@"@type" : @"message", @"chat_id" : @(-1001234), @"date" : @1700000000,
-					@"interaction_info" : @{@"@type" : @"messageInteractionInfo", @"view_count" : @42}}},
-			@{@"@type" : @"publicForwardStory", @"story" : [NSNull null]},
-			@{@"@type" : @"publicForwardMessage",
-				@"message" : @{@"@type" : @"message", @"chat_id" : @(-1005678), @"date" : @1700000100}},
+			TDFixtureJSON(@"publicForwardMessage", @{
+				@"message" : TDFixtureJSON(@"message", @{ @"chat_id" : @(-1001234), @"date" : @1700000000,
+					@"interaction_info" : TDFixtureJSON(@"messageInteractionInfo", @{ @"view_count" : @42})})}),
+			TDFixtureJSON(@"publicForwardStory", @{ @"story" : [NSNull null]}),
+			TDFixtureJSON(@"publicForwardMessage", @{
+				@"message" : TDFixtureJSON(@"message", @{ @"chat_id" : @(-1005678), @"date" : @1700000100})}),
 		],
 		@"next_offset" : @"next",
-	}];
+	})];
 	NSArray *flat = TGFlattenPublicForwards(result);
 
 	TGTestExpectEqualInteger(&outcome, (NSInteger)flat.count, 2,
@@ -940,12 +944,11 @@ TGTestOutcome TGFlattenMessagesTestPublicForwardsMapsEachMessageForward(void) {
 TGTestOutcome TGFlattenMessagesTestPublicForwardWithoutAMessageIsSkipped(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDPublicForwards *result = [TDPublicForwards objectWithJSON:@{
-		@"@type" : @"publicForwards",
+	TDPublicForwards *result = [TDPublicForwards objectWithJSON:TDFixtureJSON(@"publicForwards", @{
 		@"total_count" : @1,
-		@"forwards" : @[ @{@"@type" : @"publicForwardMessage", @"message" : [NSNull null]} ],
+		@"forwards" : @[ TDFixtureJSON(@"publicForwardMessage", @{ @"message" : [NSNull null]}) ],
 		@"next_offset" : @"",
-	}];
+	})];
 	NSArray *flat = TGFlattenPublicForwards(result);
 
 	TGTestExpectEqualInteger(&outcome, (NSInteger)flat.count, 0,

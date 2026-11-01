@@ -10,6 +10,7 @@
 #import "TGMessageMedia.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
+#import "TGNotificationCatalog.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGVoiceRecorder.h"
@@ -17,6 +18,7 @@
 #import "TGMusicPlayer.h"
 #import "TGLazyFramework.h"
 #import "TGVideoNoteRingResume.h"
+#import "TGImageRender.h"
 
 @implementation TGChatViewController (VoiceVideo)
 
@@ -322,49 +324,47 @@ UIImage *TGRoundNoteMuteBadge(void) {
 		return badge;
 
 	CGFloat side = kRoundNoteBadgeSide;
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(side, side), NO, 0.0f);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	CGContextSetFillColorWithColor(ctx, [UIColor colorWithWhite:0 alpha:0.4f].CGColor);
-	CGContextFillEllipseInRect(ctx, CGRectMake(0, 0, side, side));
+	badge = TGRenderImage(CGSizeMake(side, side), NO, 0.0f, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		CGContextSetFillColorWithColor(ctx, [UIColor colorWithWhite:0 alpha:0.4f].CGColor);
+		CGContextFillEllipseInRect(ctx, CGRectMake(0, 0, side, side));
 
-	[[UIColor whiteColor] setFill];
-	UIBezierPath *speaker = [UIBezierPath bezierPath];
-	[speaker moveToPoint:CGPointMake(6.5f, 10.0f)];
-	[speaker addLineToPoint:CGPointMake(9.5f, 10.0f)];
-	[speaker addLineToPoint:CGPointMake(13.0f, 6.0f)];
-	[speaker addLineToPoint:CGPointMake(13.0f, 18.0f)];
-	[speaker addLineToPoint:CGPointMake(9.5f, 14.0f)];
-	[speaker addLineToPoint:CGPointMake(6.5f, 14.0f)];
-	[speaker closePath];
-	[speaker fill];
+		[[UIColor whiteColor] setFill];
+		UIBezierPath *speaker = [UIBezierPath bezierPath];
+		[speaker moveToPoint:CGPointMake(6.5f, 10.0f)];
+		[speaker addLineToPoint:CGPointMake(9.5f, 10.0f)];
+		[speaker addLineToPoint:CGPointMake(13.0f, 6.0f)];
+		[speaker addLineToPoint:CGPointMake(13.0f, 18.0f)];
+		[speaker addLineToPoint:CGPointMake(9.5f, 14.0f)];
+		[speaker addLineToPoint:CGPointMake(6.5f, 14.0f)];
+		[speaker closePath];
+		[speaker fill];
 
-	UIBezierPath *slash = [UIBezierPath bezierPath];
-	slash.lineWidth = 1.5f;
-	slash.lineCapStyle = kCGLineCapRound;
-	[slash moveToPoint:CGPointMake(15.5f, 9.0f)];
-	[slash addLineToPoint:CGPointMake(19.5f, 15.0f)];
-	[slash moveToPoint:CGPointMake(19.5f, 9.0f)];
-	[slash addLineToPoint:CGPointMake(15.5f, 15.0f)];
-	[[UIColor whiteColor] setStroke];
-	[slash stroke];
-
-	badge = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		UIBezierPath *slash = [UIBezierPath bezierPath];
+		slash.lineWidth = 1.5f;
+		slash.lineCapStyle = kCGLineCapRound;
+		[slash moveToPoint:CGPointMake(15.5f, 9.0f)];
+		[slash addLineToPoint:CGPointMake(19.5f, 15.0f)];
+		[slash moveToPoint:CGPointMake(19.5f, 9.0f)];
+		[slash addLineToPoint:CGPointMake(15.5f, 15.0f)];
+		[[UIColor whiteColor] setStroke];
+		[slash stroke];
+	});
 	return badge;
 }
 
-- (NSDictionary *)videoNoteTrackForMessage:(NSDictionary *)m {
-	if (![m isKindOfClass:NSDictionary.class])
+- (NSDictionary *)videoNoteTrackForMessage:(TGMessagePresentation *)m {
+	if (!m.flat)
 		return nil;
-	NSString *sender = TGMessageModel(m).isOutgoing
+	NSString *sender = m.message.isOutgoing
 		? TGStr_DialogList_You()
 		: [TGUserDisplayNameStore nameForUserId:TGMessageSenderUserId(m)];
 	if (!sender.length)
 		sender = self.chatTitle;
 	NSString *fallback = TGStr_VoiceOver_Chat_RecordModeVideoMessage();
-	TGMessageMedia *media = [TGMessageMedia mediaOf:m];
+	TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];
 	return @{
-		TGMusicTrackMessageId : m[@"id"] ?: @(0),
+		TGMusicTrackMessageId : m.messageId ?: @(0),
 		TGMusicTrackChatId : [NSNumber numberWithLongLong:self.chatId],
 		TGMusicTrackFileId : media.fileId ?: @(0),
 		TGMusicTrackTitle : sender.length ? sender : fallback,
@@ -373,18 +373,18 @@ UIImage *TGRoundNoteMuteBadge(void) {
 		TGMusicTrackDuration : @(media.duration),
 		TGMusicTrackIsVoice : @YES,
 		TGMusicTrackSender : sender.length ? sender : fallback,
-		TGMusicTrackDate : m[@"date"] ?: @(0),
+		TGMusicTrackDate : m.date ?: @(0),
 	};
 }
 
 - (void)rebuildVideoNotePlaylistAround:(int64_t)messageId {
 	NSMutableArray *ids = [NSMutableArray array];
-	for (NSDictionary *m in self.messages) {
-		if (![m[@"kind"] isEqualToString:@"messageVideoNote"])
+	for (TGMessagePresentation *m in self.messages) {
+		if (![m.kind isEqualToString:@"messageVideoNote"])
 			continue;
-		if (![m[@"id"] isKindOfClass:NSNumber.class])
+		if (![m.messageId isKindOfClass:NSNumber.class])
 			continue;
-		[ids addObject:m[@"id"]];
+		[ids addObject:m.messageId];
 	}
 	[ids sortUsingSelector:@selector(compare:)];
 
@@ -411,8 +411,8 @@ UIImage *TGRoundNoteMuteBadge(void) {
 	NSInteger row = [self rowForMessageId:messageId];
 	if (row == NSNotFound)
 		return;
-	NSDictionary *m = [self messageAtRow:row];
-	NSNumber *docId = [TGMessageMedia mediaOf:m].fileId;
+	TGMessagePresentation *m = [self messageAtRow:row];
+	NSNumber *docId = [TGMessageMedia mediaOf:m.message].fileId;
 	if (!docId)
 		return;
 
@@ -487,8 +487,8 @@ UIImage *TGRoundNoteMuteBadge(void) {
 			[NSIndexPath indexPathForRow:row inSection:0]];
 	CGRect inView = [self.table convertRect:rect toView:self.view];
 	CGFloat side = MIN(inView.size.height - 20, inView.size.width);
-	NSDictionary *m = [self messageAtRow:row];
-	CGFloat x = TGMessageModel(m).isOutgoing
+	TGMessagePresentation *m = [self messageAtRow:row];
+	CGFloat x = m.message.isOutgoing
 		? CGRectGetMaxX(inView) - side - 8
 		: 8;
 
@@ -519,7 +519,7 @@ UIImage *TGRoundNoteMuteBadge(void) {
 	self.videoNoteLayer = layer;
 	self.videoNoteMuted = !self.videoNoteAutoUnmute;
 	self.videoNoteAutoUnmute = NO;
-	self.videoNoteLength = MAX(1.0, (NSTimeInterval)[TGMessageMedia mediaOf:m].duration);
+	self.videoNoteLength = MAX(1.0, (NSTimeInterval)[TGMessageMedia mediaOf:m.message].duration);
 	[self applyVideoNoteVolume:self.videoNoteMuted ? 0.0f : 1.0f];
 
 	CAShapeLayer *ring = [CAShapeLayer layer];
@@ -549,27 +549,19 @@ UIImage *TGRoundNoteMuteBadge(void) {
 	[self.view addSubview:plate];
 
 	__weak typeof(self) weakSelf = self;
-	self.videoNoteReachedEndObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGAVString(AVPlayerItemDidPlayToEndTimeNotification)
-					object:player.currentItem
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf videoNoteReachedEnd:note];
-				}];
-	self.videoNoteInterruptionObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGAVString(AVAudioSessionInterruptionNotification)
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf videoNoteAudioSessionInterruptionDidChange:note];
-				}];
-	self.videoNoteMessageId = TGMessageModel(m).identifier;
+	self.videoNoteReachedEndObserverToken = [TGAVPlayerItemDidPlayToEndTime observeObject:player.currentItem queue:nil block:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf videoNoteReachedEnd];
+	}];
+	self.videoNoteInterruptionObserverToken = [TGAVAudioSessionInterruption observeObject:nil queue:nil block:^(TGAVAudioSessionInterruptionPayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf videoNoteAudioSessionInterruptionDidChange:payload];
+	}];
+	self.videoNoteMessageId = m.message.identifier;
 
 	[[TGMusicPlayer shared] attachExternalTrack:[self videoNoteTrackForMessage:m]
 									   delegate:self];
@@ -626,19 +618,17 @@ UIImage *TGRoundNoteMuteBadge(void) {
 	layer.beginTime = timeSincePause;
 }
 
-- (void)videoNoteAudioSessionInterruptionDidChange:(NSNotification *)note {
+- (void)videoNoteAudioSessionInterruptionDidChange:(TGAVAudioSessionInterruptionPayload *)payload {
 	if (!self.videoNotePlayer)
 		return;
-	NSNumber *typeValue = note.userInfo[TGAVString(AVAudioSessionInterruptionTypeKey)];
-	if (typeValue.unsignedIntegerValue == AVAudioSessionInterruptionTypeBegan) {
+	if (payload.interruptionType.unsignedIntegerValue == AVAudioSessionInterruptionTypeBegan) {
 		[self.videoNotePlayer pause];
 		[self pauseVideoNoteRing];
 		return;
 	}
-	if (typeValue.unsignedIntegerValue != AVAudioSessionInterruptionTypeEnded)
+	if (payload.interruptionType.unsignedIntegerValue != AVAudioSessionInterruptionTypeEnded)
 		return;
-	NSNumber *optionsValue = note.userInfo[TGAVString(AVAudioSessionInterruptionOptionKey)];
-	if (optionsValue.unsignedIntegerValue & AVAudioSessionInterruptionOptionShouldResume) {
+	if (payload.interruptionOptions.unsignedIntegerValue & AVAudioSessionInterruptionOptionShouldResume) {
 		[self.videoNotePlayer play];
 		self.videoNotePlayer.rate = [TGMusicPlayer shared].voiceRate;
 		[self resumeVideoNoteRing];
@@ -686,7 +676,7 @@ UIImage *TGRoundNoteMuteBadge(void) {
 	[self videoNoteTicked];
 }
 
-- (void)videoNoteReachedEnd:(NSNotification *)note {
+- (void)videoNoteReachedEnd {
 	if (!self.videoNotePlayer)
 		return;
 	if (!self.videoNoteMuted) {

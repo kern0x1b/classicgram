@@ -390,7 +390,7 @@ static TDError *TGChFailure(NSString *message) {
 						 offset:(NSString *)offset
 						  limit:(NSInteger)limit
 					 completion:(void (^)(NSArray *forwards, NSString *nextOffset, TDError *error))completion {
-	[self tdGetMessagePublicForwardsStrictWithChatId:chatId
+	[self tdGetMessagePublicForwardsWithChatId:chatId
 										   messageId:messageId
 											  offset:offset ?: @""
 											   limit:(int32_t)limit
@@ -704,7 +704,7 @@ static TDError *TGChFailure(NSString *message) {
 
 - (void)similarChatCountForChat:(int64_t)chatId
 					 completion:(void (^)(NSInteger count, TDError *error))completion {
-	[self tdGetChatSimilarChatCountStrictWithChatId:chatId returnLocal:NO completion:^(TDCount *result, TDError *error) {
+	[self tdGetChatSimilarChatCountWithChatId:chatId returnLocal:NO completion:^(TDCount *result, TDError *error) {
 		if (!completion)
 			return;
 		if (error) {

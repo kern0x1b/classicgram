@@ -12,6 +12,7 @@
 #import "TGImageDecode.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TGNotificationCatalog.h"
 #import "TGNotificationManager.h"
 #import "TGEmoji.h"
 #import "RootViewController.h"
@@ -44,6 +45,7 @@
 #import "TGAlertView.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGResendCountdown.h"
+#import "TGImageRender.h"
 
 @interface TGAccountSettingsViewController () <TGAccountSettingsScreenSource, UIActionSheetDelegate, UIAlertViewDelegate,
 												 UIImagePickerControllerDelegate, UINavigationControllerDelegate>
@@ -79,19 +81,15 @@
 	[self reload];
 
 	__weak typeof(self) weakSelf = self;
-	self.userProfileObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGUserProfileDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					TGAccountSettingsViewController *strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					int64_t myUserId = [[TGClient shared].me[@"id"] longLongValue];
-					if (!myUserId || [note.userInfo[@"userId"] longLongValue] != myUserId)
-						return;
-					[strongSelf reloadEmojiStatus];
-				}];
+	self.userProfileObserverToken = [TGUserProfileDidChange observeOnMainQueue:^(TGUserProfileDidChangePayload *payload) {
+		TGAccountSettingsViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		int64_t myUserId = [[TGClient shared].me[@"id"] longLongValue];
+		if (!myUserId || payload.userId != myUserId)
+			return;
+		[strongSelf reloadEmojiStatus];
+	}];
 }
 
 - (void)dealloc {
@@ -577,7 +575,7 @@
 - (void)reportResult:(BOOL)ok title:(NSString *)title
 			 success:(NSString *)success
 			 failure:(NSString *)failure {
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:title
 						 message:(ok ? success : failure)delegate:nil
 			   cancelButtonTitle:TGStr_Common_OK()
@@ -793,7 +791,7 @@
 	if (parts.count >= 3)
 		year = [parts[2] integerValue];
 
-	UIActionSheet *sheet = [[UIActionSheet alloc]
+	TGActionSheet *sheet = [[TGActionSheet alloc]
 				 initWithTitle:nil
 					  delegate:self
 			 cancelButtonTitle:nil
@@ -1028,10 +1026,9 @@
 	if (scale < 1.0f || image.imageOrientation != UIImageOrientationUp) {
 		CGSize target = CGSizeMake(floor(size.width * scale),
 			floor(size.height * scale));
-		UIGraphicsBeginImageContextWithOptions(target, YES, 1.0f);
-		[image drawInRect:CGRectMake(0, 0, target.width, target.height)];
-		sized = UIGraphicsGetImageFromCurrentImageContext() ?: image;
-		UIGraphicsEndImageContext();
+		sized = TGRenderImage(target, YES, 1.0f, ^{
+			[image drawInRect:CGRectMake(0, 0, target.width, target.height)];
+		}) ?: image;
 	}
 
 	NSData *jpeg = UIImageJPEGRepresentation(sized, 0.8f);

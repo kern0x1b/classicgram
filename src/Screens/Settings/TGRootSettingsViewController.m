@@ -1,4 +1,8 @@
+#ifdef TG_DEMO
+#import "TGDemoSupport.h"
+#endif
 #import "TGRootSettingsViewController.h"
+#import "TGNotificationCatalog.h"
 #import "TGClient.h"
 #import "TDLib.h"
 #import "TGNetworkDerivation.h"
@@ -25,6 +29,7 @@
 #import "TGNotificationSettingsViewController.h"
 #import "TGPhoneFormat.h"
 #import "TGPreferenceFlags.h"
+#import "TGPreferences.h"
 #import "TGPremiumViewController.h"
 #import "TGPrivacyViewController.h"
 #import "TGProxyViewController.h"
@@ -43,11 +48,11 @@
 #import "TGTheme.h"
 #import "TGWebViewController.h"
 #import "RootViewController.h"
+#import "TGAlertView.h"
+#import "TGImageRender.h"
 
 static const CGFloat kTGRootProfileAvatarSize = 70;
-
-static NSString *const TGSettingsArchiveSuggestionKey = @"TGArchiveSuggestionDismissed";
-static NSString *const TGSettingsLastProxyKey = @"TGLastEnabledProxyId";
+static const CGFloat kTGRootEditingPhotoGap = 18;
 
 static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	if (!target || ![RootViewController isSplitLayoutActive])
@@ -85,47 +90,38 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
+#ifdef TG_DEMO
+	self.tableView.tableFooterView = TGDemoFooterView(self.view.bounds.size.width);
+#endif
 
 	__weak typeof(self) weakSelf = self;
-	self.connectionStateObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGConnectionStateDidChangeNotification
-		object:nil
-		queue:[NSOperationQueue mainQueue]
-		usingBlock:^(NSNotification *note) {
-			TGRootSettingsViewController *strongSelf = weakSelf;
-			if (!strongSelf || !strongSelf.isViewLoaded || !strongSelf.view.window)
-				return;
-			[strongSelf loadProxyStatus];
-		}];
+	self.connectionStateObserverToken = [TGConnectionStateDidChange observeOnMainQueue:^(TGConnectionStateDidChangePayload *payload) {
+		TGRootSettingsViewController *strongSelf = weakSelf;
+		if (!strongSelf || !strongSelf.isViewLoaded || !strongSelf.view.window)
+			return;
+		[strongSelf loadProxyStatus];
+	}];
 
-	self.accountSignOutFailedObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGAccountSignOutFailedNotification
-		object:nil
-		queue:[NSOperationQueue mainQueue]
-		usingBlock:^(NSNotification *note) {
-			TGRootSettingsViewController *strongSelf = weakSelf;
-			if (!strongSelf || !strongSelf.isViewLoaded || !strongSelf.view.window)
-				return;
-			[strongSelf refreshScreen];
-			[[[UIAlertView alloc]
-				initWithTitle:nil
-				message:TGStr_Settings_SignOutFailedMessage()
-				delegate:nil
-				cancelButtonTitle:TGStr_Common_OK()
-				otherButtonTitles:nil] show];
-		}];
+	self.accountSignOutFailedObserverToken = [TGAccountSignOutFailed observeOnMainQueue:^{
+		TGRootSettingsViewController *strongSelf = weakSelf;
+		if (!strongSelf || !strongSelf.isViewLoaded || !strongSelf.view.window)
+			return;
+		[strongSelf refreshScreen];
+		[[[TGAlertView alloc]
+			initWithTitle:nil
+			message:TGStr_Settings_SignOutFailedMessage()
+			delegate:nil
+			cancelButtonTitle:TGStr_Common_OK()
+			otherButtonTitles:nil] show];
+	}];
 
-	self.accountsChangedObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGAccountsDidChangeNotification
-		object:nil
-		queue:[NSOperationQueue mainQueue]
-		usingBlock:^(NSNotification *note) {
-			TGRootSettingsViewController *strongSelf = weakSelf;
-			if (!strongSelf || !strongSelf.isViewLoaded || !strongSelf.view.window)
-				return;
-			[strongSelf loadAccountPhoto];
-			[strongSelf refreshScreen];
-		}];
+	self.accountsChangedObserverToken = [TGAccountsDidChange observeOnMainQueue:^{
+		TGRootSettingsViewController *strongSelf = weakSelf;
+		if (!strongSelf || !strongSelf.isViewLoaded || !strongSelf.view.window)
+			return;
+		[strongSelf loadAccountPhoto];
+		[strongSelf refreshScreen];
+	}];
 
 	[self loadRootPage];
 }
@@ -156,6 +152,14 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 - (void)setEditing:(BOOL)editing animated:(BOOL)animated {
 	[super setEditing:editing animated:animated];
 	[self refreshScreen];
+}
+
+- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
+	CGFloat height = [super tableView:tableView heightForHeaderInSection:section];
+	TGTableSection *own = self.screen.sections[(NSUInteger)section];
+	if (self.tableView.isEditing && [own.identifier isEqualToString:@"photo"])
+		return height + kTGRootEditingPhotoGap;
+	return height;
 }
 
 #pragma mark - header
@@ -254,7 +258,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 		[actions addObject:@"library"];
 	}
 	if (!actions.count) {
-		UIAlertView *alert = [UIAlertView alloc];
+		TGAlertView *alert = [TGAlertView alloc];
 		alert = [alert initWithTitle:TGStr_Privacy_ProfilePhoto()
 			message:TGStr_Settings_ThereIsNoCameraAndNo()
 			delegate:nil
@@ -294,10 +298,9 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	if (scale < 1.0f || image.imageOrientation != UIImageOrientationUp) {
 		CGSize target = CGSizeMake(floor(size.width * scale),
 			floor(size.height * scale));
-		UIGraphicsBeginImageContextWithOptions(target, YES, 1.0f);
-		[image drawInRect:CGRectMake(0, 0, target.width, target.height)];
-		sized = UIGraphicsGetImageFromCurrentImageContext() ?: image;
-		UIGraphicsEndImageContext();
+		sized = TGRenderImage(target, YES, 1.0f, ^{
+			[image drawInRect:CGRectMake(0, 0, target.width, target.height)];
+		}) ?: image;
 	}
 	NSData *jpeg = UIImageJPEGRepresentation(sized, 0.8f);
 	NSString *path = [NSTemporaryDirectory()
@@ -483,7 +486,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 
 - (void)presentSignOutOfSlot:(NSInteger)slot forRowWithIdentifier:(NSString *)identifier {
 	self.slotPendingSignOut = slot;
-	UIActionSheet *confirm = [[UIActionSheet alloc]
+	TGActionSheet *confirm = [[TGActionSheet alloc]
 		initWithTitle:TGStr_Settings_LogoutConfirmationText()
 		delegate:self
 		cancelButtonTitle:TGStr_Common_Cancel()
@@ -494,7 +497,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 }
 
 - (void)confirmLogout {
-	UIAlertView *confirm = [[UIAlertView alloc]
+	TGAlertView *confirm = [[TGAlertView alloc]
 		initWithTitle:TGStr_LogoutOptions_Title()
 		message:TGStr_Settings_LogoutConfirmationTitle()
 		delegate:self
@@ -543,9 +546,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 			[weakSelf refreshScreen];
 			return;
 		}
-		NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-		[defaults setInteger:proxy.identifier forKey:TGSettingsLastProxyKey];
-		[defaults synchronize];
+		[TGPreferences setLastEnabledProxyId:proxy.identifier];
 		NSString *server = proxy.proxy.server;
 		NSString *type = TGNetworkProxyKind(proxy.proxy.type);
 		if (!server.length) {
@@ -558,8 +559,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 }
 
 - (void)loadSuggestions {
-	if ([[NSUserDefaults standardUserDefaults]
-			boolForKey:[TGAccountManager defaultsKey:TGSettingsArchiveSuggestionKey]])
+	if ([TGPreferences archiveSuggestionDismissed])
 		return;
 	__weak typeof(self) weakSelf = self;
 	[TGSettingsService archiveChatListSettingsWithCompletion:^(TDArchiveChatListSettings *settings, TDError *error) {
@@ -589,9 +589,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	NSDictionary *suggestion = self.suggestions[row];
 	if ([suggestion[@"name"] isEqualToString:@"suggestedActionEnableArchiveAndMuteNewChats"])
 		[TGSettingsService hideArchiveAndMuteSuggestion];
-	[[NSUserDefaults standardUserDefaults] setBool:YES
-		forKey:[TGAccountManager defaultsKey:TGSettingsArchiveSuggestionKey]];
-	[[NSUserDefaults standardUserDefaults] synchronize];
+	[TGPreferences setArchiveSuggestionDismissed:YES];
 	NSMutableArray *rest = [self.suggestions mutableCopy];
 	[rest removeObjectAtIndex:row];
 	self.suggestions = rest;
@@ -618,7 +616,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 
 - (UIViewController *)savedMessagesController {
 	int64_t chatId = [TGSettingsService savedMessagesChatId];
-	if ([TGPreferenceFlags savedMessagesShowsTopics] || !chatId)
+	if ([TGPreferences savedMessagesShowsTopics] || !chatId)
 		return [[TGSavedMessagesViewController alloc] init];
 	TGChatViewController *chat = [[TGChatViewController alloc] init];
 	chat.chatId = chatId;
@@ -627,7 +625,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 }
 
 - (void)showSupportChatCouldNotBeOpened {
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:TGStr_SettingsSearch_Synonyms_Support()
 		message:TGStr_Settings_TheSupportChatCouldNotBe()
 		delegate:nil

@@ -1,4 +1,5 @@
 #import "TGClient+DirectMessages.h"
+#import "TGNotificationCatalog.h"
 #import "TGMessageTopic.h"
 #import "TGMessagesDerivation.h"
 #import "TDLib.h"
@@ -63,22 +64,6 @@ static void TGDMStoreTopic(TDDirectMessagesChatTopic *topic) {
 			}];
 }
 
-- (void)directMessagesTopic:(int64_t)topicId
-					 inChat:(int64_t)chatId
-				 completion:(void (^)(TDDirectMessagesChatTopic *topic))completion {
-	[self sendFunction:[[TDGetDirectMessagesChatTopic alloc] initWithChatId:chatId topicId:topicId]
-		typedCompletion:^(TDDirectMessagesChatTopic *topic, TDError *error) {
-			if (!completion)
-				return;
-			if (error || !topic) {
-				completion(nil);
-				return;
-			}
-			TGDMStoreTopic(topic);
-			completion(topic);
-		}];
-}
-
 - (void)setDirectMessagesTopicInChat:(int64_t)chatId
 							   topic:(int64_t)topicId
 					  markedAsUnread:(BOOL)markedAsUnread
@@ -135,14 +120,12 @@ static void TGDMStoreTopic(TDDirectMessagesChatTopic *topic) {
 
 #pragma mark - live updates
 
-- (void)handleDirectMessagesTopicUpdate:(NSDictionary *)obj {
-	TDDirectMessagesChatTopic *topic = [TDDirectMessagesChatTopic objectWithJSON:obj[@"topic"]];
+- (void)handleDirectMessagesTopicUpdate:(TDUpdateDirectMessagesChatTopic *)update {
+	TDDirectMessagesChatTopic *topic = update.topic;
 	if (!topic)
 		return;
 	TGDMStoreTopic(topic);
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGDirectMessagesChatTopicsUpdatedNotification
-					  object:@(topic.chatId)];
+	[TGDirectMessagesChatTopicsUpdated postObject:nil chatId:topic.chatId];
 }
 
 #pragma mark - account switch

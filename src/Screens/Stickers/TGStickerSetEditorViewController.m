@@ -320,12 +320,8 @@ static long long TGStickerSetEditorFileId(id item) {
 
 - (void)beginReordering {
 	self.tableView.editing = YES;
-	UIBarButtonItem *done = [UIBarButtonItem alloc];
-	done = [done initWithTitle:TGStr_Common_Done()
-						 style:UIBarButtonItemStyleDone
-						target:self
-						action:@selector(finishReordering)];
-	self.navigationItem.rightBarButtonItem = done;
+	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Done() bold:YES
+		target:self action:@selector(finishReordering)];
 }
 
 - (void)finishReordering {
@@ -346,7 +342,7 @@ static long long TGStickerSetEditorFileId(id item) {
 }
 
 - (void)promptDelete {
-	UIAlertView *alert = [[UIAlertView alloc]
+	TGAlertView *alert = [[TGAlertView alloc]
 			initWithTitle:TGStr_StickerPack_Delete_Title()
 				  message:TGStr_StickerPack_Delete_Text()
 				 delegate:self
@@ -758,7 +754,7 @@ static long long TGStickerSetEditorFileId(id item) {
 }
 
 - (void)showAlertWithTitle:(NSString *)title message:(NSString *)message {
-	UIAlertView *alert = [[UIAlertView alloc] initWithTitle:title message:message delegate:nil
+	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:title message:message delegate:nil
 										  cancelButtonTitle:TGStr_Common_OK()
 										  otherButtonTitles:nil];
 	[alert show];

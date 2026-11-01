@@ -57,10 +57,6 @@ NS_ASSUME_NONNULL_BEGIN
 							inChat:(int64_t)chatId
 						completion:(void (^_Nullable)(TDSpeechRecognitionResult *_Nullable transcript))completion;
 
-- (void)rateSpeechRecognitionForMessage:(int64_t)messageId
-								 inChat:(int64_t)chatId
-								   good:(BOOL)good;
-
 @end
 
 NS_ASSUME_NONNULL_END

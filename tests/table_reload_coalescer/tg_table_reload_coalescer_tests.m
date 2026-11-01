@@ -1,5 +1,5 @@
 #import "tg_table_reload_coalescer_tests.h"
-#import "../../src/Views/TGTableReloadCoalescer.h"
+#import "TGTableReloadCoalescer.h"
 
 static void TGDrainMainQueue(void) {
 	[[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];

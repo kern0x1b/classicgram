@@ -6,9 +6,22 @@
 #import <EventKitUI/EventKitUI.h>
 #import <AVFoundation/AVFoundation.h>
 #import "TGChatViewController.h"
+#import "TGNotificationCatalog.h"
 @class TDBackground;
 @class TDQuickReplyShortcut;
 @class TDUser;
+@class TGChatActionBarDidChangePayload;
+@class TGChatDraftDidChangePayload;
+@class TGChatEmojiStatusDidChangePayload;
+@class TGChatIsTranslatableDidChangePayload;
+@class TGChatMemberDidChangePayload;
+@class TGChatMessageSenderDidChangePayload;
+@class TGChatNotificationSettingsDidChangePayload;
+@class TGChatReadOutboxDidChangePayload;
+@class TGChatVideoChatDidChangePayload;
+@class TGNotificationUpdatePayload;
+@class TGFileStateDidChangePayload;
+#import "TGMessagePresentation.h"
 #import "TGVoiceRecorder.h"
 #import "TGMusicPlayer.h"
 #import "TGAudioMetadata.h"
@@ -257,7 +270,7 @@ BOOL TGChatIsPad(void);
 @property (nonatomic, assign) CGFloat composerLineHeight;
 @property (nonatomic, assign) CGFloat keyboardInset;
 @property (nonatomic, strong) UIButton *sendButton;
-@property (nonatomic, strong) NSArray *messages;
+@property (nonatomic, strong) NSArray<TGMessagePresentation *> *messages;
 @property (nonatomic, strong) NSArray *displayRows;
 @property (nonatomic, strong) NSDictionary *albumsByRow;
 @property (nonatomic, strong) NSDictionary *rowByMessageId;
@@ -298,7 +311,7 @@ BOOL TGChatIsPad(void);
 @property (nonatomic, strong) NSMutableSet *quotesRequested;
 @property (nonatomic, strong) NSMutableSet *quotesMissing;
 @property (nonatomic, strong) NSMutableSet *voiceFilesRequested;
-@property (nonatomic, strong) NSDictionary *actionMessage;
+@property (nonatomic, strong) TGMessagePresentation *actionMessage;
 @property (nonatomic, assign) int64_t replyToId;
 @property (nonatomic, copy) NSString *replyQuoteText;
 @property (nonatomic, copy) NSArray *replyQuoteEntities;
@@ -440,7 +453,7 @@ BOOL TGChatIsPad(void);
 @property (nonatomic, assign) int64_t suggestedPostMessageId;
 @property (nonatomic, assign) int64_t suggestPostStarCount;
 @property (nonatomic, assign) int64_t suggestPostMessageIdForSchedule;
-@property (nonatomic, strong) NSDictionary *pendingDeleteMessage;
+@property (nonatomic, strong) TGMessagePresentation *pendingDeleteMessage;
 @property (nonatomic, assign) BOOL pendingDeleteForEveryone;
 @property (nonatomic, assign) int64_t checklistAddMessageId;
 @property (nonatomic, assign) int64_t pollAddMessageId;
@@ -480,8 +493,8 @@ BOOL TGChatIsPad(void);
 @property (nonatomic, assign) CGFloat actionBarInset;
 @property (nonatomic, strong) NSArray *actionBarActions;
 @property (nonatomic, assign) int64_t pinnedMessageId;
-@property (nonatomic, strong) NSDictionary *pinnedMessage;
-@property (nonatomic, strong) NSArray *pinnedMessages;
+@property (nonatomic, strong) TGMessagePresentation *pinnedMessage;
+@property (nonatomic, strong) NSArray<TGMessagePresentation *> *pinnedMessages;
 @property (nonatomic, assign) NSInteger pinnedIndex;
 @property (nonatomic, strong) UIView *pinnedBanner;
 @property (nonatomic, assign) CGFloat pinnedBannerInset;
@@ -626,11 +639,11 @@ BOOL TGChatIsPad(void);
 
 @interface TGChatViewController (Internal)
 
-- (void)applyPictureTo:(UIImageView *)imageView message:(NSDictionary *)m atSize:(CGSize)size;
+- (void)applyPictureTo:(UIImageView *)imageView message:(TGMessagePresentation *)m atSize:(CGSize)size;
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)recognizer shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)other;
 - (void)mediaPicker:(MPMediaPickerController *)mediaPicker didPickMediaItems:(MPMediaItemCollection *)collection;
 - (void)imagePickerController:(UIImagePickerController *)picker didFinishPickingMediaWithInfo:(NSDictionary *)info;
-- (TGRichTextLayout *)quoteLayoutFor:(NSDictionary *)m text:(NSString *)text width:(CGFloat)width;
+- (TGRichTextLayout *)quoteLayoutFor:(TGMessagePresentation *)m text:(NSString *)text width:(CGFloat)width;
 @end
 
 @interface TGChatViewController (VoiceVideo)
@@ -651,7 +664,7 @@ BOOL TGChatIsPad(void);
 - (void)playVideoNoteAtPlaylistIndex:(NSInteger)index;
 - (void)playVideoNoteAtPath:(NSString *)path row:(NSInteger)row;
 - (void)cancelPendingVideoNoteDownload;
-- (void)videoNoteReachedEnd:(NSNotification *)note;
+- (void)videoNoteReachedEnd;
 
 @end
 
@@ -670,7 +683,7 @@ BOOL TGChatIsPad(void);
 - (void)adjustPendingMentionRunsForRange:(NSRange)range replacementLength:(NSInteger)length;
 - (NSArray *)mentionNameEntitiesForOriginalText:(NSString *)original
 									  sentAsText:(NSString *)sent;
-- (void)seedPendingStyleEntitiesFromMessage:(NSDictionary *)m;
+- (void)seedPendingStyleEntitiesFromMessage:(TGMessagePresentation *)m;
 - (void)adjustPendingStyleEntitiesForRange:(NSRange)range replacementLength:(NSInteger)length;
 - (NSArray *)styleEntitiesForOriginalText:(NSString *)original
 								sentAsText:(NSString *)sent;
@@ -684,12 +697,12 @@ BOOL TGChatIsPad(void);
 - (BOOL)blockSendForSlowMode;
 - (void)recomputeComposerState;
 - (void)applyPostingRights;
-- (void)composerPermissionsChanged:(NSNotification *)note;
-- (void)frozenAccountStateChanged:(NSNotification *)note;
-- (void)chatMemberChanged:(NSNotification *)note;
-- (void)chatMuteStateChanged:(NSNotification *)note;
-- (void)secretChatStateNotificationReceived:(NSNotification *)note;
-- (void)chatActionBarChanged:(NSNotification *)note;
+- (void)composerPermissionsChanged:(TGChatPermissionsDidChangePayload *)payload;
+- (void)frozenAccountStateChanged;
+- (void)chatMemberChanged:(TGChatMemberDidChangePayload *)payload;
+- (void)chatMuteStateChanged:(TGChatNotificationSettingsDidChangePayload *)payload;
+- (void)secretChatStateNotificationReceived:(TGSecretChatStateDidChangePayload *)payload;
+- (void)chatActionBarChanged:(TGChatActionBarDidChangePayload *)payload;
 - (void)removeChannelActionBar;
 - (void)buildChannelActionBar;
 - (void)updateChannelActionTitle;
@@ -707,8 +720,8 @@ BOOL TGChatIsPad(void);
 
 - (void)loadChatWallpaper;
 - (void)applyChatWallpaperRow:(TDBackground *)row generation:(NSUInteger)generation;
-- (void)chatBackgroundChanged:(NSNotification *)note;
-- (void)offerWallpaperRevertForMessage:(NSDictionary *)m;
+- (void)chatBackgroundChanged:(TGChatBackgroundDidChangePayload *)payload;
+- (void)offerWallpaperRevertForMessage:(TGMessagePresentation *)m;
 - (void)handleWallpaperRevertAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex;
 
 @end
@@ -716,37 +729,41 @@ BOOL TGChatIsPad(void);
 @interface TGChatViewController (Theme)
 
 - (void)loadChatTheme;
-- (void)chatThemeChanged:(NSNotification *)note;
-- (void)chatThemeCatalogChanged:(NSNotification *)note;
+- (void)chatThemeChanged:(TGChatThemeDidChangePayload *)payload;
+- (void)chatThemeCatalogChanged;
 
 @end
 
 @interface TGChatViewController (SplitLayout)
 
-- (void)outgoingReadStateChanged:(NSNotification *)note;
-- (void)isTranslatableChanged:(NSNotification *)note;
-- (void)pinnedMessagesChanged:(NSNotification *)note;
+- (void)outgoingReadStateChanged:(TGChatReadOutboxDidChangePayload *)payload;
+- (void)isTranslatableChanged:(TGChatIsTranslatableDidChangePayload *)payload;
+- (void)pinnedMessagesChanged:(TGChatPinnedMessagesDidChangePayload *)payload;
 
 @end
 
 @interface TGChatViewController (Header)
 
-- (void)videoChatDidChange:(NSNotification *)note;
+- (void)videoChatDidChange:(TGChatVideoChatDidChangePayload *)payload;
 - (void)muteFromChat:(UIButton *)button;
 - (void)layoutTitleView;
 - (void)buildTitleView;
 - (void)buildBackButton;
 - (void)updateBackButtonUnreadBadge;
-- (void)unreadCounterRelevantUpdateReceived:(NSNotification *)note;
+- (void)unreadCounterRelevantUpdateReceived:(TGNotificationUpdatePayload *)payload;
 - (void)buildAvatarButton;
 
 @end
 
+@class TGKeyboardWillChangeFramePayload;
+@class TGKeyboardWillHidePayload;
+@class TGKeyboardWillShowPayload;
+
 @interface TGChatViewController (Keyboard)
 
-- (void)keyboardWillShow:(NSNotification *)note;
-- (void)keyboardWillHide:(NSNotification *)note;
-- (void)keyboardWillChangeFrame:(NSNotification *)note;
+- (void)keyboardWillShow:(TGKeyboardWillShowPayload *)payload;
+- (void)keyboardWillHide:(TGKeyboardWillHidePayload *)payload;
+- (void)keyboardWillChangeFrame:(TGKeyboardWillChangeFramePayload *)payload;
 - (void)layoutChatStackAnimated:(BOOL)animated duration:(NSTimeInterval)duration curve:(UIViewAnimationCurve)curve;
 - (void)shiftForKeyboardHeight:(CGFloat)height;
 
@@ -756,7 +773,7 @@ BOOL TGChatIsPad(void);
 
 - (void)musicPlayerStateChanged;
 - (void)musicPlayerProgressed;
-- (void)audioTagsArrived:(NSNotification *)note;
+- (void)audioTagsArrived:(TGAudioMetadataChangedPayload *)payload;
 - (int64_t)playingMessageId;
 - (CGFloat)playedFraction;
 
@@ -764,7 +781,7 @@ BOOL TGChatIsPad(void);
 
 @interface TGChatViewController (Downloads)
 
-- (void)fileStateChanged:(NSNotification *)note;
+- (void)fileStateChanged:(TGFileStateDidChangePayload *)payload;
 - (void)storeImage:(UIImage *)image forFile:(NSNumber *)fileId;
 - (void)beginDownloadHUDForFile:(long long)fileId;
 - (void)endDownloadHUDForFile:(long long)fileId;
@@ -782,7 +799,7 @@ BOOL TGChatIsPad(void);
 - (void)loadPinnedMessage;
 - (BOOL)isMessagePinnedLocally:(int64_t)messageId;
 - (void)purgeDeletedPinnedMessageId:(int64_t)messageId;
-- (void)refreshEditedPinnedMessage:(NSDictionary *)message;
+- (void)refreshEditedPinnedMessage:(TGMessagePresentation *)message;
 - (void)paintBannerGround:(UIView *)banner;
 - (void)jumpToMessageId:(int64_t)messageId inCurrentChatNotFound:(void (^)(void))notFound;
 - (void)loadDeeperHistoryAndScrollTo:(int64_t)messageId;
@@ -798,10 +815,10 @@ BOOL TGChatIsPad(void);
 - (void)showRecordingFailure;
 - (void)runFailedMessageOption:(NSString *)chosen;
 - (void)showAlertTitle:(NSString *)title message:(NSString *)message;
-- (void)playAudioMessage:(NSDictionary *)m fromSeconds:(NSTimeInterval)seconds;
-- (void)tapFellThroughOnMessage:(NSDictionary *)m;
-- (BOOL)revealMediaSpoilerIfActiveForMessage:(NSDictionary *)m row:(NSInteger)row;
-- (void)showGalleryForMessage:(NSDictionary *)m;
+- (void)playAudioMessage:(TGMessagePresentation *)m fromSeconds:(NSTimeInterval)seconds;
+- (void)tapFellThroughOnMessage:(TGMessagePresentation *)m;
+- (BOOL)revealMediaSpoilerIfActiveForMessage:(TGMessagePresentation *)m row:(NSInteger)row;
+- (void)showGalleryForMessage:(TGMessagePresentation *)m;
 - (void)showGalleryForLinkPreview:(NSDictionary *)preview;
 
 @end
@@ -809,16 +826,16 @@ BOOL TGChatIsPad(void);
 @interface TGChatViewController (Albums)
 
 - (NSInteger)rowForMessageId:(int64_t)messageId;
-- (NSDictionary *)messageAtRow:(NSInteger)row;
+- (TGMessagePresentation *)messageAtRow:(NSInteger)row;
 - (NSArray *)messagesAtRow:(NSInteger)row;
 - (NSInteger)displayRowCount;
-- (NSArray *)albumAtRow:(NSInteger)row;
-- (CGSize)tileSizeForMessage:(NSDictionary *)m;
+- (NSArray<TGMessagePresentation *> *)albumAtRow:(NSInteger)row;
+- (CGSize)tileSizeForMessage:(TGMessagePresentation *)m;
 - (NSDictionary *)mosaicForRow:(NSInteger)row;
 - (CGSize)imageSizeForRow:(NSInteger)row;
 - (BOOL)dayHeadersOpenTheCalendar;
 - (void)openDayCalendarAroundDate:(NSTimeInterval)date;
-- (BOOL)messageCanTile:(NSDictionary *)m;
+- (BOOL)messageCanTile:(TGMessagePresentation *)m;
 - (BOOL)scrollToMessageId:(int64_t)messageId;
 
 @end
@@ -836,7 +853,7 @@ BOOL TGChatIsPad(void);
 - (void)refreshCommentThreadStateIfStale;
 - (void)setFloatingButton:(UIButton *)button shown:(BOOL)shown;
 - (void)rememberScrollPosition;
-- (NSArray *)chipsFor:(NSDictionary *)m;
+- (NSArray *)chipsFor:(TGMessagePresentation *)m;
 - (BOOL)historyWindowHoldsTheNewest;
 - (void)updateShortContentInset;
 - (void)scrollToBottomAnimated:(BOOL)animated;
@@ -854,20 +871,20 @@ BOOL TGChatIsPad(void);
 - (void)setNeedsTableReloadFollowingBottom:(BOOL)follow;
 - (void)setNeedsFetchMissingImages;
 - (void)updateEmptyState;
-- (CGSize)previewSizeFor:(NSDictionary *)m;
-- (CGSize)chipsRowSizeFor:(NSDictionary *)m;
-- (BOOL)messageCarriesMapCard:(NSDictionary *)m;
-- (UIImage *)mapCardFor:(NSDictionary *)m;
-- (void)invalidateMapCacheForMessage:(NSDictionary *)message;
-- (void)invalidateLinkPreviewForMessage:(NSDictionary *)message;
+- (CGSize)previewSizeFor:(TGMessagePresentation *)m;
+- (CGSize)chipsRowSizeFor:(TGMessagePresentation *)m;
+- (BOOL)messageCarriesMapCard:(TGMessagePresentation *)m;
+- (UIImage *)mapCardFor:(TGMessagePresentation *)m;
+- (void)invalidateMapCacheForMessage:(TGMessagePresentation *)message;
+- (void)invalidateLinkPreviewForMessage:(TGMessagePresentation *)message;
 - (void)setNeedsTableReload;
-- (NSDictionary *)previewFor:(NSDictionary *)m;
-- (NSDictionary *)richPreviewDictFor:(NSDictionary *)m;
+- (NSDictionary *)previewFor:(TGMessagePresentation *)m;
+- (NSDictionary *)richPreviewDictFor:(TGMessagePresentation *)m;
 - (UIImage *)previewImageFor:(NSDictionary *)preview;
 - (void)customReactionEmojiResolved;
 - (void)savedMessagesTagLabelsChanged;
 - (BOOL)historyStopsShortOfTheNewest;
-- (void)interactionInfoChanged:(NSNotification *)note;
+- (void)interactionInfoChanged:(TGMessageInteractionInfoDidChangePayload *)payload;
 - (void)loadNewestHistoryAndShowIt;
 - (void)resolveOpenAnchor;
 
@@ -876,27 +893,27 @@ BOOL TGChatIsPad(void);
 @interface TGChatViewController (Table) <UITableViewDataSource, UITableViewDelegate>
 
 - (NSString *)audioLiveClockTextWithDuration:(NSInteger)fallback;
-- (NSString *)serviceLineFor:(NSDictionary *)m;
-- (NSNumber *)wallpaperRevertTargetFor:(NSDictionary *)m;
-- (BOOL)fileCellShowsThumbnailFor:(NSDictionary *)m;
-- (CGFloat)fileCellTileSideFor:(NSDictionary *)m;
-- (NSString *)contactNameFor:(NSDictionary *)m;
-- (NSString *)contactPhoneFor:(NSDictionary *)m;
-- (NSDictionary *)fileStateFor:(NSDictionary *)m;
+- (NSString *)serviceLineFor:(TGMessagePresentation *)m;
+- (NSNumber *)wallpaperRevertTargetFor:(TGMessagePresentation *)m;
+- (BOOL)fileCellShowsThumbnailFor:(TGMessagePresentation *)m;
+- (CGFloat)fileCellTileSideFor:(TGMessagePresentation *)m;
+- (NSString *)contactNameFor:(TGMessagePresentation *)m;
+- (NSString *)contactPhoneFor:(TGMessagePresentation *)m;
+- (NSDictionary *)fileStateFor:(TGMessagePresentation *)m;
 - (TGFileStatusKind)statusKindForFileState:(NSDictionary *)state
 								  playable:(BOOL)playable
 								   playing:(BOOL)playing;
-- (NSString *)fileTitleFor:(NSDictionary *)m;
-- (NSString *)fileSubtitleFor:(NSDictionary *)m state:(NSDictionary *)state;
-- (TGAudioMetadata *)audioTagsFor:(NSDictionary *)m;
-- (NSString *)audioTitleFor:(NSDictionary *)m tags:(TGAudioMetadata *)tags;
-- (NSString *)audioArtistFor:(NSDictionary *)m
+- (NSString *)fileTitleFor:(TGMessagePresentation *)m;
+- (NSString *)fileSubtitleFor:(TGMessagePresentation *)m state:(NSDictionary *)state;
+- (TGAudioMetadata *)audioTagsFor:(TGMessagePresentation *)m;
+- (NSString *)audioTitleFor:(TGMessagePresentation *)m tags:(TGAudioMetadata *)tags;
+- (NSString *)audioArtistFor:(TGMessagePresentation *)m
 						tags:(TGAudioMetadata *)tags
 					   state:(NSDictionary *)state;
-- (NSString *)audioClockTemplateFor:(NSDictionary *)m;
-- (NSString *)audioClockTextFor:(NSDictionary *)m current:(BOOL)current;
+- (NSString *)audioClockTemplateFor:(TGMessagePresentation *)m;
+- (NSString *)audioClockTextFor:(TGMessagePresentation *)m current:(BOOL)current;
 - (NSString *)clockTextForSeconds:(NSInteger)seconds;
-- (NSString *)fileCaptionFor:(NSDictionary *)m;
+- (NSString *)fileCaptionFor:(TGMessagePresentation *)m;
 - (NSString *)bubbleReuseIdentifierAtIndexPath:(NSIndexPath *)indexPath;
 
 @end
@@ -921,7 +938,7 @@ BOOL TGChatIsPad(void);
 - (void)beginEditingScheduledMessage:(NSDictionary *)m messageId:(int64_t)messageId;
 - (NSDictionary *)sendOptionsDictionary;
 - (void)loadScheduledMessages;
-- (void)hasScheduledMessagesChanged:(NSNotification *)note;
+- (void)hasScheduledMessagesChanged:(TGChatHasScheduledMessagesDidChangePayload *)payload;
 - (void)playEffectBurstWithEmoji:(NSString *)emoji;
 - (void)showSchedulePicker;
 
@@ -935,12 +952,12 @@ BOOL TGChatIsPad(void);
 - (void)runSendAsPickerIndex:(NSInteger)index;
 - (void)runSendOption:(NSString *)title;
 - (void)restoreDraft;
-- (void)flushDraftOnAppState:(NSNotification *)note;
+- (void)flushDraftOnAppState;
 - (void)saveDraft;
-- (void)chatDraftChanged:(NSNotification *)note;
+- (void)chatDraftChanged:(TGChatDraftDidChangePayload *)payload;
 - (void)sendHeld:(UILongPressGestureRecognizer *)hold;
 - (void)loadAvailableSenders;
-- (void)chatMessageSenderChanged:(NSNotification *)note;
+- (void)chatMessageSenderChanged:(TGChatMessageSenderDidChangePayload *)payload;
 - (BOOL)isRemindersChat;
 - (BOOL)allowsViewOnceMedia;
 
@@ -952,7 +969,7 @@ BOOL TGChatIsPad(void);
 - (void)openExternalLink:(NSString *)url;
 - (BOOL)openMediaTimestamp:(NSTimeInterval)seconds forRow:(NSInteger)row;
 - (void)openLink:(NSString *)url;
-- (void)openLinkInMessage:(NSDictionary *)m;
+- (void)openLinkInMessage:(TGMessagePresentation *)m;
 - (TGEmojiLabel *)richBodyLabelForCell:(UITableViewCell *)cell;
 - (void)forgetLayoutOfMessage:(NSNumber *)messageId;
 - (void)followRichLink:(NSDictionary *)link inRow:(NSInteger)row;
@@ -981,8 +998,8 @@ BOOL TGChatIsPad(void);
 - (void)openInstantView:(NSString *)url;
 - (void)openInstantView:(NSString *)url fallbackURL:(NSString *)fallbackURL;
 - (void)pushRichMessageReaderWithBlocks:(NSArray *)blocks title:(NSString *)title;
-- (void)openRichMessage:(NSDictionary *)m;
-- (NSTimeInterval)mediaTimestampInMessage:(NSDictionary *)m;
+- (void)openRichMessage:(TGMessagePresentation *)m;
+- (NSTimeInterval)mediaTimestampInMessage:(TGMessagePresentation *)m;
 - (void)touchedMessageBackground;
 
 @end
@@ -998,7 +1015,7 @@ BOOL TGChatIsPad(void);
 - (void)attachPeerGesturesToRowCell:(TGMessageRowCell *)cell;
 - (void)refreshPeerGesturesInCell:(TGMessageRowCell *)cell;
 - (void)insertMentionOfUser:(int64_t)userId name:(NSString *)name;
-- (NSString *)publicUsernameIn:(NSDictionary *)user;
+- (NSString *)publicUsernameIn:(TDUser *)user;
 - (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)recognizer;
 - (BOOL)hasDismissableInput;
 - (BOOL)canReplyToRow:(NSInteger)row;
@@ -1056,24 +1073,24 @@ BOOL TGChatIsPad(void);
 - (void)runModerationAction:(NSString *)action;
 - (void)performModerationAction:(NSString *)action;
 - (BOOL)aiPremiumRequiredFor:(NSString *)errorMessage;
-- (void)deleteMessage:(NSDictionary *)m forEveryone:(BOOL)forEveryone;
-- (void)performDeleteMessage:(NSDictionary *)m forEveryone:(BOOL)forEveryone;
+- (void)deleteMessage:(TGMessagePresentation *)m forEveryone:(BOOL)forEveryone;
+- (void)performDeleteMessage:(TGMessagePresentation *)m forEveryone:(BOOL)forEveryone;
 - (void)handleFactCheckAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex;
 - (void)performAddOfferWithSendDate:(int64_t)sendDate;
 - (void)performApproveSuggestedPost;
 - (void)performDeclineSuggestedPostWithComment:(NSString *)comment;
 - (void)showForwardOptions;
 - (void)showSuggestPostTimingSheet;
-- (NSString *)transcriptFor:(NSDictionary *)m;
+- (NSString *)transcriptFor:(TGMessagePresentation *)m;
 - (void)performMessageAction:(NSString *)action;
 - (void)confirmApproveSuggestedPost:(int64_t)messageId price:(NSString *)price senderName:(NSString *)senderName;
 - (void)showDeclineSuggestedPostPrompt:(int64_t)messageId;
 - (void)beginSuggestPostForMessageId:(int64_t)messageId currentPrice:(NSString *)priceText;
 - (void)showFactCheckPromptForMessage:(int64_t)messageId existing:(NSString *)existing;
-- (void)offerModerationForMessage:(NSDictionary *)m;
+- (void)offerModerationForMessage:(TGMessagePresentation *)m;
 - (void)showPinOptionsForMessage:(int64_t)messageId;
-- (void)pickQuoteFromMessage:(NSDictionary *)m;
-- (BOOL)messageCanBeTranscribed:(NSDictionary *)m;
+- (void)pickQuoteFromMessage:(TGMessagePresentation *)m;
+- (BOOL)messageCanBeTranscribed:(TGMessagePresentation *)m;
 - (void)transcribeMessage:(int64_t)messageId;
 - (void)scheduleTranscriptFallbackCheckForMessage:(int64_t)messageId;
 - (BOOL)transcriptionUpsellRequiredFor:(NSString *)errorMessage;
@@ -1105,7 +1122,7 @@ BOOL TGChatIsPad(void);
 - (void)showPollComposer;
 - (void)promptAddPollOptionForRow:(NSInteger)row;
 - (void)retractPollVoteForRow:(NSInteger)row;
-- (NSString *)pollSubtitleFor:(NSDictionary *)m;
+- (NSString *)pollSubtitleFor:(TGMessagePresentation *)m;
 
 @end
 
@@ -1113,7 +1130,7 @@ BOOL TGChatIsPad(void);
 
 - (void)runBotMenu:(NSString *)chosen;
 - (void)runBotButtonAtIndex:(NSInteger)index;
-- (void)openBotFromEntry:(NSDictionary *)entry;
+- (void)openBotWithUserId:(int64_t)userId title:(NSString *)name;
 - (void)runInlineQueryForBot:(int64_t)botId query:(NSString *)query offset:(NSString *)offset;
 - (void)detectBotChat;
 - (void)detectGiftEligibility;
@@ -1124,7 +1141,7 @@ BOOL TGChatIsPad(void);
 - (void)showCallbackAnswer:(NSDictionary *)answer;
 - (int64_t)botChatUserId;
 - (void)showBotMenu;
-- (BOOL)offerBotButtonsForRow:(NSInteger)row message:(NSDictionary *)m;
+- (BOOL)offerBotButtonsForRow:(NSInteger)row message:(TGMessagePresentation *)m;
 
 @end
 
@@ -1156,8 +1173,8 @@ BOOL TGChatIsPad(void);
 - (void)beginSelectionWithMessage:(int64_t)messageId;
 - (void)openInfoForMessageId:(int64_t)messageId;
 - (void)openInfoForMessageId:(int64_t)messageId section:(NSString *)section;
-- (BOOL)saveMediaMessageToCameraRoll:(NSDictionary *)m;
-- (void)autosaveMessageIfNeeded:(NSDictionary *)m;
+- (BOOL)saveMediaMessageToCameraRoll:(TGMessagePresentation *)m;
+- (void)autosaveMessageIfNeeded:(TGMessagePresentation *)m;
 - (void)fetchMissingSelectionPermissions;
 
 @end
@@ -1222,51 +1239,50 @@ BOOL TGChatIsPad(void);
 					  message:(int64_t)messageId;
 - (void)openForwardOriginForRow:(NSInteger)row;
 - (void)openCommentsForRow:(NSInteger)row;
-- (TGRichTextPalette *)bodyPaletteFor:(NSDictionary *)m;
-- (NSArray *)entitiesOf:(NSDictionary *)m;
-- (BOOL)rowCarriesForwardAvatar:(NSDictionary *)m;
-- (CGFloat)maxBubbleWidthFor:(NSDictionary *)m;
-- (BOOL)messageBurnsOnOpening:(NSDictionary *)m;
-- (void)applyPictureTo:(UIImageView *)view message:(NSDictionary *)m;
-- (NSString *)stampFor:(NSDictionary *)m;
-- (BOOL)quoteIsVideoNoteFor:(NSDictionary *)m;
-- (BOOL)mediaSpoilerActiveForMessage:(NSDictionary *)m;
-- (NSInteger)largeEmojiCountFor:(NSDictionary *)m;
-- (NSNumber *)pictureFileIdFor:(NSDictionary *)m;
-- (UIFont *)bodyFontFor:(NSDictionary *)m;
-- (TGRichTextLayout *)bodyLayoutFor:(NSDictionary *)m;
-- (UIImage *)imageFor:(NSDictionary *)m;
-- (BOOL)pictureFailedFor:(NSDictionary *)m;
+- (TGRichTextPalette *)bodyPaletteFor:(TGMessagePresentation *)m;
+- (NSArray *)entitiesOf:(TGMessagePresentation *)m;
+- (BOOL)rowCarriesForwardAvatar:(TGMessagePresentation *)m;
+- (CGFloat)maxBubbleWidthFor:(TGMessagePresentation *)m;
+- (BOOL)messageBurnsOnOpening:(TGMessagePresentation *)m;
+- (void)applyPictureTo:(UIImageView *)view message:(TGMessagePresentation *)m;
+- (NSString *)stampFor:(TGMessagePresentation *)m;
+- (BOOL)quoteIsVideoNoteFor:(TGMessagePresentation *)m;
+- (BOOL)mediaSpoilerActiveForMessage:(TGMessagePresentation *)m;
+- (NSInteger)largeEmojiCountFor:(TGMessagePresentation *)m;
+- (NSNumber *)pictureFileIdFor:(TGMessagePresentation *)m;
+- (UIFont *)bodyFontFor:(TGMessagePresentation *)m;
+- (TGRichTextLayout *)bodyLayoutFor:(TGMessagePresentation *)m;
+- (UIImage *)imageFor:(TGMessagePresentation *)m;
+- (BOOL)pictureFailedFor:(TGMessagePresentation *)m;
 - (UIImage *)retryGlyphOfSide:(CGFloat)side;
 - (CGFloat)bubbleWidthBudget;
-- (CGSize)declaredPixelSizeFor:(NSDictionary *)m;
-- (CGSize)imageSizeFor:(NSDictionary *)m;
-- (NSString *)quoteKindLabelFor:(NSDictionary *)m;
+- (CGSize)declaredPixelSizeFor:(TGMessagePresentation *)m;
+- (CGSize)imageSizeFor:(TGMessagePresentation *)m;
 - (CGFloat)mediaMaxSide;
 - (CGSize)drawnSizeForImageSize:(CGSize)source;
-- (TGFileStatusKind)mediaStatusKindFor:(NSDictionary *)m state:(NSDictionary *)state;
-- (NSString *)mediaBadgeTextFor:(NSDictionary *)m;
-- (CGFloat)decodeLimitFor:(NSDictionary *)m;
-- (NSString *)bubbleTextFor:(NSDictionary *)m;
-- (NSString *)dayStringForMessage:(NSDictionary *)m;
-- (BOOL)forwardOriginIsReachable:(NSDictionary *)m;
-- (BOOL)messageIsSticker:(NSDictionary *)m;
-- (NSString *)quoteAuthorFor:(NSDictionary *)m;
-- (NSString *)quoteDisplayTextFor:(NSDictionary *)m;
-- (NSArray *)quoteEntitiesFor:(NSDictionary *)m;
-- (NSString *)quoteTextFor:(NSDictionary *)m;
-- (UIImage *)quoteThumbnailFor:(NSDictionary *)m;
+- (TGFileStatusKind)mediaStatusKindFor:(TGMessagePresentation *)m state:(NSDictionary *)state;
+- (NSString *)mediaBadgeTextFor:(TGMessagePresentation *)m;
+- (CGFloat)decodeLimitFor:(TGMessagePresentation *)m;
+- (NSString *)bubbleTextFor:(TGMessagePresentation *)m;
+- (NSString *)dayStringForMessage:(TGMessagePresentation *)m;
+- (BOOL)forwardOriginIsReachable:(TGMessagePresentation *)m;
+- (BOOL)messageIsSticker:(TGMessagePresentation *)m;
+- (NSString *)quoteAuthorFor:(TGMessagePresentation *)m;
+- (NSString *)quoteDisplayTextFor:(TGMessagePresentation *)m;
+- (NSArray *)quoteEntitiesFor:(TGMessagePresentation *)m;
+- (NSString *)quoteTextFor:(TGMessagePresentation *)m;
+- (UIImage *)quoteThumbnailFor:(TGMessagePresentation *)m;
 - (BOOL)rowOpensNewDay:(NSInteger)row;
 - (NSInteger)unreadDividerRow;
-- (NSString *)viewCountTextFor:(NSDictionary *)m;
+- (NSString *)viewCountTextFor:(TGMessagePresentation *)m;
 - (void)warmMinithumbnailsFor:(NSArray *)messages;
 
 @end
 
 @interface TGChatViewController (SendState)
 
-- (NSString *)sendStateForMessage:(NSDictionary *)m;
-- (BOOL)canResendMessage:(NSDictionary *)m;
+- (NSString *)sendStateForMessage:(TGMessagePresentation *)m;
+- (BOOL)canResendMessage:(TGMessagePresentation *)m;
 
 @end
 
@@ -1274,25 +1290,25 @@ BOOL TGChatIsPad(void);
 
 - (void)loadUnreadMentions;
 - (void)loadUnreadReactions;
-- (void)unreadMentionsUpdateReceived:(NSNotification *)note;
-- (void)unreadReactionsUpdateReceived:(NSNotification *)note;
+- (void)unreadMentionsUpdateReceived:(TGChatUnreadMentionsDidChangePayload *)payload;
+- (void)unreadReactionsUpdateReceived:(TGChatUnreadReactionsDidChangePayload *)payload;
 
 @end
 
 @interface TGChatViewController (TapReactions)
 
-- (NSString *)originalTextOf:(NSDictionary *)m;
-- (NSArray *)originalEntitiesOf:(NSDictionary *)m;
-- (BOOL)messageHasQuotableText:(NSDictionary *)m;
+- (NSString *)originalTextOf:(TGMessagePresentation *)m;
+- (NSArray *)originalEntitiesOf:(TGMessagePresentation *)m;
+- (BOOL)messageHasQuotableText:(TGMessagePresentation *)m;
 - (void)showActionsForRow:(NSInteger)row;
 - (void)messageDoubleTapped:(UITapGestureRecognizer *)tap;
 - (void)setPressedRow:(NSInteger)row;
 - (void)showActionsSheetForRow:(NSInteger)row;
-- (NSString *)textOf:(NSDictionary *)m;
+- (NSString *)textOf:(TGMessagePresentation *)m;
 - (void)showReactionPickerForMessage:(int64_t)messageId fromView:(UIView *)source;
-- (NSString *)savableMediaKindFor:(NSDictionary *)m;
-- (TGRichTextLayout *)textSelectionLayoutFor:(NSDictionary *)m text:(NSString *)text;
-- (void)beginTextSelectionForMessage:(NSDictionary *)m;
+- (NSString *)savableMediaKindFor:(TGMessagePresentation *)m;
+- (TGRichTextLayout *)textSelectionLayoutFor:(TGMessagePresentation *)m text:(NSString *)text;
+- (void)beginTextSelectionForMessage:(TGMessagePresentation *)m;
 - (void)endTextSelection;
 - (void)repaintBubbleArtworkOnRow:(NSInteger)row;
 - (void)sendQuickReactionToMessage:(int64_t)messageId;
@@ -1328,7 +1344,7 @@ BOOL TGChatIsPad(void);
 
 @interface TGChatViewController (LayoutBridge) <TGBubbleCellDelegate>
 
-- (NSDictionary *)albumCaptionMessageAtRow:(NSInteger)row;
+- (TGMessagePresentation *)albumCaptionMessageAtRow:(NSInteger)row;
 - (void)jumpToQuoteAtRow:(NSInteger)row;
 - (void)tg_refreshLayoutContextIfNeeded;
 - (void)tg_rebuildLayoutBridgeItems;

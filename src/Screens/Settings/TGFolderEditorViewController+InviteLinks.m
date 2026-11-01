@@ -152,7 +152,7 @@ static const NSInteger kRenameLinkAlertTag = 202;
 										  if (!strongSelf)
 											  return;
 										  if (strongSelf.draft)
-											  strongSelf.draft[@"isShareable"] = @(YES);
+											  strongSelf.draft = [strongSelf.draft withIsShareable:YES];
 										  [strongSelf loadInviteLinks];
 									  }];
 }

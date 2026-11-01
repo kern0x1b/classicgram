@@ -72,7 +72,7 @@
 													   atRow:(NSInteger)row
 												sideRevision:(uint32_t)sideRevision {
 	TDMessage *typed = presented.message;
-	NSDictionary *m = presented.flat;
+	TGMessagePresentation *m = presented;
 	TGMessageItemResolvedInputs *resolved = [[TGMessageItemResolvedInputs alloc] init];
 
 	BOOL mine = typed.isOutgoing;
@@ -89,16 +89,16 @@
 		resolved.senderDisplayName = nil;
 	}
 
-	NSString *forwardFrom = m[@"forward"];
+	NSString *forwardFrom = m.forwardFrom;
 	if (forwardFrom.length) {
-		int64_t originChat = [m[@"forwardChatId"] longLongValue];
+		int64_t originChat = m.forwardChatId;
 		NSString *originTitle = originChat ? [[TGClient shared] cachedTitleForChatId:originChat] : nil;
 		NSString *from = originTitle.length ? originTitle : forwardFrom;
 		resolved.forwardDisplayName = from;
 
 		if (self.chatId == [[TGClient shared] savedMessagesChatId]) {
-			resolved.forwardAvatarUserId = [m[@"forwardUserId"] longLongValue];
-			resolved.forwardAvatarChatId = [m[@"forwardChatId"] longLongValue];
+			resolved.forwardAvatarUserId = m.forwardUserId;
+			resolved.forwardAvatarChatId = m.forwardChatId;
 		}
 	}
 	resolved.forwardOriginIsReachable = [self forwardOriginIsReachable:m];
@@ -119,7 +119,7 @@
 	NSString *quoted = [self quoteTextFor:m];
 	if (quoted) {
 		NSString *quoteBody = [self quoteDisplayTextFor:m];
-		if ([m[@"replyIsFragment"] boolValue] && quoteBody.length)
+		if (m.replyIsFragment && quoteBody.length)
 			quoteBody = [NSString stringWithFormat:@"“%@”", quoteBody];
 		resolved.quoteBodyText = quoteBody;
 		resolved.quoteAuthorText = [self quoteAuthorFor:m] ?: TGStr_Notification_Reply();
@@ -130,11 +130,11 @@
 		resolved.quoteRichLayout = [self quoteLayoutFor:m text:quoteBody width:quoteW];
 	}
 
-	resolved.serviceLineText = [m[@"service"] boolValue] ? [self serviceLineFor:m] : nil;
+	resolved.serviceLineText = m.isService ? [self serviceLineFor:m] : nil;
 
-	NSNumber *messageIdNumber = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
+	NSNumber *messageIdNumber = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	NSArray *fresherChips = messageIdNumber ? self.reactionChips[messageIdNumber] : nil;
-	NSArray *ownChips = TGReactionTypedElements(m[@"reactionChips"], TGReactionChip.class);
+	NSArray *ownChips = m.reactionChips;
 	resolved.reactionChips = fresherChips ?: ownChips;
 	resolved.reactionRowSize = [self chipsRowSizeFor:m];
 
@@ -151,11 +151,11 @@
 	resolved.pictureLoadFailed = [self pictureFailedFor:m] && ![self imageFor:m];
 	resolved.mediaBadgeText = [self mediaBadgeTextFor:m];
 
-	TGMessageMedia *media = [TGMessageMedia mediaOf:m];
+	TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];
 	if (media.fileId && media.isAnimatedSticker)
 		resolved.lottiePath = self.lottiePaths[media.fileId];
 
-	NSString *rowKind = m[@"kind"];
+	NSString *rowKind = m.kind;
 	BOOL isContactRow = [rowKind isEqualToString:@"messageContact"];
 	BOOL isAudioRow = [rowKind isEqualToString:@"messageAudio"];
 	if (isContactRow || isAudioRow || [rowKind isEqualToString:@"messageDocument"]) {
@@ -181,12 +181,12 @@
 	}
 
 	if ([rowKind isEqualToString:@"messageVoiceNote"]) {
-		resolved.voiceDurationText = [self clockTextForSeconds:[TGMessageMedia mediaOf:m].duration];
+		resolved.voiceDurationText = [self clockTextForSeconds:[TGMessageMedia mediaOf:m.message].duration];
 		resolved.transcriptText = [self transcriptFor:m];
 	}
 
 	if ([rowKind isEqualToString:@"messageVideoNote"])
-		resolved.roundNoteDurationText = [self clockTextForSeconds:[TGMessageMedia mediaOf:m].duration];
+		resolved.roundNoteDurationText = [self clockTextForSeconds:[TGMessageMedia mediaOf:m.message].duration];
 
 	NSArray *album = [self albumAtRow:row];
 	if (album.count > 1) {
@@ -199,16 +199,14 @@
 			[positions addObject:@(i)];
 		resolved.mosaicTilePositions = positions;
 
-		NSDictionary *caption = [self albumCaptionMessageAtRow:row];
+		TGMessagePresentation *caption = [self albumCaptionMessageAtRow:row];
 		resolved.bodyText = caption ? [self bubbleTextFor:caption] : nil;
 		resolved.bodyRichLayout = caption ? [self bodyLayoutFor:caption] : nil;
 	}
 
-	if ([TGMessageModel(m).content.typeName isEqualToString:@"messageCall"] || [TGMessageModel(m).content.typeName isEqualToString:@"messageGroupCall"]) {
-		NSString *title = [m[@"callTitle"] isKindOfClass:NSString.class] && [m[@"callTitle"] length]
-			? m[@"callTitle"]
-			: ([self textOf:m] ?: @"");
-		NSInteger seconds = [m[@"callDuration"] integerValue];
+	if ([m.message.content.typeName isEqualToString:@"messageCall"] || [m.message.content.typeName isEqualToString:@"messageGroupCall"]) {
+		NSString *title = m.callTitle.length ? m.callTitle : ([self textOf:m] ?: @"");
+		NSInteger seconds = m.callDuration;
 		NSString *length = seconds > 0 ? TGDurationText(seconds) : nil;
 		NSString *stamp = [self stampFor:m];
 		resolved.callTitleText = title;
@@ -217,14 +215,13 @@
 			: stamp;
 	}
 
-	if ([TGMessageModel(m).content.typeName isEqualToString:@"messagePoll"]) {
+	if ([m.message.content.typeName isEqualToString:@"messagePoll"]) {
 		resolved.pollQuestionText = TGMessagePoll(m).question.text ?: TGStr_Watch_Message_Poll();
 		resolved.pollSubtitleText = [self pollSubtitleFor:m];
 	}
 
-	if ([TGMessageModel(m).content.typeName isEqualToString:@"messageChecklist"])
-		resolved.checklistTitleText = m[@"checklistTitle"]
-			?: TGStr_Attachment_Todo();
+	if ([m.message.content.typeName isEqualToString:@"messageChecklist"])
+		resolved.checklistTitleText = m.checklistTitle;
 
 	NSString *sendState = [self sendStateForMessage:m];
 	if ([sendState isEqualToString:@"pending"])
@@ -237,7 +234,7 @@
 	resolved.opensNewDay = [self rowOpensNewDay:row];
 	resolved.carriesUnreadBand = (row == [self unreadDividerRow]);
 	long long readTo = [[TGClient shared] lastReadOutgoingMessageInChat:self.chatId];
-	long long thisId = TGMessageModel(m).identifier;
+	long long thisId = m.message.identifier;
 	resolved.deliveryWasRead = thisId != 0 && readTo >= thisId;
 	resolved.dayText = resolved.opensNewDay ? [self dayStringForMessage:m] : nil;
 
@@ -247,11 +244,11 @@
 }
 
 - (TGMessageItem *)tg_itemForRow:(NSInteger)row reuseIdentifier:(NSString *)reuseIdentifier {
-	NSDictionary *m = [self messageAtRow:row];
+	TGMessagePresentation *m = [self messageAtRow:row];
 	if (!m)
 		return nil;
 
-	TGMessagePresentation *presented = [TGMessagePresentation presentationOfFlat:m];
+	TGMessagePresentation *presented = m;
 	int64_t messageId = presented.message.identifier;
 	uint32_t sideRevision = [self.presenter sideRevisionForMessageId:messageId];
 
@@ -314,30 +311,30 @@
 }
 
 - (void)tg_invalidateLayoutForRepliesToMessageId:(int64_t)originId {
-	for (NSDictionary *m in self.messages) {
-		NSNumber *replyId = [m[@"replyId"] isKindOfClass:NSNumber.class] ? m[@"replyId"] : nil;
+	for (TGMessagePresentation *m in self.messages) {
+		NSNumber *replyId = m.replyId;
 		NSNumber *pinnedId = TGMessagePinnedTargetId(m);
 		BOOL referencesOrigin = (replyId && replyId.longLongValue == originId) ||
 			(pinnedId && pinnedId.longLongValue == originId);
 		if (!referencesOrigin)
 			continue;
-		NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
+		NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 		if (messageId)
 			[self tg_invalidateLayoutForMessageId:messageId.longLongValue];
 	}
 }
 
 - (void)tg_invalidateLayoutForSenderNameArrived:(int64_t)userId {
-	for (NSDictionary *m in self.messages) {
-		NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
+	for (TGMessagePresentation *m in self.messages) {
+		NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 		if (!messageId)
 			continue;
 
 		BOOL ownSenderMatches = TGMessageSenderUserId(m) == userId;
-		BOOL viaBotMatches = TGMessageModel(m).viaBotUserId == userId;
+		BOOL viaBotMatches = m.message.viaBotUserId == userId;
 
 		BOOL quotedSenderMatches = NO;
-		NSNumber *replyId = [m[@"replyId"] isKindOfClass:NSNumber.class] ? m[@"replyId"] : nil;
+		NSNumber *replyId = m.replyId;
 		if (replyId) {
 			NSDictionary *original = self.quotes[replyId];
 			quotedSenderMatches = original &&
@@ -352,15 +349,15 @@
 - (void)jumpToQuoteAtRow:(NSInteger)row {
 	if (self.selecting)
 		return;
-	NSDictionary *m = [self messageAtRow:row];
-	NSNumber *replyTo = [m[@"replyId"] isKindOfClass:NSNumber.class] ? m[@"replyId"] : nil;
+	TGMessagePresentation *m = [self messageAtRow:row];
+	NSNumber *replyTo = m.replyId;
 	if (!replyTo)
 		return;
 
-	int64_t replyChatId = [m[@"replyChatId"] longLongValue];
+	int64_t replyChatId = m.replyChatId;
 	if (replyChatId && replyChatId != self.chatId) {
 		NSString *cachedTitle = [[TGClient shared] cachedTitleForChatId:replyChatId];
-		NSString *title = cachedTitle.length ? cachedTitle : m[@"replyAuthor"];
+		NSString *title = cachedTitle.length ? cachedTitle : m.replyAuthor;
 		[self openForwardOriginChat:replyChatId title:title message:replyTo.longLongValue];
 		return;
 	}
@@ -382,8 +379,8 @@
 			[self openForwardOriginForRow:row];
 			return;
 		case TGBubbleCellPartDayPlate: {
-			NSDictionary *m = [self messageAtRow:row];
-			[self openDayCalendarAroundDate:TGMessageModel(m).date];
+			TGMessagePresentation *m = [self messageAtRow:row];
+			[self openDayCalendarAroundDate:m.message.date];
 			return;
 		}
 		case TGBubbleCellPartComments:
@@ -419,7 +416,7 @@
 	NSArray *album = [self albumAtRow:row];
 	if (index >= album.count)
 		return;
-	NSDictionary *m = album[index];
+	TGMessagePresentation *m = album[index];
 	if ([self revealMediaSpoilerIfActiveForMessage:m row:row])
 		return;
 	[self showGalleryForMessage:m];
@@ -442,8 +439,8 @@
 	return [self.layoutBridge heightForRow:indexPath.row];
 }
 
-- (NSDictionary *)albumCaptionMessageAtRow:(NSInteger)row {
-	for (NSDictionary *member in [self albumAtRow:row])
+- (TGMessagePresentation *)albumCaptionMessageAtRow:(NSInteger)row {
+	for (TGMessagePresentation *member in [self albumAtRow:row])
 		if ([[self textOf:member] length])
 			return member;
 	return nil;

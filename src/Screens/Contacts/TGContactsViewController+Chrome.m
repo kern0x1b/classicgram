@@ -1,4 +1,5 @@
 #import "TDUser.h"
+#import "TGPreferences.h"
 #import "TDError.h"
 #import "TGContactsViewControllerInternal.h"
 #import "TGActionSheetIndexBuilder.h"
@@ -12,6 +13,7 @@
 #import "TGSnackbar.h"
 #import "TGTheme.h"
 #import <AddressBook/AddressBook.h>
+#import "TGAlertView.h"
 
 @implementation TGContactsViewController (Chrome)
 
@@ -31,31 +33,11 @@
 }
 
 - (void)buildAddBarItem {
-	UIButton *add = [UIButton buttonWithType:UIButtonTypeCustom];
-	[TGIcons styleHeaderButton:add];
-	[add addTarget:self action:@selector(addContactTapped) forControlEvents:UIControlEventTouchUpInside];
-	add.frame = CGRectMake(0, 0, 30, 30);
-	UILabel *plus = [[UILabel alloc] initWithFrame:CGRectOffset(add.bounds, 0, -2)];
-	plus.text = @"+";
-	plus.textColor = [UIColor whiteColor];
-	plus.textAlignment = NSTextAlignmentCenter;
-	plus.backgroundColor = [UIColor clearColor];
-	plus.font = [UIFont boldSystemFontOfSize:18];
-	plus.userInteractionEnabled = NO;
-	UIImage *addIcon = [UIImage imageNamed:@"AddIcon"];
-	if (addIcon) {
-		plus.hidden = YES;
-		[add setImage:addIcon forState:UIControlStateNormal];
-		add.frame = CGRectMake(0, 0, MAX(35.0f, addIcon.size.width + 12), 30);
-	}
-	[add addSubview:plus];
-	self.addBarItem = [[UIBarButtonItem alloc] initWithCustomView:add];
+	self.addBarItem = [TGIcons headerAddBarButtonItemWithTarget:self action:@selector(addContactTapped)];
 }
 
 - (void)loadContactSortMode {
-	id stored = [[NSUserDefaults standardUserDefaults]
-		objectForKey:TGContactsSortByLastSeenKey];
-	self.sortByLastSeen = stored ? [stored boolValue] : YES;
+	self.sortByLastSeen = [TGPreferences contactsSortByLastSeen];
 }
 
 - (void)presentSortSheet {
@@ -79,9 +61,7 @@
 	if (index != 0 && index != 1)
 		return;
 	BOOL byLastSeen = (index == 1);
-	[[NSUserDefaults standardUserDefaults] setBool:byLastSeen
-											forKey:TGContactsSortByLastSeenKey];
-	[[NSUserDefaults standardUserDefaults] synchronize];
+	[TGPreferences setContactsSortByLastSeen:byLastSeen];
 	if (byLastSeen == self.sortByLastSeen)
 		return;
 	self.sortByLastSeen = byLastSeen;
@@ -98,9 +78,13 @@
 }
 
 - (void)addContactTapped {
+#ifdef TG_DEMO
+	ABAuthorizationStatus status = kABAuthorizationStatusDenied;
+#else
 	ABAuthorizationStatus status = ABAddressBookGetAuthorizationStatus();
+#endif
 	if (status == kABAuthorizationStatusDenied || status == kABAuthorizationStatusRestricted) {
-		[[[UIAlertView alloc] initWithTitle:TGStr_AccessDenied_Title()
+		[[[TGAlertView alloc] initWithTitle:TGStr_AccessDenied_Title()
 									message:TGStr_AccessDenied_Contacts()
 								   delegate:nil
 						  cancelButtonTitle:TGStr_Common_OK()

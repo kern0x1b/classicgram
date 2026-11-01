@@ -1,4 +1,5 @@
 #import "TGWebBrowserSettingsViewController.h"
+#import "TGNotificationCatalog.h"
 #import "TGClient+AppSettings.h"
 #import "TGWebBrowserSettingsDataSource.h"
 #import "TGWebBrowserSettingsScreen.h"
@@ -12,16 +13,12 @@
 - (void)viewDidLoad {
 	[super viewDidLoad];
 	__weak typeof(self) weakSelf = self;
-	self.settingsChangedObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGWebBrowserSettingsDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf refreshScreen];
-				}];
+	self.settingsChangedObserverToken = [TGWebBrowserSettingsDidChange observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf refreshScreen];
+	}];
 }
 
 - (void)dealloc {

@@ -2,7 +2,9 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-BOOL TGMessageIsChatUpgradeMarker(NSDictionary *message);
-NSArray *TGMessagesWithChatUpgradeMarkersRemoved(NSArray *messages);
+@class TGMessagePresentation;
+
+BOOL TGMessageIsChatUpgradeMarker(TGMessagePresentation *_Nullable message);
+NSArray<TGMessagePresentation *> *TGMessagesWithChatUpgradeMarkersRemoved(NSArray<TGMessagePresentation *> *messages);
 
 NS_ASSUME_NONNULL_END

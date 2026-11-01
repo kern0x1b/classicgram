@@ -62,7 +62,6 @@
 - (void)updateEmptyState;
 - (void)layoutEmptyContent;
 - (void)themeChanged;
-- (void)forumTopicChanged:(NSNotification *)note;
 - (void)customEmojiChanged;
 
 @end

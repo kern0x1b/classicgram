@@ -1,3 +1,6 @@
+#ifdef TG_DEMO
+#import "TGDemoSupport.h"
+#endif
 #import "TDError.h"
 #import "TGContactsViewController.h"
 #import "TGActionSheetIndexBuilder.h"
@@ -21,6 +24,7 @@
 #import <dlfcn.h>
 #import "TGAlertView.h"
 #import "TGPreferenceFlags.h"
+#import "TGPreferences.h"
 
 @implementation TGContactsViewController (Import)
 
@@ -93,7 +97,7 @@
 - (void)startAddressBookImport {
 	if (self.importing)
 		return;
-	if (![TGPreferenceFlags syncContactsEnabled])
+	if (![TGPreferences syncContactsEnabled])
 		return;
 	if ([self phonebookAccessDenied])
 		return;
@@ -215,21 +219,29 @@
 }
 
 - (void)shareInviteLinkDirectly {
+#ifdef TG_DEMO
+	TGDemoRefuseOutwardAction();
+#else
 	UIActivityViewController *sheet = [[UIActivityViewController alloc]
 		initWithActivityItems:@[ [self inviteMessageText] ]
 		applicationActivities:nil];
 	[self presentViewController:sheet animated:YES completion:nil];
+#endif
 }
 
 - (void)inviteFriendsTapped {
 	if (self.buildingInviteList || self.importing)
 		return;
 
-	if (![TGPreferenceFlags syncContactsEnabled]) {
+	if (![TGPreferences syncContactsEnabled]) {
 		[self shareInviteLinkDirectly];
 		return;
 	}
+#ifdef TG_DEMO
+	ABAddressBookRef book = NULL;
+#else
 	ABAddressBookRef book = ABAddressBookCreateWithOptions(NULL, NULL);
+#endif
 	if (!book) {
 		[self shareInviteLinkDirectly];
 		return;

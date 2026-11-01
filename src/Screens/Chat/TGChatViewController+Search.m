@@ -1,5 +1,7 @@
+#import "TDLib.h"
 #import "TGChatDerivation.h"
 #import "TGClient+ChatManagement.h"
+#import "TGClient+TDSenders.h"
 #import "TGStringTruncation.h"
 #import "TGMessageModel.h"
 #import "TGChatViewController.h"
@@ -16,6 +18,7 @@
 #import "TGBubbleCellBase.h"
 #import "TGFileBubbleCell.h"
 #import "TGDiskCache.h"
+#import "TGImageRender.h"
 
 static const NSInteger kChatSearchPageSize = 50;
 static const NSTimeInterval kChatSearchDebounce = 0.35;
@@ -210,8 +213,8 @@ static const NSTimeInterval kChatSearchDebounce = 0.35;
 	if (index < 0 || index >= (NSInteger)self.messages.count)
 		return;
 	self.chatSearchCurrentIndex = index;
-	NSDictionary *m = self.messages[(NSUInteger)index];
-	int64_t messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? [m[@"id"] longLongValue] : 0;
+	TGMessagePresentation *m = self.messages[(NSUInteger)index];
+	int64_t messageId = [m.messageId isKindOfClass:NSNumber.class] ? [m.messageId longLongValue] : 0;
 	if (messageId != 0)
 		[self scrollToMessageId:messageId];
 	[self updateChatSearchNavDisplay];
@@ -371,12 +374,12 @@ static const NSTimeInterval kChatSearchDebounce = 0.35;
 		return;
 	int64_t userId = key.longLongValue;
 	for (NSIndexPath *path in [self.table indexPathsForVisibleRows]) {
-		NSDictionary *m = [self messageAtRow:path.row];
+		TGMessagePresentation *m = [self messageAtRow:path.row];
 		if (!m)
 			continue;
 		UITableViewCell *raw = [self.table cellForRowAtIndexPath:path];
 
-		int64_t rowUserId = [m[@"forwardUserId"] longLongValue] ?: [m[@"senderId"] longLongValue];
+		int64_t rowUserId = m.forwardUserId ?: [m.flat[@"senderId"] longLongValue];
 		if (rowUserId == userId && [raw isKindOfClass:[TGBubbleCellBase class]]) {
 			UIImageView *senderAvatar = ((TGBubbleCellBase *)raw).senderAvatar;
 			if (senderAvatar && !senderAvatar.hidden) {
@@ -388,7 +391,7 @@ static const NSTimeInterval kChatSearchDebounce = 0.35;
 			}
 		}
 
-		int64_t contactUserId = [TGMessageModel(m).content isKindOfClass:TDMessageContact.class] ? ((TDMessageContact *)TGMessageModel(m).content).contact.userId : 0;
+		int64_t contactUserId = [m.message.content isKindOfClass:TDMessageContact.class] ? ((TDMessageContact *)m.message.content).contact.userId : 0;
 		if (contactUserId == userId && [raw isKindOfClass:[TGFileBubbleCell class]]) {
 			TGFileBubbleCell *fileCell = (TGFileBubbleCell *)raw;
 			if (!fileCell.picture.hidden) {
@@ -405,12 +408,11 @@ static UIImage *TGImageWithRoundedCorners(UIImage *source, CGFloat radius) {
 	CGSize size = source.size;
 	if (size.width < 1 || size.height < 1)
 		return source;
-	UIGraphicsBeginImageContextWithOptions(size, NO, source.scale);
-	CGRect box = CGRectMake(0, 0, size.width, size.height);
-	[[UIBezierPath bezierPathWithRoundedRect:box cornerRadius:radius] addClip];
-	[source drawInRect:box];
-	UIImage *rounded = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *rounded = TGRenderImage(size, NO, source.scale, ^{
+		CGRect box = CGRectMake(0, 0, size.width, size.height);
+		[[UIBezierPath bezierPathWithRoundedRect:box cornerRadius:radius] addClip];
+		[source drawInRect:box];
+	});
 	return rounded ?: source;
 }
 
@@ -488,13 +490,12 @@ static NSString *TGChatAvatarDiskKey(int64_t chatId) {
 			fetch(cachedFile);
 			return;
 		}
-		[[TGClient shared] userInfo:userId completion:^(NSDictionary *user) {
-			if (user)
-				[[TGClient shared] cacheProfilePhoto:user];
-			id photo = user[@"profile_photo"];
-			id small = [photo isKindOfClass:[NSDictionary class]] ? photo[@"small"] : nil;
-			id photoId = [small isKindOfClass:[NSDictionary class]] ? small[@"id"] : nil;
-			fetch(photoId);
+		[[TGClient shared] tdGetUserWithUserId:userId completion:^(TDUser *user, TDError *error) {
+			if (error)
+				return;
+			[[TGClient shared] cacheProfilePhoto:user];
+			TDFile *small = user.profilePhoto.small;
+			fetch(small.identifier ? @(small.identifier) : nil);
 		}];
 	};
 
@@ -529,8 +530,8 @@ static NSString *TGChatAvatarDiskKey(int64_t chatId) {
 	if (!avatar)
 		return;
 	for (NSIndexPath *path in [self.table indexPathsForVisibleRows]) {
-		NSDictionary *m = [self messageAtRow:path.row];
-		if (!m || [m[@"forwardChatId"] longLongValue] != [key longLongValue])
+		TGMessagePresentation *m = [self messageAtRow:path.row];
+		if (!m || m.forwardChatId != [key longLongValue])
 			continue;
 		UITableViewCell *raw = [self.table cellForRowAtIndexPath:path];
 		UIImageView *senderAvatar = nil;

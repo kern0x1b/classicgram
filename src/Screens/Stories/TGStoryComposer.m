@@ -15,6 +15,7 @@
 #import "TGStoryAreaEditorViewController.h"
 #import "TGStoryComposerPrivacyReset.h"
 #import "TGStoryHelpers.h"
+#import "TGImageRender.h"
 
 @interface TGStoryComposer () <UIImagePickerControllerDelegate, UINavigationControllerDelegate> {
 	UIViewController *_host;
@@ -357,12 +358,11 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 			floor((canvas.height - drawn.height) / 2.0f),
 			drawn.width, drawn.height);
 
-		UIGraphicsBeginImageContextWithOptions(canvas, YES, 1.0f);
-		[[UIColor blackColor] setFill];
-		UIRectFill(CGRectMake(0, 0, canvas.width, canvas.height));
-		[image drawInRect:target];
-		UIImage *composed = UIGraphicsGetImageFromCurrentImageContext();
-		UIGraphicsEndImageContext();
+		UIImage *composed = TGRenderImage(canvas, YES, 1.0f, ^{
+			[[UIColor blackColor] setFill];
+			UIRectFill(CGRectMake(0, 0, canvas.width, canvas.height));
+			[image drawInRect:target];
+		});
 
 		NSData *data = UIImageJPEGRepresentation(composed, 0.87f);
 		if (data.length != 0)

@@ -4,11 +4,14 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGSettingsService.h"
+#import "TGNotificationCatalog.h"
 #import "TDLib.h"
+#import "TGAlertView.h"
+#import "TGImageRender.h"
 
 static void TGColourComplain(NSString *message) {
 	UIAlertView *alert =
-		[[UIAlertView alloc] initWithTitle:nil
+		[[TGAlertView alloc] initWithTitle:nil
 								   message:message
 								  delegate:nil
 						 cancelButtonTitle:TGStr_Common_OK()
@@ -33,12 +36,11 @@ static NSString *TGColourName(NSInteger colorId) {
 
 static UIImage *TGColourSwatch(UIColor *colour) {
 	CGRect rect = CGRectMake(0, 0, 28, 28);
-	UIGraphicsBeginImageContextWithOptions(rect.size, NO, 0.0f);
-	UIBezierPath *path = [UIBezierPath bezierPathWithOvalInRect:rect];
-	[colour setFill];
-	[path fill];
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *image = TGRenderImage(rect.size, NO, 0.0f, ^{
+		UIBezierPath *path = [UIBezierPath bezierPathWithOvalInRect:rect];
+		[colour setFill];
+		[path fill];
+	});
 	return image;
 }
 
@@ -54,6 +56,7 @@ static UIColor *TGColourFromRGBInteger(NSInteger rgb) {
 @property (nonatomic, assign) NSInteger profileColorId;
 @property (nonatomic, assign) BOOL loaded;
 @property (nonatomic, assign) BOOL settingBusy;
+@property (nonatomic, strong) id catalogObserverToken;
 @property (nonatomic, assign) int64_t chatId;
 @end
 
@@ -77,19 +80,19 @@ static UIColor *TGColourFromRGBInteger(NSInteger rgb) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	[[NSNotificationCenter defaultCenter] addObserver:self
-											 selector:@selector(catalogChanged:)
-												 name:[TGSettingsService accentColorCatalogDidChangeNotificationName]
-											   object:nil];
+	__weak typeof(self) weakSelf = self;
+	self.catalogObserverToken = [TGAccentColorCatalogDidChange observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf refreshScreen];
+	}];
 	[self reload];
 }
 
 - (void)dealloc {
-	[[NSNotificationCenter defaultCenter] removeObserver:self];
-}
-
-- (void)catalogChanged:(NSNotification *)note {
-	[self refreshScreen];
+	if (self.catalogObserverToken)
+		[[NSNotificationCenter defaultCenter] removeObserver:self.catalogObserverToken];
 }
 
 - (void)reload {

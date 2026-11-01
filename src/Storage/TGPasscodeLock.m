@@ -1,21 +1,19 @@
 #import "TGPasscodeLock.h"
+#import "TGNotificationCatalog.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGDevice.h"
 #import "TGPasscodeLockoutState.h"
+#import "TGPreferences.h"
 #import <Security/Security.h>
 #import <CommonCrypto/CommonDigest.h>
 #import <CommonCrypto/CommonCryptor.h>
 #import <CommonCrypto/CommonKeyDerivation.h>
 #import <QuartzCore/QuartzCore.h>
+#import "TGImageRender.h"
 
-NSString *const TGPasscodeLockDidUnlockNotification = @"TGPasscodeLockDidUnlock";
+NSString *const TGPasscodeLockDidUnlockNotification = @"TGPasscodeLockDidUnlockNotification";
 
-static NSString *const TGPasscodeAutoLockKey = @"TGPasscodeAutoLockSeconds";
-static NSString *const TGPasscodeLegacyDigestKey = @"TGPasscodeDigest";
-static NSString *const TGPasscodeFailedAttemptsKey = @"TGPasscodeFailedAttempts";
-static NSString *const TGPasscodeLastFailureAtKey = @"TGPasscodeLastFailureAt";
-static NSString *const TGPasscodeLastFailureMonotonicKey = @"TGPasscodeLastFailureMonotonic";
 static NSString *const TGPasscodeService = @"kuzm.ig.telegram.passcode";
 static NSString *const TGPasscodeAccount = @"local";
 
@@ -154,85 +152,74 @@ static UIImage *TGPasscodeKeyArt(CGSize size, NSString *digit, NSString *letters
 	BOOL highlighted) {
 	if (size.width < 1 || size.height < 1)
 		return nil;
-	UIGraphicsBeginImageContextWithOptions(size, NO, 0.0f);
-	CGContextRef context = UIGraphicsGetCurrentContext();
-	if (!context) {
-		UIGraphicsEndImageContext();
-		return nil;
-	}
+	UIImage *art = TGRenderImage(size, NO, 0.0f, ^{
+		CGContextRef context = UIGraphicsGetCurrentContext();
 
-	CGRect circle = CGRectInset(CGRectMake(0, 0, size.width, size.height), 1.0f, 1.0f);
-	if (highlighted) {
-		CGContextSetRGBFillColor(context, 1.0f, 1.0f, 1.0f, 0.9f);
-		CGContextFillEllipseInRect(context, circle);
-	} else {
-		CGContextSetRGBFillColor(context, 1.0f, 1.0f, 1.0f, 0.13f);
-		CGContextFillEllipseInRect(context, circle);
-		CGContextSaveGState(context);
-		CGContextAddEllipseInRect(context, CGRectInset(circle, 1.0f, 1.0f));
-		CGContextClip(context);
-		CGContextSetRGBFillColor(context, 1.0f, 1.0f, 1.0f, 0.09f);
-		CGContextFillRect(context, CGRectMake(0, 0, size.width, size.height * 0.45f));
-		CGContextRestoreGState(context);
-		CGContextSetLineWidth(context, 1.0f);
-		CGContextSetRGBStrokeColor(context, 1.0f, 1.0f, 1.0f, 0.38f);
-		CGContextStrokeEllipseInRect(context, circle);
-	}
+		CGRect circle = CGRectInset(CGRectMake(0, 0, size.width, size.height), 1.0f, 1.0f);
+		if (highlighted) {
+			CGContextSetRGBFillColor(context, 1.0f, 1.0f, 1.0f, 0.9f);
+			CGContextFillEllipseInRect(context, circle);
+		} else {
+			CGContextSetRGBFillColor(context, 1.0f, 1.0f, 1.0f, 0.13f);
+			CGContextFillEllipseInRect(context, circle);
+			CGContextSaveGState(context);
+			CGContextAddEllipseInRect(context, CGRectInset(circle, 1.0f, 1.0f));
+			CGContextClip(context);
+			CGContextSetRGBFillColor(context, 1.0f, 1.0f, 1.0f, 0.09f);
+			CGContextFillRect(context, CGRectMake(0, 0, size.width, size.height * 0.45f));
+			CGContextRestoreGState(context);
+			CGContextSetLineWidth(context, 1.0f);
+			CGContextSetRGBStrokeColor(context, 1.0f, 1.0f, 1.0f, 0.38f);
+			CGContextStrokeEllipseInRect(context, circle);
+		}
 
-	UIColor *ink = highlighted ? [UIColor colorWithWhite:0.09f alpha:1.0f]
-							   : [UIColor whiteColor];
-	UIFont *digitFont = TGPasscodeDigitFont(floor(size.height * 0.46f));
-	UIFont *lettersFont = [UIFont boldSystemFontOfSize:
-			MAX(8.0f, floor(size.height * 0.115f))];
+		UIColor *ink = highlighted ? [UIColor colorWithWhite:0.09f alpha:1.0f]
+								   : [UIColor whiteColor];
+		UIFont *digitFont = TGPasscodeDigitFont(floor(size.height * 0.46f));
+		UIFont *lettersFont = [UIFont boldSystemFontOfSize:
+				MAX(8.0f, floor(size.height * 0.115f))];
 
-	CGFloat digitHeight = digitFont.lineHeight;
-	CGFloat lettersHeight = letters.length ? lettersFont.lineHeight : 0.0f;
-	CGFloat block = digitHeight + lettersHeight;
-	CGFloat top = floor((size.height - block) / 2.0f) - (letters.length ? 1.0f : 0.0f);
+		CGFloat digitHeight = digitFont.lineHeight;
+		CGFloat lettersHeight = letters.length ? lettersFont.lineHeight : 0.0f;
+		CGFloat block = digitHeight + lettersHeight;
+		CGFloat top = floor((size.height - block) / 2.0f) - (letters.length ? 1.0f : 0.0f);
 
-	if (!highlighted) {
-		CGContextSaveGState(context);
-		CGContextSetShadowWithColor(context, CGSizeMake(0, -1), 0,
-			[UIColor colorWithWhite:0.0f alpha:0.45f].CGColor);
-	}
-	[ink set];
-	[digit drawInRect:CGRectMake(0, top, size.width, digitHeight)
-			 withFont:digitFont
-		lineBreakMode:NSLineBreakByClipping
-			alignment:NSTextAlignmentCenter];
-	if (letters.length)
-		[letters drawInRect:CGRectMake(0, top + digitHeight - 2.0f, size.width, lettersHeight)
-				   withFont:lettersFont
-			  lineBreakMode:NSLineBreakByClipping
-				  alignment:NSTextAlignmentCenter];
-	if (!highlighted)
-		CGContextRestoreGState(context);
-
-	UIImage *art = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		if (!highlighted) {
+			CGContextSaveGState(context);
+			CGContextSetShadowWithColor(context, CGSizeMake(0, -1), 0,
+				[UIColor colorWithWhite:0.0f alpha:0.45f].CGColor);
+		}
+		[ink set];
+		[digit drawInRect:CGRectMake(0, top, size.width, digitHeight)
+				 withFont:digitFont
+			lineBreakMode:NSLineBreakByClipping
+				alignment:NSTextAlignmentCenter];
+		if (letters.length)
+			[letters drawInRect:CGRectMake(0, top + digitHeight - 2.0f, size.width, lettersHeight)
+					   withFont:lettersFont
+				  lineBreakMode:NSLineBreakByClipping
+					  alignment:NSTextAlignmentCenter];
+		if (!highlighted)
+			CGContextRestoreGState(context);
+	});
 	return art;
 }
 
 static UIImage *TGPasscodeDotArt(CGFloat side, BOOL filled) {
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(side, side), NO, 0.0f);
-	CGContextRef context = UIGraphicsGetCurrentContext();
-	if (!context) {
-		UIGraphicsEndImageContext();
-		return nil;
-	}
-	CGRect dot = CGRectInset(CGRectMake(0, 0, side, side), 1.0f, 1.0f);
-	CGContextSetShadowWithColor(context, CGSizeMake(0, -1), 0,
-		[UIColor colorWithWhite:0.0f alpha:0.5f].CGColor);
-	if (filled) {
-		CGContextSetRGBFillColor(context, 1.0f, 1.0f, 1.0f, 1.0f);
-		CGContextFillEllipseInRect(context, dot);
-	} else {
-		CGContextSetLineWidth(context, 1.0f);
-		CGContextSetRGBStrokeColor(context, 1.0f, 1.0f, 1.0f, 0.6f);
-		CGContextStrokeEllipseInRect(context, dot);
-	}
-	UIImage *art = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *art = TGRenderImage(CGSizeMake(side, side), NO, 0.0f, ^{
+		CGContextRef context = UIGraphicsGetCurrentContext();
+		CGRect dot = CGRectInset(CGRectMake(0, 0, side, side), 1.0f, 1.0f);
+		CGContextSetShadowWithColor(context, CGSizeMake(0, -1), 0,
+			[UIColor colorWithWhite:0.0f alpha:0.5f].CGColor);
+		if (filled) {
+			CGContextSetRGBFillColor(context, 1.0f, 1.0f, 1.0f, 1.0f);
+			CGContextFillEllipseInRect(context, dot);
+		} else {
+			CGContextSetLineWidth(context, 1.0f);
+			CGContextSetRGBStrokeColor(context, 1.0f, 1.0f, 1.0f, 0.6f);
+			CGContextStrokeEllipseInRect(context, dot);
+		}
+	});
 	return art;
 }
 
@@ -652,16 +639,14 @@ static UIImage *TGPasscodeDotArt(CGFloat side, BOOL filled) {
 }
 
 - (void)migrateLegacyDigest {
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	id legacy = [defaults objectForKey:TGPasscodeLegacyDigestKey];
+	id legacy = [TGPreferences passcodeLegacyDigest];
 	if (![legacy isKindOfClass:[NSString class]] || ![legacy length])
 		return;
 	NSDictionary *record = @{@"legacy" : legacy, @"simple" : @NO};
 	self.record = record;
 	if (!TGPasscodeKeychainWrite(record))
 		return;
-	[defaults removeObjectForKey:TGPasscodeLegacyDigestKey];
-	[defaults synchronize];
+	[TGPreferences setPasscodeLegacyDigest:nil];
 }
 
 - (BOOL)isSet {
@@ -706,11 +691,8 @@ static UIImage *TGPasscodeDotArt(CGFloat side, BOOL filled) {
 		@"simple" : @(simple)};
 	if (!TGPasscodeKeychainWrite(record))
 		return NO;
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	if ([defaults objectForKey:TGPasscodeLegacyDigestKey]) {
-		[defaults removeObjectForKey:TGPasscodeLegacyDigestKey];
-		[defaults synchronize];
-	}
+	if ([TGPreferences passcodeLegacyDigest])
+		[TGPreferences setPasscodeLegacyDigest:nil];
 	@synchronized (self) {
 		self.record = record;
 		self.recordLoaded = YES;
@@ -722,33 +704,29 @@ static UIImage *TGPasscodeDotArt(CGFloat side, BOOL filled) {
 #pragma mark - failed-attempt lockout
 
 - (NSInteger)failedAttempts {
-	return [[NSUserDefaults standardUserDefaults] integerForKey:TGPasscodeFailedAttemptsKey];
+	return [TGPreferences passcodeFailedAttempts];
 }
 
 - (NSTimeInterval)lastFailureAt {
-	return [[NSUserDefaults standardUserDefaults] doubleForKey:TGPasscodeLastFailureAtKey];
+	return [TGPreferences passcodeLastFailureAt];
 }
 
 - (NSTimeInterval)lastFailureMonotonic {
-	return [[NSUserDefaults standardUserDefaults] doubleForKey:TGPasscodeLastFailureMonotonicKey];
+	return [TGPreferences passcodeLastFailureMonotonic];
 }
 
 - (void)registerFailedAttempt {
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	[defaults setInteger:[self failedAttempts] + 1 forKey:TGPasscodeFailedAttemptsKey];
-	[defaults setDouble:[NSDate timeIntervalSinceReferenceDate] forKey:TGPasscodeLastFailureAtKey];
-	[defaults setDouble:CACurrentMediaTime() forKey:TGPasscodeLastFailureMonotonicKey];
-	[defaults synchronize];
+	[TGPreferences setPasscodeLastFailureAt:[NSDate timeIntervalSinceReferenceDate]];
+	[TGPreferences setPasscodeLastFailureMonotonic:CACurrentMediaTime()];
+	[TGPreferences setPasscodeFailedAttempts:[self failedAttempts] + 1];
 }
 
 - (void)resetFailedAttempts {
 	if (![self failedAttempts])
 		return;
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	[defaults removeObjectForKey:TGPasscodeFailedAttemptsKey];
-	[defaults removeObjectForKey:TGPasscodeLastFailureAtKey];
-	[defaults removeObjectForKey:TGPasscodeLastFailureMonotonicKey];
-	[defaults synchronize];
+	[TGPreferences setPasscodeLastFailureAt:0];
+	[TGPreferences setPasscodeLastFailureMonotonic:0];
+	[TGPreferences setPasscodeFailedAttempts:0];
 }
 
 - (NSTimeInterval)lockoutRemainingSeconds {
@@ -770,11 +748,8 @@ static UIImage *TGPasscodeDotArt(CGFloat side, BOOL filled) {
 - (BOOL)removePasscode {
 	if (!TGPasscodeKeychainDelete())
 		return NO;
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	if ([defaults objectForKey:TGPasscodeLegacyDigestKey]) {
-		[defaults removeObjectForKey:TGPasscodeLegacyDigestKey];
-		[defaults synchronize];
-	}
+	if ([TGPreferences passcodeLegacyDigest])
+		[TGPreferences setPasscodeLegacyDigest:nil];
 	@synchronized (self) {
 		self.record = nil;
 		self.recordLoaded = YES;
@@ -787,12 +762,11 @@ static UIImage *TGPasscodeDotArt(CGFloat side, BOOL filled) {
 }
 
 - (NSInteger)autoLockSeconds {
-	return [[NSUserDefaults standardUserDefaults] integerForKey:TGPasscodeAutoLockKey];
+	return [TGPreferences passcodeAutoLockSeconds];
 }
 
 - (void)setAutoLockSeconds:(NSInteger)seconds {
-	[[NSUserDefaults standardUserDefaults] setInteger:seconds forKey:TGPasscodeAutoLockKey];
-	[[NSUserDefaults standardUserDefaults] synchronize];
+	[TGPreferences setPasscodeAutoLockSeconds:seconds];
 }
 
 - (BOOL)isLocked {
@@ -870,9 +844,7 @@ static UIImage *TGPasscodeDotArt(CGFloat side, BOOL filled) {
 	} completion:^(__unused BOOL finished) {
 		[weakSelf hideWindow];
 		weakSelf.window.alpha = 1.0f;
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGPasscodeLockDidUnlockNotification
-						  object:nil];
+		[TGPasscodeLockDidUnlock postObject:nil];
 	}];
 }
 

@@ -12,6 +12,7 @@
 #import "TGClient+TDSenders.h"
 #import "TGTheme.h"
 #import "TGHexColour.h"
+#import "TGAlertView.h"
 
 static const CGFloat kUsernameHintRowHeight = 26.0f;
 static const NSTimeInterval kUsernameCheckDelay = 0.5;
@@ -68,7 +69,7 @@ static const NSTimeInterval kUsernameCheckDelay = 0.5;
 			strongSelf.bio = bio;
 		[strongSelf refreshScreen];
 	}];
-	[[TGClient shared] optionNamed:@"bio_length_max" completion:^(TDOptionValue *value, TDError *error) {
+	[[TGClient shared] tdGetOptionWithName:@"bio_length_max" completion:^(TDOptionValue *value, TDError *error) {
 		TGEditProfileViewController *strongSelf = weakSelf;
 		NSNumber *lengthMax = error ? nil : TGNetworkOptionNumber(value);
 		if (!strongSelf || lengthMax.integerValue <= 0)
@@ -401,7 +402,7 @@ static const NSTimeInterval kUsernameCheckDelay = 0.5;
 }
 
 - (void)showMessage:(NSString *)message title:(NSString *)title {
-	UIAlertView *alert = [[UIAlertView alloc] initWithTitle:title message:message delegate:nil
+	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:title message:message delegate:nil
 										  cancelButtonTitle:TGStr_Common_OK()
 										  otherButtonTitles:nil];
 	[alert show];

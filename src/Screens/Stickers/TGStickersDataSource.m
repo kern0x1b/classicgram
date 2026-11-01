@@ -6,6 +6,7 @@
 #import "TGStickerSearchFooter.h"
 #import "TGOwnedStickerSetsViewController.h"
 #import "TGPreferenceFlags.h"
+#import "TGPreferences.h"
 #import "TGStrings.h"
 #import "TGTableRow.h"
 #import "TGTableSection.h"
@@ -112,6 +113,10 @@ static NSString *TGStickersDetailCount(NSInteger count) {
 	return self.controller.editing ? TGStr_Common_Done() : TGStr_Common_Edit();
 }
 
+- (BOOL)editBold {
+	return self.controller.editing;
+}
+
 - (BOOL)editVisible {
 	return [self.controller isReorderPage] && self.controller.sets.count > 0;
 }
@@ -143,6 +148,10 @@ static NSString *TGStickersDetailCount(NSInteger count) {
 
 - (BOOL)bottomDestructive {
 	return [self.controller currentSetInstalled] && ![self.controller currentSetIsEditable];
+}
+
+- (BOOL)bottomPositive {
+	return ![self bottomDestructive];
 }
 
 - (void)bottomPressed {
@@ -284,13 +293,13 @@ static NSString *TGStickersDetailCount(NSInteger count) {
 		detail:TGStickersSuggestModeName(TGStickersSuggestMode())
 		action:[self actionOnController:^(TGStickersViewController *c) { [c presentSuggestModeSheet]; }]];
 	TGTableRow *animated = [TGTableRow switchRowWithIdentifier:@"settings.animated" title:TGStr_StickerPacksSettings_AnimatedStickers()
-		on:[TGPreferenceFlags stickersLoopAnimatedEnabled]
+		on:[TGPreferences stickersLoopAnimatedEnabled]
 		changed:^(BOOL on) { [self.controller loopAnimatedChanged:on]; }];
 	TGTableRow *keywords = [TGTableRow disclosureRowWithIdentifier:@"settings.keywords" title:TGStr_Stickers_EmojiKeywords()
 		detail:@""
 		action:[self actionOnController:^(TGStickersViewController *c) { [c openEmojiKeywords]; }]];
 	TGTableRow *large = [TGTableRow switchRowWithIdentifier:@"settings.largeEmoji" title:TGStr_Appearance_LargeEmoji()
-		on:[TGPreferenceFlags stickersLargeEmojiEnabled]
+		on:[TGPreferences stickersLargeEmojiEnabled]
 		changed:^(BOOL on) { [self.controller largeEmojiChanged:on]; }];
 	return @[ suggest, animated, keywords, large ];
 }

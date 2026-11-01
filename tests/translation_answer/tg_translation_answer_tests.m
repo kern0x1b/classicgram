@@ -1,4 +1,5 @@
 #import "tg_translation_answer_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Wire/Message/TGMessageModel.h"
 #import "../support/tg_client_test_double.h"
 #import "TDAnswer.h"
@@ -7,6 +8,7 @@
 #import "TDSpeechRecognitionResult.h"
 #import "TDMessage.h"
 #import "TGClient+Translation.h"
+#import "TGDecodeFault.h"
 #import "TGFlattenTranslationAnswer.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -124,48 +126,45 @@ static NSDictionary *TGTAOldTranscriptOfMessage(NSDictionary *message) {
 
 static NSArray *TGTATypedEntitiesJSON(void) {
 	NSArray *types = @[
-		@{@"@type" : @"textEntityTypeMention"},
-		@{@"@type" : @"textEntityTypeHashtag"},
-		@{@"@type" : @"textEntityTypeCashtag"},
-		@{@"@type" : @"textEntityTypeBotCommand"},
-		@{@"@type" : @"textEntityTypeUrl"},
-		@{@"@type" : @"textEntityTypeEmailAddress"},
-		@{@"@type" : @"textEntityTypePhoneNumber"},
-		@{@"@type" : @"textEntityTypeBankCardNumber"},
-		@{@"@type" : @"textEntityTypeBold"},
-		@{@"@type" : @"textEntityTypeItalic"},
-		@{@"@type" : @"textEntityTypeUnderline"},
-		@{@"@type" : @"textEntityTypeStrikethrough"},
-		@{@"@type" : @"textEntityTypeSpoiler"},
-		@{@"@type" : @"textEntityTypeCode"},
-		@{@"@type" : @"textEntityTypePre"},
-		@{@"@type" : @"textEntityTypePreCode", @"language" : @"objc"},
-		@{@"@type" : @"textEntityTypeBlockQuote"},
-		@{@"@type" : @"textEntityTypeExpandableBlockQuote"},
-		@{@"@type" : @"textEntityTypeTextUrl", @"url" : @"https://example.org/"},
-		@{@"@type" : @"textEntityTypeMentionName", @"user_id" : @1001},
-		@{@"@type" : @"textEntityTypeCustomEmoji", @"custom_emoji_id" : @"5368324170671202286"},
-		@{@"@type" : @"textEntityTypeMediaTimestamp", @"media_timestamp" : @42},
-		@{@"@type" : @"textEntityTypeDateTime", @"unix_time" : @1700000000},
-		@{@"@type" : @"textEntityTypeSomethingTdlibAddedLater"},
+		TDFixtureJSON(@"textEntityTypeMention", @{}),
+		TDFixtureJSON(@"textEntityTypeHashtag", @{}),
+		TDFixtureJSON(@"textEntityTypeCashtag", @{}),
+		TDFixtureJSON(@"textEntityTypeBotCommand", @{}),
+		TDFixtureJSON(@"textEntityTypeUrl", @{}),
+		TDFixtureJSON(@"textEntityTypeEmailAddress", @{}),
+		TDFixtureJSON(@"textEntityTypePhoneNumber", @{}),
+		TDFixtureJSON(@"textEntityTypeBankCardNumber", @{}),
+		TDFixtureJSON(@"textEntityTypeBold", @{}),
+		TDFixtureJSON(@"textEntityTypeItalic", @{}),
+		TDFixtureJSON(@"textEntityTypeUnderline", @{}),
+		TDFixtureJSON(@"textEntityTypeStrikethrough", @{}),
+		TDFixtureJSON(@"textEntityTypeSpoiler", @{}),
+		TDFixtureJSON(@"textEntityTypeCode", @{}),
+		TDFixtureJSON(@"textEntityTypePre", @{}),
+		TDFixtureJSON(@"textEntityTypePreCode", @{ @"language" : @"objc"}),
+		TDFixtureJSON(@"textEntityTypeBlockQuote", @{}),
+		TDFixtureJSON(@"textEntityTypeExpandableBlockQuote", @{}),
+		TDFixtureJSON(@"textEntityTypeTextUrl", @{ @"url" : @"https://example.org/"}),
+		TDFixtureJSON(@"textEntityTypeMentionName", @{ @"user_id" : @1001}),
+		TDFixtureJSON(@"textEntityTypeCustomEmoji", @{ @"custom_emoji_id" : @"5368324170671202286"}),
+		TDFixtureJSON(@"textEntityTypeMediaTimestamp", @{ @"media_timestamp" : @42}),
+		TDFixtureJSON(@"textEntityTypeDateTime", @{ @"unix_time" : @1700000000}),
 	];
 	NSMutableArray *entities = [NSMutableArray array];
-	[entities addObject:@"not an entity"];
-	[entities addObject:@{@"@type" : @"textEntity", @"offset" : @0, @"length" : @1}];
 	NSInteger offset = 2;
 	for (NSDictionary *type in types) {
-		[entities addObject:@{@"@type" : @"textEntity", @"offset" : @(offset), @"length" : @3, @"type" : type}];
+		[entities addObject:TDFixtureJSON(@"textEntity", @{ @"offset" : @(offset), @"length" : @3, @"type" : type})];
 		offset += 4;
 	}
 	return entities;
 }
 
 static NSDictionary *TGTATranslateTextAnswer(NSArray *entities) {
-	return @{@"@type" : @"formattedText", @"text" : @"Hallo Welt", @"entities" : entities};
+	return TDFixtureJSON(@"formattedText", @{ @"text" : @"Hallo Welt", @"entities" : entities});
 }
 
 static NSDictionary *TGTAPackJSON(NSString *identifier, NSDictionary *extra) {
-	NSMutableDictionary *pack = [@{@"@type" : @"languagePackInfo"} mutableCopy];
+	NSMutableDictionary *pack = [TDFixtureJSON(@"languagePackInfo", @{}) mutableCopy];
 	if (identifier)
 		pack[@"id"] = identifier;
 	[pack addEntriesFromDictionary:extra];
@@ -173,7 +172,7 @@ static NSDictionary *TGTAPackJSON(NSString *identifier, NSDictionary *extra) {
 }
 
 static NSDictionary *TGTARemotePacks(void) {
-	return @{@"@type" : @"localizationTargetInfo", @"language_packs" : @[
+	return TDFixtureJSON(@"localizationTargetInfo", @{ @"language_packs" : @[
 		TGTAPackJSON(@"ru", @{@"name" : @"Russian", @"native_name" : @"Русский", @"base_language_pack_id" : @"",
 			@"plural_code" : @"ru", @"is_official" : @YES, @"is_rtl" : @NO, @"is_beta" : @NO, @"is_installed" : @YES,
 			@"total_string_count" : @1000, @"translated_string_count" : @900, @"local_string_count" : @10,
@@ -181,26 +180,19 @@ static NSDictionary *TGTARemotePacks(void) {
 		TGTAPackJSON(nil, @{@"native_name" : @"Missing id, must be skipped"}),
 		TGTAPackJSON(@"de", @{@"native_name" : @"Deutsch"}),
 		TGTAPackJSON(@"xx", @{}),
-		@"not a pack",
-	]};
-}
-
-static NSDictionary *TGTALocalPacks(void) {
-	return @{@"@type" : @"localizationTargetInfo", @"language_packs" : @[
-		TGTAPackJSON(@"fr", @{@"name" : @"French", @"is_installed" : @YES}),
-	]};
+	]});
 }
 
 static NSDictionary *TGTAEmptyPacks(void) {
-	return @{@"@type" : @"localizationTargetInfo", @"language_packs" : @[]};
+	return TDFixtureJSON(@"localizationTargetInfo", @{ @"language_packs" : @[]});
 }
 
 static NSDictionary *TGTAOptionAnswer(NSString *value) {
-	return @{@"@type" : @"optionValueString", @"value" : value};
+	return TDFixtureJSON(@"optionValueString", @{ @"value" : value});
 }
 
 static NSDictionary *TGTAErrorAnswer(NSString *message) {
-	return @{@"@type" : @"error", @"code" : @400, @"message" : message};
+	return TDFixtureJSON(@"error", @{ @"code" : @400, @"message" : message});
 }
 
 static void TGTAAnswerRaw(TGClient *client, NSUInteger index, NSDictionary *answer) {
@@ -220,7 +212,7 @@ static NSDictionary *TGTADriveTranslateText(NSDictionary *answer) {
 	return ui;
 }
 
-static NSDictionary *TGTADriveLanguagePacks(NSDictionary *remote, NSDictionary *local, NSDictionary *option) {
+static NSDictionary *TGTADriveLanguagePacks(NSDictionary *remote, NSDictionary *option) {
 	TGClient *client = [[TGClient alloc] init];
 	__block NSDictionary *ui = nil;
 	[client languagePacksWithCompletion:^(NSArray *packs, NSString *current, BOOL failed) {
@@ -228,12 +220,7 @@ static NSDictionary *TGTADriveLanguagePacks(NSDictionary *remote, NSDictionary *
 	}];
 	TGTAAnswerRaw(client, 0, remote);
 	TGTAWait(^BOOL{ return client.tgTestSentRequests.count >= 2; });
-	NSDictionary *second = client.tgTestSentRequests[1];
-	if ([second[@"@type"] isEqualToString:@"getLocalizationTargetInfo"]) {
-		TGTAAnswerRaw(client, 1, local);
-		TGTAWait(^BOOL{ return client.tgTestSentRequests.count >= 3; });
-	}
-	TGTAAnswerRaw(client, client.tgTestSentRequests.count - 1, option);
+	TGTAAnswerRaw(client, 1, option);
 	return ui;
 }
 
@@ -276,36 +263,36 @@ static NSDictionary *TGTADriveTranscript(NSDictionary *message) {
 }
 
 static NSDictionary *TGTAMessageWithContent(NSDictionary *content) {
-	return @{@"@type" : @"message", @"id" : @77, @"content" : content};
+	return TDFixtureJSON(@"message", @{ @"id" : @77, @"content" : content});
 }
 
 static NSDictionary *TGTAVoiceMessage(NSDictionary *speech) {
-	NSMutableDictionary *note = [@{@"@type" : @"voiceNote"} mutableCopy];
+	NSMutableDictionary *note = [TDFixtureJSON(@"voiceNote", @{}) mutableCopy];
 	if (speech)
 		note[@"speech_recognition_result"] = speech;
-	return TGTAMessageWithContent(@{@"@type" : @"messageVoiceNote", @"voice_note" : note});
+	return TGTAMessageWithContent(TDFixtureJSON(@"messageVoiceNote", @{ @"voice_note" : note}));
 }
 
 static NSDictionary *TGTAVideoMessage(NSDictionary *speech) {
-	NSMutableDictionary *note = [@{@"@type" : @"videoNote"} mutableCopy];
+	NSMutableDictionary *note = [TDFixtureJSON(@"videoNote", @{}) mutableCopy];
 	if (speech)
 		note[@"speech_recognition_result"] = speech;
-	return TGTAMessageWithContent(@{@"@type" : @"messageVideoNote", @"video_note" : note});
+	return TGTAMessageWithContent(TDFixtureJSON(@"messageVideoNote", @{ @"video_note" : note}));
 }
 
 static NSDictionary *TGTASpeechText(NSString *text) {
-	return @{@"@type" : @"speechRecognitionResultText", @"text" : text};
+	return TDFixtureJSON(@"speechRecognitionResultText", @{ @"text" : text});
 }
 
 static NSDictionary *TGTASpeechPending(NSString *partial) {
-	return @{@"@type" : @"speechRecognitionResultPending", @"partial_text" : partial};
+	return TDFixtureJSON(@"speechRecognitionResultPending", @{ @"partial_text" : partial});
 }
 
 static NSDictionary *TGTASpeechError(NSString *message) {
-	NSMutableDictionary *error = [@{@"@type" : @"error", @"code" : @5} mutableCopy];
+	NSMutableDictionary *error = [TDFixtureJSON(@"error", @{ @"code" : @5}) mutableCopy];
 	if (message)
 		error[@"message"] = message;
-	return @{@"@type" : @"speechRecognitionResultError", @"error" : error};
+	return TDFixtureJSON(@"speechRecognitionResultError", @{ @"error" : error});
 }
 
 TGTestOutcome TGTranslationAnswerTestTranslateTextMatchesTheOldParserForEveryEntityKind(void) {
@@ -315,11 +302,33 @@ TGTestOutcome TGTranslationAnswerTestTranslateTextMatchesTheOldParserForEveryEnt
 	NSDictionary *answer = TGTATranslateTextAnswer(wire);
 	NSDictionary *actual = TGTADriveTranslateText(answer);
 	NSArray *expected = [TDFormattedText objectWithJSON:answer].entities;
+	if (![actual[@"entities"] isKindOfClass:NSArray.class]) {
+		TGTestExpectTrue(&outcome, NO, "the translation must deliver its entities, not nothing, when TDLib's answer decodes");
+		return outcome;
+	}
 
 	TGTestExpectEqualInteger(&outcome, [actual[@"entities"] count], (NSInteger)expected.count,
 			"every entity TDLib decodes must reach the UI as a typed entity, with none dropped on the way");
 	TGTestExpectTrue(&outcome, [[actual[@"entities"] valueForKey:@"rawJSON"] isEqualToArray:[expected valueForKey:@"rawJSON"]],
 			"each typed entity must carry exactly the wire payload TDLib sent, so no field is lost on the way to the UI");
+
+	return outcome;
+}
+
+TGTestOutcome TGTranslationAnswerTestMalformedEntityFailsTheTranslationExplicitly(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	[TGDecodeFault clear];
+	NSDictionary *answer = TGTATranslateTextAnswer(@[@"not an entity"]);
+	NSDictionary *actual = TGTADriveTranslateText(answer);
+
+	TGTestExpectTrue(&outcome, actual[@"text"] == [NSNull null] && actual[@"entities"] == [NSNull null],
+			"one malformed entity fails the whole translation: no text and no entities reach the UI");
+	TGTestExpectTrue(&outcome, [actual[@"error"] isEqualToString:@"TDFormattedText.entities[0] expected object, got string"],
+			"the UI receives the decoder's message as the translation error");
+	TGTestExpectEqualInteger(&outcome, [TGDecodeFault recentFaults].count, 1,
+			"the malformed translation is recorded as one decode fault");
+	[TGDecodeFault clear];
 
 	return outcome;
 }
@@ -336,14 +345,15 @@ TGTestOutcome TGTranslationAnswerTestTranslateTextErrorMatchesTheOldParser(void)
 	return outcome;
 }
 
-TGTestOutcome TGTranslationAnswerTestTranslateTextErrorWithoutMessageMatchesTheOldParser(void) {
+TGTestOutcome TGTranslationAnswerTestTranslateTextErrorWithoutMessageIsADecodeFailure(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *answer = @{@"@type" : @"error", @"code" : @400};
-	NSDictionary *actual = TGTADriveTranslateText(answer);
+	TDError *decodeError = nil;
+	TDError *error = [TDError objectWithJSON:answer error:&decodeError];
 
-	TGTestExpectTrue(&outcome, [actual isEqualToDictionary:TGTAOldTranslateText(answer)],
-			"an error without a message reaches the UI with the localized request-failed text");
+	TGTestExpectTrue(&outcome, error == nil && [decodeError.message isEqualToString:@"TDError is missing field message"],
+			"an error without a message field is a strict decode failure, not an error with an empty message");
 
 	return outcome;
 }
@@ -365,15 +375,15 @@ TGTestOutcome TGTranslationAnswerTestTranslateTextEmptyErrorMessageIsTheDocument
 TGTestOutcome TGTranslationAnswerTestTranslateTextMismatchedAnswerIsTheDocumentedDifference(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *answer = @{@"@type" : @"ok"};
+	NSDictionary *answer = TDFixtureJSON(@"ok", @{});
 	NSDictionary *actual = TGTADriveTranslateText(answer);
 
 	TGTestExpectTrue(&outcome, [TGTAOldTranslateText(answer)[@"error"] isEqualToString:@""],
 			"the old parser took an answer of another type as an empty success");
 	TGTestExpectTrue(&outcome, [actual[@"text"] isEqual:[NSNull null]] && [actual[@"entities"] isEqual:[NSNull null]],
 			"the typed path reports a mismatched answer without a text or entities");
-	TGTestExpectTrue(&outcome, [actual[@"error"] isEqualToString:@"unexpected answer ok"],
-			"the typed path reports the mismatched answer as an error that names its type");
+	TGTestExpectTrue(&outcome, [actual[@"error"] isEqualToString:@"TDFormattedText expected @type formattedText, got ok"],
+			"the typed path reports the mismatched answer as an error that names the type it expected and the type it carried");
 
 	return outcome;
 }
@@ -381,7 +391,7 @@ TGTestOutcome TGTranslationAnswerTestTranslateTextMismatchedAnswerIsTheDocumente
 TGTestOutcome TGTranslationAnswerTestLanguagePacksWithRemotePacks(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *actual = TGTADriveLanguagePacks(TGTARemotePacks(), TGTALocalPacks(), TGTAOptionAnswer(@"de"));
+	NSDictionary *actual = TGTADriveLanguagePacks(TGTARemotePacks(), TGTAOptionAnswer(@"de"));
 	NSArray<TDLanguagePackInfo *> *packs = actual[@"packs"];
 
 	TGTestExpectEqualInteger(&outcome, packs.count, 3,
@@ -402,43 +412,43 @@ TGTestOutcome TGTranslationAnswerTestLanguagePacksWithRemotePacks(void) {
 	return outcome;
 }
 
-TGTestOutcome TGTranslationAnswerTestLanguagePacksWithOnlyLocalPacks(void) {
+TGTestOutcome TGTranslationAnswerTestLanguagePackEntryThatIsNotAPackIsAFault(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *actual = TGTADriveLanguagePacks(TGTAEmptyPacks(), TGTALocalPacks(), TGTAOptionAnswer(@""));
-	NSArray<TDLanguagePackInfo *> *packs = actual[@"packs"];
+	[TGDecodeFault clear];
+	NSDictionary *remote = TDFixtureJSON(@"localizationTargetInfo", @{ @"language_packs" : @[TGTAPackJSON(@"ru", @{}), @"not a pack"]});
+	TGTADriveLanguagePacks(remote, TGTAOptionAnswer(@"fr"));
+	NSArray<TGDecodeFaultRecord *> *faults = [TGDecodeFault recentFaults];
 
-	TGTestExpectEqualInteger(&outcome, packs.count, 1,
-		"when the remote list is empty the local packs reach the UI");
-	TGTestExpectTrue(&outcome, [packs[0].identifier isEqualToString:@"fr"] && packs[0].isInstalled,
-		"a local pack keeps its id and its installed flag");
-	TGTestExpectTrue(&outcome, [actual[@"current"] isEqualToString:@"en"],
-		"an empty current language defaults to English");
-	TGTestExpectTrue(&outcome, ![actual[@"failed"] boolValue],
-		"a usable local list is not a failure");
+	TGTestExpectEqualInteger(&outcome, faults.count, 1,
+		"a remote list with an entry that is not a pack is recorded as one decode fault");
+	TGTestExpectTrue(&outcome, faults.count == 1 && [faults.firstObject.typeName isEqualToString:@"TDLocalizationTargetInfo"] &&
+		faults.firstObject.source == TGDecodeSourceAnswer,
+		"the fault names the answer source and the class the remote list was decoded as");
+	[TGDecodeFault clear];
 
 	return outcome;
 }
 
-TGTestOutcome TGTranslationAnswerTestLanguagePacksFailedWhenBothRequestsFail(void) {
+TGTestOutcome TGTranslationAnswerTestLanguagePacksFailedWhenRemoteRequestFails(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *actual = TGTADriveLanguagePacks(TGTAErrorAnswer(@"offline"), TGTAErrorAnswer(@"no local database"), TGTAOptionAnswer(@"en"));
+	NSDictionary *actual = TGTADriveLanguagePacks(TGTAErrorAnswer(@"offline"), TGTAOptionAnswer(@"en"));
 
 	TGTestExpectEqualInteger(&outcome, [actual[@"packs"] count], 0,
-		"two failed requests reach the UI with no packs");
-	TGTestExpectTrue(&outcome, [actual[@"failed"] boolValue], "the failed flag is set when both requests fail");
+		"a failed remote request reaches the UI with no packs, and no local list stands in for it");
+	TGTestExpectTrue(&outcome, [actual[@"failed"] boolValue], "the failed flag is set when the remote request fails");
 
 	return outcome;
 }
 
-TGTestOutcome TGTranslationAnswerTestLanguagePacksEmptyWithoutFailureWhenNeitherHasPacks(void) {
+TGTestOutcome TGTranslationAnswerTestLanguagePacksEmptyWithoutFailureWhenRemoteHasNoPacks(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *actual = TGTADriveLanguagePacks(TGTAEmptyPacks(), TGTAEmptyPacks(), TGTAOptionAnswer(@"en"));
+	NSDictionary *actual = TGTADriveLanguagePacks(TGTAEmptyPacks(), TGTAOptionAnswer(@"en"));
 
 	TGTestExpectEqualInteger(&outcome, [actual[@"packs"] count], 0,
-		"two empty answers reach the UI with no packs");
+		"an empty remote list reaches the UI with no packs");
 	TGTestExpectTrue(&outcome, ![actual[@"failed"] boolValue], "an empty but valid answer is not a failure");
 
 	return outcome;
@@ -447,7 +457,7 @@ TGTestOutcome TGTranslationAnswerTestLanguagePacksEmptyWithoutFailureWhenNeither
 TGTestOutcome TGTranslationAnswerTestLanguagePacksMismatchedRemoteCountsAsFailure(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *actual = TGTADriveLanguagePacks(@{@"@type" : @"ok"}, TGTAEmptyPacks(), TGTAOptionAnswer(@"en"));
+	NSDictionary *actual = TGTADriveLanguagePacks(TDFixtureJSON(@"ok", @{}), TGTAOptionAnswer(@"en"));
 
 	TGTestExpectTrue(&outcome, [actual[@"failed"] boolValue],
 		"a remote answer of another type is a failed request, not an empty list");
@@ -458,18 +468,18 @@ TGTestOutcome TGTranslationAnswerTestLanguagePacksMismatchedRemoteCountsAsFailur
 TGTestOutcome TGTranslationAnswerTestLanguagePackStringsKeepOrdinaryAndPluralForms(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *strings = TGTADriveLanguageStrings(@{@"@type" : @"languagePackStrings",
+	NSDictionary *strings = TGTADriveLanguageStrings(TDFixtureJSON(@"languagePackStrings", @{
 		@"strings" : @[
-			@{@"@type" : @"languagePackString",
+			TDFixtureJSON(@"languagePackString", @{
 				@"key" : @"cancel",
-				@"value" : @{@"@type" : @"languagePackStringValueOrdinary", @"value" : @"Abbrechen"}},
-			@{@"@type" : @"languagePackString",
+				@"value" : TDFixtureJSON(@"languagePackStringValueOrdinary", @{ @"value" : @"Abbrechen"})}),
+			TDFixtureJSON(@"languagePackString", @{
 				@"key" : @"messages",
-				@"value" : @{@"@type" : @"languagePackStringValuePluralized", @"one_value" : @"%d message", @"other_value" : @"%d messages"}},
-			@{@"@type" : @"languagePackString",
+				@"value" : TDFixtureJSON(@"languagePackStringValuePluralized", @{ @"one_value" : @"%d message", @"other_value" : @"%d messages"})}),
+			TDFixtureJSON(@"languagePackString", @{
 				@"key" : @"deleted",
-				@"value" : @{@"@type" : @"languagePackStringValueDeleted"}},
-		]});
+				@"value" : TDFixtureJSON(@"languagePackStringValueDeleted", @{})}),
+		]}));
 	NSDictionary *plural = strings[@"messages"];
 
 	TGTestExpectEqualInteger(&outcome, strings.count, 2,
@@ -508,7 +518,7 @@ TGTestOutcome TGTranslationAnswerTestTranscriptMatchesTheOldParserForEveryResult
 TGTestOutcome TGTranslationAnswerTestTranscriptIsNilWithoutASpeechResult(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *textMessage = TGTAMessageWithContent(@{@"@type" : @"messageText"});
+	NSDictionary *textMessage = TGTAMessageWithContent(TDFixtureJSON(@"messageText", @{}));
 	NSDictionary *voiceWithoutResult = TGTAVoiceMessage(nil);
 
 	TGTestExpectTrue(&outcome, [TGTADriveTranscript(textMessage) isEqual:[NSNull null]],

@@ -3,19 +3,19 @@ import("model", {rootdir = os.scriptdir()})
 import("emit", {rootdir = os.scriptdir()})
 import("pin", {rootdir = os.scriptdir()})
 import("strict", {rootdir = os.scriptdir()})
+import("repository", {rootdir = os.scriptdir()})
+import("repository_spec", {rootdir = os.scriptdir()})
+import("routing", {rootdir = os.scriptdir()})
+import("route_spec", {rootdir = os.scriptdir()})
+import("dispatching", {rootdir = os.scriptdir()})
+local lib = path.join(os.scriptdir(), "..")
+local write_if_changed = import("lib.files", {rootdir = lib}).write_if_changed
+local write_outputs = import("lib.files", {rootdir = lib}).write_outputs
 
 local CHUNK = 50
 
-local function write_if_changed(file, content)
-    if os.isfile(file) and io.readfile(file) == content then
-        return false
-    end
-    io.writefile(file, content)
-    return true
-end
-
 local function chunk_text(units, index)
-    local imports, seen = {'#import "TDRuntime.h"', '#import "TDStrictDecode.h"'}, {}
+    local imports, seen = {'#import "TDRuntime.h"', '#import "TDStrictDecode.h"', '#import "TDObject+Decode.h"'}, {}
     local bodies = {}
     for _, unit in ipairs(units) do
         for _, name in ipairs(unit.imports) do
@@ -104,6 +104,10 @@ function generate(schema_path, out_dir, options)
     outputs["TGClient+TDSenders.h"] = emit.senders_header(m)
     outputs["TDObject+TypeName.h"] = emit.type_name_header()
     outputs["TDObject+TypeName.m"] = emit.type_name_implementation()
+    local repositories = repository.files(m, repository_spec.spec(), routing.group_map(route_spec.spec()))
+    for file, content in pairs(repositories) do
+        outputs[file] = content
+    end
 
     local headers = {}
     for file in pairs(outputs) do
@@ -113,23 +117,22 @@ function generate(schema_path, out_dir, options)
     end
     table.sort(headers)
     outputs["TDLib.h"] = emit.umbrella(headers)
+    for file, content in pairs(routing.files(m, route_spec.spec())) do
+        outputs[file] = content
+    end
+    for file, content in pairs(dispatching.files(route_spec.spec())) do
+        outputs[file] = content
+    end
 
-    os.mkdir(out_dir)
-    local written, removed = 0, 0
-    for file, content in pairs(outputs) do
-        if write_if_changed(path.join(out_dir, file), content) then
-            written = written + 1
-        end
-    end
-    for _, existing in ipairs(os.files(path.join(out_dir, "*"))) do
-        if not outputs[path.filename(existing)] then
-            os.rm(existing)
-            removed = removed + 1
-        end
-    end
+    local written, removed = write_outputs(out_dir, outputs)
     if options.senders_dir then
         os.mkdir(options.senders_dir)
         write_if_changed(path.join(options.senders_dir, "TGClient+TDSenders.m"), emit.senders_implementation(m))
+    end
+    if options.fixtures_dir then
+        os.mkdir(options.fixtures_dir)
+        write_if_changed(path.join(options.fixtures_dir, "TDFixtures.h"), emit.fixtures_header())
+        write_if_changed(path.join(options.fixtures_dir, "TDFixtures.m"), emit.fixtures_implementation(m))
     end
     return {files = #table.keys(outputs), written = written, removed = removed, classes = #units, decoded = #registry_pairs}
 end

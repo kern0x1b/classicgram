@@ -3,6 +3,7 @@
 
 @class TDError;
 @class TDQuickReplyShortcut;
+@class TDUpdate;
 @class TGMessagePresentation;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -39,12 +40,6 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 	quotePosition:(NSInteger)quotePosition
 		  options:(NSDictionary * _Nullable)options
 	   completion:(void (^ _Nullable)(NSDictionary *message))completion;
-
-- (void)sendText:(NSString *)text
-			toChat:(int64_t)chatId
-	replyToMessage:(int64_t)messageId
-		  fromChat:(int64_t)sourceChatId
-		completion:(void (^ _Nullable)(NSDictionary *message))completion;
 
 - (void)resendMessages:(NSArray *)messageIds
 				inChat:(int64_t)chatId
@@ -161,14 +156,6 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 		  inChat:(int64_t)chatId
 		  source:(NSString *)source;
 
-- (void)readAllMentionsInChat:(int64_t)chatId;
-
-- (void)readAllMentionsInChat:(int64_t)chatId forumTopicId:(int64_t)topicId;
-
-- (void)readAllReactionsInChat:(int64_t)chatId;
-
-- (void)readAllPollVotesInChat:(int64_t)chatId;
-
 - (void)readDateOfMessage:(int64_t)messageId
 				   inChat:(int64_t)chatId
 			   completion:(void (^ _Nullable)(NSString *status, NSTimeInterval date))completion;
@@ -186,11 +173,6 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 - (void)linkForMessage:(int64_t)messageId
 				inChat:(int64_t)chatId
 			  inThread:(BOOL)inThread
-			completion:(void (^ _Nullable)(NSString *link, BOOL isPublic))completion;
-
-- (void)linkForMessage:(int64_t)messageId
-				inChat:(int64_t)chatId
-		  pollOptionId:(NSString *)pollOptionId
 			completion:(void (^ _Nullable)(NSString *link, BOOL isPublic))completion;
 
 #pragma mark - threads
@@ -234,13 +216,9 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 						toChat:(int64_t)chatId
 					completion:(void (^ _Nullable)(NSArray *messages, BOOL ok))completion;
 
-- (void)loadQuickReplyShortcuts;
-
 - (void)checkQuickReplyShortcutName:(NSString *)name completion:(void (^ _Nullable)(BOOL valid))completion;
 
 - (NSArray<TDQuickReplyShortcut *> *)quickReplyShortcuts;
-
-- (void)loadQuickReplyShortcutMessages:(NSInteger)shortcutId;
 
 - (NSArray *)cachedQuickReplyShortcutMessages:(NSInteger)shortcutId;
 
@@ -262,7 +240,7 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 - (void)reorderQuickReplyShortcuts:(NSArray *)orderedShortcutIds
 						completion:(void (^ _Nullable)(BOOL ok))completion;
 
-- (void)handleQuickReplyUpdate:(NSDictionary *)obj type:(NSString *)type;
+- (void)handleQuickReplyUpdate:(TDUpdate *)update;
 
 - (void)repliedMessageOf:(int64_t)messageId
 				  inChat:(int64_t)chatId
@@ -295,7 +273,6 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 				 thread:(int64_t)threadId
 			 savedTopic:(int64_t)savedTopicId
 				options:(NSDictionary * _Nullable)options;
-- (void)sendVideoAtPath:(NSString *)path toChat:(int64_t)chatId;
 - (void)sendLocation:(double)latitude longitude:(double)longitude toChat:(int64_t)chatId options:(NSDictionary * _Nullable)options;
 - (void)sendContactFirstName:(NSString *)firstName
 					 lastName:(NSString *)lastName

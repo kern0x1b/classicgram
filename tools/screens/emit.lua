@@ -393,7 +393,11 @@ local function emit_bar_items(lines, side, items)
         if item.busy then
             add(lines, string.format("\t%s.busy = [weakSource %s];", variable, item.busy))
         end
-        add(lines, string.format("\t%s.bold = %s;", variable, item.bold and "YES" or "NO"))
+        if type(item.bold) == "string" then
+            add(lines, string.format("\t%s.bold = [weakSource %s];", variable, item.bold))
+        else
+            add(lines, string.format("\t%s.bold = %s;", variable, item.bold and "YES" or "NO"))
+        end
     end
     add(lines, string.format("\tscreen.%sBarItems = @[ %s ];", side, table.concat(names, ", ")))
 end
@@ -440,6 +444,9 @@ function implementation(model)
     if model.editable then
         add(lines, "\tscreen.editable = YES;")
     end
+    if model.editable_left then
+        add(lines, "\tscreen.editableLeft = YES;")
+    end
     emit_bar_items(lines, "left", model.bar_left_items)
     emit_bar_items(lines, "right", model.bar_right_items)
     if model.reveals_checked then
@@ -477,6 +484,21 @@ function implementation(model)
         if model.segmented.top then
             add(lines, "\tscreen.segmentedInTop = YES;")
         end
+        if model.segmented.bar then
+            add(lines, "\tscreen.segmentedInBar = YES;")
+            add(lines, "\tscreen.segmentedBarBackground = " .. model.segmented.background .. ";")
+            add(lines, "\tscreen.segmentedBarInset = " .. tostring(model.segmented.inset) .. ";")
+            if model.segmented.shown_above then
+                add(lines, "\tscreen.segmentedShownAbove = " .. tostring(model.segmented.shown_above) .. ";")
+            end
+        end
+        add(lines, "\tscreen.segmentedStyle = " .. model.segmented.style .. ";")
+        if model.segmented.divided then
+            add(lines, "\tscreen.segmentedDivided = YES;")
+        end
+        if model.segmented.touch_down then
+            add(lines, "\tscreen.segmentedTouchDown = YES;")
+        end
     end
     if model.bottom_button then
         add(lines, "\tscreen.bottomButtonTitle = " .. getter(model.bottom_button.title) .. ";")
@@ -490,11 +512,17 @@ function implementation(model)
         if model.bottom_button.destructive then
             add(lines, "\tscreen.bottomButtonDestructive = [source " .. model.bottom_button.destructive .. "];")
         end
+        if model.bottom_button.positive then
+            add(lines, "\tscreen.bottomButtonPositive = [source " .. model.bottom_button.positive .. "];")
+        end
     end
     if model.empty_state then
         add(lines, "\tscreen.emptyTitle = " .. getter(model.empty_state.title) .. ";")
         if model.empty_state.text then
             add(lines, "\tscreen.emptyText = " .. getter(model.empty_state.text) .. ";")
+        end
+        if model.empty_state.image then
+            add(lines, "\tscreen.emptyImage = " .. getter(model.empty_state.image) .. ";")
         end
         if model.empty_state.button_title then
             add(lines, "\tscreen.emptyButtonTitle = " .. getter(model.empty_state.button_title) .. ";")

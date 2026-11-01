@@ -1,5 +1,6 @@
 #import "TDUser.h"
 #import "TGContactsViewControllerInternal.h"
+#import "TGNotificationCatalog.h"
 #import "TGClient+UserStatus.h"
 
 @implementation TGContactsViewController (Refresh)
@@ -25,8 +26,8 @@
 	[self updateEmptyState];
 }
 
-- (void)userStatusChanged:(NSNotification *)note {
-	int64_t userId = [note.userInfo[@"userId"] longLongValue];
+- (void)userStatusChanged:(TGUserStatusDidChangePayload *)payload {
+	int64_t userId = payload.userId;
 	TDUser *record = [[TGClient shared] cachedUserForUserId:userId];
 	if (!record)
 		return;
@@ -40,8 +41,8 @@
 	}
 	self.users = updated;
 	[NSObject cancelPreviousPerformRequestsWithTarget:self
-											 selector:@selector(applyPendingStatusChanges)
-											   object:nil];
+										 selector:@selector(applyPendingStatusChanges)
+										   object:nil];
 	[self performSelector:@selector(applyPendingStatusChanges) withObject:nil afterDelay:0];
 }
 

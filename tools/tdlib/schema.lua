@@ -1,4 +1,6 @@
 local BUILTIN_RESULTS = {Double = true, String = true, Int32 = true, Int53 = true, Int64 = true, Bytes = true, Bool = true}
+local BUILTIN_DECLARATIONS = {["vector {t:Type} # [ t ] = Vector t;"] = true}
+local SCHEMA_NAME = "td_api.tl"
 
 local function doc_tokens(block)
     local tokens = {}
@@ -26,9 +28,13 @@ local function doc_tokens(block)
     return tokens, order
 end
 
-local function parse_fields(text)
+local function parse_fields(text, where)
     local fields = {}
-    for name, type_name in text:gmatch("([%w_]+):([%w_<>]+)") do
+    for token in text:gmatch("%S+") do
+        local name, type_name = token:match("^([%w_]+):([%w_<>]+)$")
+        if not name then
+            raise("%s: field %s is not name:type", where, token)
+        end
         table.insert(fields, {name = name, type = type_name})
     end
     return fields
@@ -38,8 +44,11 @@ function parse(text)
     local schema = {constructors = {}, functions = {}, classes = {}, class_docs = {}, by_name = {}}
     local section = "types"
     local block = {}
+    local number = 0
     for line in (text .. "\n"):gmatch("(.-)\n") do
+        number = number + 1
         local trimmed = line:gsub("^%s+", ""):gsub("%s+$", "")
+        local where = string.format("%s:%d", SCHEMA_NAME, number)
         if trimmed == "---functions---" then
             section = "functions"
             block = {}
@@ -54,14 +63,19 @@ function parse(text)
                 end
             end
             block = {}
+        elseif BUILTIN_DECLARATIONS[trimmed] then
+            block = {}
         else
             local name, rest, result = trimmed:match("^([%w_]+)%s*(.-)%s*=%s*([%w_<>]+);$")
-            if name and not BUILTIN_RESULTS[result] then
+            if not name then
+                raise("%s: not a TL declaration: %s", where, trimmed)
+            end
+            if not BUILTIN_RESULTS[result] then
                 local tokens, order = doc_tokens(table.concat(block, " "))
                 local item = {
                     name = name,
                     result = result,
-                    fields = parse_fields(rest),
+                    fields = parse_fields(rest, where),
                     description = tokens.description,
                     field_docs = tokens,
                     section = section

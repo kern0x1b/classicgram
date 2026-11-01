@@ -1,5 +1,6 @@
 #import "TGClient.h"
 
+@class TDBotMenuButton;
 @class TDError;
 @class TDMessage;
 
@@ -47,8 +48,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)botCommandsForUser:(int64_t)userId
 			matchingPrefix:(NSString *)prefix
 				completion:(void (^ _Nullable)(NSArray *_Nullable commands, TDError *_Nullable error))completion;
-
-- (void)menuButtonForBot:(int64_t)userId completion:(void (^ _Nullable)(NSDictionary *_Nullable button, TDError *_Nullable error))completion;
 
 - (void)botCommandsInGroup:(int64_t)chatId completion:(void (^ _Nullable)(NSArray *_Nullable bots, TDError *_Nullable error))completion;
 
@@ -105,14 +104,12 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)similarBotsFor:(int64_t)botUserId
 			completion:(void (^ _Nullable)(NSArray *_Nullable bots, NSInteger total, TDError *_Nullable error))completion;
 
-- (void)openSimilarBot:(int64_t)openedBotUserId fromBot:(int64_t)botUserId;
-
 #pragma mark - message decoration
 
 - (void)viaBotForMessage:(NSDictionary *)message
 			  completion:(void (^ _Nullable)(NSString *_Nullable username, TDError *_Nullable error))completion;
 
-- (NSString *)botServiceTextForMessage:(NSDictionary *)message;
+- (NSString *)botServiceTextForMessage:(TDMessage *)message;
 
 #pragma mark - verification granting
 

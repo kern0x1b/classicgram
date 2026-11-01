@@ -1,4 +1,5 @@
 #import "TGMusicPlayer.h"
+#import "TGNotificationCatalog.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGMusicPlayerBar.h"
@@ -16,9 +17,10 @@
 #import <MediaPlayer/MediaPlayer.h>
 #import "TGLazyFramework.h"
 #import "TDLib.h"
+#import "TGAlertView.h"
 
-NSString *const TGMusicPlayerStateChangedNotification = @"TGMusicPlayerStateChanged";
-NSString *const TGMusicPlayerProgressNotification = @"TGMusicPlayerProgress";
+NSString *const TGMusicPlayerStateChangedNotification = @"TGMusicPlayerStateChangedNotification";
+NSString *const TGMusicPlayerProgressNotification = @"TGMusicPlayerProgressNotification";
 
 NSString *const TGMusicTrackMessageId = @"messageId";
 NSString *const TGMusicTrackChatId = @"chatId";
@@ -112,28 +114,19 @@ static NSString *TGMusicPathWithExtension(NSString *path, NSString *fileName) {
 	_playlist = [NSMutableArray array];
 	_index = NSNotFound;
 	_voiceRate = [TGPreferenceFlags voicePlaybackRate];
-	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
 	__weak typeof(self) weakSelf = self;
-	_applicationBackgroundedObserverToken = [centre
-		addObserverForName:UIApplicationDidEnterBackgroundNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf applicationBackgrounded:note];
-				}];
-	_applicationForegroundedObserverToken = [centre
-		addObserverForName:UIApplicationWillEnterForegroundNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf applicationForegrounded:note];
-				}];
+	_applicationBackgroundedObserverToken = [TGApplicationDidEnterBackground observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf applicationBackgrounded];
+	}];
+	_applicationForegroundedObserverToken = [TGApplicationWillEnterForeground observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf applicationForegrounded];
+	}];
 	return self;
 }
 
@@ -156,12 +149,12 @@ static NSString *TGMusicSenderName(int64_t senderId, BOOL outgoing) {
 + (NSDictionary *)trackFromMessage:(NSDictionary *)message chatId:(int64_t)chatId {
 	if (![message isKindOfClass:NSDictionary.class])
 		return nil;
-	NSString *kind = TGMusicString(message[@"kind"]);
+	NSString *kind = TGMusicString(TGMessageModel(message).content.typeName);
 	BOOL voice = TDMessageContentKindForTypeName(kind) == TDMessageContentKindMessageVoiceNote;
 	if (!voice && TDMessageContentKindForTypeName(kind) != TDMessageContentKindMessageAudio)
 		return nil;
-	TGMessageMedia *media = [TGMessageMedia mediaOf:message];
-	if (!media.fileId || ![message[@"id"] isKindOfClass:NSNumber.class])
+	TGMessageMedia *media = [TGMessageMedia mediaOf:TGMessageModel(message)];
+	if (!media.fileId || !TGMessageModel(message).identifier)
 		return nil;
 
 	NSString *fileName = media.fileName;
@@ -178,7 +171,7 @@ static NSString *TGMusicSenderName(int64_t senderId, BOOL outgoing) {
 
 	TDMessageContent *typed = TGMessageModel(message).content;
 	return @{
-		TGMusicTrackMessageId : message[@"id"],
+		TGMusicTrackMessageId : @(TGMessageModel(message).identifier),
 		TGMusicTrackChatId : [NSNumber numberWithLongLong:chatId],
 		TGMusicTrackFileId : media.fileId,
 		TGMusicTrackTitle : title,
@@ -187,8 +180,8 @@ static NSString *TGMusicSenderName(int64_t senderId, BOOL outgoing) {
 		TGMusicTrackDuration : @(media.duration),
 		TGMusicTrackIsVoice : [NSNumber numberWithBool:voice],
 		TGMusicTrackSender : TGMusicSenderName(TGMessageSenderUserId(message),
-			[message[@"outgoing"] boolValue]),
-		TGMusicTrackDate : message[@"date"] ?: @0,
+			TGMessageModel(message).isOutgoing),
+		TGMusicTrackDate : @(TGMessageModel(message).date),
 		TGMusicTrackAlbumCoverId : @([typed isKindOfClass:TDMessageAudio.class] ? ((TDMessageAudio *)typed).audio.albumCoverThumbnail.file.identifier : 0),
 	};
 }
@@ -567,7 +560,7 @@ static AVAudioPlayer *TGMusicOpenPlayer(NSString *path, NSString *fileName, BOOL
 - (void)failedWithMessage:(NSString *)message {
 	_loading = NO;
 	[self stop];
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:@""
 						 message:message
 						delegate:nil
@@ -1067,11 +1060,11 @@ static AVAudioPlayer *TGMusicOpenPlayer(NSString *path, NSString *fileName, BOOL
 		[self updateNowPlaying];
 }
 
-- (void)applicationBackgrounded:(NSNotification *)note {
+- (void)applicationBackgrounded {
 	[self stopTick];
 }
 
-- (void)applicationForegrounded:(NSNotification *)note {
+- (void)applicationForegrounded {
 	if (self.playing)
 		[self startTick];
 }
@@ -1079,15 +1072,11 @@ static AVAudioPlayer *TGMusicOpenPlayer(NSString *path, NSString *fileName, BOOL
 #pragma mark - notifications
 
 - (void)postStateChanged {
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGMusicPlayerStateChangedNotification
-					  object:self];
+	[TGMusicPlayerStateChanged postObject:self];
 }
 
 - (void)postProgress {
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGMusicPlayerProgressNotification
-					  object:self];
+	[TGMusicPlayerProgress postObject:self];
 }
 
 @end

@@ -1,6 +1,8 @@
 #import "tg_saved_messages_text_tests.h"
+#import "TDFixtures.h"
 #import "TDLib.h"
 #import "../../src/Screens/Chat/TGSavedMessagesText.h"
+#import "../support/tg_flatten_message_fixture.h"
 
 TGTestOutcome TGSavedMessagesTextTestFilterForEachScope(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
@@ -90,13 +92,13 @@ TGTestOutcome TGSavedMessagesTextTestShortTextTruncatesAtTheLimit(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGSavedShortText(@{@"text" : @"0123456789"}, 10) isEqualToString:@"0123456789"],
+			[TGSavedShortText(TGFlattenMessageFixtureWithTypedMessage(@{@"text" : @"0123456789"}), 10) isEqualToString:@"0123456789"],
 			"text of exactly the limit is not truncated");
 	TGTestExpectTrue(&outcome,
-			[TGSavedShortText(@{@"text" : @"01234567890"}, 10) isEqualToString:@"0123456789…"],
+			[TGSavedShortText(TGFlattenMessageFixtureWithTypedMessage(@{@"text" : @"01234567890"}), 10) isEqualToString:@"0123456789…"],
 			"one character past the limit trips truncation and appends the ellipsis character, not three dots");
 
-	NSString *emoji = TGSavedShortText(@{@"text" : @"aaaaaaaaa\U0001F642bb"}, 10);
+	NSString *emoji = TGSavedShortText(TGFlattenMessageFixtureWithTypedMessage(@{@"text" : @"aaaaaaaaa\U0001F642bb"}), 10);
 	TGTestExpectTrue(&outcome, [emoji hasSuffix:@"…"],
 			"truncation goes through the surrogate-safe substring, so an emoji straddling the limit is not cut "
 			"in half");
@@ -111,10 +113,10 @@ TGTestOutcome TGSavedMessagesTextTestShortTextFallsBackToTheMediaLabel(void) {
 	TGTestExpectTrue(&outcome, fallback.length > 0,
 			"a message with no text still needs a row line: the media label stands in");
 	TGTestExpectTrue(&outcome,
-			[TGSavedShortText(@{@"text" : @""}, 24) isEqualToString:fallback],
+			[TGSavedShortText(TGFlattenMessageFixtureWithTypedMessage(@{@"text" : @""}), 24) isEqualToString:fallback],
 			"an empty string is treated as no text at all");
 	TGTestExpectTrue(&outcome,
-			[TGSavedShortText(@{@"text" : @42}, 24) isEqualToString:fallback],
+			[TGSavedShortText(TGFlattenMessageFixtureWithTypedMessage(@{@"text" : @42}), 24) isEqualToString:fallback],
 			"a non-string text off the wire falls back rather than crashing");
 
 	return outcome;
@@ -123,13 +125,13 @@ TGTestOutcome TGSavedMessagesTextTestShortTextFallsBackToTheMediaLabel(void) {
 TGTestOutcome TGSavedMessagesTextTestTopicKindIsAlwaysAString(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDSavedMessagesTopic *notes = [[TDSavedMessagesTopic alloc] initWithJSON:@{@"type" : @{@"@type" : @"savedMessagesTopicTypeMyNotes"}}];
+	TDSavedMessagesTopic *notes = [[TDSavedMessagesTopic alloc] initWithJSON:@{@"type" : TDFixtureJSON(@"savedMessagesTopicTypeMyNotes", @{})}];
 	TGTestExpectTrue(&outcome, [TGSavedTopicKind(notes) isEqualToString:@"myNotes"],
 		"a real kind passes through");
 	TDSavedMessagesTopic *untyped = [[TDSavedMessagesTopic alloc] initWithJSON:@{}];
 	TGTestExpectTrue(&outcome, [TGSavedTopicKind(untyped) isEqualToString:@""],
 		"a topic with no type yields an empty string, which the callers compare against safely");
-	TDSavedMessagesTopic *fromChat = [[TDSavedMessagesTopic alloc] initWithJSON:@{@"type" : @{@"@type" : @"savedMessagesTopicTypeSavedFromChat", @"chat_id" : @7}}];
+	TDSavedMessagesTopic *fromChat = [[TDSavedMessagesTopic alloc] initWithJSON:@{@"type" : TDFixtureJSON(@"savedMessagesTopicTypeSavedFromChat", @{ @"chat_id" : @7})}];
 	TGTestExpectTrue(&outcome, [TGSavedTopicKind(fromChat) isEqualToString:@""],
 		"a topic saved from a chat has no kind label, so it yields an empty string");
 

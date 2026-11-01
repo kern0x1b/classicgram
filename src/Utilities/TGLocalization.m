@@ -1,4 +1,6 @@
 #import "TGLocalization.h"
+#import "TGNotificationCatalog.h"
+#import "TGPreferences.h"
 #import "TGMirroredRect.h"
 #import "TGPluralRules.h"
 #import <string.h>
@@ -352,7 +354,7 @@ static BOOL TGLocalizationFormsAcceptable(NSDictionary *forms, NSString *pluralC
 		TGLocalizationStorePackBinary(path, stored);
 	}
 
-	[[NSNotificationCenter defaultCenter] postNotificationName:TGLocalizationDidChangeNotification object:self];
+	[TGLocalizationDidChange postObject:self];
 }
 
 - (void)clearInstalledPack {
@@ -368,7 +370,7 @@ static BOOL TGLocalizationFormsAcceptable(NSDictionary *forms, NSString *pluralC
 	NSString *path = TGLocalizationPackFilePath();
 	if (path.length)
 		[[NSFileManager defaultManager] removeItemAtPath:path error:nil];
-	[[NSNotificationCenter defaultCenter] postNotificationName:TGLocalizationDidChangeNotification object:self];
+	[TGLocalizationDidChange postObject:self];
 }
 
 - (NSString *)installedPackId {
@@ -377,12 +379,10 @@ static BOOL TGLocalizationFormsAcceptable(NSDictionary *forms, NSString *pluralC
 	}
 }
 
-static NSString *const TGLocalizationSystemPackAttemptKey = @"TGLocalizationSystemPackAttempted";
-
 - (BOOL)wantsSystemLanguagePack {
 	if ([self installedPackId].length)
 		return NO;
-	if ([[NSUserDefaults standardUserDefaults] boolForKey:TGLocalizationSystemPackAttemptKey])
+	if ([TGPreferences systemLanguagePackAttempted])
 		return NO;
 	return [[self systemLanguagePackId] length] > 0;
 }
@@ -401,8 +401,7 @@ static NSString *const TGLocalizationSystemPackAttemptKey = @"TGLocalizationSyst
 }
 
 - (void)rememberSystemLanguagePackAttempt {
-	[[NSUserDefaults standardUserDefaults] setBool:YES forKey:TGLocalizationSystemPackAttemptKey];
-	[[NSUserDefaults standardUserDefaults] synchronize];
+	[TGPreferences setSystemLanguagePackAttempted:YES];
 }
 
 - (NSString *)installedPackPluralCode {

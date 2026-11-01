@@ -1,4 +1,5 @@
 #import "tg_bot_derivation_tests.h"
+#import "TDFixtures.h"
 #import "../../src/TDLibClient/TGBotDerivation.h"
 #import "../../src/Utilities/TGBotAdminRights.h"
 #import "TDBotVerificationParameters.h"
@@ -16,19 +17,17 @@
 TGTestOutcome TGBotDerivationTestBotInfo(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDUserFullInfo *full = [TDUserFullInfo objectWithJSON:@{
-		@"@type" : @"userFullInfo",
-		@"bot_info" : @{
-			@"@type" : @"botInfo",
+	TDUserFullInfo *full = [TDUserFullInfo objectWithJSON:TDFixtureJSON(@"userFullInfo", @{
+		@"bot_info" : TDFixtureJSON(@"botInfo", @{
 			@"description" : @"A bot",
 			@"short_description" : @"Short",
 			@"commands" : @[
-				@{@"@type" : @"botCommand", @"command" : @"start", @"description" : @"Begin", @"is_ephemeral" : @NO},
-				@{@"@type" : @"botCommand", @"command" : @"help", @"description" : @"Help", @"is_ephemeral" : @YES},
+				TDFixtureJSON(@"botCommand", @{ @"command" : @"start", @"description" : @"Begin", @"is_ephemeral" : @NO}),
+				TDFixtureJSON(@"botCommand", @{ @"command" : @"help", @"description" : @"Help", @"is_ephemeral" : @YES}),
 			],
-			@"menu_button" : @{@"@type" : @"botMenuButton", @"text" : @"Open", @"url" : @"https://app.example"},
-		},
-	}];
+			@"menu_button" : TDFixtureJSON(@"botMenuButton", @{ @"text" : @"Open", @"url" : @"https://app.example"}),
+		}),
+	})];
 	NSDictionary *info = TGBotInfoFromFullInfo(full);
 	TGTestExpectTrue(&outcome, [info[@"description"] isEqualToString:@"A bot"],
 			"the bot description is read from the bot info");
@@ -45,7 +44,7 @@ TGTestOutcome TGBotDerivationTestBotInfo(void) {
 			[info[@"menuButtonUrl"] isEqualToString:@"https://app.example"],
 			"the menu button text and url are read");
 
-	TDUserFullInfo *human = [TDUserFullInfo objectWithJSON:@{@"@type" : @"userFullInfo"}];
+	TDUserFullInfo *human = [TDUserFullInfo objectWithJSON:TDFixtureJSON(@"userFullInfo", @{})];
 	TGTestExpectTrue(&outcome, TGBotInfoFromFullInfo(human) == nil,
 			"a user without bot info yields no bot info");
 	TGTestExpectTrue(&outcome, TGBotInfoFromFullInfo(nil) == nil,
@@ -83,12 +82,11 @@ TGTestOutcome TGBotDerivationTestAdminRights(void) {
 TGTestOutcome TGBotDerivationTestStartLinkInfo(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDInternalLinkType *start = [TDInternalLinkType objectWithJSON:@{
-		@"@type" : @"internalLinkTypeBotStart",
+	TDInternalLinkType *start = [TDInternalLinkType objectWithJSON:TDFixtureJSON(@"internalLinkTypeBotStart", @{
 		@"bot_username" : @"helper",
 		@"start_parameter" : @"ref",
 		@"autostart" : @YES,
-	}];
+	})];
 	NSDictionary *startInfo = TGBotStartLinkInfo(start);
 	TGTestExpectTrue(&outcome, [startInfo[@"username"] isEqualToString:@"helper"] &&
 			[startInfo[@"parameter"] isEqualToString:@"ref"],
@@ -97,33 +95,30 @@ TGTestOutcome TGBotDerivationTestStartLinkInfo(void) {
 			![startInfo[@"inChannel"] boolValue],
 			"a bot start link autostarts in a private chat");
 
-	TDInternalLinkType *group = [TDInternalLinkType objectWithJSON:@{
-		@"@type" : @"internalLinkTypeBotStartInGroup",
+	TDInternalLinkType *group = [TDInternalLinkType objectWithJSON:TDFixtureJSON(@"internalLinkTypeBotStartInGroup", @{
 		@"bot_username" : @"helper",
 		@"start_parameter" : @"",
-		@"administrator_rights" : @{@"@type" : @"chatAdministratorRights", @"can_delete_messages" : @YES},
-	}];
+		@"administrator_rights" : TDFixtureJSON(@"chatAdministratorRights", @{ @"can_delete_messages" : @YES}),
+	})];
 	NSDictionary *groupInfo = TGBotStartLinkInfo(group);
 	TGTestExpectTrue(&outcome, [groupInfo[@"inGroup"] boolValue] && ![groupInfo[@"inChannel"] boolValue],
 			"a group start link is for a group");
 	TGTestExpectTrue(&outcome, [groupInfo[@"administratorRights"][@"can_delete_messages"] boolValue],
 			"a group start link carries the administrator rights it asks for");
 
-	TDInternalLinkType *channel = [TDInternalLinkType objectWithJSON:@{
-		@"@type" : @"internalLinkTypeBotAddToChannel",
+	TDInternalLinkType *channel = [TDInternalLinkType objectWithJSON:TDFixtureJSON(@"internalLinkTypeBotAddToChannel", @{
 		@"bot_username" : @"helper",
-		@"administrator_rights" : @{@"@type" : @"chatAdministratorRights", @"can_post_messages" : @YES},
-	}];
+		@"administrator_rights" : TDFixtureJSON(@"chatAdministratorRights", @{ @"can_post_messages" : @YES}),
+	})];
 	NSDictionary *channelInfo = TGBotStartLinkInfo(channel);
 	TGTestExpectTrue(&outcome, [channelInfo[@"inChannel"] boolValue],
 			"an add-to-channel link is for a channel");
 	TGTestExpectEqualInteger(&outcome, [channelInfo[@"parameter"] length], 0,
 			"an add-to-channel link has no start parameter");
 
-	TDInternalLinkType *publicChat = [TDInternalLinkType objectWithJSON:@{
-		@"@type" : @"internalLinkTypePublicChat",
+	TDInternalLinkType *publicChat = [TDInternalLinkType objectWithJSON:TDFixtureJSON(@"internalLinkTypePublicChat", @{
 		@"chat_username" : @"durov",
-	}];
+	})];
 	TGTestExpectTrue(&outcome, TGBotStartLinkInfo(publicChat) == nil,
 			"a link that is not a bot start link yields no info");
 	TGTestExpectTrue(&outcome, TGBotStartLinkInfo(nil) == nil,
@@ -134,36 +129,34 @@ TGTestOutcome TGBotDerivationTestStartLinkInfo(void) {
 TGTestOutcome TGBotDerivationTestInlineResults(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDInlineQueryResults *results = [TDInlineQueryResults objectWithJSON:@{
-		@"@type" : @"inlineQueryResults",
+	TDInlineQueryResults *results = [TDInlineQueryResults objectWithJSON:TDFixtureJSON(@"inlineQueryResults", @{
 		@"inline_query_id" : @7,
 		@"next_offset" : @"next",
-		@"button" : @{
-			@"@type" : @"inlineQueryResultsButton",
+		@"button" : TDFixtureJSON(@"inlineQueryResultsButton", @{
 			@"text" : @"Start",
-			@"type" : @{@"@type" : @"inlineQueryResultsButtonTypeStartBot", @"parameter" : @"ref"},
-		},
+			@"type" : TDFixtureJSON(@"inlineQueryResultsButtonTypeStartBot", @{ @"parameter" : @"ref"}),
+		}),
 		@"results" : @[
-			@{@"@type" : @"inlineQueryResultArticle", @"id" : @"a1", @"url" : @"https://example",
+			TDFixtureJSON(@"inlineQueryResultArticle", @{ @"id" : @"a1", @"url" : @"https://example",
 				@"title" : @"Article", @"description" : @"About",
-				@"thumbnail" : @{@"@type" : @"thumbnail", @"file" : @{@"@type" : @"file", @"id" : @5}}},
-			@{@"@type" : @"inlineQueryResultPhoto", @"id" : @"p1", @"title" : @"Photo",
-				@"photo" : @{@"@type" : @"photo", @"sizes" : @[
-					@{@"@type" : @"photoSize", @"photo" : @{@"@type" : @"file", @"id" : @11}},
-					@{@"@type" : @"photoSize", @"photo" : @{@"@type" : @"file", @"id" : @12}},
-				]}},
-			@{@"@type" : @"inlineQueryResultSticker", @"id" : @"s1",
-				@"sticker" : @{@"@type" : @"sticker", @"emoji" : @"smile",
-					@"sticker" : @{@"@type" : @"file", @"id" : @21},
-					@"thumbnail" : @{@"@type" : @"thumbnail", @"file" : @{@"@type" : @"file", @"id" : @22}}}},
-			@{@"@type" : @"inlineQueryResultAudio", @"id" : @"au1",
-				@"audio" : @{@"@type" : @"audio", @"title" : @"Song", @"performer" : @"Band",
-					@"audio" : @{@"@type" : @"file", @"id" : @31}}},
-			@{@"@type" : @"inlineQueryResultContact", @"id" : @"c1",
-				@"contact" : @{@"@type" : @"contact", @"first_name" : @"Ann", @"last_name" : @"Lee",
-					@"phone_number" : @"+1555"}},
+				@"thumbnail" : TDFixtureJSON(@"thumbnail", @{ @"file" : TDFixtureJSON(@"file", @{ @"id" : @5})})}),
+			TDFixtureJSON(@"inlineQueryResultPhoto", @{ @"id" : @"p1", @"title" : @"Photo",
+				@"photo" : TDFixtureJSON(@"photo", @{ @"sizes" : @[
+					TDFixtureJSON(@"photoSize", @{ @"photo" : TDFixtureJSON(@"file", @{ @"id" : @11})}),
+					TDFixtureJSON(@"photoSize", @{ @"photo" : TDFixtureJSON(@"file", @{ @"id" : @12})}),
+				]})}),
+			TDFixtureJSON(@"inlineQueryResultSticker", @{ @"id" : @"s1",
+				@"sticker" : TDFixtureJSON(@"sticker", @{ @"emoji" : @"smile",
+					@"sticker" : TDFixtureJSON(@"file", @{ @"id" : @21}),
+					@"thumbnail" : TDFixtureJSON(@"thumbnail", @{ @"file" : TDFixtureJSON(@"file", @{ @"id" : @22})})})}),
+			TDFixtureJSON(@"inlineQueryResultAudio", @{ @"id" : @"au1",
+				@"audio" : TDFixtureJSON(@"audio", @{ @"title" : @"Song", @"performer" : @"Band",
+					@"audio" : TDFixtureJSON(@"file", @{ @"id" : @31})})}),
+			TDFixtureJSON(@"inlineQueryResultContact", @{ @"id" : @"c1",
+				@"contact" : TDFixtureJSON(@"contact", @{ @"first_name" : @"Ann", @"last_name" : @"Lee",
+					@"phone_number" : @"+1555"})}),
 		],
-	}];
+	})];
 	NSDictionary *flat = TGBotInlineQueryResults(results);
 	TGTestExpectEqualLongLong(&outcome, [flat[@"queryId"] longLongValue], 7, "the inline query id is kept");
 	TGTestExpectTrue(&outcome, [flat[@"nextOffset"] isEqualToString:@"next"], "the next offset is kept");
@@ -202,7 +195,7 @@ TGTestOutcome TGBotDerivationTestInlineResults(void) {
 			"a contact result shows its name and phone number");
 	TGTestExpectTrue(&outcome, contact[@"fileId"] == nil, "a contact result has no file");
 
-	TDInlineQueryResults *plain = [TDInlineQueryResults objectWithJSON:@{@"@type" : @"inlineQueryResults", @"inline_query_id" : @8}];
+	TDInlineQueryResults *plain = [TDInlineQueryResults objectWithJSON:TDFixtureJSON(@"inlineQueryResults", @{ @"inline_query_id" : @8})];
 	NSDictionary *plainFlat = TGBotInlineQueryResults(plain);
 	TGTestExpectTrue(&outcome, [plainFlat[@"buttonText"] length] == 0 && [plainFlat[@"results"] count] == 0,
 			"without a button or results the query has no text and no results");
@@ -212,12 +205,11 @@ TGTestOutcome TGBotDerivationTestInlineResults(void) {
 TGTestOutcome TGBotDerivationTestVerification(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDBotVerificationParameters *parameters = [TDBotVerificationParameters objectWithJSON:@{
-		@"@type" : @"botVerificationParameters",
+	TDBotVerificationParameters *parameters = [TDBotVerificationParameters objectWithJSON:TDFixtureJSON(@"botVerificationParameters", @{
 		@"organization_name" : @"Org",
 		@"can_set_custom_description" : @YES,
-		@"default_custom_description" : @{@"@type" : @"formattedText", @"text" : @"Default"},
-	}];
+		@"default_custom_description" : TDFixtureJSON(@"formattedText", @{ @"text" : @"Default"}),
+	})];
 	NSDictionary *info = TGBotVerificationParameters(parameters);
 	TGTestExpectTrue(&outcome, [info[@"organizationName"] isEqualToString:@"Org"],
 			"the verification organization is kept");
@@ -228,29 +220,26 @@ TGTestOutcome TGBotDerivationTestVerification(void) {
 	TGTestExpectTrue(&outcome, TGBotVerificationParameters(nil) == nil,
 			"a bot without verification parameters yields none");
 
-	TDChat *user = [TDChat objectWithJSON:@{
-		@"@type" : @"chat", @"id" : @9, @"title" : @"Bob",
-		@"type" : @{@"@type" : @"chatTypePrivate", @"user_id" : @9},
-	}];
+	TDChat *user = [TDChat objectWithJSON:TDFixtureJSON(@"chat", @{ @"id" : @9, @"title" : @"Bob",
+		@"type" : TDFixtureJSON(@"chatTypePrivate", @{ @"user_id" : @9}),
+	})];
 	NSDictionary *userTarget = TGBotVerificationTarget(user);
 	TGTestExpectEqualLongLong(&outcome, [userTarget[@"targetId"] longLongValue], 9,
 			"a private chat targets its user");
 	TGTestExpectTrue(&outcome, ![userTarget[@"isChat"] boolValue] && [userTarget[@"displayName"] isEqualToString:@"Bob"],
 			"a user target is not a chat and shows the chat title");
 
-	TDChat *group = [TDChat objectWithJSON:@{
-		@"@type" : @"chat", @"id" : @-100123, @"title" : @"Group",
-		@"type" : @{@"@type" : @"chatTypeSupergroup", @"supergroup_id" : @123, @"is_channel" : @NO},
-	}];
+	TDChat *group = [TDChat objectWithJSON:TDFixtureJSON(@"chat", @{ @"id" : @-100123, @"title" : @"Group",
+		@"type" : TDFixtureJSON(@"chatTypeSupergroup", @{ @"supergroup_id" : @123, @"is_channel" : @NO}),
+	})];
 	NSDictionary *groupTarget = TGBotVerificationTarget(group);
 	TGTestExpectTrue(&outcome, [groupTarget[@"isChat"] boolValue], "a supergroup target is a chat");
 	TGTestExpectEqualLongLong(&outcome, [groupTarget[@"targetId"] longLongValue], -100123,
 			"a chat target is the chat id");
 
-	TDChat *secret = [TDChat objectWithJSON:@{
-		@"@type" : @"chat", @"id" : @5, @"title" : @"Secret",
-		@"type" : @{@"@type" : @"chatTypeSecret", @"secret_chat_id" : @1, @"user_id" : @9},
-	}];
+	TDChat *secret = [TDChat objectWithJSON:TDFixtureJSON(@"chat", @{ @"id" : @5, @"title" : @"Secret",
+		@"type" : TDFixtureJSON(@"chatTypeSecret", @{ @"secret_chat_id" : @1, @"user_id" : @9}),
+	})];
 	TGTestExpectTrue(&outcome, TGBotVerificationTarget(secret) == nil,
 			"a secret chat cannot be a verification target");
 
@@ -266,13 +255,12 @@ TGTestOutcome TGBotDerivationTestVerification(void) {
 TGTestOutcome TGBotDerivationTestUserSummary(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDUser *user = [TDUser objectWithJSON:@{
-		@"@type" : @"user",
+	TDUser *user = [TDUser objectWithJSON:TDFixtureJSON(@"user", @{
 		@"id" : @9,
 		@"first_name" : @"Bob",
 		@"last_name" : @"  ",
-		@"usernames" : @{@"@type" : @"usernames", @"active_usernames" : @[@"bob", @"robert"]},
-	}];
+		@"usernames" : TDFixtureJSON(@"usernames", @{ @"active_usernames" : @[@"bob", @"robert"]}),
+	})];
 	NSDictionary *summary = TGBotUserSummary(user);
 	TGTestExpectEqualLongLong(&outcome, [summary[@"id"] longLongValue], 9, "a user summary keeps the user id");
 	TGTestExpectTrue(&outcome, [summary[@"name"] isEqualToString:@"Bob"], "a user summary trims the blank last name");
@@ -281,7 +269,7 @@ TGTestOutcome TGBotDerivationTestUserSummary(void) {
 	TGTestExpectTrue(&outcome, [TGBotUsername(user) isEqualToString:@"bob"],
 			"the username is the first active one");
 
-	TDUser *bare = [TDUser objectWithJSON:@{@"@type" : @"user", @"id" : @10, @"first_name" : @"Ann", @"last_name" : @"Lee"}];
+	TDUser *bare = [TDUser objectWithJSON:TDFixtureJSON(@"user", @{ @"id" : @10, @"first_name" : @"Ann", @"last_name" : @"Lee"})];
 	TGTestExpectTrue(&outcome, [TGBotUsername(bare) length] == 0,
 			"a user without usernames has an empty username");
 	TGTestExpectTrue(&outcome, [TGBotUserSummary(bare)[@"name"] isEqualToString:@"Ann Lee"],
@@ -292,12 +280,11 @@ TGTestOutcome TGBotDerivationTestUserSummary(void) {
 TGTestOutcome TGBotDerivationTestCallbackAnswer(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDCallbackQueryAnswer *answer = [TDCallbackQueryAnswer objectWithJSON:@{
-		@"@type" : @"callbackQueryAnswer",
+	TDCallbackQueryAnswer *answer = [TDCallbackQueryAnswer objectWithJSON:TDFixtureJSON(@"callbackQueryAnswer", @{
 		@"text" : @"Done",
 		@"show_alert" : @YES,
 		@"url" : @"",
-	}];
+	})];
 	NSDictionary *flat = TGBotCallbackAnswer(answer);
 	TGTestExpectTrue(&outcome, [flat[@"text"] isEqualToString:@"Done"] && [flat[@"showAlert"] boolValue],
 			"an answer keeps its text and alert flag");

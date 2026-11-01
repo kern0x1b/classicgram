@@ -1,4 +1,5 @@
 #import "TGClient+ChatState.h"
+#import "TGNotificationCatalog.h"
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
 #import "TGBase64.h"
@@ -26,14 +27,6 @@ static TDError *TGStoriesFailure(NSString *message) {
 
 static NSArray *TGStoryArray(id value) {
 	return [value isKindOfClass:NSArray.class] ? value : @[];
-}
-
-static NSDictionary *TGStoryDict(id value) {
-	return [value isKindOfClass:NSDictionary.class] ? value : nil;
-}
-
-static NSString *TGStoryString(id value) {
-	return [value isKindOfClass:NSString.class] ? value : @"";
 }
 
 static NSNumber *TGStoryNumber(id value) {
@@ -118,16 +111,12 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 	watcher->_completion = [completion copy];
 	[TGStoryPostWatchers() addObject:watcher];
 	__weak TGStoryPostWatcher *weakWatcher = watcher;
-	watcher->_storyUpdateObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGStoryUpdateNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong TGStoryPostWatcher *strongWatcher = weakWatcher;
-					if (!strongWatcher)
-						return;
-					[strongWatcher handleStoryUpdate:note];
-				}];
+	watcher->_storyUpdateObserverToken = [TGStoryUpdate observe:^(TGStoryUpdatePayload *payload) {
+		__strong TGStoryPostWatcher *strongWatcher = weakWatcher;
+		if (!strongWatcher)
+			return;
+		[strongWatcher handleStoryUpdate:payload];
+	}];
 	[watcher armDeadline];
 }
 
@@ -173,22 +162,22 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 	[TGStoryPostWatchers() removeObject:self];
 }
 
-- (void)applyFileUpdate:(NSDictionary *)file {
+- (void)applyFileUpdate:(TDFile *)file {
 	if (!_progress || !_path.length)
 		return;
-	NSString *local = TGStoryString(TGStoryDict(file[@"local"])[@"path"]);
+	NSString *local = file.local.path;
 	if (![local isEqualToString:_path] &&
 		![local.lastPathComponent isEqualToString:_path.lastPathComponent])
 		return;
 
-	NSDictionary *remote = TGStoryDict(file[@"remote"]);
-	double total = [TGStoryNumber(file[@"expected_size"]) doubleValue];
+	TDRemoteFile *remote = file.remote;
+	double total = file.expectedSize;
 	if (total <= 0)
-		total = [TGStoryNumber(file[@"size"]) doubleValue];
-	double sent = [TGStoryNumber(remote[@"uploaded_size"]) doubleValue];
+		total = file.size;
+	double sent = remote.uploadedSize;
 
 	float fraction = 0.0f;
-	if ([remote[@"is_uploading_completed"] boolValue])
+	if (remote.isUploadingCompleted)
 		fraction = 1.0f;
 	else if (total > 0)
 		fraction = (float)(sent / total);
@@ -201,30 +190,31 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 	_progress(fraction);
 }
 
-- (void)handleStoryUpdate:(NSNotification *)note {
-	NSDictionary *update = TGStoryDict(note.object);
-	TDUpdateKind kind = [TDUpdate objectWithJSON:update].kind;
+- (void)handleStoryUpdate:(TGStoryUpdatePayload *)payload {
+	TDUpdate *update = payload.update;
+	TDUpdateKind kind = update.kind;
 
 	if (kind == TDUpdateKindUpdateFile) {
-		[self applyFileUpdate:TGStoryDict(update[@"file"])];
+		[self applyFileUpdate:((TDUpdateFile *)update).file];
 		return;
 	}
 
 	if (kind == TDUpdateKindUpdateStoryPostSucceeded) {
-		if ([TGStoryNumber(update[@"old_story_id"]) integerValue] != _storyId)
+		TDUpdateStoryPostSucceeded *succeeded = (TDUpdateStoryPostSucceeded *)update;
+		if (succeeded.oldStoryId != _storyId)
 			return;
 		if (_progress)
 			_progress(1.0f);
-		[self finishWithStory:TGStoryPresentation([TDStory objectWithJSON:update[@"story"]]) error:nil];
+		[self finishWithStory:TGStoryPresentation(succeeded.story) error:nil];
 		return;
 	}
 
 	if (kind == TDUpdateKindUpdateStoryPostFailed) {
-		NSDictionary *story = TGStoryDict(update[@"story"]);
-		if ([TGStoryNumber(story[@"id"]) integerValue] != _storyId)
+		TDUpdateStoryPostFailed *failed = (TDUpdateStoryPostFailed *)update;
+		if (failed.story.identifier != _storyId)
 			return;
-		NSString *text = TGStoryErrorText(TGStoryString(TGStoryDict(update[@"error"])[@"message"]));
-		TDCanPostStoryResult *canPost = [TDCanPostStoryResult objectWithJSON:TGStoryDict(update[@"error_type"])];
+		NSString *text = TGStoryErrorText(failed.error.message);
+		TDCanPostStoryResult *canPost = failed.errorType;
 		if (canPost && canPost.kind != TDCanPostStoryResultKindCanPostStoryResultOk)
 			text = TGStoryLimitReason(canPost.typeName);
 		[self finishWithStory:nil error:TGStoriesFailure(text)];
@@ -232,20 +222,19 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 	}
 
 	if (kind == TDUpdateKindUpdateStoryDeleted) {
-		if ([TGStoryNumber(update[@"story_id"]) integerValue] != _storyId ||
-			[TGStoryNumber(update[@"story_poster_chat_id"]) longLongValue] != _chatId)
+		TDUpdateStoryDeleted *deleted = (TDUpdateStoryDeleted *)update;
+		if (deleted.storyId != _storyId || deleted.storyPosterChatId != _chatId)
 			return;
 		[self finishWithStory:nil error:TGStoriesFailure(TGStr_Story_PostError_Cancelled())];
 		return;
 	}
 
 	if (kind == TDUpdateKindUpdateStory) {
-		NSDictionary *story = TGStoryDict(update[@"story"]);
-		if ([TGStoryNumber(story[@"id"]) integerValue] != _storyId ||
-			[TGStoryNumber(story[@"poster_chat_id"]) longLongValue] != _chatId)
+		TDStory *story = ((TDUpdateStory *)update).story;
+		if (story.identifier != _storyId || story.posterChatId != _chatId)
 			return;
-		if (![story[@"is_being_posted"] boolValue])
-			[self finishWithStory:TGStoryPresentation([TDStory objectWithJSON:story]) error:nil];
+		if (!story.isBeingPosted)
+			[self finishWithStory:TGStoryPresentation(story) error:nil];
 	}
 }
 
@@ -329,11 +318,6 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 		}];
 }
 
-- (void)setChat:(int64_t)chatId storiesArchived:(BOOL)archived {
-	[self sendFunction:[[TDSetChatActiveStoriesList alloc] initWithChatId:chatId storyList:TGStoryListFor(archived)]
-		typedCompletion:nil];
-}
-
 #pragma mark - viewing
 
 - (void)storyWithId:(NSInteger)storyId
@@ -385,19 +369,6 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 			}
 			completion(out, nil);
 		}];
-}
-
-- (void)reactToStory:(NSInteger)storyId
-			  inChat:(int64_t)chatId
-			   emoji:(NSString *)emoji {
-	TDReactionType *reaction = nil;
-	if (emoji.length)
-		reaction = [[TDReactionTypeEmoji alloc] initWithEmoji:emoji];
-	[self sendFunction:[[TDSetStoryReaction alloc] initWithStoryPosterChatId:chatId
-																	 storyId:(int32_t)storyId
-																reactionType:reaction
-													   updateRecentReactions:YES]
-		typedCompletion:nil];
 }
 
 - (NSArray *)flattenedStoryInteractions:(NSArray<TDStoryInteraction *> *)interactions {
@@ -989,10 +960,6 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 			completion(TGStoriesPresentation(result.stories),
 				result.pinnedStoryIds, result.totalCount, nil);
 		}];
-}
-
-- (void)setStory:(NSInteger)storyId inChat:(int64_t)chatId onProfile:(BOOL)onProfile {
-	[self tdToggleStoryIsPostedToChatPageWithStoryPosterChatId:chatId storyId:(int32_t)storyId isPostedToChatPage:onProfile completion:nil];
 }
 
 - (void)setPinnedStories:(NSArray *)storyIds inChat:(int64_t)chatId {

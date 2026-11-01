@@ -68,11 +68,13 @@
 											 bold:(BOOL)bold
 										   target:(id)target
 										   action:(SEL)action;
++ (UIBarButtonItem *)headerAddBarButtonItemWithTarget:(id)target action:(SEL)action;
 + (void)setUnreadCount:(NSInteger)count onBackButton:(UIButton *)backButton;
 
 typedef enum {
 	TGActionButtonKindNeutral = 0,
-	TGActionButtonKindDestructive
+	TGActionButtonKindDestructive,
+	TGActionButtonKindPositive
 } TGActionButtonKind;
 
 + (UIButton *)actionButtonWithTitle:(NSString *)title

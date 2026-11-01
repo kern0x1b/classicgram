@@ -1,7 +1,10 @@
 {
   "@type": "message",
   "id": 32505856,
-  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000003},
+  "sender_id": {
+    "@type": "messageSenderUser",
+    "user_id": 7000000003
+  },
   "chat_id": -1001000000011,
   "is_outgoing": false,
   "date": 1700002900,
@@ -10,10 +13,50 @@
     "poll": {
       "@type": "poll",
       "id": "9001",
-      "question": {"@type": "formattedText", "text": "Where should we meet?", "entities": []},
+      "question": {
+        "@type": "formattedText",
+        "text": "Where should we meet?",
+        "entities": []
+      },
       "options": [
-        {"@type": "pollOption", "id": "AAAAAA==", "text": {"@type": "formattedText", "text": "Cafe", "entities": []}, "media": null, "voter_count": 3, "vote_percentage": 60, "recent_voter_ids": [], "is_chosen": true, "is_being_chosen": false, "author": {"@type": "messageSenderUser", "user_id": 7000000003}, "addition_date": 1700002800},
-        {"@type": "pollOption", "id": "AQAAAA==", "text": {"@type": "formattedText", "text": "Park", "entities": []}, "media": null, "voter_count": 2, "vote_percentage": 40, "recent_voter_ids": [], "is_chosen": false, "is_being_chosen": false, "author": {"@type": "messageSenderUser", "user_id": 7000000002}, "addition_date": 1700002800}
+        {
+          "@type": "pollOption",
+          "id": "AAAAAA==",
+          "text": {
+            "@type": "formattedText",
+            "text": "Cafe",
+            "entities": []
+          },
+          "voter_count": 3,
+          "vote_percentage": 60,
+          "recent_voter_ids": [],
+          "is_chosen": true,
+          "is_being_chosen": false,
+          "author": {
+            "@type": "messageSenderUser",
+            "user_id": 7000000003
+          },
+          "addition_date": 1700002800
+        },
+        {
+          "@type": "pollOption",
+          "id": "AQAAAA==",
+          "text": {
+            "@type": "formattedText",
+            "text": "Park",
+            "entities": []
+          },
+          "voter_count": 2,
+          "vote_percentage": 40,
+          "recent_voter_ids": [],
+          "is_chosen": false,
+          "is_being_chosen": false,
+          "author": {
+            "@type": "messageSenderUser",
+            "user_id": 7000000002
+          },
+          "addition_date": 1700002800
+        }
       ],
       "total_voter_count": 5,
       "recent_voter_ids": [],
@@ -22,13 +65,45 @@
       "is_anonymous": false,
       "allows_multiple_answers": false,
       "allows_revoting": true,
-      "type": {"@type": "pollTypeRegular", "allow_multiple_answers": false},
+      "type": {
+        "@type": "pollTypeRegular"
+      },
       "open_period": 0,
       "close_date": 0,
-      "is_closed": false
+      "is_closed": false,
+      "members_only": false,
+      "country_codes": [],
+      "option_order": []
     },
-    "description": {"@type": "formattedText", "text": "", "entities": []},
-    "media": null,
+    "description": {
+      "@type": "formattedText",
+      "text": "",
+      "entities": []
+    },
     "can_add_option": false
-  }
+  },
+  "is_pinned": false,
+  "is_from_offline": false,
+  "can_be_saved": false,
+  "has_timestamped_media": false,
+  "is_channel_post": false,
+  "is_paid_star_suggested_post": false,
+  "is_paid_gram_suggested_post": false,
+  "contains_unread_mention": false,
+  "contains_unread_poll_votes": false,
+  "edit_date": 0,
+  "unread_reactions": [],
+  "self_destruct_in": 0,
+  "auto_delete_in": 0,
+  "via_bot_user_id": 0,
+  "sender_business_bot_user_id": 0,
+  "sender_boost_count": 0,
+  "sender_tag": "",
+  "paid_message_star_count": 0,
+  "author_signature": "",
+  "media_album_id": "0",
+  "effect_id": "0",
+  "summary_language_code": "",
+  "ephemeral_message_id": 0,
+  "chat_instance": "0"
 }

@@ -1,11 +1,18 @@
 #import "TGClient.h"
 
 @class TDChat;
+@class TDError;
+@class TDUpdateScopeNotificationSettings;
+@class TDUser;
 @class TGPeerBadges;
 
 NS_ASSUME_NONNULL_BEGIN
 
-extern NSString *const TGChatProtectedContentDidChangeNotification;
+typedef NS_ENUM(NSInteger, TGUserNameLookupState) {
+	TGUserNameLookupPending = 1,
+	TGUserNameLookupResolved,
+	TGUserNameLookupUnresolved
+};
 
 @interface TGClient (ChatState)
 
@@ -19,7 +26,6 @@ extern NSString *const TGChatProtectedContentDidChangeNotification;
 - (nullable TDChat *)chatInfoForId:(int64_t)chatId;
 - (BOOL)cachedPremiumForChatId:(int64_t)chatId;
 - (nullable TGPeerBadges *)cachedCredibilityForChatId:(int64_t)chatId;
-- (void)userInfo:(int64_t)userId completion:(void (^_Nullable)(NSDictionary *))completion;
 - (void)messageCountInChat:(int64_t)chatId filter:(NSString *)filter
 				completion:(void (^_Nullable)(NSInteger))completion;
 - (NSString *)nameForUserId:(int64_t)userId;
@@ -28,6 +34,7 @@ extern NSString *const TGChatProtectedContentDidChangeNotification;
 - (void)resolveMemberCountForChat:(int64_t)chatId
 					   completion:(void (^_Nullable)(NSInteger count))completion;
 - (void)ensureUserName:(int64_t)userId completion:(void (^_Nullable)(void))completion;
+- (void)ensureUserNameForChatList:(int64_t)userId;
 - (long long)lastReadOutgoingMessageInChat:(int64_t)chatId;
 - (long long)lastReadIncomingMessageInChat:(int64_t)chatId;
 - (long long)lastMessageIdInChat:(int64_t)chatId;
@@ -39,7 +46,7 @@ extern NSString *const TGChatProtectedContentDidChangeNotification;
 - (BOOL)effectiveMutedForChat:(TDChat *)chat;
 - (void)storeScopeDefaultMuteFor:(NSNumber *)muteFor forScope:(NSString *)scope;
 - (void)loadNotificationScopeDefaults;
-- (void)applyScopeNotificationSettingsUpdate:(NSDictionary *)update;
+- (void)applyScopeNotificationSettingsUpdate:(TDUpdateScopeNotificationSettings *)update;
 
 @end
 

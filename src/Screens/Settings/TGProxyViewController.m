@@ -1,4 +1,5 @@
 #import "TGProxyViewController.h"
+#import "TGNotificationCatalog.h"
 #import "TGProxyScreen.h"
 #import "TGProxyEditScreen.h"
 #import "TGTableRow.h"
@@ -6,6 +7,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Network.h"
+#import "TGClient+TDSenders.h"
 #import "TGTheme.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
@@ -48,7 +50,7 @@ static NSString *TGProxyServerLine(TDAddedProxy *added) {
 }
 
 static void TGProxyShowError(TDError *error) {
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:TGStr_SocksProxySetup_Title()
 						 message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
 						delegate:nil
@@ -298,7 +300,7 @@ static void TGProxyShowError(TDError *error) {
 }
 
 - (void)complain:(NSString *)message focusing:(NSString *)identifier {
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:TGStr_SocksProxySetup_Title() message:message
 						delegate:nil
 			   cancelButtonTitle:TGStr_Common_OK()
@@ -377,7 +379,7 @@ static void TGProxyShowError(TDError *error) {
 			[[TGClient shared] editProxy:existingId to:proxy enable:active.identifier == existingId completion:done];
 		}];
 	} else {
-		[[TGClient shared] proxiesWithCompletion:^(TDAddedProxies *list, TDError *error) {
+		[[TGClient shared] tdGetProxiesWithCompletion:^(TDAddedProxies *list, TDError *error) {
 			if (error) {
 				done(nil, error);
 				return;
@@ -434,28 +436,19 @@ static void TGProxyShowError(TDError *error) {
 
 	if (!self.broadcasting) {
 		self.broadcasting = YES;
-		NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
 		__weak typeof(self) weakSelf = self;
-		self.connectionStateObserverToken = [centre
-			addObserverForName:TGConnectionStateDidChangeNotification
-						object:nil
-						 queue:[NSOperationQueue mainQueue]
-					usingBlock:^(NSNotification *note) {
-						__strong typeof(weakSelf) strongSelf = weakSelf;
-						if (!strongSelf)
-							return;
-						[strongSelf refreshScreen];
-					}];
-		self.proxyListChangedObserverToken = [centre
-			addObserverForName:TGProxyListDidChangeNotification
-						object:nil
-						 queue:[NSOperationQueue mainQueue]
-					usingBlock:^(NSNotification *note) {
-						__strong typeof(weakSelf) strongSelf = weakSelf;
-						if (!strongSelf)
-							return;
-						[strongSelf proxyListChanged];
-					}];
+		self.connectionStateObserverToken = [TGConnectionStateDidChange observeOnMainQueue:^(TGConnectionStateDidChangePayload *payload) {
+			__strong typeof(weakSelf) strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			[strongSelf refreshScreen];
+		}];
+		self.proxyListChangedObserverToken = [TGProxyListDidChange observeOnMainQueue:^{
+			__strong typeof(weakSelf) strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			[strongSelf proxyListChanged];
+		}];
 		[[TGClient shared] beginBroadcastingConnectionState];
 	}
 	[self refreshScreen];
@@ -502,7 +495,7 @@ static void TGProxyShowError(TDError *error) {
 
 - (void)reload {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] proxiesWithCompletion:^(TDAddedProxies *list, TDError *error) {
+	[[TGClient shared] tdGetProxiesWithCompletion:^(TDAddedProxies *list, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -524,7 +517,7 @@ static void TGProxyShowError(TDError *error) {
 	self.pinging = YES;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] pingProxy:nil completion:^(TDSeconds *seconds, TDError *error) {
+	[[TGClient shared] tdPingProxyWithProxy:nil completion:^(TDSeconds *seconds, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -709,7 +702,7 @@ static void TGProxyShowError(TDError *error) {
 		if (!link.length)
 			return;
 		[UIPasteboard generalPasteboard].string = link;
-		UIAlertView *alert = [UIAlertView alloc];
+		TGAlertView *alert = [TGAlertView alloc];
 		alert = [alert initWithTitle:TGStr_Story_ToastLinkCopied()
 							 message:link
 							delegate:nil

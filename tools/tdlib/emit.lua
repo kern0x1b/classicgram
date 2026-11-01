@@ -1,4 +1,5 @@
 import("model", {rootdir = os.scriptdir()})
+local byte_less = import("lib.text", {rootdir = path.join(os.scriptdir(), "..")}).byte_less
 
 local SCALAR = {Int32 = "int32_t", Int53 = "int64_t", Int64 = "int64_t", Double = "double", Bool = "BOOL"}
 local BOXED = {Int32 = "NSNumber *", Int53 = "NSNumber *", Int64 = "NSNumber *", Double = "NSNumber *", Bool = "NSNumber *", String = "NSString *", Bytes = "NSData *"}
@@ -210,17 +211,6 @@ function abstract_header(m, class_name, members)
     return table.concat(lines, "\n") .. "\n"
 end
 
-local function byte_less(a, b)
-    local length = math.min(#a, #b)
-    for index = 1, length do
-        local left, right = a:byte(index), b:byte(index)
-        if left ~= right then
-            return left < right
-        end
-    end
-    return #a < #b
-end
-
 function abstract_implementation(m, class_name, members)
     local objc = m.class_class[class_name]
     local sorted = {}
@@ -349,7 +339,7 @@ function header(m, item, is_function)
     end
     if not is_function and is_flag_record(fields) then
         table.insert(lines, "+ (NSArray<NSString *> *)flagNames;")
-        table.insert(lines, "+ (instancetype)objectWithFlags:(nullable NSDictionary *)flags;")
+        table.insert(lines, "+ (instancetype)objectWithFlags:(NSDictionary *)flags;")
         table.insert(lines, "- (NSDictionary<NSString *, NSNumber *> *)flagDictionary;")
         table.insert(lines, "")
     end
@@ -434,13 +424,13 @@ function implementation(m, item, is_function)
         table.insert(lines, "\t];")
         table.insert(lines, "}")
         table.insert(lines, "")
-        table.insert(lines, "+ (instancetype)objectWithFlags:(nullable NSDictionary *)flags {")
+        table.insert(lines, "+ (instancetype)objectWithFlags:(NSDictionary *)flags {")
         table.insert(lines, string.format('\tNSMutableDictionary *json = [NSMutableDictionary dictionaryWithCapacity:%d];', #fields + 1))
         table.insert(lines, string.format('\tjson[@"@type"] = @"%s";', item.name))
-        for _, field in ipairs(fields) do
-            table.insert(lines, string.format('\tjson[@"%s"] = @([flags[@"%s"] boolValue]);', field.json, field.json))
-        end
-        table.insert(lines, "\treturn [self objectWithJSON:json];")
+        table.insert(lines, "\tfor (NSString *name in [self flagNames])")
+        table.insert(lines, "\t\tif (flags[name])")
+        table.insert(lines, "\t\t\tjson[name] = flags[name];")
+        table.insert(lines, "\treturn [self decodeJSON:json source:TGDecodeSourceLocal];")
         table.insert(lines, "}")
         table.insert(lines, "")
         table.insert(lines, "- (NSDictionary<NSString *, NSNumber *> *)flagDictionary {")
@@ -562,7 +552,6 @@ function senders_header(m)
             table.insert(classes, result)
         end
         table.insert(signatures, sender_signature(objc, fields, result) .. ";")
-        table.insert(signatures, sender_signature(objc, fields, result, "Strict") .. ";")
         if result == "TDOk" then
             table.insert(signatures, sender_signature(objc, fields, result, "Ok") .. ";")
         end
@@ -587,17 +576,13 @@ function senders_header(m)
 end
 
 function senders_implementation(m)
-    local lines = {'#import "TGClient.h"', '#import "TGClient+TDSenders.h"', '#import "TGClient+TypedAnswer.h"', '#import "TDLib.h"', '#import "TDStrictDecode.h"', "", "static void TDStrictSend(TGClient *client, TDFunction *function, TDAnswerCompletion completion) {", "\tif (!completion) {", "\t\t[client sendFunction:function completion:nil];", "\t\treturn;", "\t}", "\tClass resultClass = [[function class] resultClass];", "\t[client sendFunction:function completion:^(NSDictionary *answer) {", "\t\tTDDeliverStrictAnswer(answer, resultClass, completion);", "\t}];", "}", "", "static TDAnswerCompletion TDOkCompletion(void (^completion)(BOOL ok, TDError *error)) {", "\tif (!completion)", "\t\treturn nil;", "\treturn ^(id result, TDError *error) {", "\t\tcompletion(!error, error);", "\t};", "}", "", "@implementation TGClient (TDSenders)", ""}
+    local lines = {'#import "TGClient.h"', '#import "TGClient+TDSenders.h"', '#import "TGClient+TypedAnswer.h"', '#import "TDLib.h"', "", "static TDAnswerCompletion TDOkCompletion(void (^completion)(BOOL ok, TDError *error)) {", "\tif (!completion)", "\t\treturn nil;", "\treturn ^(id result, TDError *error) {", "\t\tcompletion(!error, error);", "\t};", "}", "", "@implementation TGClient (TDSenders)", ""}
     for _, item in ipairs(m.functions) do
         local objc = m.fn_class[item.name]
         local fields = object_fields(m, item)
         local result = sender_result(m, item)
         table.insert(lines, sender_signature(objc, fields, result) .. " {")
         table.insert(lines, string.format("\t[self sendFunction:%s typedCompletion:completion];", sender_construction(objc, fields)))
-        table.insert(lines, "}")
-        table.insert(lines, "")
-        table.insert(lines, sender_signature(objc, fields, result, "Strict") .. " {")
-        table.insert(lines, string.format("\tTDStrictSend(self, %s, completion);", sender_construction(objc, fields)))
         table.insert(lines, "}")
         table.insert(lines, "")
         if result == "TDOk" then
@@ -634,5 +619,73 @@ function type_name_implementation()
         "+ (nullable instancetype)objectWithTypeName:(nullable NSString *)typeName {",
         "\tif (![typeName isKindOfClass:NSString.class])", "\t\treturn nil;",
         '\treturn [self objectWithJSON:@{@"@type" : typeName}];', "}", "", "@end", ""}
+    return table.concat(lines, "\n")
+end
+
+local function fixture_zero(field)
+    if field.depth > 0 then
+        return "@[]"
+    end
+    if field.kind == "Object" then
+        return "[NSNull null]"
+    elseif field.kind == "Int64" then
+        return '@"0"'
+    elseif field.kind == "String" or field.kind == "Bytes" then
+        return '@""'
+    elseif field.kind == "Bool" then
+        return "@NO"
+    end
+    return "@0"
+end
+
+function fixtures_header()
+    local lines = {"#import <Foundation/Foundation.h>", "", "NS_ASSUME_NONNULL_BEGIN", "",
+        "/// The JSON for one constructor: every field of its schema, with the zero value TDLib writes for an absent field,",
+        "/// then the overrides on top. An object field stays absent unless an override sets it, and an override that is not",
+        "/// a schema field raises.",
+        "NSDictionary *TDFixtureJSON(NSString *typeName, NSDictionary *overrides);", "", "NS_ASSUME_NONNULL_END", ""}
+    return table.concat(lines, "\n")
+end
+
+function fixtures_implementation(m)
+    local items = {}
+    for _, item in ipairs(m.parsed.constructors) do
+        table.insert(items, item)
+    end
+    table.sort(items, function(a, b)
+        return a.name < b.name
+    end)
+    local lines = {'#import "TDFixtures.h"', "", "static NSDictionary *TDFixtureSkeletons(void) {",
+        "\tstatic NSDictionary *skeletons;", "\tstatic dispatch_once_t once;", "\tdispatch_once(&once, ^{", "\t\tskeletons = @{"}
+    for _, item in ipairs(items) do
+        local fields = object_fields(m, item)
+        if #fields == 0 then
+            table.insert(lines, string.format('\t\t\t@"%s" : @{},', item.name))
+        else
+            table.insert(lines, string.format('\t\t\t@"%s" : @{', item.name))
+            for _, field in ipairs(fields) do
+                table.insert(lines, string.format('\t\t\t\t@"%s" : %s,', field.json, fixture_zero(field)))
+            end
+            table.insert(lines, "\t\t\t},")
+        end
+    end
+    local tail = {"\t\t};", "\t});", "\treturn skeletons;", "}", "",
+        "NSDictionary *TDFixtureJSON(NSString *typeName, NSDictionary *overrides) {",
+        "\tNSDictionary *skeleton = TDFixtureSkeletons()[typeName];",
+        "\tif (!skeleton)",
+        '\t\t[NSException raise:NSInvalidArgumentException format:@"TDFixtureJSON: no constructor %@", typeName];',
+        "\tNSMutableDictionary *json = [skeleton mutableCopy];",
+        "\t[json removeObjectsForKeys:[json allKeysForObject:NSNull.null]];",
+        '\tjson[@"@type"] = typeName;',
+        "\tfor (NSString *key in overrides) {",
+        "\t\tif (!skeleton[key])",
+        '\t\t\t[NSException raise:NSInvalidArgumentException format:@"TDFixtureJSON: %@ has no field %@", typeName, key];',
+        "\t\tjson[key] = overrides[key];",
+        "\t}",
+        "\treturn json;",
+        "}", ""}
+    for _, line in ipairs(tail) do
+        table.insert(lines, line)
+    end
     return table.concat(lines, "\n")
 end

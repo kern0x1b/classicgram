@@ -1,4 +1,5 @@
 #import "tg_storage_downloads_tests.h"
+#import "TDFixtures.h"
 
 #import "../../src/Screens/Storage/TGStorageDownloadEntry.h"
 #import "../../src/Screens/Storage/TGStorageDownloadsText.h"
@@ -9,35 +10,32 @@
 #import "TGStrings.h"
 
 static NSDictionary *TGStorageDownloadsTestFile(int32_t fileId, long long size, long long downloaded) {
-	return @{
-		@"@type" : @"file",
+	return TDFixtureJSON(@"file", @{
 		@"id" : @(fileId),
 		@"size" : @(size),
 		@"expected_size" : @(size),
-		@"local" : @{@"@type" : @"localFile", @"downloaded_size" : @(downloaded)},
-	};
-}
-
-static NSDictionary *TGStorageDownloadsTestMessage(NSDictionary *content) {
-	return @{@"@type" : @"message", @"id" : @(1), @"chat_id" : @(-1001), @"content" : content};
-}
-
-static NSDictionary *TGStorageDownloadsTestDocumentMessage(NSString *fileName, NSDictionary *file) {
-	return TGStorageDownloadsTestMessage(@{
-		@"@type" : @"messageDocument",
-		@"document" : @{@"@type" : @"document", @"file_name" : fileName, @"document" : file},
+		@"local" : TDFixtureJSON(@"localFile", @{ @"downloaded_size" : @(downloaded)}),
 	});
 }
 
+static NSDictionary *TGStorageDownloadsTestMessage(NSDictionary *content) {
+	return TDFixtureJSON(@"message", @{ @"id" : @(1), @"chat_id" : @(-1001), @"content" : content});
+}
+
+static NSDictionary *TGStorageDownloadsTestDocumentMessage(NSString *fileName, NSDictionary *file) {
+	return TGStorageDownloadsTestMessage(TDFixtureJSON(@"messageDocument", @{
+		@"document" : TDFixtureJSON(@"document", @{ @"file_name" : fileName, @"document" : file}),
+	}));
+}
+
 static NSDictionary *TGStorageDownloadsTestDownload(int32_t fileId, NSDictionary *message, long long completeDate, BOOL paused) {
-	return @{
-		@"@type" : @"fileDownload",
+	return TDFixtureJSON(@"fileDownload", @{
 		@"file_id" : @(fileId),
 		@"message" : message,
 		@"add_date" : @(1000),
 		@"complete_date" : @(completeDate),
 		@"is_paused" : @(paused),
-	};
+	});
 }
 
 static TGStorageDownloadEntry *TGStorageDownloadsTestEntry(NSDictionary *download) {
@@ -47,20 +45,18 @@ static TGStorageDownloadEntry *TGStorageDownloadsTestEntry(NSDictionary *downloa
 TGTestOutcome TGStorageDownloadsTestDecodesTheDownloadList(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDFoundFileDownloads *found = [TDFoundFileDownloads objectWithJSON:@{
-		@"@type" : @"foundFileDownloads",
-		@"total_counts" : @{
-			@"@type" : @"downloadedFileCounts",
+	TDFoundFileDownloads *found = [TDFoundFileDownloads objectWithJSON:TDFixtureJSON(@"foundFileDownloads", @{
+		@"total_counts" : TDFixtureJSON(@"downloadedFileCounts", @{
 			@"active_count" : @(2),
 			@"paused_count" : @(1),
 			@"completed_count" : @(4),
-		},
+		}),
 		@"files" : @[
 			TGStorageDownloadsTestDownload(42,
 				TGStorageDownloadsTestDocumentMessage(@"report.pdf", TGStorageDownloadsTestFile(42, 1000, 250)), 0, YES),
 		],
 		@"next_offset" : @"",
-	}];
+	})];
 
 	TGTestExpectTrue(&outcome, found != nil, "a foundFileDownloads answer decodes into its class");
 	TGTestExpectEqualInteger(&outcome, found.totalCounts.activeCount, 2, "the active count is read");
@@ -97,15 +93,13 @@ TGTestOutcome TGStorageDownloadsTestAudioFallsBackToItsTitle(void) {
 
 	TGStorageDownloadEntry *entry = TGStorageDownloadsTestEntry(
 		TGStorageDownloadsTestDownload(7,
-			TGStorageDownloadsTestMessage(@{
-				@"@type" : @"messageAudio",
-				@"audio" : @{
-					@"@type" : @"audio",
+			TGStorageDownloadsTestMessage(TDFixtureJSON(@"messageAudio", @{
+				@"audio" : TDFixtureJSON(@"audio", @{
 					@"file_name" : @"",
 					@"title" : @"Song",
 					@"audio" : TGStorageDownloadsTestFile(7, 500, 0),
-				},
-			}), 0, NO));
+				}),
+			})), 0, NO));
 
 	TGTestExpectTrue(&outcome, [entry.name isEqualToString:@"Song"],
 			"an audio with no file name is named by its title");
@@ -116,16 +110,14 @@ TGTestOutcome TGStorageDownloadsTestAudioFallsBackToItsTitle(void) {
 TGTestOutcome TGStorageDownloadsTestPhotoFileIsFoundAmongItsSizes(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *photo = TGStorageDownloadsTestMessage(@{
-		@"@type" : @"messagePhoto",
-		@"photo" : @{
-			@"@type" : @"photo",
+	NSDictionary *photo = TGStorageDownloadsTestMessage(TDFixtureJSON(@"messagePhoto", @{
+		@"photo" : TDFixtureJSON(@"photo", @{
 			@"sizes" : @[
-				@{@"@type" : @"photoSize", @"type" : @"s", @"photo" : TGStorageDownloadsTestFile(7, 100, 0), @"width" : @(90), @"height" : @(90)},
-				@{@"@type" : @"photoSize", @"type" : @"x", @"photo" : TGStorageDownloadsTestFile(42, 9000, 4500), @"width" : @(800), @"height" : @(800)},
+				TDFixtureJSON(@"photoSize", @{ @"type" : @"s", @"photo" : TGStorageDownloadsTestFile(7, 100, 0), @"width" : @(90), @"height" : @(90)}),
+				TDFixtureJSON(@"photoSize", @{ @"type" : @"x", @"photo" : TGStorageDownloadsTestFile(42, 9000, 4500), @"width" : @(800), @"height" : @(800)}),
 			],
-		},
-	});
+		}),
+	}));
 	TGStorageDownloadEntry *entry = TGStorageDownloadsTestEntry(TGStorageDownloadsTestDownload(42, photo, 0, NO));
 
 	TGTestExpectTrue(&outcome, entry.name == nil, "a photo has no file name of its own");
@@ -159,10 +151,9 @@ TGTestOutcome TGStorageDownloadsTestAnUnlistedContentNamesNothing(void) {
 
 	TGStorageDownloadEntry *entry = TGStorageDownloadsTestEntry(
 		TGStorageDownloadsTestDownload(42,
-			TGStorageDownloadsTestMessage(@{
-				@"@type" : @"messageText",
-				@"text" : @{@"@type" : @"formattedText", @"text" : @"hello", @"entities" : @[]},
-			}), 0, NO));
+			TGStorageDownloadsTestMessage(TDFixtureJSON(@"messageText", @{
+				@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"hello", @"entities" : @[]}),
+			})), 0, NO));
 
 	TGTestExpectTrue(&outcome, entry.name == nil, "a message that is not a file has no name");
 	TGTestExpectTrue(&outcome, entry.size == nil, "and no size");
@@ -190,10 +181,9 @@ TGTestOutcome TGStorageDownloadsTestTitleFallsBackToSuggestedThenTheKind(void) {
 
 	TGStorageDownloadEntry *unnamed = TGStorageDownloadsTestEntry(
 		TGStorageDownloadsTestDownload(42,
-			TGStorageDownloadsTestMessage(@{
-				@"@type" : @"messageText",
-				@"text" : @{@"@type" : @"formattedText", @"text" : @"hello", @"entities" : @[]},
-			}), 0, NO));
+			TGStorageDownloadsTestMessage(TDFixtureJSON(@"messageText", @{
+				@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"hello", @"entities" : @[]}),
+			})), 0, NO));
 	TGStorageDownloadEntry *named = TGStorageDownloadsTestEntry(
 		TGStorageDownloadsTestDownload(43,
 			TGStorageDownloadsTestDocumentMessage(@"report.pdf", TGStorageDownloadsTestFile(43, 1000, 0)), 0, NO));
@@ -210,12 +200,11 @@ TGTestOutcome TGStorageDownloadsTestTitleFallsBackToSuggestedThenTheKind(void) {
 
 	TGStorageDownloadEntry *photo = TGStorageDownloadsTestEntry(
 		TGStorageDownloadsTestDownload(44,
-			TGStorageDownloadsTestMessage(@{
-				@"@type" : @"messagePhoto",
-				@"photo" : @{@"@type" : @"photo", @"sizes" : @[
-					@{@"@type" : @"photoSize", @"type" : @"x", @"photo" : TGStorageDownloadsTestFile(44, 900, 0), @"width" : @(80), @"height" : @(80)},
-				]},
-			}), 0, NO));
+			TGStorageDownloadsTestMessage(TDFixtureJSON(@"messagePhoto", @{
+				@"photo" : TDFixtureJSON(@"photo", @{ @"sizes" : @[
+					TDFixtureJSON(@"photoSize", @{ @"type" : @"x", @"photo" : TGStorageDownloadsTestFile(44, 900, 0), @"width" : @(80), @"height" : @(80)}),
+				]}),
+			})), 0, NO));
 	TGTestExpectTrue(&outcome,
 			[[TGStorageDownloadsText titleForEntry:photo suggestedNames:@{}] isEqualToString:TGStr_Message_Photo()],
 			"an unnamed photo is titled by the official word for a photo, not by an invented name");
@@ -234,10 +223,9 @@ TGTestOutcome TGStorageDownloadsTestDetailReadsProgressCompletionAndPause(void) 
 
 	TGStorageDownloadEntry *completeUnsized = TGStorageDownloadsTestEntry(
 		TGStorageDownloadsTestDownload(42,
-			TGStorageDownloadsTestMessage(@{
-				@"@type" : @"messageText",
-				@"text" : @{@"@type" : @"formattedText", @"text" : @"hello", @"entities" : @[]},
-			}), 1700000000, NO));
+			TGStorageDownloadsTestMessage(TDFixtureJSON(@"messageText", @{
+				@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"hello", @"entities" : @[]}),
+			})), 1700000000, NO));
 	TGTestExpectTrue(&outcome, [[TGStorageDownloadsText detailForEntry:completeUnsized] isEqualToString:@"Downloaded"],
 			"a finished download of unknown size says so in words");
 
@@ -261,13 +249,12 @@ TGTestOutcome TGStorageDownloadsTestDetailReadsProgressCompletionAndPause(void) 
 
 	TGStorageDownloadEntry *approximate = TGStorageDownloadsTestEntry(
 		TGStorageDownloadsTestDownload(42,
-			TGStorageDownloadsTestDocumentMessage(@"a.bin", @{
-				@"@type" : @"file",
+			TGStorageDownloadsTestDocumentMessage(@"a.bin", TDFixtureJSON(@"file", @{
 				@"id" : @(42),
 				@"size" : @(0),
 				@"expected_size" : @(4096),
-				@"local" : @{@"@type" : @"localFile", @"downloaded_size" : @(1024)},
-			}), 0, NO));
+				@"local" : TDFixtureJSON(@"localFile", @{ @"downloaded_size" : @(1024)}),
+			})), 0, NO));
 	TGTestExpectTrue(&outcome, [[TGStorageDownloadsText detailForEntry:approximate] isEqualToString:@"1 KB of 4 KB"],
 			"a download whose exact size is unknown is measured against its expected size");
 

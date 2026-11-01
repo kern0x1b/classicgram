@@ -1,4 +1,5 @@
 #import "tg_rich_text_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Utilities/TGRichText.h"
 #import "TDLib.h"
 
@@ -13,7 +14,7 @@ static TDTextEntity *TGRichTextTestEntity(NSString *typeName, NSInteger offset, 
 	NSDictionary *typeFields) {
 	NSMutableDictionary *type = [@{@"@type" : typeName} mutableCopy];
 	[type addEntriesFromDictionary:typeFields ?: @{}];
-	NSDictionary *json = @{@"@type" : @"textEntity", @"offset" : @(offset), @"length" : @(length), @"type" : type};
+	NSDictionary *json = TDFixtureJSON(@"textEntity", @{ @"offset" : @(offset), @"length" : @(length), @"type" : type});
 	TDError *error = nil;
 	return [TDTextEntity objectWithJSON:json error:&error];
 }

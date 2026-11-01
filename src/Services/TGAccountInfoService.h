@@ -2,6 +2,6 @@
 
 @interface TGAccountInfoService : NSObject
 
-+ (BOOL)isPremiumAccount;
-
 @end
+
+#import "TGAccountInfoService+Facade.h"

@@ -1,0 +1,5 @@
+{"@type":"updateChatActionBar","chat_id":"not-a-chat","action_bar":{"@type":"chatActionBarReportSpam","can_unarchive":false}}
+{"@type":"updateChatMember","chat_id":"not-a-chat","new_chat_member":{"member_id":{"@type":"messageSenderUser","user_id":7000000002}},"actor_user_id":0,"date":0,"via_join_request":false,"via_chat_folder_invite_link":false}
+{"@type":"updateChatOnlineMemberCount","chat_id":"not-a-chat","online_member_count":3}
+{"@type":"updateChatPendingJoinRequests","chat_id":"not-a-chat"}
+{"@type":"updateSupergroupFullInfo","supergroup_id":1000000011}

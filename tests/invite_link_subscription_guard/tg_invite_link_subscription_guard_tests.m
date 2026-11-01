@@ -1,17 +1,17 @@
 #import "tg_invite_link_subscription_guard_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Screens/Contacts/TGInviteLinkSubscriptionGuard.h"
 #import "TDChatInviteLink.h"
 
 static TDChatInviteLink *TGInviteLinkSubscriptionGuardTestLink(NSNumber *starCount) {
-	NSMutableDictionary *json = [@{
-		@"@type" : @"chatInviteLink",
+	NSMutableDictionary *json = [TDFixtureJSON(@"chatInviteLink", @{
 		@"invite_link" : @"https://t.me/+abc",
 		@"name" : @"",
-	} mutableCopy];
+	}) mutableCopy];
 	if (starCount)
-		json[@"subscription_pricing"] = @{@"@type" : @"starSubscriptionPricing",
+		json[@"subscription_pricing"] = TDFixtureJSON(@"starSubscriptionPricing", @{
 			@"period" : @2592000,
-			@"star_count" : starCount};
+			@"star_count" : starCount});
 	return [TDChatInviteLink objectWithJSON:json];
 }
 

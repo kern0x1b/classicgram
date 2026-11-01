@@ -2,7 +2,7 @@
 #import "TGMessageActionsSheet.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGInAppNotificationPreferences.h"
+#import "TGPreferences.h"
 #import "TGPopupMenu.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
@@ -347,7 +347,7 @@ static NSString *const TGMessageActionDeleteRow = @"deleteRow";
 	BOOL canTranslate = properties[@"canTranslate"] != nil
 		? [self flag:@"canTranslate" in:properties]
 		: hasText;
-	if (canTranslate && [TGInAppNotificationPreferences showTranslateButton])
+	if (canTranslate && [TGPreferences showsTranslateButton])
 		[self add:items ids:ids
 				  title:(self.translationShown ? TGStr_Chat_HideTranslation() : TGStr_Conversation_ContextMenuTranslate())
 			icon:nil

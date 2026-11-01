@@ -5,6 +5,7 @@
 NS_ASSUME_NONNULL_BEGIN
 
 @class TDChat;
+@class TDChatFolder;
 @class TDChatFolderInviteLink;
 @class TDChatFolderInviteLinkInfo;
 @class TDError;
@@ -53,9 +54,9 @@ extern NSString *const TGUnreadChatCountDidChangeNotification;
 
 #pragma mark - folders
 
-- (void)folderWithId:(NSInteger)folderId completion:(void (^_Nullable)(NSDictionary *_Nullable folder, TDError *_Nullable error))completion;
+- (void)folderWithId:(NSInteger)folderId completion:(void (^_Nullable)(TDChatFolder *_Nullable folder, TDError *_Nullable error))completion;
 
-- (void)saveFolder:(NSDictionary *)folder completion:(void (^_Nullable)(NSInteger folderId, TDError *_Nullable error))completion;
+- (void)saveFolder:(TDChatFolder *)folder folderId:(NSInteger)folderId completion:(void (^_Nullable)(NSInteger folderId, TDError *_Nullable error))completion;
 
 - (void)deleteFolder:(NSInteger)folderId
 		leavingChats:(NSArray *)chatIds
@@ -63,9 +64,9 @@ extern NSString *const TGUnreadChatCountDidChangeNotification;
 
 - (void)chatsToLeaveWhenDeletingFolder:(NSInteger)folderId completion:(void (^_Nullable)(NSArray *_Nullable chats, TDError *_Nullable error))completion;
 
-- (void)chatCountForFolder:(NSDictionary *)folder completion:(void (^_Nullable)(NSInteger count, TDError *_Nullable error))completion;
+- (void)chatCountForFolder:(TDChatFolder *)folder completion:(void (^_Nullable)(NSInteger count, TDError *_Nullable error))completion;
 
-- (void)defaultIconNameForFolder:(NSDictionary *)folder completion:(void (^_Nullable)(NSString *_Nullable iconName, TDError *_Nullable error))completion;
+- (void)defaultIconNameForFolder:(TDChatFolder *)folder completion:(void (^_Nullable)(NSString *_Nullable iconName, TDError *_Nullable error))completion;
 
 - (NSArray *)folderIconNames;
 
@@ -133,8 +134,6 @@ extern NSString *const TGUnreadChatCountDidChangeNotification;
 - (void)topChatsWithCompletion:(void (^_Nullable)(NSArray *_Nullable chats, TDError *_Nullable error))completion;
 
 - (void)removeTopChat:(int64_t)chatId;
-
-- (void)clearRecentlyFoundChats;
 
 #pragma mark - chat titles
 

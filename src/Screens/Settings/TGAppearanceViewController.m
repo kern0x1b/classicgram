@@ -1,7 +1,9 @@
 #import "TGAppearanceViewController.h"
 #import "TGAppearanceScreen.h"
-#import "TGChatListLayoutViewController.h"
+#import "TGChatListLayoutController.h"
+#import "TGChatListLayoutScreenBridge.h"
 #import "TGPreferenceFlags.h"
+#import "TGPreferences.h"
 #import "TGStickersViewController.h"
 #import "TGStrings.h"
 #import "TGTabBar.h"
@@ -63,7 +65,7 @@
 		title:TGStr_Settings_ChatList()
 		detail:[TGPreferenceFlags chatListLayoutTitle]
 		action:^{
-			[weakSelf.navigationController pushViewController:[[TGChatListLayoutViewController alloc] init] animated:YES];
+			[weakSelf.navigationController pushViewController:[[TGChatListLayoutController alloc] initWithBridge:[[TGChatListLayoutScreenBridge alloc] init]] animated:YES];
 		}];
 	TGTableRow *stories = [TGTableRow switchRowWithIdentifier:@"chats.stories"
 		title:TGStr_Settings_ShowStories()
@@ -73,9 +75,9 @@
 		}];
 	TGTableRow *savedList = [TGTableRow switchRowWithIdentifier:@"chats.saved_list"
 		title:TGStr_Settings_SavedMessagesAsList()
-		on:[TGPreferenceFlags savedMessagesShowsTopics]
+		on:[TGPreferences savedMessagesShowsTopics]
 		changed:^(BOOL on) {
-			[TGPreferenceFlags setSavedMessagesShowsTopics:on];
+			[TGPreferences setSavedMessagesShowsTopics:on];
 		}];
 	TGTableRow *callsTab = [TGTableRow switchRowWithIdentifier:@"chats.calls_tab"
 		title:TGStr_CallSettings_TabIcon()

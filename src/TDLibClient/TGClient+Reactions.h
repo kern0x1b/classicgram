@@ -3,6 +3,7 @@
 NS_ASSUME_NONNULL_BEGIN
 
 @class TDMessageEffect;
+@class TDMessageInteractionInfo;
 @class TGReactionAvailability;
 
 @interface TGClient (Reactions)
@@ -40,9 +41,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - reading
 
-+ (NSArray *)reactionChipsFromMessage:(NSDictionary *)message chatId:(int64_t)chatId;
-
-+ (NSArray *)reactionChipsFromInteractionInfo:(NSDictionary *)info chatId:(int64_t)chatId;
++ (NSArray *)reactionChipsFromTypedInfo:(nullable TDMessageInteractionInfo *)info chatId:(int64_t)chatId;
 
 + (NSArray *)resolvedChips:(NSArray *)chips;
 
@@ -108,10 +107,6 @@ extern NSString *const TGReactionCustomEmojiResolvedNotification;
 						limit:(NSInteger)limit
 				   completion:(void (^ _Nullable)(NSArray *messageIds))completion;
 
-- (void)markReactionsReadInChat:(int64_t)chatId;
-
-- (void)markReactionsReadInChat:(int64_t)chatId forumTopicId:(int64_t)topicId;
-
 #pragma mark - moderation
 
 - (void)reactionPermissionsForMessage:(int64_t)messageId
@@ -130,8 +125,6 @@ extern NSString *const TGReactionCustomEmojiResolvedNotification;
 
 - (void)deleteAllRecentReactionsFromSender:(int64_t)senderId
 									inChat:(int64_t)chatId;
-
-- (void)clearRecentReactionsWithCompletion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 - (void)deleteAllRecentReactionsFromSender:(int64_t)senderId
 									inChat:(int64_t)chatId

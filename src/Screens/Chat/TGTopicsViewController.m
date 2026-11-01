@@ -1,4 +1,5 @@
 #import "TGTopicsViewControllerInternal.h"
+#import "TGNotificationCatalog.h"
 #import "TDError.h"
 #import "TGFriendlyError.h"
 #import "TGTopicsScreen.h"
@@ -58,38 +59,28 @@
 		weakSelf.iconChoices = icons;
 	}];
 
-	self.themeChangedObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGThemeChangedNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf themeChanged];
-				}];
+	self.themeChangedObserverToken = [TGThemeChanged observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf themeChanged];
+	}];
 
-	self.customEmojiObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGCustomEmojiImagesDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf customEmojiChanged];
-				}];
+	self.customEmojiObserverToken = [TGCustomEmojiImagesDidChange observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf customEmojiChanged];
+	}];
 
-	self.forumTopicObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGForumTopicDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf forumTopicChanged:note];
-				}];
+	self.forumTopicObserverToken = [TGForumTopicDidChange observe:^(TGForumTopicDidChangePayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (payload.chatId != self.chatId)
+			return;
+		[strongSelf loadFirstPage];
+	}];
 
 	[self loadFirstPage];
 }
@@ -297,13 +288,6 @@
 - (void)customEmojiChanged {
 	[self rebuildTopicRows];
 	[self refreshScreen];
-}
-
-- (void)forumTopicChanged:(NSNotification *)note {
-	int64_t chatId = [note.userInfo[TGForumTopicChatIdKey] longLongValue];
-	if (chatId != self.chatId)
-		return;
-	[self loadFirstPage];
 }
 
 @end

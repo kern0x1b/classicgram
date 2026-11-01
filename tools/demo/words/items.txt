@@ -1,0 +1,8 @@
+scissors
+dice
+cooler
+tripod
+umbrella
+kettle
+map
+ladder

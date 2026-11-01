@@ -1,13 +1,13 @@
 #import "TGLocalization.h"
+#import "TGImageRender.h"
 
 static UIImage *TGHorizontallyFlipped(UIImage *image) {
-	UIGraphicsBeginImageContextWithOptions(image.size, NO, image.scale);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	CGContextTranslateCTM(ctx, image.size.width, 0);
-	CGContextScaleCTM(ctx, -1, 1);
-	[image drawAtPoint:CGPointZero];
-	UIImage *flipped = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *flipped = TGRenderImage(image.size, NO, image.scale, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		CGContextTranslateCTM(ctx, image.size.width, 0);
+		CGContextScaleCTM(ctx, -1, 1);
+		[image drawAtPoint:CGPointZero];
+	});
 	return flipped;
 }
 

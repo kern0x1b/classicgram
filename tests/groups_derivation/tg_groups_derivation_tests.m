@@ -1,4 +1,5 @@
 #import "tg_groups_derivation_tests.h"
+#import "TDFixtures.h"
 #import <Foundation/Foundation.h>
 #import "TGGroupsDerivation.h"
 #import "TDChat.h"
@@ -27,60 +28,54 @@ static NSMutableDictionary *TGGroupsDerivationPermissionJSON(BOOL value) {
 }
 
 static NSDictionary *TGGroupsDerivationChatJSON(NSString *title, NSDictionary *permissions) {
-	return @{
-		@"@type" : @"chat",
+	return TDFixtureJSON(@"chat", @{
 		@"id" : @(-100123),
 		@"title" : title,
 		@"permissions" : permissions,
-		@"video_chat" : @{@"@type" : @"videoChat", @"group_call_id" : @77, @"has_participants" : @YES},
-	};
+		@"video_chat" : TDFixtureJSON(@"videoChat", @{ @"group_call_id" : @77, @"has_participants" : @YES}),
+	});
 }
 
 static NSDictionary *TGGroupsDerivationBasicGroupJSON(void) {
-	return @{
-		@"@type" : @"basicGroup",
+	return TDFixtureJSON(@"basicGroup", @{
 		@"id" : @55,
 		@"member_count" : @12,
-		@"status" : @{@"@type" : @"chatMemberStatusCreator", @"is_member" : @YES},
+		@"status" : TDFixtureJSON(@"chatMemberStatusCreator", @{ @"is_member" : @YES}),
 		@"is_active" : @YES,
-	};
+	});
 }
 
 static NSDictionary *TGGroupsDerivationBasicFullJSON(void) {
-	return @{
-		@"@type" : @"basicGroupFullInfo",
+	return TDFixtureJSON(@"basicGroupFullInfo", @{
 		@"description" : @"basic description",
 		@"members" : @[],
-		@"invite_link" : @{@"@type" : @"chatInviteLink", @"invite_link" : @"https://t.me/+basic"},
+		@"invite_link" : TDFixtureJSON(@"chatInviteLink", @{ @"invite_link" : @"https://t.me/+basic"}),
 		@"can_hide_members" : @YES,
 		@"can_toggle_aggressive_anti_spam" : @NO,
-	};
+	});
 }
 
 static NSDictionary *TGGroupsDerivationSupergroupJSON(void) {
-	return @{
-		@"@type" : @"supergroup",
+	return TDFixtureJSON(@"supergroup", @{
 		@"id" : @66,
-		@"usernames" : @{
-			@"@type" : @"usernames",
+		@"usernames" : TDFixtureJSON(@"usernames", @{
 			@"active_usernames" : @[ @"alpha", @"beta" ],
 			@"disabled_usernames" : @[ @"old" ],
 			@"editable_username" : @"alpha",
-		},
-		@"status" : @{@"@type" : @"chatMemberStatusMember"},
+		}),
+		@"status" : TDFixtureJSON(@"chatMemberStatusMember", @{}),
 		@"member_count" : @41,
 		@"is_channel" : @NO,
 		@"is_forum" : @YES,
 		@"is_broadcast_group" : @NO,
 		@"paid_message_star_count" : @5,
 		@"has_direct_messages_group" : @NO,
-		@"restriction_info" : @{@"@type" : @"restrictionInfo", @"restriction_reason" : @"reason text"},
-	};
+		@"restriction_info" : TDFixtureJSON(@"restrictionInfo", @{ @"restriction_reason" : @"reason text"}),
+	});
 }
 
 static NSDictionary *TGGroupsDerivationSupergroupFullJSON(void) {
-	return @{
-		@"@type" : @"supergroupFullInfo",
+	return TDFixtureJSON(@"supergroupFullInfo", @{
 		@"description" : @"group description",
 		@"member_count" : @41,
 		@"administrator_count" : @3,
@@ -91,15 +86,14 @@ static NSDictionary *TGGroupsDerivationSupergroupFullJSON(void) {
 		@"can_hide_members" : @YES,
 		@"is_all_history_available" : @YES,
 		@"has_hidden_members" : @NO,
-		@"invite_link" : @{
-			@"@type" : @"chatInviteLink",
+		@"invite_link" : TDFixtureJSON(@"chatInviteLink", @{
 			@"invite_link" : @"https://t.me/+sg",
 			@"pending_join_request_count" : @3,
-		},
+		}),
 		@"unrestrict_boost_count" : @4,
 		@"upgraded_from_basic_group_id" : @9,
-		@"main_profile_tab" : @{@"@type" : @"profileTabGifts"},
-	};
+		@"main_profile_tab" : TDFixtureJSON(@"profileTabGifts", @{}),
+	});
 }
 
 TGTestOutcome TGGroupsDerivationTestDecodesChatPermissionsFromWire(void) {
@@ -121,12 +115,11 @@ TGTestOutcome TGGroupsDerivationTestDecodesChatPermissionsFromWire(void) {
 TGTestOutcome TGGroupsDerivationTestDecodesMemberStatusWithRestrictions(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *json = @{
-		@"@type" : @"chatMemberStatusRestricted",
+	NSDictionary *json = TDFixtureJSON(@"chatMemberStatusRestricted", @{
 		@"is_member" : @YES,
 		@"restricted_until_date" : @1700000000,
 		@"permissions" : TGGroupsDerivationPermissionJSON(NO),
-	};
+	});
 	TDChatMemberStatus *status = [TDChatMemberStatus objectWithJSON:json];
 
 	TGTestExpectEqualInteger(&outcome, status.kind, TDChatMemberStatusKindChatMemberStatusRestricted,
@@ -163,10 +156,9 @@ TGTestOutcome TGGroupsDerivationTestDecodesSupergroupFullInfoWithInviteLink(void
 TGTestOutcome TGGroupsDerivationTestDecodesOwnershipPasswordTooFresh(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDCanTransferOwnershipResult *result = [TDCanTransferOwnershipResult objectWithJSON:@{
-		@"@type" : @"canTransferOwnershipResultPasswordTooFresh",
+	TDCanTransferOwnershipResult *result = [TDCanTransferOwnershipResult objectWithJSON:TDFixtureJSON(@"canTransferOwnershipResultPasswordTooFresh", @{
 		@"retry_after" : @600,
-	}];
+	})];
 
 	TGTestExpectEqualInteger(&outcome, result.kind,
 			TDCanTransferOwnershipResultKindCanTransferOwnershipResultPasswordTooFresh,
@@ -180,11 +172,10 @@ TGTestOutcome TGGroupsDerivationTestDecodesOwnershipPasswordTooFresh(void) {
 TGTestOutcome TGGroupsDerivationTestDecodesReportOptionsAndTextPromptFromWire(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDReportChatResult *required = [TDReportChatResult objectWithJSON:@{
-		@"@type" : @"reportChatResultOptionRequired",
+	TDReportChatResult *required = [TDReportChatResult objectWithJSON:TDFixtureJSON(@"reportChatResultOptionRequired", @{
 		@"title" : @"Why?",
-		@"options" : @[ @{@"@type" : @"reportOption", @"id" : @"AQI=", @"text" : @"Spam"} ],
-	}];
+		@"options" : @[ TDFixtureJSON(@"reportOption", @{ @"id" : @"AQI=", @"text" : @"Spam"}) ],
+	})];
 
 	TGTestExpectEqualInteger(&outcome, required.kind, TDReportChatResultKindReportChatResultOptionRequired,
 			"an option-required result must decode to its kind");
@@ -198,11 +189,10 @@ TGTestOutcome TGGroupsDerivationTestDecodesReportOptionsAndTextPromptFromWire(vo
 			&& ((const uint8_t *)option.identifier.bytes)[1] == 2,
 			"a base64 option id must decode to its bytes");
 
-	TDReportChatResult *text = [TDReportChatResult objectWithJSON:@{
-		@"@type" : @"reportChatResultTextRequired",
+	TDReportChatResult *text = [TDReportChatResult objectWithJSON:TDFixtureJSON(@"reportChatResultTextRequired", @{
 		@"option_id" : @"AQI=",
 		@"is_optional" : @YES,
-	}];
+	})];
 
 	TGTestExpectEqualInteger(&outcome, text.kind, TDReportChatResultKindReportChatResultTextRequired,
 			"a text-required result must decode to its kind");
@@ -282,12 +272,11 @@ TGTestOutcome TGGroupsDerivationTestSupergroupInfoUsesEmptyDefaultsWithoutLinkOr
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TDChat *chat = [TDChat objectWithJSON:TGGroupsDerivationChatJSON(@"Plain", TGGroupsDerivationPermissionJSON(YES))];
-	TDSupergroup *group = [TDSupergroup objectWithJSON:@{
-		@"@type" : @"supergroup",
+	TDSupergroup *group = [TDSupergroup objectWithJSON:TDFixtureJSON(@"supergroup", @{
 		@"id" : @66,
-		@"status" : @{@"@type" : @"chatMemberStatusMember"},
-	}];
-	TDSupergroupFullInfo *full = [TDSupergroupFullInfo objectWithJSON:@{@"@type" : @"supergroupFullInfo"}];
+		@"status" : TDFixtureJSON(@"chatMemberStatusMember", @{}),
+	})];
+	TDSupergroupFullInfo *full = [TDSupergroupFullInfo objectWithJSON:TDFixtureJSON(@"supergroupFullInfo", @{})];
 	NSDictionary *info = TGGroupsSupergroupInfo(-100066, chat, group, full);
 
 	TGTestExpectTrue(&outcome, [info[@"username"] isEqualToString:@""], "a missing username must read as an empty string");
@@ -354,7 +343,7 @@ TGTestOutcome TGGroupsDerivationTestAdministratorRightsEncodeFlagsIntoTypedObjec
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSMutableDictionary *flags = [NSMutableDictionary dictionary];
-	for (NSString *key in TGGroupsAdministratorRightKeys())
+	for (NSString *key in [TDChatAdministratorRights flagNames])
 		flags[key] = @YES;
 	flags[@"can_restrict_members"] = @NO;
 
@@ -366,14 +355,13 @@ TGTestOutcome TGGroupsDerivationTestAdministratorRightsEncodeFlagsIntoTypedObjec
 	return outcome;
 }
 
-TGTestOutcome TGGroupsDerivationTestMissingFlagsEncodeAsNothingAllowed(void) {
+TGTestOutcome TGGroupsDerivationTestMissingFlagsAreRefused(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDChatPermissions *permissions = TGGroupsChatPermissions(nil);
-	TGTestExpectTrue(&outcome, TGGroupsChatPermissionsRestricted(permissions),
-			"no flags at all must encode as permissions that allow nothing");
-	TGTestExpectTrue(&outcome, !TGGroupsAdministratorRights(nil).canManageChat,
-			"no flags at all must encode as no administrator rights");
+	TGTestExpectTrue(&outcome, TGGroupsChatPermissions(nil) == nil,
+			"no flags at all must be refused as a decode fault, not encoded as permissions that allow nothing");
+	TGTestExpectTrue(&outcome, TGGroupsAdministratorRights(nil) == nil,
+			"no flags at all must be refused as a decode fault, not encoded as no administrator rights");
 
 	return outcome;
 }

@@ -7,6 +7,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
+#import "TGNotificationCatalog.h"
 
 static const CGFloat kTGChatEventsInfoSide = 36.0f;
 static const CGFloat kTGChatEventsInfoInset = 14.0f;
@@ -43,16 +44,12 @@ static const CGFloat kTGChatEventsInfoInset = 14.0f;
 	[self buildInfoButton];
 
 	__weak typeof(self) weakSelf = self;
-	self.themeChangedObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGThemeChangedNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf themeChanged];
-				}];
+	self.themeChangedObserverToken = [TGThemeChanged observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf themeChanged];
+	}];
 
 	[self.source start];
 }

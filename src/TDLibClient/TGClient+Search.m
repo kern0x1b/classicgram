@@ -312,22 +312,6 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 			completion:completion];
 }
 
-- (void)removeSearchedForTag:(NSString *)tag {
-	if (!tag.length)
-		return;
-	[self sendFunction:[[TDRemoveSearchedForTag alloc] initWithTag:tag] typedCompletion:nil];
-}
-
-- (void)removeRecentHashtag:(NSString *)hashtag {
-	if (!hashtag.length)
-		return;
-	[self sendFunction:[[TDRemoveRecentHashtag alloc] initWithHashtag:hashtag] typedCompletion:nil];
-}
-
-- (void)clearSearchedForTagsIncludingCashtags:(BOOL)cashtags {
-	[self sendFunction:[[TDClearSearchedForTags alloc] initWithClearCashtags:cashtags] typedCompletion:nil];
-}
-
 #pragma mark - public chats
 
 - (void)tgs_summaryForChat:(TDChat *)chat completion:(void (^)(TGChatSummary *, TDError *))completion {
@@ -525,7 +509,7 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 - (void)messageInSavedTopic:(int64_t)savedTopicId
 			  closestToDate:(NSInteger)date
 				 completion:(void (^)(int64_t, TDError *))completion {
-	[self tdGetSavedMessagesTopicMessageByDateStrictWithSavedMessagesTopicId:savedTopicId date:(int32_t)date completion:^(TDMessage *message, TDError *error) {
+	[self tdGetSavedMessagesTopicMessageByDateWithSavedMessagesTopicId:savedTopicId date:(int32_t)date completion:^(TDMessage *message, TDError *error) {
 		if (!completion)
 			return;
 		if (error) {
@@ -540,7 +524,7 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 							  inChat:(int64_t)chatId
 					   closestToDate:(NSInteger)date
 						  completion:(void (^)(int64_t, TDError *))completion {
-	[self tdGetDirectMessagesChatTopicMessageByDateStrictWithChatId:chatId topicId:topicId date:(int32_t)date completion:^(TDMessage *message, TDError *error) {
+	[self tdGetDirectMessagesChatTopicMessageByDateWithChatId:chatId topicId:topicId date:(int32_t)date completion:^(TDMessage *message, TDError *error) {
 		if (!completion)
 			return;
 		if (error) {

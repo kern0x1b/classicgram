@@ -329,7 +329,7 @@ static TDError *TGFilesFailure(NSString *reason) {
 				return;
 			}
 			if (strongSelf)
-				[strongSelf rememberStateOfFileObject:file.rawJSON notify:YES];
+				[strongSelf rememberStateOfFile:file notify:YES];
 			NSString *path = file.local.path;
 			BOOL done = file.local.isDownloadingCompleted;
 			if (strongSelf && done)

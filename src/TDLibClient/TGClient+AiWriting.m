@@ -20,7 +20,7 @@ NSString *const TGAiWritingStylesDidChangeNotification =
 			completion(nil, @"");
 		return;
 	}
-	[self tdComposeTextWithAiStrictWithText:[[TDFormattedText alloc] initWithText:text entities:@[]]
+	[self tdComposeTextWithAiWithText:[[TDFormattedText alloc] initWithText:text entities:@[]]
 					translateToLanguageCode:languageCode ?: @""
 								  styleName:styleName ?: @""
 								  addEmojis:addEmojis
@@ -43,7 +43,7 @@ NSString *const TGAiWritingStylesDidChangeNotification =
 			completion(nil, @"");
 		return;
 	}
-	[self tdFixTextWithAiStrictWithText:[[TDFormattedText alloc] initWithText:text entities:@[]]
+	[self tdFixTextWithAiWithText:[[TDFormattedText alloc] initWithText:text entities:@[]]
 							 completion:^(TDFixedText *result, TDError *error) {
 		if (!completion)
 			return;
@@ -61,7 +61,7 @@ NSString *const TGAiWritingStylesDidChangeNotification =
 		translateToLanguageCode:(NSString *)languageCode
 						   tone:(NSString *)tone
 					 completion:(void (^)(NSString *, NSString *))completion {
-	[self tdSummarizeMessageStrictWithChatId:chatId
+	[self tdSummarizeMessageWithChatId:chatId
 								   messageId:messageId
 					 translateToLanguageCode:languageCode ?: @""
 										tone:tone ?: @""

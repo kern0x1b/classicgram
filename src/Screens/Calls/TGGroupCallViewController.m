@@ -9,6 +9,7 @@
 #import "TGStringTruncation.h"
 #import "TGStrings.h"
 #import "TGTableRow.h"
+#import "TGNotificationCatalog.h"
 
 static NSString *TGGroupCallParticipantCountText(NSInteger participantCount) {
 	return TGStr_VoiceChat_ParticipantsCount(participantCount);
@@ -42,18 +43,14 @@ static NSString *TGGroupCallParticipantCountText(NSInteger participantCount) {
 	[self loadCallInfo];
 
 	__weak typeof(self) weakSelf = self;
-	self.groupCallObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGGroupCallDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					TGGroupCallViewController *strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					if ([note.object intValue] != strongSelf.groupCallId)
-						return;
-					[strongSelf loadCallInfo];
-				}];
+	self.groupCallObserverToken = [TGGroupCallDidChange observeOnMainQueue:^(TGGroupCallDidChangePayload *payload) {
+		TGGroupCallViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (payload.groupCallId != strongSelf.groupCallId)
+			return;
+		[strongSelf loadCallInfo];
+	}];
 }
 
 - (void)dealloc {

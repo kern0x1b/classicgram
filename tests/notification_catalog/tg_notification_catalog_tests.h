@@ -1,0 +1,11 @@
+#ifndef TG_HOST_TESTS_NOTIFICATION_CATALOG_TESTS_H
+#define TG_HOST_TESTS_NOTIFICATION_CATALOG_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGNotificationCatalogTestCompletePayloadReachesBlock(void);
+TGTestOutcome TGNotificationCatalogTestMissingFieldSkipsBlockAndReports(void);
+TGTestOutcome TGNotificationCatalogTestMistypedFieldSkipsBlockAndReports(void);
+TGTestOutcome TGNotificationCatalogTestEveryPayloadRoundTrips(void);
+
+#endif

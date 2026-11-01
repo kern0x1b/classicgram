@@ -4,9 +4,9 @@ function description()
         style = "plain",
         fidelity = "settings_grouped",
         title = {source = "screenTitle"},
-        right = {title = {key = "Media.LimitedAccessManage"}, action = "manageTapped", visible = "hasManageActions"},
+        right = {title = {key = "Media.LimitedAccessManage"}, action = "manageTapped", visible = "hasManageActions", bold = false},
         search = {placeholder = {key = "Common.Search"}, changed = "searchChanged:"},
-        segmented = {items = "modeTitles", selected = "mode", select = "selectMode:", placement = "top"},
+        segmented = {items = "modeTitles", selected = "mode", select = "selectMode:", placement = "bar", background = "plate", inset = 8, touch = "down", style = "buttonGroup"},
         sections = {
             {
                 id = "members",

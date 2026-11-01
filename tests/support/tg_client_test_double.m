@@ -1,4 +1,5 @@
 #import "tg_client_test_double.h"
+#import "TDFixtures.h"
 #import "TGClient+MessageContent.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -7,7 +8,8 @@
 #import "TGResultIsError.h"
 #import "TDLib.h"
 #import "TGMessagePresentation.h"
-#import "TGFlattenMessage.h"
+#import "TGFlattenContext.h"
+#import "TGFlattenMessages.h"
 #import "tg_flatten_message_fixture.h"
 
 static TGClient *gTGTestSharedInstanceOverride = nil;
@@ -33,7 +35,7 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 
 + (nullable TGMessagePresentation *)presentationOfMessage:(nullable TDMessage *)message {
 	NSDictionary *flat = TGFlattenMessage(message.rawJSON, TGFlattenMessageFixtureContext());
-	return flat ? [[TGMessagePresentation alloc] initWithMessage:message flat:flat] : nil;
+	return flat ? [[TGMessagePresentation alloc] initWithMessage:message flat:flat context:[TGFlattenContext new]] : nil;
 }
 
 + (void)setSharedInstanceForTesting:(TGClient *)override {
@@ -76,7 +78,7 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 	if ([function isKindOfClass:[TDLogOut class]]) {
 		self.tgTestLogOutCallCount++;
 		if (completion)
-			completion(@{@"@type" : @"ok"});
+			completion(TDFixtureJSON(@"ok", @{}));
 		return;
 	}
 	if (!self.tgTestSentRequests) {

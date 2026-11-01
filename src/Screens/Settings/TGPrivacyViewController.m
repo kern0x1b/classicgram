@@ -9,7 +9,8 @@
 #import "TGPrivacyRule.h"
 #import "TGClient+Network.h"
 #import "TGClient+TDSenders.h"
-#import "TGCloseFriendsViewController.h"
+#import "TGCloseFriendsController.h"
+#import "TGCloseFriendsScreenBridge.h"
 #import "TGComplaintAlert.h"
 #import "TGConnectedWebsitesViewController.h"
 #import "TGHiddenStoriesViewController.h"
@@ -106,7 +107,7 @@
 		[strongSelf refreshScreen];
 	}];
 
-	[[TGClient shared] readDatePrivacyShowWithCompletion:^(TDReadDatePrivacySettings *settings, TDError *error) {
+	[[TGClient shared] tdGetReadDatePrivacySettingsWithCompletion:^(TDReadDatePrivacySettings *settings, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || error)
 			return;
@@ -168,7 +169,8 @@
 	NSInteger previous = self.autoDeleteSeconds;
 	self.autoDeleteSeconds = picked;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setDefaultAutoDeleteSeconds:picked completion:^(BOOL ok) {
+	[[TGClient shared] tdSetDefaultMessageAutoDeleteTimeWithMessageAutoDeleteTime:[[TDMessageAutoDeleteTime alloc] initWithTime:(int32_t)(picked < 0 ? 0 : picked)] completion:^(TDOk *result, TDError *error) {
+		BOOL ok = !error;
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (ok || !strongSelf)
 			return;
@@ -238,7 +240,7 @@
 													 detail:@""
 													 action:^{
 														 TGPrivacyViewController *strongSelf = weakSelf;
-														 [strongSelf.navigationController pushViewController:[[TGCloseFriendsViewController alloc] init] animated:YES];
+														 [strongSelf.navigationController pushViewController:[[TGCloseFriendsController alloc] initWithBridge:[[TGCloseFriendsScreenBridge alloc] init]] animated:YES];
 													 }]];
 
 	[rows addObject:[TGTableRow disclosureRowWithIdentifier:@"hidden_stories"
@@ -254,8 +256,8 @@
 															 on:[TGClient shared].ignoresSensitiveContentRestrictions
 														changed:^(BOOL on) {
 															[TGClient shared].ignoresSensitiveContentRestrictions = on;
-															[[TGClient shared] setOptionNamed:@"ignore_sensitive_content_restrictions"
-																						value:TGNetworkOptionBoolean(on)];
+															[[TGClient shared] tdSetOptionWithName:@"ignore_sensitive_content_restrictions"
+																						value:TGNetworkOptionBoolean(on) completion:nil];
 														}];
 	sensitive.enabled = [TGClient shared].canIgnoreSensitiveContentRestrictions;
 	[rows addObject:sensitive];
@@ -274,7 +276,7 @@
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setReadDatePrivacyShow:shown completion:^(TDError *error) {
+	[[TGClient shared] tdSetReadDatePrivacySettingsWithSettings:[[TDReadDatePrivacySettings alloc] initWithShowReadDate:shown] completion:^(TDOk *ok, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!error || !strongSelf)
 			return;

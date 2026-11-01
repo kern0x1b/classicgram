@@ -1,7 +1,10 @@
 {
   "@type": "message",
   "id": 12582912,
-  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000003},
+  "sender_id": {
+    "@type": "messageSenderUser",
+    "user_id": 7000000003
+  },
   "chat_id": -1001000000011,
   "is_outgoing": false,
   "date": 1700001000,
@@ -10,15 +13,72 @@
     "photo": {
       "@type": "photo",
       "has_stickers": false,
-      "minithumbnail": null,
       "sizes": [
-        {"@type": "photoSize", "type": "x", "photo": {"@type": "file", "id": 1003, "size": 42000, "expected_size": 42000, "local": {"@type": "localFile", "path": "", "can_be_downloaded": true, "can_be_deleted": false, "is_downloading_active": false, "is_downloading_completed": false, "download_offset": 0, "downloaded_prefix_size": 0, "downloaded_size": 0}, "remote": {"@type": "remoteFile", "id": "AgACAgQAAxm3", "unique_id": "AQADphoto3", "is_uploading_active": false, "is_uploading_completed": true, "uploaded_size": 0}}, "width": 1280, "height": 720, "progressive_sizes": []}
+        {
+          "@type": "photoSize",
+          "type": "x",
+          "photo": {
+            "@type": "file",
+            "id": 1003,
+            "size": 42000,
+            "expected_size": 42000,
+            "local": {
+              "@type": "localFile",
+              "path": "",
+              "can_be_downloaded": true,
+              "can_be_deleted": false,
+              "is_downloading_active": false,
+              "is_downloading_completed": false,
+              "download_offset": 0,
+              "downloaded_prefix_size": 0,
+              "downloaded_size": 0
+            },
+            "remote": {
+              "@type": "remoteFile",
+              "id": "AgACAgQAAxm3",
+              "unique_id": "AQADphoto3",
+              "is_uploading_active": false,
+              "is_uploading_completed": true,
+              "uploaded_size": 0
+            }
+          },
+          "width": 1280,
+          "height": 720,
+          "progressive_sizes": []
+        }
       ]
     },
-    "video": null,
-    "caption": {"@type": "formattedText", "text": "", "entities": []},
+    "caption": {
+      "@type": "formattedText",
+      "text": "",
+      "entities": []
+    },
     "show_caption_above_media": false,
     "has_spoiler": true,
     "is_secret": false
-  }
+  },
+  "is_pinned": false,
+  "is_from_offline": false,
+  "can_be_saved": false,
+  "has_timestamped_media": false,
+  "is_channel_post": false,
+  "is_paid_star_suggested_post": false,
+  "is_paid_gram_suggested_post": false,
+  "contains_unread_mention": false,
+  "contains_unread_poll_votes": false,
+  "edit_date": 0,
+  "unread_reactions": [],
+  "self_destruct_in": 0,
+  "auto_delete_in": 0,
+  "via_bot_user_id": 0,
+  "sender_business_bot_user_id": 0,
+  "sender_boost_count": 0,
+  "sender_tag": "",
+  "paid_message_star_count": 0,
+  "author_signature": "",
+  "media_album_id": "0",
+  "effect_id": "0",
+  "summary_language_code": "",
+  "ephemeral_message_id": 0,
+  "chat_instance": "0"
 }

@@ -357,35 +357,27 @@ static TDError *TGSecretChatFailure(void) {
 
 #pragma mark - sessions
 
-- (void)setSession:(int64_t)sessionId canAcceptSecretChats:(BOOL)canAccept {
-	[self sendFunction:[[TDToggleSessionCanAcceptSecretChats alloc] initWithSessionId:sessionId canAcceptSecretChats:canAccept]
-		typedCompletion:nil];
-}
-
 #pragma mark - service messages
 
-- (NSString *)secretServiceTextForMessage:(NSDictionary *)message {
-	NSDictionary *msg = TGScDict(message);
-	NSDictionary *content = TGScDict(msg[@"content"]);
-	NSString *kind = TGScString(content[@"@type"]);
+- (NSString *)secretServiceTextForMessage:(TDMessage *)message {
+	TDMessageContent *content = message.content;
 
 	int64_t senderId = 0;
-	NSDictionary *sender = TGScDict(msg[@"sender_id"]);
-	if (TDMessageSenderKindForTypeName(TGScString(sender[@"@type"])) == TDMessageSenderKindMessageSenderUser)
-		senderId = [TGScNumber(sender[@"user_id"]) longLongValue];
+	if ([message.senderId isKindOfClass:TDMessageSenderUser.class])
+		senderId = ((TDMessageSenderUser *)message.senderId).userId;
 
-	if (TDMessageContentKindForTypeName(kind) == TDMessageContentKindMessageScreenshotTaken) {
+	if (content.kind == TDMessageContentKindMessageScreenshotTaken) {
 		NSString *who = [self nameForUserId:senderId];
-		if ([msg[@"is_outgoing"] boolValue])
+		if (message.isOutgoing)
 			return TGStr_Notification_SecretChatMessageScreenshotSelf();
 		return TGStr_Notification_SecretChatMessageScreenshot(who.length ? who : TGStr_Premium_GiftedTitle_Someone());
 	}
 
-	if (TDMessageContentKindForTypeName(kind) == TDMessageContentKindMessageChatSetMessageAutoDeleteTime) {
-		NSInteger seconds = [TGScNumber(content[@"message_auto_delete_time"]) integerValue];
-		int64_t fromUser = [TGScNumber(content[@"from_user_id"]) longLongValue];
+	if (content.kind == TDMessageContentKindMessageChatSetMessageAutoDeleteTime) {
+		NSInteger seconds = ((TDMessageChatSetMessageAutoDeleteTime *)content).messageAutoDeleteTime;
+		int64_t fromUser = ((TDMessageChatSetMessageAutoDeleteTime *)content).fromUserId;
 		NSString *duration = [[self class] autoDeleteTitleForSeconds:seconds];
-		if ([msg[@"is_outgoing"] boolValue]) {
+		if (message.isOutgoing) {
 			if (seconds <= 0)
 				return TGStr_Notification_MessageLifetimeRemovedOutgoing();
 			return TGStr_Notification_MessageLifetimeChangedOutgoing(duration);

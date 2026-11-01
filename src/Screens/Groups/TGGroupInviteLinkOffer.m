@@ -41,7 +41,7 @@ void TGOfferInviteLinkToRestrictedUsers(UIViewController *presenter,
 		BOOL available = url.length > 0;
 		NSString *message = TGRestrictedUsersOfferMessage(userIds, namesByUserId, available);
 		if (!available) {
-			[[[UIAlertView alloc] initWithTitle:TGStr_SendInviteLink_LinkUnavailableTitle()
+			[[[TGAlertView alloc] initWithTitle:TGStr_SendInviteLink_LinkUnavailableTitle()
 										message:message
 									   delegate:nil
 							  cancelButtonTitle:TGStr_SendInviteLink_ActionClose()

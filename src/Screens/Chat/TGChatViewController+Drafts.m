@@ -1,4 +1,5 @@
 #import "TGChatViewController.h"
+#import "TGNotificationCatalog.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TGClient+Messages.h"
@@ -24,8 +25,8 @@
 	[self fetchAndApplyDraftIfComposerEmpty];
 }
 
-- (void)chatDraftChanged:(NSNotification *)note {
-	if (note.object && ![note.object isEqual:@(self.chatId)])
+- (void)chatDraftChanged:(TGChatDraftDidChangePayload *)payload {
+	if (payload.chatId != self.chatId)
 		return;
 	[self fetchAndApplyDraftIfComposerEmpty];
 }
@@ -66,7 +67,7 @@
 						 }];
 }
 
-- (void)flushDraftOnAppState:(NSNotification *)note {
+- (void)flushDraftOnAppState {
 	[self saveDraft];
 }
 
@@ -268,13 +269,13 @@
 	}];
 }
 
-- (void)chatMessageSenderChanged:(NSNotification *)note {
+- (void)chatMessageSenderChanged:(TGChatMessageSenderDidChangePayload *)payload {
 	if (!self.group || !self.chatId)
 		return;
-	if (![note.object isEqual:@(self.chatId)])
+	if (payload.chatId != self.chatId)
 		return;
-	self.currentSenderId = [note.userInfo[TGChatMessageSenderIdKey] longLongValue];
-	self.currentSenderIsChat = [note.userInfo[TGChatMessageSenderIsChatKey] boolValue];
+	self.currentSenderId = payload.senderId;
+	self.currentSenderIsChat = payload.isChat;
 	[self refreshSendAsPlaceholder];
 }
 
@@ -323,7 +324,7 @@
 }
 
 - (void)presentSendAsPickerForSenders:(NSArray *)senders {
-	UIActionSheet *sheet = [[UIActionSheet alloc]
+	TGActionSheet *sheet = [[TGActionSheet alloc]
 				 initWithTitle:TGStr_Conversation_SendMessageAs()
 					  delegate:self
 			 cancelButtonTitle:nil

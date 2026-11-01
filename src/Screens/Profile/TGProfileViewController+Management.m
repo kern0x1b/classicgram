@@ -8,7 +8,8 @@
 #import "TGProfileBoostsController.h"
 #import "TGProfileCommonGroupsController.h"
 #import "TGProfileLinkJoinsController.h"
-#import "TGSimilarChannelsViewController.h"
+#import "TGSimilarChannelsController.h"
+#import "TGSimilarChannelsScreenBridge.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGProfileService.h"
@@ -73,7 +74,7 @@
 		if (!admin) {
 			weakSelf.adminCount = 0;
 			weakSelf.inviteLinkCount = 0;
-			weakSelf.pendingJoinRequests = 0;
+			weakSelf.pendingJoinRequestsKnown = NO;
 			weakSelf.manageFlagsKnown = NO;
 			weakSelf.signaturesKnown = NO;
 			weakSelf.discussionKnown = NO;
@@ -96,9 +97,10 @@
 		weakSelf.channelChat = TGProfileBool(info[@"isChannel"]);
 		weakSelf.supergroupChat = TGProfileBool(info[@"isSupergroup"]);
 		weakSelf.forumChat = TGProfileBool(info[@"isForum"]);
-		weakSelf.slowModeDelay = [info[@"slowModeDelay"] isKindOfClass:[NSNumber class]]
-			? [info[@"slowModeDelay"] integerValue]
-			: 0;
+		NSNumber *slowModeValue = info[@"slowModeDelay"];
+		weakSelf.slowModeDelayKnown = [slowModeValue isKindOfClass:[NSNumber class]];
+		if (weakSelf.slowModeDelayKnown)
+			weakSelf.slowModeDelay = [slowModeValue integerValue];
 		weakSelf.hasRestrictedSendPermissions = TGProfileBool(info[@"hasRestrictedSendPermissions"]);
 
 		weakSelf.historyAvailable = TGProfileBool(info[@"isAllHistoryAvailable"]);
@@ -109,13 +111,15 @@
 		weakSelf.canToggleAntiSpam =
 			TGProfileBool(info[@"canToggleAggressiveAntiSpam"]);
 		weakSelf.directMessagesGroup = TGProfileBool(info[@"hasDirectMessagesGroup"]);
-		weakSelf.directMessagesStarCount =
-			[info[@"directMessagesStarCount"] integerValue];
+		NSNumber *starCountValue = info[@"directMessagesStarCount"];
+		weakSelf.directMessagesStarCountKnown = [starCountValue isKindOfClass:[NSNumber class]];
+		if (weakSelf.directMessagesStarCountKnown)
+			weakSelf.directMessagesStarCount = [starCountValue integerValue];
 		weakSelf.directMessagesChatId = [info[@"directMessagesChatId"] longLongValue];
-		weakSelf.pendingJoinRequests =
-			[info[@"pendingJoinRequests"] isKindOfClass:[NSNumber class]]
-			? [info[@"pendingJoinRequests"] integerValue]
-			: 0;
+		NSNumber *pendingValue = info[@"pendingJoinRequests"];
+		weakSelf.pendingJoinRequestsKnown = [pendingValue isKindOfClass:[NSNumber class]];
+		if (weakSelf.pendingJoinRequestsKnown)
+			weakSelf.pendingJoinRequests = [pendingValue integerValue];
 
 		weakSelf.groupTitle = TGProfileText(info[@"title"]) ?: @"";
 		weakSelf.canListMembers = TGProfileBool(info[@"canGetMembers"]) || admin || !weakSelf.channelChat;
@@ -202,7 +206,7 @@
 		[rows addObject:@[ TGStr_VoiceChat_DiscussionGroup(), @"discussion",
 			(self.discussionChatId ? (self.discussionTitle ?: TGStr_Conversation_InfoGroup())
 								   : TGStr_PrivacySettings_PasscodeOff()) ]];
-	if (self.chatOwner && self.channelChat && self.managementLoaded)
+	if (self.chatOwner && self.channelChat && self.managementLoaded && self.directMessagesStarCountKnown)
 		[rows addObject:@[ TGStr_Chat_Monoforum_Subtitle(), @"directmessages",
 			(self.directMessagesGroup
 					? (self.directMessagesStarCount > 0
@@ -238,10 +242,10 @@
 	if ((TGChatMemberIsOwner(self.myStatus) || TGChatMemberRights(self.myStatus).canRestrictMembers))
 		[rows addObject:@[ TGStr_GroupInfo_Permissions(), @"permissions", @"" ]];
 	if (self.supergroupChat) {
-		if ((TGChatMemberIsOwner(self.myStatus) || TGChatMemberRights(self.myStatus).canRestrictMembers))
+		if (self.slowModeDelayKnown && (TGChatMemberIsOwner(self.myStatus) || TGChatMemberRights(self.myStatus).canRestrictMembers))
 			[rows addObject:@[ TGStr_GroupInfo_Permissions_SlowmodeHeader(), @"slowmode",
 				[self slowModeTitle:self.slowModeDelay] ]];
-		if (self.slowModeDelay > 0 || self.hasRestrictedSendPermissions || self.unrestrictBoostCount > 0)
+		if ((self.slowModeDelayKnown && self.slowModeDelay > 0) || self.hasRestrictedSendPermissions || self.unrestrictBoostCount > 0)
 			[rows addObject:@[ TGStr_GroupInfo_Permissions_DontRestrictBoosters(), @"unrestrictboost",
 				(self.unrestrictBoostCount > 0
 						? [NSString stringWithFormat:@"%ld",
@@ -275,7 +279,7 @@
 	if (self.chatOwner)
 		[rows addObject:@[ TGStr_Group_Setup_ForwardingDisabled(), @"protected",
 			(self.protectedContent ? TGStr_PrivacySettings_PasscodeOn() : TGStr_PrivacySettings_PasscodeOff()) ]];
-	if (self.pendingJoinRequests > 0 && (self.chatOwner || (TGChatMemberIsOwner(self.myStatus) || TGChatMemberRights(self.myStatus).canInviteUsers)))
+	if (self.pendingJoinRequestsKnown && self.pendingJoinRequests > 0 && (self.chatOwner || (TGChatMemberIsOwner(self.myStatus) || TGChatMemberRights(self.myStatus).canInviteUsers)))
 		[rows addObject:@[ TGStr_GroupInfo_JoinRequests(), @"requests",
 			[NSString stringWithFormat:@"%ld",
 				(long)self.pendingJoinRequests] ]];
@@ -336,7 +340,8 @@
 									 weakSelf.canHideMembers = TGProfileBool(info[@"canHideMembers"]);
 									 weakSelf.antiSpam = TGProfileBool(info[@"hasAntiSpam"]);
 									 weakSelf.canToggleAntiSpam = TGProfileBool(info[@"canToggleAntiSpam"]);
-									 if ([info[@"pendingJoinRequests"] isKindOfClass:[NSNumber class]])
+									 weakSelf.pendingJoinRequestsKnown = [info[@"pendingJoinRequests"] isKindOfClass:[NSNumber class]];
+									 if (weakSelf.pendingJoinRequestsKnown)
 										 weakSelf.pendingJoinRequests =
 											 [info[@"pendingJoinRequests"] integerValue];
 									 weakSelf.manageFlagsKnown = YES;
@@ -437,8 +442,9 @@
 		if (error)
 			return;
 		NSInteger kept = count < 0 ? 0 : count;
-		if (kept == weakSelf.pendingJoinRequests)
+		if (weakSelf.pendingJoinRequestsKnown && kept == weakSelf.pendingJoinRequests)
 			return;
+		weakSelf.pendingJoinRequestsKnown = YES;
 		weakSelf.pendingJoinRequests = kept;
 		[weakSelf rebuildManageRows];
 	}];
@@ -798,22 +804,21 @@
 			return;
 		}
 		NSInteger shown = MIN((NSUInteger)8, chats.count);
-		TGSimilarChannelsViewController *list = [[TGSimilarChannelsViewController alloc] init];
-		list.chats = [chats subarrayWithRange:NSMakeRange(0, shown)];
-		list.total = MAX(total, (NSInteger)chats.count);
-		list.onPick = ^(NSDictionary *chat) {
-			[weakSelf openSimilarChannel:chat];
+		TGSimilarChannelsController *list = [[TGSimilarChannelsController alloc]
+				initWithBridge:[[TGSimilarChannelsScreenBridge alloc] initWithChats:[chats subarrayWithRange:NSMakeRange(0, shown)]
+																			   total:MAX(total, (NSInteger)chats.count)]];
+		list.onPick = ^(id<TGSimilarChannelsItem> chat) {
+			[weakSelf openSimilarChannelId:chat.chatId title:chat.title];
 		};
 		[strongSelf.navigationController pushViewController:list animated:YES];
 	}];
 }
 
-- (void)openSimilarChannel:(NSDictionary *)chat {
-	int64_t targetId = [chat[@"id"] longLongValue];
+- (void)openSimilarChannelId:(int64_t)targetId title:(NSString *)title {
 	if (!targetId)
 		return;
 	[TGProfileService openSimilarChat:targetId fromChat:self.chatId];
-	[self openChatId:targetId title:TGProfileText(chat[@"title"])];
+	[self openChatId:targetId title:title];
 }
 
 - (void)openChatId:(int64_t)chatId title:(NSString *)title {

@@ -1,11 +1,14 @@
 #import "TGQuickReplyListViewController.h"
-#import "TGMessageModel.h"
+#import "TGNotificationCatalog.h"
+#import "TGFlattenMessages.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient.h"
+#import "TGClient+TDSenders.h"
 #import "TGClient+Messages.h"
 #import "TGClient+MessageContent.h"
+#import "TGClient+Private.h"
 #import "TGTheme.h"
 #import "TGSnackbar.h"
 #import "TGAlertView.h"
@@ -48,16 +51,10 @@ static const NSInteger kAddMessageAlertTag = 5;
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
-	UIBarButtonItem *addItem = [[UIBarButtonItem alloc]
-		initWithBarButtonSystemItem:UIBarButtonSystemItemAdd
-							 target:self
-							 action:@selector(addMessageTapped)];
+	UIBarButtonItem *addItem = [TGIcons headerAddBarButtonItemWithTarget:self action:@selector(addMessageTapped)];
 	if (self.chatId != 0) {
-		UIBarButtonItem *sendItem = [[UIBarButtonItem alloc]
-			initWithTitle:TGStr_MediaPicker_Send()
-					style:UIBarButtonItemStyleDone
-				   target:self
-				   action:@selector(sendTapped)];
+		UIBarButtonItem *sendItem = [TGIcons headerBarButtonItemWithTitle:TGStr_MediaPicker_Send() bold:YES
+				target:self action:@selector(sendTapped)];
 		self.navigationItem.rightBarButtonItems = @[ sendItem, addItem ];
 	} else {
 		self.navigationItem.rightBarButtonItem = addItem;
@@ -89,32 +86,24 @@ static const NSInteger kAddMessageAlertTag = 5;
 	}
 
 	__weak typeof(self) weakSelf = self;
-	self.messagesUpdatedObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGQuickReplyShortcutMessagesUpdatedNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf messagesUpdated:note];
-				}];
+	self.messagesUpdatedObserverToken = [TGQuickReplyShortcutMessagesUpdated observe:^(TGQuickReplyShortcutMessagesUpdatedPayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf messagesUpdated:payload];
+	}];
 
-	self.shortcutsUpdatedObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGQuickReplyShortcutsUpdatedNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf shortcutRenamedIfNeeded];
-				}];
+	self.shortcutsUpdatedObserverToken = [TGQuickReplyShortcutsUpdated observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf shortcutRenamedIfNeeded];
+	}];
 
 	NSArray *cached = [[TGClient shared] cachedQuickReplyShortcutMessages:self.shortcutId];
 	if (cached)
 		[self applyMessages:cached];
-	[[TGClient shared] loadQuickReplyShortcutMessages:self.shortcutId];
+	[[TGClient shared] tdLoadQuickReplyShortcutMessagesWithShortcutId:self.shortcutId completion:nil];
 	[self performSelector:@selector(loadTimedOut) withObject:nil afterDelay:6.0];
 	[self refreshStatus];
 }
@@ -140,9 +129,8 @@ static const NSInteger kAddMessageAlertTag = 5;
 		self.view.bounds.size.width - 48, ceil(size.height));
 }
 
-- (void)messagesUpdated:(NSNotification *)note {
-	NSNumber *shortcutId = note.object;
-	if ([shortcutId isKindOfClass:NSNumber.class] && shortcutId.integerValue != self.shortcutId)
+- (void)messagesUpdated:(TGQuickReplyShortcutMessagesUpdatedPayload *)payload {
+	if (payload.shortcutId != self.shortcutId)
 		return;
 	NSObject *cancelToken = self;
 	[NSObject cancelPreviousPerformRequestsWithTarget:cancelToken selector:@selector(loadTimedOut) object:nil];
@@ -234,8 +222,8 @@ static const NSInteger kAddMessageAlertTag = 5;
 	NSArray *group = [self.layoutHost messagesAtRow:indexPath.row];
 	NSMutableArray *retryIds = [NSMutableArray array];
 	for (NSDictionary *m in group)
-		if ([m[@"canRetry"] boolValue] && [m[@"id"] isKindOfClass:NSNumber.class])
-			[retryIds addObject:m[@"id"]];
+		if ([m[@"canRetry"] boolValue] && TGQuickReplyMessageOf(m).identifier)
+			[retryIds addObject:@(TGQuickReplyMessageOf(m).identifier)];
 	if (retryIds.count) {
 		NSString *shortcutName = self.shortcutName;
 		TGClient *client = [TGClient shared];
@@ -256,18 +244,18 @@ static const NSInteger kAddMessageAlertTag = 5;
 	if (group.count != 1)
 		return;
 	NSDictionary *message = group.firstObject;
-	if (![message[@"id"] isKindOfClass:NSNumber.class])
+	if (!TGQuickReplyMessageOf(message).identifier)
 		return;
 	if (![message[@"canBeEdited"] boolValue])
 		return;
-	if (![TGMessageModel(message).content.typeName isEqualToString:@"messageText"])
+	if (![TGQuickReplyMessageOf(message).content.typeName isEqualToString:@"messageText"])
 		return;
 	[self presentEditMessageAlertWithMessage:message];
 }
 
 - (void)presentEditMessageAlertWithMessage:(NSDictionary *)message {
-	self.editingMessageId = TGMessageModel(message).identifier;
-	NSString *text = [message[@"text"] isKindOfClass:NSString.class] ? message[@"text"] : @"";
+	self.editingMessageId = TGQuickReplyMessageOf(message).identifier;
+	NSString *text = message[@"text"] ?: @"";
 	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:TGStr_Conversation_EditCurrentMessage()
 						 message:nil
@@ -388,8 +376,8 @@ static const NSInteger kAddMessageAlertTag = 5;
 	NSArray *group = [self.layoutHost messagesAtRow:indexPath.row];
 	NSMutableArray *ids = [NSMutableArray arrayWithCapacity:group.count];
 	for (NSDictionary *m in group)
-		if ([m[@"id"] isKindOfClass:NSNumber.class])
-			[ids addObject:m[@"id"]];
+		if (TGQuickReplyMessageOf(m).identifier)
+			[ids addObject:@(TGQuickReplyMessageOf(m).identifier)];
 	if (!ids.count)
 		return;
 
@@ -446,19 +434,15 @@ static const NSInteger kAddMessageAlertTag = 5;
 	[super viewDidLoad];
 
 	__weak typeof(self) weakSelf = self;
-	self.shortcutsChangedObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGQuickReplyShortcutsUpdatedNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf shortcutsChanged];
-				}];
+	self.shortcutsChangedObserverToken = [TGQuickReplyShortcutsUpdated observeOnMainQueue:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf shortcutsChanged];
+	}];
 
 	[self reload];
-	[[TGClient shared] loadQuickReplyShortcuts];
+	[[TGClient shared] tdLoadQuickReplyShortcutsWithCompletion:nil];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -810,7 +794,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 						   text:TGStr_Chat_SavedAsAQuickReply()
 						seconds:2
 					   onCommit:nil];
-		[[TGClient shared] loadQuickReplyShortcuts];
+		[[TGClient shared] tdLoadQuickReplyShortcutsWithCompletion:nil];
 	}];
 }
 

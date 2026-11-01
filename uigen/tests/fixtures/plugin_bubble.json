@@ -1,0 +1,12 @@
+{
+  "plugins": [
+    {
+      "kind": "Bubble",
+      "class": "AcmeBubbleView",
+      "props": {"outgoing": "bool", "tailPath": "path", "tailStyle": "style", "text": "text"},
+      "events": ["onLongPress"],
+      "slots": ["tail"],
+      "children": "none"
+    }
+  ]
+}

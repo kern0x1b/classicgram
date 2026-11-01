@@ -14,7 +14,7 @@
 						completion:(void (^)(NSDictionary *))completion {
 	if (!completion)
 		return;
-	[self tdGetCollectibleItemInfoStrictWithType:type completion:^(TDCollectibleItemInfo *result, TDError *error) {
+	[self tdGetCollectibleItemInfoWithType:type completion:^(TDCollectibleItemInfo *result, TDError *error) {
 		if (error) {
 			completion(nil);
 			return;

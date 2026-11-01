@@ -1,10 +1,10 @@
 #import "tg_scope_notification_draft_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Utilities/TGScopeNotificationDraft.h"
 #import "TDScopeNotificationSettings.h"
 
 static NSDictionary *TGScopeNotificationDraftTestWire(void) {
-	return @{
-		@"@type" : @"scopeNotificationSettings",
+	return TDFixtureJSON(@"scopeNotificationSettings", @{
 		@"mute_for" : @1800,
 		@"sound_id" : @9,
 		@"show_preview" : @NO,
@@ -14,7 +14,7 @@ static NSDictionary *TGScopeNotificationDraftTestWire(void) {
 		@"show_story_poster" : @YES,
 		@"disable_pinned_message_notifications" : @YES,
 		@"disable_mention_notifications" : @YES,
-	};
+	});
 }
 
 static TGScopeNotificationDraft *TGScopeNotificationDraftTestDecoded(NSDictionary *wire) {

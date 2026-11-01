@@ -1,7 +1,10 @@
 {
   "@type": "message",
   "id": 11534336,
-  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000002},
+  "sender_id": {
+    "@type": "messageSenderUser",
+    "user_id": 7000000002
+  },
   "chat_id": 7000000002,
   "is_outgoing": true,
   "date": 1700000900,
@@ -10,16 +13,110 @@
     "photo": {
       "@type": "photo",
       "has_stickers": false,
-      "minithumbnail": {"@type": "minithumbnail", "width": 8, "height": 6, "data": "/9j/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/2Q=="},
+      "minithumbnail": {
+        "@type": "minithumbnail",
+        "width": 8,
+        "height": 6,
+        "data": "/9j/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/2Q=="
+      },
       "sizes": [
-        {"@type": "photoSize", "type": "m", "photo": {"@type": "file", "id": 1001, "size": 9000, "expected_size": 9000, "local": {"@type": "localFile", "path": "", "can_be_downloaded": true, "can_be_deleted": false, "is_downloading_active": false, "is_downloading_completed": false, "download_offset": 0, "downloaded_prefix_size": 0, "downloaded_size": 0}, "remote": {"@type": "remoteFile", "id": "AgACAgQAAxm1", "unique_id": "AQADphoto1", "is_uploading_active": false, "is_uploading_completed": true, "uploaded_size": 0}}, "width": 320, "height": 240, "progressive_sizes": []},
-        {"@type": "photoSize", "type": "x", "photo": {"@type": "file", "id": 1002, "size": 42000, "expected_size": 42000, "local": {"@type": "localFile", "path": "", "can_be_downloaded": true, "can_be_deleted": false, "is_downloading_active": false, "is_downloading_completed": false, "download_offset": 0, "downloaded_prefix_size": 0, "downloaded_size": 0}, "remote": {"@type": "remoteFile", "id": "AgACAgQAAxm2", "unique_id": "AQADphoto2", "is_uploading_active": false, "is_uploading_completed": true, "uploaded_size": 0}}, "width": 800, "height": 600, "progressive_sizes": []}
+        {
+          "@type": "photoSize",
+          "type": "m",
+          "photo": {
+            "@type": "file",
+            "id": 1001,
+            "size": 9000,
+            "expected_size": 9000,
+            "local": {
+              "@type": "localFile",
+              "path": "",
+              "can_be_downloaded": true,
+              "can_be_deleted": false,
+              "is_downloading_active": false,
+              "is_downloading_completed": false,
+              "download_offset": 0,
+              "downloaded_prefix_size": 0,
+              "downloaded_size": 0
+            },
+            "remote": {
+              "@type": "remoteFile",
+              "id": "AgACAgQAAxm1",
+              "unique_id": "AQADphoto1",
+              "is_uploading_active": false,
+              "is_uploading_completed": true,
+              "uploaded_size": 0
+            }
+          },
+          "width": 320,
+          "height": 240,
+          "progressive_sizes": []
+        },
+        {
+          "@type": "photoSize",
+          "type": "x",
+          "photo": {
+            "@type": "file",
+            "id": 1002,
+            "size": 42000,
+            "expected_size": 42000,
+            "local": {
+              "@type": "localFile",
+              "path": "",
+              "can_be_downloaded": true,
+              "can_be_deleted": false,
+              "is_downloading_active": false,
+              "is_downloading_completed": false,
+              "download_offset": 0,
+              "downloaded_prefix_size": 0,
+              "downloaded_size": 0
+            },
+            "remote": {
+              "@type": "remoteFile",
+              "id": "AgACAgQAAxm2",
+              "unique_id": "AQADphoto2",
+              "is_uploading_active": false,
+              "is_uploading_completed": true,
+              "uploaded_size": 0
+            }
+          },
+          "width": 800,
+          "height": 600,
+          "progressive_sizes": []
+        }
       ]
     },
-    "video": null,
-    "caption": {"@type": "formattedText", "text": "Sunset over the bay", "entities": []},
+    "caption": {
+      "@type": "formattedText",
+      "text": "Sunset over the bay",
+      "entities": []
+    },
     "show_caption_above_media": false,
     "has_spoiler": false,
     "is_secret": false
-  }
+  },
+  "is_pinned": false,
+  "is_from_offline": false,
+  "can_be_saved": false,
+  "has_timestamped_media": false,
+  "is_channel_post": false,
+  "is_paid_star_suggested_post": false,
+  "is_paid_gram_suggested_post": false,
+  "contains_unread_mention": false,
+  "contains_unread_poll_votes": false,
+  "edit_date": 0,
+  "unread_reactions": [],
+  "self_destruct_in": 0,
+  "auto_delete_in": 0,
+  "via_bot_user_id": 0,
+  "sender_business_bot_user_id": 0,
+  "sender_boost_count": 0,
+  "sender_tag": "",
+  "paid_message_star_count": 0,
+  "author_signature": "",
+  "media_album_id": "0",
+  "effect_id": "0",
+  "summary_language_code": "",
+  "ephemeral_message_id": 0,
+  "chat_instance": "0"
 }

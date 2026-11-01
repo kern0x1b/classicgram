@@ -2,6 +2,7 @@
 #import "TGDurationText.h"
 #import "TGIcons.h"
 #import "TGViewRecycler.h"
+#import "TGImageRender.h"
 
 const CGFloat kMediaTileSide = 75.0f;
 const CGFloat kMediaTileSpacing = 4.0f;
@@ -31,11 +32,10 @@ UIImage *TGMediaTilePlaceholder(void) {
 		if (placeholder)
 			return;
 		CGSize size = CGSizeMake(kMediaTileSide, kMediaTileSide);
-		UIGraphicsBeginImageContextWithOptions(size, YES, 0.0f);
-		[TGMediaPlaceholderColour() setFill];
-		UIRectFill(CGRectMake(0, 0, size.width, size.height));
-		placeholder = UIGraphicsGetImageFromCurrentImageContext();
-		UIGraphicsEndImageContext();
+		placeholder = TGRenderImage(size, YES, 0.0f, ^{
+			[TGMediaPlaceholderColour() setFill];
+			UIRectFill(CGRectMake(0, 0, size.width, size.height));
+		});
 	});
 	return placeholder;
 }

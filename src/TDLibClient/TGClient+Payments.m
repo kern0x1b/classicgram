@@ -1,4 +1,5 @@
 #import "TGClient+ChatState.h"
+#import "TGPreferences.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Payments.h"
@@ -496,45 +497,29 @@ static long long TGPayCachedStarBalance = 0;
 						completion:completion];
 }
 
-- (void)tg_sendPaymentForm:(NSDictionary *)form
-			   credentials:(TDInputCredentials *)credentials
-			   orderInfoId:(NSString *)orderInfoId
-		  shippingOptionId:(NSString *)shippingOptionId
-				 tipAmount:(long long)tipAmount
-				completion:(void (^)(NSString *, TDError *))completion {
+- (void)payStarsPaymentForm:(NSDictionary *)form completion:(void (^)(TDError *))completion {
+	void (^done)(NSString *, TDError *) = ^(NSString *url, TDError *error) {
+		if (completion)
+			completion(error);
+	};
 	TDInputInvoice *inputInvoice = form[@"invoice"];
 	if (![inputInvoice isKindOfClass:TDInputInvoice.class]) {
-		if (completion)
-			completion(nil, TGPayLocalFailure(TGStr_Login_UnknownError()));
+		done(nil, TGPayLocalFailure(TGStr_Login_UnknownError()));
 		return;
 	}
-	[self sendFunction:[[TDSendPaymentForm alloc] initWithInputInvoice:inputInvoice paymentFormId:[form[@"formId"] longLongValue] orderInfoId:orderInfoId ?: @"" shippingOptionId:shippingOptionId ?: @"" credentials:credentials tipAmount:tipAmount]
+	[self sendFunction:[[TDSendPaymentForm alloc] initWithInputInvoice:inputInvoice paymentFormId:[form[@"formId"] longLongValue] orderInfoId:@"" shippingOptionId:@"" credentials:nil tipAmount:0]
 		typedCompletion:^(TDPaymentResult *result, TDError *error) {
-			if (!completion)
-				return;
 			if (error) {
-				completion(nil, error);
+				done(nil, error);
 				return;
 			}
 			NSString *url = result.verificationUrl;
 			if (!result.success && !url.length) {
-				completion(nil, TGPayLocalFailure(TGStr_Login_UnknownError()));
+				done(nil, TGPayLocalFailure(TGStr_Login_UnknownError()));
 				return;
 			}
-			completion(url.length ? url : nil, nil);
+			done(url.length ? url : nil, nil);
 		}];
-}
-
-- (void)payStarsPaymentForm:(NSDictionary *)form completion:(void (^)(TDError *))completion {
-	[self tg_sendPaymentForm:form
-				 credentials:nil
-				 orderInfoId:nil
-			shippingOptionId:nil
-				   tipAmount:0
-				  completion:^(NSString *url, TDError *error) {
-					  if (completion)
-						  completion(error);
-				  }];
 }
 
 - (void)unlockPaidMediaInMessage:(int64_t)messageId
@@ -1167,15 +1152,12 @@ static long long TGPayCachedStarBalance = 0;
 
 #pragma mark - paid reactions
 
-static NSString *const TGPaidReactionAnonymousDefaultsKey = @"TGPaidReactionAnonymousDefault";
 static BOOL TGPaidReactionAnonymousDefaultLoaded = NO;
 static BOOL TGPaidReactionAnonymousDefault = NO;
 
 - (BOOL)defaultPaidReactionIsAnonymous {
 	if (!TGPaidReactionAnonymousDefaultLoaded) {
-		TGPaidReactionAnonymousDefault =
-			[[NSUserDefaults standardUserDefaults]
-				boolForKey:[TGAccountManager defaultsKey:TGPaidReactionAnonymousDefaultsKey]];
+		TGPaidReactionAnonymousDefault = [TGPreferences paidReactionAnonymousDefault];
 		TGPaidReactionAnonymousDefaultLoaded = YES;
 	}
 	return TGPaidReactionAnonymousDefault;
@@ -1184,9 +1166,7 @@ static BOOL TGPaidReactionAnonymousDefault = NO;
 - (void)setDefaultPaidReactionAnonymous:(BOOL)anonymous {
 	TGPaidReactionAnonymousDefault = anonymous;
 	TGPaidReactionAnonymousDefaultLoaded = YES;
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	[defaults setBool:anonymous forKey:[TGAccountManager defaultsKey:TGPaidReactionAnonymousDefaultsKey]];
-	[defaults synchronize];
+	[TGPreferences setPaidReactionAnonymousDefault:anonymous];
 }
 
 - (void)resetPaidReactionDefaultCacheForAccountSwitch {
@@ -1228,10 +1208,6 @@ static BOOL TGPaidReactionAnonymousDefault = NO;
 						  completion:(void (^)(BOOL ok))completion {
 	[self tg_succeeds:[[TDCommitPendingPaidMessageReactions alloc] initWithChatId:chatId messageId:messageId]
 		   completion:completion];
-}
-
-- (void)cancelPaidReactionsOnMessage:(int64_t)messageId inChat:(int64_t)chatId {
-	[self sendFunction:[[TDRemovePendingPaidMessageReactions alloc] initWithChatId:chatId messageId:messageId] typedCompletion:nil];
 }
 
 - (void)paidReactionSendersInChat:(int64_t)chatId

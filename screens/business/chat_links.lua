@@ -3,7 +3,7 @@ function description()
         style = "plain",
         fidelity = "settings_grouped",
         title = {key = "Business.Links"},
-        right = {title = {key = "Common.Add"}, action = "createLink"},
+        right = {title = {key = "Common.Add"}, action = "createLink", bold = false},
         sections = {
             {
                 id = "links",

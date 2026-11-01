@@ -1,31 +1,32 @@
 #import "tg_chat_summary_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Model/TGChatSummary.h"
 #import "TDChat.h"
 #import "TDSupergroup.h"
 
 static NSDictionary *TGChatSummaryTestFile(int32_t identifier) {
-	return @{@"@type" : @"file", @"id" : @(identifier)};
+	return TDFixtureJSON(@"file", @{ @"id" : @(identifier)});
 }
 
 static NSDictionary *TGChatSummaryTestPhoto(int32_t identifier) {
-	return @{@"@type" : @"chatPhotoInfo", @"small" : TGChatSummaryTestFile(identifier), @"big" : TGChatSummaryTestFile(identifier)};
+	return TDFixtureJSON(@"chatPhotoInfo", @{ @"small" : TGChatSummaryTestFile(identifier), @"big" : TGChatSummaryTestFile(identifier)});
 }
 
 static NSDictionary *TGChatSummaryTestPrivateType(void) {
-	return @{@"@type" : @"chatTypePrivate", @"user_id" : @1};
+	return TDFixtureJSON(@"chatTypePrivate", @{ @"user_id" : @1});
 }
 
 static NSDictionary *TGChatSummaryTestBasicGroupType(void) {
-	return @{@"@type" : @"chatTypeBasicGroup", @"basic_group_id" : @3};
+	return TDFixtureJSON(@"chatTypeBasicGroup", @{ @"basic_group_id" : @3});
 }
 
 static NSDictionary *TGChatSummaryTestSupergroupType(BOOL isChannel) {
-	return @{@"@type" : @"chatTypeSupergroup", @"supergroup_id" : @7, @"is_channel" : @(isChannel)};
+	return TDFixtureJSON(@"chatTypeSupergroup", @{ @"supergroup_id" : @7, @"is_channel" : @(isChannel)});
 }
 
 static TDChat *TGChatSummaryTestChat(int64_t chatId, NSString *title, NSDictionary *type, NSDictionary *photo) {
-	NSMutableDictionary *json = [NSMutableDictionary dictionaryWithDictionary:@{@"@type" : @"chat", @"id" : @(chatId),
-		@"title" : title, @"type" : type}];
+	NSMutableDictionary *json = [NSMutableDictionary dictionaryWithDictionary:TDFixtureJSON(@"chat", @{ @"id" : @(chatId),
+		@"title" : title, @"type" : type})];
 	if (photo)
 		json[@"photo"] = photo;
 	return [TDChat objectWithJSON:json];
@@ -33,11 +34,11 @@ static TDChat *TGChatSummaryTestChat(int64_t chatId, NSString *title, NSDictiona
 
 static TDSupergroup *TGChatSummaryTestSupergroup(NSArray *activeUsernames, NSString *editableUsername, int32_t memberCount,
 		BOOL isVerified, BOOL isScam, BOOL isFake) {
-	return [TDSupergroup objectWithJSON:@{@"@type" : @"supergroup", @"id" : @7,
-		@"usernames" : @{@"@type" : @"usernames", @"active_usernames" : activeUsernames, @"editable_username" : editableUsername},
+	return [TDSupergroup objectWithJSON:TDFixtureJSON(@"supergroup", @{ @"id" : @7,
+		@"usernames" : TDFixtureJSON(@"usernames", @{ @"active_usernames" : activeUsernames, @"editable_username" : editableUsername}),
 		@"member_count" : @(memberCount),
-		@"verification_status" : @{@"@type" : @"verificationStatus", @"is_verified" : @(isVerified),
-			@"is_scam" : @(isScam), @"is_fake" : @(isFake)}}];
+		@"verification_status" : TDFixtureJSON(@"verificationStatus", @{ @"is_verified" : @(isVerified),
+			@"is_scam" : @(isScam), @"is_fake" : @(isFake)})})];
 }
 
 TGTestOutcome TGChatSummaryTestChannelDerivesKindUsernameAndCounts(void) {

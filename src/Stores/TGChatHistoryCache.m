@@ -1,5 +1,6 @@
 #import "TGChatHistoryCache.h"
 #import "TGChatHistoryCacheFileName.h"
+#import "TGNotificationCatalog.h"
 #import "TGVersionedCache.h"
 #import "TDLib.h"
 #import <UIKit/UIKit.h>
@@ -23,7 +24,7 @@ static dispatch_queue_t TGChatHistoryCacheIOQueue(void) {
 }
 
 static NSArray *TGChatHistoryVolatileFileIdKeys(void) {
-	return @[ @"coverFileId", @"richCoverFileId" ];
+	return @[ @"coverFileId" ];
 }
 
 static id TGChatHistoryRawWithFileIdsStripped(id raw) {
@@ -35,7 +36,8 @@ static id TGChatHistoryRawWithFileIdsStripped(id raw) {
 	}
 	if (![raw isKindOfClass:NSDictionary.class])
 		return raw;
-	BOOL isFile = [TDFile objectWithJSON:raw] != nil;
+	TDError *probeError = nil;
+	BOOL isFile = [TDFile objectWithJSON:raw error:&probeError] != nil;
 	NSMutableDictionary *out = [NSMutableDictionary dictionary];
 	for (NSString *key in raw) {
 		if (isFile && [key isEqualToString:@"id"])
@@ -52,7 +54,8 @@ static id TGChatHistoryMessageRestored(id message) {
 	for (NSString *key in TGChatHistoryVolatileFileIdKeys())
 		[mutable removeObjectForKey:key];
 	for (NSString *key in message) {
-		TDMessage *typed = [TDMessage objectWithJSON:message[key]];
+		TDError *probeError = nil;
+		TDMessage *typed = [TDMessage objectWithJSON:message[key] error:&probeError];
 		if (typed)
 			mutable[key] = typed;
 	}
@@ -122,26 +125,18 @@ static id TGChatHistoryPlistSafe(id value) {
 	_keysByAge = [NSMutableArray array];
 	_loadGroup = dispatch_group_create();
 	__weak typeof(self) weakSelf = self;
-	_memoryWarningObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:UIApplicationDidReceiveMemoryWarningNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf clear];
-				}];
-	_didEnterBackgroundObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:UIApplicationDidEnterBackgroundNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf persist];
-				}];
+	_memoryWarningObserverToken = [TGApplicationDidReceiveMemoryWarning observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf clear];
+	}];
+	_didEnterBackgroundObserverToken = [TGApplicationDidEnterBackground observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf persist];
+	}];
 	[self scheduleLoad];
 	return self;
 }
@@ -247,6 +242,8 @@ static id TGChatHistoryPlistSafe(id value) {
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.0 * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{
 			TGChatHistoryCache *strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
 			strongSelf->_persistScheduled = NO;
 			[strongSelf persist];
 		});

@@ -4,6 +4,8 @@ AccessDenied.Location
 AccessDenied.Microphone
 AccessDenied.PhotosAndVideos
 AccessDenied.Title
+Account.ResetSelection
+Account.SlotInvalid
 AddContact.AddQR
 AddContact.SyncToPhone
 AffiliateProgram.ActionCopyLink
@@ -637,6 +639,7 @@ ChatEvents.Text
 ChatEvents.Unbanned
 ChatEvents.UnhidTheTopic
 ChatEvents.UnknownAdminName
+ChatEvents.UnknownMemberName
 ChatEvents.UnmutedInTheVoiceChat
 ChatEvents.UnpinnedAMessage
 ChatEvents.UnpinnedTheTopic
@@ -1559,6 +1562,7 @@ Month.ShortOctober
 Month.ShortSeptember
 Music.DownloadFailed
 Music.PlaybackFailed
+Music.PlaybackSpeed
 MuteFor.Days_1
 MuteFor.Days_2
 MuteFor.Days_3_10
@@ -2697,6 +2701,7 @@ Toast.DiscussionGroupNeedsUpgrade
 Toast.OpeningHoursSaved
 Toast.PleaseWaitBeforeSendingFormat
 Toast.PollVoteInProgress
+Toast.SettingReset
 Toast.SimilarChannelsLoadFailed
 Toast.SlowModeWaitFormat
 Toast.SomeMessagesForwardedToChatFormat

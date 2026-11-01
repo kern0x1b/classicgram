@@ -20,6 +20,7 @@
 #import <AddressBook/AddressBook.h>
 #import <dlfcn.h>
 #import "TGAlertView.h"
+#import "TGImageRender.h"
 
 const NSUInteger kContactPhotoCacheCount = 80;
 const NSUInteger kContactPhotoCacheBytes = 2 * 1024 * 1024;
@@ -32,7 +33,6 @@ NSUInteger TGContactPhotoCost(UIImage *image) {
 	return (NSUInteger)(CGImageGetWidth(bitmap) * CGImageGetHeight(bitmap) * 4);
 }
 
-NSString *const TGContactsSortByLastSeenKey = @"TGContactsSortByLastSeen";
 NSString *const TGContactActionInvite = @"invite";
 NSString *const TGContactActionNewGroup = @"newGroup";
 NSString *const TGContactActionNewChannel = @"newChannel";
@@ -65,10 +65,9 @@ UIImage *TGContactsScaledImage(NSString *name, CGFloat side) {
 	UIImage *source = [UIImage imageNamed:name];
 	if (!source)
 		return nil;
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(side, side), NO, 0.0f);
-	[source drawInRect:CGRectMake(0, 0, side, side)];
-	UIImage *scaled = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *scaled = TGRenderImage(CGSizeMake(side, side), NO, 0.0f, ^{
+		[source drawInRect:CGRectMake(0, 0, side, side)];
+	});
 	if (scaled)
 		cache[key] = scaled;
 	return scaled;

@@ -2,6 +2,7 @@
 #import "TGChatViewController.h"
 #import "TGMessageModel.h"
 #import "TGChatViewControllerInternal.h"
+#import "TGChatOpenAnchor.h"
 #import "TGClient.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Messages.h"
@@ -17,15 +18,15 @@
 	for (NSIndexPath *path in visible) {
 		CGRect rowFrame = [self.table rectForRowAtIndexPath:path];
 		CGRect visiblePortion = CGRectIntersection(rowFrame, self.table.bounds);
-		for (NSDictionary *m in [self messagesAtRow:path.row]) {
-			if (![m[@"id"] isKindOfClass:NSNumber.class])
+		for (TGMessagePresentation *m in [self messagesAtRow:path.row]) {
+			if (![m.messageId isKindOfClass:NSNumber.class])
 				continue;
-			if (!TGMessageModel(m).isOutgoing && ![self.readMessageIds containsObject:m[@"id"]]) {
-				[self.readMessageIds addObject:m[@"id"]];
-				[fresh addObject:m[@"id"]];
+			if (!m.message.isOutgoing && ![self.readMessageIds containsObject:m.messageId]) {
+				[self.readMessageIds addObject:m.messageId];
+				[fresh addObject:m.messageId];
 			}
-			if (TGMessageModel(m).isChannelPost) {
-				NSNumber *messageId = m[@"id"];
+			if (m.message.isChannelPost) {
+				NSNumber *messageId = m.messageId;
 				[currentlyVisibleChannelPostIds addObject:messageId];
 				int32_t seenRatio = rowFrame.size.height > 0
 					? (int32_t)MIN(1000.0, 1000.0 * visiblePortion.size.height / rowFrame.size.height)
@@ -55,19 +56,13 @@
 }
 
 - (NSInteger)unreadMessagesStillBelow {
-	if (self.lastReadInboxOnOpen == 0)
-		return 0;
-
 	NSInteger unread = 0;
-	for (NSDictionary *m in self.messages) {
-		if (TGMessageModel(m).isOutgoing || [m[@"service"] boolValue])
+	for (TGMessagePresentation *m in self.messages) {
+		if (![m.messageId isKindOfClass:NSNumber.class])
 			continue;
-		NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
-		if (!messageId || [messageId longLongValue] <= self.lastReadInboxOnOpen)
-			continue;
-		if ([self.readMessageIds containsObject:messageId])
-			continue;
-		unread++;
+		if (TGChatMessageCountsAsUnread(m.message.isOutgoing || m.isService, m.message.identifier,
+				self.lastReadInboxOnOpen, [self.readMessageIds containsObject:m.messageId]))
+			unread++;
 	}
 	return unread;
 }

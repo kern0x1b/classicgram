@@ -1,5 +1,6 @@
 #import "TGMediaViewControllerInternal.h"
 #import "TGChatViewController.h"
+#import "TGNotificationCatalog.h"
 #import "TGClient+Files.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -16,13 +17,9 @@ UIImage *TGMediaMinithumbImage(NSDictionary *item) {
 	dispatch_once(&once, ^{
 		cache = [[NSCache alloc] init];
 		cache.countLimit = 64;
-		[[NSNotificationCenter defaultCenter]
-			addObserverForName:UIApplicationDidReceiveMemoryWarningNotification
-						object:nil
-						 queue:[NSOperationQueue mainQueue]
-					usingBlock:^(NSNotification *__unused note) {
-						[cache removeAllObjects];
-					}];
+		[TGApplicationDidReceiveMemoryWarning observeOnMainQueue:^{
+			[cache removeAllObjects];
+		}];
 	});
 
 	UIImage *image = [cache objectForKey:bytes];

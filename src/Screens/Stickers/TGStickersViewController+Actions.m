@@ -1,8 +1,10 @@
 #import "TGClient+Messages.h"
+#import "TGPreferences.h"
 #import "TGStickersViewController.h"
 #import "TGStickersViewControllerInternal.h"
 #import "TGClient+Stickers.h"
 #import "TGClient+Reactions.h"
+#import "TGClient+TDSenders.h"
 #import "TGStrings.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
@@ -191,8 +193,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 }
 
 - (void)applySuggestMode:(TGStickerSuggestMode)mode {
-	[[NSUserDefaults standardUserDefaults] setInteger:mode forKey:TGStickerSuggestModeKey];
-	[[NSUserDefaults standardUserDefaults] synchronize];
+	[TGPreferences setStickersSuggestMode:mode];
 	[self refreshScreen];
 }
 
@@ -208,13 +209,11 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 }
 
 - (void)largeEmojiChanged:(BOOL)on {
-	[[NSUserDefaults standardUserDefaults] setBool:on forKey:TGStickerLargeEmojiKey];
-	[[NSUserDefaults standardUserDefaults] synchronize];
+	[TGPreferences setStickersLargeEmojiEnabled:on];
 }
 
 - (void)loopAnimatedChanged:(BOOL)on {
-	[[NSUserDefaults standardUserDefaults] setBool:on forKey:TGStickerLoopAnimatedKey];
-	[[NSUserDefaults standardUserDefaults] synchronize];
+	[TGPreferences setStickersLoopAnimatedEnabled:on];
 }
 
 - (void)presentSetSheetAtIndex:(NSInteger)index {
@@ -495,7 +494,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 
 - (void)clearRecentReactions {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] clearRecentReactionsWithCompletion:^(TDError *error) {
+	[[TGClient shared] tdClearRecentReactionsWithCompletion:^(TDOk *result, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

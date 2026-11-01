@@ -3,6 +3,7 @@
 
 @class TDError;
 @class TDPremiumLimit;
+@class TDUpdateSpeechRecognitionTrial;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -119,7 +120,7 @@ extern NSString *const TGSpeechRecognitionTrialDidChangeNotification;
 
 #pragma mark - voice recognition
 
-- (void)handleUpdateSpeechRecognitionTrial:(NSDictionary *)update;
+- (void)handleUpdateSpeechRecognitionTrial:(TDUpdateSpeechRecognitionTrial *)update;
 - (void)clearSpeechRecognitionTrialForAccountSwitch;
 
 @end
