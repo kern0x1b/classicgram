@@ -23,6 +23,51 @@ static NSInteger TGDemoNow(void) {
 	return (NSInteger)[[NSDate date] timeIntervalSince1970];
 }
 
+static NSString *TGDemoQueryValue(id value) {
+	NSString *text = [NSString stringWithFormat:@"%@", value ?: @""];
+	NSMutableString *escaped = [NSMutableString string];
+	for (const char *cursor = text.UTF8String; *cursor; cursor++) {
+		unsigned char byte = (unsigned char)*cursor;
+		BOOL plain = (byte >= '0' && byte <= '9') || (byte >= 'a' && byte <= 'z') || (byte >= 'A' && byte <= 'Z') || byte == '-' || byte == '.' || byte == '_' || byte == '~';
+		if (plain)
+			[escaped appendFormat:@"%c", byte];
+		else
+			[escaped appendFormat:@"%%%02X", byte];
+	}
+	return escaped;
+}
+
+static NSDictionary *TGDemoInternalLinkAnswer(NSDictionary *request) {
+	NSDictionary *type = request[@"type"];
+	NSString *kind = type[@"@type"];
+	BOOL isHTTP = [request[@"is_http"] boolValue];
+	if ([kind isEqualToString:@"internalLinkTypePublicChat"]) {
+		NSString *name = TGDemoQueryValue(type[@"chat_username"]);
+		NSString *url = isHTTP ? [NSString stringWithFormat:@"https://t.me/%@", name] : [NSString stringWithFormat:@"tg://resolve?domain=%@", name];
+		return @{@"@type": @"httpUrl", @"url": url};
+	}
+	if ([kind isEqualToString:@"internalLinkTypeProxy"]) {
+		NSDictionary *proxy = type[@"proxy"];
+		NSDictionary *proxyType = proxy[@"type"];
+		NSString *proxyKind = proxyType[@"@type"];
+		NSString *server = [NSString stringWithFormat:@"server=%@&port=%@", TGDemoQueryValue(proxy[@"server"]), TGDemoQueryValue(proxy[@"port"])];
+		NSString *path = nil;
+		NSString *query = nil;
+		if ([proxyKind isEqualToString:@"proxyTypeMtproto"]) {
+			path = @"proxy";
+			query = [NSString stringWithFormat:@"%@&secret=%@", server, TGDemoQueryValue(proxyType[@"secret"])];
+		} else if ([proxyKind isEqualToString:@"proxyTypeSocks5"]) {
+			path = @"socks";
+			query = [NSString stringWithFormat:@"%@&user=%@&pass=%@", server, TGDemoQueryValue(proxyType[@"username"]), TGDemoQueryValue(proxyType[@"password"])];
+		} else {
+			return TGDemoError(501, [NSString stringWithFormat:@"demo: proxy type %@ is not mocked", proxyKind]);
+		}
+		NSString *url = isHTTP ? [NSString stringWithFormat:@"https://t.me/%@?%@", path, query] : [NSString stringWithFormat:@"tg://%@?%@", path, query];
+		return @{@"@type": @"httpUrl", @"url": url};
+	}
+	return TGDemoError(501, [NSString stringWithFormat:@"demo: internal link type %@ is not mocked", kind]);
+}
+
 static NSArray<NSDictionary *> *TGDemoPage(NSArray<NSDictionary *> *found, id limit) {
 	NSUInteger count = MIN((NSUInteger)[limit integerValue], found.count);
 	return [found subarrayWithRange:NSMakeRange(0, count)];
@@ -91,6 +136,20 @@ NSDictionary<NSString *, TGDemoHandler> *TGDemoHandlers(void) {
 			},
 			@"optimizeStorage": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
 				return session.store.storageStatistics;
+			},
+			@"loadSavedMessagesTopics": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				NSArray<NSDictionary *> *updates = [session.store announceSavedTopicsWithLimit:[request[@"limit"] integerValue]];
+				if (updates.count == 0)
+					return TGDemoNotFound(@"Saved Messages topics");
+				TGDemoEnqueueAll(session, updates);
+				return TGDemoOK();
+			},
+			@"getSavedMessagesTopicHistory": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				NSArray<NSDictionary *> *history = [session.store historyInSavedTopic:request[@"saved_messages_topic_id"] fromMessageID:[request[@"from_message_id"] longLongValue] offset:[request[@"offset"] longLongValue] limit:[request[@"limit"] integerValue]];
+				return @{@"@type": @"messages", @"total_count": @([session.store messageCountInSavedTopic:request[@"saved_messages_topic_id"]]), @"messages": history};
+			},
+			@"loadActiveStories": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				return TGDemoNotFound(@"Active stories");
 			},
 			@"getChatHistory": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
 				NSNumber *chatID = request[@"chat_id"];
@@ -300,6 +359,15 @@ NSDictionary<NSString *, TGDemoHandler> *TGDemoHandlers(void) {
 				}
 				return @{@"@type": @"chatAdministrators", @"administrators": administrators};
 			},
+			@"getUserLink": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				NSArray<NSString *> *usernames = [session.store userWithID:session.store.accountID][@"usernames"][@"active_usernames"];
+				if (usernames.count == 0)
+					return TGDemoNotFound(@"User link");
+				return @{@"@type": @"userLink", @"url": [NSString stringWithFormat:@"https://t.me/%@", usernames[0]], @"expires_in": @0};
+			},
+			@"getRecentInlineBots": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				return @{@"@type": @"users", @"total_count": @0, @"user_ids": @[]};
+			},
 			@"getUserFullInfo": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
 				NSDictionary *info = [session.store fullInfoOfUser:request[@"user_id"]];
 				return info ? info : TGDemoNotFound(@"User");
@@ -308,6 +376,21 @@ NSDictionary<NSString *, TGDemoHandler> *TGDemoHandlers(void) {
 				if (![session.store userWithID:request[@"user_id"]])
 					return TGDemoNotFound(@"User");
 				return @{@"@type": @"chatPhotos", @"total_count": @0, @"photos": @[]};
+			},
+			@"getImportedContactCount": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				return @{@"@type": @"count", @"count": @([session.store contactIDs].count)};
+			},
+			@"setNetworkType": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				return TGDemoOK();
+			},
+			@"getLinkPreview": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				return TGDemoNotFound(@"Link preview");
+			},
+			@"getEmojiReaction": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				return TGDemoNotFound(@"Reaction");
+			},
+			@"getInternalLink": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				return TGDemoInternalLinkAnswer(request);
 			},
 			@"getContacts": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
 				NSArray<NSNumber *> *ids = [session.store contactIDs];

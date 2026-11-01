@@ -62,4 +62,7 @@ NSArray<NSString *> *TGDemoScenarioLines(NSString *name);
 - (NSDictionary *)setChatPinned:(BOOL)pinned inList:(NSDictionary *)list chat:(NSNumber *)chatID;
 - (NSArray<NSDictionary *> *)moveChat:(NSNumber *)chatID toList:(NSDictionary *)list;
 - (NSArray<NSDictionary *> *)markListRead:(NSDictionary *)list;
+- (NSArray<NSDictionary *> *)announceSavedTopicsWithLimit:(NSInteger)limit;
+- (NSArray<NSDictionary *> *)historyInSavedTopic:(NSNumber *)topicID fromMessageID:(long long)messageID offset:(long long)offset limit:(NSInteger)limit;
+- (NSUInteger)messageCountInSavedTopic:(NSNumber *)topicID;
 @end
