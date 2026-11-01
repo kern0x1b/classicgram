@@ -11,6 +11,32 @@ void td_json_client_send(void *client, const char *request);
 const char *td_json_client_receive(void *client, double timeout);
 void td_json_client_destroy(void *client);
 
+static NSString *TGDemoFill(NSString *template) {
+	NSDictionary *ids = @{
+		@"anna_id": @(TGDemoManifestAnnaId),
+		@"ben_id": @(TGDemoManifestBenId),
+		@"design_crit_id": @(TGDemoManifestDesignCritId),
+		@"design_crit_supergroup_id": @(TGDemoManifestDesignCritSupergroupId),
+		@"weekend_hikers_id": @(TGDemoManifestWeekendHikersId),
+		@"weekend_hikers_group_id": @(TGDemoManifestWeekendHikersGroupId),
+		@"notes_topic_id": @(TGDemoManifestNotesTopicId),
+		@"anna_first_message_id": @(TGDemoManifestAnnaFirstMessageId),
+		@"sticker_file_id": @(TGDemoManifestStickerFileId),
+		@"sticker_download_file_id": @(TGDemoManifestStickerDownloadFileId),
+		@"second_session_id": @(TGDemoManifestSecondSessionId),
+		@"work_folder_id": @(TGDemoManifestWorkFolderId),
+		@"missing_id": @(TGDemoManifestMissingId),
+	};
+	NSString *text = template;
+	for (NSString *key in ids)
+		text = [text stringByReplacingOccurrencesOfString:[NSString stringWithFormat:@"{%@}", key] withString:[ids[key] stringValue]];
+	return text;
+}
+
+static void TGDemoSend(void *client, NSString *request) {
+	td_json_client_send(client, TGDemoFill(request).UTF8String);
+}
+
 static NSDictionary *TGDemoParse(NSString *text) {
 	return [NSJSONSerialization JSONObjectWithData:[text dataUsingEncoding:NSUTF8StringEncoding] options:0 error:NULL];
 }
@@ -112,7 +138,7 @@ static TGTestOutcome TGDemoStartupReachesReadyState(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	void *client = td_json_client_create();
 	NSArray *first = TGDemoDrain(client);
-	td_json_client_send(client, "{\"@type\":\"setTdlibParameters\",\"@extra\":\"p1\"}");
+	TGDemoSend(client, @"{\"@type\":\"setTdlibParameters\",\"@extra\":\"p1\"}");
 	NSArray *after = TGDemoDrain(client);
 	TGTestExpectEqualInteger(&outcome, (NSInteger)first.count, 1, "a new client starts with one update");
 	TGTestExpectTrue(&outcome, TGDemoAllDecode(after), "every startup update and answer decodes strictly");
@@ -132,11 +158,11 @@ static TGTestOutcome TGDemoChatListsAnnounceThenEnd(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	void *client = td_json_client_create();
 	TGDemoDrain(client);
-	td_json_client_send(client, "{\"@type\":\"loadChats\",\"chat_list\":{\"@type\":\"chatListMain\"},\"limit\":50,\"@extra\":\"l1\"}");
+	TGDemoSend(client, @"{\"@type\":\"loadChats\",\"chat_list\":{\"@type\":\"chatListMain\"},\"limit\":50,\"@extra\":\"l1\"}");
 	NSArray *loaded = TGDemoDrain(client);
-	td_json_client_send(client, "{\"@type\":\"loadChats\",\"chat_list\":{\"@type\":\"chatListMain\"},\"limit\":50,\"@extra\":\"l2\"}");
+	TGDemoSend(client, @"{\"@type\":\"loadChats\",\"chat_list\":{\"@type\":\"chatListMain\"},\"limit\":50,\"@extra\":\"l2\"}");
 	NSArray *ended = TGDemoDrain(client);
-	td_json_client_send(client, "{\"@type\":\"getChats\",\"chat_list\":{\"@type\":\"chatListMain\"},\"limit\":50,\"@extra\":\"g1\"}");
+	TGDemoSend(client, @"{\"@type\":\"getChats\",\"chat_list\":{\"@type\":\"chatListMain\"},\"limit\":50,\"@extra\":\"g1\"}");
 	NSArray *listed = TGDemoDrain(client);
 	TGTestExpectTrue(&outcome, TGDemoAllDecode(loaded), "the main list's announcements decode strictly");
 	TGTestExpectEqualInteger(&outcome, TGDemoCountOf(loaded, @"updateNewChat"), (NSInteger)TGDemoManifestMainChatCount, "the main list announces every chat outside the archive");
@@ -145,7 +171,7 @@ static TGTestOutcome TGDemoChatListsAnnounceThenEnd(void) {
 	NSArray *chatIDs = TGDemoAnswerTo(listed, @"g1")[@"chat_ids"];
 	TGTestExpectEqualInteger(&outcome, (NSInteger)chatIDs.count, (NSInteger)TGDemoManifestMainChatCount, "getChats lists every chat the main list announced");
 	TGTestExpectEqualInteger(&outcome, [chatIDs.firstObject longLongValue], -1000001700001, "the newest pinned chat comes first");
-	td_json_client_send(client, "{\"@type\":\"loadChats\",\"chat_list\":{\"@type\":\"chatListArchive\"},\"limit\":50,\"@extra\":\"a1\"}");
+	TGDemoSend(client, @"{\"@type\":\"loadChats\",\"chat_list\":{\"@type\":\"chatListArchive\"},\"limit\":50,\"@extra\":\"a1\"}");
 	NSArray *archived = TGDemoDrain(client);
 	TGTestExpectEqualInteger(&outcome, TGDemoCountOf(archived, @"updateNewChat"), 1, "the archive announces one chat");
 	td_json_client_destroy(client);
@@ -156,18 +182,18 @@ static TGTestOutcome TGDemoHistoryPagesNewestFirst(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	void *client = td_json_client_create();
 	TGDemoDrain(client);
-	NSString *newestRequest = @"{\"@type\":\"getChatHistory\",\"chat_id\":1000002,\"from_message_id\":0,\"offset\":0,\"limit\":5,\"only_local\":false,\"@extra\":\"h1\"}";
-	td_json_client_send(client, newestRequest.UTF8String);
+	NSString *newestRequest = @"{\"@type\":\"getChatHistory\",\"chat_id\":{anna_id},\"from_message_id\":0,\"offset\":0,\"limit\":5,\"only_local\":false,\"@extra\":\"h1\"}";
+	TGDemoSend(client, newestRequest);
 	NSArray *newest = TGDemoAnswerTo(TGDemoDrain(client), @"h1")[@"messages"];
-	TGTestExpectEqualInteger(&outcome, (NSInteger)newest.count, [TGDemoParse(newestRequest)[@"limit"] integerValue], "a page holds the requested limit");
+	TGTestExpectEqualInteger(&outcome, (NSInteger)newest.count, [TGDemoParse(TGDemoFill(newestRequest))[@"limit"] integerValue], "a page holds the requested limit");
 	TGTestExpectEqualInteger(&outcome, [newest.firstObject[@"id"] longLongValue], TGDemoChatFact(1000002)->last_message_id, "a page from the last message starts with the newest");
-	NSString *olderRequest = [NSString stringWithFormat:@"{\"@type\":\"getChatHistory\",\"chat_id\":1000002,\"from_message_id\":%lld,\"offset\":0,\"limit\":3,\"only_local\":false,\"@extra\":\"h2\"}", TGDemoChatFact(1000002)->read_message_id];
-	td_json_client_send(client, olderRequest.UTF8String);
+	NSString *olderRequest = [NSString stringWithFormat:@"{\"@type\":\"getChatHistory\",\"chat_id\":{anna_id},\"from_message_id\":%lld,\"offset\":0,\"limit\":3,\"only_local\":false,\"@extra\":\"h2\"}", TGDemoChatFact(1000002)->read_message_id];
+	TGDemoSend(client, olderRequest);
 	NSDictionary *older = TGDemoAnswerTo(TGDemoDrain(client), @"h2");
 	NSArray *olderMessages = older[@"messages"];
 	TGTestExpectEqualInteger(&outcome, [older[@"total_count"] integerValue], TGDemoChatFact(1000002)->messages, "the total counts every message in the chat");
 	TGTestExpectEqualInteger(&outcome, [olderMessages.firstObject[@"id"] longLongValue], TGDemoChatFact(1000002)->read_message_id, "a page from a message includes that message first");
-	td_json_client_send(client, "{\"@type\":\"getChatHistory\",\"chat_id\":999,\"from_message_id\":0,\"offset\":0,\"limit\":5,\"only_local\":false,\"@extra\":\"h3\"}");
+	TGDemoSend(client, @"{\"@type\":\"getChatHistory\",\"chat_id\":{missing_id},\"from_message_id\":0,\"offset\":0,\"limit\":5,\"only_local\":false,\"@extra\":\"h3\"}");
 	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(TGDemoDrain(client), @"h3")[@"code"] integerValue], 404, "history of an unknown chat answers 404");
 	td_json_client_destroy(client);
 	return outcome;
@@ -177,7 +203,7 @@ static TGTestOutcome TGDemoSendAnnouncesThenAnswersThenConfirms(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	void *client = td_json_client_create();
 	TGDemoDrain(client);
-	td_json_client_send(client, "{\"@type\":\"sendMessage\",\"chat_id\":1000002,\"input_message_content\":{\"@type\":\"inputMessageText\",\"text\":{\"@type\":\"formattedText\",\"text\":\"Test send\",\"entities\":[]},\"clear_draft\":false},\"@extra\":\"m1\"}");
+	TGDemoSend(client, @"{\"@type\":\"sendMessage\",\"chat_id\":{anna_id},\"input_message_content\":{\"@type\":\"inputMessageText\",\"text\":{\"@type\":\"formattedText\",\"text\":\"Test send\",\"entities\":[]},\"clear_draft\":false},\"@extra\":\"m1\"}");
 	NSArray *sent = TGDemoDrain(client);
 	TGTestExpectTrue(&outcome, TGDemoAllDecode(sent), "the send's updates and answer decode strictly");
 	NSInteger announced = TGDemoIndexOf(sent, @"updateNewMessage");
@@ -188,7 +214,7 @@ static TGTestOutcome TGDemoSendAnnouncesThenAnswersThenConfirms(void) {
 	TGTestExpectTrue(&outcome, answered < confirmed && confirmed < previewed, "the confirmation and the new last message follow the answer");
 	NSDictionary *answer = TGDemoAnswerTo(sent, @"m1");
 	TGTestExpectTrue(&outcome, [answer[@"sending_state"][@"@type"] isEqualToString:@"messageSendingStatePending"], "the answer is still pending");
-	td_json_client_send(client, "{\"@type\":\"getChatHistory\",\"chat_id\":1000002,\"from_message_id\":0,\"offset\":0,\"limit\":1,\"only_local\":false,\"@extra\":\"h1\"}");
+	TGDemoSend(client, @"{\"@type\":\"getChatHistory\",\"chat_id\":{anna_id},\"from_message_id\":0,\"offset\":0,\"limit\":1,\"only_local\":false,\"@extra\":\"h1\"}");
 	NSDictionary *latest = [TGDemoAnswerTo(TGDemoDrain(client), @"h1")[@"messages"] firstObject];
 	TGTestExpectTrue(&outcome, [latest[@"content"][@"text"][@"text"] isEqualToString:@"Test send"], "the sent text is the newest message in the chat");
 	TGTestExpectTrue(&outcome, [latest[@"is_outgoing"] boolValue], "the sent message is outgoing");
@@ -200,8 +226,8 @@ static TGTestOutcome TGDemoViewMessagesClearsUnread(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	void *client = td_json_client_create();
 	TGDemoDrain(client);
-	NSString *viewRequest = [NSString stringWithFormat:@"{\"@type\":\"viewMessages\",\"chat_id\":1000002,\"message_ids\":[%lld],\"force_read\":true,\"@extra\":\"v1\"}", TGDemoChatFact(1000002)->last_message_id];
-	td_json_client_send(client, viewRequest.UTF8String);
+	NSString *viewRequest = [NSString stringWithFormat:@"{\"@type\":\"viewMessages\",\"chat_id\":{anna_id},\"message_ids\":[%lld],\"force_read\":true,\"@extra\":\"v1\"}", TGDemoChatFact(1000002)->last_message_id];
+	TGDemoSend(client, viewRequest);
 	NSArray *viewed = TGDemoDrain(client);
 	TGTestExpectTrue(&outcome, TGDemoAllDecode(viewed), "the read update and the answer decode strictly");
 	NSDictionary *read = viewed.count > 0 ? viewed[0] : nil;
@@ -216,24 +242,24 @@ static TGTestOutcome TGDemoChatListActionsAnswer(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	void *client = td_json_client_create();
 	TGDemoDrain(client);
-	td_json_client_send(client, "{\"@type\":\"toggleChatIsMarkedAsUnread\",\"chat_id\":1000002,\"is_marked_as_unread\":true,\"@extra\":\"m1\"}");
+	TGDemoSend(client, @"{\"@type\":\"toggleChatIsMarkedAsUnread\",\"chat_id\":{anna_id},\"is_marked_as_unread\":true,\"@extra\":\"m1\"}");
 	NSArray *marked = TGDemoDrain(client);
 	TGTestExpectTrue(&outcome, TGDemoAllDecode(marked), "the unread mark and its answer decode strictly");
 	TGTestExpectTrue(&outcome, [marked.firstObject[@"@type"] isEqualToString:@"updateChatIsMarkedAsUnread"], "marking announces the unread mark");
 	TGTestExpectTrue(&outcome, [marked.firstObject[@"is_marked_as_unread"] boolValue], "the announced mark is set");
 	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(marked, @"m1")[@"@type"] isEqualToString:@"ok"], "toggleChatIsMarkedAsUnread answers ok");
-	td_json_client_send(client, "{\"@type\":\"toggleChatIsPinned\",\"chat_list\":{\"@type\":\"chatListMain\"},\"chat_id\":1000003,\"is_pinned\":true,\"@extra\":\"p1\"}");
+	TGDemoSend(client, @"{\"@type\":\"toggleChatIsPinned\",\"chat_list\":{\"@type\":\"chatListMain\"},\"chat_id\":{ben_id},\"is_pinned\":true,\"@extra\":\"p1\"}");
 	NSArray *pinned = TGDemoDrain(client);
 	TGTestExpectTrue(&outcome, TGDemoAllDecode(pinned), "the pin and its answer decode strictly");
 	TGTestExpectTrue(&outcome, [pinned.firstObject[@"position"][@"is_pinned"] boolValue], "pinning announces a pinned position");
 	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(pinned, @"p1")[@"@type"] isEqualToString:@"ok"], "toggleChatIsPinned answers ok");
-	td_json_client_send(client, "{\"@type\":\"addChatToList\",\"chat_id\":1000003,\"chat_list\":{\"@type\":\"chatListArchive\"},\"@extra\":\"a1\"}");
+	TGDemoSend(client, @"{\"@type\":\"addChatToList\",\"chat_id\":{ben_id},\"chat_list\":{\"@type\":\"chatListArchive\"},\"@extra\":\"a1\"}");
 	NSArray *archived = TGDemoDrain(client);
 	TGTestExpectTrue(&outcome, TGDemoAllDecode(archived), "the move and its answer decode strictly");
-	TGTestExpectTrue(&outcome, TGDemoCountOf(archived, @"updateChatPosition") > 1, "moving to the archive announces the leaving and the arriving position");
+	TGTestExpectEqualInteger(&outcome, TGDemoCountOf(archived, @"updateChatPosition"), 2, "moving to the archive announces the leaving and the arriving position");
 	TGTestExpectTrue(&outcome, [archived.firstObject[@"position"][@"order"] isEqualToString:@"0"], "the leaving position has order zero");
 	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(archived, @"a1")[@"@type"] isEqualToString:@"ok"], "addChatToList answers ok");
-	td_json_client_send(client, "{\"@type\":\"readChatList\",\"chat_list\":{\"@type\":\"chatListMain\"},\"@extra\":\"r1\"}");
+	TGDemoSend(client, @"{\"@type\":\"readChatList\",\"chat_list\":{\"@type\":\"chatListMain\"},\"@extra\":\"r1\"}");
 	NSArray *read = TGDemoDrain(client);
 	TGTestExpectTrue(&outcome, TGDemoAllDecode(read), "the read marks and their answer decode strictly");
 	TGTestExpectTrue(&outcome, TGDemoCountOf(read, @"updateChatReadInbox") > 0, "reading the main list announces the chats it reads");
@@ -250,21 +276,21 @@ static TGTestOutcome TGDemoEveryMockedAnswerDecodes(void) {
 		@"{\"@type\":\"setTdlibParameters\",\"@extra\":\"a\"}",
 		@"{\"@type\":\"getAuthorizationState\",\"@extra\":\"b\"}",
 		@"{\"@type\":\"getMe\",\"@extra\":\"c\"}",
-		@"{\"@type\":\"getUser\",\"user_id\":1000002,\"@extra\":\"d\"}",
-		@"{\"@type\":\"getChat\",\"chat_id\":1000002,\"@extra\":\"e\"}",
+		@"{\"@type\":\"getUser\",\"user_id\":{anna_id},\"@extra\":\"d\"}",
+		@"{\"@type\":\"getChat\",\"chat_id\":{anna_id},\"@extra\":\"e\"}",
 		@"{\"@type\":\"getOption\",\"name\":\"poll_answer_count_max\",\"@extra\":\"f\"}",
 		@"{\"@type\":\"getScopeNotificationSettings\",\"scope\":{\"@type\":\"notificationSettingsScopePrivateChats\"},\"@extra\":\"g\"}",
 		@"{\"@type\":\"getAutosaveSettings\",\"@extra\":\"h\"}",
 		@"{\"@type\":\"optimizeStorage\",\"@extra\":\"i\"}",
-		@"{\"@type\":\"getMessage\",\"chat_id\":1000002,\"message_id\":1048576,\"@extra\":\"j\"}",
-		@"{\"@type\":\"openChat\",\"chat_id\":1000002,\"@extra\":\"k\"}",
-		@"{\"@type\":\"sendChatAction\",\"chat_id\":1000002,\"action\":{\"@type\":\"chatActionTyping\"},\"@extra\":\"l\"}",
-		@"{\"@type\":\"closeChat\",\"chat_id\":1000002,\"@extra\":\"m\"}",
+		@"{\"@type\":\"getMessage\",\"chat_id\":{anna_id},\"message_id\":{anna_first_message_id},\"@extra\":\"j\"}",
+		@"{\"@type\":\"openChat\",\"chat_id\":{anna_id},\"@extra\":\"k\"}",
+		@"{\"@type\":\"sendChatAction\",\"chat_id\":{anna_id},\"action\":{\"@type\":\"chatActionTyping\"},\"@extra\":\"l\"}",
+		@"{\"@type\":\"closeChat\",\"chat_id\":{anna_id},\"@extra\":\"m\"}",
 		@"{\"@type\":\"setOption\",\"name\":\"localization_target\",\"value\":{\"@type\":\"optionValueString\",\"value\":\"ios\"},\"@extra\":\"n\"}",
 		@"{\"@type\":\"close\",\"@extra\":\"o\"}",
 	];
 	for (NSString *request in requests)
-		td_json_client_send(client, request.UTF8String);
+		TGDemoSend(client, request);
 	NSArray *answers = TGDemoDrain(client);
 	TGTestExpectTrue(&outcome, TGDemoAllDecode(answers), "every mocked answer and update decodes strictly");
 	TGTestExpectEqualInteger(&outcome, TGDemoCountOf(answers, @"error"), 0, "no mocked request answers an error");
@@ -282,17 +308,17 @@ static TGTestOutcome TGDemoProfileAndAccountAnswer(void) {
 	void *client = td_json_client_create();
 	TGDemoDrain(client);
 	NSArray<NSString *> *requests = @[
-		@"{\"@type\":\"getUserFullInfo\",\"user_id\":1000002,\"@extra\":\"a\"}",
-		@"{\"@type\":\"getUserProfilePhotos\",\"user_id\":1000002,\"offset\":0,\"limit\":10,\"@extra\":\"b\"}",
+		@"{\"@type\":\"getUserFullInfo\",\"user_id\":{anna_id},\"@extra\":\"a\"}",
+		@"{\"@type\":\"getUserProfilePhotos\",\"user_id\":{anna_id},\"offset\":0,\"limit\":10,\"@extra\":\"b\"}",
 		@"{\"@type\":\"getContacts\",\"@extra\":\"c\"}",
 		@"{\"@type\":\"searchUserByPhoneNumber\",\"phone_number\":\"+1 555 0102\",\"only_local\":false,\"@extra\":\"d\"}",
-		@"{\"@type\":\"createPrivateChat\",\"user_id\":1000002,\"force\":false,\"@extra\":\"e\"}",
-		@"{\"@type\":\"checkChatUsername\",\"chat_id\":1000002,\"username\":\"demo_anna\",\"@extra\":\"f\"}",
+		@"{\"@type\":\"createPrivateChat\",\"user_id\":{anna_id},\"force\":false,\"@extra\":\"e\"}",
+		@"{\"@type\":\"checkChatUsername\",\"chat_id\":{anna_id},\"username\":\"demo_anna\",\"@extra\":\"f\"}",
 		@"{\"@type\":\"setName\",\"first_name\":\"Sam\",\"last_name\":\"Vale\",\"@extra\":\"g\"}",
 		@"{\"@type\":\"setBio\",\"bio\":\"Demo bio.\",\"@extra\":\"h\"}",
 		@"{\"@type\":\"setUsername\",\"username\":\"demo_sam\",\"@extra\":\"i\"}",
 		@"{\"@type\":\"getActiveSessions\",\"@extra\":\"j\"}",
-		@"{\"@type\":\"terminateSession\",\"session_id\":\"5100002\",\"@extra\":\"k\"}",
+		@"{\"@type\":\"terminateSession\",\"session_id\":\"{second_session_id}\",\"@extra\":\"k\"}",
 		@"{\"@type\":\"getAccountTtl\",\"@extra\":\"l\"}",
 		@"{\"@type\":\"setAccountTtl\",\"ttl\":{\"@type\":\"accountTtl\",\"days\":365},\"@extra\":\"m\"}",
 		@"{\"@type\":\"getUserPrivacySettingRules\",\"setting\":{\"@type\":\"userPrivacySettingShowStatus\"},\"@extra\":\"n\"}",
@@ -309,9 +335,9 @@ static TGTestOutcome TGDemoProfileAndAccountAnswer(void) {
 		@"{\"@type\":\"getMe\",\"@extra\":\"y\"}",
 	];
 	for (NSString *request in requests)
-		td_json_client_send(client, request.UTF8String);
+		TGDemoSend(client, request);
 	NSArray *answers = TGDemoDrain(client);
-	td_json_client_send(client, "{\"@type\":\"getActiveSessions\",\"@extra\":\"z\"}");
+	TGDemoSend(client, @"{\"@type\":\"getActiveSessions\",\"@extra\":\"z\"}");
 	NSArray *after = TGDemoDrain(client);
 	TGTestExpectTrue(&outcome, TGDemoAllDecode(answers), "every profile, account and contact answer decodes strictly");
 	TGTestExpectEqualInteger(&outcome, TGDemoCountOf(answers, @"error"), 1, "importContacts is the only unmocked request");
@@ -330,7 +356,7 @@ static TGTestOutcome TGDemoProfileAndAccountAnswer(void) {
 }
 
 static NSString *TGDemoStickerFileRequest(void) {
-	return @"{\"@type\":\"getFile\",\"file_id\":3000001,\"@extra\":\"g\"}";
+	return @"{\"@type\":\"getFile\",\"file_id\":{sticker_file_id},\"@extra\":\"g\"}";
 }
 
 static TGTestOutcome TGDemoStickersAndFilesAnswer(void) {
@@ -345,19 +371,19 @@ static TGTestOutcome TGDemoStickersAndFilesAnswer(void) {
 		@"{\"@type\":\"getGreetingStickers\",\"@extra\":\"e\"}",
 		@"{\"@type\":\"getSavedAnimations\",\"@extra\":\"f\"}",
 		TGDemoStickerFileRequest(),
-		@"{\"@type\":\"downloadFile\",\"file_id\":3000002,\"priority\":1,\"offset\":0,\"limit\":0,\"synchronous\":false,\"@extra\":\"h\"}",
-		@"{\"@type\":\"cancelDownloadFile\",\"file_id\":3000002,\"only_if_pending\":false,\"@extra\":\"i\"}",
-		@"{\"@type\":\"getFile\",\"file_id\":999,\"@extra\":\"j\"}",
+		@"{\"@type\":\"downloadFile\",\"file_id\":{sticker_download_file_id},\"priority\":1,\"offset\":0,\"limit\":0,\"synchronous\":false,\"@extra\":\"h\"}",
+		@"{\"@type\":\"cancelDownloadFile\",\"file_id\":{sticker_download_file_id},\"only_if_pending\":false,\"@extra\":\"i\"}",
+		@"{\"@type\":\"getFile\",\"file_id\":{missing_id},\"@extra\":\"j\"}",
 	];
 	for (NSString *request in requests)
-		td_json_client_send(client, request.UTF8String);
+		TGDemoSend(client, request);
 	NSArray *answers = TGDemoDrain(client);
 	TGTestExpectTrue(&outcome, TGDemoAllDecode(answers), "every sticker and file answer decodes strictly");
 	NSArray *sets = TGDemoAnswerTo(answers, @"a")[@"sets"];
 	TGTestExpectEqualInteger(&outcome, (NSInteger)sets.count, 1, "the regular sticker set is installed");
 	TGTestExpectTrue(&outcome, [sets.firstObject[@"name"] isEqualToString:@"demo_faces"], "the installed set is demo_faces");
 	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(answers, @"b")[@"total_count"] integerValue], 0, "no mask sets are installed");
-	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(answers, @"g")[@"id"] integerValue], [TGDemoParse(TGDemoStickerFileRequest())[@"file_id"] integerValue], "a sticker file is found by id");
+	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(answers, @"g")[@"id"] integerValue], [TGDemoParse(TGDemoFill(TGDemoStickerFileRequest()))[@"file_id"] integerValue], "a sticker file is found by id");
 	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(answers, @"g")[@"local"][@"path"] hasPrefix:@"/"], "a sticker file's path is absolute inside the bundle");
 	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(answers, @"h")[@"local"][@"is_downloading_completed"] boolValue], "a download answers with a completed file");
 	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(answers, @"i")[@"@type"] isEqualToString:@"ok"], "cancelDownloadFile answers ok");
@@ -368,7 +394,7 @@ static TGTestOutcome TGDemoStickersAndFilesAnswer(void) {
 }
 
 static NSArray *TGDemoRequest(void *client, NSString *request) {
-	td_json_client_send(client, request.UTF8String);
+	TGDemoSend(client, request);
 	return TGDemoDrain(client);
 }
 
@@ -377,17 +403,17 @@ static TGTestOutcome TGDemoGroupsFoldersAndReactionsAnswer(void) {
 	void *client = td_json_client_create();
 	NSArray *started = TGDemoRequest(client, @"{\"@type\":\"setTdlibParameters\",\"@extra\":\"p\"}");
 	NSMutableArray *answers = [NSMutableArray array];
-	[answers addObjectsFromArray:TGDemoRequest(client, @"{\"@type\":\"getSupergroup\",\"supergroup_id\":1700001,\"@extra\":\"a\"}")];
-	[answers addObjectsFromArray:TGDemoRequest(client, @"{\"@type\":\"getSupergroupFullInfo\",\"supergroup_id\":1700001,\"@extra\":\"b\"}")];
-	[answers addObjectsFromArray:TGDemoRequest(client, @"{\"@type\":\"getSupergroupMembers\",\"supergroup_id\":1700001,\"filter\":{\"@type\":\"supergroupMembersFilterRecent\"},\"offset\":0,\"limit\":200,\"@extra\":\"c\"}")];
-	[answers addObjectsFromArray:TGDemoRequest(client, @"{\"@type\":\"getBasicGroup\",\"basic_group_id\":2000001,\"@extra\":\"d\"}")];
-	[answers addObjectsFromArray:TGDemoRequest(client, @"{\"@type\":\"getBasicGroupFullInfo\",\"basic_group_id\":2000001,\"@extra\":\"e\"}")];
-	[answers addObjectsFromArray:TGDemoRequest(client, @"{\"@type\":\"getChatMember\",\"chat_id\":-2000001,\"member_id\":{\"@type\":\"messageSenderUser\",\"user_id\":1000002},\"@extra\":\"f\"}")];
-	[answers addObjectsFromArray:TGDemoRequest(client, @"{\"@type\":\"getChatAdministrators\",\"chat_id\":-2000001,\"@extra\":\"g\"}")];
-	[answers addObjectsFromArray:TGDemoRequest(client, @"{\"@type\":\"getChatFolder\",\"chat_folder_id\":1,\"@extra\":\"h\"}")];
-	[answers addObjectsFromArray:TGDemoRequest(client, @"{\"@type\":\"getMessageAvailableReactions\",\"chat_id\":1000002,\"message_id\":1048576,\"row_size\":7,\"@extra\":\"i\"}")];
-	[answers addObjectsFromArray:TGDemoRequest(client, @"{\"@type\":\"getChatActiveStories\",\"chat_id\":1000002,\"@extra\":\"j\"}")];
-	NSArray *opened = TGDemoRequest(client, @"{\"@type\":\"openChat\",\"chat_id\":1000002,\"@extra\":\"k\"}");
+	[answers addObjectsFromArray:TGDemoRequest(client, @"{\"@type\":\"getSupergroup\",\"supergroup_id\":{design_crit_supergroup_id},\"@extra\":\"a\"}")];
+	[answers addObjectsFromArray:TGDemoRequest(client, @"{\"@type\":\"getSupergroupFullInfo\",\"supergroup_id\":{design_crit_supergroup_id},\"@extra\":\"b\"}")];
+	[answers addObjectsFromArray:TGDemoRequest(client, @"{\"@type\":\"getSupergroupMembers\",\"supergroup_id\":{design_crit_supergroup_id},\"filter\":{\"@type\":\"supergroupMembersFilterRecent\"},\"offset\":0,\"limit\":200,\"@extra\":\"c\"}")];
+	[answers addObjectsFromArray:TGDemoRequest(client, @"{\"@type\":\"getBasicGroup\",\"basic_group_id\":{weekend_hikers_group_id},\"@extra\":\"d\"}")];
+	[answers addObjectsFromArray:TGDemoRequest(client, @"{\"@type\":\"getBasicGroupFullInfo\",\"basic_group_id\":{weekend_hikers_group_id},\"@extra\":\"e\"}")];
+	[answers addObjectsFromArray:TGDemoRequest(client, @"{\"@type\":\"getChatMember\",\"chat_id\":{weekend_hikers_id},\"member_id\":{\"@type\":\"messageSenderUser\",\"user_id\":{anna_id}},\"@extra\":\"f\"}")];
+	[answers addObjectsFromArray:TGDemoRequest(client, @"{\"@type\":\"getChatAdministrators\",\"chat_id\":{weekend_hikers_id},\"@extra\":\"g\"}")];
+	[answers addObjectsFromArray:TGDemoRequest(client, @"{\"@type\":\"getChatFolder\",\"chat_folder_id\":{work_folder_id},\"@extra\":\"h\"}")];
+	[answers addObjectsFromArray:TGDemoRequest(client, @"{\"@type\":\"getMessageAvailableReactions\",\"chat_id\":{anna_id},\"message_id\":{anna_first_message_id},\"row_size\":7,\"@extra\":\"i\"}")];
+	[answers addObjectsFromArray:TGDemoRequest(client, @"{\"@type\":\"getChatActiveStories\",\"chat_id\":{anna_id},\"@extra\":\"j\"}")];
+	NSArray *opened = TGDemoRequest(client, @"{\"@type\":\"openChat\",\"chat_id\":{anna_id},\"@extra\":\"k\"}");
 	td_json_client_destroy(client);
 	TGTestExpectTrue(&outcome, TGDemoAllDecode(started), "the startup updates decode strictly");
 	TGTestExpectTrue(&outcome, TGDemoAllDecode(answers), "every group, folder, reaction and story answer decodes strictly");
@@ -410,16 +436,16 @@ static TGTestOutcome TGDemoMessageActionsAnswer(void) {
 	void *client = td_json_client_create();
 	TGDemoDrain(client);
 	NSMutableArray *everything = [NSMutableArray array];
-	NSArray *pinned = TGDemoRequest(client, @"{\"@type\":\"getChatPinnedMessage\",\"chat_id\":1000002,\"@extra\":\"a\"}");
-	NSArray *found = TGDemoRequest(client, @"{\"@type\":\"searchChatMessages\",\"chat_id\":1000002,\"query\":\"\",\"from_message_id\":0,\"offset\":0,\"limit\":50,\"filter\":{\"@type\":\"searchMessagesFilterPinned\"},\"@extra\":\"b\"}");
-	NSArray *sent = TGDemoRequest(client, @"{\"@type\":\"sendMessage\",\"chat_id\":1000002,\"input_message_content\":{\"@type\":\"inputMessageText\",\"text\":{\"@type\":\"formattedText\",\"text\":\"Draft line\",\"entities\":[]},\"clear_draft\":false},\"@extra\":\"c\"}");
+	NSArray *pinned = TGDemoRequest(client, @"{\"@type\":\"getChatPinnedMessage\",\"chat_id\":{anna_id},\"@extra\":\"a\"}");
+	NSArray *found = TGDemoRequest(client, @"{\"@type\":\"searchChatMessages\",\"chat_id\":{anna_id},\"query\":\"\",\"from_message_id\":0,\"offset\":0,\"limit\":50,\"filter\":{\"@type\":\"searchMessagesFilterPinned\"},\"@extra\":\"b\"}");
+	NSArray *sent = TGDemoRequest(client, @"{\"@type\":\"sendMessage\",\"chat_id\":{anna_id},\"input_message_content\":{\"@type\":\"inputMessageText\",\"text\":{\"@type\":\"formattedText\",\"text\":\"Draft line\",\"entities\":[]},\"clear_draft\":false},\"@extra\":\"c\"}");
 	NSString *ownID = [TGDemoAnswerTo(sent, @"c")[@"id"] stringValue];
 	NSArray *searched = TGDemoRequest(client, @"{\"@type\":\"searchMessages\",\"chat_list\":{\"@type\":\"chatListMain\"},\"query\":\"Draft line\",\"offset\":\"\",\"limit\":50,\"@extra\":\"d\"}");
-	NSArray *edited = TGDemoRequest(client, [NSString stringWithFormat:@"{\"@type\":\"editMessageText\",\"chat_id\":1000002,\"message_id\":%@,\"input_message_content\":{\"@type\":\"inputMessageText\",\"text\":{\"@type\":\"formattedText\",\"text\":\"Draft line, edited\",\"entities\":[]},\"clear_draft\":false},\"@extra\":\"e\"}", ownID]);
-	NSArray *reacted = TGDemoRequest(client, [NSString stringWithFormat:@"{\"@type\":\"addMessageReaction\",\"chat_id\":1000002,\"message_id\":%@,\"reaction_type\":{\"@type\":\"reactionTypeEmoji\",\"emoji\":\"👍\"},\"is_big\":false,\"update_recent_reactions\":false,\"@extra\":\"f\"}", ownID]);
-	NSArray *forwarded = TGDemoRequest(client, [NSString stringWithFormat:@"{\"@type\":\"forwardMessages\",\"chat_id\":1000003,\"from_chat_id\":1000002,\"message_ids\":[%lld],\"send_copy\":false,\"remove_caption\":false,\"@extra\":\"g\"}", TGDemoChatFact(1000002)->last_message_id]);
-	NSArray *deleted = TGDemoRequest(client, [NSString stringWithFormat:@"{\"@type\":\"deleteMessages\",\"chat_id\":1000002,\"message_ids\":[%@],\"revoke\":true,\"@extra\":\"h\"}", ownID]);
-	NSArray *gone = TGDemoRequest(client, [NSString stringWithFormat:@"{\"@type\":\"getMessage\",\"chat_id\":1000002,\"message_id\":%@,\"@extra\":\"i\"}", ownID]);
+	NSArray *edited = TGDemoRequest(client, [NSString stringWithFormat:@"{\"@type\":\"editMessageText\",\"chat_id\":{anna_id},\"message_id\":%@,\"input_message_content\":{\"@type\":\"inputMessageText\",\"text\":{\"@type\":\"formattedText\",\"text\":\"Draft line, edited\",\"entities\":[]},\"clear_draft\":false},\"@extra\":\"e\"}", ownID]);
+	NSArray *reacted = TGDemoRequest(client, [NSString stringWithFormat:@"{\"@type\":\"addMessageReaction\",\"chat_id\":{anna_id},\"message_id\":%@,\"reaction_type\":{\"@type\":\"reactionTypeEmoji\",\"emoji\":\"👍\"},\"is_big\":false,\"update_recent_reactions\":false,\"@extra\":\"f\"}", ownID]);
+	NSArray *forwarded = TGDemoRequest(client, [NSString stringWithFormat:@"{\"@type\":\"forwardMessages\",\"chat_id\":{ben_id},\"from_chat_id\":{anna_id},\"message_ids\":[%lld],\"send_copy\":false,\"remove_caption\":false,\"@extra\":\"g\"}", TGDemoChatFact(1000002)->last_message_id]);
+	NSArray *deleted = TGDemoRequest(client, [NSString stringWithFormat:@"{\"@type\":\"deleteMessages\",\"chat_id\":{anna_id},\"message_ids\":[%@],\"revoke\":true,\"@extra\":\"h\"}", ownID]);
+	NSArray *gone = TGDemoRequest(client, [NSString stringWithFormat:@"{\"@type\":\"getMessage\",\"chat_id\":{anna_id},\"message_id\":%@,\"@extra\":\"i\"}", ownID]);
 	NSNumber *pollID = nil;
 	for (NSString *line in TGDemoScenarioLines(@"messages")) {
 		NSDictionary *message = TGDemoParse(line);
@@ -428,9 +454,9 @@ static TGTestOutcome TGDemoMessageActionsAnswer(void) {
 			break;
 		}
 	}
-	NSArray *voted = TGDemoRequest(client, [NSString stringWithFormat:@"{\"@type\":\"setPollAnswer\",\"chat_id\":-1000001700001,\"message_id\":%@,\"option_ids\":[1],\"@extra\":\"j\"}", pollID ?: @0]);
-	NSArray *unpinned = TGDemoRequest(client, [NSString stringWithFormat:@"{\"@type\":\"unpinChatMessage\",\"chat_id\":1000002,\"message_id\":%@,\"@extra\":\"k\"}", [TGDemoAnswerTo(pinned, @"a")[@"id"] stringValue] ?: @"0"]);
-	NSArray *nonePinned = TGDemoRequest(client, @"{\"@type\":\"getChatPinnedMessage\",\"chat_id\":1000002,\"@extra\":\"l\"}");
+	NSArray *voted = TGDemoRequest(client, [NSString stringWithFormat:@"{\"@type\":\"setPollAnswer\",\"chat_id\":{design_crit_id},\"message_id\":%@,\"option_ids\":[1],\"@extra\":\"j\"}", pollID ?: @0]);
+	NSArray *unpinned = TGDemoRequest(client, [NSString stringWithFormat:@"{\"@type\":\"unpinChatMessage\",\"chat_id\":{anna_id},\"message_id\":%@,\"@extra\":\"k\"}", [TGDemoAnswerTo(pinned, @"a")[@"id"] stringValue] ?: @"0"]);
+	NSArray *nonePinned = TGDemoRequest(client, @"{\"@type\":\"getChatPinnedMessage\",\"chat_id\":{anna_id},\"@extra\":\"l\"}");
 	td_json_client_destroy(client);
 	for (NSArray *batch in @[pinned, found, sent, searched, edited, reacted, forwarded, deleted, gone, voted, unpinned, nonePinned])
 		[everything addObjectsFromArray:batch];
@@ -464,13 +490,13 @@ static TGTestOutcome TGDemoSavedMessagesAndLinksAnswer(void) {
 	NSArray *again = TGDemoRequest(client, @"{\"@type\":\"loadSavedMessagesTopics\",\"limit\":10,\"@extra\":\"b\"}");
 	[answers addObjectsFromArray:again];
 	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(again, @"b")[@"code"] integerValue], 404, "a second topic load finds every topic already announced");
-	NSArray *anna = TGDemoRequest(client, @"{\"@type\":\"getSavedMessagesTopicHistory\",\"saved_messages_topic_id\":1000002,\"from_message_id\":0,\"offset\":0,\"limit\":10,\"@extra\":\"c\"}");
+	NSArray *anna = TGDemoRequest(client, @"{\"@type\":\"getSavedMessagesTopicHistory\",\"saved_messages_topic_id\":{anna_id},\"from_message_id\":0,\"offset\":0,\"limit\":10,\"@extra\":\"c\"}");
 	[answers addObjectsFromArray:anna];
 	NSDictionary *annaPage = TGDemoAnswerTo(anna, @"c");
 	TGTestExpectEqualInteger(&outcome, [annaPage[@"total_count"] integerValue], (NSInteger)TGDemoSavedTopicFact(1000002)->messages, "the Anna topic counts its saved messages");
 	TGTestExpectEqualInteger(&outcome, (NSInteger)[annaPage[@"messages"] count], (NSInteger)TGDemoSavedTopicFact(1000002)->messages, "the Anna topic history returns every message");
 	TGTestExpectEqualInteger(&outcome, [[annaPage[@"messages"] firstObject][@"topic_id"][@"saved_messages_topic_id"] integerValue], 1000002, "the history holds only that topic");
-	NSArray *notes = TGDemoRequest(client, @"{\"@type\":\"getSavedMessagesTopicHistory\",\"saved_messages_topic_id\":1000001,\"from_message_id\":0,\"offset\":0,\"limit\":10,\"@extra\":\"d\"}");
+	NSArray *notes = TGDemoRequest(client, @"{\"@type\":\"getSavedMessagesTopicHistory\",\"saved_messages_topic_id\":{notes_topic_id},\"from_message_id\":0,\"offset\":0,\"limit\":10,\"@extra\":\"d\"}");
 	[answers addObjectsFromArray:notes];
 	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(notes, @"d")[@"total_count"] integerValue], (NSInteger)TGDemoSavedTopicFact(1000001)->messages, "the My Notes topic counts its messages");
 	NSArray *preview = TGDemoRequest(client, @"{\"@type\":\"getLinkPreview\",\"text\":{\"@type\":\"formattedText\",\"text\":\"https://example.com\",\"entities\":[]},\"link_preview_options\":null,\"@extra\":\"e\"}");

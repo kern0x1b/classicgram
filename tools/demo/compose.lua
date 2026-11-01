@@ -7,6 +7,8 @@ local ME = 1000001
 local NOW = 1793400000
 local ONLINE = NOW + 31536000
 local ONE = 1048576
+local WORK_FOLDER = 1
+local MISSING_ID = 999
 local SCENE_MIN = 20
 local SCENE_MAX = 50
 local REPLY_WINDOW = 10
@@ -826,7 +828,7 @@ local function folder_lines(ids)
     local icon = obj("chatFolderIcon", {name = "Work"})
     return {
         obj("updateChatFolders", {
-            chat_folders = {obj("chatFolderInfo", {id = 1, name = name, icon = icon, color_id = 0, is_shareable = false, has_my_invite_links = false})},
+            chat_folders = {obj("chatFolderInfo", {id = WORK_FOLDER, name = name, icon = icon, color_id = 0, is_shareable = false, has_my_invite_links = false})},
             main_chat_list_position = 0,
             are_tags_enabled = false,
         }),
@@ -1049,8 +1051,39 @@ function world()
     for _, topic in ipairs(saved_topics) do
         topic_facts[#topic_facts + 1] = {id = topic.id, messages = topic_messages[topic.id] or 0}
     end
+    local function titled(title)
+        for _, chat in ipairs(resolved) do
+            if chat.title == title then
+                return chat
+            end
+        end
+        raise("demo composer: no chat titled %s", title)
+    end
+    local anna, ben = titled("Anna Kovacs"), titled("Ben Okafor")
+    local design, hikers = titled("Design Crit"), titled("Weekend Hikers")
+    local anna_first
+    for _, message in ipairs(messages) do
+        if message.chat_id == anna.id and (anna_first == nil or message.id < anna_first) then
+            anna_first = message.id
+        end
+    end
+    for _, id in ipairs(identities(USERS, resolved)) do
+        if id == MISSING_ID then
+            raise("demo composer: the absent id %d is a world id", MISSING_ID)
+        end
+    end
     local manifest = {
         seed = faker.seed(),
+        anna_id = anna.id,
+        ben_id = ben.id,
+        design_crit_id = design.id,
+        design_crit_supergroup_id = design.group_record.id,
+        weekend_hikers_id = hikers.id,
+        weekend_hikers_group_id = hikers.group_record.id,
+        notes_topic_id = ME,
+        anna_first_message_id = anna_first,
+        work_folder_id = WORK_FOLDER,
+        missing_id = MISSING_ID,
         chat_count = #CHATS,
         main_chat_count = facts.main,
         archived_chat_count = facts.archived,

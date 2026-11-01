@@ -112,9 +112,22 @@ write_object = function(node, where, ctors, expected)
     return "{" .. table.concat(parts, ",") .. "}"
 end
 
+local function file_ids(node, out)
+    if type(node) ~= "table" then
+        return out
+    end
+    if node["@type"] == "file" then
+        out[#out + 1] = node.id
+    end
+    for _, child in pairs(node) do
+        file_ids(child, out)
+    end
+    return out
+end
+
 local function scenario_lines(projectdir, ctors)
     local lines_by_name = {}
-    local facts = {sessions = 0}
+    local facts = {sessions = 0, session_ids = {}, sticker_file_ids = {}}
     for _, file in ipairs(scenario_files(projectdir)) do
         local basename = path.basename(file)
         local name = (basename:gsub("%.jsonl$", ""))
@@ -130,8 +143,12 @@ local function scenario_lines(projectdir, ctors)
             lines[#lines + 1] = write_object(node, where, ctors)
             if name == "account" and node["@type"] == "session" then
                 facts.sessions = facts.sessions + 1
+                facts.session_ids[#facts.session_ids + 1] = tonumber(node.id)
             elseif name == "account" and node["@type"] == "accountTtl" then
                 facts.account_ttl_days = node.days
+            end
+            if name == "stickers" then
+                file_ids(node, facts.sticker_file_ids)
             end
         end
         lines_by_name[name] = lines
@@ -139,6 +156,16 @@ local function scenario_lines(projectdir, ctors)
     if not facts.account_ttl_days then
         fail("account.jsonl", "has no accountTtl object")
     end
+    if #facts.session_ids < 2 then
+        fail("account.jsonl", "has fewer than two sessions")
+    end
+    table.sort(facts.sticker_file_ids)
+    if #facts.sticker_file_ids < 2 then
+        fail("stickers.jsonl", "has fewer than two files")
+    end
+    facts.second_session_id = facts.session_ids[2]
+    facts.sticker_file_id = facts.sticker_file_ids[1]
+    facts.sticker_download_file_id = facts.sticker_file_ids[2]
     return lines_by_name, facts
 end
 
@@ -315,6 +342,9 @@ function outputs(projectdir)
     manifest.identity_count = #manifest.identities
     manifest.session_count = facts.sessions
     manifest.account_ttl_days = facts.account_ttl_days
+    manifest.second_session_id = facts.second_session_id
+    manifest.sticker_file_id = facts.sticker_file_id
+    manifest.sticker_download_file_id = facts.sticker_download_file_id
     local total = 0
     for name, lines in pairs(lines_by_name) do
         manifest["scenario_" .. name .. "_lines"] = #lines

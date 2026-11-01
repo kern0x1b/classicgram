@@ -68,9 +68,13 @@ holds no canned data: a handler answers with the scenario object of the type it 
 never committed. They hold the seed, the composer's counts, one row per chat (messages, unread, read and last message
 ids, pinned message, members, archived, folder and pinned), one row per saved topic with its message count, the
 identities, the line count of each scenario file, the session count and the account TTL. The tests read these values
-through `TGDemoManifest*` names, not through literals. `demo-counts` (`tools/demo/check_counts.lua`, run by `xmake check`)
-fails on any integer literal in `tests/demo/*.m` that is neither a protocol code (-1, 0, 1, 200, 400, 403, 404, 500, 501)
-nor an identity from the manifest. Its self-test plants one count and must find it.
+through `TGDemoManifest*` names, not through literals. The named world ids (`anna_id`, `design_crit_id`,
+`sticker_file_id`, `second_session_id`, `missing_id`, and the rest) are manifest scalars too. A request names one as
+`{anna_id}`, and `TGDemoSend` fills the placeholders from the manifest before it sends. `demo-counts`
+(`tools/demo/check_counts.lua`, run by `xmake check`) fails on any integer literal in `tests/demo/*.m` that is neither a
+protocol constant (a named table in the lint: -1, 0, 1, 2, and the HTTP codes) nor an identity from the manifest, and on
+any non-zero literal under an `_id` or `_ids` key in a request string (`option_ids`, a poll option index, is the one
+named exception). Each rule has a self-test that plants a violation and must find it.
 
 | File | Lines | Content |
 |---|---|---|
@@ -430,8 +434,8 @@ Stage 0 (the demo mock generated from `tdlib/td_api.tl`), on branch `demogen`, i
 - Request table (`demo-requests`): all 1,022 request names. 87 are mocked; the other 935 answer 501 by explicit entry.
 - Typed answers (`demo-typed`): 1,011 `TGDemoTD_*` builders generated from the schema. The roots are the result types of
   the mocked functions and the constructors the mock sources name. The handlers and the store build their answers with
-  them. A missing required value, or a value of another constructor, raises; a handler that raises
-  answers 500 and queues no updates.
+  them. A missing required value, or a value of another constructor, raises; a handler that raises answers 500 and
+  queues no updates.
 - Composer, faker and manifest (`demo-world`, `demo-counts`): the seeded faker and word lists, the scene composer,
   `MANIFEST.h` and `MANIFEST.m` generated at build time, and tests that read the manifest instead of literal counts.
 

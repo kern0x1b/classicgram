@@ -2,7 +2,20 @@ local compose = import("compose", {rootdir = os.scriptdir()})
 local ROOT = path.join(os.scriptdir(), "..", "..")
 local TESTS = path.join(ROOT, "tests", "demo")
 
-local STRUCTURAL = {[-1] = true, [0] = true, [1] = true, [200] = true, [400] = true, [403] = true, [404] = true, [500] = true, [501] = true}
+local PROTOCOL = {
+    [-1] = "no index",
+    [0] = "no id, or the start of a history",
+    [1] = "one item, or the first index",
+    [2] = "a chat move announces two positions: the one it leaves and the one it arrives at",
+    [200] = "HTTP status",
+    [400] = "HTTP status",
+    [403] = "HTTP status",
+    [404] = "HTTP status",
+    [500] = "HTTP status",
+    [501] = "HTTP status",
+}
+
+local PROTOCOL_KEYS = {option_ids = "the index of a poll option"}
 
 local function code_only(line)
     local out = {}
@@ -57,8 +70,29 @@ local function literal_failures(name, text, identities)
     for line in (text .. "\n"):gmatch("(.-)\n") do
         number = number + 1
         for _, value in ipairs(integers(code_only(line))) do
-            if not STRUCTURAL[value] and not identities[value] then
+            if not PROTOCOL[value] and not identities[value] then
                 found[#found + 1] = string.format("%s:%d hard-codes %d; read it from the MANIFEST (TGDemoManifest...)", name, number, value)
+            end
+        end
+    end
+    return found
+end
+
+local function json_failures(name, text)
+    local found = {}
+    local number = 0
+    for line in (text .. "\n"):gmatch("(.-)\n") do
+        number = number + 1
+        local ids = {}
+        for key, value in line:gmatch('\\"([%w_]+_ids?)\\":%[?(%-?%d+)') do
+            ids[#ids + 1] = {key = key, value = value}
+        end
+        for key, value in line:gmatch('\\"([%w_]+_id)\\":\\"(%-?%d+)\\"') do
+            ids[#ids + 1] = {key = key, value = value}
+        end
+        for _, entry in ipairs(ids) do
+            if entry.value ~= "0" and not PROTOCOL_KEYS[entry.key] then
+                found[#found + 1] = string.format("%s:%d writes the literal %s into the request key %s; name it in the MANIFEST and write {name} in the request", name, number, entry.value, entry.key)
             end
         end
     end
@@ -72,7 +106,11 @@ end
 
 local failures = {}
 for _, file in ipairs(os.files(path.join(TESTS, "*.m"))) do
-    for _, message in ipairs(literal_failures(path.filename(file), io.readfile(file), identities)) do
+    local text = io.readfile(file)
+    for _, message in ipairs(literal_failures(path.filename(file), text, identities)) do
+        failures[#failures + 1] = message
+    end
+    for _, message in ipairs(json_failures(path.filename(file), text)) do
         failures[#failures + 1] = message
     end
 end
@@ -82,6 +120,11 @@ if #planted ~= 1 then
     failures[#failures + 1] = string.format("the lint self-test found %d of 1 planted count", #planted)
 end
 
+local planted_json = json_failures("planted.m", [[TGDemoSend(client, @"{\"chat_id\":1000002,\"from_message_id\":0,\"option_ids\":[1]}");]] .. "\n" .. [[TGDemoSend(client, @"{\"user_id\":{anna_id}}");]] .. "\n")
+if #planted_json ~= 1 then
+    failures[#failures + 1] = string.format("the JSON self-test found %d of 1 planted world id", #planted_json)
+end
+
 if #failures > 0 then
     for _, message in ipairs(failures) do
         print("demo counts check: " .. message)
@@ -89,4 +132,4 @@ if #failures > 0 then
     os.exit(1)
 end
 
-print("demo counts check: scenario tests take every count from the MANIFEST")
+print("demo counts check: scenario tests take every count and world id from the MANIFEST")
