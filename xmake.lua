@@ -824,5 +824,6 @@ check("uigen-spec-checker-self-test", {"xmake", "lua", "library/uigen/tests/spec
 check("uigen-styles-self-test", {"xmake", "lua", "library/uigen/tests/styles_selftest.lua"}, {"library/uigen/spec/**.lua", "library/uigen/tests/**.lua", "library/uigen/tests/fixtures/**"})
 check("uigen-registry-self-test", {"xmake", "lua", "library/uigen/tests/registry_selftest.lua"}, {"library/uigen/spec/**.lua", "library/uigen/generator/**.lua", "library/uigen/tests/**.lua", "library/uigen/tests/fixtures/**", "library/uigen/schema/**"})
 check("uigen-screen-self-test", {"xmake", "lua", "library/uigen/tests/screen_selftest.lua"}, {"library/uigen/spec/**.lua", "library/uigen/generator/**.lua", "library/uigen/tests/**.lua", "library/uigen/tests/fixtures/**", "library/uigen/schema/**"})
+check("uigen-golden-self-test", {"xmake", "lua", "tests/uigen_golden/golden_selftest.lua"}, {"library/uigen/**.lua", "library/uigen/schema/**", "tests/uigen_golden/**", "screens/**.tsx", "tokens/fidelity.lua"})
 
 includes("tests")
