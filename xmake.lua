@@ -805,5 +805,6 @@ check("uigen-spec-checker-self-test", {"xmake", "lua", "uigen/tests/spec_checker
 check("uigen-styles-self-test", {"xmake", "lua", "uigen/tests/styles_selftest.lua"}, {"uigen/spec/**.lua", "uigen/tests/**.lua", "uigen/tests/fixtures/**"})
 check("uigen-registry-self-test", {"xmake", "lua", "uigen/tests/registry_selftest.lua"}, {"uigen/spec/**.lua", "uigen/generator/**.lua", "uigen/tests/**.lua", "uigen/tests/fixtures/**", "uigen/schema/**"})
 check("uigen-screen-self-test", {"xmake", "lua", "uigen/tests/screen_selftest.lua"}, {"uigen/spec/**.lua", "uigen/generator/**.lua", "uigen/tests/**.lua", "uigen/tests/fixtures/**", "uigen/schema/**"})
+check("uibind-self-test", {"xmake", "lua", "uibind/tests/selftest.lua"}, {"uibind/**.lua", "uibind/tests/fixtures/**", "uigen/spec/**.lua", "uigen/generator/**.lua", "uigen/schema/**", "screens/business/**", "services/**", "uibind.json"})
 
 includes("tests")
