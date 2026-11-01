@@ -3,7 +3,8 @@
 #import "TDLib.h"
 #import "TGFlattenChatList.h"
 #import "TGFolderChatPickerViewController.h"
-#import "TGFolderIconViewController.h"
+#import "TGFolderIconController.h"
+#import "TGFolderIconScreenBridge.h"
 #import "TGFolderSupport.h"
 #import "TGFriendlyError.h"
 #import "TGClient+ChatList.h"
@@ -292,15 +293,15 @@
 - (void)pushIconPicker {
 	[self.view endEditing:YES];
 	__weak typeof(self) weakSelf = self;
-	TGFolderIconViewController *picker = [[TGFolderIconViewController alloc]
-			initWithCurrentIcon:self.draft.icon.name ?: @""
-					 completion:^(NSString *iconName) {
-						 TGFolderEditorViewController *strongSelf = weakSelf;
-						 if (!strongSelf)
-							 return;
-						 strongSelf.draft = [strongSelf.draft withIcon:[[TDChatFolderIcon alloc] initWithName:iconName ?: @""]];
-						 [strongSelf refreshScreen];
-					 }];
+	TGFolderIconController *picker = [[TGFolderIconController alloc]
+			initWithBridge:[[TGFolderIconScreenBridge alloc] initWithCurrentIcon:self.draft.icon.name ?: @""]];
+	picker.onPick = ^(id<TGFolderIconItem> icon) {
+		TGFolderEditorViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		strongSelf.draft = [strongSelf.draft withIcon:[[TDChatFolderIcon alloc] initWithName:icon.iconId ?: @""]];
+		[strongSelf refreshScreen];
+	};
 	[self.navigationController pushViewController:picker animated:YES];
 }
 

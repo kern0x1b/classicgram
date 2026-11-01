@@ -273,6 +273,15 @@ expect_has(layout_files["UGChatListLayoutBridge.h"], "- (void)selectItem:(id<UGC
 expect_has(layout_files["UGChatListLayoutBridge.h"], "@property (nonatomic, readonly, assign) BOOL selected;", "every chat list layout item has a selected state")
 expect(not has(layout_files["UGChatListLayoutBridge.h"], "- (void)save"), "the chat list layout has no save")
 
+local icon_text = io.readfile(path.join(ROOT, "screens", "settings", "folder_icon.tsx"))
+local icon_module = reader.parse_module(icon_text, "folder_icon.tsx")
+local icon_report = checker.check_module(icon_module, catalog, "folder_icon.tsx")
+expect(#icon_report.errors == 0, "the folder icon spec passes the checker", table.concat(icon_report.errors, "; "))
+local icon_files = screen.emit_screen(icon_module, icon_report, "FolderIcon", start_page_options)
+expect_has(icon_files["UGFolderIconController.m"], "- (void)pickItem:(id<UGFolderIconItem>)item {", "a folder icon row picks its item")
+expect_has(icon_files["UGFolderIconController.h"], "@property (nonatomic, copy) void (^onPick)(id<UGFolderIconItem> item);", "the folder icon controller exposes a typed onPick block")
+expect(not has(icon_files["UGFolderIconBridge.h"], "selectItem"), "a folder icon screen with only a pick has no select method")
+
 io.write(string.format("screen self-test: %d checks, %d failures\n", checks, failures))
 if failures > 0 then
     raise("screen self-test failed")
