@@ -1,8 +1,11 @@
 local reader = import("spec.reader", {rootdir = path.join(os.scriptdir(), "..")})
 local plain = reader.plain
 local sorted_keys = reader.sorted_keys
+local render = import("template_render", {rootdir = os.scriptdir()})
+render.configure(path.join(os.scriptdir(), "..", "templates", "objc", "screen"), nil)
 
-local TYPES = {text = "NSString *", bool = "BOOL", int = "NSInteger", int64 = "long long", double = "double", object = "id"}
+local DEFAULT_TYPES = {text = "NSString *", bool = "BOOL", int = "NSInteger", int64 = "long long", double = "double", object = "id"}
+local TYPES = DEFAULT_TYPES
 local TABLE_STYLES = {grouped = "UGTableStyleGrouped", plain = "UGTableStylePlain"}
 local FIDELITY_WORDS = {
     separator = {system = true, grouped = true, none = true},
@@ -470,22 +473,16 @@ local function build_method(ctx)
     for index, section in ipairs(root.children) do
         section_lines(ctx, section, index, body)
     end
-    body[#body + 1] = "return screen;"
-    local lines = {"- (UGTableScreen *)buildScreen {", "\t" .. ctx.name .. "Content *content = [self.bridge content];"}
+    local derived = {}
     for _, field in ipairs(sorted_keys(ctx.used_derived)) do
         local bridge = ctx.derived_bridge[field]
         local values = {}
         for index, arg in ipairs(bridge.args) do
             values[index] = "content." .. arg
         end
-        lines[#lines + 1] = "\t" .. declaration(ctx.content[field], field) .. " = [self.bridge " .. ctx.message(bridge, values) .. "];"
+        derived[#derived + 1] = declaration(ctx.content[field], field) .. " = [self.bridge " .. ctx.message(bridge, values) .. "];"
     end
-    lines[#lines + 1] = "\t__weak " .. ctx.name .. "Controller *weakSelf = self;"
-    for _, line in ipairs(body) do
-        lines[#lines + 1] = "\t" .. line
-    end
-    lines[#lines + 1] = "}"
-    return table.concat(lines, "\n")
+    return render.fragment("method_build", {name = ctx.name, derived = derived, body = body})
 end
 
 local function save_method(ctx)
@@ -511,8 +508,8 @@ local function save_method(ctx)
     local failure_policy = "(UGTableRequestPolicyReload | UGTableRequestPolicyToast)"
     local success_text = success.toast and key_expression(success.toast.key) or "nil"
     local failure_text = key_expression(save.failure.toast.key)
-    local lines = {"- (void)save {", "\tif (self.saving)", "\t\treturn;", "\t[self.tableView endEditing:YES];", "\t" .. ctx.name .. "Content *content = [self.bridge content];"}
     local trimmed = nil
+    local guard = {has_guard = false}
     if save.guard then
         local blank = save.guard.blankWhen
         if not blank or ctx.content[blank.text] ~= "text" or ctx.content[blank.flag] ~= "bool" then
@@ -522,58 +519,43 @@ local function save_method(ctx)
             fail("save guard alert is {key: \"...\"}")
         end
         trimmed = blank.text
-        local variable = "trimmed" .. cap(trimmed)
-        lines[#lines + 1] = "\tNSString *" .. variable .. " = [content." .. trimmed .. " stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];"
-        lines[#lines + 1] = "\tif (!" .. variable .. ".length && content." .. blank.flag .. ") {"
-        lines[#lines + 1] = "\t\t[[UGTableKit environment] presentAlertText:" .. key_expression(save.guard.alert.key) .. "];"
-        lines[#lines + 1] = "\t\treturn;"
-        lines[#lines + 1] = "\t}"
+        guard = {
+            has_guard = true,
+            guard_variable = "trimmed" .. cap(trimmed),
+            guard_text = trimmed,
+            guard_flag = blank.flag,
+            guard_alert = key_expression(save.guard.alert.key),
+        }
     end
-    lines[#lines + 1] = "\tself.saving = YES;"
-    lines[#lines + 1] = "\t[self refreshScreen];"
-    lines[#lines + 1] = "\t__weak " .. ctx.name .. "Controller *weakSelf = self;"
     local values = {}
     for index, arg in ipairs(ctx.save.args) do
         values[index] = arg == trimmed and ("trimmed" .. cap(arg)) or ("content." .. arg)
     end
-    values[#values + 1] = "^(NSError *error) {\n"
-        .. "\t\t__strong " .. ctx.name .. "Controller *strongSelf = weakSelf;\n"
-        .. "\t\tif (!strongSelf)\n\t\t\treturn;\n"
-        .. "\t\tstrongSelf.saving = NO;\n"
-        .. "\t\t[strongSelf.screen finishRequestWithSuccess:error == nil successPolicy:" .. success_policy
-        .. " failurePolicy:" .. failure_policy .. " errorText:(error == nil ? " .. success_text .. " : " .. failure_text .. ")];\n"
-        .. "\t}"
-    lines[#lines + 1] = "\t[self.bridge " .. ctx.message(ctx.save, values, COMPLETION) .. "];"
-    lines[#lines + 1] = "}"
-    return table.concat(lines, "\n")
+    values[#values + 1] = render.fragment("method_save_completion", {
+        name = ctx.name,
+        success_policy = success_policy,
+        failure_policy = failure_policy,
+        success_text = success_text,
+        failure_text = failure_text,
+    })
+    local model = {name = ctx.name, save_message = ctx.message(ctx.save, values, COMPLETION)}
+    for key, value in pairs(guard) do
+        model[key] = value
+    end
+    return render.fragment("method_save", model)
 end
 
 local function load_method(ctx)
     local load = ctx.contract.load or {}
-    local lines = {
-        "- (void)loadContent {",
-        "\t__weak " .. ctx.name .. "Controller *weakSelf = self;",
-        "\t[self.bridge " .. ctx.load.name .. ":^(NSError *error) {",
-        "\t\t__strong " .. ctx.name .. "Controller *strongSelf = weakSelf;",
-        "\t\tif (!strongSelf)",
-        "\t\t\treturn;",
-        "\t\tif (error != nil) {",
-        "\t\t\tstrongSelf.loadFailed = YES;",
-        "\t\t\t[strongSelf refreshScreen];",
-    }
+    local model = {name = ctx.name, load_name = ctx.load.name, has_failed_toast = false, failed_toast = "nil"}
     if load.failed then
         if not load.failed.toast or not load.failed.toast.key then
             fail("load failed is {toast: {key}}")
         end
-        lines[#lines + 1] = "\t\t\t[[UGTableKit environment] presentToastText:" .. key_expression(load.failed.toast.key) .. " inView:strongSelf.navigationController.view];"
+        model.has_failed_toast = true
+        model.failed_toast = key_expression(load.failed.toast.key)
     end
-    lines[#lines + 1] = "\t\t\treturn;"
-    lines[#lines + 1] = "\t\t}"
-    lines[#lines + 1] = "\t\tstrongSelf.loaded = YES;"
-    lines[#lines + 1] = "\t\t[strongSelf refreshScreen];"
-    lines[#lines + 1] = "\t}];"
-    lines[#lines + 1] = "}"
-    return table.concat(lines, "\n")
+    return render.fragment("method_load", model)
 end
 
 local function result_message(name, args)
@@ -620,20 +602,17 @@ local function open_method(ctx, name, navigate)
         end
         block_params[#block_params + 1] = declaration(ctype, arg)
     end
-    local lines = {"- (void)open" .. cap(name) .. " {"}
-    if #keywords > 0 then
-        lines[#lines + 1] = "\t" .. ctx.name .. "Content *content = [self.bridge content];"
-    end
-    lines[#lines + 1] = "\t__weak " .. ctx.name .. "Controller *weakSelf = self;"
-    local variable = lower(name)
-    lines[#lines + 1] = "\t" .. target.class .. " *" .. variable .. " = [[" .. target.class .. " alloc] " .. (#keywords > 0 and table.concat(keywords, " ") or "init") .. "];"
-    lines[#lines + 1] = "\t" .. variable .. "." .. target.result.selector .. " = ^(" .. table.concat(block_params, ", ") .. ") {"
-    lines[#lines + 1] = "\t\t" .. result_message(bridge_name, target.result.args) .. ";"
-    lines[#lines + 1] = "\t\t[weakSelf refreshScreen];"
-    lines[#lines + 1] = "\t};"
-    lines[#lines + 1] = "\t[self.navigationController pushViewController:" .. variable .. " animated:YES];"
-    lines[#lines + 1] = "}"
-    return table.concat(lines, "\n")
+    return render.fragment("method_open", {
+        name = ctx.name,
+        cap_name = cap(name),
+        has_keywords = #keywords > 0,
+        target_class = target.class,
+        variable = lower(name),
+        init_call = #keywords > 0 and table.concat(keywords, " ") or "init",
+        result_selector = target.result.selector,
+        block_params = table.concat(block_params, ", "),
+        result_message = result_message(bridge_name, target.result.args),
+    })
 end
 
 local function content_fields(ctx)
@@ -647,18 +626,16 @@ local function content_fields(ctx)
 end
 
 local function content_header(ctx)
-    local lines = {"#import <Foundation/Foundation.h>", "", "@interface " .. ctx.name .. "Content : NSObject", ""}
+    local properties = {}
     for _, field in ipairs(content_fields(ctx)) do
         local ctype = ctx.content[field]
-        lines[#lines + 1] = "@property (nonatomic, " .. attribute_of(ctype) .. ") " .. declaration(ctype, field) .. ";"
+        properties[#properties + 1] = {attribute = attribute_of(ctype), declaration = declaration(ctype, field)}
     end
-    lines[#lines + 1] = ""
-    lines[#lines + 1] = "@end"
-    return table.concat(lines, "\n") .. "\n"
+    return render.file("content.h", {name = ctx.name, properties = properties})
 end
 
 local function content_source(ctx)
-    return '#import "' .. ctx.name .. 'Content.h"\n\n@implementation ' .. ctx.name .. "Content\n\n@end\n"
+    return render.file("content.m", {name = ctx.name})
 end
 
 local function selector(parts)
@@ -742,128 +719,37 @@ local function bridge_members(ctx)
     return members
 end
 
-local function item_protocol(ctx)
-    local lines = {"@protocol " .. ctx.name .. "Item <NSObject>", ""}
+local function bridge_file(ctx)
+    local item_properties = {}
     for _, field in ipairs(sorted_keys(ctx.report.item)) do
         local ctype = ctx.report.item[field]
-        lines[#lines + 1] = "@property (nonatomic, readonly, " .. attribute_of(ctype) .. ") " .. declaration(ctype, field) .. ";"
+        item_properties[#item_properties + 1] = {attribute = attribute_of(ctype), declaration = declaration(ctype, field)}
     end
-    if ctx.item_selected then
-        lines[#lines + 1] = "@property (nonatomic, readonly, assign) BOOL selected;"
-    end
-    lines[#lines + 1] = ""
-    lines[#lines + 1] = "@end"
-    lines[#lines + 1] = ""
-    return lines
-end
-
-local function bridge_file(ctx)
-    local lines = {"#import <Foundation/Foundation.h>", '#import "' .. ctx.name .. 'Content.h"', ""}
-    if #sorted_keys(ctx.report.item) > 0 then
-        for _, line in ipairs(item_protocol(ctx)) do
-            lines[#lines + 1] = line
-        end
-    end
-    lines[#lines + 1] = "@protocol " .. ctx.name .. "Bridge <NSObject>"
-    lines[#lines + 1] = ""
-    for _, member in ipairs(bridge_members(ctx)) do
-        lines[#lines + 1] = member
-    end
-    lines[#lines + 1] = ""
-    lines[#lines + 1] = "@end"
-    return table.concat(lines, "\n") .. "\n"
+    return render.file("bridge.h", {
+        name = ctx.name,
+        has_items = #item_properties > 0,
+        item_properties = item_properties,
+        item_selected = ctx.item_selected == true,
+        members = bridge_members(ctx),
+    })
 end
 
 local function controller_header(ctx)
-    local lines = {
-        '#import "UGTableScreenController.h"',
-        '#import "' .. ctx.name .. 'Bridge.h"',
-        "",
-        "@interface " .. ctx.name .. "Controller : UGTableScreenController",
-        "",
-    }
-    if ctx.picks then
-        lines[#lines + 1] = "@property (nonatomic, copy) void (^onPick)(id<" .. ctx.name .. "Item> item);"
-        lines[#lines + 1] = ""
-    end
-    lines[#lines + 1] = "- (instancetype)initWithBridge:(id<" .. ctx.name .. "Bridge>)bridge;"
-    lines[#lines + 1] = ""
-    lines[#lines + 1] = "@end"
-    return table.concat(lines, "\n") .. "\n"
+    return render.file("controller.h", {name = ctx.name, has_picks = ctx.picks == true})
 end
 
 local function pick_method(ctx)
-    return table.concat({
-        "- (void)pickItem:(id<" .. ctx.name .. "Item>)item {",
-        "\tvoid (^pick)(id<" .. ctx.name .. "Item>) = self.onPick;",
-        "\t[self.navigationController popViewControllerAnimated:YES];",
-        "\tif (pick)",
-        "\t\tpick(item);",
-        "}",
-    }, "\n")
+    return render.fragment("method_pick", {name = ctx.name})
 end
 
 local function controller_source(ctx)
     local names = sorted_keys(ctx.navigations)
-    local imports = {
-        '#import "' .. ctx.name .. 'Controller.h"',
-        '#import "' .. ctx.name .. 'Content.h"',
-        '#import "UGStrings.h"',
-        '#import "UGTableEnvironment.h"',
-        '#import "UGTableKit.h"',
-        '#import "UGTableRow.h"',
-        '#import "UGTableScreen.h"',
-        '#import "UGTableSection.h"',
-        '#import "UGTableBarItem.h"',
-    }
-    if ctx.uses_map then
-        imports[#imports + 1] = '#import "UGTableLocationMapData.h"'
-    end
+    local classes = {}
+    local open_names = {}
     for _, name in ipairs(names) do
-        imports[#imports + 1] = '#import "' .. ctx.contract.targets[name].class .. '.h"'
+        classes[#classes + 1] = ctx.contract.targets[name].class
+        open_names[#open_names + 1] = cap(name)
     end
-    local lines = {table.concat(imports, "\n"), "", "@interface " .. ctx.name .. "Controller ()", "",
-        "@property (nonatomic, strong) id<" .. ctx.name .. "Bridge> bridge;",
-        "@property (nonatomic, assign) BOOL loaded;",
-        "@property (nonatomic, assign) BOOL loadFailed;",
-        "@property (nonatomic, assign) BOOL saving;",
-        "",
-        "- (UGTableScreen *)buildScreen;",
-        "- (BOOL)canSave;",
-        "- (void)loadContent;",
-    }
-    if ctx.save then
-        lines[#lines + 1] = "- (void)save;"
-    end
-    for _, name in ipairs(names) do
-        lines[#lines + 1] = "- (void)open" .. cap(name) .. ";"
-    end
-    if ctx.picks then
-        lines[#lines + 1] = "- (void)pickItem:(id<" .. ctx.name .. "Item>)item;"
-    end
-    lines[#lines + 1] = ""
-    lines[#lines + 1] = "@end"
-    lines[#lines + 1] = ""
-    lines[#lines + 1] = "@implementation " .. ctx.name .. "Controller"
-    lines[#lines + 1] = ""
-    lines[#lines + 1] = "- (instancetype)initWithBridge:(id<" .. ctx.name .. "Bridge>)bridge {"
-    lines[#lines + 1] = "\t__block __weak " .. ctx.name .. "Controller *controller = nil;"
-    lines[#lines + 1] = "\tself = [super initWithBuilder:^{ return [controller buildScreen]; } style:" .. TABLE_STYLES[ctx.table_style] .. "];"
-    lines[#lines + 1] = "\tif (!self)"
-    lines[#lines + 1] = "\t\treturn nil;"
-    lines[#lines + 1] = "\tcontroller = self;"
-    lines[#lines + 1] = "\t_bridge = bridge;"
-    lines[#lines + 1] = "\treturn self;"
-    lines[#lines + 1] = "}"
-    lines[#lines + 1] = ""
-    lines[#lines + 1] = "- (void)viewDidLoad {"
-    lines[#lines + 1] = "\t[super viewDidLoad];"
-    lines[#lines + 1] = "\t[self loadContent];"
-    lines[#lines + 1] = "}"
-    lines[#lines + 1] = ""
-    lines[#lines + 1] = "- (BOOL)canSave {"
-    lines[#lines + 1] = "\treturn !self.saving && self.loaded && !self.loadFailed;"
-    lines[#lines + 1] = "}"
     local methods = {load_method(ctx)}
     if ctx.save then
         methods[#methods + 1] = save_method(ctx)
@@ -875,13 +761,16 @@ local function controller_source(ctx)
     if ctx.picks then
         methods[#methods + 1] = pick_method(ctx)
     end
-    for _, method in ipairs(methods) do
-        lines[#lines + 1] = ""
-        lines[#lines + 1] = method
-    end
-    lines[#lines + 1] = ""
-    lines[#lines + 1] = "@end"
-    return table.concat(lines, "\n") .. "\n"
+    return render.file("controller.m", {
+        name = ctx.name,
+        has_map = ctx.uses_map == true,
+        navigation_classes = classes,
+        has_save = ctx.save ~= nil,
+        open_names = open_names,
+        has_picks = ctx.picks == true,
+        table_style = TABLE_STYLES[ctx.table_style],
+        methods = methods,
+    })
 end
 
 function emit_screen(module, report, name, options)
@@ -966,19 +855,35 @@ local function write_if_changed(file, text)
     io.writefile(file, text, {encoding = "binary"})
 end
 
-function generate_specs(root, out, prefix, fidelity)
+local function type_table(mappings)
+    local merged = {}
+    for key, value in pairs(DEFAULT_TYPES) do
+        merged[key] = value
+    end
+    for key, value in pairs(mappings) do
+        if DEFAULT_TYPES[key] == nil then
+            fail("typeMappings has no spec type '" .. key .. "'")
+        end
+        merged[key] = value
+    end
+    return merged
+end
+
+function generate_specs(settings)
     local catalog = checker.load_catalog(catalog_path)
-    local options = {fidelity = fidelity}
-    os.mkdir(out)
-    local specs = os.files(path.join(root, "screens", "*", "*.tsx"))
+    local options = {fidelity = settings.fidelity}
+    TYPES = type_table(settings.typeMappings)
+    os.mkdir(settings.output_dir)
+    local specs = os.files(path.join(settings.screens_dir, "*", "*.tsx"))
     table.sort(specs)
     for _, spec in ipairs(specs) do
         local stem = (path.basename(spec):gsub("%.tsx$", ""))
         local module = reader.parse_module(io.readfile(spec), spec)
         local report = checker.check_module(module, catalog, spec)
-        local files = emit_screen(module, report, camel(stem), options)
-        for name, content in pairs(files) do
-            write_if_changed(path.join(out, copy.rewrite_name(name, prefix)), copy.rewrite_text(content, prefix))
+        local name = settings.nameMappings[stem] or camel(stem)
+        local files = emit_screen(module, report, name, options)
+        for file_name, content in pairs(files) do
+            write_if_changed(path.join(settings.output_dir, copy.rewrite_name(file_name, settings.prefix)), copy.rewrite_text(content, settings.prefix))
         end
     end
 end

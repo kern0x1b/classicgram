@@ -1,0 +1,12 @@
+- (void)open{{cap_name}} {
+{{#has_keywords}}
+	{{name}}Content *content = [self.bridge content];
+{{/has_keywords}}
+	__weak {{name}}Controller *weakSelf = self;
+	{{target_class}} *{{variable}} = [[{{target_class}} alloc] {{init_call}}];
+	{{variable}}.{{result_selector}} = ^({{block_params}}) {
+		{{result_message}};
+		[weakSelf refreshScreen];
+	};
+	[self.navigationController pushViewController:{{variable}} animated:YES];
+}

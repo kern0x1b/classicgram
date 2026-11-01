@@ -1,0 +1,64 @@
+#import "{{name}}Controller.h"
+#import "{{name}}Content.h"
+#import "UGStrings.h"
+#import "UGTableEnvironment.h"
+#import "UGTableKit.h"
+#import "UGTableRow.h"
+#import "UGTableScreen.h"
+#import "UGTableSection.h"
+#import "UGTableBarItem.h"
+{{#has_map}}
+#import "UGTableLocationMapData.h"
+{{/has_map}}
+{{#navigation_classes}}
+#import "{{.}}.h"
+{{/navigation_classes}}
+
+@interface {{name}}Controller ()
+
+@property (nonatomic, strong) id<{{name}}Bridge> bridge;
+@property (nonatomic, assign) BOOL loaded;
+@property (nonatomic, assign) BOOL loadFailed;
+@property (nonatomic, assign) BOOL saving;
+
+- (UGTableScreen *)buildScreen;
+- (BOOL)canSave;
+- (void)loadContent;
+{{#has_save}}
+- (void)save;
+{{/has_save}}
+{{#open_names}}
+- (void)open{{.}};
+{{/open_names}}
+{{#has_picks}}
+- (void)pickItem:(id<{{name}}Item>)item;
+{{/has_picks}}
+
+@end
+
+@implementation {{name}}Controller
+
+- (instancetype)initWithBridge:(id<{{name}}Bridge>)bridge {
+	__block __weak {{name}}Controller *controller = nil;
+	self = [super initWithBuilder:^{ return [controller buildScreen]; } style:{{table_style}}];
+	if (!self)
+		return nil;
+	controller = self;
+	_bridge = bridge;
+	return self;
+}
+
+- (void)viewDidLoad {
+	[super viewDidLoad];
+	[self loadContent];
+}
+
+- (BOOL)canSave {
+	return !self.saving && self.loaded && !self.loadFailed;
+}
+{{#methods}}
+
+{{.}}
+{{/methods}}
+
+@end

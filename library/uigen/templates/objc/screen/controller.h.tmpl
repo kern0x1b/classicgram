@@ -1,0 +1,12 @@
+#import "UGTableScreenController.h"
+#import "{{name}}Bridge.h"
+
+@interface {{name}}Controller : UGTableScreenController
+
+{{#has_picks}}
+@property (nonatomic, copy) void (^onPick)(id<{{name}}Item> item);
+
+{{/has_picks}}
+- (instancetype)initWithBridge:(id<{{name}}Bridge>)bridge;
+
+@end

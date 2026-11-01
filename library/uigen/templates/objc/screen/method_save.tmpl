@@ -1,0 +1,17 @@
+- (void)save {
+	if (self.saving)
+		return;
+	[self.tableView endEditing:YES];
+	{{name}}Content *content = [self.bridge content];
+{{#has_guard}}
+	NSString *{{guard_variable}} = [content.{{guard_text}} stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+	if (!{{guard_variable}}.length && content.{{guard_flag}}) {
+		[[UGTableKit environment] presentAlertText:{{guard_alert}}];
+		return;
+	}
+{{/has_guard}}
+	self.saving = YES;
+	[self refreshScreen];
+	__weak {{name}}Controller *weakSelf = self;
+	[self.bridge {{save_message}}];
+}
