@@ -314,7 +314,7 @@ extern const CGFloat kOverlayPagerHeight;
 - (void)openDiscussionGroup;
 - (void)linkDiscussionChat:(int64_t)discussionChatId;
 - (void)showSimilarChannels;
-- (void)openSimilarChannel:(NSDictionary *)chat;
+- (void)openSimilarChannelId:(int64_t)targetId title:(NSString *)title;
 - (void)openChatId:(int64_t)chatId title:(NSString *)title;
 - (NSString *)slowModeTitle:(NSInteger)seconds;
 - (void)openManageAction:(NSString *)action;
