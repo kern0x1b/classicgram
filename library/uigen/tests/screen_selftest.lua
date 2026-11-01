@@ -1,4 +1,5 @@
 local ROOT = path.absolute(path.join(os.scriptdir(), "..", ".."))
+local APP_ROOT = path.absolute(path.join(os.scriptdir(), "..", "..", ".."))
 local reader = import("spec.reader", {rootdir = path.join(ROOT, "uigen")})
 local checker = import("spec.checker", {rootdir = path.join(ROOT, "uigen")})
 local screen = import("generator.screen", {rootdir = path.join(ROOT, "uigen")})
@@ -150,7 +151,7 @@ expect_has(returns_emit()["UGBusinessLocationController.m"], "returningToNext]",
 local bad_returns_report = variant("maxLength={96} fill />", 'maxLength={96} fill returns="later" />')
 expect(#bad_returns_report.errors > 0, "an unknown return key is a checker error")
 
-local start_page_text = io.readfile(path.join(ROOT, "screens", "business", "business_start_page.tsx"))
+local start_page_text = io.readfile(path.join(APP_ROOT, "screens", "business", "business_start_page.tsx"))
 local start_page_module = reader.parse_module(start_page_text, "business_start_page.tsx")
 local start_page_report = checker.check_module(start_page_module, catalog, "business_start_page.tsx")
 expect(#start_page_report.errors == 0, "the business start page spec passes the checker", table.concat(start_page_report.errors, "; "))
@@ -213,7 +214,7 @@ expect_has(status_controller, "section1.loadFailed = self.loadFailed;", "a secti
 expect_has(status_controller, "section1.loadingFooter = UGStr_Common_Loading();", "a loading status is a localized footer")
 expect_has(status_controller, "section1.emptyFooter = UGStr_Common_Empty();", "an empty status is a localized footer")
 
-local close_friends_text = io.readfile(path.join(ROOT, "screens", "settings", "close_friends.tsx"))
+local close_friends_text = io.readfile(path.join(APP_ROOT, "screens", "settings", "close_friends.tsx"))
 local close_friends_module = reader.parse_module(close_friends_text, "close_friends.tsx")
 local close_friends_report = checker.check_module(close_friends_module, catalog, "close_friends.tsx")
 expect(#close_friends_report.errors == 0, "the close friends spec passes the checker", table.concat(close_friends_report.errors, "; "))
@@ -247,7 +248,7 @@ expect_has(pick_files["UGBusinessLocationController.m"], "- (void)pickItem:(id<U
 expect_has(pick_files["UGBusinessLocationController.m"], "\t[self.navigationController popViewControllerAnimated:YES];\n\tif (pick)\n\t\tpick(item);", "a pick pops first and then calls onPick")
 expect(not has(list_files["UGBusinessLocationController.h"], "onPick"), "a controller without a pick has no onPick block")
 
-local similar_text = io.readfile(path.join(ROOT, "screens", "chat", "similar_bots.tsx"))
+local similar_text = io.readfile(path.join(APP_ROOT, "screens", "chat", "similar_bots.tsx"))
 local similar_module = reader.parse_module(similar_text, "similar_bots.tsx")
 local similar_report = checker.check_module(similar_module, catalog, "similar_bots.tsx")
 expect(#similar_report.errors == 0, "the similar bots spec passes the checker", table.concat(similar_report.errors, "; "))
@@ -264,7 +265,7 @@ expect_has(styled_emit()["UGBusinessLocationController.m"], "[[[[UGTableRow valu
 local styled_bad_report, styled_bad_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} accessory="disclosure" titleStyle="bold17" onPress={delegate.tapRow} />'))
 expect(#styled_bad_report.errors == 0 and refused(styled_bad_emit), "a title style on a cell that is not a checkmark is refused by the emitter")
 
-local layout_text = io.readfile(path.join(ROOT, "screens", "settings", "chat_list_layout.tsx"))
+local layout_text = io.readfile(path.join(APP_ROOT, "screens", "settings", "chat_list_layout.tsx"))
 local layout_module = reader.parse_module(layout_text, "chat_list_layout.tsx")
 local layout_report = checker.check_module(layout_module, catalog, "chat_list_layout.tsx")
 expect(#layout_report.errors == 0, "the chat list layout spec passes the checker", table.concat(layout_report.errors, "; "))
@@ -276,7 +277,7 @@ expect_has(layout_files["UGChatListLayoutBridge.h"], "- (void)selectItem:(id<UGC
 expect_has(layout_files["UGChatListLayoutBridge.h"], "@property (nonatomic, readonly, assign) BOOL selected;", "every chat list layout item has a selected state")
 expect(not has(layout_files["UGChatListLayoutBridge.h"], "- (void)save"), "the chat list layout has no save")
 
-local icon_text = io.readfile(path.join(ROOT, "screens", "settings", "folder_icon.tsx"))
+local icon_text = io.readfile(path.join(APP_ROOT, "screens", "settings", "folder_icon.tsx"))
 local icon_module = reader.parse_module(icon_text, "folder_icon.tsx")
 local icon_report = checker.check_module(icon_module, catalog, "folder_icon.tsx")
 expect(#icon_report.errors == 0, "the folder icon spec passes the checker", table.concat(icon_report.errors, "; "))
@@ -291,7 +292,7 @@ expect(#heading_report.errors == 0, "a derived screen title passes the checker",
 expect_has(heading_emit()["UGBusinessLocationController.m"], "screenWithTitle:heading copiedText:nil", "a screen title can be a derived text")
 expect_has(heading_emit()["UGBusinessLocationBridge.h"], "- (NSString *)heading;", "a derived screen title is a bridge method")
 
-local channels_text = io.readfile(path.join(ROOT, "screens", "profile", "similar_channels.tsx"))
+local channels_text = io.readfile(path.join(APP_ROOT, "screens", "profile", "similar_channels.tsx"))
 local channels_module = reader.parse_module(channels_text, "similar_channels.tsx")
 local channels_report = checker.check_module(channels_module, catalog, "similar_channels.tsx")
 expect(#channels_report.errors == 0, "the similar channels spec passes the checker", table.concat(channels_report.errors, "; "))
@@ -316,7 +317,7 @@ expect_has(right_call_emit()["UGBusinessLocationController.m"], "rightBarItem.ac
 local left_bad_report, left_bad_emit = check_and_emit(replace(list_text, bar_screen, '<Screen title={{key: "Business.Location"}} tableStyle="grouped" fidelity="settings_grouped_reload" leftItem={{title: {key: "Common.Cancel"}, onPress: {dismiss: true}, enabled: true}}>'))
 expect(#left_bad_report.errors == 0 and refused(left_bad_emit), "a left item with an enabled flag is refused by the emitter")
 
-local label_text = io.readfile(path.join(ROOT, "screens", "contacts", "phone_label.tsx"))
+local label_text = io.readfile(path.join(APP_ROOT, "screens", "contacts", "phone_label.tsx"))
 local label_module = reader.parse_module(label_text, "phone_label.tsx")
 local label_report = checker.check_module(label_module, catalog, "phone_label.tsx")
 expect(#label_report.errors == 0, "the phone label spec passes the checker", table.concat(label_report.errors, "; "))
@@ -326,7 +327,7 @@ expect_has(label_files["UGPhoneLabelController.m"], "- (void)pickItem:(id<UGPhon
 expect_has(label_files["UGPhoneLabelController.h"], "@property (nonatomic, copy) void (^onPick)(id<UGPhoneLabelItem> item);", "the phone label controller exposes a typed onPick block")
 expect(not has(label_files["UGPhoneLabelBridge.h"], "selectItem"), "a phone label screen with only a pick has no select method")
 
-local tone_text = io.readfile(path.join(ROOT, "screens", "settings", "notification_tone.tsx"))
+local tone_text = io.readfile(path.join(APP_ROOT, "screens", "settings", "notification_tone.tsx"))
 local tone_module = reader.parse_module(tone_text, "notification_tone.tsx")
 local tone_report = checker.check_module(tone_module, catalog, "notification_tone.tsx")
 expect(#tone_report.errors == 0, "the notification tone spec passes the checker", table.concat(tone_report.errors, "; "))

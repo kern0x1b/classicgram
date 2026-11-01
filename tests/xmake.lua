@@ -91,11 +91,11 @@ local host_sources = {
     "../src/Screens/Chat/TGScheduledFooterText.m",
     "../src/Screens/Settings/TGCloseFriendsStatus.m",
     "../src/Screens/Settings/TGCloseFriendsScreenBridge.m",
-    "../uigen/runtime/UGGroupedMetrics.m",
-    "../uigen/runtime/UGTableRow.m",
-    "../uigen/runtime/UGTableScreen.m",
-    "../uigen/runtime/UGTableScreenLayout.m",
-    "../uigen/runtime/UGTableSection.m",
+    "../library/uigen/runtime/UGGroupedMetrics.m",
+    "../library/uigen/runtime/UGTableRow.m",
+    "../library/uigen/runtime/UGTableScreen.m",
+    "../library/uigen/runtime/UGTableScreenLayout.m",
+    "../library/uigen/runtime/UGTableSection.m",
     "../src/Services/TGContactsService.m",
     "../src/Screens/Settings/TGSessionText.m",
     "../src/Utilities/TGFormSaveState.m",
@@ -630,7 +630,7 @@ local host_tests = {
 
 local host_includes = {
     "support/host_shim",
-    "../uigen/runtime",
+    "../library/uigen/runtime",
     "support/host_shim/MapKit",
     "support/host_shim/UIKit",
     "../src/Layout",
@@ -717,7 +717,7 @@ target("host-tests")
         import("tools.screens.generate", {rootdir = os.projectdir()}).generate_controllers(os.projectdir(), controllers)
         target:add("includedirs", controllers)
         local uigen_screens = path.join(os.projectdir(), "build", "generated", "uigen_screens")
-        import("uigen.generator.screen", {rootdir = os.projectdir()}).generate_specs(os.projectdir(), uigen_screens, "TG", import("tokens.fidelity", {rootdir = os.projectdir()}).tokens())
+        import("library.uigen.generator.screen", {rootdir = os.projectdir()}).generate_specs(os.projectdir(), uigen_screens, "TG", import("tokens.fidelity", {rootdir = os.projectdir()}).tokens())
         target:add("files", path.join(uigen_screens, "TGCloseFriendsContent.m"))
         target:add("includedirs", uigen_screens)
         target:add("includedirs", path.join(os.projectdir(), "src", "Screens", "Settings"))
@@ -775,7 +775,7 @@ target("host-tests")
         target:add("files", path.join(roundtrip, "*.m"))
         target:add("includedirs", roundtrip)
         local uigen = path.join(os.projectdir(), "build", "generated", "uigen")
-        import("uigen.generator.copy", {rootdir = os.projectdir()}).copy(os.projectdir(), uigen, "TG")
+        import("library.uigen.generator.copy", {rootdir = os.projectdir()}).copy(path.join(os.projectdir(), "library"), uigen, "TG")
         for _, name in ipairs({"TGGroupedMetrics.m", "TGHexColour.m", "TGSegmentedMetrics.m", "TGTableBarItem.m", "TGTableFormat.m", "TGTableKit.m", "TGTableOption.m", "TGTableReloadCoalescer.m", "TGTableRow.m", "TGTableScreen.m", "TGTableScreenLayout.m", "TGTableSection.m"}) do
             target:add("files", path.join(uigen, name))
         end
