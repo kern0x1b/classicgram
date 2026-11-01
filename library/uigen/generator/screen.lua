@@ -246,7 +246,7 @@ local function fidelity_expression(node, ctx)
     end
     local preset = ctx.options.fidelity and ctx.options.fidelity[node.value]
     if not preset then
-        fail("fidelity '" .. node.value .. "' is not a preset in tokens/fidelity.lua")
+        fail("fidelity '" .. node.value .. "' is not a preset of the fidelity argument")
     end
     for word, allowed in pairs(FIDELITY_WORDS) do
         if not allowed[preset[word]] then

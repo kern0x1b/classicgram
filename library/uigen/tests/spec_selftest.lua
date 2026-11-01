@@ -40,7 +40,7 @@ local function parsed(source, label)
     return ok and result or nil
 end
 
-local fixture = parsed(io.readfile(path.join(ROOT, "uigen", "tests", "fixtures", "business_location.tsx")), "the business location fixture is in the subset")
+local fixture = parsed(io.readfile(path.join(ROOT, "uigen", "tests", "fixtures", "venue.tsx")), "the venue fixture is in the subset")
 if fixture then
     expect(fixture.root.name == "Screen", "the fixture's root is a Screen")
     expect(#fixture.root.children == 3, "the fixture's root has three sections", tostring(#fixture.root.children))

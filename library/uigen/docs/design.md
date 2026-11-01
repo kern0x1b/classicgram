@@ -705,10 +705,10 @@ Measured with `grep -rnE "Telegram|tdjson|tdlib|TDLib|TGClient|\bTD[A-Z]|\bTG[A-
 
 | Where | What | Removal step |
 |---|---|---|
-| `uigen/lint/app_identifiers.lua`, lines 12 and 110 to 129 | the lint's word list (`telegram`, `tdjson`, the `TG` and `TD` rules) and its tests, which name app classes | the word list moves to `tools/lint/library_neutral.lua` in the app; the library keeps the mechanism, which reads its words from a file given by the caller (17.5, step 4) |
-| `uigen/generator/screen.lua`, line 246 | the error message names the app's file `tokens/fidelity.lua` | the presets arrive as an argument (done in G3b: `fidelityModule` or the caller's table) and the message names the argument (step 4) |
-| `uigen/generator/copy.lua` and `screen.lua` `generate_specs` | they assume `root/uigen/runtime` and `root/screens` | the spec and output directories arrive as the options `screens` and `output` (done in G3b); `copy.lua` still assumes `root/uigen/runtime` and moves to an option in step 4 |
-| `uigen/tests/fixtures/business_location.tsx` and `uigen/tests/screen_selftest.lua` (lines 45 and 83) | fixtures that are this app's screen and its string keys (`Business.Location`) | renamed to a neutral example screen with the same shape (step 4) |
+| `uigen/lint/app_identifiers.lua`, lines 12 and 110 to 129 | the lint's word list (`telegram`, `tdjson`, the `TG` and `TD` rules) and its tests, which name app classes | done in G4: the word list and prefixes are in `tools/lint/library_neutral.lua`; the library keeps only the mechanism, `lint/neutral_names.lua`, which takes its rules as a table from the caller. The old lint read `library/src`, which does not exist, so it checked no app name; the new one reads the app's `src/` |
+| `uigen/generator/screen.lua`, line 246 | the error message names the app's file `tokens/fidelity.lua` | the presets arrive as an argument (done in G3b: `fidelityModule` or the caller's table) and the message names the argument (done in G4) |
+| `uigen/generator/copy.lua` and `screen.lua` `generate_specs` | they assume `root/uigen/runtime` and `root/screens` | the spec and output directories arrive as the options `screens` and `output` (done in G3b); `copy.lua` takes the runtime directory as its first argument (done in G4; the config option `runtimeDir` is not built) |
+| `uigen/tests/fixtures/business_location.tsx` and `uigen/tests/screen_selftest.lua` (lines 45 and 83) | fixtures that are this app's screen and its string keys (`Business.Location`) | renamed to `fixtures/venue.tsx`, a screen with the same shape (done in G4); the app-screen expectations moved to `tests/uigen_golden/app_screens_selftest.lua` (done in G4) |
 
 The runtime needs no change: it has no Telegram name, and the `UG` prefix is rewritten at copy time. The generator's `TG` prefix comes from the config (`prefix` in `uigen.json`), not from the source.
 

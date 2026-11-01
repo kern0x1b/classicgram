@@ -1,15 +1,19 @@
-local ROOT = path.absolute(path.join(os.scriptdir(), "..", ".."))
-local EXEMPT = "uigen/lint/app_identifiers.lua"
+local EXEMPT = "uigen/lint/neutral_names.lua"
+local KIT_PREFIX = "UG"
 
-function names_app(word)
-    if word == "TG" or word == "TD" then
-        return true
-    end
-    if word:find("TG[%u%d_]") or word:find("TD[%u%d_]") then
-        return true
+function names_app(word, rules)
+    for _, prefix in ipairs(rules.prefixes) do
+        if word == prefix or word:find(prefix .. "[%u%d_]") then
+            return true
+        end
     end
     local lower = word:lower()
-    return lower:find("telegram", 1, true) ~= nil or lower:find("tdjson", 1, true) ~= nil
+    for _, text in ipairs(rules.words) do
+        if lower:find(text, 1, true) ~= nil then
+            return true
+        end
+    end
+    return false
 end
 
 function global_names(line)
@@ -29,10 +33,10 @@ function global_names(line)
     return names
 end
 
-function app_names(root)
+function app_names(source)
     local names = {}
     for _, pattern in ipairs({"**.h", "**.m"}) do
-        local files = os.files(path.join(root, "src", pattern))
+        local files = os.files(path.join(source, pattern))
         table.sort(files)
         for _, file in ipairs(files) do
             if not file:find("/Resources/", 1, true) then
@@ -47,26 +51,26 @@ function app_names(root)
     return names
 end
 
-function defined_in_app(word, app)
+function defined_in_app(word, app, rules)
     if app == nil then
         return false
     end
     if app[word] then
         return true
     end
-    if word:sub(1, 2) == "UG" and word:sub(3, 3):match("%u") then
-        return app["TG" .. word:sub(3)] == true
+    if word:sub(1, 2) == KIT_PREFIX and word:sub(3, 3):match("%u") then
+        return app[rules.app_prefix .. word:sub(3)] == true
     end
     return false
 end
 
-function offences(name, text, app)
+function offences(name, text, app, rules)
     local found = {}
     local number = 0
     for line in (text .. "\n"):gmatch("([^\n]*)\n") do
         number = number + 1
         for word in line:gmatch("[%a_][%w_]*") do
-            if names_app(word) or defined_in_app(word, app) then
+            if names_app(word, rules) or defined_in_app(word, app, rules) then
                 table.insert(found, name .. ":" .. number .. ": '" .. word .. "' names the app; uigen must not")
             end
         end
@@ -74,16 +78,20 @@ function offences(name, text, app)
     return found
 end
 
-function scan(root)
+function scan(library_root, app_source, rules)
     local found = {}
-    local app = app_names(root)
+    local app = app_names(app_source)
     for _, pattern in ipairs({"**.h", "**.m", "**.lua"}) do
-        local files = os.files(path.join(root, "uigen", pattern))
+        local files = os.files(path.join(library_root, "uigen", pattern))
         table.sort(files)
         for _, file in ipairs(files) do
-            local relative = path.relative(file, root)
+            local relative = path.relative(file, library_root)
             if relative ~= EXEMPT then
-                for _, offence in ipairs(offences(relative, io.readfile(file), app)) do
+                local compared = app
+                if file:match("%.lua$") then
+                    compared = nil
+                end
+                for _, offence in ipairs(offences(relative, io.readfile(file), compared, rules)) do
                     table.insert(found, offence)
                 end
             end
@@ -92,59 +100,50 @@ function scan(root)
     return found
 end
 
+local function is_empty(table_value)
+    for _ in pairs(table_value) do
+        return false
+    end
+    return true
+end
+
 function self_test()
+    local rules = {prefixes = {"AC", "AD"}, words = {"zephyr", "quartz"}, app_prefix = "AC"}
     local failures = 0
     local function expect(text, count, label, app)
-        if #offences("case", text, app) ~= count then
+        if #offences("case", text, app, rules) ~= count then
             failures = failures + 1
             io.write("FAIL " .. label .. "\n")
         end
     end
     local function expect_names(line, wanted, label)
         local names = global_names(line)
-        if (names[wanted] == true) ~= (wanted ~= nil) or (wanted == nil and next(names) ~= nil) then
+        if (names[wanted] == true) ~= (wanted ~= nil) or (wanted == nil and not is_empty(names)) then
             failures = failures + 1
             io.write("FAIL " .. label .. "\n")
         end
     end
-    local app = {TGActionRowHeight = true, kContactRowHeight = true, TGTableScreen = true}
+    local app = {ACActionRowHeight = true, kContactRowHeight = true, ACTableScreen = true}
     expect("UGTableScreen UIButton DEBUGGING kUGTable UGtable", 0, "neutral names pass")
-    expect("TG", 1, "a bare TG is refused")
-    expect("TD", 1, "a bare TD is refused")
-    expect("TGTableScreen", 1, "a TG prefixed class is refused")
-    expect("TDLib", 1, "a TD prefixed library is refused")
-    expect("kTGTable", 1, "a TG inside a static name is refused")
-    expect("Telegram", 1, "the word Telegram is refused")
-    expect("tdjson", 1, "tdjson is refused")
-    expect("TGA TGB", 2, "each offence on a line is counted")
+    expect("AC", 1, "a bare prefix is refused")
+    expect("AD", 1, "a bare second prefix is refused")
+    expect("ACTableScreen", 1, "a prefixed class is refused")
+    expect("ADLib", 1, "a second prefix before a capital is refused")
+    expect("kACTable", 1, "a prefix inside a static name is refused")
+    expect("zephyr", 1, "a listed word is refused")
+    expect("Quartz", 1, "a listed word is refused in any case")
+    expect("ACA ACB", 2, "each offence on a line is counted")
     expect("UGActionRowHeight()", 1, "a kit name that renames an app function is refused", app)
     expect("kContactRowHeight", 1, "an app constant with no prefix is refused", app)
     expect("UGTableRow UGGroupedMetrics kUGTableScreenRowInset", 0, "kit names with no app twin pass", app)
     expect("UGTableScreen", 1, "a kit class whose app twin exists is refused", app)
-    expect_names("CGFloat TGActionRowHeight(void) {", "TGActionRowHeight", "a function definition names its function")
+    expect_names("CGFloat ACActionRowHeight(void) {", "ACActionRowHeight", "a function definition names its function")
     expect_names("const CGFloat kContactRowHeight = 51.0f;", "kContactRowHeight", "a constant definition names its constant")
     expect_names("extern const CGFloat kContactAvatarCorner;", "kContactAvatarCorner", "an extern constant names its constant")
     expect_names("- (void)reloadRows {", nil, "a method is not a global")
-    expect_names("static CGFloat TGHidden(void) {", nil, "a static function is not a global")
-    expect_names("typedef NS_ENUM(NSInteger, TGRow) {", nil, "a typedef is not a global")
+    expect_names("static CGFloat ACHidden(void) {", nil, "a static function is not a global")
+    expect_names("typedef NS_ENUM(NSInteger, ACRow) {", nil, "a typedef is not a global")
     expect_names("\tif (ready) {", nil, "an indented statement is not a global")
-    io.write(string.format("uigen app identifiers self-test: %d failure(s)\n", failures))
+    io.write(string.format("uigen neutral names self-test: %d failure(s)\n", failures))
     return failures
 end
-
-function main(args)
-    local found = scan(ROOT)
-    for _, offence in ipairs(found) do
-        io.write(offence .. "\n")
-    end
-    if #found > 0 then
-        return 1
-    end
-    return 0
-end
-
-local arguments = {...}
-if table.contains(arguments, "--self-test") then
-    os.exit(self_test() == 0 and 0 or 1)
-end
-os.exit(main(arguments))
