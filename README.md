@@ -453,8 +453,8 @@ project, originally GPL-2.0-or-later and relicensed here under GPLv3 as that lic
 - **Third-party components**, each under its own upstream licence and each fetched from its own
   upstream by its package in `xmake.lua`, never stored here: **tgcalls** with Telegram Desktop's
   **tg_owt** WebRTC for voice/video calls; **libvpx** (VP8 for calls, VP9 decode for video stickers); **libwebm** and **libyuv** for video stickers; **Opus**, **libogg**, **opusfile** and **libopusenc** for audio;
-  **libwebp** for image decode; **quirc** for QR code decoding and **Project Nayuki's QR Code
-  generator** for encoding; **OpenSSL** for TLS; **LLVM's libc++** as the bundled C++ runtime.
+  **libwebp** for image decode; **Revenant's** `AVCaptureMetadataOutput` backport for QR code decoding and
+  **Project Nayuki's QR Code generator** for encoding; **OpenSSL** for TLS; **LLVM's libc++** as the bundled C++ runtime.
   `xmake.lua` records the commit each one is pinned to.
 - **This project**: maintained by kern0x1b and contributors.
 
