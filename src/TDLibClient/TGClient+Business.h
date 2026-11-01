@@ -24,12 +24,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)setBusinessAwayMessage:(nullable TDBusinessAwayMessageSettings *)settings
 					completion:(void (^_Nullable)(TDError *_Nullable error))completion;
 
-- (void)setBusinessAddress:(NSString *)address
-				  latitude:(double)latitude
-				 longitude:(double)longitude
-				  hasPoint:(BOOL)hasPoint
-				completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
-
 - (void)setBusinessOpeningHours:(nullable TDBusinessOpeningHours *)openingHours
 					 completion:(void (^_Nullable)(TDError *_Nullable error))completion;
 

@@ -24,7 +24,7 @@ function generate(root, out, prefix, screens)
     local bindings = os.files(path.join(root, "screens", "*", "*.bind.ts"))
     table.sort(bindings)
     for _, file in ipairs(bindings) do
-        local stem = (path.basename(file):gsub("%.bind%.ts$", ""))
+        local stem = (path.filename(file):gsub("%.bind%.ts$", ""))
         local screen = by_stem[stem]
         if not screen then
             raise("uibind: " .. file .. " has no screen spec " .. stem .. ".tsx")

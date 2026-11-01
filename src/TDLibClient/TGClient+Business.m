@@ -34,18 +34,6 @@ static void TGBusinessParseMarkdown(TGClient *client, NSString *text, void (^com
 		}];
 }
 
-- (void)setBusinessAddress:(NSString *)address
-				  latitude:(double)latitude
-				 longitude:(double)longitude
-				  hasPoint:(BOOL)hasPoint
-				completion:(void (^)(TDError *))completion {
-	TDSetBusinessLocation *function = [[TDSetBusinessLocation alloc] initWithLocation:TGBusinessLocationInput(address, latitude, longitude, hasPoint)];
-	[self sendFunction:function typedCompletion:^(__unused TDOk *ok, TDError *error) {
-		if (completion)
-			completion(error);
-	}];
-}
-
 - (void)setBusinessOpeningHours:(TDBusinessOpeningHours *)openingHours
 					 completion:(void (^)(TDError *))completion {
 	TDSetBusinessOpeningHours *function = [[TDSetBusinessOpeningHours alloc] initWithOpeningHours:openingHours];
