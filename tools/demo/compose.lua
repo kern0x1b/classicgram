@@ -202,6 +202,7 @@ local function text(value)
 end
 
 local function file(id, name, remote)
+    remote = remote .. "_" .. name:gsub("%.[^.]*$", "")
     return obj("file", {
         id = id,
         ["local"] = obj("localFile", {path = name, can_be_downloaded = true, can_be_deleted = false, is_downloading_active = false, is_downloading_completed = true}),
