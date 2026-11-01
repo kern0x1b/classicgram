@@ -437,7 +437,7 @@ local function build_method(ctx)
         fail("the root element is a Screen")
     end
     local props = props_of(root, SCREEN_PROPS)
-    local title = localized(required(props, "title", "Screen"), "Screen title")
+    local title = text_value(required(props, "title", "Screen"), ctx, "Screen title")
     local fidelity = fidelity_expression(required(props, "fidelity", "Screen"), ctx)
     local body = {}
     body[#body + 1] = "UGTableScreen *screen = [UGTableScreen screenWithTitle:" .. title .. " copiedText:nil fidelity:" .. fidelity .. "];"

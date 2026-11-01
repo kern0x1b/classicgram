@@ -273,6 +273,31 @@ expect_has(layout_files["UGChatListLayoutBridge.h"], "- (void)selectItem:(id<UGC
 expect_has(layout_files["UGChatListLayoutBridge.h"], "@property (nonatomic, readonly, assign) BOOL selected;", "every chat list layout item has a selected state")
 expect(not has(layout_files["UGChatListLayoutBridge.h"], "- (void)save"), "the chat list layout has no save")
 
+local icon_text = io.readfile(path.join(ROOT, "screens", "settings", "folder_icon.tsx"))
+local icon_module = reader.parse_module(icon_text, "folder_icon.tsx")
+local icon_report = checker.check_module(icon_module, catalog, "folder_icon.tsx")
+expect(#icon_report.errors == 0, "the folder icon spec passes the checker", table.concat(icon_report.errors, "; "))
+local icon_files = screen.emit_screen(icon_module, icon_report, "FolderIcon", start_page_options)
+expect_has(icon_files["UGFolderIconController.m"], "- (void)pickItem:(id<UGFolderIconItem>)item {", "a folder icon row picks its item")
+expect_has(icon_files["UGFolderIconController.h"], "@property (nonatomic, copy) void (^onPick)(id<UGFolderIconItem> item);", "the folder icon controller exposes a typed onPick block")
+expect(not has(icon_files["UGFolderIconBridge.h"], "selectItem"), "a folder icon screen with only a pick has no select method")
+
+local heading_text = replace(replace(list_text, 'content: {rows: {list: "item"}},', 'content: {rows: {list: "item"}, heading: "text"},\n  derived: {heading: {bridge: "heading", args: []}},'), '<Screen title={{key: "Business.Location"}}', '<Screen title={dto.heading}')
+local heading_report, heading_emit = check_and_emit(heading_text)
+expect(#heading_report.errors == 0, "a derived screen title passes the checker", table.concat(heading_report.errors, "; "))
+expect_has(heading_emit()["UGBusinessLocationController.m"], "screenWithTitle:heading copiedText:nil", "a screen title can be a derived text")
+expect_has(heading_emit()["UGBusinessLocationBridge.h"], "- (NSString *)heading;", "a derived screen title is a bridge method")
+
+local channels_text = io.readfile(path.join(ROOT, "screens", "profile", "similar_channels.tsx"))
+local channels_module = reader.parse_module(channels_text, "similar_channels.tsx")
+local channels_report = checker.check_module(channels_module, catalog, "similar_channels.tsx")
+expect(#channels_report.errors == 0, "the similar channels spec passes the checker", table.concat(channels_report.errors, "; "))
+local channels_files = screen.emit_screen(channels_module, channels_report, "SimilarChannels", start_page_options)
+expect_has(channels_files["UGSimilarChannelsController.m"], "screenWithTitle:titleText copiedText:nil", "the similar channels title is the derived count")
+expect_has(channels_files["UGSimilarChannelsController.m"], "[UGTableRow chatAvatarRowWithIdentifier:", "a chat avatar row takes its chat id")
+expect_has(channels_files["UGSimilarChannelsController.m"], "- (void)pickItem:(id<UGSimilarChannelsItem>)item {", "a similar channel row picks its item")
+expect_has(channels_files["UGSimilarChannelsBridge.h"], "- (NSString *)titleText;", "the similar channels title is a bridge method")
+
 io.write(string.format("screen self-test: %d checks, %d failures\n", checks, failures))
 if failures > 0 then
     raise("screen self-test failed")

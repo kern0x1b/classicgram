@@ -8,7 +8,8 @@
 #import "TGProfileBoostsController.h"
 #import "TGProfileCommonGroupsController.h"
 #import "TGProfileLinkJoinsController.h"
-#import "TGSimilarChannelsViewController.h"
+#import "TGSimilarChannelsController.h"
+#import "TGSimilarChannelsScreenBridge.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGProfileService.h"
@@ -803,22 +804,21 @@
 			return;
 		}
 		NSInteger shown = MIN((NSUInteger)8, chats.count);
-		TGSimilarChannelsViewController *list = [[TGSimilarChannelsViewController alloc] init];
-		list.chats = [chats subarrayWithRange:NSMakeRange(0, shown)];
-		list.total = MAX(total, (NSInteger)chats.count);
-		list.onPick = ^(NSDictionary *chat) {
-			[weakSelf openSimilarChannel:chat];
+		TGSimilarChannelsController *list = [[TGSimilarChannelsController alloc]
+				initWithBridge:[[TGSimilarChannelsScreenBridge alloc] initWithChats:[chats subarrayWithRange:NSMakeRange(0, shown)]
+																			   total:MAX(total, (NSInteger)chats.count)]];
+		list.onPick = ^(id<TGSimilarChannelsItem> chat) {
+			[weakSelf openSimilarChannelId:chat.chatId title:chat.title];
 		};
 		[strongSelf.navigationController pushViewController:list animated:YES];
 	}];
 }
 
-- (void)openSimilarChannel:(NSDictionary *)chat {
-	int64_t targetId = [chat[@"id"] longLongValue];
+- (void)openSimilarChannelId:(int64_t)targetId title:(NSString *)title {
 	if (!targetId)
 		return;
 	[TGProfileService openSimilarChat:targetId fromChat:self.chatId];
-	[self openChatId:targetId title:TGProfileText(chat[@"title"])];
+	[self openChatId:targetId title:title];
 }
 
 - (void)openChatId:(int64_t)chatId title:(NSString *)title {
