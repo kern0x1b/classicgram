@@ -949,6 +949,7 @@ end
 
 local copy = import("copy", {rootdir = os.scriptdir()})
 local checker = import("spec.checker", {rootdir = path.join(os.scriptdir(), "..")})
+local catalog_path = path.join(os.scriptdir(), "..", "schema", "catalog.json")
 
 local function camel(stem)
     local out = {}
@@ -966,7 +967,7 @@ local function write_if_changed(file, text)
 end
 
 function generate_specs(root, out, prefix, fidelity)
-    local catalog = checker.load_catalog(path.join(root, "uigen", "schema", "catalog.json"))
+    local catalog = checker.load_catalog(catalog_path)
     local options = {fidelity = fidelity}
     os.mkdir(out)
     local specs = os.files(path.join(root, "screens", "*", "*.tsx"))
