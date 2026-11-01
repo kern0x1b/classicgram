@@ -1,223 +1,218 @@
-# Demo mock, phase 5: generated from the schema and the screen specs
+# Demo mock, phase 5: generated from the specs and the schema
 
-Status: design only. Nothing here is built, and there is no go. This design rested on the binding layer prototype (worker 9d4fbc63), which was removed (`uigen/docs/design.md` section 16). The binding entries, the R1 to R4 interfaces and stage A below describe that removed layer and need redesign before any go.
-Committed in `demo/` as a design document. Not record-and-replay: no real traffic is read at any stage, and no owner data enters the scenario.
+Status: design only. No go, nothing built, no xmake run. The binding layer this design needs was removed (`uigen/docs/design.md` section 16; it bound four screens, none of them the chat list or the chat screen) and is being restored with an extended format by the bindback worker. Section 4 lists what the generator needs from that spec; the format is theirs to settle. Stage 0 (section 10) needs no binding.
 
-## Summary (10 lines, for the owner)
+Not record-and-replay: no real traffic is read at any stage, and no owner data enters the scenario.
 
-1. Yes for the request table, the explicit 501 table, the answer shapes and the TDLib JSON conventions: all generated from `tdlib/td_api.tl` (1,022 functions).
-2. No for state behaviour (send, edit, delete, forward, reactions, poll votes, pins, read marks, drafts): hand-written, as now.
-3. Build time: the schema yields a request table with an explicit 501 for every non-mocked function, plus lints (every mocked function exists; every spec entry is used).
-4. Answers come from generated typed builders, filled from the scenario, which a seeded faker writes (seed 20261101).
-5. Faker: none of the four Lua candidates is verified for licence, size and seeding together. Write a minimal seeded faker with checked-in word lists.
-6. The world and the manifest come from the screen specs plus the binding spec, not from field names. Stage A covers the screens with bindings; stage B covers all.
-7. Lines: the demo today is about 3,430 checked-in lines (1,335 Objective-C mock, 1,014 Lua tools, 515 tests, 544 JSONL). Phase 5 adds about 1,500 hand-written lines. Checked-in lines go up; what improves is regeneration on schema change, not size.
-8. The proof is app-versus-our-pinned-schema, not schema-versus-the-real-binary, and not the server's behaviour.
-9. Needed from the binding layer: a binding entry per delegate method (service, field maps, field roles), navigation edges between screens, and lints against the schema. Worker 9d4fbc63 owns the format.
-10. Next: the owner's go for stage A, after commit 4 lands. No build before it.
+## Summary (for the owner)
+
+1. The whole mock is generated: request table, handlers, typed answers, world, manifest and contract cases. Inputs: the UI specs, the binding spec, `tdlib/td_api.tl` and the generated service layer.
+2. Hand-written at runtime: the five C functions (`tdjson.m`, 35 lines), the answer queue (about 80 lines) and one generic indexed loader (about 140 lines). About 255 lines of Objective-C, under the 300 target.
+3. No DATA table. The binding spec already says which request field keys which object and which fields a screen consumes. A second table would repeat it and drift.
+4. Every required field of every answer has a source: the world object carries it, and the build checks every world object against the schema. A missing field is a build error. The generator has no default-value path.
+5. The mock keeps no state. Writes answer by policy: `ok` results answer `ok` and change nothing; object results answer an error. Nothing the user does persists.
+6. Lua: about 1,400 lines after the cut (2,904 now). The 1,200 target is not reached; section 9 says what the remaining 200 would have to be.
+7. Existing files: 1,519 lines of hand-written Objective-C are deleted (store, handlers, store header); 149 are kept (C functions and session, the session trimmed). 651 lines of scenario tests are deleted. No existing file becomes generated in place: generated outputs are new files in `build/generated/demo`, never committed.
+8. Not built, not tested: the generator and the binding format do not exist yet.
+9. The binding spec must name a service call for all 87 mocked functions, or the unbound ones fall to a generated 501 (section 13, point 2).
+10. The proof is app versus our pinned schema (1.8.67). It is not the TDLib binary on the device and not the server (section 11).
 
 ## 1. Question and answer
 
-Can the demo library be generated from the original library? Partly, and the part that generates is the part that is
-easy to get wrong by hand:
+Can the mock be generated from the original library? Yes, with one dependency. The schema alone gives the shapes: the request table, the answer types and the JSON conventions. It does not say which data a screen needs, or which request field a screen keys on. That comes from the UI specs and the binding spec. Without the restored binding, the generator can produce the request table and the typed builders, but not the world or the handlers.
 
-- Generated from `tdlib/td_api.tl`: the request table, the 501 table, the answer shapes (typed builders), the JSON
-  conventions (omitted absent objects, int64 as strings, `@extra` echoed), and the validation of every scenario line.
-- Generated from the screen specs and the binding spec: which requests each screen makes, which fields it consumes and
-  in what role, and therefore which fake data is needed and the MANIFEST.
-- Hand-written: state behaviour, and the choice of what a screen should show (the scenario's content, which the seeded
-  generators produce).
+The earlier draft's "hand-written state code" is removed from the plan. Writes are answered by policy (section 6), so no hand-written state remains.
 
-It is not record-and-replay. Nothing reads a real account, a real server or real traffic. A recording would copy the
-owner's chats into the scenario, which is the failure this design avoids.
+## 2. Architecture
 
-## 2. The pieces
+### 2.1 Inputs
 
-### 2.1 Request table and 501s (from `td_api.tl` alone)
+- UI specs (uigen): screens, their DTOs, their delegate methods.
+- Binding spec (restored, extended per section 4): each delegate method to a service operation, with request roles, response roles, effect, updates and navigation edges.
+- `tdlib/td_api.tl`: 1,022 functions, the types, required and optional fields.
+- The generated service layer: the app's service functions, generated from the same binding. The generator checks that each bound service exists there.
+- Content data, not code: word lists (`tools/demo/words`, 183 lines in 17 files), media (`demo/media`, 27 JPEG files), scene parameters in the composer.
 
-- A generator reads `tdlib/td_api.tl` and emits one entry per `---functions---` constructor: 1,022 entries.
-- Each entry is either mocked (a handler is named in the hand-written table) or an explicit generated 501 with the
-  message `demo: <type> is not mocked`.
-- Lints, run at build time, fail the build when:
-  - a mocked function does not exist in the schema;
-  - a spec entry (a mock or a binding) is not used by any screen or test;
-  - a function's generated 501 entry is missing (every function must have one entry).
-- A new function in a schema bump appears as a generated 501 until someone marks it mocked or a binding names it.
+### 2.2 Outputs (`build/generated/demo`, never committed)
 
-### 2.2 Typed answers (from `td_api.tl` and the scenario)
-
-- The generator emits one builder per result type reachable from a mocked function. Each builder takes the typed
-  fields and returns the TDLib JSON dictionary. Absent object fields are left out; int64 fields are written as strings.
-- Builders take their values from the scenario. A builder does not invent values: a missing required value is a build
-  error, not a default.
-- The mock stays Foundation-only. The app's generated TD model (263,132 lines of `.h` and `.m` in `build/generated`,
-  measured) is not linked into the mock. The host test decodes the mock's answers through those classes, as now.
-
-### 2.3 Scenario validation at build time
-
-- `tools/demo/generate.lua` already checks each scenario line against the schema: constructor names, unknown fields,
-  field types, int64 as strings. Phase 5 keeps that and adds: each scenario object must be a type a builder can return,
-  and each required field must come from the scenario, the faker, or a binding role.
-
-### 2.4 Faker
-
-Search, first, as the owner asked:
-
-| Candidate | Licence | Size | Seeding | Verdict |
-|---|---|---|---|---|
-| `fast-faker` (LuaRocks, redneath) | MIT (rockspec) | not measured; bundles en_US, pt_BR, fr_FR locale data | not verified | Confirmed licence, but a dependency and locale data we do not need. Unverified seeding. |
-| `faker` (LuaRocks, hectorvido) | not verified | not measured | not verified | The original lua-faker. Unverified. |
-| `faker2` (LuaRocks, BakhtinArtem) | not verified | not measured; about 5 downloads | advertises seed support | New, with no licence shown. Unverified. |
-| `lua-namegen` (LukeMS, GitHub) | not verified | not measured | not verified | Syllable rules for names; no lorem text. |
-
-Sources: the LuaRocks package pages for fast-faker, faker and faker2 (search results, not opened), and the LuaNameGen
-repository (search result, not opened). The search was run once, in standard mode. Licences other than fast-faker's
-were not verified.
-
-Decision: write a minimal seeded faker, `tools/demo/faker.lua`, with checked-in word lists. The composer already has
-`rand`, `pick` and the word lists for the current scenario. A library would add a dependency to get about 50
-functions' worth of text, and none of the candidates is verified on the three things we need: licence, size, seeding.
-
-Estimated size: faker 200 lines of Lua; word lists about 300 lines of text (first names, last names, nouns, verbs,
-places, short phrases); generator and params as in 2.5.
-
-### 2.5 Coherence
-
-Each chat is a short scene, not a random bag of messages:
-
-- A scene has participants (the account and one to four others), a topic (plans, news, photos, shopping, group
-  logistics, small talk) and a length (20 to 50 messages).
-- Each message picks a sender from the participants with weights. A reply names an earlier message in the same chat
-  (within the last 10 messages), so reply chains resolve. Forwards copy a message from another chat of the same scene.
-- Media come from the topic: a trip scene has photos of the trip and an itinerary file; a shopping scene has a link
-  with a preview.
-- Dates increase within a chat. Unread counts follow from the read marks: the unread count is the number of incoming
-  messages after the last read message, so the chat list and the history agree.
-- Reactions are added by participants other than the sender. Edits and pins are assigned to specific messages.
-- Each chat has its own seed, derived from the world seed and the chat's index, so changing one scene does not change
-  the others.
-- Mix (target, checked by a test): about 60 percent small talk, 15 percent logistics, 10 percent media, 10 percent links
-  with previews, 5 percent polls and pins.
-
-### 2.6 Request and response log
-
-- A bounded log in Caches (`demolog.jsonl`), at most 512 KB, rotated once. One line per request: `@type`, `@extra`,
-  the answer's `@type` and code, and the time taken. Updates are logged with their `@type` only.
-- A demo-only `telegramdev://demolog` dumps the log's last lines. It is compiled under `TG_DEMO` only, so the real
-  harness target does not gain it. The scheme is shared with the real app (demo README, section 6, item 9).
-- Tests read the log to check request order, not only the final state.
-
-### 2.7 MANIFEST
-
-- Generated at build time into `build/generated/demo/MANIFEST.h` and `.m`, typed: per screen, the requests it makes,
-  the fields it consumes with their roles, and the counts and ids the scenario promises (chat count, pinned ids,
-  unread total, archive count).
-- Tests derive their expectations from the manifest. A hard-coded count in a test is a lint failure.
-- Never committed. A schema change regenerates the world, the manifest and the tests together.
-
-### 2.8 Honesty
-
-The fake proves that the app decodes and renders responses built from our pinned `td_api.tl` (1.8.67). It does not prove
-that the TDLib binary on the device speaks that schema, and it does not prove the server's behaviour: ordering under
-load, flood waits, error codes beyond those we return, and updates the real account would receive. Stage B does not change
-that.
-
-## 3. The architecture correction: from the screen specs
-
-The world and the manifest must come from what the screens do, not from guessing by field name.
-
-Chain:
-
-1. UI specs (generate UI, UI DTOs, delegates): the screens, their DTO fields and types, their delegate methods.
-2. `td_api.tl`: the types and the services.
-3. A BINDING spec (designed by worker 9d4fbc63): each delegate method linked to the generated library service it calls,
-   with explicit field maps, hooks before and after, and the role of each consumed field.
-4. The demo generator reads 1 to 3. It knows which library calls each screen makes and which fields each one consumes,
-   so it generates the world for exactly those fields, takes referential integrity from the binding and the navigation
-   arguments, and derives the MANIFEST from the screen specs.
-
-### 3.1 Interfaces needed from the binding layer
-
-- R1, per binding entry: `screen`, `delegate_method`, `service` (a `td_api.tl` function name), `request_map` (DTO field
-  to request field path), `response_map` (response path to DTO field), `role` for each consumed field (id reference,
-  display text, count, timestamp, flag, media reference, enum), and `hooks` (before and after method names).
-- R2, navigation edges: which screen passes which id into which child screen (a chat row to the chat screen's `chatId`).
-  Without these, referential integrity is guessed.
-- R3, explicit "no library call" marks for pure UI delegate methods, so that a missing call is not confused with a
-  missing binding.
-- R4, schema lints for the binding: the service exists; every request path exists in the request type; every response
-  path exists in the return type; every referenced DTO field exists.
-
-### 3.2 What can be done today, from UI specs alone
-
-- The 501 table and its lints (2.1): they need only `td_api.tl`.
-- The typed builders for any result type (2.2): they need only `td_api.tl`.
-- Scenario validation (2.3): already in place.
-- The field list per DTO and its types: available from the UI DTOs.
-- Not possible today: deciding which requests a screen makes, which fields it consumes, or which ids link screens. Any
-  generator that did that from field names would be the guessing the owner ruled out.
-
-## 4. Stages
-
-- Stage 0 (no binding needed): the request table, the explicit 501s, the lints, the typed builders for mocked types,
-  scenario validation. The mock keeps its hand-written state code.
-- Stage A: the world and the manifest for the screens that have bindings (the migrated set), generated from R1 to R4.
-  Every other screen gets its 501 or its existing scenario data. Needs the binding prototype.
-- Stage B: all screens bound. The world is derived in full; the state behaviour is hand-written per group (send, edit,
-  delete, forward, reactions, poll votes, pins, read marks, drafts).
-
-## 5. Line counts (honest)
-
-Measured today (`wc -l`):
-
-| Part | Lines | Checked in |
+| File | Content | Source |
 |---|---|---|
-| Mock: store 744, handlers 396, session 79, C ABI 35, headers 81 | 1,335 | yes |
-| App side `demo/app` | 23 | yes |
-| Generator `tools/demo/generate.lua` | 194 | yes |
-| Media `tools/demo/media.lua` | 180 | yes |
-| Composer `tools/demo/compose.lua` | 640 | yes |
-| Tests `tests/demo` | 515 | yes |
-| Scenario `demo/scenario/*.jsonl` | 544 (431 messages) | yes |
-| App's generated TD model in `build/generated` | 263,132 (`.h` and `.m`, 75 `.m` files) | no |
+| `TGDemoRequestTable.m` | One entry per function in `td_api.tl` (1,022). A mocked function points to its handler; every other entry is a generated 501 `demo: <type> is not mocked`. | `td_api.tl`, binding |
+| `TGDemoHandlers.m`, `.h` | One function per mocked function: key lookup by role, typed answer, 404 when the key is absent, write policy. | binding, world |
+| `TGDemoTypes.m`, `.h` | Typed builders for the result types reachable from mocked functions. The closure measured 1,011 types in the earlier build check. | `td_api.tl` |
+| `TGDemoScenario.m` | The world, one TDLib JSON object per C string, as now. | composer, schema check |
+| `TGDemoIndexConfig.m` | Id keys per type (a message is keyed by `chat_id` and `id`); per list service its type, sort and scope. | binding, `td_api.tl` |
+| `MANIFEST.h`, `.m` | Per screen: the requests it makes, the consumed fields with roles, counts and ids derived from the world. | binding, world |
+| `TGDemoContractCases.m` | One case per mocked function (section 7). | binding, world |
 
-Estimated for phase 5 (not built, so estimates):
+### 2.3 Runtime (hand-written, the only non-generated code)
 
-| Part | Lines | Checked in |
-|---|---|---|
-| Request-table generator and lints | about 250 | yes |
-| Generated 501 table (1,022 entries) | about 1,100 | no |
-| Typed-builder generator | about 400 | yes |
-| Faker `tools/demo/faker.lua` | about 200 | yes |
-| Word lists | about 300 | yes |
-| World generator, scenes and params | about 600 | yes |
-| MANIFEST generator | about 150 | yes |
-| Request/response log and `demolog` | about 150 | yes |
-| State code (the current store and handlers, reorganised) | about 1,100 | yes |
+- `demo/mock/tdjson.m` (35 lines): the five exported C functions. Unchanged.
+- `demo/mock/tg_demo_session.h`, `.m` (about 80 lines after the trim): the answer queue. It looks up the request table, echoes `@extra`, answers 500 when a handler throws, and enqueues the after-answer updates (N4).
+- `demo/mock/tg_demo_index.h`, `.m` (about 140 lines, new): loads `TGDemoScenario`, indexes objects by `@type` and id (and by the declared keys), and implements the generic list operations: TDLib paging (`from_message_id`, `offset`, `limit`), the declared sort, the scope filter and the query filter. It holds no per-function code.
 
-The checked-in total goes from about 3,430 to about 4,300 lines, and the scenario JSONL (544 lines) is no longer checked
-in. The owner's baseline was about 1,000 checked-in JSONL lines; the composer is already longer than the scenario it
-writes. The gain is that a schema change regenerates the request table, the world, the manifest and the tests, and
-the generated parts are never committed.
+## 3. Where each answer's data comes from
 
-## 6. Armv7 packaging
+The DATA table of the earlier draft (function to world path) is dropped. The binding spec already holds that information once, so a second table would repeat it.
 
-- The generated 501 table, the typed builders and the world are plain Objective-C over Foundation. They compile into
-  `tdjson-mock`, which links only Foundation, as now. No TGClient, no TDLib code.
-- The app's generated TD model (263,132 lines) is not needed in the mock. It stays in the host test.
-- Not measured: the armv7 build size with the generated builders. Stage 0 measures it on the first build.
+Three kinds of answer:
 
-## 7. Tools searched and why not used
+- Object: a key role on a request field selects one world object (`getChat.chat_id` selects the chat with that id). The handler projects it through the result type's builder.
+- List: a list service (N5) returns a vector of objects of its list type, sorted, limited to its scope, and windowed by the paging roles.
+- Write: the policy in section 6. No world lookup.
 
-- Prism (dynamic mode), json-server, MSW, Hypothesis and Schemathesis: not searched online in this pass. From general
-  knowledge: Prism generates responses from OpenAPI schemas; json-server is a stateful REST fake over a JSON file;
-  MSW intercepts requests in the browser; Hypothesis and Schemathesis generate data and test APIs from schemas. None
-  reads TDLib's TL schema, none runs on iOS 6 armv7, and all of them need a Node or Python runtime at build time. They
-  are references for the design, not dependencies.
-- Lua fakers: the four candidates in 2.4.
+Completeness replaces per-field sources:
 
-## 8. Open points for the owner's go
+- The generator checks every world object of type T against `td_api.tl`: every required field of T is present, recursively for nested required objects; int64 values are decimal strings; int53 values are numbers. A missing field is a build error naming the object and the field.
+- An optional object field that the world omits is left out of the answer. The builder never writes a default.
+- Derived fields (`is_outgoing`, the unread count, a chat's last message, the pinned position) are computed when the composer writes the world, and checked by the coherence checks (section 8, item 11). Handlers copy them and never compute them.
 
-1. Whether stage A waits for the binding prototype (9d4fbc63) or starts with stage 0 alone.
-2. Whether `tools/demo/faker.lua` replaces the current composer's helpers, or sits beside them until stage A.
-3. Whether the request/response log is part of stage 0 or stage A.
+A request field with no role is ignored. A required request field with no role needs a sample in the binding (N7), or the build fails.
+
+## 4. What the generator needs from the binding spec
+
+The prototype (uigen design section 16) had R1 to R4. The generator needs these beyond them:
+
+- N1 (extends R1): each `request_map` entry carries a role: `key:<type>` (an id that selects one object), `page:from`, `page:offset` or `page:limit` (TDLib paging), `scope:<name>` (chat id, saved topic, chat list), `filter:<kind>` (query text, pinned only), `echo` (`@extra`), or `literal:<value>` (fixed by the screen, for example `limit` 20). Unmapped request fields need no role.
+- N2 (extends R1): each service entry names its result: `object:<type>`, `vector:<type>` or `ok`. The generator checks it against the result in `td_api.tl`.
+- N3 (new): `effect`, `read` or `write`. The binding states it; the generator does not infer it from names.
+- N4 (new): `after`, the update types enqueued after the answer, each with the world type it carries (`loadChats`: `updateNewChat` for each chat in the list). The app learns chats from updates before it reads them.
+- N5 (new): `list`, `{type, sort: id-desc | position | date, scope}`. The paging algorithm lives once, in `tg_demo_index`; the binding names the list, not the rule.
+- N6 (extends R2): navigation edges with the id carried: from screen, row or action, to screen, the parameter (for example `chatId`) and the entity type it must resolve to. Referential integrity follows: every id a screen can pass exists in the world and answers that screen's first call.
+- N7 (new): for a required request field with no role, a `sample` value in the binding. The contract cases use it, so no hand-written list is needed.
+- N8 (new): `count:<list>` roles on consumed response fields, so the MANIFEST counts come from the world, not from a literal.
+- R3 (kept): explicit no-call marks for pure UI delegate methods. A delegate method with neither a binding nor a mark is a build error.
+- R4 (kept, extended): schema lints for every entry. The service is in `td_api.tl` and in the generated service layer; every request path is a field of the request type; every response path is a field of the result type; every referenced DTO field exists.
+
+## 5. The request table and the 501s
+
+Generated from `td_api.tl`, one entry per function (1,022). Mocked entries point to a handler; the rest answer the generated 501 (`demo: <type> is not mocked`, as now). Lints: every mocked function is in the table; every binding entry is used by a screen or a test; the table has exactly one entry per schema function.
+
+## 6. Writes, and the state the mock no longer keeps
+
+The mock keeps no state. A write answers by a policy the generator emits from the binding's `effect` and the result type in `td_api.tl`:
+
+- result `ok`: answer `ok` and change nothing. A toggle or a rename reverts on the next read.
+- result an object or a vector: answer error 403 `demo: read-only`. The send, edit or forward shows an error.
+
+Rejected: echoing the object as if it were saved. That is a fake success and would hide the drop.
+
+Behaviour that no longer persists (the results below follow the schema's result types for the 87 functions as they are today):
+
+- Opening a chat: the unread count stays (`viewMessages` returns ok).
+- Send message (returns a message): no message appears; the send fails with the error.
+- Edit text (returns a message) and forward (returns messages): error. Delete messages (ok): the messages stay.
+- Reactions (`addMessageReaction`) and poll votes (`setPollAnswer`): ok, nothing is counted.
+- Pin, unpin and unpin all (ok): the pinned message does not change.
+- Chat list actions (pin chat, add to list, mark unread, read the list; ok): the chat stays where it was.
+- Profile (name, bio, username), session termination, account TTL, privacy rules and options (ok): unchanged.
+- Visible breaks: a screen that expects the new state after an action shows the old state (the chat list after a pin or a move, the reaction chip, the poll count, the sessions list after a terminate, the name after a rename), or an error alert where the write returns an object (send, edit, forward).
+- Not affected: `TGDemoRefuseOutwardAction` in `demo/app`, which refuses outward actions on the app side.
+
+## 7. Contract tests, generated from the table
+
+- `TGDemoContractCases.m` holds one case per mocked function: the function name; a sample request built by the generator (key roles from world ids, scope from a world object, `page:` from 0, offset 0 and limit 10, filter from a word-list line or the binding's sample, literals as given); the expected result (`object`, `vector` or `ok`); and the write policy.
+- The host test runs each case through the session. It decodes the answer with the app's generated TD model, and asserts: the answer decodes; `@extra` is echoed; `@type` is the expected result, or `error` for an absent key and for writes. The request is schema-valid before it is sent, because the generator checked it.
+- The decoder entry point in the app's generated model is not verified in this pass. Bindback or the test owner names it.
+- `tests/demo/tg_demo_tests.m` (160 lines) stays. It tests the five C functions and the queue. Its 501 case reads the generated table.
+- `tests/demo/tg_demo_scenario_tests.m` (651 lines) is deleted. Its expectations come from the manifest, and its decode helpers move into the generated driver.
+- The test proves the app decodes the answer. It does not prove the screen shows it correctly; that needs the look checks and a device run, which this design does not cover.
+
+## 8. Build-time checks (each is an error)
+
+1. Every binding service is in `td_api.tl` and in the generated service layer (R4).
+2. Every request path is a field of the request type; every response path is a field of the result type; every DTO field referenced exists.
+3. Every request role is one the generator knows; every `key:` role names a type that has index keys.
+4. Every required field of every reachable result type has a source: each world object of that type carries it (section 3, completeness).
+5. Every world object's `@type` is a constructor in `td_api.tl`; int64 values are decimal strings; no unknown fields.
+6. Every list service declares its type, sort and scope (N5).
+7. Every mocked function is in the request table, and the table has 1,022 entries, one per schema function.
+8. Every delegate method has a binding or a no-call mark (R3), and every binding is used by a screen or a test.
+9. Every navigation edge's target id exists in the world and answers the first call of its screen (N6).
+10. Every MANIFEST count is computed over the world. No literal count is written in a test; this rule moves from `check_counts.lua` into the generator.
+11. Coherence, kept from `check_world.lua`: every unread count equals the incoming messages after the read mark; every chat's last message is its newest message; `is_outgoing` equals "sender is the account"; no text repeats within 10 messages; reactions come only from the set the chip draws.
+12. Write policy: a write with an object result has its error text in the policy table, and no write answers with an object.
+13. No default path: the generator emits no literal field value. The only literals are the TDLib error texts in its one table.
+
+## 9. Line budgets
+
+Hand-written Objective-C at runtime: target 255 (`tdjson.m` 35, session about 80, index about 140). Under 300.
+
+Lua, measured now and planned:
+
+| File | Now | Target | Decision and reason |
+|---|---|---|---|
+| `tools/demo/faker.lua` | 64 | 64 | Keep: the seeded generator and the word lists; the only faker. |
+| `tools/demo/media.lua` | 95 | 95 | Keep: media manifest and JPEG checks. |
+| `tools/demo/compose.lua` | 1,224 | about 400 | Rewrite: scene engine and per-type values. The explicit `CHATS` table and the mix machinery go. |
+| `tools/demo/generate.lua` | 382 | about 400 | Rewrite: the one generator (schema, binding, every emitter). Absorbs `mocked.lua`, `request_table.lua` and `write_world.lua`. |
+| `tools/demo/typed.lua` | 237 | about 180 | Keep, trimmed: the typed-builder emitter. |
+| `tools/demo/check.lua` | 212 | about 120 | Rewrite: media checks only. Scenario checks move into `generate`. |
+| `tools/demo/check_world.lua` | 246 | about 150 | Rewrite: coherence checks only (section 8, item 11). |
+| `tools/demo/check_counts.lua` | 135 | 0 | Delete: folded into `generate` (item 10). |
+| `tools/demo/check_requests.lua` | 49 | 0 | Delete: replaced by the `generate` lints (items 1, 7). |
+| `tools/demo/check_typed.lua` | 42 | 0 | Delete: the generated builders compile, and the contract cases cover them. |
+| `tools/demo/mocked.lua` | 91 | 0 | Delete: the mocked list comes from the binding. |
+| `tools/demo/request_table.lua` | 110 | 0 | Delete: folded into `generate`. |
+| `tools/demo/write_world.lua` | 17 | 0 | Delete: it writes the JSONL that stage B removes. |
+| **Total** | **2,904** | **about 1,400** | 1,200 is not reached. Getting 200 lower needs cuts in `compose` or `generate` that depend on the binding reader's size, which is unknown until the format is fixed. |
+
+Checked-in data, not code, and outside the Lua count: word lists 183 lines (17 files); media 27 JPEG files, `manifest.tsv` 27 lines and `SOURCES.md` 219 lines; scenario JSONL 620 lines (20 files), removed in stage B once the generated world passes the same checks.
+
+Measured now (the earlier table was stale: store 744 to 871, handlers 396 to 580, composer 640 to 1,224, tests 515 to 823, scenario 544 to 620; the check scripts, 684 lines, were added since): hand-written mock Objective-C 1,668; Lua tools 2,904; tests 823; app and config 39; scenario 620; word lists 183; media text 246; README 478; this document.
+
+## 9b. Inventory of every existing demo file
+
+| File | Lines | Decision | Reason |
+|---|---|---|---|
+| `demo/README.md` | 478 | Keep, update | The demo's documentation. |
+| `demo/phase5-design.md` | 223 | Keep | This design. |
+| `demo/app/TGDemoSupport.h`, `.m` | 4, 19 | Keep | App side, refuses outward actions. Not part of the mock (open point 7). |
+| `demo/config/api_id.h`, `tg_config.h` | 9, 7 | Keep | Demo build configuration; not generated. |
+| `demo/mock/tdjson.m` | 35 | Keep | The five exported C functions. |
+| `demo/mock/tg_demo_session.h`, `.m` | 27, 87 | Keep, trim to about 80 | The answer queue. |
+| `demo/mock/tg_demo_store.h`, `.m` | 68, 871 | Delete (stage B) | Hand-written state. Its read paths move to `tg_demo_index`; the rest is dropped. |
+| `demo/mock/tg_demo_handlers.m` | 580 | Delete (stage A, per function) | 87 hand-written handlers, replaced by generated `TGDemoHandlers.m`. |
+| `demo/mock/tg_demo_index.h`, `.m` | new, about 140 | New | The generic loader and indexer (section 2.3). |
+| `demo/media/*.jpg` (27 files) | binary | Keep as data | The images the generator picks by role. |
+| `demo/media/manifest.tsv` | 27 | Keep as data | Read by `media.lua` and `check.lua`. |
+| `demo/media/SOURCES.md` | 219 | Keep | Licence and source record for the images. |
+| `demo/scenario/*.jsonl` (20 files) | 620 | Delete (stage B) | Composer output. The world is generated at build; the file stays until the generated world passes the same checks. |
+| `tools/demo/*.lua` (13 files) | 2,904 | See section 9 | Keep 3, rewrite 4, delete 6. |
+| `tools/demo/words/*.txt` (17 files) | 183 | Keep as data | Word lists for the faker. |
+| `tests/demo/tg_demo_tests.m`, `.h` | 160, 12 | Keep | C-function and queue tests; the 501 case reads the generated table. |
+| `tests/demo/tg_demo_scenario_tests.m` | 651 | Delete | Scenario and state assertions, replaced by the contract cases and manifest-derived checks. |
+
+Edits outside `demo/`, not counted: `xmake.lua` (the demo target's file list at lines 559 to 568 and 620 to 621, and the checks at 809 to 813); `tests/xmake.lua` (lines 492 to 497 and 761 to 767); `tests/host_tests_main.m` (lines 3694 to 3697, the scenario case table). They change to the generated outputs.
+
+## 10. Stages
+
+- Stage 0 (no binding needed; after the owner's go): `TGDemoRequestTable` generated from `td_api.tl` (1,022 entries, 501 for the unmapped); typed builders for the closure; the schema checks on the world; the coherence checks. The hand-written handlers and store keep running until stage A. Nothing is deleted in stage 0.
+- Stage A: handlers, index config, world and MANIFEST for the bound screens, from N1 to N8 and R1 to R4. The hand-written handler for each function is deleted when its binding and contract case pass.
+- Stage B: every mocked function is bound (or drops to a 501, section 13, point 2). The scenario JSONL, `tg_demo_store` and `tg_demo_handlers` are deleted. The write policy of section 6 applies to every write.
+
+Coverage fact: the prototype bound four screens (Business Location, Similar Bots, Close Friends, Business Start Page), none of them the chat list or the chat history. Most of the chat functions (list, history, send, edit, forward, delete, pins, reactions, polls, read marks) need bindings from the restored layer before stage A can remove their hand-written handlers.
+
+## 11. Armv7 packaging, and what this does not prove
+
+- The generated request table, builders, handlers and world are Objective-C over Foundation. They compile into `tdjson-mock`, which links only Foundation, as now. No `TGClient`, no TDLib code.
+- The app's generated TD model (263,132 lines of `.h` and `.m` in `build/generated`, measured earlier) is not linked into the mock. It stays in the host test.
+- Not measured: the armv7 size with the generated builders. Stage 0 measures it on the first build.
+- The fake proves that the app decodes and renders answers built from our pinned `td_api.tl` (1.8.67). It does not prove that the TDLib binary on the device speaks that schema, and it does not prove the server's behaviour: ordering under load, flood waits, error codes beyond those returned, and updates a real account would receive. Stage B does not change that.
+
+## 12. Faker and tools searched
+
+- Lua fakers: the four LuaRocks and GitHub candidates from the earlier pass (`fast-faker`, `faker`, `faker2`, `lua-namegen`) were searched once in standard mode. Only `fast-faker`'s licence was confirmed; none was verified for seeding or size. Decision unchanged: a minimal seeded faker, `tools/demo/faker.lua`, with checked-in word lists.
+- Prism (dynamic mode), json-server, MSW, Hypothesis and Schemathesis were not searched online in this pass. From general knowledge: Prism generates responses from OpenAPI schemas, json-server is a stateful REST fake, MSW intercepts requests in the browser, and Hypothesis and Schemathesis generate and test from schemas. None reads TDLib's TL schema, none runs on iOS 6 armv7, and all need a Node or Python runtime at build time. They are references for the design, not dependencies.
+
+## 13. Open points for the owner's go
+
+1. Write answers: `ok` with no change for `ok` results, and error 403 for object results (section 6). Alternatives are not recommended.
+2. Mocked functions with no binding: a generated 501 (the screen shows an error), or a static answer? The count depends on the restored binding; the 87 functions are the upper bound.
+3. Lua budget: about 1,400 is reachable; 1,200 is not. Do the check scripts count toward the budget, and what gets cut from `compose` and `generate`?
+4. Content data (183 word-list lines, scene parameters, 27 images): counted as data, not code?
+5. The request and response log (earlier section 2.6): part of stage 0 or stage A?
+6. The decoder entry point in the app's generated TD model, used by the contract driver.
+7. `TGDemoRefuseOutwardAction` (`demo/app`, 23 lines): stays app-side?
+8. `xmake-requires.lock` is modified and not committed; the decision is still open.
+9. `xmake.lua` line 8 calls `os.raise`, which does not exist (a latent bug, found when configuring against the new Revenant). Not fixed in this change.
