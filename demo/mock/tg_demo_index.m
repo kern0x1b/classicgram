@@ -138,11 +138,7 @@ static void TGDemoPlaceFile(NSMutableDictionary *file) {
 }
 
 - (NSArray<NSDictionary *> *)entitiesOfType:(NSString *)type {
-	NSDictionary *table = _entities[type];
-	NSMutableArray<NSDictionary *> *list = [NSMutableArray array];
-	for (NSString *key in [table.allKeys sortedArrayUsingSelector:@selector(compare:)])
-		[list addObject:table[key]];
-	return list;
+	return [_entities[type] allValues] ?: @[];
 }
 
 - (NSDictionary *)entityOfType:(NSString *)type keys:(NSDictionary *)keys {

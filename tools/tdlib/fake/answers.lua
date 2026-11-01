@@ -1,6 +1,5 @@
 import("core.base.json")
 import("schema", {rootdir = path.join(os.scriptdir(), "..")})
-import("runtime", {rootdir = os.scriptdir()})
 
 local ESCAPES = {['"'] = '\\"', ["\\"] = "\\\\", ["\n"] = "\\n", ["\r"] = "\\r", ["\t"] = "\\t"}
 local PAGE_SAMPLE = {from = 0, offset = 0, limit = 10}
@@ -598,6 +597,8 @@ local function catalog_source(overlay)
         keys[entity] = def.key
     end
     return table.concat({
+        '#import "tg_demo_query.h"',
+        "",
         "NSDictionary<NSString *, NSArray<NSString *> *> *TGDemoEntityKeys(void) {",
         "    return " .. objc_value(keys) .. ";",
         "}",
@@ -717,7 +718,6 @@ function outputs(projectdir)
     return {
         ["tg_demo_responder.m"] = responder,
         ["tg_demo_contract_cases.m"] = contract_source(projectdir, tl, overlay, plans, world),
-        ["tg_demo_query.h"] = runtime.header(),
-        ["tg_demo_query.m"] = runtime.source() .. catalog_source(overlay),
+        ["tg_demo_catalog.m"] = catalog_source(overlay),
     }
 end
