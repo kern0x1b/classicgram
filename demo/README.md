@@ -428,8 +428,9 @@ After launch, the coordinator should see:
 Stage 0 (the demo mock generated from `tdlib/td_api.tl`), on branch `demogen`, in three commits:
 
 - Request table (`demo-requests`): all 1,022 request names. 87 are mocked; the other 935 answer 501 by explicit entry.
-- Typed answers (`demo-typed`): 1,416 `TGDemoTD_*` builders generated from the schema. The handlers and the store build
-  their answers with them. A missing required value, or a value of another constructor, raises; a handler that raises
+- Typed answers (`demo-typed`): 1,011 `TGDemoTD_*` builders generated from the schema. The roots are the result types of
+  the mocked functions and the constructors the mock sources name. The handlers and the store build their answers with
+  them. A missing required value, or a value of another constructor, raises; a handler that raises
   answers 500 and queues no updates.
 - Composer, faker and manifest (`demo-world`, `demo-counts`): the seeded faker and word lists, the scene composer,
   `MANIFEST.h` and `MANIFEST.m` generated at build time, and tests that read the manifest instead of literal counts.

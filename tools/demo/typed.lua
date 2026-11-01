@@ -1,7 +1,6 @@
 local schema = import("schema", {rootdir = path.join(os.scriptdir(), "..", "tdlib")})
 local mocked = import("mocked", {rootdir = os.scriptdir()})
 
-local ROOT_CLASSES = {"Error", "Update"}
 local PARAM = {int32 = "int", int53 = "long long", int64 = "long long", double = "double", Bool = "BOOL", string = "NSString *", bytes = "NSString *"}
 
 local function parse(projectdir)
@@ -20,7 +19,21 @@ local function unwrap(token)
     end
 end
 
-local function closure(tl)
+local function referenced_constructors(projectdir)
+    local names, seen = {}, {}
+    for _, file in ipairs(os.files(path.join(projectdir, "demo", "mock", "*"))) do
+        for name in io.readfile(file):gmatch("TGDemoTD_([%w_]+)") do
+            if not seen[name] then
+                seen[name] = true
+                names[#names + 1] = name
+            end
+        end
+    end
+    table.sort(names)
+    return names
+end
+
+local function closure(tl, projectdir)
     local classes, ctors, queue = {}, {}, {}
     local function mark_ctor(name)
         if not ctors[name] then
@@ -47,8 +60,11 @@ local function closure(tl)
     for _, name in ipairs(mocked.names()) do
         visit(tl.by_name[name].result)
     end
-    for _, class in ipairs(ROOT_CLASSES) do
-        visit(class)
+    for _, name in ipairs(referenced_constructors(projectdir)) do
+        if not (tl.by_name[name] and tl.by_name[name].section == "types") then
+            raise("demo typed answers: TGDemoTD_%s names no constructor in td_api.tl", name)
+        end
+        mark_ctor(name)
     end
     while #queue > 0 do
         local item = table.remove(queue)
@@ -185,7 +201,7 @@ end
 
 function outputs(projectdir)
     local tl = parse(projectdir)
-    local names = closure(tl)
+    local names = closure(tl, projectdir)
     local header = {"#import <Foundation/Foundation.h>", "", "NS_ASSUME_NONNULL_BEGIN"}
     local membership = {"static NSDictionary<NSString *, NSSet<NSString *> *> *TGDemoTDAcceptedTypes(void) {", "    static NSDictionary<NSString *, NSSet<NSString *> *> *accepted;", "    static dispatch_once_t once;", "    dispatch_once(&once, ^{", "        accepted = @{"}
     for _, line in ipairs(membership_source(tl, names)) do
