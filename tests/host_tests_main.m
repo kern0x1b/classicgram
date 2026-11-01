@@ -74,6 +74,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "stars_action/tg_stars_action_tests.h"
 #import "scheduled_footer/tg_scheduled_footer_tests.h"
 #import "close_friends_status/tg_close_friends_status_tests.h"
+#import "close_friends_bridge/tg_close_friends_bridge_tests.h"
 #import "form_save_state/tg_form_save_state_tests.h"
 #import "wallpaper_list_text/tg_wallpaper_list_text_tests.h"
 #import "list_state_text/tg_list_state_text_tests.h"
@@ -747,6 +748,20 @@ int main(void) {
 				TGScheduledFooterTestTheOrdinaryStates},
 			{"close_friends_status_the_footer_says_which_it_is",
 				TGCloseFriendsStatusTestTheFooterSaysWhichItIs},
+			{"close_friends_bridge_every_successful_answer_finishes_the_load",
+				TGCloseFriendsBridgeTestEverySuccessfulAnswerFinishesTheLoad},
+			{"close_friends_bridge_a_404_before_the_others_fails_the_load",
+				TGCloseFriendsBridgeTestA404BeforeTheOthersFailsTheLoad},
+			{"close_friends_bridge_a_404_after_the_others_fails_the_load",
+				TGCloseFriendsBridgeTestA404AfterTheOthersFailsTheLoad},
+			{"close_friends_bridge_an_empty_close_list_finishes_the_load",
+				TGCloseFriendsBridgeTestAnEmptyCloseListFinishesTheLoad},
+			{"close_friends_bridge_a_failed_close_list_fails_the_load",
+				TGCloseFriendsBridgeTestAFailedCloseListFailsTheLoad},
+			{"close_friends_bridge_the_real_contacts_load_finishes_with_its_caption",
+				TGCloseFriendsBridgeTestTheRealContactsLoadFinishesWithItsCaption},
+			{"close_friends_bridge_a_404_for_a_contact_fails_the_real_load_with_its_caption",
+				TGCloseFriendsBridgeTestA404ForAContactFailsTheRealLoadWithItsCaption},
 			{"form_save_state_a_failed_read_is_not_an_empty_form",
 				TGFormSaveStateTestAFailedReadIsNotAnEmptyForm},
 			{"wallpaper_list_text_three_states_not_one",

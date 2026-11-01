@@ -90,6 +90,9 @@ local host_sources = {
     "../src/Screens/Stars/TGStarsAction.m",
     "../src/Screens/Chat/TGScheduledFooterText.m",
     "../src/Screens/Settings/TGCloseFriendsStatus.m",
+    "../src/Screens/Settings/TGCloseFriendsRows.m",
+    "../src/Screens/Settings/TGCloseFriendsScreenBridge.m",
+    "../src/Services/TGContactsService.m",
     "../src/Screens/Settings/TGSessionText.m",
     "../src/Utilities/TGFormSaveState.m",
     "../src/Utilities/TGListStateText.m",
@@ -339,6 +342,7 @@ local host_tests = {
     "stars_action/tg_stars_action_tests.m",
     "scheduled_footer/tg_scheduled_footer_tests.m",
     "close_friends_status/tg_close_friends_status_tests.m",
+    "close_friends_bridge/tg_close_friends_bridge_tests.m",
     "form_save_state/tg_form_save_state_tests.m",
     "wallpaper_list_text/tg_wallpaper_list_text_tests.m",
     "list_state_text/tg_list_state_text_tests.m",
@@ -700,6 +704,19 @@ target("host-tests")
         local controllers = path.join(os.projectdir(), "build", "generated", "screen_controllers")
         import("tools.screens.generate", {rootdir = os.projectdir()}).generate_controllers(os.projectdir(), controllers)
         target:add("includedirs", controllers)
+        local uigen_screens = path.join(os.projectdir(), "build", "generated", "uigen_screens")
+        local screens_specs = import("uigen.generator.screen", {rootdir = os.projectdir()}).generate_specs(os.projectdir(), uigen_screens, "TG", import("tokens.fidelity", {rootdir = os.projectdir()}).tokens())
+        import("uibind.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), uigen_screens, "TG", screens_specs)
+        for _, name in ipairs({"TGCloseFriendsBridgeBase.m", "TGCloseFriendsContent.m", "TGCloseFriendsRow.m"}) do
+            target:add("files", path.join(uigen_screens, name))
+        end
+        target:add("includedirs", uigen_screens)
+        target:add("includedirs", path.join(os.projectdir(), "src", "Screens", "Settings"))
+        target:add("includedirs", path.join(os.projectdir(), "src", "Services"))
+        local services = path.join(os.projectdir(), "build", "generated", "services")
+        import("tools.services.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), services)
+        target:add("files", path.join(services, "TGContactsService+Facade.m"))
+        target:add("includedirs", services)
         local gallery = path.join(os.projectdir(), "build", "generated", "gallery")
         import("tools.screens.gallery", {rootdir = os.projectdir()}).generate(os.projectdir(), gallery)
         target:add("files", path.join(gallery, "*.m"))
