@@ -1,4 +1,5 @@
 #import <Foundation/Foundation.h>
+#import "tg_demo_typed.h"
 
 @class TGDemoSession;
 @class TGDemoStore;
@@ -6,7 +7,7 @@
 typedef NSDictionary *(^TGDemoHandler)(TGDemoSession *session, NSDictionary *request);
 
 static inline NSDictionary *TGDemoError(NSInteger code, NSString *message) {
-	return @{@"@type": @"error", @"code": @(code), @"message": message};
+	return TGDemoTD_error((int)code, message);
 }
 
 static inline TGDemoHandler TGDemoNotMockedHandler(NSString *name) {

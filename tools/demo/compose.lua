@@ -205,8 +205,10 @@ local function file(id, name, remote)
     remote = remote .. "_" .. name:gsub("%.[^.]*$", "")
     return obj("file", {
         id = id,
-        ["local"] = obj("localFile", {path = name, can_be_downloaded = true, can_be_deleted = false, is_downloading_active = false, is_downloading_completed = true}),
-        remote = obj("remoteFile", {id = remote, unique_id = remote, is_uploading_completed = true}),
+        size = 0,
+        expected_size = 0,
+        ["local"] = obj("localFile", {path = name, can_be_downloaded = true, can_be_deleted = false, is_downloading_active = false, is_downloading_completed = true, download_offset = 0, downloaded_prefix_size = 0, downloaded_size = 0}),
+        remote = obj("remoteFile", {id = remote, unique_id = remote, is_uploading_completed = true, is_uploading_active = false, uploaded_size = 0}),
     })
 end
 
@@ -272,17 +274,30 @@ local function user_line(user, avatars)
         id = user.id,
         first_name = user.first,
         last_name = user.last,
-        usernames = obj("usernames", {active_usernames = {user.username}}),
+        usernames = obj("usernames", {active_usernames = {user.username}, collectible_usernames = {}, disabled_usernames = {}, editable_username = ""}),
         phone_number = phone_of(user.id),
         status = status_of(user),
         type = obj("userTypeRegular"),
         is_contact = user.contact or false,
         is_mutual_contact = user.contact or false,
         have_access = true,
+        accent_color_id = 0,
+        added_to_attachment_menu = false,
+        background_custom_emoji_id = "0",
+        is_close_friend = false,
+        is_premium = false,
+        is_support = false,
+        language_code = "",
+        paid_message_star_count = 0,
+        profile_accent_color_id = 0,
+        profile_background_custom_emoji_id = "0",
+        restricts_new_chats = false,
         profile_photo = obj("profilePhoto", {
             id = tostring(800000 + number),
             small = avatars[user.id].small,
             big = avatars[user.id].big,
+            has_animation = false,
+            is_personal = false,
         }),
     })
 end
@@ -290,7 +305,26 @@ end
 local function profile_line(user)
     return obj("updateUserFullInfo", {
         user_id = user.id,
-        user_full_info = obj("userFullInfo", {bio = text(user.bio), can_be_called = true, supports_video_calls = user.id % 2 == 0}),
+        user_full_info = obj("userFullInfo", {
+            bio = text(user.bio),
+            can_be_called = true,
+            supports_video_calls = user.id % 2 == 0,
+            community_id = 0,
+            gift_count = 0,
+            group_in_common_count = 0,
+            has_posted_to_profile_stories = false,
+            has_private_calls = false,
+            has_private_forwards = false,
+            has_restricted_voice_and_video_note_messages = false,
+            has_sponsored_messages_enabled = false,
+            incoming_paid_message_star_count = 0,
+            need_phone_number_privacy_exception = false,
+            outgoing_paid_message_star_count = 0,
+            pending_rating_date = 0,
+            personal_chat_id = 0,
+            set_chat_background = false,
+            uses_unofficial_app = false,
+        }),
     })
 end
 
@@ -342,6 +376,11 @@ local function permissions(chat)
         can_send_other_messages = allowed,
         can_add_link_previews = allowed,
         can_react_to_messages = allowed,
+        can_change_info = false,
+        can_create_topics = false,
+        can_edit_tag = false,
+        can_invite_users = false,
+        can_pin_messages = false,
     })
 end
 
@@ -375,6 +414,8 @@ local function link_content()
             show_media_above_description = false,
             skip_confirmation = false,
             show_above_text = false,
+            author = "",
+            instant_view_version = 0,
         }),
     })
 end
@@ -386,6 +427,9 @@ local function photo_content(image, caption)
             sizes = {obj("photoSize", {type = "x", photo = file(4000000 + image.slot, image.file, "demo_photo_" .. image.slot), width = image.width, height = image.height, progressive_sizes = {}})},
         }),
         caption = caption and text(caption) or nil,
+        has_spoiler = false,
+        is_secret = false,
+        show_caption_above_media = false,
     })
 end
 
@@ -398,6 +442,7 @@ end
 
 local function sticker_content(number)
     return obj("messageSticker", {
+        is_premium = false,
         sticker = obj("sticker", {
             id = tostring(910000 + number),
             set_id = "900001",
@@ -480,7 +525,36 @@ local function build_chat(chat)
     local speakers = chat.members or {chat.user}
     for number = 1, count do
         date = date + 300 + rand(5700)
-        local message = {id = number * ONE, chat_id = chat.id, date = date, is_pinned = number == pinned_at, is_outgoing = false}
+        local message = {
+            id = number * ONE,
+            chat_id = chat.id,
+            date = date,
+            is_pinned = number == pinned_at,
+            is_outgoing = false,
+            author_signature = "",
+            auto_delete_in = 0,
+            can_be_saved = false,
+            chat_instance = "0",
+            contains_unread_mention = false,
+            contains_unread_poll_votes = false,
+            edit_date = 0,
+            effect_id = "0",
+            ephemeral_message_id = 0,
+            has_timestamped_media = false,
+            is_channel_post = false,
+            is_from_offline = false,
+            is_paid_gram_suggested_post = false,
+            is_paid_star_suggested_post = false,
+            media_album_id = "0",
+            paid_message_star_count = 0,
+            self_destruct_in = 0,
+            sender_boost_count = 0,
+            sender_business_bot_user_id = 0,
+            sender_tag = "",
+            summary_language_code = "",
+            unread_reactions = {},
+            via_bot_user_id = 0,
+        }
         local speaker
         if chat.kind == "self" then
             speaker = ME
@@ -512,7 +586,7 @@ local function build_chat(chat)
             message.content = obj("messageText", {text = text(chance(40) and pick(REPLIES) or pick(bank))})
             if chat.kind ~= "channel" and number > 3 and chance(15) then
                 local target = messages[rand(number - 1)]
-                message.reply_to = obj("messageReplyToMessage", {chat_id = chat.id, message_id = target.id})
+                message.reply_to = obj("messageReplyToMessage", {chat_id = chat.id, message_id = target.id, checklist_task_id = 0, origin_send_date = 0, poll_option_id = ""})
             end
         end
         if chat.kind ~= "channel" and chance(4) then
@@ -567,6 +641,23 @@ local function chat_line(chat, index, built, avatars)
         is_marked_as_unread = chat.marked or false,
         last_message = built.last,
         client_data = "",
+        accent_color_id = 0,
+        background_custom_emoji_id = "0",
+        can_be_deleted_for_all_users = false,
+        can_be_deleted_only_for_self = false,
+        can_be_reported = false,
+        chat_lists = {},
+        default_disable_notification = false,
+        has_protected_content = false,
+        has_scheduled_messages = false,
+        has_welcome_messages = false,
+        is_translatable = false,
+        message_auto_delete_time = 0,
+        profile_accent_color_id = 0,
+        profile_background_custom_emoji_id = "0",
+        reply_markup_message_id = 0,
+        unread_poll_vote_count = 0,
+        view_as_topics = false,
     }
     if chat.group_record then
         local avatar = draw_avatar()
@@ -594,7 +685,7 @@ local function group_members(group)
             member_id = user_sender(user),
             inviter_user_id = 0,
             joined_chat_date = NOW - 900000 + position * 1000,
-            status = position == 1 and obj("chatMemberStatusCreator", {is_anonymous = false, is_member = true}) or obj("chatMemberStatusMember"),
+            status = position == 1 and obj("chatMemberStatusCreator", {is_anonymous = false, is_member = true}) or obj("chatMemberStatusMember", {member_until_date = 0}),
             tag = "",
         })
     end
@@ -605,25 +696,77 @@ local function group_updates(chat)
     local group = chat.group_record
     local creator = group.members[1]
     local members = group_members(group)
-    local status = creator == ME and obj("chatMemberStatusCreator", {is_anonymous = false, is_member = true}) or obj("chatMemberStatusMember")
+    local status = creator == ME and obj("chatMemberStatusCreator", {is_anonymous = false, is_member = true}) or obj("chatMemberStatusMember", {member_until_date = 0})
     if group.kind == "basic" then
         return {
             obj("updateBasicGroup", {basic_group = obj("basicGroup", {id = group.id, member_count = group.member_count, status = status, is_active = true, upgraded_to_supergroup_id = 0})}),
-            obj("updateBasicGroupFullInfo", {basic_group_id = group.id, basic_group_full_info = obj("basicGroupFullInfo", {description = group.desc, creator_user_id = creator, members = members, can_hide_members = false, can_toggle_aggressive_anti_spam = false})}),
+            obj("updateBasicGroupFullInfo", {basic_group_id = group.id, basic_group_full_info = obj("basicGroupFullInfo", {description = group.desc, creator_user_id = creator, members = members, can_hide_members = false, can_toggle_aggressive_anti_spam = false, bot_commands = {}})}),
         }
     end
     return {
         obj("updateSupergroup", {supergroup = obj("supergroup", {
             id = group.id,
-            usernames = obj("usernames", {active_usernames = {group.username}}),
+            usernames = obj("usernames", {active_usernames = {group.username}, collectible_usernames = {}, disabled_usernames = {}, editable_username = ""}),
             date = NOW - 8000000,
             status = status,
             member_count = group.member_count,
             is_channel = group.kind == "channel",
             sign_messages = false,
             show_message_sender = false,
+            boost_level = 0,
+            has_automatic_translation = false,
+            has_direct_messages_group = false,
+            has_forum_tabs = false,
+            has_linked_chat = false,
+            has_location = false,
+            is_administered_direct_messages_group = false,
+            is_broadcast_group = false,
+            is_direct_messages_group = false,
+            is_forum = false,
+            is_slow_mode_enabled = false,
+            join_by_request = false,
+            join_to_send_messages = false,
+            paid_message_star_count = 0,
         })}),
-        obj("updateSupergroupFullInfo", {supergroup_id = group.id, supergroup_full_info = obj("supergroupFullInfo", {description = group.desc, member_count = group.member_count, administrator_count = 1, restricted_count = 0, banned_count = 0, linked_chat_id = 0, slow_mode_delay = 0, can_get_members = true})}),
+        obj("updateSupergroupFullInfo", {supergroup_id = group.id, supergroup_full_info = obj("supergroupFullInfo", {
+            description = group.desc,
+            member_count = group.member_count,
+            administrator_count = 1,
+            restricted_count = 0,
+            banned_count = 0,
+            linked_chat_id = 0,
+            slow_mode_delay = 0,
+            can_get_members = true,
+            bot_commands = {},
+            can_enable_paid_messages = false,
+            can_enable_paid_reaction = false,
+            can_get_revenue_statistics = false,
+            can_get_star_revenue_statistics = false,
+            can_get_statistics = false,
+            can_have_sponsored_messages = false,
+            can_hide_members = false,
+            can_send_gift = false,
+            can_set_location = false,
+            can_set_sticker_set = false,
+            can_toggle_aggressive_anti_spam = false,
+            community_id = 0,
+            custom_emoji_sticker_set_id = "0",
+            direct_messages_chat_id = 0,
+            gift_count = 0,
+            guard_bot_user_id = 0,
+            has_aggressive_anti_spam_enabled = false,
+            has_hidden_members = false,
+            has_paid_media_allowed = false,
+            has_pinned_stories = false,
+            is_all_history_available = false,
+            my_boost_count = 0,
+            outgoing_paid_message_star_count = 0,
+            slow_mode_delay_expires_in = 0,
+            sticker_set_id = "0",
+            unrestrict_boost_count = 0,
+            upgraded_from_basic_group_id = 0,
+            upgraded_from_max_message_id = 0,
+        })}),
     }
 end
 
@@ -651,6 +794,7 @@ local function folder_lines(ids)
             include_non_contacts = false,
             include_bots = false,
             include_groups = false,
+            include_channels = false,
         }),
     }
 end
@@ -700,6 +844,29 @@ local function build_saved_topics()
                 sender_id = user_sender(ME),
                 content = content,
                 topic_id = obj("messageTopicSavedMessages", {saved_messages_topic_id = topic_id}),
+                author_signature = "",
+                auto_delete_in = 0,
+                can_be_saved = false,
+                chat_instance = "0",
+                contains_unread_mention = false,
+                contains_unread_poll_votes = false,
+                edit_date = 0,
+                effect_id = "0",
+                ephemeral_message_id = 0,
+                has_timestamped_media = false,
+                is_channel_post = false,
+                is_from_offline = false,
+                is_paid_gram_suggested_post = false,
+                is_paid_star_suggested_post = false,
+                media_album_id = "0",
+                paid_message_star_count = 0,
+                self_destruct_in = 0,
+                sender_boost_count = 0,
+                sender_business_bot_user_id = 0,
+                sender_tag = "",
+                summary_language_code = "",
+                unread_reactions = {},
+                via_bot_user_id = 0,
             })
             if entry.origin then
                 message.forward_info = obj("messageForwardInfo", {origin = saved_origin(entry.origin), date = message.date - 7200, public_service_announcement_type = ""})

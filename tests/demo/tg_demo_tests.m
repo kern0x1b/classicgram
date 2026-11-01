@@ -1,4 +1,5 @@
 #import "tg_demo_tests.h"
+#import "tg_demo_typed.h"
 #import <Foundation/Foundation.h>
 #import <string.h>
 #import <stdlib.h>
@@ -89,6 +90,57 @@ static TGTestOutcome TGDemoExecuteRefusesOtherRequests(void) {
 	return outcome;
 }
 
+NSArray<NSString *> *TGDemoScenarioLines(NSString *name);
+
+static TGTestOutcome TGDemoMissingRequiredStringRaises(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSString *missing = nil;
+	BOOL raised = NO;
+	@try {
+		TGDemoTD_formattedText(missing, @[]);
+	} @catch (NSException *exception) {
+		raised = [exception.name isEqualToString:NSInvalidArgumentException];
+	}
+	TGTestExpectTrue(&outcome, raised, "a builder given no value for a required string raises");
+	return outcome;
+}
+
+static TGTestOutcome TGDemoWrongVariantRaises(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSDictionary *wrong = TGDemoTD_ok();
+	BOOL raised = NO;
+	@try {
+		TGDemoTD_messageText(wrong, nil, nil);
+	} @catch (NSException *exception) {
+		raised = [exception.name isEqualToString:NSInvalidArgumentException];
+	}
+	TGTestExpectTrue(&outcome, raised, "a builder given a value of another constructor raises");
+	return outcome;
+}
+
+static TGTestOutcome TGDemoInt64FieldIsDecimalString(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSDictionary *position = TGDemoTD_chatPosition(nil, 42, NO, nil);
+	TGTestExpectTrue(&outcome, [position[@"order"] isEqualToString:@"42"], "an int64 field is written as a decimal string");
+	return outcome;
+}
+
+static TGTestOutcome TGDemoBuilderFailureAnswers500(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSDictionary *message = [NSJSONSerialization JSONObjectWithData:[TGDemoScenarioLines(@"messages").firstObject dataUsingEncoding:NSUTF8StringEncoding] options:0 error:NULL];
+	void *client = td_json_client_create();
+	TGDemoReceive(client, 0);
+	NSString *request = [NSString stringWithFormat:@"{\"@type\":\"sendMessage\",\"@extra\":\"r9\",\"chat_id\":%@,\"input_message_content\":{\"@type\":\"inputMessageText\"}}", message[@"chat_id"]];
+	td_json_client_send(client, request.UTF8String);
+	NSDictionary *answer = TGDemoReceive(client, 0);
+	TGTestExpectEqualInteger(&outcome, [answer[@"code"] integerValue], 500, "a handler whose builder raises answers code 500");
+	TGTestExpectTrue(&outcome, [answer[@"message"] hasPrefix:@"demo: sendMessage failed"], "the 500 message names the failed request");
+	TGTestExpectTrue(&outcome, [answer[@"@extra"] isEqualToString:@"r9"], "the 500 answer echoes the request's @extra");
+	TGTestExpectTrue(&outcome, TGDemoReceive(client, 0) == nil, "a failed handler queues no updates");
+	td_json_client_destroy(client);
+	return outcome;
+}
+
 const TGTestCaseEntry TGDemoCases[] = {
 	{"demo_create_queues_the_parameters_request", TGDemoCreateQueuesTheParametersRequest},
 	{"demo_unmocked_request_answers_501_with_extra", TGDemoUnmockedRequestAnswers501WithExtra},
@@ -96,6 +148,10 @@ const TGTestCaseEntry TGDemoCases[] = {
 	{"demo_receive_blocks_for_the_timeout", TGDemoReceiveBlocksForTheTimeout},
 	{"demo_execute_accepts_log_verbosity", TGDemoExecuteAcceptsLogVerbosity},
 	{"demo_execute_refuses_other_requests", TGDemoExecuteRefusesOtherRequests},
+	{"demo_missing_required_string_raises", TGDemoMissingRequiredStringRaises},
+	{"demo_wrong_variant_raises", TGDemoWrongVariantRaises},
+	{"demo_int64_field_is_decimal_string", TGDemoInt64FieldIsDecimalString},
+	{"demo_builder_failure_answers_500", TGDemoBuilderFailureAnswers500},
 };
 
 const size_t TGDemoCaseCount = sizeof(TGDemoCases) / sizeof(TGDemoCases[0]);

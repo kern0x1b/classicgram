@@ -6,6 +6,6 @@
 {"@type":"accountTtl","days":180}
 {"@type":"networkStatistics","since_date":1793000000,"entries":[]}
 {"@type":"autoDownloadSettingsPresets","low":{"@type":"autoDownloadSettings","is_auto_download_enabled":false,"max_photo_file_size":524288,"max_video_file_size":0,"max_other_file_size":0,"video_upload_bitrate":500,"preload_large_videos":false,"preload_next_audio":false,"preload_stories":false,"use_less_data_for_calls":true},"medium":{"@type":"autoDownloadSettings","is_auto_download_enabled":true,"max_photo_file_size":1048576,"max_video_file_size":10485760,"max_other_file_size":1048576,"video_upload_bitrate":1000,"preload_large_videos":false,"preload_next_audio":true,"preload_stories":false,"use_less_data_for_calls":false},"high":{"@type":"autoDownloadSettings","is_auto_download_enabled":true,"max_photo_file_size":10485760,"max_video_file_size":104857600,"max_other_file_size":10485760,"video_upload_bitrate":2000,"preload_large_videos":true,"preload_next_audio":true,"preload_stories":true,"use_less_data_for_calls":false}}
-{"@type":"premiumState"}
+{"@type":"premiumState","animations":[],"business_animations":[],"payment_options":[]}
 {"@type":"text","text":"US"}
 {"@type":"addedProxies","proxies":[]}

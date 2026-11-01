@@ -2,6 +2,7 @@ import("core.base.json")
 import("schema", {rootdir = path.join(os.scriptdir(), "..", "tdlib")})
 import("media", {rootdir = os.scriptdir()})
 import("request_table", {rootdir = os.scriptdir()})
+import("typed", {rootdir = os.scriptdir()})
 
 local REAL_BUNDLE = "com%.kern0x1b%.telegram"
 local DEMO_BUNDLE = "com.kern0x1b.telegram.demo"
@@ -29,21 +30,8 @@ local function fail(where, message)
     raise("demo scenario %s: %s", where, message)
 end
 
-local function default_value(token)
-    if token:find("^vector<") then
-        return "[]"
-    end
-    local primitive = PRIMITIVES[token]
-    if primitive == "int64" then
-        return '"0"'
-    elseif primitive == "string" or primitive == "bytes" then
-        return '""'
-    elseif primitive == "bool" then
-        return "false"
-    elseif primitive then
-        return "0"
-    end
-    return nil
+local function is_object_type(token)
+    return not token:find("^vector<") and not PRIMITIVES[token]
 end
 
 local write_object
@@ -114,14 +102,10 @@ write_object = function(node, where, ctors, expected)
     local parts = {json_string("@type") .. ":" .. json_string(name)}
     for _, field in ipairs(ctor.fields) do
         local field_where = where .. "." .. field.name
-        local text
-        if node[field.name] == nil then
-            text = default_value(field.type)
-        else
-            text = write_typed(node[field.name], field.type, field_where, ctors)
-        end
-        if text then
-            parts[#parts + 1] = json_string(field.name) .. ":" .. text
+        if node[field.name] ~= nil then
+            parts[#parts + 1] = json_string(field.name) .. ":" .. write_typed(node[field.name], field.type, field_where, ctors)
+        elseif not is_object_type(field.type) then
+            fail(field_where, "is missing; a primitive or vector field needs an explicit value")
         end
     end
     return "{" .. table.concat(parts, ",") .. "}"
@@ -256,6 +240,10 @@ function outputs(projectdir)
     }
     for name, content in pairs(media.contents(projectdir)) do
         files["media/" .. name] = content
+    end
+    local typed_files = typed.outputs(projectdir)
+    for name, content in pairs(typed_files) do
+        files[name] = content
     end
     return files
 end

@@ -2,7 +2,7 @@
 #import "tg_demo_store.h"
 
 static NSDictionary *TGDemoOK(void) {
-	return @{@"@type": @"ok"};
+	return TGDemoTD_ok();
 }
 
 static NSDictionary *TGDemoNotFound(NSString *what) {
@@ -44,7 +44,7 @@ static NSDictionary *TGDemoInternalLinkAnswer(NSDictionary *request) {
 	if ([kind isEqualToString:@"internalLinkTypePublicChat"]) {
 		NSString *name = TGDemoQueryValue(type[@"chat_username"]);
 		NSString *url = isHTTP ? [NSString stringWithFormat:@"https://t.me/%@", name] : [NSString stringWithFormat:@"tg://resolve?domain=%@", name];
-		return @{@"@type": @"httpUrl", @"url": url};
+		return TGDemoTD_httpUrl(url);
 	}
 	if ([kind isEqualToString:@"internalLinkTypeProxy"]) {
 		NSDictionary *proxy = type[@"proxy"];
@@ -63,7 +63,7 @@ static NSDictionary *TGDemoInternalLinkAnswer(NSDictionary *request) {
 			return TGDemoError(501, [NSString stringWithFormat:@"demo: proxy type %@ is not mocked", proxyKind]);
 		}
 		NSString *url = isHTTP ? [NSString stringWithFormat:@"https://t.me/%@?%@", path, query] : [NSString stringWithFormat:@"tg://%@?%@", path, query];
-		return @{@"@type": @"httpUrl", @"url": url};
+		return TGDemoTD_httpUrl(url);
 	}
 	return TGDemoError(501, [NSString stringWithFormat:@"demo: internal link type %@ is not mocked", kind]);
 }
@@ -76,21 +76,20 @@ static NSArray<NSDictionary *> *TGDemoPage(NSArray<NSDictionary *> *found, id li
 static NSDictionary *TGDemoFoundChatMessages(NSArray<NSDictionary *> *found, id limit) {
 	NSArray<NSDictionary *> *page = TGDemoPage(found, limit);
 	NSNumber *next = page.count < found.count ? page.lastObject[@"id"] : @0;
-	return @{@"@type": @"foundChatMessages", @"total_count": @(found.count), @"messages": page, @"next_from_message_id": next};
+	return TGDemoTD_foundChatMessages((int)found.count, page, [next longLongValue]);
 }
 
 NSDictionary *TGDemoHandle_setTdlibParameters(TGDemoSession *session, NSDictionary *request) {
 	session.store.authorized = YES;
 	for (NSDictionary *update in session.store.optionUpdates)
 		[session enqueue:update];
-	[session enqueue:@{@"@type": @"updateConnectionState", @"state": @{@"@type": @"connectionStateReady"}}];
-	[session enqueue:@{@"@type": @"updateAuthorizationState", @"authorization_state": @{@"@type": @"authorizationStateReady"}}];
+	[session enqueue:TGDemoTD_updateConnectionState(TGDemoTD_connectionStateReady())];
+	[session enqueue:TGDemoTD_updateAuthorizationState(TGDemoTD_authorizationStateReady())];
 	return TGDemoOK();
 }
 
 NSDictionary *TGDemoHandle_getAuthorizationState(TGDemoSession *session, NSDictionary *request) {
-	NSString *state = session.store.authorized ? @"authorizationStateReady" : @"authorizationStateWaitTdlibParameters";
-	return @{@"@type": state};
+	return session.store.authorized ? TGDemoTD_authorizationStateReady() : TGDemoTD_authorizationStateWaitTdlibParameters();
 }
 
 NSDictionary *TGDemoHandle_setOption(TGDemoSession *session, NSDictionary *request) {
@@ -124,7 +123,7 @@ NSDictionary *TGDemoHandle_loadChats(TGDemoSession *session, NSDictionary *reque
 
 NSDictionary *TGDemoHandle_getChats(TGDemoSession *session, NSDictionary *request) {
 	NSArray<NSNumber *> *ids = [session.store announcedChatIDsInList:request[@"chat_list"] limit:[request[@"limit"] integerValue]];
-	return @{@"@type": @"chats", @"total_count": @(ids.count), @"chat_ids": ids};
+	return TGDemoTD_chats((int)ids.count, ids);
 }
 
 NSDictionary *TGDemoHandle_getChat(TGDemoSession *session, NSDictionary *request) {
@@ -154,7 +153,7 @@ NSDictionary *TGDemoHandle_loadSavedMessagesTopics(TGDemoSession *session, NSDic
 
 NSDictionary *TGDemoHandle_getSavedMessagesTopicHistory(TGDemoSession *session, NSDictionary *request) {
 	NSArray<NSDictionary *> *history = [session.store historyInSavedTopic:request[@"saved_messages_topic_id"] fromMessageID:[request[@"from_message_id"] longLongValue] offset:[request[@"offset"] longLongValue] limit:[request[@"limit"] integerValue]];
-	return @{@"@type": @"messages", @"total_count": @([session.store messageCountInSavedTopic:request[@"saved_messages_topic_id"]]), @"messages": history};
+	return TGDemoTD_messages((int)[session.store messageCountInSavedTopic:request[@"saved_messages_topic_id"]], history);
 }
 
 NSDictionary *TGDemoHandle_loadActiveStories(TGDemoSession *session, NSDictionary *request) {
@@ -166,7 +165,7 @@ NSDictionary *TGDemoHandle_getChatHistory(TGDemoSession *session, NSDictionary *
 	if (![session.store chatWithID:chatID])
 		return TGDemoNotFound(@"Chat");
 	NSArray<NSDictionary *> *history = [session.store historyInChat:chatID fromMessageID:[request[@"from_message_id"] longLongValue] offset:[request[@"offset"] longLongValue] limit:[request[@"limit"] integerValue]];
-	return @{@"@type": @"messages", @"total_count": @([session.store messageCountInChat:chatID]), @"messages": history};
+	return TGDemoTD_messages((int)[session.store messageCountInChat:chatID], history);
 }
 
 NSDictionary *TGDemoHandle_getMessage(TGDemoSession *session, NSDictionary *request) {
@@ -241,10 +240,10 @@ NSDictionary *TGDemoHandle_sendMessage(TGDemoSession *session, NSDictionary *req
 	if (!sent)
 		return nil;
 	NSMutableDictionary *pending = [sent mutableCopy];
-	pending[@"sending_state"] = @{@"@type": @"messageSendingStatePending", @"sending_id": @0};
-	[session enqueue:@{@"@type": @"updateNewMessage", @"message": pending}];
-	[session enqueueAfterAnswer:@{@"@type": @"updateMessageSendSucceeded", @"message": sent, @"old_message_id": sent[@"id"]}];
-	[session enqueueAfterAnswer:@{@"@type": @"updateChatLastMessage", @"chat_id": chatID, @"last_message": sent, @"positions": [session.store positionsOfChat:chatID]}];
+	pending[@"sending_state"] = TGDemoTD_messageSendingStatePending(0);
+	[session enqueue:TGDemoTD_updateNewMessage(pending)];
+	[session enqueueAfterAnswer:TGDemoTD_updateMessageSendSucceeded(sent, [sent[@"id"] longLongValue])];
+	[session enqueueAfterAnswer:TGDemoTD_updateChatLastMessage([chatID longLongValue], sent, [session.store positionsOfChat:chatID])];
 	return pending;
 }
 
@@ -265,10 +264,10 @@ NSDictionary *TGDemoHandle_forwardMessages(TGDemoSession *session, NSDictionary 
 		return TGDemoNotFound(@"Chat");
 	NSArray<NSMutableDictionary *> *copies = [session.store forwardMessages:request[@"message_ids"] fromChat:request[@"from_chat_id"] toChat:chatID date:TGDemoNow()];
 	for (NSDictionary *copy in copies)
-		[session enqueue:@{@"@type": @"updateNewMessage", @"message": copy}];
+		[session enqueue:TGDemoTD_updateNewMessage(copy)];
 	if (copies.count > 0)
-		[session enqueue:@{@"@type": @"updateChatLastMessage", @"chat_id": chatID, @"last_message": copies.lastObject, @"positions": [session.store positionsOfChat:chatID]}];
-	return @{@"@type": @"messages", @"total_count": @(copies.count), @"messages": copies};
+		[session enqueue:TGDemoTD_updateChatLastMessage([chatID longLongValue], copies.lastObject, [session.store positionsOfChat:chatID])];
+	return TGDemoTD_messages((int)copies.count, copies);
 }
 
 NSDictionary *TGDemoHandle_deleteMessages(TGDemoSession *session, NSDictionary *request) {
@@ -316,7 +315,7 @@ NSDictionary *TGDemoHandle_searchChatMessages(TGDemoSession *session, NSDictiona
 
 NSDictionary *TGDemoHandle_searchMessages(TGDemoSession *session, NSDictionary *request) {
 	NSArray<NSDictionary *> *found = [session.store searchMessagesWithQuery:request[@"query"]];
-	return @{@"@type": @"foundMessages", @"total_count": @(found.count), @"messages": TGDemoPage(found, request[@"limit"]), @"next_offset": @""};
+	return TGDemoTD_foundMessages((int)found.count, TGDemoPage(found, request[@"limit"]), @"");
 }
 
 NSDictionary *TGDemoHandle_getChatMessageByDate(TGDemoSession *session, NSDictionary *request) {
@@ -385,7 +384,7 @@ NSDictionary *TGDemoHandle_getSupergroupMembers(TGDemoSession *session, NSDictio
 	NSArray<NSDictionary *> *members = [session.store membersOfChat:[session.store chatIDOfSupergroup:request[@"supergroup_id"]]];
 	NSUInteger start = MIN((NSUInteger)[request[@"offset"] integerValue], members.count);
 	NSUInteger length = MIN((NSUInteger)[request[@"limit"] integerValue], members.count - start);
-	return @{@"@type": @"chatMembers", @"total_count": @(members.count), @"members": [members subarrayWithRange:NSMakeRange(start, length)]};
+	return TGDemoTD_chatMembers((int)members.count, [members subarrayWithRange:NSMakeRange(start, length)]);
 }
 
 NSDictionary *TGDemoHandle_getChatMember(TGDemoSession *session, NSDictionary *request) {
@@ -397,20 +396,20 @@ NSDictionary *TGDemoHandle_getChatAdministrators(TGDemoSession *session, NSDicti
 	NSMutableArray *administrators = [NSMutableArray array];
 	for (NSDictionary *member in [session.store membersOfChat:request[@"chat_id"]]) {
 		if ([member[@"status"][@"@type"] isEqualToString:@"chatMemberStatusCreator"])
-			[administrators addObject:@{@"@type": @"chatAdministrator", @"user_id": member[@"member_id"][@"user_id"], @"custom_title": @"", @"is_owner": @YES, @"can_be_edited": @NO}];
+			[administrators addObject:TGDemoTD_chatAdministrator([member[@"member_id"][@"user_id"] longLongValue], @"", YES, NO)];
 	}
-	return @{@"@type": @"chatAdministrators", @"administrators": administrators};
+	return TGDemoTD_chatAdministrators(administrators);
 }
 
 NSDictionary *TGDemoHandle_getUserLink(TGDemoSession *session, NSDictionary *request) {
 	NSArray<NSString *> *usernames = [session.store userWithID:session.store.accountID][@"usernames"][@"active_usernames"];
 	if (usernames.count == 0)
 		return TGDemoNotFound(@"User link");
-	return @{@"@type": @"userLink", @"url": [NSString stringWithFormat:@"https://t.me/%@", usernames[0]], @"expires_in": @0};
+	return TGDemoTD_userLink([NSString stringWithFormat:@"https://t.me/%@", usernames[0]], 0);
 }
 
 NSDictionary *TGDemoHandle_getRecentInlineBots(TGDemoSession *session, NSDictionary *request) {
-	return @{@"@type": @"users", @"total_count": @0, @"user_ids": @[]};
+	return TGDemoTD_users(0, @[]);
 }
 
 NSDictionary *TGDemoHandle_getUserFullInfo(TGDemoSession *session, NSDictionary *request) {
@@ -421,11 +420,11 @@ NSDictionary *TGDemoHandle_getUserFullInfo(TGDemoSession *session, NSDictionary 
 NSDictionary *TGDemoHandle_getUserProfilePhotos(TGDemoSession *session, NSDictionary *request) {
 	if (![session.store userWithID:request[@"user_id"]])
 		return TGDemoNotFound(@"User");
-	return @{@"@type": @"chatPhotos", @"total_count": @0, @"photos": @[]};
+	return TGDemoTD_chatPhotos(0, @[]);
 }
 
 NSDictionary *TGDemoHandle_getImportedContactCount(TGDemoSession *session, NSDictionary *request) {
-	return @{@"@type": @"count", @"count": @([session.store contactIDs].count)};
+	return TGDemoTD_count((int)[session.store contactIDs].count);
 }
 
 NSDictionary *TGDemoHandle_setNetworkType(TGDemoSession *session, NSDictionary *request) {
@@ -446,7 +445,7 @@ NSDictionary *TGDemoHandle_getInternalLink(TGDemoSession *session, NSDictionary 
 
 NSDictionary *TGDemoHandle_getContacts(TGDemoSession *session, NSDictionary *request) {
 	NSArray<NSNumber *> *ids = [session.store contactIDs];
-	return @{@"@type": @"users", @"total_count": @(ids.count), @"user_ids": ids};
+	return TGDemoTD_users((int)ids.count, ids);
 }
 
 NSDictionary *TGDemoHandle_searchUserByPhoneNumber(TGDemoSession *session, NSDictionary *request) {
@@ -460,12 +459,12 @@ NSDictionary *TGDemoHandle_createPrivateChat(TGDemoSession *session, NSDictionar
 }
 
 NSDictionary *TGDemoHandle_checkChatUsername(TGDemoSession *session, NSDictionary *request) {
-	return @{@"@type": @"checkChatUsernameResultOk"};
+	return TGDemoTD_checkChatUsernameResultOk();
 }
 
 NSDictionary *TGDemoHandle_setName(TGDemoSession *session, NSDictionary *request) {
 	NSDictionary *user = [session.store renameAccountFirstName:request[@"first_name"] lastName:request[@"last_name"]];
-	[session enqueue:@{@"@type": @"updateUser", @"user": user}];
+	[session enqueue:TGDemoTD_updateUser(user)];
 	return TGDemoOK();
 }
 
@@ -473,18 +472,18 @@ NSDictionary *TGDemoHandle_setBio(TGDemoSession *session, NSDictionary *request)
 	NSDictionary *info = [session.store setAccountBio:request[@"bio"]];
 	if (!info)
 		return nil;
-	[session enqueue:@{@"@type": @"updateUserFullInfo", @"user_id": session.store.accountID, @"user_full_info": info}];
+	[session enqueue:TGDemoTD_updateUserFullInfo([session.store.accountID longLongValue], info)];
 	return TGDemoOK();
 }
 
 NSDictionary *TGDemoHandle_setUsername(TGDemoSession *session, NSDictionary *request) {
 	NSDictionary *user = [session.store setAccountUsername:request[@"username"]];
-	[session enqueue:@{@"@type": @"updateUser", @"user": user}];
+	[session enqueue:TGDemoTD_updateUser(user)];
 	return TGDemoOK();
 }
 
 NSDictionary *TGDemoHandle_getActiveSessions(TGDemoSession *session, NSDictionary *request) {
-	return @{@"@type": @"sessions", @"sessions": session.store.sessions, @"inactive_session_ttl_days": @180};
+	return TGDemoTD_sessions(session.store.sessions, 180);
 }
 
 NSDictionary *TGDemoHandle_terminateSession(TGDemoSession *session, NSDictionary *request) {
@@ -511,7 +510,7 @@ NSDictionary *TGDemoHandle_setUserPrivacySettingRules(TGDemoSession *session, NS
 }
 
 NSDictionary *TGDemoHandle_getBlockedMessageSenders(TGDemoSession *session, NSDictionary *request) {
-	return @{@"@type": @"messageSenders", @"total_count": @0, @"senders": @[]};
+	return TGDemoTD_messageSenders(0, @[]);
 }
 
 NSDictionary *TGDemoHandle_getPasswordState(TGDemoSession *session, NSDictionary *request) {
@@ -556,26 +555,26 @@ NSDictionary *TGDemoHandle_cancelDownloadFile(TGDemoSession *session, NSDictiona
 
 NSDictionary *TGDemoHandle_getInstalledStickerSets(TGDemoSession *session, NSDictionary *request) {
 	NSArray<NSDictionary *> *sets = [session.store stickerSetsOfType:request[@"sticker_type"][@"@type"]];
-	return @{@"@type": @"stickerSets", @"total_count": @(sets.count), @"sets": sets};
+	return TGDemoTD_stickerSets((int)sets.count, sets);
 }
 
 NSDictionary *TGDemoHandle_getRecentStickers(TGDemoSession *session, NSDictionary *request) {
-	return @{@"@type": @"stickers", @"stickers": @[]};
+	return TGDemoTD_stickers(@[]);
 }
 
 NSDictionary *TGDemoHandle_getFavoriteStickers(TGDemoSession *session, NSDictionary *request) {
-	return @{@"@type": @"stickers", @"stickers": @[]};
+	return TGDemoTD_stickers(@[]);
 }
 
 NSDictionary *TGDemoHandle_getGreetingStickers(TGDemoSession *session, NSDictionary *request) {
-	return @{@"@type": @"stickers", @"stickers": @[]};
+	return TGDemoTD_stickers(@[]);
 }
 
 NSDictionary *TGDemoHandle_getSavedAnimations(TGDemoSession *session, NSDictionary *request) {
-	return @{@"@type": @"animations", @"animations": @[]};
+	return TGDemoTD_animations(@[]);
 }
 
 NSDictionary *TGDemoHandle_close(TGDemoSession *session, NSDictionary *request) {
-	[session enqueueAfterAnswer:@{@"@type": @"updateAuthorizationState", @"authorization_state": @{@"@type": @"authorizationStateClosed"}}];
+	[session enqueueAfterAnswer:TGDemoTD_updateAuthorizationState(TGDemoTD_authorizationStateClosed())];
 	return TGDemoOK();
 }

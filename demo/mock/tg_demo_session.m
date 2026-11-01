@@ -53,7 +53,15 @@ static NSDictionary *TGDemoAnswer(TGDemoSession *session, NSDictionary *request,
 	if (![type isKindOfClass:NSString.class]) {
 		[self enqueue:TGDemoError(400, @"demo: request is not a TDLib object with an @type")];
 	} else {
-		NSMutableDictionary *answer = [TGDemoAnswer(self, request, type) mutableCopy];
+		NSDictionary *answered;
+		@try {
+			answered = TGDemoAnswer(self, request, type);
+		} @catch (NSException *exception) {
+			[_afterAnswer removeAllObjects];
+			NSLog(@"demo: %@ failed: %@", type, exception.reason);
+			answered = TGDemoError(500, [NSString stringWithFormat:@"demo: %@ failed: %@: %@", type, exception.name, exception.reason]);
+		}
+		NSMutableDictionary *answer = [answered mutableCopy];
 		if (request[@"@extra"])
 			answer[@"@extra"] = request[@"@extra"];
 		[self enqueue:answer];
