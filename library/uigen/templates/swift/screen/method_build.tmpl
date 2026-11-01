@@ -1,0 +1,11 @@
+    private func buildScreen() -> UGTableScreen {
+        let content = bridge.content()
+{{#derived}}
+        {{.}}
+{{/derived}}
+        weak var weakSelf = self
+{{#body}}
+        {{.}}
+{{/body}}
+        return screen
+    }

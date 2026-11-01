@@ -6,8 +6,8 @@
       "flag": "--generator",
       "type": "string",
       "default": "objc",
-      "values": ["objc"],
-      "description": "Target generator. Selects the template set templates/<generator>/screen."
+      "values": ["objc", "swift"],
+      "description": "Target generator. Selects the template set templates/<generator>/screen and the statement builders of that target; swift covers the forms the toy uses and refuses the rest."
     },
     {
       "name": "prefix",
@@ -49,7 +49,7 @@
       "flag": "",
       "type": "object",
       "default": {},
-      "description": "Maps a spec type (text, bool, int, int64, double, object) to the Objective-C type it is declared as."
+      "description": "Maps a spec type (text, bool, int, int64, double, object) to the type it is declared as in the target: an Objective-C type for objc, a Swift type for swift."
     },
     {
       "name": "nameMappings",

@@ -1,0 +1,6 @@
+{
+  "prefix": "TY",
+  "fidelityModule": "tokens.fidelity",
+  "templateDir": "templates",
+  "output": "build/generated/uigen_screens"
+}

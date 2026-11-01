@@ -1,0 +1,17 @@
+{{#has_items}}
+protocol {{name}}Item: AnyObject {
+{{#item_properties}}
+    var {{field}}: {{type}} { get }
+{{/item_properties}}
+{{#item_selected}}
+    var selected: Bool { get }
+{{/item_selected}}
+}
+
+{{/has_items}}
+protocol {{name}}Bridge: AnyObject {
+    func content() -> {{name}}Content
+{{#members}}
+    {{.}}
+{{/members}}
+}

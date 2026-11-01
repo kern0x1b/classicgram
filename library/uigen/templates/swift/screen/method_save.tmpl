@@ -1,0 +1,23 @@
+    private func save() {
+        if saving {
+            return
+        }
+        tableView.endEditing(true)
+        let content = bridge.content()
+{{#has_guard}}
+        let {{guard_variable}} = content.{{guard_text}}.trimmingCharacters(in: .whitespacesAndNewlines)
+        if {{guard_variable}}.isEmpty && content.{{guard_flag}} {
+            UGTableKit.environment().presentAlertText({{guard_alert}})
+            return
+        }
+{{/has_guard}}
+        saving = true
+        refreshScreen()
+        bridge.{{save_call}} { [weak self] error in
+            guard let strongSelf = self else {
+                return
+            }
+            strongSelf.saving = false
+            strongSelf.screen.finishRequest(withSuccess: error == nil, successPolicy: {{success_policy}}, failurePolicy: {{failure_policy}}, errorText: (error == nil ? {{success_text}} : {{failure_text}}))
+        }
+    }

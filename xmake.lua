@@ -830,5 +830,8 @@ check("uigen-template-self-test", {"xmake", "lua", "library/uigen/tests/template
 check("uigen-generate-self-test", {"xmake", "lua", "library/uigen/tests/generate_selftest.lua"}, {"library/uigen/generator/**.lua", "library/uigen/schema/**", "library/uigen/templates/**", "library/uigen/tests/**.lua", "library/uigen/tests/fixtures/**", "library/uigen/spec/**.lua", "library/uigen/template/**.lua"})
 check("uigen-golden-self-test", {"xmake", "lua", "tests/uigen_golden/golden_selftest.lua"}, {"library/uigen/**.lua", "library/uigen/schema/**", "library/uigen/templates/**", "tests/uigen_golden/**", "screens/**.tsx", "tokens/fidelity.lua", "uigen.json"})
 check("uigen-app-screens-self-test", {"xmake", "lua", "tests/uigen_golden/app_screens_selftest.lua"}, {"library/uigen/**.lua", "library/uigen/schema/**", "library/uigen/templates/**", "tests/uigen_golden/**", "screens/**.tsx"})
+check("uigen-toy-golden", {"xmake", "lua", "library/uigen/examples/toy/tests/golden.lua"}, {"library/uigen/**.lua", "library/uigen/schema/**", "library/uigen/templates/**", "library/uigen/examples/toy/**"})
+check("uigen-toy-swift-parse", {"xmake", "lua", "library/uigen/examples/toy/tests/swift.lua"}, {"library/uigen/**.lua", "library/uigen/schema/**", "library/uigen/templates/**", "library/uigen/examples/toy/**"})
+check("uigen-toy-host", {"xmake", "lua", "library/uigen/examples/toy/tests/host.lua"}, {"library/uigen/**.lua", "library/uigen/**.h", "library/uigen/**.m", "library/uigen/schema/**", "library/uigen/templates/**", "library/uigen/examples/toy/**"})
 
 includes("tests")

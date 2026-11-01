@@ -1,0 +1,17 @@
+    private func loadContent() {
+        bridge.{{load_name}} { [weak self] error in
+            guard let strongSelf = self else {
+                return
+            }
+            if error != nil {
+                strongSelf.loadFailed = true
+                strongSelf.refreshScreen()
+{{#has_failed_toast}}
+                UGTableKit.environment().presentToastText({{failed_toast}}, inView: strongSelf.navigationController?.view)
+{{/has_failed_toast}}
+                return
+            }
+            strongSelf.loaded = true
+            strongSelf.refreshScreen()
+        }
+    }

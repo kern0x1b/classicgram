@@ -2,6 +2,7 @@ local reader = import("spec.reader", {rootdir = path.join(os.scriptdir(), "..")}
 local plain = reader.plain
 local sorted_keys = reader.sorted_keys
 local render = import("template_render", {rootdir = os.scriptdir()})
+local swift_screen = import("screen_swift", {rootdir = os.scriptdir()})
 render.configure(path.join(os.scriptdir(), "..", "templates", "objc", "screen"), nil)
 
 local DEFAULT_TYPES = {text = "NSString *", bool = "BOOL", int = "NSInteger", int64 = "long long", double = "double", object = "id"}
@@ -872,7 +873,13 @@ end
 function generate_specs(settings)
     local catalog = checker.load_catalog(catalog_path)
     local options = {fidelity = settings.fidelity}
-    TYPES = type_table(settings.typeMappings)
+    local emit = emit_screen
+    if settings.generator == "swift" then
+        swift_screen.set_swift_types(swift_screen.swift_types(settings.typeMappings))
+        emit = swift_screen.emit_swift_screen
+    else
+        TYPES = type_table(settings.typeMappings)
+    end
     os.mkdir(settings.output_dir)
     local specs = os.files(path.join(settings.screens_dir, "*", "*.tsx"))
     table.sort(specs)
@@ -881,7 +888,7 @@ function generate_specs(settings)
         local module = reader.parse_module(io.readfile(spec), spec)
         local report = checker.check_module(module, catalog, spec)
         local name = settings.nameMappings[stem] or camel(stem)
-        local files = emit_screen(module, report, name, options)
+        local files = emit(module, report, name, options)
         for file_name, content in pairs(files) do
             write_if_changed(path.join(settings.output_dir, copy.rewrite_name(file_name, settings.prefix)), copy.rewrite_text(content, settings.prefix))
         end
