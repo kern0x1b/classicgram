@@ -10,7 +10,7 @@ local FIDELITY_WORDS = {
     link_highlight = {system = true, white = true},
     appear = {keep = true, reload = true},
 }
-local SCREEN_PROPS = {title = true, fidelity = true, tableStyle = true, rightItem = true}
+local SCREEN_PROPS = {title = true, fidelity = true, tableStyle = true, leftItem = true, rightItem = true}
 local SECTION_PROPS = {header = true, footer = true, status = true, when = true}
 local STATUS_FOOTERS = {loading = "loadingFooter", failed = "loadFailedFooter", empty = "emptyFooter"}
 local FLATLIST_PROPS = {data = true, keyExtractor = true}
@@ -419,16 +419,36 @@ local function section_lines(ctx, node, index, body)
     body[#body + 1] = add
 end
 
+local function bar_action_block(node, ctx)
+    if node.kind == "object" and entry(node, "dismiss") then
+        return "^{ [weakSelf.navigationController.presentingViewController dismissViewControllerAnimated:YES completion:nil]; }"
+    end
+    if node.kind == "path" and node.parts[1] == "delegate" then
+        return delegate_block(node, ctx)
+    end
+    return action_block(node, ctx)
+end
+
 local function right_item_lines(ctx, node, body)
     if node.kind ~= "object" or #node.entries ~= 3 then
         fail("rightItem takes title, onPress and enabled")
     end
     body[#body + 1] = "UGTableBarItem *rightBarItem = [UGTableBarItem barItem];"
     body[#body + 1] = "rightBarItem.title = " .. localized(entry(node, "title"), "rightItem title") .. ";"
-    body[#body + 1] = "rightBarItem.action = " .. action_block(entry(node, "onPress") or fail("rightItem needs onPress"), ctx) .. ";"
+    body[#body + 1] = "rightBarItem.action = " .. bar_action_block(entry(node, "onPress") or fail("rightItem needs onPress"), ctx) .. ";"
     body[#body + 1] = "rightBarItem.enabled = " .. expression(entry(node, "enabled") or fail("rightItem needs enabled"), ctx) .. ";"
     body[#body + 1] = "rightBarItem.bold = YES;"
     body[#body + 1] = "screen.rightBarItems = @[ rightBarItem ];"
+end
+
+local function left_item_lines(ctx, node, body)
+    if node.kind ~= "object" or #node.entries ~= 2 then
+        fail("leftItem takes title and onPress")
+    end
+    body[#body + 1] = "UGTableBarItem *leftBarItem = [UGTableBarItem barItem];"
+    body[#body + 1] = "leftBarItem.title = " .. localized(entry(node, "title"), "leftItem title") .. ";"
+    body[#body + 1] = "leftBarItem.action = " .. bar_action_block(entry(node, "onPress") or fail("leftItem needs onPress"), ctx) .. ";"
+    body[#body + 1] = "screen.leftBarItems = @[ leftBarItem ];"
 end
 
 local function build_method(ctx)
@@ -441,6 +461,9 @@ local function build_method(ctx)
     local fidelity = fidelity_expression(required(props, "fidelity", "Screen"), ctx)
     local body = {}
     body[#body + 1] = "UGTableScreen *screen = [UGTableScreen screenWithTitle:" .. title .. " copiedText:nil fidelity:" .. fidelity .. "];"
+    if props.leftItem then
+        left_item_lines(ctx, props.leftItem, body)
+    end
     if props.rightItem then
         right_item_lines(ctx, props.rightItem, body)
     end
