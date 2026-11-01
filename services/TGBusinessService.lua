@@ -4,7 +4,6 @@ function facade()
         "setBusinessGreetingMessage:completion:",
         "setBusinessAwayMessage:completion:",
         "setBusinessOpeningHours:completion:",
-        "setBusinessStartPageTitle:message:sticker:completion:",
         "businessChatLinksWithCompletion:",
         "businessChatLinkCountMaxWithCompletion:",
         "createBusinessChatLinkWithText:title:completion:",

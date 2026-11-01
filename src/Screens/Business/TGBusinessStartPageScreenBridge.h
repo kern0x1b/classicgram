@@ -1,6 +1,5 @@
-#import <Foundation/Foundation.h>
-#import "TGBusinessStartPageBridge.h"
+#import "TGBusinessStartPageBridgeBase.h"
 
-@interface TGBusinessStartPageScreenBridge : NSObject <TGBusinessStartPageBridge>
+@interface TGBusinessStartPageScreenBridge : TGBusinessStartPageBridgeBase
 
 @end
