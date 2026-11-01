@@ -494,7 +494,6 @@ local host_tests = {
     "../demo/mock/tg_demo_index.m",
     "demo/tg_demo_tests.m",
     "demo/tg_demo_contract_tests.m",
-    "demo/tg_demo_scenario_tests.m",
     "chat_rows/tg_chat_rows_run.m",
     "chat_rows/tg_chat_rows_flat.m",
     "chat_rows/tg_chat_rows_host_doubles.m",

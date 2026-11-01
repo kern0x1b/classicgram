@@ -1,5 +1,5 @@
 local schema = import("schema", {rootdir = path.join(os.scriptdir(), "..", "tdlib")})
-local mocked = import("mocked", {rootdir = os.scriptdir()})
+local json = import("core.base.json")
 
 local PARAM = {int32 = "int", int53 = "long long", int64 = "long long", double = "double", Bool = "BOOL", string = "NSString *", bytes = "NSString *"}
 
@@ -57,7 +57,12 @@ local function closure(tl, projectdir)
             raise("demo typed answers: field type %s is neither a class nor a constructor", token)
         end
     end
-    for _, name in ipairs(mocked.names()) do
+    local mocked = {}
+    for name in pairs(json.decode(io.readfile(path.join(projectdir, "tdlib", "fake.json"))).operations) do
+        mocked[#mocked + 1] = name
+    end
+    table.sort(mocked)
+    for _, name in ipairs(mocked) do
         visit(tl.by_name[name].result)
     end
     for _, name in ipairs(referenced_constructors(projectdir)) do
