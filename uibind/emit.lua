@@ -318,7 +318,7 @@ local function header_lines(plan, ctx)
     end
     for _, name in ipairs(sorted_keys(plan.state)) do
         local t = plan.state[name]
-        local attribute = (strip(t) == "string" or t:sub(-2) == "[]") and "copy" or "assign"
+        local attribute = (strip(t) == "string") and "copy" or "assign"
         out:add(0, "@property (nonatomic, " .. attribute .. ") " .. ctype(t, ctx.seam) .. (ctype(t, ctx.seam):sub(-1) == "*" and "" or " ") .. name .. ";")
     end
     out:blank()
