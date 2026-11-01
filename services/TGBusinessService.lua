@@ -3,6 +3,7 @@ function facade()
         "businessSettingsWithCompletion:",
         "setBusinessGreetingMessage:completion:",
         "setBusinessAwayMessage:completion:",
+        "setBusinessAddress:latitude:longitude:hasPoint:completion:",
         "setBusinessOpeningHours:completion:",
         "setBusinessStartPageTitle:message:sticker:completion:",
         "businessChatLinksWithCompletion:",

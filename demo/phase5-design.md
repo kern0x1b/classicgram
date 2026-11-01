@@ -1,6 +1,6 @@
 # Demo mock, phase 5: generated from the schema and the screen specs
 
-Status: design only. Nothing here is built, and there is no go. Phase 5 depends on the binding layer prototype (worker 9d4fbc63); it starts only on the owner's go once that prototype is in.
+Status: design only. Nothing here is built, and there is no go. This design rested on the binding layer prototype (worker 9d4fbc63), which was removed (`uigen/docs/design.md` section 16). The binding entries, the R1 to R4 interfaces and stage A below describe that removed layer and need redesign before any go.
 Committed in `demo/` as a design document. Not record-and-replay: no real traffic is read at any stage, and no owner data enters the scenario.
 
 ## Summary (10 lines, for the owner)

@@ -4,8 +4,8 @@ Status: the demo is a separate app, `TelegramDemo`, with its own bundle id, exec
 on one device next to the real app. Commit 4 (`2ab0510f`) made the scenario, the footer, the outward guards and the
 first README. Commit 5 renames the executable and the scheme, adds four chat-list actions, rewrites the phone runbook
 for revenant's device tool (section 4.2), and commits the phase 5 design as `demo/phase5-design.md`. The coordinator
-merges and deploys. No worker touches a device. Phase 5 is designed, not built, and waits for the owner's go, which
-depends on the binding layer prototype (section 8).
+merges and deploys. No worker touches a device. Phase 5 is designed, not built, and waits for the owner's go. Its design
+rested on the binding layer, which was removed (`uigen/docs/design.md` section 16), so it needs rework before any go.
 
 Goal: show every screen with fictional data, and take screenshots, without the real account.
 A second app target, `Telegram-demo`, runs the unchanged app code against a mock library that
@@ -373,8 +373,8 @@ After launch, the coordinator should see:
    leaves the device, so the demo build fails the load instead (commit 3).
 4. Outward actions are guarded in the demo build (section 4.1): 11 sites, one shared helper, one visible refusal.
    Two residual points: the guard refuses the action on any tap, so the demo cannot show what a share sheet looks
-   like; and a new outward path added to the app later will not be guarded unless someone adds it. Phase 5's
-   binding layer is the place to catch that.
+   like; and a new outward path added to the app later will not be guarded unless someone adds it. The phase 5
+   design had a binding layer to catch that; the layer was removed, so this needs a new check.
 5. The first screens to show 501 are the ones without a scenario: Stars, Premium purchase, Payments, Calls, Bots,
    Business, Stories posting. A 501 in a load path shows the app's error state. The 404 path is the risky one: a wrong
    `loadChats` answer makes the app retry 12 times over about 36 s and show an empty list (`TGClient+ChatManagement.m:1255` and `1271-1282`).
@@ -434,5 +434,5 @@ Owner-approved (earlier commits and the coordinator's decisions):
 Open, for the owner:
 
 1. Phase 5 (the mock generated from the schema and the screen specs). The design is in `demo/phase5-design.md`. It is
-   not built, and it has no go yet: it depends on the binding layer prototype (worker 9d4fbc63). It is not
+   not built, and it has no go yet: it rested on the binding layer, which was removed (`uigen/docs/design.md` section 16). It is not
    record-and-replay of real traffic.

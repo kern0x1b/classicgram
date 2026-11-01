@@ -672,7 +672,8 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	NSArray *inserted = nil;
 	NSArray *changed = nil;
 	BOOL diffed = self.isViewLoaded && !UGTableScreenRichFootersChanged(self.screen, screen)
-		&& UGTableScreenRowChanges(self.screen, screen, &removed, &inserted, &changed);
+		&& UGTableScreenRowChanges(self.screen, screen, &removed, &inserted, &changed)
+		&& UGTableScreenFootersInPlace(self.screen, screen, self.tableStyle);
 	NSIndexSet *footers = diffed ? UGTableScreenFooterChanges(self.screen, screen) : nil;
 	NSString *copiedIdentifier = self.rowCopiedIdentifier;
 	self.screen = screen;
