@@ -245,14 +245,14 @@ local PAGES = {from = true, offset = true, limit = true}
 local OP_KEYS = {
     ["x-fake-effect"] = true, ["x-fake-after"] = true, ["x-fake-list"] = true, ["x-fake-literal"] = true,
     ["x-fake-world"] = true, ["x-fake-error"] = true, ["x-fake-reads"] = true, ["x-fake-sets"] = true,
-    ["x-fake-account"] = true, ["x-fake-derive"] = true,
+    ["x-fake-account"] = true, ["x-fake-derive"] = true, ["x-fake-via"] = true,
 }
 local FIELD_KEYS = {
     ["x-fake-key"] = true, ["x-fake-within"] = true, ["x-fake-page"] = true, ["x-fake-filter"] = true,
     ["x-fake-literal"] = true, ["x-fake-table"] = true,
 }
 local SOURCE_KEYS = {"x-fake-key", "x-fake-page", "x-fake-filter", "x-fake-literal", "x-fake-table"}
-local DERIVES = {["internal-link"] = true, ["user-link"] = true}
+local DERIVES = {["internal-link"] = true, ["user-link"] = true, administrators = true, ["active-stories"] = true}
 
 local function check_field(op_name, f, ann, request_names, errors_out)
     for _, key in ipairs(sorted_keys(ann)) do
@@ -488,8 +488,9 @@ for _, name in ipairs(sorted_keys(overlay.operations)) do
             end
             kind = "world"
         elseif explicit[1] == "x-fake-error" then
-            if op["x-fake-error"] ~= 404 then
-                fail("%s: x-fake-error %s is not 404", name, tostring(op["x-fake-error"]))
+            local err = op["x-fake-error"]
+            if type(err) ~= "table" or err.code ~= 404 or type(err.what) ~= "string" then
+                fail("%s: x-fake-error needs {code: 404, what: <name>}", name)
             end
             kind = "error"
         elseif explicit[1] == "x-fake-reads" then
@@ -517,6 +518,11 @@ for _, name in ipairs(sorted_keys(overlay.operations)) do
             kind = "table"
         elseif result == "Ok" then
             kind = "ok"
+        elseif op["x-fake-via"] ~= nil then
+            if op["x-fake-via"] ~= "private-chat" or not has_key or not result_entity(result) then
+                fail("%s: x-fake-via %s is not a known path to the answer", name, tostring(op["x-fake-via"]))
+            end
+            kind = "entity"
         elseif result_entity(result) and has_key then
             kind = "entity"
         elseif has_key and TL.classes[result] then

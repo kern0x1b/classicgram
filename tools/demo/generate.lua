@@ -1,8 +1,8 @@
 import("core.base.json")
 import("schema", {rootdir = path.join(os.scriptdir(), "..", "tdlib")})
 import("media", {rootdir = os.scriptdir()})
-import("request_table", {rootdir = os.scriptdir()})
 import("typed", {rootdir = os.scriptdir()})
+import("answers", {rootdir = path.join(os.scriptdir(), "..", "tdlib", "fake")})
 import("compose", {rootdir = os.scriptdir()})
 
 local REAL_BUNDLE = "com%.kern0x1b%.telegram"
@@ -354,7 +354,6 @@ function outputs(projectdir)
     local manifest_header, manifest_implementation = manifest_source(manifest)
     local files = {
         ["TGDemoScenario.m"] = scenario_source(lines_by_name),
-        ["tg_demo_requests.m"] = request_table.source(projectdir),
         ["entitlements.plist"] = entitlements_source(projectdir),
         ["Info.plist"] = info_plist_source(projectdir),
         ["MANIFEST.h"] = manifest_header,
@@ -365,6 +364,9 @@ function outputs(projectdir)
     end
     local typed_files = typed.outputs(projectdir)
     for name, content in pairs(typed_files) do
+        files[name] = content
+    end
+    for name, content in pairs(answers.outputs(projectdir)) do
         files[name] = content
     end
     return files

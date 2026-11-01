@@ -25,6 +25,9 @@ static NSDictionary *TGDemoExecute(const char *request) {
 	return [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL];
 }
 
+TGTestOutcome TGDemoContractEveryMockedOperation(void);
+TGTestOutcome TGDemoUnmockedOperationsAnswer501(void);
+
 static TGTestOutcome TGDemoCreateQueuesTheParametersRequest(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	void *client = td_json_client_create();
@@ -128,7 +131,7 @@ static TGTestOutcome TGDemoInt64FieldIsDecimalString(void) {
 	return outcome;
 }
 
-static TGTestOutcome TGDemoBuilderFailureAnswers500(void) {
+static TGTestOutcome TGDemoRefusedWriteAnswers403(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	NSDictionary *message = [NSJSONSerialization JSONObjectWithData:[TGDemoScenarioLines(@"messages").firstObject dataUsingEncoding:NSUTF8StringEncoding] options:0 error:NULL];
 	void *client = td_json_client_create();
@@ -136,10 +139,10 @@ static TGTestOutcome TGDemoBuilderFailureAnswers500(void) {
 	NSString *request = [NSString stringWithFormat:@"{\"@type\":\"sendMessage\",\"@extra\":\"r9\",\"chat_id\":%@,\"input_message_content\":{\"@type\":\"inputMessageText\"}}", message[@"chat_id"]];
 	td_json_client_send(client, request.UTF8String);
 	NSDictionary *answer = TGDemoReceive(client, 0);
-	TGTestExpectEqualInteger(&outcome, [answer[@"code"] integerValue], 500, "a handler whose builder raises answers code 500");
-	TGTestExpectTrue(&outcome, [answer[@"message"] hasPrefix:@"demo: sendMessage failed"], "the 500 message names the failed request");
-	TGTestExpectTrue(&outcome, [answer[@"@extra"] isEqualToString:@"r9"], "the 500 answer echoes the request's @extra");
-	TGTestExpectTrue(&outcome, TGDemoReceive(client, 0) == nil, "a failed handler queues no updates");
+	TGTestExpectEqualInteger(&outcome, [answer[@"code"] integerValue], 403, "a refused write answers code 403");
+	TGTestExpectTrue(&outcome, [answer[@"message"] isEqualToString:@"demo: read-only"], "the refusal names the write policy");
+	TGTestExpectTrue(&outcome, [answer[@"@extra"] isEqualToString:@"r9"], "the refusal echoes the request's @extra");
+	TGTestExpectTrue(&outcome, TGDemoReceive(client, 0) == nil, "a refused write queues no updates");
 	td_json_client_destroy(client);
 	return outcome;
 }
@@ -154,7 +157,9 @@ const TGTestCaseEntry TGDemoCases[] = {
 	{"demo_missing_required_string_raises", TGDemoMissingRequiredStringRaises},
 	{"demo_wrong_variant_raises", TGDemoWrongVariantRaises},
 	{"demo_int64_field_is_decimal_string", TGDemoInt64FieldIsDecimalString},
-	{"demo_builder_failure_answers_500", TGDemoBuilderFailureAnswers500},
+	{"demo_refused_write_answers_403", TGDemoRefusedWriteAnswers403},
+	{"demo_contract_every_mocked_operation", TGDemoContractEveryMockedOperation},
+	{"demo_unmocked_operations_answer_501", TGDemoUnmockedOperationsAnswer501},
 };
 
 const size_t TGDemoCaseCount = sizeof(TGDemoCases) / sizeof(TGDemoCases[0]);

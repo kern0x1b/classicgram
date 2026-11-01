@@ -491,9 +491,9 @@ local host_tests = {
     "update_replay/tg_update_replay_accessors.m",
     "../demo/mock/tdjson.m",
     "../demo/mock/tg_demo_session.m",
-    "../demo/mock/tg_demo_store.m",
-    "../demo/mock/tg_demo_handlers.m",
+    "../demo/mock/tg_demo_index.m",
     "demo/tg_demo_tests.m",
+    "demo/tg_demo_contract_tests.m",
     "demo/tg_demo_scenario_tests.m",
     "chat_rows/tg_chat_rows_run.m",
     "chat_rows/tg_chat_rows_flat.m",
@@ -762,7 +762,8 @@ target("host-tests")
         import("tools.demo.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), demo)
         target:add("files", path.join(demo, "TGDemoScenario.m"))
         target:add("files", path.join(demo, "MANIFEST.m"))
-        target:add("files", path.join(demo, "tg_demo_requests.m"))
+        target:add("files", path.join(demo, "tg_demo_responder.m"))
+        target:add("files", path.join(demo, "tg_demo_contract_cases.m"))
         target:add("files", path.join(demo, "tg_demo_typed.m"))
         target:add("includedirs", path.join(os.projectdir(), "demo", "mock"), demo, path.join(os.projectdir(), "tests", "demo"))
         target:add("defines", 'TG_DEMO_MEDIA_DIRECTORY="' .. path.join(demo, "media") .. '"')

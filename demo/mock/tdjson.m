@@ -27,7 +27,7 @@ DEMO_EXPORT const char *td_json_client_execute(__unused void *client, const char
 	NSDictionary *object = [NSJSONSerialization JSONObjectWithData:[NSData dataWithBytes:request length:strlen(request)] options:0 error:NULL];
 	NSString *type = [object isKindOfClass:NSDictionary.class] ? object[@"@type"] : nil;
 	NSDictionary *answer = [type isEqualToString:@"setLogVerbosityLevel"] ? TGDemoTD_ok()
-		: TGDemoError(501, [NSString stringWithFormat:@"demo: %@ is not mocked", type ?: @"request"]);
+		: TGDemoTD_error(501, [NSString stringWithFormat:@"demo: %@ is not mocked", type ?: @"request"]);
 	NSMutableData *data = [[NSJSONSerialization dataWithJSONObject:answer options:0 error:NULL] mutableCopy];
 	[data appendBytes:"\0" length:1];
 	TGDemoExecuted = data;

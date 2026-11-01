@@ -199,40 +199,33 @@ static TGTestOutcome TGDemoHistoryPagesNewestFirst(void) {
 	return outcome;
 }
 
-static TGTestOutcome TGDemoSendAnnouncesThenAnswersThenConfirms(void) {
+static TGTestOutcome TGDemoSendAnswersReadOnly(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	void *client = td_json_client_create();
 	TGDemoDrain(client);
 	TGDemoSend(client, @"{\"@type\":\"sendMessage\",\"chat_id\":{anna_id},\"input_message_content\":{\"@type\":\"inputMessageText\",\"text\":{\"@type\":\"formattedText\",\"text\":\"Test send\",\"entities\":[]},\"clear_draft\":false},\"@extra\":\"m1\"}");
 	NSArray *sent = TGDemoDrain(client);
-	TGTestExpectTrue(&outcome, TGDemoAllDecode(sent), "the send's updates and answer decode strictly");
-	NSInteger announced = TGDemoIndexOf(sent, @"updateNewMessage");
-	NSInteger answered = TGDemoIndexOfAnswer(sent, @"m1");
-	NSInteger confirmed = TGDemoIndexOf(sent, @"updateMessageSendSucceeded");
-	NSInteger previewed = TGDemoIndexOf(sent, @"updateChatLastMessage");
-	TGTestExpectTrue(&outcome, announced >= 0 && announced < answered, "the pending message is announced before the answer");
-	TGTestExpectTrue(&outcome, answered < confirmed && confirmed < previewed, "the confirmation and the new last message follow the answer");
+	TGTestExpectTrue(&outcome, TGDemoAllDecode(sent), "the refusal decodes strictly");
+	TGTestExpectEqualInteger(&outcome, (NSInteger)sent.count, 1, "a refused send queues only its answer");
 	NSDictionary *answer = TGDemoAnswerTo(sent, @"m1");
-	TGTestExpectTrue(&outcome, [answer[@"sending_state"][@"@type"] isEqualToString:@"messageSendingStatePending"], "the answer is still pending");
+	TGTestExpectEqualInteger(&outcome, [answer[@"code"] integerValue], 403, "a send answers 403");
+	TGTestExpectTrue(&outcome, [answer[@"message"] isEqualToString:@"demo: read-only"], "the refusal names the write policy");
 	TGDemoSend(client, @"{\"@type\":\"getChatHistory\",\"chat_id\":{anna_id},\"from_message_id\":0,\"offset\":0,\"limit\":1,\"only_local\":false,\"@extra\":\"h1\"}");
 	NSDictionary *latest = [TGDemoAnswerTo(TGDemoDrain(client), @"h1")[@"messages"] firstObject];
-	TGTestExpectTrue(&outcome, [latest[@"content"][@"text"][@"text"] isEqualToString:@"Test send"], "the sent text is the newest message in the chat");
-	TGTestExpectTrue(&outcome, [latest[@"is_outgoing"] boolValue], "the sent message is outgoing");
+	TGTestExpectTrue(&outcome, ![latest[@"content"][@"text"][@"text"] isEqualToString:@"Test send"], "the refused text is not stored");
 	td_json_client_destroy(client);
 	return outcome;
 }
 
-static TGTestOutcome TGDemoViewMessagesClearsUnread(void) {
+static TGTestOutcome TGDemoViewMessagesChangesNothing(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	void *client = td_json_client_create();
 	TGDemoDrain(client);
 	NSString *viewRequest = [NSString stringWithFormat:@"{\"@type\":\"viewMessages\",\"chat_id\":{anna_id},\"message_ids\":[%lld],\"force_read\":true,\"@extra\":\"v1\"}", TGDemoChatFact(1000002)->last_message_id];
 	TGDemoSend(client, viewRequest);
 	NSArray *viewed = TGDemoDrain(client);
-	TGTestExpectTrue(&outcome, TGDemoAllDecode(viewed), "the read update and the answer decode strictly");
-	NSDictionary *read = viewed.count > 0 ? viewed[0] : nil;
-	TGTestExpectTrue(&outcome, [read[@"@type"] isEqualToString:@"updateChatReadInbox"], "viewing announces the read inbox");
-	TGTestExpectEqualInteger(&outcome, [read[@"unread_count"] integerValue], 0, "the unread count drops to zero");
+	TGTestExpectTrue(&outcome, TGDemoAllDecode(viewed), "the answer decodes strictly");
+	TGTestExpectEqualInteger(&outcome, (NSInteger)viewed.count, 1, "viewing queues only its answer, so no read update");
 	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(viewed, @"v1")[@"@type"] isEqualToString:@"ok"], "viewMessages answers ok");
 	td_json_client_destroy(client);
 	return outcome;
@@ -244,25 +237,23 @@ static TGTestOutcome TGDemoChatListActionsAnswer(void) {
 	TGDemoDrain(client);
 	TGDemoSend(client, @"{\"@type\":\"toggleChatIsMarkedAsUnread\",\"chat_id\":{anna_id},\"is_marked_as_unread\":true,\"@extra\":\"m1\"}");
 	NSArray *marked = TGDemoDrain(client);
-	TGTestExpectTrue(&outcome, TGDemoAllDecode(marked), "the unread mark and its answer decode strictly");
-	TGTestExpectTrue(&outcome, [marked.firstObject[@"@type"] isEqualToString:@"updateChatIsMarkedAsUnread"], "marking announces the unread mark");
-	TGTestExpectTrue(&outcome, [marked.firstObject[@"is_marked_as_unread"] boolValue], "the announced mark is set");
+	TGTestExpectTrue(&outcome, TGDemoAllDecode(marked), "the mark and its answer decode strictly");
+	TGTestExpectEqualInteger(&outcome, (NSInteger)marked.count, 1, "marking queues only its answer");
 	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(marked, @"m1")[@"@type"] isEqualToString:@"ok"], "toggleChatIsMarkedAsUnread answers ok");
 	TGDemoSend(client, @"{\"@type\":\"toggleChatIsPinned\",\"chat_list\":{\"@type\":\"chatListMain\"},\"chat_id\":{ben_id},\"is_pinned\":true,\"@extra\":\"p1\"}");
 	NSArray *pinned = TGDemoDrain(client);
 	TGTestExpectTrue(&outcome, TGDemoAllDecode(pinned), "the pin and its answer decode strictly");
-	TGTestExpectTrue(&outcome, [pinned.firstObject[@"position"][@"is_pinned"] boolValue], "pinning announces a pinned position");
+	TGTestExpectEqualInteger(&outcome, (NSInteger)pinned.count, 1, "pinning queues only its answer");
 	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(pinned, @"p1")[@"@type"] isEqualToString:@"ok"], "toggleChatIsPinned answers ok");
 	TGDemoSend(client, @"{\"@type\":\"addChatToList\",\"chat_id\":{ben_id},\"chat_list\":{\"@type\":\"chatListArchive\"},\"@extra\":\"a1\"}");
 	NSArray *archived = TGDemoDrain(client);
 	TGTestExpectTrue(&outcome, TGDemoAllDecode(archived), "the move and its answer decode strictly");
-	TGTestExpectEqualInteger(&outcome, TGDemoCountOf(archived, @"updateChatPosition"), 2, "moving to the archive announces the leaving and the arriving position");
-	TGTestExpectTrue(&outcome, [archived.firstObject[@"position"][@"order"] isEqualToString:@"0"], "the leaving position has order zero");
+	TGTestExpectEqualInteger(&outcome, (NSInteger)archived.count, 1, "moving to a list queues only its answer");
 	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(archived, @"a1")[@"@type"] isEqualToString:@"ok"], "addChatToList answers ok");
 	TGDemoSend(client, @"{\"@type\":\"readChatList\",\"chat_list\":{\"@type\":\"chatListMain\"},\"@extra\":\"r1\"}");
 	NSArray *read = TGDemoDrain(client);
 	TGTestExpectTrue(&outcome, TGDemoAllDecode(read), "the read marks and their answer decode strictly");
-	TGTestExpectTrue(&outcome, TGDemoCountOf(read, @"updateChatReadInbox") > 0, "reading the main list announces the chats it reads");
+	TGTestExpectEqualInteger(&outcome, (NSInteger)read.count, 1, "reading a list queues only its answer");
 	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(read, @"r1")[@"@type"] isEqualToString:@"ok"], "readChatList answers ok");
 	td_json_client_destroy(client);
 	return outcome;
@@ -293,7 +284,7 @@ static TGTestOutcome TGDemoEveryMockedAnswerDecodes(void) {
 		TGDemoSend(client, request);
 	NSArray *answers = TGDemoDrain(client);
 	TGTestExpectTrue(&outcome, TGDemoAllDecode(answers), "every mocked answer and update decodes strictly");
-	TGTestExpectEqualInteger(&outcome, TGDemoCountOf(answers, @"error"), 0, "no mocked request answers an error");
+	TGTestExpectEqualInteger(&outcome, TGDemoCountOf(answers, @"error"), 1, "only optimizeStorage answers an error, the write policy's 403");
 	NSString *extras = @"abcdefghijklmno";
 	for (NSUInteger index = 0; index < extras.length; index++) {
 		NSString *extra = [extras substringWithRange:NSMakeRange(index, 1)];
@@ -346,9 +337,9 @@ static TGTestOutcome TGDemoProfileAndAccountAnswer(void) {
 	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(answers, @"c")[@"total_count"] integerValue], (NSInteger)TGDemoManifestContactCount, "every user marked as a contact is listed");
 	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(answers, @"d")[@"id"] longLongValue], 1000002, "a phone number finds its user");
 	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(answers, @"e")[@"@type"] isEqualToString:@"chat"], "a private chat with a known user is returned");
-	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(answers, @"y")[@"first_name"] isEqualToString:@"Sam"], "setName changes the account that getMe returns");
+	TGTestExpectTrue(&outcome, ![TGDemoAnswerTo(answers, @"y")[@"first_name"] isEqualToString:@"Sam"], "setName changes nothing: getMe keeps the scenario's name");
 	TGTestExpectEqualInteger(&outcome, (NSInteger)[TGDemoAnswerTo(answers, @"j")[@"sessions"] count], (NSInteger)TGDemoManifestSessionCount, "the account lists every session in the scenario");
-	TGTestExpectEqualInteger(&outcome, (NSInteger)[TGDemoAnswerTo(after, @"z")[@"sessions"] count], (NSInteger)TGDemoManifestSessionCount - 1, "terminateSession removes the session from the list");
+	TGTestExpectEqualInteger(&outcome, (NSInteger)[TGDemoAnswerTo(after, @"z")[@"sessions"] count], (NSInteger)TGDemoManifestSessionCount, "terminateSession changes nothing: the session list keeps every session");
 	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(answers, @"n")[@"@type"] isEqualToString:@"userPrivacySettingRules"], "the status privacy rule is the scenario's");
 	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(answers, @"l")[@"days"] integerValue], (NSInteger)TGDemoManifestAccountTtlDays, "the account self-destruct period is the scenario's");
 	td_json_client_destroy(client);
@@ -438,14 +429,14 @@ static TGTestOutcome TGDemoMessageActionsAnswer(void) {
 	NSMutableArray *everything = [NSMutableArray array];
 	NSArray *pinned = TGDemoRequest(client, @"{\"@type\":\"getChatPinnedMessage\",\"chat_id\":{anna_id},\"@extra\":\"a\"}");
 	NSArray *found = TGDemoRequest(client, @"{\"@type\":\"searchChatMessages\",\"chat_id\":{anna_id},\"query\":\"\",\"from_message_id\":0,\"offset\":0,\"limit\":50,\"filter\":{\"@type\":\"searchMessagesFilterPinned\"},\"@extra\":\"b\"}");
+	NSString *pinnedID = [TGDemoAnswerTo(pinned, @"a")[@"id"] stringValue];
 	NSArray *sent = TGDemoRequest(client, @"{\"@type\":\"sendMessage\",\"chat_id\":{anna_id},\"input_message_content\":{\"@type\":\"inputMessageText\",\"text\":{\"@type\":\"formattedText\",\"text\":\"Draft line\",\"entities\":[]},\"clear_draft\":false},\"@extra\":\"c\"}");
-	NSString *ownID = [TGDemoAnswerTo(sent, @"c")[@"id"] stringValue];
 	NSArray *searched = TGDemoRequest(client, @"{\"@type\":\"searchMessages\",\"chat_list\":{\"@type\":\"chatListMain\"},\"query\":\"Draft line\",\"offset\":\"\",\"limit\":50,\"@extra\":\"d\"}");
-	NSArray *edited = TGDemoRequest(client, [NSString stringWithFormat:@"{\"@type\":\"editMessageText\",\"chat_id\":{anna_id},\"message_id\":%@,\"input_message_content\":{\"@type\":\"inputMessageText\",\"text\":{\"@type\":\"formattedText\",\"text\":\"Draft line, edited\",\"entities\":[]},\"clear_draft\":false},\"@extra\":\"e\"}", ownID]);
-	NSArray *reacted = TGDemoRequest(client, [NSString stringWithFormat:@"{\"@type\":\"addMessageReaction\",\"chat_id\":{anna_id},\"message_id\":%@,\"reaction_type\":{\"@type\":\"reactionTypeEmoji\",\"emoji\":\"👍\"},\"is_big\":false,\"update_recent_reactions\":false,\"@extra\":\"f\"}", ownID]);
-	NSArray *forwarded = TGDemoRequest(client, [NSString stringWithFormat:@"{\"@type\":\"forwardMessages\",\"chat_id\":{ben_id},\"from_chat_id\":{anna_id},\"message_ids\":[%lld],\"send_copy\":false,\"remove_caption\":false,\"@extra\":\"g\"}", TGDemoChatFact(1000002)->last_message_id]);
-	NSArray *deleted = TGDemoRequest(client, [NSString stringWithFormat:@"{\"@type\":\"deleteMessages\",\"chat_id\":{anna_id},\"message_ids\":[%@],\"revoke\":true,\"@extra\":\"h\"}", ownID]);
-	NSArray *gone = TGDemoRequest(client, [NSString stringWithFormat:@"{\"@type\":\"getMessage\",\"chat_id\":{anna_id},\"message_id\":%@,\"@extra\":\"i\"}", ownID]);
+	NSArray *edited = TGDemoRequest(client, [NSString stringWithFormat:@"{\"@type\":\"editMessageText\",\"chat_id\":{anna_id},\"message_id\":%@,\"input_message_content\":{\"@type\":\"inputMessageText\",\"text\":{\"@type\":\"formattedText\",\"text\":\"Draft line, edited\",\"entities\":[]},\"clear_draft\":false},\"@extra\":\"e\"}", pinnedID]);
+	NSArray *reacted = TGDemoRequest(client, [NSString stringWithFormat:@"{\"@type\":\"addMessageReaction\",\"chat_id\":{anna_id},\"message_id\":%@,\"reaction_type\":{\"@type\":\"reactionTypeEmoji\",\"emoji\":\"👍\"},\"is_big\":false,\"update_recent_reactions\":true,\"@extra\":\"f\"}", pinnedID]);
+	NSArray *forwarded = TGDemoRequest(client, [NSString stringWithFormat:@"{\"@type\":\"forwardMessages\",\"chat_id\":{ben_id},\"from_chat_id\":{anna_id},\"message_ids\":[%@],\"send_copy\":false,\"remove_caption\":false,\"@extra\":\"g\"}", pinnedID]);
+	NSArray *deleted = TGDemoRequest(client, [NSString stringWithFormat:@"{\"@type\":\"deleteMessages\",\"chat_id\":{anna_id},\"message_ids\":[%@],\"revoke\":true,\"@extra\":\"h\"}", pinnedID]);
+	NSArray *gone = TGDemoRequest(client, [NSString stringWithFormat:@"{\"@type\":\"getMessage\",\"chat_id\":{anna_id},\"message_id\":%@,\"@extra\":\"i\"}", pinnedID]);
 	NSNumber *pollID = nil;
 	for (NSString *line in TGDemoScenarioLines(@"messages")) {
 		NSDictionary *message = TGDemoParse(line);
@@ -455,7 +446,7 @@ static TGTestOutcome TGDemoMessageActionsAnswer(void) {
 		}
 	}
 	NSArray *voted = TGDemoRequest(client, [NSString stringWithFormat:@"{\"@type\":\"setPollAnswer\",\"chat_id\":{design_crit_id},\"message_id\":%@,\"option_ids\":[1],\"@extra\":\"j\"}", pollID ?: @0]);
-	NSArray *unpinned = TGDemoRequest(client, [NSString stringWithFormat:@"{\"@type\":\"unpinChatMessage\",\"chat_id\":{anna_id},\"message_id\":%@,\"@extra\":\"k\"}", [TGDemoAnswerTo(pinned, @"a")[@"id"] stringValue] ?: @"0"]);
+	NSArray *unpinned = TGDemoRequest(client, [NSString stringWithFormat:@"{\"@type\":\"unpinChatMessage\",\"chat_id\":{anna_id},\"message_id\":%@,\"@extra\":\"k\"}", pinnedID]);
 	NSArray *nonePinned = TGDemoRequest(client, @"{\"@type\":\"getChatPinnedMessage\",\"chat_id\":{anna_id},\"@extra\":\"l\"}");
 	td_json_client_destroy(client);
 	for (NSArray *batch in @[pinned, found, sent, searched, edited, reacted, forwarded, deleted, gone, voted, unpinned, nonePinned])
@@ -463,17 +454,18 @@ static TGTestOutcome TGDemoMessageActionsAnswer(void) {
 	TGTestExpectTrue(&outcome, TGDemoAllDecode(everything), "every message action answer and update decodes strictly");
 	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(pinned, @"a")[@"is_pinned"] boolValue], "the pinned message of Anna's chat is marked as pinned");
 	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(found, @"b")[@"total_count"] integerValue], 1, "the pinned filter finds the one pinned message in the chat");
-	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(searched, @"d")[@"total_count"] integerValue], 1, "search finds the one sent message with that text");
-	TGTestExpectEqualInteger(&outcome, TGDemoCountOf(edited, @"updateMessageContent"), 1, "editing the own message announces its new content");
-	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(edited, @"e")[@"content"][@"text"][@"text"] isEqualToString:@"Draft line, edited"], "the edit answer carries the new text");
-	TGTestExpectEqualInteger(&outcome, TGDemoCountOf(reacted, @"updateMessageInteractionInfo"), 1, "a reaction announces the message's interaction info");
-	TGTestExpectEqualInteger(&outcome, [[TGDemoAnswerTo(forwarded, @"g")[@"messages"] firstObject][@"chat_id"] longLongValue], 1000003, "the forwarded copy lands in the target chat");
-	TGTestExpectTrue(&outcome, [[TGDemoAnswerTo(forwarded, @"g")[@"messages"] firstObject][@"forward_info"][@"@type"] isEqualToString:@"messageForwardInfo"], "the forwarded copy names its origin");
-	TGTestExpectEqualInteger(&outcome, TGDemoCountOf(deleted, @"updateDeleteMessages"), 1, "deleting the own message announces the deletion");
-	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(gone, @"i")[@"code"] integerValue], 404, "the deleted message is no longer found");
-	TGTestExpectEqualInteger(&outcome, TGDemoCountOf(voted, @"updateMessageContent"), 1, "answering a poll announces the poll's new content");
-	TGTestExpectEqualInteger(&outcome, TGDemoCountOf(unpinned, @"updateMessageIsPinned"), 1, "unpinning announces the message is no longer pinned");
-	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(nonePinned, @"l")[@"code"] integerValue], 404, "a chat with no pinned message answers 404");
+	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(sent, @"c")[@"code"] integerValue], 403, "sending a message is refused under the write policy");
+	TGTestExpectTrue(&outcome, [[TGDemoAnswerTo(sent, @"c")[@"message"] description] isEqualToString:@"demo: read-only"], "the refused send names the write policy");
+	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(searched, @"d")[@"total_count"] integerValue], 0, "the refused send leaves no message to search for");
+	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(edited, @"e")[@"code"] integerValue], 403, "editing a message is refused under the write policy");
+	TGTestExpectTrue(&outcome, [[TGDemoAnswerTo(reacted, @"f")[@"@type"] description] isEqualToString:@"ok"], "a reaction is accepted");
+	TGTestExpectEqualInteger(&outcome, TGDemoCountOf(reacted, @"updateMessageInteractionInfo"), 0, "a reaction changes no interaction info");
+	TGTestExpectEqualInteger(&outcome, [TGDemoAnswerTo(forwarded, @"g")[@"code"] integerValue], 403, "forwarding a message is refused under the write policy");
+	TGTestExpectEqualInteger(&outcome, TGDemoCountOf(deleted, @"updateDeleteMessages"), 0, "a delete is accepted and announces nothing");
+	TGTestExpectTrue(&outcome, [[TGDemoAnswerTo(gone, @"i")[@"@type"] description] isEqualToString:@"message"], "the message is still there after the accepted delete");
+	TGTestExpectEqualInteger(&outcome, TGDemoCountOf(voted, @"updateMessageContent"), 0, "answering a poll is accepted and changes no content");
+	TGTestExpectEqualInteger(&outcome, TGDemoCountOf(unpinned, @"updateMessageIsPinned"), 0, "unpinning is accepted and changes no pin");
+	TGTestExpectTrue(&outcome, [[TGDemoAnswerTo(nonePinned, @"l")[@"id"] stringValue] isEqualToString:pinnedID], "the chat keeps its pinned message after the unpin");
 	return outcome;
 }
 
@@ -635,8 +627,8 @@ const TGTestCaseEntry TGDemoScenarioCases[] = {
 	{"demo_startup_reaches_ready_state", TGDemoStartupReachesReadyState},
 	{"demo_chat_lists_announce_then_end", TGDemoChatListsAnnounceThenEnd},
 	{"demo_history_pages_newest_first", TGDemoHistoryPagesNewestFirst},
-	{"demo_send_announces_answers_then_confirms", TGDemoSendAnnouncesThenAnswersThenConfirms},
-	{"demo_view_messages_clears_unread", TGDemoViewMessagesClearsUnread},
+	{"demo_send_is_refused_read_only", TGDemoSendAnswersReadOnly},
+	{"demo_view_messages_changes_nothing", TGDemoViewMessagesChangesNothing},
 	{"demo_every_mocked_answer_decodes", TGDemoEveryMockedAnswerDecodes},
 	{"demo_profile_and_account_answer", TGDemoProfileAndAccountAnswer},
 	{"demo_stickers_and_files_answer", TGDemoStickersAndFilesAnswer},

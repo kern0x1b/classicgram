@@ -37,10 +37,10 @@ Wire rules, as TDLib writes them:
 
 An unmocked request answers `{"@type":"error","code":501,"message":"demo: <@type> is not mocked","@extra":...}`
 and logs the same line with `NSLog`. The `@extra` is echoed, so the waiting completion fires at once. A silent
-timeout would look like a network fault, which is the wrong message. The request table is generated from
-`tdlib/td_api.tl` at build time (`tools/demo/request_table.lua`): one entry per function, 1,022 in all. The 87 mocked
-names are listed by hand in `tools/demo/mocked.lua`, and each has its handler in `demo/mock/tg_demo_handlers.m`. Every
-other function gets an explicit 501 entry. No request falls through to a default answer.
+timeout would look like a network fault, which is the wrong message. The responder is generated at build
+time from the overlay `tdlib/fake.json` by `tools/tdlib/fake/answers.lua`: one branch per mocked function (87), and every
+other function in `tdlib/td_api.tl` answers 501 from the generated default. The mocked names are checked against
+`tools/demo/mocked.lua`. No request falls through to a default answer.
 
 ## 2. Scenario data
 
@@ -372,16 +372,20 @@ After launch, the coordinator should see:
 
 ## 5. Size, language, time
 
-- Mock: Objective-C, 1,576 lines in `demo/mock`: the store 870, the handler table 504, the session 79, the C ABI 35,
-  and the headers 88. `NSJSONSerialization` parses and writes, so no JSON parser is hand-written.
+- Mock: Objective-C in `demo/mock`: the store 871 and the handler table 580 (Stage 2 deletes both), the index 611
+  (`tg_demo_index.m`), the session 79, the C ABI 35, and the headers 109. Without the store and the handlers the
+  hand-written runtime is 766 lines against the ~255 target. `NSJSONSerialization` parses and writes, so no JSON parser
+  is hand-written.
 - App side: `demo/app/` is 23 lines (the helper and the footer view). The guards are `#ifdef TG_DEMO` branches in 14
   source files besides the scheme header, the list in section 4.1. The scheme macro, `src/App/TGDebugScheme.h`, is 5 lines.
-- Generator and composer: `tools/demo/compose.lua` 1094 lines, `tools/demo/generate.lua` 352, `tools/demo/typed.lua` 221,
-  `tools/demo/faker.lua` 64, `tools/demo/media.lua` 95, and the checks `tools/demo/check.lua` 202, `check_typed.lua` 42,
-  `check_requests.lua` 49, `check_world.lua` 105 and `check_counts.lua` 92.
+- Generator and composer: `tools/tdlib/fake/answers.lua` 619 (the responder and the contract cases),
+  `tools/tdlib/fake/overlay.lua` 614, `tools/demo/compose.lua` 1224, `tools/demo/generate.lua` 384, `tools/demo/typed.lua`
+  237, `tools/demo/faker.lua` 64, `tools/demo/media.lua` 95, and the checks `tools/demo/check.lua` 212, `check_typed.lua`
+  42, `check_world.lua` 246 and `check_counts.lua` 135. `request_table.lua` and `check_requests.lua` are gone.
   The composer is longer than the 620 lines of scenario it writes. The gain is regeneration and determinism, not
   size.
-- Tests: `tests/demo/tg_demo_tests.m` (157 lines: the C ABI) and `tests/demo/tg_demo_scenario_tests.m` (601 lines:
+- Tests: `tests/demo/tg_demo_tests.m` (165 lines: the C ABI and the builders), `tests/demo/tg_demo_contract_tests.m` (84
+  lines: every mocked answer decodes, every other name answers 501), and `tests/demo/tg_demo_scenario_tests.m` (643 lines:
   scenario lines and mocked answers, decoded through the generated `TD*` classes with `objectWithJSON:error:`). A decode
   failure fails the case. The `update_replay` harness is not used.
 - Scenario: 620 lines in 20 files, 502 of them messages.
@@ -439,7 +443,7 @@ After launch, the coordinator should see:
 
 Stage 0 (the demo mock generated from `tdlib/td_api.tl`), on branch `demogen`, in three commits:
 
-- Request table (`demo-requests`): all 1,022 request names. 87 are mocked; the other 935 answer 501 by explicit entry.
+- Request table (`demo-requests`): superseded by the generated responder (`tools/tdlib/fake/answers.lua`), and its check is removed.
 - Typed answers (`demo-typed`): 1,011 `TGDemoTD_*` builders generated from the schema. The roots are the result types of
   the mocked functions and the constructors the mock sources name. The handlers and the store build their answers with
   them. A missing required value, or a value of another constructor, raises; a handler that raises answers 500 and

@@ -1,14 +1,4 @@
 #import "tg_demo_session.h"
-#import "tg_demo_store.h"
-
-static NSDictionary *TGDemoAnswer(TGDemoSession *session, NSDictionary *request, NSString *type) {
-	TGDemoHandler handler = TGDemoHandlers()[type];
-	NSDictionary *answer = handler ? handler(session, request) : nil;
-	if (answer)
-		return answer;
-	NSLog(@"demo: %@ is not mocked", type);
-	return TGDemoError(501, [NSString stringWithFormat:@"demo: %@ is not mocked", type]);
-}
 
 @implementation TGDemoSession {
 	NSMutableArray<NSData *> *_queue;
@@ -21,7 +11,9 @@ static NSDictionary *TGDemoAnswer(TGDemoSession *session, NSDictionary *request,
 - (instancetype)init {
 	self = [super init];
 	if (self) {
-		_store = [[TGDemoStore alloc] init];
+		_index = [TGDemoIndex shared];
+		_authorizationState = TGDemoInitialAuthorizationStateName();
+		_announced = [NSMutableDictionary dictionary];
 		_queue = [NSMutableArray array];
 		_afterAnswer = [NSMutableArray array];
 		_condition = [[NSCondition alloc] init];
@@ -33,7 +25,7 @@ static NSDictionary *TGDemoAnswer(TGDemoSession *session, NSDictionary *request,
 - (void)enqueue:(NSDictionary *)object {
 	NSData *json = [NSJSONSerialization dataWithJSONObject:object options:0 error:NULL];
 	if (!json)
-		json = [NSJSONSerialization dataWithJSONObject:TGDemoError(500, @"demo: answer could not be encoded") options:0 error:NULL];
+		json = [NSJSONSerialization dataWithJSONObject:TGDemoTD_error(500, @"demo: answer could not be encoded") options:0 error:NULL];
 	NSMutableData *data = [json mutableCopy];
 	[data appendBytes:"\0" length:1];
 	[_condition lock];
@@ -51,15 +43,15 @@ static NSDictionary *TGDemoAnswer(TGDemoSession *session, NSDictionary *request,
 	NSDictionary *request = [NSJSONSerialization JSONObjectWithData:json options:0 error:NULL];
 	NSString *type = [request isKindOfClass:NSDictionary.class] ? request[@"@type"] : nil;
 	if (![type isKindOfClass:NSString.class]) {
-		[self enqueue:TGDemoError(400, @"demo: request is not a TDLib object with an @type")];
+		[self enqueue:TGDemoTD_error(400, @"demo: request is not a TDLib object with an @type")];
 	} else {
 		NSDictionary *answered;
 		@try {
-			answered = TGDemoAnswer(self, request, type);
+			answered = TGDemoRespond(self, type, request);
 		} @catch (NSException *exception) {
 			[_afterAnswer removeAllObjects];
 			NSLog(@"demo: %@ failed: %@", type, exception.reason);
-			answered = TGDemoError(500, [NSString stringWithFormat:@"demo: %@ failed: %@: %@", type, exception.name, exception.reason]);
+			answered = TGDemoTD_error(500, [NSString stringWithFormat:@"demo: %@ failed: %@: %@", type, exception.name, exception.reason]);
 		}
 		NSMutableDictionary *answer = [answered mutableCopy];
 		if (request[@"@extra"])
