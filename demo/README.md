@@ -1,9 +1,11 @@
 # Demo mode
 
-Status: commit 4 is the full scenario. It adds 14 chats and 431 messages, the Settings DEMO footer, the
-outward-action guards, and this README's final state. Section 4.2 is the phone install runbook. It is written here
-and has not been run on a device: the coordinator deploys. Phase 5 (generating the mock from the schema and the
-screen specs) is designed, not built, and waits for the owner's go (section 8).
+Status: the demo is a separate app, `TelegramDemo`, with its own bundle id, executable and URL scheme, so it can sit
+on one device next to the real app. Commit 4 (`2ab0510f`) made the scenario, the footer, the outward guards and the
+first README. Commit 5 renames the executable and the scheme, adds four chat-list actions, rewrites the phone runbook
+for revenant's device tool (section 4.2), and commits the phase 5 design as `demo/phase5-design.md`. The coordinator
+merges and deploys. No worker touches a device. Phase 5 is designed, not built, and waits for the owner's go, which
+depends on the binding layer prototype (section 8).
 
 Goal: show every screen with fictional data, and take screenshots, without the real account.
 A second app target, `Telegram-demo`, runs the unchanged app code against a mock library that
@@ -13,7 +15,7 @@ change in memory. It opens no sockets, reads no database and no credential.
 ## 1. Interface
 
 The app dlopens `Frameworks/libtdjson.dylib` and resolves these symbols (`src/TDLibClient/TGClient.m`,
-`start`, lines 199-233). The mock exports the same names with the same signatures.
+`start`, lines 207-235). The mock exports the same names with the same signatures.
 
 | Symbol | Called from | Mock behaviour |
 |---|---|---|
@@ -35,7 +37,7 @@ Wire rules, as TDLib writes them:
 
 An unmocked request answers `{"@type":"error","code":501,"message":"demo: <@type> is not mocked","@extra":...}`
 and logs the same line with `NSLog`. The `@extra` is echoed, so the waiting completion fires at once. A silent
-timeout would look like a network fault, which is the wrong message. The dispatch table is an explicit list of 73
+timeout would look like a network fault, which is the wrong message. The dispatch table is an explicit list of 77
 request names (`demo/mock/tg_demo_handlers.m`). No request falls through to a default answer.
 
 ## 2. Scenario data
@@ -77,7 +79,7 @@ Chats and unread state:
 - Marked as unread: Chloe Park, with 4 unread messages.
 - Unread counts run from 0 to 11.
 
-Messages (431 in 14 chats, 21 to 46 per chat, over 5 days):
+Messages (431 in 14 chats, 21 to 46 per chat, about three days):
 
 - 383 text messages, 16 of them with a link preview.
 - 23 photos, 14 stickers, 9 files, 2 polls.
@@ -116,7 +118,7 @@ Startup, in the order the app sends it (`TGClient+UpdateHandling.m`, `TGClient+C
 | `setTdlibParameters` | `ok`. Ignores `api_id`, `api_hash`, `database_directory`, `files_directory` and the encryption key. Queues every `updateOption` of `options.jsonl`, `updateConnectionState` ready, `updateAuthorizationState` ready. |
 | `setOption` | `ok`, kept in state. |
 | `getMe` | The account from `users.jsonl`. |
-| `loadChats` main, then archive | Each call announces the next chats of that list (`updateNewChat`, `updateChatPosition`, and the group objects before them) and answers `ok`. When the list is exhausted it answers 404 `Not Found`. The app treats that 404 as its end-of-list signal (`TGClient+ChatManagement.m:1242`). |
+| `loadChats` main, then archive | Each call announces the next chats of that list (`updateNewChat`, `updateChatPosition`, and the group objects before them) and answers `ok`. When the list is exhausted it answers 404 `Not Found`. The app treats that 404 as its end-of-list signal (`TGClient+ChatManagement.m:1255`). |
 | `getScopeNotificationSettings` (3 scopes) | From the `updateScopeNotificationSettings` lines of `settings.jsonl`, keyed by scope. |
 | `getAutosaveSettings`, `optimizeStorage` (cache policy, when due) | From `settings.jsonl`. `optimizeStorage` answers the `storageStatistics` object and touches no file. |
 | `getOption` | From `options.jsonl`. Any other name is 501. |
@@ -128,19 +130,19 @@ Startup, in the order the app sends it (`TGClient+UpdateHandling.m`, `TGClient+C
 
 | Screen | Requests answered | Mock behaviour |
 |---|---|---|
-| Chat list | `getChats`, `getChat`, `getChatFolder` | Positions come from state, pinned first. Pin, archive, read and mark-unread are not mocked (3.3). |
+| Chat list | `getChats`, `getChat`, `getChatFolder`, `toggleChatIsPinned`, `toggleChatIsMarkedAsUnread`, `addChatToList`, `readChatList` | Positions come from state, pinned first. Pin and unpin change the chat's position in its list. Mark-unread sets the flag. Moving to or from the archive removes the chat from its old list and adds it to the new one. Mark-list-read clears the unread count and the mark of every chat in the list. Each change emits its update (`updateChatPosition`, `updateChatIsMarkedAsUnread`, `updateChatReadInbox`). Reordering the pinned chats and folder counts are not mocked (3.3). |
 | Search | `searchMessages` | Local match over the scenario text. Chat, contact, public and recent searches are not mocked (3.3). |
-| Chat | `openChat`, `closeChat`, `getChatHistory`, `viewMessages`, `getMessage`, `getChatMessageByDate`, `sendMessage`, `sendChatAction` | History is newest first, with `from_message_id`, `offset` and `limit` slicing. A send appends to state as pending, then as sent (section 3.2). `viewMessages` clears the unread count. `sendChatAction` answers `ok` and records nothing. `openChat` sends the typing update of that chat, if the scenario has one. |
+| Chat | `openChat`, `closeChat`, `getChatHistory`, `viewMessages`, `getMessage`, `getChatMessageByDate`, `sendMessage`, `sendChatAction` | History is newest first, with `from_message_id`, `offset` and `limit` slicing. A send appends to state as pending, then as sent (section 3.2). `viewMessages` clears the unread count, which is how a chat's badge clears when it is opened. `sendChatAction` answers `ok` and records nothing. `openChat` sends the typing update of that chat, if the scenario has one. |
 | Message actions | `editMessageText`, `deleteMessages`, `forwardMessages`, `addMessageReaction`, `setPollAnswer`, `pinChatMessage`, `unpinChatMessage`, `unpinAllChatMessages`, `getChatPinnedMessage`, `getMessageAvailableReactions`, `searchChatMessages` | Each change emits its update: `updateMessageContent`, `updateMessageEdited`, `updateDeleteMessages`, `updateMessageInteractionInfo`, `updatePoll`, `updateMessageIsPinned`, `updateChatLastMessage`. Edits apply to the account's own text messages only. A poll vote recounts the options. |
 | Profile, group, channel | `getUser`, `getUserFullInfo`, `getUserProfilePhotos`, `getBasicGroup`, `getBasicGroupFullInfo`, `getSupergroup`, `getSupergroupFullInfo`, `getSupergroupMembers`, `getChatMember`, `getChatAdministrators` | From the scenario. |
 | Contacts | `getContacts`, `createPrivateChat`, `searchUserByPhoneNumber`, `checkChatUsername` | From the scenario. `importContacts` is not mocked, so device contacts never reach the mock. |
 | Settings | `getActiveSessions`, `terminateSession`, `setName`, `setBio`, `setUsername`, `getAccountTtl`, `setAccountTtl`, `getUserPrivacySettingRules`, `setUserPrivacySettingRules`, `getBlockedMessageSenders`, `getPasswordState`, `getStorageStatistics`, `getNetworkStatistics`, `getAutoDownloadSettingsPresets`, `getPremiumState`, `getCountryCode`, `getProxies` | Reads come from the scenario. Writes change state and emit the matching update. |
-| Files | `getFile`, `downloadFile`, `cancelDownloadFile` | Each file is complete. Its local path is the file in the bundle root (`app.resources` flattens `build/generated/demo/media`), and its size is read from that file. An unknown id answers 404. |
+| Files | `getFile`, `downloadFile`, `cancelDownloadFile` | Each file is complete. Its local path is the file in the bundle root (the 31 files of `build/generated/demo/media` are copied to the bundle root), and its size is read from that file. An unknown id answers 404. |
 | Stickers, GIFs | `getInstalledStickerSets`, `getRecentStickers`, `getFavoriteStickers`, `getSavedAnimations`, `getGreetingStickers` | The regular set from `stickers.jsonl`. The recent, favourite, saved and greeting lists are empty by scenario. |
 | Stories | `getChatActiveStories` | Empty, so the stories row stays hidden. `loadActiveStories` is not mocked. |
 | Settings footer | none | Demo build only: a "DEMO" footer under the Settings root (section 4.1). |
 
-The mock answers 73 request names in total (commit 3 had 51, commit 4 adds 22).
+The mock answers 77 request names in total (commit 3 had 51, commit 4 adds 22, commit 5 adds 4).
 
 ### 3.2 Send and read rules
 
@@ -151,6 +153,11 @@ scheduling keys, and gives the copy the next id (newest id + 1048576, TDLib's id
 ids. The chat moves to the top of the main list. `viewMessages` sets the unread count to zero and emits
 `updateChatReadInbox`.
 
+Position order: a pinned chat takes the next order above every pinned chat in its list, which keeps it at the top. An
+unpinned chat takes its last message's date times 1000, the order the scenario uses. A chat moved to the archive or
+back to the main list gets an order of its last message's date, and the position it leaves gets order zero, which is
+how TDLib removes a chat from a list.
+
 Stateful, in memory only: sends, edits, deletes, forwards, reactions, poll votes, pins, chat read marks, profile edits,
 session terminations and setting changes. The mock writes no file.
 
@@ -158,11 +165,9 @@ session terminations and setting changes. The mock writes no file.
 
 These requests answer 501 and the app shows its error state. Names are the TD classes the app uses (grep `TD<Name>`).
 
-Gaps, which a screen can reach in the demo:
+Gaps, which a screen can reach in the demo. Do not use these in screenshots:
 
-- Chat list: `readChatList`, `toggleChatIsPinned`, `setPinnedChats`, `addChatToList`, `toggleChatIsMarkedAsUnread`,
-  `getChatFolderChatCount`. Pin, archive, read and mark-unread on the chat list show an error. Do not use them in
-  screenshots.
+- Chat list: `setPinnedChats` (reordering the pinned chats), `getChatFolderChatCount` (folder badge counts).
 - Search: `searchChats`, `searchContacts`, `searchPublicChats`, `searchRecentlyFoundChats`.
 - Chat: `sendMessageAlbum`, `getMessageThreadHistory`, `getSavedMessagesTopicHistory`, `getMessageLink`,
   `getChatSparseMessagePositions`, `getChatMessageCalendar`.
@@ -174,23 +179,23 @@ Never answered, by design: `logOut`, `deleteAccount`, `registerDevice`, every lo
 gifts, Stars and Premium purchases, bots and inline queries, Business, collectibles, posting stories, call history,
 message viewers and read dates, sponsored messages.
 
-The pinned schema has 1,022 functions. The app references 630 of them by name (measured in commit 3; the schema and the
-app have not changed since). Phase 5 would generate the full table instead of listing it by hand.
+The pinned schema has 1,022 functions (`tdlib/td_api.tl`); the mock answers 77 of them. Phase 5 would generate the full
+table instead of listing it by hand.
 
 ## 4. Build and run
 
 ### 4.1 Build
 
-- `telegram_application("demo")` in `xmake.lua`, target `Telegram-demo`, output `build/demo/Telegram.app`. It sits
-  beside `Telegram` and `Telegram-harness`, and differs in these places:
-  1. `packages` loses `tdlib` (`xmake.lua:525`), and `app.frameworks` takes the mock target instead of `tdlib`
-     (`xmake.lua:599`). The real libtdjson is neither built nor bundled.
+- `telegram_application("demo")` in `xmake.lua`, target `Telegram-demo`, output `build/demo/TelegramDemo.app`, executable
+  `TelegramDemo`. It sits beside `Telegram` and `Telegram-harness`, and differs in these places:
+  1. `packages` loses `tdlib` (`xmake.lua:620`), and `app.frameworks` takes the mock target instead of `tdlib`
+     (`xmake.lua:628`). The real libtdjson is neither built nor bundled.
   2. A `library` target `tdjson-mock`, with basename `tdjson`, produces `libtdjson.dylib` with install name
-     `@rpath/libtdjson.dylib`.
+     `@executable_path/Frameworks/libtdjson.dylib`.
   3. Identity: the bundle id `com.kern0x1b.telegram.demo` and the display name `Telegram DEMO` are `app.plist`
-     overrides. The entitlements are the real ones with the identifier and keychain group changed, written by
-     `tools/demo/generate.lua`. The real entitlements name `com.kern0x1b.telegram` as their keychain group, so the
-     demo must not reuse them.
+     overrides. The executable is `TelegramDemo` (`set_basename`, `xmake.lua:589`). The entitlements are the real ones
+     with the identifier and keychain group changed, written by `tools/demo/generate.lua`. The real entitlements name
+     `com.kern0x1b.telegram` as their keychain group, so the demo must not reuse them.
   4. Credentials: `demo/config/api_id.h` and `demo/config/tg_config.h` are checked-in placeholders. The demo target puts
      `demo/config` first on the include path, so `api_id.h` resolves there and the real header is never opened. The
      demo target also skips the check for `src/Resources/Config/tg_config.h`, so it builds on a machine without
@@ -199,7 +204,12 @@ app have not changed since). Phase 5 would generate the full table instead of li
   6. Media: `app.resources` adds `build/generated/demo/media`, so the generated images and TGS files sit at the bundle root.
   7. Source: `demo/app/*.m` (the shared refusal helper and the footer view) is added to this target only.
   8. The file set is `harness or demo` in `xmake.lua:593`, so `AppDelegate+DebugHarness.m` is compiled into the demo.
-     The `telegramdev://` harness commands are live in the demo build (section 6, item 9).
+     The harness URL scheme in the demo is `telegramdemo://` (`src/App/TGDebugScheme.h`). The harness build keeps
+     `telegramdev://`.
+  9. URL types: `build/generated/demo/Info.plist` is `src/Resources/Info.plist` with `CFBundleURLTypes` replaced by one
+     scheme, `telegramdemo`. `tools/demo/generate.lua` writes it, and `xmake.lua:625` selects it for this target. The
+     demo registers no `telegram`, `tg` or `telegramdev` scheme, so a link or a harness URL meant for the real app
+     never reaches the demo, and the demo never takes the real app's links.
 - Isolation: a different bundle id gives a different sandbox (Documents, Caches), keychain group and
   `NSUserDefaults`. The mock never opens a database directory and ignores the encryption key the app passes.
 - Marker: home-screen name "Telegram DEMO", TDLib `version` option `demo`, and a "DEMO" footer under the Settings
@@ -218,115 +228,117 @@ app have not changed since). Phase 5 would generate the full table instead of li
     `NSURLErrorNotConnectedToInternet` (commit 3).
   - Device contacts: the phonebook reports denied or empty (commit 3).
   The real build's code is not changed by any of these (section 7).
+- The real app's compiled code is unchanged by commit 5 as well. The scheme is a macro, `TG_DEBUG_SCHEME`, in
+  `src/App/TGDebugScheme.h`: in the harness build it expands to the same `@"telegramdev"` literal as before.
+  Section 7 has the object-file proof.
 - Size: the bundle is 43 MB, of which the armv7 binary is 14.4 MB. The media are 31 files.
 
 ### 4.2 Install on the iPhone 4S (runbook, not run)
 
-Scope: the iPhone 4S only (iOS 6.1.3, armv7). The iPad is not in this runbook. The coordinator deploys and takes the
-screenshots; no worker touches a device.
+Scope: the iPhone 4S only (iOS 6.1.3, armv7). The coordinator deploys and takes the screenshots. No worker runs any of
+these steps.
 
-What lands on the device: `build/demo/Telegram.app`, copied as `/var/stash/TelegramDEMO/TelegramDEMO.app`, with a
-symlink `/Applications/TelegramDEMO.app` pointing at it. Bundle id `com.kern0x1b.telegram.demo`, display name
-"Telegram DEMO", executable `Telegram`. Nothing is installed directly under `/Applications`.
+What lands on the device: `build/demo/TelegramDemo.app`, unpacked into `/var/stash/TelegramDemo/TelegramDemo.app`, with
+a symlink `/Applications/TelegramDemo.app` pointing at it. Bundle id `com.kern0x1b.telegram.demo`, display name
+"Telegram DEMO", executable `TelegramDemo`. Nothing is installed directly under `/Applications`.
 
-Before any device step:
+Tools and claim. The phone is reached through revenant's device tool (`device-session` skill). Nothing here is written
+into a tracked file: the address, the port and the password live in `device.iphone.env` in the project root, which git
+ignores.
 
-- `TG_DEVICE` (the device address) and `TG_DEVICE_PASSWORD` are exported in the shell. They are not in this repository.
-  Do not echo them or write them to a file. If the address has changed, find it with the scan in the `device-deploy`
-  skill.
-- `sshpass` is not installed on this Mac (`which sshpass` finds nothing), and the `device-deploy` skill uses it. Install
-  it before the first device step.
-- Write the legacy ssh flags inline in each command, as `device-deploy` requires:
-
-  ```
-  sshpass -p "$TG_DEVICE_PASSWORD" ssh -o StrictHostKeyChecking=no -o ConnectTimeout=5 \
-    -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa \
-    -o KexAlgorithms=+diffie-hellman-group1-sha1,diffie-hellman-group14-sha1 \
-    -o Ciphers=+aes128-cbc,3des-cbc \
-    root@"$TG_DEVICE" '<command>'
-  ```
-
-  `scp -r` takes the same `-o` flags. If the client uses SFTP and the device refuses it, add `-O` (the legacy protocol).
-  The first run decides this; it has not been tried on the device.
+- `export REVENANT_PATH=/Users/alexanderhavrysh/Git/projects/ios/revenant`
+- `export REVENANT_DEVICE=iphone REVENANT_DEVICE_HOLDER=coordinator`
+- Claim before any device step: `"$REVENANT_PATH/xmakew" device --minutes=30 claim`. Release at the end:
+  `"$REVENANT_PATH/xmakew" device release`. A claim held by another name fails.
+- Run a command on the phone, as root: `"$REVENANT_PATH/xmakew" device run '<command>'`. Trim long output on the Mac, for example with `| tail`.
+- Copy one file to the phone: `"$REVENANT_PATH/xmakew" l "$REVENANT_PATH/frameworks/SwiftUI/tools/device.lua" copy LOCAL REMOTE`.
+  Run it from the project root, where `device.iphone.env` lives.
+  The copy takes one file, so the bundle travels as a tar archive, as revenant's own install does.
 
 Mac side, once per build:
 
-1. `export REVENANT_PATH=/Users/alexanderhavrysh/Git/projects/ios/revenant`
-   `"$REVENANT_PATH/xmakew" f -P . -p iphoneos -a armv7 -y` (only the first time in this worktree), then
-   `"$REVENANT_PATH/xmakew" build -P . -y Telegram-demo`. The result is `build/demo/Telegram.app`.
-2. `plutil -p build/demo/Telegram.app/Info.plist` must show `CFBundleIdentifier` `com.kern0x1b.telegram.demo` and
-   `CFBundleDisplayName` `Telegram DEMO`.
-3. `ldid -e build/demo/Telegram.app/Telegram` must show `application-identifier` and `keychain-access-groups` both
-   naming `com.kern0x1b.telegram.demo`. Only if it does not, re-sign before the copy with
-   `ldid -S build/generated/demo/entitlements.plist build/demo/Telegram.app/Telegram`. The build already signs with
-   these entitlements, so this should not be needed.
+1. `"$REVENANT_PATH/xmakew" f -P . -p iphoneos -a armv7 -y` (only the first time in this worktree), then
+   `"$REVENANT_PATH/xmakew" build -P . -y Telegram-demo`. The result is `build/demo/TelegramDemo.app`.
+2. `plutil -p build/demo/TelegramDemo.app/Info.plist` must show `CFBundleIdentifier` `com.kern0x1b.telegram.demo`,
+   `CFBundleDisplayName` `Telegram DEMO`, `CFBundleExecutable` `TelegramDemo`, and one URL scheme, `telegramdemo`.
+3. `ldid -e build/demo/TelegramDemo.app/TelegramDemo` must show `application-identifier` and `keychain-access-groups`
+   both naming `com.kern0x1b.telegram.demo`. The build signs with `build/generated/demo/entitlements.plist`. Re-sign only
+   if this check fails: `ldid -S build/generated/demo/entitlements.plist build/demo/TelegramDemo.app/TelegramDemo`.
 4. Note the commit: `git rev-parse --short HEAD`. The version directory below uses it.
+5. Pack the bundle: `mkdir -p build/scratch/install && COPYFILE_DISABLE=1 tar czf build/scratch/install/TelegramDemo.tgz -C build/demo TelegramDemo.app`.
+   `COPYFILE_DISABLE` stops macOS from adding `._` files, as revenant's install does.
 
-First install (no `TelegramDEMO` on the device yet):
+Stopping the demo (before every update):
 
-1. `mkdir -p /var/stash/TelegramDEMO`
-2. Copy the bundle: `scp -r build/demo/Telegram.app root@"$TG_DEVICE":/var/stash/TelegramDEMO/TelegramDEMO.app`
-3. `ln -s /var/stash/TelegramDEMO/TelegramDEMO.app /Applications/TelegramDEMO.app`
-4. `su mobile -c 'uicache -p /Applications/TelegramDEMO.app'`. Do not use `uicache -r`: it is a respring.
-5. Check: `ls -l /Applications/TelegramDEMO.app/Telegram` resolves, and the "Telegram DEMO" icon is on the home screen.
-6. Launch by tapping the icon. Do not launch it with `uiopen telegramdev://...` (section 6, item 9).
+- `device run 'killall TelegramDemo'` (SIGTERM, so TDLib flushes its state). Then `device run 'sleep 3'`.
+- `device run 'killall -9 TelegramDemo'` only if the demo still runs after that. Check on the
+  screen. If you cannot tell, leave it and tell the owner.
+- The real app is not touched: its process is `Telegram`, the demo's is `TelegramDemo`.
+- Never `killall SpringBoard`, never `killall backboardd`, never `uicache -r`, and never `killall -9` as the first step.
 
-Update, binary only (the bundle's media are unchanged; the scenario is compiled into the binary):
+First install (no `TelegramDemo` on the device yet):
 
-1. Stop the demo (see "Stopping" below).
-2. `rm -f /var/stash/TelegramDEMO/TelegramDEMO.app/Telegram`. Remove the file first, so the copy gets a new inode. Never
-   overwrite a Mach-O in place: the kernel caches its signature against the inode.
-3. Copy the binary: `scp build/demo/Telegram.app/Telegram root@"$TG_DEVICE":/var/stash/TelegramDEMO/TelegramDEMO.app/Telegram`
+1. Check that nothing is there: `device run 'ls -d /var/stash/TelegramDemo /Applications/TelegramDemo.app'` finds nothing.
+2. Copy the archive: `"$REVENANT_PATH/xmakew" l "$REVENANT_PATH/frameworks/SwiftUI/tools/device.lua" copy build/scratch/install/TelegramDemo.tgz /var/tmp/TelegramDemo.tgz`
+3. Unpack into the stash and link it:
+   `device run 'mkdir -p /var/stash/TelegramDemo && cd /var/stash/TelegramDemo && tar xzf /var/tmp/TelegramDemo.tgz && rm /var/tmp/TelegramDemo.tgz && chmod -R 755 TelegramDemo.app && ln -s /var/stash/TelegramDemo/TelegramDemo.app /Applications/TelegramDemo.app'`
+4. `device run "su mobile -c 'uicache -p /Applications/TelegramDemo.app'"`. Not `uicache -r`: it is a respring.
+5. Check: `device run 'ls -l /Applications/TelegramDemo.app/TelegramDemo'` resolves, and the "Telegram DEMO" icon is on the home screen.
+6. Launch by tapping the icon.
+
+Update, binary only (the bundle's resources are unchanged; the scenario is compiled into the binary):
+
+1. Stop the demo.
+2. `device run 'rm -f /var/stash/TelegramDemo/TelegramDemo.app/TelegramDemo'`. Remove the file first: the kernel caches a Mach-O's
+   signature against its inode, and a copy over the same path keeps that inode (`device-deploy`).
+3. Copy the binary to a staging path, then move it into place as a new file:
+   `"$REVENANT_PATH/xmakew" l "$REVENANT_PATH/frameworks/SwiftUI/tools/device.lua" copy build/demo/TelegramDemo.app/TelegramDemo /var/tmp/TelegramDemo`, then
+   `device run 'mv /var/tmp/TelegramDemo /var/stash/TelegramDemo/TelegramDemo.app/TelegramDemo && chmod 755 /var/stash/TelegramDemo/TelegramDemo.app/TelegramDemo'`.
 4. Launch by tapping the icon.
 
 Update with resources changed (a media file or the bundle layout changed). Do not delete the registered bundle:
-`device-deploy` says a deleted registration costs a lock. Use a new version directory instead:
+`device-deploy` says a deleted registration costs a lock. Use a new version directory:
 
 1. Stop the demo.
-2. `mkdir -p /var/stash/TelegramDEMO/<sha>`, then `scp -r build/demo/Telegram.app root@"$TG_DEVICE":/var/stash/TelegramDEMO/<sha>/TelegramDEMO.app`
-3. `rm /Applications/TelegramDEMO.app`. This removes the symlink only. No `-r`.
-4. `ln -s /var/stash/TelegramDEMO/<sha>/TelegramDEMO.app /Applications/TelegramDEMO.app`
-5. `su mobile -c 'uicache -p /Applications/TelegramDEMO.app'`
+2. Unpack the new archive into a new directory named for the commit (step 2 of first install, with the copy to
+   `/var/tmp/TelegramDemo.tgz`), then:
+   `device run 'mkdir -p /var/stash/TelegramDemo/<sha> && cd /var/stash/TelegramDemo/<sha> && tar xzf /var/tmp/TelegramDemo.tgz && rm /var/tmp/TelegramDemo.tgz && chmod -R 755 TelegramDemo.app'`
+3. `device run 'rm /Applications/TelegramDemo.app'`. This removes the symlink only. No `-r`.
+4. `device run 'ln -s /var/stash/TelegramDemo/<sha>/TelegramDemo.app /Applications/TelegramDemo.app'`
+5. `device run "su mobile -c 'uicache -p /Applications/TelegramDemo.app'"`
 6. Launch by tapping the icon. Keep the old version directory until the owner agrees to remove it.
 
 This route is untested on a device. If the new icon does not launch, stop and tell the owner. Do not improvise a delete.
 
-Stopping:
+Ending a session: stop the demo, run `"$REVENANT_PATH/xmakew" device release`, and lock both devices. Say in the report
+which commit is on the device. Removing the demo from a device is not in this runbook; it needs the owner's agreement.
 
-- `killall Telegram` (SIGTERM, so TDLib flushes its state), `sleep 3`, then `killall -9 Telegram` only if it is still
-  running.
-- The demo's process is named `Telegram`, the same as the real app. `killall Telegram` stops the real app too if it is
-  running. Run it only when the real app is not running, or with the owner's agreement.
-- Never `killall SpringBoard`, never `killall backboardd`, and never `uicache -r`.
+After launch, the coordinator should see:
 
-After launch, check what the coordinator should see:
-
-- Main chat list: 13 chats. Design Crit and Anna Kovacs are pinned at the top. Chloe Park is marked unread.
+- Main list: 13 chats. Design Crit and Anna Kovacs are pinned at the top, and Chloe Park is marked unread.
 - Archive: 1 chat, Old Carpool.
 - Settings root: a "DEMO" footer under the last section.
-- Tapping pin, archive, read or mark-unread on the chat list gives an error (section 3.3). Leave those out of screenshots.
-- A tap on share, invite, a link or a call-to-phone action shows "Not available in demo".
-
-Ending a session: stop the demo as above, and lock both devices. Say in the report which commit is on the device.
-Removing the demo from a device is not in this runbook; it needs the owner's agreement.
+- On the chat list, pin, unpin, archive, mark unread and mark-list-read now work (section 3.1). Reordering pinned chats,
+  folder counts and search still answer 501: keep them out of screenshots (section 3.3).
+- A share, invite, link or call-to-phone action shows "Not available in demo".
 
 ## 5. Size, language, time
 
-- Mock: Objective-C, 1,335 lines in `demo/mock`: the store 744, the handler table 396, the session 79, the C ABI 35,
-  and the headers 81. `NSJSONSerialization` parses and writes, so no JSON parser is hand-written.
+- Mock: Objective-C, 1,448 lines in `demo/mock`: the store 828, the handler table 421, the session 79, the C ABI 35,
+  and the headers 85. `NSJSONSerialization` parses and writes, so no JSON parser is hand-written.
 - App side: `demo/app/` is 23 lines (the helper and the footer view). The guards are `#ifdef TG_DEMO` branches in 14
-  source files, the list in section 6.
-- Generator and composer: `tools/demo/compose.lua` 640 lines, `tools/demo/generate.lua` 194, `tools/demo/media.lua` 180.
+  source files besides the scheme header, the list in section 4.1. The scheme macro, `src/App/TGDebugScheme.h`, is 5 lines.
+- Generator and composer: `tools/demo/compose.lua` 662 lines, `tools/demo/generate.lua` 220, `tools/demo/media.lua` 180.
   The composer is longer than the 544 lines of scenario it writes. The gain is regeneration and determinism, not
   size.
-- Tests: `tests/demo/tg_demo_tests.m` (101 lines: the C ABI) and `tests/demo/tg_demo_scenario_tests.m` (414 lines:
+- Tests: `tests/demo/tg_demo_tests.m` (101 lines: the C ABI) and `tests/demo/tg_demo_scenario_tests.m` (445 lines:
   scenario lines and mocked answers, decoded through the generated `TD*` classes with `objectWithJSON:error:`). A decode
   failure fails the case. The `update_replay` harness is not used.
-- Scenario: 544 lines in 19 files, 431 of them messages. The first estimate was about 1,000 lines; the committed
-  scenario is 544.
+- Scenario: 544 lines in 19 files, 431 of them messages.
 - Commits, each with its gates and reported as a green tip, not merged: scaffold and 501 mock (`8a54822b`); startup,
   chat list, chat and sends (`a269631a`); profile, contacts, settings, files and stickers (`7ef02924`); the full
-  scenario, the guards, the footer and this README (commit 4).
+  scenario, the guards, the footer and the first README (`2ab0510f`); the rename, the chat-list actions, the runbook and
+  the phase 5 design (commit 5).
 
 ## 6. Risks
 
@@ -345,20 +357,18 @@ Removing the demo from a device is not in this runbook; it needs the owner's agr
    binding layer is the place to catch that.
 5. The first screens to show 501 are the ones without a scenario: Stars, Premium purchase, Payments, Calls, Bots,
    Business, Stories posting. A 501 in a load path shows the app's error state. The 404 path is the risky one: a wrong
-   `loadChats` answer makes the app retry 12 times over about 36 s and show an empty list (`TGClient+ChatManagement.m:1270-1280`).
+   `loadChats` answer makes the app retry 12 times over about 36 s and show an empty list (`TGClient+ChatManagement.m:1255` and `1271-1282`).
    That is why the host test covers `loadChats`.
 6. Audio and video. iOS 6 cannot play OGG/Opus, which is TDLib's voice format. The demo has no voice notes and no
    video. Video messages are not in the scenario.
 7. Stickers. TGS is unverified on iOS 6. If the Lottie view fails, stickers show their placeholder, and that is a
    visible fault.
-8. Coverage. 73 request names are answered; the chat-list actions and the other gaps in section 3.3 answer 501.
-   The rule is an explicit table, so a missing request shows as a 501 and never as a silent default.
-9. Name collisions with the real app. The demo's executable is named `Telegram`, the same as the real app's, and the
-   demo registers the `telegramdev` URL scheme, as the real app does. On a device with both installed:
-   - `killall Telegram` stops both apps (section 4.2).
-   - `telegramdev://` URLs may open either app. The demo also compiles the harness commands (section 4.1, item 8), so a
-     harness URL can run in the demo. Do not use harness URLs while the demo is installed.
-   Both are open decisions (section 8).
+8. Coverage. 77 request names are answered. The gaps in section 3.3 answer 501. The rule is an explicit table, so a
+   missing request shows as a 501 and never as a silent default.
+9. Name collisions: resolved in commit 5. The demo's executable is `TelegramDemo` and its scheme is `telegramdemo`, so
+   `killall Telegram` and `telegramdev://` never reach the demo, and both apps can sit on one device (section 4.1,
+   items 3, 8 and 9). The demo still compiles the harness commands, under its own scheme: a `telegramdemo://` URL
+   runs them in the demo only.
 10. Supergroup member counts (`member_count` 40, 58, 1200) do not match the sample member lists (6, 4, 1). The
     members screen shows the sample. Screenshots of the member list will look short.
 
@@ -367,23 +377,24 @@ Removing the demo from a device is not in this runbook; it needs the owner's agr
 - Commit 1 (`8a54822b`): target, generator, plist and entitlements, the 501 mock, and the host test.
 - Commit 2 (`a269631a`): startup, chat list, chat, history and sends.
 - Commit 3 (`7ef02924`): profile, contacts, settings, files, stickers, and the first guards.
-- Commit 4 (this commit): the full scenario (composer output, deterministic), the Settings DEMO footer, the outward
-  guards, the Telegram-demo build for the phone, and this README.
+- Commit 4 (`2ab0510f`): the full scenario (composer output, deterministic), the Settings DEMO footer, the outward
+  guards, the Telegram-demo build for the phone, and the first README.
+- Commit 5 (this commit): the demo executable `TelegramDemo` and the scheme `telegramdemo` (demo target only), four
+  chat-list actions answered, the phone runbook rewritten for revenant's device tool, and the phase 5 design committed
+  as `demo/phase5-design.md`.
 
-Gates for commit 4 are in the commit message and in the report to the coordinator. The short version: host tests
-green, the harness object files identical to the baseline, `Telegram-demo` builds, the full `xmake check` passes, and
-the source-comments lint is clean.
+Gates for each commit are in its commit message and in the report to the coordinator.
 
-Not in commit 4, deferred:
+Not in commit 5, deferred:
 
-- The chat-list actions, search, folder counts, stories and calls (section 3.3).
+- Reordering pinned chats, folder counts, search, stories and calls (section 3.3).
 - Service messages, message entities and supergroup member lists that match their counts.
 - Voice notes and video.
 - Phase 5 (section 8).
 
 ## 8. Decisions and open items
 
-Owner-approved (earlier commits and the coordinator's commit 4 decisions):
+Owner-approved (earlier commits and the coordinator's decisions):
 
 - The guards exist only in the demo build, behind `TG_DEMO`. The real app's compiled code is unchanged. The proof for the
   real app is the `Telegram-harness` build, whose object files are compared before and after the change (section 7).
@@ -392,13 +403,11 @@ Owner-approved (earlier commits and the coordinator's commit 4 decisions):
 - Stories and login screens are out of v1. The demo starts authorized; stories answer empty.
 - Media: no voice notes or video in v1. Stickers are TGS. Avatars are gradients with a lighter circle and no text.
 - The scenario is generated by `tools/demo/compose.lua`, not written by hand. The composer's seed is fixed.
+- Commit 5 (coordinator's decision): the demo target gets its own executable (`TelegramDemo`) and URL scheme
+  (`telegramdemo`), and the harness commands run under that scheme in the demo. The real app stays byte-identical.
 
 Open, for the owner:
 
-1. The executable name `Telegram` and the URL scheme `telegramdev` collide with the real app on a shared device
-   (section 6, item 9). The choice is between renaming the demo's executable and scheme, which changes the demo target's
-   `Info.plist` and build only, and keeping them and never running both apps on one device. The first is the one I
-   would take; it is not done here because it changes the runbook and the harness.
-2. Phase 5 (the mock generated from the schema and the screen specs). The design is written and sent to the owner
-   separately, not committed. It is not built. It waits for the owner's go, and it is not record-and-replay of real
-   traffic.
+1. Phase 5 (the mock generated from the schema and the screen specs). The design is in `demo/phase5-design.md`. It is
+   not built, and it has no go yet: it depends on the binding layer prototype (worker 9d4fbc63). It is not
+   record-and-replay of real traffic.

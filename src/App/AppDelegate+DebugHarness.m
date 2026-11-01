@@ -8,6 +8,7 @@
 #import "TDLib.h"
 #import "TGChatDerivation.h"
 #import "AppDelegate+Private.h"
+#import "TGDebugScheme.h"
 #import <objc/runtime.h>
 #import "TGClient.h"
 #import "TGClient+Account.h"
@@ -148,7 +149,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 	NSString *host = url.host;
 	NSString *arg = [url.path stringByReplacingOccurrencesOfString:@"/" withString:@""];
 
-	if (![url.scheme isEqualToString:@"telegramdev"])
+	if (![url.scheme isEqualToString:TG_DEBUG_SCHEME])
 		return NO;
 
 	NSArray<NSString *> *harnessCommandsExemptFromPasscodeLock = @[
@@ -931,7 +932,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 		dispatch_async(dispatch_get_main_queue(), ^{
 			NSString *text = [[[url absoluteString]
 				substringFromIndex:MIN([url absoluteString].length,
-									   [@"telegramdev://compose/" length])]
+									   [(TG_DEBUG_SCHEME @"://compose/") length])]
 				stringByReplacingPercentEscapesUsingEncoding:NSUTF8StringEncoding];
 			UIViewController *top = [self topControllerOnScreen];
 			if ([top isKindOfClass:[TGChatViewController class]])

@@ -192,6 +192,36 @@ static TGTestOutcome TGDemoViewMessagesClearsUnread(void) {
 	return outcome;
 }
 
+static TGTestOutcome TGDemoChatListActionsAnswer(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	void *client = td_json_client_create();
+	TGDemoDrain(client);
+	td_json_client_send(client, "{\"@type\":\"toggleChatIsMarkedAsUnread\",\"chat_id\":1000002,\"is_marked_as_unread\":true,\"@extra\":\"m1\"}");
+	NSArray *marked = TGDemoDrain(client);
+	TGTestExpectTrue(&outcome, TGDemoAllDecode(marked), "the unread mark and its answer decode strictly");
+	TGTestExpectTrue(&outcome, [marked.firstObject[@"@type"] isEqualToString:@"updateChatIsMarkedAsUnread"], "marking announces the unread mark");
+	TGTestExpectTrue(&outcome, [marked.firstObject[@"is_marked_as_unread"] boolValue], "the announced mark is set");
+	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(marked, @"m1")[@"@type"] isEqualToString:@"ok"], "toggleChatIsMarkedAsUnread answers ok");
+	td_json_client_send(client, "{\"@type\":\"toggleChatIsPinned\",\"chat_list\":{\"@type\":\"chatListMain\"},\"chat_id\":1000003,\"is_pinned\":true,\"@extra\":\"p1\"}");
+	NSArray *pinned = TGDemoDrain(client);
+	TGTestExpectTrue(&outcome, TGDemoAllDecode(pinned), "the pin and its answer decode strictly");
+	TGTestExpectTrue(&outcome, [pinned.firstObject[@"position"][@"is_pinned"] boolValue], "pinning announces a pinned position");
+	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(pinned, @"p1")[@"@type"] isEqualToString:@"ok"], "toggleChatIsPinned answers ok");
+	td_json_client_send(client, "{\"@type\":\"addChatToList\",\"chat_id\":1000003,\"chat_list\":{\"@type\":\"chatListArchive\"},\"@extra\":\"a1\"}");
+	NSArray *archived = TGDemoDrain(client);
+	TGTestExpectTrue(&outcome, TGDemoAllDecode(archived), "the move and its answer decode strictly");
+	TGTestExpectEqualInteger(&outcome, TGDemoCountOf(archived, @"updateChatPosition"), 2, "moving to the archive announces the leaving and the arriving position");
+	TGTestExpectTrue(&outcome, [archived.firstObject[@"position"][@"order"] isEqualToString:@"0"], "the leaving position has order zero");
+	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(archived, @"a1")[@"@type"] isEqualToString:@"ok"], "addChatToList answers ok");
+	td_json_client_send(client, "{\"@type\":\"readChatList\",\"chat_list\":{\"@type\":\"chatListMain\"},\"@extra\":\"r1\"}");
+	NSArray *read = TGDemoDrain(client);
+	TGTestExpectTrue(&outcome, TGDemoAllDecode(read), "the read marks and their answer decode strictly");
+	TGTestExpectTrue(&outcome, TGDemoCountOf(read, @"updateChatReadInbox") > 0, "reading the main list announces the chats it reads");
+	TGTestExpectTrue(&outcome, [TGDemoAnswerTo(read, @"r1")[@"@type"] isEqualToString:@"ok"], "readChatList answers ok");
+	td_json_client_destroy(client);
+	return outcome;
+}
+
 static TGTestOutcome TGDemoEveryMockedAnswerDecodes(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	void *client = td_json_client_create();
@@ -409,6 +439,7 @@ const TGTestCaseEntry TGDemoScenarioCases[] = {
 	{"demo_stickers_and_files_answer", TGDemoStickersAndFilesAnswer},
 	{"demo_groups_folders_and_reactions_answer", TGDemoGroupsFoldersAndReactionsAnswer},
 	{"demo_message_actions_answer", TGDemoMessageActionsAnswer},
+	{"demo_chat_list_actions_answer", TGDemoChatListActionsAnswer},
 };
 
 const size_t TGDemoScenarioCaseCount = sizeof(TGDemoScenarioCases) / sizeof(TGDemoScenarioCases[0]);

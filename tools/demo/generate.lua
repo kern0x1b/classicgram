@@ -177,6 +177,43 @@ local function entitlements_source(projectdir)
     return (text:gsub(REAL_BUNDLE, DEMO_BUNDLE))
 end
 
+local DEMO_URL_TYPES = [[<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.kern0x1b.telegram.demo.devrun</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>telegramdemo</string>
+			</array>
+		</dict>
+	</array>]]
+
+local function plist_string(text, key, value)
+    local head = "<key>" .. key .. "</key>\n\t<string>"
+    local start = text:find(head, 1, true)
+    local stop = start and text:find("</string>", start, true)
+    if not stop then
+        raise("demo Info.plist: " .. key .. " is not where the generator expects it")
+    end
+    return text:sub(1, start - 1) .. head .. value .. text:sub(stop)
+end
+
+local function info_plist_source(projectdir)
+    local text = io.readfile(path.join(projectdir, "src", "Resources", "Info.plist"))
+    local closing = "\n\t</array>"
+    local start = text:find("<key>CFBundleURLTypes</key>", 1, true)
+    local stop = start and text:find(closing, start, true)
+    if not stop then
+        raise("demo Info.plist: the CFBundleURLTypes array is not where the generator expects it")
+    end
+    local source = text:sub(1, start - 1) .. DEMO_URL_TYPES .. text:sub(stop + #closing)
+    source = plist_string(source, "CFBundleExecutable", "TelegramDemo")
+    return plist_string(source, "CFBundleName", "TelegramDemo")
+end
+
 local function write_if_changed(file, content)
     if not (os.isfile(file) and io.readfile(file) == content) then
         io.writefile(file, content)
@@ -191,4 +228,5 @@ function generate(projectdir, outdir)
     local parsed = schema.parse(io.readfile(path.join(projectdir, "tdlib", "td_api.tl")))
     write_if_changed(path.join(outdir, "TGDemoScenario.m"), scenario_source(scenario_lines(projectdir, parsed.by_name)))
     write_if_changed(path.join(outdir, "entitlements.plist"), entitlements_source(projectdir))
+    write_if_changed(path.join(outdir, "Info.plist"), info_plist_source(projectdir))
 end

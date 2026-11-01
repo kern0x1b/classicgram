@@ -58,4 +58,8 @@ NSArray<NSString *> *TGDemoScenarioLines(NSString *name);
 - (NSArray<NSDictionary *> *)unpinAllInChat:(NSNumber *)chatID;
 - (NSDictionary *)activeStoriesOfChat:(NSNumber *)chatID;
 - (NSDictionary *)markChatReadInbox:(NSNumber *)chatID;
+- (NSDictionary *)setMarkedAsUnread:(BOOL)marked inChat:(NSNumber *)chatID;
+- (NSDictionary *)setChatPinned:(BOOL)pinned inList:(NSDictionary *)list chat:(NSNumber *)chatID;
+- (NSArray<NSDictionary *> *)moveChat:(NSNumber *)chatID toList:(NSDictionary *)list;
+- (NSArray<NSDictionary *> *)markListRead:(NSDictionary *)list;
 @end

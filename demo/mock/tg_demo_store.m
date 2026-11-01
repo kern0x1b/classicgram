@@ -57,6 +57,20 @@ static NSString *TGDemoMainListKey(void) {
 	return TGDemoListKey(@{@"@type": @"chatListMain"});
 }
 
+static long long TGDemoDateOrder(NSDictionary *chat) {
+	return [chat[@"last_message"][@"date"] longLongValue] * 1000 + 1;
+}
+
+static long long TGDemoNextPinnedOrder(NSDictionary *chats, NSString *key) {
+	long long top = 9000000000000000;
+	for (NSNumber *chatID in chats) {
+		NSDictionary *position = TGDemoPositionInList(chats[chatID], key);
+		if ([position[@"is_pinned"] boolValue] && TGDemoOrder(position) > top)
+			top = TGDemoOrder(position);
+	}
+	return top + 1;
+}
+
 static NSString *TGDemoPlainText(NSDictionary *message) {
 	NSDictionary *content = message[@"content"];
 	NSString *type = content[@"@type"];
@@ -739,6 +753,76 @@ static NSString *TGDemoPlainText(NSDictionary *message) {
 	chat[@"unread_count"] = @0;
 	chat[@"last_read_inbox_message_id"] = last[@"id"];
 	return @{@"@type": @"updateChatReadInbox", @"chat_id": chatID, @"last_read_inbox_message_id": last[@"id"], @"unread_count": @0};
+}
+
+- (NSDictionary *)setMarkedAsUnread:(BOOL)marked inChat:(NSNumber *)chatID {
+	NSMutableDictionary *chat = _chats[chatID];
+	chat[@"is_marked_as_unread"] = @(marked);
+	return @{@"@type": @"updateChatIsMarkedAsUnread", @"chat_id": chatID, @"is_marked_as_unread": @(marked)};
+}
+
+- (NSDictionary *)setChatPinned:(BOOL)pinned inList:(NSDictionary *)list chat:(NSNumber *)chatID {
+	NSString *key = TGDemoListKey(list);
+	NSMutableDictionary *chat = _chats[chatID];
+	NSDictionary *current = TGDemoPositionInList(chat, key);
+	if (!current)
+		return nil;
+	NSDictionary *updated = current;
+	if ([current[@"is_pinned"] boolValue] != pinned) {
+		NSMutableDictionary *moved = [current mutableCopy];
+		moved[@"is_pinned"] = @(pinned);
+		moved[@"order"] = [NSString stringWithFormat:@"%lld", pinned ? TGDemoNextPinnedOrder(_chats, key) : TGDemoDateOrder(chat)];
+		updated = moved;
+	}
+	NSMutableArray *positions = [NSMutableArray array];
+	for (NSDictionary *position in chat[@"positions"])
+		[positions addObject:[TGDemoListKey(position[@"list"]) isEqualToString:key] ? updated : position];
+	chat[@"positions"] = positions;
+	return @{@"@type": @"updateChatPosition", @"chat_id": chatID, @"position": updated};
+}
+
+- (NSArray<NSDictionary *> *)moveChat:(NSNumber *)chatID toList:(NSDictionary *)list {
+	NSString *key = TGDemoListKey(list);
+	NSMutableDictionary *chat = _chats[chatID];
+	if (TGDemoPositionInList(chat, key))
+		return @[];
+	NSString *leaving = nil;
+	if ([list[@"@type"] isEqualToString:@"chatListArchive"])
+		leaving = TGDemoMainListKey();
+	else if ([list[@"@type"] isEqualToString:@"chatListMain"])
+		leaving = TGDemoListKey(@{@"@type": @"chatListArchive"});
+	NSMutableArray *positions = [NSMutableArray array];
+	NSMutableArray *updates = [NSMutableArray array];
+	for (NSDictionary *position in chat[@"positions"]) {
+		if (leaving && [TGDemoListKey(position[@"list"]) isEqualToString:leaving]) {
+			NSMutableDictionary *gone = [position mutableCopy];
+			gone[@"order"] = @"0";
+			gone[@"is_pinned"] = @NO;
+			[updates addObject:@{@"@type": @"updateChatPosition", @"chat_id": chatID, @"position": gone}];
+		} else {
+			[positions addObject:position];
+		}
+	}
+	NSDictionary *added = @{@"@type": @"chatPosition", @"list": list, @"order": [NSString stringWithFormat:@"%lld", TGDemoDateOrder(chat)], @"is_pinned": @NO};
+	[positions addObject:added];
+	[updates addObject:@{@"@type": @"updateChatPosition", @"chat_id": chatID, @"position": added}];
+	chat[@"positions"] = positions;
+	return updates;
+}
+
+- (NSArray<NSDictionary *> *)markListRead:(NSDictionary *)list {
+	NSString *key = TGDemoListKey(list);
+	NSMutableArray *updates = [NSMutableArray array];
+	for (NSNumber *chatID in [[_chats allKeys] sortedArrayUsingSelector:@selector(compare:)]) {
+		NSMutableDictionary *chat = _chats[chatID];
+		if (!TGDemoPositionInList(chat, key))
+			continue;
+		if ([chat[@"unread_count"] integerValue] > 0 && [self messagesInChat:chatID].count)
+			[updates addObject:[self markChatReadInbox:chatID]];
+		if ([chat[@"is_marked_as_unread"] boolValue])
+			[updates addObject:[self setMarkedAsUnread:NO inChat:chatID]];
+	}
+	return updates;
 }
 
 @end

@@ -110,6 +110,31 @@ NSDictionary<NSString *, TGDemoHandler> *TGDemoHandlers(void) {
 				[session enqueue:[session.store markChatReadInbox:chatID]];
 				return TGDemoOK();
 			},
+			@"toggleChatIsMarkedAsUnread": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				if (![session.store chatWithID:request[@"chat_id"]])
+					return TGDemoNotFound(@"Chat");
+				[session enqueue:[session.store setMarkedAsUnread:[request[@"is_marked_as_unread"] boolValue] inChat:request[@"chat_id"]]];
+				return TGDemoOK();
+			},
+			@"toggleChatIsPinned": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				if (![session.store chatWithID:request[@"chat_id"]])
+					return TGDemoNotFound(@"Chat");
+				NSDictionary *update = [session.store setChatPinned:[request[@"is_pinned"] boolValue] inList:request[@"chat_list"] chat:request[@"chat_id"]];
+				if (!update)
+					return TGDemoError(400, @"Chat is not in this list");
+				[session enqueue:update];
+				return TGDemoOK();
+			},
+			@"addChatToList": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				if (![session.store chatWithID:request[@"chat_id"]])
+					return TGDemoNotFound(@"Chat");
+				TGDemoEnqueueAll(session, [session.store moveChat:request[@"chat_id"] toList:request[@"chat_list"]]);
+				return TGDemoOK();
+			},
+			@"readChatList": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
+				TGDemoEnqueueAll(session, [session.store markListRead:request[@"chat_list"]]);
+				return TGDemoOK();
+			},
 			@"openChat": ^NSDictionary *(TGDemoSession *session, NSDictionary *request) {
 				if (![session.store chatWithID:request[@"chat_id"]])
 					return TGDemoNotFound(@"Chat");
