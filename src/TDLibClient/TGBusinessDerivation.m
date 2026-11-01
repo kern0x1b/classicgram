@@ -26,3 +26,10 @@ TDBusinessLocation *TGBusinessLocationInput(NSString *address, double latitude, 
 	TDLocation *point = hasPoint ? [[TDLocation alloc] initWithLatitude:latitude longitude:longitude horizontalAccuracy:0] : nil;
 	return [[TDBusinessLocation alloc] initWithLocation:point address:address];
 }
+
+void TGBusinessLocationContentFromLocation(TDBusinessLocation *location, NSString **addressText, BOOL *hasPoint, double *latitude, double *longitude) {
+	*addressText = location.address ?: @"";
+	*hasPoint = location.location != nil;
+	*latitude = location.location.latitude;
+	*longitude = location.location.longitude;
+}

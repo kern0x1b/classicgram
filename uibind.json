@@ -1,0 +1,9 @@
+{
+  "prefix": "TG",
+  "seam": "services/tdlib.json",
+  "imports": ["TDLib.h", "TGClient.h", "TGClient+TypedAnswer.h"],
+  "client": "[TGClient shared]",
+  "send": "sendFunction",
+  "completion": "typedCompletion",
+  "error": "TDError"
+}

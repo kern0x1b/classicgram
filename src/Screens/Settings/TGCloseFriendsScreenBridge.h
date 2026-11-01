@@ -1,6 +1,5 @@
-#import <Foundation/Foundation.h>
-#import "TGCloseFriendsBridge.h"
+#import "TGCloseFriendsBridgeBase.h"
 
-@interface TGCloseFriendsScreenBridge : NSObject <TGCloseFriendsBridge>
+@interface TGCloseFriendsScreenBridge : TGCloseFriendsBridgeBase
 
 @end
