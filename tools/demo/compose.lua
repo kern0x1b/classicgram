@@ -260,9 +260,13 @@ local function phone_of(id)
     return "155501" .. string.format("%02d", id - 1000000)
 end
 
-local function user_line(user)
+local function user_line(user, avatars)
     local number = user.id - 1000000
     local avatar = draw_avatar()
+    avatars[user.id] = {
+        small = file(2000000 + number, avatar.file, "demo_avatar_" .. number .. "_small"),
+        big = file(2100000 + number, avatar.file, "demo_avatar_" .. number .. "_big"),
+    }
     return obj("user", {
         id = user.id,
         first_name = user.first,
@@ -276,8 +280,8 @@ local function user_line(user)
         have_access = true,
         profile_photo = obj("profilePhoto", {
             id = tostring(800000 + number),
-            small = file(2000000 + number, avatar.file, "demo_avatar_" .. number .. "_small"),
-            big = file(2100000 + number, avatar.file, "demo_avatar_" .. number .. "_big"),
+            small = avatars[user.id].small,
+            big = avatars[user.id].big,
         }),
     })
 end
@@ -547,7 +551,7 @@ local function build_chat(chat)
     }
 end
 
-local function chat_line(chat, index, built)
+local function chat_line(chat, index, built, avatars)
     local record = {
         id = chat.id,
         type = chat_type(chat),
@@ -568,6 +572,13 @@ local function chat_line(chat, index, built)
         record.photo = obj("chatPhotoInfo", {
             small = file(2200000 + index, avatar.file, "demo_group_" .. index .. "_small"),
             big = file(2300000 + index, avatar.file, "demo_group_" .. index .. "_big"),
+            has_animation = false,
+            is_personal = false,
+        })
+    elseif chat.user and chat.kind ~= "self" then
+        record.photo = obj("chatPhotoInfo", {
+            small = avatars[chat.user].small,
+            big = avatars[chat.user].big,
             has_animation = false,
             is_personal = false,
         })
@@ -710,9 +721,9 @@ local function build_saved_topics()
 end
 
 local function compose()
-    local users, profiles = {}, {}
+    local users, profiles, avatars = {}, {}, {}
     for _, user in ipairs(USERS) do
-        users[#users + 1] = user_line(user)
+        users[#users + 1] = user_line(user, avatars)
         profiles[#profiles + 1] = profile_line(user)
     end
     emit("users", users)
@@ -726,7 +737,7 @@ local function compose()
     for index, entry in ipairs(CHATS) do
         local chat = resolve(entry)
         local built = build_chat(chat)
-        chats[#chats + 1] = chat_line(chat, index, built)
+        chats[#chats + 1] = chat_line(chat, index, built, avatars)
         for _, message in ipairs(built.messages) do
             messages[#messages + 1] = message
         end

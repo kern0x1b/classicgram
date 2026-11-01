@@ -484,6 +484,102 @@ static TGTestOutcome TGDemoSavedMessagesAndLinksAnswer(void) {
 	return outcome;
 }
 
+static NSString *TGDemoMediaDirectory(void) {
+	return @TG_DEMO_MEDIA_DIRECTORY;
+}
+
+static void TGDemoCollectSmallFiles(id node, NSMutableDictionary *files) {
+	if ([node isKindOfClass:NSArray.class]) {
+		for (id child in node)
+			TGDemoCollectSmallFiles(child, files);
+	} else if ([node isKindOfClass:NSDictionary.class]) {
+		NSDictionary *small = node[@"small"];
+		if ([small isKindOfClass:NSDictionary.class] && [small[@"@type"] isEqualToString:@"file"])
+			files[small[@"id"]] = small;
+		for (id child in [node allValues])
+			TGDemoCollectSmallFiles(child, files);
+	}
+}
+
+static NSArray *TGDemoUserAndChatAnswers(void *client) {
+	NSMutableArray *answers = [NSMutableArray array];
+	for (NSString *line in TGDemoScenarioLines(@"users")) {
+		NSNumber *userID = TGDemoParse(line)[@"id"];
+		[answers addObjectsFromArray:TGDemoRequest(client, [NSString stringWithFormat:@"{\"@type\":\"getUser\",\"user_id\":%@,\"@extra\":\"user-%@\"}", userID, userID])];
+	}
+	for (NSString *line in TGDemoScenarioLines(@"chats")) {
+		NSNumber *chatID = TGDemoParse(line)[@"id"];
+		[answers addObjectsFromArray:TGDemoRequest(client, [NSString stringWithFormat:@"{\"@type\":\"getChat\",\"chat_id\":%@,\"@extra\":\"chat-%@\"}", chatID, chatID])];
+	}
+	return answers;
+}
+
+static TGTestOutcome TGDemoAvatarsResolveToBundledFiles(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	void *client = td_json_client_create();
+	TGDemoDrain(client);
+	NSArray *answers = TGDemoUserAndChatAnswers(client);
+	NSMutableDictionary *smalls = [NSMutableDictionary dictionary];
+	for (NSDictionary *reply in answers) {
+		if (reply[@"@extra"])
+			TGDemoCollectSmallFiles(reply, smalls);
+	}
+	NSMutableArray *downloads = [NSMutableArray array];
+	for (NSDictionary *small in smalls.allValues) {
+		NSString *request = [NSString stringWithFormat:@"{\"@type\":\"downloadFile\",\"file_id\":%@,\"priority\":1,\"offset\":0,\"limit\":0,\"synchronous\":true,\"@extra\":\"file-%@\"}", small[@"id"], small[@"id"]];
+		[downloads addObjectsFromArray:TGDemoRequest(client, request)];
+	}
+	td_json_client_destroy(client);
+	NSString *media = TGDemoMediaDirectory();
+	NSFileManager *fm = NSFileManager.defaultManager;
+	NSInteger bundled = 0;
+	NSInteger completed = 0;
+	for (NSDictionary *small in smalls.allValues) {
+		NSDictionary *local = small[@"local"];
+		NSString *path = local[@"path"];
+		if ([path hasPrefix:@"/"] && [local[@"is_downloading_completed"] boolValue] && [fm fileExistsAtPath:[media stringByAppendingPathComponent:path.lastPathComponent]])
+			bundled++;
+		NSDictionary *answer = TGDemoAnswerTo(downloads, [NSString stringWithFormat:@"file-%@", small[@"id"]]);
+		NSDictionary *answered = answer[@"local"];
+		NSString *answeredPath = answered[@"path"];
+		if ([answer[@"@type"] isEqualToString:@"file"] && [answered[@"is_downloading_completed"] boolValue] && [fm fileExistsAtPath:[media stringByAppendingPathComponent:answeredPath.lastPathComponent]])
+			completed++;
+	}
+	TGTestExpectEqualInteger(&outcome, (NSInteger)smalls.count, 19, "the 12 users and 7 groups each have one small avatar file, shared with the private chats");
+	TGTestExpectEqualInteger(&outcome, bundled, (NSInteger)smalls.count, "every avatar in getUser or getChat is an absolute, completed path to a JPEG in demo/media");
+	TGTestExpectEqualInteger(&outcome, completed, (NSInteger)smalls.count, "every avatar's downloadFile answers a completed file in demo/media");
+	TGTestExpectTrue(&outcome, TGDemoAllDecode(answers) && TGDemoAllDecode(downloads), "every user, chat and download answer decodes strictly");
+	return outcome;
+}
+
+static TGTestOutcome TGDemoPrivateChatsShowTheirProfilePhoto(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	void *client = td_json_client_create();
+	TGDemoDrain(client);
+	NSArray *answers = TGDemoUserAndChatAnswers(client);
+	td_json_client_destroy(client);
+	NSNumber *account = TGDemoParse(TGDemoScenarioLines(@"users").firstObject)[@"id"];
+	NSInteger privateChats = 0;
+	NSInteger matched = 0;
+	for (NSString *line in TGDemoScenarioLines(@"chats")) {
+		NSDictionary *chat = TGDemoParse(line);
+		NSDictionary *type = chat[@"type"];
+		NSNumber *userID = type[@"user_id"];
+		if (![type[@"@type"] isEqualToString:@"chatTypePrivate"] || [userID isEqualToNumber:account])
+			continue;
+		privateChats++;
+		NSDictionary *chatAnswer = TGDemoAnswerTo(answers, [NSString stringWithFormat:@"chat-%@", chat[@"id"]]);
+		NSDictionary *profile = TGDemoAnswerTo(answers, [NSString stringWithFormat:@"user-%@", userID])[@"profile_photo"][@"small"];
+		NSNumber *photoID = chatAnswer[@"photo"][@"small"][@"id"];
+		if (profile && [photoID isEqualToNumber:profile[@"id"]])
+			matched++;
+	}
+	TGTestExpectTrue(&outcome, privateChats > 0, "the scenario has private chats to check");
+	TGTestExpectEqualInteger(&outcome, matched, privateChats, "every private chat's photo is its user's profile photo, by file id");
+	TGTestExpectTrue(&outcome, TGDemoAnswerTo(answers, [NSString stringWithFormat:@"chat-%@", account])[@"photo"] == nil, "the account's own Saved Messages chat has no photo");
+	return outcome;
+}
+
 const TGTestCaseEntry TGDemoScenarioCases[] = {
 	{"demo_scenario_objects_decode_strictly", TGDemoScenarioObjectsDecodeStrictly},
 	{"demo_startup_reaches_ready_state", TGDemoStartupReachesReadyState},
@@ -498,6 +594,8 @@ const TGTestCaseEntry TGDemoScenarioCases[] = {
 	{"demo_message_actions_answer", TGDemoMessageActionsAnswer},
 	{"demo_chat_list_actions_answer", TGDemoChatListActionsAnswer},
 	{"demo_saved_messages_and_links_answer", TGDemoSavedMessagesAndLinksAnswer},
+	{"demo_avatars_resolve_to_bundled_files", TGDemoAvatarsResolveToBundledFiles},
+	{"demo_private_chats_show_their_profile_photo", TGDemoPrivateChatsShowTheirProfilePhoto},
 };
 
 const size_t TGDemoScenarioCaseCount = sizeof(TGDemoScenarioCases) / sizeof(TGDemoScenarioCases[0]);
