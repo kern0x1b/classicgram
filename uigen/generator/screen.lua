@@ -711,67 +711,45 @@ local function result_parts(ctx, name, args)
     return parts
 end
 
-local function bridge_methods(ctx)
-    local methods = {{kind = "content", returns = ctx.name .. "Content *", declaration = "content"}}
+local function bridge_members(ctx)
+    local members = {"- (" .. ctx.name .. "Content *)content;"}
     for _, bridge in ipairs(ctx.report.bridges) do
         if bridge.kind == "load" then
-            local parts = {{label = bridge.name, type = COMPLETION.type, name = COMPLETION.name}}
-            methods[#methods + 1] = {kind = "load", name = bridge.name, returns = "void", parts = parts, declaration = selector(parts)}
+            members[#members + 1] = "- (void)" .. selector({{label = bridge.name, type = COMPLETION.type, name = COMPLETION.name}}) .. ";"
         elseif bridge.kind == "save" then
-            local parts = ctx.parts(bridge.name, bridge.args, COMPLETION)
-            methods[#methods + 1] = {kind = "save", name = bridge.name, args = bridge.args, returns = "void", parts = parts, declaration = selector(parts)}
+            members[#members + 1] = "- (void)" .. selector(ctx.parts(bridge.name, bridge.args, COMPLETION)) .. ";"
         elseif bridge.kind == "derived" then
-            local parts = ctx.parts(bridge.name, bridge.args)
-            methods[#methods + 1] = {kind = "derived", name = bridge.name, args = bridge.args, field = bridge.field, returns = TYPES[ctx.content[bridge.field]], parts = parts, declaration = selector(parts)}
+            members[#members + 1] = "- (" .. TYPES[ctx.content[bridge.field]] .. ")" .. selector(ctx.parts(bridge.name, bridge.args)) .. ";"
         end
     end
     for _, name in ipairs(sorted_keys(ctx.report.delegates)) do
         local delegate = ctx.report.delegates[name]
         local payload = delegate.payload
         if payload == "none" then
-            methods[#methods + 1] = {kind = "delegate", name = name, returns = "void", parts = {}, declaration = name}
+            members[#members + 1] = "- (void)" .. name .. ";"
         elseif payload == "string" or payload == "bool" then
             local ptype = payload == "string" and "NSString *" or "BOOL"
-            local parts = {{label = name, type = ptype, name = "value"}}
-            methods[#methods + 1] = {kind = "delegate", name = name, returns = "void", parts = parts, declaration = selector(parts)}
+            members[#members + 1] = "- (void)" .. selector({{label = name, type = ptype, name = "value"}}) .. ";"
         elseif payload == "result" then
-            local parts = result_parts(ctx, name, delegate.args)
-            methods[#methods + 1] = {kind = "delegate", name = name, args = delegate.args, returns = "void", parts = parts, declaration = selector(parts)}
+            members[#members + 1] = "- (void)" .. selector(result_parts(ctx, name, delegate.args)) .. ";"
         else
             fail("delegate." .. name .. " takes a " .. payload .. " payload, which the bridge does not carry")
         end
     end
     if ctx.selects then
-        local parts = {{label = "selectItem", type = "id<" .. ctx.name .. "Item>", name = "item"}}
-        methods[#methods + 1] = {kind = "select", name = "selectItem", returns = "void", parts = parts, declaration = selector(parts)}
-    end
-    return methods
-end
-
-local function bridge_members(ctx)
-    local members = {}
-    for _, method in ipairs(bridge_methods(ctx)) do
-        members[#members + 1] = "- (" .. method.returns .. ")" .. method.declaration .. ";"
+        members[#members + 1] = "- (void)" .. selector({{label = "selectItem", type = "id<" .. ctx.name .. "Item>", name = "item"}}) .. ";"
     end
     return members
 end
 
-local function item_properties(ctx)
-    local properties = {}
-    for _, field in ipairs(sorted_keys(ctx.report.item)) do
-        local ctype = ctx.report.item[field]
-        properties[#properties + 1] = {attribute = attribute_of(ctype), declaration = declaration(ctype, field)}
-    end
-    if ctx.item_selected then
-        properties[#properties + 1] = {attribute = "assign", declaration = "BOOL selected"}
-    end
-    return properties
-end
-
 local function item_protocol(ctx)
     local lines = {"@protocol " .. ctx.name .. "Item <NSObject>", ""}
-    for _, property in ipairs(item_properties(ctx)) do
-        lines[#lines + 1] = "@property (nonatomic, readonly, " .. property.attribute .. ") " .. property.declaration .. ";"
+    for _, field in ipairs(sorted_keys(ctx.report.item)) do
+        local ctype = ctx.report.item[field]
+        lines[#lines + 1] = "@property (nonatomic, readonly, " .. attribute_of(ctype) .. ") " .. declaration(ctype, field) .. ";"
+    end
+    if ctx.item_selected then
+        lines[#lines + 1] = "@property (nonatomic, readonly, assign) BOOL selected;"
     end
     lines[#lines + 1] = ""
     lines[#lines + 1] = "@end"
@@ -966,8 +944,7 @@ function emit_screen(module, report, name, options)
     files[ctx.name .. "Bridge.h"] = bridge_file(ctx)
     files[ctx.name .. "Controller.h"] = controller_header(ctx)
     files[ctx.name .. "Controller.m"] = controller_source(ctx)
-    local shape = {name = ctx.name, methods = bridge_methods(ctx), items = item_properties(ctx)}
-    return files, shape
+    return files
 end
 
 local copy = import("copy", {rootdir = os.scriptdir()})
@@ -994,16 +971,13 @@ function generate_specs(root, out, prefix, fidelity)
     os.mkdir(out)
     local specs = os.files(path.join(root, "screens", "*", "*.tsx"))
     table.sort(specs)
-    local screens = {}
     for _, spec in ipairs(specs) do
         local stem = (path.basename(spec):gsub("%.tsx$", ""))
         local module = reader.parse_module(io.readfile(spec), spec)
         local report = checker.check_module(module, catalog, spec)
-        local files, shape = emit_screen(module, report, camel(stem), options)
+        local files = emit_screen(module, report, camel(stem), options)
         for name, content in pairs(files) do
             write_if_changed(path.join(out, copy.rewrite_name(name, prefix)), copy.rewrite_text(content, prefix))
         end
-        screens[#screens + 1] = {stem = stem, spec = spec, report = report, shape = shape}
     end
-    return screens
 end
