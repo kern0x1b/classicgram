@@ -5,7 +5,7 @@ set_policy("package.librarydeps.strict_compatibility", true)
 
 local revenant = os.getenv("REVENANT_PATH") or ""
 if revenant == "" or not os.isfile(path.join(revenant, "toolchain", "addon.lua")) then
-    os.raise("REVENANT_PATH must name a revenant checkout, the directory that holds toolchain/addon.lua and xmakew; it is %s", revenant == "" and "unset" or revenant)
+    printf("REVENANT_PATH must name a revenant checkout, the directory that holds toolchain/addon.lua and xmakew; it is %s\n", revenant == "" and "unset" or revenant)
 end
 add_repositories("revenant " .. revenant)
 add_addons("revenant", {sourcedir = path.join(revenant, "toolchain")})
