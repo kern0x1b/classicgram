@@ -9,13 +9,12 @@ export const binding: ScreenBinding = {
   methods: {
     loadWithCompletion: {
       steps: [
-        {call: "getContacts", id: "contacts", input: {}},
-        {each: "contacts.userIds", call: "getUser", id: "contact", input: {userId: "element"}, cache: "cachedUser"},
+        {escape: true, id: "contacts", output: "User[]"},
         {call: "getCloseFriends", id: "close", input: {}},
-        {each: "close.userIds", call: "getUser", id: "closeUser", input: {userId: "element"}, cache: "cachedUser"},
+        {each: "close.userIds", call: "getUser", id: "closeUser", input: {userId: "element"}},
       ],
       map: [
-        {via: "TGCloseFriendRows", from: ["contact", "closeUser"], to: ["content.items"]},
+        {via: "TGCloseFriendRows", from: ["contacts", "closeUser"], to: ["content.items"]},
         {from: "close.userIds", to: ["state.closeIds"]},
       ],
     },

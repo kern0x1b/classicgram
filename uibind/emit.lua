@@ -208,10 +208,27 @@ local function emit_each(method, index, depth, level, ctx, out)
     out:add(level + 1, "}")
 end
 
+local function emit_escape(method, index, depth, level, ctx, out)
+    local step = method.steps[index]
+    local d = depth + 1
+    out:add(level, "[" .. selfref(depth) .. " " .. step.hook .. ":^(" .. ctype(step.output, ctx.seam) .. step.id .. ", " .. ctx.error .. " *error) {")
+    out:add(level + 1, ctx.name .. "BridgeBase *strongSelf" .. d .. " = weakSelf;")
+    out:add(level + 1, "if (!strongSelf" .. d .. ")")
+    out:add(level + 2, "return;")
+    out:add(level + 1, "if (error != nil) {")
+    failure_lines(ctx, method, "strongSelf" .. d, level + 2, out)
+    out:add(level + 2, "return;")
+    out:add(level + 1, "}")
+    emit_chain(method, index + 1, d, level + 1, ctx, out)
+    out:add(level, "}];")
+end
+
 function emit_chain(method, index, depth, level, ctx, out)
     local step = method.steps[index]
     if not step then
         finish_lines(method, depth, level, ctx, out)
+    elseif step.escape then
+        emit_escape(method, index, depth, level, ctx, out)
     elseif step.each then
         emit_each(method, index, depth, level, ctx, out)
     else
@@ -270,6 +287,18 @@ local function emit_method(method, ctx, out)
     out:blank()
 end
 
+local function escape_steps(plan)
+    local found = {}
+    for _, method in ipairs(plan.methods) do
+        for _, step in ipairs(method.steps) do
+            if step.escape then
+                found[#found + 1] = step
+            end
+        end
+    end
+    return found
+end
+
 local function emit_hook_defaults(plan, ctx, out)
     for _, name in ipairs(sorted_keys(plan.session)) do
         out:add(0, "- (" .. ctype(plan.session[name], ctx.seam) .. ")session" .. cap(name) .. " {")
@@ -295,6 +324,12 @@ local function emit_hook_defaults(plan, ctx, out)
         out:add(0, "}")
         out:blank()
     end
+    for _, step in ipairs(escape_steps(plan)) do
+        out:add(0, "- (void)" .. step.hook .. ":(void (^)(" .. ctype(step.output, ctx.seam) .. step.id .. ", " .. ctx.error .. " *error))completion {")
+        out:add(1, "[NSException raise:NSInternalInconsistencyException format:@\"not implemented: %@ %@\", NSStringFromClass([self class]), NSStringFromSelector(_cmd)];")
+        out:add(0, "}")
+        out:blank()
+    end
 end
 
 local function header_lines(plan, ctx)
@@ -302,6 +337,7 @@ local function header_lines(plan, ctx)
     out:add(0, "#import <Foundation/Foundation.h>")
     out:add(0, "#import \"" .. ctx.name .. "Bridge.h\"")
     out:add(0, "#import \"" .. ctx.name .. "Content.h\"")
+    out:add(0, "@class TDError;")
     out:blank()
     out:add(0, "@interface " .. ctx.name .. "BridgeBase : NSObject <" .. ctx.name .. "Bridge>")
     out:blank()
@@ -333,6 +369,9 @@ local function header_lines(plan, ctx)
     end
     for _, name in ipairs(plan.caches) do
         out:add(0, "- (id)" .. name .. ":(long long)elementId;")
+    end
+    for _, step in ipairs(escape_steps(plan)) do
+        out:add(0, "- (void)" .. step.hook .. ":(void (^)(" .. ctype(step.output, ctx.seam) .. step.id .. ", " .. ctx.error .. " *error))completion;")
     end
     out:blank()
     out:add(0, "@end")
@@ -435,6 +474,9 @@ function emit_screen(plan, screen, seam, config)
         end
     end
     local notes = {hooks = {}, unbound = {}}
+    for _, step in ipairs(escape_steps(plan)) do
+        notes.hooks[#notes.hooks + 1] = step.hook
+    end
     for _, method in ipairs(plan.methods) do
         if method.mode == "hook" then
             notes.hooks[#notes.hooks + 1] = method.name

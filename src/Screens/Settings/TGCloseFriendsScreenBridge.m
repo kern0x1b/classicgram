@@ -1,13 +1,12 @@
-#import "TDUser.h"
 #import "TGCloseFriendsScreenBridge.h"
 #import "TGCloseFriendsRows.h"
 #import "TGCloseFriendsStatus.h"
-#import "TGClient+Private.h"
+#import "TGContactsService.h"
 
 @implementation TGCloseFriendsScreenBridge
 
-- (TDUser *)cachedUser:(long long)elementId {
-	return [TGClient shared].userRecordsById[@(elementId)];
+- (void)callContacts:(void (^)(NSArray *, TDError *))completion {
+	[TGContactsService contactsWithCompletion:completion];
 }
 
 - (NSString *)captionText {
