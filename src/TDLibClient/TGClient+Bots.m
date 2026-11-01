@@ -713,6 +713,22 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 		}];
 }
 
+- (void)similarBotsFor:(int64_t)botUserId
+			completion:(void (^)(NSArray *, NSInteger, TDError *))completion {
+	[self sendFunction:[[TDGetBotSimilarBots alloc] initWithBotUserId:botUserId]
+		typedCompletion:^(TDUsers *users, TDError *error) {
+			if (error) {
+				if (completion)
+					completion(nil, 0, error);
+				return;
+			}
+			[self tgb_usersForIds:users.userIds completion:^(NSArray *bots, TDError *usersError) {
+				if (completion)
+					completion(bots, users.totalCount, usersError);
+			}];
+		}];
+}
+
 #pragma mark - message decoration
 
 - (void)viaBotForMessage:(NSDictionary *)message completion:(void (^)(NSString *, TDError *))completion {

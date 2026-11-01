@@ -99,6 +99,11 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)recentInlineBotsWithCompletion:(void (^ _Nullable)(NSArray *_Nullable bots, TDError *_Nullable error))completion;
 
+#pragma mark - discovery
+
+- (void)similarBotsFor:(int64_t)botUserId
+			completion:(void (^ _Nullable)(NSArray *_Nullable bots, NSInteger total, TDError *_Nullable error))completion;
+
 #pragma mark - message decoration
 
 - (void)viaBotForMessage:(NSDictionary *)message

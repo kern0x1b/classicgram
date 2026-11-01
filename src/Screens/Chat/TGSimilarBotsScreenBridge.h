@@ -1,6 +1,7 @@
-#import "TGSimilarBotsBridgeBase.h"
+#import <Foundation/Foundation.h>
+#import "TGSimilarBotsBridge.h"
 
-@interface TGSimilarBotsScreenBridge : TGSimilarBotsBridgeBase
+@interface TGSimilarBotsScreenBridge : NSObject <TGSimilarBotsBridge>
 
 - (instancetype)initWithBotUserId:(int64_t)botUserId;
 

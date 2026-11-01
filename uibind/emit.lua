@@ -94,7 +94,7 @@ local function map_lines(maps, depth, level, ctx, out)
             local var = last(map.target.key) .. "Mapped"
             local source = expand(map.source, depth)
             out:add(level, "NSMutableArray *" .. var .. " = [NSMutableArray arrayWithCapacity:" .. source .. ".count];")
-            out:add(level, "for (" .. ctype(map.element, ctx.seam) .. var .. "Element in " .. source .. ")")
+            out:add(level, "for (" .. ctype(map.element, ctx.seam) .. " *" .. var .. "Element in " .. source .. ")")
             out:add(level + 1, "[" .. var .. " addObject:" .. map.via .. "(" .. var .. "Element)];")
             out:add(level, expand(map.target.expr, depth) .. " = " .. var .. ";")
         elseif map.via then
@@ -191,8 +191,6 @@ local function emit_each(method, index, depth, level, ctx, out)
     out:add(level + 1, "[" .. ctx.client .. " " .. ctx.send .. ":[[" .. step.sender.class .. " alloc] " .. init .. "]")
     out:add(level + 2, ctx.completion .. ":^(" .. cls .. " *" .. id .. "Element, " .. ctx.error .. " *error) {")
     out:add(level + 3, ctx.name .. "BridgeBase *strongSelf" .. d .. " = weakSelf;")
-    out:add(level + 3, "if (!strongSelf" .. d .. ")")
-    out:add(level + 4, "return;")
     out:add(level + 3, "if (error && !" .. id .. "FirstError)")
     out:add(level + 4, id .. "FirstError = error;")
     out:add(level + 3, "if (!error)")
@@ -212,7 +210,7 @@ function emit_chain(method, index, depth, level, ctx, out)
     local step = method.steps[index]
     if not step then
         finish_lines(method, depth, level, ctx, out)
-    elseif step.each then
+    elseif step.kind == "each" then
         emit_each(method, index, depth, level, ctx, out)
     else
         emit_call(method, index, depth, level, ctx, out)

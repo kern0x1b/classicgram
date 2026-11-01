@@ -323,12 +323,7 @@ local function check_map(entry, env, complain, at, plan)
     end
     local sources = type(entry.from) == "table" and entry.from or {entry.from}
     if entry.each == true then
-        local source
-        if type(entry.from) == "string" and env.steps[entry.from] then
-            source = resolve_path(entry.from, env, complain, at)
-        else
-            source = resolve_operand(entry.from, env, complain, at)
-        end
+        local source = resolve_operand(entry.from, env, complain, at)
         if not source or source.literal ~= nil or not listed(source.type) then
             complain(at .. ": each maps a list")
             return
@@ -340,7 +335,7 @@ local function check_map(entry, env, complain, at, plan)
         end
         env.shared.used_converters[entry.via] = true
         local element = base(source.type)
-        if #decl["in"] ~= 1 or not compatible(element, decl["in"][1]) or #decl.out ~= 1 or not compatible(decl.out[1], base(targets[1].type)) then
+        if #decl["in"] ~= 1 or not compatible(element, decl["in"][1]) or #decl.out ~= 1 or not compatible(decl.out[1], targets[1].type) then
             complain(at .. ": " .. entry.via .. " does not fit each " .. element .. " into the target")
             return
         end
