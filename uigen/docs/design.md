@@ -631,6 +631,28 @@ Made at the go:
 5. The 10-screen proof (P4) runs after P1 to P3, each phase merged only on the coordinator's word.
 6. The mapper add-on (section 10) is a documented option, not built. The coordinator decided on 2026-10-31 not to build it now and to revisit it when screens are converted. The accounting in 10.6, about +73 lines for the two mappings against about 1,270 one-time, stands.
 
+## 16. Binding layer: tried and removed
+
+Built on the branch from `ddd057bc` to `b7b59aa2`, and removed by revert commits after them. The layer read a `.bind.ts` file per screen, checked it against the screen spec and a seam file (`services/tdlib.json`), and emitted a generated delegate base, `UG<Name>BridgeBase`, whose TDLib calls were the bindings. Hand code was reduced to hook overrides and pure converters. Four screens were bound: Business Location, Similar Bots, Close Friends (with a `call<Step>` escape hatch), and Business Start Page. The generator was `uibind/` (about 1,100 lines), plus the seam and a refactor of `uigen/generator/screen.lua`.
+
+Measured at the end of the batch (lines; hand = bridge `.h` plus `.m`):
+
+| Screen | Hand before | Hand after | Binding | Converter | Client removed | Net | Generator growth |
+|---|---|---|---|---|---|---|---|
+| Business Location | 86 | 19 | +24 | +8 | −19 | −54 | 0 |
+| Similar Bots | 85 | 38 | +22 | +30 | −21 | −16 | 0 |
+| Close Friends | 118 | 22 | +27 | +50 | 0 | −19 | +60 |
+| Business Start Page | 88 | 30 | +25 | +11 | −17 | −39 | +7 |
+| Total | 377 | 109 | +98 | +99 | −57 | −128 | +67 |
+
+"Client removed" is the client and facade code the bindings made dead. "Generator growth" is the escape hatch (check +18, emit +42) and the seam (+7). The one-time cost was 1,174 lines at the baseline plus 67 of growth, 1,241 in all. The average saving was 32 lines per screen, so break-even was about 39 screens in total, roughly 35 more than these four. Without the client removal the average falls to 18 and break-even to about 70. The store hook was never built: the contacts write-back already sits inside `contactsWithCompletion:`, which the escape hatch reaches.
+
+Why it was removed: the layer paid for itself only at about 39 screens, and the pool of spec-path screens that call TDLib was these four. The other spec-path screens make no TDLib calls, and Folder Icon uses hardcoded names. Kept, main would stay about 1,113 lines heavier (1,241 one-time less 128 saved), and every TDLib or runtime change would have to go through the generator too.
+
+What stays: the table-kit footer fix (`4cc51e58`). A footer-only change on a plain table now draws the table again, because the plain style has no footer view to update in place.
+
+To try again, one of these has to hold: at least about 40 screens of this shape are reachable, or the generator and seam together cost under about 320 lines (ten screens at the measured average).
+
 ## Appendix A: three screens, both ways
 
 Keys, labels and option names are placeholders that show the shape; the real keys are read from the controllers in P4. Both forms use the same element names and props: the TSX form is the JSX tree, and the JSON form is the same tree written as `{type, props, children}` nodes. In JSON, a string whose whole value is `{path}` is a binding, so `"{dto.addressText}"` is a binding and `"Plain text"` is text.
