@@ -734,6 +734,18 @@ The split is the owner's decision and is not done. `git subtree split --prefix=l
 
 The vendor manifest, `vendor/uigen.manifest.json`, is written by `tools/vendor.lua manifest <library root> <out> version=V commit=C config=F templateDir=D`. It records the SHA-256 of every file of the vendored set (`uigen/` without `tests/` and `examples/`), keyed by its path under `vendor/uigen/`, and the library's version and commit, the app's config file and its template override directory. `tools/vendor.lua check <vendor dir> <manifest>` exits 1 and names each missing, changed or extra file; its self-test covers those three cases. The format is in `README.md` ("Vendoring").
 
+### 17.8 The app manifest
+
+An app names its screens in one root file, `uigen.app.json`, and the generator takes that file as its entry point: `generate.lua uigen.app.json`. Its keys are `uigen` (the format version, 1), `app`, `config` (the options file), `generator`, `options` (option names as in the config file), `styles` (style files), `legacy` (Objective-C classes of hand-written screens that a screen navigates to) and `screens` (id to `{"$ref": spec file}`, in the style of an OpenAPI document). The id is the spec file's stem, because the class name is derived from the stem.
+
+The graph is not stored. The `navigate` entries in the specs are the only source: the checker records each navigate with its target, params and result delegate (`report.navigates`), and the target's class is in `report.targets`. The manifest check resolves each target class to a screen the manifest generates (by the class `prefix + name + "Controller"`) or to a declared legacy class, and names the edges. A second, stored graph would be a second copy of what the specs say, and would drift. `--graph` prints the derived edges; `--check` validates without writing.
+
+The checks, all reported together: every listed file exists and parses and passes the checker; an id is lower_snake_case and equals its file stem; two screens do not generate the same class; every declared target resolves; every legacy class is some target's class; every `screens/*/*.tsx` is listed (an orphan fails); each style file exists and parses. The style list is checked but no screen consumes a style file yet, so it does not change output.
+
+The app builds through the manifest: `generate_manifest("uigen.app.json")` in `xmake.lua`. `tests/uigen_golden/app_manifest_selftest.lua` checks that the manifest route writes the same nine files, byte for byte, as the `uigen.json` route. The 129 legacy `.lua` screens are not listed. They are not spec files, the generator does not read them, and 129 hand-written entries would be checked by nothing; each joins the manifest when it is migrated to a `.tsx` spec.
+
+The checker and the screen emitter changed for this: `check_module` returns `targets` and `navigates`, and `screen_name(stem, mappings)` is the one place a stem becomes a class name. `generate_specs` takes an explicit `specs` list when the manifest gives one, and scans `screens/*/*.tsx` when it does not.
+
 ## 18. Generator architecture
 
 Status: G3b and G5 done (2026-11-01). The emitter (`library/uigen/generator/screen.lua`, 872 lines before G3b) built Objective-C text by string concatenation. It now builds a per-screen model and renders the objc screen templates (`library/uigen/templates/objc/screen/`); its output is byte-identical to the goldens. The full model of 18.2 and the interface and styles split of 18.3 are not built yet; the Swift target (18.6) is built for the forms the toy uses. Each section below says which part is built.

@@ -20,7 +20,7 @@ local EVENT_KEYS = {select = true, pick = true, choose = true, navigate = true, 
 local ITEM_RESERVED = {id = true, class = true, description = true, hash = true, selected = true}
 
 function new_report(file)
-    return {file = file, errors = {}, delegates = {}, bridges = {}, content = {}, item = {}, actions = {}}
+    return {file = file, errors = {}, delegates = {}, bridges = {}, content = {}, item = {}, actions = {}, navigates = {}}
 end
 
 function complain(report, at, message)
@@ -394,6 +394,8 @@ function check_event_object(value, ctx)
         if fields.to and fields.to.value.kind == "string" and not target then
             complain(report, fields.to.value, "navigate to '" .. fields.to.value.value .. "' is not a declared target")
         end
+        local destination = fields.to and fields.to.value.kind == "string" and fields.to.value.value or nil
+        local navigate = {to = destination, target = target, delegate = nil}
         for _, field in ipairs(entry.value.entries) do
             if field.key == "onResult" then
                 local kind, name = nil, nil
@@ -403,6 +405,7 @@ function check_event_object(value, ctx)
                 if kind ~= "delegate" then
                     complain(report, field, "onResult names a delegate method")
                 elseif target then
+                    navigate.delegate = name
                     record_delegate(ctx, name, "result", field.value, target.result.args)
                 end
             elseif field.key ~= "to" and field.key ~= "params" then
@@ -427,6 +430,15 @@ function check_event_object(value, ctx)
                     complain(report, fields.params, "navigate to '" .. fields.to.value.value .. "' takes " .. #target.params .. " params")
                 end
             end
+        end
+        if target then
+            navigate.params = {}
+            if fields.params and fields.params.value.kind == "object" then
+                for _, param in ipairs(fields.params.value.entries) do
+                    table.insert(navigate.params, param.key)
+                end
+            end
+            table.insert(report.navigates, navigate)
         end
     else
         check_any(entry.value, ctx, "alert")
@@ -666,6 +678,7 @@ function check_module(module, catalog, file)
     report.content = contract.content
     report.item = contract.item
     report.actions = contract.actions
+    report.targets = contract.targets
     local bridges = {}
     for _, bridge in ipairs(report.bridges) do
         if bridges[bridge.name] then

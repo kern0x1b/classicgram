@@ -47,6 +47,30 @@ The app calls the entry point from its own build instead, with the same two
 steps: `generate.settings_for(root, config, overrides)` resolves the settings,
 and `generate.generate(settings)` writes the files.
 
+### The app manifest
+
+An app can name all its screens in one root file, `uigen.app.json`, and pass
+that file to the generator instead:
+
+```
+xmake lua <library>/uigen/generator/generate.lua uigen.app.json [--check | --graph]
+```
+
+The manifest holds `uigen` (the format version, `1`), `app`, `config` (the
+options file, optional), `generator` (optional), `options` (optional, option
+names as in the config file), `styles` (style files), `legacy` (Objective-C
+classes of hand-written screens that a screen navigates to) and `screens`, a
+map from id to `{"$ref": "<spec file>"}`. The id is the spec file's stem.
+
+The checks run together and all their problems are reported at once: every
+listed file exists, parses and passes the checker; every spec file under
+`screens/*/` is listed (an unlisted one is an orphan); every target a screen
+declares resolves to a screen the manifest generates or to a declared
+`legacy` class; every `legacy` class is used. The navigation graph is not
+stored in the manifest. It is read from the `navigate` entries of the specs:
+`--graph` prints it, `--check` validates without writing files. An app builds
+through `generate.generate_manifest(file)`.
+
 ## Config options
 
 The config file is JSON. Its keys are the option names below. The table comes
