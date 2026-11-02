@@ -1,0 +1,44 @@
+{
+  "keys": ["content", "item", "load", "save", "derived", "choices", "targets"],
+  "pending": ["input", "select", "observe", "navigate"],
+  "content": {
+    "text": "string",
+    "bool": "boolean",
+    "int": "number",
+    "int64": "number",
+    "double": "number",
+    "object": "Record<string, unknown>"
+  },
+  "item_reserved": ["id", "class", "description", "hash", "selected"],
+  "events": {
+    "select": "{ select: boolean }",
+    "pick": "{ pick: boolean }",
+    "choose": "{ choose: string }",
+    "navigate": "{ navigate: { to: string; params?: Record<string, unknown>; onResult?: EventHandler }; off?: EventHandler }",
+    "alert": "{ alert: Record<string, unknown> }"
+  },
+  "generated": {"canSave": "bool", "loading": "bool", "loaded": "bool", "failed": "bool"},
+  "sections": {
+    "load": {
+      "bridge": {"type": "string", "required": true},
+      "failed": {"type": "unknown"}
+    },
+    "save": {
+      "bridge": {"type": "string", "required": true},
+      "args": {"type": "string[]"},
+      "guard": {"type": "unknown"},
+      "success": {"type": "unknown"},
+      "failure": {"type": "unknown"}
+    },
+    "derived": {
+      "bridge": {"type": "string", "required": true},
+      "args": {"type": "string[]"}
+    },
+    "target": {
+      "class": {"type": "string", "required": true},
+      "init": {"type": "string[]", "required": true},
+      "params": {"type": "string[]", "required": true},
+      "result": {"type": "{ selector: string; args: string[] }", "required": true}
+    }
+  }
+}

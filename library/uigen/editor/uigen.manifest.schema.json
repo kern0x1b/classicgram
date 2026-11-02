@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The uigen app manifest: the app's screens, their spec files, the classes they navigate to and the generator options.",
+  "properties": {
+    "app": {
+      "description": "The app's name, used in messages.",
+      "minLength": 1.0,
+      "type": "string"
+    },
+    "config": {
+      "description": "The options file, relative to the manifest. Its names are the uigen.json options.",
+      "minLength": 1.0,
+      "type": "string"
+    },
+    "generator": {
+      "description": "The target generator. It overrides the config file.",
+      "enum": [
+        "objc",
+        "swift"
+      ],
+      "type": "string"
+    },
+    "legacy": {
+      "description": "Objective-C classes of hand-written screens that a screen navigates to.",
+      "items": {
+        "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "options": {
+      "description": "Options by name, as in uigen.json. They override the config file.",
+      "type": "object"
+    },
+    "screens": {
+      "additionalProperties": {
+        "additionalProperties": false,
+        "properties": {
+          "$ref": {
+            "description": "The spec file, relative to the manifest, as screens/<group>/<screen>.tsx.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "$ref"
+        ],
+        "type": "object"
+      },
+      "description": "Screen id to its spec file. The id is the spec file's name without .tsx.",
+      "minProperties": 1.0,
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "type": "object"
+    },
+    "styles": {
+      "description": "Style files, relative to the manifest. Each must exist and parse as a style file.",
+      "items": {
+        "minLength": 1.0,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "uigen": {
+      "const": 1.0,
+      "description": "The format version of this manifest. 1 is the only version.",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "uigen",
+    "app",
+    "screens"
+  ],
+  "title": "uigen.app.json",
+  "type": "object"
+}

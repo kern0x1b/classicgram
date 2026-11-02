@@ -129,6 +129,49 @@ selector" if called. It exists so that the real `UGTableScreenController.m`
 compiles and runs on the host. It is not UIKit: the design record (section 18.9)
 lists what it does and does not model.
 
+## Editor support
+
+`uigen/editor/` holds three files, emitted from the grammar in `uigen/schema/`:
+
+- `uigen.d.ts`: the `uigen` module for the TSX screens. It declares the props of
+  every element (from `catalog.json`), the `ScreenContract` and the event object
+  (from `contract.json`), the components as values, and the spec bindings `dto`,
+  `item`, `delegate`, `actions`, `styles` and `tokens` as globals. The bindings
+  are typed loosely: a screen's `dto` is not yet typed from its own `content`.
+- `uigen.schema.json`: JSON Schema for `uigen.json`, from `options.json`.
+- `uigen.manifest.schema.json`: JSON Schema for `uigen.app.json`, from
+  `manifest.json`.
+
+```
+xmake lua <library>/uigen/editor/emit.lua                    # write the three files here
+xmake lua <library>/uigen/editor/emit.lua --out <dir>        # write them elsewhere
+xmake lua <library>/uigen/editor/emit.lua --check            # fail if a file is out of date
+xmake lua <library>/uigen/editor/emit.lua --validate uigen.app.json
+```
+
+`--check` is the golden test: the library's self-test makes the same comparison, so
+a change to a grammar file that is not re-emitted fails. `--validate` checks an app's
+`uigen.app.json` or `uigen.json` against its schema; the Classicgram gate runs it on
+both. The schemas use only the keywords the validator reads (`type`, `const`,
+`enum`, `pattern`, `minLength`, `minProperties`, `required`, `properties`,
+`additionalProperties`, `items`, `propertyNames`); their patterns are the same in
+regular expressions and in Lua patterns.
+
+To use them in an editor, copy or vendor the directory and point the editor at it.
+In VS Code, in the app's `.vscode/settings.json`:
+
+```
+"json.schemas": [
+  {"fileMatch": ["uigen.app.json"], "url": "./vendor/uigen/editor/uigen.manifest.schema.json"},
+  {"fileMatch": ["uigen.json"], "url": "./vendor/uigen/editor/uigen.schema.json"}
+]
+```
+
+For TSX, include `uigen.d.ts` in the TypeScript project and set `"jsx": "react-jsx"` and
+`"jsxImportSource": "uigen"`. The nine Classicgram screens and the toy's two screens
+pass `tsc --strict` against it (TypeScript 5.9.3, checked by hand, not in the gate);
+a deliberately wrong screen fails with the expected errors.
+
 ## Tests
 
 From the library's root, with xmake installed:

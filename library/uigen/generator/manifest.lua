@@ -4,9 +4,13 @@ local checker = import("spec.checker", {rootdir = path.join(os.scriptdir(), ".."
 local screen = import("screen", {rootdir = os.scriptdir()})
 
 local CATALOG = path.join(os.scriptdir(), "..", "schema", "catalog.json")
-local TOP_KEYS = {uigen = true, app = true, config = true, generator = true, options = true, styles = true, legacy = true, screens = true}
-local SCREEN_ID = "^[a-z][a-z0-9_]*$"
-local CLASS_NAME = "^[A-Za-z_][A-Za-z0-9_]*$"
+local GRAMMAR = json.decode(io.readfile(path.join(os.scriptdir(), "..", "schema", "manifest.json")))
+local TOP_KEYS = {}
+for key in pairs(GRAMMAR.keys) do
+    TOP_KEYS[key] = true
+end
+local SCREEN_ID = GRAMMAR.keys.screens.propertyNames.pattern
+local CLASS_NAME = GRAMMAR.keys.legacy.items.pattern
 
 local function count(map)
     local total = 0

@@ -1,5 +1,11 @@
+local json = import("core.base.json")
 local reader = import("reader", {rootdir = os.scriptdir()})
 local sorted_keys = reader.sorted_keys
+
+local CONTRACT = json.decode(io.readfile(path.join(os.scriptdir(), "..", "schema", "contract.json")))
+local SECTION_OF = {load = "load", save = "save", derived = "derived", targets = "target"}
+local MAP_KEYS = {derived = true, targets = true}
+local SHAPES = {content = "Record<string, ContentType | { list: \"item\" }>", item = "Record<string, ContentType>", choices = "Record<string, unknown>"}
 
 local TS_CONTENT = {text = "string", bool = "boolean", int = "number", int64 = "number", double = "number"}
 local TS_PROP = {text = "TextValue", bool = "boolean", number = "number", string = "string", path = "string", style = "StyleValue", list = "ReadonlyArray<unknown>", object = "Record<string, unknown>", status = "{ loading?: TextValue; failed?: TextValue; empty?: TextValue }"}
@@ -27,6 +33,35 @@ function ts_field(ftype, screen)
     return TS_CONTENT[ftype]
 end
 
+function section_type(name)
+    local fields = {}
+    for _, field in ipairs(sorted_keys(CONTRACT.sections[name])) do
+        local spec = CONTRACT.sections[name][field]
+        table.insert(fields, field .. (spec.required and "" or "?") .. ": " .. spec.type)
+    end
+    return "{ " .. table.concat(fields, "; ") .. " }"
+end
+
+function contract_lines()
+    local content = {}
+    for _, name in ipairs(sorted_keys(CONTRACT.content)) do
+        table.insert(content, '"' .. name .. '"')
+    end
+    local lines = {"  export type ContentType = " .. table.concat(content, " | ") .. ";", "  export interface ScreenContract {"}
+    for _, key in ipairs(CONTRACT.keys) do
+        local shape = SHAPES[key]
+        if not shape then
+            shape = section_type(SECTION_OF[key])
+            if MAP_KEYS[key] then
+                shape = "Record<string, " .. shape .. ">"
+            end
+        end
+        table.insert(lines, "    " .. key .. "?: " .. shape .. ";")
+    end
+    table.insert(lines, "  }")
+    return lines
+end
+
 function emit_uigen(catalog)
     local out = {}
     local function line(text)
@@ -37,22 +72,32 @@ function emit_uigen(catalog)
     line("  export type StyleValue = unknown;")
     line("  export interface ActionRef { readonly action: string }")
     line("  export type EventHandler = (payload: any) => void;")
-    line("  export type EventObject = { select: boolean } | { choose: string } | { navigate: { to: string; params?: Record<string, unknown>; onResult?: EventHandler } } | { alert: Record<string, unknown> };")
+    local events = {}
+    for _, name in ipairs(sorted_keys(CONTRACT.events)) do
+        table.insert(events, CONTRACT.events[name])
+    end
+    line("  export type EventObject = " .. table.concat(events, " | ") .. ";")
     line("  export type EventValue = EventHandler | ActionRef | EventObject;")
     line("  export type LoadResult<T> = { ok: true; value: T } | { ok: false; error: string };")
     line("  export type SaveResult = { ok: true } | { ok: false; error: string };")
-    line("  export interface ViewProps { style?: StyleValue; when?: boolean; children?: unknown }")
+    line("  export interface CommonProps { style?: StyleValue; when?: boolean; children?: unknown }")
+    for _, text in ipairs(contract_lines()) do
+        line(text)
+    end
     for _, name in ipairs(sorted_keys(catalog.kinds)) do
         local kind = catalog.kinds[name]
         local required = {}
         for _, prop in ipairs(kind.required or {}) do
             required[prop] = true
         end
-        line("  export interface " .. name .. "Props extends ViewProps {")
+        line("  export interface " .. name .. "Props extends CommonProps {")
         for _, prop in ipairs(sorted_keys(kind.props or {})) do
             line("    " .. prop .. (required[prop] and "" or "?") .. ": " .. ts_prop(kind.props[prop]) .. ";")
         end
         line("  }")
+    end
+    for _, name in ipairs(sorted_keys(catalog.kinds)) do
+        line("  export const " .. name .. ": (props: " .. name .. "Props) => JSX.Element;")
     end
     line("  export namespace JSX {")
     line("    export interface Element {}")
@@ -64,6 +109,12 @@ function emit_uigen(catalog)
     line("  }")
     line("}")
     line('declare module "uigen/jsx-runtime" { export { JSX } from "uigen"; }')
+    line("declare const dto: Record<string, any>;")
+    line("declare const item: Record<string, any>;")
+    line("declare const delegate: Record<string, (...args: any[]) => void>;")
+    line('declare const actions: Record<string, import("uigen").ActionRef>;')
+    line('declare const styles: Record<string, import("uigen").StyleValue>;')
+    line("declare const tokens: Record<string, any>;")
     return table.concat(out, "\n") .. "\n"
 end
 

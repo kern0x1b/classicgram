@@ -746,6 +746,16 @@ The app builds through the manifest: `generate_manifest("uigen.app.json")` in `x
 
 The checker and the screen emitter changed for this: `check_module` returns `targets` and `navigates`, and `screen_name(stem, mappings)` is the one place a stem becomes a class name. `generate_specs` takes an explicit `specs` list when the manifest gives one, and scans `screens/*/*.tsx` when it does not.
 
+### 17.9 Editor support: the grammar as data, the emitted files
+
+The contract grammar and the manifest grammar are data, in `uigen/schema/contract.json` and `uigen/schema/manifest.json`. The checker, the manifest module and the emitters read them, so none of them keeps its own copy of a key list. `contract.json` also holds the event shapes (`events`), which the `.d.ts` writes out.
+
+`uigen/editor/emit.lua` writes `uigen.d.ts`, `uigen.schema.json` and `uigen.manifest.schema.json` into `uigen/editor/`. The golden self-test (`tests/editor_selftest.lua`) and `emit.lua --check` fail when a committed file is not what the grammar emits. `emit.lua --validate` checks a real `uigen.app.json` or `uigen.json` against its schema with `editor/validate.lua`, which reads the subset of JSON Schema the emitter writes.
+
+Checking the `.d.ts` against real code found three faults in the earlier emitter, all fixed: the catalog's `View` kind made `ViewProps extend ViewProps`, so the shared props are `CommonProps`; the event object lacked `pick` and the `off` key beside `navigate`; and `tsc` found no export for the component values the screens import. The nine Classicgram screens and the toy's two screens pass `tsc --strict` against the emitted file (TypeScript 5.9.3, by hand; the gate does not run `tsc`, which needs npm). A deliberately wrong screen fails with three errors (a content type, an enum value, an unknown event key), so the check is not passing for lack of input.
+
+The bindings are declared as loose globals. A per-screen type for `dto` (from that screen's `content`) is `emit_screen`'s job, and is not yet part of the editor file.
+
 ## 18. Generator architecture
 
 Status: G3b and G5 done (2026-11-01). The emitter (`library/uigen/generator/screen.lua`, 872 lines before G3b) built Objective-C text by string concatenation. It now builds a per-screen model and renders the objc screen templates (`library/uigen/templates/objc/screen/`); its output is byte-identical to the goldens. The full model of 18.2 and the interface and styles split of 18.3 are not built yet; the Swift target (18.6) is built for the forms the toy uses. Each section below says which part is built.
