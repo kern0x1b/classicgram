@@ -343,7 +343,6 @@ extern NSString *const UITextFieldTextDidChangeNotification;
 @interface UIWindow : UIView
 @end
 
-
 @interface UIControl : UIView
 @property (nonatomic, assign, getter=isEnabled) BOOL enabled;
 @property (nonatomic, assign, getter=isSelected) BOOL selected;

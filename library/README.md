@@ -1,0 +1,145 @@
+# uigen
+
+uigen generates native table screens from UI specs. A spec is a TSX file that
+names a screen's content, its loads, its saves and its rows; the generator
+checks it against a catalog of components and writes the screen's Objective-C
+(or Swift) classes. The app writes the bridge that connects the screen to its
+data and the strings; uigen writes everything else.
+
+This directory is the library. It holds no app code: the runtime is named with
+the neutral prefix `UG`, and the app's prefix comes from its config file at
+generation time.
+
+## Layout
+
+| Path | What it holds |
+|---|---|
+| `uigen/generator/generate.lua` | The entry point: `settings_for`, `generate` and the command line (`main`). |
+| `uigen/generator/screen.lua` | The Objective-C screen emitter. |
+| `uigen/generator/screen_swift.lua` | The Swift screen emitter (the forms the toy uses; see below). |
+| `uigen/generator/template_render.lua` | Chooses the template set and the override directory. |
+| `uigen/generator/copy.lua` | Copies the runtime into the output with the app's prefix. |
+| `uigen/spec/` | The spec reader and checker, the style language, the plugin registry, `dts.lua` (the TypeScript declarations the specs are checked against) and `png.lua`. |
+| `uigen/template/engine.lua` | The template engine: a Mustache subset with partials, standalone-line stripping and errors that name the template and line. |
+| `uigen/templates/<target>/screen/` | The template set of each target (`objc`, `swift`). |
+| `uigen/runtime/` | The `UG`-prefixed Objective-C table runtime, copied with the app's prefix at build. |
+| `uigen/schema/` | `options.json` (the config options) and `catalog.json` (the components). |
+| `uigen/host/UIKit/` | A UIKit shim for host tests (see below). |
+| `uigen/lint/neutral_names.lua` | The mechanism of an app's library-neutral lint. The app supplies the rules. |
+| `uigen/examples/toy/` | A second app, with two screens, hand-written delegates and the host test. |
+| `uigen/docs/design.md` | The design record, with the measurements and the decisions. |
+| `tests/run.lua` | Runs every test of the library; needs no app. |
+| `tools/vendor.lua` | Writes and checks the vendor manifest (see "Vendoring"). |
+
+## Generate
+
+From the app's root, with the config file `uigen.json` at that root:
+
+```
+xmake lua <library>/uigen/generator/generate.lua --root <app root>
+```
+
+A flag overrides the config file: `--generator swift`, `--out <dir>`,
+`--template-dir <dir>`. `--config <file>` names another config file.
+`--config-help` prints the table below.
+
+The app calls the entry point from its own build instead, with the same two
+steps: `generate.settings_for(root, config, overrides)` resolves the settings,
+and `generate.generate(settings)` writes the files.
+
+## Config options
+
+The config file is JSON. Its keys are the option names below. The table comes
+from `--config-help`; `tests/run.lua` fails if an option is missing here.
+
+| Option | Flag | Type and default | Meaning |
+|---|---|---|---|
+| `generator` | `--generator` | string, one of `objc` or `swift`; default `"objc"` | The target. It selects the template set `templates/<generator>/screen` and the statement builders of that target. `swift` covers the forms the toy uses and refuses the rest by name. |
+| `prefix` | `--prefix` | string; default `"UG"` | The class prefix written in place of `UG` in every generated name and line. |
+| `screens` | `--screens` | string; default `"screens"` | The directory of UI specs, relative to the root, read as `<screens>/<group>/<screen>.tsx`. |
+| `output` | `--out` | string; default `"build/generated/uigen_screens"` | The directory for the generated files. A relative path is taken from the root. |
+| `templateDir` | `--template-dir` | string; default `""` | The directory of template overrides, relative to the root. A file named like a template replaces that template; the rest come from the template set. |
+| `fidelityModule` | `--fidelity-module` | string; default `""` | A module, relative to the root, whose `tokens()` returns the fidelity presets that the specs name. |
+| `typeMappings` | config file only | object; default `{}` | Maps a spec type (`text`, `bool`, `int`, `int64`, `double`, `object`) to the type it is declared as in the target: an Objective-C type for `objc`, a Swift type for `swift`. |
+| `nameMappings` | config file only | object; default `{}` | Maps a spec file stem to the screen name used in the generated class names, in place of the CamelCase of the stem. |
+
+The command line also takes `--root <dir>`, `--config <file>` and `--config-help`.
+An unknown option name, or a value of the wrong type, fails with the name of the
+file or flag that gave it.
+
+## Template overrides
+
+A target's template set is the files in `uigen/templates/<target>/screen/`:
+`content.h.tmpl`, `content.m.tmpl`, `bridge.h.tmpl`, `controller.h.tmpl`,
+`controller.m.tmpl`, and the method fragments `method_*.tmpl`. To change one of
+them for an app:
+
+1. Copy the file, keeping its name, into the directory named by `templateDir`
+   (for example `templates/content.m.tmpl` at the app root).
+2. Edit the copy. Keep the placeholders the generator fills (`{{name}}`,
+   `{{#members}}` and so on); the engine's error names the template and the line
+   when a placeholder is missing.
+3. Run the generator. Only the overridden file changes; the other files come
+   from the set.
+
+An override belongs to one target. The toy overrides `content.m.tmpl`, and its
+golden test shows that the Swift output does not change. Partials (`{{> name}}`)
+resolve through the same override directory first.
+
+## Targets
+
+`objc` generates every form the specs can state. `swift` generates the forms
+the toy uses: the switch, destructive, checkmark, text and flat-list rows, the
+save guard, the load with a failure toast, and the pop after a save. Any other
+form is refused with its name, for example "... not in the Swift target yet".
+The Swift output is checked with `swiftc -parse`; it has not been compiled
+against a Swift toolchain for iOS, because the iOS 6 SDK cannot build Swift.
+
+## The UIKit shim
+
+`uigen/host/UIKit/` declares the UIKit identifiers that the runtime and the
+generated code use, and implements the behaviour the toy's screens reach: the
+view tree, target and action on controls, the table's data path, view controller
+load and navigation. Selectors declared but not reached raise "unrecognized
+selector" if called. It exists so that the real `UGTableScreenController.m`
+compiles and runs on the host. It is not UIKit: the design record (section 18.9)
+lists what it does and does not model.
+
+## Tests
+
+From the library's root, with xmake installed:
+
+```
+xmake lua tests/run.lua
+```
+
+It runs the module self-tests, the neutral lint's mechanism self-test, the
+vendor tool's self-test, the check that this README names every option, and the
+toy's golden test (both targets, byte for byte), its Swift parse check and its
+objc host test. The host test and the Swift check need the Xcode command line
+tools (`xcrun clang`, `xcrun swiftc`). Nothing in the run reads an app.
+
+## Vendoring
+
+An app vendors the `uigen/` tree, without `uigen/tests/` and
+`uigen/examples/`, into `vendor/uigen/`. It records what it vendored in
+`vendor/uigen.manifest.json`:
+
+```
+xmake lua tools/vendor.lua manifest <library root> vendor/uigen.manifest.json \
+    version=0.1.0 commit=<library commit> config=uigen.json templateDir=templates
+xmake lua tools/vendor.lua check vendor/uigen vendor/uigen.manifest.json
+```
+
+The manifest has `format` (1), `library` (name, version, commit), `vendorDir`,
+`app` (the app's config file and its template override directory) and `files`
+(the SHA-256 of every vendored file, keyed by its path under `vendor/uigen/`).
+`check` exits 1 and names each missing, changed or extra file. The app's gate
+runs `check`; an upgrade copies a new tree, writes a new manifest and runs the
+gates.
+
+## Status and license
+
+The library is in use by one app (the owner's Classicgram) and by the toy. The
+design record is `uigen/docs/design.md`. License: to be decided by the owner;
+there is no LICENSE file yet.

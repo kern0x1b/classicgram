@@ -1,6 +1,6 @@
 local TOY = path.absolute(path.join(os.scriptdir(), ".."))
-local ROOT = path.absolute(path.join(TOY, "..", "..", "..", ".."))
-local generate = import("library.uigen.generator.generate", {rootdir = ROOT})
+local LIB = path.absolute(path.join(TOY, "..", "..", ".."))
+local generate = import("uigen.generator.generate", {rootdir = LIB})
 
 local checks, failures = 0, 0
 
@@ -12,7 +12,7 @@ local function check(condition, label)
     end
 end
 
-local work = path.join(ROOT, "build", "uigen-toy-golden")
+local work = path.join(LIB, "build", "uigen-toy-golden")
 os.tryrm(work)
 os.mkdir(work)
 
