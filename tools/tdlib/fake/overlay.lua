@@ -1,20 +1,13 @@
-import("core.base.json")
-local schema = import("schema", {rootdir = path.join(os.scriptdir(), "..")})
+local reader = import("reader", {rootdir = os.scriptdir()})
+local sorted_keys = reader.sorted_keys
+local field_of = reader.field_named
+local element_type = reader.element_type
 
 local ROOT = path.join(os.scriptdir(), "..", "..", "..")
 local failures = {}
 
 local function fail(...)
     failures[#failures + 1] = string.format(...)
-end
-
-local function sorted_keys(tbl)
-    local keys = {}
-    for key in pairs(tbl or {}) do
-        keys[#keys + 1] = key
-    end
-    table.sort(keys)
-    return keys
 end
 
 local function is_null(value)
@@ -31,7 +24,7 @@ local function describe(value)
     return tostring(value)
 end
 
-local TL = schema.parse(io.readfile(path.join(ROOT, "tdlib", "td_api.tl")))
+local TL, overlay = reader.inputs(ROOT)
 local CONSTRUCTORS = {}
 local FUNCTIONS = {}
 for _, item in ipairs(TL.constructors) do
@@ -39,19 +32,6 @@ for _, item in ipairs(TL.constructors) do
 end
 for _, item in ipairs(TL.functions) do
     FUNCTIONS[item.name] = item
-end
-
-local function field_of(item, name)
-    for _, f in ipairs(item.fields) do
-        if f.name == name then
-            return f
-        end
-    end
-    return nil
-end
-
-local function element_type(typ)
-    return typ:match("^vector<(.+)>$")
 end
 
 local SCALARS = {int32 = true, int53 = true, int64 = true, string = true, bytes = true, Bool = true, double = true}
@@ -150,7 +130,6 @@ local function emit(errors, label)
     end
 end
 
-local overlay = json.decode(io.readfile(path.join(ROOT, "tdlib", "fake.json")))
 if overlay.format ~= 1 then
     fail("tdlib/fake.json: format is %s, want 1", tostring(overlay.format))
 end

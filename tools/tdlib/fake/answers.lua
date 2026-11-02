@@ -1,26 +1,17 @@
 import("core.base.json")
-import("schema", {rootdir = path.join(os.scriptdir(), "..")})
+local reader = import("reader", {rootdir = os.scriptdir()})
+local sorted_keys = reader.sorted_keys
+local field_named = reader.field_named
+local element_type = reader.element_type
 
 local ESCAPES = {['"'] = '\\"', ["\\"] = "\\\\", ["\n"] = "\\n", ["\r"] = "\\r", ["\t"] = "\\t"}
 local PAGE_SAMPLE = {from = 0, offset = 0, limit = 10}
-local ELEMENT_TYPE = "^vector<(.+)>$"
 
 local function is_empty(tbl)
     for _ in pairs(tbl) do
         return false
     end
     return true
-end
-
-local function sorted_keys(tbl)
-    local keys = {}
-    for key in pairs(tbl) do
-        keys[#keys + 1] = key
-    end
-    table.sort(keys, function(a, b)
-        return tostring(a) < tostring(b)
-    end)
-    return keys
 end
 
 local function is_array(value)
@@ -76,15 +67,6 @@ local function snake(text)
     return (text:gsub("(%u)", function(letter)
         return "_" .. letter:lower()
     end))
-end
-
-local function field_named(fn_or_ctor, name)
-    for _, f in ipairs(fn_or_ctor.fields) do
-        if f.name == name then
-            return f
-        end
-    end
-    return nil
 end
 
 local function find_field(fn, op, predicate)
@@ -168,10 +150,6 @@ local function require_value(value, what)
         raise("demo answers: the world has no " .. what)
     end
     return value
-end
-
-local function element_type(typ)
-    return typ:match(ELEMENT_TYPE)
 end
 
 local function entity_of_result(tl, overlay, result)
@@ -711,8 +689,7 @@ local function contract_source(projectdir, tl, overlay, plans, world)
 end
 
 function outputs(projectdir)
-    local tl = schema.parse(io.readfile(path.join(projectdir, "tdlib", "td_api.tl")))
-    local overlay = json.decode(io.readfile(path.join(projectdir, "tdlib", "fake.json")))
+    local tl, overlay = reader.inputs(projectdir)
     local responder, plans = responder_source(tl, overlay)
     local world = load_world(projectdir)
     return {
