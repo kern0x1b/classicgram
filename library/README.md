@@ -129,6 +129,35 @@ selector" if called. It exists so that the real `UGTableScreenController.m`
 compiles and runs on the host. It is not UIKit: the design record (section 18.9)
 lists what it does and does not model.
 
+## Scaffolding
+
+```
+xmake lua <library>/uigen/scaffold/scaffold.lua new-app <dir> [--app NAME] [--prefix P]
+xmake lua <library>/uigen/scaffold/scaffold.lua new-screen <manifest> <id>
+```
+
+`new-app` fills an empty directory with a working app: `uigen.app.json`,
+`uigen.json` (its `fidelityModule` is `tokens/fidelity.lua`), one sample screen
+`screens/sample/sample.tsx`, `styles/app.ts`, `tokens/fidelity.lua`, the sample's
+title string `app/objc/<P>Strings.{h,m}` and a hand-written bridge stub
+`app/objc/<P>SampleDelegate.{h,m}`. The app name defaults to the directory's name;
+the prefix defaults to `UG`. Before it returns it checks the manifest and both
+config files against the schemas and the checker; if that fails it removes what
+it wrote.
+
+`new-screen` adds `screens/<id>/<id>.tsx` from the template and lists it in the
+manifest, which it rewrites with its keys sorted. It refuses an id that is not
+lower_snake_case, an id already listed, and a file that exists; it restores the
+manifest if the result does not check. It writes no bridge and no string: the
+command names the methods and the `<Id>.Title` key the screen needs, and the app
+implements them.
+
+The templates are in `uigen/templates/scaffold/`, the same kind of resource as
+the objc and Swift template sets. The scaffold test scaffolds into a temporary
+directory, checks the result, generates it, compiles the stub and the strings
+with `xcrun clang -Werror`, adds a screen and generates again. It does not compile
+the generated controller, which needs the UIKit shim (the toy's host test does).
+
 ## Editor support
 
 `uigen/editor/` holds three files, emitted from the grammar in `uigen/schema/`:
@@ -183,8 +212,9 @@ xmake lua tests/run.lua
 It runs the module self-tests, the neutral lint's mechanism self-test, the
 vendor tool's self-test, the check that this README names every option, and the
 toy's golden test (both targets, byte for byte), its Swift parse check and its
-objc host test. The host test and the Swift check need the Xcode command line
-tools (`xcrun clang`, `xcrun swiftc`). Nothing in the run reads an app.
+objc host test. The host test, the Swift check and the scaffold test's compile of
+the delegate stub need the Xcode command line tools (`xcrun clang`, `xcrun
+swiftc`). Nothing in the run reads an app.
 
 ## Vendoring
 

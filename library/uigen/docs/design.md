@@ -756,6 +756,16 @@ Checking the `.d.ts` against real code found three faults in the earlier emitter
 
 The bindings are declared as loose globals. A per-screen type for `dto` (from that screen's `content`) is `emit_screen`'s job, and is not yet part of the editor file.
 
+### 17.10 Scaffolding: `new-app` and `new-screen`
+
+`uigen/scaffold/scaffold.lua` has two commands. `new-app <dir>` writes a complete app into an empty directory: the manifest, `uigen.json` with a `fidelityModule`, a tokens file with the presets the sample names, one sample screen, a style file, a strings file for the sample's title, and a hand-written bridge stub. `new-screen <manifest> <id>` adds one screen file from a template and lists it. The templates are `uigen/templates/scaffold/*.tmpl`, rendered by the same engine as the generator's own templates, so they are resources and not Lua strings.
+
+Each command checks its own result before it returns. `new-app` checks both config files against the editor schemas and the manifest against the checker, and removes what it wrote if a check fails. `new-screen` checks the whole manifest after the change, and restores the manifest's original bytes and removes the new file if that check fails. A refusal (an id already listed, a file that exists, a directory that is not empty, an invalid app name or prefix) happens before any write, so a refused command leaves the tree as it found it. The test checks the manifest bytes after a refusal.
+
+Two things were found by the test and fixed in the templates. A `Screen` title and a `TextInput` placeholder are localization keys in the checker, so the sample's title is a key and its string is in the scaffolded strings file; the placeholder is left out. And the stub's property named `label` synthesized a `setLabel:`, which the stub's own `setLabel:` then overrode, so `self.label = value` called itself; the property is `labelText`. `-Wall -Werror` found the second when the stub was compiled against the generated headers.
+
+The scaffold's stub is compiled, and the scaffolded strings are compiled. The generated controller is not, because that needs the UIKit shim, which is the toy host test's job; a scaffolded app therefore has a checked manifest, checked config and a stub that compiles, but its controller is not yet compiled.
+
 ## 18. Generator architecture
 
 Status: G3b and G5 done (2026-11-01). The emitter (`library/uigen/generator/screen.lua`, 872 lines before G3b) built Objective-C text by string concatenation. It now builds a per-screen model and renders the objc screen templates (`library/uigen/templates/objc/screen/`); its output is byte-identical to the goldens. The full model of 18.2 and the interface and styles split of 18.3 are not built yet; the Swift target (18.6) is built for the forms the toy uses. Each section below says which part is built.

@@ -836,6 +836,7 @@ check("uigen-editor-self-test", {"xmake", "lua", "library/uigen/tests/editor_sel
 check("uigen-editor-current", {"xmake", "lua", "library/uigen/editor/emit.lua", "--check"}, {"library/uigen/**.lua", "library/uigen/schema/**", "library/uigen/editor/**"})
 check("uigen-editor-validate-app", {"xmake", "lua", "library/uigen/editor/emit.lua", "--validate", "uigen.app.json"}, {"library/uigen/schema/**", "library/uigen/editor/**", "uigen.app.json"})
 check("uigen-editor-validate-config", {"xmake", "lua", "library/uigen/editor/emit.lua", "--validate", "uigen.json"}, {"library/uigen/schema/**", "library/uigen/editor/**", "uigen.json"})
+check("uigen-scaffold-self-test", {"xmake", "lua", "library/uigen/tests/scaffold_selftest.lua"}, {"library/uigen/**.lua", "library/uigen/schema/**", "library/uigen/templates/**", "library/uigen/editor/**"})
 check("uigen-toy-golden", {"xmake", "lua", "library/uigen/examples/toy/tests/golden.lua"}, {"library/uigen/**.lua", "library/uigen/schema/**", "library/uigen/templates/**", "library/uigen/examples/toy/**"})
 check("uigen-toy-swift-parse", {"xmake", "lua", "library/uigen/examples/toy/tests/swift.lua"}, {"library/uigen/**.lua", "library/uigen/schema/**", "library/uigen/templates/**", "library/uigen/examples/toy/**"})
 check("uigen-toy-host", {"xmake", "lua", "library/uigen/examples/toy/tests/host.lua"}, {"library/uigen/**.lua", "library/uigen/**.h", "library/uigen/**.m", "library/uigen/schema/**", "library/uigen/templates/**", "library/uigen/examples/toy/**"})

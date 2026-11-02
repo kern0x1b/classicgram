@@ -1,0 +1,31 @@
+#import "{{prefix}}{{name}}Delegate.h"
+#import "{{prefix}}{{name}}Content.h"
+
+@interface {{prefix}}{{name}}Delegate ()
+
+@property (nonatomic, copy) NSString *labelText;
+
+@end
+
+@implementation {{prefix}}{{name}}Delegate
+
+- ({{prefix}}{{name}}Content *)content
+{
+    {{prefix}}{{name}}Content *content = [[{{prefix}}{{name}}Content alloc] init];
+    content.label = self.labelText ?: @"";
+    return content;
+}
+
+- (void)loadWithCompletion:(void (^)(NSError *error))completion
+{
+    if (completion) {
+        completion(nil);
+    }
+}
+
+- (void)setLabel:(NSString *)value
+{
+    self.labelText = value;
+}
+
+@end
