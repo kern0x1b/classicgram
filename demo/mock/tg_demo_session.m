@@ -54,11 +54,9 @@
 			answered = TGDemoTD_error(500, [NSString stringWithFormat:@"demo: %@ failed: %@: %@", type, exception.name, exception.reason]);
 		}
 		NSMutableDictionary *answer = [answered mutableCopy];
-		if (request[@"@extra"])
-			answer[@"@extra"] = request[@"@extra"];
+		if (request[@"@extra"]) answer[@"@extra"] = request[@"@extra"];
 		[self enqueue:answer];
-		for (NSDictionary *update in _afterAnswer)
-			[self enqueue:update];
+		for (NSDictionary *update in _afterAnswer) [self enqueue:update];
 		[_afterAnswer removeAllObjects];
 	}
 	[_requests unlock];
@@ -67,8 +65,7 @@
 - (const char *)nextWithTimeout:(double)timeout {
 	NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:timeout];
 	[_condition lock];
-	while (_queue.count == 0 && [_condition waitUntilDate:deadline]) {
-	}
+	while (_queue.count == 0 && [_condition waitUntilDate:deadline]) {}
 	_returned = _queue.firstObject;
 	if (_returned)
 		[_queue removeObjectAtIndex:0];

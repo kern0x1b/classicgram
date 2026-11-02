@@ -2,13 +2,6 @@
 #import "tg_demo_index.h"
 #import "tg_demo_typed.h"
 
-@class TGDemoSession;
-
-NSDictionary *TGDemoRespond(TGDemoSession *session, NSString *type, NSDictionary *request);
-NSArray<NSString *> *TGDemoMockedFunctionNames(void);
-NSArray<NSString *> *TGDemoFunctionNames(void);
-NSString *TGDemoInitialAuthorizationStateName(void);
-
 @interface TGDemoSession : NSObject
 @property (nonatomic, readonly) TGDemoIndex *index;
 @property (nonatomic, copy) NSString *authorizationState;
@@ -18,3 +11,8 @@ NSString *TGDemoInitialAuthorizationStateName(void);
 - (void)handleRequest:(NSData *)json;
 - (const char *)nextWithTimeout:(double)timeout;
 @end
+
+NSDictionary *TGDemoRespond(TGDemoSession *session, NSString *type, NSDictionary *request);
+NSArray<NSString *> *TGDemoMockedFunctionNames(void);
+NSArray<NSString *> *TGDemoFunctionNames(void);
+NSString *TGDemoInitialAuthorizationStateName(void);

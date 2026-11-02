@@ -39,17 +39,14 @@ static void TGDemoPlaceFile(NSMutableDictionary *file) {
 		_entities = [NSMutableDictionary dictionary];
 		_tables = [NSMutableDictionary dictionary];
 		_groups = [NSMutableDictionary dictionary];
-		for (NSString *type in TGDemoEntityKeys())
-			_entities[type] = [NSMutableDictionary dictionary];
+		for (NSString *type in TGDemoEntityKeys()) _entities[type] = [NSMutableDictionary dictionary];
 		NSMutableArray *all = [NSMutableArray array];
 		for (NSString *file in TGDemoWorldFileNames()) {
 			for (NSString *line in TGDemoScenarioLines(file))
 				[all addObject:TGDemoParse(line)];
 		}
-		for (NSMutableDictionary *object in all)
-			[self addTopLevel:object];
-		for (NSMutableDictionary *object in all)
-			[self indexNested:object];
+		for (NSMutableDictionary *object in all) [self addTopLevel:object];
+		for (NSMutableDictionary *object in all) [self indexNested:object];
 		[self orderGroups];
 	}
 	return self;
@@ -59,18 +56,15 @@ static void TGDemoPlaceFile(NSMutableDictionary *file) {
 	NSString *type = object[@"@type"];
 	if (!type)
 		return;
-	if (!_objects[type])
-		_objects[type] = [NSMutableArray array];
+	if (!_objects[type]) _objects[type] = [NSMutableArray array];
 	[_objects[type] addObject:object];
 	NSDictionary *rule = TGDemoStoreRules()[type];
 	if (rule[@"table"])
 		[self tableNamed:rule[@"table"]][TGDemoKeyText(TGDemoPath(object, rule[@"key"]))] = TGDemoPath(object, rule[@"value"]);
 	if (rule[@"group"]) {
-		if (!_groups[type])
-			_groups[type] = [NSMutableDictionary dictionary];
+		if (!_groups[type]) _groups[type] = [NSMutableDictionary dictionary];
 		NSString *key = TGDemoKeyText(object[rule[@"group"]]);
-		if (!_groups[type][key])
-			_groups[type][key] = [NSMutableArray array];
+		if (!_groups[type][key]) _groups[type][key] = [NSMutableArray array];
 		[_groups[type][key] addObject:object];
 	}
 	[self indexEntity:object];
@@ -114,8 +108,7 @@ static void TGDemoPlaceFile(NSMutableDictionary *file) {
 }
 
 - (NSMutableDictionary *)tableNamed:(NSString *)table {
-	if (!_tables[table])
-		_tables[table] = [NSMutableDictionary dictionary];
+	if (!_tables[table]) _tables[table] = [NSMutableDictionary dictionary];
 	return _tables[table];
 }
 
