@@ -1,18 +1,27 @@
 local WORDS = path.join(os.scriptdir(), "words")
+local NAMES = path.join(os.scriptdir(), "names")
 local MODULUS = 2147483648
 local SEED = 20261101
-local LISTS = {"small_talk", "notes", "plans", "shopping", "household", "rides", "photos", "trip", "games", "design", "brief", "replies", "leads", "days", "times", "places", "items"}
+local LISTS = {"small_talk", "notes", "plans", "shopping", "household", "rides", "photos", "trip", "games", "design", "brief", "replies", "bios", "leads", "days", "times", "places", "items"}
+local POOLS = {"first_en", "first_fr", "last_de", "last_en", "last_es", "last_fr", "last_hu", "last_ja"}
 
-local loaded = {}
-for _, name in ipairs(LISTS) do
+local function load(dir, name)
     local list = {}
-    for line in io.readfile(path.join(WORDS, name .. ".txt")):gmatch("[^\n]+") do
+    for line in io.readfile(path.join(dir, name .. ".txt")):gmatch("[^\n]+") do
         list[#list + 1] = line
     end
     if #list == 0 then
         raise("demo faker: word list %s is empty", name)
     end
-    loaded[name] = list
+    return list
+end
+
+local loaded = {}
+for _, name in ipairs(LISTS) do
+    loaded[name] = load(WORDS, name)
+end
+for _, name in ipairs(POOLS) do
+    loaded[name] = load(NAMES, name)
 end
 
 function seed()

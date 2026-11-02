@@ -10,3 +10,24 @@ Who can review the spacing on the cards by {day}?
 Idea: a darker header for the detail screen.
 Contrast check passed on the buttons, the body text still needs work.
 Export is in the shared folder, use the @2x files.
+The empty state needs a clearer line of text, it reads like an error.
+Tab bar icons look heavier than the labels, try the thinner stroke.
+Can we agree on one corner radius for all the cards?
+Spacing between the title and the first row is too tight on the small phone.
+The loading state flickers, maybe hold the spinner for a moment first.
+Kerning on the heading is fine, the problem is the line height.
+Dark mode is out of scope for now, let us finish the light set first.
+Sent the prototype link, tap through the search flow and tell me where it stalls.
+The grey divider is almost invisible on the projector, make it darker.
+New palette in the file, the accent is the one with the warmer tone.
+Please review the empty state before {day}, the copy changed again.
+Animation timing feels slow, I cut it from 400 to 250 milliseconds.
+Icons are exported at 24 pixels, the outline is one point thick.
+The header height changed, check the spacing on the list screen.
+Who has the font licence file? The export failed on the bold weight.
+Grid is set to eight columns, the gutters are sixteen points.
+Cards look better with the shadow softened, see the new frame.
+Text on the photo tiles needs a stronger gradient at the bottom.
+Please check the alignment of the badges by {time} tomorrow.
+Could we test the new button on a real device before {day}?
+</content>

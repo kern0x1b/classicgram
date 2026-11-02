@@ -1,26 +1,27 @@
 {
   "users": [
-    {"id": 1000001, "first": "Morgan", "last": "Vale", "username": "demo_me", "status": ["online", 1824936000], "bio": "Coffee first, then everything else."},
-    {"id": 1000002, "first": "Anna", "last": "Kovacs", "username": "demo_anna", "contact": true, "status": ["recently"], "bio": "Photographer. Runs on tea."},
-    {"id": 1000003, "first": "Ben", "last": "Okafor", "username": "demo_ben", "contact": true, "status": ["offline", 1793300000], "bio": "Board games on Thursdays."},
-    {"id": 1000004, "first": "Chloe", "last": "Park", "username": "demo_chloe", "contact": true, "status": ["online", 1824936000], "bio": "Curator. Tram depot is my second home."},
-    {"id": 1000005, "first": "Dmitri", "last": "Sorokin", "username": "demo_dmitri", "contact": true, "status": ["offline", 1793250000], "bio": "Accounting, mostly."},
-    {"id": 1000006, "first": "Elena", "last": "Ruiz", "username": "demo_elena", "contact": true, "status": ["recently"], "bio": "Baker of birthday cakes."},
-    {"id": 1000007, "first": "Farid", "last": "Haddad", "username": "demo_farid", "contact": true, "status": ["offline", 1793100000], "bio": "Archive keeper."},
-    {"id": 1000008, "first": "Hana", "last": "Sato", "username": "demo_hana", "status": ["offline", 1793200000], "bio": "Trail runner. Map nerd."},
-    {"id": 1000009, "first": "Ivan", "last": "Petrov", "username": "demo_ivan", "status": ["online", 1824936000], "bio": "Drums in the evenings."},
-    {"id": 1000010, "first": "Julia", "last": "Brandt", "username": "demo_julia", "status": ["recently"], "bio": "Designer. Typography people, say hi."},
-    {"id": 1000011, "first": "Kwame", "last": "Mensah", "username": "demo_kwame", "status": ["offline", 1793150000], "bio": "Ferry commuter."},
-    {"id": 1000012, "first": "Lena", "last": "Forsberg", "username": "demo_lena", "status": ["offline", 1793280000], "bio": "Weekend gardener."}
+    {"id": 1000001, "first": "Morgan", "last": "Vale", "username": "demo_me", "photo": true, "status": ["online", 1824936000], "bio": "Coffee first, then everything else."},
+    {"id": 1000002, "first": "Anna", "last": "Kovacs", "username": "demo_anna", "photo": true, "contact": true, "status": ["recently"], "bio": "Photographer. Runs on tea."},
+    {"id": 1000003, "first": "Ben", "last": "Okafor", "username": "demo_ben", "photo": true, "contact": true, "status": ["offline", 1793300000], "bio": "Board games on Thursdays."},
+    {"id": 1000004, "first": "Chloe", "last": "Park", "username": "demo_chloe", "photo": true, "contact": true, "status": ["online", 1824936000], "bio": "Curator. Tram depot is my second home."},
+    {"id": 1000005, "first": "Dmitri", "last": "Sorokin", "username": "demo_dmitri", "photo": true, "contact": true, "status": ["offline", 1793250000], "bio": "Accounting, mostly."},
+    {"id": 1000006, "first": "Elena", "last": "Ruiz", "username": "demo_elena", "photo": true, "contact": true, "status": ["recently"], "bio": "Baker of birthday cakes."},
+    {"id": 1000007, "first": "Farid", "last": "Haddad", "username": "demo_farid", "photo": true, "contact": true, "status": ["offline", 1793100000], "bio": "Archive keeper."}
   ],
+  "generated": {
+    "count": 24,
+    "locales": [["en", 40], ["fr", 15], ["de", 15], ["es", 10], ["ja", 10], ["hu", 10]],
+    "contact_percent": 70,
+    "photo_percent": 45
+  },
   "groups": [
-    {"id": 2000001, "kind": "basic", "title": "Weekend Hikers", "members": [1000001, 1000002, 1000003, 1000004, 1000005, 1000006], "desc": "Saturday hikes and the picnic list.", "member_count": 6},
-    {"id": 2000002, "kind": "basic", "title": "Flat 4B", "members": [1000003, 1000001, 1000007, 1000008], "desc": "Bills, bins and the good scissors.", "member_count": 4},
-    {"id": 2000003, "kind": "basic", "title": "Board Games Thursday", "members": [1000001, 1000004, 1000005, 1000009, 1000010], "desc": "Thursdays at 19:00. Bring snacks.", "member_count": 5},
-    {"id": 2000004, "kind": "basic", "title": "Old Carpool", "members": [1000006, 1000001, 1000011], "desc": "Thanks for the rides, all.", "member_count": 3},
-    {"id": 1700001, "kind": "super", "title": "Design Crit", "members": [1000002, 1000001, 1000005, 1000010, 1000012, 1000009], "desc": "Weekly critique. Post work in progress, not finished pieces.", "username": "demo_design_crit", "member_count": 40},
-    {"id": 1700002, "kind": "super", "title": "Photo Walks Club", "members": [1000003, 1000001, 1000006, 1000011], "desc": "Sunday walks, one theme each month.", "username": "demo_photowalks", "member_count": 58},
-    {"id": 1700003, "kind": "channel", "title": "Morning Brief", "members": [1000001], "desc": "Five short items before nine. Weekdays only.", "username": "demo_morning_brief", "member_count": 1200}
+    {"id": 2000001, "kind": "basic", "title": "Weekend Hikers", "members": [1000001, 1000002, 1000003, 1000004, 1000005, 1000006], "extra_members": 2, "desc": "Saturday hikes and the picnic list."},
+    {"id": 2000002, "kind": "basic", "title": "Flat 4B", "members": [1000003, 1000001, 1000007], "extra_members": 2, "desc": "Bills, bins and the good scissors."},
+    {"id": 2000003, "kind": "basic", "title": "Board Games Thursday", "members": [1000001, 1000004, 1000005], "extra_members": 2, "desc": "Thursdays at 19:00. Bring snacks."},
+    {"id": 2000004, "kind": "basic", "title": "Old Carpool", "members": [1000006, 1000001], "extra_members": 1, "desc": "Thanks for the rides, all."},
+    {"id": 1700001, "kind": "super", "title": "Design Crit", "members": [1000002, 1000001, 1000005], "extra_members": 3, "desc": "Weekly critique. Post work in progress, not finished pieces.", "username": "demo_design_crit", "member_count": 40},
+    {"id": 1700002, "kind": "super", "title": "Photo Walks Club", "members": [1000003, 1000001, 1000006], "extra_members": 1, "desc": "Sunday walks, one theme each month.", "username": "demo_photowalks", "member_count": 58},
+    {"id": 1700003, "kind": "channel", "title": "Morning Brief", "members": [1000001], "extra_members": 0, "desc": "Five short items before nine. Weekdays only.", "username": "demo_morning_brief", "member_count": 1200}
   ],
   "chats": [
     {"id": 1000001, "kind": "self", "user": 1000001, "title": "Saved Messages", "topic": "notes", "unread": 0},

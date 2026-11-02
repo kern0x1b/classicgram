@@ -12,3 +12,22 @@ Bring a warm layer, it is cold by the river.
 Contact sheet is up, tell me which frames to keep.
 Look at the light on the river.
 From the ridge, this morning.
+Second batch is uploaded, the crop on the last one is better.
+Blurry on the left, sharp on the right, I will keep the sharp one.
+The reflections in the puddles by {place} came out really well.
+Can we print the strip from {place}? I want it on the wall.
+Test prints are in the drawer, the blue one is too cold.
+Shot on the film camera today, the results come back on {day}.
+Too much sky in this one, I will crop it tighter.
+Found an old roll in the bag, no idea what is on it.
+Meet at {place} at {time} for golden hour, bring a tripod.
+Exposure is better on the second frame, the first is too dark.
+The street market had great colours, I will send the set on {day}.
+Black and white version of the bridge, tell me if it works.
+Saved the raw files on the drive, the old card is full.
+Waiting for the lab to scan the negatives, maybe {day}.
+Sunset over the hill, no filter, just the phone.
+Portraits from the party are in the shared album now.
+The autumn leaves by the lake, shot at {time} before the rain.
+Which lens did you use for the wide one? It is very sharp.
+</content>

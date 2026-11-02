@@ -370,6 +370,46 @@ local function reaction_failures(emojis)
     return found
 end
 
+local HELPER_LISTS = {days = true, times = true, places = true, items = true, leads = true}
+local MIN_TOPIC_LINES = 30
+
+local function name_source_failures()
+    local found = {}
+    local names = path.join(ROOT, "tools", "demo", "names")
+    local sources = io.readfile(path.join(names, "SOURCES.md"))
+    local listed = {}
+    for _, file in ipairs(os.files(path.join(names, "*.txt"))) do
+        local name = path.filename(file)
+        listed[name] = true
+        if not sources:find("## " .. name, 1, true) then
+            found[#found + 1] = name .. " has no entry in tools/demo/names/SOURCES.md"
+        end
+    end
+    for heading in sources:gmatch("## ([%w_]+%.txt)") do
+        if not listed[heading] then
+            found[#found + 1] = "tools/demo/names/SOURCES.md describes " .. heading .. ", which is not in tools/demo/names"
+        end
+    end
+    return found
+end
+
+local function word_size_failures()
+    local found = {}
+    for _, file in ipairs(os.files(path.join(ROOT, "tools", "demo", "words", "*.txt"))) do
+        local name = path.basename(file)
+        if not HELPER_LISTS[name] then
+            local count = 0
+            for _ in io.readfile(file):gmatch("[^\n]+") do
+                count = count + 1
+            end
+            if count < MIN_TOPIC_LINES then
+                found[#found + 1] = string.format("%s has %d lines, under the %d a topic needs", name, count, MIN_TOPIC_LINES)
+            end
+        end
+    end
+    return found
+end
+
 local function world_check()
     local failures = {}
     local function fail(message)
@@ -428,6 +468,12 @@ local function world_check()
     end
     if #reaction_failures({"👍", "😂"}) ~= 1 then
         fail("the reaction self-test did not find the planted 😂 outside the drawn set")
+    end
+    for _, message in ipairs(name_source_failures()) do
+        fail(message)
+    end
+    for _, message in ipairs(word_size_failures()) do
+        fail(message)
     end
     return failures, {
         string.format("demo world check: %d chats, %d scene messages, mix within %d points of the targets", #manifest.chats, manifest.scene_message_count, TOLERANCE),

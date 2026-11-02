@@ -811,7 +811,7 @@ check("chat-events",{"xmake", "lua", "-P", ".", "tools/chat_events/generate.lua"
 check("demo-media", {"xmake", "lua", "tools/demo/check.lua", "media"}, {"demo/media/**", "demo/scenario/*.jsonl", "tools/demo/**.lua", "tools/demo/world/*.json", "tools/demo/templates/*"})
 check("demo-overlay", {"xmake", "lua", "tools/tdlib/fake/overlay.lua"}, {"tdlib/td_api.tl", "tdlib/fake.json", "tools/tdlib/fake/**.lua", "tools/tdlib/schema.lua"})
 check("demo-typed", {"xmake", "lua", "tools/demo/check.lua", "typed"}, {"demo/mock/*.m", "demo/mock/*.h", "tools/demo/**.lua"})
-check("demo-world", {"xmake", "lua", "tools/demo/check.lua", "world"}, {"demo/scenario/*.jsonl", "tools/demo/**.lua", "tools/demo/world/*.json", "tools/demo/words/*.txt"})
+check("demo-world", {"xmake", "lua", "tools/demo/check.lua", "world"}, {"demo/scenario/*.jsonl", "tools/demo/**.lua", "tools/demo/world/*.json", "tools/demo/words/*.txt", "tools/demo/names/*"})
 check("chat-events-self-test", {"xmake", "lua", "tools/chat_events/selftest.lua"}, {"tools/chat_events/**.lua", "tools/lib/**.lua"})
 check("notification-catalog", {"xmake", "lua", "tools/lint/lint.lua", "notification-catalog"}, {"src/**.m", "src/**.mm", "src/**.h", "tools/notifications/**.lua", "tools/lint/notification_catalog.lua", "scripts/baselines/notification-catalog.txt"})
 check("notification-catalog-self-test", {"xmake", "lua", "tools/notifications/selftest.lua"}, {"tools/notifications/**.lua", "tools/lib/**.lua"})

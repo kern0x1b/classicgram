@@ -44,13 +44,13 @@ the overlay's `operations` in `tdlib/fake.json`. No request falls through to a d
 
 ## 2. Scenario data
 
-Location: `demo/scenario/`, 20 JSONL files, 620 lines, one TDLib object per line. Everything in it is fictional:
+Location: `demo/scenario/`, 20 JSONL files, 661 lines, one TDLib object per line. Everything in it is fictional:
 names, usernames (`demo_*`), and phone numbers in `+1 555-01xx`, the block reserved for fiction. Every image is a real
 public-domain or CC0 photograph or artwork, listed with its source and license in `demo/media/SOURCES.md`.
 
 `tools/demo/compose.lua` builds the chats, messages, saved topics, groups, folders, reactions and typing from a fixed seed
 (20261101) and a fixed clock. Its word lists are in `tools/demo/words/`, and `tools/demo/faker.lua` is its seeded
-generator. `xmake lua tools/demo/write_world.lua` writes those files into `demo/scenario/`. Two runs give identical bytes
+generator. The seven core people are named in `tools/demo/world/people.json`; 24 more are generated from the first-name and surname pools in `tools/demo/names/` (sources and licences in `tools/demo/names/SOURCES.md`, the research in `demo/faker-research.md`). `xmake lua tools/demo/write_world.lua` writes those files into `demo/scenario/`. Two runs give identical bytes
 (checked with `diff -r`). The committed composer files are its output and nobody edits them by hand. The composer emits
 every object's keys in sorted order, because Lua's table order changes from one process to the next.
 
@@ -82,13 +82,13 @@ The literal-counting rule of the retired `demo-counts` check (`tools/demo/check_
 
 | File | Lines | Content |
 |---|---|---|
-| `users.jsonl` | 12 | The signed-in account (`+1 555-0100`, `demo_me`) and 11 contacts, all regular users. Three are online. |
+| `users.jsonl` | 31 | The signed-in account (`+1 555-0100`, `demo_me`), six named contacts and 24 generated people, all regular users. 24 are contacts, 12 have a profile photo, 11 are online. |
 | `chats.jsonl` | 14 | 6 private contacts, Saved Messages, 4 basic groups, 2 supergroups and 1 channel (Morning Brief). |
 | `folders.jsonl` | 2 | Two chat folders. "Work" holds Dmitri Sorokin, Elena Ruiz, Design Crit and Morning Brief. |
 | `groups.jsonl` | 14 | Basic group, supergroup and full-info objects for the seven groups. |
-| `group_<id>.jsonl` | 1 to 6 each | Member lists for the seven groups. |
+| `group_<id>.jsonl` | 1 to 8 each | Member lists for the seven groups. |
 | `messages.jsonl` | 502 | Every message, with its `chat_id`. The nine saved messages come first, in the Saved Messages chat, with ids below the chat's own messages. |
-| `profile.jsonl` | 12 | Full info for the 12 users. |
+| `profile.jsonl` | 31 | Full info for the 31 users. |
 | `account.jsonl` | 11 | Three sessions (iPhone, iPad, Mac), account TTL, privacy rule for status, password state, network statistics, auto-download presets, Premium state, country code, proxies. |
 | `settings.jsonl` | 5 | Three notification scopes, autosave settings, storage statistics. |
 | `options.jsonl` | 11 | TDLib options, among them `my_id` and `version` = `demo`. |
@@ -106,13 +106,13 @@ Chats and unread state:
 
 Messages (493 in 14 chats, 22 to 48 per chat):
 
-- 435 text messages, 62 of them with a link preview.
-- 42 photos, 3 stickers, 12 polls, 1 document. No video.
-- 33 replies, 3 forwards, 107 messages with reactions, 14 edited, 3 pinned.
+- 434 text messages, 63 of them with a link preview.
+- 37 photos, 9 stickers, 12 polls, 1 document. No video.
+- 41 replies, 3 forwards, 96 messages with reactions, 20 edited, 3 pinned.
 - No service messages (joined, renamed). No formatted entities: all text is plain.
 
 Groups: the three supergroups have `member_count` 40, 58 and 1200, and their sample member lists hold 6, 4 and 1 lines.
-The four basic groups' counts match their lists (6, 4, 5 and 3). The members screen shows the sample; the count line
+The four basic groups' counts match their lists (8, 5, 5 and 3). The members screen shows the sample; the count line
 shows the count.
 
 Images are real photographs and public-domain artworks, committed in `demo/media/` with `manifest.tsv` (file, width,
@@ -176,7 +176,7 @@ Startup, in the order the app sends it (`TGClient+UpdateHandling.m`, `TGClient+C
 | Chat | `openChat`, `closeChat`, `getChatHistory`, `viewMessages`, `getMessage`, `getChatMessageByDate`, `sendMessage`, `sendChatAction` | History is newest first, with `from_message_id`, `offset` and `limit` slicing. A send appends to state as pending, then as sent (section 3.2). `viewMessages` clears the unread count, which is how a chat's badge clears when it is opened. `sendChatAction` answers `ok` and records nothing. `openChat` sends the typing update of that chat, if the scenario has one. |
 | Message actions | `editMessageText`, `deleteMessages`, `forwardMessages`, `addMessageReaction`, `setPollAnswer`, `pinChatMessage`, `unpinChatMessage`, `unpinAllChatMessages`, `getChatPinnedMessage`, `getMessageAvailableReactions`, `searchChatMessages` | Each change emits its update: `updateMessageContent`, `updateMessageEdited`, `updateDeleteMessages`, `updateMessageInteractionInfo`, `updatePoll`, `updateMessageIsPinned`, `updateChatLastMessage`. Edits apply to the account's own text messages only. A poll vote recounts the options. |
 | Profile, group, channel | `getUser`, `getUserFullInfo`, `getUserProfilePhotos`, `getBasicGroup`, `getBasicGroupFullInfo`, `getSupergroup`, `getSupergroupFullInfo`, `getSupergroupMembers`, `getChatMember`, `getChatAdministrators` | From the scenario. |
-| Contacts | `getContacts`, `createPrivateChat`, `searchUserByPhoneNumber`, `checkChatUsername`, `getImportedContactCount` | From the scenario. The imported count is the number of contacts (six). `importContacts` is not mocked, so device contacts never reach the mock. |
+| Contacts | `getContacts`, `createPrivateChat`, `searchUserByPhoneNumber`, `checkChatUsername`, `getImportedContactCount` | From the scenario. The imported count is the number of contacts (24). `importContacts` is not mocked, so device contacts never reach the mock. |
 | Saved Messages | `loadSavedMessagesTopics`, `getSavedMessagesTopicHistory` | The five topics of `saved_topics.jsonl`, announced once each with `updateSavedMessagesTopic`, preceded by `updateSavedMessagesTopicCount`. A second load answers 404, which is TDLib's answer when every topic is loaded. History is the topic's messages in the Saved Messages chat, newest first, with the same `from_message_id`, `offset` and `limit` slicing as chat history. `getSavedMessagesTopicMessageByDate` is not mocked. |
 | Links | `getInternalLink`, `getUserLink`, `getLinkPreview` | `getInternalLink` builds the link from the request: `https://t.me/<name>` or `tg://resolve?domain=` for a public chat, and the `proxy` and `socks` forms for an MTProto or SOCKS5 proxy. Any other link type, and an HTTP proxy, answers 501. `getUserLink` is `https://t.me/` plus the account's username. `getLinkPreview` answers 404 (no preview), because the scenario has no link previews. |
 | Network, reactions, bots | `setNetworkType`, `getRecentInlineBots`, `getEmojiReaction` | `setNetworkType` answers `ok` and changes nothing. `getRecentInlineBots` is an empty list, because the scenario has no bots. `getEmojiReaction` answers 404, because the scenario has no emoji reaction records. |
@@ -384,7 +384,7 @@ After launch, the coordinator should see:
   lines: every mocked answer decodes, every other name answers 501), and `tests/demo/tg_demo_scenario_tests.m` (643 lines:
   scenario lines and mocked answers, decoded through the generated `TD*` classes with `objectWithJSON:error:`). A decode
   failure fails the case. The `update_replay` harness is not used.
-- Scenario: 620 lines in 20 files, 502 of them messages.
+- Scenario: 661 lines in 20 files, 502 of them messages.
 - Commits, each with its gates and reported as a green tip, not merged: scaffold and 501 mock (`8a54822b`); startup,
   chat list, chat and sends (`a269631a`); profile, contacts, settings, files and stickers (`7ef02924`); the full
   scenario, the guards, the footer and the first README (`2ab0510f`); the rename, the chat-list actions, the runbook and

@@ -12,3 +12,22 @@ Receipt is in the blue bag, keep it for the warranty.
 Bought the good coffee. You owe me one.
 Ordered the {item}, delivery is on {day}.
 The {item} is out of stock until {day}, I will check again.
+Eggs are on offer at the big supermarket, six for the price of four.
+Can you add lemons and a bag of rice to the list?
+The fishmonger closes early on {day}, so we need to go before {time}.
+Did they have the oat milk in the big size, or only the small?
+Bought the new mop head, the old one is falling apart.
+Return the jacket by {day}, the receipt is in my wallet.
+Cheese counter is closed until {time}, we can come back later.
+Compare the price of the {item} online before we buy it in store.
+Tea is down to the last box, buy the one with the green label.
+Could you grab a birthday card at {place} on the way back?
+Bike lock is on sale until {day}, I think it is worth it.
+Got the screws and the wall plugs, the bag is in the hall.
+Bananas are cheap this week, buy a bunch for the flat.
+Parking at {place} is free after {time}, so we can drive there.
+Saw the blue lamp again, it is the one we talked about.
+Dish soap, sponges and the big bin bags, that is the whole list.
+Ordered the duvet cover, it should arrive on {day}.
+Shall I pick up the printer ink at {place} or wait for {day}?
+</content>

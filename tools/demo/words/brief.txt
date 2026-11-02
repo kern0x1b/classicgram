@@ -10,3 +10,24 @@ Local: the council meets on {day} to discuss the riverside works.
 Markets: the pound eased against the dollar before noon.
 Science: a telescope survey of the northern sky has begun.
 Culture: the harbour festival opens on {day} with a parade at {time}.
+Health: the flu clinic at {place} takes walk-ins until {time}.
+Sport: the local team won 3 to 1 and moves up to second place.
+Markets: shares in the rail operator rose after its half-year update.
+Weather: a warm spell is due on {day}, with highs near twenty degrees.
+Transit: the tram line to the airport is closed until {day} for track work.
+Local: the swimming pool at {place} reopens on {day} after repairs.
+Education: exam results will be published on {day} at {time}.
+Science: researchers report a new way to recycle batteries, details on page two.
+Culture: the new exhibition at the old market hall opens on {day}.
+Local: the bin collection moves to {time} for the whole district next week.
+Markets: the euro held steady ahead of the central bank meeting on {day}.
+Weather: strong wind expected on {day}, secure loose items on balconies.
+Transit: the ferry to the island runs an extra service at {time} on {day}.
+Housing: rent figures for the district fell slightly in the last quarter.
+Health: the pharmacy at {place} is open late on {day}.
+Local: the library book sale is on {day}, the first hour is for members.
+Sport: the cycling club's Sunday ride starts at {place} at {time}.
+Science: a satellite image shows the river delta has changed course.
+Culture: the film festival at {place} announces its winners on {day}.
+Weather: the river is high after the rain, the footpath at {place} is closed.
+</content>

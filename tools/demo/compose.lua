@@ -36,7 +36,8 @@ end
 local SHAPES = data("shapes")
 local PEOPLE = data("people")
 local CONTENT = data("content")
-local USERS, GROUPS, CHATS = PEOPLE.users, PEOPLE.groups, PEOPLE.chats
+local GENERATED = PEOPLE.generated
+local CHATS = PEOPLE.chats
 local LINKS, EMOJI, STICKER_EMOJI = CONTENT.links, CONTENT.emoji, CONTENT.sticker_emoji
 local POLL_OPTIONS, MIX, SAVED_TOPICS = CONTENT.poll_options, CONTENT.mix, CONTENT.saved_topics
 
@@ -64,6 +65,99 @@ local function deck(images, seed)
     end
 end
 local draw_avatar = deck(POOLS.avatar, faker.derive(faker.seed(), 800))
+
+local function status_draw(g)
+    local roll = g.int(1, 100)
+    if roll <= 30 then
+        return {"online", NOW + g.int(300, 3000)}
+    elseif roll <= 60 then
+        return {"recently"}
+    end
+    return {"offline", NOW - g.int(3600, 900000)}
+end
+
+local function weighted(weights)
+    local cards = {}
+    for _, entry in ipairs(weights) do
+        for _ = 1, entry[2] do
+            cards[#cards + 1] = entry[1]
+        end
+    end
+    return cards
+end
+
+local function generated_users()
+    local g = faker.new(faker.derive(faker.seed(), 700))
+    local locales = weighted(GENERATED.locales)
+    local bios = deck(faker.list("bios"), faker.derive(faker.seed(), 701))
+    local core = PEOPLE.users
+    local first_id = core[#core].id
+    local users, taken = {}, {}
+    for index = 1, GENERATED.count do
+        local locale = g.pick(locales)
+        local first = g.pick(faker.list(locale == "fr" and "first_fr" or "first_en"))
+        local last = g.pick(faker.list("last_" .. locale))
+        local username = ("demo_" .. first .. "_" .. last):lower()
+        if #username > 32 then
+            raise("demo composer: username %s is longer than 32 characters", username)
+        end
+        if taken[username] then
+            raise("demo composer: username %s is drawn twice", username)
+        end
+        taken[username] = true
+        users[#users + 1] = {
+            id = first_id + index,
+            first = first,
+            last = last,
+            username = username,
+            contact = g.chance(GENERATED.contact_percent),
+            photo = g.chance(GENERATED.photo_percent),
+            status = status_draw(g),
+            bio = bios(),
+        }
+    end
+    return users
+end
+
+local GENERATED_USERS = generated_users()
+local USERS = {}
+for _, user in ipairs(PEOPLE.users) do
+    USERS[#USERS + 1] = user
+end
+for _, user in ipairs(GENERATED_USERS) do
+    USERS[#USERS + 1] = user
+end
+local GENERATED_IDS = {}
+for _, user in ipairs(GENERATED_USERS) do
+    GENERATED_IDS[#GENERATED_IDS + 1] = user.id
+end
+
+local function with_extra_members(groups, ids)
+    local g = faker.new(faker.derive(faker.seed(), 710))
+    for _, group in ipairs(groups) do
+        local open = {}
+        for _, id in ipairs(ids) do
+            local listed = false
+            for _, member in ipairs(group.members) do
+                if member == id then
+                    listed = true
+                end
+            end
+            if not listed then
+                open[#open + 1] = id
+            end
+        end
+        for _ = 1, group.extra_members do
+            group.members[#group.members + 1] = table.remove(open, g.int(1, #open))
+        end
+        if group.kind == "basic" then
+            group.member_count = #group.members
+        end
+    end
+    return groups
+end
+
+local GROUPS = with_extra_members(PEOPLE.groups, GENERATED_IDS)
 
 local function obj(kind, fields)
     local value = {}
@@ -133,13 +227,26 @@ local function phone_of(id)
     return "155501" .. string.format("%02d", id - 1000000)
 end
 
-local function user_line(user, avatars)
+local function profile_photo_of(user, avatars)
+    if not user.photo then
+        return nil
+    end
     local number = user.id - 1000000
     local avatar = draw_avatar()
     avatars[user.id] = {
         small = file(2000000 + number, avatar.file, "demo_avatar_" .. number .. "_small"),
         big = file(2100000 + number, avatar.file, "demo_avatar_" .. number .. "_big"),
     }
+    return obj("profilePhoto", {
+        id = tostring(800000 + number),
+        small = avatars[user.id].small,
+        big = avatars[user.id].big,
+        has_animation = false,
+        is_personal = false,
+    })
+end
+
+local function user_line(user, avatars)
     return obj("user", {
         id = user.id,
         first_name = user.first,
@@ -149,13 +256,7 @@ local function user_line(user, avatars)
         status = status_of(user),
         is_contact = user.contact or false,
         is_mutual_contact = user.contact or false,
-        profile_photo = obj("profilePhoto", {
-            id = tostring(800000 + number),
-            small = avatars[user.id].small,
-            big = avatars[user.id].big,
-            has_animation = false,
-            is_personal = false,
-        }),
+        profile_photo = profile_photo_of(user, avatars),
     })
 end
 
@@ -668,7 +769,7 @@ local function chat_line(chat, index, built, avatars)
             has_animation = false,
             is_personal = false,
         })
-    elseif chat.user and chat.kind ~= "self" then
+    elseif chat.user and chat.kind ~= "self" and avatars[chat.user] then
         record.photo = obj("chatPhotoInfo", {
             small = avatars[chat.user].small,
             big = avatars[chat.user].big,

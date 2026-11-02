@@ -10,3 +10,24 @@ Next Thursday is my turn to host, I will sort the table.
 Do not spoil the ending, I am on the last rule.
 Score sheet is in the drawer, somebody should add it up.
 Who wants to split a pizza on {day}?
+That was the closest finish we have had in months.
+Somebody took the little wooden pieces again, I am using coins.
+Teams for next week: me and Ben against the rest, no arguments.
+The card game is in the bottom drawer, under the old atlas.
+Can we play a shorter game on {day}? I have an early start.
+Who is still reading the instructions? I will explain it quickly.
+I lost three times in a row, I want a rematch at {time}.
+The board is warped, so the tiles keep sliding off the edge.
+Bring a pen for the scoring, mine ran out during round two.
+We are playing the expansion this time, check the cards first.
+Cheap wine is in the fridge, the good bottle is for the winner.
+Fourteen players is too many for this one, split the table in two.
+Ben has the timer, do not let him pick the music.
+New rule for the house: no phones at the table until the end.
+Anyone free to play a quick round before {time}?
+The puzzle box is missing a piece, but we can still finish the picture.
+I will bring the cards and the scoring pad on {day}.
+Who wants the last biscuit? It is the one with the broken corner.
+Next game is at {place}, it has a bigger table.
+The dice tower is wobbly, please do not lean on the shelf.
+</content>
