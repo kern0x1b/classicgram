@@ -71,7 +71,8 @@ if fixture then
     expect(fixture.actions.save == true, "the save action is declared")
 
     local module_dts = dts.emit_uigen(catalog)
-    expect(module_dts:find("export interface CellProps extends ViewProps {", 1, true) ~= nil, "CellProps is declared")
+    expect(module_dts:find("export interface CellProps extends CommonProps {", 1, true) ~= nil, "CellProps is declared")
+    expect(module_dts:find("export interface ViewProps extends CommonProps {", 1, true) ~= nil, "a View kind does not clash with the common props")
     expect(module_dts:find("    title: TextValue;", 1, true) ~= nil, "a required prop is not optional")
     expect(module_dts:find('    accessory?: "none" | "disclosure" | "switch" | "checkmark" | "avatar";', 1, true) ~= nil, "an enum prop lists its options")
     expect(module_dts:find("KeyboardAvoidingView", 1, true) == nil, "an unsupported component is not an intrinsic element")

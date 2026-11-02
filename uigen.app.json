@@ -1,0 +1,22 @@
+{
+  "uigen": 1,
+  "app": "Classicgram",
+  "config": "uigen.json",
+  "generator": "objc",
+  "styles": [],
+  "legacy": [
+    "TGBusinessLocationPickerViewController",
+    "TGBusinessStartPageStickerPickerViewController"
+  ],
+  "screens": {
+    "business_location": {"$ref": "screens/business/business_location.tsx"},
+    "business_start_page": {"$ref": "screens/business/business_start_page.tsx"},
+    "similar_bots": {"$ref": "screens/chat/similar_bots.tsx"},
+    "phone_label": {"$ref": "screens/contacts/phone_label.tsx"},
+    "similar_channels": {"$ref": "screens/profile/similar_channels.tsx"},
+    "chat_list_layout": {"$ref": "screens/settings/chat_list_layout.tsx"},
+    "close_friends": {"$ref": "screens/settings/close_friends.tsx"},
+    "folder_icon": {"$ref": "screens/settings/folder_icon.tsx"},
+    "notification_tone": {"$ref": "screens/settings/notification_tone.tsx"}
+  }
+}

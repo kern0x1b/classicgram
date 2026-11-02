@@ -3,24 +3,44 @@ local styles = import("styles", {rootdir = os.scriptdir()})
 local sorted_keys = reader.sorted_keys
 local plain = reader.plain
 
-local CONTENT_TYPES = {text = true, bool = true, int = true, int64 = true, double = true, object = true}
+local json = import("core.base.json")
+
+local GRAMMAR = json.decode(io.readfile(path.join(os.scriptdir(), "..", "schema", "contract.json")))
+
+local function set_of(list)
+    local out = {}
+    for _, item in ipairs(list) do
+        out[item] = true
+    end
+    return out
+end
+
+local function keys_of(map)
+    local out = {}
+    for key in pairs(map) do
+        out[key] = true
+    end
+    return out
+end
+
+local CONTENT_TYPES = keys_of(GRAMMAR.content)
 local NUMERIC = {int = true, int64 = true, double = true}
-local CONTRACT_KEYS = {content = true, item = true, load = true, save = true, derived = true, choices = true, targets = true}
-local TARGET_KEYS = {class = true, init = true, params = true, result = true}
-local PENDING_KEYS = {input = true, select = true, observe = true, navigate = true}
-local LOAD_KEYS = {bridge = true, failed = true}
-local SAVE_KEYS = {bridge = true, args = true, guard = true, success = true, failure = true}
-local DERIVED_KEYS = {bridge = true, args = true}
-local GENERATED = {canSave = "bool", loading = "bool", loaded = "bool", failed = "bool"}
+local CONTRACT_KEYS = set_of(GRAMMAR.keys)
+local TARGET_KEYS = keys_of(GRAMMAR.sections.target)
+local PENDING_KEYS = set_of(GRAMMAR.pending)
+local LOAD_KEYS = keys_of(GRAMMAR.sections.load)
+local SAVE_KEYS = keys_of(GRAMMAR.sections.save)
+local DERIVED_KEYS = keys_of(GRAMMAR.sections.derived)
+local GENERATED = GRAMMAR.generated
 local PAYLOADS = {none = true, string = true, bool = true, number = true}
 local CHILDREN = {none = true, elements = true, text = true, template = true}
 local PROP_KINDS = {text = true, bool = true, number = true, string = true, style = true, list = true, object = true, path = true, status = true}
 local STATUS_KEYS = {loading = true, failed = true, empty = true}
-local EVENT_KEYS = {select = true, pick = true, choose = true, navigate = true, alert = true}
-local ITEM_RESERVED = {id = true, class = true, description = true, hash = true, selected = true}
+local EVENT_KEYS = keys_of(GRAMMAR.events)
+local ITEM_RESERVED = set_of(GRAMMAR.item_reserved)
 
 function new_report(file)
-    return {file = file, errors = {}, delegates = {}, bridges = {}, content = {}, item = {}, actions = {}}
+    return {file = file, errors = {}, delegates = {}, bridges = {}, content = {}, item = {}, actions = {}, navigates = {}}
 end
 
 function complain(report, at, message)
@@ -394,6 +414,8 @@ function check_event_object(value, ctx)
         if fields.to and fields.to.value.kind == "string" and not target then
             complain(report, fields.to.value, "navigate to '" .. fields.to.value.value .. "' is not a declared target")
         end
+        local destination = fields.to and fields.to.value.kind == "string" and fields.to.value.value or nil
+        local navigate = {to = destination, target = target, delegate = nil}
         for _, field in ipairs(entry.value.entries) do
             if field.key == "onResult" then
                 local kind, name = nil, nil
@@ -403,6 +425,7 @@ function check_event_object(value, ctx)
                 if kind ~= "delegate" then
                     complain(report, field, "onResult names a delegate method")
                 elseif target then
+                    navigate.delegate = name
                     record_delegate(ctx, name, "result", field.value, target.result.args)
                 end
             elseif field.key ~= "to" and field.key ~= "params" then
@@ -427,6 +450,15 @@ function check_event_object(value, ctx)
                     complain(report, fields.params, "navigate to '" .. fields.to.value.value .. "' takes " .. #target.params .. " params")
                 end
             end
+        end
+        if target then
+            navigate.params = {}
+            if fields.params and fields.params.value.kind == "object" then
+                for _, param in ipairs(fields.params.value.entries) do
+                    table.insert(navigate.params, param.key)
+                end
+            end
+            table.insert(report.navigates, navigate)
         end
     else
         check_any(entry.value, ctx, "alert")
@@ -666,6 +698,7 @@ function check_module(module, catalog, file)
     report.content = contract.content
     report.item = contract.item
     report.actions = contract.actions
+    report.targets = contract.targets
     local bridges = {}
     for _, bridge in ipairs(report.bridges) do
         if bridges[bridge.name] then

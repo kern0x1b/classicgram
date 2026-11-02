@@ -870,6 +870,10 @@ local function type_table(mappings)
     return merged
 end
 
+function screen_name(stem, mappings)
+    return mappings[stem] or camel(stem)
+end
+
 function generate_specs(settings)
     local catalog = checker.load_catalog(catalog_path)
     local options = {fidelity = settings.fidelity}
@@ -881,13 +885,13 @@ function generate_specs(settings)
         TYPES = type_table(settings.typeMappings)
     end
     os.mkdir(settings.output_dir)
-    local specs = os.files(path.join(settings.screens_dir, "*", "*.tsx"))
+    local specs = settings.specs or os.files(path.join(settings.screens_dir, "*", "*.tsx"))
     table.sort(specs)
     for _, spec in ipairs(specs) do
         local stem = (path.basename(spec):gsub("%.tsx$", ""))
         local module = reader.parse_module(io.readfile(spec), spec)
         local report = checker.check_module(module, catalog, spec)
-        local name = settings.nameMappings[stem] or camel(stem)
+        local name = screen_name(stem, settings.nameMappings)
         local files = emit(module, report, name, options)
         for file_name, content in pairs(files) do
             write_if_changed(path.join(settings.output_dir, copy.rewrite_name(file_name, settings.prefix)), copy.rewrite_text(content, settings.prefix))

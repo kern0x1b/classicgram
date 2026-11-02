@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Options of the uigen generator, read from uigen.json at the app's root. A flag of generate.lua overrides a name here.",
+  "properties": {
+    "fidelityModule": {
+      "default": "",
+      "description": "Module relative to the root whose tokens() returns the fidelity presets that the specs name.",
+      "type": "string"
+    },
+    "generator": {
+      "default": "objc",
+      "description": "Target generator. Selects the template set templates/<generator>/screen and the statement builders of that target; swift covers the forms the toy uses and refuses the rest.",
+      "enum": [
+        "objc",
+        "swift"
+      ],
+      "type": "string"
+    },
+    "nameMappings": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "default": {},
+      "description": "Maps a spec file stem to the screen name used in the generated class names, in place of CamelCase of the stem.",
+      "type": "object"
+    },
+    "output": {
+      "default": "build/generated/uigen_screens",
+      "description": "Directory for the generated files. Relative paths are taken from the root.",
+      "type": "string"
+    },
+    "prefix": {
+      "default": "UG",
+      "description": "Class prefix written in place of UG in every generated name and line.",
+      "type": "string"
+    },
+    "screens": {
+      "default": "screens",
+      "description": "Directory of UI specs relative to the root, read as <screens>/<group>/<screen>.tsx.",
+      "type": "string"
+    },
+    "templateDir": {
+      "default": "",
+      "description": "Directory of template overrides relative to the root. A file named like a template replaces that template; the rest come from the template set.",
+      "type": "string"
+    },
+    "typeMappings": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "default": {},
+      "description": "Maps a spec type (text, bool, int, int64, double, object) to the type it is declared as in the target: an Objective-C type for objc, a Swift type for swift.",
+      "type": "object"
+    }
+  },
+  "title": "uigen.json",
+  "type": "object"
+}

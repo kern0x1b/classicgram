@@ -1,6 +1,7 @@
 local json = import("core.base.json")
 local screen = import("screen", {rootdir = os.scriptdir()})
 local templates = import("template_render", {rootdir = os.scriptdir()})
+local manifest = import("manifest", {rootdir = os.scriptdir()})
 
 local HERE = os.scriptdir()
 local SCHEMA = path.join(HERE, "..", "schema", "options.json")
@@ -121,6 +122,41 @@ function generate(settings)
     return settings.output_dir
 end
 
+function manifest_settings(file)
+    local m = manifest.load(file)
+    local settings = settings_for(m.root, m.config, m.overrides)
+    settings.specs = m.specs
+    local edges = manifest.check(m, settings)
+    return settings, m, edges
+end
+
+function generate_manifest(file)
+    return generate((manifest_settings(file)))
+end
+
+function manifest_main(args)
+    local mode = "generate"
+    for index = 2, #args do
+        if args[index] == "--check" then
+            mode = "check"
+        elseif args[index] == "--graph" then
+            mode = "graph"
+        else
+            fail("unknown argument '" .. tostring(args[index]) .. "' for a manifest; --check and --graph are the flags")
+        end
+    end
+    local settings, m, edges = manifest_settings(args[1])
+    if mode == "graph" then
+        print(manifest.graph_text(edges))
+        return
+    end
+    if mode == "check" then
+        print("uigen manifest " .. m.label .. ": " .. #m.screens .. " screen(s), " .. #edges .. " navigation edge(s), no problems")
+        return
+    end
+    return generate(settings)
+end
+
 function config_help()
     local lines = {
         "uigen options. A config file (uigen.json at the root unless --config names another) sets them by name; a flag overrides the file.",
@@ -139,6 +175,9 @@ end
 
 function main(...)
     local args = {...}
+    if args[1] ~= nil and args[1]:sub(-5) == ".json" then
+        return manifest_main(args)
+    end
     local root = os.projectdir()
     local config = nil
     local explicit = false
