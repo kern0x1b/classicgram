@@ -40,7 +40,7 @@ and logs the same line with `NSLog`. The `@extra` is echoed, so the waiting comp
 timeout would look like a network fault, which is the wrong message. The responder is generated at build
 time from the overlay `tdlib/fake.json` by `tools/tdlib/fake/answers.lua`: one branch per mocked function (87), and every
 other function in `tdlib/td_api.tl` answers 501 from the generated default. The mocked names are checked against
-`tools/demo/mocked.lua`. No request falls through to a default answer.
+the overlay's `operations` in `tdlib/fake.json`. No request falls through to a default answer.
 
 ## 2. Scenario data
 
@@ -62,7 +62,7 @@ text repeats within the 10 messages before it in the same chat. Reactions come f
 (👍 ❤️ 🔥 👀); the list is `EMOJI` in `compose.lua`, and the check compares it with its own copy.
 
 The account, options, settings and stickers files are written by hand; the other 16 are composer output. `demo-world`
-(`tools/demo/check_world.lua`, run by `xmake check`) fails if the committed files differ from the composer's output, if the
+(`tools/demo/check.lua world`, run by `xmake check`) fails if the committed files differ from the composer's output, if the
 message mix is more than 5 points from its targets (60% small talk, 15% logistics, 10% media, 10% links, 5% polls), if a
 chat's scene is outside 20 to 50 messages, if the date order, reply window or unread counts are wrong, if a message's text
 is not a line of its chat's topic, if a text repeats within 10 messages of its chat, or if a reaction is outside the four.
@@ -78,11 +78,7 @@ ids, pinned message, members, archived, folder and pinned), one row per saved to
 identities, the line count of each scenario file, the session count and the account TTL. The tests read these values
 through `TGDemoManifest*` names, not through literals. The named world ids (`anna_id`, `design_crit_id`,
 `sticker_file_id`, `second_session_id`, `missing_id`, and the rest) are manifest scalars too. A request names one as
-`{anna_id}`, and `TGDemoSend` fills the placeholders from the manifest before it sends. `demo-counts`
-(`tools/demo/check_counts.lua`, run by `xmake check`) fails on any integer literal in `tests/demo/*.m` that is neither a
-protocol constant (a named table in the lint: -1, 0, 1, 2, and the HTTP codes) nor an identity from the manifest, and on
-any non-zero literal under an `_id` or `_ids` key in a request string (`option_ids`, a poll option index, is the one
-named exception). Each rule has a self-test that plants a violation and must find it.
+The literal-counting rule of the retired `demo-counts` check (`tools/demo/check_counts.lua`) was removed in `ece771bf`; no check in `xmake check` enforces it now.
 
 | File | Lines | Content |
 |---|---|---|
@@ -372,18 +368,18 @@ After launch, the coordinator should see:
 
 ## 5. Size, language, time
 
-- Mock: Objective-C in `demo/mock`: the store 871 and the handler table 580 (Stage 2 deletes both), the index 611
-  (`tg_demo_index.m`), the session 79, the C ABI 35, and the headers 109. Without the store and the handlers the
-  hand-written runtime is 766 lines against the ~255 target. `NSJSONSerialization` parses and writes, so no JSON parser
-  is hand-written.
+- Mock: Objective-C in `demo/mock`, 298 lines in all: the index 157 (`tg_demo_index.m`), the session 76, the C ABI 34, and the headers 31.
+  The query runtime is `tools/tdlib/fake/runtime/tg_demo_query.{h,m}`, 445 lines. Together they are 743 lines of hand-written ObjC.
+  `NSJSONSerialization` parses and writes, so no JSON parser is hand-written. The store and the handler table are gone (stage 2).
 - App side: `demo/app/` is 23 lines (the helper and the footer view). The guards are `#ifdef TG_DEMO` branches in 14
   source files besides the scheme header, the list in section 4.1. The scheme macro, `src/App/TGDebugScheme.h`, is 5 lines.
-- Generator and composer: `tools/tdlib/fake/answers.lua` 619 (the responder and the contract cases),
-  `tools/tdlib/fake/overlay.lua` 614, `tools/demo/compose.lua` 1224, `tools/demo/generate.lua` 384, `tools/demo/typed.lua`
-  237, `tools/demo/faker.lua` 64, `tools/demo/media.lua` 95, and the checks `tools/demo/check.lua` 212, `check_typed.lua`
-  42, `check_world.lua` 246 and `check_counts.lua` 135. `request_table.lua` and `check_requests.lua` are gone.
-  The composer is longer than the 620 lines of scenario it writes. The gain is regeneration and determinism, not
-  size.
+- Generator and composer: `tools/tdlib/fake/answers.lua` 700 (the responder and the contract cases), `tools/tdlib/fake/overlay.lua` 577,
+  `tools/tdlib/fake/reader.lua` 32 (shared by both), `tools/demo/compose.lua` 985 (the scene composer; its literal data and TDLib
+  shapes are JSON in `tools/demo/world/`), `tools/demo/generate.lua` 348 (its static C and plist text is in `tools/demo/templates/`),
+  `tools/demo/typed.lua` 242, `tools/demo/faker.lua` 64, `tools/demo/media.lua` 95, and the checks `tools/demo/check.lua` 490
+  (media, world and typed sections, one entry point). `request_table.lua`, `check_requests.lua`, `check_counts.lua`, `check_world.lua`,
+  `check_typed.lua` and `mocked.lua` are gone. Hand-written Lua across these is 3,550 lines, over the 2,000 target and the ~2.3k accepted.
+  The composer is longer than the 620 lines of scenario it writes. The gain is regeneration and determinism, not size.
 - Tests: `tests/demo/tg_demo_tests.m` (165 lines: the C ABI and the builders), `tests/demo/tg_demo_contract_tests.m` (84
   lines: every mocked answer decodes, every other name answers 501), and `tests/demo/tg_demo_scenario_tests.m` (643 lines:
   scenario lines and mocked answers, decoded through the generated `TD*` classes with `objectWithJSON:error:`). A decode

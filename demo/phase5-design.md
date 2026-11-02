@@ -1,6 +1,6 @@
 # Demo mode of the TDLib service generator (phase 5)
 
-Status: Stage 0 and Stage 1 are being implemented (commits after this one). Stage 2, deleting the screen-based mock, waits for the coordinator's review of the Stage 1 report. Not record-and-replay: no real traffic is read at any stage, and no owner data enters the scenario.
+Status: Stages 0 to 2 are implemented on `demogen`: `68b3ee90`, `696b2c1f`, `ece771bf`, `34e6f7ec`, `80bb8f20`, `9c38a30f`, `99af22f4`, `f3a7c899`, `9fc04435`, `2f026b69`. The coordinator reviews and merges. Not record-and-replay: no real traffic is read at any stage, and no owner data enters the scenario.
 
 ## Summary (for the owner)
 
