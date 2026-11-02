@@ -1,8 +1,8 @@
 import("core.base.json")
 import("schema", {rootdir = path.join(os.scriptdir(), "..", "tdlib")})
 import("media", {rootdir = os.scriptdir()})
-import("request_table", {rootdir = os.scriptdir()})
 import("typed", {rootdir = os.scriptdir()})
+import("answers", {rootdir = path.join(os.scriptdir(), "..", "tdlib", "fake")})
 import("compose", {rootdir = os.scriptdir()})
 
 local REAL_BUNDLE = "com%.kern0x1b%.telegram"
@@ -199,19 +199,7 @@ local function entitlements_source(projectdir)
     return (text:gsub(REAL_BUNDLE, DEMO_BUNDLE))
 end
 
-local DEMO_URL_TYPES = [[<key>CFBundleURLTypes</key>
-	<array>
-		<dict>
-			<key>CFBundleTypeRole</key>
-			<string>Editor</string>
-			<key>CFBundleURLName</key>
-			<string>com.kern0x1b.telegram.demo.devrun</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>telegramdemo</string>
-			</array>
-		</dict>
-	</array>]]
+local DEMO_URL_TYPES = (io.readfile(path.join(os.scriptdir(), "templates", "url_types.plist")):gsub("\n$", ""))
 
 local function plist_string(text, key, value)
     local head = "<key>" .. key .. "</key>\n\t<string>"
@@ -282,31 +270,7 @@ local function manifest_source(manifest)
         end
     end
     table.sort(scalars)
-    local header = {
-        "#ifndef TG_DEMO_MANIFEST_H",
-        "#define TG_DEMO_MANIFEST_H",
-        "",
-        "#include <stdbool.h>",
-        "",
-        "typedef struct {",
-        "    long long chat_id;",
-        "    long long messages;",
-        "    long long unread;",
-        "    long long read_message_id;",
-        "    long long last_message_id;",
-        "    long long pinned_message_id;",
-        "    long long members;",
-        "    bool archived;",
-        "    bool folder;",
-        "    bool pinned;",
-        "} TGDemoManifestChat;",
-        "",
-        "typedef struct {",
-        "    long long topic_id;",
-        "    long long messages;",
-        "} TGDemoManifestSavedTopic;",
-        "",
-    }
+    local header = {io.readfile(path.join(os.scriptdir(), "templates", "manifest_prefix.h"))}
     local source = {'#include "MANIFEST.h"', ""}
     for _, key in ipairs(scalars) do
         local name = "TGDemoManifest" .. camel(key)
@@ -354,7 +318,6 @@ function outputs(projectdir)
     local manifest_header, manifest_implementation = manifest_source(manifest)
     local files = {
         ["TGDemoScenario.m"] = scenario_source(lines_by_name),
-        ["tg_demo_requests.m"] = request_table.source(projectdir),
         ["entitlements.plist"] = entitlements_source(projectdir),
         ["Info.plist"] = info_plist_source(projectdir),
         ["MANIFEST.h"] = manifest_header,
@@ -365,6 +328,9 @@ function outputs(projectdir)
     end
     local typed_files = typed.outputs(projectdir)
     for name, content in pairs(typed_files) do
+        files[name] = content
+    end
+    for name, content in pairs(answers.outputs(projectdir)) do
         files[name] = content
     end
     return files

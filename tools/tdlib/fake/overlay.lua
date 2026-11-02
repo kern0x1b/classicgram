@@ -1,20 +1,13 @@
-import("core.base.json")
-local schema = import("schema", {rootdir = path.join(os.scriptdir(), "..")})
+local reader = import("reader", {rootdir = os.scriptdir()})
+local sorted_keys = reader.sorted_keys
+local field_of = reader.field_named
+local element_type = reader.element_type
 
 local ROOT = path.join(os.scriptdir(), "..", "..", "..")
 local failures = {}
 
 local function fail(...)
     failures[#failures + 1] = string.format(...)
-end
-
-local function sorted_keys(tbl)
-    local keys = {}
-    for key in pairs(tbl or {}) do
-        keys[#keys + 1] = key
-    end
-    table.sort(keys)
-    return keys
 end
 
 local function is_null(value)
@@ -31,7 +24,7 @@ local function describe(value)
     return tostring(value)
 end
 
-local TL = schema.parse(io.readfile(path.join(ROOT, "tdlib", "td_api.tl")))
+local TL, overlay = reader.inputs(ROOT)
 local CONSTRUCTORS = {}
 local FUNCTIONS = {}
 for _, item in ipairs(TL.constructors) do
@@ -39,19 +32,6 @@ for _, item in ipairs(TL.constructors) do
 end
 for _, item in ipairs(TL.functions) do
     FUNCTIONS[item.name] = item
-end
-
-local function field_of(item, name)
-    for _, f in ipairs(item.fields) do
-        if f.name == name then
-            return f
-        end
-    end
-    return nil
-end
-
-local function element_type(typ)
-    return typ:match("^vector<(.+)>$")
 end
 
 local SCALARS = {int32 = true, int53 = true, int64 = true, string = true, bytes = true, Bool = true, double = true}
@@ -150,7 +130,6 @@ local function emit(errors, label)
     end
 end
 
-local overlay = json.decode(io.readfile(path.join(ROOT, "tdlib", "fake.json")))
 if overlay.format ~= 1 then
     fail("tdlib/fake.json: format is %s, want 1", tostring(overlay.format))
 end
@@ -245,14 +224,14 @@ local PAGES = {from = true, offset = true, limit = true}
 local OP_KEYS = {
     ["x-fake-effect"] = true, ["x-fake-after"] = true, ["x-fake-list"] = true, ["x-fake-literal"] = true,
     ["x-fake-world"] = true, ["x-fake-error"] = true, ["x-fake-reads"] = true, ["x-fake-sets"] = true,
-    ["x-fake-account"] = true, ["x-fake-derive"] = true,
+    ["x-fake-account"] = true, ["x-fake-derive"] = true, ["x-fake-via"] = true,
 }
 local FIELD_KEYS = {
     ["x-fake-key"] = true, ["x-fake-within"] = true, ["x-fake-page"] = true, ["x-fake-filter"] = true,
     ["x-fake-literal"] = true, ["x-fake-table"] = true,
 }
 local SOURCE_KEYS = {"x-fake-key", "x-fake-page", "x-fake-filter", "x-fake-literal", "x-fake-table"}
-local DERIVES = {["internal-link"] = true, ["user-link"] = true}
+local DERIVES = {["internal-link"] = true, ["user-link"] = true, administrators = true, ["active-stories"] = true}
 
 local function check_field(op_name, f, ann, request_names, errors_out)
     for _, key in ipairs(sorted_keys(ann)) do
@@ -488,8 +467,9 @@ for _, name in ipairs(sorted_keys(overlay.operations)) do
             end
             kind = "world"
         elseif explicit[1] == "x-fake-error" then
-            if op["x-fake-error"] ~= 404 then
-                fail("%s: x-fake-error %s is not 404", name, tostring(op["x-fake-error"]))
+            local err = op["x-fake-error"]
+            if type(err) ~= "table" or err.code ~= 404 or type(err.what) ~= "string" then
+                fail("%s: x-fake-error needs {code: 404, what: <name>}", name)
             end
             kind = "error"
         elseif explicit[1] == "x-fake-reads" then
@@ -517,6 +497,11 @@ for _, name in ipairs(sorted_keys(overlay.operations)) do
             kind = "table"
         elseif result == "Ok" then
             kind = "ok"
+        elseif op["x-fake-via"] ~= nil then
+            if op["x-fake-via"] ~= "private-chat" or not has_key or not result_entity(result) then
+                fail("%s: x-fake-via %s is not a known path to the answer", name, tostring(op["x-fake-via"]))
+            end
+            kind = "entity"
         elseif result_entity(result) and has_key then
             kind = "entity"
         elseif has_key and TL.classes[result] then
@@ -531,25 +516,9 @@ for _, name in ipairs(sorted_keys(overlay.operations)) do
     end
 end
 
-local mocked_path = path.join(ROOT, "tools", "demo", "mocked.lua")
 local MOCKED_COUNT = 0
-if os.isfile(mocked_path) then
-    local mocked = import("mocked", {rootdir = path.join(ROOT, "tools", "demo")})
-    local listed = {}
-    for _, name in ipairs(mocked.names()) do
-        listed[name] = true
-    end
-    for _, name in ipairs(sorted_keys(listed)) do
-        MOCKED_COUNT = MOCKED_COUNT + 1
-        if not overlay.operations[name] then
-            fail("mocked %s has no operation in tdlib/fake.json", name)
-        end
-    end
-    for _, name in ipairs(sorted_keys(overlay.operations)) do
-        if not listed[name] then
-            fail("operation %s in tdlib/fake.json is not mocked", name)
-        end
-    end
+for _ in pairs(overlay.operations) do
+    MOCKED_COUNT = MOCKED_COUNT + 1
 end
 
 local APP_USED = {}
@@ -603,6 +572,6 @@ for _ in pairs(ENTITY) do
     entity_count = entity_count + 1
 end
 print(string.format(
-    "demo overlay check: %d entities, %d operations (%d request fields, %d literal values), answers: %s; %d functions used by src/ (%d mocked, %d unbound); mocked set %s",
+    "demo overlay check: %d entities, %d operations (%d request fields, %d literal values), answers: %s; %d functions used by src/ (%d mocked, %d unbound); mocked set is the operation set",
     entity_count, MOCKED_COUNT, FIELD_COUNT, LITERAL_COUNT, table.concat(kinds, ", "),
-    used_count, used_mocked, used_unbound, os.isfile(mocked_path) and "agrees" or "not compared"))
+    used_count, used_mocked, used_unbound))
