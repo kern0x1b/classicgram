@@ -374,12 +374,12 @@ After launch, the coordinator should see:
 - App side: `demo/app/` is 23 lines (the helper and the footer view). The guards are `#ifdef TG_DEMO` branches in 14
   source files besides the scheme header, the list in section 4.1. The scheme macro, `src/App/TGDebugScheme.h`, is 5 lines.
 - Generator and composer: `tools/tdlib/fake/answers.lua` 700 (the responder and the contract cases), `tools/tdlib/fake/overlay.lua` 577,
-  `tools/tdlib/fake/reader.lua` 32 (shared by both), `tools/demo/compose.lua` 985 (the scene composer; its literal data and TDLib
+  `tools/tdlib/fake/reader.lua` 32 (shared by both), `tools/demo/compose.lua` 1,086 (the scene composer; its literal data and TDLib
   shapes are JSON in `tools/demo/world/`), `tools/demo/generate.lua` 348 (its static C and plist text is in `tools/demo/templates/`),
-  `tools/demo/typed.lua` 242, `tools/demo/faker.lua` 64, `tools/demo/media.lua` 95, and the checks `tools/demo/check.lua` 490
+  `tools/demo/typed.lua` 242, `tools/demo/faker.lua` 73, `tools/demo/media.lua` 95, and the checks `tools/demo/check.lua` 536
   (media, world and typed sections, one entry point). `request_table.lua`, `check_requests.lua`, `check_counts.lua`, `check_world.lua`,
-  `check_typed.lua` and `mocked.lua` are gone. Hand-written Lua across these is 3,550 lines, over the 2,000 target and the ~2.3k accepted.
-  The composer is longer than the 620 lines of scenario it writes. The gain is regeneration and determinism, not size.
+  `check_typed.lua` and `mocked.lua` are gone. Hand-written Lua across these is 3,706 lines, over the 2,000 target and the ~2.3k accepted.
+  The composer is longer than the 661 lines of scenario it writes. The gain is regeneration and determinism, not size.
 - Tests: `tests/demo/tg_demo_tests.m` (165 lines: the C ABI and the builders), `tests/demo/tg_demo_contract_tests.m` (84
   lines: every mocked answer decodes, every other name answers 501), and `tests/demo/tg_demo_scenario_tests.m` (643 lines:
   scenario lines and mocked answers, decoded through the generated `TD*` classes with `objectWithJSON:error:`). A decode
