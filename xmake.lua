@@ -807,7 +807,7 @@ check("feature-repository-self-test", {"xmake", "lua", "tools/tdlib/repository_s
 check("update-routes", {"xmake", "lua", "-P", ".", "tools/lint/lint.lua", "update-routes"}, {"tdlib/td_api.tl", "tools/tdlib/route_spec.lua", "tools/tdlib/routing.lua", "tools/lint/update_routes.lua"})
 check("tdlib-fixtures", {"xmake", "lua", "tools/tdlib/fixtures.lua", "--check"}, {"tdlib/td_api.tl", "tools/tdlib/fixtures.lua", "tests/chat_rows/fixtures/*.json", "tests/update_replay/fixtures/*.jsonl"})
 check("chat-events",{"xmake", "lua", "-P", ".", "tools/chat_events/generate.lua", "--check"},{"tdlib/td_api.tl", "tools/chat_events/**.lua", "tools/lib/**.lua", "src/Resources/Localization/en.lproj/Localizable.strings"})
-check("demo-media", {"xmake", "lua", "tools/demo/check.lua", "media"}, {"demo/media/**", "demo/scenario/*.jsonl", "tools/demo/**.lua", "tools/demo/world/*.json"})
+check("demo-media", {"xmake", "lua", "tools/demo/check.lua", "media"}, {"demo/media/**", "demo/scenario/*.jsonl", "tools/demo/**.lua", "tools/demo/world/*.json", "tools/demo/templates/*"})
 check("demo-overlay", {"xmake", "lua", "tools/tdlib/fake/overlay.lua"}, {"tdlib/td_api.tl", "tdlib/fake.json", "tools/tdlib/fake/**.lua", "tools/tdlib/schema.lua"})
 check("demo-typed", {"xmake", "lua", "tools/demo/check.lua", "typed"}, {"demo/mock/*.m", "demo/mock/*.h", "tools/demo/**.lua"})
 check("demo-world", {"xmake", "lua", "tools/demo/check.lua", "world"}, {"demo/scenario/*.jsonl", "tools/demo/**.lua", "tools/demo/world/*.json", "tools/demo/words/*.txt"})

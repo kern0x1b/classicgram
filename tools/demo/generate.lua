@@ -199,19 +199,7 @@ local function entitlements_source(projectdir)
     return (text:gsub(REAL_BUNDLE, DEMO_BUNDLE))
 end
 
-local DEMO_URL_TYPES = [[<key>CFBundleURLTypes</key>
-	<array>
-		<dict>
-			<key>CFBundleTypeRole</key>
-			<string>Editor</string>
-			<key>CFBundleURLName</key>
-			<string>com.kern0x1b.telegram.demo.devrun</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>telegramdemo</string>
-			</array>
-		</dict>
-	</array>]]
+local DEMO_URL_TYPES = (io.readfile(path.join(os.scriptdir(), "templates", "url_types.plist")):gsub("\n$", ""))
 
 local function plist_string(text, key, value)
     local head = "<key>" .. key .. "</key>\n\t<string>"
@@ -282,31 +270,7 @@ local function manifest_source(manifest)
         end
     end
     table.sort(scalars)
-    local header = {
-        "#ifndef TG_DEMO_MANIFEST_H",
-        "#define TG_DEMO_MANIFEST_H",
-        "",
-        "#include <stdbool.h>",
-        "",
-        "typedef struct {",
-        "    long long chat_id;",
-        "    long long messages;",
-        "    long long unread;",
-        "    long long read_message_id;",
-        "    long long last_message_id;",
-        "    long long pinned_message_id;",
-        "    long long members;",
-        "    bool archived;",
-        "    bool folder;",
-        "    bool pinned;",
-        "} TGDemoManifestChat;",
-        "",
-        "typedef struct {",
-        "    long long topic_id;",
-        "    long long messages;",
-        "} TGDemoManifestSavedTopic;",
-        "",
-    }
+    local header = {io.readfile(path.join(os.scriptdir(), "templates", "manifest_prefix.h"))}
     local source = {'#include "MANIFEST.h"', ""}
     for _, key in ipairs(scalars) do
         local name = "TGDemoManifest" .. camel(key)
