@@ -3,7 +3,7 @@ local NAMES = path.join(os.scriptdir(), "names")
 local MODULUS = 2147483648
 local SEED = 20261101
 local LISTS = {"small_talk", "notes", "plans", "shopping", "household", "rides", "photos", "trip", "games", "design", "brief", "replies", "bios", "leads", "days", "times", "places", "items"}
-local POOLS = {"first_en", "first_fr", "last_de", "last_en", "last_es", "last_fr", "last_hu", "last_ja"}
+local POOLS = {"first_de", "first_en", "first_es", "first_fr", "first_hu", "first_ja", "last_de", "last_en", "last_es", "last_fr", "last_hu", "last_ja"}
 
 local function load(dir, name)
     local list = {}

@@ -95,7 +95,7 @@ local function generated_users()
     local users, taken = {}, {}
     for index = 1, GENERATED.count do
         local locale = g.pick(locales)
-        local first = g.pick(faker.list(locale == "fr" and "first_fr" or "first_en"))
+        local first = g.pick(faker.list("first_" .. locale))
         local last = g.pick(faker.list("last_" .. locale))
         local username = ("demo_" .. first .. "_" .. last):lower()
         if #username > 32 then
@@ -107,6 +107,7 @@ local function generated_users()
         taken[username] = true
         users[#users + 1] = {
             id = first_id + index,
+            locale = locale,
             first = first,
             last = last,
             username = username,
@@ -130,6 +131,25 @@ end
 local GENERATED_IDS = {}
 for _, user in ipairs(GENERATED_USERS) do
     GENERATED_IDS[#GENERATED_IDS + 1] = user.id
+end
+
+function locales()
+    local codes = {}
+    for _, entry in ipairs(GENERATED.locales) do
+        codes[#codes + 1] = entry[1]
+    end
+    return codes
+end
+
+function locale_counts()
+    local counts = {}
+    for _, code in ipairs(locales()) do
+        counts[code] = 0
+    end
+    for _, user in ipairs(GENERATED_USERS) do
+        counts[user.locale] = counts[user.locale] + 1
+    end
+    return counts
 end
 
 local function with_extra_members(groups, ids)

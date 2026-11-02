@@ -410,6 +410,19 @@ local function word_size_failures()
     return found
 end
 
+local function locale_pool_failures()
+    local found = {}
+    local names = path.join(ROOT, "tools", "demo", "names")
+    for _, locale in ipairs(compose.locales()) do
+        for _, pool in ipairs({"first_" .. locale, "last_" .. locale}) do
+            if not os.isfile(path.join(names, pool .. ".txt")) then
+                found[#found + 1] = string.format("locale %s is in people.json but tools/demo/names/%s.txt does not exist", locale, pool)
+            end
+        end
+    end
+    return found
+end
+
 local function world_check()
     local failures = {}
     local function fail(message)
@@ -475,8 +488,17 @@ local function world_check()
     for _, message in ipairs(word_size_failures()) do
         fail(message)
     end
+    for _, message in ipairs(locale_pool_failures()) do
+        fail(message)
+    end
+    local by_locale = compose.locale_counts()
+    local parts = {}
+    for _, code in ipairs(compose.locales()) do
+        parts[#parts + 1] = string.format("%s %d", code, by_locale[code])
+    end
     return failures, {
         string.format("demo world check: %d chats, %d scene messages, mix within %d points of the targets", #manifest.chats, manifest.scene_message_count, TOLERANCE),
+        "demo world check: generated people by locale: " .. table.concat(parts, ", "),
     }
 end
 

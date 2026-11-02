@@ -58,6 +58,50 @@ description). The raw downloads are not committed.
   dropped by the common rule (for example names with a space or an apostrophe). The meaning of the names is not
   altered; the licence's condition against altering the data is met because only the case and the diacritics change.
 
+## first_de.txt
+
+- Subject: German given names, from Wikidata items that are instances of "given name" (`wd:Q202444`, or of one of its
+  subclasses such as male and female given names) whose "language of work or name" (`wdt:P407`) is German (`wd:Q188`).
+  The first 200 entries valid under the common rule, ranked by the number of Wikipedia sitelinks of the item, highest
+  first. Sitelinks are a proxy for how well known a name is, not a frequency count.
+- Source: the Wikidata Query Service, `https://query.wikidata.org/sparql`. Query used, with `<ID>` replaced by the
+  language item (`wd:Q188` here), `LIMIT 300`:
+
+  ```
+  SELECT ?label ?sl WHERE { ?n wdt:P31/wdt:P279* wd:Q202444 ; wdt:P407 wd:<ID> ; rdfs:label ?label ; wikibase:sitelinks ?sl . FILTER(LANG(?label)="en") } ORDER BY DESC(?sl) LIMIT 300
+  ```
+
+- Licence as shown: as `last_de.txt` (Wikidata, CC0).
+- Attribution: not required under CC0. Recorded here: Wikidata (CC0), the query above, the date.
+- Processing: the English label of each item. Of the 204 rows read in order, 200 were kept. Dropped by hand, one entry
+  each: `Adolf` (its sitelink count comes from one historical figure's articles, not from the name's use as a given
+  name) and `Knauer` (a family name). Duplicates dropped: 2. Dropped by the common rule: 0.
+
+## first_es.txt
+
+- Subject: Spanish given names, as `first_de.txt`, with the language item Spanish (`wd:Q1321`).
+- Source and query: as `first_de.txt`, `LIMIT 300`.
+- Licence and attribution: as `first_de.txt` (CC0).
+- Processing: 206 rows read, 200 kept. Duplicates dropped: 6. Dropped by the common rule: 0. Dropped by hand: 0.
+
+## first_hu.txt
+
+- Subject: Hungarian given names, as `first_de.txt`, with the language item Hungarian (`wd:Q9067`).
+- Source and query: as `first_de.txt`, `LIMIT 300`.
+- Licence and attribution: as `first_de.txt` (CC0).
+- Processing: 202 rows read, 200 kept. Duplicates dropped: 2. Dropped by the common rule: 0. Dropped by hand: 0.
+
+## first_ja.txt
+
+- Subject: Japanese given names, as `first_de.txt`, with the language item Japanese (`wd:Q5287`).
+- Source and query: as `first_de.txt`, with `LIMIT 600`. The first 300 rows gave only 152 usable names: the labels
+  repeat romanisations of the same name (for example `Takeshi` for two items), and apostrophe forms such as `Shin'ichi`
+  are dropped by the common rule.
+- Licence and attribution: as `first_de.txt` (CC0).
+- Processing: 348 rows read, 200 kept. Duplicates dropped: 141. Dropped by the common rule: 7. Dropped by hand: 0.
+  Romanised names as the labels give them, with macrons removed. `Karen` is an English given name that the item carries
+  under Japanese; it is kept as ranked.
+
 ## last_en.txt
 
 - Subject: US family names from the 2010 Census: the top 1,000 by rank of the 2010 Census surname list (the file has

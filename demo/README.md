@@ -50,7 +50,7 @@ public-domain or CC0 photograph or artwork, listed with its source and license i
 
 `tools/demo/compose.lua` builds the chats, messages, saved topics, groups, folders, reactions and typing from a fixed seed
 (20261101) and a fixed clock. Its word lists are in `tools/demo/words/`, and `tools/demo/faker.lua` is its seeded
-generator. The seven core people are named in `tools/demo/world/people.json`; 24 more are generated from the first-name and surname pools in `tools/demo/names/` (sources and licences in `tools/demo/names/SOURCES.md`, the research in `demo/faker-research.md`). `xmake lua tools/demo/write_world.lua` writes those files into `demo/scenario/`. Two runs give identical bytes
+generator. The seven core people are named in `tools/demo/world/people.json`; 24 more are generated from the first-name and surname pools in `tools/demo/names/`, one pair per locale (en, fr, de, es, ja, hu) (sources and licences in `tools/demo/names/SOURCES.md`, the research in `demo/faker-research.md`). `xmake lua tools/demo/write_world.lua` writes those files into `demo/scenario/`. Two runs give identical bytes
 (checked with `diff -r`). The committed composer files are its output and nobody edits them by hand. The composer emits
 every object's keys in sorted order, because Lua's table order changes from one process to the next.
 
@@ -374,11 +374,11 @@ After launch, the coordinator should see:
 - App side: `demo/app/` is 23 lines (the helper and the footer view). The guards are `#ifdef TG_DEMO` branches in 14
   source files besides the scheme header, the list in section 4.1. The scheme macro, `src/App/TGDebugScheme.h`, is 5 lines.
 - Generator and composer: `tools/tdlib/fake/answers.lua` 700 (the responder and the contract cases), `tools/tdlib/fake/overlay.lua` 577,
-  `tools/tdlib/fake/reader.lua` 32 (shared by both), `tools/demo/compose.lua` 1,086 (the scene composer; its literal data and TDLib
+  `tools/tdlib/fake/reader.lua` 32 (shared by both), `tools/demo/compose.lua` 1,106 (the scene composer; its literal data and TDLib
   shapes are JSON in `tools/demo/world/`), `tools/demo/generate.lua` 348 (its static C and plist text is in `tools/demo/templates/`),
-  `tools/demo/typed.lua` 242, `tools/demo/faker.lua` 73, `tools/demo/media.lua` 95, and the checks `tools/demo/check.lua` 536
+  `tools/demo/typed.lua` 242, `tools/demo/faker.lua` 73, `tools/demo/media.lua` 95, and the checks `tools/demo/check.lua` 558
   (media, world and typed sections, one entry point). `request_table.lua`, `check_requests.lua`, `check_counts.lua`, `check_world.lua`,
-  `check_typed.lua` and `mocked.lua` are gone. Hand-written Lua across these is 3,706 lines, over the 2,000 target and the ~2.3k accepted.
+  `check_typed.lua` and `mocked.lua` are gone. Hand-written Lua across these is 3,748 lines, over the 2,000 target and the ~2.3k accepted.
   The composer is longer than the 661 lines of scenario it writes. The gain is regeneration and determinism, not size.
 - Tests: `tests/demo/tg_demo_tests.m` (165 lines: the C ABI and the builders), `tests/demo/tg_demo_contract_tests.m` (84
   lines: every mocked answer decodes, every other name answers 501), and `tests/demo/tg_demo_scenario_tests.m` (643 lines:

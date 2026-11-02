@@ -23,8 +23,9 @@ Reasons, in order of weight:
 4. A committed data file is deterministic and reviewable. A library is a moving dependency that the build would have to
    fetch, vendor or trust.
 
-Rejected: Tatoeba sentences (per-author attribution, not chat-like), `philipperemy/name-dataset` (built from a leaked
-Facebook dataset), and Wikidata given-name items by language (too few and too noisy to be a first-name pool).
+Rejected: Tatoeba sentences (per-author attribution, not chat-like) and `philipperemy/name-dataset` (built from a leaked
+Facebook dataset). Wikidata given names were first rejected as too thin. That was a fault of the first query, not of
+the data; section 4 has the correction, and the given-name pools now come from Wikidata.
 
 ## 2. What was read, and what was not
 
@@ -79,11 +80,19 @@ Each row lists what was read. "Obligation" is what a shipped copy must carry.
 | US Census 2010 surnames (`www2.census.gov/topics/genealogy/2010surnames/names.zip`) | US surnames, with rank and count | US government work: 17 U.S.C. section 105 denies copyright to works of the US government; the Census open-data page asks for citation ("Citing Our Data") and has no licence | cite the Census Bureau as the source | CSV 9,445,924 bytes; zip 12,874,389 bytes | yes, `last_en`, the top 1,000 ranks |
 | INSEE "Fichier des prénoms" (`insee.fr/fr/statistiques/fichier/8595130/prenoms-2025-nat_csv.zip`) | French first names by sex and year, 1900 to 2025, with count and rank | Licence Ouverte / Open Licence 2.0 (Etalab), as quoted from `insee.fr/fr/information/2008466`: "sous réserve de mentionner la source sous la forme « Source : Insee »" | the attribution "Source : Insee" | zip 4,348,158 bytes; CSV 16,522,135 bytes, 724,646 lines | yes, `first_fr`, the top 1,000 by total count over all years |
 | Wikidata family names by language (`query.wikidata.org`, class "family name", property "language of work or name") | German, French, Spanish, Hungarian, Japanese surnames; ranked by number of Wikipedia sitelinks | CC0: the licensing page says "All structured data (i.e. the main, Property, Lexeme, and EntitySchema namespaces) is released into the public domain under Creative Commons Zero" | none required; record the query | each query returns about 200 to 300 rows | yes, `last_de`, `last_fr`, `last_es`, `last_hu`, `last_ja` |
-| Wikidata given names by language (same method, class "given name") | 40 to 140 items per language | CC0 | none | not used | no: too few and noisy (examples below) |
+| Wikidata given names by language (class "given name" and its subclasses, `wdt:P31/wdt:P279*`, property `wdt:P407`) | German, Spanish, Hungarian and Japanese first names (French counted, not used); ranked by sitelinks | CC0 | none; record the query | 300 rows per query, 600 for Japanese (the first query, which asked only for the direct class, is in the correction below) | yes, `first_de`, `first_es`, `first_hu`, `first_ja` |
 
-Given-name checks on Wikidata: German gave 40 items, Spanish 40, French 74, Japanese 142. The lists mix in family names and
-non-names: German includes "Fischer" and "Leur"; Spanish includes "Garci", "Arias" and "Proceso"; Japanese includes
-"Mahoto". A first-name pool needs hundreds of clean entries, so the given-name route fails on coverage.
+Correction (2026-11-02). The first given-name query asked only for items that are directly an instance of "given name"
+(`wdt:P31 wd:Q202444`). It returned 40 items for German, 40 for Spanish, 74 for French and 142 for Japanese, with family
+names and non-names mixed in: German included "Fischer" and "Leur"; Spanish "Garci", "Arias" and "Proceso"; Japanese
+"Mahoto". That result was read as "Wikidata has no usable given names", and it was wrong. The same endpoint holds the
+given names under the subclasses of "given name" (male and female given names), which the direct query does not reach.
+Counted with `wdt:P31/wdt:P279*` and the same language property, the items are: German 1,598, Spanish 1,967, Hungarian 695,
+Japanese 9,194, French 1,798. Counting the male and female given-name classes directly (`wdt:P31` on `wd:Q12308941` or
+`wd:Q11879590`) gives 1,521, 1,870, 691 and 8,236. The pools use the transitive query, ranked by sitelinks, under the
+common rules in `tools/demo/names/SOURCES.md`. Noise that remains and was handled: romanisation duplicates in Japanese
+(141 dropped), apostrophe forms such as `Shin'ichi` (dropped by the rule), and in German one historical figure's name
+(`Adolf`) and one family name (`Knauer`), dropped by hand and recorded in SOURCES.md.
 
 Family names from Wikidata are ranked by sitelinks, which is a proxy for how well known a name is. It is not a frequency
 count. The German list starts with Schmidt, Strauss, Smith, Schneider, Fischer, Müller; the Hungarian list starts with
@@ -113,10 +122,17 @@ Pools, one name per line, UTF-8, ASCII only (diacritics removed by a fixed table
 - `last_en`: Census 2010, ranks 1 to 1,000, title-cased.
 - `last_de`, `last_fr`, `last_es`, `last_hu`, `last_ja`: the Wikidata family-name lists, the first 200 valid entries
   each, in sitelink order. A valid entry is one or more hyphen-separated capitalised ASCII words.
+- `first_de`, `first_es`, `first_hu`, `first_ja`: the Wikidata given-name lists (section 4), the first 200 valid entries
+  each, in sitelink order.
 
-Locale mix for the generated people: each person has a locale, which picks the surname pool. First names come from
-`first_en` for the English, German, Spanish, Hungarian and Japanese locales, and from `first_fr` for the French locale.
-That is a coverage gap, stated here, not hidden: no first-name list was usable for those four languages.
+Locale mix for the generated people: each person has a locale, which picks both the first-name pool and the surname pool
+of that locale (`first_<locale>` and `last_<locale>`). Six locales have both pools: en, fr, de, es, ja and hu. There is no
+substitution path: a locale without a pool is an error, and `tools/demo/check.lua` fails when a locale in
+`tools/demo/world/people.json` has no pool file.
+
+Correction (2026-11-02): an earlier version of this section gave German, Spanish, Hungarian and Japanese people English
+first names, and called that a coverage gap. It was a fallback, and it is removed. The given-name pools in section 4
+replace it.
 
 Name building rules, to be implemented in the composer: a generated person's username is `demo_` plus the lower-case
 first and last names joined by an underscore, and it must stay within 32 characters (an error otherwise). Phone numbers
@@ -138,19 +154,23 @@ distributed beyond the owner's device, the owner should decide whether a credits
 
 ## 8. Size in the repository and in the bundle
 
-Measured on 2026-11-02, from the candidate pools built in scratch (not committed yet):
+Measured on 2026-11-02 from the pools in `tools/demo/names/`:
 
 | File | Lines | Bytes |
 |---|---|---|
+| `first_de.txt` | 200 | 1,351 |
 | `first_en.txt` | 1,656 | 11,332 |
+| `first_es.txt` | 200 | 1,437 |
 | `first_fr.txt` | 1,000 | 7,335 |
+| `first_hu.txt` | 200 | 1,361 |
+| `first_ja.txt` | 200 | 1,398 |
 | `last_en.txt` | 1,000 | 7,097 |
 | `last_de.txt` | 200 | 1,462 |
 | `last_fr.txt` | 200 | 1,498 |
 | `last_es.txt` | 198 | 1,449 |
 | `last_hu.txt` | 197 | 1,370 |
 | `last_ja.txt` | 200 | 1,558 |
-| Total | 4,651 | 33,101 |
+| Total | 5,451 | 38,648 |
 
 The pools are read by the composer and are not copied into the app. Their effect on the bundle is through the scenario
 they produce: the composer's JSON lines are compiled into the demo binary. The bundle size change is measured in the data
@@ -158,9 +178,10 @@ commit, not estimated here. The raw downloads and extracted CSVs (about 43 MB in
 
 ## 9. Open points for the owner
 
-1. First-name pools for German, Spanish, Hungarian and Japanese. Candidate: a national statistics office with a
-   frequency-ranked open list (Spain's INE, Germany's Destatis, and Japan's Meiji Yasuda ranking were not checked).
-   Until then, those locales use the English first names.
+1. Resolved on 2026-11-02 (section 4): the first-name pools for German, Spanish, Hungarian and Japanese come from Wikidata
+   given-name items, CC0. The national-statistics candidates (Spain's INE, Germany's Destatis, Japan's Meiji Yasuda
+   ranking) were not checked and are not needed for these pools. A frequency-ranked list would be a better basis, if the
+   owner wants to look for one.
 2. Polish surnames: the Wikidata query timed out twice and was not used.
 3. The SSA primary page was not readable. The data.gov catalog states CC0; the owner may want the SSA's own wording
    checked from a browser before the demo leaves the project.
