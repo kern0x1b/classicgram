@@ -13,6 +13,15 @@
 #import "TGActionSheet.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
+static NSString *TGStarsCanSendGiftBlockMessage(TDCanSendGiftResult *result, TDError *error) {
+	if (error != nil)
+		return TGFriendlyErrorText(error.message, TGStr_Login_UnknownError());
+	if (result.kind == TDCanSendGiftResultKindCanSendGiftResultOk)
+		return nil;
+	NSString *reason = [result isKindOfClass:TDCanSendGiftResultFail.class] ? ((TDCanSendGiftResultFail *)result).reason.text : nil;
+	return reason.length ? reason : TGStr_Gift_Options_GiftLocked_Title();
+}
+
 @implementation TGStarsViewController (GiftCatalogue)
 
 - (void)pushUpgradePreviewForGiftId:(long long)giftId title:(NSString *)title {
@@ -154,14 +163,9 @@
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (error != nil) {
-			[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
-			return;
-		}
-		if (result.kind != TDCanSendGiftResultKindCanSendGiftResultOk) {
-			NSString *reason = [result isKindOfClass:TDCanSendGiftResultFail.class] ? ((TDCanSendGiftResultFail *)result).reason.text : nil;
-			NSString *fallback = TGStr_Gift_Options_GiftLocked_Title();
-			[strongSelf showMessage:reason.length ? reason : fallback];
+		NSString *blocked = TGStarsCanSendGiftBlockMessage(result, error);
+		if (blocked) {
+			[strongSelf showMessage:blocked];
 			return;
 		}
 		[strongSelf continueSendCatalogueGift:gift toUser:userId name:name];
@@ -216,14 +220,9 @@
 		typeof(self) strongSelf = preflightWeakSelf;
 		if (!strongSelf)
 			return;
-		if (error != nil) {
-			[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
-			return;
-		}
-		if (result.kind != TDCanSendGiftResultKindCanSendGiftResultOk) {
-			NSString *reason = [result isKindOfClass:TDCanSendGiftResultFail.class] ? ((TDCanSendGiftResultFail *)result).reason.text : nil;
-			NSString *fallback = TGStr_Gift_Options_GiftLocked_Title();
-			[strongSelf showMessage:reason.length ? reason : fallback];
+		NSString *blocked = TGStarsCanSendGiftBlockMessage(result, error);
+		if (blocked) {
+			[strongSelf showMessage:blocked];
 			return;
 		}
 		[strongSelf continueSendCatalogueGift:gift toChat:chatId];
