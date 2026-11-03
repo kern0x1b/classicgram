@@ -669,49 +669,6 @@ static long long TGPayCachedStarBalance = 0;
 		}];
 }
 
-- (void)setPinnedGiftIds:(NSArray *)giftIds
-			  completion:(void (^)(BOOL ok, NSString *error))completion {
-	[self tg_succeedsWithError:[[TDSetPinnedGifts alloc] initWithOwnerId:[self tg_ownSender] receivedGiftIds:giftIds ?: [NSArray array]]
-					completion:completion];
-}
-
-- (void)tg_accumulatePinnedGiftIdsForOwner:(TDMessageSender *)owner
-									offset:(NSString *)offset
-							   accumulated:(NSMutableArray<NSString *> *)accumulated
-								completion:(void (^)(NSArray<NSString *> *pinnedGiftIds))completion {
-	[self tg_receivedGiftsForOwner:owner
-					  collectionId:0
-							offset:offset
-							 limit:100
-						completion:^(NSArray *gifts, NSString *nextOffset, NSInteger total, BOOL notificationsEnabled) {
-							(void)total;
-							(void)notificationsEnabled;
-							for (NSDictionary *gift in gifts) {
-								if (![gift[@"isPinned"] boolValue])
-									continue;
-								NSString *giftId = gift[@"giftId"];
-								if ([giftId isKindOfClass:[NSString class]] && giftId.length)
-									[accumulated addObject:giftId];
-							}
-							if (nextOffset.length) {
-								[self tg_accumulatePinnedGiftIdsForOwner:owner
-																  offset:nextOffset
-															 accumulated:accumulated
-															  completion:completion];
-								return;
-							}
-							if (completion)
-								completion([accumulated copy]);
-						}];
-}
-
-- (void)pinnedGiftIdsForCurrentUserWithCompletion:(void (^)(NSArray<NSString *> *pinnedGiftIds))completion {
-	[self tg_accumulatePinnedGiftIdsForOwner:[self tg_ownSender]
-									  offset:@""
-								 accumulated:[NSMutableArray array]
-								  completion:completion];
-}
-
 - (void)setChat:(int64_t)chatId
 	giftNotificationsEnabled:(BOOL)enabled
 				  completion:(void (^)(BOOL ok, NSString *error))completion {

@@ -336,10 +336,6 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 - (void)configureGiftDetail:(TGStarsDetailViewController *)controller
 				   withGift:(NSDictionary *)gift;
 
-- (NSArray *)pinnedGiftIdsTogglingGift:(NSString *)giftId
-								 pinned:(BOOL)pinned
-					   currentPinnedIds:(NSArray<NSString *> *)currentPinnedIds;
-
 - (void)refreshGiftDetail:(TGStarsDetailViewController *)controller
 				   giftId:(NSString *)giftId
 				 fallback:(NSDictionary *)fallback;

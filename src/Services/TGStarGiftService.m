@@ -96,4 +96,39 @@ static TDFormattedText *TGStarGiftFormattedText(NSString *text) {
 	}];
 }
 
++ (void)setGiftPinned:(BOOL)pinned receivedGiftId:(NSString *)receivedGiftId completion:(void (^)(TDOk *_Nullable result, TDError *_Nullable error))completion {
+	[self pinnedReceivedGiftIdsFromOffset:@"" accumulated:[NSMutableArray array] completion:^(NSArray<NSString *> *_Nullable pinnedIds, TDError *_Nullable error) {
+		if (error != nil) {
+			completion(nil, error);
+			return;
+		}
+		NSMutableArray<NSString *> *ids = [NSMutableArray array];
+		if (pinned)
+			[ids addObject:receivedGiftId];
+		for (NSString *otherId in pinnedIds) {
+			if (![otherId isEqualToString:receivedGiftId])
+				[ids addObject:otherId];
+		}
+		[self setPinnedGiftsWithOwnerId:TGStarGiftCurrentUserSender() receivedGiftIds:ids completion:completion];
+	}];
+}
+
++ (void)pinnedReceivedGiftIdsFromOffset:(NSString *)offset accumulated:(NSMutableArray<NSString *> *)accumulated completion:(void (^)(NSArray<NSString *> *_Nullable pinnedIds, TDError *_Nullable error))completion {
+	[self receivedGiftsWithOwnerId:TGStarGiftCurrentUserSender() collectionId:0 offset:offset limit:100 completion:^(TDReceivedGifts *_Nullable result, TDError *_Nullable error) {
+		if (error != nil) {
+			completion(nil, error);
+			return;
+		}
+		for (TDReceivedGift *received in result.gifts) {
+			if (received.isPinned)
+				[accumulated addObject:received.receivedGiftId];
+		}
+		if (result.nextOffset.length) {
+			[self pinnedReceivedGiftIdsFromOffset:result.nextOffset accumulated:accumulated completion:completion];
+			return;
+		}
+		completion([accumulated copy], nil);
+	}];
+}
+
 @end

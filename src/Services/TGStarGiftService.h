@@ -23,6 +23,7 @@
 + (void)reorderGiftCollectionsWithIds:(NSArray<NSNumber *> *)collectionIds completion:(void (^)(TDOk *_Nullable result, TDError *_Nullable error))completion;
 + (void)deleteGiftCollectionWithId:(int32_t)collectionId completion:(void (^)(TDOk *_Nullable result, TDError *_Nullable error))completion;
 + (void)giftCollectionCountMaxWithCompletion:(void (^)(TDOptionValueInteger *_Nullable result, TDError *_Nullable error))completion;
++ (void)setGiftPinned:(BOOL)pinned receivedGiftId:(NSString *)receivedGiftId completion:(void (^)(TDOk *_Nullable result, TDError *_Nullable error))completion;
 
 @end
 

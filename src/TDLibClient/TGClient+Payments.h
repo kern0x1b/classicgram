@@ -76,11 +76,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)receivedGiftWithId:(NSString *)giftId
 				completion:(void (^ _Nullable)(NSDictionary *gift))completion;
 
-- (void)setPinnedGiftIds:(NSArray *)giftIds
-			  completion:(void (^ _Nullable)(BOOL ok, NSString *error))completion;
-
-- (void)pinnedGiftIdsForCurrentUserWithCompletion:(void (^ _Nullable)(NSArray<NSString *> *pinnedGiftIds))completion;
-
 - (void)setChat:(int64_t)chatId
 	giftNotificationsEnabled:(BOOL)enabled
 				  completion:(void (^ _Nullable)(BOOL ok, NSString *error))completion;

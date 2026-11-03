@@ -205,24 +205,14 @@
 		TGStarsDetailViewController *strongController = weakController;
 		if (!strongSelf || !strongController)
 			return;
-		[[TGClient shared] pinnedGiftIdsForCurrentUserWithCompletion:^(NSArray<NSString *> *currentPinnedIds) {
-			typeof(self) fetchSelf = weakSelf;
-			TGStarsDetailViewController *fetchController = weakController;
-			if (!fetchSelf || !fetchController)
+		[TGStarGiftService setGiftPinned:!pinned receivedGiftId:giftId completion:^(__unused TDOk *result, TDError *error) {
+			typeof(self) innerSelf = weakSelf;
+			TGStarsDetailViewController *innerController = weakController;
+			if (!innerSelf || !innerController)
 				return;
-			NSArray *newPinnedIds = [fetchSelf pinnedGiftIdsTogglingGift:giftId
-																   pinned:!pinned
-														 currentPinnedIds:currentPinnedIds ?: [NSArray array]];
-			[[TGClient shared] setPinnedGiftIds:newPinnedIds
-									  completion:^(BOOL ok, NSString *error) {
-										  typeof(self) innerSelf = weakSelf;
-										  TGStarsDetailViewController *innerController = weakController;
-										  if (!innerSelf || !innerController)
-											  return;
-										  if (!ok)
-											  [innerSelf showMessage:TGFriendlyErrorText(error, TGStr_Stars_TheGiftCouldNotBeUpdated())];
-										  [innerSelf refreshGiftDetail:innerController giftId:giftId fallback:gift];
-									  }];
+			if (error != nil)
+				[innerSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Stars_TheGiftCouldNotBeUpdated())];
+			[innerSelf refreshGiftDetail:innerController giftId:giftId fallback:gift];
 		}];
 	});
 }
@@ -752,22 +742,6 @@
 		? TGStr_Stars_GiftDetail_HiddenGiftsVisibleOnlyToYou()
 		: nil;
 	[controller.tableView reloadData];
-}
-
-- (NSArray *)pinnedGiftIdsTogglingGift:(NSString *)giftId
-								 pinned:(BOOL)pinned
-					   currentPinnedIds:(NSArray<NSString *> *)currentPinnedIds {
-	NSMutableArray *ids = [NSMutableArray array];
-	for (NSString *otherId in currentPinnedIds) {
-		if (![otherId isKindOfClass:[NSString class]] || !otherId.length)
-			continue;
-		if ([otherId isEqualToString:giftId])
-			continue;
-		[ids addObject:otherId];
-	}
-	if (pinned)
-		[ids insertObject:giftId atIndex:0];
-	return ids;
 }
 
 - (void)refreshGiftDetail:(TGStarsDetailViewController *)controller

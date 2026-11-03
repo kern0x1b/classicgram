@@ -19,5 +19,7 @@ function facade()
         {"tdReorderGiftCollectionsWithOwnerId:collectionIds:completion:", as = "reorderGiftCollectionsWithOwnerId:collectionIds:completion:"},
         {"tdDeleteGiftCollectionWithOwnerId:collectionId:completion:", as = "deleteGiftCollectionWithOwnerId:collectionId:completion:"},
         {"tdGetOptionWithName:completion:", as = "getOptionWithName:completion:"},
+        {"tdGetReceivedGiftsWithBusinessConnectionId:ownerId:collectionId:excludeUnsaved:excludeSaved:excludeUnlimited:excludeUpgradable:excludeNonUpgradable:excludeUpgraded:excludeWithoutColors:excludeHosted:sortByPrice:offset:limit:completion:", as = "receivedGiftsWithOwnerId:collectionId:offset:limit:completion:", pin = {tdGetReceivedGiftsWithBusinessConnectionId = '@""', excludeUnsaved = "NO", excludeSaved = "NO", excludeUnlimited = "NO", excludeUpgradable = "NO", excludeNonUpgradable = "NO", excludeUpgraded = "NO", excludeWithoutColors = "NO", excludeHosted = "NO", sortByPrice = "NO"}},
+        {"tdSetPinnedGiftsWithOwnerId:receivedGiftIds:completion:", as = "setPinnedGiftsWithOwnerId:receivedGiftIds:completion:"},
     }
 end
