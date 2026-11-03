@@ -128,4 +128,32 @@ static NSArray<NSString *> *TGPremiumDisplayLimitTags(void) {
 	}];
 }
 
++ (void)businessFeaturesWithCompletion:(void (^)(NSArray<TDBusinessFeature *> *_Nullable features, TDError *_Nullable error))completion {
+	[self businessFeaturesWithSource:nil completion:^(TDBusinessFeatures *result, TDError *error) {
+		if (error != nil) {
+			completion(nil, error);
+			return;
+		}
+		NSMutableArray<TDBusinessFeature *> *features = [NSMutableArray array];
+		for (TDBusinessFeature *feature in result.features) {
+			if (TGPremiumBusinessFeatureTag(feature).length)
+				[features addObject:feature];
+		}
+		completion(features, nil);
+	}];
+}
+
++ (void)launchPrepaidGiveawayWithId:(long long)giveawayId inChat:(int64_t)chatId winnerCount:(NSInteger)winnerCount winnersDate:(NSTimeInterval)winnersDate onlyNewMembers:(BOOL)onlyNewMembers hasPublicWinners:(BOOL)hasPublicWinners countryCodes:(NSArray<NSString *> *)countryCodes prizeDescription:(NSString *)prizeDescription stars:(long long)stars completion:(void (^)(TDError *_Nullable error))completion {
+	TDGiveawayParameters *parameters = [[TDGiveawayParameters alloc] initWithBoostedChatId:chatId
+																		 additionalChatIds:@[]
+																	  winnersSelectionDate:(int32_t)winnersDate
+																			onlyNewMembers:onlyNewMembers
+																		  hasPublicWinners:hasPublicWinners
+																			  countryCodes:countryCodes
+																		  prizeDescription:prizeDescription];
+	[self launchPrepaidGiveawayWithGiveawayId:giveawayId parameters:parameters winnerCount:(int32_t)winnerCount starCount:stars completion:^(__unused TDOk *result, TDError *error) {
+		completion(error);
+	}];
+}
+
 @end

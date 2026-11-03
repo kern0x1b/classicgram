@@ -1,5 +1,6 @@
 #import <Foundation/Foundation.h>
 
+@class TDBusinessFeature;
 @class TDError;
 @class TDMessage;
 @class TDOptionValueInteger;
@@ -8,6 +9,8 @@
 
 @interface TGPremiumService : NSObject
 
++ (void)launchPrepaidGiveawayWithId:(long long)giveawayId inChat:(int64_t)chatId winnerCount:(NSInteger)winnerCount winnersDate:(NSTimeInterval)winnersDate onlyNewMembers:(BOOL)onlyNewMembers hasPublicWinners:(BOOL)hasPublicWinners countryCodes:(NSArray<NSString *> *)countryCodes prizeDescription:(NSString *)prizeDescription stars:(long long)stars completion:(void (^)(TDError *_Nullable error))completion;
++ (void)businessFeaturesWithCompletion:(void (^)(NSArray<TDBusinessFeature *> *_Nullable features, TDError *_Nullable error))completion;
 + (void)giftCodeMessagesWithCompletion:(void (^)(NSArray<TDMessage *> *_Nullable messages, TDError *_Nullable error))completion;
 + (void)premiumUploadLimitAndStarCountWithCompletion:(void (^)(TDOptionValueInteger *_Nullable maxUploadFileSize, TDOptionValueInteger *_Nullable starCount, TDError *_Nullable error))completion;
 + (void)premiumLimitsWithCompletion:(void (^)(NSArray<TDPremiumLimit *> *_Nullable limits, TDError *_Nullable error))completion;

@@ -5,23 +5,24 @@
 #import "TGFriendlyError.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGClient+Premium.h"
+#import "TGPremiumDerivation.h"
+#import "TGPremiumService.h"
 #import "TDLib.h"
 #import "TGAlertView.h"
 #import "TGSnackbar.h"
 
-static NSString *TGPGTitleText(NSDictionary *giveaway) {
-	NSInteger months = [giveaway[@"prizeMonths"] integerValue];
-	long long stars = [giveaway[@"prizeStars"] longLongValue];
-	NSInteger winners = [giveaway[@"winnerCount"] integerValue];
+static NSString *TGPGTitleText(TDPrepaidGiveaway *giveaway) {
+	NSInteger months = TGPremiumPrizeMonths(giveaway.prize);
+	long long stars = TGPremiumPrizeStars(giveaway.prize);
+	NSInteger winners = giveaway.winnerCount;
 	if (months > 0)
 		return TGStr_Stats_Boosts_PrepaidGiveawayCount(winners);
 	return TGStr_BoostGift_PrepaidGiveaway_StarsCount((NSInteger)stars);
 }
 
-static NSString *TGPGDetailText(NSDictionary *giveaway) {
-	NSInteger months = [giveaway[@"prizeMonths"] integerValue];
-	NSInteger winners = [giveaway[@"winnerCount"] integerValue];
+static NSString *TGPGDetailText(TDPrepaidGiveaway *giveaway) {
+	NSInteger months = TGPremiumPrizeMonths(giveaway.prize);
+	NSInteger winners = giveaway.winnerCount;
 	if (months > 0)
 		return TGStr_Stats_Boosts_PrepaidGiveawayMonths([@(months) stringValue]);
 	return TGStr_BoostGift_PrepaidGiveaway_StarsWinners(winners);
@@ -30,7 +31,7 @@ static NSString *TGPGDetailText(NSDictionary *giveaway) {
 @interface TGPrepaidGiveawayEditorViewController : TGTableScreenController <TGPrepaidGiveawayEditorScreenSource>
 
 @property (nonatomic, assign) int64_t chatId;
-@property (nonatomic, strong) NSDictionary *giveaway;
+@property (nonatomic, strong) TDPrepaidGiveaway *giveaway;
 @property (nonatomic, copy) void (^onLaunched)(long long giveawayId);
 @property (nonatomic, assign) NSTimeInterval winnersDate;
 @property (nonatomic, assign) BOOL onlyNewMembers;
@@ -46,22 +47,22 @@ static NSString *TGPGDetailText(NSDictionary *giveaway) {
 
 @implementation TGPrepaidGiveawayViewController {
 	int64_t _chatId;
-	NSArray *_giveaways;
+	NSArray<TDPrepaidGiveaway *> *_giveaways;
 }
 
-- (instancetype)initWithChatId:(int64_t)chatId giveaways:(NSArray *)giveaways {
+- (instancetype)initWithChatId:(int64_t)chatId giveaways:(NSArray<TDPrepaidGiveaway *> *)giveaways {
 	self = [super init];
 	if (!self)
 		return nil;
 	_chatId = chatId;
-	_giveaways = giveaways ?: @[];
+	_giveaways = giveaways;
 	return self;
 }
 
 - (NSArray *)giveawayRows {
 	__weak typeof(self) weakSelf = self;
 	NSMutableArray *rows = [NSMutableArray array];
-	[_giveaways enumerateObjectsUsingBlock:^(NSDictionary *giveaway, NSUInteger index, BOOL *stop) {
+	[_giveaways enumerateObjectsUsingBlock:^(TDPrepaidGiveaway *giveaway, NSUInteger index, BOOL *stop) {
 		NSString *identifier = [NSString stringWithFormat:@"giveaway.%lu", (unsigned long)index];
 		[rows addObject:[TGTableRow disclosureRowWithIdentifier:identifier
 														  title:TGPGTitleText(giveaway)
@@ -74,7 +75,7 @@ static NSString *TGPGDetailText(NSDictionary *giveaway) {
 }
 
 - (void)openGiveawayAtIndex:(NSInteger)index {
-	NSDictionary *giveaway = _giveaways[(NSUInteger)index];
+	TDPrepaidGiveaway *giveaway = _giveaways[(NSUInteger)index];
 	TGPrepaidGiveawayEditorViewController *editor = [[TGPrepaidGiveawayEditorViewController alloc] init];
 	editor.chatId = _chatId;
 	editor.giveaway = giveaway;
@@ -87,8 +88,8 @@ static NSString *TGPGDetailText(NSDictionary *giveaway) {
 
 - (void)removeGiveawayWithId:(long long)giveawayId {
 	NSMutableArray *remaining = [NSMutableArray arrayWithCapacity:_giveaways.count];
-	for (NSDictionary *giveaway in _giveaways) {
-		if ([giveaway[@"id"] longLongValue] != giveawayId)
+	for (TDPrepaidGiveaway *giveaway in _giveaways) {
+		if (giveaway.identifier != giveawayId)
 			[remaining addObject:giveaway];
 	}
 	_giveaways = remaining;
@@ -215,8 +216,8 @@ static NSString *TGPGDetailText(NSDictionary *giveaway) {
 	if (self.winnersDate < minWinnersDate)
 		self.winnersDate = minWinnersDate;
 
-	NSInteger winnerCount = [self.giveaway[@"winnerCount"] integerValue];
-	long long stars = [self.giveaway[@"prizeStars"] longLongValue];
+	NSInteger winnerCount = self.giveaway.winnerCount;
+	long long stars = TGPremiumPrizeStars(self.giveaway.prize);
 	NSString *message = TGStr_BoostGift_StartConfirmation_Text();
 
 	__weak typeof(self) weakSelf = self;
@@ -235,10 +236,9 @@ static NSString *TGPGDetailText(NSDictionary *giveaway) {
 }
 
 - (void)commitLaunchWithWinnerCount:(NSInteger)winnerCount stars:(long long)stars {
-	long long giveawayId = [self.giveaway[@"id"] longLongValue];
+	long long giveawayId = self.giveaway.identifier;
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client launchPrepaidGiveaway:giveawayId
+	[TGPremiumService launchPrepaidGiveawayWithId:giveawayId
 						   inChat:self.chatId
 					  winnerCount:winnerCount
 					  winnersDate:self.winnersDate

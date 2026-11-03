@@ -315,7 +315,7 @@ enum {
 
 - (void)loadBusinessFeatures {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] businessFeaturesWithCompletion:^(NSArray *features, TDError *error) {
+	[TGPremiumService businessFeaturesWithCompletion:^(NSArray<TDBusinessFeature *> *features, TDError *error) {
 		if (error != nil) {
 			[weakSelf.rows removeAllObjects];
 			[weakSelf finishedWithEmptyText:TGFriendlyErrorText(error.message, TGStr_Premium_DetailsLoadFailed())];
@@ -324,7 +324,7 @@ enum {
 		if (!weakSelf)
 			return;
 		[weakSelf.rows removeAllObjects];
-		for (TDBusinessFeature *feature in ([features isKindOfClass:[NSArray class]] ? features : @[])) {
+		for (TDBusinessFeature *feature in features) {
 			NSString *tag = TGPremiumBusinessFeatureTag(feature);
 			NSString *title = TGPremiumBusinessTitle(tag);
 			if (!title.length)
@@ -541,17 +541,18 @@ enum {
 }
 
 - (void)copyBoostLinkForChat:(int64_t)chatId {
-	void (^received)(NSString *, BOOL, TDError *) = ^(NSString *url, BOOL isPublic, TDError *error) {
+	[TGPremiumService chatBoostLinkWithChatId:chatId completion:^(TDChatBoostLink *result, TDError *error) {
+		NSString *url = error == nil ? result.link : nil;
 		NSString *title = nil;
 		NSString *message = nil;
 		if (url.length) {
 			[[UIPasteboard generalPasteboard] setString:url];
-			NSString *note = isPublic ? @"" : TGStr_Premium_ThisChatIsPrivateSoTheLinkOnlyWorks();
+			NSString *note = result.isPublic ? @"" : TGStr_Premium_ThisChatIsPrivateSoTheLinkOnlyWorks();
 			title = TGStr_ChannelBoost_BoostLinkCopied();
 			message = [NSString stringWithFormat:@"%@%@", url, note];
 		} else {
 			title = TGStr_ChannelBoost_CopyLink();
-			message = TGStr_Premium_TheBoostLinkCouldNotBeFetched();
+			message = TGFriendlyErrorText(error.message, TGStr_Premium_TheBoostLinkCouldNotBeFetched());
 		}
 		TGAlertView *alert = [TGAlertView alloc];
 		alert = [alert initWithTitle:title
@@ -560,39 +561,35 @@ enum {
 					   okButtonTitle:nil
 					 completionBlock:nil];
 		[alert show];
-	};
-	[[TGClient shared] chatBoostLinkForChat:chatId completion:received];
+	}];
 }
 
 - (void)showBoostStatusForChat:(int64_t)chatId {
 	__weak typeof(self) weakSelf = self;
-	void (^received)(NSDictionary *, TDError *) = ^(NSDictionary *status, TDError *error) {
+	[TGPremiumService chatBoostStatusWithChatId:chatId completion:^(TDChatBoostStatus *status, TDError *error) {
 		NSString *message = nil;
-		NSArray *prepaidGiveaways = nil;
+		NSArray<TDPrepaidGiveaway *> *prepaidGiveaways = nil;
 		if (error != nil) {
 			message = TGFriendlyErrorText(error.message, TGStr_Premium_TheBoostStatusCouldNotBeFetched());
 		} else {
 			NSMutableString *text = [NSMutableString string];
-			[text appendString:TGStr_ChannelBoost_Level([@([status[@"level"] integerValue]) stringValue])];
-			[text appendFormat:@"\n%@", TGStr_Stats_Boosts_TabBoosts([status[@"boostCount"] integerValue])];
-			NSInteger next = [status[@"nextLevelBoostCount"] integerValue];
-			NSInteger current = [status[@"boostCount"] integerValue];
+			[text appendString:TGStr_ChannelBoost_Level([@(status.level) stringValue])];
+			[text appendFormat:@"\n%@", TGStr_Stats_Boosts_TabBoosts(status.boostCount)];
+			NSInteger next = status.nextLevelBoostCount;
+			NSInteger current = status.boostCount;
 			if (next > current)
 				[text appendFormat:@"\n%d %@", (int)(next - current), TGStr_Stats_Boosts_BoostsToLevelUp()];
-			NSInteger gifted = [status[@"giftCodeBoostCount"] integerValue];
+			NSInteger gifted = status.giftCodeBoostCount;
 			if (gifted > 0)
 				[text appendFormat:@"\n%@", TGStr_Stats_Boosts_TabGifts(gifted)];
-			NSInteger premiumMembers = [status[@"premiumMemberCount"] integerValue];
-			if (premiumMembers > 0) {
-				double percentage = [status[@"premiumMemberPercentage"] doubleValue];
-				[text appendFormat:@"\n%d %@ (%.1f%%)", (int)premiumMembers, TGStr_Stats_Boosts_PremiumMembers(), percentage];
-			}
-			if ([status[@"boosted"] boolValue])
+			NSInteger premiumMembers = status.premiumMemberCount;
+			if (premiumMembers > 0)
+				[text appendFormat:@"\n%d %@ (%.1f%%)", (int)premiumMembers, TGStr_Stats_Boosts_PremiumMembers(), status.premiumMemberPercentage];
+			if (status.appliedSlotIds.count)
 				[text appendFormat:@"\n%@", TGStr_ChannelBoost_YouBoostedOtherChannelText()];
-			id prepaid = status[@"prepaidGiveaways"];
-			if ([prepaid isKindOfClass:[NSArray class]] && [prepaid count]) {
-				prepaidGiveaways = prepaid;
-				[text appendFormat:@"\n%d %@", (int)[prepaid count], TGStr_Stats_Boosts_PrepaidGiveawaysTitle()];
+			if (status.prepaidGiveaways.count) {
+				prepaidGiveaways = status.prepaidGiveaways;
+				[text appendFormat:@"\n%d %@", (int)status.prepaidGiveaways.count, TGStr_Stats_Boosts_PrepaidGiveawaysTitle()];
 			}
 			message = text;
 		}
@@ -622,8 +619,7 @@ enum {
 					   okButtonTitle:nil
 					 completionBlock:nil];
 		[alert show];
-	};
-	[[TGClient shared] chatBoostStatusForChat:chatId completion:received];
+	}];
 }
 
 - (void)pushPrepaidGiveawaysForChat:(int64_t)chatId list:(NSArray *)prepaidGiveaways {

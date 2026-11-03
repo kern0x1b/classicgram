@@ -9,6 +9,10 @@ function facade()
         {"tdGetPremiumFeaturesWithSource:completion:", as = "premiumFeaturesWithSource:completion:"},
         {"tdViewPremiumFeatureWithFeature:completion:", as = "viewPremiumFeatureWithFeature:completion:"},
         {"tdGetOptionWithName:completion:", as = "optionWithName:completion:"},
+        {"tdGetChatBoostLinkWithChatId:completion:", as = "chatBoostLinkWithChatId:completion:"},
+        {"tdGetChatBoostStatusWithChatId:completion:", as = "chatBoostStatusWithChatId:completion:"},
+        {"tdLaunchPrepaidGiveawayWithGiveawayId:parameters:winnerCount:starCount:completion:", as = "launchPrepaidGiveawayWithGiveawayId:parameters:winnerCount:starCount:completion:"},
+        {"tdGetBusinessFeaturesWithSource:completion:", as = "businessFeaturesWithSource:completion:"},
         {"tdGetChatHistoryWithChatId:fromMessageId:offset:limit:onlyLocal:completion:", as = "chatHistoryWithChatId:fromMessageId:offset:limit:onlyLocal:completion:"},
     }
 end

@@ -59,14 +59,6 @@ static int64_t TGPremiumSenderId(TDMessageSender *sender, BOOL *isChat) {
 	return 0;
 }
 
-static int32_t TGPremiumPrizeMonths(TDGiveawayPrize *prize) {
-	return [prize isKindOfClass:[TDGiveawayPrizePremium class]] ? ((TDGiveawayPrizePremium *)prize).monthCount : 0;
-}
-
-static int64_t TGPremiumPrizeStars(TDGiveawayPrize *prize) {
-	return [prize isKindOfClass:[TDGiveawayPrizeStars class]] ? ((TDGiveawayPrizeStars *)prize).starCount : 0;
-}
-
 @implementation TGClient (Premium)
 
 #pragma mark - account state
