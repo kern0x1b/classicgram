@@ -100,7 +100,7 @@ bot_search, business_connected_bot, business_message, business_opening_hours, ch
 
 ## Parity plan, in order
 
-Status: P1 to P9 are in `7be2b08d`. That is one commit, not one per capability, because the checker, catalog, generator and tests were edited together before the commit rule was applied. P2b, P10 to P13 are open, and P1 still refuses a subtitle on a plain row.
+Status: P1 to P9 are in `7be2b08d`, and the plain-row subtitle is in `86a0832f`. That is one commit, not one per capability, because the checker, catalog, generator and tests were edited together before the commit rule was applied. P2b, P10 to P13 are open.
 
 Each step is a commit that keeps the golden output of the committed screens byte for byte, adds its own selftest, and updates the grammar (`catalog.json`, `contract.json` where it changes), the TSX parser and checker where they need it, the emitter, `editor/uigen.d.ts` and the JSON Schemas.
 
@@ -118,3 +118,136 @@ Each step is a commit that keeps the golden output of the committed screens byte
 - P11 text field extras, P12 choice rows, P13 request actions (confirm, prompt, alert): after the wave-1 set, unless a wave-1 spec needs them.
 
 With P1 to P9 in place, the wave-1 set still needs P10 (header slots: group_call and storage) and P13 (the confirm and alert request action with its success and failure handlers: storage_chat). The plain-row subtitle is not in the wave-1 set; the one spec that uses it is `settings/proxy`. The converter (`tools/screens/convert.lua`) refuses every feature that has no step yet, naming the spec, the row or section and the feature.
+
+## Converter coverage at wave 2
+
+Each line is one of the 126 Lua specs still in `screens/`, as `tools/screens/convert.lua` sees it: `CONVERTS`, or `REFUSED` with the distinct reasons. Two more specs of the 128 were migrated in wave 2 and have no Lua: `business/chat_links` and `business/bot_search`, both converted through authored templates (`tools/screens/authored.lua`). The wave-1 specs that are still refused are: business_connected_bot, business_message, business_opening_hours, call_detail, calls, group_call, colour, file_details, storage, storage_chat, storage_downloads.
+
+```
+business/business_connected_bot: REFUSED — rows come from the data source getter 'recipientRows'; an authored row template is needed; rows come from the data source getter 'rightRows'; an authored row template is needed
+business/business_message: REFUSED — rows come from the data source getter 'enabledRows'; an authored row template is needed; rows come from the data source getter 'messageRows'; an authored row template is needed; rows come from the data source getter 'recipientRows'; an authored row template is needed; rows come from the data source getter 'scheduleRows'; an authored row template is needed
+business/business_opening_hours: REFUSED — rows come from the data source getter 'zoneRows'; an authored row template is needed; rows come from the data source getter 'dayRows'; an authored row template is needed
+calls/call_detail: REFUSED — row kind avatar is not converted yet; rows come from the data source getter 'callRows'; an authored row template is needed
+calls/calls: REFUSED — a segmented control is not converted yet; rows come from the data source getter 'callRows'; an authored row template is needed
+calls/group_call: REFUSED — header_slot is not converted yet; rows come from the data source getter 'speakerRows'; an authored row template is needed
+chat/bot_commands: REFUSED — rows come from the data source getter 'commandRows'; an authored row template is needed
+chat/chat_background: REFUSED — rows come from the data source getter 'backgroundRows'; an authored row template is needed
+chat/chat_events: REFUSED — a search submit action is not converted yet; a section_list is not converted yet
+chat/chat_events_filter: REFUSED — rows come from the data source getter 'allRows'; an authored row template is needed; rows come from the data source getter 'categoryRows'; an authored row template is needed; rows come from the data source getter 'adminRows'; an authored row template is needed
+chat/chat_events_other: REFUSED — rows come from the data source getter 'categoryRows'; an authored row template is needed
+chat/chat_events_spam: REFUSED — rows come from the data source getter 'entryRows'; an authored row template is needed
+chat/chat_id_picker: REFUSED — rows come from the data source getter 'chatRows'; an authored row template is needed
+chat/chat_theme: REFUSED — rows come from the data source getter 'themeRows'; an authored row template is needed
+chat/direct_messages: REFUSED — rows come from the data source getter 'topicRows'; an authored row template is needed
+chat/forward_picker: REFUSED — a section_list is not converted yet
+chat/message_info: REFUSED — a section_list is not converted yet
+chat/old_channels: REFUSED — rows come from the data source getter 'chatRows'; an authored row template is needed
+chat/poll_composer: REFUSED — row kind text is not converted yet; rows come from the data source getter 'optionRows'; an authored row template is needed
+chat/poll_option_voters: REFUSED — pull to refresh is not converted yet; rows come from the data source getter 'voterRows'; an authored row template is needed
+chat/poll_vote_statistics: REFUSED — row kind component is not converted yet
+chat/public_forwards: REFUSED — pull to refresh is not converted yet; rows come from the data source getter 'forwardRows'; an authored row template is needed
+chat/quick_reply_list: REFUSED — edit mode is not converted yet; reorder is not converted yet; rows come from the data source getter 'shortcutRows'; an authored row template is needed
+chat/saved_messages: REFUSED — a segmented control is not converted yet; a section_list is not converted yet
+chat/saved_messages_tag_filter: REFUSED — rows come from the data source getter 'messageRows'; an authored row template is needed
+chat/saved_messages_tags: REFUSED — rows come from the data source getter 'tagRows'; an authored row template is needed
+chat/scheduled_messages: REFUSED — rows come from the data source getter 'messageRows'; an authored row template is needed
+chat/secret_chat: REFUSED — rows come from the data source getter 'stateRows'; an authored row template is needed; rows come from the data source getter 'autodeleteRows'; an authored row template is needed; rows come from the data source getter 'terminateRows'; an authored row template is needed; rows come from the data source getter 'keyRows'; an authored row template is needed
+chat/seen_by: REFUSED — rows come from the data source getter 'viewerRows'; an authored row template is needed
+chat/topic_info: REFUSED — rows come from the data source getter 'detailRows'; an authored row template is needed; rows come from the data source getter 'recentRows'; an authored row template is needed
+chat/topics: REFUSED — pull to refresh is not converted yet; a search submit action is not converted yet; several right bar items are not converted yet; reorder is not converted yet; rows come from the data source getter 'pinnedRows'; an authored row template is needed; rows come from the data source getter 'topicRows'; an authored row template is needed
+chat_list/chat_folder_link_preview: REFUSED — a bottom button is not converted yet; rows come from the data source getter 'chatRows'; an authored row template is needed
+chat_list/chat_list: REFUSED — a section_list is not converted yet
+contacts/contacts: REFUSED — pull to refresh is not converted yet; a section_list is not converted yet
+contacts/invite_friends: REFUSED — rows come from the data source getter 'entryRows'; an authored row template is needed
+contacts/invite_links: REFUSED — rows come from the data source getter 'primaryRows'; an authored row template is needed; rows come from the data source getter 'requestRows'; an authored row template is needed; rows come from the data source getter 'linkRows'; an authored row template is needed; rows come from the data source getter 'revokedRows'; an authored row template is needed
+contacts/new_contact: REFUSED — rows come from the data source getter 'phoneRows'; an authored row template is needed; rows come from the data source getter 'optionRows'; an authored row template is needed
+groups/group_add_members: REFUSED — rows come from the data source getter 'userRows'; an authored row template is needed
+groups/group_members: REFUSED — a segmented control is not converted yet; rows come from the data source getter 'memberRows'; an authored row template is needed
+groups/group_public_link: REFUSED — footer_positive is not converted yet; row kind text is not converted yet; rows come from the data source getter 'publicChatRows'; an authored row template is needed
+groups/member_rights: REFUSED — row kind text is not converted yet; rows come from the data source getter 'rightRows'; an authored row template is needed
+groups/new_group_members: REFUSED — rows come from the data source getter 'contactRows'; an authored row template is needed
+groups/supergroup_usernames: REFUSED — rows come from the data source getter 'activeRows'; an authored row template is needed; rows come from the data source getter 'disabledRows'; an authored row template is needed
+login/country_picker: REFUSED — a section_list is not converted yet
+media/media: REFUSED — an empty state is not converted yet; a search visibility is not converted yet; a search submit action is not converted yet; a section_list is not converted yet
+misc/colour: REFUSED — rows come from the data source getter 'accentRows'; an authored row template is needed; rows come from the data source getter 'profileRows'; an authored row template is needed
+profile/common_groups: REFUSED — rows come from the data source getter 'chatRows'; an authored row template is needed
+profile/direct_messages_settings: REFUSED — request is not converted yet
+profile/edit_profile: REFUSED — rows come from the data source getter 'nameRows'; an authored row template is needed; rows come from the data source getter 'usernameRows'; an authored row template is needed; rows come from the data source getter 'bioRows'; an authored row template is needed
+profile/link_joins: REFUSED — rows come from the data source getter 'joinRows'; an authored row template is needed
+profile/profile: REFUSED — a table style from a getter is not converted yet; a section_list is not converted yet
+profile/profile_audio: REFUSED — edit mode is not converted yet; reorder is not converted yet; rows come from the data source getter 'songRows'; an authored row template is needed
+profile/profile_audio_picker: REFUSED — rows come from the data source getter 'audioRows'; an authored row template is needed
+profile/profile_boosts: REFUSED — rows come from the data source getter 'summaryRows'; an authored row template is needed; rows come from the data source getter 'actionRows'; an authored row template is needed; rows come from the data source getter 'boosterRows'; an authored row template is needed; rows come from the data source getter 'featureRows'; an authored row template is needed
+profile/profile_permissions: REFUSED — rows come from the data source getter 'permissionRows'; an authored row template is needed
+profile/profile_statistics: REFUSED — a segmented control is not converted yet; a section_list is not converted yet
+reactions/paid_reactors: REFUSED — rows come from the data source getter 'reactorRows'; an authored row template is needed
+reactions/reaction_list: REFUSED — a segmented control is not converted yet; rows come from the data source getter 'reactorRows'; an authored row template is needed
+search/public_post_search: REFUSED — a bottom button is not converted yet; a search status is not converted yet; a search submit action is not converted yet; rows come from the data source getter 'postRows'; an authored row template is needed
+search/search: REFUSED — a search status is not converted yet; a segmented control is not converted yet; a section_list is not converted yet
+search/search_calendar: REFUSED — rows come from the data source getter 'dayRows'; an authored row template is needed
+settings/account_settings: CONVERTS
+settings/account_usernames: REFUSED — rows come from the data source getter 'activeRows'; an authored row template is needed; rows come from the data source getter 'disabledRows'; an authored row template is needed
+settings/age_verification: REFUSED — done (a close button) is not converted yet; section 'verify' footer: a localized text with arguments is not converted yet
+settings/app_language: REFUSED — rows come from the data source getter 'languageRows'; an authored row template is needed
+settings/appearance: REFUSED — rows come from the data source getter 'backgroundRows'; an authored row template is needed; rows come from the data source getter 'messageRows'; an authored row template is needed; rows come from the data source getter 'chatRows'; an authored row template is needed
+settings/auto_download: REFUSED — rows come from the data source getter 'networkRows'; an authored row template is needed
+settings/auto_download_kind: REFUSED — rows come from the data source getter 'mediaRows'; an authored row template is needed; rows come from the data source getter 'loadingRows'; an authored row template is needed
+settings/autosave: REFUSED — rows come from the data source getter 'privateRows'; an authored row template is needed; rows come from the data source getter 'groupRows'; an authored row template is needed; rows come from the data source getter 'channelRows'; an authored row template is needed; rows come from the data source getter 'exceptionRows'; an authored row template is needed
+settings/blocked_users: REFUSED — rows come from the data source getter 'senderRows'; an authored row template is needed
+settings/bot_verification: REFUSED — section 'status' row 'status' title: a localized text with arguments is not converted yet; a row needs a localized title or a title getter
+settings/connected_websites: REFUSED — rows come from the data source getter 'siteRows'; an authored row template is needed; request is not converted yet
+settings/data: REFUSED — rows come from the data source getter 'privacyRows'; an authored row template is needed; rows come from the data source getter 'archiveRows'; an authored row template is needed
+settings/data_usage: REFUSED — rows come from the data source getter 'totalRows'; an authored row template is needed; rows come from the data source getter 'mediaRows'; an authored row template is needed; rows come from the data source getter 'callRows'; an authored row template is needed; request is not converted yet
+settings/device: REFUSED — a copied text is not converted yet; copy is not converted yet; rows come from the data source getter 'capabilityRows'; an authored row template is needed
+settings/folder_chat_picker: REFUSED — rows come from the data source getter 'chatRows'; an authored row template is needed
+settings/folder_editor: REFUSED — rows come from the data source getter 'detailRows'; an authored row template is needed; rows come from the data source getter 'includeRows'; an authored row template is needed; rows come from the data source getter 'excludeRows'; an authored row template is needed; rows come from the data source getter 'inviteRows'; an authored row template is needed; rows come from the data source getter 'deleteRows'; an authored row template is needed
+settings/folder_list: REFUSED — edit mode is not converted yet; reorder is not converted yet; rows come from the data source getter 'folderRows'; an authored row template is needed; rows come from the data source getter 'actionRows'; an authored row template is needed; rows come from the data source getter 'recommendedRows'; an authored row template is needed
+settings/frozen_account: REFUSED — rows come from the data source getter 'violationRows'; an authored row template is needed; rows come from the data source getter 'readOnlyRows'; an authored row template is needed; section 'appeal' footer: a localized text with arguments is not converted yet
+settings/hidden_stories: REFUSED — rows come from the data source getter 'posterRows'; an authored row template is needed
+settings/notification_exceptions: REFUSED — rows come from the data source getter 'exceptionRows'; an authored row template is needed
+settings/notification_sounds: REFUSED — rows come from the data source getter 'soundRows'; an authored row template is needed
+settings/notifications: REFUSED — rows come from the data source getter 'privateRows'; an authored row template is needed; rows come from the data source getter 'groupRows'; an authored row template is needed; rows come from the data source getter 'channelRows'; an authored row template is needed; rows come from the data source getter 'reactionRows'; an authored row template is needed; rows come from the data source getter 'storiesRows'; an authored row template is needed; rows come from the data source getter 'contactRows'; an authored row template is needed; rows come from the data source getter 'soundRows'; an authored row template is needed; rows come from the data source getter 'badgeRows'; an authored row template is needed; rows come from the data source getter 'inAppRows'; an authored row template is needed
+settings/passcode: REFUSED — row kind choice is not converted yet; row kind link is not converted yet
+settings/privacy: REFUSED — navigation is not converted yet; row kind choice is not converted yet; rows come from the data source getter 'privacyRows'; an authored row template is needed
+settings/privacy_contact_picker: REFUSED — rows come from the data source getter 'contactRows'; an authored row template is needed
+settings/privacy_rule: REFUSED — rows come from the data source getter 'valueRows'; an authored row template is needed; rows come from the data source getter 'exceptionRows'; an authored row template is needed
+settings/proxy: REFUSED — row kind subtitle is not converted yet; rows come from the data source getter 'proxyRows'; an authored row template is needed
+settings/proxy_edit: REFUSED — rows come from the data source getter 'typeRows'; an authored row template is needed; rows come from the data source getter 'fieldRows'; an authored row template is needed
+settings/root: REFUSED — a table header is not converted yet; edit mode is not converted yet; rows come from the data source getter 'suggestionRows'; an authored row template is needed; rows come from the data source getter 'accountRows'; an authored row template is needed; styled is not converted yet
+settings/security_step: REFUSED — row kind text is not converted yet
+settings/session_detail: REFUSED — rows come from the data source getter 'infoRows'; an authored row template is needed; styled is not converted yet
+settings/sessions: REFUSED — styled is not converted yet; rows come from the data source getter 'currentRows'; an authored row template is needed; rows come from the data source getter 'otherRows'; an authored row template is needed
+settings/terms_of_service: REFUSED — rich_footer is not converted yet; rich_footer_link is not converted yet
+settings/text_size: REFUSED — rows come from the data source getter 'sizeRows'; an authored row template is needed
+settings/two_step: REFUSED — rows come from the data source getter 'loadingRows'; an authored row template is needed; rows come from the data source getter 'setPasswordRows'; an authored row template is needed; rows come from the data source getter 'statusRows'; an authored row template is needed; rows come from the data source getter 'changeRows'; an authored row template is needed; rows come from the data source getter 'removalRows'; an authored row template is needed
+settings/wallpaper: REFUSED — rows come from the data source getter 'chooserRows'; an authored row template is needed; rows come from the data source getter 'builtinRows'; an authored row template is needed; rows come from the data source getter 'accountRows'; an authored row template is needed
+settings/wallpaper_gradient: REFUSED — rows come from the data source getter 'presetRows'; an authored row template is needed
+settings/web_browser_settings: REFUSED — request is not converted yet; rows come from the data source getter 'inAppRows'; an authored row template is needed; rows come from the data source getter 'externalRows'; an authored row template is needed; row kind link is not converted yet
+stars/collectible_info: REFUSED — section 'phone' footer: a localized text with arguments is not converted yet; section 'username' footer: a localized text with arguments is not converted yet
+stars/gift_premium: REFUSED — rows come from the data source getter 'tierRows'; an authored row template is needed; row kind text is not converted yet
+stars/gift_value_info: REFUSED — rows come from the data source getter 'valueRows'; an authored row template is needed
+stars/premium: REFUSED — rows come from the data source getter 'accountRows'; an authored row template is needed; rows come from the data source getter 'limitRows'; an authored row template is needed; rows come from the data source getter 'featureRows'; an authored row template is needed; rows come from the data source getter 'boostRows'; an authored row template is needed; rows come from the data source getter 'giftCodeRows'; an authored row template is needed
+stars/premium_list: REFUSED — rows come from the data source getter 'rowItems'; an authored row template is needed
+stars/prepaid_giveaway_editor: REFUSED — rows come from the data source getter 'prizeRows'; an authored row template is needed; rows come from the data source getter 'dateRows'; an authored row template is needed; rows come from the data source getter 'newMemberRows'; an authored row template is needed; rows come from the data source getter 'winnerRows'; an authored row template is needed
+stars/prepaid_giveaways: REFUSED — rows come from the data source getter 'giveawayRows'; an authored row template is needed
+stars/stars: REFUSED — rows come from the data source getter 'balanceRows'; an authored row template is needed; rows come from the data source getter 'transactionRows'; an authored row template is needed; rows come from the data source getter 'subscriptionRows'; an authored row template is needed; rows come from the data source getter 'giftRows'; an authored row template is needed; rows come from the data source getter 'giftToolRows'; an authored row template is needed; rows come from the data source getter 'moreRows'; an authored row template is needed
+stars/stars_detail: REFUSED — rows come from the data source getter 'pairRows'; an authored row template is needed; rows come from the data source getter 'actionRows'; an authored row template is needed
+stars/stars_list: REFUSED — a segmented control is not converted yet; rows come from the data source getter 'listRows'; an authored row template is needed
+stars/upgraded_gift_info: REFUSED — rows come from the data source getter 'giftRows'; an authored row template is needed
+stickers/emoji_keywords: REFUSED — a search visibility is not converted yet; rows come from the data source getter 'categoryRows'; an authored row template is needed; rows come from the data source getter 'emojiRows'; an authored row template is needed; rows come from the data source getter 'exactRows'; an authored row template is needed; rows come from the data source getter 'suggestionRows'; an authored row template is needed
+stickers/emoji_status_picker: REFUSED — rows come from the data source getter 'noneRows'; an authored row template is needed; rows come from the data source getter 'iconRows'; an authored row template is needed; rows come from the data source getter 'clearRows'; an authored row template is needed
+stickers/owned_sets: REFUSED — rows come from the data source getter 'createRows'; an authored row template is needed; rows come from the data source getter 'setRows'; an authored row template is needed
+stickers/sticker_set_editor: REFUSED — several right bar items are not converted yet; rows come from the data source getter 'fieldRows'; an authored row template is needed; reorder is not converted yet; rows come from the data source getter 'stickerRows'; an authored row template is needed
+stickers/stickers: REFUSED — a bottom button is not converted yet; a search visibility is not converted yet; a table style from a getter is not converted yet; a section_list is not converted yet; several right bar items are not converted yet
+storage/file_details: REFUSED — a bar item without a title and an action is not converted yet; rows come from the data source getter 'infoTableRows'; an authored row template is needed; rows come from the data source getter 'actionRows'; an authored row template is needed
+storage/storage: REFUSED — header_slot is not converted yet; rows come from the data source getter 'typeRows'; an authored row template is needed; rows come from the data source getter 'chatRows'; an authored row template is needed; rows come from the data source getter 'clearRows'; an authored row template is needed
+storage/storage_chat: REFUSED — rows come from the data source getter 'typeRows'; an authored row template is needed; request is not converted yet
+storage/storage_downloads: REFUSED — rows come from the data source getter 'entryRows'; an authored row template is needed; rows come from the data source getter 'clearRows'; an authored row template is needed
+stories/story_contact_picker: REFUSED — rows come from the data source getter 'contactRows'; an authored row template is needed
+stories/story_list: REFUSED — rows come from the data source getter 'storyRows'; an authored row template is needed
+stories/story_menu: REFUSED — rows come from the data source getter 'libraryRows'; an authored row template is needed; rows come from the data source getter 'settingsRows'; an authored row template is needed
+stories/story_message_picker: REFUSED — rows come from the data source getter 'messageRows'; an authored row template is needed
+stories/story_post_options: REFUSED — header_slot is not converted yet; row kind text is not converted yet; styled is not converted yet
+stories/story_settings: REFUSED — request is not converted yet
+stories/story_viewers: REFUSED — rows come from the data source getter 'viewerRows'; an authored row template is needed
+```

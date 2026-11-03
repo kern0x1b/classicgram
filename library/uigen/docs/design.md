@@ -98,13 +98,15 @@ Still open (refused by the checker or the emitter): `rightItems` and `leftItems`
 
 A dynamic section converts when `tools/screens/authored.lua` names its item shape: the item fields and their types, the key field (a text field), and one Cell template (a Cell tag as text). The converter emits a `FlatList` over the getter, keyed by the key field, with the template inside it; the template must be a Cell whose bindings are `item.<field>`. The authored entry is hand-written and the converter does not derive it from the legacy spec. The hand-written bridge still supplies the items.
 
-Coverage at this commit: 2 of 128 specs convert (`settings/account_settings` and `business/chat_links`, which is authored). The other 126 are refused, and the refusals are counted by kind over all specs (a spec can have several):
+Wave 2 migrated two specs through the converter with authored templates: `business/chat_links` and `business/bot_search`. Their Lua is gone and their TSX is registered in `uigen.app.json`. Of the 128 specs of the inventory, 126 are Lua specs still in `screens/` now. Of those, 1 converts (`settings/account_settings`) and 125 are refused. The refusal of each spec, with its reasons, is listed in `library/uigen/docs/parity.md`, section "Converter coverage at wave 2".
 
-- `dynamic`: 105 specs. The rows come from a data source getter at run time. A spec converts once `authored.lua` has its entry; the refusal names the getter until then.
+The refusals are counted by kind over the 126 specs (a spec can have several):
+
+- `dynamic`: 103 specs. The rows come from a data source getter at run time. A spec converts once `authored.lua` has its entry and the spec has one dynamic section; the refusal names the getter until then. A screen can hold one list, so a spec with two dynamic sections needs the contract to take one item type per list first (about 7 wave-1 specs).
 - `section_list`: 12 specs. The sections come from a data source getter.
-- Not yet mapped: segmented control (7), request actions (6), text fields (6), reorder (5), edit mode (4), pull to refresh (4), localized text with arguments (4), search submit (4), row styles (4), several right bar items (3), header slots (3), bottom button (3), search status and visibility (5), and single-spec features (empty state, table header, copied text, done, footer_positive, rich footer, row choice, row link, row component, row subtitle, row avatar, row copy, navigation).
+- Not yet mapped: segmented control (7), request actions (6), header slots (3), several right bar items (3), reorder (5), edit mode (4), pull to refresh (4), search submit (4), search status (2) and visibility (3), bottom button (3), localized text with arguments (4), styled rows (4), text rows (6), choice rows (2), link rows (2), and single-spec features (empty state, table header, copied text, footer_positive, rich footer, row subtitle, row avatar, row component, row copy, navigation, a table style from a getter, a bar item with busy only).
 
-A spec with a dynamic section needs a hand-written bridge for its rows, so it is not converted by this tool alone.
+A spec with a dynamic section needs a hand-written bridge for its rows, so it is not converted by this tool alone; the authored template only describes the rows it shows.
 
 ## 4. The screen contract
 
