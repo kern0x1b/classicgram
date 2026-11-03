@@ -31,7 +31,7 @@ The generator resolves every selector of a spec against `TGClient*.h` and `TGCli
 
 Counts are call sites at HEAD, matched by `[[TGClient shared] sel`, `[client sel` and `[TGClient shared].me`. The classes come from reading each definition's first lines and first request; the long bodies were not all read to the end (section 7).
 
-### Stars (108 sites, untouched in wave 3)
+### Stars (108 sites at 58f1075b; 55 after the Stars batch, section 8)
 
 - a, 70 sites, 58 selectors: receivedGiftsForUser (3), starBalanceWithCompletion (2), setResalePrice (2), sendGiftWithId (2), giftSettingsWithCompletion (2), giftCollectionsWithCompletion (2), checkGiftCode (2), canSendGiftWithId (2), availableBoostSlotsWithCompletion (2), applyGiftCode (2), addGiftIds (2), and one each: withdrawalUrlForUpgradedGift, upgradedGiftValueInfoForName, upgradedGiftInfoForName, upgradeReceivedGift, transferReceivedGift, suggestedAffiliateProgramsWithCompletion, starTransactionsWithDirection, starPaymentOptionsWithCompletion, starGiftPaymentOptionsForUser, setStarSubscription, setReceivedGift, setProfileColoursFromGiftColoursId, setPinnedGiftIds, setGiftSettings, setChat, sellReceivedGift, reuseStarSubscription, reorderGifts, reorderGiftCollections, renameGiftCollection, removeGiftIds, receivedGiftsForChat, receivedGiftWithId, premiumInfoStickerForMonths, premiumGiftPaymentOptionsWithCompletion, premiumFeaturesWithCompletion, paymentReceiptForMessage, paymentFormForMessage, paymentFormForInvoiceName, paidMessageRevenueFromUser, giftsForResaleWithGiftId, giftUpgradePreviewForGiftId, downloadFile, disconnectAffiliateProgramWithUrl, deleteGiftCollection, createGiftCollectionNamed, connectedAffiliateProgramsWithCompletion, connectAffiliateProgramForBot, collectibleItemInfoForUsername, collectibleItemInfoForPhoneNumber, chatBoostStatusForChat, chatBoostLinkForChat, buyResoldGiftNamed, businessFeaturesWithCompletion, boostFeaturesForChannel, availableGiftsWithCompletion, allowUnpaidMessagesFromUser.
 - b, 18 sites: nameForUserId (5), cachedTitleForChatId (4), isPremiumAccount (3), titleForChatId (1), cachedStarBalance (1), and 4 `[TGClient shared].me` reads.
@@ -76,13 +76,19 @@ Counts are call sites at HEAD, matched by `[[TGClient shared] sel`, `[client sel
 
 Kept because callers remain: `deleteMessages:inChat:forEveryone:completion:` (four Chat sites), `grp_setStatus` (helper of `restrictMember` and `promoteMember`), `banMember` (Chat), `privateChatWithUser`, `cancelDownloadOfFile`, `propertiesOfMessage`, `publicLinkForUsername`, `upgradeBasicGroupToSupergroup` (`TGProfileService`).
 
+### Stars batch (`6860c466` → `9ac645ca`): 28 TGClient methods
+
+Deleted from `TGClient+Payments` and `TGClient+Premium`, with their declarations (29 declarations: two `sendGiftWithId` overloads and one `setChat` overload, so 28 selectors): `addGiftIds`, `availableGiftsWithCompletion`, `buyResoldGiftNamed`, `chatGiftNotificationsEnabledForChat`, `clearSavedPaymentInfoWithCompletion`, `connectedAffiliateProgramsWithCompletion`, `createGiftCollectionNamed`, `deleteGiftCollection`, `giftCollectionCountMaxWithCompletion`, `giftCollectionsWithCompletion`, `giftUpgradePreviewForGiftId`, `giftsForResaleWithGiftId`, `paidMessageRevenueFromUser`, `pinnedGiftIdsForCurrentUserWithCompletion`, `receivedGiftWithId`, `receivedGiftsForChat`, `receivedGiftsForUser`, `removeGiftIds`, `renameGiftCollection`, `reorderGiftCollections`, `reorderGifts`, `sendGiftWithId`, `setChat` (the gift-notification overload only), `setPinnedGiftIds`, `suggestedAffiliateProgramsWithCompletion`, `transferReceivedGift`, `upgradeReceivedGift`, `withdrawalUrlForUpgradedGift`. Private helpers and static row helpers that only they used went too: `tg_accumulatePinnedGiftIdsForOwner`, `tg_collectionFunction`, `tg_effectiveUpgradeStarCountForPreview`, `tg_flattenReceivedGift`, `tg_receivedGiftsForOwner`, `tg_sendGiftWithId`, `tg_senderNameForId`, `TGPayAttributeRow`, `TGPayBareGiftRow`, `TGPayCollectionRow`, `TGPayRarityPerMille`, `TGPayRegularGiftRow`, `TGPayStickerFileIdOf`, `TGPayUniqueGiftRow`.
+
+Replacements: gift collections, pins, received gifts, and the transfer, upgrade and withdrawal requests in `TGStarGiftService`; the gift catalogue reads (available gifts, upgrade preview, resale list) in `TGStarGiftService`, as TD objects read by `TGStarsViewController+GiftCatalogue`; the affiliate lists, the saved-payment clear and paid revenue in `TGStarsService`; the upgrade star count in `TGStarsDerivation`.
+
 ## 6. Measurements
 
 Hand-written `.h` and `.m` lines (`find`/`wc -l` on the working tree; HEAD via `git show`), generated code and Lua specs excluded.
 
 | Group | Lines, HEAD | Lines, after | Files referencing TGClient | Files with call sites | Call sites |
 |---|---|---|---|---|---|
-| Stars | 7148 | 7148 | 17 → 17 | 17 → 17 | 108 → 108 |
+| Stars | 7148 | 7074 | 17 → 15 | 17 → 15 | 108 → 55 |
 | Groups | 2830 | 2847 (+17) | 8 → 8 | 8 → 8 | 40 → 30 |
 | Media | 7346 | 7356 (+10) | 12 → 9 | 9 → 6 | 32 → 9 |
 | All of `src/Screens` | | | 200 → 197 | 192 → 189 | |
@@ -91,10 +97,66 @@ Hand-written `.h`/`.m` lines over `src/Screens` plus `src/TDLibClient` (`git sho
 
 The hand-written line count rose in Groups and Media. Each migrated call became a block with explicit TD construction and error handling, so the call-site count fell while the code grew. Lines are not the success measure of this wave; call sites and direct TGClient references are.
 
+Stars batch (`6860c466` → `9ac645ca`, six commits): Stars call sites 90 → 55; Stars files with call sites 17 → 15; `src/Screens` files referencing TGClient 195 → 193; `src/Screens` call sites 1191 → 1156; hand-written lines over `src/Screens` plus `src/TDLibClient` 153570 → 152786 (−784). Per-commit figures are in the commit bodies.
+
 ## 7. Not done and open
 
-- Stars: no call site moved. 70 a-sites need the controller to read TD objects in place of the legacy dictionaries. Owner decision: keep that mapping in the controller, or add a generated DTO layer (the generator does not produce one today).
-- Groups: 6 a-sites left (section 3), for the same reason (legacy shapes and chat state).
+- Stars: 55 call sites left in 15 files (section 8). Decided: the controller reads TD objects in place; there is no DTO layer and no generated mapper.
+- Groups: 6 a-sites left (section 3). Their design point is decided (rule 1, section 8): the controller reads TD objects in place. Not moved yet.
 - Silent defaults removed in c595c1a0: the `?: @[]` and `?: @""` fallbacks in the seven deleted wrappers, the `failedUserIds` isKindOfClass fallback in `TGNewGroupMembersViewController`, and the password text fallback in `TGGroupMembersDataSource+Actions`. Left in files touched but not migrated: `self.rankTitle ?: @""` in `TGMemberRightsViewController` (promote path), and `TGGroupMembersDataSource` display-name fallbacks. `groupInfoForChat` and `defaultPermissionsInGroup` read a chat and build a dictionary; they stay as "other" until that mapping is decided.
-- `giftCollectionCountMaxWithCompletion` returns 10 when the option is missing. That is a fallback and breaks the no-fallback rule; it is not changed here.
+- `giftCollectionCountMaxWithCompletion`: resolved in 42656978. A missing or non-positive option completes with a `TDError` (`GIFT_COLLECTION_COUNT_MAX_UNAVAILABLE`); the controller shows it and creates nothing. Before, a missing option meant a limit of 10.
 - Behaviour changes in migrated code, not run: `cancelDownloadOfFile` now sends the sender without the old `fileId <= 0` guard; `privateChat`, public-link and properties paths report errors explicitly instead of the old silent defaults.
+
+## 8. Stars batch: decisions and behaviour
+
+Coordinator rules, as applied in the Stars batch (`5c3e9d4b` → `9ac645ca`):
+
+- **Rule 1, dictionary-result reads.** The service returns the generated TD object (`TDReceivedGift`, `TDReceivedGifts`, `TDGiftCollection`, `TDGiftCollections`, `TDGiftsForResale`, `TDGiftResaleResult`, `TDOptionValueInteger`, `TDUpgradeGiftResult`, `TDHttpUrl`); the controller reads its properties in place. No generated mapper. The flattened received-gift dictionary and its wrappers are deleted.
+- **Rule 2, current user.** `TGStarGiftService` supplies the current user (`TGStarGiftCurrentUserSender()`, id from `[TGClient shared].me`). Controllers pass no user id: `loadCollectionGiftsPage` and `TGStarsGiftCollectionTabsController` lost their `userId`.
+- **Rule 3, chains.** `setGiftPinned:receivedGiftId:completion:` reads every page of pinned gifts, then writes the new pinned list, as one facade method. A failed read stops the write.
+- **Rule 4, state reads.** Stay on TGClient: `nameForUserId`, `cachedTitleForChatId`, `titleForChatId`, `isPremiumAccount`, `cachedStarBalance` and `[TGClient shared].me`.
+- **Rule 5, count-max.** `giftCollectionCountMaxWithCompletion:` completes with a `TDError` (code 404, message `GIFT_COLLECTION_COUNT_MAX_UNAVAILABLE`) when the option is missing or not a positive integer (commit `42656978`).
+
+Other decisions:
+
+- **Pins and TD-class arguments.** Pins are emitted into the generated `.m`, which imports only `TGClient.h`, so a pin cannot name a TD class. A pin supplies literal arguments only (`@""` for the business connection id, `"NO"` for `sortByPrice`). TD-class arguments (message senders, formatted text) go through hand-written class methods in `src/Services/*.m` that import `TDLib.h`.
+- **Peer senders are built in the service.** The current user: `TGStarGiftCurrentUserSender()`. Recipients: `sendGiftWithId:toUserWithId:` and `transferReceivedGiftWithId:toUserWithId:` build a `TDMessageSenderUser`; `sendGiftWithId:toChatWithId:` and `receivedGiftsForChatWithId:` build a `TDMessageSenderChat`. Controllers pass ids and values only.
+- **Error text.** Controllers pass `error.message` to `TGFriendlyErrorText(message, fallback)`. The helper returns the fallback, a localized user-facing message, when the message is nil, empty or a machine code. Every error path added in the batch uses it.
+- **Derivations.** `src/TDLibClient/TGStarsDerivation.{h,m}` holds the pure functions over TD objects that TGClient held before: `TGStarsUpgradeStarCountForPreview` (the old `tg_effectiveUpgradeStarCountForPreview`, moved unchanged), `TGStarsReceivedUpgradedGift`, `TGStarsReceivedRegularGift`. They make no request.
+
+Behaviour changes (not run on a device; checked by build and harness only):
+
+- Pinned gifts: a read failure during the pinned-id scan stops the write. Before, the write could drop other pins.
+- Resale: the price is read from `resaleParameters.starCount`. The old flattened dictionary never carried it, so the price showed 0 and the remove-from-sale action could not appear.
+- A regular gift without a title shows the localized default.
+- Detail refresh: a failed refresh now shows the error text.
+- Channel gifts: the notification state comes from the page response (`areNotificationsEnabled`); the separate `chatGiftNotificationsEnabledForChat` request is gone.
+- Collection limit: a failed count-max read shows the error and creates nothing. Before, a missing option meant a limit of 10.
+- Transfer, upgrade and withdrawal: failures show the error text. Upgrade success is `error == nil`. An empty withdrawal URL shows `TGStr_Stars_WithdrawLinkFailed()`.
+
+Remaining Stars call sites: 55 in 15 files (`[[TGClient shared] sel`, `[client sel`, `[TGClient shared].me`, counted at `9ac645ca`):
+
+| Sites | File |
+|---|---|
+| 11 | `TGPremiumViewController.m` |
+| 9 | `TGPremiumListViewController.m` |
+| 8 | `TGStarsViewController+Invoices.m` |
+| 6 | `TGStarsViewController.m` |
+| 3 | `TGStarsViewController+PaidMessages.m` |
+| 3 | `TGStarsViewController+GiftSettings.m` |
+| 3 | `TGGiftPremiumViewController.m` |
+| 2 | `TGUpgradedGiftInfoViewController.m` |
+| 2 | `TGStarsViewController+StarPacks.m` |
+| 2 | `TGStarsViewController+SharedHelpers.m` |
+| 2 | `TGCollectibleInfoDataSource.m` |
+| 1 | `TGStarsViewController+GiftCatalogue.m` |
+| 1 | `TGStarsViewController+FilteredTransactions.m` |
+| 1 | `TGStarsViewController+ChannelGifts.m` |
+| 1 | `TGPrepaidGiveawayViewController.m` |
+
+The next batch takes these in order, reclassifying each site. State reads stay on TGClient (rule 4). Two items come first:
+
+- `setNewChatPrivacyStarCount:stars completion:nil` in `TGStarsViewController+PaidMessages.m` is another class, and its completion is suppressed, so a failure is silent. It needs an explicit error path in the facade, not a nil completion.
+- `searchContacts` in `TGStarsViewController+SharedHelpers.m` is another class (contact search); it is not moved in this batch.
+
+Pre-existing, reported and not fixed: `TGPremiumListViewController.m` and `TGPremiumViewController.m` duplicate the gift-code message builder and the applied block. The duplication predates this batch.
