@@ -2,6 +2,7 @@ local ROOT = path.absolute(path.join(os.scriptdir(), "..", ".."))
 local describe = import("describe", {rootdir = os.scriptdir()})
 local library = import("library", {rootdir = os.scriptdir()})
 local convert = import("convert", {rootdir = os.scriptdir()})
+local authored_all = import("authored", {rootdir = os.scriptdir()}).entries()
 local reader = import("spec.reader", {rootdir = path.join(ROOT, "library", "uigen")})
 local checker = import("spec.checker", {rootdir = path.join(ROOT, "library", "uigen")})
 
@@ -10,7 +11,18 @@ local WAVE1 = {"business/bot_search", "business/business_connected_bot", "busine
     "business/chat_links", "storage/file_details", "storage/storage", "storage/storage_chat", "storage/storage_downloads",
     "calls/call_detail", "calls/calls", "calls/group_call", "misc/colour"}
 
+local WAVE1_CONVERTS = {["business/chat_links"] = true}
+
 local checks, failures = 0, 0
+
+local function sorted_names(tbl)
+    local names = {}
+    for name in pairs(tbl) do
+        table.insert(names, name)
+    end
+    table.sort(names)
+    return names
+end
 
 local function expect(condition, label, detail)
     checks = checks + 1
@@ -75,7 +87,7 @@ local function section_form(section)
         table.insert(rows, row_form(row))
     end
     return {header = text_form(section.header), footer = text_form(section.footer), visible = section.visible,
-        untitled_header = section.untitled_header, untitled_footer = section.untitled_footer, status = status,
+        dynamic = section.dynamic, untitled_header = section.untitled_header, untitled_footer = section.untitled_footer, status = status,
         more = section.more_available and {available = section.more_available, action = strip(section.more_action)} or nil,
         remove = section.remove and {title = text_form(section.remove_title), action = strip(section.remove)} or nil,
         rows = rows}
@@ -179,13 +191,18 @@ local function section_node(element)
             empty = entries.empty and text_node(entries.empty)}
     end
     local rows = {}
+    local dynamic = nil
     for _, child in ipairs(element.children or {}) do
-        table.insert(rows, row_node(child))
+        if child.name == "FlatList" then
+            dynamic = getter_node(attributes_of(child).data)
+        else
+            table.insert(rows, row_node(child))
+        end
     end
     local untitled_header = attrs.untitledHeader and attrs.untitledHeader.value or nil
     local untitled_footer = attrs.untitledFooter and attrs.untitledFooter.value or nil
     return {header = text_node(attrs.header), footer = text_node(attrs.footer), visible = getter_node(attrs.when),
-        untitled_header = untitled_header, untitled_footer = untitled_footer, status = status,
+        dynamic = dynamic, untitled_header = untitled_header, untitled_footer = untitled_footer, status = status,
         more = attrs.hasMore and {available = getter_node(attrs.hasMore), action = getter_node(attrs.onLoadMore)} or nil,
         remove = attrs.onRemove and {title = text_node(attrs.removeTitle), action = getter_node(attrs.onRemove)} or nil,
         rows = rows}
@@ -229,12 +246,14 @@ local types = describe.type_index(io.readfile(path.join(ROOT, "tdlib", "td_api.t
 local converted, refused, reasons = 0, 0, {}
 local wave1_reasons = {}
 local equal_count = 0
+local legacy_keys = {}
 for _, entry in ipairs(library.screens(ROOT)) do
     local context = "screens/" .. entry.area .. ".lua"
     local source = library.expand(entry.description, lib, context)
     local model = describe.screen(entry.name, source, english, presets, types)
-    local result = convert.convert(model, source)
     local key = entry.area
+    legacy_keys[key] = true
+    local result = convert.convert(model, source, authored_all[key])
     if result.refusals then
         refused = refused + 1
         reasons[key] = result.refusals
@@ -255,10 +274,17 @@ for _, entry in ipairs(library.screens(ROOT)) do
 end
 
 expect(converted + refused == 128, "every legacy spec is either converted or refused", tostring(converted + refused))
+for _, key in ipairs(sorted_names(authored_all)) do
+    expect(legacy_keys[key] == true, "the authored entry " .. key .. " names a legacy spec")
+end
 for _, key in ipairs(WAVE1) do
-    expect(reasons[key] ~= nil, "the wave-1 spec " .. key .. " is refused by the converter for now")
-    if reasons[key] then
-        table.insert(wave1_reasons, key .. ": " .. reasons[key][1])
+    if WAVE1_CONVERTS[key] then
+        expect(reasons[key] == nil, "the wave-1 spec " .. key .. " converts")
+    else
+        expect(reasons[key] ~= nil, "the wave-1 spec " .. key .. " is refused by the converter for now")
+        if reasons[key] then
+            table.insert(wave1_reasons, key .. ": " .. reasons[key][1])
+        end
     end
 end
 local dynamic_refusals = 0

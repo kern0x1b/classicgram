@@ -38,7 +38,7 @@ local SCREEN_FLAGS = {
 
 local SECTION_ALLOWED = set_of({"id", "header", "footer", "visible", "untitled_header", "untitled_footer",
     "status_loading", "loading_text", "status_failed", "failed_text", "empty_text", "more_available", "more_action",
-    "remove", "remove_title", "rows", "variable"})
+    "remove", "remove_title", "rows", "variable", "dynamic"})
 
 local ROW_ALLOWED = {
     value = set_of({"id", "kind", "title", "visible", "value", "action", "enabled", "busy"}),
@@ -214,13 +214,55 @@ local function row_tsx(ctx, where, row)
     return "<Cell " .. table.concat(attrs, " ") .. " />"
 end
 
+local ITEM_TYPES = set_of({"text", "bool", "int", "int64", "double"})
+
+local function authored_list(ctx, where, getter, template)
+    if ctx.item ~= nil then
+        table.insert(ctx.refusals, where .. ": a screen has one list, its item contract is one type")
+        return nil
+    end
+    if type(template.item) ~= "table" or type(template.key) ~= "string" or type(template.cell) ~= "string" then
+        table.insert(ctx.refusals, where .. ": an authored row template needs item, key and cell")
+        return nil
+    end
+    for _, field in ipairs(sorted_keys(template.item)) do
+        if not ITEM_TYPES[template.item[field]] then
+            table.insert(ctx.refusals, where .. ": item field " .. field .. " has no contract type")
+            return nil
+        end
+    end
+    if template.item[template.key] ~= "text" then
+        table.insert(ctx.refusals, where .. ": the key " .. template.key .. " must be a text item field")
+        return nil
+    end
+    if template.cell:find("^<Cell ") == nil then
+        table.insert(ctx.refusals, where .. ": an authored row is a Cell")
+        return nil
+    end
+    if ctx.content[getter] ~= nil then
+        table.insert(ctx.refusals, where .. ": getter '" .. getter .. "' is used twice")
+        return nil
+    end
+    ctx.item = template.item
+    ctx.content[getter] = "list"
+    return {'<FlatList data={dto.' .. getter .. '} keyExtractor="' .. template.key .. '">', "  " .. template.cell, "</FlatList>"}
+end
+
 local function section_tsx(ctx, section)
     local where = "section '" .. tostring(section.id) .. "'"
     refuse_keys(ctx, where, section, SECTION_ALLOWED)
+    local list_children = nil
     if section.dynamic ~= nil then
-        table.insert(ctx.refusals, where .. ": rows come from the data source getter '" .. section.dynamic ..
-            "'; an authored row template is needed")
-        return nil
+        local template = ctx.authored and ctx.authored.sections and ctx.authored.sections[section.id]
+        if template == nil then
+            table.insert(ctx.refusals, where .. ": rows come from the data source getter '" .. section.dynamic ..
+                "'; an authored row template is needed")
+            return nil
+        end
+        list_children = authored_list(ctx, where, section.dynamic, template)
+        if list_children == nil then
+            return nil
+        end
     end
     local attrs = {}
     if section.header ~= nil then
@@ -265,7 +307,7 @@ local function section_tsx(ctx, section)
             table.insert(attrs, "onRemove={delegate." .. delegate_name(section.remove) .. "}")
         end
     end
-    local children = {}
+    local children = list_children or {}
     for _, row in ipairs(section.rows or {}) do
         local cell = row_tsx(ctx, where .. " row '" .. tostring(row.id) .. "'", row)
         if cell then
@@ -309,8 +351,8 @@ local function bar_items(ctx, model, side)
     return items[1]
 end
 
-function convert(model, source)
-    local ctx = {refusals = {}, content = {}}
+function convert(model, source, authored)
+    local ctx = {refusals = {}, content = {}, authored = authored}
     screen_refusals(ctx, model, source)
     local where = "screen " .. model.name
     local title = text_of(ctx, where .. " title", model.title)
@@ -370,9 +412,18 @@ function convert(model, source)
     if has_cell then
         table.insert(names, "Cell")
     end
+    if ctx.item then
+        table.insert(names, "FlatList")
+    end
     local content = {}
     for _, name in ipairs(sorted_keys(ctx.content)) do
-        table.insert(content, name .. ': "' .. ctx.content[name] .. '"')
+        local kind = ctx.content[name]
+        local value = kind == "list" and '{list: "item"}' or ('"' .. kind .. '"')
+        table.insert(content, name .. ": " .. value)
+    end
+    local item = {}
+    for _, field in ipairs(ctx.item and sorted_keys(ctx.item) or {}) do
+        table.insert(item, field .. ': "' .. ctx.item[field] .. '"')
     end
     local lines = {
         'import type { ScreenContract } from "uigen";',
@@ -382,6 +433,11 @@ function convert(model, source)
     }
     if #content > 0 then
         table.insert(lines, "  content: {" .. table.concat(content, ", ") .. "},")
+    end
+    if ctx.item then
+        table.insert(lines, "  item: {" .. table.concat(item, ", ") .. "},")
+    end
+    if #content > 0 then
         table.insert(lines, '  load: {bridge: "loadWithCompletion"},')
     end
     table.insert(lines, "};")
