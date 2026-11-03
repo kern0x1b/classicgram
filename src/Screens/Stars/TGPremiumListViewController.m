@@ -8,12 +8,12 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGDateUtils.h"
-#import "TGClient+Premium.h"
 #import "TGPremiumService.h"
 #import "TGPremiumDerivation.h"
 #import "TDLib.h"
 #import "TGClient+ChatList.h"
 #import "TGClient+ChatState.h"
+#import "TGClient+Notifications.h"
 #import "TGTheme.h"
 #import "TGAlertView.h"
 #import "TGActionSheet.h"
@@ -68,6 +68,42 @@ static NSArray<NSString *> *TGPremiumBoostLevelLines(TDChatBoostLevelFeatures *l
 	if (level.canEnableAutomaticTranslation)
 		[lines addObject:TGStr_ChannelBoost_Table_AutoTranslate()];
 	return lines;
+}
+
+static NSString *TGPremiumGiveawayStatusText(TDGiveawayInfo *info, int64_t chatId) {
+	if ([info isKindOfClass:TDGiveawayInfoOngoing.class]) {
+		TDGiveawayInfoOngoing *running = (TDGiveawayInfoOngoing *)info;
+		TDGiveawayParticipantStatus *status = running.status;
+		NSString *channelTitle = [[TGClient shared] titleForChatId:chatId];
+		NSString *statusText = nil;
+		if ([status isKindOfClass:TDGiveawayParticipantStatusAlreadyWasMember.class]) {
+			int32_t joinedChatDate = ((TDGiveawayParticipantStatusAlreadyWasMember *)status).joinedChatDate;
+			statusText = TGStr_Chat_Giveaway_Info_NotAllowedJoinedEarly(TGPremiumDateText(@(joinedChatDate)));
+		} else if ([status isKindOfClass:TDGiveawayParticipantStatusAdministrator.class]) {
+			int64_t adminChatId = ((TDGiveawayParticipantStatusAdministrator *)status).chatId;
+			NSString *adminChatTitle = adminChatId ? [[TGClient shared] titleForChatId:adminChatId] : channelTitle;
+			statusText = TGStr_Chat_Giveaway_Info_NotAllowedAdmin(adminChatTitle);
+		} else if ([status isKindOfClass:TDGiveawayParticipantStatusDisallowedCountry.class]) {
+			statusText = TGStr_Chat_Giveaway_Info_NotAllowedCountry();
+		} else {
+			statusText = TGStr_Chat_Giveaway_Info_Participating(channelTitle);
+		}
+		if (running.isEnded)
+			statusText = [statusText stringByAppendingFormat:@" %@", TGStr_Chat_Giveaway_Info_AlmostOver()];
+		return statusText;
+	}
+	TDGiveawayInfoCompleted *finished = (TDGiveawayInfoCompleted *)info;
+	NSString *statusText = TGStr_Chat_Giveaway_Info_DidntWin();
+	if (finished.wasRefunded) {
+		statusText = TGStr_Chat_Giveaway_Info_Refunded();
+	} else if (finished.isWinner && finished.giftCode.length) {
+		statusText = TGStr_Chat_Giveaway_Info_Won(TGStr_Chat_Giveaway_Info_ViewPrize());
+	} else if (finished.isWinner && finished.wonStarCount > 0) {
+		statusText = TGStr_Chat_Giveaway_Info_Won(TGStr_Chat_Giveaway_Info_Stars_Stars((NSInteger)finished.wonStarCount));
+	} else if (finished.isWinner) {
+		statusText = [TGStr_Chat_Giveaway_Info_Won(@"") stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+	}
+	return statusText;
 }
 
 @interface TGPremiumListViewController () <TGPremiumListScreenSource>
@@ -185,7 +221,7 @@ static NSArray<NSString *> *TGPremiumBoostLevelLines(TDChatBoostLevelFeatures *l
 
 - (void)loadGiveaways {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] enteredGiveawaysWithLimit:0 completion:^(NSArray *giveaways, TDError *error) {
+	[TGPremiumService enteredGiveawaysWithLimit:20 completion:^(NSArray<TDMessage *> *messages, NSArray<TDGiveawayInfo *> *infos, TDError *error) {
 		if (error != nil) {
 			[weakSelf.rows removeAllObjects];
 			[weakSelf finishedWithEmptyText:TGFriendlyErrorText(error.message, TGStr_Premium_DetailsLoadFailed())];
@@ -194,21 +230,19 @@ static NSArray<NSString *> *TGPremiumBoostLevelLines(TDChatBoostLevelFeatures *l
 		if (!weakSelf)
 			return;
 		[weakSelf.rows removeAllObjects];
-		for (id raw in ([giveaways isKindOfClass:[NSArray class]] ? giveaways : @[])) {
-			if (![raw isKindOfClass:[NSDictionary class]])
-				continue;
-			NSDictionary *entry = raw;
-			NSString *title = [entry[@"chatTitle"] isKindOfClass:[NSString class]] && [entry[@"chatTitle"] length] ? entry[@"chatTitle"] : TGStr_Channel_Setup_Title();
-			NSString *status = [entry[@"statusText"] isKindOfClass:[NSString class]]
-				? entry[@"statusText"]
-				: @"";
+		[messages enumerateObjectsUsingBlock:^(TDMessage *message, NSUInteger index, BOOL *stop) {
+			NSString *title = [[TGClient shared] titleForChatId:message.chatId];
+			if (!title.length)
+				title = TGStr_Channel_Setup_Title();
+			TDGiveawayInfo *info = infos[index];
+			NSString *status = TGPremiumGiveawayStatusText(info, message.chatId);
 			if (!status.length)
-				status = [entry[@"ongoing"] boolValue] ? TGStr_Premium_Ongoing() : TGStr_BackgroundTasks_MediaFinished();
+				status = [info isKindOfClass:TDGiveawayInfoOngoing.class] ? TGStr_Premium_Ongoing() : TGStr_BackgroundTasks_MediaFinished();
 			[weakSelf addRowWithTitle:title
 							   detail:status
 								 kind:TGPremiumRowTappable
-							  payload:entry];
-		}
+							  payload:message];
+		}];
 		[weakSelf finishedWithEmptyText:
 				TGStr_Premium_ThisAccountHasNotEnteredAnyGiveaway()];
 	}];
@@ -480,35 +514,32 @@ static NSArray<NSString *> *TGPremiumBoostLevelLines(TDChatBoostLevelFeatures *l
 	});
 }
 
-- (void)showGiveaway:(NSDictionary *)entry {
-	int64_t messageId = [entry[@"messageId"] longLongValue];
-	int64_t chatId = [entry[@"chatId"] longLongValue];
-	NSString *title = [entry[@"chatTitle"] isKindOfClass:[NSString class]] && [entry[@"chatTitle"] length] ? entry[@"chatTitle"] : TGStr_Message_Giveaway();
-	if (messageId == 0 || chatId == 0)
-		return;
-	void (^received)(NSDictionary *, TDError *) = ^(NSDictionary *info, TDError *error) {
+- (void)showGiveaway:(TDMessage *)entry {
+	int64_t messageId = entry.identifier;
+	int64_t chatId = entry.chatId;
+	NSString *title = [[TGClient shared] titleForChatId:chatId];
+	if (!title.length)
+		title = TGStr_Message_Giveaway();
+	[TGPremiumService giveawayInfoWithChatId:chatId messageId:messageId completion:^(TDGiveawayInfo *info, TDError *error) {
 		NSString *message = nil;
 		if (error != nil) {
 			message = TGStr_Premium_ThisGiveawayCouldNotBeLoaded();
 		} else {
 			NSMutableString *text = [NSMutableString string];
-			NSString *status = [info[@"statusText"] isKindOfClass:[NSString class]] ? info[@"statusText"] : @"";
+			NSString *status = TGPremiumGiveawayStatusText(info, chatId);
 			if (status.length)
 				[text appendString:status];
-			BOOL ongoing = [info[@"ongoing"] boolValue];
-			if (!ongoing) {
-				NSString *winners = TGPremiumDateText(info[@"winnersDate"]);
-				if (winners.length)
-					[text appendFormat:@"%@%@", text.length ? @"\n" : @"",
-						TGStr_Premium_WinnersPickedDate(winners)];
-				NSInteger winnerCount = [info[@"winnerCount"] integerValue];
-				if (winnerCount > 0)
-					[text appendFormat:@"\n%@", TGStr_Notification_GiveawayWinnersCount(winnerCount)];
-			} else {
-				NSString *created = TGPremiumDateText(info[@"creationDate"]);
+			if ([info isKindOfClass:TDGiveawayInfoOngoing.class]) {
+				NSString *created = TGPremiumDateText(@(((TDGiveawayInfoOngoing *)info).creationDate));
 				if (created.length)
-					[text appendFormat:@"%@%@", text.length ? @"\n" : @"",
-						TGStr_Premium_StartedDate(created)];
+					[text appendFormat:@"%@%@", text.length ? @"\n" : @"", TGStr_Premium_StartedDate(created)];
+			} else {
+				TDGiveawayInfoCompleted *finished = (TDGiveawayInfoCompleted *)info;
+				NSString *winners = TGPremiumDateText(@(finished.actualWinnersSelectionDate));
+				if (winners.length)
+					[text appendFormat:@"%@%@", text.length ? @"\n" : @"", TGStr_Premium_WinnersPickedDate(winners)];
+				if (finished.winnerCount > 0)
+					[text appendFormat:@"\n%@", TGStr_Notification_GiveawayWinnersCount(finished.winnerCount)];
 			}
 			message = text.length ? text : TGStr_Premium_NoDetailsForThisGiveaway();
 		}
@@ -519,8 +550,7 @@ static NSArray<NSString *> *TGPremiumBoostLevelLines(TDChatBoostLevelFeatures *l
 					   okButtonTitle:nil
 					 completionBlock:nil];
 		[alert show];
-	};
-	[[TGClient shared] giveawayInfoForMessage:messageId inChat:chatId completion:received];
+	}];
 }
 
 - (void)showSlotActions:(TDChatBoostSlot *)slot identifier:(NSString *)identifier {

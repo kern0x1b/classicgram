@@ -5,6 +5,7 @@
 
 static const int64_t TGPremiumGiftCodeSenderUserId = 777000;
 static const int32_t TGPremiumGiftCodeHistoryLimit = 100;
+static const int32_t TGPremiumGiveawayHistoryLimit = 40;
 
 static const int32_t TGPremiumServiceFailureCode = 500;
 
@@ -153,6 +154,73 @@ static NSArray<NSString *> *TGPremiumDisplayLimitTags(void) {
 																		  prizeDescription:prizeDescription];
 	[self launchPrepaidGiveawayWithGiveawayId:giveawayId parameters:parameters winnerCount:(int32_t)winnerCount starCount:stars completion:^(__unused TDOk *result, TDError *error) {
 		completion(error);
+	}];
+}
+
++ (void)enteredGiveawaysWithLimit:(NSInteger)limit completion:(void (^)(NSArray<TDMessage *> *_Nullable messages, NSArray<TDGiveawayInfo *> *_Nullable infos, TDError *_Nullable error))completion {
+	[self availableBoostSlotsWithCompletion:^(TDChatBoostSlots *slots, TDError *error) {
+		if (error != nil) {
+			completion(nil, nil, error);
+			return;
+		}
+		NSMutableArray<NSNumber *> *chatIds = [NSMutableArray array];
+		for (TDChatBoostSlot *slot in slots.slots) {
+			NSNumber *chatId = @(slot.currentlyBoostedChatId);
+			if (slot.currentlyBoostedChatId && ![chatIds containsObject:chatId])
+				[chatIds addObject:chatId];
+		}
+		[self giveawayMessagesFromChats:chatIds index:0 results:[NSMutableArray array] limit:limit completion:^(NSMutableArray<TDMessage *> *messages, TDError *messagesError) {
+			if (messagesError != nil) {
+				completion(nil, nil, messagesError);
+				return;
+			}
+			[messages sortUsingComparator:^NSComparisonResult(TDMessage *left, TDMessage *right) {
+				if (left.date == right.date)
+					return NSOrderedSame;
+				return left.date > right.date ? NSOrderedAscending : NSOrderedDescending;
+			}];
+			[self giveawayInfosForMessages:messages index:0 infos:[NSMutableArray array] completion:^(NSMutableArray<TDGiveawayInfo *> *infos, TDError *infoError) {
+				if (infoError != nil) {
+					completion(nil, nil, infoError);
+					return;
+				}
+				completion(messages, infos, nil);
+			}];
+		}];
+	}];
+}
+
++ (void)giveawayMessagesFromChats:(NSArray<NSNumber *> *)chatIds index:(NSUInteger)index results:(NSMutableArray<TDMessage *> *)results limit:(NSInteger)limit completion:(void (^)(NSMutableArray<TDMessage *> *_Nullable, TDError *_Nullable))completion {
+	if (index >= chatIds.count || (NSInteger)results.count >= limit) {
+		completion(results, nil);
+		return;
+	}
+	[self chatHistoryWithChatId:chatIds[index].longLongValue fromMessageId:0 offset:0 limit:TGPremiumGiveawayHistoryLimit onlyLocal:NO completion:^(TDMessages *history, TDError *error) {
+		if (error != nil) {
+			completion(nil, error);
+			return;
+		}
+		for (TDMessage *message in history.messages) {
+			if ([message.content isKindOfClass:TDMessageGiveaway.class] && (NSInteger)results.count < limit)
+				[results addObject:message];
+		}
+		[self giveawayMessagesFromChats:chatIds index:index + 1 results:results limit:limit completion:completion];
+	}];
+}
+
++ (void)giveawayInfosForMessages:(NSArray<TDMessage *> *)messages index:(NSUInteger)index infos:(NSMutableArray<TDGiveawayInfo *> *)infos completion:(void (^)(NSMutableArray<TDGiveawayInfo *> *_Nullable, TDError *_Nullable))completion {
+	if (index >= messages.count) {
+		completion(infos, nil);
+		return;
+	}
+	TDMessage *message = messages[index];
+	[self giveawayInfoWithChatId:message.chatId messageId:message.identifier completion:^(TDGiveawayInfo *info, TDError *error) {
+		if (error != nil) {
+			completion(nil, error);
+			return;
+		}
+		[infos addObject:info];
+		[self giveawayInfosForMessages:messages index:index + 1 infos:infos completion:completion];
 	}];
 }
 
