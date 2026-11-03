@@ -39,7 +39,7 @@ Counts are call sites at HEAD, matched by `[[TGClient shared] sel`, `[client sel
 
 ### Groups (40 sites at HEAD, 30 after wave 3)
 
-- a, 15 sites, 12 selectors, still on TGClient: setGroupChat (4), transferOwnershipOfGroup, setDefaultPermissions, sendText, searchMembersInGroup, restrictMember, reorderUsernames, permissionsOfUser, memberStatusOfUser, createdPublicChatsWithCompletion, createBasicGroupWithTitle, administratorRightsOfUser. Each returns or reads the legacy shape (`NSDictionary`, `NSArray` of dictionaries), so moving it needs the controller to read TD objects; this is the open design point in section 7.
+- a, 6 sites left on TGClient after 85712878 and c595c1a0: searchMembersInGroup, memberStatusOfUser, permissionsOfUser (plus one Chat caller in `TGTopicsViewController+Rights.m`), administratorRightsOfUser, createdPublicChatsWithCompletion (reads chat titles from state), sendText (`TGGroupInviteLinkOffer`, the Messages overload). The count before c595c1a0 was 16, not the 15 first written here; c595c1a0 moved 10 of them. Each returns or reads the legacy shape (`NSDictionary`, `NSArray` of dictionaries), so moving it needs the controller to read TD objects; this is the open design point in section 7.
 - b, 0 sites.
 - other, 15 sites, 10 selectors: myAdministratorRightsInGroup (2), membersInGroup (2), memberPermissionKeys (2, static table), groupInfoForChat (2, chained), defaultPermissionsInGroup (2, chained), administratorRightKeys (1, static table), primaryInviteLinkForGroup (1, chained through groupInfoForChat), promoteMember (1, status then tag), searchContacts (1), addMembers (1, fan-out).
 - Migrated in wave 3 (10 sites, removed from the count): member removal, unban, dismiss admin and delete-all-messages-from-user (`TGGroupService`), ban (`TGGroupService banMemberWithChatId:…`), username check (`checkChatUsernameWithChatId:…`), can-transfer-ownership check, upgrade to supergroup (`upgradeBasicGroupWithChatId:…`), and private chat for invite links and members (`TGContactsService`).
@@ -56,7 +56,7 @@ Counts are call sites at HEAD, matched by `[[TGClient shared] sel`, `[client sel
 - Generator: `tools/services/facade.lua` emits `#import "TGClient.h"` first in every facade `.m`.
 - Media and Groups controllers call the facades and read TD objects (for example `chat.identifier`, `properties.canBeForwarded`, `found.totalCounts`).
 
-## 5. Wrappers deleted (8)
+## 5. Wrappers deleted (8 in 80779585, 7 more in c595c1a0)
 
 | File | Method | Replaced by |
 |---|---|---|
@@ -67,6 +67,12 @@ Counts are call sites at HEAD, matched by `[[TGClient shared] sel`, `[client sel
 | `TGClient+Groups` | `removeMember:fromGroup:completion:`, `unbanMember:inGroup:completion:` | `TGGroupService setMemberStatusWithChatId:memberId:status:completion:` with `TDChatMemberStatusLeft` |
 | `TGClient+Groups` | `dismissAdmin:inGroup:completion:` | the same, with `TDChatMemberStatusMember` |
 | `TGClient+Groups` | `deleteAllMessagesFromUser:inGroup:completion:` | `TGGroupService deleteMessagesBySenderWithChatId:senderId:completion:` |
+| `TGClient+Groups` | `createBasicGroupWithTitle:userIds:completion:` | `TGGroupService createBasicGroupWithUserIds:title:completion:` |
+| `TGClient+Groups` | `restrictMember:inGroup:permissions:untilDate:completion:` | `TGGroupService setMemberStatusWithChatId:memberId:status:completion:` with `TDChatMemberStatusRestricted` |
+| `TGClient+Groups` | `transferOwnershipOfGroup:toUser:password:completion:` | `TGGroupService transferOwnershipWithChatId:userId:password:completion:` |
+| `TGClient+Groups` | `setDefaultPermissions:inGroup:completion:` | `TGGroupService setChatPermissionsWithChatId:permissions:completion:` |
+| `TGClient+Groups` | `setGroupChat:username:completion:`, `setGroupChat:username:active:completion:` | `TGGroupService setUsername:forChatId:completion:`, `setUsername:active:forChatId:completion:` (chat to supergroup id inside the service) |
+| `TGClient+Groups` | `reorderUsernames:forGroup:completion:` | `TGGroupService reorderUsernames:forChatId:completion:` |
 
 Kept because callers remain: `deleteMessages:inChat:forEveryone:completion:` (four Chat sites), `grp_setStatus` (helper of `restrictMember` and `promoteMember`), `banMember` (Chat), `privateChatWithUser`, `cancelDownloadOfFile`, `propertiesOfMessage`, `publicLinkForUsername`, `upgradeBasicGroupToSupergroup` (`TGProfileService`).
 
@@ -81,11 +87,14 @@ Hand-written `.h` and `.m` lines (`find`/`wc -l` on the working tree; HEAD via `
 | Media | 7346 | 7356 (+10) | 12 → 9 | 9 → 6 | 32 → 9 |
 | All of `src/Screens` | | | 200 → 197 | 192 → 189 | |
 
+Hand-written `.h`/`.m` lines over `src/Screens` plus `src/TDLibClient` (`git show`/`wc -l`, generated code and specs excluded): 153875 at `1f5360da`, 153776 at `c595c1a0`, a change of −99. The first commit of the second group (`85712878`) adds `src/Services/TGGroupService.{h,m}`, which is outside that measure.
+
 The hand-written line count rose in Groups and Media. Each migrated call became a block with explicit TD construction and error handling, so the call-site count fell while the code grew. Lines are not the success measure of this wave; call sites and direct TGClient references are.
 
 ## 7. Not done and open
 
 - Stars: no call site moved. 70 a-sites need the controller to read TD objects in place of the legacy dictionaries. Owner decision: keep that mapping in the controller, or add a generated DTO layer (the generator does not produce one today).
-- Groups: 15 a-sites (section 3) for the same reason. `groupInfoForChat` and `defaultPermissionsInGroup` read a chat and build a dictionary; they stay as "other" until that mapping is decided.
+- Groups: 6 a-sites left (section 3), for the same reason (legacy shapes and chat state).
+- Silent defaults removed in c595c1a0: the `?: @[]` and `?: @""` fallbacks in the seven deleted wrappers, the `failedUserIds` isKindOfClass fallback in `TGNewGroupMembersViewController`, and the password text fallback in `TGGroupMembersDataSource+Actions`. Left in files touched but not migrated: `self.rankTitle ?: @""` in `TGMemberRightsViewController` (promote path), and `TGGroupMembersDataSource` display-name fallbacks. `groupInfoForChat` and `defaultPermissionsInGroup` read a chat and build a dictionary; they stay as "other" until that mapping is decided.
 - `giftCollectionCountMaxWithCompletion` returns 10 when the option is missing. That is a fallback and breaks the no-fallback rule; it is not changed here.
 - Behaviour changes in migrated code, not run: `cancelDownloadOfFile` now sends the sender without the old `fileId <= 0` guard; `privateChat`, public-link and properties paths report errors explicitly instead of the old silent defaults.
