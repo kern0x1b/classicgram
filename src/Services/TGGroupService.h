@@ -10,3 +10,5 @@
 + (void)reorderUsernames:(NSArray<NSString *> *)usernames forChatId:(int64_t)chatId completion:(void (^)(TDOk *_Nullable result, TDError *_Nullable error))completion;
 
 @end
+
+#import "TGGroupService+Facade.h"
