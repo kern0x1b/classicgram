@@ -7,7 +7,7 @@ static TDMessageSender *TGStarGiftCurrentUserSender(void) {
 }
 
 static TDFormattedText *TGStarGiftFormattedText(NSString *text) {
-	return [[TDFormattedText alloc] initWithText:text ?: @"" entities:[NSArray array]];
+	return [[TDFormattedText alloc] initWithText:text entities:[NSArray array]];
 }
 
 @implementation TGStarGiftService
@@ -31,7 +31,7 @@ static TDFormattedText *TGStarGiftFormattedText(NSString *text) {
 }
 
 + (void)buyResoldGiftWithName:(NSString *)name starCount:(int64_t)starCount completion:(void (^)(TDGiftResaleResult *_Nullable result, TDError *_Nullable error))completion {
-	[self sendResoldGiftWithGiftName:name ?: @""
+	[self sendResoldGiftWithGiftName:name
 							 ownerId:TGStarGiftCurrentUserSender()
 							   price:[[TDGiftResalePriceStar alloc] initWithStarCount:starCount]
 								text:nil
@@ -45,7 +45,7 @@ static TDFormattedText *TGStarGiftFormattedText(NSString *text) {
 							 forCrafting:NO
 								forStars:YES
 							  attributes:[NSArray array]
-								  offset:offset ?: @""
+								  offset:offset
 								   limit:limit
 							  completion:completion];
 }
