@@ -77,23 +77,11 @@ NS_ASSUME_NONNULL_BEGIN
 		   toGroup:(int64_t)chatId
 		completion:(void (^ _Nullable)(NSArray *failedUserIds, TDError *_Nullable error))completion;
 
-- (void)removeMember:(int64_t)userId
-		   fromGroup:(int64_t)chatId
-		  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
 - (void)banMember:(int64_t)userId
 		  inGroup:(int64_t)chatId
 		untilDate:(NSInteger)untilDate
 	 revokeMessages:(BOOL)revokeMessages
 		completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
-- (void)unbanMember:(int64_t)userId
-			inGroup:(int64_t)chatId
-		 completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
-- (void)deleteAllMessagesFromUser:(int64_t)userId
-						  inGroup:(int64_t)chatId
-					   completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 - (void)restrictMember:(int64_t)userId
 			   inGroup:(int64_t)chatId
@@ -114,10 +102,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)setMemberTag:(NSString *)tag
 			 forUser:(int64_t)userId
-			 inGroup:(int64_t)chatId
-		  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
-- (void)dismissAdmin:(int64_t)userId
 			 inGroup:(int64_t)chatId
 		  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 

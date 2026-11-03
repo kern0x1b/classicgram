@@ -79,9 +79,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)customEmojiStickersWithIds:(NSArray *)customEmojiIds
 						completion:(void (^ _Nullable)(NSArray *stickers))completion;
 
-- (void)attachedStickerSetsForFileId:(long long)fileId
-						  completion:(void (^ _Nullable)(NSArray *sets))completion;
-
 - (void)recentStickersAttached:(BOOL)attached
 					completion:(void (^ _Nullable)(NSArray *stickers))completion;
 

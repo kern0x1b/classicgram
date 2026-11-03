@@ -610,12 +610,6 @@ static NSString *TGString(id value) {
 		}];
 }
 
-- (void)removeMember:(int64_t)userId
-		   fromGroup:(int64_t)chatId
-		  completion:(void (^)(TDError *))completion {
-	[self grp_setStatus:[[TDChatMemberStatusLeft alloc] init] ofUser:userId inGroup:chatId completion:completion];
-}
-
 - (void)banMember:(int64_t)userId
 		   inGroup:(int64_t)chatId
 		 untilDate:(NSInteger)untilDate
@@ -625,20 +619,6 @@ static NSString *TGString(id value) {
 												 memberId:[[TDMessageSenderUser alloc] initWithUserId:userId]
 										  bannedUntilDate:(int32_t)untilDate
 										   revokeMessages:revokeMessages]
-		completion:completion];
-}
-
-- (void)unbanMember:(int64_t)userId
-			inGroup:(int64_t)chatId
-		 completion:(void (^)(TDError *))completion {
-	[self grp_setStatus:[[TDChatMemberStatusLeft alloc] init] ofUser:userId inGroup:chatId completion:completion];
-}
-
-- (void)deleteAllMessagesFromUser:(int64_t)userId
-						  inGroup:(int64_t)chatId
-					   completion:(void (^)(TDError *))completion {
-	[self grp_run:[[TDDeleteChatMessagesBySender alloc] initWithChatId:chatId
-															  senderId:[[TDMessageSenderUser alloc] initWithUserId:userId]]
 		completion:completion];
 }
 
@@ -726,13 +706,6 @@ static NSString *TGString(id value) {
 	if (value.length > 16)
 		value = TGSafeSubstringToIndex(value, 16);
 	[self grp_run:[[TDSetChatMemberTag alloc] initWithChatId:chatId userId:userId tag:value] completion:completion];
-}
-
-- (void)dismissAdmin:(int64_t)userId
-			 inGroup:(int64_t)chatId
-		  completion:(void (^)(TDError *))completion {
-	[self grp_setStatus:[[TDChatMemberStatusMember alloc] initWithMemberUntilDate:0] ofUser:userId inGroup:chatId
-			 completion:completion];
 }
 
 - (void)transferOwnershipOfGroup:(int64_t)chatId

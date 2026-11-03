@@ -371,15 +371,6 @@ static TDInputFile *TGInputFileWithId(long long fileId) {
 		}];
 }
 
-- (void)attachedStickerSetsForFileId:(long long)fileId
-						  completion:(void (^ _Nullable)(NSArray *sets))completion {
-	[self sendFunction:[[TDGetAttachedStickerSets alloc] initWithFileId:(int32_t)fileId]
-		typedCompletion:^(TDStickerSets *sets, TDError *error) {
-			if (completion)
-				completion(error ? nil : sets.sets);
-		}];
-}
-
 - (void)stickerOutlineForFileId:(long long)fileId
 					 completion:(void (^ _Nullable)(NSArray *paths))completion {
 	[self sendFunction:[[TDGetStickerOutline alloc] initWithStickerFileId:(int32_t)fileId

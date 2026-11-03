@@ -111,25 +111,6 @@ static TDError *TGFilesFailure(NSString *reason) {
 		}];
 }
 
-#pragma mark - downloads list
-
-- (void)searchDownloadsWithQuery:(NSString *)query
-					  onlyActive:(BOOL)onlyActive
-				   onlyCompleted:(BOOL)onlyCompleted
-						  offset:(NSString *)offset
-						   limit:(int32_t)limit
-					  completion:(void (^ _Nullable)(TDDownloadedFileCounts * _Nullable counts, TDError * _Nullable error))completion {
-	[self sendFunction:[[TDSearchFileDownloads alloc] initWithQuery:query
-														 onlyActive:onlyActive
-													  onlyCompleted:onlyCompleted
-															 offset:offset
-															  limit:limit]
-		typedCompletion:^(TDFoundFileDownloads *found, TDError *error) {
-			if (completion)
-				completion(found.totalCounts, error);
-		}];
-}
-
 #pragma mark - streaming and partial reads
 
 - (void)downloadedPrefixSizeForFile:(long long)fileId
@@ -282,25 +263,6 @@ static TDError *TGFilesFailure(NSString *reason) {
 #pragma mark - statistics
 
 #pragma mark - small helpers
-
-- (void)fileExtensionForMimeType:(NSString *)mimeType
-					  completion:(void (^)(NSString *extension))completion {
-	if (!mimeType.length) {
-		if (completion)
-			completion(nil);
-		return;
-	}
-	[self sendFunction:[[TDGetFileExtension alloc] initWithMimeType:mimeType]
-		typedCompletion:^(TDText *text, TDError *error) {
-			if (!completion)
-				return;
-			if (error || !text.text.length) {
-				completion(nil);
-				return;
-			}
-			completion(text.text);
-		}];
-}
 
 - (void)downloadFile:(long long)fileId completion:(void (^)(NSString *path))completion {
 	if (fileId <= 0) {

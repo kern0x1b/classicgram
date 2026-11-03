@@ -173,10 +173,6 @@ NS_ASSUME_NONNULL_BEGIN
 					   limit:(NSInteger)limit
 				  completion:(void (^ _Nullable)(NSArray<TDMessage *> *messages, int64_t nextFromMessageId))completion;
 
-- (void)rawMessageWithId:(int64_t)messageId
-				  inChat:(int64_t)chatId
-			  completion:(void (^ _Nullable)(NSDictionary *rawMessage))completion;
-
 @end
 
 NS_ASSUME_NONNULL_END

@@ -671,14 +671,4 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 	}];
 }
 
-- (void)rawMessageWithId:(int64_t)messageId
-				  inChat:(int64_t)chatId
-			  completion:(void (^)(NSDictionary *rawMessage))completion {
-	[self sendFunction:[[TDGetMessage alloc] initWithChatId:chatId messageId:messageId]
-		typedCompletion:^(TDMessage *message, TDError *error) {
-			if (completion)
-				completion(error ? nil : message.rawJSON);
-		}];
-}
-
 @end
