@@ -10,7 +10,7 @@
 
 @interface TGCloseFriendsController ()
 
-@property (nonatomic, strong) id<TGCloseFriendsBridge> bridge;
+@property (nonatomic, strong) id<TGCloseFriendsBridge> ownedBridge;
 @property (nonatomic, assign) BOOL loaded;
 @property (nonatomic, assign) BOOL loadFailed;
 @property (nonatomic, assign) BOOL saving;
@@ -24,18 +24,25 @@
 
 @implementation TGCloseFriendsController
 
+- (instancetype)init {
+	return [self initWithBridge:nil];
+}
+
 - (instancetype)initWithBridge:(id<TGCloseFriendsBridge>)bridge {
 	__block __weak TGCloseFriendsController *controller = nil;
 	self = [super initWithBuilder:^{ return [controller buildScreen]; } style:TGTableStylePlain];
 	if (!self)
 		return nil;
 	controller = self;
-	_bridge = bridge;
+	self.ownedBridge = bridge;
+	self.bridge = bridge;
 	return self;
 }
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
+	if (self.bridge == nil)
+		[NSException raise:NSInternalInconsistencyException format:@"%@ has no bridge: pass one to initWithBridge:, or set bridge in init", NSStringFromClass([self class])];
 	[self loadContent];
 }
 

@@ -7,6 +7,9 @@
 @property (nonatomic, copy) void (^onPick)(id<{{name}}Item> item);
 
 {{/has_picks}}
+@property (nonatomic, weak) id<{{name}}Bridge> bridge;
+
+- (instancetype)init;
 - (instancetype)initWithBridge:(id<{{name}}Bridge>)bridge;
 
 @end

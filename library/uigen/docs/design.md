@@ -398,6 +398,8 @@ For each screen the generator writes:
 
 A missing bridge method is a check-time error: the generator reads each bridge's `@implementation` and fails on a missing selector. `-Werror=protocol` makes the compiler agree.
 
+Who the bridge is. The controller's `bridge` property is weak. `initWithBridge:` also retains the bridge it is given, so a separate bridge object made at the call site lives as long as its controller. A subclass that is its own bridge calls `init`, which builds the controller without a bridge, and sets `self.bridge = self`; it keeps no second object, so there is no retain cycle. `viewDidLoad` raises `NSInternalInconsistencyException` when no bridge is set. The Swift target still holds its bridge strongly; it is not built for iOS 6 and is golden-tested only in the toy.
+
 ## 10. Mapper add-on
 
 Status: a documented option, not built. It is not part of P3. The coordinator decided on 2026-10-31 to keep it as a documented option and revisit it when screens are converted (P4 and P5). The first revision kept mapping hand-written, on the accounting that a generated mapper moves the same copy lines into the spec. The owner asked for the add-on, so this section specifies it and measures what it moves and what it adds.

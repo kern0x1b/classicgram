@@ -78,6 +78,12 @@ expect_has(bridge_h, "- (void)pickedLocation:(double)latitude longitude:(double)
 
 expect_has(controller_h, "@interface UGVenueController : UGTableScreenController", "the controller is a table screen controller")
 expect_has(controller_h, "- (instancetype)initWithBridge:(id<UGVenueBridge>)bridge;", "the controller is built on the bridge")
+expect_has(controller_h, "@property (nonatomic, weak) id<UGVenueBridge> bridge;", "the bridge is weak, so a controller that is its own bridge holds no cycle")
+expect_has(controller_h, "- (instancetype)init;", "a subclass can be its own bridge and sets the bridge after init")
+expect_has(controller_m, "- (instancetype)init {\n\treturn [self initWithBridge:nil];\n}", "init builds the controller without a bridge")
+expect_has(controller_m, "self.ownedBridge = bridge;", "a bridge given to initWithBridge: is retained by the controller")
+expect_has(controller_m, "self.bridge = bridge;", "the bridge given to initWithBridge: is the bridge in use")
+expect_has(controller_m, "[NSException raise:NSInternalInconsistencyException format:@\"%@ has no bridge: pass one to initWithBridge:, or set bridge in init\", NSStringFromClass([self class])];", "a controller with no bridge fails when its view loads")
 
 expect_has(controller_m, '#import "AcmeLocationPickerViewController.h"', "the navigation target is imported")
 expect_has(controller_m, "UGTableScreen *screen = [UGTableScreen screenWithTitle:UGStr_Venue_Title() copiedText:nil fidelity:UGTableFidelityMake(UGTableSeparatorSystem, UGTableAlignmentSystem, UGTableLinkHighlightSystem, UGTableAppearReload, 8, 1, 44)];", "the screen takes the fidelity preset")

@@ -10,7 +10,7 @@
 
 @interface TGPhoneLabelController ()
 
-@property (nonatomic, strong) id<TGPhoneLabelBridge> bridge;
+@property (nonatomic, strong) id<TGPhoneLabelBridge> ownedBridge;
 @property (nonatomic, assign) BOOL loaded;
 @property (nonatomic, assign) BOOL loadFailed;
 @property (nonatomic, assign) BOOL saving;
@@ -24,18 +24,25 @@
 
 @implementation TGPhoneLabelController
 
+- (instancetype)init {
+	return [self initWithBridge:nil];
+}
+
 - (instancetype)initWithBridge:(id<TGPhoneLabelBridge>)bridge {
 	__block __weak TGPhoneLabelController *controller = nil;
 	self = [super initWithBuilder:^{ return [controller buildScreen]; } style:TGTableStyleGrouped];
 	if (!self)
 		return nil;
 	controller = self;
-	_bridge = bridge;
+	self.ownedBridge = bridge;
+	self.bridge = bridge;
 	return self;
 }
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
+	if (self.bridge == nil)
+		[NSException raise:NSInternalInconsistencyException format:@"%@ has no bridge: pass one to initWithBridge:, or set bridge in init", NSStringFromClass([self class])];
 	[self loadContent];
 }
 
