@@ -290,52 +290,6 @@ static int64_t TGPremiumPrizeStars(TDGiveawayPrize *prize) {
 	}];
 }
 
-#pragma mark - gift codes
-
-- (void)checkGiftCode:(NSString *)code
-		   completion:(void (^)(NSDictionary *, TDError *))completion {
-	if (![code isKindOfClass:[NSString class]] || !code.length) {
-		if (completion)
-			completion(nil, TGPremiumFailure(TGStr_PrivacySettings_PleaseEnterTheCode()));
-		return;
-	}
-	[self sendFunction:[[TDCheckPremiumGiftCode alloc] initWithCode:code] typedCompletion:^(TDPremiumGiftCodeInfo *result, TDError *error) {
-		if (!completion)
-			return;
-		if (error != nil) {
-			completion(nil, error);
-			return;
-		}
-		BOOL creatorIsChat = NO;
-		int64_t creatorId = TGPremiumSenderId(result.creatorId, &creatorIsChat);
-		completion(@{@"code" : code,
-			@"creatorId" : @(creatorId),
-			@"creatorIsChat" : @(creatorIsChat),
-			@"creationDate" : @(result.creationDate),
-			@"fromGiveaway" : @(result.isFromGiveaway),
-			@"giveawayMessageId" : @(result.giveawayMessageId),
-			@"months" : @(result.monthCount),
-			@"days" : @(result.dayCount),
-			@"userId" : @(result.userId),
-			@"useDate" : @(result.useDate),
-			@"used" : @(result.useDate > 0)},
-			nil);
-	}];
-}
-
-- (void)applyGiftCode:(NSString *)code
-		   completion:(void (^)(TDError *))completion {
-	if (![code isKindOfClass:[NSString class]] || !code.length) {
-		if (completion)
-			completion(TGPremiumFailure(TGStr_PrivacySettings_PleaseEnterTheCode()));
-		return;
-	}
-	[self sendFunction:[[TDApplyPremiumGiftCode alloc] initWithCode:code] typedCompletion:^(__unused TDOk *ok, TDError *error) {
-		if (completion)
-			completion(error);
-	}];
-}
-
 #pragma mark - gifting premium
 
 - (void)premiumGiftPaymentOptionsWithCompletion:(void (^)(NSArray *, TDError *))completion {

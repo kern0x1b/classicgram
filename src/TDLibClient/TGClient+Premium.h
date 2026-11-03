@@ -40,14 +40,6 @@ extern NSString *const TGSpeechRecognitionTrialDidChangeNotification;
 - (void)premiumInfoStickerForMonths:(NSInteger)monthCount
 						 completion:(void (^ _Nullable)(NSDictionary * _Nullable sticker, TDError * _Nullable error))completion;
 
-#pragma mark - gift codes
-
-- (void)checkGiftCode:(NSString *)code
-		   completion:(void (^ _Nullable)(NSDictionary * _Nullable info, TDError * _Nullable error))completion;
-
-- (void)applyGiftCode:(NSString *)code
-		   completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
-
 #pragma mark - gifting premium
 
 - (void)premiumGiftPaymentOptionsWithCompletion:(void (^ _Nullable)(NSArray * _Nullable options, TDError * _Nullable error))completion;

@@ -15,6 +15,7 @@
 #import "TGHexColour.h"
 #import "TGClient+Files.h"
 #import "TGClient+Premium.h"
+#import "TGPremiumService.h"
 #import "TGClient+Network.h"
 #import "TGPremiumDerivation.h"
 #import "TDLib.h"
@@ -509,7 +510,7 @@ NSString *TGPremiumDateText(id value) {
 
 - (void)checkCode:(NSString *)code {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] checkGiftCode:code completion:^(NSDictionary *info, TDError *error) {
+	[TGPremiumService checkGiftCodeWithCode:code completion:^(TDPremiumGiftCodeInfo *info, TDError *error) {
 		if (error != nil) {
 			TGAlertView *alert = [TGAlertView alloc];
 			alert = [alert initWithTitle:TGStr_GiftLink_Title()
@@ -521,20 +522,20 @@ NSString *TGPremiumDateText(id value) {
 			return;
 		}
 		NSMutableString *message = [NSMutableString string];
-		NSInteger months = [info[@"months"] integerValue];
-		NSInteger days = [info[@"days"] integerValue];
+		NSInteger months = info.monthCount;
+		NSInteger days = info.dayCount;
 		if (months > 0)
 			[message appendFormat:@"%@\n", TGStr_Premium_MonthsOfPremium(months)];
 		else if (days > 0)
 			[message appendFormat:@"%@\n", TGStr_Premium_DaysOfPremium(days)];
-		if ([info[@"fromGiveaway"] boolValue])
+		if (info.isFromGiveaway)
 			[message appendFormat:@"%@\n", TGStr_Premium_FromAGiveaway()];
-		NSString *created = TGPremiumDateText(info[@"creationDate"]);
+		NSString *created = TGPremiumDateText(@(info.creationDate));
 		if (created.length)
 			[message appendFormat:@"%@\n", TGStr_Premium_CreatedDate(created)];
 
-		if ([info[@"used"] boolValue]) {
-			NSString *usedDate = TGPremiumDateText(info[@"useDate"]);
+		if (info.useDate > 0) {
+			NSString *usedDate = TGPremiumDateText(@(info.useDate));
 			[message appendString:usedDate.length
 				? TGStr_GiftLink_UsedFooter(usedDate)
 				: TGStr_Premium_AlreadyUsed()];
@@ -549,7 +550,7 @@ NSString *TGPremiumDateText(id value) {
 		}
 
 		[message appendString:TGStr_GiftLink_NotUsedFooter()];
-		void (^applied)(TDError *) = ^(TDError *error) {
+		void (^applied)(TDOk *, TDError *) = ^(__unused TDOk *ok, TDError *error) {
 			NSString *failure = TGFriendlyErrorText(error.message, TGStr_Premium_TheCodeCouldNotBeRedeemed());
 			NSString *resultTitle = TGStr_GiftLink_Title();
 			NSString *resultText = error == nil ? TGStr_Premium_TheCodeWasAppliedToThis() : failure;
@@ -566,7 +567,7 @@ NSString *TGPremiumDateText(id value) {
 		void (^redeem)(bool) = ^(bool okPressed) {
 			if (!okPressed)
 				return;
-			[[TGClient shared] applyGiftCode:code completion:applied];
+			[TGPremiumService applyGiftCodeWithCode:code completion:applied];
 		};
 		TGAlertView *alert = [TGAlertView alloc];
 		alert = [alert initWithTitle:TGStr_GiftLink_Title()
