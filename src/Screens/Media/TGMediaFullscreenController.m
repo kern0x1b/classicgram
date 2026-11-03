@@ -1,6 +1,6 @@
 #import "TGMediaFullscreenControllerInternal.h"
 #import "TGMediaPageView.h"
-#import "TGClient+Files.h"
+#import "TGFileDownloadService.h"
 #import "TGWebViewController.h"
 #import "TGRemoteImageView.h"
 #import "TGTheme.h"
@@ -105,7 +105,7 @@
 	[_inlinePlayer stop];
 	[_inlinePlayer.view removeFromSuperview];
 	for (NSNumber *fileId in _prefetchedFiles)
-		[[TGClient shared] cancelDownloadOfFile:[fileId longLongValue] onlyIfPending:YES];
+		[TGFileDownloadService cancelDownloadOfFile:[fileId longLongValue] onlyIfPending:YES];
 	_pagingView.delegate = nil;
 	for (NSNumber *key in _visiblePages.allKeys)
 		[(TGMediaPageView *)_visiblePages[key] setDelegate:nil];

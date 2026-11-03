@@ -1,5 +1,5 @@
 #import "TGMediaFullscreenControllerInternal.h"
-#import "TGClient+Files.h"
+#import "TGFileDownloadService.h"
 #import "TGMusicPlayer.h"
 #import "TGLazyFramework.h"
 #import "TGMediaViewControllerInternal.h"
@@ -26,13 +26,13 @@
 	[_spinner startAnimating];
 	_playButton.enabled = NO;
 	_busyPageIndex = _currentIndex;
-	[[TGClient shared] startDownloadingFile:[fileId longLongValue]
+	[TGFileDownloadService startDownloadingFile:[fileId longLongValue]
 								   priority:32
 								 completion:nil];
 
 	NSInteger requestedIndex = _currentIndex;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] downloadFile:[fileId longLongValue] completion:^(NSString *path) {
+	[TGFileDownloadService downloadFile:[fileId longLongValue] completion:^(NSString *path) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

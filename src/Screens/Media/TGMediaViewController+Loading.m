@@ -1,7 +1,8 @@
 #import "TGMediaViewControllerInternal.h"
 #import "TGNotificationCatalog.h"
 #import "TGClient+Search.h"
-#import "TGClient+Files.h"
+#import "TGFileDownloadService.h"
+#import "TGMessageService.h"
 #import "TGMessageModel.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
@@ -109,14 +110,14 @@
 			existingId = newId;
 
 		if (existingId) {
-			[[TGClient shared] rawMessageWithId:(newId ?: existingId)
-										  inChat:payload.chatId
-									  completion:^(NSDictionary *raw) {
+			[TGMessageService messageWithChatId:payload.chatId
+										  messageId:(newId ?: existingId)
+									  completion:^(TDMessage *message, TDError *error) {
 				typeof(self) strongSelf2 = weakSelf;
 				if (!strongSelf2 || strongSelf2.chatId != payload.chatId)
 					return;
-				if (raw)
-					[strongSelf2 replaceItemAtMessageId:existingId withMessage:raw];
+				if (!error && message.rawJSON)
+					[strongSelf2 replaceItemAtMessageId:existingId withMessage:message.rawJSON];
 				else
 					[strongSelf2 removeItemWithMessageId:existingId];
 			}];
@@ -243,16 +244,17 @@
 
 - (void)refreshDownloadsBanner {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] searchDownloadsWithQuery:@""
+	[TGFileDownloadService searchDownloadsWithQuery:@""
 									 onlyActive:NO
 								  onlyCompleted:NO
 										 offset:@""
 										  limit:1
-									 completion:^(TDDownloadedFileCounts *page, TDError *error) {
+									 completion:^(TDFoundFileDownloads *found, TDError *error) {
 										 typeof(self) strongSelf = weakSelf;
 										 if (!strongSelf || !strongSelf.isViewLoaded)
 											 return;
 
+										 TDDownloadedFileCounts *page = found.totalCounts;
 										 NSInteger active = page.activeCount;
 										 NSInteger paused = page.pausedCount;
 										 NSInteger completed = page.completedCount;

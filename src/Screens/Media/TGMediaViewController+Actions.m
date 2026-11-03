@@ -1,5 +1,5 @@
 #import "TGMediaViewControllerInternal.h"
-#import "TGClient+Files.h"
+#import "TGFileDownloadService.h"
 #import "TGMusicPlayer.h"
 #import "TGWebViewController.h"
 #import "TGLocalization.h"
@@ -48,12 +48,12 @@
 	[self.pendingDownloadFileIds addObject:@(fileId)];
 
 	[self.spinner startAnimating];
-	[[TGClient shared] startDownloadingFile:fileId priority:32 completion:nil];
+	[TGFileDownloadService startDownloadingFile:fileId priority:32 completion:nil];
 
 	BOOL isMusic = (self.scope == TGMediaScopeMusic) ||
 		(self.scope == TGMediaScopeVoice && [item[@"isVideoNote"] boolValue]);
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] downloadFile:fileId completion:^(NSString *path) {
+	[TGFileDownloadService downloadFile:fileId completion:^(NSString *path) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -82,13 +82,13 @@
 	self.extensionCache[mime] = @"";
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] fileExtensionForMimeType:mime completion:^(NSString *extension) {
+	[TGFileDownloadService fileExtensionForMimeType:mime completion:^(TDText *text, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf || !strongSelf.isViewLoaded)
 			return;
-		if (extension.length == 0)
+		if (error || text.text.length == 0)
 			return;
-		strongSelf.extensionCache[mime] = extension;
+		strongSelf.extensionCache[mime] = text.text;
 		if (strongSelf.scope == TGMediaScopeFiles)
 			[strongSelf refreshScreen];
 	}];

@@ -5,7 +5,9 @@
 #import "TGClient+ChatState.h"
 #import "TGInstantViewRemeasure.h"
 #import "TGInstantViewController.h"
-#import "TGClient+Files.h"
+#import "TGContactsService.h"
+#import "TGFileDownloadService.h"
+#import "TGWebLinkService.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+WebLinks.h"
@@ -346,7 +348,7 @@ static const CGFloat kPreviewBar = 2.0f;
 	[_imagesRequested addObject:fileId];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] downloadFile:fileId.longLongValue completion:^(NSString *path) {
+	[TGFileDownloadService downloadFile:fileId.longLongValue completion:^(NSString *path) {
 		TGInstantViewController *strongSelf = weakSelf;
 		if (!strongSelf || !path)
 			return;
@@ -593,11 +595,14 @@ static const CGFloat kPreviewBar = 2.0f;
 	if ([kind isEqualToString:@"mention"]) {
 		NSString *username = value.length > 1 ? [value substringFromIndex:1] : value;
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] publicLinkForUsername:username completion:^(NSString *publicLink, TDError *error) {
+		TDInternalLinkTypePublicChat *linkType = [[TDInternalLinkTypePublicChat alloc] initWithChatUsername:username
+																											 draftText:@""
+																										   openProfile:NO];
+		[TGWebLinkService internalLinkWithType:linkType isHttp:YES completion:^(TDHttpUrl *link, TDError *error) {
 			TGInstantViewController *strongSelf = weakSelf;
-			if (!strongSelf || !publicLink.length)
+			if (!strongSelf || error || !link.url.length)
 				return;
-			[TGWebViewController openURLString:publicLink fromViewController:strongSelf];
+			[TGWebViewController openURLString:link.url fromViewController:strongSelf];
 		}];
 		return;
 	}
@@ -614,11 +619,11 @@ static const CGFloat kPreviewBar = 2.0f;
 		return;
 	NSString *name = [[TGClient shared] nameForUserId:userId] ?: @"";
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
+	[TGContactsService privateChatWithUserId:userId completion:^(TDChat *chat, TDError *error) {
 		TGInstantViewController *strongSelf = weakSelf;
-		if (!strongSelf || !chatId)
+		if (!strongSelf || error || !chat.identifier)
 			return;
-		[TGProfileViewController showProfileForChatId:chatId
+		[TGProfileViewController showProfileForChatId:chat.identifier
 											   userId:userId
 												title:name
 										 inNavigation:navigation];
