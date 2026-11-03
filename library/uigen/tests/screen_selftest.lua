@@ -247,6 +247,12 @@ expect_has(detailed_emit()["UGVenueController.m"], "title:item.title detail:item
 local stray_detail_report, stray_detail_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} detail={item.key} accessory="avatar" userId={item.userId} onPress={delegate.tapRow} />'))
 expect(#stray_detail_report.errors == 0 and refused(stray_detail_emit), "a detail on a cell that is neither disclosure nor checkmark is refused by the emitter")
 
+local destructive_select_report, destructive_select_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} destructive onPress={{select: true}} />'))
+expect(#destructive_select_report.errors == 0, "a destructive select row passes the checker", table.concat(destructive_select_report.errors, "; "))
+local destructive_select_controller = destructive_select_emit()["UGVenueController.m"]
+expect_has(destructive_select_controller, 'destructiveRowWithIdentifier:[NSString stringWithFormat:@"section1_%lld", (long long)item.userId] title:item.title enabled:YES action:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }]', "a destructive row in a list selects its item")
+expect(not has(destructive_select_controller, "destructiveRowWithIdentifier:@\"section1_row1\""), "a destructive row in a list is never a static row")
+
 local reveal_screen = '<Screen title={{key: "Venue.Title"}} tableStyle="grouped" fidelity="settings_grouped_reload">'
 local reveal_report, reveal_emit = check_and_emit(replace(list_text, reveal_screen, '<Screen title={{key: "Venue.Title"}} tableStyle="grouped" fidelity="settings_grouped_reload" revealsChecked>'))
 expect(#reveal_report.errors == 0, "a screen that reveals its checked row passes the checker", table.concat(reveal_report.errors, "; "))
