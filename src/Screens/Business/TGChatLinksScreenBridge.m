@@ -1,8 +1,7 @@
 #import "TGChatLinksScreenBridge.h"
 #import "TGChatLinksContent.h"
 #import "TGStrings.h"
-#import "TDBusinessChatLink.h"
-#import "TDError.h"
+#import "TDLib.h"
 
 static const NSInteger kBusinessChatLinkDefaultLimit = 5;
 
