@@ -1,6 +1,5 @@
 #import "TGBusinessChatLinksViewController.h"
-#import "TGChatLinksDataSource.h"
-#import "TGChatLinksScreen.h"
+#import "TGChatLinksScreenBridge.h"
 #import "TDError.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -12,21 +11,20 @@
 #import "TGSnackbar.h"
 #import "TDLib.h"
 
-static const NSInteger kBusinessChatLinkDefaultLimit = 5;
-
 @interface TGBusinessChatLinksViewController ()
-@property (nonatomic, strong) TGChatLinksDataSource *source;
+@property (nonatomic, strong) TGChatLinksScreenBridge *source;
 @end
 
 @implementation TGBusinessChatLinksViewController
 
 - (instancetype)init {
-	TGChatLinksDataSource *source = [[TGChatLinksDataSource alloc] init];
-	source.links = @[];
-	source.linkLimit = kBusinessChatLinkDefaultLimit;
-	self = [super initWithBuilder:^{ return TGChatLinksScreenBuild(source); } style:TGChatLinksScreenStyle()];
+	TGChatLinksScreenBridge *source = [[TGChatLinksScreenBridge alloc] init];
+	self = [super initWithBridge:source];
 	if (self) {
 		self.source = source;
+		source.loader = ^(void (^completion)(NSArray<TDBusinessChatLink *> *links, TDError *error)) {
+			[TGBusinessService businessChatLinksWithCompletion:completion];
+		};
 		__weak typeof(self) weakSelf = self;
 		source.onCreate = ^{
 			[weakSelf pushEditorForLink:nil];
@@ -46,7 +44,6 @@ static const NSInteger kBusinessChatLinkDefaultLimit = 5;
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	[self reload];
 
 	__weak typeof(self) weakSelf = self;
 	[TGBusinessService businessChatLinkCountMaxWithCompletion:^(NSInteger maxCount, TDError *error) {
@@ -63,14 +60,10 @@ static const NSInteger kBusinessChatLinkDefaultLimit = 5;
 
 - (void)reload {
 	__weak typeof(self) weakSelf = self;
-	[TGBusinessService businessChatLinksWithCompletion:^(NSArray<TDBusinessChatLink *> *links, TDError *error) {
+	[self.source loadWithCompletion:^(NSError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		strongSelf.source.loaded = YES;
-		strongSelf.source.loadFailed = error != nil;
-		strongSelf.source.links = links ? links : @[];
-		[strongSelf refreshScreen];
+		if (strongSelf)
+			[strongSelf refreshScreen];
 	}];
 }
 

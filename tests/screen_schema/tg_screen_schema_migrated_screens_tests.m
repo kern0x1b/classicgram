@@ -2,8 +2,9 @@
 #import "TDFixtures.h"
 #import <Foundation/Foundation.h>
 #import "TDBusinessChatLink.h"
-#import "TGChatLinksDataSource.h"
-#import "TGChatLinksScreen.h"
+#import "TDError.h"
+#import "TGChatLinksScreenBridge.h"
+#import "TGChatLinksContent.h"
 #import "TGSeenByDataSource.h"
 #import "TGSeenByScreen.h"
 #import "TGLinkJoinsDataSource.h"
@@ -28,27 +29,38 @@ static TDBusinessChatLink *TGScreenSchemaChatLink(NSString *link, NSString *text
 TGTestOutcome TGScreenSchemaChatLinksTestScreen(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGChatLinksDataSource *loading = [[TGChatLinksDataSource alloc] init];
-	loading.links = @[];
-	TGTableScreen *screen = TGChatLinksScreenBuild(loading);
-	TGTestExpectTrue(&outcome, [screen.title isEqualToString:TGStr_Business_Links()],
-		"the chat links screen is titled with the official title");
-	TGTestExpectTrue(&outcome, [loading isLoading] && ![loading loadFailed],
+	TGChatLinksScreenBridge *loading = [[TGChatLinksScreenBridge alloc] init];
+	TGChatLinksContent *loadingContent = [loading content];
+	TGTestExpectTrue(&outcome, loadingContent.isLoading && !loadingContent.loadFailed,
 		"chat links that have not loaded are loading, not failed");
 
-	TGChatLinksDataSource *failed = [[TGChatLinksDataSource alloc] init];
-	failed.links = @[];
+	TGChatLinksScreenBridge *failed = [[TGChatLinksScreenBridge alloc] init];
 	failed.loaded = YES;
 	failed.loadFailed = YES;
-	TGTestExpectTrue(&outcome, ![failed isLoading] && [failed loadFailed],
+	TGChatLinksContent *failedContent = [failed content];
+	TGTestExpectTrue(&outcome, !failedContent.isLoading && failedContent.loadFailed,
 		"chat links that did not load are failed, not loading");
 
+	TGChatLinksScreenBridge *fetched = [[TGChatLinksScreenBridge alloc] init];
+	fetched.loader = ^(void (^completion)(NSArray<TDBusinessChatLink *> *links, TDError *error)) {
+		completion(@[ TGScreenSchemaChatLink(@"t.me/+a", @"Hi", @""), TGScreenSchemaChatLink(@"t.me/+b", nil, @"") ], nil);
+	};
+	__block NSError *fetchError = nil;
+	__block BOOL fetchDone = NO;
+	[fetched loadWithCompletion:^(NSError *error) {
+		fetchDone = YES;
+		fetchError = error;
+	}];
+	TGTestExpectTrue(&outcome, fetchDone && fetchError == nil && fetched.loaded && ![[fetched content] isLoading],
+		"a load that succeeds marks the chat links as loaded");
+	TGTestExpectTrue(&outcome, [fetched content].linkRows.count == 2, "a load that succeeds lists every chat link");
+
 	NSArray *links = @[ TGScreenSchemaChatLink(@"t.me/+a", @"Hi", @"") ];
-	TGChatLinksDataSource *listed = [[TGChatLinksDataSource alloc] init];
+	TGChatLinksScreenBridge *listed = [[TGChatLinksScreenBridge alloc] init];
 	listed.links = links;
 	listed.loaded = YES;
-	NSArray *rows = [listed linkRows];
-	TGTableRow *row = rows.count ? rows[0] : nil;
+	NSArray *rows = [listed content].linkRows;
+	id<TGChatLinksItem> row = rows.count ? rows[0] : nil;
 	TGTestExpectTrue(&outcome, rows.count == 1, "each chat link is one row");
 	TGTestExpectTrue(&outcome, [row.title isEqualToString:@"t.me/+a"],
 		"a link with no title is named by its address");
@@ -60,7 +72,7 @@ TGTestOutcome TGScreenSchemaChatLinksTestRemoveAndLimit(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSArray *links = @[ TGScreenSchemaChatLink(@"t.me/+a", nil, @""), TGScreenSchemaChatLink(@"t.me/+b", nil, @"") ];
-	TGChatLinksDataSource *source = [[TGChatLinksDataSource alloc] init];
+	TGChatLinksScreenBridge *source = [[TGChatLinksScreenBridge alloc] init];
 	source.links = links;
 	source.loaded = YES;
 	source.linkLimit = 2;
@@ -88,6 +100,13 @@ TGTestOutcome TGScreenSchemaChatLinksTestRemoveAndLimit(void) {
 	source.linkLimit = 5;
 	[source createLink];
 	TGTestExpectTrue(&outcome, created == 1, "a new link is offered while under the limit");
+
+	__block NSInteger tapped = -1;
+	source.onLinkTapped = ^(NSInteger index) {
+		tapped = index;
+	};
+	[source selectItem:[source content].linkRows.firstObject];
+	TGTestExpectTrue(&outcome, tapped == 0, "tapping a chat link reports its position");
 
 	return outcome;
 }

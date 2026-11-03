@@ -11,7 +11,11 @@ local WAVE1 = {"business/bot_search", "business/business_connected_bot", "busine
     "business/chat_links", "storage/file_details", "storage/storage", "storage/storage_chat", "storage/storage_downloads",
     "calls/call_detail", "calls/calls", "calls/group_call", "misc/colour"}
 
-local WAVE1_CONVERTS = {["business/chat_links"] = true}
+local WAVE2_MIGRATED = {"business/chat_links"}
+local migrated = {}
+for _, key in ipairs(WAVE2_MIGRATED) do
+    migrated[key] = true
+end
 
 local checks, failures = 0, 0
 
@@ -273,13 +277,15 @@ for _, entry in ipairs(library.screens(ROOT)) do
     end
 end
 
-expect(converted + refused == 128, "every legacy spec is either converted or refused", tostring(converted + refused))
+expect(converted + refused == #library.screens(ROOT), "every legacy Lua spec is either converted or refused", tostring(converted + refused))
+expect(#library.screens(ROOT) + #WAVE2_MIGRATED == 128, "the Lua specs left and the specs migrated in wave 2 make the 128 of the inventory")
 for _, key in ipairs(sorted_names(authored_all)) do
     expect(legacy_keys[key] == true, "the authored entry " .. key .. " names a legacy spec")
 end
 for _, key in ipairs(WAVE1) do
-    if WAVE1_CONVERTS[key] then
-        expect(reasons[key] == nil, "the wave-1 spec " .. key .. " converts")
+    if migrated[key] then
+        expect(not os.isfile(path.join(ROOT, "screens", key .. ".lua")), "the migrated spec " .. key .. " has no Lua file")
+        expect(os.isfile(path.join(ROOT, "screens", key .. ".tsx")), "the migrated spec " .. key .. " is a TSX spec")
     else
         expect(reasons[key] ~= nil, "the wave-1 spec " .. key .. " is refused by the converter for now")
         if reasons[key] then
@@ -298,7 +304,7 @@ for _, list in pairs(reasons) do
 end
 expect(dynamic_refusals >= 90, "most refusals are dynamic sections", tostring(dynamic_refusals))
 
-io.write(string.format("convert coverage: %d of 128 legacy specs convert, %d are refused\n", converted, refused))
+io.write(string.format("convert coverage: %d of %d legacy Lua specs convert, %d are refused\n", converted, converted + refused, refused))
 io.write(string.format("convert equivalence: %d of %d converted specs match their legacy model\n", equal_count, converted))
 for _, line in ipairs(wave1_reasons) do
     io.write("wave-1 blocked: " .. line .. "\n")

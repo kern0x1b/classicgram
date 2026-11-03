@@ -1,10 +1,12 @@
 #import <Foundation/Foundation.h>
-#import "TGChatLinksScreen.h"
+#import "TGChatLinksBridge.h"
 
 @class TDBusinessChatLink;
+@class TDError;
 
-@interface TGChatLinksDataSource : NSObject <TGChatLinksScreenSource>
+@interface TGChatLinksScreenBridge : NSObject <TGChatLinksBridge>
 
+@property (nonatomic, copy) void (^loader)(void (^completion)(NSArray<TDBusinessChatLink *> *links, TDError *error));
 @property (nonatomic, strong) NSArray<TDBusinessChatLink *> *links;
 @property (nonatomic, assign) BOOL loaded;
 @property (nonatomic, assign) BOOL loadFailed;
