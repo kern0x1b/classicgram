@@ -103,12 +103,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)receivedGiftWithId:(NSString *)giftId
 				completion:(void (^ _Nullable)(NSDictionary *gift))completion;
 
-- (void)setReceivedGift:(NSString *)giftId
-				   saved:(BOOL)saved
-			  completion:(void (^ _Nullable)(BOOL ok, NSString *error))completion;
-
-- (void)sellReceivedGift:(NSString *)giftId completion:(void (^ _Nullable)(BOOL ok, NSString *error))completion;
-
 - (void)setPinnedGiftIds:(NSArray *)giftIds
 			  completion:(void (^ _Nullable)(BOOL ok, NSString *error))completion;
 
@@ -189,9 +183,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)withdrawalUrlForUpgradedGift:(NSString *)giftId
 							password:(NSString *)password
 						  completion:(void (^ _Nullable)(NSString *url, NSString *error))completion;
-
-- (void)setProfileColoursFromGiftColoursId:(long long)coloursId
-								completion:(void (^ _Nullable)(BOOL ok))completion;
 
 #pragma mark - paid messages
 

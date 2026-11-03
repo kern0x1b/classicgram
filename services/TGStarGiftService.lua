@@ -1,0 +1,7 @@
+function facade()
+    return {
+        {"tdToggleGiftIsSavedWithReceivedGiftId:isSaved:completion:", as = "toggleGiftIsSavedWithReceivedGiftId:isSaved:completion:"},
+        {"tdSellGiftWithBusinessConnectionId:receivedGiftId:completion:", as = "sellGiftWithReceivedGiftId:completion:", pin = {businessConnectionId = "@\"\""}},
+        {"tdSetUpgradedGiftColorsWithUpgradedGiftColorsId:completion:", as = "setUpgradedGiftColorsWithId:completion:"},
+    }
+end

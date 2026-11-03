@@ -7,6 +7,8 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Payments.h"
+#import "TGStarGiftService.h"
+#import "TDLib.h"
 #import "TGWebViewController.h"
 #import "TGForwardPicker.h"
 #import "TGAlertView.h"
@@ -179,13 +181,13 @@
 		TGStarsDetailViewController *strongController = weakController;
 		if (!strongSelf || !strongController)
 			return;
-		[[TGClient shared] setReceivedGift:giftId saved:!saved completion:^(BOOL ok, NSString *error) {
+		[TGStarGiftService toggleGiftIsSavedWithReceivedGiftId:giftId isSaved:!saved completion:^(__unused TDOk *result, TDError *error) {
 			typeof(self) innerSelf = weakSelf;
 			TGStarsDetailViewController *innerController = weakController;
 			if (!innerSelf || !innerController)
 				return;
-			if (!ok)
-				[innerSelf showMessage:TGFriendlyErrorText(error, TGStr_Stars_TheGiftCouldNotBeUpdated())];
+			if (error != nil)
+				[innerSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Stars_TheGiftCouldNotBeUpdated())];
 			[innerSelf refreshGiftDetail:innerController giftId:giftId fallback:gift];
 		}];
 	});
@@ -314,13 +316,13 @@
 									   return;
 								   strongController.busy = YES;
 								   [strongController.tableView reloadData];
-								   [[TGClient shared] sellReceivedGift:giftId completion:^(BOOL ok, NSString *error) {
+								   [TGStarGiftService sellGiftWithReceivedGiftId:giftId completion:^(__unused TDOk *result, TDError *error) {
 									   typeof(self) doneSelf = weakSelf;
 									   if (!doneSelf)
 										   return;
 									   [doneSelf finishAction:strongController
-													  success:ok
-													  failure:TGFriendlyErrorText(error, TGStr_Stars_ThisGiftCanNoLongerBeConverted())];
+													  success:error == nil
+													  failure:TGFriendlyErrorText(error.message, TGStr_Stars_ThisGiftCanNoLongerBeConverted())];
 								   }];
 							   }];
 	});
@@ -538,12 +540,12 @@
 			return;
 		strongController.busy = YES;
 		[strongController.tableView reloadData];
-		[[TGClient shared] setProfileColoursFromGiftColoursId:coloursId completion:^(BOOL ok) {
+		[TGStarGiftService setUpgradedGiftColorsWithId:coloursId completion:^(__unused TDOk *result, TDError *error) {
 			typeof(self) innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
 			[innerSelf finishAction:strongController
-							success:ok
+							success:error == nil
 							failure:TGStr_Stars_TheProfileColoursCouldNotBeApplied()];
 		}];
 	});

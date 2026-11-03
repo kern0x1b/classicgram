@@ -779,18 +779,6 @@ static long long TGPayCachedStarBalance = 0;
 		}];
 }
 
-- (void)setReceivedGift:(NSString *)giftId
-				  saved:(BOOL)saved
-			 completion:(void (^)(BOOL ok, NSString *error))completion {
-	[self tg_succeedsWithError:[[TDToggleGiftIsSaved alloc] initWithReceivedGiftId:giftId ?: @"" isSaved:saved]
-					completion:completion];
-}
-
-- (void)sellReceivedGift:(NSString *)giftId completion:(void (^)(BOOL, NSString *))completion {
-	[self tg_succeedsWithError:[[TDSellGift alloc] initWithBusinessConnectionId:@"" receivedGiftId:giftId ?: @""]
-					completion:completion];
-}
-
 - (void)setPinnedGiftIds:(NSArray *)giftIds
 			  completion:(void (^)(BOOL ok, NSString *error))completion {
 	[self tg_succeedsWithError:[[TDSetPinnedGifts alloc] initWithOwnerId:[self tg_ownSender] receivedGiftIds:giftIds ?: [NSArray array]]
@@ -1124,11 +1112,6 @@ static long long TGPayCachedStarBalance = 0;
 			NSString *url = result.url;
 			completion(url.length ? url : nil, url.length ? nil : TGStr_Stars_WithdrawLinkFailed());
 		}];
-}
-
-- (void)setProfileColoursFromGiftColoursId:(long long)coloursId
-								completion:(void (^)(BOOL))completion {
-	[self tg_succeeds:[[TDSetUpgradedGiftColors alloc] initWithUpgradedGiftColorsId:coloursId] completion:completion];
 }
 
 #pragma mark - paid messages
