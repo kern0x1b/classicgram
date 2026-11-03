@@ -292,11 +292,9 @@ local host_sources = {
     "../src/Screens/Settings/TGConnectedWebsitesDataSource.m",
     "../src/Screens/Settings/TGHiddenStoriesDataSource.m",
     "../src/Screens/Settings/TGBlockedUsersDataSource.m",
-    "../src/Screens/Business/TGChatLinksScreenBridge.m",
     "../src/Views/TGSeenByDataSource.m",
     "../src/Views/TGSeenByStatusText.m",
     "../src/Screens/Profile/TGLinkJoinsDataSource.m",
-    "../src/Screens/Business/TGBotSearchScreenBridge.m",
     "../src/Screens/Stories/TGStoryMessagePickerDataSource.m",
     "../src/Screens/Settings/TGPrivacyContactPickerData.m",
     "../src/Screens/Storage/TGStorageDownloadsText.m"

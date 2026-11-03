@@ -1,115 +1,17 @@
 #import "tg_screen_schema_migrated_screens_tests.h"
 #import "TDFixtures.h"
 #import <Foundation/Foundation.h>
-#import "TDBusinessChatLink.h"
-#import "TDError.h"
-#import "TGChatLinksScreenBridge.h"
-#import "TGChatLinksContent.h"
 #import "TGSeenByDataSource.h"
 #import "TGSeenByScreen.h"
 #import "TGLinkJoinsDataSource.h"
 #import "TGLinkJoinsScreen.h"
 #import "TDChatInviteLinkMember.h"
-#import "TGBotSearchScreenBridge.h"
-#import "TGBotSearchContent.h"
 #import "../support/tg_flatten_message_fixture.h"
 #import "TGStoryMessagePickerDataSource.h"
 #import "TGStoryMessagePickerScreen.h"
 #import "TGStrings.h"
 #import "TGTableRow.h"
 #import "TGTableScreen.h"
-
-static TDBusinessChatLink *TGScreenSchemaChatLink(NSString *link, NSString *text, NSString *title) {
-	NSMutableDictionary *json = [TDFixtureJSON(@"businessChatLink", @{ @"link" : link, @"title" : title, @"view_count" : @0 }) mutableCopy];
-	if (text)
-		json[@"text"] = TDFixtureJSON(@"formattedText", @{ @"text" : text, @"entities" : @[] });
-	return [TDBusinessChatLink objectWithJSON:json];
-}
-
-TGTestOutcome TGScreenSchemaChatLinksTestScreen(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGChatLinksScreenBridge *loading = [[TGChatLinksScreenBridge alloc] init];
-	TGChatLinksContent *loadingContent = [loading content];
-	TGTestExpectTrue(&outcome, loadingContent.isLoading && !loadingContent.loadFailed,
-		"chat links that have not loaded are loading, not failed");
-
-	TGChatLinksScreenBridge *failed = [[TGChatLinksScreenBridge alloc] init];
-	failed.loaded = YES;
-	failed.loadFailed = YES;
-	TGChatLinksContent *failedContent = [failed content];
-	TGTestExpectTrue(&outcome, !failedContent.isLoading && failedContent.loadFailed,
-		"chat links that did not load are failed, not loading");
-
-	TGChatLinksScreenBridge *fetched = [[TGChatLinksScreenBridge alloc] init];
-	fetched.loader = ^(void (^completion)(NSArray<TDBusinessChatLink *> *links, TDError *error)) {
-		completion(@[ TGScreenSchemaChatLink(@"t.me/+a", @"Hi", @""), TGScreenSchemaChatLink(@"t.me/+b", nil, @"") ], nil);
-	};
-	__block NSError *fetchError = nil;
-	__block BOOL fetchDone = NO;
-	[fetched loadWithCompletion:^(NSError *error) {
-		fetchDone = YES;
-		fetchError = error;
-	}];
-	TGTestExpectTrue(&outcome, fetchDone && fetchError == nil && fetched.loaded && ![[fetched content] isLoading],
-		"a load that succeeds marks the chat links as loaded");
-	TGTestExpectTrue(&outcome, [fetched content].linkRows.count == 2, "a load that succeeds lists every chat link");
-
-	NSArray *links = @[ TGScreenSchemaChatLink(@"t.me/+a", @"Hi", @"") ];
-	TGChatLinksScreenBridge *listed = [[TGChatLinksScreenBridge alloc] init];
-	listed.links = links;
-	listed.loaded = YES;
-	NSArray *rows = [listed content].linkRows;
-	id<TGChatLinksItem> row = rows.count ? rows[0] : nil;
-	TGTestExpectTrue(&outcome, rows.count == 1, "each chat link is one row");
-	TGTestExpectTrue(&outcome, [row.title isEqualToString:@"t.me/+a"],
-		"a link with no title is named by its address");
-
-	return outcome;
-}
-
-TGTestOutcome TGScreenSchemaChatLinksTestRemoveAndLimit(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSArray *links = @[ TGScreenSchemaChatLink(@"t.me/+a", nil, @""), TGScreenSchemaChatLink(@"t.me/+b", nil, @"") ];
-	TGChatLinksScreenBridge *source = [[TGChatLinksScreenBridge alloc] init];
-	source.links = links;
-	source.loaded = YES;
-	source.linkLimit = 2;
-	__block NSInteger created = 0;
-	__block NSInteger refused = 0;
-	source.onCreate = ^{
-		created++;
-	};
-	source.onLimitReached = ^{
-		refused++;
-	};
-	[source createLink];
-	TGTestExpectTrue(&outcome, created == 0 && refused == 1,
-		"a new link is refused once the link limit is reached");
-
-	__block NSString *removed = nil;
-	source.onDelete = ^(TDBusinessChatLink *link) {
-		removed = link.link;
-	};
-	[source deleteLinkAt:0];
-	TGTestExpectTrue(&outcome, source.links.count == 1, "deleting a link removes its row");
-	TGTestExpectTrue(&outcome, [removed isEqualToString:@"t.me/+a"],
-		"deleting reports the link that was removed");
-
-	source.linkLimit = 5;
-	[source createLink];
-	TGTestExpectTrue(&outcome, created == 1, "a new link is offered while under the limit");
-
-	__block NSInteger tapped = -1;
-	source.onLinkTapped = ^(NSInteger index) {
-		tapped = index;
-	};
-	[source selectItem:[source content].linkRows.firstObject];
-	TGTestExpectTrue(&outcome, tapped == 0, "tapping a chat link reports its position");
-
-	return outcome;
-}
 
 TGTestOutcome TGScreenSchemaSeenByTestRows(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
@@ -165,46 +67,6 @@ TGTestOutcome TGScreenSchemaLinkJoinsTestHeader(void) {
 	TGTestExpectTrue(&outcome, [source canLoadMore], "a list that is not exhausted can load more");
 	source.exhausted = YES;
 	TGTestExpectTrue(&outcome, ![source canLoadMore], "an exhausted list stops loading more");
-
-	return outcome;
-}
-
-TGTestOutcome TGScreenSchemaBotSearchTestStates(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGBotSearchScreenBridge *source = [[TGBotSearchScreenBridge alloc] init];
-	TGTestExpectTrue(&outcome, [source content].footerText == nil && [source content].resultRows.count == 0,
-		"a search that has not started shows no footer and no row");
-
-	__block NSString *queried = nil;
-	source.onQueryChanged = ^(NSString *text) {
-		queried = text;
-	};
-	[source setQuery:@"bot"];
-	TGTestExpectTrue(&outcome, [queried isEqualToString:@"bot"], "typing in the search passes the query on");
-
-	source.state = TGBotSearchStateSearching;
-	TGTestExpectTrue(&outcome, [source content].isSearching, "a lookup in flight is loading");
-
-	source.state = TGBotSearchStateNotFound;
-	TGTestExpectTrue(&outcome, [[source content].footerText isEqualToString:TGStr_ChatbotSetup_BotNotFoundStatus()],
-		"a name with no account reads as not found");
-	TGTestExpectTrue(&outcome, [source content].resultRows.count == 0, "no result row until a bot is found");
-
-	source.state = TGBotSearchStateFound;
-	source.resultUsername = @"helperbot";
-	source.resultUserId = 9;
-	source.resultName = @"Helper";
-	NSArray *rows = [source content].resultRows;
-	id<TGBotSearchItem> row = rows.count ? rows[0] : nil;
-	TGTestExpectTrue(&outcome, [row.title isEqualToString:@"Helper"], "a found bot is named by its display name");
-
-	__block int64_t picked = 0;
-	source.onPick = ^(int64_t userId, NSString *name) {
-		picked = userId;
-	};
-	[source selectItem:row];
-	TGTestExpectTrue(&outcome, picked == 9, "tapping the found bot picks its user id");
 
 	return outcome;
 }

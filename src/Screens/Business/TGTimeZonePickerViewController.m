@@ -1,4 +1,4 @@
-#import "TGTimeZonePickerScreenBridge.h"
+#import "TGTimeZonePickerViewController.h"
 #import "TGTimeZonePickerContent.h"
 
 @interface TGTimeZonePickerRow : NSObject <TGTimeZonePickerItem>
@@ -23,17 +23,22 @@ static NSString *TGTimeZoneOffsetText(NSTimeZone *zone) {
 		: [NSString stringWithFormat:@"UTC%+ld:%02ld", (long)hours, (long)minutes];
 }
 
-@implementation TGTimeZonePickerScreenBridge {
-	NSString *_selectedTimeZoneId;
-	NSArray *_zoneIds;
-}
+@interface TGTimeZonePickerViewController () <TGTimeZonePickerBridge>
+
+@property (nonatomic, copy) NSString *selectedTimeZoneId;
+@property (nonatomic, strong) NSArray *zoneIds;
+
+@end
+
+@implementation TGTimeZonePickerViewController
 
 - (instancetype)initWithSelectedTimeZoneId:(NSString *)timeZoneId {
 	self = [super init];
 	if (!self)
 		return nil;
-	_selectedTimeZoneId = [timeZoneId copy];
-	_zoneIds = [[NSTimeZone knownTimeZoneNames] sortedArrayUsingSelector:@selector(compare:)];
+	self.bridge = self;
+	self.selectedTimeZoneId = [timeZoneId copy];
+	self.zoneIds = [[NSTimeZone knownTimeZoneNames] sortedArrayUsingSelector:@selector(compare:)];
 	return self;
 }
 
@@ -42,14 +47,14 @@ static NSString *TGTimeZoneOffsetText(NSTimeZone *zone) {
 }
 
 - (TGTimeZonePickerContent *)content {
-	NSMutableArray *zones = [NSMutableArray arrayWithCapacity:_zoneIds.count];
-	for (NSString *identifier in _zoneIds) {
+	NSMutableArray *zones = [NSMutableArray arrayWithCapacity:self.zoneIds.count];
+	for (NSString *identifier in self.zoneIds) {
 		NSTimeZone *zone = [NSTimeZone timeZoneWithName:identifier];
 		TGTimeZonePickerRow *row = [[TGTimeZonePickerRow alloc] init];
 		row.zoneId = identifier;
 		row.title = identifier;
 		row.detail = zone ? TGTimeZoneOffsetText(zone) : @"";
-		row.selected = [identifier isEqualToString:_selectedTimeZoneId];
+		row.selected = [identifier isEqualToString:self.selectedTimeZoneId];
 		[zones addObject:row];
 	}
 	TGTimeZonePickerContent *content = [[TGTimeZonePickerContent alloc] init];

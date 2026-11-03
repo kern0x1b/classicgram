@@ -10,8 +10,7 @@
 #import "TGSnackbar.h"
 #import "TGTableRow.h"
 #import "TGTableTimePickerData.h"
-#import "TGTimeZonePickerController.h"
-#import "TGTimeZonePickerScreenBridge.h"
+#import "TGTimeZonePickerViewController.h"
 #import "TGBusinessOpeningDay.h"
 #import "TDLib.h"
 
@@ -216,8 +215,7 @@ static NSString *TGOHTimeText(NSInteger minute) {
 }
 
 - (void)openTimeZonePicker {
-	TGTimeZonePickerScreenBridge *bridge = [[TGTimeZonePickerScreenBridge alloc] initWithSelectedTimeZoneId:self.timeZoneId];
-	TGTimeZonePickerController *picker = [[TGTimeZonePickerController alloc] initWithBridge:bridge];
+	TGTimeZonePickerViewController *picker = [[TGTimeZonePickerViewController alloc] initWithSelectedTimeZoneId:self.timeZoneId];
 	__weak typeof(self) weakSelf = self;
 	picker.onPick = ^(id<TGTimeZonePickerItem> item) {
 		typeof(self) strongSelf = weakSelf;
