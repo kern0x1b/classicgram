@@ -107,11 +107,11 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 		return;
 	__weak typeof(self) weakSelf = self;
 	[TGFileDownloadService fileExtensionForMimeType:self.mimeType
-										 completion:^(NSString *extension) {
+										 completion:^(TDText *text, TDError *error) {
 											 typeof(self) strongSelf = weakSelf;
-											 if (!strongSelf || !strongSelf.isViewLoaded || extension.length == 0)
+											 if (!strongSelf || !strongSelf.isViewLoaded || error || text.text.length == 0)
 												 return;
-											 strongSelf.extension = extension;
+											 strongSelf.extension = text.text;
 											 [strongSelf rebuildInfoRows];
 										 }];
 }
