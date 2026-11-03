@@ -1,19 +1,18 @@
 #import "TGBusinessBotSearchViewController.h"
-#import "TGBotSearchDataSource.h"
-#import "TGBotSearchScreen.h"
+#import "TGBotSearchScreenBridge.h"
 #import "TGContactsService.h"
 #import "TGUserDisplayNameStore.h"
 
 @interface TGBusinessBotSearchViewController ()
-@property (nonatomic, strong) TGBotSearchDataSource *source;
+@property (nonatomic, strong) TGBotSearchScreenBridge *source;
 @property (nonatomic, copy) NSString *currentQuery;
 @end
 
 @implementation TGBusinessBotSearchViewController
 
 - (instancetype)init {
-	TGBotSearchDataSource *source = [[TGBotSearchDataSource alloc] init];
-	self = [super initWithBuilder:^{ return TGBotSearchScreenBuild(source); } style:TGBotSearchScreenStyle()];
+	TGBotSearchScreenBridge *source = [[TGBotSearchScreenBridge alloc] init];
+	self = [super initWithBridge:source];
 	if (self) {
 		self.source = source;
 		__weak typeof(self) weakSelf = self;

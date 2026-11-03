@@ -1,5 +1,5 @@
 #import <Foundation/Foundation.h>
-#import "TGBotSearchScreen.h"
+#import "TGBotSearchBridge.h"
 
 typedef NS_ENUM(NSInteger, TGBotSearchState) {
 	TGBotSearchStateIdle = 0,
@@ -11,7 +11,7 @@ typedef NS_ENUM(NSInteger, TGBotSearchState) {
 	TGBotSearchStateFound,
 };
 
-@interface TGBotSearchDataSource : NSObject <TGBotSearchScreenSource>
+@interface TGBotSearchScreenBridge : NSObject <TGBotSearchBridge>
 
 @property (nonatomic, assign) TGBotSearchState state;
 @property (nonatomic, copy) NSString *resultUsername;

@@ -296,7 +296,7 @@ local host_sources = {
     "../src/Views/TGSeenByDataSource.m",
     "../src/Views/TGSeenByStatusText.m",
     "../src/Screens/Profile/TGLinkJoinsDataSource.m",
-    "../src/Screens/Business/TGBotSearchDataSource.m",
+    "../src/Screens/Business/TGBotSearchScreenBridge.m",
     "../src/Screens/Stories/TGStoryMessagePickerDataSource.m",
     "../src/Screens/Settings/TGPrivacyContactPickerData.m",
     "../src/Screens/Storage/TGStorageDownloadsText.m"
@@ -720,6 +720,7 @@ target("host-tests")
         uigen_generate.generate(uigen_generate.settings_for(os.projectdir(), path.join(os.projectdir(), "uigen.json")))
         target:add("files", path.join(uigen_screens, "TGCloseFriendsContent.m"))
         target:add("files", path.join(uigen_screens, "TGChatLinksContent.m"))
+        target:add("files", path.join(uigen_screens, "TGBotSearchContent.m"))
         target:add("includedirs", uigen_screens)
         target:add("includedirs", path.join(os.projectdir(), "src", "Screens", "Settings"))
         target:add("includedirs", path.join(os.projectdir(), "src", "Services"))

@@ -10,8 +10,8 @@
 #import "TGLinkJoinsDataSource.h"
 #import "TGLinkJoinsScreen.h"
 #import "TDChatInviteLinkMember.h"
-#import "TGBotSearchDataSource.h"
-#import "TGBotSearchScreen.h"
+#import "TGBotSearchScreenBridge.h"
+#import "TGBotSearchContent.h"
 #import "../support/tg_flatten_message_fixture.h"
 #import "TGStoryMessagePickerDataSource.h"
 #import "TGStoryMessagePickerScreen.h"
@@ -172,12 +172,9 @@ TGTestOutcome TGScreenSchemaLinkJoinsTestHeader(void) {
 TGTestOutcome TGScreenSchemaBotSearchTestStates(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGBotSearchDataSource *source = [[TGBotSearchDataSource alloc] init];
-	TGTableScreen *screen = TGBotSearchScreenBuild(source);
-	TGTestExpectTrue(&outcome, [screen.title isEqualToString:TGStr_Business_Bot()],
-		"the bot search screen is titled with the official title");
-	TGTestExpectTrue(&outcome, [screen.searchPlaceholder isEqualToString:TGStr_ChatbotSetup_BotSearchPlaceholder()],
-		"the bot search has the official placeholder");
+	TGBotSearchScreenBridge *source = [[TGBotSearchScreenBridge alloc] init];
+	TGTestExpectTrue(&outcome, [source content].footerText == nil && [source content].resultRows.count == 0,
+		"a search that has not started shows no footer and no row");
 
 	__block NSString *queried = nil;
 	source.onQueryChanged = ^(NSString *text) {
@@ -187,20 +184,27 @@ TGTestOutcome TGScreenSchemaBotSearchTestStates(void) {
 	TGTestExpectTrue(&outcome, [queried isEqualToString:@"bot"], "typing in the search passes the query on");
 
 	source.state = TGBotSearchStateSearching;
-	TGTestExpectTrue(&outcome, [source isSearching], "a lookup in flight is loading");
+	TGTestExpectTrue(&outcome, [source content].isSearching, "a lookup in flight is loading");
 
 	source.state = TGBotSearchStateNotFound;
-	TGTestExpectTrue(&outcome, [[source footerText] isEqualToString:TGStr_ChatbotSetup_BotNotFoundStatus()],
+	TGTestExpectTrue(&outcome, [[source content].footerText isEqualToString:TGStr_ChatbotSetup_BotNotFoundStatus()],
 		"a name with no account reads as not found");
-	TGTestExpectTrue(&outcome, [[source resultRows] count] == 0, "no result row until a bot is found");
+	TGTestExpectTrue(&outcome, [source content].resultRows.count == 0, "no result row until a bot is found");
 
 	source.state = TGBotSearchStateFound;
 	source.resultUsername = @"helperbot";
 	source.resultUserId = 9;
 	source.resultName = @"Helper";
-	NSArray *rows = [source resultRows];
-	TGTableRow *row = rows.count ? rows[0] : nil;
+	NSArray *rows = [source content].resultRows;
+	id<TGBotSearchItem> row = rows.count ? rows[0] : nil;
 	TGTestExpectTrue(&outcome, [row.title isEqualToString:@"Helper"], "a found bot is named by its display name");
+
+	__block int64_t picked = 0;
+	source.onPick = ^(int64_t userId, NSString *name) {
+		picked = userId;
+	};
+	[source selectItem:row];
+	TGTestExpectTrue(&outcome, picked == 9, "tapping the found bot picks its user id");
 
 	return outcome;
 }
