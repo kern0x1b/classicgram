@@ -8,7 +8,7 @@ Scope: the 128 legacy specs in `screens/<area>/<name>.lua` (3,413 lines), read b
 
 ## Where uigen stands today
 
-The grammar is `catalog.json` (kinds Screen, Section, Cell, FlatList, TextInput, Switch, Pressable, Map, Checkmark, Image, Text, ActivityIndicator, StatusBar, View, ScrollView). The emitter has a row constructor for a few Cell forms only: switch, destructive, disclosure, avatar (userId or chatId), and checkmark. The runtime (`library/uigen/runtime/UG*`) already implements every feature below, including search, segmented control, load more, row removal, header slots and bottom buttons; the gap is the grammar and the emitter, not the kit.
+The grammar is `catalog.json` (kinds Screen, Section, SearchBar, Segmented, Cell, FlatList, TextInput, Switch, Pressable, Map, Checkmark, Image, Text, ActivityIndicator, StatusBar, View, ScrollView). The emitter builds switch, destructive, disclosure, avatar (userId or chatId, with or without a disclosure), checkmark, plain action and plain value rows, with busy and enabled, and the row styles; bar items with bold, busy, visible, enabled and text bindings; status flags; a SearchBar; a Segmented control; untitled heights; load more; and row removal. That is P1 to P9, landed in `7be2b08d`. The runtime (`library/uigen/runtime/UG*`) already implements every feature below, including search, segmented control, load more, row removal, header slots and bottom buttons; the gap is the grammar and the emitter, not the kit.
 
 Status values: **yes** (uigen expresses it), **partial** (some forms), **no** (refused by the checker or the emitter today), **binding** (not a spec feature: the converter maps the legacy getter to a field of the screen's content, so the grammar needs no change).
 
@@ -22,18 +22,18 @@ Status values: **yes** (uigen expresses it), **partial** (some forms), **no** (r
 | `style = {source}` | 2 | 0 | no | refuse |
 | `fidelity` (named preset) | 128 | 13 | yes (presets from `tokens/fidelity.lua`) | in place |
 | `right`: `title = {key}` | 28 | 4 | yes | in place |
-| `right`: `title = {source}` | 9 | 2 | no (`localized()` takes only `{key}`) | P2 |
+| `right`: `title = {source}` | 9 | 2 | yes (a text binding) | done (P2) |
 | `right`: `action` | 37 | 6 | yes (`delegate.<name>`, `actions.save`) | in place |
 | `right`: `enabled` | 17 | 4 | yes (path) | in place |
-| `right`: `bold = false` | 16 | 3 | no (the emitter writes `bold = YES`) | P2 |
-| `right`: `busy` | 2 | 1 | no | P2 |
-| `right`: `visible` | 6 | 0 | no | P2 |
-| `right_items` (several right items) | 6 | 0 | no | P2b |
+| `right`: `bold = false` | 16 | 3 | yes | done (P2) |
+| `right`: `busy` | 2 | 1 | yes | done (P2) |
+| `right`: `visible` | 6 | 0 | yes (`hidden`) | done (P2) |
+| `right_items` (several right items) | 6 | 0 | no | P2b, open |
 | `left`: `action`, `title = {key}` | 10, 9 | 1, 0 | yes | in place |
-| `left`: `title = {source}`, `enabled`, `visible` | 1, 1, 2 | 1, 1, 1 | no | P2 |
+| `left`: `title = {source}`, `enabled`, `visible` | 1, 1, 2 | 1, 1, 1 | yes | done (P2) |
 | `left_items` | 1 | 0 | no | P2b |
-| `search` (navigation bar search) | 14 | 1 | no | P4 |
-| `segmented` (bar or top control) | 7 | 1 | no | P5 |
+| `search` (navigation bar search) | 14 | 1 | yes (`SearchBar`) | done (P4) |
+| `segmented` (bar or top control) | 7 | 1 | yes (`Segmented`) | done (P5) |
 | `section_list` (sections from the data source) | 12 | 0 | no (the tree is static) | refuse |
 | `data_source` (legacy data source class) | 10 | 1 | binding (the bridge replaces it) | converter |
 | `section_index` | 3 | 0 | no | refuse for now |
@@ -46,7 +46,7 @@ Status values: **yes** (uigen expresses it), **partial** (some forms), **no** (r
 
 | Feature | Specs | Wave-1 | uigen | Plan |
 |---|---:|---:|---|---|
-| `dynamic = <getter>` (rows from the data source) | 105 | 13 | partial (`FlatList`, one template row) | P6; the converter needs the row template |
+| `dynamic = <getter>` (rows from the data source) | 105 | 13 | yes for the Cell forms (`FlatList`, one template row) | done (P6); the converter needs the row template |
 | `header = {key}` | 39 | 6 | yes | in place |
 | `header = {source}` | 19 | 3 | binding | converter |
 | `footer = {key}` | 45 | 3 | yes | in place |
@@ -54,11 +54,11 @@ Status values: **yes** (uigen expresses it), **partial** (some forms), **no** (r
 | `footer` with `args` | 3 | 0 | no | later |
 | `footer_positive` | 1 | 0 | no | later |
 | `rich_footer` | 1 | 0 | no | refuse for now |
-| `untitled_header`, `untitled_footer` | 10, 2 | 3, 0 | no | P7 |
-| `status` (loading, failed, empty footers) | 37 | 6 | partial: footers yes; the `loading` and `failed` flags are generated only | P3 |
+| `untitled_header`, `untitled_footer` | 10, 2 | 3, 0 | yes (`untitledHeader`, `untitledFooter`) | done (P7) |
+| `status` (loading, failed, empty footers) | 37 | 6 | yes (footers, plus `loadingWhen` and `failedWhen`) | done (P3) |
 | `visible = <getter>` | 35 | 3 | yes (`when={dto.flag}`) | binding |
-| `more = {available, action}` (load more) | 17 | 2 | no | P8 |
-| `remove = {setter, title}` (swipe to remove) | 6 | 1 | no | P9 |
+| `more = {available, action}` (load more) | 17 | 2 | yes (`hasMore`, `onLoadMore`) | done (P8) |
+| `remove = {setter, title}` (swipe to remove) | 6 | 1 | yes (`removeTitle`, `onRemove`) | done (P9) |
 | `reorder` | 5 | 0 | no | refuse for now |
 | `header_slot` (call summary, disk usage, story preview) | 3 | 2 | no | P10 |
 
@@ -67,20 +67,20 @@ Status values: **yes** (uigen expresses it), **partial** (some forms), **no** (r
 | Feature | Specs | Wave-1 | uigen | Plan |
 |---|---:|---:|---|---|
 | `kind = "destructive"` | 18 | 3 | yes | in place |
-| `kind = "action"` (plain tappable row) | 15 | 4 | no | P1 |
+| `kind = "action"` (plain tappable row) | 15 | 4 | yes | done (P1) |
 | `kind = "disclosure"` | 12 | 2 | yes | in place |
 | `kind = "switch"` | 9 | 0 | yes | in place |
-| `kind = "value"` (title and value, no accessory) | 6 | 2 | no | P1 |
+| `kind = "value"` (title and value, no accessory) | 6 | 2 | yes | done (P1) |
 | `kind = "text"` (editable text field) | 6 | 0 | partial (value, placeholder, limit, returns, fill, changed) | P11 |
 | `kind = "choice"` | 2 | 0 | no | P12 |
-| `kind = "avatar"` | 1 | 1 | partial (no disclosure) | P1 |
-| `kind = "subtitle"` | 1 | 1 | no | P1 |
+| `kind = "avatar"` | 1 | 1 | yes (with or without a disclosure) | done (P1) |
+| `kind = "subtitle"` | 1 | 0 | no (a subtitle is for an avatar Cell only) | P1, open; not in the wave-1 set |
 | `kind = "component"` (plugin slot) | 1 | 0 | no (only `Map`) | P10 |
 | row `visible = <getter>` | 13 | 2 | yes (`when`) | binding |
 | row `title = {source}` | 3 | 1 | binding | converter |
 | row `value = <getter>` | 17 | 3 | yes (detail) | binding |
-| row `busy`, `enabled` on a value or action row | 1, 2 | 1, 2 | no | P1 |
-| row `disclosure = true` on an avatar row | 1 | 1 | no | P1 |
+| row `busy`, `enabled` on a value or action row | 1, 2 | 1, 2 | yes | done (P1) |
+| row `disclosure = true` on an avatar row | 1 | 1 | yes (`disclosed`) | done (P1) |
 | row `action` with `request`, `confirm`, `prompt`, `alert` | 1 each (`alert` 5) | 1 each | no | P13 |
 | row `action.screen` | 1 | 0 | no | refuse |
 | row `tone` (link tone) | 2 | 0 | no | refuse for now |
@@ -100,6 +100,8 @@ bot_search, business_connected_bot, business_message, business_opening_hours, ch
 
 ## Parity plan, in order
 
+Status: P1 to P9 are in `7be2b08d`. That is one commit, not one per capability, because the checker, catalog, generator and tests were edited together before the commit rule was applied. P2b, P10 to P13 are open, and P1 still refuses a subtitle on a plain row.
+
 Each step is a commit that keeps the golden output of the committed screens byte for byte, adds its own selftest, and updates the grammar (`catalog.json`, `contract.json` where it changes), the TSX parser and checker where they need it, the emitter, `editor/uigen.d.ts` and the JSON Schemas.
 
 - P1 rows: a plain `action` row (a Cell with `onPress` and no accessory), a plain `value` row (a Cell with `value` and no accessory), `busy` and `enabled` on those rows, an `avatar` Cell with `accessory="disclosure"`, and `subtitle` on a plain row.
@@ -115,4 +117,4 @@ Each step is a commit that keeps the golden output of the committed screens byte
 - P10 header slots and the component row: after P1 to P9, if a wave-1 spec still needs them.
 - P11 text field extras, P12 choice rows, P13 request actions (confirm, prompt, alert): after the wave-1 set, unless a wave-1 spec needs them.
 
-The wave-1 set needs P1 to P9, and P10 for two specs. The converter (`tools/screens/convert.lua`) refuses every feature that has no step yet, naming the spec, the row or section and the feature.
+With P1 to P9 in place, the wave-1 set still needs P10 (header slots: group_call and storage) and P13 (the confirm and alert request action with its success and failure handlers: storage_chat). The plain-row subtitle is not in the wave-1 set; the one spec that uses it is `settings/proxy`. The converter (`tools/screens/convert.lua`) refuses every feature that has no step yet, naming the spec, the row or section and the feature.

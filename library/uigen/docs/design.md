@@ -77,6 +77,23 @@ The TSX subset costs about 550 more lines than the JSON reader, once (estimate).
 
 The generator's checker (Lua, required, no Node) and TypeScript (optional, editors and CI when Node exists) read the same `catalog.json` and the same contract. The generator emits the `.d.ts` from the same data, so the two cannot drift. `jsx-runtime` maps catalog kinds to `IntrinsicElements`, so `tsconfig` needs `"jsx": "react-jsx"` and `"jsxImportSource": "uigen"`. Limit: a file that TypeScript accepts but the subset refuses is caught by the generator, not by the editor, until an ESLint rule for the subset is added.
 
+### 3.5 Legacy parity grammar (P1 to P9, `7be2b08d`)
+
+These forms carry the features of the legacy Lua specs (see `parity.md`). Each one is checked in the checker and refused by the emitter when its contract field or element is wrong.
+
+- Rows: a `Cell` with `onPress` and no accessory is a plain action row; one with `value` and no accessory is a plain value row. Both take `busy` and `enabled` (a bool binding), `titleStyle`, `detailStyle` and `detailLines` (whole numbers 1 to the emitter's limit). A checkmark `Cell` takes only `bold17` as its title style. `accessory="avatar"` takes `disclosed` (a disclosure on the avatar); a `subtitle` is for an avatar only.
+- Bar items: `rightItem` and `leftItem` take `title` (a text or a `dto` binding), `onPress`, `enabled`, `busy`, `visible` (a bool binding, shown as `hidden`) and `bold` (a literal bool; a binding is refused, because it would silently become NO). Other keys are refused.
+- Status: `status` takes `loading`, `failed`, `empty` (localized or a text binding) and the flags `loadingWhen` and `failedWhen` (bool bindings). Without a flag, the loading state is `!loaded && !loadFailed` and the failed state is `loadFailed`; a section that leaves either flag out needs a `load` in the contract, and a section that gives both flags does not.
+- `SearchBar` (a child of `Screen`, at most one): `placeholder` (text) and `onChangeText` (required, a delegate that takes a string).
+- `Segmented` (a child of `Screen`, at most one): `items` (a `dto` binding of an `object` field), `selected` (a `dto` binding of an `int` field), `onChange` (a delegate that takes a number), `placement` (`top` or `header`), `style` (`buttonGroup`, `scopePlates` or `pillTabs`), and `touch` (`up` or `down`). A binding of the wrong type is refused by the emitter, so an `items` of text or a `selected` of text never reaches the generated code.
+- Sections: `untitledHeader` and `untitledFooter` (heights, numbers); `hasMore` (bool) with `onLoadMore` (an event with no payload); `removeTitle` (text) with `onRemove` (a delegate that takes the row index). Each pair goes together.
+
+Still open (refused by the checker or the emitter): `rightItems` and `leftItems` (several bar items, P2b), header slots and the component row (P10), request actions with confirm and alert (P13), a subtitle on a plain row, and every converter step in section 3.6 below (not built yet).
+
+### 3.6 Converter from legacy specs (not built yet)
+
+`tools/screens/convert.lua` will map a legacy description to a TSX spec and its contract. It refuses explicitly any feature without a grammar step above, and names the spec, the row or section, and the feature. Its output is checked by an equivalence selftest that compares the legacy model from `describe.screen` with the model that uigen builds from the converted TSX: rows, titles, localization keys, actions, visibility and styles. Dynamic sections need an authored row template; the converter does not invent one.
+
 ## 4. The screen contract
 
 The contract is an object literal in the same file as the view tree. It declares what the bridge provides and what the generator owns.
