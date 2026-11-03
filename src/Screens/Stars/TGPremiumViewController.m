@@ -14,6 +14,7 @@
 #import "TGStrings.h"
 #import "TGIcons.h"
 #import "TGHexColour.h"
+#import "TGClient+Premium.h"
 #import "TGFileDownloadService.h"
 #import "TGPremiumService.h"
 #import "TGClient+Network.h"
