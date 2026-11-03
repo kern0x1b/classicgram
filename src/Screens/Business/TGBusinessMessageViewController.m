@@ -12,7 +12,6 @@
 #import "TGSnackbar.h"
 #import "TGQuickReplyListViewController.h"
 #import "TGMessagesDerivation.h"
-#import "TGClient+Messages.h"
 #import "TDLib.h"
 
 static NSString *TGBMDayText(NSInteger days) {

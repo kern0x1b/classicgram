@@ -3,7 +3,6 @@
 #import "TGGroupCallScreen.h"
 #import "TGCallService.h"
 #import "TGGroupCallInfo.h"
-#import "TGClient.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
 #import "TGStringTruncation.h"

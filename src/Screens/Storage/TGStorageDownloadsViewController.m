@@ -6,7 +6,6 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGStorageService.h"
-#import "TGClient.h"
 #import "TGStorageInternal.h"
 #import "TGStorageDownloadsText.h"
 #import "TGStorageDownloadEntry.h"
