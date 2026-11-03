@@ -688,6 +688,24 @@ To try again, one of these has to hold: at least about 40 screens of this shape 
 
 Final scope (owner, 2026-11-01): there is no binding generator, in the library, in the app or anywhere else. The screens' logic lives in hand-written delegate implementations that call the generated service layer, and nothing generates them. The layers in sections 17 to 19 are the result, and this section stays as the record of the attempt. Its line counts are the measured evidence for that decision.
 
+### 16.1 Second record: the bridge object removed, the mapping kept (wave 2)
+
+Within the owner's scope, the bridge object went away. The generated controller holds its bridge weakly (`701fa37a`); `initWithBridge:` still retains a separate bridge, and a subclass that is its own bridge calls `init` and sets `self.bridge = self`. Bot search, chat links, time zone picker and storage downloads conform to their generated bridge protocol and keep the state and the row building that their bridges held (`333cbc6c`). No binding, no generated delegate code.
+
+Measured hand-written `.h` and `.m` lines (`wc -l` at each revision; generated code and the Lua specs are not counted; `ScreenBridge` files count as hand code):
+
+| Screen | Before wave 2 (`86a0832f`) | Now (`333cbc6c`) | Net |
+|---|---:|---:|---:|
+| bot_search | 192 (controller 118, data source 74) | 184 (controller 184) | −8 |
+| chat_links | 242 (controller 162, data source 80) | 225 (controller 225) | −17 |
+| time_zone_picker | 68 (bridge 68) | 73 (controller 73) | +5 |
+| storage_downloads | 351 (controller 351) | 364 (controller 364) | +13 |
+| total | 853 | 846 | −7 |
+
+What the controllers still hold, and why. In storage downloads, about 60 lines are the paging state machine (a generation guard, the page offset, the loading flags); about 30 are the TDLib file-name fetch; about 30 are the download and file-state observers; about 100 are the per-entry and clear action sheets and their handling; about 40 are the mapping, the content fill and the row class; the rest are imports, enums and declarations. The paging, the name fetch, the observers and the sheets are logic with TDLib calls or UIKit in it; they stay in the controller as delegate implementations. The mapping (about 40 lines) is what a binding would remove. §16 and §17 keep that out, so the screen grows by that amount.
+
+Two effects of the change are not in the table. The host tests that drove the chat links and bot search bridges were removed, because the controllers are not in the host test target; their logic is now checked only by the build and the uigen goldens. The chat links `loader` seam is gone: the controller calls the service facade `TGBusinessService` directly, as its other calls already do.
+
 ## 17. Extraction: the library, the app and the service layer
 
 Status: designed (2026-11-01), built in the steps of 17.5. The library is the interface generator. The Telegram-specific service layer is not part of it.
