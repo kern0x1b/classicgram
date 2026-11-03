@@ -1,7 +1,7 @@
 function facade()
     return {
         "downloadFile:completion:",
-        {"tdCancelDownloadFileWithFileId:onlyIfPending:completion:", as = "cancelDownloadOfFile:onlyIfPending:", pin = {completion = "nil"}},
+        "cancelDownloadOfFile:onlyIfPending:",
         "reportAudioListened:durationSeconds:",
         "fileInfo:completion:",
         "resolveRemoteFileId:type:completion:",
