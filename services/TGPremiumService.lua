@@ -11,6 +11,8 @@ function facade()
         {"tdGetOptionWithName:completion:", as = "optionWithName:completion:"},
         {"tdGetChatBoostLinkWithChatId:completion:", as = "chatBoostLinkWithChatId:completion:"},
         {"tdGetChatBoostStatusWithChatId:completion:", as = "chatBoostStatusWithChatId:completion:"},
+        {"tdGetChatBoostFeaturesWithIsChannel:completion:", as = "chatBoostFeaturesWithIsChannel:completion:"},
+        {"tdGetChatBoostsWithChatId:onlyGiftCodes:offset:limit:completion:", as = "chatBoostsWithChatId:onlyGiftCodes:offset:limit:completion:"},
         {"tdLaunchPrepaidGiveawayWithGiveawayId:parameters:winnerCount:starCount:completion:", as = "launchPrepaidGiveawayWithGiveawayId:parameters:winnerCount:starCount:completion:"},
         {"tdGetBusinessFeaturesWithSource:completion:", as = "businessFeaturesWithSource:completion:"},
         {"tdGetChatHistoryWithChatId:fromMessageId:offset:limit:onlyLocal:completion:", as = "chatHistoryWithChatId:fromMessageId:offset:limit:onlyLocal:completion:"},
