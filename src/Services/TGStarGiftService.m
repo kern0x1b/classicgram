@@ -50,4 +50,50 @@ static TDFormattedText *TGStarGiftFormattedText(NSString *text) {
 							  completion:completion];
 }
 
++ (void)giftCollectionsWithCompletion:(void (^)(TDGiftCollections *_Nullable result, TDError *_Nullable error))completion {
+	[self giftCollectionsWithOwnerId:TGStarGiftCurrentUserSender() completion:completion];
+}
+
++ (void)createGiftCollectionWithName:(NSString *)name completion:(void (^)(TDGiftCollection *_Nullable result, TDError *_Nullable error))completion {
+	[self createGiftCollectionWithOwnerId:TGStarGiftCurrentUserSender() name:name receivedGiftIds:[NSArray array] completion:completion];
+}
+
++ (void)renameGiftCollectionWithId:(int32_t)collectionId name:(NSString *)name completion:(void (^)(TDGiftCollection *_Nullable result, TDError *_Nullable error))completion {
+	[self setGiftCollectionNameWithOwnerId:TGStarGiftCurrentUserSender() collectionId:collectionId name:name completion:completion];
+}
+
++ (void)addGiftIds:(NSArray<NSString *> *)giftIds toCollectionWithId:(int32_t)collectionId completion:(void (^)(TDGiftCollection *_Nullable result, TDError *_Nullable error))completion {
+	[self addGiftCollectionGiftsWithOwnerId:TGStarGiftCurrentUserSender() collectionId:collectionId receivedGiftIds:giftIds completion:completion];
+}
+
++ (void)removeGiftIds:(NSArray<NSString *> *)giftIds fromCollectionWithId:(int32_t)collectionId completion:(void (^)(TDGiftCollection *_Nullable result, TDError *_Nullable error))completion {
+	[self removeGiftCollectionGiftsWithOwnerId:TGStarGiftCurrentUserSender() collectionId:collectionId receivedGiftIds:giftIds completion:completion];
+}
+
++ (void)reorderGiftIds:(NSArray<NSString *> *)giftIds inCollectionWithId:(int32_t)collectionId completion:(void (^)(TDGiftCollection *_Nullable result, TDError *_Nullable error))completion {
+	[self reorderGiftCollectionGiftsWithOwnerId:TGStarGiftCurrentUserSender() collectionId:collectionId receivedGiftIds:giftIds completion:completion];
+}
+
++ (void)reorderGiftCollectionsWithIds:(NSArray<NSNumber *> *)collectionIds completion:(void (^)(TDOk *_Nullable result, TDError *_Nullable error))completion {
+	[self reorderGiftCollectionsWithOwnerId:TGStarGiftCurrentUserSender() collectionIds:collectionIds completion:completion];
+}
+
++ (void)deleteGiftCollectionWithId:(int32_t)collectionId completion:(void (^)(TDOk *_Nullable result, TDError *_Nullable error))completion {
+	[self deleteGiftCollectionWithOwnerId:TGStarGiftCurrentUserSender() collectionId:collectionId completion:completion];
+}
+
++ (void)giftCollectionCountMaxWithCompletion:(void (^)(TDOptionValueInteger *_Nullable result, TDError *_Nullable error))completion {
+	[self getOptionWithName:@"gift_collection_count_max" completion:^(TDOptionValue *_Nullable value, TDError *_Nullable error) {
+		if (error != nil) {
+			completion(nil, error);
+			return;
+		}
+		if (![value isKindOfClass:TDOptionValueInteger.class] || ((TDOptionValueInteger *)value).value <= 0) {
+			completion(nil, [[TDError alloc] initWithCode:404 message:@"GIFT_COLLECTION_COUNT_MAX_UNAVAILABLE"]);
+			return;
+		}
+		completion((TDOptionValueInteger *)value, nil);
+	}];
+}
+
 @end

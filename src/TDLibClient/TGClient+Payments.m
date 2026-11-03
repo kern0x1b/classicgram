@@ -112,17 +112,6 @@ static NSMutableDictionary *TGPayBareGiftRow(TDUpgradedGift *gift, NSString *rec
 	return out;
 }
 
-static NSDictionary *TGPayCollectionRow(TDGiftCollection *collection) {
-	NSMutableDictionary *out = [NSMutableDictionary dictionary];
-	[out setObject:@(collection.identifier) forKey:@"id"];
-	[out setObject:collection.name ?: @"" forKey:@"name"];
-	[out setObject:@(collection.giftCount) forKey:@"giftCount"];
-	NSNumber *stickerId = TGPayStickerFileIdOf(collection.icon);
-	if (stickerId)
-		[out setObject:stickerId forKey:@"stickerFileId"];
-	return out;
-}
-
 static long long TGPayCachedStarBalance = 0;
 
 @implementation TGClient (Payments)
@@ -788,87 +777,6 @@ static long long TGPayCachedStarBalance = 0;
 				  completion:(void (^)(BOOL, NSString *))completion {
 	[self tg_succeedsWithError:[[TDTransferGift alloc] initWithBusinessConnectionId:@"" receivedGiftId:giftId ?: @"" tdNewOwnerId:[self tg_senderForUser:userId] starCount:starCount]
 					completion:completion];
-}
-
-#pragma mark - gift collections
-
-- (void)tg_collectionFunction:(TDFunction *)function completion:(void (^)(NSDictionary *collection))completion {
-	[self sendFunction:function typedCompletion:^(TDGiftCollection *collection, TDError *error) {
-		if (!completion)
-			return;
-		completion(error ? nil : TGPayCollectionRow(collection));
-	}];
-}
-
-- (void)giftCollectionsWithCompletion:(void (^)(NSArray *))completion {
-	[self sendFunction:[[TDGetGiftCollections alloc] initWithOwnerId:[self tg_ownSender]]
-		typedCompletion:^(TDGiftCollections *result, TDError *error) {
-			if (!completion)
-				return;
-			NSMutableArray *out = [NSMutableArray array];
-			for (TDGiftCollection *collection in result.collections)
-				[out addObject:TGPayCollectionRow(collection)];
-			completion(out);
-		}];
-}
-
-- (void)giftCollectionCountMaxWithCompletion:(void (^)(NSInteger))completion {
-	static const NSInteger fallbackCountMax = 10;
-	[self sendFunction:[[TDGetOption alloc] initWithName:@"gift_collection_count_max"]
-		typedCompletion:^(TDOptionValue *value, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(fallbackCountMax);
-				return;
-			}
-			long long count = [value isKindOfClass:TDOptionValueInteger.class] ? ((TDOptionValueInteger *)value).value : 0;
-			completion(count > 0 ? (NSInteger)count : fallbackCountMax);
-		}];
-}
-
-- (void)createGiftCollectionNamed:(NSString *)name
-						  giftIds:(NSArray *)giftIds
-					   completion:(void (^)(NSDictionary *))completion {
-	[self tg_collectionFunction:[[TDCreateGiftCollection alloc] initWithOwnerId:[self tg_ownSender] name:name ?: @"" receivedGiftIds:giftIds ?: [NSArray array]]
-					 completion:completion];
-}
-
-- (void)deleteGiftCollection:(int32_t)collectionId
-				  completion:(void (^)(BOOL ok, NSString *error))completion {
-	[self tg_succeedsWithError:[[TDDeleteGiftCollection alloc] initWithOwnerId:[self tg_ownSender] collectionId:collectionId]
-					completion:completion];
-}
-
-- (void)renameGiftCollection:(int32_t)collectionId
-						  to:(NSString *)name
-				  completion:(void (^)(NSDictionary *))completion {
-	[self tg_collectionFunction:[[TDSetGiftCollectionName alloc] initWithOwnerId:[self tg_ownSender] collectionId:collectionId name:name ?: @""]
-					 completion:completion];
-}
-
-- (void)addGiftIds:(NSArray *)giftIds toCollection:(int32_t)collectionId
-		completion:(void (^)(NSDictionary *))completion {
-	[self tg_collectionFunction:[[TDAddGiftCollectionGifts alloc] initWithOwnerId:[self tg_ownSender] collectionId:collectionId receivedGiftIds:giftIds ?: [NSArray array]]
-					 completion:completion];
-}
-
-- (void)removeGiftIds:(NSArray *)giftIds fromCollection:(int32_t)collectionId
-		   completion:(void (^)(NSDictionary *))completion {
-	[self tg_collectionFunction:[[TDRemoveGiftCollectionGifts alloc] initWithOwnerId:[self tg_ownSender] collectionId:collectionId receivedGiftIds:giftIds ?: [NSArray array]]
-					 completion:completion];
-}
-
-- (void)reorderGiftCollections:(NSArray *)collectionIds
-					completion:(void (^)(BOOL ok, NSString *error))completion {
-	[self tg_succeedsWithError:[[TDReorderGiftCollections alloc] initWithOwnerId:[self tg_ownSender] collectionIds:collectionIds ?: [NSArray array]]
-					completion:completion];
-}
-
-- (void)reorderGifts:(NSArray *)giftIds inCollection:(int32_t)collectionId
-		  completion:(void (^)(NSDictionary *))completion {
-	[self tg_collectionFunction:[[TDReorderGiftCollectionGifts alloc] initWithOwnerId:[self tg_ownSender] collectionId:collectionId receivedGiftIds:giftIds ?: [NSArray array]]
-					 completion:completion];
 }
 
 #pragma mark - gift extras

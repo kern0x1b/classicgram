@@ -7,6 +7,7 @@
 
 @class TGStarsDataSource;
 @class TDAvailableGift;
+@class TDGiftCollection;
 @class TDConnectedAffiliateProgram;
 @class TDFoundAffiliateProgram;
 @class TDUser;
@@ -141,7 +142,7 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 
 - (NSDictionary *)collectionDeleteActionForId:(int32_t)collectionId;
 
-- (void)pushCollection:(NSDictionary *)collection all:(NSArray *)allCollections;
+- (void)pushCollection:(TDGiftCollection *)collection all:(NSArray *)allCollections;
 
 - (void)showCollectionLimitReachedAlert;
 

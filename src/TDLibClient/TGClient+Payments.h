@@ -104,32 +104,6 @@ NS_ASSUME_NONNULL_BEGIN
 				   starCount:(long long)starCount
 				  completion:(void (^ _Nullable)(BOOL ok, NSString *error))completion;
 
-#pragma mark - gift collections
-
-- (void)giftCollectionsWithCompletion:(void (^ _Nullable)(NSArray *collections))completion;
-
-- (void)giftCollectionCountMaxWithCompletion:(void (^ _Nullable)(NSInteger countMax))completion;
-
-- (void)createGiftCollectionNamed:(NSString *)name
-						  giftIds:(NSArray *)giftIds
-					   completion:(void (^ _Nullable)(NSDictionary *collection))completion;
-
-- (void)deleteGiftCollection:(int32_t)collectionId
-				  completion:(void (^ _Nullable)(BOOL ok, NSString *error))completion;
-- (void)renameGiftCollection:(int32_t)collectionId
-						  to:(NSString *)name
-				  completion:(void (^ _Nullable)(NSDictionary *collection))completion;
-- (void)addGiftIds:(NSArray *)giftIds toCollection:(int32_t)collectionId
-		completion:(void (^ _Nullable)(NSDictionary *collection))completion;
-- (void)removeGiftIds:(NSArray *)giftIds fromCollection:(int32_t)collectionId
-		   completion:(void (^ _Nullable)(NSDictionary *collection))completion;
-
-- (void)reorderGiftCollections:(NSArray *)collectionIds
-					 completion:(void (^ _Nullable)(BOOL ok, NSString *error))completion;
-
-- (void)reorderGifts:(NSArray *)giftIds inCollection:(int32_t)collectionId
-		  completion:(void (^ _Nullable)(NSDictionary *collection))completion;
-
 #pragma mark - gift extras
 
 - (void)withdrawalUrlForUpgradedGift:(NSString *)giftId
