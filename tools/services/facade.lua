@@ -235,7 +235,7 @@ end
 function implementation(class, methods)
     local files = {}
     for _, m in ipairs(methods) do files[m.file:match("[^/]+$")] = true end
-    local out = {'#import "' .. class .. '.h"', '#import "' .. class .. '+Facade.h"'}
+    local out = {'#import "TGClient.h"', '#import "' .. class .. '.h"', '#import "' .. class .. '+Facade.h"'}
     for _, file in ipairs(sorted_keys(files)) do
         out[#out + 1] = '#import "' .. file .. '"'
     end

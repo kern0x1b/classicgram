@@ -36,5 +36,6 @@ function facade()
         "stickersFromSetId:offset:limit:completion:",
         "customEmojiStickersWithIds:completion:",
         "ownedStickerSetsFromSetId:limit:completion:",
+        {"tdGetAttachedStickerSetsWithFileId:completion:", as = "attachedStickerSetsForFileId:completion:"},
     }
 end
