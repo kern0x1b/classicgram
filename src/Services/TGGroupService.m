@@ -1,5 +1,4 @@
 #import "TDLib.h"
-#import "TGGroupService+Facade.h"
 #import "TGGroupService.h"
 
 @implementation TGGroupService
