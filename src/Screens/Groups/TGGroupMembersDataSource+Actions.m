@@ -15,6 +15,7 @@
 #import "TGClient+Groups.h"
 #import "TGClient+Privacy.h"
 #import "TGGroupService.h"
+#import "TGGroupsDerivation.h"
 #import "TGMemberRightsViewController.h"
 #import "TGGroupAddMembersViewController.h"
 #import "TGGroupPublicLinkViewController.h"
