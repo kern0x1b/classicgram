@@ -5,5 +5,10 @@ function facade()
         {"tdAllowUnpaidMessagesFromUserWithUserId:refundPayments:completion:", as = "allowUnpaidMessagesFromUserWithUserId:refundPayments:completion:"},
         {"tdDisconnectAffiliateProgramWithAffiliate:url:completion:", as = "disconnectAffiliateProgramWithAffiliate:url:completion:"},
         {"tdConnectAffiliateProgramWithAffiliate:botUserId:completion:", as = "connectAffiliateProgramWithAffiliate:botUserId:completion:"},
+        {"tdGetConnectedAffiliateProgramsWithAffiliate:offset:limit:completion:", as = "connectedAffiliateProgramsWithAffiliate:offset:limit:completion:"},
+        {"tdSearchAffiliateProgramsWithAffiliate:sortOrder:offset:limit:completion:", as = "searchAffiliateProgramsWithAffiliate:sortOrder:offset:limit:completion:"},
+        {"tdDeleteSavedCredentialsWithCompletion:", as = "deleteSavedCredentialsWithCompletion:"},
+        {"tdDeleteSavedOrderInfoWithCompletion:", as = "deleteSavedOrderInfoWithCompletion:"},
+        {"tdGetPaidMessageRevenueWithUserId:completion:", as = "paidMessageRevenueWithUserId:completion:"},
     }
 end

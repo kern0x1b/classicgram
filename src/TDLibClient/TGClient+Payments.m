@@ -572,15 +572,6 @@ static long long TGPayCachedStarBalance = 0;
 		}];
 }
 
-- (void)clearSavedPaymentInfoWithCompletion:(void (^)(BOOL))completion {
-	[self tg_succeeds:[[TDDeleteSavedCredentials alloc] init] completion:^(BOOL okCredentials) {
-		[self tg_succeeds:[[TDDeleteSavedOrderInfo alloc] init] completion:^(BOOL okOrderInfo) {
-			if (completion)
-				completion(okCredentials && okOrderInfo);
-		}];
-	}];
-}
-
 #pragma mark - gift catalogue
 
 - (void)availableGiftsWithCompletion:(void (^)(NSArray *))completion {
@@ -1073,18 +1064,6 @@ static long long TGPayCachedStarBalance = 0;
 			}
 			NSString *url = result.url;
 			completion(url.length ? url : nil, url.length ? nil : TGStr_Stars_WithdrawLinkFailed());
-		}];
-}
-
-#pragma mark - paid messages
-
-- (void)paidMessageRevenueFromUser:(int64_t)userId
-						completion:(void (^)(long long))completion {
-	[self sendFunction:[[TDGetPaidMessageRevenue alloc] initWithUserId:userId]
-		typedCompletion:^(TDStarCount *result, TDError *error) {
-			if (!completion)
-				return;
-			completion(error ? 0 : result.starCount);
 		}];
 }
 

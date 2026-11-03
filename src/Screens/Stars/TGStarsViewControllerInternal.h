@@ -6,6 +6,8 @@
 #import "TGActionSheet.h"
 
 @class TGStarsDataSource;
+@class TDConnectedAffiliateProgram;
+@class TDFoundAffiliateProgram;
 @class TDUser;
 
 enum {
@@ -204,17 +206,17 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 
 - (NSString *)affiliateBotName:(int64_t)botUserId;
 
-- (NSString *)affiliateDurationText:(NSDictionary *)program;
+- (NSString *)affiliateDurationText:(NSInteger)months;
 
-- (NSDictionary *)connectedAffiliateRow:(NSDictionary *)program;
+- (NSDictionary *)connectedAffiliateRow:(TDConnectedAffiliateProgram *)program;
 
-- (NSDictionary *)suggestedAffiliateRow:(NSDictionary *)found;
+- (NSDictionary *)suggestedAffiliateRow:(TDFoundAffiliateProgram *)found;
 
-- (void)pushConnectedAffiliateDetail:(NSDictionary *)program;
+- (void)pushConnectedAffiliateDetail:(TDConnectedAffiliateProgram *)program;
 
 - (void)disconnectAffiliate:(NSString *)url controller:(TGStarsDetailViewController *)controller;
 
-- (void)pushSuggestedAffiliateDetail:(NSDictionary *)found;
+- (void)pushSuggestedAffiliateDetail:(TDFoundAffiliateProgram *)found;
 
 - (void)connectAffiliateProgram:(int64_t)botUserId controller:(TGStarsDetailViewController *)controller;
 

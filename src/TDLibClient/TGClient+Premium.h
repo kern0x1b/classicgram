@@ -96,12 +96,6 @@ extern NSString *const TGSpeechRecognitionTrialDidChangeNotification;
 							 limit:(NSInteger)limit
 						completion:(void (^ _Nullable)(NSDictionary * _Nullable page, TDError * _Nullable error))completion;
 
-#pragma mark - affiliate programs
-
-- (void)connectedAffiliateProgramsWithCompletion:(void (^ _Nullable)(NSArray * _Nullable programs, TDError * _Nullable error))completion;
-
-- (void)suggestedAffiliateProgramsWithCompletion:(void (^ _Nullable)(NSArray * _Nullable programs, TDError * _Nullable error))completion;
-
 #pragma mark - voice recognition
 
 - (void)handleUpdateSpeechRecognitionTrial:(TDUpdateSpeechRecognitionTrial *)update;

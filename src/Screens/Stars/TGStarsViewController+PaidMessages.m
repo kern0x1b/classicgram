@@ -4,8 +4,6 @@
 #import "TGStarsViewControllerInternal.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGClient+Premium.h"
-#import "TGClient+Payments.h"
 #import "TGStarsService.h"
 #import "TDLib.h"
 #import "TDError.h"
@@ -86,11 +84,16 @@
 	__weak typeof(self) weakSelf = self;
 	__weak TGStarsDetailViewController *weakController = controller;
 	[self.navigationController pushViewController:controller animated:YES];
-	[[TGClient shared] paidMessageRevenueFromUser:userId completion:^(long long stars) {
+	[TGStarsService paidMessageRevenueWithUserId:userId completion:^(TDStarCount *result, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		TGStarsDetailViewController *strongController = weakController;
 		if (!strongSelf || !strongController)
 			return;
+		if (error != nil) {
+			[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			return;
+		}
+		long long stars = result.starCount;
 		strongController.pairs = @[ @[ TGStr_Checkout_TotalPaidAmount(),
 			[strongSelf starsText:stars signed:NO] ] ];
 		NSMutableArray *actions = [NSMutableArray array];
@@ -151,31 +154,31 @@
 	list.rows = [NSMutableArray array];
 	__weak typeof(self) weakSelf = self;
 	__weak TGStarsListViewController *weakList = list;
-	[[TGClient shared] connectedAffiliateProgramsWithCompletion:^(NSArray *connected, TDError *error) {
+	[TGStarsService connectedAffiliateProgramsWithCompletion:^(TDConnectedAffiliatePrograms *result, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		TGStarsListViewController *strongList = weakList;
 		if (!strongSelf || !strongList)
 			return;
 		if (error != nil)
-				[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_AffiliateProgram_LoadFailed())];
-			NSMutableSet *connectedIds = [NSMutableSet set];
-		for (NSDictionary *program in connected) {
-			[connectedIds addObject:program[@"botUserId"]];
-			if ([program[@"disconnected"] boolValue])
+			[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_AffiliateProgram_LoadFailed())];
+		NSMutableSet *connectedIds = [NSMutableSet set];
+		for (TDConnectedAffiliateProgram *program in result.programs) {
+			[connectedIds addObject:@(program.botUserId)];
+			if (program.isDisconnected)
 				continue;
 			[strongList appendRow:[strongSelf connectedAffiliateRow:program]];
 		}
-		[[TGClient shared] suggestedAffiliateProgramsWithCompletion:^(NSArray *suggested, TDError *error) {
+		[TGStarsService suggestedAffiliateProgramsWithCompletion:^(TDFoundAffiliatePrograms *found, TDError *suggestedError) {
 			typeof(self) innerSelf = weakSelf;
 			TGStarsListViewController *innerList = weakList;
 			if (!innerSelf || !innerList)
 				return;
-			if (error != nil)
-					[innerSelf showMessage:TGFriendlyErrorText(error.message, TGStr_AffiliateProgram_LoadFailed())];
-				for (NSDictionary *found in suggested) {
-				if ([connectedIds containsObject:found[@"botUserId"]])
+			if (suggestedError != nil)
+				[innerSelf showMessage:TGFriendlyErrorText(suggestedError.message, TGStr_AffiliateProgram_LoadFailed())];
+			for (TDFoundAffiliateProgram *program in found.programs) {
+				if ([connectedIds containsObject:@(program.botUserId)])
 					continue;
-				[innerList appendRow:[innerSelf suggestedAffiliateRow:found]];
+				[innerList appendRow:[innerSelf suggestedAffiliateRow:program]];
 			}
 			[innerList finishLoadingWithMore:NO];
 		}];
@@ -187,8 +190,7 @@
 	return name.length ? name : TGStr_Stars_Transaction_Subscription_Bot();
 }
 
-- (NSString *)affiliateDurationText:(NSDictionary *)program {
-	NSInteger months = [program[@"months"] integerValue];
+- (NSString *)affiliateDurationText:(NSInteger)months {
 	if (months <= 0)
 		return TGStr_AffiliateProgram_DurationLifetime();
 	return TGStr_AffiliateProgram_ValueLongMonths(months);
@@ -200,39 +202,39 @@
 	return [NSString stringWithFormat:@"%.1f%%", commission / 10.0];
 }
 
-- (NSDictionary *)connectedAffiliateRow:(NSDictionary *)program {
-	int64_t botUserId = [program[@"botUserId"] longLongValue];
-	NSInteger commission = [program[@"commission"] integerValue];
+- (NSDictionary *)connectedAffiliateRow:(TDConnectedAffiliateProgram *)program {
+	int64_t botUserId = program.botUserId;
+	NSInteger commission = program.parameters.commissionPerMille;
 	__weak typeof(self) weakSelf = self;
 	return TGStarsBadgeRow([self affiliateBotName:botUserId],
 		[self affiliatePercentBadgeText:commission],
-		[self affiliateDurationText:program], ^{
+		[self affiliateDurationText:program.parameters.monthCount], ^{
 		typeof(self) strongSelf = weakSelf;
 		if (strongSelf)
 			[strongSelf pushConnectedAffiliateDetail:program];
 	});
 }
 
-- (NSDictionary *)suggestedAffiliateRow:(NSDictionary *)found {
-	int64_t botUserId = [found[@"botUserId"] longLongValue];
-	NSInteger commission = [found[@"commission"] integerValue];
+- (NSDictionary *)suggestedAffiliateRow:(TDFoundAffiliateProgram *)found {
+	int64_t botUserId = found.botUserId;
+	NSInteger commission = found.info.parameters.commissionPerMille;
 	__weak typeof(self) weakSelf = self;
 	return TGStarsBadgeRow([self affiliateBotName:botUserId],
 		[self affiliatePercentBadgeText:commission],
-		[self affiliateDurationText:found], ^{
+		[self affiliateDurationText:found.info.parameters.monthCount], ^{
 		typeof(self) strongSelf = weakSelf;
 		if (strongSelf)
 			[strongSelf pushSuggestedAffiliateDetail:found];
 	});
 }
 
-- (void)pushConnectedAffiliateDetail:(NSDictionary *)program {
-	int64_t botUserId = [program[@"botUserId"] longLongValue];
-	NSString *url = program[@"url"];
+- (void)pushConnectedAffiliateDetail:(TDConnectedAffiliateProgram *)program {
+	int64_t botUserId = program.botUserId;
+	NSString *url = program.url;
 	NSArray *pairs = @[
 		@[ TGStr_AffiliateSetup_AlertApply_SectionCommission(),
-			[NSString stringWithFormat:@"%.1f%%", [program[@"commission"] integerValue] / 10.0] ],
-		@[ TGStr_AffiliateSetup_SectionDuration(), [self affiliateDurationText:program] ],
+			[NSString stringWithFormat:@"%.1f%%", program.parameters.commissionPerMille / 10.0] ],
+		@[ TGStr_AffiliateSetup_SectionDuration(), [self affiliateDurationText:program.parameters.monthCount] ],
 	];
 	TGStarsDetailViewController *controller = [[TGStarsDetailViewController alloc]
 		initWithTitle:[self affiliateBotName:botUserId]
@@ -280,11 +282,10 @@
 	}];
 }
 
-- (NSString *)affiliateJoinSubtitle:(NSDictionary *)found {
-	int64_t botUserId = [found[@"botUserId"] longLongValue];
-	NSString *botName = [self affiliateBotName:botUserId];
-	NSString *commissionText = [self affiliatePercentBadgeText:[found[@"commission"] integerValue]];
-	NSInteger months = [found[@"months"] integerValue];
+- (NSString *)affiliateJoinSubtitle:(TDFoundAffiliateProgram *)found {
+	NSString *botName = [self affiliateBotName:found.botUserId];
+	NSString *commissionText = [self affiliatePercentBadgeText:found.info.parameters.commissionPerMille];
+	NSInteger months = found.info.parameters.monthCount;
 
 	NSString *format;
 	if (months <= 0) {
@@ -300,12 +301,12 @@
 	return format;
 }
 
-- (void)pushSuggestedAffiliateDetail:(NSDictionary *)found {
-	int64_t botUserId = [found[@"botUserId"] longLongValue];
+- (void)pushSuggestedAffiliateDetail:(TDFoundAffiliateProgram *)found {
+	int64_t botUserId = found.botUserId;
 	NSArray *pairs = @[
 		@[ TGStr_AffiliateSetup_AlertApply_SectionCommission(),
-			[NSString stringWithFormat:@"%.1f%%", [found[@"commission"] integerValue] / 10.0] ],
-		@[ TGStr_AffiliateSetup_SectionDuration(), [self affiliateDurationText:found] ],
+			[NSString stringWithFormat:@"%.1f%%", found.info.parameters.commissionPerMille / 10.0] ],
+		@[ TGStr_AffiliateSetup_SectionDuration(), [self affiliateDurationText:found.info.parameters.monthCount] ],
 	];
 	TGStarsDetailViewController *controller = [[TGStarsDetailViewController alloc]
 		initWithTitle:[self affiliateBotName:botUserId]
@@ -332,7 +333,7 @@
 		if (!strongSelf)
 			return;
 		if (error != nil || !program.url.length) {
-				[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			if (innerController) {
 				innerController.busy = NO;
 				[innerController.tableView reloadData];
@@ -354,13 +355,13 @@
 						 typeof(self) strongSelf = weakSelf;
 						 if (!strongSelf)
 							 return;
-						 [[TGClient shared] clearSavedPaymentInfoWithCompletion:^(BOOL ok) {
+						 [TGStarsService clearSavedPaymentInfoWithCompletion:^(TDError *error) {
 							 typeof(self) innerSelf = weakSelf;
 							 if (!innerSelf)
 								 return;
 							 NSString *cleared = TGStr_Stars_PaidMessages_SavedPaymentDetailsWereCleared();
 							 NSString *failed = TGStr_Stars_PaidMessages_TheDetailsCouldNotBeCleared();
-							 [innerSelf showMessage:ok ? cleared : failed];
+							 [innerSelf showMessage:error == nil ? cleared : failed];
 						 }];
 					 }];
 }

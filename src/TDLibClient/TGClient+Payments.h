@@ -59,8 +59,6 @@ NS_ASSUME_NONNULL_BEGIN
 						  inChat:(int64_t)chatId
 					  completion:(void (^ _Nullable)(NSDictionary *receipt))completion;
 
-- (void)clearSavedPaymentInfoWithCompletion:(void (^ _Nullable)(BOOL ok))completion;
-
 #pragma mark - gift catalogue
 
 - (void)availableGiftsWithCompletion:(void (^ _Nullable)(NSArray *gifts))completion;
@@ -169,11 +167,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)withdrawalUrlForUpgradedGift:(NSString *)giftId
 							password:(NSString *)password
 						  completion:(void (^ _Nullable)(NSString *url, NSString *error))completion;
-
-#pragma mark - paid messages
-
-- (void)paidMessageRevenueFromUser:(int64_t)userId
-						completion:(void (^ _Nullable)(long long stars))completion;
 
 #pragma mark - paid (star) reactions
 
