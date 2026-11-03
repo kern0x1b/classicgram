@@ -25,7 +25,6 @@
 1 src/Screens/Media/TGMediaViewControllerInternal.h
 2 src/Screens/Profile/TGProfileViewController+DirectMessages.m
 1 src/Screens/Profile/TGProfileViewControllerInternal.h
-4 src/Screens/Stars/TGStarsViewController+GiftCatalogue.m
 5 src/Screens/Stars/TGStarsViewController+Taps.m
 2 src/Screens/Stars/TGStarsViewControllerInternal.h
 2 src/Screens/Stickers/TGEmojiStatusPickerViewController.m
