@@ -6,6 +6,9 @@
 #import "TGDateUtils.h"
 #import "TGStarsViewController.h"
 #import "TGStarsViewControllerInternal.h"
+#import "TGStarGiftService.h"
+#import "TGFriendlyError.h"
+#import "TDLib.h"
 #import "TGStarsDataSource.h"
 #import "TGStarsScreen.h"
 #import "TGLocalization.h"
@@ -225,26 +228,25 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 	self.giftsLoading = YES;
 	NSInteger epoch = self.reloadEpoch;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] receivedGiftsForUser:userId
-							   collectionId:0
-									 offset:self.giftsOffset
-									  limit:kStarsGiftPageSize
-								 completion:^(NSArray *gifts, NSString *nextOffset, NSInteger total) {
-									 typeof(self) strongSelf = weakSelf;
-									 if (!strongSelf || strongSelf.reloadEpoch != epoch)
-										 return;
-									 strongSelf.giftsLoading = NO;
-									 strongSelf.giftsLoaded = YES;
-									 if ([gifts isKindOfClass:[NSArray class]]) {
-										 for (id gift in gifts) {
-											 if ([gift isKindOfClass:[NSDictionary class]])
-												 [strongSelf.gifts addObject:gift];
-										 }
-									 }
-									 strongSelf.giftTotal = total;
-									 strongSelf.giftsOffset = [nextOffset isKindOfClass:[NSString class]] ? nextOffset : @"";
-									 [strongSelf refreshScreen];
-								 }];
+	[TGStarGiftService receivedGiftsForCurrentUserWithCollectionId:0
+															offset:self.giftsOffset
+															 limit:(int32_t)kStarsGiftPageSize
+														completion:^(TDReceivedGifts *result, TDError *error) {
+		typeof(self) strongSelf = weakSelf;
+		if (!strongSelf || strongSelf.reloadEpoch != epoch)
+			return;
+		strongSelf.giftsLoading = NO;
+		strongSelf.giftsLoaded = YES;
+		if (error != nil) {
+			[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			[strongSelf refreshScreen];
+			return;
+		}
+		[strongSelf.gifts addObjectsFromArray:result.gifts];
+		strongSelf.giftTotal = result.totalCount;
+		strongSelf.giftsOffset = result.nextOffset;
+		[strongSelf refreshScreen];
+	}];
 }
 
 - (BOOL)hasMoreTransactions {
@@ -324,18 +326,14 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 	return date;
 }
 
-- (NSString *)senderNameForGift:(NSDictionary *)gift {
-	NSString *sender = gift[@"senderName"];
-	if (![sender isKindOfClass:[NSString class]] || !sender.length) {
-		int64_t senderId = [gift[@"senderId"] longLongValue];
-		BOOL senderIsChat = [gift[@"senderIsChat"] boolValue];
-		if (senderId)
-			sender = senderIsChat ? [[TGClient shared] cachedTitleForChatId:senderId]
-								   : [[TGClient shared] nameForUserId:senderId];
-		else
-			sender = nil;
-	}
-	if (![sender isKindOfClass:[NSString class]] || !sender.length)
+- (NSString *)senderNameForGift:(TDReceivedGift *)gift {
+	NSString *sender = nil;
+	TDMessageSender *senderId = gift.senderId;
+	if ([senderId isKindOfClass:TDMessageSenderChat.class])
+		sender = [[TGClient shared] cachedTitleForChatId:((TDMessageSenderChat *)senderId).chatId];
+	else if ([senderId isKindOfClass:TDMessageSenderUser.class])
+		sender = [[TGClient shared] nameForUserId:((TDMessageSenderUser *)senderId).userId];
+	if (!sender.length)
 		return nil;
 	return sender;
 }

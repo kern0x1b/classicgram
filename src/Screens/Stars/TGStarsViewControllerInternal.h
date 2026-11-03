@@ -4,10 +4,12 @@
 #import "TGStarsListViewController.h"
 #import "TGStarsDetailViewController.h"
 #import "TGActionSheet.h"
+#import "TGStarsDerivation.h"
 
 @class TGStarsDataSource;
 @class TDAvailableGift;
 @class TDGiftCollection;
+@class TDReceivedGift;
 @class TDConnectedAffiliateProgram;
 @class TDFoundAffiliateProgram;
 @class TDUser;
@@ -120,11 +122,10 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 
 - (void)loadCollectionGiftsPage:(NSString *)offset
 					   collectionId:(int32_t)collectionId
-							 userId:(int64_t)userId
 							   list:(TGStarsListViewController *)list
 						 allGiftIds:(NSMutableArray *)allGiftIds;
 
-- (void)showSheetForCollectionGift:(NSDictionary *)gift
+- (void)showSheetForCollectionGift:(TDReceivedGift *)gift
 					  collectionId:(int32_t)collectionId
 						allGiftIds:(NSArray *)allGiftIds;
 
@@ -277,11 +278,11 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 - (void)promptGiftPrivacyForText:(NSString *)text
 					  completion:(void (^)(NSString *text, BOOL isPrivate))completion;
 
-- (NSDictionary *)giftVisibilityActionForGift:(NSDictionary *)gift
+- (NSDictionary *)giftVisibilityActionForGift:(TDReceivedGift *)gift
 									   giftId:(NSString *)giftId
 								   controller:(TGStarsDetailViewController *)controller;
 
-- (NSDictionary *)giftPinActionForGift:(NSDictionary *)gift
+- (NSDictionary *)giftPinActionForGift:(TDReceivedGift *)gift
 								giftId:(NSString *)giftId
 							controller:(TGStarsDetailViewController *)controller;
 
@@ -310,7 +311,7 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 - (NSDictionary *)giftRemoveFromSaleActionForGiftId:(NSString *)giftId
 										 controller:(TGStarsDetailViewController *)controller;
 
-- (NSArray *)giftActionsFor:(NSDictionary *)gift
+- (NSArray *)giftActionsFor:(TDReceivedGift *)gift
 				 controller:(TGStarsDetailViewController *)controller;
 
 - (NSDictionary *)giftUseColoursActionForId:(long long)coloursId
@@ -334,13 +335,12 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 - (void)pushSubscriptionDetails:(NSDictionary *)subscription;
 
 - (void)configureGiftDetail:(TGStarsDetailViewController *)controller
-				   withGift:(NSDictionary *)gift;
+				   withGift:(TDReceivedGift *)gift;
 
 - (void)refreshGiftDetail:(TGStarsDetailViewController *)controller
-				   giftId:(NSString *)giftId
-				 fallback:(NSDictionary *)fallback;
+				   giftId:(NSString *)giftId;
 
-- (void)pushGiftDetails:(NSDictionary *)gift;
+- (void)pushGiftDetails:(TDReceivedGift *)gift channelGift:(BOOL)isChannelGift;
 
 - (void)handleTransactionsTapAtRow:(NSInteger)row;
 
@@ -388,7 +388,7 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 
 - (NSString *)subtitleForTransaction:(NSDictionary *)transaction;
 
-- (NSString *)senderNameForGift:(NSDictionary *)gift;
+- (NSString *)senderNameForGift:(TDReceivedGift *)gift;
 
 - (NSString *)initialsForName:(NSString *)name;
 

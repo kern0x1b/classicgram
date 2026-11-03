@@ -131,4 +131,12 @@ static TDFormattedText *TGStarGiftFormattedText(NSString *text) {
 	}];
 }
 
++ (void)receivedGiftsForCurrentUserWithCollectionId:(int32_t)collectionId offset:(NSString *)offset limit:(int32_t)limit completion:(void (^)(TDReceivedGifts *_Nullable result, TDError *_Nullable error))completion {
+	[self receivedGiftsWithOwnerId:TGStarGiftCurrentUserSender() collectionId:collectionId offset:offset limit:limit completion:completion];
+}
+
++ (void)receivedGiftsForChatWithId:(int64_t)chatId offset:(NSString *)offset limit:(int32_t)limit completion:(void (^)(TDReceivedGifts *_Nullable result, TDError *_Nullable error))completion {
+	[self receivedGiftsWithOwnerId:[[TDMessageSenderChat alloc] initWithChatId:chatId] collectionId:0 offset:offset limit:limit completion:completion];
+}
+
 @end

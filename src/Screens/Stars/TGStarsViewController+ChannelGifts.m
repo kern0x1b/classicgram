@@ -5,6 +5,8 @@
 #import "TGStrings.h"
 #import "TGClient+Payments.h"
 #import "TGClient+ChatList.h"
+#import "TGStarGiftService.h"
+#import "TDLib.h"
 #import "TGUpgradedGiftInfoViewController.h"
 #import "TGForwardPicker.h"
 #import "TGAlertView.h"
@@ -37,13 +39,13 @@
 			if (!innerSelf || !innerList)
 				return;
 			BOOL newValue = !enabled;
-			[[TGClient shared] setChat:chatId giftNotificationsEnabled:newValue completion:^(BOOL ok, NSString *error) {
+			[TGStarGiftService setGiftNotificationsWithChatId:chatId areEnabled:newValue completion:^(__unused TDOk *result, TDError *error) {
 				typeof(self) doneSelf = weakSelf;
 				TGStarsListViewController *doneList = weakList;
 				if (!doneSelf)
 					return;
-				if (!ok) {
-					[doneSelf showMessage:TGFriendlyErrorText(error, TGStr_Stars_ChannelGifts_NotifySettingFailed())];
+				if (error != nil) {
+					[doneSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Stars_ChannelGifts_NotifySettingFailed())];
 					return;
 				}
 				[doneSelf showMessage:newValue
@@ -62,57 +64,46 @@
 						list:(TGStarsListViewController *)list {
 	__weak typeof(self) weakSelf = self;
 	__weak TGStarsListViewController *weakList = list;
-	[[TGClient shared] receivedGiftsForChat:chatId
-							   collectionId:0
-									 offset:offset
-									  limit:kStarsGiftPageSize
-								 completion:^(NSArray *gifts, NSString *nextOffset, NSInteger total) {
-									 (void)total;
-									 typeof(self) strongSelf = weakSelf;
-									 TGStarsListViewController *strongList = weakList;
-									 if (!strongSelf || !strongList)
-										 return;
-									 if ([gifts isKindOfClass:[NSArray class]]) {
-										 for (NSDictionary *gift in gifts) {
-											 if (![gift isKindOfClass:[NSDictionary class]])
-												 continue;
-											 NSString *title = gift[@"title"];
-											 if (![title isKindOfClass:[NSString class]] || !title.length)
-												 title = TGStr_Gift_View_Title();
-											 NSString *sender = [strongSelf senderNameForGift:gift];
-											 NSMutableDictionary *marked =
-												 [NSMutableDictionary dictionaryWithDictionary:gift];
-											 marked[@"tgChannelGift"] = @YES;
-											 NSString *subtitle = sender.length ? TGStr_Stars_ChannelGifts_FromSender(sender) : TGStr_Stars_ChannelGifts_FromAnonymous();
-											 void (^openGift)(void) = ^{
-												 typeof(self) innerSelf = weakSelf;
-												 if (innerSelf)
-													 [innerSelf pushGiftDetails:marked];
-											 };
-											 [strongList appendRow:TGStarsRow(title, subtitle, nil, openGift)];
-										 }
-									 }
-									 BOOL hasMore = [nextOffset isKindOfClass:[NSString class]] && nextOffset.length > 0;
-									 if (hasMore) {
-										 strongList.loadMoreBlock = ^{
-											 typeof(self) innerSelf = weakSelf;
-											 TGStarsListViewController *innerList = weakList;
-											 if (innerSelf && innerList)
-												 [innerSelf loadChannelGiftsPage:nextOffset chatId:chatId list:innerList];
-										 };
-										 [strongList finishLoadingWithMore:YES];
-										 return;
-									 }
-									 [strongList finishLoadingWithMore:NO];
-									 [[TGClient shared] chatGiftNotificationsEnabledForChat:chatId completion:^(BOOL enabled) {
-										 typeof(self) rowSelf = weakSelf;
-										 TGStarsListViewController *rowList = weakList;
-										 if (!rowSelf || !rowList)
-											 return;
-										 [rowList appendRow:[rowSelf notifyToggleRowForChat:chatId list:rowList enabled:enabled]];
-										 [rowList.tableView reloadData];
-									 }];
-								 }];
+	[TGStarGiftService receivedGiftsForChatWithId:chatId
+										   offset:offset
+											limit:(int32_t)kStarsGiftPageSize
+									   completion:^(TDReceivedGifts *result, TDError *error) {
+		typeof(self) strongSelf = weakSelf;
+		TGStarsListViewController *strongList = weakList;
+		if (!strongSelf || !strongList)
+			return;
+		if (error != nil) {
+			[strongList finishLoadingWithMore:NO];
+			[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			return;
+		}
+		for (TDReceivedGift *gift in result.gifts) {
+			TDUpgradedGift *unique = TGStarsReceivedUpgradedGift(gift);
+			NSString *title = unique.title.length ? unique.title : TGStr_Gift_View_Title();
+			NSString *sender = [strongSelf senderNameForGift:gift];
+			NSString *subtitle = sender.length ? TGStr_Stars_ChannelGifts_FromSender(sender) : TGStr_Stars_ChannelGifts_FromAnonymous();
+			void (^openGift)(void) = ^{
+				typeof(self) innerSelf = weakSelf;
+				if (innerSelf)
+					[innerSelf pushGiftDetails:gift channelGift:YES];
+			};
+			[strongList appendRow:TGStarsRow(title, subtitle, nil, openGift)];
+		}
+		NSString *next = result.nextOffset;
+		if (next.length) {
+			strongList.loadMoreBlock = ^{
+				typeof(self) innerSelf = weakSelf;
+				TGStarsListViewController *innerList = weakList;
+				if (innerSelf && innerList)
+					[innerSelf loadChannelGiftsPage:next chatId:chatId list:innerList];
+			};
+			[strongList finishLoadingWithMore:YES];
+			return;
+		}
+		[strongList finishLoadingWithMore:NO];
+		[strongList appendRow:[strongSelf notifyToggleRowForChat:chatId list:strongList enabled:result.areNotificationsEnabled]];
+		[strongList.tableView reloadData];
+	}];
 }
 
 - (void)pushChannelGifts {

@@ -19,3 +19,11 @@ long long TGStarsUpgradeStarCountForPreview(TDGiftUpgradePreview *preview) {
 		return effective;
 	return preview.prices.firstObject.starCount;
 }
+
+TDUpgradedGift *_Nullable TGStarsReceivedUpgradedGift(TDReceivedGift *received) {
+	return [received.gift isKindOfClass:TDSentGiftUpgraded.class] ? ((TDSentGiftUpgraded *)received.gift).gift : nil;
+}
+
+TDGift *_Nullable TGStarsReceivedRegularGift(TDReceivedGift *received) {
+	return [received.gift isKindOfClass:TDSentGiftRegular.class] ? ((TDSentGiftRegular *)received.gift).gift : nil;
+}

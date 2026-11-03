@@ -61,28 +61,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - received gifts
 
-- (void)receivedGiftsForUser:(int64_t)userId
-				collectionId:(int32_t)collectionId
-					  offset:(NSString *)offset
-					   limit:(NSInteger)limit
-				  completion:(void (^ _Nullable)(NSArray *gifts, NSString *nextOffset, NSInteger total))completion;
-
-- (void)receivedGiftsForChat:(int64_t)chatId
-				collectionId:(int32_t)collectionId
-					  offset:(NSString *)offset
-					   limit:(NSInteger)limit
-				  completion:(void (^ _Nullable)(NSArray *gifts, NSString *nextOffset, NSInteger total))completion;
-
-- (void)receivedGiftWithId:(NSString *)giftId
-				completion:(void (^ _Nullable)(NSDictionary *gift))completion;
-
-- (void)setChat:(int64_t)chatId
-	giftNotificationsEnabled:(BOOL)enabled
-				  completion:(void (^ _Nullable)(BOOL ok, NSString *error))completion;
-
-- (void)chatGiftNotificationsEnabledForChat:(int64_t)chatId
-								  completion:(void (^ _Nullable)(BOOL enabled))completion;
-
 - (void)giftSettingsWithCompletion:(void (^ _Nullable)(NSDictionary *settings))completion;
 - (void)setGiftSettings:(NSDictionary *)settings
 			  completion:(void (^ _Nullable)(BOOL ok, NSString *error))completion;

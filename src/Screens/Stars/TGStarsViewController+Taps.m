@@ -171,12 +171,12 @@
 						  inView:self.view];
 }
 
-- (NSDictionary *)giftVisibilityActionForGift:(NSDictionary *)gift
+- (NSDictionary *)giftVisibilityActionForGift:(TDReceivedGift *)gift
 									   giftId:(NSString *)giftId
 								   controller:(TGStarsDetailViewController *)controller {
 	__weak typeof(self) weakSelf = self;
 	__weak TGStarsDetailViewController *weakController = controller;
-	BOOL saved = [gift[@"isSaved"] boolValue];
+	BOOL saved = gift.isSaved;
 	return TGStarsAction(TGStr_Stars_GiftDetail_OnMyProfile(), saved ? TGStr_PeerInfo_Gifts_Displayed() : TGStr_PeerInfo_Gifts_Hidden(), NO, ^{
 		typeof(self) strongSelf = weakSelf;
 		TGStarsDetailViewController *strongController = weakController;
@@ -189,17 +189,17 @@
 				return;
 			if (error != nil)
 				[innerSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Stars_TheGiftCouldNotBeUpdated())];
-			[innerSelf refreshGiftDetail:innerController giftId:giftId fallback:gift];
+			[innerSelf refreshGiftDetail:innerController giftId:giftId];
 		}];
 	});
 }
 
-- (NSDictionary *)giftPinActionForGift:(NSDictionary *)gift
+- (NSDictionary *)giftPinActionForGift:(TDReceivedGift *)gift
 								giftId:(NSString *)giftId
 							controller:(TGStarsDetailViewController *)controller {
 	__weak typeof(self) weakSelf = self;
 	__weak TGStarsDetailViewController *weakController = controller;
-	BOOL pinned = [gift[@"isPinned"] boolValue];
+	BOOL pinned = gift.isPinned;
 	return TGStarsAction(TGStr_Stars_GiftDetail_PinnedOnProfile(), pinned ? TGStr_Common_Yes() : TGStr_Common_No(), NO, ^{
 		typeof(self) strongSelf = weakSelf;
 		TGStarsDetailViewController *strongController = weakController;
@@ -212,7 +212,7 @@
 				return;
 			if (error != nil)
 				[innerSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Stars_TheGiftCouldNotBeUpdated())];
-			[innerSelf refreshGiftDetail:innerController giftId:giftId fallback:gift];
+			[innerSelf refreshGiftDetail:innerController giftId:giftId];
 		}];
 	});
 }
@@ -413,62 +413,58 @@
 	});
 }
 
-- (NSArray *)giftActionsFor:(NSDictionary *)gift
+- (NSArray *)giftActionsFor:(TDReceivedGift *)gift
 				 controller:(TGStarsDetailViewController *)controller {
-	NSString *giftId = gift[@"giftId"];
-	if (![giftId isKindOfClass:[NSString class]] || !giftId.length)
+	NSString *giftId = gift.receivedGiftId;
+	if (!giftId.length)
 		return nil;
 
 	NSMutableArray *actions = [NSMutableArray array];
+	TDUpgradedGift *unique = TGStarsReceivedUpgradedGift(gift);
+	TDGift *regular = TGStarsReceivedRegularGift(gift);
 
-	if ([gift[@"tgChannelGift"] boolValue])
-		return actions;
-
-	NSString *displayTitle = gift[@"title"];
-	if (![displayTitle isKindOfClass:[NSString class]] || !displayTitle.length)
-		displayTitle = TGStr_Gift_View_Title();
-	NSNumber *displayNumber = gift[@"number"];
-	NSString *displayLabel = ([displayNumber isKindOfClass:[NSNumber class]] && [displayNumber longLongValue])
-		? [NSString stringWithFormat:@"%@ #%lld", displayTitle, [displayNumber longLongValue]]
+	NSString *displayTitle = unique.title.length ? unique.title : TGStr_Gift_View_Title();
+	NSString *displayLabel = unique.number
+		? [NSString stringWithFormat:@"%@ #%d", displayTitle, (int)unique.number]
 		: displayTitle;
 
 	[actions addObject:[self giftVisibilityActionForGift:gift
 												  giftId:giftId
 											  controller:controller]];
-	if ([gift[@"isUnique"] boolValue] && [gift[@"isSaved"] boolValue]) {
+	if (unique && gift.isSaved) {
 		[actions addObject:[self giftPinActionForGift:gift
 											   giftId:giftId
 										   controller:controller]];
 	}
 	[actions addObject:[self giftCollectionActionForGiftId:giftId]];
 
-	if ([gift[@"isUnique"] boolValue] && [gift[@"canTransfer"] boolValue]) {
+	if (unique && gift.canBeTransferred) {
 		[actions addObject:[self giftTransferActionForGiftId:giftId
-													   price:[gift[@"transferStarCount"] longLongValue]
-													name:displayLabel
-											nextTransferDate:[gift[@"nextTransferDate"] longLongValue]
+													   price:gift.transferStarCount
+														name:displayLabel
+											nextTransferDate:gift.nextTransferDate
 												  controller:controller]];
 	}
 
-	long long sell = [gift[@"sellStarCount"] longLongValue];
-	if (sell > 0 && ![gift[@"isUnique"] boolValue]) {
+	long long sell = gift.sellStarCount;
+	if (sell > 0 && !unique) {
 		[actions addObject:[self giftConvertActionForGiftId:giftId
 													  price:sell
 													   name:displayLabel
 												 controller:controller]];
 	}
 
-	long long upgrade = [gift[@"upgradeStarCount"] longLongValue];
-	long long prepaidUpgrade = [gift[@"prepaidUpgradeStarCount"] longLongValue];
-	if ([gift[@"canUpgrade"] boolValue] && ![gift[@"isUnique"] boolValue]) {
+	long long upgrade = regular.upgradeStarCount;
+	long long prepaidUpgrade = gift.prepaidUpgradeStarCount;
+	if (gift.canBeUpgraded && !unique) {
 		[actions addObject:[self giftUpgradeActionForGiftId:giftId
 													  price:upgrade
 										   prepaidStarCount:prepaidUpgrade
 												 controller:controller]];
 	}
 
-	if ([gift[@"isUnique"] boolValue]) {
-		long long resale = [gift[@"resaleStarCount"] longLongValue];
+	if (unique) {
+		long long resale = unique.resaleParameters.starCount;
 		[actions addObject:[self giftResalePriceActionForGiftId:giftId
 														  price:resale
 													 controller:controller]];
@@ -477,18 +473,16 @@
 															controller:controller]];
 		}
 
-		NSString *uniqueName = gift[@"name"];
-		if ([uniqueName isKindOfClass:[NSString class]] && uniqueName.length) {
-			[actions addObjectsFromArray:[self giftPublicLinkActionsForName:uniqueName]];
+		if (unique.name.length) {
+			[actions addObjectsFromArray:[self giftPublicLinkActionsForName:unique.name]];
 		}
 
-		NSNumber *coloursId = gift[@"giftColoursId"];
-		if ([coloursId isKindOfClass:[NSNumber class]]) {
-			[actions addObject:[self giftUseColoursActionForId:[coloursId longLongValue]
+		if (unique.colors) {
+			[actions addObject:[self giftUseColoursActionForId:unique.colors.identifier
 													controller:controller]];
 		}
 
-		if ([gift[@"canTransfer"] boolValue]) {
+		if (gift.canBeTransferred) {
 			[actions addObject:[self giftWithdrawActionForGiftId:giftId controller:controller]];
 		}
 	}
@@ -736,7 +730,7 @@
 }
 
 - (void)configureGiftDetail:(TGStarsDetailViewController *)controller
-				   withGift:(NSDictionary *)gift {
+				   withGift:(TDReceivedGift *)gift {
 	controller.actions = [self giftActionsFor:gift controller:controller];
 	controller.actionsComment = controller.actions.count
 		? TGStr_Stars_GiftDetail_HiddenGiftsVisibleOnlyToYou()
@@ -745,33 +739,35 @@
 }
 
 - (void)refreshGiftDetail:(TGStarsDetailViewController *)controller
-				   giftId:(NSString *)giftId
-				 fallback:(NSDictionary *)fallback {
+				   giftId:(NSString *)giftId {
 	__weak typeof(self) weakSelf = self;
 	__weak TGStarsDetailViewController *weakController = controller;
-	[[TGClient shared] receivedGiftWithId:giftId completion:^(NSDictionary *gift) {
+	[TGStarGiftService receivedGiftWithId:giftId completion:^(TDReceivedGift *received, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		TGStarsDetailViewController *strongController = weakController;
 		if (!strongSelf || !strongController)
 			return;
-		[strongSelf configureGiftDetail:strongController
-							   withGift:[gift isKindOfClass:[NSDictionary class]]
-				? gift
-				: fallback];
+		if (error != nil) {
+			[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			return;
+		}
+		[strongSelf configureGiftDetail:strongController withGift:received];
 	}];
 }
 
-- (void)pushGiftDetails:(NSDictionary *)gift {
+- (void)pushGiftDetails:(TDReceivedGift *)gift channelGift:(BOOL)isChannelGift {
+	TDUpgradedGift *unique = TGStarsReceivedUpgradedGift(gift);
+	TDGift *regular = TGStarsReceivedRegularGift(gift);
 	NSMutableArray *pairs = [NSMutableArray array];
 
-	if ([gift[@"isUnique"] boolValue]) {
-		NSString *currency = gift[@"valueCurrency"];
-		long long value = [gift[@"valueAmount"] longLongValue];
-		if ([currency isKindOfClass:[NSString class]] && currency.length && value > 0)
+	if (unique) {
+		NSString *currency = unique.valueCurrency;
+		long long value = unique.valueAmount;
+		if (currency.length && value > 0)
 			[pairs addObject:@[ TGStr_Gift_View_Value(),
 				[NSString stringWithFormat:@"%.2f %@", value / 100.0, currency] ]];
 	} else {
-		long long stars = [gift[@"starCount"] longLongValue];
+		long long stars = regular.starCount;
 		if (stars > 0)
 			[pairs addObject:@[ TGStr_Gift_View_Value(), [self starsText:stars signed:NO] ]];
 	}
@@ -779,36 +775,32 @@
 	NSString *sender = [self senderNameForGift:gift];
 	[pairs addObject:@[ TGStr_Gift_View_From(), sender.length ? sender : TGStr_SendStarReactions_UserLabelAnonymous() ]];
 
-	NSString *date = [self dateTextFromValue:gift[@"date"]];
+	NSString *date = [self dateTextFromValue:@(gift.date)];
 	if (date.length)
 		[pairs addObject:@[ TGStr_Stars_Transaction_Date(), date ]];
 
-	if ([gift[@"isUnique"] boolValue]) {
-		NSString *name = gift[@"name"];
-		if ([name isKindOfClass:[NSString class]] && name.length)
-			[pairs addObject:@[ TGStr_Stars_GiftDetail_UniqueGift(), name ]];
+	if (unique) {
+		if (unique.name.length)
+			[pairs addObject:@[ TGStr_Stars_GiftDetail_UniqueGift(), unique.name ]];
 		else
 			[pairs addObject:@[ TGStr_Stars_GiftDetail_UniqueGift(), TGStr_Common_Yes() ]];
-		NSNumber *number = gift[@"number"];
-		if ([number isKindOfClass:[NSNumber class]] && [number longLongValue])
-			[pairs addObject:@[ TGStr_Gift_Store_Sort_Number(), [NSString stringWithFormat:@"#%lld", [number longLongValue]] ]];
+		if (unique.number)
+			[pairs addObject:@[ TGStr_Gift_Store_Sort_Number(), [NSString stringWithFormat:@"#%d", (int)unique.number] ]];
 	}
 
-	NSString *comment = gift[@"text"];
-	if ([comment isKindOfClass:[NSString class]] && comment.length)
+	NSString *comment = gift.text.text;
+	if (comment.length)
 		comment = [NSString stringWithFormat:@"“%@”", comment];
 	else
 		comment = nil;
 
-	NSString *title = gift[@"title"];
-	if (![title isKindOfClass:[NSString class]] || !title.length)
-		title = TGStr_Gift_View_Title();
+	NSString *title = unique.title.length ? unique.title : TGStr_Gift_View_Title();
 
 	TGStarsDetailViewController *controller = [TGStarsDetailViewController alloc];
 	controller = [controller initWithTitle:title
 									 pairs:pairs
 								   comment:comment];
-	controller.actions = [self giftActionsFor:gift controller:controller];
+	controller.actions = isChannelGift ? [NSArray array] : [self giftActionsFor:gift controller:controller];
 	controller.actionsComment = controller.actions.count
 		? TGStr_Stars_GiftDetail_HiddenGiftsVisibleOnlyToYou()
 		: nil;
@@ -838,7 +830,7 @@
 		}
 		return;
 	}
-	[self pushGiftDetails:self.gifts[row]];
+	[self pushGiftDetails:self.gifts[row] channelGift:NO];
 }
 
 - (void)handleGiftToolsTapAtRow:(NSInteger)row {

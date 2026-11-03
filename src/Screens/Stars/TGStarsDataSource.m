@@ -8,6 +8,7 @@
 #import "TGIcons.h"
 #import "TGHexColour.h"
 #import "TGPlainEmojiText.h"
+#import "TDLib.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 
@@ -22,7 +23,7 @@ static const NSInteger kStarsLineRowHeight = 44;
 										index:(NSUInteger)index
 								   controller:(TGStarsViewController *)controller
 									   action:(dispatch_block_t)action;
-- (TGTableRow *)giftRowWithGift:(NSDictionary *)gift
+- (TGTableRow *)giftRowWithGift:(TDReceivedGift *)gift
 						  index:(NSUInteger)index
 					 controller:(TGStarsViewController *)controller
 						 action:(dispatch_block_t)action;
@@ -176,7 +177,7 @@ static const NSInteger kStarsLineRowHeight = 44;
 
 	__weak TGStarsViewController *weakController = controller;
 	NSUInteger index = 0;
-	for (NSDictionary *gift in controller.gifts) {
+	for (TDReceivedGift *gift in controller.gifts) {
 		[rows addObject:[self giftRowWithGift:gift index:index controller:controller action:^{
 			[weakController handleGiftsTapAtRow:(NSInteger)index];
 		}]];
@@ -287,19 +288,19 @@ static const NSInteger kStarsLineRowHeight = 44;
 	return [row tappedWith:action];
 }
 
-- (TGTableRow *)giftRowWithGift:(NSDictionary *)gift
+- (TGTableRow *)giftRowWithGift:(TDReceivedGift *)gift
 						  index:(NSUInteger)index
 					 controller:(TGStarsViewController *)controller
 						 action:(dispatch_block_t)action {
 	TGTheme *theme = [TGTheme shared];
-	NSString *title = gift[@"title"];
-	if (![title isKindOfClass:[NSString class]] || !title.length)
-		title = TGStr_Gift_View_Title();
+	TDUpgradedGift *unique = TGStarsReceivedUpgradedGift(gift);
+	TDGift *regular = TGStarsReceivedRegularGift(gift);
+	NSString *title = unique.title.length ? unique.title : TGStr_Gift_View_Title();
 
 	NSString *sender = TGTextWithoutInvisibleEmojiModifiers([controller senderNameForGift:gift]);
 	if (!sender.length)
 		sender = TGStr_SendStarReactions_UserLabelAnonymous();
-	NSString *date = [controller dayTextFromValue:gift[@"date"]];
+	NSString *date = [controller dayTextFromValue:@(gift.date)];
 
 	TGStarsRowData *data = [[TGStarsRowData alloc] init];
 	data.style = TGStarsRowStyleItem;
@@ -310,16 +311,16 @@ static const NSInteger kStarsLineRowHeight = 44;
 	data.detailColour = [theme secondaryTextColour];
 	data.avatar = [TGIcons avatarWithInitials:@"★"
 										 size:40
-									 colourId:[gift[@"isUnique"] boolValue] ? 4 : 2];
-	if ([gift[@"isUnique"] boolValue]) {
-		NSString *currency = gift[@"valueCurrency"];
-		long long value = [gift[@"valueAmount"] longLongValue];
-		if ([currency isKindOfClass:[NSString class]] && currency.length && value > 0) {
+									 colourId:unique ? 4 : 2];
+	if (unique) {
+		NSString *currency = unique.valueCurrency;
+		long long value = unique.valueAmount;
+		if (currency.length && value > 0) {
 			data.accessoryText = [NSString stringWithFormat:@"%.2f %@", value / 100.0, currency];
 			data.accessoryColour = [theme emptyStateColour];
 		}
 	} else {
-		long long stars = [gift[@"starCount"] longLongValue];
+		long long stars = regular.starCount;
 		if (stars > 0) {
 			data.accessoryText = [controller starsText:stars nanos:0 signed:YES];
 			data.accessoryColour = TGColourFromHex(0x41a903);

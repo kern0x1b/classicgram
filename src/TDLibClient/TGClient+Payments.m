@@ -54,12 +54,6 @@ static NSNumber *TGPayPhotoFileIdOf(TDPhoto *photo) {
 	return best.photo ? @(best.photo.identifier) : nil;
 }
 
-static int32_t TGPayRarityPerMille(TDUpgradedGiftAttributeRarity *rarity) {
-	if (![rarity isKindOfClass:TDUpgradedGiftAttributeRarityPerMille.class])
-		return 0;
-	return ((TDUpgradedGiftAttributeRarityPerMille *)rarity).perMille;
-}
-
 static NSMutableDictionary *TGPayUniqueGiftRow(TDUpgradedGift *gift) {
 	NSMutableDictionary *out = [NSMutableDictionary dictionary];
 	[out setObject:@YES forKey:@"isUnique"];
@@ -75,18 +69,6 @@ static NSMutableDictionary *TGPayUniqueGiftRow(TDUpgradedGift *gift) {
 		[out setObject:modelSticker forKey:@"stickerFileId"];
 	if (gift.colors)
 		[out setObject:@(gift.colors.identifier) forKey:@"giftColoursId"];
-	return out;
-}
-
-static NSMutableDictionary *TGPayRegularGiftRow(TDGift *gift) {
-	NSMutableDictionary *out = [NSMutableDictionary dictionary];
-	[out setObject:@NO forKey:@"isUnique"];
-	[out setObject:@"Gift" forKey:@"title"];
-	[out setObject:@(gift.starCount) forKey:@"starCount"];
-	[out setObject:@(gift.upgradeStarCount) forKey:@"upgradeStarCount"];
-	NSNumber *stickerId = TGPayStickerFileIdOf(gift.sticker);
-	if (stickerId)
-		[out setObject:stickerId forKey:@"stickerFileId"];
 	return out;
 }
 
@@ -552,129 +534,6 @@ static long long TGPayCachedStarBalance = 0;
 }
 
 #pragma mark - received gifts
-
-- (NSString *)tg_senderNameForId:(int64_t)senderId isChat:(BOOL)isChat {
-	if (senderId == 0)
-		return @"";
-	NSString *name = isChat
-		? TGPayString([self chatForId:senderId].title)
-		: [self nameForUserId:senderId];
-	return name ?: @"";
-}
-
-- (NSDictionary *)tg_flattenReceivedGift:(TDReceivedGift *)received {
-	TDSentGift *sent = received.gift;
-	NSMutableDictionary *out = [sent isKindOfClass:TDSentGiftUpgraded.class]
-		? TGPayUniqueGiftRow(((TDSentGiftUpgraded *)sent).gift)
-		: TGPayRegularGiftRow([sent isKindOfClass:TDSentGiftRegular.class] ? ((TDSentGiftRegular *)sent).gift : nil);
-	[out setObject:received.receivedGiftId forKey:@"giftId"];
-	[out setObject:@(received.sellStarCount) forKey:@"sellStarCount"];
-	[out setObject:@(received.transferStarCount) forKey:@"transferStarCount"];
-	[out setObject:@(received.nextTransferDate) forKey:@"nextTransferDate"];
-	[out setObject:@(received.prepaidUpgradeStarCount) forKey:@"prepaidUpgradeStarCount"];
-	[out setObject:@(received.date) forKey:@"date"];
-	[out setObject:@(received.isSaved) forKey:@"isSaved"];
-	[out setObject:@(received.isPinned) forKey:@"isPinned"];
-	[out setObject:@(received.isPrivate) forKey:@"isPrivate"];
-	[out setObject:@(received.canBeUpgraded) forKey:@"canUpgrade"];
-	[out setObject:@(received.canBeTransferred) forKey:@"canTransfer"];
-	[out setObject:TGPayPlainTextOf(received.text) forKey:@"text"];
-
-	BOOL senderIsChat = [received.senderId isKindOfClass:TDMessageSenderChat.class];
-	int64_t senderId = 0;
-	if (senderIsChat)
-		senderId = ((TDMessageSenderChat *)received.senderId).chatId;
-	else if ([received.senderId isKindOfClass:TDMessageSenderUser.class])
-		senderId = ((TDMessageSenderUser *)received.senderId).userId;
-	[out setObject:@(senderId) forKey:@"senderId"];
-	[out setObject:@(senderIsChat) forKey:@"senderIsChat"];
-	[out setObject:[self tg_senderNameForId:senderId isChat:senderIsChat] forKey:@"senderName"];
-	return out;
-}
-
-- (void)tg_receivedGiftsForOwner:(TDMessageSender *)owner
-					collectionId:(int32_t)collectionId
-						  offset:(NSString *)offset
-						   limit:(NSInteger)limit
-					  completion:(void (^)(NSArray *, NSString *, NSInteger, BOOL))completion {
-	[self sendFunction:[[TDGetReceivedGifts alloc] initWithBusinessConnectionId:@"" ownerId:owner collectionId:collectionId excludeUnsaved:NO excludeSaved:NO excludeUnlimited:NO excludeUpgradable:NO excludeNonUpgradable:NO excludeUpgraded:NO excludeWithoutColors:NO excludeHosted:NO sortByPrice:NO offset:offset ?: @"" limit:(int32_t)(limit > 0 ? limit : 30)]
-		typedCompletion:^(TDReceivedGifts *result, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion([NSArray array], @"", 0, NO);
-				return;
-			}
-			NSMutableArray *out = [NSMutableArray array];
-			for (TDReceivedGift *received in result.gifts)
-				[out addObject:[self tg_flattenReceivedGift:received]];
-			completion(out, result.nextOffset, result.totalCount, result.areNotificationsEnabled);
-		}];
-}
-
-- (void)receivedGiftsForUser:(int64_t)userId
-				collectionId:(int32_t)collectionId
-					  offset:(NSString *)offset
-					   limit:(NSInteger)limit
-				  completion:(void (^)(NSArray *, NSString *, NSInteger))completion {
-	[self tg_receivedGiftsForOwner:[self tg_senderForUser:userId]
-					  collectionId:collectionId
-							offset:offset
-							 limit:limit
-						completion:^(NSArray *gifts, NSString *nextOffset, NSInteger total, BOOL notificationsEnabled) {
-							(void)notificationsEnabled;
-							if (completion)
-								completion(gifts, nextOffset, total);
-						}];
-}
-
-- (void)receivedGiftsForChat:(int64_t)chatId
-				collectionId:(int32_t)collectionId
-					  offset:(NSString *)offset
-					   limit:(NSInteger)limit
-				  completion:(void (^)(NSArray *, NSString *, NSInteger))completion {
-	[self tg_receivedGiftsForOwner:[self tg_senderForChat:chatId]
-					  collectionId:collectionId
-							offset:offset
-							 limit:limit
-						completion:^(NSArray *gifts, NSString *nextOffset, NSInteger total, BOOL notificationsEnabled) {
-							(void)notificationsEnabled;
-							if (completion)
-								completion(gifts, nextOffset, total);
-						}];
-}
-
-- (void)chatGiftNotificationsEnabledForChat:(int64_t)chatId
-								 completion:(void (^)(BOOL enabled))completion {
-	[self tg_receivedGiftsForOwner:[self tg_senderForChat:chatId]
-					  collectionId:0
-							offset:@""
-							 limit:1
-						completion:^(NSArray *gifts, NSString *nextOffset, NSInteger total, BOOL notificationsEnabled) {
-							(void)gifts;
-							(void)nextOffset;
-							(void)total;
-							if (completion)
-								completion(notificationsEnabled);
-						}];
-}
-
-- (void)receivedGiftWithId:(NSString *)giftId
-				completion:(void (^)(NSDictionary *))completion {
-	[self sendFunction:[[TDGetReceivedGift alloc] initWithReceivedGiftId:giftId ?: @""]
-		typedCompletion:^(TDReceivedGift *received, TDError *error) {
-			if (!completion)
-				return;
-			completion(error ? nil : [self tg_flattenReceivedGift:received]);
-		}];
-}
-
-- (void)setChat:(int64_t)chatId
-	giftNotificationsEnabled:(BOOL)enabled
-				  completion:(void (^)(BOOL ok, NSString *error))completion {
-	[self tg_succeedsWithError:[[TDToggleChatGiftNotifications alloc] initWithChatId:chatId areEnabled:enabled]
-					completion:completion];
-}
 
 - (void)giftSettingsWithCompletion:(void (^)(NSDictionary *))completion {
 	[self sendFunction:[[TDGetUserFullInfo alloc] initWithUserId:[self.me[@"id"] longLongValue]]
