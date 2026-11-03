@@ -8,7 +8,7 @@ local MAP_KEYS = {derived = true, targets = true}
 local SHAPES = {content = "Record<string, ContentType | { list: \"item\" }>", item = "Record<string, ContentType>", choices = "Record<string, unknown>"}
 
 local TS_CONTENT = {text = "string", bool = "boolean", int = "number", int64 = "number", double = "number"}
-local TS_PROP = {text = "TextValue", bool = "boolean", number = "number", string = "string", path = "string", style = "StyleValue", list = "ReadonlyArray<unknown>", object = "Record<string, unknown>", status = "{ loading?: TextValue; failed?: TextValue; empty?: TextValue }"}
+local TS_PROP = {text = "TextValue", bool = "boolean", number = "number", string = "string", path = "string", style = "StyleValue", list = "ReadonlyArray<unknown>", object = "Record<string, unknown>", binding = "unknown", status = "{ loading?: TextValue; failed?: TextValue; empty?: TextValue; loadingWhen?: boolean; failedWhen?: boolean }"}
 local TS_PAYLOAD = {none = "", string = "payload: string", bool = "payload: boolean", number = "payload: number"}
 local TS_RESULT = {text = "string", bool = "boolean", int = "number", int64 = "number", double = "number", object = "unknown"}
 

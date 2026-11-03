@@ -23,14 +23,19 @@ declare module "uigen" {
   }
   export interface CellProps extends CommonProps {
     accessory?: "none" | "disclosure" | "switch" | "checkmark" | "avatar";
+    busy?: boolean;
     chatId?: number;
     destructive?: boolean;
     detail?: TextValue;
+    detailLines?: number;
+    detailStyle?: "default" | "system" | "bold17" | "regular15" | "regular12" | "regular16";
+    disclosed?: boolean;
+    enabled?: boolean;
     onPress?: EventValue;
     onValueChange?: EventValue;
     subtitle?: TextValue;
     title: TextValue;
-    titleStyle?: "bold17";
+    titleStyle?: "default" | "system" | "bold17" | "regular15" | "regular12" | "regular16";
     userId?: number;
     value?: boolean;
   }
@@ -65,10 +70,28 @@ declare module "uigen" {
   }
   export interface ScrollViewProps extends CommonProps {
   }
+  export interface SearchBarProps extends CommonProps {
+    onChangeText: EventValue;
+    placeholder?: TextValue;
+  }
   export interface SectionProps extends CommonProps {
     footer?: TextValue;
+    hasMore?: boolean;
     header?: TextValue;
-    status?: { loading?: TextValue; failed?: TextValue; empty?: TextValue };
+    onLoadMore?: EventValue;
+    onRemove?: EventValue;
+    removeTitle?: TextValue;
+    status?: { loading?: TextValue; failed?: TextValue; empty?: TextValue; loadingWhen?: boolean; failedWhen?: boolean };
+    untitledFooter?: number;
+    untitledHeader?: number;
+  }
+  export interface SegmentedProps extends CommonProps {
+    items: unknown;
+    onChange: EventValue;
+    placement: "top" | "header";
+    selected: number;
+    style: "buttonGroup" | "scopePlates" | "pillTabs";
+    touch: "up" | "down";
   }
   export interface StatusBarProps extends CommonProps {
     barStyle?: "default" | "light-content" | "dark-content";
@@ -100,7 +123,9 @@ declare module "uigen" {
   export const Pressable: (props: PressableProps) => JSX.Element;
   export const Screen: (props: ScreenProps) => JSX.Element;
   export const ScrollView: (props: ScrollViewProps) => JSX.Element;
+  export const SearchBar: (props: SearchBarProps) => JSX.Element;
   export const Section: (props: SectionProps) => JSX.Element;
+  export const Segmented: (props: SegmentedProps) => JSX.Element;
   export const StatusBar: (props: StatusBarProps) => JSX.Element;
   export const Switch: (props: SwitchProps) => JSX.Element;
   export const Text: (props: TextProps) => JSX.Element;
@@ -118,7 +143,9 @@ declare module "uigen" {
       Pressable: PressableProps;
       Screen: ScreenProps;
       ScrollView: ScrollViewProps;
+      SearchBar: SearchBarProps;
       Section: SectionProps;
+      Segmented: SegmentedProps;
       StatusBar: StatusBarProps;
       Switch: SwitchProps;
       Text: TextProps;

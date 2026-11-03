@@ -11,7 +11,34 @@
     },
     "Section": {
       "children": "elements",
-      "props": {"header": "text", "footer": "text", "status": "status"}
+      "props": {
+        "header": "text",
+        "footer": "text",
+        "status": "status",
+        "untitledHeader": "number",
+        "untitledFooter": "number",
+        "hasMore": "bool",
+        "onLoadMore": "event:none",
+        "removeTitle": "text",
+        "onRemove": "event:number"
+      }
+    },
+    "SearchBar": {
+      "children": "none",
+      "required": ["onChangeText"],
+      "props": {"placeholder": "text", "onChangeText": "event:string"}
+    },
+    "Segmented": {
+      "children": "none",
+      "required": ["items", "selected", "onChange", "placement", "style", "touch"],
+      "props": {
+        "items": "binding",
+        "selected": "number",
+        "onChange": "event:number",
+        "placement": "enum:top|header",
+        "style": "enum:buttonGroup|scopePlates|pillTabs",
+        "touch": "enum:up|down"
+      }
     },
     "View": {
       "children": "elements",
@@ -30,14 +57,19 @@
       "required": ["title"],
       "props": {
         "title": "text",
-        "titleStyle": "enum:bold17",
+        "titleStyle": "enum:default|system|bold17|regular15|regular12|regular16",
+        "detailStyle": "enum:default|system|bold17|regular15|regular12|regular16",
+        "detailLines": "number",
         "subtitle": "text",
         "detail": "text",
         "userId": "number",
         "chatId": "number",
         "accessory": "enum:none|disclosure|switch|checkmark|avatar",
+        "disclosed": "bool",
         "value": "bool",
         "destructive": "bool",
+        "enabled": "bool",
+        "busy": "bool",
         "onPress": "event:none",
         "onValueChange": "event:bool"
       }

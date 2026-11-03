@@ -34,8 +34,9 @@ local DERIVED_KEYS = keys_of(GRAMMAR.sections.derived)
 local GENERATED = GRAMMAR.generated
 local PAYLOADS = {none = true, string = true, bool = true, number = true}
 local CHILDREN = {none = true, elements = true, text = true, template = true}
-local PROP_KINDS = {text = true, bool = true, number = true, string = true, style = true, list = true, object = true, path = true, status = true}
+local PROP_KINDS = {text = true, bool = true, number = true, string = true, style = true, list = true, object = true, path = true, status = true, binding = true}
 local STATUS_KEYS = {loading = true, failed = true, empty = true}
+local STATUS_FLAG_KEYS = {loadingWhen = true, failedWhen = true}
 local EVENT_KEYS = keys_of(GRAMMAR.events)
 local ITEM_RESERVED = set_of(GRAMMAR.item_reserved)
 
@@ -539,15 +540,28 @@ function check_prop(value, ptype, ctx, at)
         complain(report, value, "expects a style: styles.<name>")
     elseif base == "status" then
         if value.kind ~= "object" then
-            complain(report, value, "expects {loading, failed, empty} with {key} values")
+            complain(report, value, "expects {loading, failed, empty, loadingWhen, failedWhen}")
         end
         for _, entry in ipairs(value.kind == "object" and value.entries or {}) do
             local text = entry.value
-            if not STATUS_KEYS[entry.key] then
-                complain(report, entry, "status has no key '" .. entry.key .. "'; use loading, failed or empty")
+            if STATUS_FLAG_KEYS[entry.key] then
+                check_prop(text, "bool", ctx, entry)
+            elseif not STATUS_KEYS[entry.key] then
+                complain(report, entry, "status has no key '" .. entry.key .. "'; use loading, failed, empty, loadingWhen or failedWhen")
+            elseif text.kind == "path" then
+                check_prop(text, "text", ctx, entry)
             elseif not (text.kind == "object" and #text.entries == 1 and text.entries[1].key == "key" and text.entries[1].value.kind == "string") then
-                complain(report, entry, "status " .. entry.key .. " takes {key: \"...\"}")
+                complain(report, entry, "status " .. entry.key .. " takes {key: \"...\"} or a text binding")
             end
+        end
+    elseif base == "binding" then
+        if value.kind ~= "path" then
+            complain(report, value, "expects a binding: dto.<field>")
+            return
+        end
+        local kind = resolve(value, ctx)
+        if kind == "delegate" or kind == "action" then
+            complain(report, value, value.text .. " is not a value")
         end
     elseif base == "list" then
         if value.kind == "path" then

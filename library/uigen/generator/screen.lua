@@ -15,13 +15,21 @@ local FIDELITY_WORDS = {
     appear = {keep = true, reload = true},
 }
 local SCREEN_PROPS = {title = true, fidelity = true, tableStyle = true, leftItem = true, rightItem = true, revealsChecked = true}
-local SECTION_PROPS = {header = true, footer = true, status = true, when = true}
+local SECTION_PROPS = {header = true, footer = true, status = true, when = true, untitledHeader = true, untitledFooter = true,
+    hasMore = true, onLoadMore = true, removeTitle = true, onRemove = true}
 local STATUS_FOOTERS = {loading = "loadingFooter", failed = "loadFailedFooter", empty = "emptyFooter"}
+local STATUS_FLAGS = {loadingWhen = true, failedWhen = true}
+local SEARCH_PROPS = {placeholder = true, onChangeText = true}
+local SEGMENTED_PROPS = {items = true, selected = true, onChange = true, placement = true, style = true, touch = true}
+local SEGMENTED_STYLES = {buttonGroup = "UGSegmentedStyleButtonGroup", scopePlates = "UGSegmentedStyleScopePlates", pillTabs = "UGSegmentedStylePillTabs"}
+local TITLE_STYLES = {default = "Default", system = "System", bold17 = "Bold17", regular15 = "Regular15", regular12 = "Regular12", regular16 = "Regular16"}
+local MAX_DETAIL_LINES = 3
+local BAR_PROPS = {title = true, onPress = true, enabled = true, busy = true, visible = true, bold = true}
 local FLATLIST_PROPS = {data = true, keyExtractor = true}
 local KEY_FORMATS = {text = "%@", int = "%lld", int64 = "%lld"}
 local ROW_PROPS = {
     TextInput = {value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, when = true},
-    Cell = {title = true, subtitle = true, accessory = true, value = true, detail = true, userId = true, chatId = true, titleStyle = true, onValueChange = true, destructive = true, onPress = true, when = true},
+    Cell = {title = true, subtitle = true, accessory = true, value = true, detail = true, userId = true, chatId = true, titleStyle = true, detailStyle = true, detailLines = true, disclosed = true, enabled = true, busy = true, onValueChange = true, destructive = true, onPress = true, when = true},
     Map = {height = true, latitude = true, longitude = true, onPress = true, when = true},
 }
 local COMPLETION = {label = "completion", type = "void (^)(NSError *error)", name = "completion"}
@@ -168,6 +176,8 @@ local function delegate_block(node, ctx)
         return "^(BOOL on) { " .. call .. ":on]; [weakSelf refreshScreen]; }"
     elseif payload == "none" then
         return "^{ " .. call .. "]; [weakSelf refreshScreen]; }"
+    elseif payload == "number" then
+        return "^(NSInteger value) { " .. call .. ":value]; }"
     end
     fail("delegate." .. name .. " takes an " .. payload .. " payload, which no row in this slice sends")
 end
@@ -290,45 +300,120 @@ local function text_value(node, ctx, what)
     return localized(node, what)
 end
 
+local function reject_props(props, names, form)
+    for _, name in ipairs(names) do
+        if props[name] then
+            fail(form .. " takes no " .. name)
+        end
+    end
+end
+
+local function bool_expression(node, ctx, what)
+    if node.kind == "bool" then
+        return node.value and "YES" or "NO"
+    end
+    if node.kind == "path" and node.parts[1] == "dto" and #node.parts == 2 and (ctx.content[node.parts[2]] == "bool" or node.parts[2] == "canSave") then
+        return expression(node, ctx)
+    end
+    fail(what .. " is true, false or a bool field of the contract, dto.<field>")
+end
+
+local function number_expression(node, what)
+    if node.kind ~= "number" then
+        fail(what .. " is a number")
+    end
+    return expression(node)
+end
+
+local function title_style_word(node, name)
+    local word = node.kind == "string" and TITLE_STYLES[node.value]
+    if not word then
+        fail(name .. " is default, system, bold17, regular15, regular12 or regular16")
+    end
+    return word
+end
+
+local function styled_row(row, props, ctx)
+    if not (props.titleStyle or props.detailStyle or props.detailLines or props.disclosed) then
+        return row
+    end
+    local title = props.titleStyle and title_style_word(props.titleStyle, "titleStyle") or "Default"
+    local detail = props.detailStyle and title_style_word(props.detailStyle, "detailStyle") or "Default"
+    local lines = 1
+    if props.detailLines then
+        if props.detailLines.kind ~= "number" then
+            fail("detailLines is a whole number from 1 to " .. MAX_DETAIL_LINES)
+        end
+        lines = props.detailLines.value
+        if lines ~= math.floor(lines) or lines < 1 or lines > MAX_DETAIL_LINES then
+            fail("detailLines is a whole number from 1 to " .. MAX_DETAIL_LINES)
+        end
+    end
+    local disclosed = "NO"
+    if props.disclosed then
+        disclosed = bool_expression(props.disclosed, ctx, "disclosed")
+    end
+    return chain(row, string.format("styledWithTitleStyle:UGTableTextStyle%s detailStyle:UGTableTextStyle%s detailLines:%d disclosed:%s",
+        title, detail, lines, disclosed))
+end
+
 local function cell_row(ctx, id, props)
-    local avatar = props.accessory and props.accessory.kind == "string" and props.accessory.value == "avatar"
+    local accessory = props.accessory and props.accessory.value
+    local avatar = accessory == "avatar"
+    local checkmark = accessory == "checkmark"
+    local disclosure = accessory == "disclosure"
+    local switch = accessory == "switch"
+    local plain = accessory == nil or accessory == "none"
     if not avatar and (props.subtitle or props.userId or props.chatId) then
         fail("subtitle, userId and chatId are for an avatar Cell")
     end
-    local checkmark = props.accessory and props.accessory.kind == "string" and props.accessory.value == "checkmark"
-    local disclosure = props.accessory and props.accessory.kind == "string" and props.accessory.value == "disclosure"
-    if props.detail and not checkmark and not disclosure then
-        fail("detail is for a disclosure or a checkmark Cell")
+    if props.disclosed and not avatar then
+        fail("disclosed is for an avatar Cell")
     end
-    if props.titleStyle and not checkmark then
-        fail("titleStyle is for a checkmark Cell")
+    if props.detail and not (checkmark or disclosure or plain) then
+        fail("detail is for a value, disclosure or checkmark Cell")
+    end
+    if props.titleStyle and checkmark and props.titleStyle.value ~= "bold17" then
+        fail("a checkmark Cell's titleStyle is bold17")
+    end
+    if (props.detailStyle or props.detailLines) and not (disclosure or avatar or plain) then
+        fail("detailStyle and detailLines are for a disclosure, avatar or value Cell")
+    end
+    if props.enabled and (switch or checkmark or disclosure or avatar) then
+        fail("enabled is for an action, destructive or value Cell")
     end
     local title = text_value(required(props, "title", "Cell"), ctx, "Cell title")
-    if props.accessory and props.accessory.kind == "string" and props.accessory.value == "switch" then
+    if switch then
+        reject_props(props, {"detail", "titleStyle", "detailStyle", "detailLines", "busy"}, "a switch Cell")
         local value = required(props, "value", "Cell")
         local changed = switch_block(required(props, "onValueChange", "Cell"), ctx)
         return "[UGTableRow switchRowWithIdentifier:" .. id .. " title:" .. title .. " on:" .. expression(value, ctx) .. " changed:" .. changed .. "]"
     end
     if props.destructive and props.destructive.kind == "bool" and props.destructive.value == true then
-        return "[UGTableRow destructiveRowWithIdentifier:" .. id .. " title:" .. title .. " enabled:YES action:" .. delegate_block(required(props, "onPress", "Cell"), ctx) .. "]"
+        reject_props(props, {"detail", "titleStyle", "detailStyle", "detailLines", "busy", "disclosed"}, "a destructive Cell")
+        local enabled = props.enabled and expression(props.enabled, ctx) or "YES"
+        return "[UGTableRow destructiveRowWithIdentifier:" .. id .. " title:" .. title .. " enabled:" .. enabled .. " action:" .. delegate_block(required(props, "onPress", "Cell"), ctx) .. "]"
     end
-    if props.accessory and props.accessory.kind == "string" and props.accessory.value == "disclosure" then
+    if disclosure then
+        reject_props(props, {"busy", "disclosed"}, "a disclosure Cell")
         local detail = props.detail and expression(props.detail, ctx) or "nil"
         local action = event_block(required(props, "onPress", "Cell"), ctx)
-        return "[UGTableRow disclosureRowWithIdentifier:" .. id .. " title:" .. title .. " detail:" .. detail .. " action:" .. action .. "]"
+        return styled_row("[UGTableRow disclosureRowWithIdentifier:" .. id .. " title:" .. title .. " detail:" .. detail .. " action:" .. action .. "]", props, ctx)
     end
     if avatar then
+        reject_props(props, {"busy", "detail"}, "an avatar Cell")
         local subtitle = props.subtitle and text_value(props.subtitle, ctx, "Cell subtitle") or "nil"
-        local action = event_block(required(props, "onPress", "Cell"), ctx)
+        local action = props.onPress and event_block(props.onPress, ctx) or "nil"
         if props.userId and not props.chatId then
-            return "[UGTableRow avatarRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:" .. subtitle .. " userId:" .. expression(props.userId, ctx) .. " action:" .. action .. "]"
+            return styled_row("[UGTableRow avatarRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:" .. subtitle .. " userId:" .. expression(props.userId, ctx) .. " action:" .. action .. "]", props, ctx)
         end
         if props.chatId and not props.userId then
-            return "[UGTableRow chatAvatarRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:" .. subtitle .. " chatId:" .. expression(props.chatId, ctx) .. " action:" .. action .. "]"
+            return styled_row("[UGTableRow chatAvatarRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:" .. subtitle .. " chatId:" .. expression(props.chatId, ctx) .. " action:" .. action .. "]", props, ctx)
         end
         fail("an avatar Cell takes exactly one of userId and chatId")
     end
     if checkmark then
+        reject_props(props, {"detailStyle", "detailLines", "busy"}, "a checkmark Cell")
         local checked = expression(required(props, "value", "Cell"), ctx)
         local detail = props.detail and expression(props.detail, ctx) or "nil"
         local action = event_block(required(props, "onPress", "Cell"), ctx)
@@ -337,6 +422,33 @@ local function cell_row(ctx, id, props)
             row = chain(row, "styledWithTitleStyle:UGTableTextStyleBold17 detailStyle:UGTableTextStyleSystem detailLines:1 disclosed:NO")
         end
         return chain(row, "checkedWhen:" .. checked)
+    end
+    if plain then
+        if props.value then
+            fail("a value Cell shows its text in detail, not value")
+        end
+        if not props.onPress and not props.detail then
+            fail("a plain Cell needs onPress, an action row, or detail, a value row")
+        end
+        if not props.detail then
+            reject_props(props, {"busy", "titleStyle", "detailStyle", "detailLines"}, "an action Cell")
+            local enabled = props.enabled and expression(props.enabled, ctx) or "YES"
+            return "[UGTableRow actionRowWithIdentifier:" .. id .. " title:" .. title .. " enabled:" .. enabled .. " action:" .. event_block(props.onPress, ctx) .. "]"
+        end
+        if props.enabled and not props.onPress then
+            fail("enabled on a value Cell needs onPress, the tap that it enables")
+        end
+        local row = "[UGTableRow valueRowWithIdentifier:" .. id .. " title:" .. title .. " detail:" .. expression(props.detail, ctx) .. " copyable:NO]"
+        if props.onPress then
+            row = chain(row, "tappedWith:" .. event_block(props.onPress, ctx))
+        end
+        if props.enabled then
+            row = chain(row, "enabledWhen:" .. bool_expression(props.enabled, ctx, "enabled"))
+        end
+        if props.busy then
+            row = chain(row, "busyWhen:" .. bool_expression(props.busy, ctx, "busy"))
+        end
+        return styled_row(row, props, ctx)
     end
     fail("this Cell form is not in this slice of the emitter")
 end
@@ -391,15 +503,48 @@ local function flatlist_lines(ctx, section, node, body)
 end
 
 local function status_lines(ctx, section, node, body)
-    if not ctx.load then
-        fail("a status needs a load in the contract")
-    end
-    body[#body + 1] = section .. ".loading = !self.loaded && !self.loadFailed;"
-    body[#body + 1] = section .. ".loadFailed = self.loadFailed;"
+    local flags = {}
     for _, item in ipairs(node.entries) do
-        local footer = STATUS_FOOTERS[item.key] or fail("status has no key '" .. item.key .. "'")
-        body[#body + 1] = section .. "." .. footer .. " = " .. localized(item.value, "status " .. item.key) .. ";"
+        if STATUS_FLAGS[item.key] then
+            flags[item.key] = bool_expression(item.value, ctx, "status " .. item.key)
+        elseif not STATUS_FOOTERS[item.key] then
+            fail("status has no key '" .. item.key .. "'")
+        end
     end
+    if (not flags.loadingWhen or not flags.failedWhen) and not ctx.load then
+        fail("a status needs a load in the contract, or both loadingWhen and failedWhen")
+    end
+    body[#body + 1] = section .. ".loading = " .. (flags.loadingWhen or "!self.loaded && !self.loadFailed") .. ";"
+    body[#body + 1] = section .. ".loadFailed = " .. (flags.failedWhen or "self.loadFailed") .. ";"
+    for _, item in ipairs(node.entries) do
+        if STATUS_FOOTERS[item.key] then
+            body[#body + 1] = section .. "." .. STATUS_FOOTERS[item.key] .. " = " .. text_value(item.value, ctx, "status " .. item.key) .. ";"
+        end
+    end
+end
+
+local function more_lines(ctx, section, props, body)
+    if not props.hasMore or not props.onLoadMore then
+        fail("a section's hasMore and onLoadMore go together")
+    end
+    local name, payload = delegate_info(props.onLoadMore, ctx)
+    if payload ~= "none" then
+        fail("onLoadMore names a bridge method with no payload")
+    end
+    body[#body + 1] = section .. ".hasMore = " .. bool_expression(props.hasMore, ctx, "hasMore") .. ";"
+    body[#body + 1] = section .. ".loadMoreAction = ^{ [weakSelf.bridge " .. name .. "]; };"
+end
+
+local function remove_lines(ctx, section, props, body)
+    if not props.removeTitle or not props.onRemove then
+        fail("a section's removeTitle and onRemove go together")
+    end
+    local name, payload = delegate_info(props.onRemove, ctx)
+    if payload ~= "number" then
+        fail("onRemove names a bridge method that takes the row index")
+    end
+    body[#body + 1] = section .. ".removeAction = ^(NSInteger value) { [weakSelf.bridge " .. name .. ":value]; };"
+    body[#body + 1] = section .. ".removeTitle = " .. text_value(props.removeTitle, ctx, "removeTitle") .. ";"
 end
 
 local function section_lines(ctx, node, index, body)
@@ -411,8 +556,20 @@ local function section_lines(ctx, node, index, body)
     local header = props.header and text_value(props.header, ctx, "header") or "nil"
     local footer = props.footer and text_value(props.footer, ctx, "footer") or "nil"
     body[#body + 1] = "UGTableSection *" .. var .. " = [UGTableSection sectionWithIdentifier:@\"" .. var .. "\" header:" .. header .. " footer:" .. footer .. "];"
+    if props.untitledHeader then
+        body[#body + 1] = "[" .. var .. " overrideUntitledHeaderHeight:" .. number_expression(props.untitledHeader, "untitledHeader") .. "];"
+    end
+    if props.untitledFooter then
+        body[#body + 1] = "[" .. var .. " overrideUntitledFooterHeight:" .. number_expression(props.untitledFooter, "untitledFooter") .. "];"
+    end
     if props.status then
         status_lines(ctx, var, props.status, body)
+    end
+    if props.hasMore or props.onLoadMore then
+        more_lines(ctx, var, props, body)
+    end
+    if props.removeTitle or props.onRemove then
+        remove_lines(ctx, var, props, body)
     end
     for rowIndex, child in ipairs(node.children) do
         if child.name == "FlatList" then
@@ -438,26 +595,96 @@ local function bar_action_block(node, ctx)
     return action_block(node, ctx)
 end
 
-local function right_item_lines(ctx, node, body)
-    if node.kind ~= "object" or #node.entries ~= 3 then
-        fail("rightItem takes title, onPress and enabled")
+local function bar_title(node, ctx, what)
+    if node.kind == "path" then
+        return expression(node, ctx)
     end
-    body[#body + 1] = "UGTableBarItem *rightBarItem = [UGTableBarItem barItem];"
-    body[#body + 1] = "rightBarItem.title = " .. localized(entry(node, "title"), "rightItem title") .. ";"
-    body[#body + 1] = "rightBarItem.action = " .. bar_action_block(entry(node, "onPress") or fail("rightItem needs onPress"), ctx) .. ";"
-    body[#body + 1] = "rightBarItem.enabled = " .. expression(entry(node, "enabled") or fail("rightItem needs enabled"), ctx) .. ";"
-    body[#body + 1] = "rightBarItem.bold = YES;"
-    body[#body + 1] = "screen.rightBarItems = @[ rightBarItem ];"
+    return localized(node, what)
+end
+
+local function bar_item_lines(ctx, node, spec, body)
+    if node.kind ~= "object" then
+        fail(spec.prop .. " takes an object")
+    end
+    local values = {}
+    for _, item in ipairs(node.entries) do
+        if not BAR_PROPS[item.key] then
+            fail(spec.prop .. " takes no " .. item.key)
+        end
+        values[item.key] = item.value
+    end
+    local title = values.title or fail(spec.prop .. " needs title")
+    local action = values.onPress or fail(spec.prop .. " needs onPress")
+    local var = spec.variable
+    body[#body + 1] = "UGTableBarItem *" .. var .. " = [UGTableBarItem barItem];"
+    body[#body + 1] = var .. ".title = " .. bar_title(title, ctx, spec.prop .. " title") .. ";"
+    body[#body + 1] = var .. ".action = " .. bar_action_block(action, ctx) .. ";"
+    if values.enabled then
+        body[#body + 1] = var .. ".enabled = " .. bool_expression(values.enabled, ctx, spec.prop .. " enabled") .. ";"
+    end
+    local bold = spec.default_bold
+    if values.bold then
+        if values.bold.kind ~= "bool" then
+            fail(spec.prop .. " bold is true or false")
+        end
+        bold = values.bold.value and "YES" or "NO"
+    end
+    if bold then
+        body[#body + 1] = var .. ".bold = " .. bold .. ";"
+    end
+    if values.busy then
+        body[#body + 1] = var .. ".busy = " .. bool_expression(values.busy, ctx, spec.prop .. " busy") .. ";"
+    end
+    if values.visible then
+        body[#body + 1] = var .. ".hidden = !(" .. bool_expression(values.visible, ctx, spec.prop .. " visible") .. ");"
+    end
+    body[#body + 1] = "screen." .. spec.property .. " = @[ " .. var .. " ];"
+end
+
+local function right_item_lines(ctx, node, body)
+    bar_item_lines(ctx, node, {prop = "rightItem", variable = "rightBarItem", property = "rightBarItems", default_bold = "YES"}, body)
 end
 
 local function left_item_lines(ctx, node, body)
-    if node.kind ~= "object" or #node.entries ~= 2 then
-        fail("leftItem takes title and onPress")
+    bar_item_lines(ctx, node, {prop = "leftItem", variable = "leftBarItem", property = "leftBarItems"}, body)
+end
+
+local function search_lines(ctx, node, body)
+    if ctx.search_seen then
+        fail("a Screen has one SearchBar")
     end
-    body[#body + 1] = "UGTableBarItem *leftBarItem = [UGTableBarItem barItem];"
-    body[#body + 1] = "leftBarItem.title = " .. localized(entry(node, "title"), "leftItem title") .. ";"
-    body[#body + 1] = "leftBarItem.action = " .. bar_action_block(entry(node, "onPress") or fail("leftItem needs onPress"), ctx) .. ";"
-    body[#body + 1] = "screen.leftBarItems = @[ leftBarItem ];"
+    ctx.search_seen = true
+    local props = props_of(node, SEARCH_PROPS)
+    if props.placeholder then
+        body[#body + 1] = "screen.searchPlaceholder = " .. text_value(props.placeholder, ctx, "SearchBar placeholder") .. ";"
+    end
+    body[#body + 1] = "screen.searchChanged = " .. delegate_block(required(props, "onChangeText", "SearchBar"), ctx) .. ";"
+end
+
+local function segmented_lines(ctx, node, body)
+    if ctx.segmented_seen then
+        fail("a Screen has one Segmented")
+    end
+    ctx.segmented_seen = true
+    local props = props_of(node, SEGMENTED_PROPS)
+    local items = required(props, "items", "Segmented")
+    if items.kind ~= "path" or items.parts[1] ~= "dto" or #items.parts ~= 2 or ctx.content[items.parts[2]] ~= "object" then
+        fail("Segmented items is an object field of the contract, dto.<field>")
+    end
+    local selected = required(props, "selected", "Segmented")
+    if selected.kind ~= "path" or selected.parts[1] ~= "dto" or #selected.parts ~= 2 or ctx.content[selected.parts[2]] ~= "int" then
+        fail("Segmented selected is an int field of the contract, dto.<field>")
+    end
+    body[#body + 1] = "screen.segmentedTitles = " .. expression(items, ctx) .. ";"
+    body[#body + 1] = "screen.segmentedSelected = " .. expression(selected, ctx) .. ";"
+    body[#body + 1] = "screen.segmentedAction = " .. delegate_block(required(props, "onChange", "Segmented"), ctx) .. ";"
+    if required(props, "placement", "Segmented").value == "top" then
+        body[#body + 1] = "screen.segmentedInTop = YES;"
+    end
+    body[#body + 1] = "screen.segmentedStyle = " .. SEGMENTED_STYLES[required(props, "style", "Segmented").value] .. ";"
+    if required(props, "touch", "Segmented").value == "down" then
+        body[#body + 1] = "screen.segmentedTouchDown = YES;"
+    end
 end
 
 local function build_method(ctx)
@@ -482,7 +709,17 @@ local function build_method(ctx)
     if props.rightItem then
         right_item_lines(ctx, props.rightItem, body)
     end
-    for index, section in ipairs(root.children) do
+    local sections = {}
+    for _, child in ipairs(root.children) do
+        if child.name == "SearchBar" then
+            search_lines(ctx, child, body)
+        elseif child.name == "Segmented" then
+            segmented_lines(ctx, child, body)
+        else
+            sections[#sections + 1] = child
+        end
+    end
+    for index, section in ipairs(sections) do
         section_lines(ctx, section, index, body)
     end
     local derived = {}
@@ -719,6 +956,8 @@ local function bridge_members(ctx)
         elseif payload == "string" or payload == "bool" then
             local ptype = payload == "string" and "NSString *" or "BOOL"
             members[#members + 1] = "- (void)" .. selector({{label = name, type = ptype, name = "value"}}) .. ";"
+        elseif payload == "number" then
+            members[#members + 1] = "- (void)" .. selector({{label = name, type = "NSInteger", name = "value"}}) .. ";"
         elseif payload == "result" then
             members[#members + 1] = "- (void)" .. selector(result_parts(ctx, name, delegate.args)) .. ";"
         else
