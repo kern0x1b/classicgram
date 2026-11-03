@@ -544,12 +544,15 @@
 								   return;
 							   }
 							   NSDictionary *restore = permissions;
-							   [client
-								   restrictMember:userId
-										  inGroup:strongSelf.controller.chatId
-									  permissions:restore
-										untilDate:0
-									   completion:^(TDError *error) {
+							   TDChatPermissions *allowed = TGGroupsChatPermissions(restore);
+							   if (!allowed) {
+								   [strongSelf finishWithSuccess:NO failureText:TGStr_GroupMembers_CouldNotLiftRestrictions() userId:userId];
+								   return;
+							   }
+							   [TGGroupService setMemberStatusWithChatId:strongSelf.controller.chatId
+																memberId:[[TDMessageSenderUser alloc] initWithUserId:userId]
+																  status:[[TDChatMemberStatusRestricted alloc] initWithIsMember:YES restrictedUntilDate:0 permissions:allowed]
+															  completion:^(TDOk *result, TDError *error) {
 										   TGGroupMembersDataSource *innerSelf = weakSelf;
 										   if (!innerSelf)
 											   return;
@@ -612,18 +615,17 @@
 - (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
 	if (buttonIndex == alertView.cancelButtonIndex || self.pendingUserId == 0)
 		return;
-	NSString *password = [[alertView textFieldAtIndex:0] text] ?: @"";
+	NSString *password = [alertView textFieldAtIndex:0].text;
 	int64_t userId = self.pendingUserId;
 	self.pendingUserId = 0;
 	if (!password.length)
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client transferOwnershipOfGroup:self.controller.chatId
-							  toUser:userId
-							password:password
-						  completion:^(TDError *error) {
+	[TGGroupService transferOwnershipWithChatId:self.controller.chatId
+										 userId:userId
+									   password:password
+									 completion:^(TDOk *result, TDError *error) {
 							  TGGroupMembersDataSource *strongSelf = weakSelf;
 							  if (!strongSelf)
 								  return;

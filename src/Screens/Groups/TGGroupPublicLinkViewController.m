@@ -199,7 +199,7 @@
 
 - (void)revokeUsernameForOtherChat:(int64_t)otherChatId atRow:(NSInteger)row {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setGroupChat:otherChatId username:@"" completion:^(TDError *error) {
+	[TGGroupService setUsername:@"" forChatId:otherChatId completion:^(TDOk *result, TDError *error) {
 		TGGroupPublicLinkViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -238,7 +238,7 @@
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setGroupChat:_chatId username:username completion:^(TDError *error) {
+	[TGGroupService setUsername:username forChatId:_chatId completion:^(TDOk *result, TDError *error) {
 		TGGroupPublicLinkViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

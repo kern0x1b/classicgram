@@ -5,7 +5,8 @@
 #import "TGNewGroupMemberData.h"
 #import "TGContactName.h"
 #import "TGChatViewController.h"
-#import "TGClient+Groups.h"
+#import "TDLib.h"
+#import "TGGroupService.h"
 #import "TGIcons.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
@@ -111,10 +112,9 @@
 	self.creatingGroup = YES;
 	self.nextButton.enabled = NO;
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client createBasicGroupWithTitle:title
-							  userIds:[self.selected copy]
-						   completion:^(int64_t chatId, NSArray *failedUserIds, TDError *error) {
+	[TGGroupService createBasicGroupWithUserIds:[self.selected copy]
+										  title:title
+									 completion:^(TDCreatedBasicGroupChat *created, TDError *error) {
 							   TGNewGroupMembersViewController *strongSelf = weakSelf;
 							   if (!strongSelf)
 								   return;
@@ -129,16 +129,16 @@
 								   return;
 							   }
 							   TGChatViewController *vc = [[TGChatViewController alloc] init];
-							   vc.chatId = chatId;
+							   vc.chatId = created.chatId;
 							   vc.chatTitle = title;
 							   NSMutableArray *stack = [strongSelf.navigationController.viewControllers mutableCopy];
 							   [stack removeObject:strongSelf];
 							   [stack addObject:vc];
 							   [strongSelf.navigationController setViewControllers:stack animated:YES];
 
-							   NSArray *failed = [failedUserIds isKindOfClass:NSArray.class]
-								   ? failedUserIds
-								   : [NSArray array];
+							   NSMutableArray *failed = [NSMutableArray array];
+							   for (TDFailedToAddMember *entry in created.failedToAddMembers.failedToAddMembers)
+								   [failed addObject:@(entry.userId)];
 							   if (failed.count == 0)
 								   return;
 							   NSMutableDictionary *names = [NSMutableDictionary dictionaryWithCapacity:failed.count];
@@ -147,7 +147,7 @@
 								   if (userId)
 									   [names setObject:TGContactName(user) forKey:userId];
 							   }
-							   TGOfferInviteLinkToRestrictedUsers(vc, chatId, failed, names, nil);
+							   TGOfferInviteLinkToRestrictedUsers(vc, created.chatId, failed, names, nil);
 						   }];
 }
 

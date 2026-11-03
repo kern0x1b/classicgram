@@ -13,10 +13,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - creating groups
 
-- (void)createBasicGroupWithTitle:(NSString *)title
-						  userIds:(NSArray *)userIds
-					   completion:(void (^ _Nullable)(int64_t chatId, NSArray *failedUserIds, TDError *_Nullable error))completion;
-
 - (void)createSupergroupWithTitle:(NSString *)title
 					  description:(NSString *)description
 						isChannel:(BOOL)isChannel
@@ -83,12 +79,6 @@ NS_ASSUME_NONNULL_BEGIN
 	 revokeMessages:(BOOL)revokeMessages
 		completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
-- (void)restrictMember:(int64_t)userId
-			   inGroup:(int64_t)chatId
-		   permissions:(NSDictionary *)permissions
-			 untilDate:(NSInteger)untilDate
-			completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
 #pragma mark - administrators
 
 - (void)administratorsInGroup:(int64_t)chatId
@@ -105,11 +95,6 @@ NS_ASSUME_NONNULL_BEGIN
 			 inGroup:(int64_t)chatId
 		  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
-- (void)transferOwnershipOfGroup:(int64_t)chatId
-						  toUser:(int64_t)userId
-						password:(NSString *)password
-					  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
 - (void)ownerAfterLeavingGroup:(int64_t)chatId
 					completion:(void (^ _Nullable)(NSString *_Nullable name, TDError *_Nullable error))completion;
 
@@ -118,21 +103,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)defaultPermissionsInGroup:(int64_t)chatId
 					   completion:(void (^ _Nullable)(NSDictionary *_Nullable permissions, TDError *_Nullable error))completion;
 
-- (void)setDefaultPermissions:(NSDictionary *)permissions
-					  inGroup:(int64_t)chatId
-				   completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
 #pragma mark - public groups
-
-- (void)setGroupChat:(int64_t)chatId username:(NSString *)username
-		  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
-- (void)setGroupChat:(int64_t)chatId username:(NSString *)username
-			  active:(BOOL)active
-		  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
-- (void)reorderUsernames:(NSArray *)usernames forGroup:(int64_t)chatId
-			  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 - (void)setGroup:(int64_t)chatId unrestrictBoostCount:(NSInteger)count
 		  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;

@@ -360,9 +360,16 @@
 	};
 
 	if (_defaults) {
-		[[TGClient shared] setDefaultPermissions:payload
-										 inGroup:_chatId
-									  completion:done];
+		TDChatPermissions *allowed = TGGroupsChatPermissions(payload);
+		if (!allowed) {
+			done([[TDError alloc] initWithCode:400 message:@"Invalid chat permissions"]);
+			return;
+		}
+		[TGGroupService setChatPermissionsWithChatId:_chatId
+										 permissions:allowed
+										  completion:^(TDOk *result, TDError *error) {
+			done(error);
+		}];
 		return;
 	}
 	if (_banning) {
@@ -375,11 +382,17 @@
 		return;
 	}
 	if (_restricting) {
-		[[TGClient shared] restrictMember:_userId
-								  inGroup:_chatId
-							  permissions:payload
-								untilDate:self.untilDate
-							   completion:done];
+		TDChatPermissions *allowed = TGGroupsChatPermissions(payload);
+		if (!allowed) {
+			done([[TDError alloc] initWithCode:400 message:@"Invalid chat permissions"]);
+			return;
+		}
+		[TGGroupService setMemberStatusWithChatId:_chatId
+										 memberId:[[TDMessageSenderUser alloc] initWithUserId:_userId]
+										   status:[[TDChatMemberStatusRestricted alloc] initWithIsMember:YES restrictedUntilDate:(int32_t)self.untilDate permissions:allowed]
+									   completion:^(TDOk *result, TDError *error) {
+			done(error);
+		}];
 		return;
 	}
 	[[TGClient shared] promoteMember:_userId

@@ -3,7 +3,7 @@
 #import "TGSupergroupUsernamesScreen.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
-#import "TGClient+Groups.h"
+#import "TGGroupService.h"
 #import "TGFriendlyError.h"
 #import "TGSectionHeaderTitle.h"
 #import "TGStrings.h"
@@ -119,7 +119,7 @@
 - (void)disableUsername:(NSString *)username {
 	self.busy = YES;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setGroupChat:self.chatId username:username active:NO completion:^(TDError *error) {
+	[TGGroupService setUsername:username active:NO forChatId:self.chatId completion:^(TDOk *result, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -140,7 +140,7 @@
 		return;
 	self.busy = YES;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setGroupChat:self.chatId username:username active:YES completion:^(TDError *error) {
+	[TGGroupService setUsername:username active:YES forChatId:self.chatId completion:^(TDOk *result, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -159,7 +159,7 @@
 - (void)applyReorder:(NSArray *)order {
 	self.busy = YES;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] reorderUsernames:order forGroup:self.chatId completion:^(TDError *error) {
+	[TGGroupService reorderUsernames:order forChatId:self.chatId completion:^(TDOk *result, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

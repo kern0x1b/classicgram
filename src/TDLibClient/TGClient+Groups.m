@@ -165,26 +165,6 @@ static NSString *TGString(id value) {
 
 #pragma mark - creating groups
 
-- (void)createBasicGroupWithTitle:(NSString *)title
-						  userIds:(NSArray *)userIds
-					   completion:(void (^)(int64_t, NSArray *, TDError *))completion {
-	[self sendFunction:[[TDCreateNewBasicGroupChat alloc] initWithUserIds:userIds ?: @[]
-																	title:title ?: @""
-													messageAutoDeleteTime:0]
-		typedCompletion:^(TDCreatedBasicGroupChat *created, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(0, @[], error);
-				return;
-			}
-			NSMutableArray *failed = [NSMutableArray array];
-			for (TDFailedToAddMember *entry in created.failedToAddMembers.failedToAddMembers)
-				[failed addObject:@(entry.userId)];
-			completion(created.chatId, failed, nil);
-		}];
-}
-
 - (void)createSupergroupWithTitle:(NSString *)title
 					  description:(NSString *)description
 						isChannel:(BOOL)isChannel
@@ -622,25 +602,6 @@ static NSString *TGString(id value) {
 		completion:completion];
 }
 
-- (void)restrictMember:(int64_t)userId
-			   inGroup:(int64_t)chatId
-		   permissions:(NSDictionary *)permissions
-			 untilDate:(NSInteger)untilDate
-			completion:(void (^)(TDError *))completion {
-	TDChatPermissions *allowed = TGGroupsChatPermissions(permissions);
-	if (!allowed) {
-		if (completion)
-			completion(TGGroupsFailure(@"Invalid chat permissions"));
-		return;
-	}
-	[self grp_setStatus:[[TDChatMemberStatusRestricted alloc] initWithIsMember:YES
-														   restrictedUntilDate:(int32_t)untilDate
-																   permissions:allowed]
-				 ofUser:userId
-				inGroup:chatId
-			 completion:completion];
-}
-
 #pragma mark - administrators
 
 - (void)administratorsInGroup:(int64_t)chatId
@@ -708,15 +669,6 @@ static NSString *TGString(id value) {
 	[self grp_run:[[TDSetChatMemberTag alloc] initWithChatId:chatId userId:userId tag:value] completion:completion];
 }
 
-- (void)transferOwnershipOfGroup:(int64_t)chatId
-						  toUser:(int64_t)userId
-						password:(NSString *)password
-					  completion:(void (^)(TDError *))completion {
-	[self grp_run:[[TDTransferChatOwnership alloc] initWithChatId:chatId userId:userId
-														 password:password ?: @""]
-		completion:completion];
-}
-
 - (void)ownerAfterLeavingGroup:(int64_t)chatId
 					completion:(void (^)(NSString *, TDError *))completion {
 	[self sendFunction:[[TDGetChatOwnerAfterLeaving alloc] initWithChatId:chatId]
@@ -753,44 +705,7 @@ static NSString *TGString(id value) {
 	}];
 }
 
-- (void)setDefaultPermissions:(NSDictionary *)permissions
-					  inGroup:(int64_t)chatId
-				   completion:(void (^)(TDError *))completion {
-	TDChatPermissions *allowed = TGGroupsChatPermissions(permissions);
-	if (!allowed) {
-		if (completion)
-			completion(TGGroupsFailure(@"Invalid chat permissions"));
-		return;
-	}
-	[self grp_run:[[TDSetChatPermissions alloc] initWithChatId:chatId permissions:allowed] completion:completion];
-}
-
 #pragma mark - public groups
-
-- (void)setGroupChat:(int64_t)chatId username:(NSString *)username
-		  completion:(void (^)(TDError *))completion {
-	[self grp_withSupergroup:chatId function:^TDFunction *(int64_t supergroupId) {
-		return [[TDSetSupergroupUsername alloc] initWithSupergroupId:supergroupId username:username ?: @""];
-	} completion:completion];
-}
-
-- (void)setGroupChat:(int64_t)chatId username:(NSString *)username
-			  active:(BOOL)active
-		  completion:(void (^)(TDError *))completion {
-	[self grp_withSupergroup:chatId function:^TDFunction *(int64_t supergroupId) {
-		return [[TDToggleSupergroupUsernameIsActive alloc] initWithSupergroupId:supergroupId
-																	   username:username ?: @""
-																	   isActive:active];
-	} completion:completion];
-}
-
-- (void)reorderUsernames:(NSArray *)usernames forGroup:(int64_t)chatId
-			  completion:(void (^)(TDError *))completion {
-	[self grp_withSupergroup:chatId function:^TDFunction *(int64_t supergroupId) {
-		return [[TDReorderSupergroupActiveUsernames alloc] initWithSupergroupId:supergroupId
-																	  usernames:usernames ?: @[]];
-	} completion:completion];
-}
 
 - (void)setGroup:(int64_t)chatId unrestrictBoostCount:(NSInteger)count
 			  completion:(void (^)(TDError *))completion {
