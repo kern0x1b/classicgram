@@ -4,6 +4,8 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Payments.h"
+#import "TGStarGiftService.h"
+#import "TDLib.h"
 #import "TGClient+ChatList.h"
 #import "TGUpgradedGiftInfoViewController.h"
 #import "TGForwardPicker.h"
@@ -148,11 +150,16 @@
 					 name:(NSString *)name {
 	long long giftId = [gift[@"id"] longLongValue];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] canSendGiftWithId:giftId completion:^(BOOL canSend, NSString *reason) {
+	[TGStarGiftService canSendGiftWithId:giftId completion:^(TDCanSendGiftResult *result, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!canSend) {
+		if (error != nil) {
+			[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			return;
+		}
+		if (result.kind != TDCanSendGiftResultKindCanSendGiftResultOk) {
+			NSString *reason = [result isKindOfClass:TDCanSendGiftResultFail.class] ? ((TDCanSendGiftResultFail *)result).reason.text : nil;
 			NSString *fallback = TGStr_Gift_Options_GiftLocked_Title();
 			[strongSelf showMessage:reason.length ? reason : fallback];
 			return;
@@ -205,11 +212,16 @@
 - (void)sendCatalogueGift:(NSDictionary *)gift toChat:(int64_t)chatId {
 	long long giftId = [gift[@"id"] longLongValue];
 	__weak typeof(self) preflightWeakSelf = self;
-	[[TGClient shared] canSendGiftWithId:giftId completion:^(BOOL canSend, NSString *reason) {
+	[TGStarGiftService canSendGiftWithId:giftId completion:^(TDCanSendGiftResult *result, TDError *error) {
 		typeof(self) strongSelf = preflightWeakSelf;
 		if (!strongSelf)
 			return;
-		if (!canSend) {
+		if (error != nil) {
+			[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			return;
+		}
+		if (result.kind != TDCanSendGiftResultKindCanSendGiftResultOk) {
+			NSString *reason = [result isKindOfClass:TDCanSendGiftResultFail.class] ? ((TDCanSendGiftResultFail *)result).reason.text : nil;
 			NSString *fallback = TGStr_Gift_Options_GiftLocked_Title();
 			[strongSelf showMessage:reason.length ? reason : fallback];
 			return;

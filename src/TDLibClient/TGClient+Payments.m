@@ -1079,25 +1079,6 @@ static long long TGPayCachedStarBalance = 0;
 
 #pragma mark - gift extras
 
-- (void)canSendGiftWithId:(long long)giftId
-			   completion:(void (^)(BOOL, NSString *))completion {
-	[self sendFunction:[[TDCanSendGift alloc] initWithGiftId:giftId]
-		typedCompletion:^(TDCanSendGiftResult *result, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(NO, nil);
-				return;
-			}
-			if (result.kind == TDCanSendGiftResultKindCanSendGiftResultOk) {
-				completion(YES, nil);
-				return;
-			}
-			TDCanSendGiftResultFail *fail = [result isKindOfClass:TDCanSendGiftResultFail.class] ? (TDCanSendGiftResultFail *)result : nil;
-			completion(NO, fail.reason.text ?: @"");
-		}];
-}
-
 - (void)withdrawalUrlForUpgradedGift:(NSString *)giftId
 							password:(NSString *)password
 						  completion:(void (^)(NSString *, NSString *))completion {

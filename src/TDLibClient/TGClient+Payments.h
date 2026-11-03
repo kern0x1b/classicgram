@@ -177,9 +177,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - gift extras
 
-- (void)canSendGiftWithId:(long long)giftId
-			   completion:(void (^ _Nullable)(BOOL canSend, NSString *reason))completion;
-
 - (void)withdrawalUrlForUpgradedGift:(NSString *)giftId
 							password:(NSString *)password
 						  completion:(void (^ _Nullable)(NSString *url, NSString *error))completion;
