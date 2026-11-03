@@ -117,7 +117,7 @@ local refusals = {
     {"select outside a list", BASE, '<Cell title="x" onPress={{select: true}} />', "select is only in a FlatList row"},
     {"pick outside a list", BASE, '<Cell title="x" onPress={{pick: true}} />', "pick is only in a FlatList row"},
     {"pick that is false", BASE, '<Cell title="x" onPress={{pick: false}} />', "pick takes true"},
-    {"title style that is not bold17", BASE, '<Cell title="x" accessory="checkmark" value={dto.on} titleStyle="italic" onPress={delegate.p} />', "expects one of bold17"},
+    {"title style that is not a known style", BASE, '<Cell title="x" accessory="checkmark" value={dto.on} titleStyle="italic" onPress={delegate.p} />', "expects one of default, system, bold17"},
     {"element inside Text", BASE, '<Text><Cell title="x" /></Text>', "<Text> takes text and bindings, not elements"},
     {"text inside Section", BASE, '<Section>hello</Section>', "text and values are only allowed inside <Text>"},
     {"list prop given text", BASE, '<FlatList data={dto.t}><Cell title="x" /></FlatList>', "dto.t is text, expected a list"},
@@ -144,7 +144,7 @@ local refusals = {
     {"returns is next or done", BASE, '<TextInput value={dto.t} onChangeText={delegate.p} returns="later" />', "returns is next or done"},
     {"status with an unknown key", BASE, '<Section status={{later: {key: "x"}}}><Cell title="x" /></Section>', "status has no key 'later'"},
     {"status text that is a plain string", BASE, '<Section status={{loading: "Loading"}}><Cell title="x" /></Section>', "status loading takes {key:"},
-    {"status that is not an object", BASE, '<Section status="loading"><Cell title="x" /></Section>', "expects {loading, failed, empty}"},
+    {"status that is not an object", BASE, '<Section status="loading"><Cell title="x" /></Section>', "expects {loading, failed, empty, loadingWhen, failedWhen}"},
 }
 
 for _, case in ipairs(positives) do
