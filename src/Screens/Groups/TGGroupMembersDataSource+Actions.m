@@ -14,7 +14,7 @@
 #import "TGClient+ChatManagement.h"
 #import "TGClient+Groups.h"
 #import "TGClient+Privacy.h"
-#import "TGClient+TDSenders.h"
+#import "TGGroupService.h"
 #import "TGMemberRightsViewController.h"
 #import "TGGroupAddMembersViewController.h"
 #import "TGGroupPublicLinkViewController.h"
@@ -118,8 +118,9 @@
 - (void)upgradeToSupergroupThen:(void (^)(void))then {
 	__weak typeof(self) weakSelf = self;
 	TGClient *client = [TGClient shared];
-	[client upgradeBasicGroupToSupergroup:self.controller.chatId
-							   completion:^(int64_t newChatId, TDError *error) {
+	[TGGroupService upgradeBasicGroupWithChatId:self.controller.chatId
+							   completion:^(TDChat *chat, TDError *error) {
+								   int64_t newChatId = chat.identifier;
 								   TGGroupMembersDataSource *strongSelf = weakSelf;
 								   if (!strongSelf)
 									   return;
@@ -517,7 +518,10 @@
 
 - (void)runDismiss:(int64_t)userId {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] dismissAdmin:userId inGroup:self.controller.chatId completion:^(TDError *error) {
+	[TGGroupService setMemberStatusWithChatId:self.controller.chatId
+								 memberId:[[TDMessageSenderUser alloc] initWithUserId:userId]
+								   status:[[TDChatMemberStatusMember alloc] initWithMemberUntilDate:0]
+							   completion:^(TDOk *result, TDError *error) {
 		TGGroupMembersDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -557,7 +561,7 @@
 
 - (void)beginTransferOwnershipToUser:(int64_t)userId name:(NSString *)name {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] tdCanTransferOwnershipWithCompletion:^(TDCanTransferOwnershipResult *result, TDError *error) {
+	[TGGroupService canTransferOwnershipWithCompletion:^(TDCanTransferOwnershipResult *result, TDError *error) {
 		TGGroupMembersDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -644,7 +648,10 @@
 
 - (void)runUnban:(int64_t)userId {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] unbanMember:userId inGroup:self.controller.chatId completion:^(TDError *error) {
+	[TGGroupService setMemberStatusWithChatId:self.controller.chatId
+								 memberId:[[TDMessageSenderUser alloc] initWithUserId:userId]
+								   status:[[TDChatMemberStatusLeft alloc] init]
+							   completion:^(TDOk *result, TDError *error) {
 		TGGroupMembersDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -656,7 +663,10 @@
 
 - (void)runRemove:(int64_t)userId {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] removeMember:userId fromGroup:self.controller.chatId completion:^(TDError *error) {
+	[TGGroupService setMemberStatusWithChatId:self.controller.chatId
+								 memberId:[[TDMessageSenderUser alloc] initWithUserId:userId]
+								   status:[[TDChatMemberStatusLeft alloc] init]
+							   completion:^(TDOk *result, TDError *error) {
 		TGGroupMembersDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -668,7 +678,9 @@
 
 - (void)runDeleteMessages:(int64_t)userId {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] deleteAllMessagesFromUser:userId inGroup:self.controller.chatId completion:^(TDError *error) {
+	[TGGroupService deleteMessagesBySenderWithChatId:self.controller.chatId
+								   senderId:[[TDMessageSenderUser alloc] initWithUserId:userId]
+								 completion:^(TDOk *result, TDError *error) {
 		TGGroupMembersDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

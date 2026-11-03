@@ -7,6 +7,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Groups.h"
+#import "TGGroupService.h"
 #import "TGGroupsDerivation.h"
 #import "TGAlertView.h"
 #import "TGActionSheetIndexBuilder.h"
@@ -365,11 +366,12 @@
 		return;
 	}
 	if (_banning) {
-		[[TGClient shared] banMember:_userId
-							  inGroup:_chatId
-							untilDate:self.untilDate
-					   revokeMessages:NO
-						   completion:done];
+		[TGGroupService banMemberWithChatId:_chatId
+								   memberId:[[TDMessageSenderUser alloc] initWithUserId:_userId]
+							bannedUntilDate:(int32_t)self.untilDate
+								 completion:^(TDOk *result, TDError *error) {
+			done(error);
+		}];
 		return;
 	}
 	if (_restricting) {

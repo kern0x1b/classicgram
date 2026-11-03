@@ -15,7 +15,9 @@
 #import "TGTableRow.h"
 #import "TGTableScreenController.h"
 #import "TGClient+ChatState.h"
+#import "TDLib.h"
 #import "TGClient+Groups.h"
+#import "TGContactsService.h"
 #import "TGClient+Contacts.h"
 #import "TGPopupMenu.h"
 #import "TGProfileViewController.h"
@@ -257,11 +259,11 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 - (void)openProfileForUserId:(int64_t)userId name:(NSString *)name {
 	[self.controller.view endEditing:YES];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
+	[TGContactsService privateChatWithUserId:userId completion:^(TDChat *chat, TDError *error) {
 		TGGroupMembersDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		[TGProfileViewController showProfileForChatId:chatId
+		[TGProfileViewController showProfileForChatId:chat.identifier
 											   userId:userId
 												title:name
 										 inNavigation:strongSelf.controller.navigationController];

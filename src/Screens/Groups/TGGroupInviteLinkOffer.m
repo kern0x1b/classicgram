@@ -1,5 +1,6 @@
 #import "TDError.h"
-#import "TGClient+Contacts.h"
+#import "TDLib.h"
+#import "TGContactsService.h"
 #import "TGGroupInviteLinkOffer.h"
 #import "TGStrings.h"
 #import "TGClient+Groups.h"
@@ -20,10 +21,10 @@ static NSString *TGRestrictedUsersOfferMessage(NSArray *userIds, NSDictionary *n
 static void TGSendInviteLinkToUsers(NSString *link, NSArray *userIds) {
 	TGClient *client = [TGClient shared];
 	for (NSNumber *userId in userIds) {
-		[client privateChatWithUser:[userId longLongValue] completion:^(int64_t chatId, TDError *error) {
-			if (!chatId)
+		[TGContactsService privateChatWithUserId:[userId longLongValue] completion:^(TDChat *chat, TDError *error) {
+			if (error || !chat.identifier)
 				return;
-			[client sendText:link toChat:chatId thread:0 savedTopic:0 replyTo:0 options:nil completion:nil];
+			[client sendText:link toChat:chat.identifier thread:0 savedTopic:0 replyTo:0 options:nil completion:nil];
 		}];
 	}
 }
