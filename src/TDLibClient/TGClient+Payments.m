@@ -112,16 +112,6 @@ static NSMutableDictionary *TGPayBareGiftRow(TDUpgradedGift *gift, NSString *rec
 	return out;
 }
 
-static NSDictionary *TGPayAttributeRow(NSString *name, TDUpgradedGiftAttributeRarity *rarity, TDSticker *sticker) {
-	NSMutableDictionary *row = [NSMutableDictionary dictionary];
-	[row setObject:name ?: @"" forKey:@"name"];
-	[row setObject:@(TGPayRarityPerMille(rarity)) forKey:@"rarity"];
-	NSNumber *stickerId = TGPayStickerFileIdOf(sticker);
-	if (stickerId)
-		[row setObject:stickerId forKey:@"stickerFileId"];
-	return row;
-}
-
 static NSDictionary *TGPayCollectionRow(TDGiftCollection *collection) {
 	NSMutableDictionary *out = [NSMutableDictionary dictionary];
 	[out setObject:@(collection.identifier) forKey:@"id"];
@@ -572,75 +562,6 @@ static long long TGPayCachedStarBalance = 0;
 		}];
 }
 
-#pragma mark - gift catalogue
-
-- (void)availableGiftsWithCompletion:(void (^)(NSArray *))completion {
-	[self sendFunction:[[TDGetAvailableGifts alloc] init] typedCompletion:^(TDAvailableGifts *result, TDError *error) {
-		if (!completion)
-			return;
-		NSMutableArray *out = [NSMutableArray array];
-		for (TDAvailableGift *available in result.gifts) {
-			TDGift *gift = available.gift;
-			if (!gift)
-				continue;
-			NSMutableDictionary *row = [NSMutableDictionary dictionary];
-			[row setObject:@(gift.identifier) forKey:@"id"];
-			[row setObject:available.title.length ? available.title : @"Gift" forKey:@"title"];
-			[row setObject:@(gift.starCount) forKey:@"starCount"];
-			[row setObject:@(gift.upgradeStarCount) forKey:@"upgradeStarCount"];
-			[row setObject:@(gift.isPremium) forKey:@"isPremium"];
-			[row setObject:@(gift.isForBirthday) forKey:@"isForBirthday"];
-			[row setObject:@(available.resaleCount) forKey:@"resaleCount"];
-			[row setObject:@(available.minResaleStarCount) forKey:@"minResaleStarCount"];
-			[row setObject:gift.sticker.emoji ?: @"" forKey:@"emoji"];
-			NSNumber *stickerId = TGPayStickerFileIdOf(gift.sticker);
-			if (stickerId)
-				[row setObject:stickerId forKey:@"stickerFileId"];
-			[out addObject:row];
-		}
-		completion(out);
-	}];
-}
-
-- (void)tg_sendGiftWithId:(long long)giftId
-					owner:(TDMessageSender *)owner
-					 text:(NSString *)text
-				isPrivate:(BOOL)isPrivate
-			payForUpgrade:(BOOL)payForUpgrade
-			   completion:(void (^)(BOOL ok, NSString *error))completion {
-	TDFormattedText *formatted = [[TDFormattedText alloc] initWithText:text ?: @"" entities:[NSArray array]];
-	[self tg_succeedsWithError:[[TDSendGift alloc] initWithGiftId:giftId ownerId:owner text:formatted isPrivate:isPrivate payForUpgrade:payForUpgrade]
-					completion:completion];
-}
-
-- (void)sendGiftWithId:(long long)giftId
-				toUser:(int64_t)userId
-				  text:(NSString *)text
-			 isPrivate:(BOOL)isPrivate
-		 payForUpgrade:(BOOL)payForUpgrade
-			completion:(void (^)(BOOL, NSString *))completion {
-	[self tg_sendGiftWithId:giftId
-					  owner:[self tg_senderForUser:userId]
-					   text:text
-				  isPrivate:isPrivate
-			  payForUpgrade:payForUpgrade
-				 completion:completion];
-}
-
-- (void)sendGiftWithId:(long long)giftId
-				toChat:(int64_t)chatId
-				  text:(NSString *)text
-			 isPrivate:(BOOL)isPrivate
-		 payForUpgrade:(BOOL)payForUpgrade
-			completion:(void (^)(BOOL, NSString *))completion {
-	[self tg_sendGiftWithId:giftId
-					  owner:[self tg_senderForChat:chatId]
-					   text:text
-				  isPrivate:isPrivate
-			  payForUpgrade:payForUpgrade
-				 completion:completion];
-}
-
 #pragma mark - received gifts
 
 - (NSString *)tg_senderNameForId:(int64_t)senderId isChat:(BOOL)isChat {
@@ -841,53 +762,6 @@ static long long TGPayCachedStarBalance = 0;
 
 #pragma mark - unique gifts
 
-- (long long)tg_effectiveUpgradeStarCountForPreview:(TDGiftUpgradePreview *)preview {
-	NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
-	long long effective = 0;
-	NSTimeInterval effectiveDate = -1;
-	BOOL found = NO;
-	NSArray<TDGiftUpgradePrice *> *series = [preview.prices arrayByAddingObjectsFromArray:preview.nextPrices];
-	for (TDGiftUpgradePrice *price in series) {
-		NSTimeInterval date = price.date;
-		if (date <= now && date >= effectiveDate) {
-			effective = price.starCount;
-			effectiveDate = date;
-			found = YES;
-		}
-	}
-	if (found)
-		return effective;
-	return preview.prices.firstObject.starCount;
-}
-
-- (void)giftUpgradePreviewForGiftId:(long long)giftId
-						 completion:(void (^)(NSDictionary *))completion {
-	[self sendFunction:[[TDGetGiftUpgradePreview alloc] initWithRegularGiftId:giftId]
-		typedCompletion:^(TDGiftUpgradePreview *preview, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil);
-				return;
-			}
-			NSMutableArray *models = [NSMutableArray array];
-			for (TDUpgradedGiftModel *model in preview.models)
-				[models addObject:TGPayAttributeRow(model.name, model.rarity, model.sticker)];
-			NSMutableArray *symbols = [NSMutableArray array];
-			for (TDUpgradedGiftSymbol *symbol in preview.symbols)
-				[symbols addObject:TGPayAttributeRow(symbol.name, symbol.rarity, symbol.sticker)];
-			NSMutableArray *backdrops = [NSMutableArray array];
-			for (TDUpgradedGiftBackdrop *backdrop in preview.backdrops)
-				[backdrops addObject:TGPayAttributeRow(backdrop.name, backdrop.rarity, nil)];
-			completion(@{
-				@"models" : models,
-				@"symbols" : symbols,
-				@"backdrops" : backdrops,
-				@"starCount" : @([self tg_effectiveUpgradeStarCountForPreview:preview]),
-			});
-		}];
-}
-
 - (void)upgradeReceivedGift:(NSString *)giftId
 		keepOriginalDetails:(BOOL)keepOriginalDetails
 				  starCount:(long long)starCount
@@ -914,58 +788,6 @@ static long long TGPayCachedStarBalance = 0;
 				  completion:(void (^)(BOOL, NSString *))completion {
 	[self tg_succeedsWithError:[[TDTransferGift alloc] initWithBusinessConnectionId:@"" receivedGiftId:giftId ?: @"" tdNewOwnerId:[self tg_senderForUser:userId] starCount:starCount]
 					completion:completion];
-}
-
-#pragma mark - resale
-
-- (void)giftsForResaleWithGiftId:(long long)giftId
-						  offset:(NSString *)offset
-						   limit:(NSInteger)limit
-					  completion:(void (^)(NSArray *, NSString *, NSInteger))completion {
-	[self sendFunction:[[TDSearchGiftsForResale alloc] initWithGiftId:giftId order:[[TDGiftForResaleOrderPrice alloc] init] forCrafting:NO forStars:YES attributes:[NSArray array] offset:offset ?: @"" limit:(int32_t)(limit > 0 ? limit : 30)]
-		typedCompletion:^(TDGiftsForResale *result, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion([NSArray array], @"", 0);
-				return;
-			}
-			NSMutableArray *out = [NSMutableArray array];
-			for (TDGiftForResale *forResale in result.gifts) {
-				if (!forResale.gift)
-					continue;
-				NSMutableDictionary *row = TGPayBareGiftRow(forResale.gift, forResale.receivedGiftId);
-				[row setObject:@(forResale.gift.resaleParameters.starCount) forKey:@"resaleStarCount"];
-				[out addObject:row];
-			}
-			completion(out, result.nextOffset, result.totalCount);
-		}];
-}
-
-- (void)buyResoldGiftNamed:(NSString *)name
-			  forStarCount:(long long)starCount
-				completion:(void (^)(BOOL, long long, NSString *))completion {
-	TDGiftResalePrice *price = [[TDGiftResalePriceStar alloc] initWithStarCount:starCount];
-	[self sendFunction:[[TDSendResoldGift alloc] initWithGiftName:name ?: @"" ownerId:[self tg_ownSender] price:price text:nil isPrivate:NO]
-		typedCompletion:^(TDGiftResaleResult *result, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(NO, 0, TGPayErrorText(error));
-				return;
-			}
-			if ([result isKindOfClass:TDGiftResaleResultOk.class]) {
-				completion(YES, 0, nil);
-				return;
-			}
-			if ([result isKindOfClass:TDGiftResaleResultPriceIncreased.class]) {
-				TDGiftResalePrice *newPrice = ((TDGiftResaleResultPriceIncreased *)result).price;
-				long long newStarCount = [newPrice isKindOfClass:TDGiftResalePriceStar.class] ? ((TDGiftResalePriceStar *)newPrice).starCount : 0;
-				completion(NO, newStarCount, nil);
-				return;
-			}
-			completion(NO, 0, nil);
-		}];
 }
 
 #pragma mark - gift collections

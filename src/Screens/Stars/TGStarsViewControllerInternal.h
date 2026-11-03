@@ -6,6 +6,7 @@
 #import "TGActionSheet.h"
 
 @class TGStarsDataSource;
+@class TDAvailableGift;
 @class TDConnectedAffiliateProgram;
 @class TDFoundAffiliateProgram;
 @class TDUser;
@@ -85,23 +86,23 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 						giftId:(long long)giftId
 						offset:(NSString *)offset;
 
-- (void)sendCatalogueGift:(NSDictionary *)gift
+- (void)sendCatalogueGift:(TDAvailableGift *)gift
 				   toUser:(int64_t)userId
 					 name:(NSString *)name;
 
-- (void)continueSendCatalogueGift:(NSDictionary *)gift
+- (void)continueSendCatalogueGift:(TDAvailableGift *)gift
 						   toUser:(int64_t)userId
 							 name:(NSString *)name;
 
-- (void)sendCatalogueGift:(NSDictionary *)gift toChat:(int64_t)chatId;
+- (void)sendCatalogueGift:(TDAvailableGift *)gift toChat:(int64_t)chatId;
 
-- (void)continueSendCatalogueGift:(NSDictionary *)gift toChat:(int64_t)chatId;
+- (void)continueSendCatalogueGift:(TDAvailableGift *)gift toChat:(int64_t)chatId;
 
-- (NSArray *)pairsForCatalogueGift:(NSDictionary *)gift;
+- (NSArray *)pairsForCatalogueGift:(TDAvailableGift *)gift;
 
-- (NSDictionary *)catalogueSendToContactActionForGift:(NSDictionary *)gift;
+- (NSDictionary *)catalogueSendToContactActionForGift:(TDAvailableGift *)gift;
 
-- (NSDictionary *)catalogueSendToChannelActionForGift:(NSDictionary *)gift;
+- (NSDictionary *)catalogueSendToChannelActionForGift:(TDAvailableGift *)gift;
 
 - (NSDictionary *)catalogueUpgradePreviewActionForGiftId:(long long)giftId
 												   title:(NSString *)title;
@@ -110,7 +111,7 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 										   title:(NSString *)title
 										   count:(NSInteger)resaleCount;
 
-- (void)pushCatalogueGift:(NSDictionary *)gift;
+- (void)pushCatalogueGift:(TDAvailableGift *)gift;
 
 - (void)pushGiftCatalogue;
 

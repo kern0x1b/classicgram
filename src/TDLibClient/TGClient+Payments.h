@@ -59,24 +59,6 @@ NS_ASSUME_NONNULL_BEGIN
 						  inChat:(int64_t)chatId
 					  completion:(void (^ _Nullable)(NSDictionary *receipt))completion;
 
-#pragma mark - gift catalogue
-
-- (void)availableGiftsWithCompletion:(void (^ _Nullable)(NSArray *gifts))completion;
-
-- (void)sendGiftWithId:(long long)giftId
-				toUser:(int64_t)userId
-				  text:(NSString *)text
-			 isPrivate:(BOOL)isPrivate
-		 payForUpgrade:(BOOL)payForUpgrade
-			completion:(void (^ _Nullable)(BOOL ok, NSString *error))completion;
-
-- (void)sendGiftWithId:(long long)giftId
-				toChat:(int64_t)chatId
-				  text:(NSString *)text
-			 isPrivate:(BOOL)isPrivate
-		 payForUpgrade:(BOOL)payForUpgrade
-			completion:(void (^ _Nullable)(BOOL ok, NSString *error))completion;
-
 #pragma mark - received gifts
 
 - (void)receivedGiftsForUser:(int64_t)userId
@@ -112,9 +94,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - unique gifts
 
-- (void)giftUpgradePreviewForGiftId:(long long)giftId
-						 completion:(void (^ _Nullable)(NSDictionary *preview))completion;
-
 - (void)upgradeReceivedGift:(NSString *)giftId
 		keepOriginalDetails:(BOOL)keepOriginalDetails
 				  starCount:(long long)starCount
@@ -124,17 +103,6 @@ NS_ASSUME_NONNULL_BEGIN
 					  toUser:(int64_t)userId
 				   starCount:(long long)starCount
 				  completion:(void (^ _Nullable)(BOOL ok, NSString *error))completion;
-
-#pragma mark - resale
-
-- (void)giftsForResaleWithGiftId:(long long)giftId
-						  offset:(NSString *)offset
-						   limit:(NSInteger)limit
-					  completion:(void (^ _Nullable)(NSArray *gifts, NSString *nextOffset, NSInteger total))completion;
-
-- (void)buyResoldGiftNamed:(NSString *)name
-			  forStarCount:(long long)starCount
-				completion:(void (^ _Nullable)(BOOL ok, long long newPriceStarCount, NSString *error))completion;
 
 #pragma mark - gift collections
 
