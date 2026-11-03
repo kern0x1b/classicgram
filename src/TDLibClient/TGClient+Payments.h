@@ -25,13 +25,6 @@ NS_ASSUME_NONNULL_BEGIN
 							   offset:(NSString *)offset
 						   completion:(void (^ _Nullable)(NSDictionary *page))completion;
 
-- (void)setStarSubscription:(NSString *)subscriptionId
-				   canceled:(BOOL)canceled
-				 completion:(void (^ _Nullable)(BOOL ok))completion;
-
-- (void)reuseStarSubscription:(NSString *)subscriptionId
-				   completion:(void (^ _Nullable)(BOOL ok))completion;
-
 #pragma mark - star transactions
 
 - (void)starTransactionsWithDirection:(NSString *)direction
@@ -141,10 +134,6 @@ NS_ASSUME_NONNULL_BEGIN
 						   limit:(NSInteger)limit
 					  completion:(void (^ _Nullable)(NSArray *gifts, NSString *nextOffset, NSInteger total))completion;
 
-- (void)setResalePrice:(long long)starCount
-	   forReceivedGift:(NSString *)giftId
-			completion:(void (^ _Nullable)(BOOL ok, NSString *error))completion;
-
 - (void)buyResoldGiftNamed:(NSString *)name
 			  forStarCount:(long long)starCount
 				completion:(void (^ _Nullable)(BOOL ok, long long newPriceStarCount, NSString *error))completion;
@@ -185,10 +174,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)paidMessageRevenueFromUser:(int64_t)userId
 						completion:(void (^ _Nullable)(long long stars))completion;
-
-- (void)allowUnpaidMessagesFromUser:(int64_t)userId
-					  refundPayments:(BOOL)refund
-						  completion:(void (^ _Nullable)(BOOL ok, NSString *error))completion;
 
 #pragma mark - paid (star) reactions
 

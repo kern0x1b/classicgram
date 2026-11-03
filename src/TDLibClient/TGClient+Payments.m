@@ -274,17 +274,6 @@ static long long TGPayCachedStarBalance = 0;
 		}];
 }
 
-- (void)setStarSubscription:(NSString *)subscriptionId
-				   canceled:(BOOL)canceled
-				 completion:(void (^)(BOOL))completion {
-	[self tg_succeeds:[[TDEditStarSubscription alloc] initWithSubscriptionId:subscriptionId ?: @"" isCanceled:canceled] completion:completion];
-}
-
-- (void)reuseStarSubscription:(NSString *)subscriptionId
-				   completion:(void (^)(BOOL))completion {
-	[self tg_succeeds:[[TDReuseStarSubscription alloc] initWithSubscriptionId:subscriptionId ?: @""] completion:completion];
-}
-
 #pragma mark - star transactions
 
 - (NSDictionary *)tg_flattenTransaction:(TDStarTransaction *)transaction {
@@ -962,14 +951,6 @@ static long long TGPayCachedStarBalance = 0;
 		}];
 }
 
-- (void)setResalePrice:(long long)starCount
-	   forReceivedGift:(NSString *)giftId
-			completion:(void (^)(BOOL, NSString *))completion {
-	TDGiftResalePrice *price = starCount > 0 ? [[TDGiftResalePriceStar alloc] initWithStarCount:starCount] : nil;
-	[self tg_succeedsWithError:[[TDSetGiftResalePrice alloc] initWithReceivedGiftId:giftId ?: @"" price:price]
-					completion:completion];
-}
-
 - (void)buyResoldGiftNamed:(NSString *)name
 			  forStarCount:(long long)starCount
 				completion:(void (^)(BOOL, long long, NSString *))completion {
@@ -1105,13 +1086,6 @@ static long long TGPayCachedStarBalance = 0;
 				return;
 			completion(error ? 0 : result.starCount);
 		}];
-}
-
-- (void)allowUnpaidMessagesFromUser:(int64_t)userId
-					 refundPayments:(BOOL)refund
-						 completion:(void (^)(BOOL ok, NSString *error))completion {
-	[self tg_succeedsWithError:[[TDAllowUnpaidMessagesFromUser alloc] initWithUserId:userId refundPayments:refund]
-					completion:completion];
 }
 
 #pragma mark - paid reactions

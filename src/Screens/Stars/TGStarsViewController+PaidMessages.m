@@ -6,6 +6,8 @@
 #import "TGStrings.h"
 #import "TGClient+Premium.h"
 #import "TGClient+Payments.h"
+#import "TGStarsService.h"
+#import "TDLib.h"
 #import "TDError.h"
 #import "TGClient+Privacy.h"
 #import "TGUpgradedGiftInfoViewController.h"
@@ -58,14 +60,14 @@
 						 typeof(self) strongSelf = weakSelf;
 						 if (!strongSelf)
 							 return;
-						 [[TGClient shared] allowUnpaidMessagesFromUser:userId
+						 [TGStarsService allowUnpaidMessagesFromUserWithUserId:userId
 														  refundPayments:refund
-															  completion:^(BOOL ok, NSString *error) {
+															  completion:^(__unused TDOk *result, TDError *error) {
 							 typeof(self) doneSelf = weakSelf;
 							 if (!doneSelf)
 								 return;
-							 if (!ok) {
-								 [doneSelf showMessage:TGFriendlyErrorText(error, TGStr_Stars_PaidMessages_RemoveFeeFailed())];
+							 if (error != nil) {
+								 [doneSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Stars_PaidMessages_RemoveFeeFailed())];
 								 return;
 							 }
 							 [doneSelf.navigationController popViewControllerAnimated:YES];
@@ -260,7 +262,7 @@
 	__weak TGStarsDetailViewController *weakController = controller;
 	controller.busy = YES;
 	[controller.tableView reloadData];
-	[[TGClient shared] disconnectAffiliateProgramWithUrl:url completion:^(TDError *error) {
+	[TGStarsService disconnectAffiliateProgramWithUrl:url completion:^(__unused TDConnectedAffiliateProgram *result, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		TGStarsDetailViewController *innerController = weakController;
 		if (!strongSelf)
@@ -324,12 +326,12 @@
 	__weak TGStarsDetailViewController *weakController = controller;
 	controller.busy = YES;
 	[controller.tableView reloadData];
-	[[TGClient shared] connectAffiliateProgramForBot:botUserId completion:^(NSString *url, TDError *error) {
+	[TGStarsService connectAffiliateProgramForBotWithUserId:botUserId completion:^(TDConnectedAffiliateProgram *program, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		TGStarsDetailViewController *innerController = weakController;
 		if (!strongSelf)
 			return;
-		if (error != nil) {
+		if (error != nil || !program.url.length) {
 				[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			if (innerController) {
 				innerController.busy = NO;

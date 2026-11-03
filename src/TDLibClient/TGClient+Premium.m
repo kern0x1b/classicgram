@@ -875,41 +875,6 @@ static int64_t TGPremiumPrizeStars(TDGiveawayPrize *prize) {
 		}];
 }
 
-- (void)connectAffiliateProgramForBot:(int64_t)botUserId
-						   completion:(void (^)(NSString *, TDError *))completion {
-	[self sendFunction:[[TDConnectAffiliateProgram alloc] initWithAffiliate:[[TDAffiliateTypeCurrentUser alloc] init]
-																  botUserId:botUserId]
-		typedCompletion:^(TDConnectedAffiliateProgram *result, TDError *error) {
-			if (!completion)
-				return;
-			if (error != nil) {
-				completion(nil, error);
-				return;
-			}
-			NSString *url = result.url;
-			if (!url.length) {
-				completion(nil, TGPremiumFailure(TGStr_Login_UnknownError()));
-				return;
-			}
-			completion(url, nil);
-		}];
-}
-
-- (void)disconnectAffiliateProgramWithUrl:(NSString *)url
-							   completion:(void (^)(TDError *))completion {
-	if (!url.length) {
-		if (completion)
-			completion(TGPremiumFailure(TGStr_Login_UnknownError()));
-		return;
-	}
-	[self sendFunction:[[TDDisconnectAffiliateProgram alloc] initWithAffiliate:[[TDAffiliateTypeCurrentUser alloc] init]
-																		   url:url]
-		typedCompletion:^(__unused TDOk *ok, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
 #pragma mark - stars
 
 - (void)starTransactionsWithOffset:(NSString *)offset

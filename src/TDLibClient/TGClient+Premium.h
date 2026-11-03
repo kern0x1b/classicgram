@@ -102,12 +102,6 @@ extern NSString *const TGSpeechRecognitionTrialDidChangeNotification;
 
 - (void)suggestedAffiliateProgramsWithCompletion:(void (^ _Nullable)(NSArray * _Nullable programs, TDError * _Nullable error))completion;
 
-- (void)connectAffiliateProgramForBot:(int64_t)botUserId
-						   completion:(void (^ _Nullable)(NSString * _Nullable url, TDError * _Nullable error))completion;
-
-- (void)disconnectAffiliateProgramWithUrl:(NSString *)url
-							   completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
-
 #pragma mark - voice recognition
 
 - (void)handleUpdateSpeechRecognitionTrial:(TDUpdateSpeechRecognitionTrial *)update;

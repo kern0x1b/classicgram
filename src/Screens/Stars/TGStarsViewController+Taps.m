@@ -8,6 +8,7 @@
 #import "TGStrings.h"
 #import "TGClient+Payments.h"
 #import "TGStarGiftService.h"
+#import "TGStarsService.h"
 #import "TDLib.h"
 #import "TGWebViewController.h"
 #import "TGForwardPicker.h"
@@ -408,16 +409,15 @@
 									   return;
 								   innerController.busy = YES;
 								   [innerController.tableView reloadData];
-								   TGClient *client = [TGClient shared];
-								   [client setResalePrice:0
-										   forReceivedGift:giftId
-												completion:^(BOOL ok, NSString *error) {
+								   [TGStarGiftService setResalePriceWithReceivedGiftId:giftId
+										   price:nil
+												completion:^(__unused TDOk *result, TDError *error) {
 													typeof(self) doneSelf = weakSelf;
 													if (!doneSelf)
 														return;
 													[doneSelf finishAction:innerController
-																  success:ok
-																  failure:TGFriendlyErrorText(error, TGStr_Stars_TheListingCouldNotBeRemoved())];
+																  success:error == nil
+																  failure:TGFriendlyErrorText(error.message, TGStr_Stars_TheListingCouldNotBeRemoved())];
 												}];
 							   }];
 	});
@@ -612,16 +612,15 @@
 						 return;
 					 strongController.busy = YES;
 					 [strongController.tableView reloadData];
-					 TGClient *client = [TGClient shared];
-					 [client setResalePrice:price
-							forReceivedGift:giftId
-								 completion:^(BOOL ok, NSString *error) {
+					 [TGStarGiftService setResalePriceWithReceivedGiftId:giftId
+							price:[[TDGiftResalePriceStar alloc] initWithStarCount:price]
+								 completion:^(__unused TDOk *result, TDError *error) {
 									 typeof(self) innerSelf = weakSelf;
 									 if (!innerSelf)
 										 return;
 									 [innerSelf finishAction:strongController
-													 success:ok
-													 failure:TGFriendlyErrorText(error, TGStr_Stars_ThePriceCouldNotBeSet())];
+													 success:error == nil
+													 failure:TGFriendlyErrorText(error.message, TGStr_Stars_ThePriceCouldNotBeSet())];
 								 }];
 				 }];
 	if ([alert respondsToSelector:@selector(setAlertViewStyle:)])
@@ -667,14 +666,13 @@
 			return;
 		strongController.busy = YES;
 		[strongController.tableView reloadData];
-		TGClient *client = [TGClient shared];
-		[client reuseStarSubscription:subscriptionId
-						   completion:^(BOOL ok) {
+		[TGStarsService reuseStarSubscriptionWithSubscriptionId:subscriptionId
+						   completion:^(__unused TDOk *result, TDError *error) {
 							   typeof(self) innerSelf = weakSelf;
 							   if (!innerSelf)
 								   return;
 							   [innerSelf finishAction:strongController
-											   success:ok
+											   success:error == nil
 											   failure:TGStr_Stars_TheChannelCouldNotBeRejoined()];
 						   }];
 	});
@@ -696,15 +694,14 @@
 			void (^apply)(void) = ^{
 				strongController.busy = YES;
 				[strongController.tableView reloadData];
-				TGClient *client = [TGClient shared];
-				[client setStarSubscription:subscriptionId
-								   canceled:!canceled
-								 completion:^(BOOL ok) {
+				[TGStarsService editStarSubscriptionWithSubscriptionId:subscriptionId
+								   isCanceled:!canceled
+								 completion:^(__unused TDOk *result, TDError *error) {
 									 typeof(self) innerSelf = weakSelf;
 									 if (!innerSelf)
 										 return;
 									 [innerSelf finishAction:strongController
-													 success:ok
+													 success:error == nil
 													 failure:TGStr_Stars_TheSubscriptionCouldNotBeChanged()];
 								 }];
 			};
