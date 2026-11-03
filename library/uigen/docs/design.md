@@ -90,9 +90,19 @@ These forms carry the features of the legacy Lua specs (see `parity.md`). Each o
 
 Still open (refused by the checker or the emitter): `rightItems` and `leftItems` (several bar items, P2b), header slots and the component row (P10), request actions with confirm and alert (P13), a subtitle on a plain row, and every converter step in section 3.6 below (not built yet).
 
-### 3.6 Converter from legacy specs (not built yet)
+### 3.6 Converter from legacy specs
 
-`tools/screens/convert.lua` will map a legacy description to a TSX spec and its contract. It refuses explicitly any feature without a grammar step above, and names the spec, the row or section, and the feature. Its output is checked by an equivalence selftest that compares the legacy model from `describe.screen` with the model that uigen builds from the converted TSX: rows, titles, localization keys, actions, visibility and styles. Dynamic sections need an authored row template; the converter does not invent one.
+`tools/screens/convert.lua` maps the validated model of a legacy spec (`describe.screen`) and its raw description to a TSX spec and its contract. It collects every refusal before it emits anything: a field, row kind or section it does not map is named with its section or row, and the converter returns the refusals instead of TSX. The converter maps the static shell (title, table style, fidelity preset, one right and one left bar item, a search bar, sections with header, footer, visibility, status, load more, swipe removal and untitled heights) and the static rows (action, value, disclosure, switch and destructive). Getters become content fields: text getters are `text`, BOOL getters are `bool`, and the load bridge is `loadWithCompletion`.
+
+`tools/screens/convert_selftest.lua` converts all 128 specs and runs the equivalence check on each converted spec. The check normalizes the legacy model and the model that uigen builds from the converted TSX into one canonical form (titles and localization keys, getters, actions with their trailing colon removed, visibility, status and bar items), and compares the two. It covers the shell and the static rows; it does not compare the fidelity table (only the preset name), and it cannot compare dynamic rows, because their rows are built at run time by the hand-written data source.
+
+Coverage at this commit: 1 of 128 specs convert (`settings/account_settings`). The other 127 are refused, and the refusals are counted by kind over all specs (a spec can have several):
+
+- `dynamic`: 105 specs. The rows come from a data source getter at run time. Converting them needs an authored item shape and a bridge that supplies the items, and the converter cannot derive either from the legacy spec.
+- `section_list`: 12 specs. The sections come from a data source getter.
+- Not yet mapped: segmented control (7), request actions (6), text fields (6), reorder (5), edit mode (4), pull to refresh (4), localized text with arguments (4), search submit (4), row styles (4), several right bar items (3), header slots (3), bottom button (3), search status and visibility (5), and single-spec features (empty state, table header, copied text, done, footer_positive, rich footer, row choice, row link, row component, row subtitle, row avatar, row copy, navigation).
+
+A spec with a dynamic section needs a hand-written bridge for its rows, so it is not converted by this tool alone.
 
 ## 4. The screen contract
 

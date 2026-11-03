@@ -1,0 +1,283 @@
+local ROOT = path.absolute(path.join(os.scriptdir(), "..", ".."))
+local describe = import("describe", {rootdir = os.scriptdir()})
+local library = import("library", {rootdir = os.scriptdir()})
+local convert = import("convert", {rootdir = os.scriptdir()})
+local reader = import("spec.reader", {rootdir = path.join(ROOT, "library", "uigen")})
+local checker = import("spec.checker", {rootdir = path.join(ROOT, "library", "uigen")})
+
+local ENGLISH = path.join("src", "Resources", "Localization", "en.lproj", "Localizable.strings")
+local WAVE1 = {"business/bot_search", "business/business_connected_bot", "business/business_message", "business/business_opening_hours",
+    "business/chat_links", "storage/file_details", "storage/storage", "storage/storage_chat", "storage/storage_downloads",
+    "calls/call_detail", "calls/calls", "calls/group_call", "misc/colour"}
+
+local checks, failures = 0, 0
+
+local function expect(condition, label, detail)
+    checks = checks + 1
+    if not condition then
+        failures = failures + 1
+        io.write("FAIL " .. label .. (detail and (": " .. detail) or "") .. "\n")
+    end
+end
+
+local function serialize(value)
+    if type(value) ~= "table" then
+        return tostring(value)
+    end
+    local keys = {}
+    for key in pairs(value) do
+        table.insert(keys, key)
+    end
+    table.sort(keys, function (a, b) return tostring(a) < tostring(b) end)
+    local parts = {}
+    for _, key in ipairs(keys) do
+        table.insert(parts, tostring(key) .. "=" .. serialize(value[key]))
+    end
+    return "{" .. table.concat(parts, ",") .. "}"
+end
+
+local function strip(name)
+    if name == nil then
+        return nil
+    end
+    return (name:gsub(":$", ""))
+end
+
+local function text_form(text)
+    if text == nil then
+        return nil
+    end
+    if text.source ~= nil then
+        return {source = text.source}
+    end
+    return {key = text.key}
+end
+
+local function bar_form(item)
+    if item == nil then
+        return nil
+    end
+    return {title = text_form(item.title), action = strip(item.action), enabled = item.enabled, busy = item.busy,
+        visible = item.hidden, bold = item.bold}
+end
+
+local function row_form(row)
+    return {kind = row.kind, title = text_form(row.title), visible = row.visible, value = row.value, on = row.on,
+        action = strip(row.action), enabled = row.enabled, busy = row.busy}
+end
+
+local function section_form(section)
+    local status = {loading = section.status_loading and text_form(section.loading_text) or nil,
+        loading_when = section.status_loading, failed = section.status_failed and text_form(section.failed_text) or nil,
+        failed_when = section.status_failed, empty = text_form(section.empty_text)}
+    local rows = {}
+    for _, row in ipairs(section.rows or {}) do
+        table.insert(rows, row_form(row))
+    end
+    return {header = text_form(section.header), footer = text_form(section.footer), visible = section.visible,
+        untitled_header = section.untitled_header, untitled_footer = section.untitled_footer, status = status,
+        more = section.more_available and {available = section.more_available, action = strip(section.more_action)} or nil,
+        remove = section.remove and {title = text_form(section.remove_title), action = strip(section.remove)} or nil,
+        rows = rows}
+end
+
+local function legacy_form(model)
+    return {title = text_form(model.title), table_style = model.table_style, search = model.search_changed and {
+        placeholder = text_form(model.search_placeholder), changed = strip(model.search_changed)} or nil,
+        right = bar_form(model.bar_right_items[1]), left = bar_form(model.bar_left_items[1]),
+        sections = (function ()
+            local sections = {}
+            for _, section in ipairs(model.sections) do
+                table.insert(sections, section_form(section))
+            end
+            return sections
+        end)()}
+end
+
+local function attributes_of(element)
+    local attrs = {}
+    for _, attribute in ipairs(element.attributes) do
+        attrs[attribute.name] = attribute.value
+    end
+    return attrs
+end
+
+local function entries_of(node)
+    local entries = {}
+    for _, entry in ipairs(node.entries) do
+        entries[entry.key] = entry.value
+    end
+    return entries
+end
+
+local function text_node(node)
+    if node == nil then
+        return nil
+    end
+    if node.kind == "object" then
+        return {key = entries_of(node).key.value}
+    end
+    return {source = node.parts[2]}
+end
+
+local function getter_node(node)
+    if node == nil then
+        return nil
+    end
+    return node.parts[2]
+end
+
+local function bar_node(node, side)
+    if node == nil then
+        return nil
+    end
+    local entries = entries_of(node)
+    local bold = side == "right"
+    if entries.bold ~= nil then
+        bold = entries.bold.value
+    end
+    return {title = text_node(entries.title), action = entries.onPress and getter_node(entries.onPress),
+        enabled = getter_node(entries.enabled), busy = getter_node(entries.busy), visible = getter_node(entries.visible),
+        bold = bold}
+end
+
+local function row_node(cell)
+    local attrs = attributes_of(cell)
+    local kind = "action"
+    local action = nil
+    local value = nil
+    local on = nil
+    if attrs.accessory ~= nil and attrs.accessory.value == "switch" then
+        kind = "switch"
+        on = getter_node(attrs.value)
+        action = getter_node(attrs.onValueChange)
+    elseif attrs.destructive ~= nil then
+        kind = "destructive"
+        action = getter_node(attrs.onPress)
+    elseif attrs.accessory ~= nil and attrs.accessory.value == "disclosure" then
+        kind = "disclosure"
+        value = getter_node(attrs.detail)
+        action = getter_node(attrs.onPress)
+    elseif attrs.detail ~= nil then
+        kind = "value"
+        value = getter_node(attrs.detail)
+        action = getter_node(attrs.onPress)
+    else
+        action = getter_node(attrs.onPress)
+    end
+    return {kind = kind, title = text_node(attrs.title), visible = getter_node(attrs.when), value = value, on = on,
+        action = action, enabled = getter_node(attrs.enabled), busy = getter_node(attrs.busy)}
+end
+
+local function section_node(element)
+    local attrs = attributes_of(element)
+    local status = {}
+    if attrs.status ~= nil then
+        local entries = entries_of(attrs.status)
+        status = {loading = entries.loading and text_node(entries.loading), loading_when = getter_node(entries.loadingWhen),
+            failed = entries.failed and text_node(entries.failed), failed_when = getter_node(entries.failedWhen),
+            empty = entries.empty and text_node(entries.empty)}
+    end
+    local rows = {}
+    for _, child in ipairs(element.children or {}) do
+        table.insert(rows, row_node(child))
+    end
+    local untitled_header = attrs.untitledHeader and attrs.untitledHeader.value or nil
+    local untitled_footer = attrs.untitledFooter and attrs.untitledFooter.value or nil
+    return {header = text_node(attrs.header), footer = text_node(attrs.footer), visible = getter_node(attrs.when),
+        untitled_header = untitled_header, untitled_footer = untitled_footer, status = status,
+        more = attrs.hasMore and {available = getter_node(attrs.hasMore), action = getter_node(attrs.onLoadMore)} or nil,
+        remove = attrs.onRemove and {title = text_node(attrs.removeTitle), action = getter_node(attrs.onRemove)} or nil,
+        rows = rows}
+end
+
+local function tsx_form(module)
+    local root = module.root
+    local attrs = attributes_of(root)
+    local search = nil
+    local sections = {}
+    for _, child in ipairs(root.children or {}) do
+        if child.name == "SearchBar" then
+            local search_attrs = attributes_of(child)
+            search = {placeholder = text_node(search_attrs.placeholder), changed = getter_node(search_attrs.onChangeText)}
+        elseif child.name == "Section" then
+            table.insert(sections, section_node(child))
+        end
+    end
+    local table_style = attrs.tableStyle.value
+    local table_style_class = nil
+    for class, name in pairs({TGTableStyleGrouped = "grouped", TGTableStylePlain = "plain"}) do
+        if name == table_style then
+            table_style_class = class
+        end
+    end
+    return {title = text_node(attrs.title), table_style = table_style_class,
+        search = search, right = bar_node(attrs.rightItem and attrs.rightItem, "right"),
+        left = bar_node(attrs.leftItem and attrs.leftItem, "left"), sections = sections}
+end
+
+local function fidelity_of(module)
+    return attributes_of(module.root).fidelity.value
+end
+
+local catalog = checker.load_catalog(path.join(ROOT, "library", "uigen", "schema", "catalog.json"))
+local english = describe.english_table(io.readfile(path.join(ROOT, ENGLISH)))
+local lib = library.load_library(ROOT)
+local presets = describe.fidelity_presets(lib.tokens.fidelity)
+local types = describe.type_index(io.readfile(path.join(ROOT, "tdlib", "td_api.tl")))
+
+local converted, refused, reasons = 0, 0, {}
+local wave1_reasons = {}
+local equal_count = 0
+for _, entry in ipairs(library.screens(ROOT)) do
+    local context = "screens/" .. entry.area .. ".lua"
+    local source = library.expand(entry.description, lib, context)
+    local model = describe.screen(entry.name, source, english, presets, types)
+    local result = convert.convert(model, source)
+    local key = entry.area
+    if result.refusals then
+        refused = refused + 1
+        reasons[key] = result.refusals
+    else
+        converted = converted + 1
+        local file = "screens/" .. key .. ".tsx"
+        local module = reader.parse_module(result.tsx, file)
+        local report = checker.check_module(module, catalog, file)
+        expect(#report.errors == 0, "the converted " .. key .. " passes the checker", table.concat(report.errors, "; "))
+        expect(fidelity_of(module) == source.fidelity, "the converted " .. key .. " keeps its fidelity preset")
+        local legacy = serialize(legacy_form(model))
+        local generated = serialize(tsx_form(module))
+        expect(legacy == generated, "the converted " .. key .. " has the legacy model", legacy .. " != " .. generated)
+        if legacy == generated then
+            equal_count = equal_count + 1
+        end
+    end
+end
+
+expect(converted + refused == 128, "every legacy spec is either converted or refused", tostring(converted + refused))
+for _, key in ipairs(WAVE1) do
+    expect(reasons[key] ~= nil, "the wave-1 spec " .. key .. " is refused by the converter for now")
+    if reasons[key] then
+        table.insert(wave1_reasons, key .. ": " .. reasons[key][1])
+    end
+end
+local dynamic_refusals = 0
+for _, list in pairs(reasons) do
+    for _, reason in ipairs(list) do
+        if reason:find("authored row template", 1, true) then
+            dynamic_refusals = dynamic_refusals + 1
+            break
+        end
+    end
+end
+expect(dynamic_refusals >= 90, "most refusals are dynamic sections", tostring(dynamic_refusals))
+
+io.write(string.format("convert coverage: %d of 128 legacy specs convert, %d are refused\n", converted, refused))
+io.write(string.format("convert equivalence: %d of %d converted specs match their legacy model\n", equal_count, converted))
+for _, line in ipairs(wave1_reasons) do
+    io.write("wave-1 blocked: " .. line .. "\n")
+end
+io.write(string.format("convert self-test: %d checks, %d failures\n", checks, failures))
+if failures > 0 then
+    raise("convert self-test failed")
+end

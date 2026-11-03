@@ -1,0 +1,408 @@
+local function set_of(list)
+    local set = {}
+    for _, word in ipairs(list) do
+        set[word] = true
+    end
+    return set
+end
+
+local function sorted_keys(tbl)
+    local keys = {}
+    for key in pairs(tbl) do
+        table.insert(keys, key)
+    end
+    table.sort(keys)
+    return keys
+end
+
+local SCREEN_REFUSED = {
+    copied = "a copied text",
+    style_getter = "a table style from a getter",
+    intro = "an intro",
+    table_header = "a table header",
+    refresh_action = "pull to refresh",
+    empty_state = "an empty state",
+    bottom_button = "a bottom button",
+    segmented = "a segmented control",
+    reveals_checked = "reveal_checked",
+    search_submitted = "a search submit action",
+    search_status = "a search status",
+    search_hidden = "a search visibility",
+}
+
+local SCREEN_FLAGS = {
+    closes = "done (a close button)",
+    editable = "edit mode",
+    editable_left = "edit mode",
+}
+
+local SECTION_ALLOWED = set_of({"id", "header", "footer", "visible", "untitled_header", "untitled_footer",
+    "status_loading", "loading_text", "status_failed", "failed_text", "empty_text", "more_available", "more_action",
+    "remove", "remove_title", "rows", "variable"})
+
+local ROW_ALLOWED = {
+    value = set_of({"id", "kind", "title", "visible", "value", "action", "enabled", "busy"}),
+    disclosure = set_of({"id", "kind", "title", "visible", "value", "action"}),
+    switch = set_of({"id", "kind", "title", "visible", "on", "action"}),
+    action = set_of({"id", "kind", "title", "visible", "action", "enabled"}),
+    destructive = set_of({"id", "kind", "title", "visible", "action", "enabled"}),
+}
+
+local ROW_NEEDS_ACTION = {switch = true, action = true, destructive = true}
+
+local BAR_ALLOWED = set_of({"title", "action", "hidden", "bold", "enabled", "busy"})
+
+local DEFAULT_BOLD = {right = true, left = false}
+
+local TABLE_STYLES = {TGTableStyleGrouped = "grouped", TGTableStylePlain = "plain"}
+
+local function delegate_name(name)
+    return (name:gsub(":$", ""))
+end
+
+local function use_getter(ctx, where, name, kind)
+    local known = ctx.content[name]
+    if known ~= nil and known ~= kind then
+        table.insert(ctx.refusals, where .. ": getter '" .. name .. "' is used as " .. known .. " and as " .. kind)
+        return name
+    end
+    ctx.content[name] = kind
+    return name
+end
+
+local function text_of(ctx, where, value)
+    if value == nil then
+        return nil
+    end
+    if value.source ~= nil then
+        return {source = use_getter(ctx, where, value.source, "text")}
+    end
+    if value.args ~= nil then
+        table.insert(ctx.refusals, where .. ": a localized text with arguments is not converted yet")
+        return nil
+    end
+    return {key = value.key}
+end
+
+local function text_expr(text)
+    if text.key ~= nil then
+        return '{key: "' .. text.key .. '"}'
+    end
+    return "dto." .. text.source
+end
+
+local function bool_expr(ctx, where, name)
+    return "dto." .. use_getter(ctx, where, name, "bool")
+end
+
+local function refuse_keys(ctx, where, node, allowed)
+    for _, key in ipairs(sorted_keys(node)) do
+        if node[key] ~= nil and not allowed[key] then
+            table.insert(ctx.refusals, where .. ": " .. key .. " is not converted yet")
+        end
+    end
+end
+
+local function bar_item_tsx(ctx, where, item, side)
+    refuse_keys(ctx, where, item, BAR_ALLOWED)
+    if item.title == nil or item.action == nil then
+        table.insert(ctx.refusals, where .. ": a bar item without a title and an action is not converted yet")
+        return nil
+    end
+    local title = text_of(ctx, where .. " title", item.title)
+    if title == nil then
+        return nil
+    end
+    local entries = {"title: " .. text_expr(title), "onPress: delegate." .. delegate_name(item.action)}
+    if item.enabled ~= nil then
+        table.insert(entries, "enabled: " .. bool_expr(ctx, where, item.enabled))
+    end
+    if item.busy ~= nil then
+        table.insert(entries, "busy: " .. bool_expr(ctx, where, item.busy))
+    end
+    if item.hidden ~= nil then
+        table.insert(entries, "visible: " .. bool_expr(ctx, where, item.hidden))
+    end
+    if type(item.bold) == "string" then
+        table.insert(ctx.refusals, where .. ": a bold getter is not converted yet")
+    elseif item.bold ~= DEFAULT_BOLD[side] then
+        table.insert(entries, "bold: " .. tostring(item.bold))
+    end
+    return "{" .. table.concat(entries, ", ") .. "}"
+end
+
+local function status_tsx(ctx, where, section)
+    local entries = {}
+    local function footer(name, text, label)
+        if text == nil then
+            return
+        end
+        local converted = text_of(ctx, where .. " status " .. label, text)
+        if converted == nil or converted.key == nil then
+            table.insert(ctx.refusals, where .. ": a status " .. label .. " text must be a localized key")
+            return
+        end
+        table.insert(entries, name .. ": " .. text_expr(converted))
+    end
+    if section.status_loading ~= nil then
+        footer("loading", section.loading_text, "loading")
+        table.insert(entries, "loadingWhen: " .. bool_expr(ctx, where, section.status_loading))
+    elseif section.loading_text ~= nil then
+        table.insert(ctx.refusals, where .. ": a loading text needs a loading getter")
+    end
+    if section.status_failed ~= nil then
+        footer("failed", section.failed_text, "failed")
+        table.insert(entries, "failedWhen: " .. bool_expr(ctx, where, section.status_failed))
+    elseif section.failed_text ~= nil then
+        table.insert(ctx.refusals, where .. ": a failed text needs a failed getter")
+    end
+    footer("empty", section.empty_text, "empty")
+    if #entries == 0 then
+        return nil
+    end
+    return "{" .. table.concat(entries, ", ") .. "}"
+end
+
+local function row_tsx(ctx, where, row)
+    local allowed = ROW_ALLOWED[row.kind]
+    if allowed == nil then
+        table.insert(ctx.refusals, where .. ": row kind " .. tostring(row.kind) .. " is not converted yet")
+        return nil
+    end
+    local refused_before = #ctx.refusals
+    refuse_keys(ctx, where, row, allowed)
+    if #ctx.refusals > refused_before then
+        return nil
+    end
+    if ROW_NEEDS_ACTION[row.kind] and row.action == nil then
+        table.insert(ctx.refusals, where .. ": a " .. row.kind .. " row needs an action")
+        return nil
+    end
+    local title = text_of(ctx, where .. " title", row.title)
+    if title == nil then
+        table.insert(ctx.refusals, where .. ": a row needs a localized title or a title getter")
+        return nil
+    end
+    local attrs = {"title={" .. text_expr(title) .. "}"}
+    if row.kind == "switch" then
+        table.insert(attrs, 'accessory="switch"')
+        table.insert(attrs, "value={" .. bool_expr(ctx, where, row.on) .. "}")
+        table.insert(attrs, "onValueChange={delegate." .. delegate_name(row.action) .. "}")
+    elseif row.kind == "destructive" then
+        table.insert(attrs, "destructive")
+        table.insert(attrs, "onPress={delegate." .. delegate_name(row.action) .. "}")
+    else
+        if row.kind == "disclosure" then
+            table.insert(attrs, 'accessory="disclosure"')
+        end
+        if row.value ~= nil then
+            table.insert(attrs, "detail={dto." .. use_getter(ctx, where, row.value, "text") .. "}")
+        end
+        if row.action ~= nil then
+            table.insert(attrs, "onPress={delegate." .. delegate_name(row.action) .. "}")
+        end
+    end
+    if row.enabled ~= nil then
+        table.insert(attrs, "enabled={" .. bool_expr(ctx, where, row.enabled) .. "}")
+    end
+    if row.busy ~= nil then
+        table.insert(attrs, "busy={" .. bool_expr(ctx, where, row.busy) .. "}")
+    end
+    if row.visible ~= nil then
+        table.insert(attrs, "when={" .. bool_expr(ctx, where, row.visible) .. "}")
+    end
+    return "<Cell " .. table.concat(attrs, " ") .. " />"
+end
+
+local function section_tsx(ctx, section)
+    local where = "section '" .. tostring(section.id) .. "'"
+    refuse_keys(ctx, where, section, SECTION_ALLOWED)
+    if section.dynamic ~= nil then
+        table.insert(ctx.refusals, where .. ": rows come from the data source getter '" .. section.dynamic ..
+            "'; an authored row template is needed")
+        return nil
+    end
+    local attrs = {}
+    if section.header ~= nil then
+        local header = text_of(ctx, where .. " header", section.header)
+        if header then
+            table.insert(attrs, "header={" .. text_expr(header) .. "}")
+        end
+    end
+    if section.footer ~= nil then
+        local footer = text_of(ctx, where .. " footer", section.footer)
+        if footer then
+            table.insert(attrs, "footer={" .. text_expr(footer) .. "}")
+        end
+    end
+    if section.visible ~= nil then
+        table.insert(attrs, "when={" .. bool_expr(ctx, where, section.visible) .. "}")
+    end
+    if section.untitled_header ~= nil then
+        table.insert(attrs, "untitledHeader={" .. tostring(section.untitled_header) .. "}")
+    end
+    if section.untitled_footer ~= nil then
+        table.insert(attrs, "untitledFooter={" .. tostring(section.untitled_footer) .. "}")
+    end
+    local status = status_tsx(ctx, where, section)
+    if status then
+        table.insert(attrs, "status={" .. status .. "}")
+    end
+    if section.more_available ~= nil or section.more_action ~= nil then
+        if section.more_available == nil or section.more_action == nil then
+            table.insert(ctx.refusals, where .. ": load more needs both an available getter and an action")
+        else
+            table.insert(attrs, "hasMore={" .. bool_expr(ctx, where, section.more_available) .. "}")
+            table.insert(attrs, "onLoadMore={delegate." .. delegate_name(section.more_action) .. "}")
+        end
+    end
+    if section.remove ~= nil or section.remove_title ~= nil then
+        local title = text_of(ctx, where .. " remove", section.remove_title)
+        if section.remove == nil or title == nil then
+            table.insert(ctx.refusals, where .. ": swipe removal needs a setter and a title")
+        else
+            table.insert(attrs, "removeTitle={" .. text_expr(title) .. "}")
+            table.insert(attrs, "onRemove={delegate." .. delegate_name(section.remove) .. "}")
+        end
+    end
+    local children = {}
+    for _, row in ipairs(section.rows or {}) do
+        local cell = row_tsx(ctx, where .. " row '" .. tostring(row.id) .. "'", row)
+        if cell then
+            table.insert(children, cell)
+        end
+    end
+    local open = "<Section" .. (#attrs > 0 and (" " .. table.concat(attrs, " ")) or "")
+    if #children == 0 then
+        return {line = open .. " />"}
+    end
+    return {open = open .. ">", children = children}
+end
+
+local function screen_refusals(ctx, model, source)
+    for _, key in ipairs(sorted_keys(SCREEN_REFUSED)) do
+        if model[key] ~= nil then
+            table.insert(ctx.refusals, "screen " .. model.name .. ": " .. SCREEN_REFUSED[key] .. " is not converted yet")
+        end
+    end
+    for _, key in ipairs(sorted_keys(SCREEN_FLAGS)) do
+        if model[key] then
+            table.insert(ctx.refusals, "screen " .. model.name .. ": " .. SCREEN_FLAGS[key] .. " is not converted yet")
+        end
+    end
+    if #model.sections == 0 then
+        table.insert(ctx.refusals, "screen " .. model.name .. ": a section_list is not converted yet")
+    end
+    if type(source.fidelity) ~= "string" then
+        table.insert(ctx.refusals, "screen " .. model.name .. ": a fidelity preset is needed")
+    end
+    if model.title == nil then
+        table.insert(ctx.refusals, "screen " .. model.name .. ": a screen title is needed")
+    end
+end
+
+local function bar_items(ctx, model, side)
+    local items = side == "right" and model.bar_right_items or model.bar_left_items
+    if #items > 1 then
+        table.insert(ctx.refusals, "screen " .. model.name .. ": several " .. side .. " bar items are not converted yet")
+    end
+    return items[1]
+end
+
+function convert(model, source)
+    local ctx = {refusals = {}, content = {}}
+    screen_refusals(ctx, model, source)
+    local where = "screen " .. model.name
+    local title = text_of(ctx, where .. " title", model.title)
+    local right = bar_items(ctx, model, "right")
+    local left = bar_items(ctx, model, "left")
+    local right_tsx = right and bar_item_tsx(ctx, where .. " right", right, "right") or nil
+    local left_tsx = left and bar_item_tsx(ctx, where .. " left", left, "left") or nil
+    local search_tsx = nil
+    if model.search_changed ~= nil then
+        local placeholder = text_of(ctx, where .. " search placeholder", model.search_placeholder)
+        local search = {}
+        if placeholder ~= nil then
+            table.insert(search, "placeholder={" .. text_expr(placeholder) .. "}")
+        end
+        table.insert(search, "onChangeText={delegate." .. delegate_name(model.search_changed) .. "}")
+        search_tsx = "<SearchBar " .. table.concat(search, " ") .. " />"
+    elseif model.search_placeholder ~= nil then
+        table.insert(ctx.refusals, where .. ": a search placeholder needs a search")
+    end
+    local sections = {}
+    for _, section in ipairs(model.sections) do
+        local converted = section_tsx(ctx, section)
+        if converted ~= nil then
+            table.insert(sections, converted)
+        end
+    end
+    if #ctx.refusals > 0 then
+        return {refusals = ctx.refusals}
+    end
+    local table_style = TABLE_STYLES[model.table_style]
+    if table_style == nil then
+        return {refusals = {where .. ": table style " .. tostring(model.table_style) .. " is not converted yet"}}
+    end
+    local attrs = {"title={" .. text_expr(title) .. "}",
+        'tableStyle="' .. table_style .. '"',
+        'fidelity="' .. source.fidelity .. '"'}
+    if right_tsx then
+        table.insert(attrs, "rightItem={" .. right_tsx .. "}")
+    end
+    if left_tsx then
+        table.insert(attrs, "leftItem={" .. left_tsx .. "}")
+    end
+    local names = {"Screen"}
+    if search_tsx then
+        table.insert(names, "SearchBar")
+    end
+    local has_section, has_cell = false, false
+    for _, section in ipairs(sections) do
+        has_section = true
+        if section.children then
+            has_cell = true
+        end
+    end
+    if has_section then
+        table.insert(names, "Section")
+    end
+    if has_cell then
+        table.insert(names, "Cell")
+    end
+    local content = {}
+    for _, name in ipairs(sorted_keys(ctx.content)) do
+        table.insert(content, name .. ': "' .. ctx.content[name] .. '"')
+    end
+    local lines = {
+        'import type { ScreenContract } from "uigen";',
+        'import { ' .. table.concat(names, ", ") .. ' } from "uigen";',
+        "",
+        "export const contract: ScreenContract = {",
+    }
+    if #content > 0 then
+        table.insert(lines, "  content: {" .. table.concat(content, ", ") .. "},")
+        table.insert(lines, '  load: {bridge: "loadWithCompletion"},')
+    end
+    table.insert(lines, "};")
+    table.insert(lines, "")
+    table.insert(lines, "export default (")
+    table.insert(lines, "  <Screen " .. table.concat(attrs, " ") .. ">")
+    if search_tsx then
+        table.insert(lines, "    " .. search_tsx)
+    end
+    for _, section in ipairs(sections) do
+        if section.children then
+            table.insert(lines, "    " .. section.open)
+            for _, cell in ipairs(section.children) do
+                table.insert(lines, "      " .. cell)
+            end
+            table.insert(lines, "    </Section>")
+        else
+            table.insert(lines, "    " .. section.line)
+        end
+    end
+    table.insert(lines, "  </Screen>")
+    table.insert(lines, ");")
+    return {tsx = table.concat(lines, "\n") .. "\n"}
+end
