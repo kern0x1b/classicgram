@@ -74,7 +74,7 @@ Status values: **yes** (uigen expresses it), **partial** (some forms), **no** (r
 | `kind = "text"` (editable text field) | 6 | 0 | partial (value, placeholder, limit, returns, fill, changed) | P11 |
 | `kind = "choice"` | 2 | 0 | no | P12 |
 | `kind = "avatar"` | 1 | 1 | yes (with or without a disclosure) | done (P1) |
-| `kind = "subtitle"` | 1 | 0 | no (a subtitle is for an avatar Cell only) | P1, open; not in the wave-1 set |
+| `kind = "subtitle"` | 1 | 0 | yes (a plain or disclosure Cell with a subtitle) | done (P1); not in the wave-1 set |
 | `kind = "component"` (plugin slot) | 1 | 0 | no (only `Map`) | P10 |
 | row `visible = <getter>` | 13 | 2 | yes (`when`) | binding |
 | row `title = {source}` | 3 | 1 | binding | converter |

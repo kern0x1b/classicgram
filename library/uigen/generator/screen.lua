@@ -364,8 +364,11 @@ local function cell_row(ctx, id, props)
     local disclosure = accessory == "disclosure"
     local switch = accessory == "switch"
     local plain = accessory == nil or accessory == "none"
-    if not avatar and (props.subtitle or props.userId or props.chatId) then
-        fail("subtitle, userId and chatId are for an avatar Cell")
+    if not avatar and (props.userId or props.chatId) then
+        fail("userId and chatId are for an avatar Cell")
+    end
+    if props.subtitle and not avatar and not (plain or disclosure) then
+        fail("a subtitle Cell is plain or an accessory disclosure")
     end
     if props.disclosed and not avatar then
         fail("disclosed is for an avatar Cell")
@@ -390,9 +393,17 @@ local function cell_row(ctx, id, props)
         return "[UGTableRow switchRowWithIdentifier:" .. id .. " title:" .. title .. " on:" .. expression(value, ctx) .. " changed:" .. changed .. "]"
     end
     if props.destructive and props.destructive.kind == "bool" and props.destructive.value == true then
-        reject_props(props, {"detail", "titleStyle", "detailStyle", "detailLines", "busy", "disclosed"}, "a destructive Cell")
+        reject_props(props, {"detail", "titleStyle", "detailStyle", "detailLines", "busy", "disclosed", "subtitle"}, "a destructive Cell")
         local enabled = props.enabled and expression(props.enabled, ctx) or "YES"
         return "[UGTableRow destructiveRowWithIdentifier:" .. id .. " title:" .. title .. " enabled:" .. enabled .. " action:" .. delegate_block(required(props, "onPress", "Cell"), ctx) .. "]"
+    end
+    if props.subtitle and not avatar then
+        reject_props(props, {"detail", "busy", "enabled", "value"}, "a subtitle Cell")
+        local subtitle = text_value(props.subtitle, ctx, "Cell subtitle")
+        local action = event_block(required(props, "onPress", "Cell"), ctx)
+        local disclosed = disclosure and {kind = "bool", value = true} or nil
+        return styled_row("[UGTableRow subtitleRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:" .. subtitle .. " action:" .. action .. "]",
+            {titleStyle = props.titleStyle, detailStyle = props.detailStyle, detailLines = props.detailLines, disclosed = disclosed}, ctx)
     end
     if disclosure then
         reject_props(props, {"busy", "disclosed"}, "a disclosure Cell")
