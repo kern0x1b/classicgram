@@ -229,6 +229,22 @@ expect_has(styled_emit()["UGVenueController.m"], "[[[[UGTableRow valueRowWithIde
 local styled_bad_report, styled_bad_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} accessory="disclosure" titleStyle="bold17" onPress={delegate.tapRow} />'))
 expect(#styled_bad_report.errors == 0 and refused(styled_bad_emit), "a title style on a cell that is not a checkmark is refused by the emitter")
 
+local detailed_report, detailed_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} detail={item.key} accessory="checkmark" value={item.selected} onPress={{pick: true}} />'))
+expect(#detailed_report.errors == 0, "a checkmark row with a detail passes the checker", table.concat(detailed_report.errors, "; "))
+expect_has(detailed_emit()["UGVenueController.m"], "title:item.title detail:item.key copyable:NO]", "a checkmark row keeps its detail")
+
+local stray_detail_report, stray_detail_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} detail={item.key} accessory="avatar" userId={item.userId} onPress={delegate.tapRow} />'))
+expect(#stray_detail_report.errors == 0 and refused(stray_detail_emit), "a detail on a cell that is neither disclosure nor checkmark is refused by the emitter")
+
+local reveal_screen = '<Screen title={{key: "Venue.Title"}} tableStyle="grouped" fidelity="settings_grouped_reload">'
+local reveal_report, reveal_emit = check_and_emit(replace(list_text, reveal_screen, '<Screen title={{key: "Venue.Title"}} tableStyle="grouped" fidelity="settings_grouped_reload" revealsChecked>'))
+expect(#reveal_report.errors == 0, "a screen that reveals its checked row passes the checker", table.concat(reveal_report.errors, "; "))
+expect_has(reveal_emit()["UGVenueController.m"], "screen.revealsChecked = YES;", "a screen that reveals its checked row sets the flag")
+local no_reveal_files = list_emit()
+expect(not has(no_reveal_files["UGVenueController.m"], "revealsChecked"), "a screen without the flag leaves it off")
+local reveal_bad_report, reveal_bad_emit = check_and_emit(replace(list_text, reveal_screen, '<Screen title={{key: "Venue.Title"}} tableStyle="grouped" fidelity="settings_grouped_reload" revealsChecked={false}>'))
+expect(#reveal_bad_report.errors == 0 and refused(reveal_bad_emit), "revealsChecked false is refused by the emitter")
+
 local heading_text = replace(replace(list_text, 'content: {rows: {list: "item"}},', 'content: {rows: {list: "item"}, heading: "text"},\n  derived: {heading: {bridge: "heading", args: []}},'), '<Screen title={{key: "Venue.Title"}}', '<Screen title={dto.heading}')
 local heading_report, heading_emit = check_and_emit(heading_text)
 expect(#heading_report.errors == 0, "a derived screen title passes the checker", table.concat(heading_report.errors, "; "))

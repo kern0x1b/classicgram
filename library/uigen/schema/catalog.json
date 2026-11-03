@@ -7,7 +7,7 @@
     "Screen": {
       "children": "elements",
       "required": ["title"],
-      "props": {"title": "text", "rightItem": "object", "leftItem": "object", "fidelity": "text", "tableStyle": "enum:grouped|plain"}
+      "props": {"title": "text", "rightItem": "object", "leftItem": "object", "fidelity": "text", "tableStyle": "enum:grouped|plain", "revealsChecked": "bool"}
     },
     "Section": {
       "children": "elements",

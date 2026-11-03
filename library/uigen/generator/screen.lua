@@ -14,7 +14,7 @@ local FIDELITY_WORDS = {
     link_highlight = {system = true, white = true},
     appear = {keep = true, reload = true},
 }
-local SCREEN_PROPS = {title = true, fidelity = true, tableStyle = true, leftItem = true, rightItem = true}
+local SCREEN_PROPS = {title = true, fidelity = true, tableStyle = true, leftItem = true, rightItem = true, revealsChecked = true}
 local SECTION_PROPS = {header = true, footer = true, status = true, when = true}
 local STATUS_FOOTERS = {loading = "loadingFooter", failed = "loadFailedFooter", empty = "emptyFooter"}
 local FLATLIST_PROPS = {data = true, keyExtractor = true}
@@ -296,6 +296,10 @@ local function cell_row(ctx, id, props)
         fail("subtitle, userId and chatId are for an avatar Cell")
     end
     local checkmark = props.accessory and props.accessory.kind == "string" and props.accessory.value == "checkmark"
+    local disclosure = props.accessory and props.accessory.kind == "string" and props.accessory.value == "disclosure"
+    if props.detail and not checkmark and not disclosure then
+        fail("detail is for a disclosure or a checkmark Cell")
+    end
     if props.titleStyle and not checkmark then
         fail("titleStyle is for a checkmark Cell")
     end
@@ -326,8 +330,9 @@ local function cell_row(ctx, id, props)
     end
     if checkmark then
         local checked = expression(required(props, "value", "Cell"), ctx)
+        local detail = props.detail and expression(props.detail, ctx) or "nil"
         local action = event_block(required(props, "onPress", "Cell"), ctx)
-        local row = chain("[UGTableRow valueRowWithIdentifier:" .. id .. " title:" .. title .. " detail:nil copyable:NO]", "tappedWith:" .. action)
+        local row = chain("[UGTableRow valueRowWithIdentifier:" .. id .. " title:" .. title .. " detail:" .. detail .. " copyable:NO]", "tappedWith:" .. action)
         if props.titleStyle then
             row = chain(row, "styledWithTitleStyle:UGTableTextStyleBold17 detailStyle:UGTableTextStyleSystem detailLines:1 disclosed:NO")
         end
@@ -465,6 +470,12 @@ local function build_method(ctx)
     local fidelity = fidelity_expression(required(props, "fidelity", "Screen"), ctx)
     local body = {}
     body[#body + 1] = "UGTableScreen *screen = [UGTableScreen screenWithTitle:" .. title .. " copiedText:nil fidelity:" .. fidelity .. "];"
+    if props.revealsChecked then
+        if props.revealsChecked.kind ~= "bool" or props.revealsChecked.value ~= true then
+            fail("revealsChecked is true or not given")
+        end
+        body[#body + 1] = "screen.revealsChecked = YES;"
+    end
     if props.leftItem then
         left_item_lines(ctx, props.leftItem, body)
     end
