@@ -9,5 +9,6 @@ function facade()
         {"tdGetPremiumFeaturesWithSource:completion:", as = "premiumFeaturesWithSource:completion:"},
         {"tdViewPremiumFeatureWithFeature:completion:", as = "viewPremiumFeatureWithFeature:completion:"},
         {"tdGetOptionWithName:completion:", as = "optionWithName:completion:"},
+        {"tdGetChatHistoryWithChatId:fromMessageId:offset:limit:onlyLocal:completion:", as = "chatHistoryWithChatId:fromMessageId:offset:limit:onlyLocal:completion:"},
     }
 end

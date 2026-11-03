@@ -110,7 +110,7 @@ enum {
 
 - (void)loadGiftCodes {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] accountGiftCodesWithLimit:0 completion:^(NSArray *codes, TDError *error) {
+	[TGPremiumService giftCodeMessagesWithCompletion:^(NSArray<TDMessage *> *messages, TDError *error) {
 		if (error != nil) {
 			[weakSelf.rows removeAllObjects];
 			[weakSelf finishedWithEmptyText:TGFriendlyErrorText(error.message, TGStr_Premium_DetailsLoadFailed())];
@@ -119,33 +119,29 @@ enum {
 		if (!weakSelf)
 			return;
 		[weakSelf.rows removeAllObjects];
-		for (id raw in ([codes isKindOfClass:[NSArray class]] ? codes : @[])) {
-			if (![raw isKindOfClass:[NSDictionary class]])
-				continue;
-			NSDictionary *entry = raw;
-			NSString *code = [entry[@"code"] isKindOfClass:[NSString class]]
-				? entry[@"code"]
-				: @"";
-			long long stars = [entry[@"stars"] longLongValue];
+		for (TDMessage *message in messages) {
+			TDMessagePremiumGiftCode *gift = [message.content isKindOfClass:TDMessagePremiumGiftCode.class] ? (TDMessagePremiumGiftCode *)message.content : nil;
+			TDMessageGiveawayPrizeStars *prize = [message.content isKindOfClass:TDMessageGiveawayPrizeStars.class] ? (TDMessageGiveawayPrizeStars *)message.content : nil;
+			NSString *code = gift ? gift.code : @"";
 			NSMutableString *detail = [NSMutableString string];
-			if (stars > 0)
-				[detail appendString:TGStr_PeerInfo_Bot_Balance_Stars((NSInteger)stars)];
-			else if ([entry[@"months"] integerValue] > 0)
-				[detail appendString:TGStr_Premium_Gift_Months([entry[@"months"] integerValue])];
-			else if ([entry[@"days"] integerValue] > 0)
-				[detail appendString:TGStr_Premium_Gift_Days([entry[@"days"] integerValue])];
-			if ([entry[@"unclaimed"] boolValue]) {
+			if (prize.starCount > 0)
+				[detail appendString:TGStr_PeerInfo_Bot_Balance_Stars((NSInteger)prize.starCount)];
+			else if (gift.monthCount > 0)
+				[detail appendString:TGStr_Premium_Gift_Months(gift.monthCount)];
+			else if (gift.dayCount > 0)
+				[detail appendString:TGStr_Premium_Gift_Days(gift.dayCount)];
+			if (gift.isUnclaimed || prize.isUnclaimed) {
 				NSString *unclaimed = TGStr_Stats_Boosts_Unclaimed();
 				[detail appendString:detail.length ? [NSString stringWithFormat:@" · %@", unclaimed] : unclaimed];
 			}
-			NSString *date = TGPremiumDateText(entry[@"date"]);
+			NSString *date = TGPremiumDateText(@(message.date));
 			if (date.length)
 				[detail appendString:detail.length ? [NSString stringWithFormat:@" · %@", date] : date];
 			NSString *title = code.length ? code : TGStr_Premium_StarPrize();
 			[weakSelf addRowWithTitle:title
 							   detail:detail
 								 kind:code.length ? TGPremiumRowTappable : TGPremiumRowPlain
-							  payload:entry];
+							  payload:message];
 		}
 		[weakSelf finishedWithEmptyText:TGStr_Premium_NoGiftCodesHaveBeenSentToThis()];
 	}];
@@ -450,8 +446,9 @@ enum {
 	}
 }
 
-- (void)showGiftCode:(NSDictionary *)entry {
-	NSString *code = [entry[@"code"] isKindOfClass:[NSString class]] ? entry[@"code"] : @"";
+- (void)showGiftCode:(TDMessage *)message {
+	TDMessagePremiumGiftCode *gift = [message.content isKindOfClass:TDMessagePremiumGiftCode.class] ? (TDMessagePremiumGiftCode *)message.content : nil;
+	NSString *code = gift ? gift.code : @"";
 	if (!code.length)
 		return;
 	__weak typeof(self) weakSelf = self;

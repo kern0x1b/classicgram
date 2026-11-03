@@ -1,6 +1,10 @@
 #import "TDLib.h"
+#import "TGContactsService.h"
 #import "TGPremiumService.h"
 #import "TGPremiumDerivation.h"
+
+static const int64_t TGPremiumGiftCodeSenderUserId = 777000;
+static const int32_t TGPremiumGiftCodeHistoryLimit = 100;
 
 static const int32_t TGPremiumServiceFailureCode = 500;
 
@@ -22,6 +26,27 @@ static NSArray<NSString *> *TGPremiumDisplayLimitTags(void) {
 }
 
 @implementation TGPremiumService
+
++ (void)giftCodeMessagesWithCompletion:(void (^)(NSArray<TDMessage *> *_Nullable messages, TDError *_Nullable error))completion {
+	[TGContactsService privateChatWithUserId:TGPremiumGiftCodeSenderUserId completion:^(TDChat *chat, TDError *error) {
+		if (error != nil) {
+			completion(nil, error);
+			return;
+		}
+		[self chatHistoryWithChatId:chat.identifier fromMessageId:0 offset:0 limit:TGPremiumGiftCodeHistoryLimit onlyLocal:NO completion:^(TDMessages *history, TDError *historyError) {
+			if (historyError != nil) {
+				completion(nil, historyError);
+				return;
+			}
+			NSMutableArray<TDMessage *> *messages = [NSMutableArray array];
+			for (TDMessage *message in history.messages) {
+				if ([message.content isKindOfClass:TDMessagePremiumGiftCode.class] || [message.content isKindOfClass:TDMessageGiveawayPrizeStars.class])
+					[messages addObject:message];
+			}
+			completion(messages, nil);
+		}];
+	}];
+}
 
 + (void)premiumUploadLimitAndStarCountWithCompletion:(void (^)(TDOptionValueInteger *_Nullable maxUploadFileSize, TDOptionValueInteger *_Nullable starCount, TDError *_Nullable error))completion {
 	[self optionWithName:@"premium_max_upload_file_size" completion:^(TDOptionValue *uploadOption, TDError *uploadError) {
