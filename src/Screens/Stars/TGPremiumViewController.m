@@ -4,6 +4,7 @@
 #import "TGPremiumViewControllerInternal.h"
 #import "TDError.h"
 #import "TGSnackbar.h"
+#import "TGPremiumGiftCode.h"
 #import "TGPremiumListViewController.h"
 #import "TGDateUtils.h"
 #import "TGTableRow.h"
@@ -13,8 +14,7 @@
 #import "TGStrings.h"
 #import "TGIcons.h"
 #import "TGHexColour.h"
-#import "TGClient+Files.h"
-#import "TGClient+Premium.h"
+#import "TGFileDownloadService.h"
 #import "TGPremiumService.h"
 #import "TGClient+Network.h"
 #import "TGPremiumDerivation.h"
@@ -30,8 +30,9 @@ NSString *TGPremiumDateText(id value) {
 }
 
 @interface TGPremiumViewController () <TGPremiumScreenSource>
-@property (nonatomic, strong) NSDictionary *subscription;
-@property (nonatomic, strong) NSDictionary *options;
+@property (nonatomic, strong) TDPremiumState *premiumState;
+@property (nonatomic, strong) TDOptionValueInteger *uploadLimit;
+@property (nonatomic, strong) TDOptionValueInteger *starCount;
 @property (nonatomic, strong) NSArray *limits;
 @property (nonatomic, strong) NSArray *features;
 @property (nonatomic, strong) NSArray *slots;
@@ -121,11 +122,9 @@ NSString *TGPremiumDateText(id value) {
 	BOOL active = [[TGClient shared] isPremiumAccount];
 	NSString *line = nil;
 
-	if (self.subscription) {
-		active = [self.subscription[@"active"] boolValue];
-		NSString *expires = self.subscription[@"expiresText"];
-		if ([expires isKindOfClass:[NSString class]] && expires.length)
-			line = expires;
+	if (self.premiumState) {
+		if (active)
+			line = TGStr_Stars_Subscription_Active();
 	} else if (!self.subscriptionLoaded) {
 		line = TGStr_Premium_StatusChecking();
 	}
@@ -144,34 +143,35 @@ NSString *TGPremiumDateText(id value) {
 - (void)load {
 	__weak typeof(self) weakSelf = self;
 
-	[[TGClient shared] premiumSubscriptionWithCompletion:^(NSDictionary *info, TDError *error) {
+	[TGPremiumService premiumStateWithCompletion:^(TDPremiumState *state, TDError *error) {
 		if (error != nil)
 			[weakSelf showLoadFailure:error];
-		weakSelf.subscription = info;
+		weakSelf.premiumState = error == nil ? state : nil;
 		weakSelf.subscriptionLoaded = YES;
 		[weakSelf refreshHeader];
 		[weakSelf refreshScreen];
 	}];
 
-	[[TGClient shared] premiumOptionsWithCompletion:^(NSDictionary *options, TDError *error) {
+	[TGPremiumService premiumUploadLimitAndStarCountWithCompletion:^(TDOptionValueInteger *uploadLimit, TDOptionValueInteger *starCount, TDError *error) {
 		if (error != nil)
 			[weakSelf showLoadFailure:error];
-		weakSelf.options = options;
+		weakSelf.uploadLimit = uploadLimit;
+		weakSelf.starCount = starCount;
 		weakSelf.optionsLoaded = YES;
 		[weakSelf refreshScreen];
 	}];
 
-	[[TGClient shared] premiumLimitsWithCompletion:^(NSArray *limits, TDError *error) {
+	[TGPremiumService premiumLimitsWithCompletion:^(NSArray<TDPremiumLimit *> *limits, TDError *error) {
 		if (error != nil)
 			[weakSelf showLoadFailure:error];
-		weakSelf.limits = limits ? limits : @[];
+		weakSelf.limits = error == nil ? limits : @[];
 		[weakSelf refreshScreen];
 	}];
 
-	[[TGClient shared] premiumFeaturesWithCompletion:^(NSArray *features, TDError *error) {
+	[TGPremiumService premiumFeaturesWithCompletion:^(NSArray<TDPremiumFeature *> *features, TDError *error) {
 		if (error != nil)
 			[weakSelf showLoadFailure:error];
-		weakSelf.features = features ? features : @[];
+		weakSelf.features = error == nil ? features : @[];
 		[weakSelf refreshScreen];
 	}];
 
@@ -198,15 +198,15 @@ NSString *TGPremiumDateText(id value) {
 
 - (void)loadHeaderSticker {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] premiumInfoStickerForMonths:0 completion:^(NSDictionary *sticker, TDError *error) {
+	[TGPremiumService premiumInfoStickerWithMonthCount:0 completion:^(TDSticker *sticker, TDError *error) {
 		if (error != nil)
 			return;
-		long long fileId = [sticker[@"thumbnailFileId"] longLongValue];
+		long long fileId = sticker.thumbnail.file.identifier;
 		if (fileId <= 0)
-			fileId = [sticker[@"fileId"] longLongValue];
+			fileId = sticker.sticker.identifier;
 		if (fileId <= 0)
 			return;
-		[[TGClient shared] downloadFile:fileId completion:^(NSString *path) {
+		[TGFileDownloadService downloadFile:fileId completion:^(NSString *path) {
 			if (!path.length || !weakSelf)
 				return;
 			CGFloat badgePixels = weakSelf.headerBadgeView.bounds.size.height * [UIScreen mainScreen].scale;
@@ -260,7 +260,7 @@ NSString *TGPremiumDateText(id value) {
 }
 
 - (NSString *)transcriptionTrialText {
-	if ([[TGClient shared] isPremiumAccount] || [self.options[@"isPremium"] boolValue])
+	if ([[TGClient shared] isPremiumAccount])
 		return TGStr_PeerInfo_Gifts_Unlimited();
 
 	NSInteger left = self.trialRemaining < 0 ? 0 : self.trialRemaining;
@@ -327,7 +327,7 @@ NSString *TGPremiumDateText(id value) {
 - (NSArray *)accountRows {
 	if (!self.optionsLoaded)
 		return [self loadingRows];
-	NSString *state = [self.options[@"isPremium"] boolValue]
+	NSString *state = [[TGClient shared] isPremiumAccount]
 		? TGStr_Stars_Subscription_Active()
 		: TGStr_PrivacySettings_PasscodeOff();
 	NSMutableArray *rows = [NSMutableArray array];
@@ -341,11 +341,11 @@ NSString *TGPremiumDateText(id value) {
 											  copyable:NO]];
 	[rows addObject:[TGTableRow valueRowWithIdentifier:@"account.upload"
 												 title:TGStr_Premium_UploadSize()
-												detail:[self formattedSize:[self.options[@"maxUploadFileSize"] longLongValue]]
+												detail:self.uploadLimit ? [self formattedSize:self.uploadLimit.value] : @"-"
 											  copyable:NO]];
 	[rows addObject:[TGTableRow valueRowWithIdentifier:@"account.stars"
 												 title:TGStr_PeerInfo_BotBalance_Stars()
-												detail:[self formattedNumber:self.options[@"starCount"]]
+												detail:[self formattedNumber:self.starCount ? @(self.starCount.value) : nil]
 											  copyable:NO]];
 	if ([self showsTranscriptionRow])
 		[rows addObject:[TGTableRow valueRowWithIdentifier:@"account.transcription"
@@ -449,8 +449,8 @@ NSString *TGPremiumDateText(id value) {
 }
 
 - (NSString *)accountFooter {
-	NSString *terms = self.subscription[@"text"];
-	return [terms isKindOfClass:[NSString class]] && terms.length ? terms : nil;
+	NSString *terms = self.premiumState.state.text;
+	return terms.length ? terms : nil;
 }
 
 - (NSString *)featuresFooter {
@@ -464,9 +464,17 @@ NSString *TGPremiumDateText(id value) {
 #pragma mark - actions
 
 - (void)openFeature:(TDPremiumFeature *)feature {
+	__weak typeof(self) weakSelf = self;
+	[TGPremiumService viewPremiumFeatureWithFeature:feature completion:^(__unused TDOk *ok, TDError *error) {
+		typeof(self) strongSelf = weakSelf;
+		if (!strongSelf || error == nil)
+			return;
+		[TGSnackbar showInView:strongSelf.view
+						  text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
+					   seconds:2
+					  onCommit:nil];
+	}];
 	NSString *tag = TGPremiumFeatureTag(feature);
-	if (tag.length)
-		[[TGClient shared] viewPremiumFeature:tag];
 	NSString *subtitle = TGPremiumFeatureSubtitle(tag);
 	if (!subtitle.length)
 		return;
@@ -495,7 +503,7 @@ NSString *TGPremiumDateText(id value) {
 	if (!type.length)
 		return;
 	BOOL premium = [[TGClient shared] isPremiumAccount];
-	[[TGClient shared] premiumLimit:type completion:^(TDPremiumLimit *fresh, TDError *error) {
+	[TGPremiumService premiumLimitWithLimitType:limit.type completion:^(TDPremiumLimit *fresh, TDError *error) {
 		TDPremiumLimit *shown = error == nil ? fresh : limit;
 		NSString *message = TGStr_Premium_WithoutPremiumWithPremiumThisAccount((int)shown.defaultValue, (int)shown.premiumValue, (int)(premium ? shown.premiumValue : shown.defaultValue));
 		TGAlertView *alert = [TGAlertView alloc];
@@ -510,73 +518,9 @@ NSString *TGPremiumDateText(id value) {
 
 - (void)checkCode:(NSString *)code {
 	__weak typeof(self) weakSelf = self;
-	[TGPremiumService checkGiftCodeWithCode:code completion:^(TDPremiumGiftCodeInfo *info, TDError *error) {
-		if (error != nil) {
-			TGAlertView *alert = [TGAlertView alloc];
-			alert = [alert initWithTitle:TGStr_GiftLink_Title()
-								 message:TGStr_Login_InvalidCodeError()
-					   cancelButtonTitle:TGStr_Common_OK()
-						   okButtonTitle:nil
-						 completionBlock:nil];
-			[alert show];
-			return;
-		}
-		NSMutableString *message = [NSMutableString string];
-		NSInteger months = info.monthCount;
-		NSInteger days = info.dayCount;
-		if (months > 0)
-			[message appendFormat:@"%@\n", TGStr_Premium_MonthsOfPremium(months)];
-		else if (days > 0)
-			[message appendFormat:@"%@\n", TGStr_Premium_DaysOfPremium(days)];
-		if (info.isFromGiveaway)
-			[message appendFormat:@"%@\n", TGStr_Premium_FromAGiveaway()];
-		NSString *created = TGPremiumDateText(@(info.creationDate));
-		if (created.length)
-			[message appendFormat:@"%@\n", TGStr_Premium_CreatedDate(created)];
-
-		if (info.useDate > 0) {
-			NSString *usedDate = TGPremiumDateText(@(info.useDate));
-			[message appendString:usedDate.length
-				? TGStr_GiftLink_UsedFooter(usedDate)
-				: TGStr_Premium_AlreadyUsed()];
-			TGAlertView *alert = [TGAlertView alloc];
-			alert = [alert initWithTitle:TGStr_GiftLink_Title()
-								 message:message
-					   cancelButtonTitle:TGStr_Common_OK()
-						   okButtonTitle:nil
-						 completionBlock:nil];
-			[alert show];
-			return;
-		}
-
-		[message appendString:TGStr_GiftLink_NotUsedFooter()];
-		void (^applied)(TDOk *, TDError *) = ^(__unused TDOk *ok, TDError *error) {
-			NSString *failure = TGFriendlyErrorText(error.message, TGStr_Premium_TheCodeCouldNotBeRedeemed());
-			NSString *resultTitle = TGStr_GiftLink_Title();
-			NSString *resultText = error == nil ? TGStr_Premium_TheCodeWasAppliedToThis() : failure;
-			TGAlertView *result = [TGAlertView alloc];
-			result = [result initWithTitle:resultTitle
-								   message:resultText
-						 cancelButtonTitle:TGStr_Common_OK()
-							 okButtonTitle:nil
-						   completionBlock:nil];
-			[result show];
-			if (error == nil)
-				[weakSelf reloadTapped];
-		};
-		void (^redeem)(bool) = ^(bool okPressed) {
-			if (!okPressed)
-				return;
-			[TGPremiumService applyGiftCodeWithCode:code completion:applied];
-		};
-		TGAlertView *alert = [TGAlertView alloc];
-		alert = [alert initWithTitle:TGStr_GiftLink_Title()
-							 message:message
-				   cancelButtonTitle:TGStr_Common_Close()
-					   okButtonTitle:TGStr_GiftLink_UseLink()
-					 completionBlock:redeem];
-		[alert show];
-	}];
+	TGPremiumPresentGiftCode(code, ^{
+		[weakSelf reloadTapped];
+	});
 }
 
 @end

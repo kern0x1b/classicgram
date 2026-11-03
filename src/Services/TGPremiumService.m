@@ -1,5 +1,106 @@
+#import "TDLib.h"
 #import "TGPremiumService.h"
+#import "TGPremiumDerivation.h"
+
+static const int32_t TGPremiumServiceFailureCode = 500;
+
+static TDError *TGPremiumServiceFailure(NSString *message) {
+	return [[TDError alloc] initWithCode:TGPremiumServiceFailureCode message:message];
+}
+
+static NSArray<NSString *> *TGPremiumDisplayLimitTags(void) {
+	static NSArray<NSString *> *tags = nil;
+	if (!tags)
+		tags = @[
+			@"pinnedChatCount", @"chatFolderCount",
+			@"chatFolderChosenChatCount", @"pinnedArchivedChatCount",
+			@"supergroupCount", @"createdPublicChatCount",
+			@"savedAnimationCount", @"favoriteStickerCount",
+			@"messageTextLength", @"captionLength", @"bioLength",
+		];
+	return tags;
+}
 
 @implementation TGPremiumService
+
++ (void)premiumUploadLimitAndStarCountWithCompletion:(void (^)(TDOptionValueInteger *_Nullable maxUploadFileSize, TDOptionValueInteger *_Nullable starCount, TDError *_Nullable error))completion {
+	[self optionWithName:@"premium_max_upload_file_size" completion:^(TDOptionValue *uploadOption, TDError *uploadError) {
+		if (uploadError != nil) {
+			completion(nil, nil, uploadError);
+			return;
+		}
+		if (![uploadOption isKindOfClass:TDOptionValueInteger.class]) {
+			completion(nil, nil, TGPremiumServiceFailure(@"PREMIUM_UPLOAD_LIMIT_UNAVAILABLE"));
+			return;
+		}
+		[self optionWithName:@"owned_star_count" completion:^(TDOptionValue *starOption, TDError *starError) {
+			if (starError != nil) {
+				completion(nil, nil, starError);
+				return;
+			}
+			if (![starOption isKindOfClass:TDOptionValueInteger.class]) {
+				completion(nil, nil, TGPremiumServiceFailure(@"OWNED_STAR_COUNT_UNAVAILABLE"));
+				return;
+			}
+			completion((TDOptionValueInteger *)uploadOption, (TDOptionValueInteger *)starOption, nil);
+		}];
+	}];
+}
+
++ (void)premiumLimitsWithCompletion:(void (^)(NSArray<TDPremiumLimit *> *_Nullable limits, TDError *_Nullable error))completion {
+	NSMutableArray<TDPremiumLimitType *> *limitTypes = [NSMutableArray array];
+	for (NSString *tag in TGPremiumDisplayLimitTags()) {
+		NSString *fullType = TGPremiumFullType(tag, @"premiumLimitType");
+		if (!fullType) {
+			completion(nil, TGPremiumServiceFailure(@"PREMIUM_LIMIT_TYPE_UNKNOWN"));
+			return;
+		}
+		[limitTypes addObject:[TDPremiumLimitType objectWithTypeName:fullType]];
+	}
+	NSMutableArray *results = [NSMutableArray arrayWithCapacity:limitTypes.count];
+	for (NSUInteger index = 0; index < limitTypes.count; index++)
+		[results addObject:[NSNull null]];
+	__block NSUInteger pending = limitTypes.count;
+	__block TDError *firstError = nil;
+	[limitTypes enumerateObjectsUsingBlock:^(TDPremiumLimitType *limitType, NSUInteger index, BOOL *stop) {
+		[self premiumLimitWithLimitType:limitType completion:^(TDPremiumLimit *limit, TDError *error) {
+			if (error != nil && firstError == nil)
+				firstError = error;
+			if (limit != nil)
+				results[index] = limit;
+			pending--;
+			if (pending != 0)
+				return;
+			if (firstError != nil) {
+				completion(nil, firstError);
+				return;
+			}
+			NSMutableArray<TDPremiumLimit *> *limits = [NSMutableArray array];
+			for (id result in results) {
+				if (![result isKindOfClass:TDPremiumLimit.class]) {
+					completion(nil, TGPremiumServiceFailure(@"PREMIUM_LIMIT_UNAVAILABLE"));
+					return;
+				}
+				[limits addObject:result];
+			}
+			completion(limits, nil);
+		}];
+	}];
+}
+
++ (void)premiumFeaturesWithCompletion:(void (^)(NSArray<TDPremiumFeature *> *_Nullable features, TDError *_Nullable error))completion {
+	[self premiumFeaturesWithSource:[[TDPremiumSourceSettings alloc] init] completion:^(TDPremiumFeatures *result, TDError *error) {
+		if (error != nil) {
+			completion(nil, error);
+			return;
+		}
+		NSMutableArray<TDPremiumFeature *> *features = [NSMutableArray array];
+		for (TDPremiumFeature *feature in result.features) {
+			if (TGPremiumFeatureTag(feature).length)
+				[features addObject:feature];
+		}
+		completion(features, nil);
+	}];
+}
 
 @end

@@ -3,5 +3,11 @@ function facade()
         {"tdCheckPremiumGiftCodeWithCode:completion:", as = "checkGiftCodeWithCode:completion:"},
         {"tdApplyPremiumGiftCodeWithCode:completion:", as = "applyGiftCodeWithCode:completion:"},
         {"tdGetAvailableChatBoostSlotsWithCompletion:", as = "availableBoostSlotsWithCompletion:"},
+        {"tdGetPremiumStateWithCompletion:", as = "premiumStateWithCompletion:"},
+        {"tdGetPremiumInfoStickerWithMonthCount:completion:", as = "premiumInfoStickerWithMonthCount:completion:"},
+        {"tdGetPremiumLimitWithLimitType:completion:", as = "premiumLimitWithLimitType:completion:"},
+        {"tdGetPremiumFeaturesWithSource:completion:", as = "premiumFeaturesWithSource:completion:"},
+        {"tdViewPremiumFeatureWithFeature:completion:", as = "viewPremiumFeatureWithFeature:completion:"},
+        {"tdGetOptionWithName:completion:", as = "optionWithName:completion:"},
     }
 end

@@ -1,4 +1,5 @@
 #import "TGPremiumListViewController.h"
+#import "TGPremiumGiftCode.h"
 #import "TGPremiumListScreen.h"
 #import "TGTableRow.h"
 #import "TDError.h"
@@ -454,72 +455,9 @@ enum {
 	if (!code.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGPremiumService checkGiftCodeWithCode:code completion:^(TDPremiumGiftCodeInfo *info, TDError *error) {
-		if (error != nil) {
-			TGAlertView *fail = [TGAlertView alloc];
-			fail = [fail initWithTitle:TGStr_GiftLink_Title()
-							   message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-					 cancelButtonTitle:TGStr_Common_OK()
-						 okButtonTitle:nil
-					   completionBlock:nil];
-			[fail show];
-			return;
-		}
-		NSMutableString *message = [NSMutableString stringWithString:code];
-		NSInteger months = info.monthCount;
-		NSInteger days = info.dayCount;
-		if (months > 0)
-			[message appendFormat:@"\n%@", TGStr_Premium_MonthsOfPremium(months)];
-		else if (days > 0)
-			[message appendFormat:@"\n%@", TGStr_Premium_DaysOfPremium(days)];
-		if (info.isFromGiveaway)
-			[message appendFormat:@"\n%@", TGStr_Premium_FromAGiveaway()];
-		NSString *created = TGPremiumDateText(@(info.creationDate));
-		if (created.length)
-			[message appendFormat:@"\n%@", TGStr_Premium_CreatedDate(created)];
-		BOOL used = info.useDate > 0;
-		if (used) {
-			NSString *usedDate = TGPremiumDateText(@(info.useDate));
-			[message appendFormat:@"\n%@", usedDate.length
-				? TGStr_GiftLink_UsedFooter(usedDate)
-				: TGStr_Premium_AlreadyUsed()];
-			TGAlertView *alert = [TGAlertView alloc];
-			alert = [alert initWithTitle:TGStr_GiftLink_Title()
-								 message:message
-					   cancelButtonTitle:TGStr_Common_OK()
-						   okButtonTitle:nil
-						 completionBlock:nil];
-			[alert show];
-			return;
-		}
-		[message appendFormat:@"\n%@", TGStr_GiftLink_NotUsedFooter()];
-		void (^applied)(TDOk *, TDError *) = ^(__unused TDOk *ok, TDError *error) {
-			NSString *failure = TGFriendlyErrorText(error.message, TGStr_Premium_TheCodeCouldNotBeRedeemed());
-			NSString *resultTitle = TGStr_GiftLink_Title();
-			NSString *resultText = error == nil ? TGStr_Premium_TheCodeWasAppliedToThis() : failure;
-			TGAlertView *result = [TGAlertView alloc];
-			result = [result initWithTitle:resultTitle
-								   message:resultText
-						 cancelButtonTitle:TGStr_Common_OK()
-							 okButtonTitle:nil
-						   completionBlock:nil];
-			[result show];
-			if (error == nil && weakSelf)
-				[weakSelf load];
-		};
-		void (^redeem)(bool) = ^(bool okPressed) {
-			if (!okPressed)
-				return;
-			[TGPremiumService applyGiftCodeWithCode:code completion:applied];
-		};
-		TGAlertView *alert = [TGAlertView alloc];
-		alert = [alert initWithTitle:TGStr_GiftLink_Title()
-							 message:message
-				   cancelButtonTitle:TGStr_Common_Close()
-					   okButtonTitle:TGStr_GiftLink_UseLink()
-					 completionBlock:redeem];
-		[alert show];
-	}];
+	TGPremiumPresentGiftCode(code, ^{
+		[weakSelf load];
+	});
 }
 
 - (void)showGiveaway:(NSDictionary *)entry {
