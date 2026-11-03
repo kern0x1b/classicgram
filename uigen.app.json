@@ -13,6 +13,7 @@
     "business_start_page": {"$ref": "screens/business/business_start_page.tsx"},
     "bot_search": {"$ref": "screens/business/bot_search.tsx"},
     "chat_links": {"$ref": "screens/business/chat_links.tsx"},
+    "storage_downloads": {"$ref": "screens/storage/storage_downloads.tsx"},
     "time_zone_picker": {"$ref": "screens/business/time_zone_picker.tsx"},
     "similar_bots": {"$ref": "screens/chat/similar_bots.tsx"},
     "phone_label": {"$ref": "screens/contacts/phone_label.tsx"},

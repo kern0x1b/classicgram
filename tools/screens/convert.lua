@@ -216,22 +216,35 @@ end
 
 local ITEM_TYPES = set_of({"text", "bool", "int", "int64", "double"})
 
-local function authored_list(ctx, where, getter, template)
+local function screen_item(ctx, where)
     if ctx.item ~= nil then
-        table.insert(ctx.refusals, where .. ": a screen has one list, its item contract is one type")
+        return ctx.item
+    end
+    local item = ctx.authored and ctx.authored.item
+    if type(item) ~= "table" then
+        table.insert(ctx.refusals, where .. ": the rows of this screen need an authored item shape")
         return nil
     end
-    if type(template.item) ~= "table" or type(template.key) ~= "string" or type(template.cell) ~= "string" then
-        table.insert(ctx.refusals, where .. ": an authored row template needs item, key and cell")
-        return nil
-    end
-    for _, field in ipairs(sorted_keys(template.item)) do
-        if not ITEM_TYPES[template.item[field]] then
+    for _, field in ipairs(sorted_keys(item)) do
+        if not ITEM_TYPES[item[field]] then
             table.insert(ctx.refusals, where .. ": item field " .. field .. " has no contract type")
             return nil
         end
     end
-    if template.item[template.key] ~= "text" then
+    ctx.item = item
+    return item
+end
+
+local function authored_list(ctx, where, getter, template)
+    if type(template.key) ~= "string" or type(template.cell) ~= "string" then
+        table.insert(ctx.refusals, where .. ": an authored row template needs key and cell")
+        return nil
+    end
+    local item = screen_item(ctx, where)
+    if item == nil then
+        return nil
+    end
+    if item[template.key] ~= "text" then
         table.insert(ctx.refusals, where .. ": the key " .. template.key .. " must be a text item field")
         return nil
     end
@@ -243,7 +256,6 @@ local function authored_list(ctx, where, getter, template)
         table.insert(ctx.refusals, where .. ": getter '" .. getter .. "' is used twice")
         return nil
     end
-    ctx.item = template.item
     ctx.content[getter] = "list"
     return {'<FlatList data={dto.' .. getter .. '} keyExtractor="' .. template.key .. '">', "  " .. template.cell, "</FlatList>"}
 end

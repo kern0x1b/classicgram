@@ -121,7 +121,7 @@ With P1 to P9 in place, the wave-1 set still needs P10 (header slots: group_call
 
 ## Converter coverage at wave 2
 
-Each line is one of the 126 Lua specs still in `screens/`, as `tools/screens/convert.lua` sees it: `CONVERTS`, or `REFUSED` with the distinct reasons. Two more specs of the 128 were migrated in wave 2 and have no Lua: `business/chat_links` and `business/bot_search`, both converted through authored templates (`tools/screens/authored.lua`). The wave-1 specs that are still refused are: business_connected_bot, business_message, business_opening_hours, call_detail, calls, group_call, colour, file_details, storage, storage_chat, storage_downloads.
+Each line is one of the 125 Lua specs still in `screens/`, as `tools/screens/convert.lua` sees it: `CONVERTS`, or `REFUSED` with the distinct reasons. Three more specs of the 128 were migrated in wave 2 and have no Lua: `business/chat_links`, `business/bot_search` and `storage/storage_downloads`, all converted through authored templates (`tools/screens/authored.lua`). The wave-1 specs that are still refused are: business_connected_bot, business_message, business_opening_hours, call_detail, calls, group_call, colour, file_details, storage, storage_chat.
 
 ```
 business/business_connected_bot: REFUSED — rows come from the data source getter 'recipientRows'; an authored row template is needed; rows come from the data source getter 'rightRows'; an authored row template is needed
@@ -242,7 +242,6 @@ stickers/stickers: REFUSED — a bottom button is not converted yet; a search vi
 storage/file_details: REFUSED — a bar item without a title and an action is not converted yet; rows come from the data source getter 'infoTableRows'; an authored row template is needed; rows come from the data source getter 'actionRows'; an authored row template is needed
 storage/storage: REFUSED — header_slot is not converted yet; rows come from the data source getter 'typeRows'; an authored row template is needed; rows come from the data source getter 'chatRows'; an authored row template is needed; rows come from the data source getter 'clearRows'; an authored row template is needed
 storage/storage_chat: REFUSED — rows come from the data source getter 'typeRows'; an authored row template is needed; request is not converted yet
-storage/storage_downloads: REFUSED — rows come from the data source getter 'entryRows'; an authored row template is needed; rows come from the data source getter 'clearRows'; an authored row template is needed
 stories/story_contact_picker: REFUSED — rows come from the data source getter 'contactRows'; an authored row template is needed
 stories/story_list: REFUSED — rows come from the data source getter 'storyRows'; an authored row template is needed
 stories/story_menu: REFUSED — rows come from the data source getter 'libraryRows'; an authored row template is needed; rows come from the data source getter 'settingsRows'; an authored row template is needed
