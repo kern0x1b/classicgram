@@ -10,7 +10,7 @@
 			return;
 		}
 		if (chat.type.kind != TDChatTypeKindChatTypeSupergroup) {
-			completion(0, [[TDError alloc] initWithCode:400 message:@"Chat is not a supergroup"]);
+			completion(0, [[TDError alloc] initWithCode:400 message:@"CHAT_NOT_SUPERGROUP"]);
 			return;
 		}
 		completion(((TDChatTypeSupergroup *)chat.type).supergroupId, nil);

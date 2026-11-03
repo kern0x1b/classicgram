@@ -362,7 +362,7 @@
 	if (_defaults) {
 		TDChatPermissions *allowed = TGGroupsChatPermissions(payload);
 		if (!allowed) {
-			done([[TDError alloc] initWithCode:400 message:@"Invalid chat permissions"]);
+			done([[TDError alloc] initWithCode:400 message:@"INVALID_CHAT_PERMISSIONS"]);
 			return;
 		}
 		[TGGroupService setChatPermissionsWithChatId:_chatId
@@ -384,7 +384,7 @@
 	if (_restricting) {
 		TDChatPermissions *allowed = TGGroupsChatPermissions(payload);
 		if (!allowed) {
-			done([[TDError alloc] initWithCode:400 message:@"Invalid chat permissions"]);
+			done([[TDError alloc] initWithCode:400 message:@"INVALID_CHAT_PERMISSIONS"]);
 			return;
 		}
 		[TGGroupService setMemberStatusWithChatId:_chatId
