@@ -661,25 +661,6 @@ static int64_t TGPremiumPrizeStars(TDGiveawayPrize *prize) {
 					  }];
 }
 
-- (NSArray *)boostSlotsFromResult:(TDChatBoostSlots *)result {
-	NSMutableArray *out = [NSMutableArray array];
-	NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
-	for (TDChatBoostSlot *slot in result.slots) {
-		int64_t chatId = slot.currentlyBoostedChatId;
-		int64_t cooldown = slot.cooldownUntilDate;
-		[out addObject:@{
-			@"slotId" : @(slot.slotId),
-			@"chatId" : @(chatId),
-			@"startDate" : @(slot.startDate),
-			@"expirationDate" : @(slot.expirationDate),
-			@"cooldownUntil" : @(cooldown),
-			@"free" : @(chatId == 0),
-			@"reassignable" : @(TGPremiumBoostSlotIsReassignable(chatId, cooldown, now))
-		}];
-	}
-	return out;
-}
-
 #pragma mark - channel boosts
 
 - (void)chatBoostStatusForChat:(int64_t)chatId
@@ -734,18 +715,6 @@ static int64_t TGPremiumPrizeStars(TDGiveawayPrize *prize) {
 			return;
 		}
 		completion(result.link ?: @"", result.isPublic, nil);
-	}];
-}
-
-- (void)availableBoostSlotsWithCompletion:(void (^)(NSArray *, TDError *))completion {
-	[self sendFunction:[[TDGetAvailableChatBoostSlots alloc] init] typedCompletion:^(TDChatBoostSlots *result, TDError *error) {
-		if (!completion)
-			return;
-		if (error != nil) {
-			completion(nil, error);
-			return;
-		}
-		completion([self boostSlotsFromResult:result], nil);
 	}];
 }
 

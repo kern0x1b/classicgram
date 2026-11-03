@@ -81,8 +81,6 @@ extern NSString *const TGSpeechRecognitionTrialDidChangeNotification;
 - (void)chatBoostLinkForChat:(int64_t)chatId
 				  completion:(void (^ _Nullable)(NSString * _Nullable url, BOOL isPublic, TDError * _Nullable error))completion;
 
-- (void)availableBoostSlotsWithCompletion:(void (^ _Nullable)(NSArray * _Nullable slots, TDError * _Nullable error))completion;
-
 - (void)boostersInChat:(int64_t)chatId
 		 onlyGiftCodes:(BOOL)onlyGiftCodes
 				offset:(NSString *)offset

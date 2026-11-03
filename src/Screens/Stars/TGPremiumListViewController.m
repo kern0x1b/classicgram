@@ -183,7 +183,7 @@ enum {
 
 - (void)loadBoosts {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] availableBoostSlotsWithCompletion:^(NSArray *slots, TDError *error) {
+	[TGPremiumService availableBoostSlotsWithCompletion:^(TDChatBoostSlots *result, TDError *error) {
 		if (error != nil) {
 			[weakSelf.rows removeAllObjects];
 			[weakSelf finishedWithEmptyText:TGFriendlyErrorText(error.message, TGStr_Premium_DetailsLoadFailed())];
@@ -196,23 +196,20 @@ enum {
 							detail:@""
 							  kind:TGPremiumRowLevel
 						   payload:nil];
-		for (id raw in ([slots isKindOfClass:[NSArray class]] ? slots : @[])) {
-			if (![raw isKindOfClass:[NSDictionary class]])
-				continue;
-			NSDictionary *slot = raw;
-			int64_t slotChat = [slot[@"chatId"] longLongValue];
-			NSString *title = TGStr_Premium_SlotNumbered((int)[slot[@"slotId"] integerValue]);
-			if (slotChat == 0 || [slot[@"free"] boolValue]) {
+		for (TDChatBoostSlot *slot in result.slots) {
+			int64_t slotChat = slot.currentlyBoostedChatId;
+			NSString *title = TGStr_Premium_SlotNumbered((int)slot.slotId);
+			if (slotChat == 0) {
 				[weakSelf addRowWithTitle:title detail:TGStr_Tour_Title6()
 									 kind:TGPremiumRowPlain
 								  payload:slot];
 				continue;
 			}
 			NSString *detail;
-			if ([slot[@"reassignable"] boolValue]) {
+			if (TGPremiumBoostSlotIsReassignable(slotChat, slot.cooldownUntilDate, [[NSDate date] timeIntervalSince1970])) {
 				detail = TGStr_Premium_InUseCanBeMoved();
 			} else {
-				NSTimeInterval cooldown = [slot[@"cooldownUntil"] doubleValue];
+				NSTimeInterval cooldown = slot.cooldownUntilDate;
 				detail = cooldown > [[NSDate date] timeIntervalSince1970]
 					? [NSString stringWithFormat:@"%@ · %@",
 						TGStr_Premium_InUse(),
@@ -392,8 +389,7 @@ enum {
 			[self showGiveaway:payload];
 			break;
 		case TGPremiumListBoostLevels:
-			if (payload[@"chatId"])
-				[self showSlotActions:payload identifier:identifier];
+			[self showSlotActions:payload identifier:identifier];
 			break;
 		case TGPremiumListBusiness: {
 			NSString *type = TGPremiumBusinessFeatureTag(payload);
@@ -569,8 +565,8 @@ enum {
 	[[TGClient shared] giveawayInfoForMessage:messageId inChat:chatId completion:received];
 }
 
-- (void)showSlotActions:(NSDictionary *)slot identifier:(NSString *)identifier {
-	int64_t slotChat = [slot[@"chatId"] longLongValue];
+- (void)showSlotActions:(TDChatBoostSlot *)slot identifier:(NSString *)identifier {
+	int64_t slotChat = slot.currentlyBoostedChatId;
 	if (slotChat == 0)
 		return;
 	self.sheetChatId = slotChat;

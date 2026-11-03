@@ -180,10 +180,10 @@ NSString *TGPremiumDateText(id value) {
 
 	[self loadTranscriptionTrial];
 
-	[[TGClient shared] availableBoostSlotsWithCompletion:^(NSArray *slots, TDError *error) {
+	[TGPremiumService availableBoostSlotsWithCompletion:^(TDChatBoostSlots *result, TDError *error) {
 		if (error != nil)
 			[weakSelf showLoadFailure:error];
-		weakSelf.slots = slots ? slots : @[];
+		weakSelf.slots = error == nil ? result.slots : @[];
 		weakSelf.slotsLoaded = YES;
 		[weakSelf refreshScreen];
 	}];
@@ -416,8 +416,8 @@ NSString *TGPremiumDateText(id value) {
 	if (!self.slotsLoaded)
 		return [self loadingRows];
 	NSInteger free = 0;
-	for (NSDictionary *slot in self.slots) {
-		if ([slot isKindOfClass:[NSDictionary class]] && [slot[@"free"] boolValue])
+	for (TDChatBoostSlot *slot in self.slots) {
+		if (slot.currentlyBoostedChatId == 0)
 			free++;
 	}
 	NSString *slotText = self.slots.count
