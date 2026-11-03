@@ -139,4 +139,8 @@ static TDFormattedText *TGStarGiftFormattedText(NSString *text) {
 	[self receivedGiftsWithOwnerId:[[TDMessageSenderChat alloc] initWithChatId:chatId] collectionId:0 offset:offset limit:limit completion:completion];
 }
 
++ (void)transferReceivedGiftWithId:(NSString *)receivedGiftId toUserWithId:(int64_t)userId starCount:(int64_t)starCount completion:(void (^)(TDOk *_Nullable result, TDError *_Nullable error))completion {
+	[self transferGiftWithReceivedGiftId:receivedGiftId newOwnerId:[[TDMessageSenderUser alloc] initWithUserId:userId] starCount:starCount completion:completion];
+}
+
 @end

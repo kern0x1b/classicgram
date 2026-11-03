@@ -21,6 +21,9 @@ function facade()
         {"tdGetOptionWithName:completion:", as = "getOptionWithName:completion:"},
         {"tdGetReceivedGiftsWithBusinessConnectionId:ownerId:collectionId:excludeUnsaved:excludeSaved:excludeUnlimited:excludeUpgradable:excludeNonUpgradable:excludeUpgraded:excludeWithoutColors:excludeHosted:sortByPrice:offset:limit:completion:", as = "receivedGiftsWithOwnerId:collectionId:offset:limit:completion:", pin = {tdGetReceivedGiftsWithBusinessConnectionId = '@""', excludeUnsaved = "NO", excludeSaved = "NO", excludeUnlimited = "NO", excludeUpgradable = "NO", excludeNonUpgradable = "NO", excludeUpgraded = "NO", excludeWithoutColors = "NO", excludeHosted = "NO", sortByPrice = "NO"}},
         {"tdSetPinnedGiftsWithOwnerId:receivedGiftIds:completion:", as = "setPinnedGiftsWithOwnerId:receivedGiftIds:completion:"},
+        {"tdUpgradeGiftWithBusinessConnectionId:receivedGiftId:keepOriginalDetails:starCount:completion:", as = "upgradeReceivedGiftWithId:keepOriginalDetails:starCount:completion:", pin = {tdUpgradeGiftWithBusinessConnectionId = '@""'}},
+        {"tdTransferGiftWithBusinessConnectionId:receivedGiftId:tdNewOwnerId:starCount:completion:", as = "transferGiftWithReceivedGiftId:newOwnerId:starCount:completion:", pin = {tdTransferGiftWithBusinessConnectionId = '@""'}},
+        {"tdGetUpgradedGiftWithdrawalUrlWithReceivedGiftId:password:completion:", as = "withdrawalUrlWithReceivedGiftId:password:completion:"},
         {"tdGetReceivedGiftWithReceivedGiftId:completion:", as = "receivedGiftWithId:completion:"},
         {"tdToggleChatGiftNotificationsWithChatId:areEnabled:completion:", as = "setGiftNotificationsWithChatId:areEnabled:completion:"},
     }

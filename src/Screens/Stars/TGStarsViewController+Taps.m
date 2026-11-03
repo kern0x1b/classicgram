@@ -6,7 +6,6 @@
 #import "TGStarsViewControllerInternal.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGClient+Payments.h"
 #import "TGStarGiftService.h"
 #import "TGStarsService.h"
 #import "TDLib.h"
@@ -267,18 +266,17 @@
 																   return;
 															   sendController.busy = YES;
 															   [sendController.tableView reloadData];
-															   TGClient *client = [TGClient shared];
-															   [client transferReceivedGift:giftId
-																					 toUser:userId
-																				  starCount:transferPrice
-																				 completion:^(BOOL ok, NSString *error) {
-																					 typeof(self) doneSelf = weakSelf;
-																					 TGStarsDetailViewController *doneController = weakController;
-																					 if (doneSelf && doneController)
-																						 [doneSelf finishAction:doneController
-																								   success:ok
-																								   failure:TGFriendlyErrorText(error, TGStr_Stars_TheGiftCouldNotBeTransferred())];
-																				 }];
+																   [TGStarGiftService transferReceivedGiftWithId:giftId
+																							   toUserWithId:userId
+																								  starCount:transferPrice
+																								 completion:^(__unused TDOk *result, TDError *error) {
+																						 typeof(self) doneSelf = weakSelf;
+																						 TGStarsDetailViewController *doneController = weakController;
+																						 if (doneSelf && doneController)
+																							 [doneSelf finishAction:doneController
+																									   success:error == nil
+																									   failure:TGFriendlyErrorText(error.message, TGStr_Stars_TheGiftCouldNotBeTransferred())];
+																					 }];
 														   }];
 								  }];
 				}];
@@ -348,17 +346,16 @@
 								   block:^{
 									   proceedController.busy = YES;
 									   [proceedController.tableView reloadData];
-									   TGClient *client = [TGClient shared];
-									   [client upgradeReceivedGift:giftId
-											   keepOriginalDetails:YES
-														 starCount:effectiveUpgrade
-														completion:^(NSDictionary *upgraded, NSString *error) {
+									   [TGStarGiftService upgradeReceivedGiftWithId:giftId
+														keepOriginalDetails:YES
+																  starCount:effectiveUpgrade
+																 completion:^(__unused TDUpgradeGiftResult *upgraded, TDError *error) {
 															typeof(self) innerSelf = weakSelf;
 															if (!innerSelf)
 																return;
 															[innerSelf finishAction:strongController
-																			success:[upgraded isKindOfClass:[NSDictionary class]]
-																			failure:TGFriendlyErrorText(error, TGStr_Stars_TheUpgradeCouldNotBeCompleted())];
+																			success:error == nil
+																			failure:TGFriendlyErrorText(error.message, TGStr_Stars_TheUpgradeCouldNotBeCompleted())];
 														}];
 								   }];
 		}];
@@ -554,22 +551,26 @@
 											   return;
 										   innerController.busy = YES;
 										   [innerController.tableView reloadData];
-										   TGClient *client = [TGClient shared];
-										   [client withdrawalUrlForUpgradedGift:giftId
-																	   password:password
-																	 completion:^(NSString *url, NSString *error) {
-																		 typeof(self) doneSelf = weakSelf;
-																		 TGStarsDetailViewController *doneController = weakController;
-																		 if (!doneSelf || !doneController)
-																			 return;
-																		 doneController.busy = NO;
-																		 [doneController.tableView reloadData];
-																		 if (!url.length) {
-																			 [doneSelf showMessage:TGFriendlyErrorText(error, TGStr_Stars_GiftDetail_TheWithdrawalLinkCouldNotBeCreated())];
-																			 return;
-																		 }
-																		 [TGWebViewController openURLString:url fromViewController:doneSelf];
-																	 }];
+										   [TGStarGiftService withdrawalUrlWithReceivedGiftId:giftId
+																					 password:password
+																				   completion:^(TDHttpUrl *result, TDError *error) {
+																			 typeof(self) doneSelf = weakSelf;
+																			 TGStarsDetailViewController *doneController = weakController;
+																			 if (!doneSelf || !doneController)
+																				 return;
+																			 doneController.busy = NO;
+																			 [doneController.tableView reloadData];
+																			 if (error != nil) {
+																				 [doneSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Stars_GiftDetail_TheWithdrawalLinkCouldNotBeCreated())];
+																				 return;
+																			 }
+																			 NSString *url = result.url;
+																			 if (!url.length) {
+																				 [doneSelf showMessage:TGStr_Stars_WithdrawLinkFailed()];
+																				 return;
+																			 }
+																			 [TGWebViewController openURLString:url fromViewController:doneSelf];
+																		 }];
 									   }];
 	});
 }

@@ -41,10 +41,6 @@ static NSNumber *TGPayStickerFileId(id sticker) {
 	return [fileId isKindOfClass:NSNumber.class] ? fileId : nil;
 }
 
-static NSNumber *TGPayStickerFileIdOf(TDSticker *sticker) {
-	return sticker.sticker ? @(sticker.sticker.identifier) : nil;
-}
-
 static NSNumber *TGPayPhotoFileIdOf(TDPhoto *photo) {
 	TDPhotoSize *best = nil;
 	for (TDPhotoSize *size in photo.sizes) {
@@ -52,46 +48,6 @@ static NSNumber *TGPayPhotoFileIdOf(TDPhoto *photo) {
 			best = size;
 	}
 	return best.photo ? @(best.photo.identifier) : nil;
-}
-
-static NSMutableDictionary *TGPayUniqueGiftRow(TDUpgradedGift *gift) {
-	NSMutableDictionary *out = [NSMutableDictionary dictionary];
-	[out setObject:@YES forKey:@"isUnique"];
-	[out setObject:gift.title.length ? gift.title : @"Gift" forKey:@"title"];
-	[out setObject:@0 forKey:@"starCount"];
-	[out setObject:@0 forKey:@"upgradeStarCount"];
-	[out setObject:gift.valueCurrency ?: @"" forKey:@"valueCurrency"];
-	[out setObject:@(gift.valueAmount) forKey:@"valueAmount"];
-	[out setObject:gift.name ?: @"" forKey:@"name"];
-	[out setObject:@(gift.number) forKey:@"number"];
-	NSNumber *modelSticker = TGPayStickerFileIdOf(gift.model.sticker);
-	if (modelSticker)
-		[out setObject:modelSticker forKey:@"stickerFileId"];
-	if (gift.colors)
-		[out setObject:@(gift.colors.identifier) forKey:@"giftColoursId"];
-	return out;
-}
-
-static NSMutableDictionary *TGPayBareGiftRow(TDUpgradedGift *gift, NSString *receivedGiftId) {
-	NSMutableDictionary *out = TGPayUniqueGiftRow(gift);
-	[out addEntriesFromDictionary:@{
-		@"giftId" : receivedGiftId,
-		@"sellStarCount" : @0,
-		@"transferStarCount" : @0,
-		@"nextTransferDate" : @0,
-		@"prepaidUpgradeStarCount" : @0,
-		@"date" : @0,
-		@"isSaved" : @NO,
-		@"isPinned" : @NO,
-		@"isPrivate" : @NO,
-		@"canUpgrade" : @NO,
-		@"canTransfer" : @NO,
-		@"text" : @"",
-		@"senderId" : @0,
-		@"senderIsChat" : @NO,
-		@"senderName" : @"",
-	}];
-	return out;
 }
 
 static long long TGPayCachedStarBalance = 0;
@@ -563,54 +519,6 @@ static long long TGPayCachedStarBalance = 0;
 	TDGiftSettings *giftSettings = [[TDGiftSettings alloc] initWithShowGiftButton:[settings[@"showGiftButton"] boolValue] acceptedGiftTypes:accepted];
 	[self tg_succeedsWithError:[[TDSetGiftSettings alloc] initWithSettings:giftSettings]
 					completion:completion];
-}
-
-#pragma mark - unique gifts
-
-- (void)upgradeReceivedGift:(NSString *)giftId
-		keepOriginalDetails:(BOOL)keepOriginalDetails
-				  starCount:(long long)starCount
-				 completion:(void (^)(NSDictionary *gift, NSString *error))completion {
-	[self sendFunction:[[TDUpgradeGift alloc] initWithBusinessConnectionId:@"" receivedGiftId:giftId ?: @"" keepOriginalDetails:keepOriginalDetails starCount:starCount]
-		typedCompletion:^(TDUpgradeGiftResult *result, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, TGPayErrorText(error));
-				return;
-			}
-			NSMutableDictionary *row = TGPayBareGiftRow(result.gift, result.receivedGiftId);
-			[row setObject:@(result.isSaved) forKey:@"isSaved"];
-			[row setObject:@(result.canBeTransferred) forKey:@"canTransfer"];
-			[row setObject:@(result.transferStarCount) forKey:@"transferStarCount"];
-			completion(row, nil);
-		}];
-}
-
-- (void)transferReceivedGift:(NSString *)giftId
-					  toUser:(int64_t)userId
-				   starCount:(long long)starCount
-				  completion:(void (^)(BOOL, NSString *))completion {
-	[self tg_succeedsWithError:[[TDTransferGift alloc] initWithBusinessConnectionId:@"" receivedGiftId:giftId ?: @"" tdNewOwnerId:[self tg_senderForUser:userId] starCount:starCount]
-					completion:completion];
-}
-
-#pragma mark - gift extras
-
-- (void)withdrawalUrlForUpgradedGift:(NSString *)giftId
-							password:(NSString *)password
-						  completion:(void (^)(NSString *, NSString *))completion {
-	[self sendFunction:[[TDGetUpgradedGiftWithdrawalUrl alloc] initWithReceivedGiftId:giftId ?: @"" password:password ?: @""]
-		typedCompletion:^(TDHttpUrl *result, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, TGPayErrorText(error) ?: TGStr_Stars_WithdrawLinkFailed());
-				return;
-			}
-			NSString *url = result.url;
-			completion(url.length ? url : nil, url.length ? nil : TGStr_Stars_WithdrawLinkFailed());
-		}];
 }
 
 #pragma mark - paid reactions

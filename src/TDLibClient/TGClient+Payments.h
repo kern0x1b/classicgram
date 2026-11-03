@@ -65,24 +65,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)setGiftSettings:(NSDictionary *)settings
 			  completion:(void (^ _Nullable)(BOOL ok, NSString *error))completion;
 
-#pragma mark - unique gifts
-
-- (void)upgradeReceivedGift:(NSString *)giftId
-		keepOriginalDetails:(BOOL)keepOriginalDetails
-				  starCount:(long long)starCount
-				 completion:(void (^ _Nullable)(NSDictionary *gift, NSString *error))completion;
-
-- (void)transferReceivedGift:(NSString *)giftId
-					  toUser:(int64_t)userId
-				   starCount:(long long)starCount
-				  completion:(void (^ _Nullable)(BOOL ok, NSString *error))completion;
-
-#pragma mark - gift extras
-
-- (void)withdrawalUrlForUpgradedGift:(NSString *)giftId
-							password:(NSString *)password
-						  completion:(void (^ _Nullable)(NSString *url, NSString *error))completion;
-
 #pragma mark - paid (star) reactions
 
 - (void)addPaidReactionToMessage:(int64_t)messageId
