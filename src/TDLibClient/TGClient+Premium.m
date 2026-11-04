@@ -18,12 +18,6 @@ static TDError *TGPremiumFailure(NSString *message) {
 	return [[TDError alloc] initWithCode:TGPremiumFailureCode message:message];
 }
 
-static NSString *TGPremiumShortDate(NSTimeInterval seconds) {
-	if (seconds <= 0)
-		return @"";
-	return [TGDateUtils stringForFullDate:(int)seconds];
-}
-
 NSString *const TGSpeechRecognitionTrialDidChangeNotification = @"TGSpeechRecognitionTrialDidChangeNotification";
 
 @implementation TGClient (Premium)
@@ -92,94 +86,6 @@ NSString *const TGSpeechRecognitionTrialDidChangeNotification = @"TGSpeechRecogn
 				@"discount" : @(option.discountPercentage),
 			}];
 		}
-		completion(out, nil);
-	}];
-}
-
-#pragma mark - giveaways
-
-- (void)giveawayInfoForMessage:(int64_t)messageId
-						inChat:(int64_t)chatId
-					completion:(void (^)(NSDictionary *, TDError *))completion {
-	[self sendFunction:[[TDGetGiveawayInfo alloc] initWithChatId:chatId messageId:messageId] typedCompletion:^(TDGiveawayInfo *result, TDError *error) {
-		if (!completion)
-			return;
-		if (error != nil) {
-			completion(nil, error);
-			return;
-		}
-		BOOL ongoing = [result isKindOfClass:[TDGiveawayInfoOngoing class]];
-		TDGiveawayInfoOngoing *running = ongoing ? (TDGiveawayInfoOngoing *)result : nil;
-		TDGiveawayInfoCompleted *finished = [result isKindOfClass:[TDGiveawayInfoCompleted class]] ? (TDGiveawayInfoCompleted *)result : nil;
-		NSMutableDictionary *out = [NSMutableDictionary dictionary];
-		[out setObject:[NSNumber numberWithBool:ongoing] forKey:@"ongoing"];
-		[out setObject:@(ongoing ? running.creationDate : finished.creationDate) forKey:@"creationDate"];
-
-		if (ongoing) {
-			TDGiveawayParticipantStatus *status = running.status;
-			NSString *tag = TGPremiumTag(status.typeName, @"giveawayParticipantStatus");
-			BOOL ended = running.isEnded;
-			NSString *channelTitle = [self titleForChatId:chatId];
-			int32_t joinedChatDate = 0;
-			int64_t adminChatId = 0;
-			NSString *countryCode = @"";
-			if ([status isKindOfClass:[TDGiveawayParticipantStatusAlreadyWasMember class]])
-				joinedChatDate = ((TDGiveawayParticipantStatusAlreadyWasMember *)status).joinedChatDate;
-			else if ([status isKindOfClass:[TDGiveawayParticipantStatusAdministrator class]])
-				adminChatId = ((TDGiveawayParticipantStatusAdministrator *)status).chatId;
-			else if ([status isKindOfClass:[TDGiveawayParticipantStatusDisallowedCountry class]])
-				countryCode = ((TDGiveawayParticipantStatusDisallowedCountry *)status).userCountryCode ?: @"";
-			NSString *statusText;
-			if ([tag isEqualToString:@"alreadyWasMember"]) {
-				NSString *joinedDate = TGPremiumShortDate(joinedChatDate);
-				statusText = TGStr_Chat_Giveaway_Info_NotAllowedJoinedEarly(joinedDate);
-			} else if ([tag isEqualToString:@"administrator"]) {
-				NSString *adminChatTitle = adminChatId ? [self titleForChatId:adminChatId] : channelTitle;
-				statusText = TGStr_Chat_Giveaway_Info_NotAllowedAdmin(adminChatTitle ?: @"");
-			} else if ([tag isEqualToString:@"disallowedCountry"]) {
-				statusText = TGStr_Chat_Giveaway_Info_NotAllowedCountry();
-			} else {
-				statusText = TGStr_Chat_Giveaway_Info_Participating(channelTitle ?: @"");
-			}
-			if (ended)
-				statusText = [statusText stringByAppendingFormat:@" %@",
-					TGStr_Chat_Giveaway_Info_AlmostOver()];
-			[out setObject:[NSNumber numberWithBool:ended] forKey:@"ended"];
-			[out setObject:tag forKey:@"status"];
-			[out setObject:statusText forKey:@"statusText"];
-			[out setObject:@(joinedChatDate) forKey:@"joinedDate"];
-			[out setObject:@(adminChatId) forKey:@"adminChatId"];
-			[out setObject:countryCode forKey:@"countryCode"];
-			completion(out, nil);
-			return;
-		}
-
-		BOOL winner = finished.isWinner;
-		BOOL refunded = finished.wasRefunded;
-		NSString *giftCode = finished.giftCode ?: @"";
-		long long wonStars = finished.wonStarCount;
-		NSString *statusText = TGStr_Chat_Giveaway_Info_DidntWin();
-		if (refunded) {
-			statusText = TGStr_Chat_Giveaway_Info_Refunded();
-		} else if (winner && giftCode.length) {
-			statusText = TGStr_Chat_Giveaway_Info_Won(TGStr_Chat_Giveaway_Info_ViewPrize());
-		} else if (winner && wonStars > 0) {
-			NSString *starsWord = TGStr_Chat_Giveaway_Info_Stars_Stars((NSInteger)wonStars);
-			statusText = TGStr_Chat_Giveaway_Info_Won(starsWord);
-		} else if (winner) {
-			statusText = [TGStr_Chat_Giveaway_Info_Won(@"")
-				stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
-		}
-		[out setObject:@"" forKey:@"status"];
-		[out setObject:[NSNumber numberWithBool:YES] forKey:@"ended"];
-		[out setObject:statusText forKey:@"statusText"];
-		[out setObject:@(finished.actualWinnersSelectionDate) forKey:@"winnersDate"];
-		[out setObject:@(finished.winnerCount) forKey:@"winnerCount"];
-		[out setObject:@(finished.activationCount) forKey:@"activationCount"];
-		[out setObject:[NSNumber numberWithBool:winner] forKey:@"winner"];
-		[out setObject:[NSNumber numberWithBool:refunded] forKey:@"refunded"];
-		[out setObject:giftCode forKey:@"giftCode"];
-		[out setObject:[NSNumber numberWithLongLong:wonStars] forKey:@"wonStars"];
 		completion(out, nil);
 	}];
 }

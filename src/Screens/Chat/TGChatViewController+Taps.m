@@ -11,6 +11,9 @@
 #import "TGClient+Messages.h"
 #import "TGClient+MessageContent.h"
 #import "TGClient+Premium.h"
+#import "TGPremiumService.h"
+#import "TGPremiumDerivation.h"
+#import "TGDateUtils.h"
 #import "TGMessageModel.h"
 #import "TGMessageMedia.h"
 #import "TGClient+Notifications.h"
@@ -569,13 +572,76 @@
 	[alert show];
 }
 
+static NSString *TGChatGiveawayShortDate(NSTimeInterval seconds) {
+	if (seconds <= 0)
+		return @"";
+	return [TGDateUtils stringForFullDate:(int)seconds];
+}
+
+static NSString *TGChatGiveawayOngoingStatusText(int64_t chatId, TDGiveawayInfoOngoing *running) {
+	TGClient *client = [TGClient shared];
+	TDGiveawayParticipantStatus *status = running.status;
+	NSString *tag = TGPremiumTag(status.typeName, @"giveawayParticipantStatus");
+	NSString *channelTitle = [client titleForChatId:chatId];
+	int32_t joinedChatDate = 0;
+	int64_t adminChatId = 0;
+	if ([status isKindOfClass:[TDGiveawayParticipantStatusAlreadyWasMember class]])
+		joinedChatDate = ((TDGiveawayParticipantStatusAlreadyWasMember *)status).joinedChatDate;
+	else if ([status isKindOfClass:[TDGiveawayParticipantStatusAdministrator class]])
+		adminChatId = ((TDGiveawayParticipantStatusAdministrator *)status).chatId;
+	NSString *statusText;
+	if ([tag isEqualToString:@"alreadyWasMember"]) {
+		statusText = TGStr_Chat_Giveaway_Info_NotAllowedJoinedEarly(TGChatGiveawayShortDate(joinedChatDate));
+	} else if ([tag isEqualToString:@"administrator"]) {
+		NSString *adminChatTitle = adminChatId ? [client titleForChatId:adminChatId] : channelTitle;
+		if (!adminChatTitle.length)
+			return nil;
+		statusText = TGStr_Chat_Giveaway_Info_NotAllowedAdmin(adminChatTitle);
+	} else if ([tag isEqualToString:@"disallowedCountry"]) {
+		statusText = TGStr_Chat_Giveaway_Info_NotAllowedCountry();
+	} else {
+		if (!channelTitle.length)
+			return nil;
+		statusText = TGStr_Chat_Giveaway_Info_Participating(channelTitle);
+	}
+	if (running.isEnded)
+		statusText = [statusText stringByAppendingFormat:@" %@", TGStr_Chat_Giveaway_Info_AlmostOver()];
+	return statusText;
+}
+
+static NSString *TGChatGiveawayCompletedStatusText(TDGiveawayInfoCompleted *finished) {
+	BOOL winner = finished.isWinner;
+	BOOL refunded = finished.wasRefunded;
+	NSString *giftCode = finished.giftCode;
+	long long wonStars = finished.wonStarCount;
+	NSString *statusText = TGStr_Chat_Giveaway_Info_DidntWin();
+	if (refunded) {
+		statusText = TGStr_Chat_Giveaway_Info_Refunded();
+	} else if (winner && giftCode.length) {
+		statusText = TGStr_Chat_Giveaway_Info_Won(TGStr_Chat_Giveaway_Info_ViewPrize());
+	} else if (winner && wonStars > 0) {
+		NSString *starsWord = TGStr_Chat_Giveaway_Info_Stars_Stars((NSInteger)wonStars);
+		statusText = TGStr_Chat_Giveaway_Info_Won(starsWord);
+	} else if (winner) {
+		statusText = [TGStr_Chat_Giveaway_Info_Won(@"")
+			stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+	}
+	return statusText;
+}
+
+static NSString *TGChatGiveawayStatusText(int64_t chatId, TDGiveawayInfo *info) {
+	if ([info isKindOfClass:[TDGiveawayInfoOngoing class]])
+		return TGChatGiveawayOngoingStatusText(chatId, (TDGiveawayInfoOngoing *)info);
+	if ([info isKindOfClass:[TDGiveawayInfoCompleted class]])
+		return TGChatGiveawayCompletedStatusText((TDGiveawayInfoCompleted *)info);
+	return nil;
+}
+
 - (void)showGiveawayStatusForMessage:(TGMessagePresentation *)m {
 	int64_t messageId = m.message.identifier;
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] giveawayInfoForMessage:messageId
-										inChat:chatId
-									completion:^(NSDictionary *info, TDError *error) {
+	[TGPremiumService giveawayInfoWithChatId:chatId messageId:messageId completion:^(TDGiveawayInfo *info, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -584,7 +650,7 @@
 								message:TGFriendlyErrorText(error.message, TGStr_Premium_NoDetailsForThisGiveaway())];
 			return;
 		}
-		NSString *status = [info[@"statusText"] isKindOfClass:NSString.class] ? info[@"statusText"] : nil;
+		NSString *status = TGChatGiveawayStatusText(chatId, info);
 		[strongSelf showAlertTitle:(strongSelf.chatTitle.length ? strongSelf.chatTitle : TGStr_Message_Giveaway())
 							message:(status.length ? status : TGStr_Premium_NoDetailsForThisGiveaway())];
 	}];

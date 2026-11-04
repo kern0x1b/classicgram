@@ -27,12 +27,6 @@ extern NSString *const TGSpeechRecognitionTrialDidChangeNotification;
 
 - (void)premiumGiftPaymentOptionsWithCompletion:(void (^ _Nullable)(NSArray * _Nullable options, TDError * _Nullable error))completion;
 
-#pragma mark - giveaways
-
-- (void)giveawayInfoForMessage:(int64_t)messageId
-						inChat:(int64_t)chatId
-					completion:(void (^ _Nullable)(NSDictionary * _Nullable info, TDError * _Nullable error))completion;
-
 #pragma mark - voice recognition
 
 - (void)handleUpdateSpeechRecognitionTrial:(TDUpdateSpeechRecognitionTrial *)update;
