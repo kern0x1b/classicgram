@@ -65,10 +65,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - link previews
 
-- (void)linkPreviewForText:(NSString *)text
-			   withOptions:(nullable TDLinkPreviewOptions *)options
-				completion:(void (^ _Nullable)(NSDictionary *_Nullable preview, TDError *_Nullable error))completion;
-
 + (TDLinkPreviewOptions *)linkPreviewOptionsDisabled:(BOOL)disabled
 												 url:(NSString *)url
 									 forceSmallMedia:(BOOL)forceSmall

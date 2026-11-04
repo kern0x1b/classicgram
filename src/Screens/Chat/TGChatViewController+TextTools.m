@@ -5,6 +5,9 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+AiWriting.h"
+#import "TGFriendlyError.h"
+#import "TGWebLinkService.h"
+#import "TGWebLinkDerivation.h"
 #import "TGClient+WebLinks.h"
 #import "TGClient+MessageContent.h"
 #import "TGClient+Translation.h"
@@ -141,11 +144,17 @@
 
 	if (index == 2) {
 		TDLinkPreviewOptions *options = [TGClient linkPreviewOptionsDisabled:NO url:@"" forceSmallMedia:NO forceLargeMedia:YES showAboveText:NO];
-		[[TGClient shared] linkPreviewForText:text withOptions:options
-								   completion:^(NSDictionary *preview, TDError *error) {
+		TDFormattedText *formatted = [[TDFormattedText alloc] initWithText:text entities:@[]];
+		[TGWebLinkService linkPreviewWithText:formatted linkPreviewOptions:options
+								   completion:^(TDLinkPreview *result, TDError *error) {
 									   TGChatViewController *strongSelf = weakSelf;
 									   if (!strongSelf)
 										   return;
+									   if (error != nil) {
+									       [strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+									       return;
+									   }
+									   NSDictionary *preview = TGWebLinkPreview(result);
 									   if (![preview[@"url"] length])
 										   return;
 									   NSMutableArray *lines = [NSMutableArray array];

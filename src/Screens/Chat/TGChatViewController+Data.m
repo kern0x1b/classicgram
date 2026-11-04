@@ -24,6 +24,8 @@
 #import "TGClient+Files.h"
 #import "TGClient+Reactions.h"
 #import "TGClient+SecretChats.h"
+#import "TGWebLinkService.h"
+#import "TGWebLinkDerivation.h"
 #import "TGClient+WebLinks.h"
 #import "TGFileDownloadService.h"
 #import "TGAccountManager.h"
@@ -1021,9 +1023,13 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 															   showAboveText:[optionValues[TGLinkPreviewOptionShowAboveText] boolValue]];
 
 		TGClient *client = [TGClient shared];
-		[client linkPreviewForText:text withOptions:previewOptions completion:^(NSDictionary *preview, TDError *error) {
+		TDFormattedText *formatted = [[TDFormattedText alloc] initWithText:text entities:@[]];
+		[TGWebLinkService linkPreviewWithText:formatted linkPreviewOptions:previewOptions completion:^(TDLinkPreview *result, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
-			if (!strongSelf || ![preview[@"url"] length])
+			if (!strongSelf || error != nil)
+				return;
+			NSDictionary *preview = TGWebLinkPreview(result);
+			if (![preview[@"url"] length])
 				return;
 			strongSelf.linkPreviews[messageId] = preview;
 			NSNumber *photo = preview[@"photoFileId"];

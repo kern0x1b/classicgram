@@ -267,27 +267,6 @@ static TDError *TGWebLinksFailure(void) {
 											  showAboveText:showAboveText];
 }
 
-- (void)linkPreviewForText:(NSString *)text
-			   withOptions:(TDLinkPreviewOptions *)options
-				completion:(void (^)(NSDictionary *, TDError *))completion {
-	if (text.length == 0) {
-		if (completion)
-			completion(nil, nil);
-		return;
-	}
-	TDFormattedText *formatted = [[TDFormattedText alloc] initWithText:text entities:@[]];
-	[self sendFunction:[[TDGetLinkPreview alloc] initWithText:formatted linkPreviewOptions:options]
-		typedCompletion:^(TDLinkPreview *result, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, error);
-				return;
-			}
-			completion(TGWebLinkPreview(result), nil);
-		}];
-}
-
 #pragma mark - instant view
 
 - (void)instantViewForUrl:(NSString *)url

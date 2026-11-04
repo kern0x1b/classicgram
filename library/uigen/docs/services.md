@@ -190,6 +190,8 @@ Two reads run without a user action and return without changing the table when t
 
 The chat action strip is a third read of this kind, and it is not a sweep: `loadChatActionBar` (`TGChatViewController+ChatActionBar.m`) runs when a chat opens, with no user action. When the chat read fails the strip is hidden and the screen enters the named state `chatActionBarUnavailable`; the cleared strip is that state, not a missing value. No message is shown. Reason: the strip is decoration (the report, add-contact, share-number and join-request buttons), the chat works without it, and an alert on every chat open would be worse than a missing strip. The next chat open retries the read. A successful read, or an update for the chat, clears the state.
 
+The link preview fetch for a message bubble (`TGChatViewController+Data.m`, `linkPreviewWithText:linkPreviewOptions:completion:` on `TGWebLinkService`) is a third read of this kind: it runs when a message is laid out, with no user action. A failed fetch leaves the bubble without a preview, and the message is not requested again until its cache entry is invalidated, as before. Reason: a bubble without a preview is what a link without one looks like, and an alert on every bubble would be worse. The menu's link preview (`TGChatViewController+TextTools.m`) is a user action and shows its error.
+
 ## 12. Mapper step: dictionary-returning TGClient methods (listed before removal)
 
 Rule 1: a read that returns a dictionary becomes the generated TD object, returned in place by the service. The controller builds its own presentation, and the mapper and its `@{@"…"}` literals are deleted with the declaration. A read that chains two or more requests becomes one service method with explicit errors (rule 3).
