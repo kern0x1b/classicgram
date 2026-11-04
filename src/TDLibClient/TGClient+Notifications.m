@@ -8,7 +8,6 @@
 #import "TGAccountManager.h"
 #import "TGArchiveChatListSettings.h"
 #import "TGMessagePreview.h"
-#import "TGNotificationPushText.h"
 #import "TDLib.h"
 #import "TGClient+TypedAnswer.h"
 #import "TGChatNotificationDraft.h"
@@ -22,22 +21,6 @@ const NSInteger kNotificationMuteForever = INT32_MAX;
 
 static NSString *TGNotifActorOrSomeone(NSString *actor) {
 	return actor.length ? actor : TGStr_Premium_GiftedTitle_Someone();
-}
-
-static BOOL TGNotifMessageContentIsSelfNarrating(TDMessageContentKind kind) {
-	switch (kind) {
-		case TDMessageContentKindMessageScreenshotTaken:
-		case TDMessageContentKindMessageChatAddMembers:
-		case TDMessageContentKindMessageChatDeleteMember:
-		case TDMessageContentKindMessageChatJoinByLink:
-		case TDMessageContentKindMessageChatJoinByRequest:
-		case TDMessageContentKindMessageChatChangeTitle:
-		case TDMessageContentKindMessageChatChangePhoto:
-		case TDMessageContentKindMessagePinMessage:
-			return YES;
-		default:
-			return NO;
-	}
 }
 
 static TDFormattedText *TGNotifCaption(TDMessageContent *content) {
@@ -494,73 +477,6 @@ NSString *const TGReactionNotificationStorySourceKey = @"TGStoryReactionSource";
 
 - (int32_t)forumTopicIdForNotification:(TDNotification *)notification {
 	return TGNotificationForumTopicId(notification);
-}
-
-- (NSDictionary *)alertForNotification:(TDNotification *)notification
-							  chatName:(NSString *)chatName {
-	TDNotificationType *type = notification.type;
-	if (!type)
-		return nil;
-
-	NSString *title = @"Telegram";
-	if (chatName.length)
-		title = chatName;
-	NSString *body = nil;
-	int64_t chatId = 0;
-
-	switch (type.kind) {
-		case TDNotificationTypeKindNotificationTypeNewPushMessage: {
-			TDNotificationTypeNewPushMessage *push = (TDNotificationTypeNewPushMessage *)type;
-			NSString *sender = push.senderName;
-			if (sender.length && !chatName.length)
-				title = sender;
-			body = TGPushNotificationText(push.content, sender);
-			if (sender.length && chatName.length && ![sender isEqualToString:chatName] &&
-				!TGPushNotificationIsSelfNarrating(push.content))
-				body = [NSString stringWithFormat:@"%@: %@", sender, body];
-			break;
-		}
-		case TDNotificationTypeKindNotificationTypeNewMessage: {
-			TDNotificationTypeNewMessage *newMessage = (TDNotificationTypeNewMessage *)type;
-			TDMessage *message = newMessage.message;
-			if (!message)
-				break;
-			chatId = message.chatId;
-			int64_t senderId = 0;
-			if (message.senderId.kind == TDMessageSenderKindMessageSenderUser)
-				senderId = ((TDMessageSenderUser *)message.senderId).userId;
-			NSString *name = nil;
-			if (senderId)
-				name = [self nameForUserId:senderId];
-			if (!newMessage.showPreview) {
-				title = @"Telegram";
-				body = TGStr_PUSH_LOCKED_MESSAGE(@"");
-				break;
-			}
-			NSString *preview = [self previewTextForMessageContent:message.content actorName:name];
-			body = TGStr_PUSH_LOCKED_MESSAGE(@"");
-			if (preview.length)
-				body = preview;
-			if (name.length && chatName.length && ![name isEqualToString:chatName] &&
-				!TGNotifMessageContentIsSelfNarrating(message.content.kind))
-				body = [NSString stringWithFormat:@"%@: %@", name, body];
-			else if (name.length && !chatName.length)
-				title = name;
-			break;
-		}
-		case TDNotificationTypeKindNotificationTypeNewSecretChat:
-			body = TGStr_PUSH_ENCRYPTION_REQUEST(@"");
-			break;
-		case TDNotificationTypeKindNotificationTypeNewCall:
-			body = TGStr_Notification_CallIncoming();
-			break;
-		default:
-			break;
-	}
-
-	if (!body.length)
-		return nil;
-	return @{@"title" : title, @"body" : body, @"chatId" : @(chatId)};
 }
 
 @end

@@ -99,9 +99,6 @@ extern NSString *const TGReactionNotificationStorySourceKey;
 
 - (int32_t)forumTopicIdForNotification:(TDNotification *)notification;
 
-- (NSDictionary *)alertForNotification:(TDNotification *)notification
-							  chatName:(NSString *)chatName;
-
 @end
 
 NS_ASSUME_NONNULL_END

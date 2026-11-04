@@ -3,6 +3,7 @@
 #import "TGClient+ChatManagement.h"
 #import "TGClient+TDSenders.h"
 #import "TGNotificationManager.h"
+#import "TGNotificationPushText.h"
 #import "TGNotificationTone.h"
 #import "TGFlattenChatState.h"
 #import "TGNetworkDerivation.h"
@@ -106,6 +107,89 @@ static NSString *TGNotificationAggregateText(NSUInteger count) {
 
 static NSString *TGNotificationLockedText(void) {
 	return TGStr_PUSH_LOCKED_MESSAGE(@"");
+}
+
+static BOOL TGNotifMessageContentIsSelfNarrating(TDMessageContentKind kind) {
+	switch (kind) {
+		case TDMessageContentKindMessageScreenshotTaken:
+		case TDMessageContentKindMessageChatAddMembers:
+		case TDMessageContentKindMessageChatDeleteMember:
+		case TDMessageContentKindMessageChatJoinByLink:
+		case TDMessageContentKindMessageChatJoinByRequest:
+		case TDMessageContentKindMessageChatChangeTitle:
+		case TDMessageContentKindMessageChatChangePhoto:
+		case TDMessageContentKindMessagePinMessage:
+			return YES;
+		default:
+			return NO;
+	}
+}
+
+static BOOL TGNotificationAlertText(TGClient *tg, TDNotification *notification, NSString *chatName,
+		NSString **outTitle, NSString **outBody) {
+	TDNotificationType *type = notification.type;
+	if (!type)
+		return NO;
+
+	NSString *title = @"Telegram";
+	if (chatName.length)
+		title = chatName;
+	NSString *body = nil;
+
+	switch (type.kind) {
+		case TDNotificationTypeKindNotificationTypeNewPushMessage: {
+			TDNotificationTypeNewPushMessage *push = (TDNotificationTypeNewPushMessage *)type;
+			NSString *sender = push.senderName;
+			if (sender.length && !chatName.length)
+				title = sender;
+			body = TGPushNotificationText(push.content, sender);
+			if (sender.length && chatName.length && ![sender isEqualToString:chatName] &&
+				!TGPushNotificationIsSelfNarrating(push.content))
+				body = [NSString stringWithFormat:@"%@: %@", sender, body];
+			break;
+		}
+		case TDNotificationTypeKindNotificationTypeNewMessage: {
+			TDNotificationTypeNewMessage *newMessage = (TDNotificationTypeNewMessage *)type;
+			TDMessage *message = newMessage.message;
+			if (!message)
+				break;
+			int64_t senderId = 0;
+			if (message.senderId.kind == TDMessageSenderKindMessageSenderUser)
+				senderId = ((TDMessageSenderUser *)message.senderId).userId;
+			NSString *name = nil;
+			if (senderId)
+				name = [tg nameForUserId:senderId];
+			if (!newMessage.showPreview) {
+				title = @"Telegram";
+				body = TGStr_PUSH_LOCKED_MESSAGE(@"");
+				break;
+			}
+			NSString *preview = [tg previewTextForMessageContent:message.content actorName:name];
+			body = TGStr_PUSH_LOCKED_MESSAGE(@"");
+			if (preview.length)
+				body = preview;
+			if (name.length && chatName.length && ![name isEqualToString:chatName] &&
+				!TGNotifMessageContentIsSelfNarrating(message.content.kind))
+				body = [NSString stringWithFormat:@"%@: %@", name, body];
+			else if (name.length && !chatName.length)
+				title = name;
+			break;
+		}
+		case TDNotificationTypeKindNotificationTypeNewSecretChat:
+			body = TGStr_PUSH_ENCRYPTION_REQUEST(@"");
+			break;
+		case TDNotificationTypeKindNotificationTypeNewCall:
+			body = TGStr_Notification_CallIncoming();
+			break;
+		default:
+			break;
+	}
+
+	if (!body.length)
+		return NO;
+	*outTitle = title;
+	*outBody = body;
+	return YES;
 }
 
 static NSString *TGNotificationToneFileName(long long toneId, NSString *extension) {
@@ -402,8 +486,9 @@ static NSString *TGNotificationSoundName(long long soundId) {
 
 	TGClient *tg = [TGClient shared];
 	NSString *chatName = [tg titleForChatId:chatId];
-	NSDictionary *alert = [tg alertForNotification:notification chatName:chatName];
-	if (!alert)
+	NSString *contentTitle = nil;
+	NSString *contentBody = nil;
+	if (!TGNotificationAlertText(tg, notification, chatName, &contentTitle, &contentBody))
 		return;
 
 	TDNotificationType *type = notification.type;
@@ -413,8 +498,8 @@ static NSString *TGNotificationSoundName(long long soundId) {
 		(type.kind == TDNotificationTypeKindNotificationTypeNewMessage &&
 			!((TDNotificationTypeNewMessage *)type).showPreview);
 
-	NSString *title = locked ? nil : alert[@"title"];
-	NSString *body = alert[@"body"];
+	NSString *title = locked ? nil : contentTitle;
+	NSString *body = contentBody;
 	BOOL isAggregate = batchCount >= kNotificationAggregateThreshold;
 	if (isAggregate)
 		body = TGNotificationAggregateText(batchCount);
