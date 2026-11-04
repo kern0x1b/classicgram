@@ -9,6 +9,7 @@
 #import "TGSettingsService.h"
 #import "TGTheme.h"
 #import "TGWebViewController.h"
+#import "TGURLScheme.h"
 #import <AVFoundation/AVFoundation.h>
 #import <QuartzCore/QuartzCore.h>
 #import "TGAlertView.h"
@@ -422,9 +423,7 @@
 	self.pendingLink = nil;
 	if (link.length && buttonIndex != alertView.cancelButtonIndex) {
 		NSURL *url = [NSURL URLWithString:link];
-		NSString *scheme = url.scheme.lowercaseString;
-		BOOL isWebScheme = [scheme isEqualToString:@"http"] || [scheme isEqualToString:@"https"];
-		if (isWebScheme) {
+		if (TGURLSchemeIsWeb(url.scheme)) {
 			[TGWebViewController openURLString:link fromViewController:self];
 			return;
 		}

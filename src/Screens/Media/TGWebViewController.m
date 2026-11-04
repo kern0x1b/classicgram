@@ -7,11 +7,7 @@
 #import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGClient+AppSettings.h"
-
-static BOOL TGWVIsWebScheme(NSString *scheme) {
-	NSString *lowered = scheme.lowercaseString;
-	return [lowered isEqualToString:@"http"] || [lowered isEqualToString:@"https"];
-}
+#import "TGURLScheme.h"
 
 @interface TGWebViewController ()
 @property (nonatomic, copy) NSString *urlString;
@@ -27,7 +23,7 @@ static BOOL TGWVIsWebScheme(NSString *scheme) {
 	NSURL *url = [NSURL URLWithString:urlString];
 	if (!url)
 		return nil;
-	if (!TGWVIsWebScheme(url.scheme) || [[TGClient shared] shouldOpenExternallyForUrl:urlString])
+	if (!TGURLSchemeIsWeb(url.scheme) || [[TGClient shared] shouldOpenExternallyForUrl:urlString])
 		return nil;
 	return [[TGWebViewController alloc] initWithURLString:urlString];
 }
@@ -121,7 +117,7 @@ static BOOL TGWVIsWebScheme(NSString *scheme) {
 - (BOOL)webView:(UIWebView *)webView
 	shouldStartLoadWithRequest:(NSURLRequest *)request
 				navigationType:(UIWebViewNavigationType)navigationType {
-	if (TGWVIsWebScheme(request.URL.scheme))
+	if (TGURLSchemeIsWeb(request.URL.scheme))
 		return YES;
 	if (request.URL && navigationType == UIWebViewNavigationTypeLinkClicked)
 #ifdef TG_DEMO
