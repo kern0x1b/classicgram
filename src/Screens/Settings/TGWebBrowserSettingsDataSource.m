@@ -4,6 +4,7 @@
 #import "TGClient+AppSettings.h"
 #import "TGSettingsService.h"
 #import "TDError.h"
+#import "TDWebBrowserSettings.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGPrivacyViewControllerInternal.h"
