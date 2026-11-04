@@ -4,6 +4,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Privacy.h"
+#import "TGPrivacyService.h"
 #import "TDError.h"
 #import "TGPrivacyRule.h"
 #import "TGTheme.h"
@@ -41,7 +42,7 @@
 	[super viewDidLoad];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] privacyRuleDetailed:self.setting completion:^(TGPrivacyRule *rule, TDError *error) {
+	[TGPrivacyService privacyRuleDetailed:self.setting completion:^(TGPrivacyRule *rule, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -196,7 +197,7 @@
 		&effectiveAllowBots, &effectiveRestrictBots);
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setPrivacyRule:self.setting
+	[TGPrivacyService setPrivacyRule:self.setting
 								   to:self.value
 						 allowedUsers:allowed
 					  restrictedUsers:restricted
@@ -246,7 +247,7 @@
 		&effectiveAllowBots, &effectiveRestrictBots);
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setPrivacyRule:self.setting
+	[TGPrivacyService setPrivacyRule:self.setting
 								   to:self.value
 						 allowedUsers:self.allowedUsers
 					  restrictedUsers:self.restrictedUsers
@@ -308,7 +309,7 @@
 	self.restrictBots = effectiveRestrictBots;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setPrivacyRule:self.setting
+	[TGPrivacyService setPrivacyRule:self.setting
 								   to:picked
 						 allowedUsers:self.allowedUsers
 					  restrictedUsers:self.restrictedUsers

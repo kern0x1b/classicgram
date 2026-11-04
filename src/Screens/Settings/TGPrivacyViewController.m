@@ -57,7 +57,7 @@
 - (void)reload {
 	__weak typeof(self) weakSelf = self;
 	for (NSString *setting in [TGClient privacySettingNames]) {
-		[[TGClient shared] privacyRuleDetailed:setting completion:^(TGPrivacyRule *rule, TDError *error) {
+		[TGPrivacyService privacyRuleDetailed:setting completion:^(TGPrivacyRule *rule, TDError *error) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf || error)
 				return;
@@ -82,7 +82,7 @@
 		[strongSelf refreshScreen];
 	}];
 
-	[[TGClient shared] defaultAutoDeleteSecondsWithCompletion:^(NSInteger seconds, BOOL failed) {
+	[TGPrivacyService defaultAutoDeleteSecondsWithCompletion:^(NSInteger seconds, BOOL failed) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -101,7 +101,7 @@
 		[strongSelf refreshScreen];
 	}];
 
-	[[TGClient shared] accountTtlWithCompletion:^(BOOL ok, NSInteger days) {
+	[TGSettingsService accountTtlWithCompletion:^(BOOL ok, NSInteger days) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !ok)
 			return;
@@ -300,7 +300,7 @@
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setNewChatPrivacyAllowsUnknownUsers:fromEverybody completion:^(TDError *error) {
+	[TGPrivacyService setNewChatPrivacyAllowsUnknownUsers:fromEverybody completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!error || !strongSelf)
 			return;

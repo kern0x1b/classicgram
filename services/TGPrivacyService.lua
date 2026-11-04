@@ -6,5 +6,9 @@ function facade()
         "setUser:blocked:completion:",
         "setSender:isChat:blocked:completion:",
         "blockedSendersFromOffset:limit:completion:",
+        "privacyRuleDetailed:completion:",
+        "setPrivacyRule:to:allowedUsers:restrictedUsers:allowedChats:restrictedChats:allowBots:restrictBots:allowPremiumUsers:completion:",
+        "defaultAutoDeleteSecondsWithCompletion:",
+        "setNewChatPrivacyAllowsUnknownUsers:completion:",
     }
 end

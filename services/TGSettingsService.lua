@@ -15,6 +15,7 @@ function facade()
         "chatWithUsername:completion:",
         "setLanguage:",
         "setAccountTtlDays:completion:",
+        "accountTtlWithCompletion:",
         "titleForChatId:completion:",
         "archiveSettingsWithCompletion:",
         "preferredLanguageForCountry:completion:",
