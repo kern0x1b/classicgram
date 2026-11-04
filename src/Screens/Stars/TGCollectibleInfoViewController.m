@@ -1,4 +1,5 @@
 #import "TGCollectibleInfoViewController.h"
+#import "TDLib.h"
 #import "TGCollectibleInfoDataSource.h"
 #import "TGCollectibleInfoScreen.h"
 
@@ -9,11 +10,11 @@
 @implementation TGCollectibleInfoViewController
 
 - (instancetype)initWithUsername:(NSString *)username {
-	return [self initWithCollectibleType:@{@"username" : username ?: @""}
-								   title:[@"@" stringByAppendingString:username ?: @""]];
+	return [self initWithCollectibleType:[[TDCollectibleItemTypeUsername alloc] initWithUsername:username]
+								   title:[@"@" stringByAppendingString:username]];
 }
 
-- (instancetype)initWithCollectibleType:(NSDictionary *)type title:(NSString *)title {
+- (instancetype)initWithCollectibleType:(TDCollectibleItemType *)type title:(NSString *)title {
 	TGCollectibleInfoDataSource *source = [[TGCollectibleInfoDataSource alloc] initWithCollectibleType:type title:title];
 	self = [super initWithBuilder:^{ return TGCollectibleInfoScreenBuild(source); } style:TGCollectibleInfoScreenStyle()];
 	if (self) {

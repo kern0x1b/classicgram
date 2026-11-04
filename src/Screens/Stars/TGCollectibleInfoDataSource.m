@@ -1,5 +1,8 @@
 #import "TGCollectibleInfoDataSource.h"
-#import "TGClient+Collectibles.h"
+#import "TDLib.h"
+#import "TGStarGiftService.h"
+#import "TGFriendlyError.h"
+#import "TGSnackbar.h"
 #import "TGStrings.h"
 #import "TGPaymentsDerivation.h"
 #import "TGLocalization.h"
@@ -7,7 +10,7 @@
 #import "TGWebViewController.h"
 
 @interface TGCollectibleInfoDataSource ()
-@property (nonatomic, copy) NSDictionary *collectibleType;
+@property (nonatomic, strong) TDCollectibleItemType *collectibleType;
 @property (nonatomic, assign) BOOL infoLoaded;
 @property (nonatomic, assign) long long purchaseTimestamp;
 @property (nonatomic, copy) NSString *cryptoText;
@@ -17,10 +20,10 @@
 
 @implementation TGCollectibleInfoDataSource
 
-- (instancetype)initWithCollectibleType:(NSDictionary *)type title:(NSString *)title {
+- (instancetype)initWithCollectibleType:(TDCollectibleItemType *)type title:(NSString *)title {
 	self = [super init];
 	if (self) {
-		_collectibleType = [type copy];
+		_collectibleType = type;
 		_screenTitle = [title copy];
 	}
 	return self;
@@ -34,48 +37,40 @@
 
 - (void)load {
 	__weak typeof(self) weakSelf = self;
-	void (^completion)(NSDictionary *) = ^(NSDictionary *info) {
+	[TGStarGiftService collectibleItemInfoWithType:self.collectibleType completion:^(TDCollectibleItemInfo *info, TDError *error) {
 		TGCollectibleInfoDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
+		if (error != nil)
+			[TGSnackbar showInView:strongSelf.controller.view text:TGFriendlyErrorText(error.message, TGStr_Gift_View_LoadFailed()) seconds:2 onCommit:nil];
 		[strongSelf applyInfo:info];
 		[strongSelf.controller refreshScreen];
-	};
-
-	NSString *username = self.collectibleType[@"username"];
-	NSString *phone = self.collectibleType[@"phone_number"];
-	if (username.length)
-		[[TGClient shared] collectibleItemInfoForUsername:username completion:completion];
-	else if (phone.length)
-		[[TGClient shared] collectibleItemInfoForPhoneNumber:phone completion:completion];
-	else
-		completion(nil);
+	}];
 }
 
-- (void)applyInfo:(NSDictionary *)info {
+- (void)applyInfo:(TDCollectibleItemInfo *)info {
 	self.fragmentUrl = nil;
 	self.infoLoaded = info != nil;
 
 	if (!info)
 		return;
 
-	self.purchaseTimestamp = [info[@"purchaseDate"] longLongValue];
+	self.purchaseTimestamp = info.purchaseDate;
 
-	NSString *cryptoCurrency = info[@"cryptocurrency"];
-	long long cryptoAmount = [info[@"cryptocurrencyAmount"] longLongValue];
+	NSString *cryptoCurrency = info.cryptocurrency;
+	long long cryptoAmount = info.cryptocurrencyAmount;
 	self.cryptoText = (cryptoCurrency.length && cryptoAmount > 0)
 		? [NSString stringWithFormat:@"~%.4f %@", cryptoAmount / 1000000000.0, cryptoCurrency]
 		: @"";
 
-	self.fiatText = [self formattedAmount:[info[@"amount"] longLongValue]
-								 currency:info[@"currency"]] ?: @"";
+	self.fiatText = [self formattedAmount:info.amount currency:info.currency] ?: @"";
 
-	NSString *url = info[@"url"];
+	NSString *url = info.url;
 	self.fragmentUrl = url.length ? url : nil;
 }
 
 - (BOOL)collectibleIsPhone {
-	return [self.collectibleType[@"phone_number"] length] > 0;
+	return [self.collectibleType isKindOfClass:TDCollectibleItemTypePhoneNumber.class];
 }
 
 - (BOOL)hasPhoneInfo {

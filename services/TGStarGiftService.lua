@@ -3,6 +3,7 @@ function facade()
         {"tdToggleGiftIsSavedWithReceivedGiftId:isSaved:completion:", as = "toggleGiftIsSavedWithReceivedGiftId:isSaved:completion:"},
         {"tdGetUpgradedGiftWithName:completion:", as = "upgradedGiftWithName:completion:"},
         {"tdGetUpgradedGiftValueInfoWithName:completion:", as = "upgradedGiftValueInfoWithName:completion:"},
+        {"tdGetCollectibleItemInfoWithType:completion:", as = "collectibleItemInfoWithType:completion:"},
         {"tdSellGiftWithBusinessConnectionId:receivedGiftId:completion:", as = "sellGiftWithReceivedGiftId:completion:", pin = {tdSellGiftWithBusinessConnectionId = "@\"\""}},
         {"tdSetUpgradedGiftColorsWithUpgradedGiftColorsId:completion:", as = "setUpgradedGiftColorsWithId:completion:"},
         {"tdCanSendGiftWithGiftId:completion:", as = "canSendGiftWithId:completion:"},
