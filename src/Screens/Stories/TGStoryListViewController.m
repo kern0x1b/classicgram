@@ -185,7 +185,7 @@ typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
 
 - (void)loadArchivePageAppending:(TGStoryPageAppend)appendStories {
 	__weak TGStoryListViewController *weakSelf = self;
-	[[TGClient shared] archivedStoriesInChat:self.chatId
+	[TGStoryService archivedStoriesInChat:self.chatId
 								 fromStoryId:_fromStoryId
 									   limit:30
 								  completion:^(NSArray *stories, NSInteger total, TDError *error) {
@@ -200,7 +200,7 @@ typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
 - (void)loadProfilePageAppending:(TGStoryPageAppend)appendStories {
 	NSUInteger generation = _loadGeneration;
 	__weak TGStoryListViewController *weakSelf = self;
-	[[TGClient shared] profileStoriesInChat:self.chatId
+	[TGStoryService profileStoriesInChat:self.chatId
 								fromStoryId:_fromStoryId
 									  limit:30
 								 completion:^(NSArray *stories, NSArray *pinnedIds, NSInteger total, TDError *error) {
@@ -219,7 +219,7 @@ typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
 - (void)loadAlbumPageAppending:(TGStoryPageAppend)appendStories {
 	__weak TGStoryListViewController *weakSelf = self;
 	NSInteger offset = (NSInteger)_rows.count;
-	[[TGClient shared] storiesInAlbum:self.albumId
+	[TGStoryService storiesInAlbum:self.albumId
 							   inChat:self.chatId
 							   offset:offset
 								limit:30
@@ -234,7 +234,7 @@ typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
 
 - (void)loadTagPageAppending:(TGStoryPageAppend)appendStories {
 	__weak TGStoryListViewController *weakSelf = self;
-	[[TGClient shared] searchStoriesWithTag:(self.tag ?: @"")
+	[TGStoryService searchStoriesWithTag:(self.tag ?: @"")
 							   posterChatId:0
 									 offset:_nextOffset
 									  limit:20
@@ -250,7 +250,7 @@ typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
 
 - (void)loadVenuePageAppending:(TGStoryPageAppend)appendStories {
 	__weak TGStoryListViewController *weakSelf = self;
-	[[TGClient shared] searchStoriesAtVenueProvider:(self.venueProvider ?: @"")
+	[TGStoryService searchStoriesAtVenueProvider:(self.venueProvider ?: @"")
 											venueId:(self.venueId ?: @"")
 											 offset:_nextOffset
 											  limit:20
@@ -266,7 +266,7 @@ typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
 
 - (void)loadLocationPageAppending:(TGStoryPageAppend)appendStories {
 	__weak TGStoryListViewController *weakSelf = self;
-	[[TGClient shared] searchStoriesAtCountryCode:(self.locationCountryCode ?: @"")
+	[TGStoryService searchStoriesAtCountryCode:(self.locationCountryCode ?: @"")
 											state:(self.locationState ?: @"")
 											 city:(self.locationCity ?: @"")
 										   street:(self.locationStreet ?: @"")
@@ -284,7 +284,7 @@ typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
 
 - (void)loadForwardsPageAppending:(TGStoryPageAppend)appendStories {
 	__weak TGStoryListViewController *weakSelf = self;
-	[[TGClient shared] publicForwardsOfStory:self.storyId
+	[TGStoryService publicForwardsOfStory:self.storyId
 									  inChat:self.chatId
 									  offset:_nextOffset
 									   limit:20
@@ -299,14 +299,14 @@ typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
 
 - (void)loadAlbumList {
 	TGStoryPageAppend appendAlbums = [self appendStoriesHandlerFailing:TGStr_Stories_AlbumsLoadFailed()];
-	[[TGClient shared] storyAlbumsInChat:self.chatId completion:^(NSArray *albums, TDError *error) {
+	[TGStoryService storyAlbumsInChat:self.chatId completion:^(NSArray *albums, TDError *error) {
 		appendAlbums(albums, NO, error);
 	}];
 }
 
 - (void)loadHiddenPosters {
 	TGStoryPageAppend appendUsers = [self appendStoriesHandlerFailing:TGStr_HiddenStories_LoadFailed()];
-	[[TGClient shared] hiddenStoryPostersWithCompletion:^(NSArray *users, TDError *error) {
+	[TGStoryService hiddenStoryPostersWithCompletion:^(NSArray *users, TDError *error) {
 		appendUsers(users, NO, error);
 	}];
 }
@@ -446,7 +446,7 @@ typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
 					  text:TGStr_StoryFeed_TooltipUnarchive(name)
 				   seconds:5
 				  onCommit:^{
-					  [[TGClient shared] setStorySender:userId
+					  [TGStoryService setStorySender:userId
 												 isChat:isChat
 										  storiesHidden:NO
 											 completion:^(TDError *error) {
@@ -511,7 +511,7 @@ typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
 		if (name.length == 0)
 			return;
 		NSArray *empty = [NSArray array];
-		[[TGClient shared] createStoryAlbumInChat:strongSelf.chatId name:name storyIds:empty completion:created];
+		[TGStoryService createStoryAlbumInChat:strongSelf.chatId name:name storyIds:empty completion:created];
 	};
 	alert = [[TGAlertView alloc] initWithTitle:nil
 									   message:TGStr_Stories_CreateAlbum_Placeholder()
@@ -549,7 +549,7 @@ typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
 			name = [weakAlert textFieldAtIndex:0].text;
 		if (name.length == 0)
 			return;
-		[[TGClient shared] renameStoryAlbum:albumId inChat:strongSelf.chatId name:name completion:renamed];
+		[TGStoryService renameStoryAlbum:albumId inChat:strongSelf.chatId name:name completion:renamed];
 	};
 	alert = [[TGAlertView alloc] initWithTitle:nil
 									   message:TGStr_Stories_CreateAlbum_Placeholder()
@@ -599,7 +599,7 @@ typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
 		[ids addObject:[NSNumber numberWithInteger:TGStoryNumber(entry, @"id")]];
 
 	__weak TGStoryListViewController *weakSelf = self;
-	[[TGClient shared] reorderStoryAlbums:ids
+	[TGStoryService reorderStoryAlbums:ids
 								   inChat:self.chatId
 							   completion:^(TDError *error) {
 		TGStoryListViewController *strongSelf = weakSelf;
@@ -629,7 +629,7 @@ typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
 		[ids addObject:[NSNumber numberWithInteger:TGStoryNumber(entry, @"id")]];
 
 	__weak TGStoryListViewController *weakSelf = self;
-	[[TGClient shared] reorderStories:ids
+	[TGStoryService reorderStories:ids
 							  inAlbum:self.albumId
 							   inChat:self.chatId
 						   completion:^(NSDictionary *album, TDError *error) {
@@ -651,7 +651,7 @@ typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
 - (void)addStoryToAlbum:(NSInteger)storyId {
 	int64_t chatId = self.chatId;
 	__weak TGStoryListViewController *weakSelf = self;
-	[[TGClient shared] storyAlbumsInChat:chatId completion:^(NSArray *albums, TDError *error) {
+	[TGStoryService storyAlbumsInChat:chatId completion:^(NSArray *albums, TDError *error) {
 		TGStoryListViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
@@ -703,7 +703,7 @@ typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
 		if (albumId == nil)
 			return;
 		NSArray *ids = [NSArray arrayWithObject:[NSNumber numberWithInteger:storyId]];
-		[[TGClient shared] addStories:ids toAlbum:[albumId integerValue] inChat:chatId completion:added];
+		[TGStoryService addStories:ids toAlbum:[albumId integerValue] inChat:chatId completion:added];
 	};
 	TGActionSheet *sheet = [TGActionSheet alloc];
 	sheet = [sheet initWithTitle:TGStr_Stories_MenuAddToAlbum()
@@ -715,7 +715,7 @@ typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
 
 - (void)removeStoryFromAlbum:(NSInteger)storyId {
 	__weak TGStoryListViewController *weakSelf = self;
-	[[TGClient shared] removeStories:[NSArray arrayWithObject:[NSNumber numberWithInteger:storyId]]
+	[TGStoryService removeStories:[NSArray arrayWithObject:[NSNumber numberWithInteger:storyId]]
 						   fromAlbum:self.albumId
 							  inChat:self.chatId
 						  completion:^(NSDictionary *album, TDError *error) {
@@ -739,24 +739,20 @@ typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
 	else
 		[ids insertObject:key atIndex:0];
 
-	NSArray *previousPinned = [_pinned copy];
-	[_pinned removeAllObjects];
-	[_pinned addObjectsFromArray:ids];
-	[self refreshScreen];
-
 	__weak TGStoryListViewController *weakSelf = self;
-	[[TGClient shared] setPinnedStories:ids
-								 inChat:self.chatId
-							 completion:^(TDError *error) {
-		if (error == nil)
-			return;
+	[TGStoryService setPinnedStories:ids
+		inChat:self.chatId
+		completion:^(TDError *error) {
 		TGStoryListViewController *strongSelf = weakSelf;
+		if (error != nil) {
+			[strongSelf showMessage:TGStr_Stories_CouldNotPinTheStory()];
+			return;
+		}
 		if (!strongSelf)
 			return;
 		[strongSelf->_pinned removeAllObjects];
-		[strongSelf->_pinned addObjectsFromArray:previousPinned];
+		[strongSelf->_pinned addObjectsFromArray:ids];
 		[strongSelf refreshScreen];
-		[strongSelf showMessage:TGStr_Stories_CouldNotPinTheStory()];
 	}];
 }
 

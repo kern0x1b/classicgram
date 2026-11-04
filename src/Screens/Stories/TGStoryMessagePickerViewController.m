@@ -1,4 +1,6 @@
 #import "TGStoryMessagePickerViewController.h"
+#import "TGMessageService.h"
+#import "TGStoryService.h"
 #import "TGStoryMessagePickerDataSource.h"
 #import "TGStoryMessagePickerScreen.h"
 #import "TGClient.h"
@@ -46,7 +48,7 @@ static const NSInteger kTGStoryMessagePickerHistoryLimit = 100;
 	self.source.loaded = NO;
 	[self refreshScreen];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] historyForChat:self.chatId limit:kTGStoryMessagePickerHistoryLimit
+	[TGMessageService historyForChat:self.chatId limit:kTGStoryMessagePickerHistoryLimit
 						   completion:^(NSArray *found) {
 							   typeof(self) strongSelf = weakSelf;
 							   if (strongSelf == nil)
@@ -64,7 +66,7 @@ static const NSInteger kTGStoryMessagePickerHistoryLimit = 100;
 		return;
 	self.checkingPick = YES;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] messageCanBeSharedInStory:messageId inChat:self.chatId
+	[TGStoryService messageCanBeSharedInStory:messageId inChat:self.chatId
 									  completion:^(BOOL canShare, TDError *error) {
 										  typeof(self) strongSelf = weakSelf;
 										  if (strongSelf == nil)

@@ -8,14 +8,6 @@ static TDError *TGStoryLinkFailure(void) {
 
 @implementation TGStoryService
 
-+ (void)openStory:(NSInteger)storyId inChat:(int64_t)chatId {
-	[self openStoryWithStoryPosterChatId:chatId storyId:(int32_t)storyId completion:nil];
-}
-
-+ (void)closeStory:(NSInteger)storyId inChat:(int64_t)chatId {
-	[self closeStoryWithStoryPosterChatId:chatId storyId:(int32_t)storyId completion:nil];
-}
-
 + (void)resolveStoryLink:(NSString *)link completion:(void (^)(int64_t chatId, NSInteger storyId, TDError *_Nullable error))completion {
 	if (!link.length) {
 		completion(0, 0, TGStoryLinkFailure());

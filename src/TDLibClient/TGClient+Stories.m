@@ -1319,10 +1319,6 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 	}];
 }
 
-- (void)setStoryPreloading:(BOOL)preload onNetwork:(NSString *)type {
-	[self setStoryPreloading:preload onNetwork:type completion:nil];
-}
-
 - (void)setStoryPreloading:(BOOL)preload
 				 onNetwork:(NSString *)type
 				completion:(void (^)(TDError *error))completion {

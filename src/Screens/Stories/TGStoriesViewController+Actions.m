@@ -49,25 +49,38 @@
 	TDReactionType *reaction = nil;
 	if (value.length)
 		reaction = [[TDReactionTypeEmoji alloc] initWithEmoji:value];
-	[TGStoryService setStoryReactionWithStoryPosterChatId:_chatId storyId:(int32_t)storyId reactionType:reaction updateRecentReactions:YES completion:nil];
+	NSNumber *key = [self currentStoryKey];
+	__weak TGStoriesViewController *weakSelf = self;
+	[TGStoryService setStoryReactionWithStoryPosterChatId:_chatId storyId:(int32_t)storyId reactionType:reaction updateRecentReactions:YES completion:^(__unused TDOk *ok, TDError *error) {
+		TGStoriesViewController *strongSelf = weakSelf;
+		if (error != nil) {
+			[[[TGAlertView alloc] initWithTitle:nil
+				message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotUpdateReaction())
+				cancelButtonTitle:TGStr_Common_OK()
+				okButtonTitle:nil
+				completionBlock:nil] show];
+			return;
+		}
+		if (strongSelf == nil || key == nil)
+			return;
+		NSDictionary *story = [strongSelf->_stories objectForKey:key];
+		if (story == nil)
+			return;
 
-	NSDictionary *story = [self currentStory];
-	if (story == nil)
-		return;
+		NSString *mine = TGStoryString(story, @"myReaction");
+		NSInteger count = TGStoryNumber(story, @"reactions");
+		NSInteger delta = 0;
+		if (mine.length == 0 && value.length > 0)
+			delta = 1;
+		else if (mine.length > 0 && value.length == 0)
+			delta = -1;
 
-	NSString *mine = TGStoryString(story, @"myReaction");
-	NSInteger count = TGStoryNumber(story, @"reactions");
-	NSInteger delta = 0;
-	if (mine.length == 0 && value.length > 0)
-		delta = 1;
-	else if (mine.length > 0 && value.length == 0)
-		delta = -1;
-
-	NSMutableDictionary *patched = [story mutableCopy];
-	[patched setObject:value forKey:@"myReaction"];
-	[patched setObject:[NSNumber numberWithInteger:MAX(0, count + delta)] forKey:@"reactions"];
-	[_stories setObject:patched forKey:[_storyIds objectAtIndex:(NSUInteger)_index]];
-	[self updateChrome];
+		NSMutableDictionary *patched = [story mutableCopy];
+		[patched setObject:value forKey:@"myReaction"];
+		[patched setObject:[NSNumber numberWithInteger:MAX(0, count + delta)] forKey:@"reactions"];
+		[strongSelf->_stories setObject:patched forKey:key];
+		[strongSelf updateChrome];
+	}];
 }
 
 - (void)replyPressed {
@@ -93,7 +106,7 @@
 									   text = [weakAlert textFieldAtIndex:0].text;
 								   if (text.length == 0)
 									   return;
-								   [[TGClient shared] replyToStory:storyId
+								   [TGStoryService replyToStory:storyId
 															 inChat:chatId
 															   text:text
 														 completion:^(TDError *error) {
@@ -152,7 +165,7 @@
 	__weak TGStoriesViewController *weakSelf = self;
 
 	[self setModalPaused:YES];
-	[[TGClient shared] storyReactionsWithLimit:12 completion:^(NSArray *emoji, TDError *error) {
+	[TGStoryService storyReactionsWithLimit:12 completion:^(NSArray *emoji, TDError *error) {
 		TGStoriesViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
@@ -200,8 +213,7 @@
 
 	_repostingStory = YES;
 	__weak TGStoriesViewController *weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client repostStory:storyId
+	[TGStoryService repostStory:storyId
 			   fromChat:chatId
 				 asChat:myId
 				caption:@""
@@ -393,7 +405,7 @@
 						 NSString *privacy = [values objectAtIndex:index];
 						 if (![privacy isEqualToString:@"selected"]) {
 							 [strongSelf setModalPaused:NO];
-							 [[TGClient shared] setStory:storyId
+							 [TGStoryService setStory:storyId
 												  privacy:privacy
 												  userIds:exceptUserIds
 											   completion:^(TDError *error) {
@@ -418,7 +430,7 @@
 														[innerSelf setModalPaused:NO];
 														if (userIds.count == 0)
 															return;
-														[[TGClient shared] setStory:storyId
+														[TGStoryService setStory:storyId
 																			 privacy:@"selected"
 																			 userIds:userIds
 																		  completion:^(TDError *error) {
@@ -560,8 +572,7 @@
 						 if (index == NSNotFound)
 							 return;
 						 double timestamp = duration * [[fractions objectAtIndex:index] doubleValue];
-						 TGClient *client = [TGClient shared];
-						 [client tdEditStoryCoverWithStoryPosterChatId:chatId storyId:(int32_t)storyId coverFrameTimestamp:timestamp completion:^(__unused TDOk *ok, TDError *error) {
+						 [TGStoryService editStoryCoverWithStoryPosterChatId:chatId storyId:(int32_t)storyId coverFrameTimestamp:timestamp completion:^(__unused TDOk *ok, TDError *error) {
 							 if (error == nil)
 								 return;
 							 [[[TGAlertView alloc] initWithTitle:nil
@@ -647,7 +658,7 @@
 	int64_t chatId = _chatId;
 	BOOL isChat = chatId < 0;
 	__weak TGStoriesViewController *weakSelf = self;
-	[[TGClient shared] setStorySender:chatId
+	[TGStoryService setStorySender:chatId
 							   isChat:isChat
 						storiesHidden:YES
 						   completion:^(TDError *error) {
@@ -854,7 +865,7 @@
 	NSNumber *key = [self currentStoryKey];
 	int64_t chatId = _chatId;
 	__weak TGStoriesViewController *weakSelf = self;
-	[[TGClient shared] editStory:storyId
+	[TGStoryService editStory:storyId
 						   inChat:chatId
 						photoPath:path
 						  caption:caption
@@ -871,10 +882,16 @@
 			return;
 		}
 		[TGStoryService storyWithId:storyId inChat:chatId completion:^(NSDictionary *updated, TDError *error) {
+			if (error != nil) {
+				[[[TGAlertView alloc] initWithTitle:nil
+					message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
+					cancelButtonTitle:TGStr_Common_OK()
+					okButtonTitle:nil
+					completionBlock:nil] show];
+				return;
+			}
 			TGStoriesViewController *innerSelf = weakSelf;
 			if (innerSelf == nil || key == nil || innerSelf->_chatId != chatId)
-				return;
-			if (error != nil)
 				return;
 			[innerSelf->_stories setObject:updated forKey:key];
 			TGStoryPage *page = [innerSelf pageForIndex:innerSelf->_index];
@@ -895,7 +912,7 @@
 		return;
 
 	__weak TGStoriesViewController *weakSelf = self;
-	[[TGClient shared] reportStory:storyId
+	[TGStoryService reportStory:storyId
 							inChat:chatId
 						  optionId:optionId
 							  text:text

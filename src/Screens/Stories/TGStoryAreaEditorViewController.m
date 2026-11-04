@@ -1,4 +1,5 @@
 #import "TGStoryAreaEditorViewController.h"
+#import "TGStoryService.h"
 #import "TGIcons.h"
 
 #import "TGClient+Stories.h"
@@ -103,7 +104,7 @@ static const NSInteger kTGStoryAreaMaxReactionsFallback = 1;
 	if (!self.premium)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] storyLinkAreaCountMaxWithCompletion:^(NSInteger countMax, TDError *error) {
+	[TGStoryService storyLinkAreaCountMaxWithCompletion:^(NSInteger countMax, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (strongSelf == nil || error != nil || countMax <= 0)
 			return;
@@ -113,7 +114,7 @@ static const NSInteger kTGStoryAreaMaxReactionsFallback = 1;
 
 - (void)refreshReactionAreaCountMax {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] storyReactionAreaCountMaxWithCompletion:^(NSInteger countMax, TDError *error) {
+	[TGStoryService storyReactionAreaCountMaxWithCompletion:^(NSInteger countMax, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (strongSelf == nil || error != nil || countMax <= 0)
 			return;
@@ -415,7 +416,7 @@ static const NSInteger kTGStoryAreaMaxReactionsFallback = 1;
 	UIView *host = self.view;
 	CGRect anchor = CGRectMake(floor(host.bounds.size.width / 2.0f) - 1.0f, 70.0f, 2.0f, 2.0f);
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] storyReactionsWithLimit:12 completion:^(NSArray *emoji, TDError *error) {
+	[TGStoryService storyReactionsWithLimit:12 completion:^(NSArray *emoji, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (strongSelf == nil || error != nil || emoji.count == 0)
 			return;

@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TGStoryService.h"
 #import "TGChannelsDerivation.h"
 #import "TGStoryStatisticsViewController.h"
 #import "TGStoryChartView.h"
@@ -50,7 +51,7 @@
 	if (self.chatId == 0 || self.storyId == 0)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] statisticsForStory:self.storyId inChat:self.chatId isDark:NO
+	[TGStoryService statisticsForStory:self.storyId inChat:self.chatId isDark:NO
 							   completion:^(NSArray *graphs, TDError *error) {
 								   typeof(self) strongSelf = weakSelf;
 								   if (!strongSelf)
@@ -102,7 +103,7 @@
 	if (!token.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] statisticalGraphForChat:self.chatId token:token zoomAtX:0
+	[TGStoryService statisticalGraphForChat:self.chatId token:token zoomAtX:0
 									completion:^(TDStatisticalGraph *loaded, TDError *error) {
 										typeof(self) strongSelf = weakSelf;
 										NSString *json = TGChannelsGraphJson(loaded);

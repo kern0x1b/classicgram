@@ -1,4 +1,5 @@
 #import "TDUser.h"
+#import "TGStoryService.h"
 #import "TGPreferences.h"
 #import "TDError.h"
 #import "TGStorySettingsViewController.h"
@@ -52,7 +53,7 @@ static void TGStorePreloadOnNetwork(BOOL on, NSString *type) {
 		strongSelf.closeFriendsCount = (NSInteger)users.count;
 		[strongSelf refreshScreen];
 	}];
-	[[TGClient shared] hiddenStoryPostersWithCompletion:^(NSArray *users, TDError *error) {
+	[TGStoryService hiddenStoryPostersWithCompletion:^(NSArray *users, TDError *error) {
 		TGStorySettingsViewController *strongSelf = weakSelf;
 		if (strongSelf == nil || error != nil)
 			return;
@@ -118,13 +119,10 @@ static void TGStorePreloadOnNetwork(BOOL on, NSString *type) {
 }
 
 - (void)setPreloadOnNetwork:(NSString *)type on:(BOOL)on completion:(void (^)(BOOL success))completion {
-	TGStorePreloadOnNetwork(on, type);
-	[[TGClient shared] setStoryPreloading:on
-								onNetwork:type
-							   completion:^(TDError *error) {
-		if (error)
-			TGStorePreloadOnNetwork(!on, type);
-		completion(!error);
+	[TGStoryService setStoryPreloading:on onNetwork:type completion:^(TDError *error) {
+		if (error == nil)
+			TGStorePreloadOnNetwork(on, type);
+		completion(error == nil);
 	}];
 }
 
@@ -161,22 +159,15 @@ static void TGStorePreloadOnNetwork(BOOL on, NSString *type) {
 							 return;
 						 NSString *source = [values objectAtIndex:index];
 						 NSString *defaultsKey = [TGAccountManager defaultsKey:@"TGStoryReactionSource"];
-						 NSString *previousSource = [[NSUserDefaults standardUserDefaults] stringForKey:defaultsKey];
-						 [[NSUserDefaults standardUserDefaults] setObject:source forKey:defaultsKey];
-						 [[NSUserDefaults standardUserDefaults] synchronize];
-						 [strongSelf refreshScreen];
-						 [[TGClient shared] setStoryReactionNotificationSource:source
-																	 completion:^(TDError *error) {
-							 if (error == nil)
-								 return;
-							 TGStorySettingsViewController *innerSelf = weakSelf;
-							 if (!innerSelf)
-								 return;
-							 [[NSUserDefaults standardUserDefaults] setObject:previousSource forKey:defaultsKey];
-							 [[NSUserDefaults standardUserDefaults] synchronize];
-							 [innerSelf refreshScreen];
-							 [innerSelf showMessage:TGStr_Toast_CouldNotChangeReactionNotifications()];
-						 }];
+						[TGStoryService setStoryReactionNotificationSource:source completion:^(TDError *error) {
+							if (error != nil) {
+								[weakSelf showMessage:TGStr_Toast_CouldNotChangeReactionNotifications()];
+								return;
+							}
+							[[NSUserDefaults standardUserDefaults] setObject:source forKey:defaultsKey];
+							[[NSUserDefaults standardUserDefaults] synchronize];
+							[weakSelf refreshScreen];
+						}];
 					 }
 						  target:self];
 	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
@@ -207,7 +198,7 @@ static void TGStorePreloadOnNetwork(BOOL on, NSString *type) {
 									   TGStorySettingsViewController *innerSelf = weakSelf;
 									   if (innerSelf == nil || userIds == nil)
 										   return;
-									   [[TGClient shared] setCloseFriends:userIds completion:^(TDError *error) {
+									   [TGContactsService setCloseFriends:userIds completion:^(TDError *error) {
 										   TGStorySettingsViewController *doneSelf = weakSelf;
 										   if (doneSelf == nil)
 											   return;

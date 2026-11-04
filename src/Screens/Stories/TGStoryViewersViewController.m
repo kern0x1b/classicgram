@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TGStoryService.h"
 #import "TGStoryViewersViewController.h"
 #import "TGStoryViewersScreen.h"
 #import "TGClient+Stories.h"
@@ -151,14 +152,14 @@
 	};
 
 	if ([self isChannelInteractions]) {
-		[[TGClient shared] viewersOfStory:self.storyId
+		[TGStoryService viewersOfStory:self.storyId
 								   inChat:self.chatId
 								 sortMode:self.sortMode
 								   offset:self.nextOffset
 									limit:50
 							   completion:handler];
 	} else {
-		[[TGClient shared] viewersOfStory:self.storyId
+		[TGStoryService viewersOfStory:self.storyId
 								 sortMode:self.sortMode
 								   offset:self.nextOffset
 									limit:50

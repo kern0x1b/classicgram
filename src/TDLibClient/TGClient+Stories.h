@@ -288,8 +288,6 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 - (void)setStoryReactionNotificationSource:(NSString *)source
 								 completion:(nullable void (^)(TDError *_Nullable error))completion;
 
-- (void)setStoryPreloading:(BOOL)preload onNetwork:(NSString *)type;
-
 - (void)setStoryPreloading:(BOOL)preload
 				  onNetwork:(NSString *)type
 				 completion:(nullable void (^)(TDError *error))completion;

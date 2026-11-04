@@ -1,6 +1,7 @@
 function facade()
     return {
         "downloadFile:completion:",
+        "downloadFile:offset:limit:completion:",
         "cancelDownloadOfFile:onlyIfPending:",
         "reportAudioListened:durationSeconds:",
         "fileInfo:completion:",

@@ -1,4 +1,5 @@
 #import "TGStoryMenuViewController.h"
+#import "TGStoryService.h"
 #import "TGStoryMenuScreen.h"
 #import "TGStoryListViewController.h"
 #import "TGStorySettingsViewController.h"
@@ -41,7 +42,7 @@
 - (void)loadCounts {
 	__weak TGStoryMenuViewController *weakSelf = self;
 	int64_t chatId = self.chatId;
-	[[TGClient shared] archivedStoriesInChat:chatId
+	[TGStoryService archivedStoriesInChat:chatId
 								 fromStoryId:0
 									   limit:1
 								  completion:^(NSArray *stories, NSInteger total, TDError *error) {
@@ -54,7 +55,7 @@
 									  strongSelf.archiveTotal = total;
 									  [strongSelf refreshScreen];
 								  }];
-	[[TGClient shared] profileStoriesInChat:chatId
+	[TGStoryService profileStoriesInChat:chatId
 								fromStoryId:0
 									  limit:1
 								 completion:^(NSArray *stories, NSArray *pinnedIds, NSInteger total, TDError *error) {
@@ -68,7 +69,7 @@
 									 strongSelf.profileTotal = total;
 									 [strongSelf refreshScreen];
 								 }];
-	[[TGClient shared] storyAlbumsInChat:chatId completion:^(NSArray *albums, TDError *error) {
+	[TGStoryService storyAlbumsInChat:chatId completion:^(NSArray *albums, TDError *error) {
 		TGStoryMenuViewController *strongSelf = weakSelf;
 		if (strongSelf == nil || error != nil)
 			return;
