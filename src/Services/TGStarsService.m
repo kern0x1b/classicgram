@@ -1,5 +1,6 @@
 #import "TDLib.h"
 #import "TGClient.h"
+#import "TGClient+Payments.h"
 #import "TGStarsService.h"
 
 @implementation TGStarsService
