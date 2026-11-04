@@ -7,6 +7,7 @@
 #import "TGClient+Stories.h"
 #import "TGClient+Notifications.h"
 #import "TGClient+TDSenders.h"
+#import "TGStoryService.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGSnackbar.h"
@@ -573,7 +574,7 @@ typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
 						completionBlock:^(bool okButtonPressed) {
 							if (!okButtonPressed)
 								return;
-							[[TGClient shared] tdDeleteStoryAlbumWithChatId:chatId storyAlbumId:(int32_t)albumId completion:^(__unused TDOk *ok, TDError *error) {
+							[TGStoryService deleteStoryAlbumWithChatId:chatId storyAlbumId:(int32_t)albumId completion:^(__unused TDOk *ok, TDError *error) {
 								TGStoryListViewController *strongSelf = weakSelf;
 								if (!strongSelf)
 									return;
@@ -827,7 +828,7 @@ typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
 						 else if ([action isEqualToString:@"album"])
 							 [strongSelf addStoryToAlbum:storyId];
 						 else if ([action isEqualToString:@"unprofile"]) {
-							 [[TGClient shared] tdToggleStoryIsPostedToChatPageWithStoryPosterChatId:strongSelf.chatId storyId:(int32_t)storyId isPostedToChatPage:NO completion:^(__unused TDOk *ok, TDError *error) {
+							 [TGStoryService setStoryIsPostedToChatPageWithStoryPosterChatId:strongSelf.chatId storyId:(int32_t)storyId isPostedToChatPage:NO completion:^(__unused TDOk *ok, TDError *error) {
 								 TGStoryListViewController *innerSelf = weakSelf;
 								 if (!innerSelf)
 									 return;
@@ -838,7 +839,7 @@ typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
 								 [innerSelf reload];
 							 }];
 						 } else if ([action isEqualToString:@"profile"]) {
-							 [[TGClient shared] tdToggleStoryIsPostedToChatPageWithStoryPosterChatId:strongSelf.chatId storyId:(int32_t)storyId isPostedToChatPage:YES completion:^(__unused TDOk *ok, TDError *error) {
+							 [TGStoryService setStoryIsPostedToChatPageWithStoryPosterChatId:strongSelf.chatId storyId:(int32_t)storyId isPostedToChatPage:YES completion:^(__unused TDOk *ok, TDError *error) {
 								 TGStoryListViewController *innerSelf = weakSelf;
 								 if (!innerSelf)
 									 return;
