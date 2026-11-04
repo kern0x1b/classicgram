@@ -254,8 +254,7 @@ static long long TGStickerSetEditorFileId(id item) {
 	self.busy = YES;
 	[self refreshScreen];
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client createStickerSetForUser:self.userId
+	[TGStickerCatalogService createStickerSetForUser:self.userId
 							  title:title
 							   name:name
 						   stickers:pendingStickers
@@ -418,8 +417,7 @@ static long long TGStickerSetEditorFileId(id item) {
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client setThumbnailForStickerSetNamed:name
+	[TGStickerCatalogService setThumbnailForStickerSetNamed:name
 									userId:self.userId
 									atPath:path
 								completion:^(TDError *error) {
@@ -460,8 +458,7 @@ static long long TGStickerSetEditorFileId(id item) {
 
 	self.busy = YES;
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client addStickerForUser:self.userId
+	[TGStickerCatalogService addStickerForUser:self.userId
 				   toSetNamed:[self currentSetName]
 			  stickerFilePath:path
 						emoji:emoji

@@ -48,5 +48,8 @@ function facade()
         "premiumStickersWithLimit:completion:",
         "stickerOutlineForFileId:completion:",
         "stickerSetNameForId:completion:",
+        {"tdCreateNewStickerSetWithUserId:title:name:stickerType:needsRepainting:stickers:source:completion:", as = "newStickerSetWithUserId:title:name:stickerType:stickers:completion:", pin = {needsRepainting = "NO", source = '@""'}},
+        {"tdAddStickerToSetWithUserId:name:sticker:completion:", as = "addStickerToSetWithUserId:name:sticker:completion:"},
+        {"tdSetStickerSetThumbnailWithUserId:name:thumbnail:format:completion:", as = "setStickerSetThumbnailWithUserId:name:thumbnail:format:completion:"},
     }
 end

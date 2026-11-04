@@ -1,6 +1,10 @@
 #import "TGStickerDerivation.h"
 #import "TDLib.h"
 
+TDStickerType *TGStickerTypeRegular(void) {
+	return [[TDStickerTypeRegular alloc] init];
+}
+
 TDNewSticker *TGStickerNewStickerObject(NSString *path, NSString *emoji) {
 	return [[TDNewSticker alloc] initWithSticker:[[TDInputFileLocal alloc] initWithPath:path]
 										  format:[[TDStickerFormatWebp alloc] init]

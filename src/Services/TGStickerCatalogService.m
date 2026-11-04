@@ -18,4 +18,20 @@
 	}];
 }
 
++ (void)createStickerSetForUser:(int64_t)userId title:(NSString *)title name:(NSString *)name stickers:(NSArray<TDNewSticker *> *)stickers completion:(void (^)(TDStickerSet *_Nullable set, TDError *_Nullable error))completion {
+	[self newStickerSetWithUserId:userId title:title name:name stickerType:TGStickerTypeRegular() stickers:stickers completion:completion];
+}
+
++ (void)addStickerForUser:(int64_t)userId toSetNamed:(NSString *)name stickerFilePath:(NSString *)path emoji:(NSString *)emoji completion:(void (^)(TDError *_Nullable error))completion {
+	[self addStickerToSetWithUserId:userId name:name sticker:TGStickerNewStickerObject(path, emoji) completion:^(TDOk *result, TDError *error) {
+		completion(error);
+	}];
+}
+
++ (void)setThumbnailForStickerSetNamed:(NSString *)name userId:(int64_t)userId atPath:(NSString *)path completion:(void (^)(TDError *_Nullable error))completion {
+	[self setStickerSetThumbnailWithUserId:userId name:name thumbnail:[[TDInputFileLocal alloc] initWithPath:path] format:[[TDStickerFormatWebp alloc] init] completion:^(TDOk *result, TDError *error) {
+		completion(error);
+	}];
+}
+
 @end

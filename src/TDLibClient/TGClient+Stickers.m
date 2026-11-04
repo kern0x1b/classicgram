@@ -12,10 +12,6 @@ static TDError *TGStickersFailure(NSString *reason) {
 	return [[TDError alloc] initWithCode:TGStickersFailureCode message:message];
 }
 
-static TDStickerType *TGStickerTypeRegular(void) {
-	return [[TDStickerTypeRegular alloc] init];
-}
-
 static TDStickerType *TGStickerTypeCustomEmoji(void) {
 	return [[TDStickerTypeCustomEmoji alloc] init];
 }
