@@ -112,6 +112,6 @@ long long TGPayPartsTotal(NSArray<TDLabeledPricePart *> *_Nullable parts) {
 NSString *_Nullable TGPayHostedPageURL(TDPaymentProvider *_Nullable provider) {
 	if (![provider isKindOfClass:TDPaymentProviderOther.class])
 		return nil;
-	NSString *url = ((TDPaymentProviderOther *)provider).url;
-	return url.length ? url : nil;
+	NSURL *url = [NSURL URLWithString:((TDPaymentProviderOther *)provider).url];
+	return [url.scheme isEqualToString:@"https"] && url.host.length ? url.absoluteString : nil;
 }

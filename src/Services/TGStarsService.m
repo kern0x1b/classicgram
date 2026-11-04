@@ -114,11 +114,16 @@
 	}];
 }
 
-+ (void)unlockPaidMediaInMessage:(int64_t)messageId inChat:(int64_t)chatId completion:(void (^)(TDError *_Nullable error))completion {
++ (void)unlockPaidMediaInMessage:(int64_t)messageId inChat:(int64_t)chatId starCount:(long long)starCount completion:(void (^)(TDError *_Nullable error))completion {
 	TDInputInvoice *invoice = [[TDInputInvoiceMessage alloc] initWithChatId:chatId messageId:messageId];
 	[self paymentFormWithInputInvoice:invoice theme:nil completion:^(TDPaymentForm *form, TDError *error) {
 		if (error != nil) {
 			completion(error);
+			return;
+		}
+		TDPaymentFormTypeStars *stars = [form.type isKindOfClass:TDPaymentFormTypeStars.class] ? (TDPaymentFormTypeStars *)form.type : nil;
+		if (!stars || stars.starCount != starCount) {
+			completion([[TDError alloc] initWithCode:500 message:TGStr_Login_UnknownError()]);
 			return;
 		}
 		[self payStarsPaymentFormWithInputInvoice:invoice formId:form.identifier completion:completion];

@@ -229,6 +229,7 @@ static NSString *TGPaidMediaUnlockKey(int64_t chatId, int64_t messageId) {
 						 [TGPendingPaidMediaUnlocks addObject:key];
 						 [TGStarsService unlockPaidMediaInMessage:messageId
 														   inChat:chatId
+														   starCount:starCount
 													   completion:^(TDError *error) {
 														   [TGPendingPaidMediaUnlocks removeObject:key];
 														   if (error == nil)
