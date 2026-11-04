@@ -67,4 +67,27 @@ static TDError *TGAccountInfoFailure(NSString *message) {
 	}];
 }
 
++ (void)bioForCurrentUserWithCompletion:(void (^)(TDFormattedText *_Nullable bio, TDError *_Nullable error))completion {
+	NSDictionary *me = [TGClient shared].me;
+	if (![me isKindOfClass:NSDictionary.class] || ![me[@"id"] isKindOfClass:NSNumber.class]) {
+		completion(nil, TGAccountInfoFailure(@"missingAccount"));
+		return;
+	}
+	[[TGClient shared] bioForUser:[me[@"id"] longLongValue] completion:completion];
+}
+
++ (void)profileAudiosForCurrentUserWithOffset:(NSInteger)offset limit:(NSInteger)limit completion:(void (^)(TDAudios *_Nullable audios, TDError *_Nullable error))completion {
+	[self currentUserWithCompletion:^(TDUser *user, TDError *error) {
+		if (error != nil) {
+			completion(nil, error);
+			return;
+		}
+		if (user == nil) {
+			completion(nil, TGAccountInfoFailure(@"missingAccount"));
+			return;
+		}
+		[[TGClient shared] profileAudiosForUser:user.identifier offset:offset limit:limit completion:completion];
+	}];
+}
+
 @end

@@ -14,6 +14,8 @@
 #import "TGTheme.h"
 #import "TGHexColour.h"
 #import "TGAlertView.h"
+#import "TGAccountInfoService.h"
+#import "TGFriendlyError.h"
 
 static const CGFloat kUsernameHintRowHeight = 26.0f;
 static const NSTimeInterval kUsernameCheckDelay = 0.5;
@@ -55,15 +57,15 @@ static const NSTimeInterval kUsernameCheckDelay = 0.5;
 - (void)viewDidLoad {
 	[super viewDidLoad];
 
-	NSDictionary *me = [TGClient shared].me;
-	if (![me isKindOfClass:NSDictionary.class])
-		me = @{};
-
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] bioForUser:[me[@"id"] longLongValue] completion:^(TDFormattedText *formattedBio, TDError *error) {
+	[TGAccountInfoService bioForCurrentUserWithCompletion:^(TDFormattedText *formattedBio, TDError *error) {
 		TGEditProfileViewController *strongSelf = weakSelf;
-		if (!strongSelf || error)
+		if (!strongSelf)
 			return;
+		if (error != nil) {
+			[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) title:TGStr_EditProfile_BioAlertTitle()];
+			return;
+		}
 		NSString *bio = formattedBio.text;
 		strongSelf.loadedBio = bio;
 		if (!strongSelf.bioEdited)
@@ -249,7 +251,7 @@ static const NSTimeInterval kUsernameCheckDelay = 0.5;
 			return;
 		}
 
-		[[TGClient shared] tdSetUsernameWithUsername:(username ?: @"") completion:^(__unused TDOk *ok, TDError *error) {
+		[TGAccountInfoService setUsername:username completion:^(__unused TDOk *ok, TDError *error) {
 			typeof(self) innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
@@ -265,14 +267,14 @@ static const NSTimeInterval kUsernameCheckDelay = 0.5;
 	};
 
 	if (nameChanged) {
-		[[TGClient shared] setFirstName:first lastName:last completion:^(TDError *error) {
+		[TGAccountInfoService setFirstName:first lastName:last completion:^(TDError *error) {
 			nameOk = !error;
 			pending--;
 			continueSaving();
 		}];
 	}
 	if (bioChanged) {
-		[[TGClient shared] tdSetBioWithBio:(bio ?: @"") completion:^(__unused TDOk *ok, TDError *error) {
+		[TGAccountInfoService setBio:bio completion:^(__unused TDOk *ok, TDError *error) {
 			bioOk = !error;
 			pending--;
 			continueSaving();
@@ -311,12 +313,17 @@ static const NSTimeInterval kUsernameCheckDelay = 0.5;
 	if (!typed.length || [self problemWithUsername:typed])
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] checkUsernameAvailable:typed completion:^(NSString *status, TDError *error) {
+	[TGAccountInfoService checkUsernameAvailable:typed completion:^(NSString *status, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (![[strongSelf typedUsername] isEqualToString:typed])
 			return;
+		if (error != nil) {
+			strongSelf.checkingUsername = NO;
+			[strongSelf showUsernameHint:TGStr_EditProfile_UsernameHintCheckFailed() available:NO];
+			return;
+		}
 		[strongSelf applyUsernameStatus:status forUsername:typed];
 	}];
 }

@@ -5,5 +5,6 @@ function facade()
         {"tdDeleteMessagesWithChatId:messageIds:revoke:completion:", as = "deleteMessagesWithChatId:messageIds:revoke:completion:"},
         {"tdSendMessageWithChatId:topicId:replyTo:options:replyMarkup:inputMessageContent:completion:", as = "sendMessageWithChatId:topicId:replyTo:options:replyMarkup:inputMessageContent:completion:"},
         "historyForChat:limit:completion:",
+        "sharedMessagesInChat:topicId:query:filterName:fromMessageId:limit:completion:",
     }
 end

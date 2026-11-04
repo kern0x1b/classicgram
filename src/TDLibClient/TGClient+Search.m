@@ -630,7 +630,7 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 					limit:(NSInteger)limit
 			   completion:(void (^)(NSDictionary *page, int64_t nextFromMessageId))completion {
 	[self sharedMessagesInChat:chatId topicId:topicId query:query filterName:filterName fromMessageId:fromMessageId limit:limit
-					completion:^(NSArray<TDMessage *> *messages, int64_t nextFromMessageId) {
+					completion:^(NSArray<TDMessage *> *messages, int64_t nextFromMessageId, __unused TDError *error) {
 						if (!completion)
 							return;
 						if (!messages) {
@@ -650,7 +650,7 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 				  filterName:(NSString *)filterName
 			   fromMessageId:(int64_t)fromMessageId
 					   limit:(NSInteger)limit
-				  completion:(void (^)(NSArray<TDMessage *> *messages, int64_t nextFromMessageId))completion {
+				  completion:(void (^)(NSArray<TDMessage *> *messages, int64_t nextFromMessageId, TDError *error))completion {
 	TDMessageTopic *topic = TGSearchTopic(topicId, 0, 0, TGSearchChatIsForum(self, chatId));
 	TDSearchChatMessages *request = [[TDSearchChatMessages alloc] initWithChatId:chatId
 																		 topicId:topic
@@ -664,10 +664,10 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 		if (!completion)
 			return;
 		if (error) {
-			completion(nil, 0);
+			completion(nil, 0, error);
 			return;
 		}
-		completion(result.messages ?: @[], result.nextFromMessageId);
+		completion(result.messages, result.nextFromMessageId, nil);
 	}];
 }
 

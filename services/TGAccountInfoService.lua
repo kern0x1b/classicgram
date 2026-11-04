@@ -31,5 +31,11 @@ function facade()
         "checkEmailAddressVerificationCode:completion:",
         "setBirthdateDay:month:year:completion:",
         "setProfilePhotoAtPath:public:completion:",
+        {"tdSetBioWithBio:completion:", as = "setBio:completion:"},
+        {"tdSetUsernameWithUsername:completion:", as = "setUsername:completion:"},
+        {"tdRemoveProfileAudioWithFileId:completion:", as = "removeProfileAudioWithFileId:completion:"},
+        {"tdSetProfileAudioPositionWithFileId:afterFileId:completion:", as = "setProfileAudioPositionWithFileId:afterFileId:completion:"},
+        "checkUsernameAvailable:completion:",
+        "addProfileAudioAtPath:title:performer:duration:completion:",
     }
 end

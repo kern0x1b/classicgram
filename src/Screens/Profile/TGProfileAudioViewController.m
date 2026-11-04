@@ -5,6 +5,8 @@
 #import "TGClient+ChatManagement.h"
 #import "TGClient+Search.h"
 #import "TGFileDownloadService.h"
+#import "TGAccountInfoService.h"
+#import "TGMessageService.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Account.h"
@@ -41,6 +43,7 @@ static NSString *TGProfileAudioSubtitle(TDAudio *audio) {
 @interface TGProfileAudioPickerViewController () <TGProfileAudioPickerScreenSource>
 @property (nonatomic, strong) NSMutableArray<TDMessage *> *candidates;
 @property (nonatomic, assign) BOOL loaded;
+@property (nonatomic, assign) BOOL loadFailed;
 @property (nonatomic, assign) BOOL downloading;
 @property (nonatomic, assign) NSInteger downloadingIndex;
 @end
@@ -62,19 +65,21 @@ static NSString *TGProfileAudioSubtitle(TDAudio *audio) {
 	[super viewDidLoad];
 	int64_t savedId = [[TGClient shared] savedMessagesChatId];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] sharedMessagesInChat:savedId
+	[TGMessageService sharedMessagesInChat:savedId
 									topicId:0
 									  query:@""
 								 filterName:@"searchMessagesFilterAudio"
 							  fromMessageId:0
 									  limit:50
-								 completion:^(NSArray<TDMessage *> *messages, int64_t nextFromMessageId) {
+								 completion:^(NSArray<TDMessage *> *messages, int64_t nextFromMessageId, TDError *error) {
 									 (void)nextFromMessageId;
 									 __strong typeof(weakSelf) strongSelf = weakSelf;
 									 if (!strongSelf)
 										 return;
 									 strongSelf.loaded = YES;
-									 [strongSelf.candidates addObjectsFromArray:messages ?: @[]];
+									 strongSelf.loadFailed = error != nil || messages == nil;
+									 if (!strongSelf.loadFailed)
+									 	[strongSelf.candidates addObjectsFromArray:messages];
 									 [strongSelf refreshScreen];
 								 }];
 }
@@ -84,6 +89,8 @@ static NSString *TGProfileAudioSubtitle(TDAudio *audio) {
 }
 
 - (NSString *)pickerFooter {
+	if (self.loadFailed)
+		return TGStr_Settings_ProfileMusicLoadFailed();
 	if (self.loaded && self.candidates.count == 0)
 		return TGStr_Settings_ProfileMusicNoneSaved();
 	return nil;
@@ -141,7 +148,6 @@ static NSString *TGProfileAudioSubtitle(TDAudio *audio) {
 @property (nonatomic, strong) NSMutableArray<TDAudio *> *audios;
 @property (nonatomic, assign) BOOL loaded;
 @property (nonatomic, assign) BOOL loadFailed;
-@property (nonatomic, assign) int64_t myUserId;
 @property (nonatomic, assign) BOOL adding;
 @end
 
@@ -164,27 +170,15 @@ static NSString *TGProfileAudioSubtitle(TDAudio *audio) {
 
 - (void)reload {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] accountInfoWithCompletion:^(TDUser *user, TDError *error) {
-		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!strongSelf)
+	[TGAccountInfoService profileAudiosForCurrentUserWithOffset:0 limit:20 completion:^(TDAudios *audios, TDError *error) {
+		__strong typeof(weakSelf) innerSelf = weakSelf;
+		if (!innerSelf)
 			return;
-		strongSelf.myUserId = user.identifier;
-		if (!strongSelf.myUserId) {
-			strongSelf.loaded = YES;
-			[strongSelf refreshScreen];
-			return;
-		}
-		[[TGClient shared] profileAudiosForUser:strongSelf.myUserId offset:0 limit:20
-									 completion:^(TDAudios *audios, TDError *error) {
-										 __strong typeof(weakSelf) innerSelf = weakSelf;
-										 if (!innerSelf)
-											 return;
-										 innerSelf.loaded = YES;
-										 innerSelf.loadFailed = error != nil;
-										 if (!error)
-											 innerSelf.audios = [NSMutableArray arrayWithArray:audios.audios ?: @[]];
-										 [innerSelf refreshScreen];
-									 }];
+		innerSelf.loaded = YES;
+		innerSelf.loadFailed = error != nil || audios.audios == nil;
+		if (!innerSelf.loadFailed)
+			innerSelf.audios = [NSMutableArray arrayWithArray:audios.audios];
+		[innerSelf refreshScreen];
 	}];
 }
 
@@ -232,8 +226,7 @@ static NSString *TGProfileAudioSubtitle(TDAudio *audio) {
 				[innerSelf reload];
 			}
 		};
-		TGClient *client = [TGClient shared];
-		[client addProfileAudioAtPath:path title:title performer:performer duration:duration completion:added];
+		[TGAccountInfoService addProfileAudioAtPath:path title:title performer:performer duration:duration completion:added];
 	}];
 }
 
@@ -261,7 +254,7 @@ static NSString *TGProfileAudioSubtitle(TDAudio *audio) {
 	long long fileId = song.audio.identifier;
 	[self.audios removeObjectAtIndex:(NSUInteger)index];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] tdRemoveProfileAudioWithFileId:(int32_t)fileId completion:^(__unused TDOk *ok, TDError *error) {
+	[TGAccountInfoService removeProfileAudioWithFileId:(int32_t)fileId completion:^(__unused TDOk *ok, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !error)
 			return;
@@ -283,7 +276,7 @@ static NSString *TGProfileAudioSubtitle(TDAudio *audio) {
 		? self.audios[(NSUInteger)to - 1].audio.identifier
 		: 0;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] tdSetProfileAudioPositionWithFileId:(int32_t)movedFileId afterFileId:(int32_t)afterFileId completion:^(__unused TDOk *ok, TDError *error) {
+	[TGAccountInfoService setProfileAudioPositionWithFileId:(int32_t)movedFileId afterFileId:(int32_t)afterFileId completion:^(__unused TDOk *ok, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !error)
 			return;

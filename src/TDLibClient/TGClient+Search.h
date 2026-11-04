@@ -171,7 +171,7 @@ NS_ASSUME_NONNULL_BEGIN
 				  filterName:(NSString *)filterName
 			   fromMessageId:(int64_t)fromMessageId
 					   limit:(NSInteger)limit
-				  completion:(void (^ _Nullable)(NSArray<TDMessage *> *messages, int64_t nextFromMessageId))completion;
+				  completion:(void (^ _Nullable)(NSArray<TDMessage *> *messages, int64_t nextFromMessageId, TDError *_Nullable error))completion;
 
 @end
 
