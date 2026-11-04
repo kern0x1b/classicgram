@@ -3,6 +3,7 @@
 #import "TGFileDownloadService.h"
 #import "TGMessageService.h"
 #import "TGMessageModel.h"
+#import "TGMessagePresentation.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"

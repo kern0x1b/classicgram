@@ -3,6 +3,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGMusicPlayerBar.h"
+#import "TGClient.h"
 #import "TGMessageService.h"
 #import "TGFileDownloadService.h"
 #import "TGUserDisplayNameStore.h"
