@@ -40,5 +40,9 @@ function facade()
         {"tdGetEmojiCategoriesWithType:completion:", as = "emojiCategoriesWithType:completion:"},
         {"tdSearchEmojisWithText:inputLanguageCodes:completion:", as = "searchEmojisWithText:completion:", pin = {inputLanguageCodes = "@[]"}},
         {"tdGetKeywordEmojisWithText:inputLanguageCodes:completion:", as = "keywordEmojisWithText:completion:", pin = {inputLanguageCodes = "@[]"}},
+        {"tdCheckStickerSetNameWithName:completion:", as = "checkStickerSetNameWithName:completion:"},
+        {"tdSetStickerSetTitleWithName:title:completion:", as = "setStickerSetTitleWithName:title:completion:"},
+        {"tdDeleteStickerSetWithName:completion:", as = "deleteStickerSetWithName:completion:"},
+        {"tdGetSuggestedStickerSetNameWithTitle:completion:", as = "suggestedStickerSetNameWithTitle:completion:"},
     }
 end

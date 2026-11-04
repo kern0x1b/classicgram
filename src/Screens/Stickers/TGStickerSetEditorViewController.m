@@ -5,6 +5,7 @@
 #import "TGFriendlyError.h"
 #import "TDLib.h"
 #import "TGClient+Stickers.h"
+#import "TGStickerCatalogService.h"
 #import "TGClient+TDSenders.h"
 #import "TGStickerDerivation.h"
 #import "TGStickerImagePreparer.h"
@@ -118,7 +119,7 @@ static long long TGStickerSetEditorFileId(id item) {
 	if (!name.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] stickerSetWithName:name completion:^(TDStickerSet *set) {
+	[TGStickerCatalogService stickerSetWithName:name completion:^(TDStickerSet *set) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !set)
 			return;
@@ -617,12 +618,12 @@ static long long TGStickerSetEditorFileId(id item) {
 			return;
 		self.pendingTitle = title;
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] suggestedStickerSetNameForTitle:title completion:^(NSString *name) {
+		[TGStickerCatalogService suggestedStickerSetNameWithTitle:title completion:^(TDText *text, TDError *error) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			if (name.length)
-				strongSelf.pendingName = name;
+			if (error == nil && text.text.length)
+				strongSelf.pendingName = text.text;
 			[strongSelf promptChooseLink];
 		}];
 		return;
@@ -635,7 +636,7 @@ static long long TGStickerSetEditorFileId(id item) {
 			return;
 		self.pendingName = name;
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] tdCheckStickerSetNameWithName:name completion:^(TDCheckStickerSetNameResult *result, TDError *error) {
+		[TGStickerCatalogService checkStickerSetNameWithName:name completion:^(TDCheckStickerSetNameResult *result, TDError *error) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -680,7 +681,7 @@ static long long TGStickerSetEditorFileId(id item) {
 			return;
 		NSString *name = [self currentSetName];
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] tdSetStickerSetTitleWithName:name title:title completion:^(__unused TDOk *ok, TDError *error) {
+		[TGStickerCatalogService setStickerSetTitleWithName:name title:title completion:^(__unused TDOk *ok, TDError *error) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -699,7 +700,7 @@ static long long TGStickerSetEditorFileId(id item) {
 		self.busy = YES;
 		NSString *name = [self currentSetName];
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] tdDeleteStickerSetWithName:name completion:^(__unused TDOk *ok, TDError *error) {
+		[TGStickerCatalogService deleteStickerSetWithName:name completion:^(__unused TDOk *ok, TDError *error) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
