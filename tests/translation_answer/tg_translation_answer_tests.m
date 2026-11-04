@@ -7,6 +7,7 @@
 #import "TDLanguagePackInfo.h"
 #import "TDSpeechRecognitionResult.h"
 #import "TDMessage.h"
+#import "TGClient+TDSenders.h"
 #import "TGClient+Translation.h"
 #import "TGDecodeFault.h"
 #import "TGFlattenTranslationAnswer.h"
