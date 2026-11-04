@@ -18,6 +18,9 @@
 @class TDFoundAffiliateProgram;
 @class TDStarSubscription;
 @class TDStarTransaction;
+@class TDPaymentForm;
+@class TDPaymentReceipt;
+@class TDInputInvoice;
 @class TDTransactionDirection;
 @class TDUser;
 
@@ -167,18 +170,18 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 
 - (void)pushGiftSettings;
 
-- (NSArray *)pairsForPaymentForm:(NSDictionary *)form;
+- (NSArray *)pairsForPaymentForm:(TDPaymentForm *)form;
 
-- (NSDictionary *)payWithStarsActionForForm:(NSDictionary *)form
-									  price:(long long)price
-								 controller:(TGStarsDetailViewController *)controller;
+- (NSDictionary *)payWithStarsActionForForm:(TDPaymentForm *)form
+									  invoice:(TDInputInvoice *)invoice
+										price:(long long)price
+								   controller:(TGStarsDetailViewController *)controller;
 
-- (void)pushPaymentForm:(NSDictionary *)form;
-
-- (void)pushPaymentForm:(NSDictionary *)form
+- (void)pushPaymentForm:(TDPaymentForm *)form
+				invoice:(TDInputInvoice *)invoice
 		 intoNavigation:(UINavigationController *)nav;
 
-- (NSDictionary *)payWithHostedPageActionForForm:(NSDictionary *)form
+- (NSDictionary *)payWithHostedPageActionForForm:(TDPaymentForm *)form
 											 url:(NSString *)url
 									  controller:(TGStarsDetailViewController *)controller;
 
@@ -195,9 +198,9 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 							   starCount:(long long)starCount
 					  fromViewController:(UIViewController *)presenter;
 
-- (NSArray *)pairsForReceipt:(NSDictionary *)receipt;
+- (NSArray *)pairsForReceipt:(TDPaymentReceipt *)receipt;
 
-- (void)pushReceipt:(NSDictionary *)receipt intoNavigation:(UINavigationController *)nav;
+- (void)pushReceipt:(TDPaymentReceipt *)receipt intoNavigation:(UINavigationController *)nav;
 
 - (void)editPaidMessagePrice;
 

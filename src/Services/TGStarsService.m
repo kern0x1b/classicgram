@@ -1,6 +1,7 @@
 #import "TDLib.h"
 #import "TGClient.h"
 #import "TGClient+Payments.h"
+#import "TGStrings.h"
 #import "TGStarsService.h"
 
 @implementation TGStarsService
@@ -96,6 +97,31 @@
 			return;
 		}
 		completion(result.starAmount.starCount, nil);
+	}];
+}
+
++ (void)payStarsPaymentFormWithInputInvoice:(TDInputInvoice *)invoice formId:(int64_t)formId completion:(void (^)(TDError *_Nullable error))completion {
+	[self sendPaymentFormWithInputInvoice:invoice paymentFormId:formId orderInfoId:@"" shippingOptionId:@"" credentials:nil tipAmount:0 completion:^(TDPaymentResult *result, TDError *error) {
+		if (error != nil) {
+			completion(error);
+			return;
+		}
+		if (!result.success && !result.verificationUrl.length) {
+			completion([[TDError alloc] initWithCode:500 message:TGStr_Login_UnknownError()]);
+			return;
+		}
+		completion(nil);
+	}];
+}
+
++ (void)unlockPaidMediaInMessage:(int64_t)messageId inChat:(int64_t)chatId completion:(void (^)(TDError *_Nullable error))completion {
+	TDInputInvoice *invoice = [[TDInputInvoiceMessage alloc] initWithChatId:chatId messageId:messageId];
+	[self paymentFormWithInputInvoice:invoice theme:nil completion:^(TDPaymentForm *form, TDError *error) {
+		if (error != nil) {
+			completion(error);
+			return;
+		}
+		[self payStarsPaymentFormWithInputInvoice:invoice formId:form.identifier completion:completion];
 	}];
 }
 

@@ -20,5 +20,6 @@ function facade()
         {"tdGetNewChatPrivacySettingsWithCompletion:", as = "newChatPrivacySettingsWithCompletion:"},
         {"tdSetNewChatPrivacySettingsWithSettings:completion:", as = "setNewChatPrivacySettingsWithSettings:completion:"},
         {"tdSendPaymentFormWithInputInvoice:paymentFormId:orderInfoId:shippingOptionId:credentials:tipAmount:completion:", as = "sendPaymentFormWithInputInvoice:paymentFormId:orderInfoId:shippingOptionId:credentials:tipAmount:completion:"},
+        {"tdGetPaymentReceiptWithChatId:messageId:completion:", as = "paymentReceiptWithChatId:messageId:completion:"},
     }
 end
