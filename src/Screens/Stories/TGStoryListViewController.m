@@ -1,4 +1,5 @@
 #import "TGStoryListViewController.h"
+#import "TDError.h"
 #import "TGIcons.h"
 #import "TGStoryPaging.h"
 #import "TGStoriesViewController.h"
@@ -19,6 +20,10 @@
 #import "TGTableRow.h"
 
 typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
+
+static TDError *TGStoryListMissingFailure(void) {
+	return [[TDError alloc] initWithCode:400 message:TGStr_Stories_ListLoadFailed()];
+}
 
 @implementation TGStoryListViewController {
 	NSMutableArray *_rows;
@@ -50,6 +55,16 @@ typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
 	return self.mode == TGStoryListArchive || self.mode == TGStoryListProfile ||
 		self.mode == TGStoryListAlbum || self.mode == TGStoryListTag ||
 		self.mode == TGStoryListVenue || self.mode == TGStoryListLocation;
+}
+
+- (instancetype)init {
+	self = [super init];
+	if (self) {
+		_locationState = @"";
+		_locationCity = @"";
+		_locationStreet = @"";
+	}
+	return self;
 }
 
 - (void)viewDidLoad {
@@ -233,8 +248,12 @@ typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
 }
 
 - (void)loadTagPageAppending:(TGStoryPageAppend)appendStories {
+	if (self.tag.length == 0) {
+		appendStories(@[], NO, TGStoryListMissingFailure());
+		return;
+	}
 	__weak TGStoryListViewController *weakSelf = self;
-	[TGStoryService searchStoriesWithTag:(self.tag ?: @"")
+	[TGStoryService searchStoriesWithTag:self.tag
 							   posterChatId:0
 									 offset:_nextOffset
 									  limit:20
@@ -249,9 +268,13 @@ typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
 }
 
 - (void)loadVenuePageAppending:(TGStoryPageAppend)appendStories {
+	if (self.venueProvider.length == 0 || self.venueId.length == 0) {
+		appendStories(@[], NO, TGStoryListMissingFailure());
+		return;
+	}
 	__weak TGStoryListViewController *weakSelf = self;
-	[TGStoryService searchStoriesAtVenueProvider:(self.venueProvider ?: @"")
-											venueId:(self.venueId ?: @"")
+	[TGStoryService searchStoriesAtVenueProvider:self.venueProvider
+											venueId:self.venueId
 											 offset:_nextOffset
 											  limit:20
 										 completion:^(NSArray *stories, NSString *nextOffset, NSInteger total, TDError *error) {
@@ -265,11 +288,15 @@ typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
 }
 
 - (void)loadLocationPageAppending:(TGStoryPageAppend)appendStories {
+	if (self.locationCountryCode.length == 0) {
+		appendStories(@[], NO, TGStoryListMissingFailure());
+		return;
+	}
 	__weak TGStoryListViewController *weakSelf = self;
-	[TGStoryService searchStoriesAtCountryCode:(self.locationCountryCode ?: @"")
-											state:(self.locationState ?: @"")
-											 city:(self.locationCity ?: @"")
-										   street:(self.locationStreet ?: @"")
+	[TGStoryService searchStoriesAtCountryCode:self.locationCountryCode
+											state:self.locationState
+											 city:self.locationCity
+										   street:self.locationStreet
 										   offset:_nextOffset
 											limit:20
 									   completion:^(NSArray *stories, NSString *nextOffset, NSInteger total, TDError *error) {

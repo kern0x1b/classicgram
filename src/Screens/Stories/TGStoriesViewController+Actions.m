@@ -169,7 +169,12 @@
 		TGStoriesViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
-		if (error != nil || emoji.count == 0) {
+		if (error != nil) {
+			[strongSelf setModalPaused:NO];
+			[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:3 onCommit:nil];
+			return;
+		}
+		if (emoji.count == 0) {
 			[strongSelf setModalPaused:NO];
 			return;
 		}

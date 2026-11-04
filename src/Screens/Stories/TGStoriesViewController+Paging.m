@@ -1,4 +1,5 @@
 #import "TGStoriesViewController.h"
+#import "TGSnackbar.h"
 #import "TGLocalization.h"
 #import "TGLazyFramework.h"
 
@@ -127,8 +128,14 @@ static void TGStoryShowViewError(TDError *error) {
 
 - (void)closeCurrent {
 	if (_openStoryId != 0) {
+		__weak TGStoriesViewController *weakSelf = self;
 		[TGStoryService closeStoryWithStoryPosterChatId:_chatId storyId:(int32_t)_openStoryId completion:^(__unused TDOk *ok, TDError *error) {
-			TGStoryShowViewError(error);
+			if (error == nil)
+				return;
+			TGStoriesViewController *strongSelf = weakSelf;
+			if (strongSelf == nil || !strongSelf.isViewLoaded || strongSelf.view.window == nil)
+				return;
+			[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:3 onCommit:nil];
 		}];
 		_openStoryId = 0;
 	}

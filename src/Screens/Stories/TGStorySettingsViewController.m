@@ -1,4 +1,5 @@
 #import "TDUser.h"
+#import "TGFriendlyError.h"
 #import "TGStoryService.h"
 #import "TGPreferences.h"
 #import "TDError.h"
@@ -120,9 +121,17 @@ static void TGStorePreloadOnNetwork(BOOL on, NSString *type) {
 
 - (void)setPreloadOnNetwork:(NSString *)type on:(BOOL)on completion:(void (^)(BOOL success))completion {
 	[TGStoryService setStoryPreloading:on onNetwork:type completion:^(TDError *error) {
-		if (error == nil)
+		if (error == nil) {
 			TGStorePreloadOnNetwork(on, type);
-		completion(error == nil);
+			completion(YES);
+			return;
+		}
+		[[[TGAlertView alloc] initWithTitle:nil
+					message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotChangeStoryPreload())
+					cancelButtonTitle:TGStr_Common_OK()
+					okButtonTitle:nil
+					completionBlock:nil] show];
+		completion(NO);
 	}];
 }
 

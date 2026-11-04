@@ -49,7 +49,7 @@
 }
 
 - (BOOL)canLoadMore {
-	return !self.exhausted;
+	return !self.exhausted && !self.loadFailed;
 }
 
 - (NSArray *)viewerRows {
@@ -69,6 +69,14 @@
 													   action:^{
 														   [weakSelf openViewer:viewer];
 													   }]];
+	}
+	if (self.loadFailed) {
+		[rows addObject:[TGTableRow actionRowWithIdentifier:@"viewers.retry"
+				title:TGStr_Common_Retry()
+				enabled:YES
+				action:^{
+					[weakSelf retryLoad];
+				}]];
 	}
 	return rows;
 }
@@ -125,6 +133,11 @@
 	[self loadMore];
 }
 
+- (void)retryLoad {
+	self.loadFailed = NO;
+	[self loadMore];
+}
+
 - (void)loadMore {
 	if (self.loading || self.exhausted)
 		return;
@@ -142,12 +155,11 @@
 		strongSelf.loading = NO;
 		strongSelf.loaded = YES;
 		strongSelf.loadFailed = error != nil;
-		if (error != nil)
-			strongSelf.exhausted = YES;
-		if ([page isKindOfClass:[NSArray class]])
+		if (error == nil) {
 			[strongSelf.viewers addObjectsFromArray:page];
-		strongSelf.nextOffset = nextOffset;
-		strongSelf.exhausted = (nextOffset.length == 0);
+			strongSelf.nextOffset = nextOffset;
+			strongSelf.exhausted = (nextOffset.length == 0);
+		}
 		[strongSelf refreshScreen];
 	};
 

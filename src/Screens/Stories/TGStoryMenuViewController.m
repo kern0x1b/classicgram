@@ -186,9 +186,11 @@
 		TGStoryListViewController *list = [[TGStoryListViewController alloc] init];
 		list.mode = TGStoryListLocation;
 		list.locationCountryCode = placemark.ISOcountryCode;
-		list.locationState = placemark.administrativeArea;
+		if (placemark.administrativeArea != nil)
+			list.locationState = placemark.administrativeArea;
 		list.locationCity = placemark.locality;
-		list.locationStreet = placemark.thoroughfare;
+		if (placemark.thoroughfare != nil)
+			list.locationStreet = placemark.thoroughfare;
 		list.title = placemark.locality;
 		[strongSelf.navigationController pushViewController:list animated:YES];
 	}];

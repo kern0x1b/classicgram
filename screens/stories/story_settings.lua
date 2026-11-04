@@ -20,11 +20,9 @@ function description()
                 footer = {key = "Stories.PreloadStoriesFooter"},
                 rows = {
                     {id = "mobile", kind = "switch", title = {key = "NetworkUsageSettings.Cellular"}, on = "preloadOnMobile",
-                        action = {request = "setPreloadOnMobile:", on_success = {}, on_failure = {"reload", "alert"},
-                            alert = {key = "Toast.CouldNotChangeStoryPreload"}}},
+                        action = {request = "setPreloadOnMobile:", on_success = {}, on_failure = {"reload"}}},
                     {id = "wifi", kind = "switch", title = {key = "NetworkUsageSettings.Wifi"}, on = "preloadOnWifi",
-                        action = {request = "setPreloadOnWifi:", on_success = {}, on_failure = {"reload", "alert"},
-                            alert = {key = "Toast.CouldNotChangeStoryPreload"}}},
+                        action = {request = "setPreloadOnWifi:", on_success = {}, on_failure = {"reload"}}},
                 },
             },
             {

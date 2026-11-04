@@ -1,4 +1,5 @@
 #import "TGStoryAreaEditorViewController.h"
+#import "TGFriendlyError.h"
 #import "TGStoryService.h"
 #import "TGIcons.h"
 
@@ -18,9 +19,7 @@
 #import <CoreLocation/CoreLocation.h>
 
 static const NSInteger kTGStoryAreaMaxLocations = 10;
-static const NSInteger kTGStoryAreaMaxLinksPremiumFallback = 3;
 static const NSInteger kTGStoryAreaMaxMessages = 1;
-static const NSInteger kTGStoryAreaMaxReactionsFallback = 1;
 
 @interface TGStoryAreaChip : UIView
 @property (nonatomic, copy) NSString *kind;
@@ -84,6 +83,12 @@ static const NSInteger kTGStoryAreaMaxReactionsFallback = 1;
 	UIButton *_removeButton;
 	NSInteger _linkAreaCountMax;
 	NSInteger _reactionAreaCountMax;
+	BOOL _linkAreaCountKnown;
+	BOOL _reactionAreaCountKnown;
+	NSString *_linkAreaCountFailure;
+	NSString *_reactionAreaCountFailure;
+	UIBarButtonItem *_linkButton;
+	UIBarButtonItem *_reactionButton;
 }
 @end
 
@@ -94,10 +99,13 @@ static const NSInteger kTGStoryAreaMaxReactionsFallback = 1;
 	if (self) {
 		self.title = TGStr_Story_Areas_Title();
 		_chips = [[NSMutableArray alloc] init];
-		_linkAreaCountMax = kTGStoryAreaMaxLinksPremiumFallback;
-		_reactionAreaCountMax = kTGStoryAreaMaxReactionsFallback;
 	}
 	return self;
+}
+
+- (void)updateCountControls {
+	_linkButton.enabled = !self.premium || _linkAreaCountKnown;
+	_reactionButton.enabled = _reactionAreaCountKnown;
 }
 
 - (void)refreshLinkAreaCountMax {
@@ -106,9 +114,18 @@ static const NSInteger kTGStoryAreaMaxReactionsFallback = 1;
 	__weak typeof(self) weakSelf = self;
 	[TGStoryService storyLinkAreaCountMaxWithCompletion:^(NSInteger countMax, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
-		if (strongSelf == nil || error != nil || countMax <= 0)
+		if (strongSelf == nil)
 			return;
+		if (error != nil) {
+			strongSelf->_linkAreaCountFailure = TGFriendlyErrorText(error.message, TGStr_Login_UnknownError());
+			[strongSelf showMessage:strongSelf->_linkAreaCountFailure];
+			[strongSelf updateCountControls];
+			return;
+		}
 		strongSelf->_linkAreaCountMax = countMax;
+		strongSelf->_linkAreaCountKnown = YES;
+		strongSelf->_linkAreaCountFailure = nil;
+		[strongSelf updateCountControls];
 	}];
 }
 
@@ -116,9 +133,18 @@ static const NSInteger kTGStoryAreaMaxReactionsFallback = 1;
 	__weak typeof(self) weakSelf = self;
 	[TGStoryService storyReactionAreaCountMaxWithCompletion:^(NSInteger countMax, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
-		if (strongSelf == nil || error != nil || countMax <= 0)
+		if (strongSelf == nil)
 			return;
+		if (error != nil) {
+			strongSelf->_reactionAreaCountFailure = TGFriendlyErrorText(error.message, TGStr_Login_UnknownError());
+			[strongSelf showMessage:strongSelf->_reactionAreaCountFailure];
+			[strongSelf updateCountControls];
+			return;
+		}
 		strongSelf->_reactionAreaCountMax = countMax;
+		strongSelf->_reactionAreaCountKnown = YES;
+		strongSelf->_reactionAreaCountFailure = nil;
+		[strongSelf updateCountControls];
 	}];
 }
 
@@ -131,7 +157,7 @@ static const NSInteger kTGStoryAreaMaxReactionsFallback = 1;
 				style:UIBarButtonItemStylePlain
 			   target:self
 			   action:@selector(addLocationArea)];
-	UIBarButtonItem *linkButton = [[UIBarButtonItem alloc]
+	_linkButton = [[UIBarButtonItem alloc]
 		initWithTitle:@"\U0001F517"
 				style:UIBarButtonItemStylePlain
 			   target:self
@@ -141,12 +167,13 @@ static const NSInteger kTGStoryAreaMaxReactionsFallback = 1;
 				style:UIBarButtonItemStylePlain
 			   target:self
 			   action:@selector(addMessageArea)];
-	UIBarButtonItem *reactionButton = [[UIBarButtonItem alloc]
+	_reactionButton = [[UIBarButtonItem alloc]
 		initWithTitle:@"\U00002764"
 				style:UIBarButtonItemStylePlain
 			   target:self
 			   action:@selector(addReactionArea)];
-	self.navigationItem.rightBarButtonItems = @[ messageButton, reactionButton, linkButton, locationButton ];
+	self.navigationItem.rightBarButtonItems = @[ messageButton, _reactionButton, _linkButton, locationButton ];
+	[self updateCountControls];
 	self.navigationItem.leftBarButtonItem =
 		[TGIcons headerBarButtonItemWithTitle:TGStr_Common_Done() bold:YES
 									   target:self
@@ -418,7 +445,13 @@ static const NSInteger kTGStoryAreaMaxReactionsFallback = 1;
 	__weak typeof(self) weakSelf = self;
 	[TGStoryService storyReactionsWithLimit:12 completion:^(NSArray *emoji, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
-		if (strongSelf == nil || error != nil || emoji.count == 0)
+		if (strongSelf == nil)
+			return;
+		if (error != nil) {
+			[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			return;
+		}
+		if (emoji.count == 0)
 			return;
 
 		TGReactionPickerView *picker =
