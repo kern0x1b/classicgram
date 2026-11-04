@@ -1,8 +1,7 @@
 #import "TGHiddenStoriesDataSource.h"
 #import "TGTableRow.h"
 #import "TGStrings.h"
-#import "TGClient.h"
-#import "TGClient+Stories.h"
+#import "TGStoryService.h"
 
 @implementation TGHiddenStoriesDataSource
 
@@ -37,7 +36,7 @@
 	BOOL posterIsChat = [poster[@"isChat"] boolValue];
 	[self.posters removeObjectAtIndex:(NSUInteger)index];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setStorySender:[posterId longLongValue]
+	[TGStoryService setStorySender:[posterId longLongValue]
 							   isChat:posterIsChat
 						storiesHidden:NO
 						   completion:^(TDError *error) {

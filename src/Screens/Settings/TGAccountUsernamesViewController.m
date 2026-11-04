@@ -3,8 +3,7 @@
 #import "TGAccountUsernamesScreen.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
-#import "TGClient+Account.h"
-#import "TGClient+TDSenders.h"
+#import "TGAccountInfoService.h"
 #import "TGFriendlyError.h"
 #import "TGSectionHeaderTitle.h"
 #import "TGStrings.h"
@@ -115,7 +114,7 @@
 - (void)disableUsername:(NSString *)username {
 	self.busy = YES;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] tdToggleUsernameIsActiveWithUsername:(username ?: @"") isActive:NO completion:^(__unused TDOk *ok, TDError *error) {
+	[TGAccountInfoService toggleUsername:username isActive:NO completion:^(__unused TDOk *ok, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -136,7 +135,7 @@
 		return;
 	self.busy = YES;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] tdToggleUsernameIsActiveWithUsername:(username ?: @"") isActive:YES completion:^(__unused TDOk *ok, TDError *error) {
+	[TGAccountInfoService toggleUsername:username isActive:YES completion:^(__unused TDOk *ok, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -155,7 +154,7 @@
 - (void)applyReorder:(NSArray *)order {
 	self.busy = YES;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] tdReorderActiveUsernamesWithUsernames:(order ?: @[]) completion:^(__unused TDOk *ok, TDError *error) {
+	[TGAccountInfoService reorderActiveUsernames:order completion:^(__unused TDOk *ok, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

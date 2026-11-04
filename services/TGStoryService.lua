@@ -1,6 +1,8 @@
 function facade()
     return {
         "chats",
+        "hiddenStoryPostersWithCompletion:",
+        "setStorySender:isChat:storiesHidden:completion:",
         "activeStoriesForChat:completion:",
         "storyWithId:inChat:completion:",
         "markStoryRead:inChat:",

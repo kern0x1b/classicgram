@@ -1,8 +1,7 @@
 #import "TGHiddenStoriesViewController.h"
 #import "TGHiddenStoriesDataSource.h"
 #import "TGHiddenStoriesScreen.h"
-#import "TGClient.h"
-#import "TGClient+Stories.h"
+#import "TGStoryService.h"
 #import "TGStrings.h"
 #import "TGAlertView.h"
 
@@ -36,7 +35,7 @@
 	self.loadGeneration++;
 	NSUInteger generation = self.loadGeneration;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] hiddenStoryPostersWithCompletion:^(NSArray *users, TDError *error) {
+	[TGStoryService hiddenStoryPostersWithCompletion:^(NSArray *users, TDError *error) {
 		TGHiddenStoriesViewController *strongSelf = weakSelf;
 		if (!strongSelf || strongSelf.loadGeneration != generation)
 			return;

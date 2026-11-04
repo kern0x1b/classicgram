@@ -13,5 +13,7 @@ function facade()
         {"tdLogOutWithCompletion:", as = "logOutWithCompletion:"},
         {"tdDeleteAccountWithReason:password:completion:", as = "deleteAccountWithReason:password:completion:"},
         {"tdAcceptTermsOfServiceWithTermsOfServiceId:completion:", as = "acceptTermsOfServiceWithTermsOfServiceId:completion:"},
+        {"tdToggleUsernameIsActiveWithUsername:isActive:completion:", as = "toggleUsername:isActive:completion:"},
+        {"tdReorderActiveUsernamesWithUsernames:completion:", as = "reorderActiveUsernames:completion:"},
     }
 end
