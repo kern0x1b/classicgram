@@ -3,6 +3,7 @@
 #import "TGStickersViewController.h"
 #import "TGStickersViewControllerInternal.h"
 #import "TGClient+Stickers.h"
+#import "TGStickerCatalogService.h"
 #import "TGClient+Reactions.h"
 #import "TGClient+TDSenders.h"
 #import "TGStrings.h"
@@ -152,7 +153,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 
 	if (!favourite) {
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] removeFavoriteStickerWithFileId:fileId completion:^(TDError *error) {
+		[TGStickerCatalogService removeFavoriteStickerWithFileId:fileId completion:^(TDError *error) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -164,7 +165,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] addFavoriteStickerWithFileId:fileId completion:^(TDError *error) {
+	[TGStickerCatalogService addFavoriteStickerWithFileId:fileId completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -179,7 +180,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	self.actionSheetSticker = nil;
 	if (!sticker)
 		return;
-	[[TGClient shared] removeRecentStickerWithFileId:TGStickerFileId(sticker)];
+	[TGStickerCatalogService removeRecentStickerWithFileId:TGStickerFileId(sticker)];
 
 	NSMutableArray *remaining = [NSMutableArray arrayWithArray:self.stickers];
 	[remaining removeObject:sticker];
@@ -272,7 +273,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 
 	BOOL recent = ((NSInteger)self.page == kStickersPageRecent);
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] isStickerFavoriteWithFileId:fileId completion:^(BOOL favourite, TDError *error) {
+	[TGStickerCatalogService isStickerFavoriteWithFileId:fileId completion:^(BOOL favourite, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || strongSelf.actionSheetSticker != sticker)
 			return;
@@ -322,7 +323,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	[self.sets removeObjectAtIndex:index];
 	[self refreshScreen];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] archiveStickerSet:set.identifier completion:^(TDError *error) {
+	[TGStickerCatalogService archiveStickerSet:set.identifier completion:^(TDError *error) {
 		if (!error)
 			return;
 		TGStickersViewController *strongSelf = weakSelf;
@@ -354,7 +355,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 		[self refreshScreen];
 	}
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] uninstallStickerSet:set.identifier completion:^(TDError *error) {
+	[TGStickerCatalogService uninstallStickerSet:set.identifier completion:^(TDError *error) {
 		if (!error)
 			return;
 		TGStickersViewController *strongSelf = weakSelf;
@@ -380,7 +381,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] installStickerSet:identifier completion:^(TDError *error) {
+	[TGStickerCatalogService installStickerSet:identifier completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -455,9 +456,9 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	};
 
 	if (installed)
-		[[TGClient shared] uninstallStickerSet:identifier completion:done];
+		[TGStickerCatalogService uninstallStickerSet:identifier completion:done];
 	else
-		[[TGClient shared] installStickerSet:identifier completion:done];
+		[TGStickerCatalogService installStickerSet:identifier completion:done];
 }
 
 - (void)shareCurrentSet {
@@ -475,7 +476,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 }
 
 - (void)clearRecent {
-	[[TGClient shared] clearRecentStickers];
+	[TGStickerCatalogService clearRecentStickers];
 
 	self.stickers = [NSMutableArray array];
 	self.recentCount = 0;
@@ -509,7 +510,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	if (!sticker)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] removeFavoriteStickerWithFileId:TGStickerFileId(sticker) completion:^(TDError *error) {
+	[TGStickerCatalogService removeFavoriteStickerWithFileId:TGStickerFileId(sticker) completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !error)
 			return;
@@ -568,11 +569,11 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 		[strongSelf refreshScreen];
 	};
 	if ([self isMaskPage])
-		[[TGClient shared] reorderInstalledMaskStickerSets:ids completion:done];
+		[TGStickerCatalogService reorderInstalledMaskStickerSets:ids completion:done];
 	else if ([self isEmojiListPage])
-		[[TGClient shared] reorderInstalledEmojiStickerSets:ids completion:done];
+		[TGStickerCatalogService reorderInstalledEmojiStickerSets:ids completion:done];
 	else
-		[[TGClient shared] reorderInstalledStickerSets:ids completion:done];
+		[TGStickerCatalogService reorderInstalledStickerSets:ids completion:done];
 }
 
 #pragma mark - search
@@ -634,15 +635,15 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	};
 
 	if ([self isMaskPage])
-		[[TGClient shared] searchInstalledMaskStickerSets:query limit:kSearchLimit
+		[TGStickerCatalogService searchInstalledMaskStickerSets:query limit:kSearchLimit
 											   completion:done];
 	else if (self.page == TGStickersPageRoot)
-		[[TGClient shared] searchInstalledStickerSets:query limit:kSearchLimit
+		[TGStickerCatalogService searchInstalledStickerSets:query limit:kSearchLimit
 										   completion:done];
 	else if (self.page == TGStickersPageTrending)
-		[[TGClient shared] searchStickerSets:query completion:done];
+		[TGStickerCatalogService searchStickerSets:query completion:done];
 	else
-		[[TGClient shared] searchEmojiStickerSets:query completion:done];
+		[TGStickerCatalogService searchEmojiStickerSets:query completion:done];
 }
 
 #pragma mark - navigation
