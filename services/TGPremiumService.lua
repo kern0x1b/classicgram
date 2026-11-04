@@ -1,6 +1,10 @@
 function facade()
     return {
         {"tdClearRecentEmojiStatusesWithCompletion:", as = "clearRecentEmojiStatusesWithCompletion:"},
+        "pickableEmojiStatusIconsWithCompletion:",
+        "pickableChatEmojiStatusIconsForChat:completion:",
+        "setMyEmojiStatusCustomEmojiId:expirationDate:completion:",
+        "setChatEmojiStatusCustomEmojiId:expirationDate:forChat:completion:",
         {"tdCheckPremiumGiftCodeWithCode:completion:", as = "checkGiftCodeWithCode:completion:"},
         {"tdApplyPremiumGiftCodeWithCode:completion:", as = "applyGiftCodeWithCode:completion:"},
         {"tdGetAvailableChatBoostSlotsWithCompletion:", as = "availableBoostSlotsWithCompletion:"},

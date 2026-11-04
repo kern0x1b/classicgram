@@ -7,6 +7,7 @@
 @class TDOptionValueInteger;
 @class TDPremiumFeature;
 @class TDPremiumLimit;
+@class TGEmojiBadge;
 
 @interface TGPremiumService : NSObject
 

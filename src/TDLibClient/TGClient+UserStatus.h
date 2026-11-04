@@ -47,10 +47,10 @@ extern NSString *const TGAccentColorCatalogDidChangeNotification;
 - (void)botVerificationForChat:(int64_t)chatId
 					completion:(void (^ _Nullable)(TGEmojiBadge *_Nullable badge))completion;
 
-- (void)pickableEmojiStatusIconsWithCompletion:(void (^ _Nullable)(NSArray<TGEmojiBadge *> *icons))completion;
+- (void)pickableEmojiStatusIconsWithCompletion:(void (^ _Nullable)(NSArray<TGEmojiBadge *> *icons, TDError *_Nullable error))completion;
 
 - (void)pickableChatEmojiStatusIconsForChat:(int64_t)chatId
-								  completion:(void (^ _Nullable)(NSArray<TGEmojiBadge *> *icons))completion;
+								  completion:(void (^ _Nullable)(NSArray<TGEmojiBadge *> *icons, TDError *_Nullable error))completion;
 
 - (void)setMyEmojiStatusCustomEmojiId:(int64_t)customEmojiId
 					   expirationDate:(int32_t)expirationDate

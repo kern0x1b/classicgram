@@ -328,12 +328,16 @@ static NSMutableArray *TGProfileAccentColorAvailableIdsCache(void) {
 }
 
 - (void)badgesForEmojiIds:(NSArray<NSNumber *> *)ids
-			   completion:(void (^)(NSArray<TGEmojiBadge *> *))completion {
+			   completion:(void (^)(NSArray<TGEmojiBadge *> *, TDError *))completion {
 	if (!ids.count) {
-		completion(@[]);
+		completion(@[], nil);
 		return;
 	}
 	[self tdGetCustomEmojiStickersWithCustomEmojiIds:ids completion:^(TDStickers *result, TDError *error) {
+		if (error != nil) {
+			completion(@[], error);
+			return;
+		}
 		NSDictionary<NSNumber *, TDSticker *> *byId = TGUSStickersByCustomEmojiId(result);
 		NSMutableArray<TGEmojiBadge *> *icons = [NSMutableArray array];
 		for (NSNumber *emojiId in ids) {
@@ -344,17 +348,22 @@ static NSMutableArray *TGProfileAccentColorAvailableIdsCache(void) {
 															giftTitle:nil
 															  sticker:sticker]];
 		}
-		completion(icons);
+		completion(icons, nil);
 	}];
 }
 
-- (void)pickableEmojiStatusIconsWithCompletion:(void (^)(NSArray<TGEmojiBadge *> *))completion {
+- (void)pickableEmojiStatusIconsWithCompletion:(void (^)(NSArray<TGEmojiBadge *> *, TDError *))completion {
 	if (!completion)
 		return;
 	__weak typeof(self) weakSelf = self;
 	[self tdGetThemedEmojiStatusesWithCompletion:^(TDEmojiStatusCustomEmojis *themed, TDError *themedError) {
 		[weakSelf tdGetRecentEmojiStatusesWithCompletion:^(TDEmojiStatuses *recent, TDError *recentError) {
 			[weakSelf tdGetDefaultEmojiStatusesWithCompletion:^(TDEmojiStatusCustomEmojis *defaults, TDError *defaultError) {
+				TDError *failure = themedError != nil ? themedError : (recentError != nil ? recentError : defaultError);
+				if (failure != nil) {
+					completion(@[], failure);
+					return;
+				}
 				NSArray<NSNumber *> *ids = TGUserStatusMergePickableEmojiIds(themed.customEmojiIds,
 					TGUSRecentCustomEmojiIds(recent), defaults.customEmojiIds, 40);
 				[weakSelf badgesForEmojiIds:ids completion:completion];
@@ -364,13 +373,18 @@ static NSMutableArray *TGProfileAccentColorAvailableIdsCache(void) {
 }
 
 - (void)pickableChatEmojiStatusIconsForChat:(int64_t)chatId
-								  completion:(void (^)(NSArray<TGEmojiBadge *> *))completion {
+								  completion:(void (^)(NSArray<TGEmojiBadge *> *, TDError *))completion {
 	if (!completion)
 		return;
 	__weak typeof(self) weakSelf = self;
 	[self tdGetThemedChatEmojiStatusesWithCompletion:^(TDEmojiStatusCustomEmojis *themed, TDError *themedError) {
 		[weakSelf tdGetDefaultChatEmojiStatusesWithCompletion:^(TDEmojiStatusCustomEmojis *defaults, TDError *defaultError) {
 			[weakSelf tdGetDisallowedChatEmojiStatusesWithCompletion:^(TDEmojiStatusCustomEmojis *disallowed, TDError *disallowedError) {
+				TDError *failure = themedError != nil ? themedError : (defaultError != nil ? defaultError : disallowedError);
+				if (failure != nil) {
+					completion(@[], failure);
+					return;
+				}
 				NSSet<NSNumber *> *disallowedIds = [NSSet setWithArray:disallowed.customEmojiIds ?: @[]];
 				NSMutableArray<NSNumber *> *ids = [NSMutableArray array];
 				for (NSNumber *emojiId in TGUserStatusMergePickableEmojiIds(themed.customEmojiIds, @[],
