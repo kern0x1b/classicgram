@@ -24,8 +24,7 @@
 #import "TGAlertView.h"
 #import "TGQRCodeViewController.h"
 #import "TGActionSheet.h"
-#import "TGClient.h"
-#import "TGClient+WebLinks.h"
+#import "TGWebLinkService.h"
 
 @implementation TGContactsViewController (ContactLink)
 
@@ -72,7 +71,7 @@
 			[strongSelf reloadTableSoon];
 			return;
 		}
-		[[TGClient shared] publicLinkForUsername:pick completion:^(NSString *link, TDError *error) {
+		[TGWebLinkService publicLinkForUsername:pick completion:^(NSString *link, TDError *error) {
 			TGContactsViewController *innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
