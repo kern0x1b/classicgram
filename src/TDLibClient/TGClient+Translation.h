@@ -35,10 +35,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)synchronizeLanguagePack:(NSString *)packId;
 
-- (void)languagePackStrings:(NSString *)packId
-					   keys:(NSArray * _Nullable)keys
-				 completion:(void (^ _Nullable)(NSDictionary *strings))completion;
-
 - (void)deleteLanguagePack:(NSString *)packId
 				completion:(void (^ _Nullable)(BOOL deleted))completion;
 

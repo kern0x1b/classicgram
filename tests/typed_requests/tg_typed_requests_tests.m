@@ -253,14 +253,14 @@ static NSArray *TGTypedRequestsSentBySynchronizeLanguagePack(void) {
 
 static NSArray *TGTypedRequestsSentByLanguagePackStrings(void) {
 	TGClient *client = TGTypedRequestsNewClient();
-	[client languagePackStrings:@"de" keys:@[@"lang_name", @7, @"cancel"] completion:^(NSDictionary *strings) {
+	[client tdGetLanguagePackStringsWithLanguagePackId:@"de" keys:@[@"lang_name", @"cancel"] completion:^(TDLanguagePackStrings *result, TDError *error) {
 	}];
 	return client.tgTestSentRequests;
 }
 
 static NSArray *TGTypedRequestsSentByLanguagePackStringsWithoutKeys(void) {
 	TGClient *client = TGTypedRequestsNewClient();
-	[client languagePackStrings:@"de" keys:@[] completion:^(NSDictionary *strings) {
+	[client tdGetLanguagePackStringsWithLanguagePackId:@"de" keys:@[] completion:^(TDLanguagePackStrings *result, TDError *error) {
 	}];
 	return client.tgTestSentRequests;
 }

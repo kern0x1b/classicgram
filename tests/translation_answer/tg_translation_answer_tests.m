@@ -10,6 +10,7 @@
 #import "TGClient+Translation.h"
 #import "TGDecodeFault.h"
 #import "TGFlattenTranslationAnswer.h"
+#import "TGLanguagePackDerivation.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGResultIsError.h"
@@ -228,8 +229,9 @@ static NSDictionary *TGTADriveLanguageStrings(NSDictionary *answer) {
 	TGClient *client = [[TGClient alloc] init];
 	__block NSDictionary *strings = nil;
 	__block BOOL done = NO;
-	[client languagePackStrings:@"de" keys:nil completion:^(NSDictionary *out) {
-		strings = out;
+	[client tdGetLanguagePackStringsWithLanguagePackId:@"de" keys:@[] completion:^(TDLanguagePackStrings *result, TDError *error) {
+		if (error == nil)
+			strings = TGLanguagePackRuntimeStrings(result);
 		done = YES;
 	}];
 	TGTAAnswerRaw(client, 0, answer);

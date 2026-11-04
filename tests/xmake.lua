@@ -264,6 +264,7 @@ local host_sources = {
     "../src/Screens/Settings/TGProxyLinkInText.m",
     "../src/TDLibClient/TGUserStatusDerivation.m",
     "../src/TDLibClient/TGChatDerivation.m",
+    "../src/TDLibClient/TGLanguagePackDerivation.m",
     "../src/TDLibClient/TGNetworkDerivation.m",
     "../src/Wire/Flatten/TGFlattenContacts.m",
     "../src/TDLibClient/TGPaymentsDerivation.m",

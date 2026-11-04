@@ -22,7 +22,7 @@ function facade()
         "setProfilePhotoAtPath:completion:",
         "languagePacksWithCompletion:",
         "synchronizeLanguagePack:",
-        "languagePackStrings:keys:completion:",
+        {"tdGetLanguagePackStringsWithLanguagePackId:keys:completion:", as = "languagePackStrings:keys:completion:"},
         "deleteLanguagePack:completion:",
         {"tdSetOptionWithName:value:completion:", as = "setOptionNamed:value:completion:"},
         {"tdGetOptionWithName:completion:", as = "optionNamed:completion:"},

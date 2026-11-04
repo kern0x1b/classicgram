@@ -4,6 +4,7 @@
 #import "TGPreferences.h"
 #import "TGListLoadFailure.h"
 #import "TGLocalization.h"
+#import "TGLanguagePackDerivation.h"
 #import "TGSettingsService.h"
 #import "TGTableRow.h"
 #import "TGTheme.h"
@@ -153,19 +154,19 @@
 	NSString *pluralCode = language.pluralCode;
 	BOOL rtl = language.isRtl;
 	__weak typeof(self) weakSelf = self;
-	[TGSettingsService languagePackStrings:packId keys:nil
-								completion:^(NSDictionary *strings) {
+	[TGSettingsService languagePackStrings:packId keys:@[]
+								completion:^(TDLanguagePackStrings *result, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || ![strongSelf.currentLanguage isEqualToString:packId])
 			return;
-		if (!strings) {
+		if (error != nil) {
 			[TGSettingsService setLanguage:previousLanguage];
 			strongSelf.currentLanguage = previousLanguage;
 			[strongSelf refreshScreen];
 			[strongSelf showLanguageUnavailableAlert];
 			return;
 		}
-		[[TGLocalization shared] installPackId:packId strings:strings pluralCode:pluralCode rtl:rtl];
+		[[TGLocalization shared] installPackId:packId strings:TGLanguagePackRuntimeStrings(result) pluralCode:pluralCode rtl:rtl];
 	}];
 }
 

@@ -5,6 +5,8 @@
 #import "TGClient+TypedAnswer.h"
 #import "TGLocalization.h"
 #import "TGFlattenTranslationAnswer.h"
+#import "TGClient+TDSenders.h"
+#import "TGLanguagePackDerivation.h"
 #import "TDLib.h"
 
 static NSString *TGTrString(id value) {
@@ -22,26 +24,6 @@ static NSArray<TDLanguagePackInfo *> *TGTrPacks(TDLocalizationTargetInfo *target
 			[packs addObject:pack];
 	}
 	return packs;
-}
-
-static id TGTrStringValue(TDLanguagePackStringValue *value) {
-	if ([value isKindOfClass:TDLanguagePackStringValueOrdinary.class])
-		return ((TDLanguagePackStringValueOrdinary *)value).value;
-	if (![value isKindOfClass:TDLanguagePackStringValuePluralized.class])
-		return nil;
-	TDLanguagePackStringValuePluralized *plural = (TDLanguagePackStringValuePluralized *)value;
-	NSDictionary *forms = @{@"zero" : plural.zeroValue ?: @"",
-		@"one" : plural.oneValue ?: @"",
-		@"two" : plural.twoValue ?: @"",
-		@"few" : plural.fewValue ?: @"",
-		@"many" : plural.manyValue ?: @"",
-		@"other" : plural.otherValue ?: @""};
-	NSMutableDictionary *out = [NSMutableDictionary dictionary];
-	for (NSString *form in forms) {
-		if (((NSString *)forms[form]).length)
-			out[form] = forms[form];
-	}
-	return out.count ? out : nil;
 }
 
 @implementation TGClient (Translation)
@@ -144,39 +126,6 @@ static id TGTrStringValue(TDLanguagePackStringValue *value) {
 	[self sendFunction:request completion:nil];
 }
 
-- (void)languagePackStrings:(NSString *)packId
-					   keys:(NSArray *)keys
-				 completion:(void (^)(NSDictionary *))completion {
-	if (!completion)
-		return;
-	if (!packId.length) {
-		completion([NSDictionary dictionary]);
-		return;
-	}
-
-	NSMutableArray *wanted = [NSMutableArray array];
-	for (id key in keys) {
-		if ([key isKindOfClass:NSString.class])
-			[wanted addObject:key];
-	}
-
-	TDGetLanguagePackStrings *request = [[TDGetLanguagePackStrings alloc] initWithLanguagePackId:packId keys:wanted];
-	[self sendFunction:request
-		typedCompletion:^(TDLanguagePackStrings *result, TDError *error) {
-			if (error) {
-				completion(nil);
-				return;
-			}
-			NSMutableDictionary *out = [NSMutableDictionary dictionary];
-			for (TDLanguagePackString *item in result.strings) {
-				id value = TGTrStringValue(item.value);
-				if (item.key.length && value)
-					[out setObject:value forKey:item.key];
-			}
-			completion(out);
-		}];
-}
-
 - (void)deleteLanguagePack:(NSString *)packId
 				completion:(void (^)(BOOL))completion {
 	if (!packId.length) {
@@ -258,13 +207,13 @@ static id TGTrStringValue(TDLanguagePackStringValue *value) {
 			BOOL rtl = info.isRtl;
 			[innerSelf setLanguage:packId];
 			[innerSelf synchronizeLanguagePack:packId];
-			[innerSelf languagePackStrings:packId keys:nil completion:^(NSDictionary *strings) {
-				if (!strings) {
+			[innerSelf tdGetLanguagePackStringsWithLanguagePackId:packId keys:@[] completion:^(TDLanguagePackStrings *result, TDError *error) {
+				if (error != nil) {
 					if (completion)
 						completion(NO, NO);
 					return;
 				}
-				[[TGLocalization shared] installPackId:packId strings:strings pluralCode:pluralCode rtl:rtl];
+				[[TGLocalization shared] installPackId:packId strings:TGLanguagePackRuntimeStrings(result) pluralCode:pluralCode rtl:rtl];
 				if (completion)
 					completion(YES, NO);
 			}];
