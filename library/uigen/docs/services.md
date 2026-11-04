@@ -187,3 +187,33 @@ A failed story close is the one story request whose failure is not a modal alert
 ## 11. Exception: background sweep reads that fail
 
 Two reads run without a user action and return without changing the table when they fail: the folder new-chat list (`refreshFolderNewChats`) and the unconfirmed-session banner (`fetchUnconfirmedSession`, `TGChatListViewController.m`). The table keeps its last known state and the next sweep retries the read. Reason: nothing the user asked for failed, and an alert or snackbar on every background refresh would interrupt the list. Every read that a user action starts shows its error. The active-stories load behind the story posters is not in this list: a failed load resets the sweep timer, so the next refresh retries it.
+
+## 12. Mapper step: dictionary-returning TGClient methods (listed before removal)
+
+Rule 1: a read that returns a dictionary becomes the generated TD object, returned in place by the service. The controller builds its own presentation, and the mapper and its `@{@"…"}` literals are deleted with the declaration. A read that chains two or more requests becomes one service method with explicit errors (rule 3).
+
+Counted at this commit: 57 TGClient declarations whose completion or return value is an `NSDictionary` (or an `NSArray` of them). Excluded: the four `sendText:` overloads (`TGClient+Messages.h` three, `TGClient+DirectMessages.h` one), which take an `options:` dictionary as an input. The builders (53 `@{@"…"}` literal sites in `src/TDLibClient`, most in the `TG*Derivation.m` files) go with their callers.
+
+| Group | Count | Methods (selector, without the completion label) |
+|---|---|---|
+| Stories | 12 | activeStoriesForChat:, storyWithId:inChat:, postPhotoStoryAtPath… (two overloads), postVideoStoryAtPath…, repostStory:fromChat:…, createStoryAlbumInChat:…, renameStoryAlbum:…, addStories:toAlbum:…, removeStories:fromAlbum:…, reorderStories:inAlbum:…, reportStory:inChat:… |
+| Groups | 8 | groupInfoForChat:, memberStatusOfUser:inGroup:, administratorRightsOfUser:inGroup:, permissionsOfUser:inGroup:, myAdministratorRightsInGroup:, defaultPermissionsInGroup:, primaryInviteLinkForGroup:, replacePrimaryInviteLinkForGroup: |
+| Bots | 8 | replyKeyboardForMessage:, pressCallbackButton:inChat:message:… (two overloads), botInfoForUser:, botStartLinkInfo:, inlineQueryToBot:…, botVerificationParametersForBotUserId:, resolveBotVerificationTargetForUsername: |
+| Messages | 4 | propertiesOfMessage:inChat:, threadForMessage:inChat:, reportMessages:inChat:…, fetchMessageId:inChat: |
+| Channels | 4 | channelSignaturesForChat:, statisticsForChat:isDark:, boostStatusForChat:, boostLevelFeatureTableForChannel: |
+| ChatManagement | 3 | managementInfoForChat:, chatProfile:, pinnedMessageForChat: |
+| ChatList | 3 | unreadSummaryForList:, primaryFolderTagForChatId:, titlesForChatIds: |
+| Search | 3 | publicPostSearchLimitsForQuery:, searchPublicPostsWithQuery:…, sharedMediaInChat:… (a nil array with no error becomes an error) |
+| SecretChats | 2 | createSecretChatWithUser:, secretChatInfoForChat: |
+| MessageContent | 2 | resolveMessageLink:, storyForMessage:inChat: |
+| Premium | 1 | giveawayInfoForMessage:inChat: |
+| Privacy | 1 | actionBarForChat: |
+| Contacts | 1 | contactFlagsForUser: |
+| Notifications | 1 | alertForNotification:chatName: (return value) |
+| Network | 1 | pingAllProxies: (dictionaries keyed by proxy id) |
+| Translation | 1 | languagePackStrings:keys: |
+| WebLinks | 1 | linkPreviewForText:withOptions: |
+| AppSettings | 1 | cachedWebBrowserSettings (return value) |
+| **Total** | **57** | |
+
+Flagged to fix inside this step (coordinator, 2026-11-04): the `profileAudiosForUser` caller in `TGProfileViewController+Header.m` drops its error; `sharedMediaInChat` maps a nil array with no error to an empty page (it becomes an error); the GIF bot lookup's failure reaches the picker with the server text; the GIF save and unsave completions carry the server text.
