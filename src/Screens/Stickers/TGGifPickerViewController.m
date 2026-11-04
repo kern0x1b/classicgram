@@ -11,6 +11,8 @@
 #import "TDLib.h"
 #import "TGFileDownloadService.h"
 #import "TGStickerCatalogService.h"
+#import "TGSnackbar.h"
+#import "TGFriendlyError.h"
 #import "TGClient+Gifs.h"
 #import "TGGifDerivation.h"
 #import "TGGifEntry.h"
@@ -347,10 +349,14 @@ static const CGFloat kGifWindowMargin = 220.0f;
 	[self beginLoad];
 	NSInteger generation = self.generation;
 	__weak TGGifPickerViewController *weakSelf = self;
-	[[TGClient shared] savedGifsWithCompletion:^(NSArray *gifs) {
+	[TGStickerCatalogService savedGifsWithCompletion:^(NSArray *gifs, TDError *error) {
 		TGGifPickerViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
+		if (error != nil) {
+			[strongSelf finishLoadWithGifs:nil nextOffset:@"" generation:generation empty:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			return;
+		}
 		[strongSelf.savedFileIds removeAllObjects];
 		for (TGGifEntry *gif in gifs)
 			[strongSelf.savedFileIds addObject:@(gif.animation.animation.identifier)];
@@ -363,10 +369,14 @@ static const CGFloat kGifWindowMargin = 220.0f;
 	[self beginLoad];
 	NSInteger generation = self.generation;
 	__weak TGGifPickerViewController *weakSelf = self;
-	[[TGClient shared] trendingGifsWithCompletion:^(NSArray *gifs, NSString *nextOffset) {
+	[TGStickerCatalogService trendingGifsWithCompletion:^(NSArray *gifs, NSString *nextOffset, TDError *error) {
 		TGGifPickerViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
+		if (error != nil) {
+			[strongSelf finishLoadWithGifs:nil nextOffset:@"" generation:generation empty:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			return;
+		}
 		[strongSelf finishLoadWithGifs:gifs nextOffset:nextOffset generation:generation
 						 empty:TGStr_GifPicker_TrendingGifsNotAvailable()];
 	}];
@@ -381,11 +391,15 @@ static const CGFloat kGifWindowMargin = 220.0f;
 	[self beginLoad];
 	NSInteger generation = self.generation;
 	__weak TGGifPickerViewController *weakSelf = self;
-	[[TGClient shared] searchGifs:self.query offset:nil
-					   completion:^(NSArray *gifs, NSString *nextOffset) {
+	[TGStickerCatalogService searchGifs:self.query offset:nil
+					   completion:^(NSArray *gifs, NSString *nextOffset, TDError *error) {
 						   TGGifPickerViewController *strongSelf = weakSelf;
 						   if (!strongSelf)
 							   return;
+						   if (error != nil) {
+							   [strongSelf finishLoadWithGifs:nil nextOffset:@"" generation:generation empty:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+							   return;
+						   }
 						   [strongSelf finishLoadWithGifs:gifs nextOffset:nextOffset generation:generation
 											empty:TGStr_Gif_NoGifsFound()];
 					   }];
@@ -398,11 +412,16 @@ static const CGFloat kGifWindowMargin = 220.0f;
 	NSInteger generation = self.generation;
 	NSString *offset = self.nextOffset;
 	__weak TGGifPickerViewController *weakSelf = self;
-	[[TGClient shared] searchGifs:self.query offset:offset
-					   completion:^(NSArray *gifs, NSString *nextOffset) {
+	[TGStickerCatalogService searchGifs:self.query offset:offset
+					   completion:^(NSArray *gifs, NSString *nextOffset, TDError *error) {
 						   TGGifPickerViewController *strongSelf = weakSelf;
 						   if (!strongSelf || generation != strongSelf.generation)
 							   return;
+						   if (error != nil) {
+							   strongSelf.loadingMore = NO;
+							   [TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:2 onCommit:nil];
+							   return;
+						   }
 						   strongSelf.loadingMore = NO;
 						   strongSelf.nextOffset = [(nextOffset ?: @"") isEqualToString:offset] ? @"" : (nextOffset ?: @"");
 						   [strongSelf.gifs addObjectsFromArray:(gifs ?: @[])];
@@ -698,7 +717,7 @@ static NSCache *TGGifVideoStillMemory(void) {
 
 	__weak TGGifPickerViewController *weakSelf = self;
 	if ([action isEqualToString:@"save"]) {
-		[[TGClient shared] saveGifWithFileId:identifier completion:^(BOOL ok) {
+		[TGStickerCatalogService saveGifWithFileId:identifier completion:^(BOOL ok) {
 			TGGifPickerViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -711,7 +730,7 @@ static NSCache *TGGifVideoStillMemory(void) {
 		return;
 	}
 	if ([action isEqualToString:@"unsave"]) {
-		[[TGClient shared] unsaveGifWithFileId:identifier completion:^(BOOL ok) {
+		[TGStickerCatalogService unsaveGifWithFileId:identifier completion:^(BOOL ok) {
 			TGGifPickerViewController *strongSelf = weakSelf;
 			if (!strongSelf || !ok)
 				return;

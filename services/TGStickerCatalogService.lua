@@ -55,5 +55,10 @@ function facade()
         {"tdRemoveStickerFromSetWithSticker:completion:", as = "removeStickerFromSetWithSticker:completion:"},
         {"tdSetStickerEmojisWithSticker:emojis:completion:", as = "setStickerEmojisWithSticker:emojis:completion:"},
         {"tdSetStickerKeywordsWithSticker:keywords:completion:", as = "setStickerKeywordsWithSticker:keywords:completion:"},
+        "savedGifsWithCompletion:",
+        "trendingGifsWithCompletion:",
+        "searchGifs:offset:completion:",
+        "saveGifWithFileId:completion:",
+        "unsaveGifWithFileId:completion:",
     }
 end

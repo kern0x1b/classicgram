@@ -17,13 +17,13 @@ static BOOL TGGifChatIsForum(TGClient *client, int64_t chatId) {
 
 #pragma mark - the saved list
 
-- (void)savedGifsWithCompletion:(void (^)(NSArray *))completion {
+- (void)savedGifsWithCompletion:(void (^)(NSArray *, TDError *))completion {
 	[self sendFunction:[[TDGetSavedAnimations alloc] init]
 		typedCompletion:^(TDAnimations *answer, TDError *error) {
 			if (!completion)
 				return;
 			if (error) {
-				completion(nil);
+				completion(nil, error);
 				return;
 			}
 			NSMutableArray *out = [NSMutableArray array];
@@ -31,7 +31,7 @@ static BOOL TGGifChatIsForum(TGClient *client, int64_t chatId) {
 				if (animation.animation)
 					[out addObject:[[TGGifEntry alloc] initWithAnimation:animation queryId:0 resultId:nil]];
 			}
-			completion(out);
+			completion(out, nil);
 		}];
 }
 
@@ -107,11 +107,11 @@ static int64_t TGGifCachedSearchBotId = 0;
 
 - (void)searchGifs:(NSString *)query
 			offset:(NSString *)offset
-		completion:(void (^)(NSArray *, NSString *))completion {
+		completion:(void (^)(NSArray *, NSString *, TDError *))completion {
 	[self gif_searchBotWithCompletion:^(int64_t botUserId) {
 		if (botUserId == 0) {
 			if (completion)
-				completion(nil, @"");
+				completion(nil, @"", nil);
 			return;
 		}
 		[self sendFunction:[[TDGetInlineQueryResults alloc] initWithBotUserId:botUserId
@@ -123,7 +123,7 @@ static int64_t TGGifCachedSearchBotId = 0;
 				if (!completion)
 					return;
 				if (error) {
-					completion(nil, @"");
+					completion(nil, @"", error);
 					return;
 				}
 				NSMutableArray *out = [NSMutableArray array];
@@ -137,12 +137,12 @@ static int64_t TGGifCachedSearchBotId = 0;
 																 queryId:answer.inlineQueryId
 																resultId:result.identifier]];
 				}
-				completion(out, answer.nextOffset ?: @"");
+				completion(out, answer.nextOffset, nil);
 			}];
 	}];
 }
 
-- (void)trendingGifsWithCompletion:(void (^)(NSArray *, NSString *))completion {
+- (void)trendingGifsWithCompletion:(void (^)(NSArray *, NSString *, TDError *))completion {
 	[self searchGifs:@"" offset:nil completion:completion];
 }
 

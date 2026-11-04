@@ -8,7 +8,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - the saved list
 
-- (void)savedGifsWithCompletion:(void (^ _Nullable)(NSArray *gifs))completion;
+- (void)savedGifsWithCompletion:(void (^ _Nullable)(NSArray *gifs, TDError *_Nullable error))completion;
 
 - (void)saveGifWithFileId:(long long)fileId completion:(void (^ _Nullable)(BOOL ok))completion;
 
@@ -18,11 +18,11 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)resetGifSearchBotCacheForAccountSwitch;
 
-- (void)trendingGifsWithCompletion:(void (^ _Nullable)(NSArray *gifs, NSString *nextOffset))completion;
+- (void)trendingGifsWithCompletion:(void (^ _Nullable)(NSArray *gifs, NSString *nextOffset, TDError *_Nullable error))completion;
 
 - (void)searchGifs:(NSString *)query
 			offset:(nullable NSString *)offset
-		completion:(void (^ _Nullable)(NSArray *gifs, NSString *nextOffset))completion;
+		completion:(void (^ _Nullable)(NSArray *gifs, NSString *nextOffset, TDError *_Nullable error))completion;
 
 #pragma mark - sending
 
