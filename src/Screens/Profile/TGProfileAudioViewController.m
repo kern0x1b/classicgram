@@ -4,7 +4,7 @@
 #import "TGProfileAudioPickerScreen.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+Search.h"
-#import "TGClient+Files.h"
+#import "TGFileDownloadService.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Account.h"
@@ -120,7 +120,7 @@ static NSString *TGProfileAudioSubtitle(TDAudio *audio) {
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] downloadFile:fileId completion:^(NSString *path) {
+	[TGFileDownloadService downloadFile:fileId completion:^(NSString *path) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -211,7 +211,7 @@ static NSString *TGProfileAudioSubtitle(TDAudio *audio) {
 
 	self.adding = YES;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] downloadFile:fileId completion:^(NSString *path) {
+	[TGFileDownloadService downloadFile:fileId completion:^(NSString *path) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

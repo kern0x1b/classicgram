@@ -10,6 +10,7 @@
 #import "TGClient+Account.h"
 #import "TGClient+Contacts.h"
 #import "TGClient+TDSenders.h"
+#import "TGPremiumService.h"
 #import "TGTheme.h"
 #import "TGHexColour.h"
 #import "TGAlertView.h"
@@ -69,7 +70,7 @@ static const NSTimeInterval kUsernameCheckDelay = 0.5;
 			strongSelf.bio = bio;
 		[strongSelf refreshScreen];
 	}];
-	[[TGClient shared] tdGetOptionWithName:@"bio_length_max" completion:^(TDOptionValue *value, TDError *error) {
+	[TGPremiumService optionWithName:@"bio_length_max" completion:^(TDOptionValue *value, TDError *error) {
 		TGEditProfileViewController *strongSelf = weakSelf;
 		NSNumber *lengthMax = error ? nil : TGNetworkOptionNumber(value);
 		if (!strongSelf || lengthMax.integerValue <= 0)

@@ -4,8 +4,8 @@
 #import "TGLinkJoinsDataSource.h"
 #import "TGLinkJoinsScreen.h"
 #import "TGClient.h"
-#import "TGClient+Contacts.h"
 #import "TGClient+Groups.h"
+#import "TGContactsService.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+ChatState.h"
 #import "TGProfileViewController.h"
@@ -96,7 +96,7 @@ static const NSInteger kJoinsPageLimit = 50;
 	UINavigationController *navigation = self.navigationController;
 	if (!navigation)
 		return;
-	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
+	[TGContactsService privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
 		[TGProfileViewController showProfileForChatId:chatId
 											   userId:userId
 												title:name

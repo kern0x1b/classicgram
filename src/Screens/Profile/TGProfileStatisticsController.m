@@ -6,8 +6,9 @@
 #import "TGClient.h"
 #import "TGClient+Channels.h"
 #import "TGClient+ChatState.h"
-#import "TGClient+Contacts.h"
+#import "TGContactsService.h"
 #import "TGDateUtils.h"
+#import "TGProfileService.h"
 #import "TGLocalization.h"
 #import "TGMessageStatisticsViewController.h"
 #import "TGProfileStyle.h"
@@ -139,7 +140,7 @@ static NSDictionary *TGStatsEntry(NSArray *list, NSInteger index) {
 								  [weakSelf refreshScreen];
 							  }];
 
-	[[TGClient shared] boostStatusForChat:self.chatId completion:^(NSDictionary *status, TDError *error) {
+	[TGProfileService boostStatusForChat:self.chatId completion:^(NSDictionary *status, TDError *error) {
 		if (error) {
 		[weakSelf showLoadError];
 		return;
@@ -571,7 +572,7 @@ static NSDictionary *TGStatsEntry(NSArray *list, NSInteger index) {
 	UINavigationController *navigation = self.navigationController;
 	if (!navigation)
 		return;
-	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
+	[TGContactsService privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
 		[TGProfileViewController showProfileForChatId:chatId
 											   userId:userId
 												title:name

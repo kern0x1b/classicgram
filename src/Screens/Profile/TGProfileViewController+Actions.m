@@ -766,7 +766,7 @@
 	if (!self.chatId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setChat:self.chatId autoDeleteSeconds:seconds completion:^(TDError *error) {
+	[TGProfileService setChat:self.chatId autoDeleteSeconds:seconds completion:^(TDError *error) {
 		TGProfileViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

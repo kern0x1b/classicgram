@@ -2,10 +2,11 @@
 #import "TGProfileBoostsController.h"
 #import "TGProfileBoostsScreen.h"
 #import "TGTableRow.h"
-#import "TGClient+Contacts.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Channels.h"
 #import "TGClient+Notifications.h"
+#import "TGContactsService.h"
+#import "TGProfileService.h"
 #import "TGBoosterPageMerge.h"
 #import "TGProfileViewControllerInternal.h"
 #import "TGLocalization.h"
@@ -53,7 +54,7 @@ static const NSInteger kBoostersPageLimit = 50;
 
 - (void)reload {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] boostStatusForChat:self.chatId completion:^(NSDictionary *status, TDError *error) {
+	[TGProfileService boostStatusForChat:self.chatId completion:^(NSDictionary *status, TDError *error) {
 		if (error) {
 			[weakSelf showLoadError];
 			return;
@@ -171,7 +172,7 @@ static const NSInteger kBoostersPageLimit = 50;
 
 - (void)openProfileForUserId:(int64_t)userId named:(NSString *)name {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
+	[TGContactsService privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
 		TGProfileBoostsController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

@@ -2,7 +2,7 @@
 #import "TGProfileCommonGroupsController.h"
 #import "TGCommonGroupsDataSource.h"
 #import "TGCommonGroupsScreen.h"
-#import "TGClient+Contacts.h"
+#import "TGContactsService.h"
 #import "TGChatViewController.h"
 #import "TGProfileStyle.h"
 
@@ -42,7 +42,7 @@
 	if (!self.userId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] groupsInCommonWithUser:self.userId completion:^(NSArray *chats, TDError *error) {
+	[TGContactsService groupsInCommonWithUser:self.userId completion:^(NSArray *chats, TDError *error) {
 		TGProfileCommonGroupsController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
