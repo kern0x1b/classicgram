@@ -87,7 +87,7 @@ NSArray *TGStickerEmojiSuggestionEntries(TDEmojiKeywords *keywords) {
 	for (TDEmojiKeyword *entry in keywords.emojiKeywords) {
 		if (!entry.emoji.length)
 			continue;
-		[out addObject:@{@"emoji" : entry.emoji, @"keyword" : entry.keyword}];
+		[out addObject:entry];
 	}
 	return out;
 }

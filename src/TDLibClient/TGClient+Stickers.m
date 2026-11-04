@@ -308,30 +308,6 @@ static TDInputFile *TGInputFileWithId(long long fileId) {
 		}];
 }
 
-- (void)emojiSuggestionsForText:(NSString *)text
-					 completion:(void (^ _Nullable)(NSArray *suggestions))completion {
-	if (!text.length) {
-		if (completion)
-			completion(@[]);
-		return;
-	}
-
-	[self sendFunction:[[TDSearchEmojis alloc] initWithText:text inputLanguageCodes:@[]]
-		typedCompletion:^(TDEmojiKeywords *keywords, TDError *error) {
-			if (completion)
-				completion(error ? nil : TGStickerEmojiSuggestionEntries(keywords));
-		}];
-}
-
-- (void)keywordEmojisForText:(NSString *)text
-				  completion:(void (^ _Nullable)(NSArray *emojis))completion {
-	[self sendFunction:[[TDGetKeywordEmojis alloc] initWithText:text inputLanguageCodes:@[]]
-		typedCompletion:^(TDEmojis *emojis, TDError *error) {
-			if (completion)
-				completion(error ? nil : emojis.emojis);
-		}];
-}
-
 - (void)emojiCategoriesForStickers:(BOOL)forStickers
 						completion:(void (^ _Nullable)(NSArray *categories))completion {
 	TDEmojiCategoryType *type = forStickers ? [[TDEmojiCategoryTypeRegularStickers alloc] init]

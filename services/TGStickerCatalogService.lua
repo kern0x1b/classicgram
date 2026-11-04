@@ -37,5 +37,8 @@ function facade()
         "customEmojiStickersWithIds:completion:",
         "ownedStickerSetsFromSetId:limit:completion:",
         {"tdGetAttachedStickerSetsWithFileId:completion:", as = "attachedStickerSetsForFileId:completion:"},
+        {"tdGetEmojiCategoriesWithType:completion:", as = "defaultEmojiCategoriesWithCompletion:", pin = {type = "[[TDEmojiCategoryTypeDefault alloc] init]"}},
+        {"tdSearchEmojisWithText:inputLanguageCodes:completion:", as = "searchEmojisWithText:completion:", pin = {inputLanguageCodes = "@[]"}},
+        {"tdGetKeywordEmojisWithText:inputLanguageCodes:completion:", as = "keywordEmojisWithText:completion:", pin = {inputLanguageCodes = "@[]"}},
     }
 end

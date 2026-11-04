@@ -1,6 +1,6 @@
 #import "TGStickerEmojiKeywordsViewController.h"
 #import "TGEmojiKeywordsScreen.h"
-#import "TGClient+Stickers.h"
+#import "TGStickerCatalogService.h"
 #import "TGTableRow.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -44,13 +44,13 @@ static const NSTimeInterval kEmojiSearchDelay = 0.3;
 
 - (void)loadCategories {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] emojiCategoriesForStickers:NO completion:^(NSArray *categories) {
+	[TGStickerCatalogService defaultEmojiCategoriesWithCompletion:^(TDEmojiCategories *result, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		strongSelf.loaded = YES;
-		strongSelf.failed = (categories.count == 0);
-		strongSelf.categories = categories ?: @[];
+		strongSelf.categories = error != nil ? @[] : result.categories;
+		strongSelf.failed = (error != nil || strongSelf.categories.count == 0);
 		[strongSelf refreshScreen];
 	}];
 }
@@ -105,20 +105,20 @@ static const NSTimeInterval kEmojiSearchDelay = 0.3;
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] emojiSuggestionsForText:query completion:^(NSArray *suggestions) {
+	[TGStickerCatalogService emojiSuggestionsForText:query completion:^(NSArray<TDEmojiKeyword *> *suggestions, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !strongSelf.searching || ![strongSelf.query isEqualToString:query])
 			return;
 		strongSelf.searchPending = NO;
-		strongSelf.suggestions = suggestions ?: @[];
+		strongSelf.suggestions = error != nil ? @[] : suggestions;
 		[strongSelf refreshScreen];
 	}];
 
-	[[TGClient shared] keywordEmojisForText:query completion:^(NSArray *emojis) {
+	[TGStickerCatalogService keywordEmojisWithText:query completion:^(TDEmojis *result, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !strongSelf.searching || ![strongSelf.query isEqualToString:query])
 			return;
-		strongSelf.exactEmojis = emojis ?: @[];
+		strongSelf.exactEmojis = error != nil ? @[] : result.emojis;
 		[strongSelf refreshScreen];
 	}];
 }
@@ -188,12 +188,12 @@ static const NSTimeInterval kEmojiSearchDelay = 0.3;
 - (NSArray *)suggestionRows {
 	__weak typeof(self) weakSelf = self;
 	NSMutableArray *rows = [NSMutableArray array];
-	[self.suggestions enumerateObjectsUsingBlock:^(NSDictionary *suggestion, NSUInteger index, BOOL *stop) {
-		NSString *emoji = suggestion[@"emoji"] ?: @"";
+	[self.suggestions enumerateObjectsUsingBlock:^(TDEmojiKeyword *suggestion, NSUInteger index, BOOL *stop) {
+		NSString *emoji = suggestion.emoji;
 		NSString *identifier = [NSString stringWithFormat:@"suggestion.%lu", (unsigned long)index];
 		TGTableRow *row = [TGTableRow valueRowWithIdentifier:identifier
 													   title:emoji
-													  detail:suggestion[@"keyword"] ?: @""
+													  detail:suggestion.keyword
 													copyable:NO];
 		row.titleStyle = TGTableTextStyleRegular24;
 		row.detailStyle = TGTableTextStyleRegular16;

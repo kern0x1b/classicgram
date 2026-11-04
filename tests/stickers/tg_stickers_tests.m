@@ -184,7 +184,7 @@ TGTestOutcome TGStickersTestEmojiSuggestionsSkipEntriesWithoutAnEmoji(void) {
 
 	TGTestExpectEqualInteger(&outcome, entries.count, 1,
 			"an entry without an emoji is not a suggestion");
-	TGTestExpectTrue(&outcome, [entries.firstObject[@"keyword"] isEqualToString:@"smile"],
+	TGTestExpectTrue(&outcome, [[entries.firstObject keyword] isEqualToString:@"smile"],
 			"a suggestion keeps the keyword of its emoji");
 
 	return outcome;

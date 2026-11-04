@@ -65,12 +65,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)allStickerEmojisForQuery:(NSString *)query
 					  completion:(void (^ _Nullable)(NSArray *emojis))completion;
 
-- (void)emojiSuggestionsForText:(NSString *)text
-					 completion:(void (^ _Nullable)(NSArray *suggestions))completion;
-
-- (void)keywordEmojisForText:(NSString *)text
-				  completion:(void (^ _Nullable)(NSArray *emojis))completion;
-
 - (void)emojiCategoriesForStickers:(BOOL)forStickers
 						completion:(void (^_Nullable)(NSArray<TDEmojiCategory *> *categories))completion;
 
