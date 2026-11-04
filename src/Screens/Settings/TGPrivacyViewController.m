@@ -8,8 +8,8 @@
 #import "TGClient+Account.h"
 #import "TGPrivacyRule.h"
 #import "TGClient+Network.h"
-#import "TGClient+TDSenders.h"
 #import "TGAccountInfoService.h"
+#import "TGPrivacyService.h"
 #import "TGSettingsService.h"
 #import "TGStarsService.h"
 #import "TGCloseFriendsController.h"
@@ -110,7 +110,7 @@
 		[strongSelf refreshScreen];
 	}];
 
-	[[TGClient shared] tdGetReadDatePrivacySettingsWithCompletion:^(TDReadDatePrivacySettings *settings, TDError *error) {
+	[TGPrivacyService readDatePrivacySettingsWithCompletion:^(TDReadDatePrivacySettings *settings, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || error)
 			return;
@@ -172,7 +172,7 @@
 	NSInteger previous = self.autoDeleteSeconds;
 	self.autoDeleteSeconds = picked;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] tdSetDefaultMessageAutoDeleteTimeWithMessageAutoDeleteTime:[[TDMessageAutoDeleteTime alloc] initWithTime:(int32_t)(picked < 0 ? 0 : picked)] completion:^(TDOk *result, TDError *error) {
+	[TGPrivacyService setDefaultMessageAutoDeleteTime:[[TDMessageAutoDeleteTime alloc] initWithTime:(int32_t)picked] completion:^(TDOk *result, TDError *error) {
 		BOOL ok = !error;
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (ok || !strongSelf)
@@ -259,8 +259,8 @@
 															 on:[TGClient shared].ignoresSensitiveContentRestrictions
 														changed:^(BOOL on) {
 															[TGClient shared].ignoresSensitiveContentRestrictions = on;
-															[[TGClient shared] tdSetOptionWithName:@"ignore_sensitive_content_restrictions"
-																						value:TGNetworkOptionBoolean(on) completion:nil];
+															[TGSettingsService setOptionNamed:@"ignore_sensitive_content_restrictions"
+																						value:TGNetworkOptionBoolean(on)];
 														}];
 	sensitive.enabled = [TGClient shared].canIgnoreSensitiveContentRestrictions;
 	[rows addObject:sensitive];
@@ -279,7 +279,7 @@
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] tdSetReadDatePrivacySettingsWithSettings:[[TDReadDatePrivacySettings alloc] initWithShowReadDate:shown] completion:^(TDOk *ok, TDError *error) {
+	[TGPrivacyService setReadDatePrivacySettings:[[TDReadDatePrivacySettings alloc] initWithShowReadDate:shown] completion:^(TDOk *ok, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!error || !strongSelf)
 			return;
