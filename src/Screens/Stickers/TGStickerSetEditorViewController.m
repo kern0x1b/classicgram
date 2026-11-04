@@ -4,9 +4,7 @@
 #import "TGTableRow.h"
 #import "TGFriendlyError.h"
 #import "TDLib.h"
-#import "TGClient+Stickers.h"
 #import "TGStickerCatalogService.h"
-#import "TGClient+TDSenders.h"
 #import "TGStickerDerivation.h"
 #import "TGStickerImagePreparer.h"
 #import "TGStickerThumbnailCache.h"
@@ -198,7 +196,7 @@ static long long TGStickerSetEditorFileId(id item) {
 
 	long long fileId = TGStickerSetEditorFileId(moved);
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setPosition:to forStickerWithFileId:fileId completion:^(TDError *error) {
+	[TGStickerCatalogService setPosition:to forStickerWithFileId:fileId completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !error)
 			return;
@@ -545,7 +543,7 @@ static long long TGStickerSetEditorFileId(id item) {
 	self.busy = YES;
 	long long fileId = TGStickerFileId(sticker);
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] removeStickerWithFileId:fileId completion:^(TDError *error) {
+	[TGStickerCatalogService removeStickerWithFileId:fileId completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -595,7 +593,7 @@ static long long TGStickerSetEditorFileId(id item) {
 		long long fileId = TGStickerFileId(sticker);
 		NSIndexPath *indexPath = self.actionIndexPath;
 		__weak typeof(self) weakEmojiSelf = self;
-		[[TGClient shared] setEmoji:emoji forStickerWithFileId:fileId completion:^(TDError *error) {
+		[TGStickerCatalogService setEmoji:emoji forStickerWithFileId:fileId completion:^(TDError *error) {
 			__strong typeof(weakEmojiSelf) strongSelf = weakEmojiSelf;
 			if (!strongSelf)
 				return;
@@ -667,7 +665,7 @@ static long long TGStickerSetEditorFileId(id item) {
 			if (trimmed.length)
 				[keywords addObject:trimmed];
 		}
-		[[TGClient shared] setKeywords:keywords forStickerWithFileId:fileId completion:nil];
+		[TGStickerCatalogService setKeywords:keywords forStickerWithFileId:fileId completion:nil];
 		return;
 	}
 

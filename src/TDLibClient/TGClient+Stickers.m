@@ -20,10 +20,6 @@ static TDStickerType *TGStickerTypeMask(void) {
 	return [[TDStickerTypeMask alloc] init];
 }
 
-static TDInputFile *TGInputFileWithId(long long fileId) {
-	return [[TDInputFileId alloc] initWithIdentifier:(int32_t)fileId];
-}
-
 @implementation TGClient (Stickers)
 
 - (void)archivedStickerSetsOfType:(TDStickerType *)type

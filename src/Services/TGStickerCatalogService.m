@@ -34,4 +34,29 @@
 	}];
 }
 
++ (void)setPosition:(NSInteger)position forStickerWithFileId:(long long)fileId completion:(void (^)(TDError *_Nullable error))completion {
+	[self setStickerPositionInSetWithSticker:TGInputFileWithId(fileId) position:(int32_t)position completion:^(TDOk *result, TDError *error) {
+		completion(error);
+	}];
+}
+
++ (void)removeStickerWithFileId:(long long)fileId completion:(void (^)(TDError *_Nullable error))completion {
+	[self removeStickerFromSetWithSticker:TGInputFileWithId(fileId) completion:^(TDOk *result, TDError *error) {
+		completion(error);
+	}];
+}
+
++ (void)setEmoji:(NSString *)emoji forStickerWithFileId:(long long)fileId completion:(void (^)(TDError *_Nullable error))completion {
+	[self setStickerEmojisWithSticker:TGInputFileWithId(fileId) emojis:emoji completion:^(TDOk *result, TDError *error) {
+		completion(error);
+	}];
+}
+
++ (void)setKeywords:(NSArray<NSString *> *)keywords forStickerWithFileId:(long long)fileId completion:(void (^_Nullable)(TDError *_Nullable error))completion {
+	[self setStickerKeywordsWithSticker:TGInputFileWithId(fileId) keywords:keywords completion:^(TDOk *result, TDError *error) {
+		if (completion)
+			completion(error);
+	}];
+}
+
 @end

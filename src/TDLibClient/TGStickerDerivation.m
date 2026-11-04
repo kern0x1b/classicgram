@@ -1,6 +1,10 @@
 #import "TGStickerDerivation.h"
 #import "TDLib.h"
 
+TDInputFile *TGInputFileWithId(long long fileId) {
+	return [[TDInputFileId alloc] initWithIdentifier:(int32_t)fileId];
+}
+
 TDStickerType *TGStickerTypeRegular(void) {
 	return [[TDStickerTypeRegular alloc] init];
 }

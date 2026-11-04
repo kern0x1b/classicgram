@@ -51,5 +51,9 @@ function facade()
         {"tdCreateNewStickerSetWithUserId:title:name:stickerType:needsRepainting:stickers:source:completion:", as = "newStickerSetWithUserId:title:name:stickerType:stickers:completion:", pin = {needsRepainting = "NO", source = '@""'}},
         {"tdAddStickerToSetWithUserId:name:sticker:completion:", as = "addStickerToSetWithUserId:name:sticker:completion:"},
         {"tdSetStickerSetThumbnailWithUserId:name:thumbnail:format:completion:", as = "setStickerSetThumbnailWithUserId:name:thumbnail:format:completion:"},
+        {"tdSetStickerPositionInSetWithSticker:position:completion:", as = "setStickerPositionInSetWithSticker:position:completion:"},
+        {"tdRemoveStickerFromSetWithSticker:completion:", as = "removeStickerFromSetWithSticker:completion:"},
+        {"tdSetStickerEmojisWithSticker:emojis:completion:", as = "setStickerEmojisWithSticker:emojis:completion:"},
+        {"tdSetStickerKeywordsWithSticker:keywords:completion:", as = "setStickerKeywordsWithSticker:keywords:completion:"},
     }
 end

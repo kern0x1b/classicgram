@@ -8,10 +8,12 @@
 @class TDSticker;
 @class TDThumbnail;
 @class TDNewSticker;
+@class TDInputFile;
 @class TDStickerType;
 
 NS_ASSUME_NONNULL_BEGIN
 
+TDInputFile *TGInputFileWithId(long long fileId);
 TDStickerType *TGStickerTypeRegular(void);
 TDNewSticker *TGStickerNewStickerObject(NSString *path, NSString *emoji);
 
