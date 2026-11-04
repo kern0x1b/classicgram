@@ -97,6 +97,7 @@ local host_sources = {
     "../library/uigen/runtime/UGTableScreenLayout.m",
     "../library/uigen/runtime/UGTableSection.m",
     "../src/Services/TGContactsService.m",
+    "../src/Services/TGStoryService.m",
     "../src/Screens/Settings/TGSessionText.m",
     "../src/Utilities/TGFormSaveState.m",
     "../src/Utilities/TGListStateText.m",
@@ -725,6 +726,7 @@ target("host-tests")
         local services = path.join(os.projectdir(), "build", "generated", "services")
         import("tools.services.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), services)
         target:add("files", path.join(services, "TGContactsService+Facade.m"))
+        target:add("files", path.join(services, "TGStoryService+Facade.m"))
         target:add("includedirs", services)
         local gallery = path.join(os.projectdir(), "build", "generated", "gallery")
         import("tools.screens.gallery", {rootdir = os.projectdir()}).generate(os.projectdir(), gallery)
