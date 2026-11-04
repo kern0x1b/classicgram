@@ -16,6 +16,7 @@
 #import "TGCloseFriendsController.h"
 #import "TGCloseFriendsScreenBridge.h"
 #import "TGComplaintAlert.h"
+#import "TGFriendlyError.h"
 #import "TGConnectedWebsitesViewController.h"
 #import "TGHiddenStoriesViewController.h"
 #import "TGPasscodeLock.h"
@@ -259,9 +260,17 @@
 														  title:TGStr_SensitiveContent_ShowInChats()
 															 on:[TGClient shared].ignoresSensitiveContentRestrictions
 														changed:^(BOOL on) {
-															[TGClient shared].ignoresSensitiveContentRestrictions = on;
 															[TGSettingsService setOptionNamed:@"ignore_sensitive_content_restrictions"
-																						value:TGNetworkOptionBoolean(on)];
+																						value:TGNetworkOptionBoolean(on)
+																						completion:^(__unused TDOk *ok, TDError *error) {
+																							TGPrivacyViewController *strongSelf = weakSelf;
+																							if (error) {
+																								TGPrivacyComplain(TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()));
+																								[strongSelf refreshScreen];
+																								return;
+																							}
+																							[TGClient shared].ignoresSensitiveContentRestrictions = on;
+																						}];
 														}];
 	sensitive.enabled = [TGClient shared].canIgnoreSensitiveContentRestrictions;
 	[rows addObject:sensitive];

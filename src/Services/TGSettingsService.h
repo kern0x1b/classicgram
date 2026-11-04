@@ -17,10 +17,6 @@
 
 + (void)setReactionNotificationsSource:(NSString *)source
 						pollVoteSource:(NSString *)pollVoteSource
-						   showPreview:(BOOL)showPreview;
-
-+ (void)setReactionNotificationsSource:(NSString *)source
-						pollVoteSource:(NSString *)pollVoteSource
 						   showPreview:(BOOL)showPreview
 							completion:(void (^)(BOOL ok))completion;
 

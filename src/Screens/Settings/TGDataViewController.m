@@ -1,4 +1,6 @@
 #import "TDLib.h"
+#import "TGComplaintAlert.h"
+#import "TGFriendlyError.h"
 #import "TGDataViewController.h"
 #import "TGNetworkDerivation.h"
 #import "TGDataScreen.h"
@@ -239,9 +241,17 @@ static NSArray *TGDataArchiveTitles(void) {
 		title:TGStr_Privacy_TopPeers()
 		on:!self.topChatsDisabled
 		changed:^(BOOL on) {
-			weakSelf.topChatsDisabled = !on;
 			[TGSettingsService setOptionNamed:TGSettingsTopChatsOption
-										value:TGNetworkOptionBoolean(weakSelf.topChatsDisabled)];
+									   value:TGNetworkOptionBoolean(!on)
+								  completion:^(__unused TDOk *ok, TDError *error) {
+									  TGDataViewController *strongSelf = weakSelf;
+									  if (error) {
+										  TGPrivacyComplain(TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()));
+										  [strongSelf refreshScreen];
+										  return;
+									  }
+									  strongSelf.topChatsDisabled = !on;
+								  }];
 		}];
 	TGTableRow *linkPreviews = [TGTableRow switchRowWithIdentifier:@"privacy.secret_link_previews"
 		title:TGStr_Privacy_SecretChatsLinkPreviews()

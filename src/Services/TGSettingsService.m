@@ -41,15 +41,6 @@
 
 + (void)setReactionNotificationsSource:(NSString *)source
 						pollVoteSource:(NSString *)pollVoteSource
-						   showPreview:(BOOL)showPreview {
-	[self setReactionNotificationsSource:source
-						  pollVoteSource:pollVoteSource
-							 showPreview:showPreview
-							  completion:nil];
-}
-
-+ (void)setReactionNotificationsSource:(NSString *)source
-						pollVoteSource:(NSString *)pollVoteSource
 						   showPreview:(BOOL)showPreview
 							completion:(void (^)(BOOL ok))completion {
 	[[TGClient shared] updateReactionNotificationSettings:^(TGReactionNotificationDraft *draft) {

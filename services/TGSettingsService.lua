@@ -25,7 +25,7 @@ function facade()
         "synchronizeLanguagePack:",
         "languagePackStrings:keys:completion:",
         "deleteLanguagePack:completion:",
-        {"tdSetOptionWithName:value:completion:", as = "setOptionNamed:value:", pin = {completion = "nil"}},
+        {"tdSetOptionWithName:value:completion:", as = "setOptionNamed:value:completion:"},
         {"tdGetOptionWithName:completion:", as = "optionNamed:completion:"},
         "connectionStateTitleForState:",
         "setDataSaverEnabled:completion:",

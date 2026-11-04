@@ -9,6 +9,7 @@
 #import "TGCapabilities.h"
 #import "TGClient.h"
 #import "TGComplaintAlert.h"
+#import "TGFriendlyError.h"
 #import "TGFileDownloadService.h"
 #import "TGHexColour.h"
 #import "TGImageDecode.h"
@@ -676,7 +677,10 @@ static BOOL TGWallpaperIsMovingPhoto(TDBackground *background) {
 									  blurred:blurred
 									   moving:self.wallpaperBackgroundIsMoving
 								 forDarkTheme:NO
-								   completion:nil];
+								   completion:^(__unused TDBackground *background, TDError *error) {
+									   if (error)
+										   TGPrivacyComplain(TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()));
+								   }];
 }
 
 - (UIImage *)wallpaperSizedImage:(UIImage *)image {

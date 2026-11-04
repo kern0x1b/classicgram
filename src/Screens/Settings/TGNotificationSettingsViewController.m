@@ -1,6 +1,8 @@
 #import "TGNotificationSettingsViewController.h"
 #import "TGNotificationCatalog.h"
 #import "TDLib.h"
+#import "TGComplaintAlert.h"
+#import "TGFriendlyError.h"
 #import "TGNetworkDerivation.h"
 #import "TGNotificationsScreen.h"
 #import "TGActionSheet.h"
@@ -401,9 +403,17 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 		title:TGStr_NotificationSettings_ContactJoined()
 		on:!self.contactRegisteredMuted
 		changed:^(BOOL isOn) {
-			weakSelf.contactRegisteredMuted = !isOn;
 			[TGSettingsService setOptionNamed:TGSettingsContactRegisteredOption
-										value:TGNetworkOptionBoolean(!isOn)];
+									   value:TGNetworkOptionBoolean(!isOn)
+								  completion:^(__unused TDOk *ok, TDError *error) {
+									  TGNotificationSettingsViewController *strongSelf = weakSelf;
+									  if (error) {
+										  TGPrivacyComplain(TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()));
+										  [strongSelf refreshScreen];
+										  return;
+									  }
+									  strongSelf.contactRegisteredMuted = !isOn;
+								  }];
 		}];
 	return @[ [row styledWithTitleStyle:TGTableTextStyleBold17
 		detailStyle:TGTableTextStyleSystem

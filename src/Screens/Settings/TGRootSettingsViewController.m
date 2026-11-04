@@ -5,6 +5,8 @@
 #import "TGNotificationCatalog.h"
 #import "TGClient.h"
 #import "TDLib.h"
+#import "TGComplaintAlert.h"
+#import "TGFriendlyError.h"
 #import "TGNetworkDerivation.h"
 
 #import "TGAccountManager.h"
@@ -406,6 +408,10 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 
 - (void)confirmedLogOut {
 	[TGAccountInfoService logOutWithCompletion:^(__unused TDOk *ok, TDError *error) {
+		if (error) {
+			TGPrivacyComplain(TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()));
+			return;
+		}
 		[TGSettingsService forgetAutoDownloadSettingsMirror];
 		[[NSUserDefaults standardUserDefaults]
 			removeObjectForKey:TGSettingsPresetDefaultsKey];
