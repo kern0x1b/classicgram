@@ -300,18 +300,6 @@ static TDStickerType *TGStickerTypeMask(void) {
 		}];
 }
 
-- (void)emojiCategoriesForStickers:(BOOL)forStickers
-						completion:(void (^ _Nullable)(NSArray *categories))completion {
-	TDEmojiCategoryType *type = forStickers ? [[TDEmojiCategoryTypeRegularStickers alloc] init]
-											: [[TDEmojiCategoryTypeDefault alloc] init];
-
-	[self sendFunction:[[TDGetEmojiCategories alloc] initWithType:type]
-		typedCompletion:^(TDEmojiCategories *categories, TDError *error) {
-			if (completion)
-				completion(error ? nil : categories.categories);
-		}];
-}
-
 - (void)greetingStickersWithCompletion:(void (^ _Nullable)(NSArray *stickers))completion {
 	[self sendFunction:[[TDGetGreetingStickers alloc] init]
 		typedCompletion:^(TDStickers *stickers, TDError *error) {
@@ -495,106 +483,6 @@ static TDStickerType *TGStickerTypeMask(void) {
 				return;
 			}
 			completion(sets.sets, sets.totalCount, nil);
-		}];
-}
-
-- (void)suggestedStickerSetNameForTitle:(NSString *)title
-							 completion:(void (^ _Nullable)(NSString *name))completion {
-	[self sendFunction:[[TDGetSuggestedStickerSetName alloc] initWithTitle:title]
-		typedCompletion:^(TDText *text, TDError *error) {
-			if (completion)
-				completion(error ? nil : text.text);
-		}];
-}
-
-- (void)createStickerSetForUser:(int64_t)userId
-						  title:(NSString *)title
-						   name:(NSString *)name
-					   stickers:(NSArray<TDNewSticker *> *)stickers
-					 completion:(void (^_Nullable)(TDStickerSet *set, TDError *_Nullable error))completion {
-	[self sendFunction:[[TDCreateNewStickerSet alloc] initWithUserId:userId
-															   title:title
-																name:name
-														 stickerType:TGStickerTypeRegular()
-													 needsRepainting:NO
-															stickers:stickers
-															  source:@""]
-		typedCompletion:^(TDStickerSet *set, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, error);
-				return;
-			}
-			completion(set, nil);
-		}];
-}
-
-- (void)addStickerForUser:(int64_t)userId
-			   toSetNamed:(NSString *)name
-		  stickerFilePath:(NSString *)path
-					emoji:(NSString *)emoji
-			   completion:(void (^ _Nullable)(TDError * _Nullable error))completion {
-	[self sendFunction:[[TDAddStickerToSet alloc] initWithUserId:userId
-															name:name
-														 sticker:TGStickerNewStickerObject(path, emoji)]
-		typedCompletion:^(TDOk *ok, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
-- (void)removeStickerWithFileId:(long long)fileId
-					 completion:(void (^ _Nullable)(TDError * _Nullable error))completion {
-	[self sendFunction:[[TDRemoveStickerFromSet alloc] initWithSticker:TGInputFileWithId(fileId)]
-		typedCompletion:^(TDOk *ok, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
-- (void)setPosition:(NSInteger)position
-	forStickerWithFileId:(long long)fileId
-			  completion:(void (^ _Nullable)(TDError * _Nullable error))completion {
-	[self sendFunction:[[TDSetStickerPositionInSet alloc] initWithSticker:TGInputFileWithId(fileId)
-																 position:(int32_t)position]
-		typedCompletion:^(TDOk *ok, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
-- (void)setEmoji:(NSString *)emoji
-	forStickerWithFileId:(long long)fileId
-			  completion:(void (^ _Nullable)(TDError * _Nullable error))completion {
-	[self sendFunction:[[TDSetStickerEmojis alloc] initWithSticker:TGInputFileWithId(fileId) emojis:emoji]
-		typedCompletion:^(TDOk *ok, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
-- (void)setKeywords:(NSArray *)keywords
-	forStickerWithFileId:(long long)fileId
-			  completion:(void (^ _Nullable)(TDError * _Nullable error))completion {
-	[self sendFunction:[[TDSetStickerKeywords alloc] initWithSticker:TGInputFileWithId(fileId) keywords:keywords]
-		typedCompletion:^(TDOk *ok, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
-- (void)setThumbnailForStickerSetNamed:(NSString *)name
-								userId:(int64_t)userId
-								atPath:(NSString *)path
-							completion:(void (^ _Nullable)(TDError * _Nullable error))completion {
-	[self sendFunction:[[TDSetStickerSetThumbnail alloc] initWithUserId:userId
-																   name:name
-															  thumbnail:[[TDInputFileLocal alloc] initWithPath:path]
-																 format:[[TDStickerFormatWebp alloc] init]]
-		typedCompletion:^(TDOk *ok, TDError *error) {
-			if (completion)
-				completion(error);
 		}];
 }
 

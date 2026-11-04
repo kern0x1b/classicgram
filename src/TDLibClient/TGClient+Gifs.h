@@ -24,8 +24,6 @@ NS_ASSUME_NONNULL_BEGIN
 			offset:(nullable NSString *)offset
 		completion:(void (^ _Nullable)(NSArray *gifs, NSString *nextOffset))completion;
 
-- (void)gifSearchCategoriesWithCompletion:(void (^ _Nullable)(NSArray *categories))completion;
-
 #pragma mark - sending
 
 - (void)sendGif:(TGGifEntry *)gif

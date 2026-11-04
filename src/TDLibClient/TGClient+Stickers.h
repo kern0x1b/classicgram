@@ -65,9 +65,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)allStickerEmojisForQuery:(NSString *)query
 					  completion:(void (^ _Nullable)(NSArray *emojis))completion;
 
-- (void)emojiCategoriesForStickers:(BOOL)forStickers
-						completion:(void (^_Nullable)(NSArray<TDEmojiCategory *> *categories))completion;
-
 - (void)greetingStickersWithCompletion:(void (^ _Nullable)(NSArray *stickers))completion;
 
 - (void)customEmojiStickersWithIds:(NSArray *)customEmojiIds
@@ -128,41 +125,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)ownedStickerSetsFromSetId:(int64_t)offsetSetId
 							limit:(NSInteger)limit
 					   completion:(void (^ _Nullable)(NSArray *sets, NSInteger totalCount, TDError * _Nullable error))completion;
-
-- (void)suggestedStickerSetNameForTitle:(NSString *)title
-							 completion:(void (^ _Nullable)(NSString *name))completion;
-
-- (void)createStickerSetForUser:(int64_t)userId
-						  title:(NSString *)title
-						   name:(NSString *)name
-					   stickers:(NSArray<TDNewSticker *> *)stickers
-					 completion:(void (^_Nullable)(TDStickerSet *_Nullable set, TDError *_Nullable error))completion;
-
-- (void)addStickerForUser:(int64_t)userId
-			   toSetNamed:(NSString *)name
-		  stickerFilePath:(NSString *)path
-					emoji:(NSString *)emoji
-			   completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
-
-- (void)removeStickerWithFileId:(long long)fileId
-					 completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
-
-- (void)setPosition:(NSInteger)position
-	forStickerWithFileId:(long long)fileId
-			  completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
-
-- (void)setEmoji:(NSString *)emoji
-	forStickerWithFileId:(long long)fileId
-			  completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
-
-- (void)setKeywords:(NSArray *)keywords
-	forStickerWithFileId:(long long)fileId
-			  completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
-
-- (void)setThumbnailForStickerSetNamed:(NSString *)name
-								userId:(int64_t)userId
-								atPath:(NSString *)path
-							completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 @end
 

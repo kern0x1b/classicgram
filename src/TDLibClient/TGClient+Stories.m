@@ -1169,40 +1169,6 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 		}];
 }
 
-- (void)resolveStoryLink:(NSString *)link
-			  completion:(void (^)(int64_t, NSInteger, TDError *))completion {
-	if (!link.length) {
-		if (completion)
-			completion(0, 0, TGStoriesFailure(TGStr_Error_RequestDidNotFinish()));
-		return;
-	}
-	[self sendFunction:[[TDGetInternalLinkType alloc] initWithLink:link]
-		typedCompletion:^(TDInternalLinkType *type, TDError *error) {
-			if (error) {
-				if (completion)
-					completion(0, 0, error);
-				return;
-			}
-			if (type.kind != TDInternalLinkTypeKindInternalLinkTypeStory) {
-				if (completion)
-					completion(0, 0, TGStoriesFailure(TGStr_Error_RequestDidNotFinish()));
-				return;
-			}
-			TDInternalLinkTypeStory *story = (TDInternalLinkTypeStory *)type;
-			int32_t storyId = story.storyId;
-			[self sendFunction:[[TDSearchPublicChat alloc] initWithUsername:story.storyPosterUsername]
-				typedCompletion:^(TDChat *chat, TDError *chatError) {
-					if (!completion)
-						return;
-					if (chatError) {
-						completion(0, 0, chatError);
-						return;
-					}
-					completion(chat.identifier, storyId, nil);
-				}];
-		}];
-}
-
 #pragma mark - stealth mode and statistics
 
 - (void)statisticsForStory:(NSInteger)storyId

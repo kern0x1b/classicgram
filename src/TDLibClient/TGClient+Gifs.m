@@ -146,10 +146,6 @@ static int64_t TGGifCachedSearchBotId = 0;
 	[self searchGifs:@"" offset:nil completion:completion];
 }
 
-- (void)gifSearchCategoriesWithCompletion:(void (^)(NSArray *))completion {
-	[self emojiCategoriesForStickers:NO completion:completion];
-}
-
 #pragma mark - sending
 
 - (void)sendGif:(TGGifEntry *)gif

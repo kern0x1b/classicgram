@@ -260,9 +260,6 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 						completion:(void (^ _Nullable)(NSArray *stories, NSString *nextOffset, NSInteger total,
 							TDError *_Nullable error))completion;
 
-- (void)resolveStoryLink:(NSString *)link
-			  completion:(void (^ _Nullable)(int64_t chatId, NSInteger storyId, TDError *_Nullable error))completion;
-
 #pragma mark - stealth mode and statistics
 
 - (void)statisticsForStory:(NSInteger)storyId
