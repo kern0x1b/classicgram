@@ -4,6 +4,7 @@ function facade()
         "primaryInviteLinkForChat:completion:",
         "replacePrimaryInviteLinkForChat:completion:",
         "inviteLinksForChat:revoked:completion:",
+        "membersJoinedViaInviteLink:inChat:afterMember:limit:completion:",
         "createInviteLinkForChat:name:expirationDate:memberLimit:requiresApproval:completion:",
         "editInviteLink:inChat:name:expirationDate:memberLimit:requiresApproval:completion:",
         "createSubscriptionInviteLinkForChat:name:starCount:completion:",

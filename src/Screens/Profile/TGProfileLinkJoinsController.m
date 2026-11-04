@@ -8,6 +8,7 @@
 #import "TGContactsService.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+ChatState.h"
+#import "TGInviteLinkService.h"
 #import "TGProfileViewController.h"
 #import "TGProfileViewControllerInternal.h"
 #import "TGJoinedMemberPageMerge.h"
@@ -64,7 +65,7 @@ static const NSInteger kJoinsPageLimit = 50;
 	TDChatInviteLinkMember *last = self.source.members.lastObject;
 	NSInteger generation = self.joinsGeneration;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] membersJoinedViaInviteLink:self.link
+	[TGInviteLinkService membersJoinedViaInviteLink:self.link
 										   inChat:self.chatId
 									  afterMember:last
 											limit:kJoinsPageLimit

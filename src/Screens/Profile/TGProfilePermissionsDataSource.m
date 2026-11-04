@@ -2,6 +2,7 @@
 #import "TGClient.h"
 #import "TDLib.h"
 #import "TGClient+ChatManagement.h"
+#import "TGGroupService.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGProfilePermissionsController.h"
@@ -61,7 +62,7 @@ static NSString *TGProfilePermissionTitle(NSString *flag) {
 
 - (void)loadWithCompletion:(void (^)(TDError *error))completion {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] permissionsForChat:self.controller.chatId
+	[TGGroupService permissionsForChat:self.controller.chatId
 							   completion:^(TDChatPermissions *permissions, TDError *error) {
 								   TGProfilePermissionsDataSource *strongSelf = weakSelf;
 								   if (!strongSelf)
@@ -75,7 +76,7 @@ static NSString *TGProfilePermissionTitle(NSString *flag) {
 }
 
 - (void)saveWithCompletion:(void (^)(TDError *error))completion {
-	[[TGClient shared] setPermissions:[TDChatPermissions objectWithFlags:self.permissions]
+	[TGGroupService setPermissions:[TDChatPermissions objectWithFlags:self.permissions]
 							  forChat:self.controller.chatId
 						   completion:completion];
 }

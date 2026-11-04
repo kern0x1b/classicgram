@@ -5,6 +5,7 @@
 #import "TGProfileChartView.h"
 #import "TGProfileStyle.h"
 #import "TGClient+Channels.h"
+#import "TGProfileService.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
@@ -48,7 +49,7 @@
 
 - (void)load {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] statisticsForMessage:self.messageId
+	[TGProfileService statisticsForMessage:self.messageId
 									  inChat:self.chatId
 									  isDark:NO
 								  completion:^(NSArray *graphs, TDError *error) {
@@ -129,7 +130,7 @@
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] statisticalGraphForChat:self.chatId
+	[TGProfileService statisticalGraphForChat:self.chatId
 										 token:token
 									   zoomAtX:0
 									completion:^(TDStatisticalGraph *loaded, TDError *error) {

@@ -64,7 +64,7 @@ static const NSInteger kBoostersPageLimit = 50;
 		[weakSelf refreshScreen];
 		[weakSelf loadNextLevelFeatures];
 	}];
-	[[TGClient shared] boostLevelFeatureTableForChannel:self.channel
+	[TGProfileService boostLevelFeatureTableForChannel:self.channel
 											 completion:^(NSArray *levels,
 												 NSDictionary *minimums, TDError *error) {
 												 if (error) {
@@ -74,7 +74,7 @@ static const NSInteger kBoostersPageLimit = 50;
 			weakSelf.featureTable = [levels isKindOfClass:[NSArray class]] ? levels : @[];
 												 [weakSelf refreshScreen];
 											 }];
-	[[TGClient shared] boostLinkForChat:self.chatId
+	[TGProfileService boostLinkForChat:self.chatId
 							 completion:^(NSString *link, BOOL isPublic, TDError *error) {
 								 if (error) {
 			[weakSelf showLoadError];
@@ -100,7 +100,7 @@ static const NSInteger kBoostersPageLimit = 50;
 		: @"";
 	NSInteger generation = self.boostersGeneration;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] boostsForChat:self.chatId
+	[TGProfileService boostsForChat:self.chatId
 					   onlyGiftCodes:NO
 							  offset:offset
 							   limit:kBoostersPageLimit
@@ -132,7 +132,7 @@ static const NSInteger kBoostersPageLimit = 50;
 - (void)loadNextLevelFeatures {
 	NSInteger next = [self numberForKey:@"level"] + 1;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] boostLevelFeaturesForChannel:self.channel
+	[TGProfileService boostLevelFeaturesForChannel:self.channel
 											  level:next
 										 completion:^(TDChatBoostLevelFeatures *features, TDError *error) {
 											 if (error) {
@@ -312,7 +312,7 @@ static const NSInteger kBoostersPageLimit = 50;
 
 - (void)boostNow {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] channelBoostSlotsWithCompletion:^(NSArray<TDChatBoostSlot *> *slots, TDError *error) {
+	[TGProfileService channelBoostSlotsWithCompletion:^(NSArray<TDChatBoostSlot *> *slots, TDError *error) {
 		if (error) {
 			[weakSelf showLoadError];
 			return;
@@ -390,7 +390,7 @@ static const NSInteger kBoostersPageLimit = 50;
 
 - (void)applyBoostWithSlotId:(NSNumber *)slotId {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] boostChat:self.chatId withSlotIds:@[ slotId ] completion:^(NSArray *updated, TDError *error) {
+	[TGProfileService boostChat:self.chatId withSlotIds:@[ slotId ] completion:^(NSArray *updated, TDError *error) {
 		if (error) {
 			[[[TGAlertView alloc] initWithTitle:nil
 										message:TGStr_ChannelBoost_TheBoostCouldNotBeApplied()

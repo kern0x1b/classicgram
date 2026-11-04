@@ -115,7 +115,7 @@ static NSDictionary *TGStatsEntry(NSArray *list, NSInteger index) {
 
 - (void)reload {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] statisticsForChat:self.chatId
+	[TGProfileService statisticsForChat:self.chatId
 								  isDark:NO
 							  completion:^(NSDictionary *stats, TDError *error) {
 								  weakSelf.loaded = YES;
@@ -149,7 +149,7 @@ static NSDictionary *TGStatsEntry(NSArray *list, NSInteger index) {
 			weakSelf.boostStatus = status;
 		[weakSelf refreshScreen];
 	}];
-	[[TGClient shared] boostsForChat:self.chatId
+	[TGProfileService boostsForChat:self.chatId
 					   onlyGiftCodes:NO
 							  offset:@""
 							   limit:20
@@ -190,7 +190,7 @@ static NSDictionary *TGStatsEntry(NSArray *list, NSInteger index) {
 	if (!token)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] statisticalGraphForChat:self.chatId
+	[TGProfileService statisticalGraphForChat:self.chatId
 										 token:token
 									   zoomAtX:0
 									completion:^(TDStatisticalGraph *loaded, TDError *error) {

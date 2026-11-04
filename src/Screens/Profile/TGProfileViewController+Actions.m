@@ -12,6 +12,8 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGProfileService.h"
+#import "TGChatService.h"
+#import "TGPrivacyService.h"
 #import "TGContactsService.h"
 #import "TGClient.h"
 #import "TGClient+Privacy.h"
@@ -402,7 +404,7 @@
 	if (!self.chatId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] secretChatInfoForChat:self.chatId completion:^(NSDictionary *info, TDError *error) {
+	[TGChatService secretChatInfoForChat:self.chatId completion:^(NSDictionary *info, TDError *error) {
 		TGProfileViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -528,7 +530,7 @@
 
 - (void)applyBlockedState:(BOOL)blocked {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setUser:self.userId blocked:blocked completion:^(TDError *error) {
+	[TGPrivacyService setUser:self.userId blocked:blocked completion:^(TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
