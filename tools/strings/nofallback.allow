@@ -29,7 +29,6 @@
 3 src/Screens/Stickers/TGGifPickerViewController.m
 5 src/Screens/Stories/TGStoriesViewController+Chrome.m
 2 src/Screens/Stories/TGStoriesViewControllerInternal.h
-4 src/Screens/Stories/TGStoryAreaEditorViewController.m
 6 src/Screens/Stories/TGStoryComposer.m
 2 src/TDLibClient/TGClient+ChatManagement.m
 1 src/Utilities/TGActionSheet.h
