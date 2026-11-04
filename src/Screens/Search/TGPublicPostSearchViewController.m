@@ -166,8 +166,8 @@
 	__weak typeof(self) weakSelf = self;
 	[TGMessageService searchPublicPostsWithQuery:self.query
 		offset:offset
-		starCount:starCount
 		limit:20
+		starCount:starCount
 		completion:^(TDFoundPublicPosts *result, TDError *error) {
 			typeof(self) strongSelf = weakSelf;
 			if (strongSelf == nil || strongSelf.searchGeneration != generation)
