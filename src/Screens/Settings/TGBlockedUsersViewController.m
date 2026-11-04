@@ -3,7 +3,7 @@
 #import "TGNotificationCatalog.h"
 #import "TGBlockedUsersDataSource.h"
 #import "TGBlockedUsersScreen.h"
-#import "TGClient+Privacy.h"
+#import "TGPrivacyService.h"
 #import "TDError.h"
 #import "TGBlockedSender.h"
 #import "TGLocalization.h"
@@ -83,7 +83,7 @@ static const NSInteger kBlockedUsersPageSize = 100;
 			outstanding--;
 			continue;
 		}
-		[[TGClient shared] setUser:[userId longLongValue] blocked:YES completion:^(TDError *error) {
+		[TGPrivacyService setUser:[userId longLongValue] blocked:YES completion:^(TDError *error) {
 			if (error)
 				anyFailed = YES;
 			if (--outstanding > 0)
@@ -105,7 +105,7 @@ static const NSInteger kBlockedUsersPageSize = 100;
 	self.loadGeneration++;
 	NSUInteger generation = self.loadGeneration;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] blockedSendersFromOffset:0 limit:kBlockedUsersPageSize
+	[TGPrivacyService blockedSendersFromOffset:0 limit:kBlockedUsersPageSize
 									 completion:^(NSArray<TGBlockedSender *> *senders, NSInteger total, TDError *error) {
 										 __strong typeof(weakSelf) strongSelf = weakSelf;
 										 if (!strongSelf || strongSelf.loadGeneration != generation)
@@ -134,7 +134,7 @@ static const NSInteger kBlockedUsersPageSize = 100;
 	self.loadingMore = YES;
 	NSUInteger generation = self.loadGeneration;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] blockedSendersFromOffset:self.loadedOffset limit:kBlockedUsersPageSize
+	[TGPrivacyService blockedSendersFromOffset:self.loadedOffset limit:kBlockedUsersPageSize
 									 completion:^(NSArray<TGBlockedSender *> *senders, NSInteger total, TDError *error) {
 										 __strong typeof(weakSelf) strongSelf = weakSelf;
 										 if (!strongSelf || strongSelf.loadGeneration != generation)
@@ -155,7 +155,7 @@ static const NSInteger kBlockedUsersPageSize = 100;
 - (void)unblockSender:(TGBlockedSender *)sender {
 	self.loadedOffset = MAX(0, self.loadedOffset - 1);
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setSender:sender.senderId isChat:sender.isChat blocked:NO completion:^(TDError *error) {
+	[TGPrivacyService setSender:sender.senderId isChat:sender.isChat blocked:NO completion:^(TDError *error) {
 		if (!error)
 			return;
 		TGPrivacyComplain(TGStr_BlockedUsers_CouldNotBeUnblocked());

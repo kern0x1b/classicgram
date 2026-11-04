@@ -2,6 +2,7 @@
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGClient+AppSettings.h"
+#import "TGSettingsService.h"
 #import "TDError.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -34,7 +35,7 @@ static const NSInteger kTGWebBrowserDeleteAllExceptionsAlertTag = 2;
 
 - (void)setOpensLinksExternally:(BOOL)requested completion:(void (^)(BOOL success))completion {
 	BOOL closeButton = [[[TGClient shared] cachedWebBrowserSettings][@"displayCloseButton"] boolValue];
-	[[TGClient shared] changeWebBrowserSettingsOpenExternal:requested
+	[TGSettingsService changeWebBrowserSettingsOpenExternal:requested
 										 displayCloseButton:closeButton
 												 completion:^(TDError *error) {
 													 if (completion)
@@ -78,7 +79,7 @@ static const NSInteger kTGWebBrowserDeleteAllExceptionsAlertTag = 2;
 
 - (void)removeException:(NSString *)url {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] removeWebBrowserSettingsExceptionForUrl:url completion:^(TDError *error) {
+	[TGSettingsService removeWebBrowserSettingsExceptionForUrl:url completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -117,7 +118,7 @@ static const NSInteger kTGWebBrowserDeleteAllExceptionsAlertTag = 2;
 		if (buttonIndex == alertView.cancelButtonIndex)
 			return;
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] removeAllWebBrowserSettingsExceptionsWithCompletion:^(TDError *error) {
+		[TGSettingsService removeAllWebBrowserSettingsExceptionsWithCompletion:^(TDError *error) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -148,7 +149,7 @@ static const NSInteger kTGWebBrowserDeleteAllExceptionsAlertTag = 2;
 			return;
 		NSString *url = strongSelf.pendingExceptionUrl;
 		strongSelf.pendingExceptionUrl = nil;
-		[[TGClient shared] addWebBrowserSettingsExceptionForUrl:url
+		[TGSettingsService addWebBrowserSettingsExceptionForUrl:url
 								   openExternally:[action isEqualToString:@"external"]
 									   completion:^(TDError *error) {
 			__strong typeof(weakSelf) innerSelf = weakSelf;

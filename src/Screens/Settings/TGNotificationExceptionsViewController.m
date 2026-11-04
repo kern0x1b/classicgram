@@ -1,7 +1,6 @@
 #import "TGNotificationExceptionsViewController.h"
 #import "TGNotificationCatalog.h"
 #import "TGNotificationExceptionsScreen.h"
-#import "TGClient+Notifications.h"
 #import "TGChatNotificationDraft.h"
 #import "TGSettingsService.h"
 #import "TGPopupMenu.h"
@@ -163,7 +162,7 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 
 - (void)showNotificationOptionsForExceptionChat:(int64_t)chatId identifier:(NSString *)identifier {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] notificationSettingsForChat:chatId completion:^(TGChatNotificationDraft *draft, TDError *error) {
+	[TGSettingsService notificationSettingsForChat:chatId completion:^(TGChatNotificationDraft *draft, TDError *error) {
 		(void)error;
 		TGNotificationExceptionsViewController *strongSelf = weakSelf;
 		if (!strongSelf)
@@ -210,7 +209,7 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 - (void)showMuteDurationsForExceptionChat:(int64_t)chatId muted:(BOOL)muted {
 	__weak typeof(self) weakSelf = self;
 	if (muted) {
-		[[TGClient shared] setChat:chatId muteForSeconds:0 completion:^(TDError *error) {
+		[TGSettingsService setChat:chatId muteForSeconds:0 completion:^(TDError *error) {
 			if (!error)
 				return;
 			TGNotificationExceptionsViewController *strongSelf = weakSelf;
@@ -233,7 +232,7 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 					  TGNotificationExceptionsViewController *strongSelf = weakSelf;
 					  if (!strongSelf || choice < 0 || choice >= (NSInteger)seconds.count)
 						  return;
-					  [[TGClient shared] setChat:chatId
+					  [TGSettingsService setChat:chatId
 								  muteForSeconds:[seconds[choice] integerValue]
 									  completion:^(TDError *error) {
 						  if (!error)
@@ -246,7 +245,7 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 
 - (void)togglePreviewForExceptionChat:(int64_t)chatId currentlyOn:(BOOL)preview {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] updateChat:chatId
+	[TGSettingsService updateChat:chatId
 							 edit:^(TGChatNotificationDraft *draft) {
 								 draft.showPreview = !preview;
 								 draft.useDefaultShowPreview = NO;
