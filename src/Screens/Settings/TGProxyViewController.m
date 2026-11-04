@@ -7,7 +7,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Network.h"
-#import "TGClient+TDSenders.h"
+#import "TGProxyService.h"
 #import "TGSettingsService.h"
 #import "TGTheme.h"
 #import "TGActionSheet.h"
@@ -255,7 +255,7 @@ static void TGProxyShowError(TDError *error) {
 		return;
 	self.parsingLink = YES;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] proxyFromLink:link completion:^(TDProxy *proxy, TDError *error) {
+	[TGProxyService proxyFromLink:link completion:^(TDProxy *proxy, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -377,15 +377,15 @@ static void TGProxyShowError(TDError *error) {
 				done(nil, error);
 				return;
 			}
-			[[TGClient shared] editProxy:existingId to:proxy enable:active.identifier == existingId completion:done];
+			[TGProxyService editProxy:existingId to:proxy enable:active.identifier == existingId completion:done];
 		}];
 	} else {
-		[[TGClient shared] tdGetProxiesWithCompletion:^(TDAddedProxies *list, TDError *error) {
+		[TGProxyService proxiesWithCompletion:^(TDAddedProxies *list, TDError *error) {
 			if (error) {
 				done(nil, error);
 				return;
 			}
-			[[TGClient shared] addProxy:proxy enable:list.proxies.count == 0 completion:done];
+			[TGProxyService addProxy:proxy enable:list.proxies.count == 0 completion:done];
 		}];
 	}
 }
@@ -450,7 +450,7 @@ static void TGProxyShowError(TDError *error) {
 				return;
 			[strongSelf proxyListChanged];
 		}];
-		[[TGClient shared] beginBroadcastingConnectionState];
+		[TGProxyService beginBroadcastingConnectionState];
 	}
 	[self refreshScreen];
 }
@@ -467,7 +467,7 @@ static void TGProxyShowError(TDError *error) {
 			[[NSNotificationCenter defaultCenter] removeObserver:self.proxyListChangedObserverToken];
 			self.proxyListChangedObserverToken = nil;
 		}
-		[[TGClient shared] endBroadcastingConnectionState];
+		[TGProxyService endBroadcastingConnectionState];
 	}
 	if (self.currentActionSheet) {
 		TGActionSheet *sheet = self.currentActionSheet;
@@ -483,7 +483,7 @@ static void TGProxyShowError(TDError *error) {
 			[[NSNotificationCenter defaultCenter] removeObserver:_connectionStateObserverToken];
 		if (_proxyListChangedObserverToken)
 			[[NSNotificationCenter defaultCenter] removeObserver:_proxyListChangedObserverToken];
-		[[TGClient shared] endBroadcastingConnectionState];
+		[TGProxyService endBroadcastingConnectionState];
 	}
 }
 
@@ -496,7 +496,7 @@ static void TGProxyShowError(TDError *error) {
 
 - (void)reload {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] tdGetProxiesWithCompletion:^(TDAddedProxies *list, TDError *error) {
+	[TGProxyService proxiesWithCompletion:^(TDAddedProxies *list, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -518,7 +518,7 @@ static void TGProxyShowError(TDError *error) {
 	self.pinging = YES;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] tdPingProxyWithProxy:nil completion:^(TDSeconds *seconds, TDError *error) {
+	[TGProxyService pingProxy:nil completion:^(TDSeconds *seconds, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -532,7 +532,7 @@ static void TGProxyShowError(TDError *error) {
 		return;
 	}
 
-	[[TGClient shared] pingAllProxies:self.proxies completion:^(NSDictionary<NSNumber *, TDSeconds *> *secondsByProxyId,
+	[TGProxyService pingAllProxies:self.proxies completion:^(NSDictionary<NSNumber *, TDSeconds *> *secondsByProxyId,
 		NSDictionary<NSNumber *, TDError *> *errorsByProxyId) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
@@ -652,7 +652,7 @@ static void TGProxyShowError(TDError *error) {
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] enableProxy:proxyId completion:^(TDError *error) {
+	[TGProxyService enableProxy:proxyId completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -664,7 +664,7 @@ static void TGProxyShowError(TDError *error) {
 
 - (void)disable {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] disableProxyWithCompletion:^(TDError *error) {
+	[TGProxyService disableProxyWithCompletion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -680,7 +680,7 @@ static void TGProxyShowError(TDError *error) {
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] removeProxy:proxyId completion:^(TDError *error) {
+	[TGProxyService removeProxy:proxyId completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -695,7 +695,7 @@ static void TGProxyShowError(TDError *error) {
 }
 
 - (void)shareLinkForProxy:(TDAddedProxy *)proxy {
-	[[TGClient shared] proxyLinkFor:proxy.proxy completion:^(NSString *link, TDError *error) {
+	[TGProxyService proxyLinkFor:proxy.proxy completion:^(NSString *link, TDError *error) {
 		if (error) {
 			TGProxyShowError(error);
 			return;
@@ -730,7 +730,7 @@ static void TGProxyShowError(TDError *error) {
 - (void)openProxyFormForScannedLink:(NSString *)link scanner:(TGQRViewController *)scanner {
 	__weak typeof(self) weakSelf = self;
 	__weak TGQRViewController *weakScanner = scanner;
-	[[TGClient shared] proxyFromLink:link completion:^(TDProxy *proxy, TDError *error) {
+	[TGProxyService proxyFromLink:link completion:^(TDProxy *proxy, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -766,7 +766,7 @@ static void TGProxyShowError(TDError *error) {
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] proxyFromLink:link completion:^(TDProxy *proxy, TDError *error) {
+	[TGProxyService proxyFromLink:link completion:^(TDProxy *proxy, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
