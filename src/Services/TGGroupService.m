@@ -1,10 +1,11 @@
 #import "TDLib.h"
+#import "TGChatService.h"
 #import "TGGroupService.h"
 
 @implementation TGGroupService
 
 + (void)supergroupIdForChatId:(int64_t)chatId completion:(void (^)(int64_t supergroupId, TDError *error))completion {
-	[self chatWithChatId:chatId completion:^(TDChat *chat, TDError *error) {
+	[TGChatService chatWithChatId:chatId completion:^(TDChat *chat, TDError *error) {
 		if (error) {
 			completion(0, error);
 			return;
