@@ -16,55 +16,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)starPaymentOptionsWithCompletion:(void (^ _Nullable)(NSArray *options))completion;
 
-- (void)starGiftPaymentOptionsForUser:(int64_t)userId
-						   completion:(void (^ _Nullable)(NSArray *options))completion;
-
-#pragma mark - star subscriptions
-
-- (void)starSubscriptionsOnlyExpiring:(BOOL)onlyExpiring
-							   offset:(NSString *)offset
-						   completion:(void (^ _Nullable)(NSDictionary *page))completion;
-
-#pragma mark - star transactions
-
-- (void)starTransactionsWithDirection:(NSString *)direction
-							   offset:(NSString *)offset
-								limit:(NSInteger)limit
-						   completion:(void (^ _Nullable)(NSArray *transactions, NSString *nextOffset))completion;
-
-#pragma mark - payment forms
-
-- (void)paymentFormForMessage:(int64_t)messageId
-					   inChat:(int64_t)chatId
-				   completion:(void (^ _Nullable)(NSDictionary * _Nullable form, TDError * _Nullable error))completion;
-
-- (void)paymentFormForInvoiceName:(NSString *)name
-					   completion:(void (^ _Nullable)(NSDictionary * _Nullable form, TDError * _Nullable error))completion;
-
-- (void)paymentFormForPremiumGiftToUser:(int64_t)userId
-							   currency:(NSString *)currency
-								 amount:(long long)amount
-							 monthCount:(NSInteger)monthCount
-								   text:(NSString *)text
-							 completion:(void (^ _Nullable)(NSDictionary * _Nullable form, TDError * _Nullable error))completion;
-
-- (void)payStarsPaymentForm:(NSDictionary *)form
-				 completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
-
-- (void)unlockPaidMediaInMessage:(int64_t)messageId
-						  inChat:(int64_t)chatId
-					  completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
-
-- (void)paymentReceiptForMessage:(int64_t)messageId
-						  inChat:(int64_t)chatId
-					  completion:(void (^ _Nullable)(NSDictionary *receipt))completion;
-
-#pragma mark - received gifts
-
-- (void)giftSettingsWithCompletion:(void (^ _Nullable)(NSDictionary *settings))completion;
-- (void)setGiftSettings:(NSDictionary *)settings
-			  completion:(void (^ _Nullable)(BOOL ok, NSString *error))completion;
-
 #pragma mark - paid (star) reactions
 
 - (void)addPaidReactionToMessage:(int64_t)messageId
@@ -82,8 +33,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)paidReactionSendersInChat:(int64_t)chatId
 					   completion:(void (^ _Nullable)(NSArray *senders))completion;
-
-#pragma mark - premium gifts and codes
 
 @end
 

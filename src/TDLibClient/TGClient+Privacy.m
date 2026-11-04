@@ -176,24 +176,6 @@ static TDReportReason *TGPrivacyReportReason(NSString *reason) {
 	}];
 }
 
-- (void)setNewChatPrivacyStarCount:(long long)starCount
-						completion:(void (^)(TDError *error))completion {
-	[self newChatPrivacySettingsWithCompletion:^(TDNewChatPrivacySettings *current, TDError *error) {
-		if (error) {
-			if (completion)
-				completion(error);
-			return;
-		}
-		[self tdSetNewChatPrivacySettingsWithSettings:[[TDNewChatPrivacySettings alloc] initWithAllowNewChatsFromUnknownUsers:current.allowNewChatsFromUnknownUsers incomingPaidMessageStarCount:starCount]
-			completion:^(TDOk *ok, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-	}];
-}
-
-#pragma mark - read-date privacy
-
 #pragma mark - block list
 
 - (void)setUser:(int64_t)userId

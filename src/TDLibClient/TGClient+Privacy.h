@@ -33,17 +33,12 @@ NS_ASSUME_NONNULL_BEGIN
 	 allowPremiumUsers:(BOOL)allowPremiumUsers
 			completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
-#pragma mark - read-date privacy
-
 #pragma mark - who may start a chat
 
 - (void)newChatPrivacySettingsWithCompletion:(void (^ _Nullable)(TDNewChatPrivacySettings * _Nullable settings, TDError * _Nullable error))completion;
 
 - (void)setNewChatPrivacyAllowsUnknownUsers:(BOOL)allow
 								 completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
-
-- (void)setNewChatPrivacyStarCount:(long long)starCount
-						 completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 #pragma mark - block list
 
