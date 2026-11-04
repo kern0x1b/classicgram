@@ -9,6 +9,7 @@
 #import "TGStrings.h"
 #import "TGDateUtils.h"
 #import "TGPremiumService.h"
+#import "TGChatService.h"
 #import "TGPremiumDerivation.h"
 #import "TDLib.h"
 #import "TGClient+ChatList.h"
@@ -287,7 +288,7 @@ static NSString *TGPremiumGiveawayStatusText(TDGiveawayInfo *info, int64_t chatI
 								 kind:TGPremiumRowTappable
 							  payload:slot];
 			NSInteger index = weakSelf.rows.count - 1;
-			[[TGClient shared] titleForChatId:slotChat completion:^(NSString *chatTitle, TDError *error) {
+			[TGChatService titleForChatId:slotChat completion:^(NSString *chatTitle, TDError *error) {
 				if (!weakSelf || index >= weakSelf.rows.count || !chatTitle.length)
 					return;
 				NSMutableDictionary *row = weakSelf.rows[index];

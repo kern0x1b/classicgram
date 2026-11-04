@@ -1,0 +1,11 @@
+#import <Foundation/Foundation.h>
+
+@class TDError;
+
+@interface TGChatService : NSObject
+
++ (void)titleForChatId:(int64_t)chatId completion:(void (^)(NSString *_Nullable title, TDError *_Nullable error))completion;
+
+@end
+
+#import "TGChatService+Facade.h"

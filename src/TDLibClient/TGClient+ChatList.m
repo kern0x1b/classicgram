@@ -699,6 +699,10 @@ static NSCache *TGChatTitleCache(void) {
 	return [remembered isKindOfClass:NSString.class] ? remembered : nil;
 }
 
+- (void)setCachedTitle:(NSString *)title forChatId:(int64_t)chatId {
+	[TGChatTitleCache() setObject:title forKey:@(chatId)];
+}
+
 - (void)titleForChatId:(int64_t)chatId completion:(void (^)(NSString *, TDError *))completion {
 	NSString *known = [self cachedTitleForChatId:chatId];
 	if (known.length > 0) {

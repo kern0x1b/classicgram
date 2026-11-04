@@ -139,6 +139,8 @@ extern NSString *const TGUnreadChatCountDidChangeNotification;
 
 - (NSString *)cachedTitleForChatId:(int64_t)chatId;
 
+- (void)setCachedTitle:(NSString *)title forChatId:(int64_t)chatId;
+
 - (void)titleForChatId:(int64_t)chatId completion:(void (^_Nullable)(NSString *_Nullable title, TDError *_Nullable error))completion;
 
 - (void)titlesForChatIds:(NSArray *)chatIds completion:(void (^_Nullable)(NSDictionary *_Nullable titles, TDError *_Nullable error))completion;
