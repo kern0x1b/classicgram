@@ -224,7 +224,7 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 		@{@"title" : TGStr_MuteFor_Days_2()},
 		@{@"title" : TGStr_MuteFor_Forever()},
 	];
-	NSArray *seconds = @[ @(3600), @(8 * 3600), @(2 * 24 * 3600), @(kNotificationMuteForever) ];
+	NSArray *seconds = @[ @(3600), @(8 * 3600), @(2 * 24 * 3600), @([TGSettingsService notificationMuteForever]) ];
 
 	[TGPopupMenu showItems:items atPoint:self.view.center inView:self.navigationController.view
 				  onChoice:^(NSInteger choice, NSString *title) {
