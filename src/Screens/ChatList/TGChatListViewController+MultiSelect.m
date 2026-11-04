@@ -199,10 +199,8 @@
 									  muteForSeconds:value
 										  completion:^(TDError *error) {
 											  TGChatListViewController *innerSelf = weakSelf;
-											  if (!error && innerSelf)
-												  innerSelf.muteRemaining[chatId] = @(value);
-											  else
-												  anyFailed = YES;
+											  if (error || !innerSelf)
+											  	anyFailed = YES;
 											  remaining--;
 											  if (remaining > 0 || !innerSelf)
 												  return;

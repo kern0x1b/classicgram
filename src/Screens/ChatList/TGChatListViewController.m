@@ -110,7 +110,6 @@ static void TGMarkFirstLayoutCommit(void) {
 	self.secretStatuses = [NSMutableDictionary dictionary];
 	self.secretStatusesRequested = [NSMutableSet set];
 	self.secretStatusesFailed = [NSMutableSet set];
-	self.muteRemaining = [NSMutableDictionary dictionary];
 	self.foldersPumped = [NSMutableSet set];
 	self.chatsPendingDeletion = [NSMutableSet set];
 	self.folderLimit = 60;

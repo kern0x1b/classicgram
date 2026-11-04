@@ -190,7 +190,6 @@
 								[strongSelf showNotificationsAlertWithMessage:TGStr_ChatList_SettingCouldNotBeChangedMessage()];
 								return;
 							}
-							[strongSelf.muteRemaining removeObjectForKey:@(chatId)];
 							[strongSelf reload];
 						}];
 	} else if ([kind isEqualToString:@"mute"]) {

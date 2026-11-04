@@ -419,7 +419,6 @@
 								[strongSelf showNotificationsAlertWithMessage:TGStr_ChatList_SettingCouldNotBeChangedMessage()];
 								return;
 							}
-							[strongSelf.muteRemaining removeObjectForKey:@(chatId)];
 							[strongSelf reload];
 						}];
 		return;
@@ -436,7 +435,6 @@
 														 [strongSelf showNotificationsAlertWithMessage:TGStr_ChatList_SettingCouldNotBeChangedMessage()];
 														 return;
 													 }
-													 [strongSelf.muteRemaining removeObjectForKey:@(chatId)];
 													 [strongSelf reload];
 												 }];
 		return;
@@ -447,11 +445,10 @@
 - (void)showNotificationOptionsForChat:(int64_t)chatId {
 	__weak typeof(self) weakSelf = self;
 	[TGChatService notificationSettingsForChat:chatId completion:^(TGChatNotificationDraft *draft, TDError *error) {
-		(void)error;
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!draft) {
+		if (error != nil || !draft) {
 			[strongSelf showNotificationsAlertWithMessage:TGStr_ChatList_NotificationSettingsCouldNotBeReadMessage()];
 			return;
 		}
@@ -459,7 +456,6 @@
 		BOOL muted = draft.muted;
 		BOOL preview = draft.showPreview;
 		BOOL usesDefault = draft.usesDefaultMuteAndPreview;
-		strongSelf.muteRemaining[@(chatId)] = @(draft.muteFor);
 
 		NSArray *items = [strongSelf notificationMenuItemsForChat:chatId muted:muted preview:preview usesDefault:usesDefault];
 		NSArray *kinds = [strongSelf notificationMenuKindsForChatMuted:muted usesDefault:usesDefault];
@@ -508,7 +504,6 @@
 											  [innerSelf showNotificationsAlertWithMessage:TGStr_ChatList_SettingCouldNotBeChangedMessage()];
 											  return;
 										  }
-										  innerSelf.muteRemaining[@(chatId)] = @(value);
 										  [innerSelf reload];
 									  }];
 				  }];
@@ -602,10 +597,6 @@
 							[strongSelf showNotificationsAlertWithMessage:TGStr_ChatList_SettingCouldNotBeChangedMessage()];
 							return;
 						}
-						if (seconds > 0)
-							strongSelf.muteRemaining[@(chatId)] = @(seconds);
-						else
-							[strongSelf.muteRemaining removeObjectForKey:@(chatId)];
 						[strongSelf reload];
 					}];
 }

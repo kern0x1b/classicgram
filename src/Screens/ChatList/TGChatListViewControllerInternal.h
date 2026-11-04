@@ -80,7 +80,6 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 @property (nonatomic, strong) NSMutableDictionary *secretStatuses;
 @property (nonatomic, strong) NSMutableSet *secretStatusesRequested;
 @property (nonatomic, strong) NSMutableSet *secretStatusesFailed;
-@property (nonatomic, strong) NSMutableDictionary *muteRemaining;
 @property (nonatomic, strong) TDSession *unconfirmedSession;
 @property (nonatomic, strong) NSArray *folderSheetItems;
 @property (nonatomic, strong) NSArray *rowActionKinds;
