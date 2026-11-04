@@ -1,4 +1,5 @@
 #import "TGSettingsService.h"
+#import "TDLib.h"
 #import "TGClient.h"
 #import "TGPreferenceFlags.h"
 #import "TGPreferences.h"
