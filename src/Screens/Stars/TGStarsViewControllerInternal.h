@@ -394,7 +394,6 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 
 - (NSString *)counterpartyForTransaction:(TDStarTransaction *)transaction;
 
-
 - (NSString *)subtitleForTransaction:(TDStarTransaction *)transaction;
 
 - (NSString *)senderNameForGift:(TDReceivedGift *)gift;
