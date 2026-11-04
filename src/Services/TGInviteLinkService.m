@@ -1,20 +1,18 @@
 #import "TGInviteLinkService.h"
-#import "TGClient+Messages.h"
+#import "TDLib.h"
+#import "TGMessageService.h"
 
 @implementation TGInviteLinkService
 
 + (void)sendInviteLinkText:(NSString *)text
 					toChat:(int64_t)chatId
 				completion:(void (^)(BOOL ok))completion {
-	[[TGClient shared] sendText:text
-						 toChat:chatId
-						 thread:0
-					 savedTopic:0
-						replyTo:0
-						options:nil
-					 completion:^(NSDictionary *message) {
+	[TGMessageService sendText:text
+						toChat:chatId
+					clearDraft:YES
+					completion:^(TDMessage *message, TDError *error) {
 		if (completion)
-			completion(message.count > 0);
+			completion(error == nil && message != nil);
 	}];
 }
 

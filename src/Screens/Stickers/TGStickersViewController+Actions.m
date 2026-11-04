@@ -1,9 +1,11 @@
-#import "TGClient+Messages.h"
+#import "TGClient.h"
 #import "TGPreferences.h"
 #import "TGStickersViewController.h"
 #import "TGStickersViewControllerInternal.h"
 #import "TGStickerCatalogService.h"
 #import "TGReactionService.h"
+#import "TGMessageService.h"
+#import "TDLib.h"
 #import "TGStrings.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
@@ -130,11 +132,26 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 		TGForwardPicker *picker = [[TGForwardPicker alloc] init];
 		picker.onPicked = ^(NSArray *chatIds) {
 			__strong typeof(weakSelf) innerSelf = weakSelf;
+			dispatch_group_t group = dispatch_group_create();
+			__block TDError *failure = nil;
 			for (NSNumber *chatId in chatIds) {
-				if ([chatId longLongValue] != 0)
-					[[TGClient shared] sendText:link toChat:[chatId longLongValue]];
+				if ([chatId longLongValue] == 0)
+					continue;
+				dispatch_group_enter(group);
+				[TGMessageService sendText:link
+									toChat:[chatId longLongValue]
+								clearDraft:NO
+								completion:^(TDMessage *message, TDError *error) {
+					if (error != nil)
+						failure = error;
+					dispatch_group_leave(group);
+				}];
 			}
 			[innerSelf dismissViewControllerAnimated:YES completion:nil];
+			dispatch_group_notify(group, dispatch_get_main_queue(), ^{
+				if (failure != nil)
+					[innerSelf showAlertWithTitle:TGFriendlyErrorText(failure.message, TGStr_Error_RequestDidNotFinish()) message:nil];
+			});
 		};
 		UINavigationController *navigation =
 			[[UINavigationController alloc] initWithRootViewController:picker];

@@ -9,6 +9,7 @@
 #import "TGStrings.h"
 #import "TGAccountInfoService.h"
 #import "TGClient+UserStatus.h"
+#import "TGContactsService.h"
 #import "TGPremiumService.h"
 #import "TGImageDecode.h"
 #import "TGPopupMenu.h"
@@ -105,7 +106,7 @@ static int64_t TGEmojiStatusThumbFileId(TGEmojiBadge *icon) {
 - (void)reload {
 	if (self.chatId) {
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] emojiStatusForChat:self.chatId completion:^(TGEmojiBadge *current) {
+		[TGContactsService emojiStatusForChat:self.chatId completion:^(TGEmojiBadge *current) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (strongSelf)
 				[strongSelf applyCurrent:current];
@@ -115,7 +116,7 @@ static int64_t TGEmojiStatusThumbFileId(TGEmojiBadge *icon) {
 	__weak typeof(self) weakSelf = self;
 	[TGAccountInfoService currentUserWithCompletion:^(TDUser *user, TDError *error) {
 		int64_t myUserId = user.identifier;
-		[[TGClient shared] emojiStatusForUser:myUserId completion:^(TGEmojiBadge *current) {
+		[TGContactsService emojiStatusForUser:myUserId completion:^(TGEmojiBadge *current) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (strongSelf)
 				[strongSelf applyCurrent:current];
