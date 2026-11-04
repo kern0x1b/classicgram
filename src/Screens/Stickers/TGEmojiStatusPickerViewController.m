@@ -4,12 +4,12 @@
 #import "TGEmojiStatusPickerScreen.h"
 #import "TGTableRow.h"
 #import "TGFriendlyError.h"
-#import "TGClient+Files.h"
+#import "TGFileDownloadService.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGClient+Account.h"
+#import "TGAccountInfoService.h"
 #import "TGClient+UserStatus.h"
-#import "TGClient+TDSenders.h"
+#import "TGPremiumService.h"
 #import "TGImageDecode.h"
 #import "TGPopupMenu.h"
 #import "TGActionSheet.h"
@@ -113,7 +113,7 @@ static int64_t TGEmojiStatusThumbFileId(TGEmojiBadge *icon) {
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] accountInfoWithCompletion:^(TDUser *user, TDError *error) {
+	[TGAccountInfoService currentUserWithCompletion:^(TDUser *user, TDError *error) {
 		int64_t myUserId = user.identifier;
 		[[TGClient shared] emojiStatusForUser:myUserId completion:^(TGEmojiBadge *current) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -133,7 +133,7 @@ static int64_t TGEmojiStatusThumbFileId(TGEmojiBadge *icon) {
 	[self.thumbnailsRequested addObject:key];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] downloadFile:fileId completion:^(NSString *path) {
+	[TGFileDownloadService downloadFile:fileId completion:^(NSString *path) {
 		if (!path.length)
 			return;
 		dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
@@ -236,7 +236,7 @@ static int64_t TGEmojiStatusThumbFileId(TGEmojiBadge *icon) {
 
 - (void)clearRecentStatuses {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] tdClearRecentEmojiStatusesWithCompletion:^(TDOk *result, TDError *error) {
+	[TGPremiumService clearRecentEmojiStatusesWithCompletion:^(TDOk *result, TDError *error) {
 		TGEmojiStatusPickerViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

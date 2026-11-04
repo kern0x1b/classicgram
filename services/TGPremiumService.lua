@@ -1,5 +1,6 @@
 function facade()
     return {
+        {"tdClearRecentEmojiStatusesWithCompletion:", as = "clearRecentEmojiStatusesWithCompletion:"},
         {"tdCheckPremiumGiftCodeWithCode:completion:", as = "checkGiftCodeWithCode:completion:"},
         {"tdApplyPremiumGiftCodeWithCode:completion:", as = "applyGiftCodeWithCode:completion:"},
         {"tdGetAvailableChatBoostSlotsWithCompletion:", as = "availableBoostSlotsWithCompletion:"},
