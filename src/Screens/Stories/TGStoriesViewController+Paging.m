@@ -8,6 +8,7 @@
 #import "TGClient+Stories.h"
 #import "TGClient+Files.h"
 #import "TGClient+TDSenders.h"
+#import "TGFileDownloadService.h"
 #import "TGStoryService.h"
 #import "TDLib.h"
 #import "TGActionSheet.h"
@@ -81,7 +82,7 @@
 		if (fileId == nil)
 			continue;
 		page.photoFileId = nil;
-		[[TGClient shared] cancelDownloadOfFile:[fileId longLongValue] onlyIfPending:NO];
+		[TGFileDownloadService cancelDownloadOfFile:[fileId longLongValue] onlyIfPending:NO];
 	}
 }
 
@@ -254,7 +255,7 @@
 	int64_t chatId = _chatId;
 	__weak TGStoriesViewController *weakSelf = self;
 	__weak TGStoryPage *weakPage = page;
-	[[TGClient shared] storyWithId:[key integerValue]
+	[TGStoryService storyWithId:[key integerValue]
 							inChat:chatId
 						completion:^(NSDictionary *story, TDError *error) {
 							TGStoriesViewController *strongSelf = weakSelf;
@@ -293,7 +294,7 @@
 	if (fileId == nil)
 		return;
 	page.photoFileId = nil;
-	[[TGClient shared] cancelDownloadOfFile:[fileId longLongValue] onlyIfPending:NO];
+	[TGFileDownloadService cancelDownloadOfFile:[fileId longLongValue] onlyIfPending:NO];
 }
 
 - (void)cancelAllPhotoLoads {

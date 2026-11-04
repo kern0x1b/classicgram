@@ -8,6 +8,7 @@
 #import "TGClient+Notifications.h"
 #import "TGClient+TDSenders.h"
 #import "TGStoryService.h"
+#import "TGSettingsService.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGSnackbar.h"
@@ -312,7 +313,7 @@ typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
 
 - (void)loadNotificationExceptions {
 	TGStoryPageAppend appendChats = [self appendStoriesHandlerFailing:TGStr_Notifications_ExceptionsLoadFailed()];
-	[[TGClient shared] storyNotificationExceptionsWithCompletion:^(NSArray *chats, TDError *error) {
+	[TGSettingsService storyNotificationExceptionsWithCompletion:^(NSArray *chats, TDError *error) {
 		appendChats(chats, NO, error);
 	}];
 }
@@ -476,7 +477,7 @@ typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
 						 actions:actions
 					 actionBlock:^(id target, NSString *action) {
 						 (void)target;
-						 [[TGClient shared] setChat:chatId storiesMuted:[action isEqualToString:@"mute"]];
+						 [TGSettingsService setChat:chatId storiesMuted:[action isEqualToString:@"mute"]];
 						 [weakSelf reload];
 					 }
 						  target:self];

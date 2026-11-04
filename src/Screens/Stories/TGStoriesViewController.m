@@ -11,6 +11,7 @@
 #import <MobileCoreServices/MobileCoreServices.h>
 
 #import "TGClient+Stories.h"
+#import "TGStoryService.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGTheme.h"
@@ -91,7 +92,7 @@
 	if (controller.navigationController == nil)
 		return;
 	UINavigationController *navigation = controller.navigationController;
-	[[TGClient shared] activeStoriesForChat:chatId completion:^(NSDictionary *active, TDError *error) {
+	[TGStoryService activeStoriesForChat:chatId completion:^(NSDictionary *active, TDError *error) {
 		NSArray *stories = [active objectForKey:@"stories"];
 		if (error != nil) {
 			[[[TGAlertView alloc] initWithTitle:nil

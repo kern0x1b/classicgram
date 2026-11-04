@@ -9,8 +9,9 @@
 #import "TGAlertView.h"
 #import "TGClient.h"
 #import "TGClient+Contacts.h"
-#import "TGClient+Notifications.h"
 #import "TGClient+Stories.h"
+#import "TGContactsService.h"
+#import "TGSettingsService.h"
 #import "TGLocalization.h"
 #import "TGSnackbar.h"
 #import "TGStoryContactPicker.h"
@@ -44,7 +45,7 @@ static void TGStorePreloadOnNetwork(BOOL on, NSString *type) {
 
 - (void)loadCounts {
 	__weak TGStorySettingsViewController *weakSelf = self;
-	[[TGClient shared] contactCloseFriendsWithCompletion:^(NSArray *users, TDError *error) {
+	[TGContactsService contactCloseFriendsWithCompletion:^(NSArray *users, TDError *error) {
 		TGStorySettingsViewController *strongSelf = weakSelf;
 		if (strongSelf == nil || error != nil)
 			return;
@@ -58,7 +59,7 @@ static void TGStorePreloadOnNetwork(BOOL on, NSString *type) {
 		strongSelf.hiddenCount = (NSInteger)users.count;
 		[strongSelf refreshScreen];
 	}];
-	[[TGClient shared] storyNotificationExceptionsWithCompletion:^(NSArray *chats, TDError *error) {
+	[TGSettingsService storyNotificationExceptionsWithCompletion:^(NSArray *chats, TDError *error) {
 		TGStorySettingsViewController *strongSelf = weakSelf;
 		if (strongSelf == nil || error != nil)
 			return;
@@ -183,7 +184,7 @@ static void TGStorePreloadOnNetwork(BOOL on, NSString *type) {
 
 - (void)editCloseFriends {
 	__weak TGStorySettingsViewController *weakSelf = self;
-	[[TGClient shared] contactCloseFriendsWithCompletion:^(NSArray *users, TDError *error) {
+	[TGContactsService contactCloseFriendsWithCompletion:^(NSArray *users, TDError *error) {
 		TGStorySettingsViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;

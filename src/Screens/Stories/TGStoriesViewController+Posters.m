@@ -10,6 +10,7 @@
 #import <MobileCoreServices/MobileCoreServices.h>
 
 #import "TGClient+Stories.h"
+#import "TGStoryService.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGTheme.h"
@@ -68,7 +69,7 @@
 
 		NSString *title = TGChatTitle(chat, [[TGClient shared] savedMessagesChatId]) ?: @"";
 		pending++;
-		[[TGClient shared] activeStoriesForChat:chatId completion:^(NSDictionary *active, TDError *error) {
+		[TGStoryService activeStoriesForChat:chatId completion:^(NSDictionary *active, TDError *error) {
 			TGStoriesViewController *strongSelf = weakSelf;
 			pending--;
 			if (strongSelf == nil)

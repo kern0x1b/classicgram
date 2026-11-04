@@ -339,7 +339,7 @@
 	int64_t chatId = _chatId;
 	[self setModalPaused:YES];
 	__weak TGStoriesViewController *weakSelf = self;
-	[[TGClient shared] storyWithId:storyId
+	[TGStoryService storyWithId:storyId
 							 inChat:chatId
 						 completion:^(NSDictionary *story, TDError *error) {
 							 TGStoriesViewController *strongSelf = weakSelf;
@@ -768,7 +768,7 @@
 - (void)markRemainingRead {
 	NSArray *unread = [self unreadStoryIds];
 	for (NSNumber *key in unread) {
-		[[TGClient shared] markStoryRead:[key integerValue] inChat:_chatId];
+		[TGStoryService markStoryRead:[key integerValue] inChat:_chatId];
 		[_seen addObject:key];
 	}
 	[self updateStrip];
@@ -870,7 +870,7 @@
 								completionBlock:nil] show];
 			return;
 		}
-		[[TGClient shared] storyWithId:storyId inChat:chatId completion:^(NSDictionary *updated, TDError *error) {
+		[TGStoryService storyWithId:storyId inChat:chatId completion:^(NSDictionary *updated, TDError *error) {
 			TGStoriesViewController *innerSelf = weakSelf;
 			if (innerSelf == nil || key == nil || innerSelf->_chatId != chatId)
 				return;
