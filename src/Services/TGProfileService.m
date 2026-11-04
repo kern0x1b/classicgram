@@ -22,11 +22,11 @@
 + (void)profileAudiosForUser:(int64_t)userId
 					  offset:(NSInteger)offset
 					   limit:(NSInteger)limit
-				  completion:(void (^)(NSArray *audios, TDError *error))completion {
+				  completion:(void (^)(NSArray<TDAudio *> *audios, TDError *error))completion {
 	[[TGClient shared] profileAudiosForUser:userId offset:offset limit:limit
 								 completion:^(TDAudios *audios, TDError *error) {
 									 if (completion)
-										 completion(error ? nil : audios.audios ?: @[], error);
+										 completion(error ? nil : audios.audios, error);
 								 }];
 }
 

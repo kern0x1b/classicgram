@@ -25,11 +25,11 @@ static TDAudio *TGProfileAudioOfMessage(TDMessage *message) {
 }
 
 static NSString *TGProfileAudioTitle(TDAudio *audio) {
-	return audio.title.length ? audio.title : audio.fileName.length ? audio.fileName : @"Audio";
+	return audio.title.length ? audio.title : audio.fileName.length ? audio.fileName : TGStr_Attachment_Audio();
 }
 
 static NSString *TGProfileAudioSubtitle(TDAudio *audio) {
-	NSString *performer = audio.performer ?: @"";
+	NSString *performer = audio.performer.length ? audio.performer : @"";
 	NSInteger duration = audio.duration;
 	return performer.length
 		? [NSString stringWithFormat:@"%@ · %@", performer, TGProfileAudioDuration(duration)]
@@ -134,6 +134,7 @@ static NSString *TGProfileAudioSubtitle(TDAudio *audio) {
 		strongSelf.downloading = NO;
 		strongSelf.downloadingIndex = -1;
 		if (!path.length) {
+			[TGSnackbar showInView:strongSelf.view text:TGStr_Media_CouldNotStartDownload() seconds:2 onCommit:nil];
 			[strongSelf refreshScreen];
 			return;
 		}
@@ -211,10 +212,11 @@ static NSString *TGProfileAudioSubtitle(TDAudio *audio) {
 			return;
 		if (!path.length) {
 			strongSelf.adding = NO;
+			[TGSnackbar showInView:strongSelf.view text:TGStr_Media_CouldNotStartDownload() seconds:2 onCommit:nil];
 			return;
 		}
-		NSString *title = audio.title ?: @"";
-		NSString *performer = audio.performer ?: @"";
+		NSString *title = TGProfileAudioTitle(audio);
+		NSString *performer = audio.performer.length ? audio.performer : @"";
 		NSInteger duration = audio.duration;
 		void (^added)(TDError *) = ^(TDError *error) {
 			__strong typeof(weakSelf) innerSelf = weakSelf;
