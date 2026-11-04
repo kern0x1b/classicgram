@@ -4,6 +4,7 @@
 @class TDError;
 @class TDUpdateEmojiChatThemes;
 @class TDUpdateWebBrowserSettings;
+@class TDWebBrowserSettings;
 @class TDThemeSettings;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -93,7 +94,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)handleUpdateWebBrowserSettings:(TDUpdateWebBrowserSettings *)update;
 
-- (NSDictionary *)cachedWebBrowserSettings;
+- (TDWebBrowserSettings *)cachedWebBrowserSettings;
 
 - (BOOL)shouldOpenExternallyForUrl:(NSString *)url;
 

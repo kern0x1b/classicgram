@@ -185,16 +185,16 @@ static TDBackgroundType *TGASTypeForBackground(TDBackground *background, BOOL bl
 
 #pragma mark - web browser settings
 
-static NSMutableDictionary *TGASWebBrowserSettingsCache(void) {
-	static NSMutableDictionary *cache = nil;
-	if (!cache)
-		cache = [[NSMutableDictionary alloc] initWithDictionary:@{
-			@"openExternalBrowser" : @NO,
-			@"displayCloseButton" : @NO,
-			@"externalExceptions" : @[],
-			@"inAppExceptions" : @[],
-		}];
-	return cache;
+static TDWebBrowserSettings *TGASWebBrowserSettingsStore;
+
+static TDWebBrowserSettings *TGASWebBrowserSettingsCache(void) {
+	if (!TGASWebBrowserSettingsStore)
+		TGASWebBrowserSettingsStore = [[TDWebBrowserSettings alloc] initWithOpenExternalBrowser:NO externalExceptions:@[] inAppExceptions:@[] displayCloseButton:NO];
+	return TGASWebBrowserSettingsStore;
+}
+
+static void TGASSetWebBrowserSettingsCache(TDWebBrowserSettings *settings) {
+	TGASWebBrowserSettingsStore = settings;
 }
 
 static NSString *TGASWebExceptionDomain(NSString *url) {
@@ -218,35 +218,30 @@ static void TGASWebBrowserSettingsChanged(void) {
 }
 
 - (void)handleUpdateWebBrowserSettings:(TDUpdateWebBrowserSettings *)update {
-	TDWebBrowserSettings *settings = update.settings;
-	NSMutableDictionary *cache = TGASWebBrowserSettingsCache();
-	cache[@"openExternalBrowser"] = @(settings.openExternalBrowser);
-	cache[@"displayCloseButton"] = @(settings.displayCloseButton);
-	cache[@"externalExceptions"] = settings.externalExceptions;
-	cache[@"inAppExceptions"] = settings.inAppExceptions;
+	TGASSetWebBrowserSettingsCache(update.settings);
 	TGASWebBrowserSettingsChanged();
 }
 
-- (NSDictionary *)cachedWebBrowserSettings {
-	return [TGASWebBrowserSettingsCache() copy];
+- (TDWebBrowserSettings *)cachedWebBrowserSettings {
+	return TGASWebBrowserSettingsCache();
 }
 
 - (BOOL)shouldOpenExternallyForUrl:(NSString *)url {
 	NSString *host = [[NSURL URLWithString:url ?: @""] host].lowercaseString;
 	if (!host.length)
 		return YES;
-	NSDictionary *settings = TGASWebBrowserSettingsCache();
-	for (TDWebDomainException *entry in settings[@"inAppExceptions"]) {
+	TDWebBrowserSettings *settings = TGASWebBrowserSettingsCache();
+	for (TDWebDomainException *entry in settings.inAppExceptions) {
 		NSString *domain = entry.domain.lowercaseString;
 		if (domain.length && ([host isEqualToString:domain] || [host hasSuffix:[@"." stringByAppendingString:domain]]))
 			return NO;
 	}
-	for (TDWebDomainException *entry in settings[@"externalExceptions"]) {
+	for (TDWebDomainException *entry in settings.externalExceptions) {
 		NSString *domain = entry.domain.lowercaseString;
 		if (domain.length && ([host isEqualToString:domain] || [host hasSuffix:[@"." stringByAppendingString:domain]]))
 			return YES;
 	}
-	return [settings[@"openExternalBrowser"] boolValue];
+	return settings.openExternalBrowser;
 }
 
 - (void)changeWebBrowserSettingsOpenExternal:(BOOL)openExternal
@@ -256,9 +251,7 @@ static void TGASWebBrowserSettingsChanged(void) {
 																	displayCloseButton:displayCloseButton]
 		typedCompletion:^(TDOk *result, TDError *error) {
 			if (!error) {
-				NSMutableDictionary *cache = TGASWebBrowserSettingsCache();
-				cache[@"openExternalBrowser"] = @(openExternal);
-				cache[@"displayCloseButton"] = @(displayCloseButton);
+				TGASSetWebBrowserSettingsCache([[TGASWebBrowserSettingsCache() withOpenExternalBrowser:openExternal] withDisplayCloseButton:displayCloseButton]);
 				TGASWebBrowserSettingsChanged();
 			}
 			if (completion)
@@ -278,12 +271,11 @@ static void TGASWebBrowserSettingsChanged(void) {
 		typedCompletion:^(TDOk *result, TDError *error) {
 			if (!error) {
 				NSString *domain = TGASWebExceptionDomain(url);
-				NSMutableDictionary *cache = TGASWebBrowserSettingsCache();
-				NSArray *inApp = TGASWebExceptionsWithoutDomain(cache[@"inAppExceptions"], domain);
-				NSArray *external = TGASWebExceptionsWithoutDomain(cache[@"externalExceptions"], domain);
+				TDWebBrowserSettings *cache = TGASWebBrowserSettingsCache();
+				NSArray *inApp = TGASWebExceptionsWithoutDomain(cache.inAppExceptions, domain);
+				NSArray *external = TGASWebExceptionsWithoutDomain(cache.externalExceptions, domain);
 				TDWebDomainException *entry = [TDWebDomainException objectWithJSON:@{@"@type" : @"webDomainException", @"url" : url, @"domain" : domain, @"title" : @""}];
-				cache[@"inAppExceptions"] = openExternal ? inApp : [inApp arrayByAddingObject:entry];
-				cache[@"externalExceptions"] = openExternal ? [external arrayByAddingObject:entry] : external;
+				TGASSetWebBrowserSettingsCache([[cache withInAppExceptions:openExternal ? inApp : [inApp arrayByAddingObject:entry]] withExternalExceptions:openExternal ? [external arrayByAddingObject:entry] : external]);
 				TGASWebBrowserSettingsChanged();
 			}
 			if (completion)
@@ -302,9 +294,8 @@ static void TGASWebBrowserSettingsChanged(void) {
 		typedCompletion:^(TDOk *result, TDError *error) {
 			if (!error) {
 				NSString *domain = TGASWebExceptionDomain(url);
-				NSMutableDictionary *cache = TGASWebBrowserSettingsCache();
-				cache[@"inAppExceptions"] = TGASWebExceptionsWithoutDomain(cache[@"inAppExceptions"], domain);
-				cache[@"externalExceptions"] = TGASWebExceptionsWithoutDomain(cache[@"externalExceptions"], domain);
+				TDWebBrowserSettings *cache = TGASWebBrowserSettingsCache();
+				TGASSetWebBrowserSettingsCache([[cache withInAppExceptions:TGASWebExceptionsWithoutDomain(cache.inAppExceptions, domain)] withExternalExceptions:TGASWebExceptionsWithoutDomain(cache.externalExceptions, domain)]);
 				TGASWebBrowserSettingsChanged();
 			}
 			if (completion)
@@ -316,9 +307,7 @@ static void TGASWebBrowserSettingsChanged(void) {
 	[self sendFunction:[[TDRemoveAllWebBrowserSettingsExceptions alloc] init]
 		typedCompletion:^(TDOk *result, TDError *error) {
 			if (!error) {
-				NSMutableDictionary *cache = TGASWebBrowserSettingsCache();
-				cache[@"inAppExceptions"] = @[];
-				cache[@"externalExceptions"] = @[];
+				TGASSetWebBrowserSettingsCache([[TGASWebBrowserSettingsCache() withInAppExceptions:@[]] withExternalExceptions:@[]]);
 				TGASWebBrowserSettingsChanged();
 			}
 			if (completion)
@@ -329,14 +318,7 @@ static void TGASWebBrowserSettingsChanged(void) {
 #pragma mark - account switch
 
 - (void)resetAppSettingsCachesForAccountSwitch {
-	NSMutableDictionary *cache = TGASWebBrowserSettingsCache();
-	[cache removeAllObjects];
-	[cache addEntriesFromDictionary:@{
-		@"openExternalBrowser" : @NO,
-		@"displayCloseButton" : @NO,
-		@"externalExceptions" : @[],
-		@"inAppExceptions" : @[],
-	}];
+	TGASSetWebBrowserSettingsCache(nil);
 	[TGASEmojiChatThemesCache() removeAllObjects];
 }
 
