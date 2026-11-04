@@ -4,8 +4,6 @@
 #import "TGPreferences.h"
 #import "TGListLoadFailure.h"
 #import "TGLocalization.h"
-#import "TGClient.h"
-#import "TGClient+TDSenders.h"
 #import "TGSettingsService.h"
 #import "TGTableRow.h"
 #import "TGTheme.h"
@@ -52,17 +50,12 @@
 		strongSelf.languagesLoaded = YES;
 		[strongSelf refreshScreen];
 	}];
-	[[TGClient shared] tdGetCountryCodeWithCompletion:^(TDText *text, TDError *error) {
-		NSString *countryCode = error ? nil : text.text;
-		if (!countryCode.length)
+	[TGSettingsService suggestedLanguageWithCompletion:^(TDText *languageText, TDError *languageError) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
 			return;
-		[TGSettingsService preferredLanguageForCountry:countryCode completion:^(TDText *languageText, TDError *languageError) {
-			__strong typeof(weakSelf) strongSelf = weakSelf;
-			if (!strongSelf)
-				return;
-			strongSelf.suggestedLanguage = languageError ? nil : languageText.text;
-			[strongSelf refreshScreen];
-		}];
+		strongSelf.suggestedLanguage = languageError ? nil : languageText.text;
+		[strongSelf refreshScreen];
 	}];
 }
 

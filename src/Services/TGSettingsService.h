@@ -4,9 +4,12 @@
 #import "TDAutosaveSettingsScope.h"
 
 @class TDError;
+@class TDText;
 
 @interface TGSettingsService : NSObject
 + (int)unreadBadgeCountInChats:(NSArray *)chats;
+
++ (void)suggestedLanguageWithCompletion:(void (^)(TDText *_Nullable language, TDError *_Nullable error))completion;
 
 + (int)totalUnreadBadgeCount;
 
