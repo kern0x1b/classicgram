@@ -21,6 +21,8 @@
 #import "TGClient+Stories.h"
 #import "TGClient+Files.h"
 #import "TGClient+SecretChats.h"
+#import "TGFileDownloadService.h"
+#import "TGSettingsService.h"
 #import "TGChatDerivation.h"
 #import "TGFolderListViewController.h"
 #import "TGStoryComposer.h"
@@ -847,7 +849,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 
 - (void)showArchiveSettings {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] archiveSettingsWithCompletion:^(NSDictionary *reply, TDError *error) {
+	[TGSettingsService archiveSettingsWithCompletion:^(NSDictionary *reply, TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf || error)
 			return;
@@ -928,7 +930,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 
 	BOOL on = ![self.archiveSettings[key] boolValue];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setArchiveChatListFlag:(TGArchiveChatListFlag)flag.integerValue on:on
+	[TGSettingsService setArchiveChatListFlag:(TGArchiveChatListFlag)flag.integerValue on:on
 								   completion:^(TDError *error) {
 									   (void)error;
 									   TGChatListViewController *strongSelf = weakSelf;
@@ -981,7 +983,7 @@ static UIImage *TGRoundedMiniAvatarImage(UIImage *source) {
 		[self.avatarsInFlight removeObject:avatarKey];
 		NSNumber *fileId = [self avatarFileIdForKey:avatarKey];
 		if ([fileId isKindOfClass:[NSNumber class]])
-			[[TGClient shared] cancelDownloadOfFile:[fileId longLongValue] onlyIfPending:NO];
+			[TGFileDownloadService cancelDownloadOfFile:[fileId longLongValue] onlyIfPending:NO];
 	}
 }
 
@@ -1360,7 +1362,7 @@ static void TGFirstAvatarWhenPrefetched(dispatch_block_t block) {
 
 	NSString *key = TGAvatarDiskKey(avatarKey);
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] downloadFile:[fileId longLongValue] completion:^(NSString *reply) {
+	[TGFileDownloadService downloadFile:[fileId longLongValue] completion:^(NSString *reply) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -1416,7 +1418,7 @@ static void TGFirstAvatarWhenPrefetched(dispatch_block_t block) {
 		[self.avatarsRequested removeObject:avatarKey];
 		NSNumber *fileId = [self avatarFileIdForKey:avatarKey];
 		if ([fileId isKindOfClass:[NSNumber class]])
-			[[TGClient shared] cancelDownloadOfFile:[fileId longLongValue] onlyIfPending:NO];
+			[TGFileDownloadService cancelDownloadOfFile:[fileId longLongValue] onlyIfPending:NO];
 	}
 
 	for (NSString *avatarKey in wanted) {

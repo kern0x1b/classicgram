@@ -12,6 +12,7 @@
 #import "TGClient+Notifications.h"
 #import "TGChatNotificationDraft.h"
 #import "TGClient+Messages.h"
+#import "TGSettingsService.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGPopupMenu.h"
@@ -414,7 +415,7 @@
 	if ([kind isEqualToString:@"default"]) {
 		self.actionChat = nil;
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] resetNotificationSettingsForChat:chatId
+		[TGSettingsService resetNotificationSettingsForChat:chatId
 												 completion:^(TDError *error) {
 													 TGChatListViewController *strongSelf = weakSelf;
 													 if (!strongSelf)

@@ -6,6 +6,7 @@
 #import "TGStrings.h"
 #import "TGClient.h"
 #import "TGClient+ChatList.h"
+#import "TGStorageService.h"
 #import "TGSnackbar.h"
 #import "TGTableRow.h"
 #import "TGAlertView.h"
@@ -59,7 +60,7 @@
 
 	if (self.missingChatIds.count) {
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] titlesForChatIds:self.missingChatIds completion:^(NSDictionary *reply, TDError *error) {
+		[TGStorageService titlesForChatIds:self.missingChatIds completion:^(NSDictionary *reply, TDError *error) {
 			TGChatFolderLinkPreviewViewController *strongSelf = weakSelf;
 			if (!strongSelf || error)
 				return;

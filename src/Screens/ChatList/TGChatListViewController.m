@@ -12,9 +12,11 @@
 #import "TGClient+Account.h"
 #import "TGClient+ChatList.h"
 #import "TGClient+Stories.h"
+#import "TGStoryService.h"
 #import "TGClient+Sessions.h"
 #import "TGClient+TDSenders.h"
 #import "TGClient+Contacts.h"
+#import "TGContactsService.h"
 #import "TDLib.h"
 #import "TGClient+Network.h"
 #import "TGClient+SecretChats.h"
@@ -326,7 +328,7 @@ static void TGMarkFirstLayoutCommit(void) {
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] activeStoriesForChat:chatId completion:^(NSDictionary *reply, TDError *error) {
+	[TGStoryService activeStoriesForChat:chatId completion:^(NSDictionary *reply, TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf || strongSelf.showsArchive || strongSelf.storyProbesPending > 0)
 			return;
@@ -1520,7 +1522,7 @@ static void TGMarkFirstLayoutCommit(void) {
 	if (!userId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
+	[TGContactsService privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf || !chatId)
 			return;

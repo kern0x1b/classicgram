@@ -19,8 +19,8 @@
 #import "TGDirectMessagesViewController.h"
 #import "TGClient+ChatList.h"
 #import "TGClient+Notifications.h"
-#import "TGClient+Files.h"
 #import "TGClient+SecretChats.h"
+#import "TGFileDownloadService.h"
 #import "TGTheme.h"
 #import "TGSingleLinePreview.h"
 #import "TGIcons.h"
@@ -232,7 +232,7 @@
 		[self.avatarsRequested removeObject:avatarKey];
 		NSNumber *fileId = [self avatarFileIdForKey:avatarKey];
 		if ([fileId isKindOfClass:[NSNumber class]])
-			[[TGClient shared] cancelDownloadOfFile:[fileId longLongValue] onlyIfPending:NO];
+			[TGFileDownloadService cancelDownloadOfFile:[fileId longLongValue] onlyIfPending:NO];
 	}
 }
 
