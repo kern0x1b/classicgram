@@ -14,6 +14,8 @@
 #import "TGProfileService.h"
 #import "TGChatService.h"
 #import "TGPrivacyService.h"
+#import "TGSnackbar.h"
+#import "TGFriendlyError.h"
 #import "TGContactsService.h"
 #import "TGClient.h"
 #import "TGClient+Privacy.h"
@@ -548,24 +550,28 @@
 	if (!self.userId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGContactsService contactFlagsForUser:self.userId
-								completion:^(NSDictionary *flags, TDError *error) {
-									if (![flags isKindOfClass:[NSDictionary class]])
-										return;
-									BOOL contact = TGProfileBool(flags[@"isContact"]) || TGProfileBool(flags[@"isMutualContact"]);
-									NSString *note = nil;
-									if (TGProfileBool(flags[@"isCloseFriend"]))
-										note = TGStr_Profile_ContactCloseFriend();
-									else if (TGProfileBool(flags[@"isMutualContact"]))
-										note = TGStr_Profile_ContactMutualContact();
-									else if (TGProfileBool(flags[@"isSupport"]))
-										note = TGStr_Profile_ContactTelegramSupport();
-									weakSelf.contact = contact;
-									weakSelf.contactRelation = note;
-									weakSelf.isBot = TGProfileBool(flags[@"isBot"]);
-									weakSelf.restrictionReason = TGProfileText(flags[@"restrictionReason"]) ?: @"";
-									[weakSelf rebuildDetailRows];
-								}];
+	[TGContactsService userWithUserId:self.userId completion:^(TDUser *user, TDError *error) {
+		TGProfileViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error != nil) {
+			[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:2 onCommit:nil];
+			return;
+		}
+		BOOL contact = user.isContact || user.isMutualContact;
+		NSString *note = nil;
+		if (user.isCloseFriend)
+			note = TGStr_Profile_ContactCloseFriend();
+		else if (user.isMutualContact)
+			note = TGStr_Profile_ContactMutualContact();
+		else if (user.isSupport)
+			note = TGStr_Profile_ContactTelegramSupport();
+		strongSelf.contact = contact;
+		strongSelf.contactRelation = note;
+		strongSelf.isBot = user.type.kind == TDUserTypeKindUserTypeBot;
+		strongSelf.restrictionReason = user.restrictionInfo.restrictionReason;
+		[strongSelf rebuildDetailRows];
+	}];
 }
 
 - (void)actionSheet:(UIActionSheet *)sheet clickedButtonAtIndex:(NSInteger)index {

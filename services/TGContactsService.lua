@@ -10,7 +10,7 @@ function facade()
         "sharePhoneNumberWithUser:completion:",
         "userIdForUsername:completion:",
         "businessBotEligibilityForUserId:completion:",
-        "contactFlagsForUser:completion:",
+        {"tdGetUserWithUserId:completion:", as = "userWithUserId:completion:"},
         "importContacts:completion:",
         "importedContactCountWithCompletion:",
         "clearImportedContactsWithCompletion:",

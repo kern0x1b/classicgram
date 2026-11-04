@@ -34,9 +34,6 @@ extern NSString *const TGCloseBirthdaysDidChangeNotification;
 
 - (void)sharePhoneNumberWithUser:(int64_t)userId completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
-- (void)contactFlagsForUser:(int64_t)userId
-				 completion:(void (^ _Nullable)(NSDictionary * _Nullable flags, TDError * _Nullable error))completion;
-
 #pragma mark - address book
 
 - (void)importContacts:(NSArray *)contacts

@@ -102,7 +102,7 @@ NSString *TGContactsSortedByPresenceTitle(void) {
 	self.emojiStatusImages = [[NSCache alloc] init];
 	self.emojiStatusImagesRequested = [NSMutableSet set];
 	self.birthdays = [NSMutableDictionary dictionary];
-	self.contactFlags = [NSMutableDictionary dictionary];
+	self.contactUsers = [NSMutableDictionary dictionary];
 	[self updateContactSortOrder];
 	[self loadContactSortMode];
 	return self;

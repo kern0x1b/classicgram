@@ -25,6 +25,7 @@
 #import <AddressBook/AddressBook.h>
 #import <dlfcn.h>
 #import "TGAlertView.h"
+#import "TGFriendlyError.h"
 #import "TGSnackbar.h"
 
 @implementation TGContactsViewController (Actions)
@@ -40,10 +41,10 @@
 - (void)showActionsForUser:(TDUser *)u {
 	self.actionUser = u;
 	self.actionBirthdate = nil;
-	self.actionFlags = nil;
+	self.actionUserDetails = nil;
 	self.actionSheetShown = NO;
 	self.actionBirthdateReady = NO;
-	self.actionFlagsReady = NO;
+	self.actionUserDetailsReady = NO;
 
 	NSNumber *userId = @(u.identifier);
 	id cached = self.birthdays[userId];
@@ -52,12 +53,12 @@
 			self.actionBirthdate = [self birthdayTextFrom:cached];
 		self.actionBirthdateReady = YES;
 	}
-	NSDictionary *cachedFlags = self.contactFlags[userId];
-	if (cachedFlags) {
-		self.actionFlags = cachedFlags;
-		self.actionFlagsReady = YES;
+	TDUser *cachedUser = self.contactUsers[userId];
+	if (cachedUser) {
+		self.actionUserDetails = cachedUser;
+		self.actionUserDetailsReady = YES;
 	}
-	if (self.actionBirthdateReady && self.actionFlagsReady) {
+	if (self.actionBirthdateReady && self.actionUserDetailsReady) {
 		[self showContactActions];
 		return;
 	}
@@ -92,26 +93,28 @@
 									 [strongSelf showContactActionsWhenReady];
 								 }];
 	}
-	if (!self.actionFlagsReady) {
-		[TGContactsService contactFlagsForUser:u.identifier
-									completion:^(NSDictionary *flags, TDError *error) {
-										TGContactsViewController *strongSelf = weakSelf;
-										if (!strongSelf)
-											return;
-										if (userId)
-											strongSelf.contactFlags[userId] = [flags isKindOfClass:NSDictionary.class] ? flags : @{};
-										if (strongSelf.actionUser != u)
-											return;
-										if ([flags isKindOfClass:NSDictionary.class])
-											strongSelf.actionFlags = flags;
-										strongSelf.actionFlagsReady = YES;
-										[strongSelf showContactActionsWhenReady];
-									}];
+	if (!self.actionUserDetailsReady) {
+		[TGContactsService userWithUserId:u.identifier completion:^(TDUser *user, TDError *error) {
+			TGContactsViewController *strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			if (error != nil) {
+				[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:2 onCommit:nil];
+				return;
+			}
+			if (userId)
+				strongSelf.contactUsers[userId] = user;
+			if (strongSelf.actionUser != u)
+				return;
+			strongSelf.actionUserDetails = user;
+			strongSelf.actionUserDetailsReady = YES;
+			[strongSelf showContactActionsWhenReady];
+		}];
 	}
 }
 
 - (void)showContactActionsWhenReady {
-	if (self.actionBirthdateReady && self.actionFlagsReady)
+	if (self.actionBirthdateReady && self.actionUserDetailsReady)
 		[self showContactActions];
 }
 
@@ -132,8 +135,8 @@
 		[title appendFormat:@"\n+%@", phone];
 	if (self.actionBirthdate.length)
 		[title appendFormat:@"\n%@", TGStr_UserInfo_BirthdayFormat(self.actionBirthdate)];
-	BOOL mutual = [self.actionFlags[@"isMutualContact"] boolValue];
-	if ([self.actionFlags[@"isSupport"] boolValue])
+	BOOL mutual = self.actionUserDetails.isMutualContact;
+	if (self.actionUserDetails.isSupport)
 		[title appendFormat:@"\n%@", TGStr_Profile_ContactTelegramSupport()];
 	else if (mutual)
 		[title appendFormat:@"\n%@", TGStr_Profile_ContactMutualContact()];
@@ -420,7 +423,7 @@
 			[alert show];
 			if (error != nil)
 				return;
-			[strongSelf.contactFlags removeObjectForKey:@(u.identifier)];
+			[strongSelf.contactUsers removeObjectForKey:@(u.identifier)];
 		}];
 		return;
 	}

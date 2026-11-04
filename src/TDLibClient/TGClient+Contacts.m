@@ -219,31 +219,6 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 	[self tg_ok:[[TDSharePhoneNumber alloc] initWithUserId:userId] completion:completion];
 }
 
-- (void)contactFlagsForUser:(int64_t)userId
-				 completion:(void (^)(NSDictionary *, TDError *))completion {
-	[self sendFunction:[[TDGetUser alloc] initWithUserId:userId]
-		typedCompletion:^(TDUser *user, TDError *error) {
-			if (!completion)
-				return;
-			if (error != nil) {
-				completion(nil, error);
-				return;
-			}
-			NSMutableDictionary *flags = [@{
-				@"isContact" : @(user.isContact),
-				@"isMutualContact" : @(user.isMutualContact),
-				@"isCloseFriend" : @(user.isCloseFriend),
-				@"isPremium" : @(user.isPremium),
-				@"isSupport" : @(user.isSupport),
-				@"isBot" : @(user.type.kind == TDUserTypeKindUserTypeBot),
-			} mutableCopy];
-			NSString *restrictionReason = user.restrictionInfo.restrictionReason;
-			if (restrictionReason)
-				flags[@"restrictionReason"] = restrictionReason;
-			completion(flags, nil);
-		}];
-}
-
 #pragma mark - address book
 
 - (void)importContacts:(NSArray *)contacts completion:(void (^)(NSArray *, TDError *))completion {
