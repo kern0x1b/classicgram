@@ -8,9 +8,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - star balance
 
-- (void)starBalanceWithCompletion:(void (^ _Nullable)(long long stars, TDError * _Nullable error))completion;
-
 - (long long)cachedStarBalance;
+
+- (void)setCachedStarBalance:(long long)stars;
 
 - (void)resetStarBalanceCacheForAccountSwitch;
 

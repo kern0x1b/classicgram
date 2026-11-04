@@ -92,19 +92,8 @@ static long long TGPayCachedStarBalance = 0;
 	TGPayCachedStarBalance = 0;
 }
 
-- (void)starBalanceWithCompletion:(void (^)(long long, TDError *))completion {
-	[self sendFunction:[[TDGetStarTransactions alloc] initWithOwnerId:[self tg_ownSender] subscriptionId:@"" direction:nil offset:@"" limit:1]
-		typedCompletion:^(TDStarTransactions *result, TDError *error) {
-			if (error != nil) {
-				if (completion)
-					completion(0, error);
-				return;
-			}
-			long long stars = result.starAmount.starCount;
-			TGPayCachedStarBalance = stars;
-			if (completion)
-				completion(stars, nil);
-		}];
+- (void)setCachedStarBalance:(long long)stars {
+	TGPayCachedStarBalance = stars;
 }
 
 #pragma mark - star payment options

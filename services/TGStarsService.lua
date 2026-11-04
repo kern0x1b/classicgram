@@ -14,6 +14,7 @@ function facade()
         {"tdGetUserFullInfoWithUserId:completion:", as = "userFullInfoWithUserId:completion:"},
         {"tdGetStarPaymentOptionsWithCompletion:", as = "starPaymentOptionsWithCompletion:"},
         {"tdGetStarGiftPaymentOptionsWithUserId:completion:", as = "starGiftPaymentOptionsWithUserId:completion:"},
+        {"tdGetStarTransactionsWithOwnerId:subscriptionId:direction:offset:limit:completion:", as = "starTransactionsWithOwnerId:subscriptionId:direction:offset:limit:completion:"},
         {"tdSetGiftSettingsWithSettings:completion:", as = "setGiftSettingsWithSettings:completion:"},
         {"tdGetNewChatPrivacySettingsWithCompletion:", as = "newChatPrivacySettingsWithCompletion:"},
         {"tdSetNewChatPrivacySettingsWithSettings:completion:", as = "setNewChatPrivacySettingsWithSettings:completion:"},

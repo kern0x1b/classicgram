@@ -7,9 +7,8 @@
 #import "TGFriendlyError.h"
 #import "TGSnackbar.h"
 #import "TGStrings.h"
-#import "TGClient+Premium.h"
 #import "TGContactsService.h"
-#import "TGClient+Payments.h"
+#import "TGStarsService.h"
 #import "TGUpgradedGiftInfoViewController.h"
 #import "TGForwardPicker.h"
 #import "TGAlertView.h"
@@ -81,7 +80,7 @@ static const char *TGStarsPromptFieldLengthLimiterKey = "TGStarsPromptFieldLengt
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] starBalanceWithCompletion:^(long long balance, TDError *error) {
+	[TGStarsService starBalanceWithCompletion:^(long long balance, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

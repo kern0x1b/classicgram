@@ -65,4 +65,17 @@
 	}];
 }
 
++ (void)starBalanceWithCompletion:(void (^)(long long stars, TDError *_Nullable error))completion {
+	TDMessageSender *owner = [[TDMessageSenderUser alloc] initWithUserId:[[TGClient shared].me[@"id"] longLongValue]];
+	[self starTransactionsWithOwnerId:owner subscriptionId:@"" direction:nil offset:@"" limit:1 completion:^(TDStarTransactions *result, TDError *error) {
+		if (error != nil) {
+			completion(0, error);
+			return;
+		}
+		long long stars = result.starAmount.starCount;
+		[[TGClient shared] setCachedStarBalance:stars];
+		completion(stars, nil);
+	}];
+}
+
 @end

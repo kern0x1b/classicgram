@@ -4,7 +4,7 @@
 #import "TDError.h"
 #import "TGStrings.h"
 #import "TGLocalization.h"
-#import "TGClient+Payments.h"
+#import "TGStarsService.h"
 #import "TGPremiumService.h"
 #import "TDLib.h"
 #import "TGFriendlyError.h"
@@ -123,7 +123,7 @@
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] starBalanceWithCompletion:^(long long balance, TDError *error) {
+	[TGStarsService starBalanceWithCompletion:^(long long balance, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
