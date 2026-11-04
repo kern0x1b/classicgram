@@ -3,6 +3,8 @@
 #import "TGStrings.h"
 
 #import "TGClient+Search.h"
+#import "TGFriendlyError.h"
+#import "TGMessageService.h"
 #import "TGChatSummary.h"
 #import "TGLocalization.h"
 #import "TGChatViewController.h"
@@ -22,7 +24,7 @@
 @property (nonatomic, copy) NSString *statusMessage;
 @property (nonatomic, assign) BOOL loading;
 @property (nonatomic, assign) BOOL limitsExceeded;
-@property (nonatomic, strong) NSDictionary *lastLimits;
+@property (nonatomic, strong) TDPublicPostSearchLimits *lastLimits;
 @property (nonatomic, assign) NSInteger pendingPaidStarCount;
 @property (nonatomic, assign) BOOL confirmingPaidSearch;
 @property (nonatomic, assign) NSUInteger searchGeneration;
@@ -83,17 +85,17 @@
 
 	NSUInteger generation = self.searchGeneration;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] publicPostSearchLimitsForQuery:self.query completion:^(NSDictionary *limits) {
+	[TGMessageService publicPostSearchLimitsForQuery:self.query completion:^(TDPublicPostSearchLimits *limits, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (strongSelf == nil || strongSelf.searchGeneration != generation)
 			return;
-		if (limits == nil) {
+		if (error != nil || limits == nil) {
 			strongSelf.loading = NO;
 			[strongSelf setStatusText:TGStr_Story_PublicPosts_LimitsFailed()];
 			return;
 		}
 		strongSelf.lastLimits = limits;
-		if ([limits[@"isCurrentQueryFree"] boolValue]) {
+		if (limits.isCurrentQueryFree) {
 			[strongSelf performSearchAtOffset:@"" starCount:0];
 			return;
 		}
@@ -103,10 +105,10 @@
 	}];
 }
 
-- (void)presentPaidSearchWithLimits:(NSDictionary *)limits {
-	NSInteger stars = [limits[@"starCount"] integerValue];
+- (void)presentPaidSearchWithLimits:(TDPublicPostSearchLimits *)limits {
+	NSInteger stars = limits.starCount;
 	if (stars <= 0) {
-		NSInteger dailyFreeQueryCount = [limits[@"dailyFreeQueryCount"] integerValue];
+		NSInteger dailyFreeQueryCount = limits.dailyFreeQueryCount;
 		[self setStatusText:TGStr_ChatList_GlobalSearch_LimitPlaceholder_Text(dailyFreeQueryCount)];
 		return;
 	}
@@ -162,32 +164,27 @@
 
 	NSUInteger generation = self.searchGeneration;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] searchPublicPostsWithQuery:self.query
-										   offset:offset
-										starCount:starCount
-											limit:20
-									   completion:^(NSArray *messages, NSString *nextOffset,
-										   NSDictionary *limits, BOOL limitsExceeded,
-										   NSString *error) {
-										   typeof(self) strongSelf = weakSelf;
-										   if (strongSelf == nil
-											   || strongSelf.searchGeneration != generation)
-											   return;
-										   strongSelf.loading = NO;
-
-										   if (error.length) {
-											   [strongSelf setStatusText:error];
-											   return;
-										   }
-
-										   if (limits != nil)
-											   strongSelf.lastLimits = limits;
-										   strongSelf.limitsExceeded = limitsExceeded;
-										   strongSelf.nextOffset = limitsExceeded ? offset : (nextOffset ?: @"");
-										   [strongSelf.posts addObjectsFromArray:messages];
-										   [strongSelf refreshScreen];
-										   [strongSelf updateStatusAfterSearch];
-									   }];
+	[TGMessageService searchPublicPostsWithQuery:self.query
+		offset:offset
+		starCount:starCount
+		limit:20
+		completion:^(TDFoundPublicPosts *result, TDError *error) {
+			typeof(self) strongSelf = weakSelf;
+			if (strongSelf == nil || strongSelf.searchGeneration != generation)
+				return;
+			strongSelf.loading = NO;
+			if (error != nil || result == nil) {
+				[strongSelf setStatusText:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+				return;
+			}
+			if (result.searchLimits != nil)
+				strongSelf.lastLimits = result.searchLimits;
+			strongSelf.limitsExceeded = result.areLimitsExceeded;
+			strongSelf.nextOffset = result.areLimitsExceeded ? offset : result.nextOffset;
+			[strongSelf.posts addObjectsFromArray:[TGClient presentationsOfMessages:result.messages]];
+			[strongSelf refreshScreen];
+			[strongSelf updateStatusAfterSearch];
+		}];
 }
 
 - (void)updateStatusAfterSearch {
@@ -200,7 +197,7 @@
 		[self setStatusText:TGStr_HashtagSearch_NoResults()];
 		return;
 	}
-	NSInteger remaining = [self.lastLimits[@"remainingFreeQueryCount"] integerValue];
+	NSInteger remaining = self.lastLimits.remainingFreeQueryCount;
 	if (self.nextOffset.length == 0) {
 		[self setStatusText:TGStr_Story_PublicPosts_EndOfResults()];
 	} else {

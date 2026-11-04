@@ -66,19 +66,6 @@ NS_ASSUME_NONNULL_BEGIN
 							  limit:(NSInteger)limit
 						 completion:(void (^ _Nullable)(NSArray *messages, NSString *nextOffset))completion;
 
-#pragma mark - global public-post search
-
-- (void)publicPostSearchLimitsForQuery:(NSString *)query
-							completion:(void (^ _Nullable)(NSDictionary *limits))completion;
-
-- (void)searchPublicPostsWithQuery:(NSString *)query
-							offset:(NSString *)offset
-						 starCount:(NSInteger)starCount
-							 limit:(NSInteger)limit
-						completion:(void (^ _Nullable)(NSArray *messages, NSString *nextOffset,
-									   NSDictionary *limits, BOOL limitsExceeded,
-									   NSString *error))completion;
-
 #pragma mark - hashtags
 
 - (void)searchHashtagsWithPrefix:(NSString *)prefix

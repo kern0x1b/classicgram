@@ -248,54 +248,6 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 				 completion:completion];
 }
 
-#pragma mark - global public-post search
-
-- (NSDictionary *)tgs_publicPostSearchLimitsFromLimits:(TDPublicPostSearchLimits *)limits {
-	return @{
-		@"dailyFreeQueryCount" : @(limits.dailyFreeQueryCount),
-		@"remainingFreeQueryCount" : @(limits.remainingFreeQueryCount),
-		@"nextFreeQueryIn" : @(limits.nextFreeQueryIn),
-		@"starCount" : @(limits.starCount),
-		@"isCurrentQueryFree" : @(limits.isCurrentQueryFree),
-	};
-}
-
-- (void)publicPostSearchLimitsForQuery:(NSString *)query
-							completion:(void (^)(NSDictionary *limits))completion {
-	[self sendFunction:[[TDGetPublicPostSearchLimits alloc] initWithQuery:[self tgs_string:query]]
-		typedCompletion:^(TDPublicPostSearchLimits *limits, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil);
-				return;
-			}
-			completion([self tgs_publicPostSearchLimitsFromLimits:limits]);
-		}];
-}
-
-- (void)searchPublicPostsWithQuery:(NSString *)query
-							offset:(NSString *)offset
-						 starCount:(NSInteger)starCount
-							 limit:(NSInteger)limit
-						completion:(void (^)(NSArray *, NSString *, NSDictionary *, BOOL, NSString *))completion {
-	TDSearchPublicPosts *request = [[TDSearchPublicPosts alloc] initWithQuery:[self tgs_string:query]
-																	   offset:[self tgs_string:offset]
-																		limit:(int32_t)limit
-																	starCount:starCount];
-	[self sendFunction:request typedCompletion:^(TDFoundPublicPosts *result, TDError *error) {
-		if (!completion)
-			return;
-		if (error) {
-			completion([NSArray array], @"", nil, NO, error.message);
-			return;
-		}
-		NSDictionary *limits = result.searchLimits ? [self tgs_publicPostSearchLimitsFromLimits:result.searchLimits] : nil;
-		completion([TGClient presentationsOfMessages:result.messages], result.nextOffset, limits,
-			result.areLimitsExceeded, nil);
-	}];
-}
-
 #pragma mark - hashtags
 
 - (void)searchHashtagsWithPrefix:(NSString *)prefix
