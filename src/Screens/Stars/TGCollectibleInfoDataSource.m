@@ -41,8 +41,13 @@
 		TGCollectibleInfoDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (error != nil)
-			[TGSnackbar showInView:strongSelf.controller.view text:TGFriendlyErrorText(error.message, TGStr_Gift_View_LoadFailed()) seconds:2 onCommit:nil];
+		TDError *failure = error;
+		if (!failure && info && !info.currency.length)
+			failure = [[TDError alloc] initWithCode:500 message:@"CURRENCY_MISSING"];
+		if (failure != nil) {
+			[TGSnackbar showInView:strongSelf.controller.view text:TGFriendlyErrorText(failure.message, TGStr_Gift_View_LoadFailed()) seconds:2 onCommit:nil];
+			info = nil;
+		}
 		[strongSelf applyInfo:info];
 		[strongSelf.controller refreshScreen];
 	}];
@@ -63,7 +68,7 @@
 		? [NSString stringWithFormat:@"~%.4f %@", cryptoAmount / 1000000000.0, cryptoCurrency]
 		: @"";
 
-	self.fiatText = [self formattedAmount:info.amount currency:info.currency] ?: @"";
+	self.fiatText = [self formattedAmount:info.amount currency:info.currency];
 
 	NSString *url = info.url;
 	self.fragmentUrl = url.length ? url : nil;
