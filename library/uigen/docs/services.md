@@ -159,4 +159,23 @@ The next batch takes these in order, reclassifying each site. State reads stay o
 - `setNewChatPrivacyStarCount:stars completion:nil` in `TGStarsViewController+PaidMessages.m` is another class, and its completion is suppressed, so a failure is silent. It needs an explicit error path in the facade, not a nil completion.
 - `searchContacts` in `TGStarsViewController+SharedHelpers.m` is another class (contact search); it is not moved in this batch.
 
-Pre-existing, reported and not fixed: `TGPremiumListViewController.m` and `TGPremiumViewController.m` duplicate the gift-code message builder and the applied block. The duplication predates this batch.
+Fixed in this batch: the gift-code message builder and the applied block that `TGPremiumListViewController.m` and `TGPremiumViewController.m` each carried are one function, `TGPremiumPresentGiftCode` (`TGPremiumGiftCode.{h,m}`).
+
+## 9. Stars and premium batch, and the wave cleanup
+
+Commits: the premium, gift and star-pack commits (`f45473cf` to `bbd69345`), the Stars commits (`cde45a96`, `fb119bf0`, `e6abcb4e`, `9e2a1e42`, `586306b9`, `6fccd49b`), and the cleanup `5fcd9d56`.
+
+Decisions:
+
+- **(a) Balance.** Reads stay on `cachedStarBalance` (rule 4). Writes from the balance, transaction and subscription responses go through the explicit state setter `setCachedStarBalance:` (`TGClient+Payments`), called from `TGStarsService`. Controllers do not write the cache.
+- **(b) Gift settings.** `TGStarsService` holds the requests (`giftSettingsWithCompletion:`, `setGiftSettings:completion:`). The toggle is `TGStarsGiftSettingsByChanging` in `TGStarsDerivation`, a pure function over the TD object that makes no request.
+- **(c) Giveaway chain.** `TGPremiumService enteredGiveawaysWithLimit:completion:` returns parallel arrays (messages and infos), not a merged dictionary. The controller reads both in place.
+- **(d) Display filter.** The filter over the gift payment options stays in the controller; it makes no request.
+- **(e) Payment-form primitives.** `paymentFormWithInputInvoice:theme:`, `sendPaymentFormWithInputInvoice:…` and `paymentReceiptWithChatId:messageId:` are facade methods on `TGStarsService`. Chains are service methods.
+- **(f) Subscriptions and transactions** are typed `TDStarSubscription` and `TDStarTransaction` rows, read in place. The derivations (`TGStarsSubscriptionIsBot`, `TGStarsTransactionPartner`, `TGStarsTransactionProduct`, `TGStarsTransactionUpgradedGift`, `TGStarsTransactionWithdrawalState`) live in `TGStarsDerivation`.
+- **(g) Invoice and unlock chains.** `TGStarsService payStarsPaymentFormWithInputInvoice:formId:completion:` fails when the result is neither a success nor a verification URL. `unlockPaidMediaInMessage:inChat:starCount:completion:` fetches the form and pays only when it is a Stars form at the confirmed star count; a price change between dialog and payment is an error and nothing is paid.
+- **(h) Hosted payment URLs.** `TGPayHostedPageURL` offers the pay action only for an https URL with a host.
+
+Wave cleanup (`5fcd9d56`): 49 TGClient method names deleted, with the statics and `tg_` helpers only they used. The two categories that became empty (`TGClient+Collectibles`, `TGClient+UpgradedGifts`) are removed. Candidates were found by reachability over `src/TDLibClient` from every reference outside it. Same-named methods of `TGStarsService`, `TGPremiumService` and `TGLoginService` are other classes and do not count as callers of a TGClient method.
+
+Measurements: hand-written lines over `src/Screens` plus `src/TDLibClient` 152786 at `48bee585` (batch start), 151568 after the cleanup. Stars: 24 TGClient references are left in seven files. All are state reads under rule 4 (chat title cache, user names, `me`, premium flag, cached balance, speech-trial state), except `titleForChatId:completion:` in `TGPremiumListViewController.m`. That is the chat title cache, but on a miss it sends `TDGetChat` inside TGClient (`TGClient+ChatList`). Rule 4 keeps the cache on TGClient; whether the fetch belongs in a facade is open. Files in `src/Screens` referencing TGClient: 185.
