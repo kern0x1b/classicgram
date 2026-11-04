@@ -55,8 +55,17 @@
 
 	__weak typeof(self) weakSelf = self;
 	[TGChatService chatMarkedAsUnread:chatId completion:^(BOOL marked, TDError *error) {
-		BOOL known = error ? [[TGClient shared] isChatMarkedAsUnread:chatId] : marked;
-		[weakSelf presentActionsForChatAtIndexPath:path chat:chatId markedUnread:known];
+		TGChatListViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error != nil) {
+			[TGSnackbar showInView:strongSelf.navigationController.view
+						  text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
+						   seconds:2
+						  onCommit:nil];
+			return;
+		}
+		[strongSelf presentActionsForChatAtIndexPath:path chat:chatId markedUnread:marked];
 	}];
 }
 
@@ -73,8 +82,6 @@
 	BOOL unread = markedUnread || [self chatIsUnread:self.actionChat];
 	self.actionChatUnread = unread;
 	int64_t heldChatId = self.actionChat.identifier;
-	if (muted)
-		[self refreshMuteRemainingForChat:heldChatId];
 
 	BOOL hasFolders = ([self folderList].count > 0);
 	BOOL isGroup = TGChatIsGroup(self.actionChat);
@@ -613,19 +620,6 @@
 			[self checkFolderInviteLink:link];
 		return;
 	}
-}
-
-- (void)refreshMuteRemainingForChat:(int64_t)chatId {
-	if (!chatId)
-		return;
-	__weak typeof(self) weakSelf = self;
-	[TGChatService notificationSettingsForChat:chatId completion:^(TGChatNotificationDraft *draft, TDError *error) {
-		(void)error;
-		TGChatListViewController *strongSelf = weakSelf;
-		if (!strongSelf || !draft)
-			return;
-		strongSelf.muteRemaining[@(chatId)] = @(draft.muteFor);
-	}];
 }
 
 - (NSString *)unmuteTitleForChat:(int64_t)chatId {

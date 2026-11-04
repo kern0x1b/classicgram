@@ -273,9 +273,13 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 
 #pragma mark - active stories
 
-- (void)loadActiveStoriesArchived:(BOOL)archived {
+- (void)loadActiveStoriesArchived:(BOOL)archived
+							completion:(void (^_Nullable)(TDError *_Nullable error))completion {
 	[self sendFunction:[[TDLoadActiveStories alloc] initWithStoryList:TGStoryListFor(archived)]
-		typedCompletion:nil];
+		typedCompletion:^(__unused TDOk *result, TDError *error) {
+			if (completion)
+				completion(error);
+		}];
 }
 
 - (void)activeStoriesForChat:(int64_t)chatId

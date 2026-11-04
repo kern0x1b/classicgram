@@ -183,3 +183,7 @@ Measurements: hand-written lines over `src/Screens` plus `src/TDLibClient` 15278
 ## 10. Exception: story close failures while leaving
 
 A failed story close is the one story request whose failure is not a modal alert. While the viewer is still on screen it is shown as a non-modal snackbar (`TGStoriesViewController+Paging.m`, `closeCurrent`); once the viewer is gone it is dropped on purpose. Reason: a closed-story notice gives the user nothing to act on, and a modal alert would interrupt the page change. Story open failures and every other story write failure stay modal alerts.
+
+## 11. Exception: background sweep reads that fail
+
+Two reads run without a user action and return without changing the table when they fail: the folder new-chat list (`refreshFolderNewChats`) and the unconfirmed-session banner (`fetchUnconfirmedSession`, `TGChatListViewController.m`). The table keeps its last known state and the next sweep retries the read. Reason: nothing the user asked for failed, and an alert or snackbar on every background refresh would interrupt the list. Every read that a user action starts shows its error. The active-stories load behind the story posters is not in this list: a failed load resets the sweep timer, so the next refresh retries it.

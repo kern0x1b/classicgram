@@ -109,6 +109,7 @@ static void TGMarkFirstLayoutCommit(void) {
 	self.storyPostersById = [NSMutableDictionary dictionary];
 	self.secretStatuses = [NSMutableDictionary dictionary];
 	self.secretStatusesRequested = [NSMutableSet set];
+	self.secretStatusesFailed = [NSMutableSet set];
 	self.muteRemaining = [NSMutableDictionary dictionary];
 	self.foldersPumped = [NSMutableSet set];
 	self.chatsPendingDeletion = [NSMutableSet set];
@@ -152,7 +153,7 @@ static void TGMarkFirstLayoutCommit(void) {
 
 	self.title = [self defaultTitle];
 	if (!self.showsArchive)
-		[TGStoryService loadActiveStoriesArchived:NO];
+		[self loadActiveStoriesForPosters];
 
 	[self installComposeButton];
 	[self updateEditingChrome];

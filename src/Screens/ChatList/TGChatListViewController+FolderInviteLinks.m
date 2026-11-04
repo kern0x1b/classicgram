@@ -404,6 +404,16 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 										   from:self];
 }
 
+- (void)loadActiveStoriesForPosters {
+	__weak typeof(self) weakSelf = self;
+	[TGStoryService loadActiveStoriesArchived:NO completion:^(TDError *error) {
+		TGChatListViewController *strongSelf = weakSelf;
+		if (!strongSelf || error == nil)
+			return;
+		strongSelf.lastStorySweep = 0;
+	}];
+}
+
 - (void)refreshStoryPosters {
 	if (self.showsArchive) {
 		if (self.storyPosters.count) {
@@ -439,7 +449,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 		return;
 	}
 
-	[TGStoryService loadActiveStoriesArchived:NO];
+	[self loadActiveStoriesForPosters];
 	[self commitStoryPosters];
 }
 
@@ -530,6 +540,8 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 }
 
 - (void)reload {
+	[self.secretStatusesRequested minusSet:self.secretStatusesFailed];
+	[self.secretStatusesFailed removeAllObjects];
 	static BOOL firstScreenBuilt = NO;
 	static const NSInteger kFirstScreenExtraRows = 4;
 	if (self.interactiveMoveInProgress) {
@@ -843,7 +855,16 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 		if (!strongSelf || !posted)
 			return;
 		strongSelf.lastStorySweep = 0;
-		[TGStoryService loadActiveStoriesArchived:NO];
+		[TGStoryService loadActiveStoriesArchived:NO completion:^(TDError *error) {
+			TGChatListViewController *innerSelf = weakSelf;
+			if (!innerSelf || error == nil)
+				return;
+			innerSelf.lastStorySweep = 0;
+			[TGSnackbar showInView:innerSelf.navigationController.view
+						  text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
+						   seconds:2
+						  onCommit:nil];
+		}];
 		[strongSelf refreshStoryPosters];
 	}];
 }
@@ -1497,9 +1518,11 @@ UIColor *TGSecretChatColour(void) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (error != nil)
+		NSString *line = TGReplyString(status);
+		if (error != nil || !line) {
+			[strongSelf.secretStatusesFailed addObject:key];
 			return;
-		NSString *line = TGReplyString(status) ?: @"";
+		}
 		strongSelf.secretStatuses[key] = line;
 		if (line.length)
 			[strongSelf refreshScreen];
@@ -1524,6 +1547,7 @@ UIColor *TGSecretChatColour(void) {
 		return;
 
 	[self.secretStatusesRequested removeObject:affectedKey];
+	[self.secretStatusesFailed removeObject:affectedKey];
 	[self.secretStatuses removeObjectForKey:affectedKey];
 	[self refreshScreen];
 }
