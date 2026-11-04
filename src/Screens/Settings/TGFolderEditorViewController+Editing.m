@@ -8,7 +8,8 @@
 #import "TGFolderSupport.h"
 #import "TGFriendlyError.h"
 #import "TGClient+ChatList.h"
-#import "TGClient+Premium.h"
+#import "TGFolderService.h"
+#import "TGPremiumService.h"
 #import "TGTableRow.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -34,7 +35,7 @@
 
 	[self showStatus:TGStr_Channel_NotificationLoading()];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] folderWithId:self.folderId completion:^(TDChatFolder *folder, TDError *error) {
+	[TGFolderService folderWithId:self.folderId completion:^(TDChatFolder *folder, TDError *error) {
 		TGFolderEditorViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -62,7 +63,7 @@
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] saveFolder:self.draft folderId:self.folderId completion:^(NSInteger savedId, TDError *error) {
+	[TGFolderService saveFolder:self.draft folderId:self.folderId completion:^(NSInteger savedId, TDError *error) {
 		TGFolderEditorViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -93,7 +94,7 @@
 	if (self.draft.icon.name.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] defaultIconNameForFolder:self.draft completion:^(NSString *iconName, TDError *error) {
+	[TGFolderService defaultIconNameForFolder:self.draft completion:^(NSString *iconName, TDError *error) {
 		TGFolderEditorViewController *strongSelf = weakSelf;
 		if (!strongSelf || error || !iconName)
 			return;
@@ -108,7 +109,7 @@
 
 - (void)loadChosenChatLimit {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] effectivePremiumLimit:@"chatFolderChosenChatCount"
+	[TGPremiumService effectivePremiumLimit:@"chatFolderChosenChatCount"
 								  completion:^(NSInteger value, TDError *error) {
 									  if (error == nil && value > 0)
 										  weakSelf.chosenChatLimit = value;
@@ -117,7 +118,7 @@
 
 - (void)loadFolderLimit {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] effectivePremiumLimit:@"chatFolderCount"
+	[TGPremiumService effectivePremiumLimit:@"chatFolderCount"
 								  completion:^(NSInteger value, TDError *error) {
 									  if (weakSelf && error == nil && value > 0)
 										  weakSelf.folderLimit = value;
@@ -349,7 +350,7 @@
 
 - (void)finishDeletingFolder:(NSInteger)identifier leavingChats:(NSArray *)chatIds {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] deleteFolder:identifier leavingChats:chatIds completion:^(TDError *error) {
+	[TGFolderService deleteFolder:identifier leavingChats:chatIds completion:^(TDError *error) {
 		TGFolderEditorViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

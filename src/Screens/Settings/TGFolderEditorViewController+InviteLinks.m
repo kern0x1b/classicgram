@@ -6,7 +6,7 @@
 #import "TGFolderLinksNotice.h"
 #import "TGFriendlyError.h"
 #import "TGFolderEditorInternal.h"
-#import "TGClient+ChatList.h"
+#import "TGFolderService.h"
 #import "TGTableRow.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -24,7 +24,7 @@ static const NSInteger kRenameLinkAlertTag = 202;
 	if (!self.folderId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] inviteLinksForFolder:self.folderId completion:^(NSArray<TDChatFolderInviteLink *> *links, TDError *error) {
+	[TGFolderService inviteLinksForFolder:self.folderId completion:^(NSArray<TDChatFolderInviteLink *> *links, TDError *error) {
 		TGFolderEditorViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -97,7 +97,7 @@ static const NSInteger kRenameLinkAlertTag = 202;
 	}
 	[self.view endEditing:YES];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] shareableChatsInFolder:self.folderId completion:^(NSArray *chats, TDError *error) {
+	[TGFolderService shareableChatsInFolder:self.folderId completion:^(NSArray *chats, TDError *error) {
 		TGFolderEditorViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -136,7 +136,7 @@ static const NSInteger kRenameLinkAlertTag = 202;
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] createInviteLinkForFolder:self.folderId name:@"" chatIds:chatIds
+	[TGFolderService createInviteLinkForFolder:self.folderId name:@"" chatIds:chatIds
 									  completion:^(TDChatFolderInviteLink *link, TDError *error) {
 										  if (error || !link) {
 											  TGAlertView *alert = [[TGAlertView alloc]
@@ -195,7 +195,7 @@ static const NSInteger kRenameLinkAlertTag = 202;
 
 - (void)pushChatPickerForEditingLink:(TDChatFolderInviteLink *)link withName:(NSString *)name {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] shareableChatsInFolder:self.folderId completion:^(NSArray *chats, TDError *error) {
+	[TGFolderService shareableChatsInFolder:self.folderId completion:^(NSArray *chats, TDError *error) {
 		TGFolderEditorViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -223,7 +223,7 @@ static const NSInteger kRenameLinkAlertTag = 202;
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] editInviteLink:link.inviteLink
+	[TGFolderService editInviteLink:link.inviteLink
 							forFolder:self.folderId
 								 name:name
 							  chatIds:chatIds
@@ -244,7 +244,7 @@ static const NSInteger kRenameLinkAlertTag = 202;
 
 - (void)deleteLink:(TDChatFolderInviteLink *)link {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] deleteInviteLink:link.inviteLink forFolder:self.folderId
+	[TGFolderService deleteInviteLink:link.inviteLink forFolder:self.folderId
 							 completion:^(TDError *error) {
 								 TGFolderEditorViewController *strongSelf = weakSelf;
 								 if (!strongSelf)
