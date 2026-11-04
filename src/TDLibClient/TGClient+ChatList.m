@@ -138,8 +138,12 @@ static NSCache *TGChatTitleCache(void) {
 		typedCompletion:nil];
 }
 
-- (void)markListAsRead:(TGChatListId)list {
-	[self sendFunction:[[TDReadChatList alloc] initWithChatList:TGChatListToTD(list)] typedCompletion:nil];
+- (void)markListAsRead:(TGChatListId)list completion:(void (^_Nullable)(TDError *_Nullable error))completion {
+	[self sendFunction:[[TDReadChatList alloc] initWithChatList:TGChatListToTD(list)]
+		typedCompletion:^(__unused TDOk *result, TDError *error) {
+			if (completion)
+				completion(error);
+		}];
 }
 
 - (NSDictionary *)unreadSummaryForList:(TGChatListId)list {

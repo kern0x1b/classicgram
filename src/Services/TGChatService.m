@@ -22,4 +22,26 @@
 	}];
 }
 
++ (void)readAllInChat:(int64_t)chatId completion:(void (^)(TDError *_Nullable error))completion {
+	[self readAllChatMentionsWithChatId:chatId completion:^(__unused TDOk *mentions, TDError *mentionsError) {
+		if (mentionsError != nil) {
+			completion(mentionsError);
+			return;
+		}
+		[self readAllChatReactionsWithChatId:chatId completion:^(__unused TDOk *reactions, TDError *reactionsError) {
+			if (reactionsError != nil) {
+				completion(reactionsError);
+				return;
+			}
+			[self readAllChatPollVotesWithChatId:chatId completion:^(__unused TDOk *pollVotes, TDError *pollVotesError) {
+				if (pollVotesError != nil) {
+					completion(pollVotesError);
+					return;
+				}
+				[self markChatAsRead:chatId completion:completion];
+			}];
+		}];
+	}];
+}
+
 @end

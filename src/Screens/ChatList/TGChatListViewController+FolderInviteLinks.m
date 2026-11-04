@@ -20,6 +20,8 @@
 #import "TGFlattenChatList.h"
 #import "TGClient+Stories.h"
 #import "TGStoryService.h"
+#import "TGChatService.h"
+#import "TGFriendlyError.h"
 #import "TGClient+Files.h"
 #import "TGClient+SecretChats.h"
 #import "TGFileDownloadService.h"
@@ -270,8 +272,19 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 					  if (!strongSelf)
 						  return;
 					  if (choice == 0) {
-						  [[TGClient shared] markListAsRead:(TGChatListId)(listId ?: TGChatListMain)];
-						  [strongSelf reload];
+						  [TGChatService markListAsRead:(TGChatListId)listId completion:^(TDError *error) {
+						  	TGChatListViewController *innerSelf = weakSelf;
+						  	if (!innerSelf)
+						  		return;
+						  	if (error) {
+						  		[TGSnackbar showInView:innerSelf.navigationController.view
+						  					  text:TGStr_ChatList_Context_MarkAsReadFailed()
+						  					   seconds:2
+						  					  onCommit:nil];
+						  		return;
+						  	}
+						  	[innerSelf reload];
+						  }];
 					  } else if (choice == 1) {
 						  [strongSelf askFolderInviteLink];
 					  } else if (choice == 2) {
@@ -539,14 +552,19 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 	if (self.folderId != 0) {
 		__weak typeof(self) weakSelf = self;
 		NSInteger requested = self.folderId;
-		[[TGClient shared] chatsInList:(TGChatListId)self.folderId limit:self.folderLimit
+		[TGChatService chatsInList:(TGChatListId)self.folderId limit:self.folderLimit
 							completion:^(NSArray *reply, TDError *error) {
 								TGChatListViewController *strongSelf = weakSelf;
 								if (!strongSelf || strongSelf.folderId != requested)
 									return;
 								strongSelf.loadingMore = NO;
-								if (error)
+								if (error) {
+									[TGSnackbar showInView:strongSelf.navigationController.view
+													  text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
+													   seconds:2
+													  onCommit:nil];
 									return;
+								}
 								strongSelf.chats = reply;
 								[strongSelf refreshScreen];
 								[strongSelf pinHeaderIfSearchBarClipped];
@@ -605,7 +623,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 	if ([self.foldersPumped containsObject:@(folderId)])
 		return;
 	[self.foldersPumped addObject:@(folderId)];
-	[[TGClient shared] loadMoreChatsInList:(TGChatListId)folderId limit:self.folderLimit];
+	[TGChatService loadMoreChatsInList:(TGChatListId)folderId limit:self.folderLimit];
 	__weak typeof(self) weakSelf = self;
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kChatListDeferredActionDelay * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{
@@ -710,11 +728,11 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 			return;
 		}
 		self.folderLimit += 60;
-		[[TGClient shared] loadMoreChatsInList:(TGChatListId)self.folderId limit:60];
+		[TGChatService loadMoreChatsInList:(TGChatListId)self.folderId limit:60];
 		[self reload];
 		return;
 	}
-	[[TGClient shared] loadMoreChatsInList:[self currentListId] limit:60];
+	[TGChatService loadMoreChatsInList:[self currentListId] limit:60];
 	__weak typeof(self) weakSelf = self;
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.5 * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{
@@ -836,8 +854,20 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 }
 
 - (void)markCurrentListAsRead {
-	[[TGClient shared] markListAsRead:[self currentListId]];
-	[self reload];
+	__weak typeof(self) weakSelf = self;
+	[TGChatService markListAsRead:[self currentListId] completion:^(TDError *error) {
+		TGChatListViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error) {
+			[TGSnackbar showInView:strongSelf.navigationController.view
+						  text:TGStr_ChatList_Context_MarkAsReadFailed()
+						   seconds:2
+						  onCommit:nil];
+			return;
+		}
+		[strongSelf reload];
+	}];
 }
 
 - (void)archiveOptionsTapped {
@@ -1463,7 +1493,7 @@ UIColor *TGSecretChatColour(void) {
 	[self.secretStatusesRequested addObject:key];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] secretChatStatusForChat:chatId completion:^(NSString *status, TDError *error) {
+	[TGChatService secretChatStatusForChat:chatId completion:^(NSString *status, TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

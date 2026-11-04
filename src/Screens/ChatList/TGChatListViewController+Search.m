@@ -18,6 +18,7 @@
 #import "TGTopicsViewController.h"
 #import "TGDirectMessagesViewController.h"
 #import "TGClient+ChatList.h"
+#import "TGChatService.h"
 #import "TGClient+Notifications.h"
 #import "TGClient+SecretChats.h"
 #import "TGFileDownloadService.h"
@@ -179,7 +180,7 @@
 
 	if ([kind isEqualToString:@"unmute"]) {
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] setChat:chatId
+		[TGChatService setChat:chatId
 					muteForSeconds:0
 						completion:^(TDError *error) {
 							TGChatListViewController *strongSelf = weakSelf;
@@ -318,7 +319,7 @@
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setPinnedChats:ids inList:[self currentListId] completion:^(TDError *error) {
+	[TGChatService setPinnedChats:ids inList:[self currentListId] completion:^(TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

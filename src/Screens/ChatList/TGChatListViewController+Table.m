@@ -14,6 +14,7 @@
 #import "TGClient+Messages.h"
 #import "TGSettingsService.h"
 #import "TGFolderService.h"
+#import "TGChatService.h"
 #import "TGFriendlyError.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
@@ -53,7 +54,7 @@
 	int64_t chatId = chat.identifier;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] chatMarkedAsUnread:chatId completion:^(BOOL marked, TDError *error) {
+	[TGChatService chatMarkedAsUnread:chatId completion:^(BOOL marked, TDError *error) {
 		BOOL known = error ? [[TGClient shared] isChatMarkedAsUnread:chatId] : marked;
 		[weakSelf presentActionsForChatAtIndexPath:path chat:chatId markedUnread:known];
 	}];
@@ -173,7 +174,7 @@
 
 - (void)showFoldersForChat:(int64_t)chatId {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] listsToAddChat:chatId completion:^(NSArray *reply, TDError *error) {
+	[TGChatService listsToAddChat:chatId completion:^(NSArray *reply, TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -207,7 +208,7 @@
 						  if (!innerSelf || choice < 0 || choice >= (NSInteger)innerSelf.listsToAddIds.count)
 							  return;
 						  NSInteger listId = [innerSelf.listsToAddIds[choice] integerValue];
-						  [[TGClient shared] addChat:chatId toList:(TGChatListId)listId completion:^(TDError *error) {
+						  [TGChatService addChat:chatId toList:(TGChatListId)listId completion:^(TDError *error) {
 							  TGChatListViewController *tail = weakSelf;
 							  if (!tail)
 								  return;
@@ -262,7 +263,7 @@
 
 - (void)toggleChat:(int64_t)chatId inFolder:(NSInteger)folderId {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] folderWithId:folderId completion:^(TDChatFolder *folder, TDError *error) {
+	[TGFolderService folderWithId:folderId completion:^(TDChatFolder *folder, TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf || error || !folder)
 			return;
@@ -297,7 +298,7 @@
 - (void)setChat:(int64_t)chatId read:(BOOL)read {
 	__weak typeof(self) weakSelf = self;
 	if (!read) {
-		[[TGClient shared] setChat:chatId markedAsUnread:YES completion:^(TDError *error) {
+		[TGChatService setChat:chatId markedAsUnread:YES completion:^(TDError *error) {
 			TGChatListViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -312,10 +313,7 @@
 		}];
 		return;
 	}
-	[[TGClient shared] tdReadAllChatMentionsWithChatId:chatId completion:nil];
-	[[TGClient shared] tdReadAllChatReactionsWithChatId:chatId completion:nil];
-	[[TGClient shared] tdReadAllChatPollVotesWithChatId:chatId completion:nil];
-	[[TGClient shared] markChatAsRead:chatId completion:^(TDError *error) {
+	[TGChatService readAllInChat:chatId completion:^(TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -376,7 +374,7 @@
 
 - (void)togglePreviewForChat:(int64_t)chatId currentlyOn:(BOOL)preview {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] updateChat:chatId
+	[TGChatService updateChat:chatId
 		edit:^(TGChatNotificationDraft *draft) {
 			draft.showPreview = !preview;
 			draft.useDefaultShowPreview = NO;
@@ -404,7 +402,7 @@
 	if ([kind isEqualToString:@"unmute"]) {
 		self.actionChat = nil;
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] setChat:chatId
+		[TGChatService setChat:chatId
 					muteForSeconds:0
 						completion:^(TDError *error) {
 							TGChatListViewController *strongSelf = weakSelf;
@@ -441,7 +439,7 @@
 
 - (void)showNotificationOptionsForChat:(int64_t)chatId {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] notificationSettingsForChat:chatId completion:^(TGChatNotificationDraft *draft, TDError *error) {
+	[TGChatService notificationSettingsForChat:chatId completion:^(TGChatNotificationDraft *draft, TDError *error) {
 		(void)error;
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf)
@@ -493,7 +491,7 @@
 						  return;
 					  }
 					  strongSelf.actionChat = nil;
-					  [[TGClient shared] setChat:chatId
+					  [TGChatService setChat:chatId
 								  muteForSeconds:value
 									  completion:^(TDError *error) {
 										  TGChatListViewController *innerSelf = weakSelf;
@@ -587,7 +585,7 @@
 
 - (void)setChat:(int64_t)chatId muteForSeconds:(NSInteger)seconds {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setChat:chatId
+	[TGChatService setChat:chatId
 				muteForSeconds:seconds
 					completion:^(TDError *error) {
 						TGChatListViewController *strongSelf = weakSelf;
@@ -621,7 +619,7 @@
 	if (!chatId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] notificationSettingsForChat:chatId completion:^(TGChatNotificationDraft *draft, TDError *error) {
+	[TGChatService notificationSettingsForChat:chatId completion:^(TGChatNotificationDraft *draft, TDError *error) {
 		(void)error;
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf || !draft)
@@ -636,7 +634,7 @@
 
 - (void)setChat:(int64_t)chatId archived:(BOOL)archived {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] addChat:chatId
+	[TGChatService addChat:chatId
 						toList:(archived ? TGChatListArchive : TGChatListMain)
 		completion:^(TDError *error) {
 			TGChatListViewController *strongSelf = weakSelf;
@@ -686,7 +684,7 @@
 		}
 	}
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setChat:chatId pinned:pinned inList:list completion:^(TDError *error) {
+	[TGChatService setChat:chatId pinned:pinned inList:list completion:^(TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -759,7 +757,7 @@
 		seconds:5
 					  kind:TGSnackbarKindDestructiveUndo
 				  onCommit:^{
-					  [[TGClient shared] deleteChat:chatId revoke:revoke completion:^(TDError *error) {
+					  [TGChatService deleteChat:chatId revoke:revoke completion:^(TDError *error) {
 						  TGChatListViewController *innerSelf = weakSelf;
 						  if (!innerSelf)
 							  return;
