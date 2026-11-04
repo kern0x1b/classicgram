@@ -8,6 +8,7 @@
 #import "TGAccountManager.h"
 #import "TGArchiveChatListSettings.h"
 #import "TGMessagePreview.h"
+#import "TGNotificationPushText.h"
 #import "TDLib.h"
 #import "TGClient+TypedAnswer.h"
 #import "TGChatNotificationDraft.h"
