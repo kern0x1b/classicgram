@@ -8,6 +8,7 @@
 #import "TGChatViewController.h"
 #import "TGNotificationCatalog.h"
 @class TDBackground;
+@class TDChatActionBar;
 @class TDQuickReplyShortcut;
 @class TDUser;
 @class TGChatActionBarDidChangePayload;
@@ -488,7 +489,7 @@ BOOL TGChatIsPad(void);
 @property (nonatomic, strong) NSDate *lastTypingSent;
 @property (nonatomic, strong) TGChatComposerState *composerState;
 @property (nonatomic, assign) BOOL slowModeRefreshScheduled;
-@property (nonatomic, strong) NSDictionary *chatActionBar;
+@property (nonatomic, strong) TDChatActionBar *chatActionBar;
 @property (nonatomic, strong) UIView *actionBarView;
 @property (nonatomic, assign) CGFloat actionBarInset;
 @property (nonatomic, strong) NSArray *actionBarActions;

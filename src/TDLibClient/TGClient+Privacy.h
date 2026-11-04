@@ -95,10 +95,6 @@ NS_ASSUME_NONNULL_BEGIN
 				 reason:(NSString *)reason
 				   text:(NSString *)text
 			 completion:(void (^ _Nullable)(BOOL ok))completion;
-#pragma mark - chat action bar
-
-- (void)actionBarForChat:(int64_t)chatId
-			  completion:(void (^ _Nullable)(NSDictionary *actionBar))completion;
 
 @end
 

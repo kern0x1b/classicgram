@@ -9,6 +9,7 @@
 #import "TGClient+ChatState.h"
 #import "TGClient+Contacts.h"
 #import "TGClient+Privacy.h"
+#import "TGChatService.h"
 #import "TGClient+SecretChats.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
@@ -31,8 +32,15 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	if (!self.chatId || self.chatId == [[TGClient shared] savedMessagesChatId])
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] actionBarForChat:self.chatId completion:^(NSDictionary *actionBar) {
-		[weakSelf setChatActionBarInfo:actionBar];
+	[TGChatService chatWithChatId:self.chatId completion:^(TDChat *chat, TDError *error) {
+		TGChatViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error) {
+			[strongSelf setChatActionBarInfo:nil];
+			return;
+		}
+		[strongSelf setChatActionBarInfo:chat.actionBar];
 	}];
 }
 
@@ -42,7 +50,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	[self setChatActionBarInfo:payload.actionBar];
 }
 
-- (void)setChatActionBarInfo:(NSDictionary *)info {
+- (void)setChatActionBarInfo:(TDChatActionBar *)info {
 	if ((self.chatActionBar == info) || [self.chatActionBar isEqual:info])
 		return;
 	self.chatActionBar = info;
@@ -50,27 +58,27 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 }
 
 - (void)rebuildChatActionBar {
-	NSString *type = self.chatActionBar[@"kind"];
-	if (![type isKindOfClass:[NSString class]] || !type.length) {
+	TDChatActionBar *bar = self.chatActionBar;
+	if (!bar) {
 		[self setActionBarShown:NO];
 		return;
 	}
 
 	NSMutableArray *specs = [NSMutableArray array];
-	if ([type isEqualToString:@"chatActionBarReportSpam"]) {
+	if ([bar isKindOfClass:TDChatActionBarReportSpam.class]) {
 		[specs addObject:@{@"title" : TGStr_Conversation_ReportSpam(), @"destructive" : @YES, @"action" : @"reportSpam"}];
-	} else if ([type isEqualToString:@"chatActionBarInviteMembers"]) {
+	} else if ([bar isKindOfClass:TDChatActionBarInviteMembers.class]) {
 		[specs addObject:@{@"title" : TGStr_Conversation_AddMembers(), @"destructive" : @NO, @"action" : @"addMembers"}];
-	} else if ([type isEqualToString:@"chatActionBarReportAddBlock"]) {
+	} else if ([bar isKindOfClass:TDChatActionBarReportAddBlock.class]) {
 		[specs addObject:@{@"title" : TGStr_Conversation_BlockUser(), @"destructive" : @YES, @"action" : @"block"}];
 		[specs addObject:@{@"title" : TGStr_Conversation_AddContact(), @"destructive" : @NO, @"action" : @"addContact"}];
-	} else if ([type isEqualToString:@"chatActionBarAddContact"]) {
+	} else if ([bar isKindOfClass:TDChatActionBarAddContact.class]) {
 		[specs addObject:@{@"title" : TGStr_Conversation_AddContact(), @"destructive" : @NO, @"action" : @"addContact"}];
-	} else if ([type isEqualToString:@"chatActionBarSharePhoneNumber"]) {
+	} else if ([bar isKindOfClass:TDChatActionBarSharePhoneNumber.class]) {
 		[specs addObject:@{@"title" : TGStr_Conversation_ShareMyPhoneNumber(), @"destructive" : @NO, @"action" : @"sharePhone"}];
-	} else if ([type isEqualToString:@"chatActionBarJoinRequest"]) {
-		NSString *pendingTitle = self.chatActionBar[@"title"];
-		if (![pendingTitle isKindOfClass:[NSString class]] || !pendingTitle.length)
+	} else if ([bar isKindOfClass:TDChatActionBarJoinRequest.class]) {
+		NSString *pendingTitle = ((TDChatActionBarJoinRequest *)bar).title;
+		if (!pendingTitle.length)
 			pendingTitle = self.chatTitle ?: @"";
 		NSString *pendingText = TGStr_Chat_JoinRequestPendingFormat(pendingTitle);
 		[specs addObject:@{@"title" : pendingText, @"destructive" : @NO, @"action" : @""}];
@@ -231,7 +239,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 
 - (void)actionBarCloseTapped {
 	int64_t chatId = self.chatId;
-	NSDictionary *dismissed = self.chatActionBar;
+	TDChatActionBar *dismissed = self.chatActionBar;
 	[self setChatActionBarInfo:nil];
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] tdRemoveChatActionBarWithChatId:chatId completion:^(TDOk *result, TDError *error) {

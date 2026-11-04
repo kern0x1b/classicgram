@@ -29,7 +29,6 @@ local IMPORTS = {
 
 local FUNCTIONS = {
     "NSString *TGActiveUsername(TDUser *user) {",
-    "NSDictionary *TGChatActionBarInfo(id actionBar) {",
     "NSInteger TGResultErrorCode(NSDictionary *result) {",
     "NSString *TGResultErrorMessage(NSDictionary *result) {",
     "NSInteger TGResultFloodWaitSeconds(NSDictionary *result) {",

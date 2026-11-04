@@ -454,7 +454,7 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 - (void)dispatchChatActionBarUpdate:(NSDictionary *)obj typed:(TDUpdate *)typed {
 	TDUpdateChatActionBar *update = (TDUpdateChatActionBar *)typed;
 	[self applyChatUpdate:typed];
-	[TGChatActionBarDidChange postObject:@(update.chatId) chatId:update.chatId actionBar:TGChatActionBarInfo(obj[@"action_bar"])];
+	[TGChatActionBarDidChange postObject:@(update.chatId) chatId:update.chatId actionBar:update.actionBar];
 }
 
 - (void)dispatchCallSignalingDataUpdate:(NSDictionary *)obj typed:(TDUpdate *)typed {

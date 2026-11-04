@@ -67,17 +67,6 @@ NSString *TGActiveUsername(TDUser *user) {
 
 static const NSTimeInterval kRequestDeadline = 300.0;
 
-NSDictionary *TGChatActionBarInfo(id actionBar) {
-	if (![actionBar isKindOfClass:NSDictionary.class])
-		return nil;
-	NSString *kind = actionBar[@"@type"];
-	if (![kind isKindOfClass:NSString.class])
-		return nil;
-	NSMutableDictionary *info = [NSMutableDictionary dictionaryWithDictionary:actionBar];
-	info[@"kind"] = kind;
-	return info;
-}
-
 NSString *TGTDLibTypeOf(id object) {
 	if (![object isKindOfClass:NSDictionary.class])
 		return @"";

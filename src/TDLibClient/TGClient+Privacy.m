@@ -382,19 +382,4 @@ static TDReportReason *TGPrivacyReportReason(NSString *reason) {
 						   }];
 }
 
-#pragma mark - chat action bar
-
-- (void)actionBarForChat:(int64_t)chatId
-			  completion:(void (^)(NSDictionary *actionBar))completion {
-	[self tdGetChatWithChatId:chatId completion:^(TDChat *chat, TDError *error) {
-		if (!completion)
-			return;
-		if (error) {
-			completion(nil);
-			return;
-		}
-		completion(TGChatActionBarInfo(chat.actionBar.jsonRepresentation));
-	}];
-}
-
 @end

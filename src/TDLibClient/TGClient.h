@@ -61,7 +61,6 @@ extern "C" {
 
 NSString *TGTDLibContentKindOfMessage(NSDictionary *message);
 NSString *TGTDLibTypeOf(id _Nullable object);
-NSDictionary *_Nullable TGChatActionBarInfo(id actionBar);
 NSInteger TGResultErrorCode(NSDictionary *result);
 NSString *TGResultErrorMessage(NSDictionary *result);
 NSInteger TGResultFloodWaitSeconds(NSDictionary *result);

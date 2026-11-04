@@ -28,7 +28,7 @@ function entries()
         {name = "TGCallsTabVisibilityChangedNotification"},
         {name = "TGChatActionBarDidChangeNotification", fields = {
             {name = "chatId", type = "int64"},
-            {name = "actionBar", key = "action_bar", type = "dictionary", optional = true},
+            {name = "actionBar", key = "action_bar", type = "object", class = "TDChatActionBar", header = "TDChatActionBar.h", optional = true},
         }},
         {name = "TGChatActionDidChangeNotification", fields = {
             {name = "chatId", type = "int64"},
