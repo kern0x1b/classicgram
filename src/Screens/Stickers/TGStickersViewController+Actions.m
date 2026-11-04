@@ -98,7 +98,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	if (identifier == 0)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] stickerSetNameForId:identifier completion:^(NSString *name, TDError *error) {
+	[TGStickerCatalogService stickerSetNameForId:identifier completion:^(NSString *name, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -118,7 +118,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	if (identifier == 0)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] stickerSetNameForId:identifier completion:^(NSString *name, TDError *error) {
+	[TGStickerCatalogService stickerSetNameForId:identifier completion:^(NSString *name, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

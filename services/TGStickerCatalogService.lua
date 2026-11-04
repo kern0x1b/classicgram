@@ -44,5 +44,9 @@ function facade()
         {"tdSetStickerSetTitleWithName:title:completion:", as = "setStickerSetTitleWithName:title:completion:"},
         {"tdDeleteStickerSetWithName:completion:", as = "deleteStickerSetWithName:completion:"},
         {"tdGetSuggestedStickerSetNameWithTitle:completion:", as = "suggestedStickerSetNameWithTitle:completion:"},
+        "greetingStickersWithCompletion:",
+        "premiumStickersWithLimit:completion:",
+        "stickerOutlineForFileId:completion:",
+        "stickerSetNameForId:completion:",
     }
 end

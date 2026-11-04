@@ -3,7 +3,6 @@
 #import "TGFileDownloadService.h"
 #import "TGStickerCatalogService.h"
 #import "TGStickersViewControllerInternal.h"
-#import "TGClient+Stickers.h"
 #import "TDError.h"
 #import "TDStickerSetInfo.h"
 #import "TDStickerSet.h"
@@ -132,7 +131,7 @@
 
 - (void)reloadPremium {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] premiumStickersWithLimit:kPremiumLimit completion:^(NSArray *stickers) {
+	[TGStickerCatalogService premiumStickersWithLimit:kPremiumLimit completion:^(NSArray *stickers) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -145,7 +144,7 @@
 
 - (void)reloadGreeting {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] greetingStickersWithCompletion:^(NSArray *stickers) {
+	[TGStickerCatalogService greetingStickersWithCompletion:^(NSArray *stickers) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -624,7 +623,7 @@
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] stickerOutlineForFileId:fileId completion:^(NSArray *paths) {
+	[TGStickerCatalogService stickerOutlineForFileId:fileId completion:^(NSArray *paths) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
