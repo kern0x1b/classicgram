@@ -3,12 +3,20 @@
 #import "TGClient+Account.h"
 #import "TGAccountInfoService.h"
 
+static TDError *TGAccountInfoFailure(NSString *message) {
+	return [[TDError alloc] initWithCode:400 message:message];
+}
+
 @implementation TGAccountInfoService
 
 + (void)accountWithPhoneDetailsWithCompletion:(void (^)(TDUser *_Nullable user, TDPhoneNumberInfo *_Nullable phoneInfo, TDError *_Nullable error))completion {
 	[[TGClient shared] accountInfoWithCompletion:^(TDUser *user, TDError *error) {
-		if (error != nil || user == nil) {
+		if (error != nil) {
 			completion(nil, nil, error);
+			return;
+		}
+		if (user == nil) {
+			completion(nil, nil, TGAccountInfoFailure(@"missingAccount"));
 			return;
 		}
 		if (user.phoneNumber.length == 0) {
@@ -18,6 +26,10 @@
 		[self phoneNumberInfoWithPhoneNumberPrefix:user.phoneNumber completion:^(TDPhoneNumberInfo *phoneInfo, TDError *phoneError) {
 			if (phoneError != nil) {
 				completion(user, nil, phoneError);
+				return;
+			}
+			if (phoneInfo.formattedPhoneNumber.length == 0) {
+				completion(user, nil, TGAccountInfoFailure(@"missingFormattedPhoneNumber"));
 				return;
 			}
 			completion(user, phoneInfo, nil);

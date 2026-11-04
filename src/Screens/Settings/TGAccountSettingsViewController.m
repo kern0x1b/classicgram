@@ -158,21 +158,26 @@
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!user)
+		if (user)
+			strongSelf.account = user;
+		if (error) {
+			strongSelf.phoneDetail = TGFriendlyErrorText(error.message, TGStr_Login_UnknownError());
+			[strongSelf refreshScreen];
 			return;
-		strongSelf.account = user;
-		[strongSelf refreshScreen];
-		if (error || !number.formattedPhoneNumber.length)
-			return;
-		NSString *formatted = number.formattedPhoneNumber;
-		NSString *country = number.country.name;
-		NSString *calling = number.countryCallingCode;
-		NSString *dialled = calling.length
-			? [NSString stringWithFormat:@"+%@ %@", calling, formatted]
-			: [NSString stringWithFormat:@"+%@", formatted];
-		strongSelf.phoneDetail = country.length
-			? [NSString stringWithFormat:@"%@ (%@)", dialled, country]
-			: dialled;
+		}
+		if (!number) {
+			strongSelf.phoneDetail = nil;
+		} else {
+			NSString *formatted = number.formattedPhoneNumber;
+			NSString *country = number.country.name;
+			NSString *calling = number.countryCallingCode;
+			NSString *dialled = calling.length
+				? [NSString stringWithFormat:@"+%@ %@", calling, formatted]
+				: [NSString stringWithFormat:@"+%@", formatted];
+			strongSelf.phoneDetail = country.length
+				? [NSString stringWithFormat:@"%@ (%@)", dialled, country]
+				: dialled;
+		}
 		[strongSelf refreshScreen];
 	}];
 }
@@ -484,7 +489,7 @@
 	__weak typeof(self) weakSelf = self;
 	[TGAccountInfoService callingCodePrefillWithCompletion:^(NSString *prefill, TDError *error) {
 		if (error) {
-			[weakSelf askForNewNumberPrefilled:@"+"];
+			[weakSelf reportResult:NO title:TGStr_Settings_PhoneNumber() success:nil failure:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			return;
 		}
 		[weakSelf askForNewNumberPrefilled:prefill];
