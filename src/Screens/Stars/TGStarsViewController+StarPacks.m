@@ -1,8 +1,10 @@
+#import "TDLib.h"
 #import "TGStarsViewController.h"
 #import "TGStarsViewControllerInternal.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGClient+Payments.h"
+#import "TGFriendlyError.h"
+#import "TGStarsService.h"
 #import "TGUpgradedGiftInfoViewController.h"
 #import "TGForwardPicker.h"
 #import "TGAlertView.h"
@@ -31,22 +33,21 @@
 	[alert show];
 }
 
-- (NSString *)priceTextForOption:(NSDictionary *)option {
-	NSString *currency = option[@"currency"];
-	if (![currency isKindOfClass:[NSString class]] || !currency.length)
+- (NSString *)priceTextForOption:(TDStarPaymentOption *)option {
+	if (!option.currency.length)
 		return @"";
-	return [NSString stringWithFormat:@"%@ %@", currency,
-		TGPayDecimalAmount([option[@"amount"] longLongValue], currency)];
+	return [NSString stringWithFormat:@"%@ %@", option.currency,
+		TGPayDecimalAmount(option.amount, option.currency)];
 }
 
-- (void)fillList:(TGStarsListViewController *)list withOptions:(NSArray *)options {
-	if (![options isKindOfClass:[NSArray class]])
+- (void)fillList:(TGStarsListViewController *)list withResult:(TDStarPaymentOptions *)result error:(TDError *)error {
+	if (error != nil) {
+		[list appendRow:TGStarsRow(TGFriendlyErrorText(error.message, TGStr_Stars_StarPacks_NoPacksAvailable()), nil, nil, nil)];
 		return;
-	for (NSDictionary *option in options) {
-		if (![option isKindOfClass:[NSDictionary class]])
-			continue;
-		NSString *title = [self starsText:[option[@"stars"] longLongValue] signed:NO];
-		if ([option[@"isAdditional"] boolValue])
+	}
+	for (TDStarPaymentOption *option in result.options) {
+		NSString *title = [self starsText:option.starCount signed:NO];
+		if (option.isAdditional)
 			title = [NSString stringWithFormat:@"%@ %@", title, TGStr_Stars_StarPacks_ExtraSuffix()];
 		[list appendRow:TGStarsRow(title, nil, [self priceTextForOption:option], nil)];
 	}
@@ -61,16 +62,14 @@
 	__weak typeof(self) weakSelf = self;
 	__weak TGStarsListViewController *weakList = list;
 	[self.navigationController pushViewController:list animated:YES];
-	TGClient *client = [TGClient shared];
-	[client starGiftPaymentOptionsForUser:userId
-							   completion:^(NSArray *options) {
-								   typeof(self) strongSelf = weakSelf;
-								   TGStarsListViewController *strongList = weakList;
-								   if (!strongSelf || !strongList)
-									   return;
-								   [strongSelf fillList:strongList withOptions:options];
-								   [strongList finishLoadingWithMore:NO];
-							   }];
+	[TGStarsService starGiftPaymentOptionsWithUserId:userId completion:^(TDStarPaymentOptions *result, TDError *error) {
+		typeof(self) strongSelf = weakSelf;
+		TGStarsListViewController *strongList = weakList;
+		if (!strongSelf || !strongList)
+			return;
+		[strongSelf fillList:strongList withResult:result error:error];
+		[strongList finishLoadingWithMore:NO];
+	}];
 }
 
 - (void)pushStarPacks {
@@ -82,12 +81,12 @@
 	__weak typeof(self) weakSelf = self;
 	__weak TGStarsListViewController *weakList = list;
 	[self.navigationController pushViewController:list animated:YES];
-	[[TGClient shared] starPaymentOptionsWithCompletion:^(NSArray *options) {
+	[TGStarsService starPaymentOptionsWithCompletion:^(TDStarPaymentOptions *result, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		TGStarsListViewController *strongList = weakList;
 		if (!strongSelf || !strongList)
 			return;
-		[strongSelf fillList:strongList withOptions:options];
+		[strongSelf fillList:strongList withResult:result error:error];
 		[strongList appendRow:TGStarsRow(TGStr_Stars_StarPacks_PacksForAContact(), nil, nil, ^{
 			typeof(self) innerSelf = weakSelf;
 			if (!innerSelf)

@@ -6,6 +6,10 @@
 #import "TGActionSheet.h"
 #import "TGStarsDerivation.h"
 
+@class TDError;
+@class TDStarPaymentOption;
+@class TDStarPaymentOptions;
+
 @class TGStarsDataSource;
 @class TDAvailableGift;
 @class TDGiftCollection;
@@ -253,9 +257,9 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 
 - (void)pickChatWithHandler:(void (^)(int64_t chatId))handler;
 
-- (NSString *)priceTextForOption:(NSDictionary *)option;
+- (NSString *)priceTextForOption:(TDStarPaymentOption *)option;
 
-- (void)fillList:(TGStarsListViewController *)list withOptions:(NSArray *)options;
+- (void)fillList:(TGStarsListViewController *)list withResult:(TDStarPaymentOptions *)result error:(TDError *)error;
 
 - (void)pushStarPacksForUser:(int64_t)userId name:(NSString *)name;
 
