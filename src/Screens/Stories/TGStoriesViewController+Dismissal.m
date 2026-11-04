@@ -10,6 +10,7 @@
 #import <MobileCoreServices/MobileCoreServices.h>
 
 #import "TGClient+Stories.h"
+#import "TGStoryService.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGTheme.h"
@@ -359,7 +360,7 @@
 	}
 
 	__weak TGStoriesViewController *weakSelf = self;
-	[[TGClient shared] resolveStoryLink:link completion:^(int64_t chatId, NSInteger storyId, TDError *error) {
+	[TGStoryService resolveStoryLink:link completion:^(int64_t chatId, NSInteger storyId, TDError *error) {
 		TGStoriesViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;

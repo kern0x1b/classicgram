@@ -15,5 +15,7 @@ function facade()
         {"tdDeleteStoryAlbumWithChatId:storyAlbumId:completion:", as = "deleteStoryAlbumWithChatId:storyAlbumId:completion:"},
         {"tdSetStoryReactionWithStoryPosterChatId:storyId:reactionType:updateRecentReactions:completion:", as = "setStoryReactionWithStoryPosterChatId:storyId:reactionType:updateRecentReactions:completion:"},
         {"tdActivateStoryStealthModeWithCompletion:", as = "activateStoryStealthModeWithCompletion:"},
+        {"tdGetInternalLinkTypeWithLink:completion:", as = "internalLinkTypeWithLink:completion:"},
+        {"tdSearchPublicChatWithUsername:completion:", as = "publicChatWithUsername:completion:"},
     }
 end
