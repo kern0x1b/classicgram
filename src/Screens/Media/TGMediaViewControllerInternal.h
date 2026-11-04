@@ -10,6 +10,7 @@
 
 UIImage *TGMediaMinithumbImage(NSDictionary *item);
 
+@class TDMessage;
 @class TGClient;
 @class TGViewRecycler;
 
@@ -93,7 +94,7 @@ NSDictionary *TGMediaListItemFromMessage(NSDictionary *message, NSInteger scope)
 - (void)loadNextPage;
 - (void)installMessageObserver;
 - (void)checkForMatchingNewMessageId:(int64_t)messageId;
-- (void)prependMatchedMessage:(NSDictionary *)message scope:(NSInteger)scope;
+- (void)prependMatchedMessage:(TDMessage *)message scope:(NSInteger)scope;
 - (void)refreshDownloadsBanner;
 - (NSInteger)indexOfItemWithMessageId:(int64_t)messageId;
 - (BOOL)replaceItemAtMessageId:(int64_t)messageId withMessage:(NSDictionary *)message;

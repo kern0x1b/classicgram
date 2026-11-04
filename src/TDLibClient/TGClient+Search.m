@@ -9,6 +9,7 @@
 #import "TGSearchDerivation.h"
 #import "TGMessagePresentation.h"
 #import "TGMessageTopic.h"
+#import "TGStrings.h"
 #import "TDLib.h"
 #import "TGChatSummary.h"
 
@@ -68,6 +69,10 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 	if (chatIsForum)
 		return [[TDMessageTopicForum alloc] initWithForumTopicId:(int32_t)threadId];
 	return [[TDMessageTopicThread alloc] initWithMessageThreadId:threadId];
+}
+
+static TDError *TGSearchMissingResultError(void) {
+	return [[TDError alloc] initWithCode:500 message:TGStr_Login_UnknownError()];
 }
 
 @implementation TGClient (Search)
@@ -574,28 +579,6 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 		}];
 }
 
-- (void)sharedMediaInChat:(int64_t)chatId
-				  topicId:(int64_t)topicId
-					query:(NSString *)query
-			   filterName:(NSString *)filterName
-			fromMessageId:(int64_t)fromMessageId
-					limit:(NSInteger)limit
-			   completion:(void (^)(NSDictionary *page, int64_t nextFromMessageId, TDError *error))completion {
-	[self sharedMessagesInChat:chatId topicId:topicId query:query filterName:filterName fromMessageId:fromMessageId limit:limit
-					completion:^(NSArray<TDMessage *> *messages, int64_t nextFromMessageId, TDError *error) {
-						if (!completion)
-							return;
-						if (error != nil) {
-							completion(nil, 0, error);
-							return;
-						}
-						NSMutableArray *raw = [NSMutableArray array];
-						for (TDMessage *message in messages)
-							[raw addObject:message.rawJSON];
-						completion(@{@"messages" : raw}, nextFromMessageId, nil);
-					}];
-}
-
 - (void)sharedMessagesInChat:(int64_t)chatId
 					 topicId:(int64_t)topicId
 					   query:(NSString *)query
@@ -617,6 +600,10 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 			return;
 		if (error) {
 			completion(nil, 0, error);
+			return;
+		}
+		if (!result.messages) {
+			completion(nil, 0, TGSearchMissingResultError());
 			return;
 		}
 		completion(result.messages, result.nextFromMessageId, nil);

@@ -3,8 +3,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGMusicPlayerBar.h"
-#import "TGClient.h"
-#import "TGClient+Search.h"
+#import "TGMessageService.h"
 #import "TGFileDownloadService.h"
 #import "TGUserDisplayNameStore.h"
 #import "TGVoiceDecoder.h"
@@ -415,13 +414,13 @@ static NSDictionary *TGMusicTrackFromRawMessage(NSDictionary *m, NSString *chatT
 	_playlistLoading = YES;
 	NSString *chatTitle = _chatTitle;
 	__weak TGMusicPlayer *weakSelf = self;
-	[[TGClient shared] sharedMediaInChat:chatId
+	[TGMessageService sharedMessagesInChat:chatId
 								 topicId:0
 								   query:@""
 							  filterName:filter
 						   fromMessageId:0
 								   limit:kPlaylistLimit
-							  completion:^(NSDictionary *result, int64_t nextFromMessageId, TDError *error) {
+							  completion:^(NSArray<TDMessage *> *messages, int64_t nextFromMessageId, TDError *error) {
 								  (void)nextFromMessageId;
 								  TGMusicPlayer *strongSelf = weakSelf;
 								  if (!strongSelf)
@@ -436,14 +435,14 @@ static NSDictionary *TGMusicTrackFromRawMessage(NSDictionary *m, NSString *chatT
 									  [strongSelf resumeAfterPlaylistArrived];
 									  return;
 								  }
-								  NSArray *messages = [result[@"messages"] isKindOfClass:NSArray.class]
-									  ? result[@"messages"]
-									  : nil;
 								  if (!messages.count)
 									  return;
 
 								  NSMutableArray *tracks = [NSMutableArray arrayWithCapacity:messages.count];
-								  for (NSDictionary *raw in [messages reverseObjectEnumerator]) {
+								  for (TDMessage *message in [messages reverseObjectEnumerator]) {
+									  NSDictionary *raw = message.rawJSON;
+									  if (!raw)
+										  continue;
 									  NSDictionary *entry = TGMusicTrackFromRawMessage(raw, chatTitle);
 									  if (!entry)
 										  continue;

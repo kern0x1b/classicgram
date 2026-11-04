@@ -1,6 +1,5 @@
 #import "TGMediaViewControllerInternal.h"
 #import "TGNotificationCatalog.h"
-#import "TGClient+Search.h"
 #import "TGFileDownloadService.h"
 #import "TGMessageService.h"
 #import "TGMessageModel.h"
@@ -65,13 +64,13 @@
 	NSInteger scope = self.scope;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] sharedMediaInChat:self.chatId
+	[TGMessageService sharedMessagesInChat:self.chatId
 								 topicId:self.topicId
 								   query:self.query ?: @""
 							  filterName:TGMediaFilterForScope(scope)
 						   fromMessageId:self.lastMessageId
 								   limit:kMediaPageSize
-							  completion:^(NSDictionary *result, int64_t nextFromMessageId, TDError *error) {
+							  completion:^(NSArray<TDMessage *> *messages, int64_t nextFromMessageId, TDError *error) {
 								  typeof(self) strongSelf = weakSelf;
 								  if (!strongSelf || strongSelf.loadToken != token)
 									  return;
@@ -80,7 +79,7 @@
 									  [TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:2 onCommit:nil];
 									  return;
 								  }
-								  [strongSelf applyPageResult:result
+								  [strongSelf applyPageResult:messages
 											 nextFromMessageId:nextFromMessageId
 														 scope:scope];
 							  }];
@@ -147,13 +146,13 @@
 	NSInteger scope = self.scope;
 	NSInteger token = self.loadToken;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] sharedMediaInChat:self.chatId
+	[TGMessageService sharedMessagesInChat:self.chatId
 								 topicId:self.topicId
 								   query:self.query ?: @""
 							  filterName:TGMediaFilterForScope(scope)
 						   fromMessageId:0
 								   limit:1
-							  completion:^(NSDictionary *result, int64_t nextFromMessageId, TDError *error) {
+							  completion:^(NSArray<TDMessage *> *messages, int64_t nextFromMessageId, TDError *error) {
 								  (void)nextFromMessageId;
 								  typeof(self) strongSelf = weakSelf;
 								  if (!strongSelf || strongSelf.loadToken != token)
@@ -162,26 +161,26 @@
 									  [TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:2 onCommit:nil];
 									  return;
 								  }
-								  NSArray *messages = result[@"messages"];
-								  NSDictionary *top = [messages isKindOfClass:NSArray.class]
-									  ? messages.firstObject
-									  : nil;
-								  if ([top[@"id"] longLongValue] != messageId)
+								  TDMessage *top = messages.firstObject;
+								  if (top.identifier != messageId)
 									  return;
 								  [strongSelf prependMatchedMessage:top scope:scope];
 							  }];
 }
 
-- (void)prependMatchedMessage:(NSDictionary *)message scope:(NSInteger)scope {
-	int64_t messageId = TGMessageModel(message).identifier;
+- (void)prependMatchedMessage:(TDMessage *)message scope:(NSInteger)scope {
+	int64_t messageId = message.identifier;
+	NSDictionary *raw = message.rawJSON;
+	if (!raw)
+		return;
 	for (NSDictionary *item in self.items) {
 		if (((TDMessage *)item[@"message"]).identifier == messageId)
 			return;
 	}
 
 	NSDictionary *item = TGMediaScopeIsGrid(scope)
-		? TGMediaItemFromMessage(message)
-		: TGMediaListItemFromMessage(message, scope);
+		? TGMediaItemFromMessage(raw)
+		: TGMediaListItemFromMessage(raw, scope);
 	if (!item)
 		return;
 
@@ -214,30 +213,27 @@
 	return YES;
 }
 
-- (void)applyPageResult:(NSDictionary *)result
+- (void)applyPageResult:(NSArray<TDMessage *> *)messages
 	   nextFromMessageId:(int64_t)nextFromMessageId
 				   scope:(NSInteger)scope {
 	self.loading = NO;
 	[self.spinner stopAnimating];
 
-	if (!result) {
+	if (!messages) {
 		[self refreshScreen];
 		return;
 	}
 
 	self.loadedOnce = YES;
 
-	NSArray *messages = result[@"messages"];
-	if (![messages isKindOfClass:NSArray.class])
-		messages = @[];
-
 	NSInteger added = 0;
-	for (NSDictionary *message in messages) {
-		if (![message isKindOfClass:NSDictionary.class])
+	for (TDMessage *message in messages) {
+		NSDictionary *raw = message.rawJSON;
+		if (!raw)
 			continue;
 		NSDictionary *item = TGMediaScopeIsGrid(scope)
-			? TGMediaItemFromMessage(message)
-			: TGMediaListItemFromMessage(message, scope);
+			? TGMediaItemFromMessage(raw)
+			: TGMediaListItemFromMessage(raw, scope);
 		if (item) {
 			[self.items addObject:item];
 			added++;

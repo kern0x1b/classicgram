@@ -144,14 +144,6 @@ NS_ASSUME_NONNULL_BEGIN
 				 inText:(NSString *)text
 			 completion:(void (^ _Nullable)(NSInteger position))completion;
 
-- (void)sharedMediaInChat:(int64_t)chatId
-				  topicId:(int64_t)topicId
-					query:(NSString *)query
-			   filterName:(NSString *)filterName
-			fromMessageId:(int64_t)fromMessageId
-					limit:(NSInteger)limit
-			   completion:(void (^ _Nullable)(NSDictionary *page, int64_t nextFromMessageId, TDError *_Nullable error))completion;
-
 - (void)sharedMessagesInChat:(int64_t)chatId
 					 topicId:(int64_t)topicId
 					   query:(NSString *)query
