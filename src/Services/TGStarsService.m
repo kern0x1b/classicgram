@@ -52,4 +52,17 @@
 	}];
 }
 
++ (void)setNewChatPrivacyStarCount:(int64_t)starCount completion:(void (^)(TDError *_Nullable error))completion {
+	[self newChatPrivacySettingsWithCompletion:^(TDNewChatPrivacySettings *current, TDError *error) {
+		if (error != nil) {
+			completion(error);
+			return;
+		}
+		TDNewChatPrivacySettings *updated = [[TDNewChatPrivacySettings alloc] initWithAllowNewChatsFromUnknownUsers:current.allowNewChatsFromUnknownUsers incomingPaidMessageStarCount:starCount];
+		[self setNewChatPrivacySettingsWithSettings:updated completion:^(TDOk *result, TDError *setError) {
+			completion(setError);
+		}];
+	}];
+}
+
 @end

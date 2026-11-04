@@ -7,7 +7,6 @@
 #import "TGStarsService.h"
 #import "TDLib.h"
 #import "TDError.h"
-#import "TGClient+Privacy.h"
 #import "TGUpgradedGiftInfoViewController.h"
 #import "TGForwardPicker.h"
 #import "TGAlertView.h"
@@ -36,10 +35,18 @@
 					  long long stars = [text longLongValue];
 					  if (stars < 0)
 						  return;
-					  [[TGClient shared] setNewChatPrivacyStarCount:stars completion:nil];
-					  [strongSelf showMessage:stars > 0
-							  ? TGStr_Stars_PaidMessages_StrangersNowPay([strongSelf starsText:stars signed:NO])
-							  : TGStr_Stars_PaidMessages_AnybodyMayWriteFree()];
+					  [TGStarsService setNewChatPrivacyStarCount:stars completion:^(TDError *error) {
+						  typeof(self) innerSelf = weakSelf;
+						  if (!innerSelf)
+							  return;
+						  if (error != nil) {
+							  [innerSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Stars_TheSettingsCouldNotBeSaved())];
+							  return;
+						  }
+						  [innerSelf showMessage:stars > 0
+								  ? TGStr_Stars_PaidMessages_StrangersNowPay([innerSelf starsText:stars signed:NO])
+								  : TGStr_Stars_PaidMessages_AnybodyMayWriteFree()];
+					  }];
 				  }];
 }
 

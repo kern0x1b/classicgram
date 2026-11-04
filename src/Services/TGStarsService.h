@@ -15,6 +15,7 @@
 + (void)clearSavedPaymentInfoWithCompletion:(void (^)(TDError *_Nullable error))completion;
 + (void)giftSettingsWithCompletion:(void (^)(TDGiftSettings *_Nullable settings, TDError *_Nullable error))completion;
 + (void)setGiftSettings:(TDGiftSettings *)settings completion:(void (^)(TDGiftSettings *_Nullable settings, TDError *_Nullable error))completion;
++ (void)setNewChatPrivacyStarCount:(int64_t)starCount completion:(void (^)(TDError *_Nullable error))completion;
 
 @end
 

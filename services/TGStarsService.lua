@@ -15,6 +15,8 @@ function facade()
         {"tdGetStarPaymentOptionsWithCompletion:", as = "starPaymentOptionsWithCompletion:"},
         {"tdGetStarGiftPaymentOptionsWithUserId:completion:", as = "starGiftPaymentOptionsWithUserId:completion:"},
         {"tdSetGiftSettingsWithSettings:completion:", as = "setGiftSettingsWithSettings:completion:"},
+        {"tdGetNewChatPrivacySettingsWithCompletion:", as = "newChatPrivacySettingsWithCompletion:"},
+        {"tdSetNewChatPrivacySettingsWithSettings:completion:", as = "setNewChatPrivacySettingsWithSettings:completion:"},
         {"tdSendPaymentFormWithInputInvoice:paymentFormId:orderInfoId:shippingOptionId:credentials:tipAmount:completion:", as = "sendPaymentFormWithInputInvoice:paymentFormId:orderInfoId:shippingOptionId:credentials:tipAmount:completion:"},
     }
 end
