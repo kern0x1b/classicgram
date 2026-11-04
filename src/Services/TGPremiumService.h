@@ -17,6 +17,7 @@
 + (void)premiumLimitsWithCompletion:(void (^)(NSArray<TDPremiumLimit *> *_Nullable limits, TDError *_Nullable error))completion;
 + (void)premiumFeaturesWithCompletion:(void (^)(NSArray<TDPremiumFeature *> *_Nullable features, TDError *_Nullable error))completion;
 + (void)enteredGiveawaysWithLimit:(NSInteger)limit completion:(void (^)(NSArray<TDMessage *> *_Nullable messages, NSArray<TDGiveawayInfo *> *_Nullable infos, TDError *_Nullable error))completion;
++ (void)giftPremiumToUserWithId:(int64_t)userId months:(NSInteger)months stars:(int64_t)stars message:(NSString *)message completion:(void (^)(TDError *_Nullable error))completion;
 
 @end
 

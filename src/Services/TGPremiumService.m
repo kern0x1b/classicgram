@@ -1,5 +1,7 @@
 #import "TDLib.h"
 #import "TGContactsService.h"
+#import "TGStarsService.h"
+#import "TGStrings.h"
 #import "TGPremiumService.h"
 #import "TGPremiumDerivation.h"
 
@@ -221,6 +223,29 @@ static NSArray<NSString *> *TGPremiumDisplayLimitTags(void) {
 		}
 		[infos addObject:info];
 		[self giveawayInfosForMessages:messages index:index + 1 infos:infos completion:completion];
+	}];
+}
+
++ (void)giftPremiumToUserWithId:(int64_t)userId months:(NSInteger)months stars:(int64_t)stars message:(NSString *)message completion:(void (^)(TDError *_Nullable error))completion {
+	TDFormattedText *text = [[TDFormattedText alloc] initWithText:message entities:[NSArray array]];
+	TDTelegramPaymentPurposePremiumGift *purpose = [[TDTelegramPaymentPurposePremiumGift alloc] initWithCurrency:@"XTR" amount:stars userId:userId monthCount:(int32_t)months text:text];
+	TDInputInvoice *invoice = [[TDInputInvoiceTelegram alloc] initWithPurpose:purpose];
+	[TGStarsService paymentFormWithInputInvoice:invoice theme:nil completion:^(TDPaymentForm *form, TDError *formError) {
+		if (formError != nil) {
+			completion(formError);
+			return;
+		}
+		[TGStarsService sendPaymentFormWithInputInvoice:invoice paymentFormId:form.identifier orderInfoId:@"" shippingOptionId:@"" credentials:nil tipAmount:0 completion:^(TDPaymentResult *result, TDError *payError) {
+			if (payError != nil) {
+				completion(payError);
+				return;
+			}
+			if (!result.success && !result.verificationUrl.length) {
+				completion(TGPremiumServiceFailure(TGStr_Login_UnknownError()));
+				return;
+			}
+			completion(nil);
+		}];
 	}];
 }
 

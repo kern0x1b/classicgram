@@ -10,5 +10,7 @@ function facade()
         {"tdDeleteSavedCredentialsWithCompletion:", as = "deleteSavedCredentialsWithCompletion:"},
         {"tdDeleteSavedOrderInfoWithCompletion:", as = "deleteSavedOrderInfoWithCompletion:"},
         {"tdGetPaidMessageRevenueWithUserId:completion:", as = "paidMessageRevenueWithUserId:completion:"},
+        {"tdGetPaymentFormWithInputInvoice:theme:completion:", as = "paymentFormWithInputInvoice:theme:completion:"},
+        {"tdSendPaymentFormWithInputInvoice:paymentFormId:orderInfoId:shippingOptionId:credentials:tipAmount:completion:", as = "sendPaymentFormWithInputInvoice:paymentFormId:orderInfoId:shippingOptionId:credentials:tipAmount:completion:"},
     }
 end

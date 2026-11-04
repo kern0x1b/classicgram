@@ -4,8 +4,9 @@
 #import "TDError.h"
 #import "TGStrings.h"
 #import "TGLocalization.h"
-#import "TGClient+Premium.h"
 #import "TGClient+Payments.h"
+#import "TGPremiumService.h"
+#import "TDLib.h"
 #import "TGFriendlyError.h"
 #import "TGAlertView.h"
 #import "TGSnackbar.h"
@@ -16,7 +17,7 @@
 }
 
 @property (nonatomic, copy) NSString *name;
-@property (nonatomic, strong) NSArray *options;
+@property (nonatomic, strong) NSArray<TDPremiumGiftPaymentOption *> *options;
 @property (nonatomic, assign) NSInteger selectedIndex;
 @property (nonatomic, copy) NSString *messageText;
 @property (nonatomic, assign) BOOL loading;
@@ -46,11 +47,18 @@
 
 - (void)loadOptions {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] premiumGiftPaymentOptionsWithCompletion:^(NSArray *options, TDError *error) {
+	[TGPremiumService premiumGiftPaymentOptionsWithCompletion:^(TDPremiumGiftPaymentOptions *result, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		strongSelf.options = error == nil ? options : @[];
+		NSMutableArray<TDPremiumGiftPaymentOption *> *options = [NSMutableArray array];
+		if (error == nil) {
+			for (TDPremiumGiftPaymentOption *option in result.options) {
+				if (option.starCount > 0)
+					[options addObject:option];
+			}
+		}
+		strongSelf.options = options;
 		strongSelf.loading = NO;
 		if (error != nil)
 			[TGSnackbar showInView:strongSelf.navigationController.view
@@ -82,9 +90,9 @@
 - (NSArray *)tierRows {
 	__weak typeof(self) weakSelf = self;
 	NSMutableArray *rows = [NSMutableArray array];
-	[self.options enumerateObjectsUsingBlock:^(NSDictionary *option, NSUInteger index, BOOL *stop) {
-		NSInteger months = [option[@"months"] integerValue];
-		long long stars = [option[@"stars"] longLongValue];
+	[self.options enumerateObjectsUsingBlock:^(TDPremiumGiftPaymentOption *option, NSUInteger index, BOOL *stop) {
+		NSInteger months = option.monthCount;
+		long long stars = option.starCount;
 		TGTableRow *row = [TGTableRow valueRowWithIdentifier:[NSString stringWithFormat:@"tier.%lu", (unsigned long)index]
 													   title:TGStr_Premium_Gift_Months(months)
 													  detail:TGStr_Premium_Gift_Stars((NSInteger)stars)
@@ -105,9 +113,9 @@
 		return;
 	if (self.selectedIndex < 0 || self.selectedIndex >= (NSInteger)self.options.count)
 		return;
-	NSDictionary *option = self.options[(NSUInteger)self.selectedIndex];
-	NSInteger months = [option[@"months"] integerValue];
-	long long stars = [option[@"stars"] longLongValue];
+	TDPremiumGiftPaymentOption *option = self.options[(NSUInteger)self.selectedIndex];
+	NSInteger months = option.monthCount;
+	long long stars = option.starCount;
 	NSString *priceText = TGStr_Premium_Gift_Stars((NSInteger)stars);
 	NSString *text = TGStr_Gift_Send_Premium_Confirmation_Text(self.name, priceText);
 
@@ -178,11 +186,11 @@
 		[TGSnackbar showInView:strongSelf.navigationController.view text:sentText seconds:2 onCommit:nil];
 		[strongSelf.navigationController popViewControllerAnimated:YES];
 	};
-	[[TGClient shared] giftPremiumToUser:_userId
-								  months:months
-								   stars:stars
-								 message:self.messageText
-							  completion:giftSent];
+	[TGPremiumService giftPremiumToUserWithId:_userId
+									   months:months
+										stars:stars
+									  message:self.messageText
+								   completion:giftSent];
 }
 
 @end
