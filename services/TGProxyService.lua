@@ -9,7 +9,6 @@ function facade()
         "disableProxyWithCompletion:",
         "removeProxy:completion:",
         "proxyLinkFor:completion:",
-        "pingAllProxies:completion:",
         "beginBroadcastingConnectionState",
         "endBroadcastingConnectionState",
     }

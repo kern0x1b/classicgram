@@ -34,12 +34,6 @@ extern NSString *const TGConnectionStateDidChangeNotification;
 
 - (void)activeProxyWithCompletion:(void (^ _Nullable)(TDAddedProxy * _Nullable proxy, TDError * _Nullable error))completion;
 
-#pragma mark - proxy checks
-
-- (void)pingAllProxies:(NSArray<TDAddedProxy *> *)proxies
-			completion:(void (^ _Nullable)(NSDictionary<NSNumber *, TDSeconds *> *secondsByProxyId,
-				NSDictionary<NSNumber *, TDError *> *errorsByProxyId))completion;
-
 #pragma mark - proxy links
 
 - (void)proxyLinkFor:(TDProxy *)proxy

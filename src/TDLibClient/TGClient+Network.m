@@ -97,33 +97,6 @@ static TDAnswerCompletion TGNetProxyAcknowledgement(TGClient *client, void (^com
 	}];
 }
 
-#pragma mark - proxy checks
-
-- (void)pingAllProxies:(NSArray<TDAddedProxy *> *)proxies
-			completion:(void (^)(NSDictionary<NSNumber *, TDSeconds *> *, NSDictionary<NSNumber *, TDError *> *))completion {
-	NSMutableDictionary<NSNumber *, TDSeconds *> *seconds = [NSMutableDictionary dictionary];
-	NSMutableDictionary<NSNumber *, TDError *> *errors = [NSMutableDictionary dictionary];
-	if (!proxies.count) {
-		if (completion)
-			completion(seconds, errors);
-		return;
-	}
-	__block NSUInteger remaining = proxies.count;
-	__weak typeof(self) weakSelf = self;
-	for (TDAddedProxy *added in proxies) {
-		NSNumber *proxyId = @(added.identifier);
-		[weakSelf tdPingProxyWithProxy:added.proxy completion:^(TDSeconds *result, TDError *error) {
-			if (result)
-				seconds[proxyId] = result;
-			if (error)
-				errors[proxyId] = error;
-			remaining--;
-			if (remaining == 0 && completion)
-				completion(seconds, errors);
-		}];
-	}
-}
-
 #pragma mark - proxy links
 
 - (void)proxyLinkFor:(TDProxy *)proxy completion:(void (^)(NSString *, TDError *))completion {

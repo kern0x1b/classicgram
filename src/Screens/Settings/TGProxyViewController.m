@@ -532,16 +532,24 @@ static void TGProxyShowError(TDError *error) {
 		return;
 	}
 
-	[TGProxyService pingAllProxies:self.proxies completion:^(NSDictionary<NSNumber *, TDSeconds *> *secondsByProxyId,
-		NSDictionary<NSNumber *, TDError *> *errorsByProxyId) {
-		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		strongSelf.pinging = NO;
-		[strongSelf.pings addEntriesFromDictionary:secondsByProxyId];
-		[strongSelf.pingErrors addEntriesFromDictionary:errorsByProxyId];
-		[strongSelf refreshScreen];
-	}];
+	__block NSUInteger remaining = self.proxies.count;
+	for (TDAddedProxy *added in self.proxies) {
+		NSNumber *proxyId = @(added.identifier);
+		[TGProxyService pingProxy:added.proxy completion:^(TDSeconds *seconds, TDError *error) {
+			__strong typeof(weakSelf) strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			if (seconds)
+				strongSelf.pings[proxyId] = seconds;
+			if (error)
+				strongSelf.pingErrors[proxyId] = error;
+			remaining--;
+			if (remaining != 0)
+				return;
+			strongSelf.pinging = NO;
+			[strongSelf refreshScreen];
+		}];
+	}
 }
 
 - (TDAddedProxy *)enabledProxy {
