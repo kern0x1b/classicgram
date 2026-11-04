@@ -78,3 +78,15 @@ TDGiftSettings *TGStarsGiftSettingsByChanging(TDGiftSettings *settings, TGStarsG
 	TDAcceptedGiftTypes *accepted = [[TDAcceptedGiftTypes alloc] initWithUnlimitedGifts:unlimited limitedGifts:limited upgradedGifts:upgraded giftsFromChannels:fromChannels premiumSubscription:premium];
 	return [[TDGiftSettings alloc] initWithShowGiftButton:showButton acceptedGiftTypes:accepted];
 }
+
+BOOL TGStarsSubscriptionIsBot(TDStarSubscription *subscription) {
+	return [subscription.type isKindOfClass:TDStarSubscriptionTypeBot.class];
+}
+
+NSString *_Nullable TGStarsSubscriptionBotTitle(TDStarSubscription *subscription) {
+	return [subscription.type isKindOfClass:TDStarSubscriptionTypeBot.class] ? ((TDStarSubscriptionTypeBot *)subscription.type).title : nil;
+}
+
+BOOL TGStarsSubscriptionCanReuse(TDStarSubscription *subscription) {
+	return [subscription.type isKindOfClass:TDStarSubscriptionTypeChannel.class] && ((TDStarSubscriptionTypeChannel *)subscription.type).canReuse;
+}

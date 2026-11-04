@@ -16,6 +16,7 @@
 @class TDReceivedGift;
 @class TDConnectedAffiliateProgram;
 @class TDFoundAffiliateProgram;
+@class TDStarSubscription;
 @class TDUser;
 
 enum {
@@ -34,7 +35,7 @@ enum {
 };
 
 @interface TGStarsViewController ()
-@property (nonatomic, strong) NSMutableArray *subscriptions;
+@property (nonatomic, strong) NSMutableArray<TDStarSubscription *> *subscriptions;
 @property (nonatomic, assign) BOOL subscriptionsLoaded;
 @property (nonatomic, assign) BOOL subscriptionsLoading;
 @property (nonatomic, strong) NSMutableArray *transactions;
@@ -327,7 +328,7 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 - (void)askResalePriceForGift:(NSString *)giftId
 				   controller:(TGStarsDetailViewController *)controller;
 
-- (NSArray *)pairsForSubscription:(NSDictionary *)subscription;
+- (NSArray *)pairsForSubscription:(TDStarSubscription *)subscription;
 
 - (NSDictionary *)subscriptionRejoinActionForId:(NSString *)subscriptionId
 									 controller:(TGStarsDetailViewController *)controller;
@@ -336,7 +337,7 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 									   canceled:(BOOL)canceled
 									 controller:(TGStarsDetailViewController *)controller;
 
-- (void)pushSubscriptionDetails:(NSDictionary *)subscription;
+- (void)pushSubscriptionDetails:(TDStarSubscription *)subscription;
 
 - (void)configureGiftDetail:(TGStarsDetailViewController *)controller
 				   withGift:(TDReceivedGift *)gift;
@@ -398,8 +399,8 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 
 - (NSString *)periodTextForSeconds:(long long)seconds;
 
-- (NSString *)titleForSubscription:(NSDictionary *)subscription;
+- (NSString *)titleForSubscription:(TDStarSubscription *)subscription;
 
-- (NSString *)subtitleForSubscription:(NSDictionary *)subscription;
+- (NSString *)subtitleForSubscription:(TDStarSubscription *)subscription;
 
 @end

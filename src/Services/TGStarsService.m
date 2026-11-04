@@ -66,6 +66,17 @@
 	}];
 }
 
++ (void)starSubscriptionsWithCompletion:(void (^)(TDStarSubscriptions *_Nullable result, TDError *_Nullable error))completion {
+	[self starSubscriptionsWithOnlyExpiring:NO offset:@"" completion:^(TDStarSubscriptions *result, TDError *error) {
+		if (error != nil) {
+			completion(nil, error);
+			return;
+		}
+		[[TGClient shared] setCachedStarBalance:result.starAmount.starCount];
+		completion(result, nil);
+	}];
+}
+
 + (void)starBalanceWithCompletion:(void (^)(long long stars, TDError *_Nullable error))completion {
 	TDMessageSender *owner = [[TDMessageSenderUser alloc] initWithUserId:[[TGClient shared].me[@"id"] longLongValue]];
 	[self starTransactionsWithOwnerId:owner subscriptionId:@"" direction:nil offset:@"" limit:1 completion:^(TDStarTransactions *result, TDError *error) {

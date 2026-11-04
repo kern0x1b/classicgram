@@ -16,6 +16,7 @@
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGPaymentsDerivation.h"
+#import "TGStarsDerivation.h"
 @implementation TGStarsViewController (Taps)
 
 - (NSArray *)pairsForTransaction:(NSDictionary *)transaction {
@@ -616,26 +617,24 @@
 	[alert show];
 }
 
-- (NSArray *)pairsForSubscription:(NSDictionary *)subscription {
+- (NSArray *)pairsForSubscription:(TDStarSubscription *)subscription {
 	NSMutableArray *pairs = [NSMutableArray array];
-	long long stars = [subscription[@"stars"] longLongValue];
-	long long period = [subscription[@"period"] longLongValue];
+	long long stars = subscription.pricing.starCount;
+	long long period = subscription.pricing.period;
 	if (stars > 0) {
 		[pairs addObject:@[ TGStr_Chat_PostSuggestion_TablePrice(), [self starsText:stars signed:NO] ]];
 		if (period > 0)
 			[pairs addObject:@[ TGStr_Stars_Subscription_Billed(), TGStr_Stars_Subscription_EveryPeriod([self periodTextForSeconds:period]) ]];
 	}
 
-	NSString *date = [self dateTextFromValue:subscription[@"expirationDate"]];
+	NSString *date = [self dateTextFromValue:@(subscription.expirationDate)];
 	if (date.length)
-		[pairs addObject:@[ [subscription[@"isCanceled"] boolValue] ? TGStr_Stars_Transaction_Subscription_Status_Expires() : TGStr_Stars_Transaction_Subscription_Status_Renews(),
+		[pairs addObject:@[ subscription.isCanceled ? TGStr_Stars_Transaction_Subscription_Status_Expires() : TGStr_Stars_Transaction_Subscription_Status_Renews(),
 			date ]];
 
-	NSString *kind = subscription[@"kind"];
-	if ([kind isKindOfClass:[NSString class]] && kind.length)
-		[pairs addObject:@[ TGStr_Stars_Transaction_TypeLabel(), [kind isEqualToString:@"bot"] ? TGStr_Stars_Transaction_Subscription_Bot() : TGStr_Settings_PersonalChannelItem() ]];
+	[pairs addObject:@[ TGStr_Stars_Transaction_TypeLabel(), TGStarsSubscriptionIsBot(subscription) ? TGStr_Stars_Transaction_Subscription_Bot() : TGStr_Settings_PersonalChannelItem() ]];
 
-	[pairs addObject:@[ TGStr_Gift_View_Status(), [subscription[@"isCanceled"] boolValue] ? TGStr_Stars_Intro_Subscriptions_Cancelled() : ([subscription[@"isExpiring"] boolValue] ? TGStr_Stars_Subscription_Expiring() : TGStr_Stars_Subscription_Active()) ]];
+	[pairs addObject:@[ TGStr_Gift_View_Status(), subscription.isCanceled ? TGStr_Stars_Intro_Subscriptions_Cancelled() : (subscription.isExpiring ? TGStr_Stars_Subscription_Expiring() : TGStr_Stars_Subscription_Active()) ]];
 
 	return pairs;
 }
@@ -701,31 +700,26 @@
 		});
 }
 
-- (void)pushSubscriptionDetails:(NSDictionary *)subscription {
-	NSString *subscriptionId = subscription[@"id"];
-	if (![subscriptionId isKindOfClass:[NSString class]])
-		subscriptionId = nil;
+- (void)pushSubscriptionDetails:(TDStarSubscription *)subscription {
+	NSString *subscriptionId = subscription.identifier;
 
 	TGStarsDetailViewController *controller = [TGStarsDetailViewController alloc];
 	controller = [controller initWithTitle:[self titleForSubscription:subscription]
 									 pairs:[self pairsForSubscription:subscription]
 								   comment:nil];
 
-	if (subscriptionId.length) {
-		NSMutableArray *actions = [NSMutableArray array];
-
-		if ([subscription[@"canReuse"] boolValue]) {
-			[actions addObject:[self subscriptionRejoinActionForId:subscriptionId
-														controller:controller]];
-		}
-
-		[actions addObject:[self subscriptionToggleActionForId:subscriptionId
-													  canceled:[subscription[@"isCanceled"] boolValue]
-													expiration:[self dateTextFromValue:subscription[@"expirationDate"]]
+	NSMutableArray *actions = [NSMutableArray array];
+	if (TGStarsSubscriptionCanReuse(subscription)) {
+		[actions addObject:[self subscriptionRejoinActionForId:subscriptionId
 													controller:controller]];
-
-		controller.actions = actions;
 	}
+
+	[actions addObject:[self subscriptionToggleActionForId:subscriptionId
+												  canceled:subscription.isCanceled
+												expiration:[self dateTextFromValue:@(subscription.expirationDate)]
+												controller:controller]];
+
+	controller.actions = actions;
 
 	[self.navigationController pushViewController:controller animated:YES];
 }

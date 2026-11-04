@@ -27,7 +27,7 @@ static const NSInteger kStarsLineRowHeight = 44;
 						  index:(NSUInteger)index
 					 controller:(TGStarsViewController *)controller
 						 action:(dispatch_block_t)action;
-- (TGTableRow *)subscriptionRowWithSubscription:(NSDictionary *)subscription
+- (TGTableRow *)subscriptionRowWithSubscription:(TDStarSubscription *)subscription
 										  index:(NSUInteger)index
 									 controller:(TGStarsViewController *)controller
 										 action:(dispatch_block_t)action;
@@ -157,7 +157,7 @@ static const NSInteger kStarsLineRowHeight = 44;
 	__weak TGStarsViewController *weakController = controller;
 	NSMutableArray *rows = [NSMutableArray array];
 	NSUInteger index = 0;
-	for (NSDictionary *subscription in controller.subscriptions) {
+	for (TDStarSubscription *subscription in controller.subscriptions) {
 		[rows addObject:[self subscriptionRowWithSubscription:subscription index:index controller:controller action:^{
 			[weakController pushSubscriptionDetails:subscription];
 		}]];
@@ -333,33 +333,33 @@ static const NSInteger kStarsLineRowHeight = 44;
 	return [row tappedWith:action];
 }
 
-- (TGTableRow *)subscriptionRowWithSubscription:(NSDictionary *)subscription
+- (TGTableRow *)subscriptionRowWithSubscription:(TDStarSubscription *)subscription
 										  index:(NSUInteger)index
 									 controller:(TGStarsViewController *)controller
 										 action:(dispatch_block_t)action {
-	TGTheme *theme = [TGTheme shared];
-	NSString *title = [controller titleForSubscription:subscription];
-	BOOL inactive = [subscription[@"isCanceled"] boolValue] || [subscription[@"isExpiring"] boolValue];
-	int64_t chatId = [subscription[@"chatId"] longLongValue];
-	if (chatId < 0)
-		chatId = -chatId;
-	long long stars = [subscription[@"stars"] longLongValue];
+		TGTheme *theme = [TGTheme shared];
+		NSString *title = [controller titleForSubscription:subscription];
+		BOOL inactive = subscription.isCanceled || subscription.isExpiring;
+		int64_t chatId = subscription.chatId;
+		if (chatId < 0)
+			chatId = -chatId;
+		long long stars = subscription.pricing.starCount;
 
-	TGStarsRowData *data = [[TGStarsRowData alloc] init];
-	data.style = TGStarsRowStyleItem;
-	data.title = title;
-	data.detail = [controller subtitleForSubscription:subscription];
-	data.detailColour = inactive ? [theme groupedDestructiveColour] : [theme secondaryTextColour];
-	data.avatar = [TGIcons avatarWithInitials:[controller initialsForName:title] size:40 colourId:chatId];
-	if (stars > 0) {
-		data.accessoryText = [controller starsText:stars signed:NO];
-		data.accessoryColour = [theme secondaryTextColour];
-	}
-	data.selectable = YES;
-	TGTableRow *row = [TGTableRow componentRowWithIdentifier:[NSString stringWithFormat:@"stars.subscription.%lu", (unsigned long)index]
-													  height:kStarsItemRowHeight
-														data:data];
-	return [row tappedWith:action];
+		TGStarsRowData *data = [[TGStarsRowData alloc] init];
+		data.style = TGStarsRowStyleItem;
+		data.title = title;
+		data.detail = [controller subtitleForSubscription:subscription];
+		data.detailColour = inactive ? [theme groupedDestructiveColour] : [theme secondaryTextColour];
+		data.avatar = [TGIcons avatarWithInitials:[controller initialsForName:title] size:40 colourId:chatId];
+		if (stars > 0) {
+			data.accessoryText = [controller starsText:stars signed:NO];
+			data.accessoryColour = [theme secondaryTextColour];
+		}
+		data.selectable = YES;
+		TGTableRow *row = [TGTableRow componentRowWithIdentifier:[NSString stringWithFormat:@"stars.subscription.%lu", (unsigned long)index]
+														  height:kStarsItemRowHeight
+															data:data];
+		return [row tappedWith:action];
 }
 
 @end

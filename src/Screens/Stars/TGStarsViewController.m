@@ -7,6 +7,9 @@
 #import "TGStarsViewController.h"
 #import "TGStarsViewControllerInternal.h"
 #import "TGStarGiftService.h"
+#import "TGStarsService.h"
+#import "TGStarsDerivation.h"
+#import "TGSnackbar.h"
 #import "TGFriendlyError.h"
 #import "TDLib.h"
 #import "TGStarsDataSource.h"
@@ -146,34 +149,27 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 	self.subscriptionsLoading = YES;
 	NSInteger epoch = self.reloadEpoch;
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client
-		starSubscriptionsOnlyExpiring:NO
-							   offset:@""
-						   completion:^(NSDictionary *page) {
-							   typeof(self) strongSelf = weakSelf;
-							   if (!strongSelf || strongSelf.reloadEpoch != epoch)
-								   return;
-							   strongSelf.subscriptionsLoading = NO;
-							   strongSelf.subscriptionsLoaded = YES;
-							   [strongSelf.subscriptions removeAllObjects];
-							   if ([page isKindOfClass:[NSDictionary class]]) {
-								   NSArray *rows = page[@"subscriptions"];
-								   if ([rows isKindOfClass:[NSArray class]]) {
-									   for (id row in rows) {
-										   if ([row isKindOfClass:[NSDictionary class]])
-											   [strongSelf.subscriptions addObject:row];
-									   }
-								   }
-								   NSNumber *balance = page[@"balance"];
-								   if ([balance isKindOfClass:[NSNumber class]] && [balance longLongValue]) {
-									   strongSelf.balance = [balance longLongValue];
-									   strongSelf.balanceNanos = [page[@"balanceNanos"] longLongValue];
-									   strongSelf.balanceKnown = YES;
-								   }
-							   }
-							   [strongSelf refreshScreen];
-						   }];
+	[TGStarsService starSubscriptionsWithCompletion:^(TDStarSubscriptions *result, TDError *error) {
+		typeof(self) strongSelf = weakSelf;
+		if (!strongSelf || strongSelf.reloadEpoch != epoch)
+			return;
+		strongSelf.subscriptionsLoading = NO;
+		strongSelf.subscriptionsLoaded = YES;
+		[strongSelf.subscriptions removeAllObjects];
+		if (error != nil) {
+			[TGSnackbar showInView:strongSelf.view
+							  text:TGFriendlyErrorText(error.message, TGStr_Stars_BalanceLoadFailed())
+						   seconds:2
+						  onCommit:nil];
+			[strongSelf refreshScreen];
+			return;
+		}
+		[strongSelf.subscriptions addObjectsFromArray:result.subscriptions];
+		strongSelf.balance = result.starAmount.starCount;
+		strongSelf.balanceNanos = result.starAmount.nanostarCount;
+		strongSelf.balanceKnown = YES;
+		[strongSelf refreshScreen];
+	}];
 }
 
 - (void)loadMoreTransactions {
@@ -356,11 +352,11 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 	return TGStr_Stars_Subscription_PeriodGeneric();
 }
 
-- (NSString *)titleForSubscription:(NSDictionary *)subscription {
-	NSString *title = subscription[@"title"];
-	if ([title isKindOfClass:[NSString class]] && title.length)
+- (NSString *)titleForSubscription:(TDStarSubscription *)subscription {
+	NSString *title = TGStarsSubscriptionBotTitle(subscription);
+	if (title.length)
 		return title;
-	int64_t chatId = [subscription[@"chatId"] longLongValue];
+	int64_t chatId = subscription.chatId;
 	if (chatId) {
 		NSString *chatTitle = [[TGClient shared] cachedTitleForChatId:chatId];
 		if (chatTitle.length)
@@ -369,12 +365,12 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 	return TGStr_Stars_Transaction_Subscription();
 }
 
-- (NSString *)subtitleForSubscription:(NSDictionary *)subscription {
-	NSString *date = [self dateTextFromValue:subscription[@"expirationDate"]];
-	if ([subscription[@"isCanceled"] boolValue])
+- (NSString *)subtitleForSubscription:(TDStarSubscription *)subscription {
+	NSString *date = [self dateTextFromValue:@(subscription.expirationDate)];
+	if (subscription.isCanceled)
 		return date.length ? TGStr_Stars_Intro_Subscriptions_Expires(date)
 							: TGStr_Stars_Intro_Subscriptions_Cancelled();
-	if ([subscription[@"isExpiring"] boolValue])
+	if (subscription.isExpiring)
 		return date.length ? TGStr_Stars_Intro_Subscriptions_Expires(date)
 							: TGStr_Stars_Subscription_Expiring();
 	return date.length ? TGStr_Stars_Intro_Subscriptions_Renews(date)
