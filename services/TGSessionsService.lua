@@ -8,5 +8,7 @@ function facade()
         {"tdConfirmQrCodeAuthenticationWithLink:completion:", as = "confirmQrCodeAuthenticationWithLink:completion:"},
         {"tdDisconnectWebsiteWithWebsiteId:completion:", as = "disconnectWebsiteWithWebsiteId:completion:"},
         {"tdDisconnectAllWebsitesWithCompletion:", as = "disconnectAllWebsitesWithCompletion:"},
+        "connectedWebsitesWithCompletion:",
+        "setSession:canAcceptCalls:canAcceptSecrets:completion:",
     }
 end

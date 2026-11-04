@@ -4,7 +4,7 @@
 #import "TGStrings.h"
 #import "TGClient.h"
 #import "TGClient+Account.h"
-#import "TGClient+Privacy.h"
+#import "TGPasswordService.h"
 #import "TGAccountInfoService.h"
 #import "TDLib.h"
 #import "TGTheme.h"
@@ -124,7 +124,7 @@ static void TGTermsOfServiceComplain(NSString *message) {
 
 - (void)beginAccountDeletion {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] passwordStateWithCompletion:^(TDPasswordState *state) {
+	[TGPasswordService passwordStateWithCompletion:^(TDPasswordState *state) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

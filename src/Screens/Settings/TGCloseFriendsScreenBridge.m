@@ -5,7 +5,6 @@
 #import "TGCloseFriendsStatus.h"
 #import "TGStrings.h"
 #import "TGContactsService.h"
-#import "TGClient+Contacts.h"
 
 @interface TGCloseFriendsRow : NSObject <TGCloseFriendsItem>
 
@@ -104,7 +103,7 @@
 }
 
 - (void)commit:(void (^)(NSError *error))completion {
-	[[TGClient shared] setCloseFriends:[_chosen allObjects] completion:^(TDError *error) {
+	[TGContactsService setCloseFriends:[_chosen allObjects] completion:^(TDError *error) {
 		completion(error == nil ? nil : [NSError errorWithDomain:@"TGCloseFriendsScreenBridge" code:0 userInfo:nil]);
 	}];
 }

@@ -4,7 +4,6 @@
 #import "TGTableRow.h"
 #import "TGActionSheet.h"
 #import "TGSnackbar.h"
-#import "TGClient+Sessions.h"
 #import "TGSessionsService.h"
 #import "TGDateUtils.h"
 #import "TGSessionText.h"
@@ -108,7 +107,7 @@
 
 - (void)applyAcceptsCalls:(BOOL)calls acceptsSecrets:(BOOL)secrets {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setSession:self.session.identifier
+	[TGSessionsService setSession:self.session.identifier
 				   canAcceptCalls:calls
 				 canAcceptSecrets:secrets
 					   completion:^(BOOL ok) {

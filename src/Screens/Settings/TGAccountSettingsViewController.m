@@ -136,7 +136,7 @@
 
 - (void)reloadEmojiStatus {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] accountInfoWithCompletion:^(TDUser *user, TDError *error) {
+	[TGAccountInfoService currentUserWithCompletion:^(TDUser *user, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -179,7 +179,7 @@
 
 - (void)reloadProfileFields {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] profileInfoWithCompletion:^(TDUser *user, TDUserFullInfo *fullInfo, TDError *error) {
+	[TGAccountInfoService profileInfoWithCompletion:^(TDUser *user, TDUserFullInfo *fullInfo, TDError *error) {
 		if (!user)
 			return;
 		TDBirthdate *birthdate = fullInfo.birthdate;
@@ -212,7 +212,7 @@
 
 - (void)reloadUsernames {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] usernamesWithCompletion:^(TDUsernames *usernames, TDError *error) {
+	[TGAccountInfoService usernamesWithCompletion:^(TDUsernames *usernames, TDError *error) {
 		weakSelf.usernames = error ? nil : usernames;
 		[weakSelf refreshScreen];
 	}];
@@ -220,7 +220,7 @@
 
 - (void)reloadPublicLink {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] publicLinkWithCompletion:^(NSString *url, NSInteger expiresIn, TDError *error) {
+	[TGAccountInfoService publicLinkWithCompletion:^(NSString *url, NSInteger expiresIn, TDError *error) {
 		weakSelf.publicLink = [url isKindOfClass:[NSString class]] ? url : nil;
 		weakSelf.publicLinkExpiry = expiresIn;
 		[weakSelf refreshScreen];
@@ -229,7 +229,7 @@
 
 - (void)reloadPhotos {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] profilePhotosWithCompletion:^(TDChatPhotos *photos, TDError *error) {
+	[TGAccountInfoService profilePhotosWithCompletion:^(TDChatPhotos *photos, TDError *error) {
 		BOOL failed = error != nil;
 		if (!failed)
 			weakSelf.photos = photos.photos ?: @[];
@@ -433,7 +433,7 @@
 
 - (void)showPersonalChatSheet {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] suitablePersonalChatsWithCompletion:^(NSArray *chats, TDError *error) {
+	[TGAccountInfoService suitablePersonalChatsWithCompletion:^(NSArray *chats, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf || !strongSelf.isViewLoaded || !strongSelf.view.window)
 			return;
@@ -620,7 +620,7 @@
 	NSString *last = space.location == NSNotFound
 		? @""
 		: [typed substringFromIndex:space.location + 1];
-	[[TGClient shared] setFirstName:first lastName:last completion:^(TDError *error) {
+	[TGAccountInfoService setFirstName:first lastName:last completion:^(TDError *error) {
 		if (!error)
 			[weakSelf reload];
 		else
@@ -633,8 +633,7 @@
 	if (!typed.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client sendChangePhoneNumberCode:typed completion:^(TDAuthenticationCodeInfo *info, TDError *error) {
+	[TGAccountInfoService sendChangePhoneNumberCode:typed completion:^(TDAuthenticationCodeInfo *info, TDError *error) {
 		if (error) {
 			NSString *failure = TGFriendlyErrorText(error.message, TGStr_Settings_ThatNumberWasRefused());
 			if ([error.message isEqualToString:@"PHONE_NUMBER_OCCUPIED"])
@@ -664,7 +663,7 @@
 			[weakSelf askForCodeWithTag:3 description:weakSelf.numberCodeDescription allowResend:NO];
 			return;
 		}
-		[[TGClient shared] resendChangePhoneNumberCodeWithCompletion:
+		[TGAccountInfoService resendChangePhoneNumberCodeWithCompletion:
 				^(TDAuthenticationCodeInfo *info, TDError *error) {
 					if (error) {
 						[weakSelf reportResult:NO title:TGStr_Settings_PhoneNumber() success:nil
@@ -720,9 +719,9 @@
 						description:TGStr_Settings_CodeCharacterCountSentTo((long)length, pattern)];
 	};
 	if (login)
-		[[TGClient shared] setLoginEmailAddress:typed completion:sent];
+		[TGAccountInfoService setLoginEmailAddress:typed completion:sent];
 	else
-		[[TGClient shared] sendEmailAddressVerificationCode:typed completion:sent];
+		[TGAccountInfoService sendEmailAddressVerificationCode:typed completion:sent];
 }
 
 - (void)submitTypedEmailCode:(NSString *)typed
@@ -744,9 +743,9 @@
 	};
 	if ([title isEqualToString:TGStr_Conversation_MessageDialogRetry()]) {
 		if (login)
-			[[TGClient shared] resendLoginEmailAddressCodeWithCompletion:sent];
+			[TGAccountInfoService resendLoginEmailAddressCodeWithCompletion:sent];
 		else
-			[[TGClient shared] resendEmailAddressVerificationCodeWithCompletion:sent];
+			[TGAccountInfoService resendEmailAddressVerificationCodeWithCompletion:sent];
 		return;
 	}
 	if (!typed.length)
@@ -756,11 +755,10 @@
 					   success:TGStr_Settings_TheAddressIsConfirmed()
 					   failure:TGStr_Settings_ThatCodeWasNotAccepted()];
 	};
-	TGClient *client = [TGClient shared];
 	if (login)
-		[client checkLoginEmailAddressCode:typed completion:checked];
+		[TGAccountInfoService checkLoginEmailAddressCode:typed completion:checked];
 	else
-		[client checkEmailAddressVerificationCode:typed completion:checked];
+		[TGAccountInfoService checkEmailAddressVerificationCode:typed completion:checked];
 }
 
 - (void)showBirthdayDatePickerSheet {
@@ -861,8 +859,7 @@
 		components:(NSDayCalendarUnit | NSMonthCalendarUnit | NSYearCalendarUnit)
 		  fromDate:date];
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client setBirthdateDay:parts.day month:parts.month year:(hideYear ? 0 : parts.year)
+	[TGAccountInfoService setBirthdateDay:parts.day month:parts.month year:(hideYear ? 0 : parts.year)
 				 completion:^(TDError *error) {
 					 if (!error)
 						 [weakSelf reload];
@@ -1025,7 +1022,7 @@
 	BOOL asPublic = self.pickingPublicPhoto;
 	self.pickingPublicPhoto = NO;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setProfilePhotoAtPath:path public:asPublic completion:^(TDError *error) {
+	[TGAccountInfoService setProfilePhotoAtPath:path public:asPublic completion:^(TDError *error) {
 		[[NSFileManager defaultManager] removeItemAtPath:path error:NULL];
 		if (error) {
 			[weakSelf reportResult:NO title:TGStr_Privacy_ProfilePhoto() success:nil

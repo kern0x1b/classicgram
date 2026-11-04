@@ -45,5 +45,6 @@ function facade()
         "badgesForChat:completion:",
         "statusInfoForUser:completion:",
         "groupOnlineSummaryForChat:completion:",
+        "setCloseFriends:completion:",
     }
 end

@@ -18,5 +18,18 @@ function facade()
         "setLoginEmailAddress:completion:",
         "checkLoginEmailAddressCode:completion:",
         "resendLoginEmailAddressCodeWithCompletion:",
+        "profileInfoWithCompletion:",
+        "usernamesWithCompletion:",
+        "publicLinkWithCompletion:",
+        "profilePhotosWithCompletion:",
+        "suitablePersonalChatsWithCompletion:",
+        "setFirstName:lastName:completion:",
+        "sendChangePhoneNumberCode:completion:",
+        "resendChangePhoneNumberCodeWithCompletion:",
+        "sendEmailAddressVerificationCode:completion:",
+        "resendEmailAddressVerificationCodeWithCompletion:",
+        "checkEmailAddressVerificationCode:completion:",
+        "setBirthdateDay:month:year:completion:",
+        "setProfilePhotoAtPath:public:completion:",
     }
 end

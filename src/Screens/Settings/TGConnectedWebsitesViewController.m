@@ -1,7 +1,6 @@
 #import "TGConnectedWebsitesViewController.h"
 #import "TGConnectedWebsitesDataSource.h"
 #import "TGConnectedWebsitesScreen.h"
-#import "TGClient+Privacy.h"
 #import "TGSessionsService.h"
 #import "TGPrivacyViewControllerInternal.h"
 #import "TDLib.h"
@@ -43,7 +42,7 @@
 	self.loadGeneration++;
 	NSUInteger generation = self.loadGeneration;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] connectedWebsitesWithCompletion:^(NSArray<TDConnectedWebsite *> *websites, BOOL failed) {
+	[TGSessionsService connectedWebsitesWithCompletion:^(NSArray<TDConnectedWebsite *> *websites, BOOL failed) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || strongSelf.loadGeneration != generation)
 			return;

@@ -18,6 +18,7 @@
 #import "TGChatViewController.h"
 #import "TGClient+Network.h"
 #import "TGAccountInfoService.h"
+#import "TGChatService.h"
 #import "TGClient+Contacts.h"
 #import "TGDataViewController.h"
 #import "TGEditProfileViewController.h"
@@ -721,7 +722,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 
 - (void)openSupport {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] supportChatWithCompletion:^(int64_t chatId, NSString *title, TDError *error) {
+	[TGChatService supportChatWithCompletion:^(int64_t chatId, NSString *title, TDError *error) {
 		if (error) {
 			[weakSelf showSupportChatCouldNotBeOpened];
 			return;
