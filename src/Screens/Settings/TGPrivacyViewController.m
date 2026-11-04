@@ -9,6 +9,7 @@
 #import "TGPrivacyRule.h"
 #import "TGClient+Network.h"
 #import "TGAccountInfoService.h"
+#import "TGPasswordService.h"
 #import "TGPrivacyService.h"
 #import "TGSettingsService.h"
 #import "TGStarsService.h"
@@ -69,7 +70,7 @@
 		}];
 	}
 
-	[[TGClient shared] passwordStateWithCompletion:^(TDPasswordState *state) {
+	[TGPasswordService passwordStateWithCompletion:^(TDPasswordState *state) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -326,7 +327,7 @@
 
 - (void)beginAccountDeletion {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] passwordStateWithCompletion:^(TDPasswordState *state) {
+	[TGPasswordService passwordStateWithCompletion:^(TDPasswordState *state) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -392,7 +393,7 @@
 			return;
 		}
 		[sender setBusy:YES];
-		[[TGClient shared] setLoginEmailAddress:text
+		[TGAccountInfoService setLoginEmailAddress:text
 									 completion:^(TDEmailAddressAuthenticationCodeInfo *info, TDError *error) {
 										 __strong typeof(weakSelf) strongSelf = weakSelf;
 										 if (!strongSelf)
@@ -425,7 +426,7 @@
 			return;
 		}
 		[sender setBusy:YES];
-		[[TGClient shared] checkLoginEmailAddressCode:text completion:^(TDError *error) {
+		[TGAccountInfoService checkLoginEmailAddressCode:text completion:^(TDError *error) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -438,7 +439,7 @@
 		}];
 	};
 	step.onSkip = ^{
-		[[TGClient shared] resendLoginEmailAddressCodeWithCompletion:
+		[TGAccountInfoService resendLoginEmailAddressCodeWithCompletion:
 				^(TDEmailAddressAuthenticationCodeInfo *info, TDError *error) {
 					TGPrivacyComplain(!error && info.emailAddressPattern.length
 							? TGStr_TwoStepAuth_SetupResendEmailCodeAlert()

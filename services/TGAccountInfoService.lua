@@ -15,5 +15,8 @@ function facade()
         {"tdAcceptTermsOfServiceWithTermsOfServiceId:completion:", as = "acceptTermsOfServiceWithTermsOfServiceId:completion:"},
         {"tdToggleUsernameIsActiveWithUsername:isActive:completion:", as = "toggleUsername:isActive:completion:"},
         {"tdReorderActiveUsernamesWithUsernames:completion:", as = "reorderActiveUsernames:completion:"},
+        "setLoginEmailAddress:completion:",
+        "checkLoginEmailAddressCode:completion:",
+        "resendLoginEmailAddressCodeWithCompletion:",
     }
 end
