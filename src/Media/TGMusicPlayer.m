@@ -18,6 +18,7 @@
 #import "TGLazyFramework.h"
 #import "TDLib.h"
 #import "TGAlertView.h"
+#import "TGFriendlyError.h"
 
 NSString *const TGMusicPlayerStateChangedNotification = @"TGMusicPlayerStateChangedNotification";
 NSString *const TGMusicPlayerProgressNotification = @"TGMusicPlayerProgressNotification";
@@ -420,12 +421,17 @@ static NSDictionary *TGMusicTrackFromRawMessage(NSDictionary *m, NSString *chatT
 							  filterName:filter
 						   fromMessageId:0
 								   limit:kPlaylistLimit
-							  completion:^(NSDictionary *result, int64_t nextFromMessageId) {
+							  completion:^(NSDictionary *result, int64_t nextFromMessageId, TDError *error) {
 								  (void)nextFromMessageId;
 								  TGMusicPlayer *strongSelf = weakSelf;
 								  if (!strongSelf)
 									  return;
 								  strongSelf->_playlistLoading = NO;
+								  if (error != nil) {
+									  [strongSelf presentAlertWithMessage:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+									  [strongSelf resumeAfterPlaylistArrived];
+									  return;
+								  }
 								  if (![strongSelf isCurrentMessage:messageId inChat:chatId]) {
 									  [strongSelf resumeAfterPlaylistArrived];
 									  return;
@@ -560,6 +566,10 @@ static AVAudioPlayer *TGMusicOpenPlayer(NSString *path, NSString *fileName, BOOL
 - (void)failedWithMessage:(NSString *)message {
 	_loading = NO;
 	[self stop];
+	[self presentAlertWithMessage:message];
+}
+
+- (void)presentAlertWithMessage:(NSString *)message {
 	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:@""
 						 message:message

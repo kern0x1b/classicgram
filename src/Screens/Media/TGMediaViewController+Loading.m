@@ -7,6 +7,8 @@
 #import "TGTheme.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TGSnackbar.h"
+#import "TGFriendlyError.h"
 #import "TGStorageDownloadsViewController.h"
 #import "TDDownloadedFileCounts.h"
 
@@ -69,10 +71,15 @@
 							  filterName:TGMediaFilterForScope(scope)
 						   fromMessageId:self.lastMessageId
 								   limit:kMediaPageSize
-							  completion:^(NSDictionary *result, int64_t nextFromMessageId) {
+							  completion:^(NSDictionary *result, int64_t nextFromMessageId, TDError *error) {
 								  typeof(self) strongSelf = weakSelf;
 								  if (!strongSelf || strongSelf.loadToken != token)
 									  return;
+								  if (error != nil) {
+									  [strongSelf applyPageResult:nil nextFromMessageId:nextFromMessageId scope:scope];
+									  [TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:2 onCommit:nil];
+									  return;
+								  }
 								  [strongSelf applyPageResult:result
 											 nextFromMessageId:nextFromMessageId
 														 scope:scope];
@@ -146,11 +153,15 @@
 							  filterName:TGMediaFilterForScope(scope)
 						   fromMessageId:0
 								   limit:1
-							  completion:^(NSDictionary *result, int64_t nextFromMessageId) {
+							  completion:^(NSDictionary *result, int64_t nextFromMessageId, TDError *error) {
 								  (void)nextFromMessageId;
 								  typeof(self) strongSelf = weakSelf;
 								  if (!strongSelf || strongSelf.loadToken != token)
 									  return;
+								  if (error != nil) {
+									  [TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:2 onCommit:nil];
+									  return;
+								  }
 								  NSArray *messages = result[@"messages"];
 								  NSDictionary *top = [messages isKindOfClass:NSArray.class]
 									  ? messages.firstObject

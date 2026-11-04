@@ -163,7 +163,7 @@ NS_ASSUME_NONNULL_BEGIN
 			   filterName:(NSString *)filterName
 			fromMessageId:(int64_t)fromMessageId
 					limit:(NSInteger)limit
-			   completion:(void (^ _Nullable)(NSDictionary *page, int64_t nextFromMessageId))completion;
+			   completion:(void (^ _Nullable)(NSDictionary *page, int64_t nextFromMessageId, TDError *_Nullable error))completion;
 
 - (void)sharedMessagesInChat:(int64_t)chatId
 					 topicId:(int64_t)topicId

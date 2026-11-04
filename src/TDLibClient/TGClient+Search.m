@@ -628,19 +628,19 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 			   filterName:(NSString *)filterName
 			fromMessageId:(int64_t)fromMessageId
 					limit:(NSInteger)limit
-			   completion:(void (^)(NSDictionary *page, int64_t nextFromMessageId))completion {
+			   completion:(void (^)(NSDictionary *page, int64_t nextFromMessageId, TDError *error))completion {
 	[self sharedMessagesInChat:chatId topicId:topicId query:query filterName:filterName fromMessageId:fromMessageId limit:limit
-					completion:^(NSArray<TDMessage *> *messages, int64_t nextFromMessageId, __unused TDError *error) {
+					completion:^(NSArray<TDMessage *> *messages, int64_t nextFromMessageId, TDError *error) {
 						if (!completion)
 							return;
-						if (!messages) {
-							completion(nil, 0);
+						if (error != nil) {
+							completion(nil, 0, error);
 							return;
 						}
 						NSMutableArray *raw = [NSMutableArray array];
 						for (TDMessage *message in messages)
 							[raw addObject:message.rawJSON];
-						completion(@{@"messages" : raw}, nextFromMessageId);
+						completion(@{@"messages" : raw}, nextFromMessageId, nil);
 					}];
 }
 
