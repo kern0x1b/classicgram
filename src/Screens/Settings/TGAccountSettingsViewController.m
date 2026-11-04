@@ -32,10 +32,13 @@
 #import "TGTabBar.h"
 #import "TGClient+ChatList.h"
 #import "TGClient+Account.h"
-#import "TGClient+UserStatus.h"
+#import "TGUserStatusDerivation.h"
 #import "TGClient+Notifications.h"
 #import "TGClient+Contacts.h"
 #import "TGClient+TDSenders.h"
+#import "TGChatService.h"
+#import "TGContactsService.h"
+#import "TGSettingsService.h"
 #import "TGCapabilities.h"
 #import "TGAccountManager.h"
 #import "TGPhoneFormat.h"
@@ -110,7 +113,7 @@
 
 - (void)reloadColour {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] myAccentColorsWithCompletion:^(TDUser *me) {
+	[TGSettingsService myAccentColorsWithCompletion:^(TDUser *me) {
 		typeof(self) strongSelf = weakSelf;
 		if (!me || !strongSelf)
 			return;
@@ -138,7 +141,7 @@
 		if (!strongSelf)
 			return;
 		int64_t myUserId = user.identifier;
-		[[TGClient shared] emojiStatusForUser:myUserId completion:^(TGEmojiBadge *status) {
+		[TGContactsService emojiStatusForUser:myUserId completion:^(TGEmojiBadge *status) {
 			typeof(self) innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
@@ -206,7 +209,7 @@
 			[weakSelf refreshScreen];
 			return;
 		}
-		[[TGClient shared] titleForChatId:personal completion:^(NSString *title, TDError *error) {
+		[TGChatService titleForChatId:personal completion:^(NSString *title, TDError *error) {
 			weakSelf.personalChatTitle = [title isKindOfClass:[NSString class]]
 				? title
 				: nil;

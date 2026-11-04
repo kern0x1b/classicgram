@@ -1,7 +1,7 @@
 #import "TGAgeVerificationDataSource.h"
 #import "TGChatViewController.h"
 #import "TGClient.h"
-#import "TGClient+ChatState.h"
+#import "TGSettingsService.h"
 #import "TGTableScreenController.h"
 
 @interface TGAgeVerificationDataSource ()
@@ -27,7 +27,7 @@
 		return;
 	self.requestingChat = YES;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] chatWithUsername:self.botUsername
+	[TGSettingsService chatWithUsername:self.botUsername
 							 completion:^(int64_t chatId, NSString *title) {
 								 TGAgeVerificationDataSource *strongSelf = weakSelf;
 								 if (!strongSelf)

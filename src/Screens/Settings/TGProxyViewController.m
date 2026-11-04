@@ -8,6 +8,7 @@
 #import "TGStrings.h"
 #import "TGClient+Network.h"
 #import "TGClient+TDSenders.h"
+#import "TGSettingsService.h"
 #import "TGTheme.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
@@ -371,7 +372,7 @@ static void TGProxyShowError(TDError *error) {
 
 	NSInteger existingId = self.existing.identifier;
 	if (self.existing && existingId > 0) {
-		[[TGClient shared] activeProxyWithCompletion:^(TDAddedProxy *active, TDError *error) {
+		[TGSettingsService activeProxyWithCompletion:^(TDAddedProxy *active, TDError *error) {
 			if (error) {
 				done(nil, error);
 				return;

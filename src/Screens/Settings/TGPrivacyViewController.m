@@ -9,6 +9,8 @@
 #import "TGPrivacyRule.h"
 #import "TGClient+Network.h"
 #import "TGClient+TDSenders.h"
+#import "TGSettingsService.h"
+#import "TGStarsService.h"
 #import "TGCloseFriendsController.h"
 #import "TGCloseFriendsScreenBridge.h"
 #import "TGComplaintAlert.h"
@@ -89,7 +91,7 @@
 		[strongSelf refreshScreen];
 	}];
 
-	[[TGClient shared] newChatPrivacySettingsWithCompletion:^(TDNewChatPrivacySettings *settings, TDError *error) {
+	[TGStarsService newChatPrivacySettingsWithCompletion:^(TDNewChatPrivacySettings *settings, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || error)
 			return;
@@ -186,7 +188,7 @@
 	self.accountTtlDays = days;
 	self.accountTtlLoaded = YES;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setAccountTtlDays:days completion:^(TDError *error) {
+	[TGSettingsService setAccountTtlDays:days completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!error || !strongSelf)
 			return;
