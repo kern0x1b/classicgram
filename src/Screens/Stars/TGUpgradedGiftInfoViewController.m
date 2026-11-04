@@ -3,7 +3,8 @@
 #import "TGGiftValueInfoViewController.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGClient+UpgradedGifts.h"
+#import "TDLib.h"
+#import "TGStarGiftService.h"
 #import "TGPaymentsDerivation.h"
 #import "TGFriendlyError.h"
 #import "TGSnackbar.h"
@@ -19,8 +20,8 @@ static NSString *const kTGGiftValueRowKind = @"value";
 @property (nonatomic, copy) NSString *giftName;
 @property (nonatomic, copy) NSString *fragmentUrl;
 @property (nonatomic, assign) NSInteger pendingRequests;
-@property (nonatomic, copy) NSDictionary *giftInfo;
-@property (nonatomic, copy) NSDictionary *valueInfo;
+@property (nonatomic, strong) TDUpgradedGift *giftInfo;
+@property (nonatomic, strong) TDUpgradedGiftValueInfo *valueInfo;
 @end
 
 @implementation TGUpgradedGiftInfoViewController
@@ -68,24 +69,24 @@ static NSString *const kTGGiftValueRowKind = @"value";
 	self.pendingRequests = 2;
 	__weak typeof(self) weakSelf = self;
 
-	[[TGClient shared] upgradedGiftInfoForName:self.giftName completion:^(NSDictionary *info, TDError *error) {
+	[TGStarGiftService upgradedGiftInfoWithName:self.giftName completion:^(TDUpgradedGift *gift, TDError *error) {
 		TGUpgradedGiftInfoViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (error != nil)
-				[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Gift_View_LoadFailed()) seconds:2 onCommit:nil];
-			strongSelf.giftInfo = info;
+			[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Gift_View_LoadFailed()) seconds:2 onCommit:nil];
+		strongSelf.giftInfo = gift;
 		if (--strongSelf.pendingRequests <= 0)
 			[strongSelf applyResults];
 	}];
 
-	[[TGClient shared] upgradedGiftValueInfoForName:self.giftName completion:^(NSDictionary *value, TDError *error) {
+	[TGStarGiftService upgradedGiftValueInfoWithName:self.giftName completion:^(TDUpgradedGiftValueInfo *valueInfo, TDError *error) {
 		TGUpgradedGiftInfoViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (error != nil)
-				[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Gift_View_LoadFailed()) seconds:2 onCommit:nil];
-			strongSelf.valueInfo = value;
+			[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Gift_View_LoadFailed()) seconds:2 onCommit:nil];
+		strongSelf.valueInfo = valueInfo;
 		if (--strongSelf.pendingRequests <= 0)
 			[strongSelf applyResults];
 	}];
@@ -103,20 +104,20 @@ static NSString *const kTGGiftValueRowKind = @"value";
 		return;
 	}
 
-	NSString *modelName = self.giftInfo[@"modelName"];
-	if (modelName.length)
-		[rows addObject:@[ TGStr_Gift_Unique_Model(), modelName ]];
+	TDUpgradedGift *gift = self.giftInfo;
+	TDUpgradedGiftValueInfo *valueInfo = self.valueInfo;
 
-	NSString *symbolName = self.giftInfo[@"symbolName"];
-	if (symbolName.length)
-		[rows addObject:@[ TGStr_Gift_Unique_Symbol(), symbolName ]];
+	if (gift.model.name.length)
+		[rows addObject:@[ TGStr_Gift_Unique_Model(), gift.model.name ]];
 
-	NSString *backdropName = self.giftInfo[@"backdropName"];
-	if (backdropName.length)
-		[rows addObject:@[ TGStr_Gift_Unique_Backdrop(), backdropName ]];
+	if (gift.symbol.name.length)
+		[rows addObject:@[ TGStr_Gift_Unique_Symbol(), gift.symbol.name ]];
 
-	long long number = [self.giftInfo[@"number"] longLongValue];
-	long long total = [self.giftInfo[@"totalCount"] longLongValue];
+	if (gift.backdrop.name.length)
+		[rows addObject:@[ TGStr_Gift_Unique_Backdrop(), gift.backdrop.name ]];
+
+	long long number = gift.number;
+	long long total = gift.totalUpgradedCount;
 	if (number > 0) {
 		NSString *edition = total > 0
 			? [NSString stringWithFormat:@"#%lld of %lld", number, total]
@@ -124,15 +125,13 @@ static NSString *const kTGGiftValueRowKind = @"value";
 		[rows addObject:@[ TGStr_Gift_Unique_Availability(), edition ]];
 	}
 
-	BOOL haveValueInfo = [self.valueInfo[@"currency"] length] > 0;
-	NSString *currency = haveValueInfo ? self.valueInfo[@"currency"] : self.giftInfo[@"valueCurrency"];
-	long long value = haveValueInfo
-		? [self.valueInfo[@"value"] longLongValue]
-		: [self.giftInfo[@"valueAmount"] longLongValue];
-	NSString *marketValue = [self formattedAmount:value currency:currency];
+	BOOL haveValueInfo = valueInfo.currency.length > 0;
+	NSString *currency = haveValueInfo ? valueInfo.currency : gift.valueCurrency;
+	long long amount = haveValueInfo ? valueInfo.value : gift.valueAmount;
+	NSString *marketValue = [self formattedAmount:amount currency:currency];
 	if (marketValue.length) {
 		[rows addObject:@[
-			[self.valueInfo[@"isAverage"] boolValue]
+			valueInfo.isValueAverage
 				? TGStr_Gift_Estimated_Value()
 				: TGStr_Gift_View_Value(),
 			marketValue,
@@ -140,38 +139,38 @@ static NSString *const kTGGiftValueRowKind = @"value";
 		]];
 	}
 
-	NSString *initialSaleDate = [self formattedDate:[self.valueInfo[@"initialSaleDate"] longLongValue]];
+	NSString *initialSaleDate = [self formattedDate:valueInfo.initialSaleDate];
 	if (initialSaleDate.length)
 		[valueRows addObject:@[ TGStr_Gift_Value_InitialSale(), initialSaleDate ]];
 
-	NSString *initialPrice = [self formattedAmount:[self.valueInfo[@"initialSalePrice"] longLongValue]
-										  currency:self.valueInfo[@"currency"]];
+	NSString *initialPrice = [self formattedAmount:valueInfo.initialSalePrice
+										  currency:valueInfo.currency];
 	if (initialPrice.length)
 		[valueRows addObject:@[ TGStr_Gift_Value_InitialPrice(), initialPrice ]];
 
-	NSString *lastSaleDate = [self formattedDate:[self.valueInfo[@"lastSaleDate"] longLongValue]];
+	NSString *lastSaleDate = [self formattedDate:valueInfo.lastSaleDate];
 	if (lastSaleDate.length)
 		[valueRows addObject:@[ TGStr_Gift_Value_LastSale(), lastSaleDate ]];
 
-	NSString *lastSalePrice = [self formattedAmount:[self.valueInfo[@"lastSalePrice"] longLongValue]
-										   currency:self.valueInfo[@"currency"]];
+	NSString *lastSalePrice = [self formattedAmount:valueInfo.lastSalePrice
+										   currency:valueInfo.currency];
 	if (lastSalePrice.length) {
 		[valueRows addObject:@[ TGStr_Gift_Value_LastPrice(), lastSalePrice ]];
 	}
 
-	NSString *averagePrice = [self formattedAmount:[self.valueInfo[@"averageSalePrice"] longLongValue]
-										  currency:self.valueInfo[@"currency"]];
+	NSString *averagePrice = [self formattedAmount:valueInfo.averageSalePrice
+										  currency:valueInfo.currency];
 	if (averagePrice.length)
 		[valueRows addObject:@[ TGStr_Gift_Value_AveragePrice(), averagePrice ]];
 
-	NSInteger telegramListed = [self.valueInfo[@"telegramListedCount"] integerValue];
-	NSInteger fragmentListed = [self.valueInfo[@"fragmentListedCount"] integerValue];
+	NSInteger telegramListed = valueInfo.telegramListedGiftCount;
+	NSInteger fragmentListed = valueInfo.fragmentListedGiftCount;
 	if (telegramListed > 0 || fragmentListed > 0) {
 		[valueRows addObject:@[ TGStr_Gift_Options_Gift_Resale(),
 			[NSString stringWithFormat:@"%d", (int)(telegramListed + fragmentListed)] ]];
 	}
 
-	NSString *url = self.valueInfo[@"fragmentUrl"];
+	NSString *url = valueInfo.fragmentUrl;
 	if (url.length) {
 		self.fragmentUrl = url;
 		[valueRows addObject:@[ TGStr_Gift_UnavailableAction_OpenFragment(), @"",

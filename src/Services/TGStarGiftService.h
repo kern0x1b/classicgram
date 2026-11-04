@@ -8,6 +8,7 @@
 @class TDOk;
 @class TDOptionValueInteger;
 @class TDReceivedGifts;
+@class TDUpgradedGift;
 
 @interface TGStarGiftService : NSObject
 
@@ -28,6 +29,7 @@
 + (void)receivedGiftsForCurrentUserWithCollectionId:(int32_t)collectionId offset:(NSString *)offset limit:(int32_t)limit completion:(void (^)(TDReceivedGifts *_Nullable result, TDError *_Nullable error))completion;
 + (void)receivedGiftsForChatWithId:(int64_t)chatId offset:(NSString *)offset limit:(int32_t)limit completion:(void (^)(TDReceivedGifts *_Nullable result, TDError *_Nullable error))completion;
 + (void)transferReceivedGiftWithId:(NSString *)receivedGiftId toUserWithId:(int64_t)userId starCount:(int64_t)starCount completion:(void (^)(TDOk *_Nullable result, TDError *_Nullable error))completion;
++ (void)upgradedGiftInfoWithName:(NSString *)name completion:(void (^)(TDUpgradedGift *_Nullable gift, TDError *_Nullable error))completion;
 
 @end
 

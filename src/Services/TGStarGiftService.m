@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGStrings.h"
 #import "TGClient.h"
 #import "TGStarGiftService.h"
 
@@ -141,6 +142,20 @@ static TDFormattedText *TGStarGiftFormattedText(NSString *text) {
 
 + (void)transferReceivedGiftWithId:(NSString *)receivedGiftId toUserWithId:(int64_t)userId starCount:(int64_t)starCount completion:(void (^)(TDOk *_Nullable result, TDError *_Nullable error))completion {
 	[self transferGiftWithReceivedGiftId:receivedGiftId newOwnerId:[[TDMessageSenderUser alloc] initWithUserId:userId] starCount:starCount completion:completion];
+}
+
++ (void)upgradedGiftInfoWithName:(NSString *)name completion:(void (^)(TDUpgradedGift *_Nullable gift, TDError *_Nullable error))completion {
+	[self upgradedGiftWithName:name completion:^(TDUpgradedGift *gift, TDError *error) {
+		if (error != nil) {
+			completion(nil, error);
+			return;
+		}
+		if (!gift.model || !gift.symbol || !gift.backdrop) {
+			completion(nil, [[TDError alloc] initWithCode:500 message:TGStr_Login_UnknownError()]);
+			return;
+		}
+		completion(gift, nil);
+	}];
 }
 
 @end
