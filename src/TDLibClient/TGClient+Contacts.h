@@ -39,9 +39,6 @@ extern NSString *const TGCloseBirthdaysDidChangeNotification;
 
 #pragma mark - address book
 
-- (void)syncImportedContacts:(NSArray *)contacts
-				  completion:(void (^ _Nullable)(NSArray * _Nullable userIds, TDError * _Nullable error))completion;
-
 - (void)importContacts:(NSArray *)contacts
 			completion:(void (^ _Nullable)(NSArray * _Nullable userIds, TDError * _Nullable error))completion;
 
@@ -97,11 +94,6 @@ extern NSString *const TGCloseBirthdaysDidChangeNotification;
 - (void)removePersonalPhotoForUser:(int64_t)userId completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 #pragma mark - birthdays
-
-- (void)setMyBirthdateDay:(NSInteger)day
-					month:(NSInteger)month
-					 year:(NSInteger)year
-			   completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)suggestBirthdateToUser:(int64_t)userId
 						   day:(NSInteger)day

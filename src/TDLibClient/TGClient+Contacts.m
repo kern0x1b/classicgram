@@ -246,11 +246,6 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 
 #pragma mark - address book
 
-- (void)syncImportedContacts:(NSArray *)contacts
-				  completion:(void (^)(NSArray *, TDError *))completion {
-	[self tg_import:contacts changes:YES completion:completion];
-}
-
 - (void)importContacts:(NSArray *)contacts completion:(void (^)(NSArray *, TDError *))completion {
 	[self tg_import:contacts changes:NO completion:completion];
 }
@@ -488,16 +483,6 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 }
 
 #pragma mark - birthdays
-
-- (void)setMyBirthdateDay:(NSInteger)day
-					month:(NSInteger)month
-					 year:(NSInteger)year
-			   completion:(void (^)(TDError *))completion {
-	TDBirthdate *birthdate = nil;
-	if (day > 0 && month > 0)
-		birthdate = [[TDBirthdate alloc] initWithDay:(int32_t)day month:(int32_t)month year:(int32_t)year];
-	[self tg_ok:[[TDSetBirthdate alloc] initWithBirthdate:birthdate] completion:completion];
-}
 
 - (void)suggestBirthdateToUser:(int64_t)userId
 						   day:(NSInteger)day

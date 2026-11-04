@@ -203,9 +203,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - users and profiles
 
-- (void)resolvePhotoFileIdForUserId:(int64_t)userId
-						 completion:(void (^ _Nullable)(NSNumber *_Nullable fileId, TDError *_Nullable error))completion;
-
 - (void)statusForUser:(int64_t)userId completion:(void (^ _Nullable)(NSString *status, TDError *_Nullable error))completion;
 - (int64_t)savedMessagesChatId;
 - (NSNumber *)photoFileIdForUserId:(int64_t)userId;

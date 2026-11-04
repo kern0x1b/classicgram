@@ -7,7 +7,6 @@ function facade()
         "photoFileIdForUserId:",
         {"photoFileIdForChat:", as = "photoFileIdForChatId:"},
         {"photoFileIdForChat:completion:", as = "resolvePhotoFileIdForChatId:completion:"},
-        "resolvePhotoFileIdForUserId:completion:",
         "chats",
         "archivedChats",
         {"frozen", as = "isFrozen"},

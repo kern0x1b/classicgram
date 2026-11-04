@@ -1324,33 +1324,6 @@ NSString *TGDraftText(id draftMessage) {
 	return self.userPhotosById[@(userId)];
 }
 
-- (void)resolvePhotoFileIdForUserId:(int64_t)userId
-						 completion:(void (^)(NSNumber *fileId, TDError *error))completion {
-	NSNumber *known = self.userPhotosById[@(userId)];
-	if (known) {
-		if (completion)
-			completion(known, nil);
-		return;
-	}
-	__weak typeof(self) weakSelf = self;
-	[self sendFunction:[[TDGetUser alloc] initWithUserId:userId]
-		typedCompletion:^(TDUser *user, TDError *error) {
-			if (!completion)
-				return;
-			TGClient *strongSelf = weakSelf;
-			if (!strongSelf) {
-				completion(nil, TGCMFailure(@"Client is gone"));
-				return;
-			}
-			if (error) {
-				completion(nil, error);
-				return;
-			}
-			[strongSelf cacheProfilePhoto:user];
-			completion(strongSelf.userPhotosById[@(userId)], nil);
-		}];
-}
-
 - (NSString *)photoKeyForUserId:(int64_t)userId {
 	return self.userPhotoKeysById[@(userId)];
 }
