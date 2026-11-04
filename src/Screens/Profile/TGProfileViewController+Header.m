@@ -18,6 +18,7 @@
 #import "TGFlattenContacts.h"
 #import "TGFileDownloadService.h"
 #import "TGSettingsService.h"
+#import "TGChatService.h"
 #import "TGTheme.h"
 #import "TGLottieView.h"
 #import "TGIcons.h"
@@ -483,7 +484,7 @@
 									weakSelf.personalChatId = chatId;
 									weakSelf.personalChatTitle = TGStr_Settings_PersonalChannelItem();
 									[weakSelf refreshScreen];
-									[TGSettingsService titleForChatId:chatId completion:^(NSString *title, TDError *error) {
+									[TGChatService titleForChatId:chatId completion:^(NSString *title, TDError *error) {
 										weakSelf.personalChatTitle = TGProfileText(title) ?: TGStr_Settings_PersonalChannelItem();
 										[weakSelf refreshScreen];
 									}];

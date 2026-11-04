@@ -1,6 +1,7 @@
 #import "TGAutosaveViewController.h"
 #import "TGAutosaveScreen.h"
 #import "TGSettingsService.h"
+#import "TGChatService.h"
 #import "TGSnackbar.h"
 #import "TGStrings.h"
 #import "TGTableRow.h"
@@ -85,7 +86,7 @@ static const long long TGAutosaveDefaultMaxVideoBytes = 10 * 1024 * 1024;
 		int64_t chatId = exception.chatId;
 		if (!chatId || self.chatTitles[@(chatId)])
 			continue;
-		[TGSettingsService titleForChatId:chatId completion:^(NSString *title, TDError *error) {
+		[TGChatService titleForChatId:chatId completion:^(NSString *title, TDError *error) {
 			if (![title isKindOfClass:[NSString class]] || !title.length)
 				return;
 			weakSelf.chatTitles[@(chatId)] = title;
