@@ -328,9 +328,9 @@ static int64_t TGEmojiStatusThumbFileId(TGEmojiBadge *icon) {
 	};
 	if (self.chatId)
 		[TGPremiumService setChatEmojiStatusCustomEmojiId:emojiId
-								 expirationDate:expirationDate
-										forChat:self.chatId
-									 completion:done];
+		                                                  expirationDate:expirationDate
+		                                                  forChat:self.chatId
+		                                                  completion:done];
 	else
 		[TGPremiumService setMyEmojiStatusCustomEmojiId:emojiId expirationDate:expirationDate completion:done];
 }
