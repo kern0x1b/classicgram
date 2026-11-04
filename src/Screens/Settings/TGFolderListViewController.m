@@ -9,7 +9,8 @@
 #import "TGFriendlyError.h"
 #import "TGClient.h"
 #import "TGClient+ChatList.h"
-#import "TGClient+Premium.h"
+#import "TGFolderService.h"
+#import "TGPremiumService.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
@@ -158,14 +159,14 @@ static const CGFloat kCaptionInset = 20.0f;
 			continue;
 		if (self.counts[identifier])
 			continue;
-		[[TGClient shared] folderWithId:identifier.integerValue
+		[TGFolderService folderWithId:identifier.integerValue
 							 completion:^(TDChatFolder *definition, TDError *error) {
 								 if (error || !definition)
 									 return;
 								 NSString *icon = definition.icon.name;
 								 if (icon.length)
 									 weakSelf.icons[identifier] = icon;
-								 [[TGClient shared] chatCountForFolder:definition completion:^(NSInteger count, TDError *countError) {
+								 [TGFolderService chatCountForFolder:definition completion:^(NSInteger count, TDError *countError) {
 									 TGFolderListViewController *strongSelf = weakSelf;
 									 if (!strongSelf || countError)
 										 return;
@@ -195,7 +196,7 @@ static const CGFloat kCaptionInset = 20.0f;
 
 - (void)loadRecommended {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] recommendedFoldersWithCompletion:^(NSArray *entries, TDError *error) {
+	[TGFolderService recommendedFoldersWithCompletion:^(NSArray *entries, TDError *error) {
 		TGFolderListViewController *strongSelf = weakSelf;
 		if (!strongSelf || error)
 			return;
@@ -214,7 +215,7 @@ static const CGFloat kCaptionInset = 20.0f;
 	TDRecommendedChatFolder *entry = self.recommended[(NSUInteger)index];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] saveFolder:entry.folder folderId:0 completion:^(NSInteger savedId, TDError *error) {
+	[TGFolderService saveFolder:entry.folder folderId:0 completion:^(NSInteger savedId, TDError *error) {
 		TGFolderListViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -239,7 +240,7 @@ static const CGFloat kCaptionInset = 20.0f;
 
 - (void)loadFolderLimit {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] effectivePremiumLimit:@"chatFolderCount"
+	[TGPremiumService effectivePremiumLimit:@"chatFolderCount"
 								  completion:^(NSInteger value, TDError *error) {
 									  TGFolderListViewController *strongSelf = weakSelf;
 									  if (!strongSelf || error != nil || value <= 0 || strongSelf.folderLimit == value)
@@ -295,7 +296,7 @@ static const CGFloat kCaptionInset = 20.0f;
 	}
 	NSInteger position = MIN(MAX(self.mainListPosition, 0), (NSInteger)ids.count);
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] reorderFolders:ids mainListPosition:position completion:^(TDError *error) {
+	[TGFolderService reorderFolders:ids mainListPosition:position completion:^(TDError *error) {
 		TGFolderListViewController *strongSelf = weakSelf;
 		if (!strongSelf || !error)
 			return;
@@ -312,7 +313,7 @@ static const CGFloat kCaptionInset = 20.0f;
 
 - (void)folderTagsChanged:(BOOL)enabled {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] toggleFolderTagsEnabled:enabled completion:^(TDError *error) {
+	[TGFolderService toggleFolderTagsEnabled:enabled completion:^(TDError *error) {
 		if (!error)
 			return;
 		TGFolderListViewController *strongSelf = weakSelf;
@@ -370,7 +371,7 @@ static const CGFloat kCaptionInset = 20.0f;
 			[TGFolderSupport showFolderErrorAlert:offerError];
 			return;
 		}
-		[[TGClient shared] deleteFolder:identifier.integerValue leavingChats:leaveChatIds completion:^(TDError *error) {
+		[TGFolderService deleteFolder:identifier.integerValue leavingChats:leaveChatIds completion:^(TDError *error) {
 			TGFolderListViewController *innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
