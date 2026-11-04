@@ -514,10 +514,17 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 	}];
 }
 
-- (void)hideContactCloseBirthdays {
-	[self sendFunction:[[TDHideContactCloseBirthdays alloc] init] typedCompletion:nil];
-	self.closeBirthdayUsers = @[];
-	[TGCloseBirthdaysDidChange postObject:nil];
+- (void)hideContactCloseBirthdaysWithCompletion:(void (^)(TDError *_Nullable error))completion {
+	[self sendFunction:[[TDHideContactCloseBirthdays alloc] init]
+		typedCompletion:^(__unused TDOk *result, TDError *error) {
+			if (error) {
+				completion(error);
+				return;
+			}
+			self.closeBirthdayUsers = @[];
+			[TGCloseBirthdaysDidChange postObject:nil];
+			completion(nil);
+		}];
 }
 
 - (void)handleUpdateContactCloseBirthdays:(TDUpdateContactCloseBirthdays *)update {

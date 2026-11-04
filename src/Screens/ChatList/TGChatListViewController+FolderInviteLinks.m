@@ -19,6 +19,7 @@
 #import "TGClient+Notifications.h"
 #import "TGFlattenChatList.h"
 #import "TGClient+Stories.h"
+#import "TGStoryService.h"
 #import "TGClient+Files.h"
 #import "TGClient+SecretChats.h"
 #import "TGFileDownloadService.h"
@@ -425,7 +426,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 		return;
 	}
 
-	[[TGClient shared] loadActiveStoriesArchived:NO];
+	[TGStoryService loadActiveStoriesArchived:NO];
 	[self commitStoryPosters];
 }
 
@@ -824,7 +825,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 		if (!strongSelf || !posted)
 			return;
 		strongSelf.lastStorySweep = 0;
-		[[TGClient shared] loadActiveStoriesArchived:NO];
+		[TGStoryService loadActiveStoriesArchived:NO];
 		[strongSelf refreshStoryPosters];
 	}];
 }
@@ -1246,7 +1247,7 @@ static void TGFirstAvatarWhenPrefetched(dispatch_block_t block) {
 		NSMutableDictionary *decoded = [NSMutableDictionary dictionary];
 		@autoreleasepool {
 			for (NSString *encoded in pending) {
-				NSData *bytes = [[TGClient shared] minithumbnailData:@{@"data" : encoded}];
+				NSData *bytes = [TGFileDownloadService minithumbnailData:@{@"data" : encoded}];
 				UIImage *image = bytes.length
 					? TGRoundedMiniAvatarImage([UIImage imageWithData:bytes])
 					: nil;

@@ -104,7 +104,7 @@ extern NSString *const TGCloseBirthdaysDidChangeNotification;
 - (void)birthdateForUser:(int64_t)userId
 			  completion:(void (^_Nullable)(TDBirthdate *_Nullable birthdate, TDError *_Nullable error))completion;
 
-- (void)hideContactCloseBirthdays;
+- (void)hideContactCloseBirthdaysWithCompletion:(void (^)(TDError *_Nullable error))completion;
 - (void)handleUpdateContactCloseBirthdays:(TDUpdateContactCloseBirthdays *)update;
 
 #pragma mark - profile extras

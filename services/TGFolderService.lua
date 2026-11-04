@@ -14,5 +14,9 @@ function facade()
         "createInviteLinkForFolder:name:chatIds:completion:",
         "editInviteLink:forFolder:name:chatIds:completion:",
         "deleteInviteLink:forFolder:completion:",
+        "checkFolderInviteLink:completion:",
+        "joinFolderByInviteLink:chatIds:completion:",
+        "newChatsInFolder:completion:",
+        "addNewChats:toFolder:completion:",
     }
 end

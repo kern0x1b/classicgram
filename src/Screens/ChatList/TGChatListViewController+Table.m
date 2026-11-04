@@ -13,6 +13,8 @@
 #import "TGChatNotificationDraft.h"
 #import "TGClient+Messages.h"
 #import "TGSettingsService.h"
+#import "TGFolderService.h"
+#import "TGFriendlyError.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGPopupMenu.h"
@@ -275,12 +277,17 @@
 			[included addObject:key];
 
 		TDChatFolder *edited = [[folder withIncludedChatIds:included] withExcludedChatIds:excluded];
-		[[TGClient shared] saveFolder:edited folderId:folderId completion:^(NSInteger saved, TDError *error) {
+		[TGFolderService saveFolder:edited folderId:folderId completion:^(NSInteger saved, TDError *error) {
 			TGChatListViewController *innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
-			if (error)
+			if (error) {
+				[TGSnackbar showInView:innerSelf.navigationController.view
+							  text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
+						   seconds:2
+						  onCommit:nil];
 				return;
+			}
 			[innerSelf reload];
 		}];
 	}];

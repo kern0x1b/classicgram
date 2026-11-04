@@ -6,6 +6,7 @@
 #import "TGStrings.h"
 #import "TGClient.h"
 #import "TGClient+ChatList.h"
+#import "TGFolderService.h"
 #import "TGStorageService.h"
 #import "TGSnackbar.h"
 #import "TGTableRow.h"
@@ -23,7 +24,7 @@
 	fromNavigationController:(UINavigationController *)navigationController {
 	if (![link isKindOfClass:NSString.class] || !link.length)
 		return;
-	[[TGClient shared] checkFolderInviteLink:link completion:^(TDChatFolderInviteLinkInfo *info, TDError *error) {
+	[TGFolderService checkFolderInviteLink:link completion:^(TDChatFolderInviteLinkInfo *info, TDError *error) {
 		if (error || !info) {
 			TGAlertView *bad = [TGAlertView alloc];
 			bad = [bad initWithTitle:TGStr_ChatList_AddFolder()
@@ -136,7 +137,7 @@
 	NSString *link = self.inviteLink;
 	NSString *name = self.screenTitle;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] joinFolderByInviteLink:link chatIds:picked completion:^(TDError *error) {
+	[TGFolderService joinFolderByInviteLink:link chatIds:picked completion:^(TDError *error) {
 		TGChatFolderLinkPreviewViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

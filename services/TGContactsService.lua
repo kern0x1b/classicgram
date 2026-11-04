@@ -44,5 +44,6 @@ function facade()
         "statusInfoForUser:completion:",
         "groupOnlineSummaryForChat:completion:",
         "setCloseFriends:completion:",
+        "hideContactCloseBirthdaysWithCompletion:",
     }
 end

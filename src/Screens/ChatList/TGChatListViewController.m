@@ -17,6 +17,8 @@
 #import "TGClient+TDSenders.h"
 #import "TGClient+Contacts.h"
 #import "TGContactsService.h"
+#import "TGFolderService.h"
+#import "TGSessionsService.h"
 #import "TDLib.h"
 #import "TGClient+Network.h"
 #import "TGClient+SecretChats.h"
@@ -150,7 +152,7 @@ static void TGMarkFirstLayoutCommit(void) {
 
 	self.title = [self defaultTitle];
 	if (!self.showsArchive)
-		[[TGClient shared] loadActiveStoriesArchived:NO];
+		[TGStoryService loadActiveStoriesArchived:NO];
 
 	[self installComposeButton];
 	[self updateEditingChrome];
@@ -1235,7 +1237,7 @@ static void TGMarkFirstLayoutCommit(void) {
 	if (self.showsArchive)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] tdGetActiveSessionsWithCompletion:^(TDSessions *sessions, TDError *error) {
+	[TGSessionsService activeSessionsWithCompletion:^(TDSessions *sessions, TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf || error)
 			return;
@@ -1261,7 +1263,7 @@ static void TGMarkFirstLayoutCommit(void) {
 	if (!previousSession)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] tdConfirmSessionOkWithSessionId:previousSession.identifier completion:^(BOOL ok, __unused TDError *error) {
+	[TGSessionsService confirmSessionWithSessionId:previousSession.identifier completion:^(BOOL ok, __unused TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf || ok)
 			return;
@@ -1281,7 +1283,7 @@ static void TGMarkFirstLayoutCommit(void) {
 	if (!previousSession)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] tdTerminateSessionOkWithSessionId:previousSession.identifier completion:^(BOOL ok, __unused TDError *error) {
+	[TGSessionsService terminateSessionWithSessionId:previousSession.identifier completion:^(BOOL ok, __unused TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf || ok)
 			return;
@@ -1314,7 +1316,7 @@ static void TGMarkFirstLayoutCommit(void) {
 	lastFolder = folderId;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] newChatsInFolder:folderId completion:^(NSArray *reply, TDError *error) {
+	[TGFolderService newChatsInFolder:folderId completion:^(NSArray *reply, TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf || strongSelf.folderId != folderId || error)
 			return;
@@ -1396,7 +1398,7 @@ static void TGMarkFirstLayoutCommit(void) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		[[TGClient shared] addNewChats:(picked.count ? picked : nil) toFolder:folderId
+		[TGFolderService addNewChats:(picked.count ? picked : nil) toFolder:folderId
 							completion:^(TDError *error) {
 								TGChatListViewController *innerSelf = weakSelf;
 								if (!innerSelf)
@@ -1425,7 +1427,7 @@ static void TGMarkFirstLayoutCommit(void) {
 	if (!folderId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] addNewChats:nil
+	[TGFolderService addNewChats:nil
 						  toFolder:folderId
 						completion:^(TDError *error) {
 							TGChatListViewController *strongSelf = weakSelf;
@@ -1510,8 +1512,20 @@ static void TGMarkFirstLayoutCommit(void) {
 }
 
 - (void)dismissBirthdayBanner {
-	[[TGClient shared] hideContactCloseBirthdays];
-	[self rebuildTableHeader];
+	__weak typeof(self) weakSelf = self;
+	[TGContactsService hideContactCloseBirthdaysWithCompletion:^(TDError *error) {
+		TGChatListViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error) {
+			[TGSnackbar showInView:strongSelf.navigationController.view
+						  text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
+						 seconds:2
+						onCommit:nil];
+			return;
+		}
+		[strongSelf rebuildTableHeader];
+	}];
 }
 
 - (void)openBirthdayChat {
