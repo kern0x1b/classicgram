@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGClient.h"
 #import "TGStarsService.h"
 
 @implementation TGStarsService
@@ -28,6 +29,26 @@
 		[self deleteSavedOrderInfoWithCompletion:^(__unused TDOk *orderInfo, TDError *orderInfoError) {
 			completion(credentialsError ?: orderInfoError);
 		}];
+	}];
+}
+
++ (void)giftSettingsWithCompletion:(void (^)(TDGiftSettings *_Nullable settings, TDError *_Nullable error))completion {
+	[self userFullInfoWithUserId:[[TGClient shared].me[@"id"] longLongValue] completion:^(TDUserFullInfo *full, TDError *error) {
+		if (error != nil) {
+			completion(nil, error);
+			return;
+		}
+		completion(full.giftSettings, nil);
+	}];
+}
+
++ (void)setGiftSettings:(TDGiftSettings *)settings completion:(void (^)(TDGiftSettings *_Nullable settings, TDError *_Nullable error))completion {
+	[self setGiftSettingsWithSettings:settings completion:^(TDOk *result, TDError *error) {
+		if (error != nil) {
+			completion(nil, error);
+			return;
+		}
+		[self giftSettingsWithCompletion:completion];
 	}];
 }
 

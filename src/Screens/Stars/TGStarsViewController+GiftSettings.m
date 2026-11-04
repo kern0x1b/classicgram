@@ -3,7 +3,9 @@
 #import "TGStarsViewControllerInternal.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGClient+Payments.h"
+#import "TDLib.h"
+#import "TGStarsDerivation.h"
+#import "TGStarsService.h"
 #import "TGUpgradedGiftInfoViewController.h"
 #import "TGForwardPicker.h"
 #import "TGAlertView.h"
@@ -13,15 +15,13 @@
 @implementation TGStarsViewController (GiftSettings)
 
 - (void)configureGiftSettings:(TGStarsDetailViewController *)controller
-					 settings:(NSDictionary *)settings {
-	if (![settings isKindOfClass:[NSDictionary class]]) {
+					 settings:(TDGiftSettings *)settings {
+	if (!settings) {
 		controller.pairs = @[ @[ TGStr_Settings_Title(), TGStr_Gift_View_UnavailableTitle() ] ];
 		controller.actions = nil;
 		[controller.tableView reloadData];
 		return;
 	}
-	NSArray *keys = @[ @"showGiftButton", @"unlimited", @"limited",
-		@"upgraded", @"fromChannels", @"premiumSubscription" ];
 	NSArray *labels = @[ TGStr_Privacy_Gifts_ShowGiftButton(),
 		TGStr_Privacy_Gifts_AcceptedTypes_Unlimited(),
 		TGStr_Privacy_Gifts_AcceptedTypes_Limited(),
@@ -31,30 +31,24 @@
 	NSMutableArray *actions = [NSMutableArray array];
 	__weak typeof(self) weakSelf = self;
 	__weak TGStarsDetailViewController *weakController = controller;
-	for (NSInteger index = 0; index < keys.count; index++) {
-		NSString *key = keys[index];
-		BOOL on = [settings[key] boolValue];
+	for (NSInteger index = 0; index < labels.count; index++) {
+		TGStarsGiftSetting setting = (TGStarsGiftSetting)index;
+		BOOL on = TGStarsGiftSettingIsOn(settings, setting);
 		[actions addObject:TGStarsAction(labels[index], on ? TGStr_PrivacySettings_PasscodeOn() : TGStr_PrivacySettings_PasscodeOff(), NO, ^{
 			typeof(self) strongSelf = weakSelf;
 			TGStarsDetailViewController *strongController = weakController;
 			if (!strongSelf || !strongController)
 				return;
-			NSMutableDictionary *updated =
-				[NSMutableDictionary dictionaryWithDictionary:settings];
-			updated[key] = @(!on);
-			[[TGClient shared] setGiftSettings:updated completion:^(BOOL ok, NSString *error) {
+			[TGStarsService setGiftSettings:TGStarsGiftSettingsByChanging(settings, setting, !on) completion:^(TDGiftSettings *fresh, TDError *error) {
 				typeof(self) settingsSelf = weakSelf;
 				TGStarsDetailViewController *settingsController = weakController;
 				if (!settingsSelf || !settingsController)
 					return;
-				if (!ok)
-					[settingsSelf showMessage:TGFriendlyErrorText(error, TGStr_Stars_TheSettingsCouldNotBeSaved())];
-				[[TGClient shared] giftSettingsWithCompletion:^(NSDictionary *fresh) {
-					typeof(self) innerSelf = weakSelf;
-					TGStarsDetailViewController *innerController = weakController;
-					if (innerSelf && innerController)
-						[innerSelf configureGiftSettings:innerController settings:fresh];
-				}];
+				if (error != nil) {
+					[settingsSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Stars_TheSettingsCouldNotBeSaved())];
+					return;
+				}
+				[settingsSelf configureGiftSettings:settingsController settings:fresh];
 			}];
 		})];
 	}
@@ -73,11 +67,11 @@
 	__weak typeof(self) weakSelf = self;
 	__weak TGStarsDetailViewController *weakController = controller;
 	[self.navigationController pushViewController:controller animated:YES];
-	[[TGClient shared] giftSettingsWithCompletion:^(NSDictionary *settings) {
+	[TGStarsService giftSettingsWithCompletion:^(TDGiftSettings *settings, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		TGStarsDetailViewController *strongController = weakController;
 		if (strongSelf && strongController)
-			[strongSelf configureGiftSettings:strongController settings:settings];
+			[strongSelf configureGiftSettings:strongController settings:error == nil ? settings : nil];
 	}];
 }
 

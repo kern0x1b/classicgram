@@ -156,7 +156,7 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 - (void)pushCollectionPickerForGift:(NSString *)giftId;
 
 - (void)configureGiftSettings:(TGStarsDetailViewController *)controller
-					 settings:(NSDictionary *)settings;
+					 settings:(TDGiftSettings *)settings;
 
 - (void)pushGiftSettings;
 

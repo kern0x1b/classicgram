@@ -27,3 +27,54 @@ TDUpgradedGift *_Nullable TGStarsReceivedUpgradedGift(TDReceivedGift *received) 
 TDGift *_Nullable TGStarsReceivedRegularGift(TDReceivedGift *received) {
 	return [received.gift isKindOfClass:TDSentGiftRegular.class] ? ((TDSentGiftRegular *)received.gift).gift : nil;
 }
+
+BOOL TGStarsGiftSettingIsOn(TDGiftSettings *settings, TGStarsGiftSetting setting) {
+	TDAcceptedGiftTypes *accepted = settings.acceptedGiftTypes;
+	switch (setting) {
+		case TGStarsGiftSettingShowButton:
+			return settings.showGiftButton;
+		case TGStarsGiftSettingUnlimited:
+			return accepted.unlimitedGifts;
+		case TGStarsGiftSettingLimited:
+			return accepted.limitedGifts;
+		case TGStarsGiftSettingUpgraded:
+			return accepted.upgradedGifts;
+		case TGStarsGiftSettingFromChannels:
+			return accepted.giftsFromChannels;
+		case TGStarsGiftSettingPremiumSubscription:
+			return accepted.premiumSubscription;
+	}
+	return NO;
+}
+
+TDGiftSettings *TGStarsGiftSettingsByChanging(TDGiftSettings *settings, TGStarsGiftSetting setting, BOOL on) {
+	BOOL showButton = settings.showGiftButton;
+	TDAcceptedGiftTypes *current = settings.acceptedGiftTypes;
+	BOOL unlimited = current.unlimitedGifts;
+	BOOL limited = current.limitedGifts;
+	BOOL upgraded = current.upgradedGifts;
+	BOOL fromChannels = current.giftsFromChannels;
+	BOOL premium = current.premiumSubscription;
+	switch (setting) {
+		case TGStarsGiftSettingShowButton:
+			showButton = on;
+			break;
+		case TGStarsGiftSettingUnlimited:
+			unlimited = on;
+			break;
+		case TGStarsGiftSettingLimited:
+			limited = on;
+			break;
+		case TGStarsGiftSettingUpgraded:
+			upgraded = on;
+			break;
+		case TGStarsGiftSettingFromChannels:
+			fromChannels = on;
+			break;
+		case TGStarsGiftSettingPremiumSubscription:
+			premium = on;
+			break;
+	}
+	TDAcceptedGiftTypes *accepted = [[TDAcceptedGiftTypes alloc] initWithUnlimitedGifts:unlimited limitedGifts:limited upgradedGifts:upgraded giftsFromChannels:fromChannels premiumSubscription:premium];
+	return [[TDGiftSettings alloc] initWithShowGiftButton:showButton acceptedGiftTypes:accepted];
+}

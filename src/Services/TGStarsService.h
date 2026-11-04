@@ -4,6 +4,7 @@
 @class TDConnectedAffiliatePrograms;
 @class TDError;
 @class TDFoundAffiliatePrograms;
+@class TDGiftSettings;
 
 @interface TGStarsService : NSObject
 
@@ -12,6 +13,8 @@
 + (void)connectedAffiliateProgramsWithCompletion:(void (^)(TDConnectedAffiliatePrograms *_Nullable result, TDError *_Nullable error))completion;
 + (void)suggestedAffiliateProgramsWithCompletion:(void (^)(TDFoundAffiliatePrograms *_Nullable result, TDError *_Nullable error))completion;
 + (void)clearSavedPaymentInfoWithCompletion:(void (^)(TDError *_Nullable error))completion;
++ (void)giftSettingsWithCompletion:(void (^)(TDGiftSettings *_Nullable settings, TDError *_Nullable error))completion;
++ (void)setGiftSettings:(TDGiftSettings *)settings completion:(void (^)(TDGiftSettings *_Nullable settings, TDError *_Nullable error))completion;
 
 @end
 
