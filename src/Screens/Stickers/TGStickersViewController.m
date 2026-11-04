@@ -2,7 +2,7 @@
 #import "TGStickersViewControllerInternal.h"
 #import "TGStickersDataSource.h"
 #import "TGStickersScreen.h"
-#import "TGClient+Stickers.h"
+#import "TGStickerCatalogService.h"
 #import "TDLib.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -198,16 +198,15 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
 
 - (void)fetchArchivedSnapshotOfType:(NSString *)stickerType
 						  completion:(void (^)(NSArray *, NSInteger, TDError *))completion {
-	TGClient *client = [TGClient shared];
 	if ([stickerType isEqualToString:@"stickerTypeMask"]) {
-		[client archivedMaskStickerSetsFromSetId:0 limit:kArchivedPageSize completion:completion];
+		[TGStickerCatalogService archivedMaskStickerSetsFromSetId:0 limit:kArchivedPageSize completion:completion];
 		return;
 	}
 	if ([stickerType isEqualToString:@"stickerTypeCustomEmoji"]) {
-		[client archivedEmojiStickerSetsFromSetId:0 limit:kArchivedPageSize completion:completion];
+		[TGStickerCatalogService archivedEmojiStickerSetsFromSetId:0 limit:kArchivedPageSize completion:completion];
 		return;
 	}
-	[client archivedStickerSetsFromSetId:0 limit:kArchivedPageSize completion:completion];
+	[TGStickerCatalogService archivedStickerSetsFromSetId:0 limit:kArchivedPageSize completion:completion];
 }
 
 - (void)captureArchivedSnapshot {
