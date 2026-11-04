@@ -26,5 +26,6 @@ function facade()
         {"tdRemovePendingPaidMessageReactionsWithChatId:messageId:completion:", as = "cancelPaidReactionsInChat:messageId:", pin = {completion = "nil"}},
         "defaultPaidReactionIsAnonymous",
         "paidReactionSendersInChat:completion:",
+        {"tdClearRecentReactionsWithCompletion:", as = "clearRecentReactionsWithCompletion:"},
     }
 end
