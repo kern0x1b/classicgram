@@ -36,10 +36,12 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (error) {
+		if (error != nil) {
+			strongSelf.chatActionBarUnavailable = YES;
 			[strongSelf setChatActionBarInfo:nil];
 			return;
 		}
+		strongSelf.chatActionBarUnavailable = NO;
 		[strongSelf setChatActionBarInfo:chat.actionBar];
 	}];
 }
@@ -47,6 +49,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 - (void)chatActionBarChanged:(TGChatActionBarDidChangePayload *)payload {
 	if (payload.chatId != self.chatId)
 		return;
+	self.chatActionBarUnavailable = NO;
 	[self setChatActionBarInfo:payload.actionBar];
 }
 
@@ -59,7 +62,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 
 - (void)rebuildChatActionBar {
 	TDChatActionBar *bar = self.chatActionBar;
-	if (!bar) {
+	if (self.chatActionBarUnavailable || !bar) {
 		[self setActionBarShown:NO];
 		return;
 	}

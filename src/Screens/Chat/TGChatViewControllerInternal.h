@@ -490,6 +490,7 @@ BOOL TGChatIsPad(void);
 @property (nonatomic, strong) TGChatComposerState *composerState;
 @property (nonatomic, assign) BOOL slowModeRefreshScheduled;
 @property (nonatomic, strong) TDChatActionBar *chatActionBar;
+@property (nonatomic, assign) BOOL chatActionBarUnavailable;
 @property (nonatomic, strong) UIView *actionBarView;
 @property (nonatomic, assign) CGFloat actionBarInset;
 @property (nonatomic, strong) NSArray *actionBarActions;
