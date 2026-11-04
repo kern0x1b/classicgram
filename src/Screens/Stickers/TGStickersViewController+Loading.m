@@ -1,6 +1,7 @@
 #import "TGArchivedCount.h"
 #import "TGStickersViewController.h"
-#import "TGClient+Files.h"
+#import "TGFileDownloadService.h"
+#import "TGStickerCatalogService.h"
 #import "TGStickersViewControllerInternal.h"
 #import "TGClient+Stickers.h"
 #import "TDError.h"
@@ -68,27 +69,25 @@
 
 - (void)fetchArchivedFromSetId:(int64_t)offsetSetId
 					completion:(void (^)(NSArray *sets, NSInteger totalCount, TDError *error))completion {
-	TGClient *client = [TGClient shared];
 	if ((NSInteger)self.page == kStickersPageEmojiArchived)
-		[client archivedEmojiStickerSetsFromSetId:offsetSetId limit:kArchivedPageSize completion:completion];
+		[TGStickerCatalogService archivedEmojiStickerSetsFromSetId:offsetSetId limit:kArchivedPageSize completion:completion];
 	else if ((NSInteger)self.page == kStickersPageMasksArchived)
-		[client archivedMaskStickerSetsFromSetId:offsetSetId limit:kArchivedPageSize completion:completion];
+		[TGStickerCatalogService archivedMaskStickerSetsFromSetId:offsetSetId limit:kArchivedPageSize completion:completion];
 	else
-		[client archivedStickerSetsFromSetId:offsetSetId limit:kArchivedPageSize completion:completion];
+		[TGStickerCatalogService archivedStickerSetsFromSetId:offsetSetId limit:kArchivedPageSize completion:completion];
 }
 
 - (void)fetchTrendingFromOffset:(NSInteger)offset
 					 completion:(void (^)(NSArray *sets, NSInteger totalCount, TDError *error))completion {
-	TGClient *client = [TGClient shared];
 	if ((NSInteger)self.page == kStickersPageEmojiTrending)
-		[client trendingEmojiStickerSetsWithOffset:offset limit:kTrendingPageSize completion:completion];
+		[TGStickerCatalogService trendingEmojiStickerSetsWithOffset:offset limit:kTrendingPageSize completion:completion];
 	else
-		[client trendingStickerSetsWithOffset:offset limit:kTrendingPageSize completion:completion];
+		[TGStickerCatalogService trendingStickerSetsWithOffset:offset limit:kTrendingPageSize completion:completion];
 }
 
 - (void)reloadEmojiSets {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] installedEmojiStickerSetsWithCompletion:^(NSArray *sets) {
+	[TGStickerCatalogService installedEmojiStickerSetsWithCompletion:^(NSArray *sets) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -99,7 +98,7 @@
 		[strongSelf refreshScreen];
 	}];
 
-	[[TGClient shared] archivedEmojiStickerSetsFromSetId:0 limit:kArchivedPageSize completion:^(NSArray *sets, NSInteger total, __unused TDError *error) {
+	[TGStickerCatalogService archivedEmojiStickerSetsFromSetId:0 limit:kArchivedPageSize completion:^(NSArray *sets, NSInteger total, __unused TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !sets)
 			return;
@@ -107,7 +106,7 @@
 		[strongSelf refreshScreen];
 	}];
 
-	[[TGClient shared] trendingEmojiStickerSetsWithOffset:0 limit:kTrendingPageSize completion:^(NSArray *sets, NSInteger total, __unused TDError *error) {
+	[TGStickerCatalogService trendingEmojiStickerSetsWithOffset:0 limit:kTrendingPageSize completion:^(NSArray *sets, NSInteger total, __unused TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !sets)
 			return;
@@ -118,7 +117,7 @@
 
 - (void)reloadRecent {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] recentStickersAttached:NO completion:^(NSArray *stickers) {
+	[TGStickerCatalogService recentStickersAttached:NO completion:^(NSArray *stickers) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -159,7 +158,7 @@
 
 - (void)reloadRoot {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] installedStickerSetsWithCompletion:^(NSArray *sets) {
+	[TGStickerCatalogService installedStickerSetsWithCompletion:^(NSArray *sets) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -169,7 +168,7 @@
 		[strongSelf refreshScreen];
 	}];
 
-	[[TGClient shared] favoriteStickersWithCompletion:^(NSArray *stickers) {
+	[TGStickerCatalogService favoriteStickersWithCompletion:^(NSArray *stickers) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !stickers)
 			return;
@@ -177,7 +176,7 @@
 		[strongSelf refreshScreen];
 	}];
 
-	[[TGClient shared] archivedStickerSetsFromSetId:0 limit:kArchivedPageSize
+	[TGStickerCatalogService archivedStickerSetsFromSetId:0 limit:kArchivedPageSize
 										 completion:^(NSArray *sets, NSInteger total, __unused TDError *error) {
 											 __strong typeof(weakSelf) strongSelf = weakSelf;
 											 if (!strongSelf || !sets)
@@ -186,7 +185,7 @@
 											 [strongSelf refreshScreen];
 										 }];
 
-	[[TGClient shared] trendingStickerSetsWithOffset:0 limit:kTrendingPageSize completion:^(NSArray *sets, NSInteger total, __unused TDError *error) {
+	[TGStickerCatalogService trendingStickerSetsWithOffset:0 limit:kTrendingPageSize completion:^(NSArray *sets, NSInteger total, __unused TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !sets)
 			return;
@@ -198,7 +197,7 @@
 		[strongSelf refreshScreen];
 	}];
 
-	[[TGClient shared] installedMaskStickerSetsWithCompletion:^(NSArray *sets) {
+	[TGStickerCatalogService installedMaskStickerSetsWithCompletion:^(NSArray *sets) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !sets)
 			return;
@@ -211,7 +210,7 @@
 		[strongSelf refreshScreen];
 	}];
 
-	[[TGClient shared] recentStickersAttached:NO completion:^(NSArray *stickers) {
+	[TGStickerCatalogService recentStickersAttached:NO completion:^(NSArray *stickers) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !stickers)
 			return;
@@ -219,7 +218,7 @@
 		[strongSelf refreshScreen];
 	}];
 
-	[[TGClient shared] installedEmojiStickerSetsWithCompletion:^(NSArray *sets) {
+	[TGStickerCatalogService installedEmojiStickerSetsWithCompletion:^(NSArray *sets) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !sets)
 			return;
@@ -230,7 +229,7 @@
 
 - (void)reloadMasks {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] installedMaskStickerSetsWithCompletion:^(NSArray *sets) {
+	[TGStickerCatalogService installedMaskStickerSetsWithCompletion:^(NSArray *sets) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -241,7 +240,7 @@
 		[strongSelf refreshScreen];
 	}];
 
-	[[TGClient shared] archivedMaskStickerSetsFromSetId:0 limit:kArchivedPageSize completion:^(NSArray *sets, NSInteger total, __unused TDError *error) {
+	[TGStickerCatalogService archivedMaskStickerSetsFromSetId:0 limit:kArchivedPageSize completion:^(NSArray *sets, NSInteger total, __unused TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !sets)
 			return;
@@ -327,7 +326,7 @@
 		if (!set.isViewed)
 			[ids addObject:@(set.identifier)];
 	if (ids.count)
-		[[TGClient shared] markTrendingStickerSetsViewed:ids];
+		[TGStickerCatalogService markTrendingStickerSetsViewed:ids];
 }
 
 - (void)reloadArchived {
@@ -384,7 +383,7 @@
 
 - (void)reloadFavourites {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] favoriteStickersWithCompletion:^(NSArray *stickers) {
+	[TGStickerCatalogService favoriteStickersWithCompletion:^(NSArray *stickers) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -404,7 +403,7 @@
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] stickerSetWithId:identifier completion:^(TDStickerSet *set) {
+	[TGStickerCatalogService stickerSetWithId:identifier completion:^(TDStickerSet *set) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -504,7 +503,7 @@
 	[self.coversInFlight addObject:key];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] downloadFile:fileId completion:^(NSString *path) {
+	[TGFileDownloadService downloadFile:fileId completion:^(NSString *path) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
