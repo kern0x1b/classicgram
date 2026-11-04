@@ -165,23 +165,6 @@ static NSString *TGString(id value) {
 
 #pragma mark - creating groups
 
-- (void)createSupergroupWithTitle:(NSString *)title
-					  description:(NSString *)description
-						isChannel:(BOOL)isChannel
-						  isForum:(BOOL)isForum
-					   completion:(void (^)(int64_t, TDError *))completion {
-	[self sendFunction:[[TDCreateNewSupergroupChat alloc] initWithTitle:title ?: @"" isForum:isForum
-															  isChannel:isChannel
-													   descriptionValue:description ?: @""
-															   location:nil
-												  messageAutoDeleteTime:0
-															  forImport:NO]
-		typedCompletion:^(TDChat *chat, TDError *error) {
-			if (completion)
-				completion(chat.identifier, error);
-		}];
-}
-
 - (void)upgradeBasicGroupToSupergroup:(int64_t)chatId
 						   completion:(void (^)(int64_t, TDError *))completion {
 	[self sendFunction:[[TDUpgradeBasicGroupChatToSupergroupChat alloc] initWithChatId:chatId]

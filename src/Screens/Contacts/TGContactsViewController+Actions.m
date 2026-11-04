@@ -9,7 +9,8 @@
 #import "TGInviteFriendsViewController.h"
 #import "TGSecretChatViewController.h"
 #import "TGChatViewController.h"
-#import "TGClient+Groups.h"
+#import "TDChat.h"
+#import "TGGroupService.h"
 #import "TGContactsService.h"
 #import "TGIcons.h"
 #import "TGTheme.h"
@@ -249,16 +250,16 @@
 		return;
 	self.creatingChannel = YES;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] createSupergroupWithTitle:title
-									  description:@""
-										isChannel:YES
-										  isForum:NO
-									   completion:^(int64_t chatId, TDError *error) {
+	[TGGroupService createSupergroupWithTitle:title
+									  isForum:NO
+									isChannel:YES
+								  description:@""
+								   completion:^(TDChat *chat, TDError *error) {
 		TGContactsViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		strongSelf.creatingChannel = NO;
-		if (error) {
+		if (error != nil || chat == nil) {
 			[[[TGAlertView alloc] initWithTitle:nil
 										message:TGStr_Channel_CreateFailed()
 									   delegate:nil
@@ -267,7 +268,7 @@
 			return;
 		}
 		TGChatViewController *vc = [[TGChatViewController alloc] init];
-		vc.chatId = chatId;
+		vc.chatId = chat.identifier;
 		vc.chatTitle = title;
 		[strongSelf openTarget:vc];
 	}];

@@ -13,12 +13,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - creating groups
 
-- (void)createSupergroupWithTitle:(NSString *)title
-					  description:(NSString *)description
-						isChannel:(BOOL)isChannel
-						  isForum:(BOOL)isForum
-					   completion:(void (^ _Nullable)(int64_t chatId, TDError *_Nullable error))completion;
-
 - (void)upgradeBasicGroupToSupergroup:(int64_t)chatId
 						   completion:(void (^ _Nullable)(int64_t newChatId, TDError *_Nullable error))completion;
 
