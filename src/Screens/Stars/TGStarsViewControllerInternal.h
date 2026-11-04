@@ -17,6 +17,8 @@
 @class TDConnectedAffiliateProgram;
 @class TDFoundAffiliateProgram;
 @class TDStarSubscription;
+@class TDStarTransaction;
+@class TDTransactionDirection;
 @class TDUser;
 
 enum {
@@ -38,7 +40,7 @@ enum {
 @property (nonatomic, strong) NSMutableArray<TDStarSubscription *> *subscriptions;
 @property (nonatomic, assign) BOOL subscriptionsLoaded;
 @property (nonatomic, assign) BOOL subscriptionsLoading;
-@property (nonatomic, strong) NSMutableArray *transactions;
+@property (nonatomic, strong) NSMutableArray<TDStarTransaction *> *transactions;
 @property (nonatomic, strong) NSMutableArray *gifts;
 @property (nonatomic, strong) NSString *transactionsOffset;
 @property (nonatomic, strong) NSString *giftsOffset;
@@ -79,10 +81,10 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 - (void)pushChannelGifts;
 
 - (void)loadTransactionsInto:(TGStarsListViewController *)list
-				   direction:(NSString *)direction
+				   direction:(TDTransactionDirection *)direction
 					  offset:(NSString *)offset;
 
-- (void)pushTransactionsWithDirection:(NSString *)direction title:(NSString *)title;
+- (void)pushTransactionsWithDirection:(TDTransactionDirection *)direction title:(NSString *)title;
 
 - (void)pushUpgradePreviewForGiftId:(long long)giftId title:(NSString *)title;
 
@@ -266,9 +268,9 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 
 - (void)pushStarPacks;
 
-- (NSArray *)pairsForTransaction:(NSDictionary *)transaction;
+- (NSArray *)pairsForTransaction:(TDStarTransaction *)transaction;
 
-- (void)pushTransactionDetails:(NSDictionary *)transaction;
+- (void)pushTransactionDetails:(TDStarTransaction *)transaction;
 
 - (void)finishAction:(TGStarsDetailViewController *)controller
 			 success:(BOOL)success
@@ -387,11 +389,10 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 
 - (NSString *)dateTextFromValue:(NSNumber *)value;
 
-- (NSString *)counterpartyForTransaction:(NSDictionary *)transaction;
+- (NSString *)counterpartyForTransaction:(TDStarTransaction *)transaction;
 
-- (BOOL)transactionIsRefund:(NSDictionary *)transaction;
 
-- (NSString *)subtitleForTransaction:(NSDictionary *)transaction;
+- (NSString *)subtitleForTransaction:(TDStarTransaction *)transaction;
 
 - (NSString *)senderNameForGift:(TDReceivedGift *)gift;
 

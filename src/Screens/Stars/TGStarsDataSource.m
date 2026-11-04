@@ -19,7 +19,7 @@ static const NSInteger kStarsLineRowHeight = 44;
 
 - (TGTableRow *)statusRowWithIdentifier:(NSString *)identifier text:(NSString *)text;
 - (TGTableRow *)moreRowWithIdentifier:(NSString *)identifier loading:(BOOL)loading action:(dispatch_block_t)action;
-- (TGTableRow *)transactionRowWithTransaction:(NSDictionary *)transaction
+- (TGTableRow *)transactionRowWithTransaction:(TDStarTransaction *)transaction
 										index:(NSUInteger)index
 								   controller:(TGStarsViewController *)controller
 									   action:(dispatch_block_t)action;
@@ -135,7 +135,7 @@ static const NSInteger kStarsLineRowHeight = 44;
 
 	__weak TGStarsViewController *weakController = controller;
 	NSUInteger index = 0;
-	for (NSDictionary *transaction in controller.transactions) {
+	for (TDStarTransaction *transaction in controller.transactions) {
 		[rows addObject:[self transactionRowWithTransaction:transaction index:index controller:controller action:^{
 			[weakController handleTransactionsTapAtRow:(NSInteger)index];
 		}]];
@@ -260,17 +260,16 @@ static const NSInteger kStarsLineRowHeight = 44;
 	return loading ? row : [row tappedWith:action];
 }
 
-- (TGTableRow *)transactionRowWithTransaction:(NSDictionary *)transaction
+- (TGTableRow *)transactionRowWithTransaction:(TDStarTransaction *)transaction
 										index:(NSUInteger)index
 								   controller:(TGStarsViewController *)controller
 									   action:(dispatch_block_t)action {
 	NSString *name = [controller counterpartyForTransaction:transaction];
-	NSString *type = transaction[@"type"];
-	int64_t colourId = [type isKindOfClass:[NSString class]] ? (int64_t)[type hash] : 0;
+	int64_t colourId = (int64_t)[TGStarsTransactionTypeName(transaction) hash];
 	if (colourId < 0)
 		colourId = -colourId;
-	long long stars = [transaction[@"stars"] longLongValue];
-	long long nanos = [transaction[@"starsNanos"] longLongValue];
+	long long stars = transaction.starAmount.starCount;
+	long long nanos = transaction.starAmount.nanostarCount;
 	BOOL isNegative = stars < 0 || (stars == 0 && nanos < 0);
 
 	TGStarsRowData *data = [[TGStarsRowData alloc] init];

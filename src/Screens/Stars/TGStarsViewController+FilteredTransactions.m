@@ -2,7 +2,8 @@
 #import "TGStarsViewControllerInternal.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGClient+Payments.h"
+#import "TDLib.h"
+#import "TGStarsService.h"
 #import "TGUpgradedGiftInfoViewController.h"
 #import "TGForwardPicker.h"
 #import "TGAlertView.h"
@@ -12,27 +13,24 @@
 @implementation TGStarsViewController (FilteredTransactions)
 
 - (void)loadTransactionsInto:(TGStarsListViewController *)list
-				   direction:(NSString *)direction
-					  offset:(NSString *)offset {
+					direction:(TDTransactionDirection *)direction
+					   offset:(NSString *)offset {
 	__weak typeof(self) weakSelf = self;
 	__weak TGStarsListViewController *weakList = list;
-	TGClient *client = [TGClient shared];
-	[client starTransactionsWithDirection:direction offset:offset limit:kStarsPageSize completion:^(NSArray *transactions, NSString *nextOffset) {
+	[TGStarsService starTransactionsWithDirection:direction offset:offset limit:kStarsPageSize completion:^(TDStarTransactions *result, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		TGStarsListViewController *strongList = weakList;
 		if (!strongSelf || !strongList)
 			return;
-		if (![transactions isKindOfClass:[NSArray class]]) {
+		if (error != nil) {
 			strongList.emptyText = TGStr_Stars_HistoryUnavailable();
 			[strongList finishLoadingWithMore:NO];
 			return;
 		}
-		for (NSDictionary *transaction in transactions) {
-			if (![transaction isKindOfClass:[NSDictionary class]])
-				continue;
+		for (TDStarTransaction *transaction in result.transactions) {
 			NSString *date = [strongSelf subtitleForTransaction:transaction];
-			long long stars = [transaction[@"stars"] longLongValue];
-			long long starsNanos = [transaction[@"starsNanos"] longLongValue];
+			long long stars = transaction.starAmount.starCount;
+			long long starsNanos = transaction.starAmount.nanostarCount;
 			NSString *amount = [strongSelf starsText:stars nanos:starsNanos signed:YES];
 			NSString *subtitle = date.length
 				? [NSString stringWithFormat:@"%@ · %@", amount, date]
@@ -44,8 +42,8 @@
 					[innerSelf pushTransactionDetails:transaction];
 			})];
 		}
-		NSString *next = [nextOffset isKindOfClass:[NSString class]] ? nextOffset : @"";
-		BOOL more = next.length > 0 && transactions.count > 0;
+		NSString *next = result.nextOffset;
+		BOOL more = next.length > 0 && result.transactions.count > 0;
 		if (more) {
 			strongList.loadMoreBlock = ^{
 				typeof(self) innerSelf = weakSelf;
@@ -60,7 +58,7 @@
 	}];
 }
 
-- (void)pushTransactionsWithDirection:(NSString *)direction title:(NSString *)title {
+- (void)pushTransactionsWithDirection:(TDTransactionDirection *)direction title:(NSString *)title {
 	TGStarsListViewController *list =
 		[[TGStarsListViewController alloc] initWithTitle:title];
 	list.loading = YES;

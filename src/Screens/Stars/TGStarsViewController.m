@@ -9,6 +9,7 @@
 #import "TGStarGiftService.h"
 #import "TGStarsService.h"
 #import "TGStarsDerivation.h"
+#import "TGPaymentsDerivation.h"
 #import "TGSnackbar.h"
 #import "TGFriendlyError.h"
 #import "TDLib.h"
@@ -178,38 +179,25 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 	self.transactionsLoading = YES;
 	NSInteger epoch = self.reloadEpoch;
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client starTransactionsWithOffset:self.transactionsOffset
-								 limit:kStarsPageSize
-							completion:^(NSDictionary *page, TDError *error) {
-								typeof(self) strongSelf = weakSelf;
-								if (!strongSelf || strongSelf.reloadEpoch != epoch)
-									return;
-								strongSelf.transactionsLoading = NO;
-								strongSelf.transactionsLoaded = YES;
-								if (error != nil) {
-									strongSelf.transactionsFailed = YES;
-									[strongSelf refreshScreen];
-									return;
-								}
-								strongSelf.transactionsFailed = NO;
-								NSNumber *balance = page[@"balance"];
-								if ([balance isKindOfClass:[NSNumber class]]) {
-									strongSelf.balance = [balance longLongValue];
-									strongSelf.balanceNanos = [page[@"balanceNanos"] longLongValue];
-									strongSelf.balanceKnown = YES;
-								}
-								NSArray *rows = page[@"transactions"];
-								if ([rows isKindOfClass:[NSArray class]]) {
-									for (id row in rows) {
-										if ([row isKindOfClass:[NSDictionary class]])
-											[strongSelf.transactions addObject:row];
-									}
-								}
-								NSString *next = page[@"nextOffset"];
-								strongSelf.transactionsOffset = [next isKindOfClass:[NSString class]] ? next : @"";
-								[strongSelf refreshScreen];
-							}];
+	[TGStarsService starTransactionsWithDirection:nil offset:self.transactionsOffset limit:kStarsPageSize completion:^(TDStarTransactions *result, TDError *error) {
+		typeof(self) strongSelf = weakSelf;
+		if (!strongSelf || strongSelf.reloadEpoch != epoch)
+			return;
+		strongSelf.transactionsLoading = NO;
+		strongSelf.transactionsLoaded = YES;
+		if (error != nil) {
+			strongSelf.transactionsFailed = YES;
+			[strongSelf refreshScreen];
+			return;
+		}
+		strongSelf.transactionsFailed = NO;
+		strongSelf.balance = result.starAmount.starCount;
+		strongSelf.balanceNanos = result.starAmount.nanostarCount;
+		strongSelf.balanceKnown = YES;
+		[strongSelf.transactions addObjectsFromArray:result.transactions];
+		strongSelf.transactionsOffset = result.nextOffset;
+		[strongSelf refreshScreen];
+	}];
 }
 
 - (void)loadMoreGifts {
@@ -297,23 +285,26 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 	return [TGDateUtils stringForFullDateAndTime:(int)[value doubleValue]];
 }
 
-- (NSString *)counterpartyForTransaction:(NSDictionary *)transaction {
-	NSString *title = transaction[@"title"];
-	if ([title isKindOfClass:[NSString class]] && title.length)
+- (NSString *)counterpartyForTransaction:(TDStarTransaction *)transaction {
+	NSString *title = TGStarsTransactionProductTitle(transaction);
+	if (title.length)
 		return title;
-	NSString *type = transaction[@"type"];
-	if ([type isKindOfClass:[NSString class]] && type.length)
-		return type;
+	TDMessageSender *partner = TGStarsTransactionPartner(transaction);
+	if ([partner isKindOfClass:TDMessageSenderChat.class])
+		title = [[TGClient shared] cachedTitleForChatId:((TDMessageSenderChat *)partner).chatId];
+	else if ([partner isKindOfClass:TDMessageSenderUser.class])
+		title = [[TGClient shared] nameForUserId:((TDMessageSenderUser *)partner).userId];
+	if (title.length)
+		return title;
+	title = TGPayHumanType(TGStarsTransactionTypeName(transaction));
+	if (title.length)
+		return title;
 	return TGStr_Stars_Transaction_CounterpartyTelegram();
 }
 
-- (BOOL)transactionIsRefund:(NSDictionary *)transaction {
-	return [transaction[@"refund"] boolValue] || [transaction[@"isRefund"] boolValue];
-}
-
-- (NSString *)subtitleForTransaction:(NSDictionary *)transaction {
-	NSString *date = [self dateTextFromValue:transaction[@"date"]];
-	if ([self transactionIsRefund:transaction]) {
+- (NSString *)subtitleForTransaction:(TDStarTransaction *)transaction {
+	NSString *date = [self dateTextFromValue:@(transaction.date)];
+	if (transaction.isRefund) {
 		NSString *refund = TGStr_Stars_Transaction_Refund();
 		if (date.length)
 			return [NSString stringWithFormat:@"%@ · %@", refund, date];

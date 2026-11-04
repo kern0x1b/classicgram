@@ -19,54 +19,47 @@
 #import "TGStarsDerivation.h"
 @implementation TGStarsViewController (Taps)
 
-- (NSArray *)pairsForTransaction:(NSDictionary *)transaction {
+- (NSArray *)pairsForTransaction:(TDStarTransaction *)transaction {
 	NSMutableArray *pairs = [NSMutableArray array];
-	long long stars = [transaction[@"stars"] longLongValue];
-	long long starsNanos = [transaction[@"starsNanos"] longLongValue];
+	long long stars = transaction.starAmount.starCount;
+	long long starsNanos = transaction.starAmount.nanostarCount;
 	BOOL isNegative = stars < 0 || (stars == 0 && starsNanos < 0);
 	[pairs addObject:@[ isNegative ? TGStr_Stars_Transaction_Spent() : TGStr_Stars_Transaction_Earned(),
 		[self starsText:(isNegative ? -stars : stars) nanos:starsNanos signed:NO] ]];
 
-	NSString *date = [self dateTextFromValue:transaction[@"date"]];
+	NSString *date = [self dateTextFromValue:@(transaction.date)];
 	if (date.length)
 		[pairs addObject:@[ TGStr_Stars_Transaction_Date(), date ]];
 
-	NSString *type = transaction[@"type"];
-	if ([type isKindOfClass:[NSString class]] && type.length)
-		[pairs addObject:@[ TGStr_Stars_Transaction_TypeLabel(), TGPayHumanType(type) ]];
+	NSString *type = TGPayHumanType(TGStarsTransactionTypeName(transaction));
+	if (type.length)
+		[pairs addObject:@[ TGStr_Stars_Transaction_TypeLabel(), type ]];
 
-	NSString *withdrawalState = transaction[@"withdrawalState"];
-	if ([withdrawalState isKindOfClass:[NSString class]] && withdrawalState.length) {
+	TDRevenueWithdrawalState *withdrawalState = TGStarsTransactionWithdrawalState(transaction);
+	if (withdrawalState) {
 		NSString *statusText;
-		if ([withdrawalState isEqualToString:@"succeeded"])
+		if (withdrawalState.kind == TDRevenueWithdrawalStateKindRevenueWithdrawalStateSucceeded)
 			statusText = TGStr_Stars_Transaction_Withdrawal_Succeeded();
-		else if ([withdrawalState isEqualToString:@"failed"])
+		else if (withdrawalState.kind == TDRevenueWithdrawalStateKindRevenueWithdrawalStateFailed)
 			statusText = TGStr_Stars_Transaction_Withdrawal_Failed();
 		else
 			statusText = TGStr_Stars_Transaction_Withdrawal_Pending();
 		[pairs addObject:@[ TGStr_Gift_View_Status(), statusText ]];
 	}
 
-	if ([self transactionIsRefund:transaction])
+	if (transaction.isRefund)
 		[pairs addObject:@[ TGStr_Stars_Transaction_Refunded(), TGStr_Common_Yes() ]];
 
-	NSString *transactionId = transaction[@"id"];
-	if (![transactionId isKindOfClass:[NSString class]])
-		transactionId = nil;
-	if (transactionId.length)
-		[pairs addObject:@[ TGStr_Stars_Transaction_Id(), transactionId ]];
+	if (transaction.identifier.length)
+		[pairs addObject:@[ TGStr_Stars_Transaction_Id(), transaction.identifier ]];
 
 	return pairs;
 }
 
-- (void)pushTransactionDetails:(NSDictionary *)transaction {
-	NSString *transactionId = transaction[@"id"];
-	if (![transactionId isKindOfClass:[NSString class]])
-		transactionId = nil;
-
+- (void)pushTransactionDetails:(TDStarTransaction *)transaction {
 	NSString *title = [self counterpartyForTransaction:transaction];
-	NSString *comment = transaction[@"description"];
-	if (![comment isKindOfClass:[NSString class]] || !comment.length)
+	NSString *comment = TGStarsTransactionProductDescription(transaction);
+	if (!comment.length)
 		comment = nil;
 
 	TGStarsDetailViewController *controller = [TGStarsDetailViewController alloc];
@@ -851,10 +844,10 @@
 			[self pushStarPacks];
 			break;
 		case TGStarsMoreIncoming:
-			[self pushTransactionsWithDirection:@"incoming" title:TGStr_Stars_Intro_Incoming()];
+			[self pushTransactionsWithDirection:[[TDTransactionDirectionIncoming alloc] init] title:TGStr_Stars_Intro_Incoming()];
 			break;
 		case TGStarsMoreOutgoing:
-			[self pushTransactionsWithDirection:@"outgoing" title:TGStr_Stars_Intro_Outgoing()];
+			[self pushTransactionsWithDirection:[[TDTransactionDirectionOutgoing alloc] init] title:TGStr_Stars_Intro_Outgoing()];
 			break;
 		case TGStarsMorePaidMessages:
 			[self pushPaidMessages];

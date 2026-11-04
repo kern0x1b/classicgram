@@ -4,7 +4,10 @@
 @class TDGiftSettings;
 @class TDGiftUpgradePreview;
 @class TDReceivedGift;
+@class TDMessageSender;
+@class TDRevenueWithdrawalState;
 @class TDStarSubscription;
+@class TDStarTransaction;
 @class TDUpgradedGift;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -28,5 +31,11 @@ TDGiftSettings *TGStarsGiftSettingsByChanging(TDGiftSettings *settings, TGStarsG
 BOOL TGStarsSubscriptionIsBot(TDStarSubscription *subscription);
 NSString *_Nullable TGStarsSubscriptionBotTitle(TDStarSubscription *subscription);
 BOOL TGStarsSubscriptionCanReuse(TDStarSubscription *subscription);
+
+NSString *TGStarsTransactionTypeName(TDStarTransaction *transaction);
+TDMessageSender *_Nullable TGStarsTransactionPartner(TDStarTransaction *transaction);
+NSString *_Nullable TGStarsTransactionProductTitle(TDStarTransaction *transaction);
+NSString *_Nullable TGStarsTransactionProductDescription(TDStarTransaction *transaction);
+TDRevenueWithdrawalState *_Nullable TGStarsTransactionWithdrawalState(TDStarTransaction *transaction);
 
 NS_ASSUME_NONNULL_END

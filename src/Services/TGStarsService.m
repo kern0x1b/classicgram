@@ -77,16 +77,25 @@
 	}];
 }
 
-+ (void)starBalanceWithCompletion:(void (^)(long long stars, TDError *_Nullable error))completion {
++ (void)starTransactionsWithDirection:(TDTransactionDirection *)direction offset:(NSString *)offset limit:(NSInteger)limit completion:(void (^)(TDStarTransactions *_Nullable result, TDError *_Nullable error))completion {
 	TDMessageSender *owner = [[TDMessageSenderUser alloc] initWithUserId:[[TGClient shared].me[@"id"] longLongValue]];
-	[self starTransactionsWithOwnerId:owner subscriptionId:@"" direction:nil offset:@"" limit:1 completion:^(TDStarTransactions *result, TDError *error) {
+	[self starTransactionsWithOwnerId:owner subscriptionId:@"" direction:direction offset:offset limit:(int32_t)limit completion:^(TDStarTransactions *result, TDError *error) {
+		if (error != nil) {
+			completion(nil, error);
+			return;
+		}
+		[[TGClient shared] setCachedStarBalance:result.starAmount.starCount];
+		completion(result, nil);
+	}];
+}
+
++ (void)starBalanceWithCompletion:(void (^)(long long stars, TDError *_Nullable error))completion {
+	[self starTransactionsWithDirection:nil offset:@"" limit:1 completion:^(TDStarTransactions *result, TDError *error) {
 		if (error != nil) {
 			completion(0, error);
 			return;
 		}
-		long long stars = result.starAmount.starCount;
-		[[TGClient shared] setCachedStarBalance:stars];
-		completion(stars, nil);
+		completion(result.starAmount.starCount, nil);
 	}];
 }
 
