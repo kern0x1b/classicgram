@@ -8,7 +8,9 @@
 
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
-#import "TGClient+Files.h"
+#import "TDLib.h"
+#import "TGFileDownloadService.h"
+#import "TGStickerCatalogService.h"
 #import "TGClient+Gifs.h"
 #import "TGGifDerivation.h"
 #import "TGGifEntry.h"
@@ -254,11 +256,11 @@ static const CGFloat kGifWindowMargin = 220.0f;
 
 - (void)loadCategories {
 	__weak TGGifPickerViewController *weakSelf = self;
-	[[TGClient shared] gifSearchCategoriesWithCompletion:^(NSArray *categories) {
+	[TGStickerCatalogService defaultEmojiCategoriesWithCompletion:^(TDEmojiCategories *result, TDError *error) {
 		TGGifPickerViewController *strongSelf = weakSelf;
-		if (!strongSelf || categories.count == 0)
+		if (!strongSelf || error != nil || result.categories.count == 0)
 			return;
-		strongSelf.categories = categories;
+		strongSelf.categories = result.categories;
 		[strongSelf rebuildCategoryStrip];
 		[strongSelf.view setNeedsLayout];
 	}];
@@ -591,7 +593,7 @@ static NSCache *TGGifVideoStillMemory(void) {
 	CGFloat scale = [UIScreen mainScreen].scale;
 	__weak TGGifPickerViewController *weakSelf = self;
 	__weak TGGifTile *weakTile = tile;
-	[[TGClient shared] downloadFile:fileId completion:^(NSString *path) {
+	[TGFileDownloadService downloadFile:fileId completion:^(NSString *path) {
 		if (!path.length || weakTile == nil)
 			return;
 		dispatch_async(frames, ^{
