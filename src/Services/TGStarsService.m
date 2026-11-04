@@ -4,6 +4,20 @@
 #import "TGStrings.h"
 #import "TGStarsService.h"
 
+static TDError *TGStarsAmountMissingError(void) {
+	return [[TDError alloc] initWithCode:500 message:@"STAR_AMOUNT_MISSING"];
+}
+
+static BOOL TGStarsTransactionsHaveAmounts(TDStarTransactions *result) {
+	if (!result.starAmount)
+		return NO;
+	for (TDStarTransaction *transaction in result.transactions) {
+		if (!transaction.starAmount)
+			return NO;
+	}
+	return YES;
+}
+
 @implementation TGStarsService
 
 + (void)disconnectAffiliateProgramWithUrl:(NSString *)url completion:(void (^)(TDConnectedAffiliateProgram *_Nullable result, TDError *_Nullable error))completion {
@@ -73,6 +87,10 @@
 			completion(nil, error);
 			return;
 		}
+		if (!result.starAmount) {
+			completion(nil, TGStarsAmountMissingError());
+			return;
+		}
 		[[TGClient shared] setCachedStarBalance:result.starAmount.starCount];
 		completion(result, nil);
 	}];
@@ -83,6 +101,10 @@
 	[self starTransactionsWithOwnerId:owner subscriptionId:@"" direction:direction offset:offset limit:(int32_t)limit completion:^(TDStarTransactions *result, TDError *error) {
 		if (error != nil) {
 			completion(nil, error);
+			return;
+		}
+		if (!TGStarsTransactionsHaveAmounts(result)) {
+			completion(nil, TGStarsAmountMissingError());
 			return;
 		}
 		[[TGClient shared] setCachedStarBalance:result.starAmount.starCount];
