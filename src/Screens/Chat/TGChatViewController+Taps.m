@@ -8,6 +8,7 @@
 #import "UIImage+WebP.h"
 #import "TGLazyFramework.h"
 #import "TGLottieView.h"
+#import "TGMessageService.h"
 #import "TGClient+Messages.h"
 #import "TGClient+MessageContent.h"
 #import "TGClient+Premium.h"
@@ -242,13 +243,13 @@
 			[strongSelf refreshFileStatusForFile:docId];
 			if (!path)
 				return;
-			[[TGClient shared] propertiesOfMessage:documentMessageId.longLongValue
-											 inChat:strongSelf.chatId
-										 completion:^(NSDictionary *properties) {
+			[TGMessageService messagePropertiesWithChatId:strongSelf.chatId
+												messageId:documentMessageId.longLongValue
+											   completion:^(TDMessageProperties *properties, TDError *error) {
 				TGChatViewController *innerSelf = weakSelf;
 				if (!innerSelf)
 					return;
-				if (![properties[@"canSave"] boolValue]) {
+				if (error != nil || !properties.canBeSaved) {
 					[TGSnackbar showInView:innerSelf.view
 									   text:TGStr_Toast_SavingContentRestricted()
 									seconds:3 onCommit:nil];

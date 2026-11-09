@@ -282,77 +282,6 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 	}];
 }
 
-- (void)propertiesOfMessage:(int64_t)messageId
-					 inChat:(int64_t)chatId
-				 completion:(void (^)(NSDictionary *))completion {
-	[self sendFunction:[[TDGetMessageProperties alloc] initWithChatId:chatId messageId:messageId]
-		typedCompletion:^(TDMessageProperties *properties, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(@{});
-				return;
-			}
-
-			NSMutableDictionary *out = [@{
-				@"canEdit" : @(properties.canBeEdited),
-				@"canEditMedia" : @(properties.canEditMedia),
-				@"canDeleteForMe" : @(properties.canBeDeletedOnlyForSelf),
-				@"canDeleteForEveryone" : @(properties.canBeDeletedForAllUsers),
-				@"canForward" : @(properties.canBeForwarded),
-				@"canCopy" : @(properties.canBeCopied),
-				@"canPin" : @(properties.canBePinned),
-				@"canReply" : @(properties.canBeReplied),
-				@"canReplyInAnotherChat" : @(properties.canBeRepliedInAnotherChat),
-				@"canGetLink" : @(properties.canGetLink),
-				@"canGetEmbeddingCode" : @(properties.canGetEmbeddingCode),
-				@"canGetViewers" : @(properties.canGetViewers),
-				@"canGetAuthor" : @(properties.canGetAuthor),
-				@"canGetReadDate" : @(properties.canGetReadDate),
-				@"canGetThread" : @(properties.canGetMessageThread),
-				@"canEditSchedulingState" : @(properties.canEditSchedulingState),
-				@"canReport" : @(properties.canReportChat),
-				@"canSave" : @(properties.canBeSaved),
-				@"canDeleteReactions" : @(properties.canDeleteReactions),
-				@"canReportReactions" : @(properties.canReportReactions),
-				@"canReportSpam" : @(properties.canReportSupergroupSpam),
-				@"canRecognizeSpeech" : @(properties.canRecognizeSpeech),
-				@"canGetStatistics" : @(properties.canGetStatistics),
-				@"canGetPollVoteStatistics" : @(properties.canGetPollVoteStatistics),
-				@"canSetFactCheck" : @(properties.canSetFactCheck),
-				@"canApproveSuggestedPost" : @(properties.canBeApproved),
-				@"canDeclineSuggestedPost" : @(properties.canBeDeclined),
-				@"canAddOffer" : @(properties.canAddOffer),
-				@"canEditSuggestedPostInfo" : @(properties.canEditSuggestedPostInfo),
-			} mutableCopy];
-
-			BOOL canSelect = properties.canBeCopied ||
-				properties.canBeForwarded ||
-				properties.canBeDeletedOnlyForSelf ||
-				properties.canBeDeletedForAllUsers;
-			out[@"canSelect"] = @(canSelect);
-
-			[self sendFunction:[[TDGetMessage alloc] initWithChatId:chatId messageId:messageId]
-				typedCompletion:^(TDMessage *message, TDError *messageError) {
-					NSDictionary *raw = message.rawJSON ?: @{};
-					NSDictionary *flat = messageError ? nil : TGMsgBrief(raw);
-					NSString *text = [flat[@"text"] isKindOfClass:NSString.class]
-						? flat[@"text"]
-						: @"";
-					out[@"canTranslate"] = @(text.length > 0 && ![self isSecretChat:chatId]);
-					out[@"canSetAsNotificationSound"] = @(TGMsgNotificationSoundPath(message) != nil);
-
-					[self sendFunction:[[TDGetMessageAvailableReactions alloc] initWithChatId:chatId
-																					messageId:messageId
-																					  rowSize:7]
-						typedCompletion:^(TDAvailableReactions *reactions, TDError *reactionsError) {
-							out[@"canReactTo"] = @(!reactionsError && TGMsgCanReactTo(reactions));
-							completion(out);
-						}];
-				}];
-		}];
-}
-
 - (void)notificationSoundPathForMessage:(int64_t)messageId
 								 inChat:(int64_t)chatId
 							 completion:(void (^)(NSString *, NSString *))completion {
@@ -758,28 +687,6 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 		}];
 }
 
-#pragma mark - threads
-
-- (void)threadForMessage:(int64_t)messageId
-				  inChat:(int64_t)chatId
-			  completion:(void (^)(NSDictionary *))completion {
-	[self sendFunction:[[TDGetMessageThread alloc] initWithChatId:chatId messageId:messageId]
-		typedCompletion:^(TDMessageThreadInfo *result, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil);
-				return;
-			}
-			completion(@{
-				@"chatId" : @(result.chatId),
-				@"threadId" : @(result.messageThreadId),
-				@"replies" : @(result.replyInfo.replyCount),
-				@"unread" : @(result.unreadMessageCount),
-			});
-		}];
-}
-
 #pragma mark - translation
 
 - (void)translateText:(NSString *)text
@@ -807,88 +714,6 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 }
 
 #pragma mark - bot buttons
-
-#pragma mark - reporting
-
-- (void)reportMessages:(NSArray *)messageIds
-				inChat:(int64_t)chatId
-			  optionId:(NSString *)optionId
-				  text:(NSString *)text
-			completion:(void (^)(NSDictionary *))completion {
-	void (^report)(NSDictionary *) = ^(NSDictionary *result) {
-		  if (!completion)
-			  return;
-		  if (!result) {
-			  completion(@{@"status" : @"error"});
-			  return;
-		  }
-
-		  NSString *status = [result[@"status"] isKindOfClass:NSString.class]
-			  ? result[@"status"]
-			  : @"";
-
-		  if ([status isEqualToString:@"options"]) {
-			  completion(@{@"status" : @"chooseOption",
-				  @"title" : result[@"title"] ?: @"",
-				  @"options" : result[@"options"] ?: @[]});
-			  return;
-		  }
-
-		  if ([status isEqualToString:@"text"]) {
-			  completion(@{@"status" : @"needText",
-				  @"optionId" : result[@"optionId"] ?: @"",
-				  @"optional" : result[@"optional"] ?: @NO});
-			  return;
-		  }
-
-		  if ([status isEqualToString:@"messages"]) {
-			  completion(@{@"status" : @"messagesRequired"});
-			  return;
-		  }
-
-		  completion(@{@"status" : [status isEqualToString:@"ok"] ? @"ok" : @"error"});
-	};
-	NSArray *ids = [messageIds isKindOfClass:[NSArray class]] ? messageIds : [NSArray array];
-	[self tdReportChatWithChatId:chatId
-		optionId:TGBase64Decode(optionId) ?: [NSData data]
-		messageIds:ids
-		text:text ?: @""
-		completion:^(TDReportChatResult *result, TDError *error) {
-			if (error) {
-				report(nil);
-				return;
-			}
-			if ([result isKindOfClass:TDReportChatResultOptionRequired.class]) {
-				NSMutableArray *options = [NSMutableArray array];
-				for (TDReportOption *option in ((TDReportChatResultOptionRequired *)result).options) {
-					[options addObject:@{
-						@"id" : TGBase64Encode(option.identifier),
-						@"text" : option.text ?: @"",
-					}];
-				}
-				report(@{
-					@"status" : @"options",
-					@"title" : ((TDReportChatResultOptionRequired *)result).title ?: @"",
-					@"options" : options,
-				});
-				return;
-			}
-			if ([result isKindOfClass:TDReportChatResultTextRequired.class]) {
-				TDReportChatResultTextRequired *required = (TDReportChatResultTextRequired *)result;
-				report(@{
-					@"status" : @"text",
-					@"optionId" : TGBase64Encode(required.optionId),
-					@"optional" : @(required.isOptional),
-				});
-				return;
-			}
-			if ([result isKindOfClass:TDReportChatResultMessagesRequired.class]) {
-				report(@{@"status" : @"messages"});
-				return;
-			}
-			report(@{@"status" : @"ok"});
-		}];
-}
 
 #pragma mark - quick replies
 
@@ -1172,26 +997,10 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 - (void)messageWithId:(int64_t)messageId
 			   inChat:(int64_t)chatId
 		   completion:(void (^)(TGMessagePresentation *))completion {
-	[self fetchMessageId:messageId inChat:chatId
-			  completion:^(NSDictionary *message, BOOL confirmedNotFound) {
-				  (void)confirmedNotFound;
-				  if (completion)
-					  completion(message ? [[TGMessagePresentation alloc] initWithMessage:TGMessageModel(message) flat:message context:TGCurrentFlattenContext()] : nil);
-			  }];
-}
-
-- (void)fetchMessageId:(int64_t)messageId
-				inChat:(int64_t)chatId
-			completion:(void (^)(NSDictionary *, BOOL))completion {
 	[self sendFunction:[[TDGetMessage alloc] initWithChatId:chatId messageId:messageId]
 		typedCompletion:^(TDMessage *message, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, error.code == 404);
-				return;
-			}
-			completion(TGFlattenMessage(message.rawJSON, TGCurrentFlattenContext()), NO);
+			if (completion)
+				completion(error ? nil : [TGClient presentationOfMessage:message]);
 		}];
 }
 

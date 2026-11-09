@@ -274,7 +274,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 
 - (void)performActionBarReportSpam {
 	[self setChatActionBarInfo:nil];
-	[self reportMessages:@[] optionId:nil text:@""];
+	[self reportMessages:@[] optionId:[NSData data] text:@""];
 }
 
 - (void)actionBarAddMembers {
@@ -338,7 +338,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	}
 	[self recomputeComposerState];
 	if (report)
-		[self reportMessages:@[] optionId:nil text:@""];
+		[self reportMessages:@[] optionId:[NSData data] text:@""];
 }
 
 - (void)actionBarAddContact {

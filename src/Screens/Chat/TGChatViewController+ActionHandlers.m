@@ -9,6 +9,7 @@
 #import "TGTranslationResponseStaleness.h"
 #import "TGTranslationLanguageCode.h"
 #import "TGClient.h"
+#import "TGMessageService.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Messages.h"
 #import "TGClient+Network.h"
@@ -216,7 +217,7 @@
 
 	} else if ([action isEqualToString:TGMessageActionReport]) {
 		self.reportMessageIds = @[ @(messageId) ];
-		[self reportMessages:@[ @(messageId) ] optionId:nil];
+		[self reportMessages:@[ @(messageId) ] optionId:[NSData data]];
 
 	} else if ([action isEqualToString:TGMessageActionDeleteForMe]) {
 		[self deleteMessage:m forEveryone:[[TGClient shared] isSecretChat:self.chatId]];
@@ -1105,44 +1106,52 @@
 	return [errorMessage rangeOfString:@"PREMIUM" options:NSCaseInsensitiveSearch].location != NSNotFound;
 }
 
-- (void)reportMessages:(NSArray *)messageIds optionId:(NSString *)optionId {
+- (void)reportMessages:(NSArray *)messageIds optionId:(NSData *)optionId {
 	[self reportMessages:messageIds optionId:optionId text:@""];
 }
 
-- (void)reportMessages:(NSArray *)messageIds optionId:(NSString *)optionId text:(NSString *)text {
+- (void)reportMessages:(NSArray *)messageIds optionId:(NSData *)optionId text:(NSString *)text {
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client reportMessages:messageIds
-					inChat:self.chatId
-				  optionId:optionId
-					  text:(text ?: @"")
-		completion:^(NSDictionary *result) {
+	[TGMessageService reportChatWithChatId:self.chatId
+								  optionId:optionId
+								messageIds:messageIds
+									  text:text
+								completion:^(TDReportChatResult *result, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			NSString *status = result[@"status"];
-			if ([status isEqualToString:@"chooseOption"] && [result[@"options"] count]) {
+			if (error != nil || result == nil) {
+				[strongSelf showAlertTitle:@"" message:TGStr_Report_Failed()];
+				return;
+			}
+			if ([result isKindOfClass:TDReportChatResultOptionRequired.class]) {
+				TDReportChatResultOptionRequired *required = (TDReportChatResultOptionRequired *)result;
+				if (!required.options.count) {
+					[strongSelf showAlertTitle:@"" message:TGStr_Report_Failed()];
+					return;
+				}
 				strongSelf.reportMessageIds = messageIds;
-				strongSelf.reportOptions = result[@"options"];
+				strongSelf.reportOptions = required.options;
 				TGActionSheet *sheetAlloc = [TGActionSheet alloc];
 				UIActionSheet *sheet =
-					[sheetAlloc initWithTitle:(result[@"title"] ?: TGStr_ReportPeer_Report())
+					[sheetAlloc initWithTitle:required.title
 									  delegate:strongSelf
 							 cancelButtonTitle:nil
 						destructiveButtonTitle:nil
 							 otherButtonTitles:nil];
-				for (NSDictionary *option in strongSelf.reportOptions)
-					[sheet addButtonWithTitle:(option[@"text"] ?: @"")];
+				for (TDReportOption *option in strongSelf.reportOptions)
+					[sheet addButtonWithTitle:option.text];
 				sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 				sheet.tag = kReportSheetTag;
 				UIView *anchor = [strongSelf bubbleViewForMessageId:[messageIds.firstObject longLongValue]];
 				[sheet tg_showFromRect:anchor.bounds inView:anchor];
 				return;
 			}
-			if ([status isEqualToString:@"needText"]) {
+			if ([result isKindOfClass:TDReportChatResultTextRequired.class]) {
+				TDReportChatResultTextRequired *required = (TDReportChatResultTextRequired *)result;
 				strongSelf.reportMessageIds = messageIds;
-				strongSelf.reportTextOptionId = result[@"optionId"] ?: optionId;
-				strongSelf.reportTextOptional = [result[@"optional"] boolValue];
+				strongSelf.reportTextOptionId = required.optionId;
+				strongSelf.reportTextOptional = required.isOptional;
 				UIAlertView *askAlloc = [TGAlertView alloc];
 				UIAlertView *ask = strongSelf.reportTextOptional
 					? [askAlloc initWithTitle:TGStr_ReportPeer_Report()
@@ -1161,7 +1170,7 @@
 				[ask show];
 				return;
 			}
-			if ([status isEqualToString:@"messagesRequired"]) {
+			if ([result isKindOfClass:TDReportChatResultMessagesRequired.class]) {
 				strongSelf.reportSelectionOptionId = optionId;
 				[TGSnackbar showInView:strongSelf.view
 								   text:TGStr_Report_SelectMessages()
@@ -1170,10 +1179,11 @@
 				[strongSelf beginSelectionWithMessage:[messageIds.firstObject longLongValue]];
 				return;
 			}
-			[strongSelf showAlertTitle:@""
-					   message:([status isEqualToString:@"ok"]
-									   ? TGStr_Report_Succeed()
-									   : TGStr_Report_Failed())];
+			if ([result isKindOfClass:TDReportChatResultOk.class]) {
+				[strongSelf showAlertTitle:@"" message:TGStr_Report_Succeed()];
+				return;
+			}
+			[strongSelf showAlertTitle:@"" message:TGStr_Report_Failed()];
 		}];
 }
 

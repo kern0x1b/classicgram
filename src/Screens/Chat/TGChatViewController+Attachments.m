@@ -332,7 +332,7 @@ const NSInteger kModerationConfirmSheetTag = 131;
 	if (sheet.tag == kReportSheetTag) {
 		if (index < (NSInteger)self.reportOptions.count)
 			[self reportMessages:self.reportMessageIds
-						 optionId:self.reportOptions[index][@"id"]];
+						 optionId:((TDReportOption *)self.reportOptions[index]).identifier];
 		return;
 	}
 	if (sheet.tag == kAttachMoreSheetTag) {

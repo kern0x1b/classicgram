@@ -8,6 +8,7 @@
 #import "TGMessageInfoRatingData.h"
 #import "TGMessageModel.h"
 #import "TGMessagePresentation.h"
+#import "TGMessageService.h"
 #import "TGClient+Private.h"
 #import "TGTableRow.h"
 #import "TGTableSection.h"
@@ -202,13 +203,13 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 					  }];
 	}
 
-	[client threadForMessage:messageId inChat:chatId completion:^(NSDictionary *thread) {
+	[TGMessageService messageThreadWithChatId:chatId messageId:messageId completion:^(TDMessageThreadInfo *thread, TDError *error) {
 		TGMessageInfoViewController *strongSelf = weakSelf;
-		if (!strongSelf || ![thread isKindOfClass:NSDictionary.class])
+		if (!strongSelf || error != nil || !thread)
 			return;
-		strongSelf.threadChatId = [thread[@"chatId"] longLongValue];
-		NSInteger replies = [thread[@"replies"] integerValue];
-		NSInteger unread = [thread[@"unread"] integerValue];
+		strongSelf.threadChatId = thread.chatId;
+		NSInteger replies = thread.replyInfo.replyCount;
+		NSInteger unread = thread.unreadMessageCount;
 		NSString *repliesText = TGStr_Conversation_MessageViewComments(replies);
 		NSString *comments = unread > 0
 			? TGStr_Chat_MessageInfoCommentsUnreadFormat(repliesText, (int)unread)
@@ -234,20 +235,21 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 			to:@"Poll"];
 	}
 	BOOL pollClosed = poll.isClosed;
-	[[TGClient shared] propertiesOfMessage:messageId inChat:chatId
-									completion:^(NSDictionary *properties) {
+	[TGMessageService messagePropertiesWithChatId:chatId
+										messageId:messageId
+									   completion:^(TDMessageProperties *properties, TDError *error) {
 										TGMessageInfoViewController *strongSelf = weakSelf;
-										if (!strongSelf)
+										if (!strongSelf || error != nil || !properties)
 											return;
-										if (options.count && !pollClosed && [properties[@"canEdit"] boolValue])
+										if (options.count && !pollClosed && properties.canBeEdited)
 											[strongSelf addRow:TGStr_Conversation_StopPoll() detail:nil
 												action:@"stopPoll"
 													to:@"Poll"];
-										if ([properties[@"canGetStatistics"] boolValue])
+										if (properties.canGetStatistics)
 											[strongSelf addRow:TGStr_Stats_PublicForwards() detail:nil
 												action:@"publicForwards"
 													to:@"Details"];
-										if (options.count && [properties[@"canGetPollVoteStatistics"] boolValue])
+										if (options.count && properties.canGetPollVoteStatistics)
 											[strongSelf addRow:TGStr_PollStats_Title() detail:nil
 												action:@"pollStats"
 													to:@"Poll"];

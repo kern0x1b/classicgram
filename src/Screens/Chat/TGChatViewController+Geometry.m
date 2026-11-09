@@ -4,6 +4,7 @@
 #import "TGChatOpenAnchor.h"
 #import "TGStickerDerivation.h"
 #import "TGClient+Contacts.h"
+#import "TGMessageService.h"
 #import "TGMessageModel.h"
 #import "TGMessageMedia.h"
 #import "TGDisappearingMedia.h"
@@ -465,25 +466,24 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 	if (!messageId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] threadForMessage:messageId
-								 inChat:self.chatId
-							 completion:^(NSDictionary *thread) {
-								 TGChatViewController *strongSelf = weakSelf;
-								 if (!strongSelf)
-									 return;
-								 int64_t discussionChatId = [thread[@"chatId"] longLongValue];
-								 if (!discussionChatId) {
-									 [strongSelf showAlertTitle:@""
-										 message:TGStr_Conversation_CommentsNoLongerAvailable()];
-									 return;
-								 }
-								 TGChatViewController *controller = [[TGChatViewController alloc] init];
-								 controller.chatId = discussionChatId;
-								 controller.chatTitle = TGStr_Conversation_TitleNoComments();
-								 controller.group = YES;
-								 controller.threadId = [thread[@"threadId"] longLongValue];
-								 [strongSelf.navigationController pushViewController:controller animated:YES];
-							 }];
+	[TGMessageService messageThreadWithChatId:self.chatId
+									messageId:messageId
+								   completion:^(TDMessageThreadInfo *thread, TDError *error) {
+									   TGChatViewController *strongSelf = weakSelf;
+									   if (!strongSelf)
+										   return;
+									   if (error != nil || thread == nil || thread.chatId == 0) {
+										   [strongSelf showAlertTitle:@""
+											   message:TGStr_Conversation_CommentsNoLongerAvailable()];
+										   return;
+									   }
+									   TGChatViewController *controller = [[TGChatViewController alloc] init];
+									   controller.chatId = thread.chatId;
+									   controller.chatTitle = TGStr_Conversation_TitleNoComments();
+									   controller.group = YES;
+									   controller.threadId = thread.messageThreadId;
+									   [strongSelf.navigationController pushViewController:controller animated:YES];
+								   }];
 }
 
 - (void)openForwardOriginForRow:(NSInteger)row {

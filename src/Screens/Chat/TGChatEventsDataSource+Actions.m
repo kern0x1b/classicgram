@@ -8,6 +8,7 @@
 #import "TGChatEventsViewController.h"
 #import "TGChatViewController.h"
 #import "TGClient.h"
+#import "TGMessageService.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+Messages.h"
 #import "TGLocalization.h"
@@ -78,18 +79,19 @@
 
 - (void)jumpToMessage:(int64_t)messageId {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] propertiesOfMessage:messageId inChat:self.controller.chatId
-								completion:^(NSDictionary *properties) {
-									__strong typeof(weakSelf) strongSelf = weakSelf;
-									if (!strongSelf)
-										return;
-									if (![properties isKindOfClass:[NSDictionary class]] || !properties.count) {
-										[strongSelf showAlertWithMessage:
-												TGStr_ChatEvents_MessageNoLongerInChat()];
-										return;
-									}
-									[strongSelf openChatFocusingMessage:messageId];
-								}];
+	[TGMessageService messagePropertiesWithChatId:self.controller.chatId
+										messageId:messageId
+									   completion:^(TDMessageProperties *properties, TDError *error) {
+										__strong typeof(weakSelf) strongSelf = weakSelf;
+										if (!strongSelf)
+											return;
+										if (error != nil || !properties) {
+											[strongSelf showAlertWithMessage:
+													TGStr_ChatEvents_MessageNoLongerInChat()];
+											return;
+										}
+										[strongSelf openChatFocusingMessage:messageId];
+									}];
 }
 
 - (void)openChatFocusingMessage:(int64_t)messageId {
