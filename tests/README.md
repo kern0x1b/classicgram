@@ -176,9 +176,9 @@ file it came from and that file now just `#import`s it, same call sites, same be
 - `tests/web_link_derivation/` (4 cases) exercises `TGWebLinkDerivation` and `TGWebPageDerivation`: the internal link
   kinds and their fields, the deep link text, the link
   preview kinds and media, the page blocks with their rich text, and the instant view built from a web page.
-- `tests/bot_derivation/` (7 cases) exercises `TGBotDerivation`: the bot info and commands, the admin rights in both
-  directions, the start link info, the inline query results and their file identifiers, the verification target and
-  parameters, the user summary, and the callback answer.
+- `tests/bot_derivation/` (7 cases) exercises `TGBotDerivation`, `TGBotStartLink` and `TGInlineResultItem`: the bot
+  commands, the admin rights in both directions, the start link kinds and fields, the inline query result items and
+  their file identifiers, the verification targets and private user ids, the user summary, and the bot failure error.
 - `tests/phone_strip/` (6 cases) exercises `TGPhoneFormat.strip:`, which turned out to already be
   host-compilable as-is (no ivars, no ambient state); the only change needed was declaring it in the
   header so a test in another translation unit could call it.
