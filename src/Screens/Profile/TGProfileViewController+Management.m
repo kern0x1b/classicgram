@@ -13,6 +13,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGProfileService.h"
+#import "TGGroupService.h"
 #import "TGSettingsService.h"
 #import "TGChatService.h"
 #import "TGTheme.h"
@@ -457,10 +458,10 @@
 
 	if (self.primaryInviteLink.length)
 		return;
-	[TGProfileService primaryInviteLinkForGroup:self.chatId
-									 completion:^(NSDictionary *link, TDError *error) {
-										 NSString *text = !error && [link isKindOfClass:[NSDictionary class]]
-											 ? TGProfileText(link[@"link"])
+	[TGGroupService primaryInviteLinkForGroup:self.chatId
+									 completion:^(TDChatInviteLink *link, TDError *error) {
+										 NSString *text = !error && link
+											 ? TGProfileText(link.inviteLink)
 											 : nil;
 										 if (!text)
 											 return;
@@ -500,9 +501,9 @@
 
 - (void)replacePrimaryInviteLink {
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService replacePrimaryInviteLinkForGroup:self.chatId completion:^(NSDictionary *link, TDError *error) {
-		NSString *text = !error && [link isKindOfClass:[NSDictionary class]]
-			? TGProfileText(link[@"link"])
+	[TGGroupService replacePrimaryInviteLinkForGroup:self.chatId completion:^(TDChatInviteLink *link, TDError *error) {
+		NSString *text = !error && link
+			? TGProfileText(link.inviteLink)
 			: nil;
 		if (!text) {
 			[weakSelf showToast:TGStr_Login_UnknownError()];

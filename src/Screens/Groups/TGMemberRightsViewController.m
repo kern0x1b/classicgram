@@ -91,8 +91,8 @@
 	}
 	if (_defaults) {
 		self.keys = [[TGClient shared] memberPermissionKeys] ?: [NSArray array];
-		TGClient *client = [TGClient shared];
-		[client defaultPermissionsInGroup:_chatId completion:^(NSDictionary *permissions, TDError *error) {
+		[TGGroupService defaultPermissionsInGroup:_chatId completion:^(TDChatPermissions *defaultPermissions, TDError *error) {
+			NSDictionary *permissions = [defaultPermissions flagDictionary];
 			TGMemberRightsViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;

@@ -9,6 +9,7 @@
 #import "TGClient+TDSenders.h"
 #import "TGGroupsDerivation.h"
 #import "TGUserStatusDerivation.h"
+#import "TGGroupService.h"
 
 static TDError *TGGroupsFailure(NSString *message) {
 	return [[TDError alloc] initWithCode:400 message:message];
@@ -31,7 +32,6 @@ static NSString *TGString(id value) {
 			   ofUser:(int64_t)userId
 			  inGroup:(int64_t)chatId
 		   completion:(void (^_Nullable)(TDError *error))completion;
-- (void)grp_link:(TDFunction *)function completion:(void (^_Nullable)(NSDictionary *link, TDError *error))completion;
 @end
 
 @implementation TGClient (Groups)
@@ -144,23 +144,6 @@ static NSString *TGString(id value) {
 													   memberId:[[TDMessageSenderUser alloc] initWithUserId:userId]
 														 status:status]
 		completion:completion];
-}
-
-- (void)grp_link:(TDFunction *)function completion:(void (^)(NSDictionary *link, TDError *error))completion {
-	[self sendFunction:function typedCompletion:^(TDChatInviteLink *link, TDError *error) {
-		if (!completion)
-			return;
-		if (error) {
-			completion(nil, error);
-			return;
-		}
-		NSDictionary *flat = TGGroupsInviteLinkInfo(link);
-		if (!flat) {
-			completion(nil, TGGroupsFailure(@"Invite link is missing"));
-			return;
-		}
-		completion(flat, nil);
-	}];
 }
 
 #pragma mark - creating groups
@@ -500,12 +483,12 @@ static NSString *TGString(id value) {
 				completion(permissions, YES, untilDate, nil);
 				return;
 			}
-			[self defaultPermissionsInGroup:chatId completion:^(NSDictionary *permissions, TDError *defaultError) {
+			[TGGroupService defaultPermissionsInGroup:chatId completion:^(TDChatPermissions *permissions, TDError *defaultError) {
 				if (defaultError) {
 					completion(nil, NO, 0, defaultError);
 					return;
 				}
-				completion(permissions, NO, 0, nil);
+				completion([permissions flagDictionary], NO, 0, nil);
 			}];
 		}];
 }
@@ -668,26 +651,6 @@ static NSString *TGString(id value) {
 		}];
 }
 
-#pragma mark - default permissions
-
-- (void)defaultPermissionsInGroup:(int64_t)chatId
-					   completion:(void (^)(NSDictionary *, TDError *))completion {
-	[self tdGetChatWithChatId:chatId completion:^(TDChat *chat, TDError *error) {
-		if (!completion)
-			return;
-		if (error) {
-			completion(nil, error);
-			return;
-		}
-		NSDictionary *permissions = [chat.permissions flagDictionary];
-		if (!permissions) {
-			completion(nil, TGGroupsFailure(@"Chat has no default permissions"));
-			return;
-		}
-		completion(permissions, nil);
-	}];
-}
-
 #pragma mark - public groups
 
 - (void)setGroup:(int64_t)chatId unrestrictBoostCount:(NSInteger)count
@@ -748,31 +711,6 @@ static NSString *TGString(id value) {
 }
 
 #pragma mark - invite links
-
-- (void)primaryInviteLinkForGroup:(int64_t)chatId
-					   completion:(void (^)(NSDictionary *, TDError *))completion {
-	[self groupInfoForChat:chatId completion:^(NSDictionary *info, TDError *error) {
-		if (error) {
-			if (completion)
-				completion(nil, error);
-			return;
-		}
-		NSString *existing = TGString(info[@"inviteLink"]);
-		if (existing.length) {
-			if (completion)
-				completion(@{@"link" : existing,
-					@"isPrimary" : @YES},
-					nil);
-			return;
-		}
-		[self replacePrimaryInviteLinkForGroup:chatId completion:completion];
-	}];
-}
-
-- (void)replacePrimaryInviteLinkForGroup:(int64_t)chatId
-							  completion:(void (^)(NSDictionary *, TDError *))completion {
-	[self grp_link:[[TDReplacePrimaryChatInviteLink alloc] initWithChatId:chatId] completion:completion];
-}
 
 - (void)inviteLinkCountsInGroup:(int64_t)chatId
 					 completion:(void (^)(NSArray *, TDError *))completion {

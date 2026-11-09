@@ -534,9 +534,8 @@
 
 - (void)runUnrestrict:(int64_t)userId {
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client defaultPermissionsInGroup:self.controller.chatId
-						   completion:^(NSDictionary *permissions, TDError *error) {
+	[TGGroupService defaultPermissionsInGroup:self.controller.chatId
+						   completion:^(TDChatPermissions *permissions, TDError *error) {
 							   TGGroupMembersDataSource *strongSelf = weakSelf;
 							   if (!strongSelf)
 								   return;
@@ -544,12 +543,7 @@
 								   [strongSelf finishWithSuccess:NO failureText:TGStr_GroupMembers_CouldNotLiftRestrictions() userId:userId];
 								   return;
 							   }
-							   NSDictionary *restore = permissions;
-							   TDChatPermissions *allowed = TGGroupsChatPermissions(restore);
-							   if (!allowed) {
-								   [strongSelf finishWithSuccess:NO failureText:TGStr_GroupMembers_CouldNotLiftRestrictions() userId:userId];
-								   return;
-							   }
+							   TDChatPermissions *allowed = permissions;
 							   [TGGroupService setMemberStatusWithChatId:strongSelf.controller.chatId
 																memberId:[[TDMessageSenderUser alloc] initWithUserId:userId]
 																  status:[[TDChatMemberStatusRestricted alloc] initWithIsMember:YES restrictedUntilDate:0 permissions:allowed]

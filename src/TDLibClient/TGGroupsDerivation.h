@@ -29,6 +29,5 @@ TDChatPermissions *TGGroupsChatPermissions(NSDictionary *flags);
 TDChatAdministratorRights *TGGroupsAdministratorRights(NSDictionary *flags);
 BOOL TGGroupsChatPermissionsRestricted(TDChatPermissions *permissions);
 NSDictionary *TGGroupsMemberIdentity(TDMessageSender *sender);
-NSDictionary *TGGroupsInviteLinkInfo(TDChatInviteLink *link);
 TDSupergroupMembersFilter *TGGroupsSupergroupMembersFilter(NSString *filter, NSString *query);
 TDChatMembersFilter *TGGroupsChatMembersFilter(NSString *filter);

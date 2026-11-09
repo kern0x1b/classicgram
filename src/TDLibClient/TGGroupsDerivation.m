@@ -16,24 +16,6 @@ NSDictionary *TGGroupsMemberIdentity(TDMessageSender *sender) {
 	};
 }
 
-NSDictionary *TGGroupsInviteLinkInfo(TDChatInviteLink *link) {
-	if (!link)
-		return nil;
-	return @{
-		@"link" : link.inviteLink ?: @"",
-		@"name" : link.name ?: @"",
-		@"creatorUserId" : @(link.creatorUserId),
-		@"date" : @(link.date),
-		@"expirationDate" : @(link.expirationDate),
-		@"memberLimit" : @(link.memberLimit),
-		@"memberCount" : @(link.memberCount),
-		@"pendingJoinRequestCount" : @(link.pendingJoinRequestCount),
-		@"createsJoinRequest" : @(link.createsJoinRequest),
-		@"isPrimary" : @(link.isPrimary),
-		@"isRevoked" : @(link.isRevoked),
-	};
-}
-
 TDSupergroupMembersFilter *TGGroupsSupergroupMembersFilter(NSString *filter, NSString *query) {
 	NSString *text = query ?: @"";
 	if ([filter isEqualToString:@"administrators"])

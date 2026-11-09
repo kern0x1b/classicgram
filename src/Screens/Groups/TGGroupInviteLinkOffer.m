@@ -1,6 +1,7 @@
 #import "TDError.h"
 #import "TDLib.h"
 #import "TGContactsService.h"
+#import "TGGroupService.h"
 #import "TGGroupInviteLinkOffer.h"
 #import "TGStrings.h"
 #import "TGClient+Groups.h"
@@ -35,10 +36,10 @@ void TGOfferInviteLinkToRestrictedUsers(UIViewController *presenter,
 										 NSDictionary *namesByUserId,
 										 void (^completion)(void)) {
 	__weak UIViewController *weakPresenter = presenter;
-	[[TGClient shared] primaryInviteLinkForGroup:chatId completion:^(NSDictionary *link, TDError *error) {
+	[TGGroupService primaryInviteLinkForGroup:chatId completion:^(TDChatInviteLink *link, TDError *error) {
 		if (!weakPresenter)
 			return;
-		NSString *url = [link[@"link"] isKindOfClass:NSString.class] ? link[@"link"] : nil;
+		NSString *url = link.inviteLink.length ? link.inviteLink : nil;
 		BOOL available = url.length > 0;
 		NSString *message = TGRestrictedUsersOfferMessage(userIds, namesByUserId, available);
 		if (!available) {

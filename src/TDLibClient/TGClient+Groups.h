@@ -92,11 +92,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)ownerAfterLeavingGroup:(int64_t)chatId
 					completion:(void (^ _Nullable)(NSString *_Nullable name, TDError *_Nullable error))completion;
 
-#pragma mark - default permissions
-
-- (void)defaultPermissionsInGroup:(int64_t)chatId
-					   completion:(void (^ _Nullable)(NSDictionary *_Nullable permissions, TDError *_Nullable error))completion;
-
 #pragma mark - public groups
 
 - (void)setGroup:(int64_t)chatId unrestrictBoostCount:(NSInteger)count
@@ -111,12 +106,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)createdPublicChatsWithCompletion:(void (^ _Nullable)(NSArray *chats, TDError *_Nullable error))completion;
 
 #pragma mark - invite links
-
-- (void)primaryInviteLinkForGroup:(int64_t)chatId
-					   completion:(void (^ _Nullable)(NSDictionary *_Nullable link, TDError *_Nullable error))completion;
-
-- (void)replacePrimaryInviteLinkForGroup:(int64_t)chatId
-							  completion:(void (^ _Nullable)(NSDictionary *_Nullable link, TDError *_Nullable error))completion;
 
 - (void)inviteLinkCountsInGroup:(int64_t)chatId
 					 completion:(void (^ _Nullable)(NSArray *counts, TDError *_Nullable error))completion;

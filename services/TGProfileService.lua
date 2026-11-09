@@ -40,8 +40,6 @@ function facade()
         {"myRightsInChat:completion:", as = "myAdministratorRightsForChat:completion:"},
         "inviteLinkCountsInGroup:completion:",
         "pendingJoinRequestCountForChat:completion:",
-        "primaryInviteLinkForGroup:completion:",
-        "replacePrimaryInviteLinkForGroup:completion:",
         "setChannelSignaturesForChat:signMessages:showAuthorProfiles:completion:",
         "setChat:allHistoryAvailable:completion:",
         "isAllHistoryAvailableForChat:completion:",
