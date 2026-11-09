@@ -139,7 +139,7 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 #pragma mark - screen
 
 - (NSString *)screenTitle {
-	NSInteger count = TGMembersInteger(self.groupInfo, @"memberCount");
+	NSInteger count = self.groupSupergroup ? self.groupSupergroupFullInfo.memberCount : self.groupBasicGroup.memberCount;
 	if (self.mode == 0 && count > 0)
 		return TGStr_Conversation_StatusMembers(count);
 	return [[self modeTitles] objectAtIndex:(NSUInteger)self.mode];
@@ -435,12 +435,15 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 
 - (void)loadGroupInfo {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] groupInfoForChat:self.controller.chatId completion:^(NSDictionary *info, TDError *error) {
+	[TGGroupService groupInfoForChatId:self.controller.chatId completion:^(TDChat *chat, TDBasicGroup *basicGroup, __unused TDBasicGroupFullInfo *basicGroupFullInfo, TDSupergroup *supergroup, TDSupergroupFullInfo *supergroupFullInfo, TDError *error) {
 		TGGroupMembersDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if ([info isKindOfClass:NSDictionary.class]) {
-			strongSelf.groupInfo = info;
+		if (!error) {
+			strongSelf.groupChat = chat;
+			strongSelf.groupBasicGroup = basicGroup;
+			strongSelf.groupSupergroup = supergroup;
+			strongSelf.groupSupergroupFullInfo = supergroupFullInfo;
 			[strongSelf.controller refreshScreen];
 		}
 	}];

@@ -28,6 +28,7 @@
 #import "TGClient+Translation.h"
 #import "TGFlattenTranslationAnswer.h"
 #import "TGClient+Groups.h"
+#import "TGGroupService.h"
 #import "TGClient+TDSenders.h"
 #import "TGStoryService.h"
 #import "TGTheme.h"
@@ -276,9 +277,9 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 	if (!self.group) {
 		[self addRow:TGStr_MessageCalendar_ClearHistoryForThisDay() detail:nil action:@"deleteDay" to:@"Actions"];
 	} else {
-		[[TGClient shared] groupInfoForChat:chatId completion:^(NSDictionary *info, TDError *error) {
+		[TGGroupService groupInfoForChatId:chatId completion:^(__unused TDChat *chat, __unused TDBasicGroup *basicGroup, __unused TDBasicGroupFullInfo *basicGroupFullInfo, TDSupergroup *supergroup, __unused TDSupergroupFullInfo *supergroupFullInfo, TDError *error) {
 			TGMessageInfoViewController *strongSelf = weakSelf;
-			if (!strongSelf || error || [info[@"isSupergroup"] boolValue])
+			if (!strongSelf || error || supergroup != nil)
 				return;
 			[strongSelf addRow:TGStr_MessageCalendar_ClearHistoryForThisDay() detail:nil action:@"deleteDay" to:@"Actions"];
 		}];

@@ -52,6 +52,50 @@ static TDError *TGGroupsFailure(NSString *message) {
 	}];
 }
 
++ (void)groupInfoForChatId:(int64_t)chatId completion:(void (^)(TDChat *chat, TDBasicGroup *basicGroup, TDBasicGroupFullInfo *basicGroupFullInfo, TDSupergroup *supergroup, TDSupergroupFullInfo *supergroupFullInfo, TDError *error))completion {
+	[TGChatService chatWithChatId:chatId completion:^(TDChat *chat, TDError *error) {
+		if (error) {
+			completion(nil, nil, nil, nil, nil, error);
+			return;
+		}
+		if (chat.type.kind == TDChatTypeKindChatTypeBasicGroup) {
+			int64_t basicGroupId = ((TDChatTypeBasicGroup *)chat.type).basicGroupId;
+			[self basicGroupFullInfoWithBasicGroupId:basicGroupId completion:^(TDBasicGroupFullInfo *full, TDError *fullError) {
+				if (fullError) {
+					completion(nil, nil, nil, nil, nil, fullError);
+					return;
+				}
+				[self basicGroupWithBasicGroupId:basicGroupId completion:^(TDBasicGroup *group, TDError *groupError) {
+					if (groupError) {
+						completion(nil, nil, nil, nil, nil, groupError);
+						return;
+					}
+					completion(chat, group, full, nil, nil, nil);
+				}];
+			}];
+			return;
+		}
+		if (chat.type.kind != TDChatTypeKindChatTypeSupergroup) {
+			completion(nil, nil, nil, nil, nil, TGGroupsFailure(@"Chat is not a group"));
+			return;
+		}
+		int64_t supergroupId = ((TDChatTypeSupergroup *)chat.type).supergroupId;
+		[self supergroupWithSupergroupId:supergroupId completion:^(TDSupergroup *group, TDError *groupError) {
+			if (groupError) {
+				completion(nil, nil, nil, nil, nil, groupError);
+				return;
+			}
+			[self supergroupFullInfoWithSupergroupId:supergroupId completion:^(TDSupergroupFullInfo *full, TDError *fullError) {
+				if (fullError) {
+					completion(nil, nil, nil, nil, nil, fullError);
+					return;
+				}
+				completion(chat, nil, nil, group, full, nil);
+			}];
+		}];
+	}];
+}
+
 + (void)defaultPermissionsInGroup:(int64_t)chatId completion:(void (^)(TDChatPermissions *permissions, TDError *error))completion {
 	[TGChatService chatWithChatId:chatId completion:^(TDChat *chat, TDError *error) {
 		if (error) {

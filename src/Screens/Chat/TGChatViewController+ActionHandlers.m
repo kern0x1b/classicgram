@@ -518,12 +518,12 @@
 								  if (!canRestrict && !canDeleteMessages)
 									  return;
 
-								  [client groupInfoForChat:strongSelf.chatId
-												 completion:^(NSDictionary *info, TDError *error) {
+								  [TGGroupService groupInfoForChatId:strongSelf.chatId
+												 completion:^(__unused TDChat *chat, __unused TDBasicGroup *basicGroup, __unused TDBasicGroupFullInfo *basicGroupFullInfo, TDSupergroup *supergroup, __unused TDSupergroupFullInfo *supergroupFullInfo, TDError *error) {
 													 TGChatViewController *innerSelf = weakSelf;
 													 if (!innerSelf || !innerSelf.view.window)
 														 return;
-													 BOOL canDeleteAllFromUser = canDeleteMessages && !error && [info[@"isSupergroup"] boolValue];
+													 BOOL canDeleteAllFromUser = canDeleteMessages && !error && supergroup != nil;
 													 if (!canRestrict && !canDeleteAllFromUser)
 														 return;
 

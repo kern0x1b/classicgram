@@ -1,11 +1,6 @@
 #import <Foundation/Foundation.h>
 
-@class TDChat;
 @class TDUser;
-@class TDBasicGroup;
-@class TDBasicGroupFullInfo;
-@class TDSupergroup;
-@class TDSupergroupFullInfo;
 @class TDChatPermissions;
 @class TDChatAdministratorRights;
 @class TDChatInviteLink;
@@ -25,8 +20,6 @@ NSString *TGTitleForMemberPermissionKey(NSString *_Nullable key);
 NSString *TGMentionCandidateName(TDUser *user);
 NSString *TGMentionCandidateUsername(TDUser *user);
 
-NSDictionary *TGGroupsBasicGroupInfo(int64_t chatId, TDChat *chat, TDBasicGroupFullInfo *full, TDBasicGroup *group);
-NSDictionary *TGGroupsSupergroupInfo(int64_t chatId, TDChat *chat, TDSupergroup *group, TDSupergroupFullInfo *full);
 TDChatPermissions *TGGroupsChatPermissions(NSDictionary *flags);
 TDChatAdministratorRights *TGGroupsAdministratorRights(NSDictionary *flags);
 BOOL TGGroupsChatPermissionsRestricted(TDChatPermissions *permissions);

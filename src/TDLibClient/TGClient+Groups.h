@@ -16,11 +16,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)upgradeBasicGroupToSupergroup:(int64_t)chatId
 						   completion:(void (^ _Nullable)(int64_t newChatId, TDError *_Nullable error))completion;
 
-#pragma mark - group info
-
-- (void)groupInfoForChat:(int64_t)chatId
-			  completion:(void (^ _Nullable)(NSDictionary *_Nullable info, TDError *_Nullable error))completion;
-
 #pragma mark - members
 
 - (void)membersInGroup:(int64_t)chatId

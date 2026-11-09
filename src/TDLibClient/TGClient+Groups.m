@@ -156,65 +156,6 @@ static NSString *TGString(id value) {
 		}];
 }
 
-#pragma mark - group info
-
-- (void)groupInfoForChat:(int64_t)chatId
-			  completion:(void (^)(NSDictionary *info, TDError *error))completion {
-	[self tdGetChatWithChatId:chatId completion:^(TDChat *chat, TDError *error) {
-		if (error) {
-			if (completion)
-				completion(nil, error);
-			return;
-		}
-		if (chat.type.kind == TDChatTypeKindChatTypeBasicGroup) {
-			int64_t basicGroupId = ((TDChatTypeBasicGroup *)chat.type).basicGroupId;
-			[self sendFunction:[[TDGetBasicGroupFullInfo alloc] initWithBasicGroupId:basicGroupId]
-				typedCompletion:^(TDBasicGroupFullInfo *full, TDError *fullError) {
-					if (fullError) {
-						if (completion)
-							completion(nil, fullError);
-						return;
-					}
-					[self sendFunction:[[TDGetBasicGroup alloc] initWithBasicGroupId:basicGroupId]
-						typedCompletion:^(TDBasicGroup *group, TDError *groupError) {
-							if (!completion)
-								return;
-							if (groupError) {
-								completion(nil, groupError);
-								return;
-							}
-							completion(TGGroupsBasicGroupInfo(chatId, chat, full, group), nil);
-						}];
-				}];
-			return;
-		}
-		if (chat.type.kind != TDChatTypeKindChatTypeSupergroup) {
-			if (completion)
-				completion(nil, TGGroupsFailure(@"Chat is not a group"));
-			return;
-		}
-		int64_t supergroupId = ((TDChatTypeSupergroup *)chat.type).supergroupId;
-		[self sendFunction:[[TDGetSupergroup alloc] initWithSupergroupId:supergroupId]
-			typedCompletion:^(TDSupergroup *group, TDError *groupError) {
-				if (groupError) {
-					if (completion)
-						completion(nil, groupError);
-					return;
-				}
-				[self sendFunction:[[TDGetSupergroupFullInfo alloc] initWithSupergroupId:supergroupId]
-					typedCompletion:^(TDSupergroupFullInfo *full, TDError *fullError) {
-						if (!completion)
-							return;
-						if (fullError) {
-							completion(nil, fullError);
-							return;
-						}
-						completion(TGGroupsSupergroupInfo(chatId, chat, group, full), nil);
-					}];
-			}];
-	}];
-}
-
 #pragma mark - members
 
 - (void)membersInGroup:(int64_t)chatId
@@ -405,9 +346,14 @@ static NSString *TGString(id value) {
 }
 
 - (void)groupMemberCount:(int64_t)chatId completion:(void (^)(NSInteger, TDError *))completion {
-	[self groupInfoForChat:chatId completion:^(NSDictionary *info, TDError *error) {
-		if (completion)
-			completion([info[@"memberCount"] integerValue], error);
+	[TGGroupService groupInfoForChatId:chatId completion:^(__unused TDChat *chat, __unused TDBasicGroup *basicGroup, __unused TDBasicGroupFullInfo *basicGroupFullInfo, TDSupergroup *supergroup, TDSupergroupFullInfo *supergroupFullInfo, TDError *error) {
+		if (!completion)
+			return;
+		if (error) {
+			completion(0, error);
+			return;
+		}
+		completion(supergroup ? supergroupFullInfo.memberCount : basicGroup.memberCount, nil);
 	}];
 }
 

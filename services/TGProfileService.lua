@@ -20,7 +20,6 @@ function facade()
         "reportGroup:optionId:text:completion:",
         "setPhotoAtPath:forChat:completion:",
         "setSupergroup:isForum:hasTabs:completion:",
-        "groupInfoForChat:completion:",
         "groupMemberCount:completion:",
         "canGetStatisticsForChat:completion:",
         "managementInfoForChat:completion:",

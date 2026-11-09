@@ -20,5 +20,7 @@ function facade()
         {"tdGetBasicGroupFullInfoWithBasicGroupId:completion:", as = "basicGroupFullInfoWithBasicGroupId:completion:"},
         {"tdGetChatMemberWithChatId:memberId:completion:", as = "chatMemberWithChatId:memberId:completion:"},
         {"tdGetMeWithCompletion:", as = "meWithCompletion:"},
+        {"tdGetBasicGroupWithBasicGroupId:completion:", as = "basicGroupWithBasicGroupId:completion:"},
+        {"tdGetSupergroupWithSupergroupId:completion:", as = "supergroupWithSupergroupId:completion:"},
     }
 end
