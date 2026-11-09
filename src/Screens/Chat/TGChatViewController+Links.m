@@ -15,6 +15,8 @@
 #import "TGSnackbar.h"
 #import "TGLinkPreviewView.h"
 #import "TGClient+Bots.h"
+#import "TGBotService.h"
+#import "TGBotStartLink.h"
 #import "TGClient+MessageContent.h"
 #import "TGClient+WebLinks.h"
 #import "TGWebLinkDerivation.h"
@@ -55,20 +57,21 @@
 	if (!url.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] botStartLinkInfo:url completion:^(NSDictionary *info, TDError *__unused error) {
+	[TGBotService internalLinkTypeWithLink:url completion:^(TDInternalLinkType *type, TDError *__unused error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		NSString *username = info[@"username"];
+		TGBotStartLink *startLink = [TGBotStartLink linkForType:type];
+		NSString *username = startLink.username;
 		if (!username.length) {
 			[strongSelf resolveAndOpenLink:url];
 			return;
 		}
-		if ([info[@"inGroup"] boolValue] || [info[@"inChannel"] boolValue]) {
+		if (startLink.kind != TGBotStartLinkKindPrivate) {
 			[strongSelf addBotFromLink:url];
 			return;
 		}
-		if ([info[@"autostart"] boolValue]) {
+		if (startLink.autostart) {
 			[strongSelf startPendingBotLink:url];
 			return;
 		}

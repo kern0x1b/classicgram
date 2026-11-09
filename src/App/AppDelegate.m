@@ -36,6 +36,8 @@
 #import "TGClient+Translation.h"
 #import "TGClient+Private.h"
 #import "TGClient+Bots.h"
+#import "TGBotService.h"
+#import "TGBotStartLink.h"
 #import "TGClient+ChatList.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+TDSenders.h"
@@ -1014,18 +1016,19 @@ static void TGWatchForIncomingCalls(void) {
 - (void)handleBotStartLinkURL:(NSURL *)url {
 	NSString *link = url.absoluteString;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] botStartLinkInfo:link completion:^(NSDictionary *info, TDError *__unused error) {
+	[TGBotService internalLinkTypeWithLink:link completion:^(TDInternalLinkType *type, TDError *__unused error) {
 		AppDelegate *strongSelf = weakSelf;
-		if (!strongSelf || !info)
+		TGBotStartLink *startLink = [TGBotStartLink linkForType:type];
+		if (!strongSelf || !startLink)
 			return;
-		NSString *username = info[@"username"];
+		NSString *username = startLink.username;
 		if (!username.length)
 			return;
-		if ([info[@"inGroup"] boolValue] || [info[@"inChannel"] boolValue]) {
+		if (startLink.kind != TGBotStartLinkKindPrivate) {
 			[strongSelf addBotFromLink:link];
 			return;
 		}
-		if ([info[@"autostart"] boolValue]) {
+		if (startLink.autostart) {
 			[strongSelf startPendingAppBotLink:link];
 			return;
 		}

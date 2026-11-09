@@ -126,6 +126,8 @@ NSString *TGFormatByteCount(long long bytes);
 @class TGTextSelectionOverlay;
 @class TGMessageRowCell;
 @class TGInlineQueryResultStrip;
+@class TGInlineResultItem;
+@class TDCallbackQueryAnswer;
 @class TGEmojiLabel;
 
 extern const CGFloat kSystemPlateHeight;
@@ -1140,7 +1142,7 @@ BOOL TGChatIsPad(void);
 - (void)showGroupBotCommandsMenu;
 - (void)runGroupBotCommandsPick:(NSInteger)index;
 - (void)prefetchRecentInlineBots;
-- (void)showCallbackAnswer:(NSDictionary *)answer;
+- (void)showCallbackAnswer:(TDCallbackQueryAnswer *)answer;
 - (int64_t)botChatUserId;
 - (void)showBotMenu;
 - (BOOL)offerBotButtonsForRow:(NSInteger)row message:(TGMessagePresentation *)m;
@@ -1380,7 +1382,7 @@ BOOL TGChatIsPad(void);
 - (void)resolveInlineBotUsername:(NSString *)username;
 - (void)scheduleInlineQueryForBot:(int64_t)botId query:(NSString *)query;
 - (void)buildInlineQueryStrip;
-- (void)sendInlineQueryResult:(NSDictionary *)result;
+- (void)sendInlineQueryResult:(TGInlineResultItem *)result;
 
 @end
 
