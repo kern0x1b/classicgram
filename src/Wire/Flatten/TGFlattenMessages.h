@@ -21,12 +21,9 @@ NSArray *TGMentionNameRunsFromEntities(NSArray<TDTextEntity *> * _Nullable entit
 
 @class TGFlattenContext;
 @class TDPollVoter;
-@class TDMessageLinkInfo;
 @class TDPublicForwards;
 
 NSArray *TGFlattenPublicForwards(TDPublicForwards *result);
-
-NSDictionary *TGMessageLinkTargetFromInfo(TDMessageLinkInfo *info);
 
 NSDictionary *TGFlattenMessage(NSDictionary *message, TGFlattenContext *context);
 

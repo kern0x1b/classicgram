@@ -6,6 +6,8 @@
 #import "TGClient.h"
 #import "TGClient+TDSenders.h"
 #import "TGClient+Messages.h"
+#import "TGFriendlyError.h"
+#import "TGMessageService.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGEmoji.h"
@@ -325,12 +327,16 @@
 		if (!strongSelf)
 			return;
 		if (link.kind == TDInternalLinkTypeKindInternalLinkTypeMessage) {
-			[[TGClient shared] resolveMessageLink:url completion:^(NSDictionary *info) {
+			[TGMessageService messageLinkInfoWithUrl:url completion:^(TDMessageLinkInfo *info, TDError *error) {
 				TGChatViewController *innerSelf = weakSelf;
 				if (!innerSelf)
 					return;
-				int64_t messageId = [info[@"messageId"] longLongValue];
-				if (messageId && [info[@"chatId"] longLongValue] == innerSelf.chatId &&
+				if (error) {
+					[TGSnackbar showInView:innerSelf.view text:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink()) seconds:2 onCommit:nil];
+					return;
+				}
+				int64_t messageId = info.message ? info.message.identifier : 0;
+				if (messageId && info.chatId == innerSelf.chatId &&
 					[innerSelf scrollToMessageId:messageId])
 					return;
 				[innerSelf confirmExternalLink:url];

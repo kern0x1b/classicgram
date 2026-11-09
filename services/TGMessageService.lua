@@ -6,5 +6,6 @@ function facade()
         {"tdSendMessageWithChatId:topicId:replyTo:options:replyMarkup:inputMessageContent:completion:", as = "sendMessageWithChatId:topicId:replyTo:options:replyMarkup:inputMessageContent:completion:"},
         "historyForChat:limit:completion:",
         "sharedMessagesInChat:topicId:query:filterName:fromMessageId:limit:completion:",
+        {"tdGetMessageLinkInfoWithUrl:completion:", as = "messageLinkInfoWithUrl:completion:"},
     }
 end

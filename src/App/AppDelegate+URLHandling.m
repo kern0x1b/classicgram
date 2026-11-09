@@ -14,6 +14,7 @@
 #import "TGSnackbar.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TGMessageService.h"
 #import "TGStickerCatalogService.h"
 #import "TGStickersViewController.h"
 #import "TGProxyViewController.h"
@@ -313,17 +314,16 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 
 - (void)openMessageLinkURL:(NSString *)link {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] resolveMessageLink:link completion:^(NSDictionary *info) {
+	[TGMessageService messageLinkInfoWithUrl:link completion:^(TDMessageLinkInfo *info, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		int64_t chatId = [info[@"chatId"] longLongValue];
-		if (!chatId) {
+		if (error || !info.chatId) {
 			[strongSelf showLinkCouldNotBeOpenedToast];
 			return;
 		}
-		int64_t messageId = [info[@"messageId"] longLongValue];
-		[strongSelf openChatFromNotification:chatId focusMessageId:messageId];
+		int64_t messageId = info.message ? info.message.identifier : 0;
+		[strongSelf openChatFromNotification:info.chatId focusMessageId:messageId];
 	}];
 }
 

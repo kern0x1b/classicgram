@@ -200,11 +200,6 @@ TDTextEntity *TGMentionNameEntity(NSInteger offset, NSInteger length, int64_t us
 					  limit:(NSInteger)limit
 				 completion:(void (^ _Nullable)(BOOL ok, NSArray *voters, NSInteger total))completion;
 
-#pragma mark - links
-
-- (void)resolveMessageLink:(NSString *)url
-				completion:(void (^ _Nullable)(NSDictionary *info))completion;
-
 #pragma mark - odds and ends
 
 - (void)bankCardInfoForNumber:(NSString *)cardNumber
@@ -227,10 +222,6 @@ TDTextEntity *TGMentionNameEntity(NSInteger offset, NSInteger length, int64_t us
 - (void)clickAnimatedEmojiInMessage:(int64_t)messageId
 							 inChat:(int64_t)chatId
 						 completion:(void (^ _Nullable)(long long stickerFileId, BOOL isAnimated))completion;
-
-- (void)storyForMessage:(int64_t)messageId
-				 inChat:(int64_t)chatId
-			 completion:(void (^ _Nullable)(NSDictionary *story))completion;
 
 @end
 

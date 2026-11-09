@@ -1,5 +1,7 @@
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGChannelsDerivation.h"
+#import "TGFriendlyError.h"
 #import "TGMessageInfoViewController.h"
 #import "TGMessageInfoScreen.h"
 #import "TGPollOptionVotersScreen.h"
@@ -27,6 +29,7 @@
 #import "TGFlattenTranslationAnswer.h"
 #import "TGClient+Groups.h"
 #import "TGClient+TDSenders.h"
+#import "TGStoryService.h"
 #import "TGTheme.h"
 #import "TGAlertView.h"
 #import "TGActionSheet.h"
@@ -254,15 +257,15 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 									}];
 
 	if ([kind isEqualToString:@"messageStory"]) {
-		[client storyForMessage:messageId inChat:chatId completion:^(NSDictionary *story) {
+		[TGStoryService storyForMessageWithChatId:chatId messageId:messageId completion:^(TDStory *story, TDError *error) {
 			TGMessageInfoViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			if (![story isKindOfClass:NSDictionary.class]) {
-				[strongSelf addRow:TGStr_Notification_Story() detail:TGStr_Story_TooltipExpired() action:nil to:@"Story"];
+			if (error) {
+				[strongSelf addRow:TGStr_Notification_Story() detail:TGFriendlyErrorText(error.message, TGStr_Story_TooltipExpired()) action:nil to:@"Story"];
 				return;
 			}
-			NSString *caption = [strongSelf stringOf:story[@"caption"]];
+			NSString *caption = story.caption.text;
 			if (caption.length)
 				[strongSelf addRow:TGStr_Conversation_InputTextCaptionPlaceholder() detail:caption action:nil to:@"Story"];
 		}];

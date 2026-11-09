@@ -798,27 +798,6 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 	}];
 }
 
-#pragma mark - links
-
-- (void)resolveMessageLink:(NSString *)url
-				completion:(void (^)(NSDictionary *))completion {
-	if (!url.length) {
-		if (completion)
-			completion(nil);
-		return;
-	}
-	[self tdGetMessageLinkInfoWithUrl:url
-								 completion:^(TDMessageLinkInfo *result, TDError *error) {
-		if (!completion)
-			return;
-		if (error) {
-			completion(nil);
-			return;
-		}
-		completion(TGMessageLinkTargetFromInfo(result));
-	}];
-}
-
 #pragma mark - odds and ends
 
 - (void)bankCardInfoForNumber:(NSString *)cardNumber
@@ -889,51 +868,6 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 		}
 		BOOL isAnimated = sticker.format.kind == TDStickerFormatKindStickerFormatTgs;
 		completion(sticker.sticker.identifier, isAnimated);
-	}];
-}
-
-- (void)storyForMessage:(int64_t)messageId
-				 inChat:(int64_t)chatId
-			 completion:(void (^)(NSDictionary *))completion {
-	__weak TGClient *weakSelf = self;
-	[self tdGetMessageWithChatId:chatId messageId:messageId completion:^(TDMessage *message, TDError *error) {
-		TGClient *strongSelf = weakSelf;
-		if (!strongSelf || error || ![message.content isKindOfClass:[TDMessageStory class]]) {
-			if (completion)
-				completion(nil);
-			return;
-		}
-		TDMessageStory *content = (TDMessageStory *)message.content;
-		[strongSelf tdGetStoryWithStoryPosterChatId:content.storyPosterChatId storyId:content.storyId onlyLocal:NO completion:^(TDStory *story, TDError *storyError) {
-			if (!completion)
-				return;
-			if (storyError) {
-				completion(nil);
-				return;
-			}
-			TDStoryContent *storyContent = story.content;
-			BOOL isVideo = [storyContent isKindOfClass:[TDStoryContentVideo class]];
-			NSNumber *fileId = @0;
-			NSNumber *thumbId = @0;
-			if (isVideo) {
-				TDStoryVideo *video = ((TDStoryContentVideo *)storyContent).video;
-				fileId = @(video.video.identifier);
-				thumbId = @(video.thumbnail.file.identifier);
-			} else if ([storyContent isKindOfClass:[TDStoryContentPhoto class]]) {
-				NSArray<TDPhotoSize *> *sizes = ((TDStoryContentPhoto *)storyContent).photo.sizes;
-				if (sizes.count) {
-					fileId = @(sizes.lastObject.photo.identifier);
-					thumbId = @(sizes.firstObject.photo.identifier);
-				}
-			}
-			completion(@{
-				@"caption" : story.caption.text ?: @"",
-				@"date" : @(story.date),
-				@"isVideo" : @(isVideo),
-				@"fileId" : fileId,
-				@"thumbId" : thumbId,
-			});
-		}];
 	}];
 }
 
