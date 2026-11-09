@@ -233,7 +233,6 @@ TGTestOutcome TGGroupsDerivationTestCreatorGetsEveryAdministratorRightAndKeepsAn
 	TDChatMemberStatus *anonymous = [TDChatMemberStatus objectWithJSON:TDFixtureJSON(@"chatMemberStatusCreator", @{
 		@"is_member" : @YES,
 		@"is_anonymous" : @YES,
-		@"custom_title" : @"",
 	})];
 	TGTestExpectTrue(&outcome, anonymous != nil, "a creator status must decode");
 	NSDictionary *flags = TGGroupsAdministratorRightFlags(anonymous);
@@ -247,7 +246,6 @@ TGTestOutcome TGGroupsDerivationTestCreatorGetsEveryAdministratorRightAndKeepsAn
 	TDChatMemberStatus *named = [TDChatMemberStatus objectWithJSON:TDFixtureJSON(@"chatMemberStatusCreator", @{
 		@"is_member" : @YES,
 		@"is_anonymous" : @NO,
-		@"custom_title" : @"",
 	})];
 	TGTestExpectTrue(&outcome, ![TGGroupsAdministratorRightFlags(named)[@"is_anonymous"] boolValue],
 			"a creator that is not anonymous must not be flagged anonymous");
@@ -261,7 +259,6 @@ TGTestOutcome TGGroupsDerivationTestAdministratorRightFlagsReadItsRights(void) {
 	NSMutableDictionary *rights = TGGroupsDerivationAdministratorRightsJSON(YES);
 	rights[@"can_restrict_members"] = @NO;
 	TDChatMemberStatus *status = [TDChatMemberStatus objectWithJSON:TDFixtureJSON(@"chatMemberStatusAdministrator", @{
-		@"custom_title" : @"",
 		@"can_be_edited" : @NO,
 		@"rights" : rights,
 	})];
@@ -291,19 +288,16 @@ TGTestOutcome TGGroupsDerivationTestCanBeEditedOnlyForEditableAdministrators(voi
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TDChatMemberStatus *editable = [TDChatMemberStatus objectWithJSON:TDFixtureJSON(@"chatMemberStatusAdministrator", @{
-		@"custom_title" : @"",
 		@"can_be_edited" : @YES,
 		@"rights" : TGGroupsDerivationAdministratorRightsJSON(NO),
 	})];
 	TDChatMemberStatus *locked = [TDChatMemberStatus objectWithJSON:TDFixtureJSON(@"chatMemberStatusAdministrator", @{
-		@"custom_title" : @"",
 		@"can_be_edited" : @NO,
 		@"rights" : TGGroupsDerivationAdministratorRightsJSON(NO),
 	})];
 	TDChatMemberStatus *creator = [TDChatMemberStatus objectWithJSON:TDFixtureJSON(@"chatMemberStatusCreator", @{
 		@"is_member" : @YES,
 		@"is_anonymous" : @NO,
-		@"custom_title" : @"",
 	})];
 	TDChatMemberStatus *member = [TDChatMemberStatus objectWithJSON:TDFixtureJSON(@"chatMemberStatusMember", @{})];
 
