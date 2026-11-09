@@ -2,6 +2,7 @@
 
 @class TDOk;
 @class TDChatInviteLink;
+@class TDChatMember;
 @class TDChatPermissions;
 @class TDError;
 
@@ -13,6 +14,10 @@
 
 + (void)defaultPermissionsInGroup:(int64_t)chatId completion:(void (^)(TDChatPermissions *_Nullable permissions, TDError *_Nullable error))completion;
 + (void)primaryInviteLinkForGroup:(int64_t)chatId completion:(void (^)(TDChatInviteLink *_Nullable link, TDError *_Nullable error))completion;
+
++ (void)memberOfUser:(int64_t)userId inGroup:(int64_t)chatId completion:(void (^)(TDChatMember *_Nullable member, TDError *_Nullable error))completion;
++ (void)myMemberInGroup:(int64_t)chatId completion:(void (^)(TDChatMember *_Nullable member, TDError *_Nullable error))completion;
++ (void)permissionsOfUser:(int64_t)userId inGroup:(int64_t)chatId completion:(void (^)(TDChatPermissions *_Nullable permissions, BOOL isRestricted, NSInteger untilDate, TDError *_Nullable error))completion;
 
 @end
 

@@ -168,6 +168,28 @@ NSArray *TGGroupsAdministratorRightKeys(void) {
 	return keys;
 }
 
+NSDictionary *TGGroupsAdministratorRightFlags(TDChatMemberStatus *status) {
+	NSArray *keys = TGGroupsAdministratorRightKeys();
+	NSMutableDictionary *rights = [NSMutableDictionary dictionaryWithCapacity:keys.count];
+	if (status.kind == TDChatMemberStatusKindChatMemberStatusCreator) {
+		for (NSString *key in keys)
+			rights[key] = @YES;
+		rights[@"is_anonymous"] = @(((TDChatMemberStatusCreator *)status).isAnonymous);
+	} else if (status.kind == TDChatMemberStatusKindChatMemberStatusAdministrator) {
+		NSDictionary *raw = [((TDChatMemberStatusAdministrator *)status).rights flagDictionary] ?: @{};
+		for (NSString *key in keys)
+			rights[key] = @([raw[key] boolValue]);
+	} else {
+		for (NSString *key in keys)
+			rights[key] = @NO;
+	}
+	return rights;
+}
+
+BOOL TGGroupsCanBeEdited(TDChatMemberStatus *status) {
+	return status.kind == TDChatMemberStatusKindChatMemberStatusAdministrator && ((TDChatMemberStatusAdministrator *)status).canBeEdited;
+}
+
 NSString *TGGroupsStatusName(TDChatMemberStatus *status) {
 	switch (status.kind) {
 		case TDChatMemberStatusKindChatMemberStatusCreator:

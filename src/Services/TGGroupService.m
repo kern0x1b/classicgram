@@ -112,4 +112,48 @@ static TDError *TGGroupsFailure(NSString *message) {
 	}];
 }
 
++ (void)memberOfUser:(int64_t)userId inGroup:(int64_t)chatId completion:(void (^)(TDChatMember *member, TDError *error))completion {
+	[self chatMemberWithChatId:chatId memberId:[[TDMessageSenderUser alloc] initWithUserId:userId] completion:completion];
+}
+
++ (void)myMemberInGroup:(int64_t)chatId completion:(void (^)(TDChatMember *member, TDError *error))completion {
+	[self meWithCompletion:^(TDUser *user, TDError *error) {
+		if (error) {
+			completion(nil, error);
+			return;
+		}
+		if (!user.identifier) {
+			completion(nil, TGGroupsFailure(@"Current user is unknown"));
+			return;
+		}
+		[self memberOfUser:user.identifier inGroup:chatId completion:completion];
+	}];
+}
+
++ (void)permissionsOfUser:(int64_t)userId inGroup:(int64_t)chatId completion:(void (^)(TDChatPermissions *permissions, BOOL isRestricted, NSInteger untilDate, TDError *error))completion {
+	[self memberOfUser:userId inGroup:chatId completion:^(TDChatMember *member, TDError *error) {
+		if (error) {
+			completion(nil, NO, 0, error);
+			return;
+		}
+		TDChatMemberStatus *status = member.status;
+		if (status.kind == TDChatMemberStatusKindChatMemberStatusRestricted) {
+			TDChatMemberStatusRestricted *restricted = (TDChatMemberStatusRestricted *)status;
+			completion(restricted.permissions, YES, restricted.restrictedUntilDate, nil);
+			return;
+		}
+		if (status.kind == TDChatMemberStatusKindChatMemberStatusBanned) {
+			completion(nil, YES, ((TDChatMemberStatusBanned *)status).bannedUntilDate, nil);
+			return;
+		}
+		[self defaultPermissionsInGroup:chatId completion:^(TDChatPermissions *permissions, TDError *defaultError) {
+			if (defaultError) {
+				completion(nil, NO, 0, defaultError);
+				return;
+			}
+			completion(permissions, NO, 0, nil);
+		}];
+	}];
+}
+
 @end

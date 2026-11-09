@@ -40,21 +40,7 @@ NS_ASSUME_NONNULL_BEGIN
 						   limit:(NSInteger)limit
 					  completion:(void (^_Nullable)(NSArray<TDUser *> *candidates, TDError *_Nullable error))completion;
 
-- (void)memberStatusOfUser:(int64_t)userId
-				   inGroup:(int64_t)chatId
-				completion:(void (^ _Nullable)(NSDictionary *_Nullable member, TDError *_Nullable error))completion;
-
-- (void)administratorRightsOfUser:(int64_t)userId
-						  inGroup:(int64_t)chatId
-					   completion:(void (^ _Nullable)(NSDictionary *_Nullable rights, NSString *_Nullable status,
-									  BOOL canBeEdited, NSString *_Nullable customTitle, TDError *_Nullable error))completion;
-
-- (void)permissionsOfUser:(int64_t)userId
-				  inGroup:(int64_t)chatId
-			   completion:(void (^ _Nullable)(NSDictionary *_Nullable permissions, BOOL isRestricted, NSInteger untilDate, TDError *_Nullable error))completion;
-
-- (void)myAdministratorRightsInGroup:(int64_t)chatId
-						  completion:(void (^ _Nullable)(NSDictionary *_Nullable rights, NSString *_Nullable status, TDError *_Nullable error))completion;
+- (NSDictionary *)memberRowForChatMember:(TDChatMember *)member;
 
 - (NSArray *)administratorRightKeys;
 

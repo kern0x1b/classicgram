@@ -20,7 +20,6 @@ static NSString *TGString(id value) {
 }
 
 @interface TGClient (GroupsPrivate)
-- (NSDictionary *)grp_flattenMember:(TDChatMember *)member;
 - (NSArray *)grp_flattenMembers:(NSArray<TDChatMember *> *)members;
 - (void)grp_run:(TDFunction *)function completion:(void (^_Nullable)(TDError *error))completion;
 - (void)grp_supergroupOfChat:(int64_t)chatId
@@ -38,7 +37,7 @@ static NSString *TGString(id value) {
 
 #pragma mark - shared plumbing
 
-- (NSDictionary *)grp_flattenMember:(TDChatMember *)member {
+- (NSDictionary *)memberRowForChatMember:(TDChatMember *)member {
 	NSDictionary *identity = TGGroupsMemberIdentity(member.memberId);
 	BOOL isChat = [identity[@"isChat"] boolValue];
 	int64_t userId = [identity[@"userId"] longLongValue];
@@ -91,7 +90,7 @@ static NSString *TGString(id value) {
 - (NSArray *)grp_flattenMembers:(NSArray<TDChatMember *> *)members {
 	NSMutableArray *out = [NSMutableArray array];
 	for (TDChatMember *member in members) {
-		NSDictionary *flat = [self grp_flattenMember:member];
+		NSDictionary *flat = [self memberRowForChatMember:member];
 		if ([flat[@"id"] longLongValue])
 			[out addObject:flat];
 	}
@@ -397,120 +396,12 @@ static NSString *TGString(id value) {
 	});
 }
 
-- (void)memberStatusOfUser:(int64_t)userId
-				   inGroup:(int64_t)chatId
-				completion:(void (^)(NSDictionary *member, TDError *error))completion {
-	[self sendFunction:[[TDGetChatMember alloc] initWithChatId:chatId
-													  memberId:[[TDMessageSenderUser alloc] initWithUserId:userId]]
-		typedCompletion:^(TDChatMember *member, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, error);
-				return;
-			}
-			completion([self grp_flattenMember:member], nil);
-		}];
-}
-
 - (NSArray *)administratorRightKeys {
 	return TGGroupsAdministratorRightKeys();
 }
 
 - (NSArray *)memberPermissionKeys {
 	return [TDChatPermissions flagNames];
-}
-
-- (void)administratorRightsOfUser:(int64_t)userId
-						  inGroup:(int64_t)chatId
-					   completion:(void (^)(NSDictionary *, NSString *, BOOL, NSString *, TDError *))completion {
-	[self sendFunction:[[TDGetChatMember alloc] initWithChatId:chatId
-													  memberId:[[TDMessageSenderUser alloc] initWithUserId:userId]]
-		typedCompletion:^(TDChatMember *member, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, nil, NO, nil, error);
-				return;
-			}
-			TDChatMemberStatus *status = member.status;
-			NSArray *keys = TGGroupsAdministratorRightKeys();
-			NSMutableDictionary *rights = [NSMutableDictionary dictionaryWithCapacity:keys.count];
-			BOOL canBeEdited = NO;
-			if (status.kind == TDChatMemberStatusKindChatMemberStatusCreator) {
-				for (NSString *key in keys)
-					rights[key] = @YES;
-				rights[@"is_anonymous"] = @(((TDChatMemberStatusCreator *)status).isAnonymous);
-			} else if (status.kind == TDChatMemberStatusKindChatMemberStatusAdministrator) {
-				TDChatMemberStatusAdministrator *administrator = (TDChatMemberStatusAdministrator *)status;
-				canBeEdited = administrator.canBeEdited;
-				NSDictionary *raw = [administrator.rights flagDictionary] ?: @{};
-				for (NSString *key in keys)
-					rights[key] = @([raw[key] boolValue]);
-			} else {
-				for (NSString *key in keys)
-					rights[key] = @NO;
-			}
-			completion(rights, TGGroupsStatusName(status), canBeEdited, member.tag, nil);
-		}];
-}
-
-- (void)permissionsOfUser:(int64_t)userId
-				  inGroup:(int64_t)chatId
-			   completion:(void (^)(NSDictionary *, BOOL, NSInteger, TDError *))completion {
-	[self sendFunction:[[TDGetChatMember alloc] initWithChatId:chatId
-													  memberId:[[TDMessageSenderUser alloc] initWithUserId:userId]]
-		typedCompletion:^(TDChatMember *member, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, NO, 0, error);
-				return;
-			}
-			TDChatMemberStatus *status = member.status;
-			BOOL restricted = status.kind == TDChatMemberStatusKindChatMemberStatusRestricted;
-			BOOL banned = status.kind == TDChatMemberStatusKindChatMemberStatusBanned;
-			if (restricted || banned) {
-				NSDictionary *permissions = @{};
-				NSInteger untilDate = 0;
-				if (restricted) {
-					TDChatMemberStatusRestricted *current = (TDChatMemberStatusRestricted *)status;
-					permissions = [current.permissions flagDictionary] ?: @{};
-					untilDate = current.restrictedUntilDate;
-				} else {
-					untilDate = ((TDChatMemberStatusBanned *)status).bannedUntilDate;
-				}
-				completion(permissions, YES, untilDate, nil);
-				return;
-			}
-			[TGGroupService defaultPermissionsInGroup:chatId completion:^(TDChatPermissions *permissions, TDError *defaultError) {
-				if (defaultError) {
-					completion(nil, NO, 0, defaultError);
-					return;
-				}
-				completion([permissions flagDictionary], NO, 0, nil);
-			}];
-		}];
-}
-
-- (void)myAdministratorRightsInGroup:(int64_t)chatId
-						  completion:(void (^)(NSDictionary *, NSString *, TDError *))completion {
-	[self sendFunction:[[TDGetMe alloc] init] typedCompletion:^(TDUser *user, TDError *error) {
-		if (!completion)
-			return;
-		if (error) {
-			completion(nil, nil, error);
-			return;
-		}
-		if (!user.identifier) {
-			completion(nil, nil, TGGroupsFailure(@"Current user is unknown"));
-			return;
-		}
-		[self administratorRightsOfUser:user.identifier inGroup:chatId
-							 completion:^(NSDictionary *rights, NSString *status, BOOL canBeEdited, NSString *customTitle, TDError *rightsError) {
-								 completion(rights, status, rightsError);
-							 }];
-	}];
 }
 
 - (void)groupMemberCount:(int64_t)chatId completion:(void (^)(NSInteger, TDError *))completion {

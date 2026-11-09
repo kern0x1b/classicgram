@@ -112,8 +112,7 @@
 	}
 	if (_restricting) {
 		self.keys = [[TGClient shared] memberPermissionKeys] ?: [NSArray array];
-		TGClient *client = [TGClient shared];
-		void (^apply)(NSDictionary *, BOOL, NSInteger, TDError *) = ^(NSDictionary *permissions, BOOL isRestricted, NSInteger untilDate, TDError *error) {
+		void (^apply)(TDChatPermissions *, BOOL, NSInteger, TDError *) = ^(TDChatPermissions *permissionsObject, BOOL isRestricted, NSInteger untilDate, TDError *error) {
 			TGMemberRightsViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -121,6 +120,7 @@
 				[strongSelf showLoadFailure];
 				return;
 			}
+			NSDictionary *permissions = [permissionsObject flagDictionary];
 			strongSelf.untilDate = untilDate;
 			[strongSelf.values removeAllObjects];
 			for (NSString *key in strongSelf.keys) {
@@ -130,14 +130,13 @@
 			strongSelf.editable = YES;
 			[strongSelf finishLoading];
 		};
-		[client permissionsOfUser:_userId inGroup:_chatId completion:apply];
+		[TGGroupService permissionsOfUser:_userId inGroup:_chatId completion:apply];
 		return;
 	}
 
 	self.keys = self.basicGroupAdmin ? [NSArray array] : ([[TGClient shared] administratorRightKeys] ?: [NSArray array]);
-	TGClient *client = [TGClient shared];
-	void (^apply)(NSDictionary *, NSString *, BOOL, NSString *, TDError *) =
-		^(NSDictionary *rights, NSString *status, BOOL canBeEdited, NSString *customTitle, TDError *error) {
+	void (^apply)(TDChatMember *, TDError *) =
+		^(TDChatMember *member, TDError *error) {
 			TGMemberRightsViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -145,6 +144,10 @@
 				[strongSelf showLoadFailure];
 				return;
 			}
+			NSDictionary *rights = TGGroupsAdministratorRightFlags(member.status);
+			NSString *status = TGGroupsStatusName(member.status);
+			BOOL canBeEdited = TGGroupsCanBeEdited(member.status);
+			NSString *customTitle = member.tag;
 			BOOL alreadyAdmin = [status isEqualToString:@"administrator"] || [status isEqualToString:@"creator"];
 			[strongSelf.values removeAllObjects];
 			for (NSString *key in strongSelf.keys) {
@@ -157,7 +160,7 @@
 			strongSelf.editable = canBeEdited || !alreadyAdmin;
 			[strongSelf finishLoading];
 		};
-	[client administratorRightsOfUser:_userId inGroup:_chatId completion:apply];
+	[TGGroupService memberOfUser:_userId inGroup:_chatId completion:apply];
 }
 
 - (void)showLoadFailure {

@@ -145,14 +145,14 @@
 										   innerSelf.groupInfo = info;
 										   [innerSelf.controller refreshScreen];
 									   }
-									   [client myAdministratorRightsInGroup:newChatId completion:^(NSDictionary *rights, NSString *status, TDError *error) {
+									   [TGGroupService myMemberInGroup:newChatId completion:^(TDChatMember *member, TDError *error) {
 										   TGGroupMembersDataSource *last = weakSelf;
 										   if (!last)
 											   return;
-										   if ([rights isKindOfClass:NSDictionary.class])
-											   last.myRights = rights;
-										   if ([status isKindOfClass:NSString.class])
-											   last.myStatus = status;
+										   if (member)
+											   last.myRights = TGGroupsAdministratorRightFlags(member.status);
+										   if (member)
+											   last.myStatus = TGGroupsStatusName(member.status);
 										   [last reload];
 										   if (then)
 											   then();

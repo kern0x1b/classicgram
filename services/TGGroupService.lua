@@ -18,5 +18,7 @@ function facade()
         {"tdReplacePrimaryChatInviteLinkWithChatId:completion:", as = "replacePrimaryInviteLinkForGroup:completion:"},
         {"tdGetSupergroupFullInfoWithSupergroupId:completion:", as = "supergroupFullInfoWithSupergroupId:completion:"},
         {"tdGetBasicGroupFullInfoWithBasicGroupId:completion:", as = "basicGroupFullInfoWithBasicGroupId:completion:"},
+        {"tdGetChatMemberWithChatId:memberId:completion:", as = "chatMemberWithChatId:memberId:completion:"},
+        {"tdGetMeWithCompletion:", as = "meWithCompletion:"},
     }
 end

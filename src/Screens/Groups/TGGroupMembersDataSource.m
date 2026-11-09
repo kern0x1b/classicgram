@@ -6,6 +6,9 @@
 #import "TGGroupMembersViewControllerInternal.h"
 #import "TGGroupMembersScreen.h"
 #import "TGMembersStatusText.h"
+#import "TGClient+Groups.h"
+#import "TGGroupService.h"
+#import "TGGroupsDerivation.h"
 #import "TGActionSheet.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "UIView+SafeTint.h"
@@ -442,15 +445,15 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 		}
 	}];
 
-	[[TGClient shared] myAdministratorRightsInGroup:self.controller.chatId
-										 completion:^(NSDictionary *rights, NSString *status, TDError *error) {
+	[TGGroupService myMemberInGroup:self.controller.chatId
+										 completion:^(TDChatMember *member, TDError *error) {
 											 TGGroupMembersDataSource *strongSelf = weakSelf;
 											 if (!strongSelf)
 												 return;
-											 if ([rights isKindOfClass:NSDictionary.class])
-												 strongSelf.myRights = rights;
-											 if ([status isKindOfClass:NSString.class])
-												 strongSelf.myStatus = status;
+											 if (member)
+												 strongSelf.myRights = TGGroupsAdministratorRightFlags(member.status);
+											 if (member)
+												 strongSelf.myStatus = TGGroupsStatusName(member.status);
 											 [strongSelf.controller refreshScreen];
 										 }];
 }
@@ -515,9 +518,9 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 - (void)refreshRowForUser:(int64_t)userId {
 	NSInteger generation = self.generation;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] memberStatusOfUser:userId
+	[TGGroupService memberOfUser:userId
 								  inGroup:self.controller.chatId
-							   completion:^(NSDictionary *member, TDError *error) {
+							   completion:^(TDChatMember *member, TDError *error) {
 								   TGGroupMembersDataSource *strongSelf = weakSelf;
 								   if (!strongSelf || strongSelf.generation != generation)
 									   return;
@@ -527,16 +530,17 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 								   if (error) {
 									   return;
 								   }
-								   if (![member isKindOfClass:NSDictionary.class]) {
+								   if (!member) {
 									   [strongSelf replaceMemberAtIndex:index withMember:nil];
 									   return;
 								   }
-								   NSString *status = TGMembersString(member, @"status");
+								   NSDictionary *row = [[TGClient shared] memberRowForChatMember:member];
+								   NSString *status = TGMembersString(row, @"status");
 								   if (![strongSelf status:status belongsToMode:strongSelf.mode]) {
 									   [strongSelf replaceMemberAtIndex:index withMember:nil];
 									   return;
 								   }
-								   [strongSelf replaceMemberAtIndex:index withMember:member];
+								   [strongSelf replaceMemberAtIndex:index withMember:row];
 							   }];
 }
 
