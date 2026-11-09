@@ -118,7 +118,6 @@
 
 - (void)upgradeToSupergroupThen:(void (^)(void))then {
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
 	[TGGroupService upgradeBasicGroupWithChatId:self.controller.chatId
 							   completion:^(TDChat *chat, TDError *error) {
 								   int64_t newChatId = chat.identifier;
