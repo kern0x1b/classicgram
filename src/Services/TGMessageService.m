@@ -22,4 +22,30 @@
 					completion:completion];
 }
 
++ (void)messageMenuWithChatId:(int64_t)chatId
+					messageId:(int64_t)messageId
+				   completion:(void (^)(TDMessageProperties *_Nullable properties, TDMessage *_Nullable message, TDAvailableReactions *_Nullable reactions, TDError *_Nullable error))completion {
+	[self messagePropertiesWithChatId:chatId
+							messageId:messageId
+						   completion:^(TDMessageProperties *properties, TDError *propertiesError) {
+							   if (propertiesError) {
+								   completion(nil, nil, nil, propertiesError);
+								   return;
+							   }
+							   [self messageWithChatId:chatId
+											 messageId:messageId
+											completion:^(TDMessage *message, TDError *messageError) {
+												if (messageError) {
+													completion(nil, nil, nil, messageError);
+													return;
+												}
+												[self availableReactionsWithChatId:chatId
+																		 messageId:messageId
+																		completion:^(TDAvailableReactions *reactions, TDError *reactionsError) {
+																			completion(properties, message, reactions, reactionsError);
+																		}];
+											}];
+						   }];
+}
+
 @end
