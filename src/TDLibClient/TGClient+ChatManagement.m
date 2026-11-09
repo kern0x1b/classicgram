@@ -902,7 +902,7 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 		}
 
 		if (type.kind == TDChatTypeKindChatTypeSecret) {
-			[strongSelf canSendInSecretChat:chatId completion:^(BOOL canSend, NSString *secretState, TDError *secretError) {
+			[strongSelf canSendInSecretChat:chatId completion:^(BOOL canSend, TDError *secretError) {
 				if (secretError) {
 					completion(NO, NO, nil, 0, YES, NO, secretError);
 					return;

@@ -6,6 +6,8 @@
 #import "TGChatViewController.h"
 #import "TGClient.h"
 #import "TGClient+SecretChats.h"
+#import "TGSecretChatService.h"
+#import "TDLib.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGActionSheet.h"
@@ -96,19 +98,23 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 	[self reloadTimers];
 }
 
-- (NSString *)wordingForState:(NSString *)state {
-	if ([state isEqualToString:@"ready"])
-		return TGStr_SecretChat_StateReady();
-	if ([state isEqualToString:@"pending"])
-		return TGStr_SecretChat_StateWaiting();
-	if ([state isEqualToString:@"closed"])
-		return TGStr_SecretChat_StateCancelled();
-	return state.length ? state : TGStr_SecretChat_StateUnknown();
+- (NSString *)wordingForState:(TDSecretChatStateKind)kind {
+	switch (kind) {
+		case TDSecretChatStateKindSecretChatStateReady:
+			return TGStr_SecretChat_StateReady();
+		case TDSecretChatStateKindSecretChatStatePending:
+			return TGStr_SecretChat_StateWaiting();
+		case TDSecretChatStateKindSecretChatStateClosed:
+			return TGStr_SecretChat_StateCancelled();
+		case TDSecretChatStateKindUnknown:
+			return TGStr_SecretChat_StateUnknown();
+	}
+	return TGStr_SecretChat_StateUnknown();
 }
 
 - (void)reloadState {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] secretChatInfoForChat:self.chatId completion:^(NSDictionary *info, TDError *error) {
+	[TGSecretChatService secretChatForChatId:self.chatId completion:^(TDSecretChat *secret, TDError *error) {
 		TGSecretChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -117,22 +123,18 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 			[strongSelf refreshScreen];
 			return;
 		}
-		NSNumber *secretId = [info[@"secretChatId"] isKindOfClass:NSNumber.class]
-			? info[@"secretChatId"]
-			: nil;
-		strongSelf.secretChatId = secretId ? secretId.intValue : 0;
-		NSString *state = [info[@"state"] isKindOfClass:NSString.class] ? info[@"state"] : @"";
-		strongSelf.rawState = state;
-		strongSelf.stateText = [strongSelf wordingForState:state];
+		strongSelf.secretChatId = secret.identifier;
+		strongSelf.secretChatReady = secret.state.kind == TDSecretChatStateKindSecretChatStateReady;
+		strongSelf.stateText = [strongSelf wordingForState:secret.state.kind];
 		if (!strongSelf.peerName.length) {
-			NSString *name = [info[@"name"] isKindOfClass:NSString.class] ? info[@"name"] : nil;
+			NSString *name = [[TGClient shared] nameForUserId:secret.userId];
 			if (name.length)
 				strongSelf.peerName = name;
 		}
 		[strongSelf refreshScreen];
 	}];
 	[[TGClient shared] canSendInSecretChat:self.chatId
-								completion:^(BOOL canSend, NSString *state, TDError *error) {
+								completion:^(BOOL canSend, TDError *error) {
 									TGSecretChatViewController *strongSelf = weakSelf;
 									if (!strongSelf)
 										return;
@@ -261,7 +263,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 }
 
 - (void)chooseTTL {
-	if (![self.rawState isEqualToString:@"ready"]) {
+	if (!self.secretChatReady) {
 		[[[TGAlertView alloc] initWithTitle:nil
 									message:TGStr_SecretChat_CannotChangeTimerNow()
 								   delegate:nil
@@ -371,7 +373,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 		return;
 	NSInteger seconds = [entry[@"seconds"] integerValue];
 	if (sheet.tag == 1) {
-		if (![self.rawState isEqualToString:@"ready"]) {
+		if (!self.secretChatReady) {
 			[self reloadState];
 			return;
 		}

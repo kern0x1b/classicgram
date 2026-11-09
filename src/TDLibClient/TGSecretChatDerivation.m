@@ -1,18 +1,9 @@
 #import "TGSecretChatDerivation.h"
+#import "TGStrings.h"
 #import "TDLib.h"
 
-NSString *_Nullable TGSecretChatStateName(TDSecretChatStateKind kind) {
-	switch (kind) {
-		case TDSecretChatStateKindSecretChatStateReady:
-			return @"ready";
-		case TDSecretChatStateKindSecretChatStateClosed:
-			return @"closed";
-		case TDSecretChatStateKindSecretChatStatePending:
-			return @"pending";
-		case TDSecretChatStateKindUnknown:
-			return nil;
-	}
-	return nil;
+TDError *TGSecretChatFailure(void) {
+	return [[TDError alloc] initWithCode:500 message:TGStr_Login_UnknownError()];
 }
 
 int32_t TGSecretChatSecretIdForType(TDChatType *_Nullable type) {
@@ -27,29 +18,18 @@ int64_t TGSecretChatPeerUserIdForType(TDChatType *_Nullable type) {
 	return ((TDChatTypeSecret *)type).userId;
 }
 
-TGSecretChatStatus TGSecretChatStatusForStateName(NSString *_Nullable state, BOOL isOutbound) {
-	if ([state isEqualToString:@"ready"])
-		return TGSecretChatStatusNone;
-	if ([state isEqualToString:@"closed"])
-		return TGSecretChatStatusRejected;
-	if ([state isEqualToString:@"pending"])
-		return isOutbound ? TGSecretChatStatusAwaitingEncryption : TGSecretChatStatusProcessing;
+TGSecretChatStatus TGSecretChatStatusForState(TDSecretChatStateKind kind, BOOL isOutbound) {
+	switch (kind) {
+		case TDSecretChatStateKindSecretChatStateReady:
+			return TGSecretChatStatusNone;
+		case TDSecretChatStateKindSecretChatStateClosed:
+			return TGSecretChatStatusRejected;
+		case TDSecretChatStateKindSecretChatStatePending:
+			return isOutbound ? TGSecretChatStatusAwaitingEncryption : TGSecretChatStatusProcessing;
+		case TDSecretChatStateKindUnknown:
+			return TGSecretChatStatusUnknown;
+	}
 	return TGSecretChatStatusUnknown;
-}
-
-NSDictionary *_Nullable TGSecretChatInfoFrom(TDSecretChat *secret, int64_t chatId, NSString *_Nullable name) {
-	NSString *state = TGSecretChatStateName(secret.state.kind);
-	if (!state)
-		return nil;
-	NSMutableDictionary *info = [@{
-		@"secretChatId" : @(secret.identifier),
-		@"chatId" : @(chatId),
-		@"state" : state,
-		@"isOutbound" : @(secret.isOutbound),
-	} mutableCopy];
-	if (name)
-		info[@"name"] = name;
-	return info;
 }
 
 NSArray *_Nullable TGSecretKeyGridCells(NSData *_Nullable hash) {

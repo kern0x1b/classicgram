@@ -5,21 +5,6 @@
 #import "TDSecretChat.h"
 #import "TDSecretChatState.h"
 
-TGTestOutcome TGSecretChatDerivationTestStateNames(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectTrue(&outcome, [TGSecretChatStateName(TDSecretChatStateKindSecretChatStateReady) isEqualToString:@"ready"],
-			"a ready secret chat reads as ready");
-	TGTestExpectTrue(&outcome, [TGSecretChatStateName(TDSecretChatStateKindSecretChatStateClosed) isEqualToString:@"closed"],
-			"a closed secret chat reads as closed");
-	TGTestExpectTrue(&outcome, [TGSecretChatStateName(TDSecretChatStateKindSecretChatStatePending) isEqualToString:@"pending"],
-			"a pending secret chat reads as pending");
-	TGTestExpectTrue(&outcome, TGSecretChatStateName(TDSecretChatStateKindUnknown) == nil,
-			"an unknown state has no name, so it cannot be turned into a state");
-
-	return outcome;
-}
-
 TGTestOutcome TGSecretChatDerivationTestSecretIdForType(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
@@ -43,58 +28,16 @@ TGTestOutcome TGSecretChatDerivationTestSecretIdForType(void) {
 TGTestOutcome TGSecretChatDerivationTestStatusForState(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectEqualInteger(&outcome, TGSecretChatStatusForStateName(@"ready", NO), TGSecretChatStatusNone,
-			"a ready secret chat has no status to show");
-	TGTestExpectEqualInteger(&outcome, TGSecretChatStatusForStateName(@"closed", YES), TGSecretChatStatusRejected,
-			"a closed secret chat shows that the other side rejected it");
-	TGTestExpectEqualInteger(&outcome, TGSecretChatStatusForStateName(@"pending", YES), TGSecretChatStatusAwaitingEncryption,
-			"a chat this account started and that is pending waits for the other side");
-	TGTestExpectEqualInteger(&outcome, TGSecretChatStatusForStateName(@"pending", NO), TGSecretChatStatusProcessing,
-			"a pending chat started by the other side is still being processed");
-	TGTestExpectEqualInteger(&outcome, TGSecretChatStatusForStateName(nil, NO), TGSecretChatStatusUnknown,
-			"a missing state is unknown rather than ready");
-	TGTestExpectEqualInteger(&outcome, TGSecretChatStatusForStateName(@"unheard_of", NO), TGSecretChatStatusUnknown,
-			"an unrecognised state is unknown rather than ready");
-
-	return outcome;
-}
-
-TGTestOutcome TGSecretChatDerivationTestInfoFromSecretChat(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TDSecretChat *ready = [TDSecretChat objectWithJSON:TDFixtureJSON(@"secretChat", @{
-		@"id" : @7,
-		@"user_id" : @42,
-		@"state" : TDFixtureJSON(@"secretChatStateReady", @{}),
-		@"is_outbound" : @YES,
-		@"key_hash" : @"AAAA",
-		@"layer" : @143,
-	})];
-	NSDictionary *info = TGSecretChatInfoFrom(ready, 99, @"Ann");
-	TGTestExpectEqualInteger(&outcome, [info[@"secretChatId"] intValue], 7,
-			"the info carries the secret chat id");
-	TGTestExpectEqualLongLong(&outcome, [info[@"chatId"] longLongValue], 99,
-			"the info carries the chat id it was asked for");
-	TGTestExpectTrue(&outcome, [info[@"state"] isEqualToString:@"ready"],
-			"the info carries the state name");
-	TGTestExpectTrue(&outcome, [info[@"isOutbound"] boolValue],
-			"the info carries whether this account started the chat");
-	TGTestExpectTrue(&outcome, [info[@"name"] isEqualToString:@"Ann"],
-			"the info carries the peer name when one is known");
-
-	NSDictionary *unnamed = TGSecretChatInfoFrom(ready, 99, nil);
-	TGTestExpectTrue(&outcome, unnamed != nil && unnamed[@"name"] == nil,
-			"the info has no name key when the peer name is unknown");
-
-	TDSecretChat *noState = [TDSecretChat objectWithJSON:TDFixtureJSON(@"secretChat", @{
-		@"id" : @7,
-		@"user_id" : @42,
-		@"is_outbound" : @NO,
-		@"key_hash" : @"AAAA",
-		@"layer" : @143,
-	})];
-	TGTestExpectTrue(&outcome, TGSecretChatInfoFrom(noState, 99, @"Ann") == nil,
-			"a secret chat without a known state yields no info, so the caller reports an error");
+	TGTestExpectEqualInteger(&outcome, TGSecretChatStatusForState(TDSecretChatStateKindSecretChatStateReady, NO),
+			TGSecretChatStatusNone, "a ready secret chat has no status line");
+	TGTestExpectEqualInteger(&outcome, TGSecretChatStatusForState(TDSecretChatStateKindSecretChatStateClosed, NO),
+			TGSecretChatStatusRejected, "a closed secret chat is rejected");
+	TGTestExpectEqualInteger(&outcome, TGSecretChatStatusForState(TDSecretChatStateKindSecretChatStatePending, YES),
+			TGSecretChatStatusAwaitingEncryption, "an outgoing pending secret chat awaits encryption");
+	TGTestExpectEqualInteger(&outcome, TGSecretChatStatusForState(TDSecretChatStateKindSecretChatStatePending, NO),
+			TGSecretChatStatusProcessing, "an incoming pending secret chat is being processed");
+	TGTestExpectEqualInteger(&outcome, TGSecretChatStatusForState(TDSecretChatStateKindUnknown, NO),
+			TGSecretChatStatusUnknown, "an unknown secret chat state has no known status");
 
 	return outcome;
 }
