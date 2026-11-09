@@ -5,6 +5,7 @@
 #import "TGSecretChatScreen.h"
 #import "TGChatViewController.h"
 #import "TGClient.h"
+#import "TGClient+ChatState.h"
 #import "TGClient+SecretChats.h"
 #import "TGSecretChatService.h"
 #import "TDLib.h"
