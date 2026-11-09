@@ -12,9 +12,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - Signatures
 
-- (void)channelSignaturesForChat:(int64_t)chatId
-					  completion:(void (^ _Nullable)(NSDictionary *_Nullable info, TDError *_Nullable error))completion;
-
 - (void)setChannelSignaturesForChat:(int64_t)chatId
 					   signMessages:(BOOL)sign
 				 showAuthorProfiles:(BOOL)showAuthorProfiles
@@ -39,10 +36,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)canGetStatisticsForChat:(int64_t)chatId
 					 completion:(void (^ _Nullable)(BOOL canGet, TDError *_Nullable error))completion;
 
-- (void)statisticsForChat:(int64_t)chatId
-				   isDark:(BOOL)isDark
-			   completion:(void (^ _Nullable)(NSDictionary *_Nullable stats, TDError *_Nullable error))completion;
-
 - (void)statisticalGraphForChat:(int64_t)chatId
 						  token:(NSString *)token
 						zoomAtX:(int64_t)x
@@ -65,9 +58,6 @@ NS_ASSUME_NONNULL_BEGIN
 						  completion:(void (^_Nullable)(TDStatisticalGraph *_Nullable graph, TDError *_Nullable error))completion;
 
 #pragma mark - Boosts
-
-- (void)boostStatusForChat:(int64_t)chatId
-				completion:(void (^ _Nullable)(NSDictionary *_Nullable status, TDError *_Nullable error))completion;
 
 - (void)channelBoostSlotsWithCompletion:(void (^_Nullable)(NSArray<TDChatBoostSlot *> *_Nullable slots, TDError *_Nullable error))completion;
 
@@ -92,9 +82,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)boostLevelFeaturesForChannel:(BOOL)isChannel
 							   level:(NSInteger)level
 						  completion:(void (^_Nullable)(TDChatBoostLevelFeatures *_Nullable features, TDError *_Nullable error))completion;
-
-- (void)boostLevelFeatureTableForChannel:(BOOL)isChannel
-							  completion:(void (^_Nullable)(NSArray<TDChatBoostLevelFeatures *> *_Nullable levels, NSDictionary *_Nullable minimums, TDError *_Nullable error))completion;
 
 - (void)similarChatsForChat:(int64_t)chatId
 				 completion:(void (^ _Nullable)(NSArray *_Nullable chats, NSInteger totalCount, TDError *_Nullable error))completion;

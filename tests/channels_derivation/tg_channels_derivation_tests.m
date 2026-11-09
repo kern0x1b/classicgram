@@ -11,10 +11,8 @@
 #import "TDStatisticalGraphError.h"
 #import "TDChatBoostLink.h"
 #import "TDChatBoostLinkInfo.h"
-#import "TDChatBoostStatus.h"
 #import "TDChatBoostSlots.h"
 #import "TDChatBoostLevelFeatures.h"
-#import "TDSupergroup.h"
 
 TGTestOutcome TGChannelsDerivationTestDecodesChatStatisticsKindFromWire(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
@@ -81,31 +79,6 @@ TGTestOutcome TGChannelsDerivationTestDecodesBoostLinkAndLinkInfo(void) {
 	return outcome;
 }
 
-TGTestOutcome TGChannelsDerivationTestSignatureInfoReadsSupergroupFlags(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TDSupergroup *group = [TDSupergroup objectWithJSON:TDFixtureJSON(@"supergroup", @{
-		@"id" : @55,
-		@"boost_level" : @2,
-		@"has_linked_chat" : @YES,
-		@"sign_messages" : @YES,
-		@"show_message_sender" : @NO,
-		@"is_channel" : @YES,
-	})];
-	NSDictionary *info = TGChannelsSignatureInfo(group);
-
-	TGTestExpectEqualLongLong(&outcome, [info[@"supergroup_id"] longLongValue], 55,
-			"the signature info must carry the supergroup identifier");
-	TGTestExpectEqualInteger(&outcome, [info[@"is_channel"] boolValue], YES, "is_channel must be carried over");
-	TGTestExpectEqualInteger(&outcome, [info[@"sign_messages"] boolValue], YES, "sign_messages must be carried over");
-	TGTestExpectEqualInteger(&outcome, [info[@"show_message_sender"] boolValue], NO,
-			"show_message_sender must stay off when unset");
-	TGTestExpectEqualInteger(&outcome, [info[@"has_linked_chat"] boolValue], YES, "has_linked_chat must be carried over");
-	TGTestExpectEqualInteger(&outcome, [info[@"boost_level"] integerValue], 2, "boost_level must be carried over");
-
-	return outcome;
-}
-
 TGTestOutcome TGChannelsDerivationTestSimilarChatEntryReadsIdentifierTitleAndPhoto(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
@@ -138,33 +111,6 @@ TGTestOutcome TGChannelsDerivationTestSimilarChatEntryWithoutPhotoHasZeroFileId(
 	TGTestExpectEqualInteger(&outcome, [entry[@"photoFileId"] integerValue], 0,
 			"a chat without a photo must report the zero file identifier the consumers check for");
 	TGTestExpectTrue(&outcome, [entry[@"title"] isEqualToString:@"No Photo"], "the title must still be carried");
-
-	return outcome;
-}
-
-TGTestOutcome TGChannelsDerivationTestPrepaidGiveawaysSkipNonDictionaryEntries(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TDChatBoostStatus *status = [TDChatBoostStatus objectWithJSON:TDFixtureJSON(@"chatBoostStatus", @{
-		@"prepaid_giveaways" : @[
-			TDFixtureJSON(@"prepaidGiveaway", @{
-				@"id" : @7,
-				@"winner_count" : @3,
-				@"boost_count" : @5,
-				@"payment_date" : @100,
-				@"prize" : TDFixtureJSON(@"giveawayPrizePremium", @{ @"month_count" : @3}),
-			}),
-			@"not a giveaway",
-		],
-	})];
-	NSArray *giveaways = TGChannelsFlattenPrepaidGiveaways(status.prepaidGiveaways);
-	TGTestExpectEqualInteger(&outcome, giveaways.count, 1, "a non-dictionary entry must be skipped");
-
-	NSDictionary *giveaway = giveaways.firstObject;
-	TGTestExpectEqualLongLong(&outcome, [giveaway[@"id"] longLongValue], 7, "the giveaway identifier must be carried");
-	TGTestExpectEqualInteger(&outcome, [giveaway[@"winner_count"] integerValue], 3, "winner_count must be carried");
-	TGTestExpectEqualInteger(&outcome, [giveaway[@"boost_count"] integerValue], 5, "boost_count must be carried");
-	TGTestExpectEqualInteger(&outcome, [giveaway[@"prize_months"] integerValue], 3, "the month prize must be read from the prize");
 
 	return outcome;
 }

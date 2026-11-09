@@ -1,13 +1,14 @@
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGChannelsDerivation.h"
 #import "TGProfileStatisticsController.h"
 #import "TGProfileStatisticsScreen.h"
 
 #import "TGClient.h"
-#import "TGClient+Channels.h"
 #import "TGClient+ChatState.h"
 #import "TGContactsService.h"
 #import "TGDateUtils.h"
+#import "TGPremiumService.h"
 #import "TGProfileService.h"
 #import "TGLocalization.h"
 #import "TGMessageStatisticsViewController.h"
@@ -31,15 +32,50 @@ static NSDictionary *TGStatsEntry(NSArray *list, NSInteger index) {
 	return [raw isKindOfClass:[NSDictionary class]] ? raw : @{};
 }
 
+static NSString *TGStatsValueText(double value) {
+	return (value == floor(value))
+		? [NSString stringWithFormat:@"%lld", (long long)value]
+		: [NSString stringWithFormat:@"%.2f", value];
+}
+
+static NSString *TGStatsGrowthText(double growth) {
+	if (fabs(growth) < 0.005)
+		return nil;
+	return [NSString stringWithFormat:@"%@%.2f%%", (growth > 0 ? @"+" : @""), growth];
+}
+
+static void TGStatsAddValueRow(NSMutableArray<TGTableRow *> *rows, NSString *title, TDStatisticalValue *value) {
+	if (!value)
+		return;
+	NSString *valueText = TGStatsValueText(value.value);
+	NSString *growth = TGStatsGrowthText(value.growthRatePercentage);
+	NSString *detail = growth ? [NSString stringWithFormat:@"%@  %@", valueText, growth] : valueText;
+	[rows addObject:[TGTableRow valueRowWithIdentifier:[NSString stringWithFormat:@"overview_%lu", (unsigned long)rows.count]
+												  title:title
+												 detail:detail
+											   copyable:NO]];
+}
+
+static long long TGStatsStoryId(TDChatStatisticsInteractionInfo *info) {
+	if (![info.objectType isKindOfClass:TDChatStatisticsObjectTypeStory.class])
+		return 0;
+	return ((TDChatStatisticsObjectTypeStory *)info.objectType).storyId;
+}
+
+static long long TGStatsMessageId(TDChatStatisticsInteractionInfo *info) {
+	if (![info.objectType isKindOfClass:TDChatStatisticsObjectTypeMessage.class])
+		return 0;
+	return ((TDChatStatisticsObjectTypeMessage *)info.objectType).messageId;
+}
+
+static NSString *TGStatsNameForUser(int64_t userId) {
+	return TGProfileText([[TGClient shared] nameForUserId:userId]) ?: @"";
+}
+
 @interface TGProfileStatisticsController () <TGProfileStatisticsScreenSource>
-@property (nonatomic, strong) NSArray *values;
-@property (nonatomic, strong) NSArray *topSenders;
-@property (nonatomic, strong) NSArray *topAdmins;
-@property (nonatomic, strong) NSArray *topInviters;
-@property (nonatomic, strong) NSArray *graphs;
-@property (nonatomic, strong) NSArray *recentInteractions;
+@property (nonatomic, strong) TDChatStatistics *statistics;
 @property (nonatomic, strong) NSArray *boosters;
-@property (nonatomic, strong) NSDictionary *boostStatus;
+@property (nonatomic, strong) TDChatBoostStatus *boostStatus;
 @property (nonatomic, assign) BOOL loaded;
 @property (nonatomic, strong) NSString *loadError;
 @property (nonatomic, assign) NSInteger mode;
@@ -55,12 +91,6 @@ static NSDictionary *TGStatsEntry(NSArray *list, NSInteger index) {
 - (instancetype)init {
 	self = [super init];
 	if (self) {
-		_values = @[];
-		_topSenders = @[];
-		_topAdmins = @[];
-		_topInviters = @[];
-		_graphs = @[];
-		_recentInteractions = @[];
 		_boosters = @[];
 		_chartPoints = @[];
 		_extraGraphs = [NSMutableArray array];
@@ -116,37 +146,28 @@ static NSDictionary *TGStatsEntry(NSArray *list, NSInteger index) {
 - (void)reload {
 	__weak typeof(self) weakSelf = self;
 	[TGProfileService statisticsForChat:self.chatId
-								  isDark:NO
-							  completion:^(NSDictionary *stats, TDError *error) {
-								  weakSelf.loaded = YES;
-								  if ([stats isKindOfClass:[NSDictionary class]]) {
-									  weakSelf.loadError = nil;
-									  id values = stats[@"values"];
-									  id senders = stats[@"top_senders"];
-									  id graphs = stats[@"graphs"];
-									  weakSelf.values = [values isKindOfClass:[NSArray class]] ? values : @[];
-									  weakSelf.topSenders = [senders isKindOfClass:[NSArray class]] ? senders : @[];
-									  weakSelf.graphs = [graphs isKindOfClass:[NSArray class]] ? graphs : @[];
-									  id admins = stats[@"top_administrators"];
-									  id inviters = stats[@"top_inviters"];
-									  weakSelf.topAdmins = [admins isKindOfClass:[NSArray class]] ? admins : @[];
-									  weakSelf.topInviters = [inviters isKindOfClass:[NSArray class]] ? inviters : @[];
-									  id recentInteractions = stats[@"recent_interactions"];
-									  weakSelf.recentInteractions = [recentInteractions isKindOfClass:[NSArray class]] ? recentInteractions : @[];
-								  } else {
-									  weakSelf.loadError = error.message.length ? error.message : TGStr_Stats_LoadFailed();
-								  }
-								  [weakSelf loadGraphs];
-								  [weakSelf refreshScreen];
-							  }];
+								 isDark:NO
+							 completion:^(TDChatStatistics *stats, TDError *error) {
+								 weakSelf.loaded = YES;
+								 BOOL known = stats.kind == TDChatStatisticsKindChatStatisticsChannel
+									 || stats.kind == TDChatStatisticsKindChatStatisticsSupergroup;
+								 if (stats && known) {
+									 weakSelf.loadError = nil;
+									 weakSelf.statistics = stats;
+								 } else {
+									 weakSelf.statistics = nil;
+									 weakSelf.loadError = error.message.length ? error.message : TGStr_Stats_LoadFailed();
+								 }
+								 [weakSelf loadGraphs];
+								 [weakSelf refreshScreen];
+							 }];
 
-	[TGProfileService boostStatusForChat:self.chatId completion:^(NSDictionary *status, TDError *error) {
-		if (error) {
-		[weakSelf showLoadError];
-		return;
-	}
-	if ([status isKindOfClass:[NSDictionary class]])
-			weakSelf.boostStatus = status;
+	[TGPremiumService chatBoostStatusWithChatId:self.chatId completion:^(TDChatBoostStatus *status, TDError *error) {
+		if (error || !status) {
+			[weakSelf showLoadError];
+			return;
+		}
+		weakSelf.boostStatus = status;
 		[weakSelf refreshScreen];
 	}];
 	[TGProfileService boostsForChat:self.chatId
@@ -163,14 +184,53 @@ static NSDictionary *TGStatsEntry(NSArray *list, NSInteger index) {
 						  }];
 }
 
+- (TDChatStatisticsChannel *)channelStatistics {
+	if (self.statistics.kind != TDChatStatisticsKindChatStatisticsChannel)
+		return nil;
+	return (TDChatStatisticsChannel *)self.statistics;
+}
+
+- (TDChatStatisticsSupergroup *)supergroupStatistics {
+	if (self.statistics.kind != TDChatStatisticsKindChatStatisticsSupergroup)
+		return nil;
+	return (TDChatStatisticsSupergroup *)self.statistics;
+}
+
+- (NSArray *)graphDescriptors {
+	NSMutableArray *graphs = [NSMutableArray array];
+	TDChatStatisticsChannel *channel = [self channelStatistics];
+	TDChatStatisticsSupergroup *supergroup = [self supergroupStatistics];
+	if (channel) {
+		TGChannelsAddGraph(graphs, @"member_count_graph", TGStr_Stats_Growth(), channel.memberCountGraph);
+		TGChannelsAddGraph(graphs, @"join_graph", TGStr_Stats_Followers(), channel.joinGraph);
+		TGChannelsAddGraph(graphs, @"mute_graph", TGStr_Stats_Notifications(), channel.muteGraph);
+		TGChannelsAddGraph(graphs, @"view_count_by_hour_graph", TGStr_Stats_ViewsByHour(), channel.viewCountByHourGraph);
+		TGChannelsAddGraph(graphs, @"view_count_by_source_graph", TGStr_Stats_ViewsBySource(), channel.viewCountBySourceGraph);
+		TGChannelsAddGraph(graphs, @"join_by_source_graph", TGStr_Stats_NewFollowersBySource(), channel.joinBySourceGraph);
+		TGChannelsAddGraph(graphs, @"language_graph", TGStr_Stats_Languages(), channel.languageGraph);
+		TGChannelsAddGraph(graphs, @"message_interaction_graph", TGStr_Stats_Interactions(), channel.messageInteractionGraph);
+		TGChannelsAddGraph(graphs, @"message_reaction_graph", TGStr_Stats_Reactions(), channel.messageReactionGraph);
+		TGChannelsAddGraph(graphs, @"story_interaction_graph", TGStr_Stats_StoryInteractions(), channel.storyInteractionGraph);
+		TGChannelsAddGraph(graphs, @"story_reaction_graph", TGStr_Stats_StoryReactions(), channel.storyReactionGraph);
+		TGChannelsAddGraph(graphs, @"instant_view_interaction_graph", TGStr_Stats_InstantViewInteractions(), channel.instantViewInteractionGraph);
+	} else if (supergroup) {
+		TGChannelsAddGraph(graphs, @"member_count_graph", TGStr_Stats_Growth(), supergroup.memberCountGraph);
+		TGChannelsAddGraph(graphs, @"join_graph", TGStr_Stats_NewMembers(), supergroup.joinGraph);
+		TGChannelsAddGraph(graphs, @"join_by_source_graph", TGStr_Stats_NewMembersBySource(), supergroup.joinBySourceGraph);
+		TGChannelsAddGraph(graphs, @"language_graph", TGStr_Stats_Languages(), supergroup.languageGraph);
+		TGChannelsAddGraph(graphs, @"message_content_graph", TGStr_Stats_Messages(), supergroup.messageContentGraph);
+		TGChannelsAddGraph(graphs, @"action_graph", TGStr_Stats_Actions(), supergroup.actionGraph);
+		TGChannelsAddGraph(graphs, @"day_graph", TGStr_Stats_TimeOfDay(), supergroup.dayGraph);
+		TGChannelsAddGraph(graphs, @"week_graph", TGStr_Stats_DayOfWeek(), supergroup.weekGraph);
+	}
+	return graphs;
+}
+
 - (void)loadGraphs {
 	self.extraGraphs = [NSMutableArray array];
-	NSArray *graphs = self.graphs;
-	for (NSInteger i = 0; i < (NSInteger)graphs.count; i++) {
-		id entry = graphs[(NSUInteger)i];
-		if ([entry isKindOfClass:[NSDictionary class]])
-			[self resolveGraph:entry isPrimary:(i == 0)];
-	}
+	NSArray *graphs = [self graphDescriptors];
+	for (NSInteger i = 0; i < (NSInteger)graphs.count; i++)
+		[self resolveGraph:graphs[(NSUInteger)i] isPrimary:(i == 0)];
 }
 
 - (void)resolveGraph:(NSDictionary *)descriptor isPrimary:(BOOL)isPrimary {
@@ -303,21 +363,35 @@ static NSDictionary *TGStatsEntry(NSArray *list, NSInteger index) {
 		[sections addObject:chart];
 	}
 
-	TGTableSection *overview = [TGTableSection sectionWithIdentifier:@"overview"
-															  header:self.values.count ? TGStr_Stats_MessageOverview() : nil
-															  footer:nil];
-	for (NSInteger index = 0; index < (NSInteger)self.values.count; index++) {
-		NSDictionary *entry = TGStatsEntry(self.values, index);
-		NSString *title = TGProfileText(entry[@"title"]) ?: (TGProfileText(entry[@"key"]) ?: @"");
-		NSString *growth = [self growthTextFor:entry];
-		NSString *detail = growth ? [NSString stringWithFormat:@"%@  %@", [self valueTextFor:entry], growth] : [self valueTextFor:entry];
-		[overview addRow:[TGTableRow valueRowWithIdentifier:[NSString stringWithFormat:@"overview_%ld", (long)index]
-													  title:title
-													 detail:detail
-												   copyable:NO]];
+	TDChatStatisticsChannel *channel = [self channelStatistics];
+	TDChatStatisticsSupergroup *supergroup = [self supergroupStatistics];
+	NSMutableArray<TGTableRow *> *overviewRows = [NSMutableArray array];
+	if (channel) {
+		TGStatsAddValueRow(overviewRows, TGStr_Stats_Followers(), channel.memberCount);
+		TGStatsAddValueRow(overviewRows, TGStr_Stats_MeanViews(), channel.meanMessageViewCount);
+		TGStatsAddValueRow(overviewRows, TGStr_Stats_MeanShares(), channel.meanMessageShareCount);
+		TGStatsAddValueRow(overviewRows, TGStr_Stats_MeanReactions(), channel.meanMessageReactionCount);
+		TGStatsAddValueRow(overviewRows, TGStr_Stats_MeanStoryViews(), channel.meanStoryViewCount);
+		TGStatsAddValueRow(overviewRows, TGStr_Stats_MeanStoryShares(), channel.meanStoryShareCount);
+		TGStatsAddValueRow(overviewRows, TGStr_Stats_MeanStoryReactions(), channel.meanStoryReactionCount);
+		[overviewRows addObject:[TGTableRow valueRowWithIdentifier:[NSString stringWithFormat:@"overview_%lu", (unsigned long)overviewRows.count]
+															  title:TGStr_Stats_Notifications()
+															 detail:TGStatsValueText(channel.enabledNotificationsPercentage)
+														   copyable:NO]];
+	} else if (supergroup) {
+		TGStatsAddValueRow(overviewRows, TGStr_Stats_Members(), supergroup.memberCount);
+		TGStatsAddValueRow(overviewRows, TGStr_Stats_Messages(), supergroup.messageCount);
+		TGStatsAddValueRow(overviewRows, TGStr_Stats_ViewingMembers(), supergroup.viewerCount);
+		TGStatsAddValueRow(overviewRows, TGStr_Stats_PostingMembers(), supergroup.senderCount);
 	}
-	if (overview.rows.count)
+	if (overviewRows.count) {
+		TGTableSection *overview = [TGTableSection sectionWithIdentifier:@"overview"
+																  header:TGStr_Stats_MessageOverview()
+																  footer:nil];
+		for (TGTableRow *row in overviewRows)
+			[overview addRow:row];
 		[sections addObject:overview];
+	}
 
 	for (NSInteger index = 0; index < (NSInteger)self.extraGraphs.count; index++) {
 		NSDictionary *graph = self.extraGraphs[(NSUInteger)index];
@@ -340,17 +414,17 @@ static NSDictionary *TGStatsEntry(NSArray *list, NSInteger index) {
 		[sections addObject:section];
 	}
 
-	if (self.channelChat && self.recentInteractions.count) {
+	if (channel.recentInteractions.count) {
 		__weak typeof(self) weakSelf = self;
 		TGTableSection *recent = [TGTableSection sectionWithIdentifier:@"recent" header:TGStr_Stats_RecentPostsTitle() footer:nil];
-		for (NSInteger index = 0; index < (NSInteger)self.recentInteractions.count; index++) {
-			NSDictionary *entry = TGStatsEntry(self.recentInteractions, index);
-			long long storyId = [entry[@"story_id"] isKindOfClass:[NSNumber class]] ? [entry[@"story_id"] longLongValue] : 0;
-			long long messageId = [entry[@"message_id"] isKindOfClass:[NSNumber class]] ? [entry[@"message_id"] longLongValue] : 0;
+		for (NSInteger index = 0; index < (NSInteger)channel.recentInteractions.count; index++) {
+			TDChatStatisticsInteractionInfo *info = channel.recentInteractions[(NSUInteger)index];
+			long long storyId = TGStatsStoryId(info);
+			long long messageId = TGStatsMessageId(info);
 			NSString *title = storyId ? TGStr_Stats_RecentPostStory(storyId) : TGStr_Stats_RecentPostMessage(messageId);
 			TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:[NSString stringWithFormat:@"recent_%ld", (long)index]
 															  title:title
-														   subtitle:[self recentInteractionSummaryFor:entry]
+														   subtitle:[self recentInteractionSummaryFor:info]
 															 action:^{ [weakSelf openRecentInteractionAtRow:index]; }];
 			row.disclosed = YES;
 			[recent addRow:row];
@@ -361,17 +435,18 @@ static NSDictionary *TGStatsEntry(NSArray *list, NSInteger index) {
 
 - (void)addPeopleSections:(NSMutableArray *)sections {
 	__weak typeof(self) weakSelf = self;
-	if (self.topSenders.count) {
+	TDChatStatisticsSupergroup *supergroup = [self supergroupStatistics];
+	if (supergroup.topSenders.count) {
 		NSInteger largest = [self largestSenderCount];
 		TGTableSection *posters = [TGTableSection sectionWithIdentifier:@"posters"
 																 header:TGStr_Stats_GroupTopPostersTitle()
 																 footer:nil];
-		for (NSInteger index = 0; index < (NSInteger)self.topSenders.count; index++) {
-			NSDictionary *entry = TGStatsEntry(self.topSenders, index);
-			int64_t userId = TGProfileInt64(entry[@"user_id"]);
-			NSString *name = [self nameForEntry:entry userId:userId];
-			NSInteger messages = [entry[@"sent_message_count"] isKindOfClass:[NSNumber class]] ? [entry[@"sent_message_count"] integerValue] : 0;
-			NSInteger characters = [entry[@"average_character_count"] isKindOfClass:[NSNumber class]] ? [entry[@"average_character_count"] integerValue] : 0;
+		for (NSInteger index = 0; index < (NSInteger)supergroup.topSenders.count; index++) {
+			TDChatStatisticsMessageSenderInfo *info = supergroup.topSenders[(NSUInteger)index];
+			int64_t userId = info.userId;
+			NSString *name = TGStatsNameForUser(userId);
+			NSInteger messages = info.sentMessageCount;
+			NSInteger characters = info.averageCharacterCount;
 			double fraction = (largest > 0 && messages > 0) ? (double)messages / (double)largest : 0;
 			TGTableRankedBarData *data = [TGTableRankedBarData dataWithName:name
 																   subtitle:characters > 0 ? TGStr_Stats_GroupTopPosterChars(characters) : nil
@@ -387,32 +462,37 @@ static NSDictionary *TGStatsEntry(NSArray *list, NSInteger index) {
 		}
 		[sections addObject:posters];
 	}
-	[self addPeopleSection:sections identifier:@"admins" header:TGStr_Stats_GroupTopAdminsTitle()
-					people:self.topAdmins section:1];
-	[self addPeopleSection:sections identifier:@"inviters" header:TGStr_Stats_GroupTopInvitersTitle()
-					people:self.topInviters section:2];
+	if (supergroup.topAdministrators.count) {
+		TGTableSection *admins = [TGTableSection sectionWithIdentifier:@"admins"
+																header:TGStr_Stats_GroupTopAdminsTitle()
+																footer:nil];
+		for (NSInteger index = 0; index < (NSInteger)supergroup.topAdministrators.count; index++) {
+			TDChatStatisticsAdministratorActionsInfo *info = supergroup.topAdministrators[(NSUInteger)index];
+			[admins addRow:[self personRowWithIdentifier:[NSString stringWithFormat:@"admins_%ld", (long)index]
+												  userId:info.userId
+												subtitle:[self administratorSummaryFor:info]]];
+		}
+		[sections addObject:admins];
+	}
+	if (supergroup.topInviters.count) {
+		TGTableSection *inviters = [TGTableSection sectionWithIdentifier:@"inviters"
+																  header:TGStr_Stats_GroupTopInvitersTitle()
+																  footer:nil];
+		for (NSInteger index = 0; index < (NSInteger)supergroup.topInviters.count; index++) {
+			TDChatStatisticsInviterInfo *info = supergroup.topInviters[(NSUInteger)index];
+			[inviters addRow:[self personRowWithIdentifier:[NSString stringWithFormat:@"inviters_%ld", (long)index]
+													userId:info.userId
+												  subtitle:[self inviterSummaryFor:info]]];
+		}
+		[sections addObject:inviters];
+	}
 }
 
-- (void)addPeopleSection:(NSMutableArray *)sections
-			  identifier:(NSString *)identifier
-				  header:(NSString *)header
-				  people:(NSArray *)people
-				 section:(NSInteger)section {
-	if (!people.count)
-		return;
+- (TGTableRow *)personRowWithIdentifier:(NSString *)identifier userId:(int64_t)userId subtitle:(NSString *)subtitle {
 	__weak typeof(self) weakSelf = self;
-	TGTableSection *list = [TGTableSection sectionWithIdentifier:identifier header:header footer:nil];
-	for (NSInteger index = 0; index < (NSInteger)people.count; index++) {
-		NSDictionary *entry = TGStatsEntry(people, index);
-		int64_t userId = TGProfileInt64(entry[@"user_id"]);
-		NSString *name = [self nameForEntry:entry userId:userId];
-		dispatch_block_t action = userId ? ^{ [weakSelf openProfileForUserId:userId name:name]; } : nil;
-		[list addRow:[TGTableRow subtitleRowWithIdentifier:[NSString stringWithFormat:@"%@_%ld", identifier, (long)index]
-													 title:name
-												  subtitle:[self peopleSummaryFor:entry section:section]
-													action:action]];
-	}
-	[sections addObject:list];
+	NSString *name = TGStatsNameForUser(userId);
+	dispatch_block_t action = userId ? ^{ [weakSelf openProfileForUserId:userId name:name]; } : nil;
+	return [TGTableRow subtitleRowWithIdentifier:identifier title:name subtitle:subtitle action:action];
 }
 
 - (void)addBoostSections:(NSMutableArray *)sections {
@@ -455,47 +535,35 @@ static NSDictionary *TGStatsEntry(NSArray *list, NSInteger index) {
 	}
 }
 
-- (NSString *)nameForEntry:(NSDictionary *)entry userId:(int64_t)userId {
-	NSString *clientName = TGProfileText([[TGClient shared] nameForUserId:userId]) ?: @"";
-	return TGProfileText(entry[@"name"]) ?: clientName;
-}
-
 #pragma mark - text
 
-- (NSString *)peopleSummaryFor:(NSDictionary *)entry section:(NSInteger)section {
+- (NSString *)administratorSummaryFor:(TDChatStatisticsAdministratorActionsInfo *)info {
 	NSMutableArray *parts = [NSMutableArray array];
-	if (section == 1) {
-		NSArray *keys = @[ @"deleted_message_count", @"banned_user_count", @"restricted_user_count" ];
-		for (NSInteger i = 0; i < keys.count; i++) {
-			id raw = [entry objectForKey:keys[i]];
-			NSInteger value = [raw isKindOfClass:[NSNumber class]] ? [raw integerValue] : 0;
-			if (value <= 0)
-				continue;
-			NSString *text = nil;
-			if (i == 0)
-				text = TGStr_Stats_GroupTopAdminDeletions(value);
-			else if (i == 1)
-				text = TGStr_Stats_GroupTopAdminBans(value);
-			else
-				text = TGStr_Stats_GroupTopAdminRestrictions(value);
-			[parts addObject:text];
-		}
-	} else if (section == 2) {
-		id raw = [entry objectForKey:@"added_member_count"];
-		NSInteger value = [raw isKindOfClass:[NSNumber class]] ? [raw integerValue] : 0;
-		if (value > 0)
-			[parts addObject:TGStr_Stats_GroupTopInviterInvites(value)];
-	}
+	NSInteger deletions = info.deletedMessageCount;
+	NSInteger bans = info.bannedUserCount;
+	NSInteger restrictions = info.restrictedUserCount;
+	if (deletions > 0)
+		[parts addObject:TGStr_Stats_GroupTopAdminDeletions(deletions)];
+	if (bans > 0)
+		[parts addObject:TGStr_Stats_GroupTopAdminBans(bans)];
+	if (restrictions > 0)
+		[parts addObject:TGStr_Stats_GroupTopAdminRestrictions(restrictions)];
 	return parts.count ? [parts componentsJoinedByString:@", "] : nil;
 }
 
+- (NSString *)inviterSummaryFor:(TDChatStatisticsInviterInfo *)info {
+	NSInteger invites = info.addedMemberCount;
+	return invites > 0 ? TGStr_Stats_GroupTopInviterInvites(invites) : nil;
+}
+
 - (NSArray *)boostSummaryRows {
-	if (![self.boostStatus isKindOfClass:[NSDictionary class]])
+	TDChatBoostStatus *status = self.boostStatus;
+	if (!status)
 		return @[];
 	NSMutableArray *rows = [NSMutableArray array];
-	NSInteger level = [self.boostStatus[@"level"] isKindOfClass:[NSNumber class]] ? [self.boostStatus[@"level"] integerValue] : 0;
-	NSInteger count = [self.boostStatus[@"boost_count"] isKindOfClass:[NSNumber class]] ? [self.boostStatus[@"boost_count"] integerValue] : 0;
-	NSInteger next = [self.boostStatus[@"next_level_boost_count"] isKindOfClass:[NSNumber class]] ? [self.boostStatus[@"next_level_boost_count"] integerValue] : 0;
+	NSInteger level = status.level;
+	NSInteger count = status.boostCount;
+	NSInteger next = status.nextLevelBoostCount;
 	[rows addObject:@[ TGStr_Stats_Boosts_Level(), [NSString stringWithFormat:@"%ld", (long)level] ]];
 	[rows addObject:@[ TGStr_Stats_Boosts_ExistingBoosts(), [NSString stringWithFormat:@"%ld", (long)count] ]];
 	if (next > count)
@@ -503,38 +571,20 @@ static NSDictionary *TGStatsEntry(NSArray *list, NSInteger index) {
 	return rows;
 }
 
-- (NSString *)valueTextFor:(NSDictionary *)entry {
-	double value = [entry[@"value"] isKindOfClass:[NSNumber class]] ? [entry[@"value"] doubleValue] : 0;
-	return (value == floor(value))
-		? [NSString stringWithFormat:@"%lld", (long long)value]
-		: [NSString stringWithFormat:@"%.2f", value];
-}
-
-- (NSString *)growthTextFor:(NSDictionary *)entry {
-	double growth = [entry[@"growth"] isKindOfClass:[NSNumber class]] ? [entry[@"growth"] doubleValue] : 0;
-	if (fabs(growth) < 0.005)
-		return nil;
-	return [NSString stringWithFormat:@"%@%.2f%%", (growth > 0 ? @"+" : @""), growth];
-}
-
 - (NSInteger)largestSenderCount {
 	NSInteger largest = 0;
-	for (id entry in self.topSenders) {
-		if (![entry isKindOfClass:[NSDictionary class]])
-			continue;
-		id count = [entry objectForKey:@"sent_message_count"];
-		NSInteger value = [count isKindOfClass:[NSNumber class]] ? [count integerValue] : 0;
-		if (value > largest)
-			largest = value;
+	for (TDChatStatisticsMessageSenderInfo *info in [self supergroupStatistics].topSenders) {
+		if (info.sentMessageCount > largest)
+			largest = info.sentMessageCount;
 	}
 	return largest;
 }
 
-- (NSString *)recentInteractionSummaryFor:(NSDictionary *)entry {
+- (NSString *)recentInteractionSummaryFor:(TDChatStatisticsInteractionInfo *)info {
 	NSMutableArray *parts = [NSMutableArray array];
-	NSInteger views = [entry[@"view_count"] isKindOfClass:[NSNumber class]] ? [entry[@"view_count"] integerValue] : 0;
-	NSInteger shares = [entry[@"forward_count"] isKindOfClass:[NSNumber class]] ? [entry[@"forward_count"] integerValue] : 0;
-	NSInteger reactions = [entry[@"reaction_count"] isKindOfClass:[NSNumber class]] ? [entry[@"reaction_count"] integerValue] : 0;
+	NSInteger views = info.viewCount;
+	NSInteger shares = info.forwardCount;
+	NSInteger reactions = info.reactionCount;
 	if (views > 0)
 		[parts addObject:TGStr_Stats_RecentPostViews(views)];
 	if (shares > 0)
@@ -547,11 +597,14 @@ static NSDictionary *TGStatsEntry(NSArray *list, NSInteger index) {
 #pragma mark - navigation
 
 - (void)openRecentInteractionAtRow:(NSInteger)row {
-	NSDictionary *entry = TGStatsEntry(self.recentInteractions, row);
+	NSArray<TDChatStatisticsInteractionInfo *> *interactions = [self channelStatistics].recentInteractions;
+	if (row < 0 || row >= (NSInteger)interactions.count)
+		return;
+	TDChatStatisticsInteractionInfo *info = interactions[(NSUInteger)row];
 	UINavigationController *navigation = self.navigationController;
 	if (!navigation)
 		return;
-	long long storyId = [entry[@"story_id"] isKindOfClass:[NSNumber class]] ? [entry[@"story_id"] longLongValue] : 0;
+	long long storyId = TGStatsStoryId(info);
 	if (storyId) {
 		TGStoryStatisticsViewController *stats = [[TGStoryStatisticsViewController alloc] init];
 		stats.chatId = self.chatId;
@@ -559,7 +612,7 @@ static NSDictionary *TGStatsEntry(NSArray *list, NSInteger index) {
 		[navigation pushViewController:stats animated:YES];
 		return;
 	}
-	long long messageId = [entry[@"message_id"] isKindOfClass:[NSNumber class]] ? [entry[@"message_id"] longLongValue] : 0;
+	long long messageId = TGStatsMessageId(info);
 	if (!messageId)
 		return;
 	TGMessageStatisticsViewController *stats = [[TGMessageStatisticsViewController alloc] init];

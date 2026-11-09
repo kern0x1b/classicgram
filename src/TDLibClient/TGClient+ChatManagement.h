@@ -28,11 +28,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)removePhotoForChat:(int64_t)chatId completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
-#pragma mark - management snapshot
-
-- (void)managementInfoForChat:(int64_t)chatId
-				   completion:(void (^ _Nullable)(NSDictionary *_Nullable info, TDError *_Nullable error))completion;
-
 #pragma mark - administrators and own rights
 
 - (void)administratorsForChat:(int64_t)chatId
@@ -208,7 +203,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (NSNumber *)photoFileIdForUserId:(int64_t)userId;
 - (NSString *)photoKeyForUserId:(int64_t)userId;
 - (void)cacheProfilePhoto:(TDUser *)user;
-- (void)chatProfile:(int64_t)chatId completion:(void (^ _Nullable)(NSDictionary *info, TDError *_Nullable error))completion;
 
 #pragma mark - send gate
 
@@ -224,8 +218,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)deleteChat:(int64_t)chatId revoke:(BOOL)revoke completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 - (void)membersOfChat:(int64_t)chatId completion:(void (^ _Nullable)(NSArray *members, TDError *_Nullable error))completion;
 - (void)loadChats;
-- (void)pinnedMessageForChat:(int64_t)chatId
-				  completion:(void (^ _Nullable)(NSDictionary *_Nullable message, TDError *_Nullable error))completion;
 - (void)pinnedMessagesForChat:(int64_t)chatId
 					   thread:(int64_t)threadId
 				   savedTopic:(int64_t)savedTopicId

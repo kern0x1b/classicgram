@@ -38,6 +38,21 @@ static BOOL TGCMChatIsForum(TGClient *client, int64_t chatId) {
 	return [client isForumChat:[client chatForId:chatId]];
 }
 
+static void TGCMFinishPrimaryInviteLink(TDChatInviteLink *inviteLink, TDError *error, void (^completion)(NSString *link, TDError *error)) {
+	if (!completion)
+		return;
+	if (error) {
+		completion(nil, error);
+		return;
+	}
+	NSString *link = inviteLink.inviteLink;
+	if (!link.length) {
+		completion(nil, [[TDError alloc] initWithCode:500 message:TGStr_Login_UnknownError()]);
+		return;
+	}
+	completion(link, nil);
+}
+
 @implementation TGClient (ChatManagement)
 
 #pragma mark - shared plumbing
@@ -103,53 +118,6 @@ static BOOL TGCMChatIsForum(TGClient *client, int64_t chatId) {
 
 - (void)removePhotoForChat:(int64_t)chatId completion:(void (^)(TDError *error))completion {
 	[self cm_runOk:[[TDSetChatPhoto alloc] initWithChatId:chatId photo:nil] completion:completion];
-}
-
-#pragma mark - management snapshot
-
-- (void)managementInfoForChat:(int64_t)chatId
-				   completion:(void (^)(NSDictionary *info, TDError *error))completion {
-	if (!completion)
-		return;
-	__weak typeof(self) weakSelf = self;
-	[self cm_chat:chatId completion:^(TDChat *chat, TDError *error) {
-		if (error) {
-			completion(nil, error);
-			return;
-		}
-		if (chat.type.kind == TDChatTypeKindChatTypeBasicGroup) {
-			int64_t basicGroupId = ((TDChatTypeBasicGroup *)chat.type).basicGroupId;
-			[weakSelf sendFunction:[[TDGetBasicGroupFullInfo alloc] initWithBasicGroupId:basicGroupId]
-				   typedCompletion:^(TDBasicGroupFullInfo *full, TDError *fullError) {
-					   if (fullError) {
-						   completion(nil, fullError);
-						   return;
-					   }
-					   completion(TGCMManagementInfo(chat, nil, nil, full), nil);
-				   }];
-			return;
-		}
-		int64_t supergroupId = TGCMSupergroupIdOf(chat);
-		if (!supergroupId) {
-			completion(TGCMManagementInfo(chat, nil, nil, nil), nil);
-			return;
-		}
-		[weakSelf sendFunction:[[TDGetSupergroup alloc] initWithSupergroupId:supergroupId]
-			   typedCompletion:^(TDSupergroup *supergroup, TDError *groupError) {
-				   if (groupError) {
-					   completion(nil, groupError);
-					   return;
-				   }
-				   [weakSelf sendFunction:[[TDGetSupergroupFullInfo alloc] initWithSupergroupId:supergroupId]
-						  typedCompletion:^(TDSupergroupFullInfo *full, TDError *fullError) {
-							  if (fullError) {
-								  completion(nil, fullError);
-								  return;
-							  }
-							  completion(TGCMManagementInfo(chat, supergroup, full, nil), nil);
-						  }];
-			   }];
-	}];
 }
 
 #pragma mark - permissions
@@ -346,9 +314,25 @@ static BOOL TGCMChatIsForum(TGClient *client, int64_t chatId) {
 
 - (void)primaryInviteLinkForChat:(int64_t)chatId
 					  completion:(void (^)(NSString *link, TDError *error))completion {
-	[self managementInfoForChat:chatId completion:^(NSDictionary *info, TDError *error) {
-		if (completion)
-			completion(error ? nil : info[@"inviteLink"], error);
+	[self sendFunction:[[TDGetChat alloc] initWithChatId:chatId] typedCompletion:^(TDChat *chat, TDError *error) {
+		if (error) {
+			TGCMFinishPrimaryInviteLink(nil, error, completion);
+			return;
+		}
+		TDChatType *type = chat.type;
+		if (type.kind == TDChatTypeKindChatTypeSupergroup) {
+			[self sendFunction:[[TDGetSupergroupFullInfo alloc] initWithSupergroupId:((TDChatTypeSupergroup *)type).supergroupId]
+				typedCompletion:^(TDSupergroupFullInfo *full, TDError *fullError) {
+					TGCMFinishPrimaryInviteLink(full.inviteLink, fullError, completion);
+				}];
+		} else if (type.kind == TDChatTypeKindChatTypeBasicGroup) {
+			[self sendFunction:[[TDGetBasicGroupFullInfo alloc] initWithBasicGroupId:((TDChatTypeBasicGroup *)type).basicGroupId]
+				typedCompletion:^(TDBasicGroupFullInfo *full, TDError *fullError) {
+					TGCMFinishPrimaryInviteLink(full.inviteLink, fullError, completion);
+				}];
+		} else if (completion) {
+			completion(nil, [[TDError alloc] initWithCode:500 message:TGStr_Login_UnknownError()]);
+		}
 	}];
 }
 
@@ -1044,24 +1028,6 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 	[self cm_runOk:function completion:completion];
 }
 
-- (void)pinnedMessageForChat:(int64_t)chatId
-				  completion:(void (^)(NSDictionary *message, TDError *error))completion {
-	[self sendFunction:[[TDGetChatPinnedMessage alloc] initWithChatId:chatId]
-		typedCompletion:^(TDMessage *message, TDError *error) {
-			if (!completion)
-				return;
-			if (error.code == 404) {
-				completion(nil, nil);
-				return;
-			}
-			if (error) {
-				completion(nil, error);
-				return;
-			}
-			completion(TGFlattenMessage(message.rawJSON, TGCurrentFlattenContext()), nil);
-		}];
-}
-
 - (void)pinnedMessagesForChat:(int64_t)chatId
 					   thread:(int64_t)threadId
 				   savedTopic:(int64_t)savedTopicId
@@ -1088,65 +1054,6 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 			}
 			completion(out, nil);
 		}];
-}
-
-- (void)chatProfile:(int64_t)chatId completion:(void (^)(NSDictionary *info, TDError *error))completion {
-	__weak typeof(self) weakSelf = self;
-	[self cm_chat:chatId completion:^(TDChat *chat, TDError *error) {
-		if (!completion)
-			return;
-		if (error) {
-			completion(nil, error);
-			return;
-		}
-		if (chat.type.kind == TDChatTypeKindChatTypeSupergroup) {
-			[weakSelf sendFunction:[[TDGetSupergroupFullInfo alloc]
-									   initWithSupergroupId:((TDChatTypeSupergroup *)chat.type).supergroupId]
-				   typedCompletion:^(TDSupergroupFullInfo *full, TDError *fullError) {
-					   if (fullError) {
-						   completion(nil, fullError);
-						   return;
-					   }
-					   completion(@{@"description" : full.descriptionValue ?: @"",
-						   @"members" : @(full.memberCount),
-						   @"admins" : @(full.administratorCount),
-						   @"inviteLink" : full.inviteLink.inviteLink ?: @"",
-					   },
-						   nil);
-				   }];
-			return;
-		}
-		if (chat.type.kind == TDChatTypeKindChatTypeBasicGroup) {
-			[weakSelf sendFunction:[[TDGetBasicGroupFullInfo alloc]
-									   initWithBasicGroupId:((TDChatTypeBasicGroup *)chat.type).basicGroupId]
-				   typedCompletion:^(TDBasicGroupFullInfo *full, TDError *fullError) {
-					   if (fullError) {
-						   completion(nil, fullError);
-						   return;
-					   }
-					   NSInteger admins = 0;
-					   for (TDChatMember *member in full.members) {
-						   TDChatMemberStatusKind kind = member.status.kind;
-						   if (kind == TDChatMemberStatusKindChatMemberStatusCreator ||
-							   kind == TDChatMemberStatusKindChatMemberStatusAdministrator)
-							   admins++;
-					   }
-					   completion(@{@"description" : full.descriptionValue ?: @"",
-						   @"members" : @(full.members.count),
-						   @"admins" : @(admins),
-						   @"inviteLink" : full.inviteLink.inviteLink ?: @"",
-					   },
-						   nil);
-				   }];
-			return;
-		}
-		completion(@{@"description" : @"",
-			@"members" : @0,
-			@"admins" : @0,
-			@"inviteLink" : @"",
-		},
-			nil);
-	}];
 }
 
 - (BOOL)isChatMuted:(int64_t)chatId {

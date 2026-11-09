@@ -38,6 +38,8 @@
 #import "TGActionSheetIndexBuilder.h"
 #import "TDLib.h"
 #import "TGChatManagementDerivation.h"
+#import "TGGroupInfo.h"
+#import "TGPremiumService.h"
 
 @implementation TGProfileViewController (Management)
 
@@ -332,19 +334,29 @@
 - (void)loadManagementFlags {
 	__weak typeof(self) weakSelf = self;
 	[TGProfileService managementInfoForChat:self.chatId
-								 completion:^(NSDictionary *info, TDError *error) {
-									 if (error || ![info isKindOfClass:[NSDictionary class]])
+								 completion:^(TGGroupInfo *info, TDError *error) {
+									 if (error || !info)
 										 return;
-									 weakSelf.protectedContent = TGProfileBool(info[@"hasProtectedContent"]);
-									 weakSelf.historyAvailable = TGProfileBool(info[@"isAllHistoryAvailable"]);
-									 weakSelf.hiddenMembers = TGProfileBool(info[@"hasHiddenMembers"]);
-									 weakSelf.canHideMembers = TGProfileBool(info[@"canHideMembers"]);
-									 weakSelf.antiSpam = TGProfileBool(info[@"hasAntiSpam"]);
-									 weakSelf.canToggleAntiSpam = TGProfileBool(info[@"canToggleAntiSpam"]);
-									 weakSelf.pendingJoinRequestsKnown = [info[@"pendingJoinRequests"] isKindOfClass:[NSNumber class]];
+									 TDChat *chat = info.chat;
+									 weakSelf.protectedContent = chat.hasProtectedContent;
+									 weakSelf.pendingJoinRequestsKnown = chat.pendingJoinRequests != nil;
 									 if (weakSelf.pendingJoinRequestsKnown)
-										 weakSelf.pendingJoinRequests =
-											 [info[@"pendingJoinRequests"] integerValue];
+										 weakSelf.pendingJoinRequests = chat.pendingJoinRequests.totalCount;
+									 if (info.supergroupFullInfo) {
+										 TDSupergroupFullInfo *full = info.supergroupFullInfo;
+										 weakSelf.historyAvailable = full.isAllHistoryAvailable;
+										 weakSelf.hiddenMembers = full.hasHiddenMembers;
+										 weakSelf.canHideMembers = full.canHideMembers;
+										 weakSelf.antiSpam = full.hasAggressiveAntiSpamEnabled;
+										 weakSelf.canToggleAntiSpam = full.canToggleAggressiveAntiSpam;
+									 } else if (info.basicGroupFullInfo) {
+										 TDBasicGroupFullInfo *full = info.basicGroupFullInfo;
+										 weakSelf.historyAvailable = YES;
+										 weakSelf.hiddenMembers = NO;
+										 weakSelf.canHideMembers = full.canHideMembers;
+										 weakSelf.antiSpam = NO;
+										 weakSelf.canToggleAntiSpam = full.canToggleAggressiveAntiSpam;
+									 }
 									 weakSelf.manageFlagsKnown = YES;
 									 [weakSelf rebuildManageRows];
 								 }];
@@ -352,13 +364,11 @@
 
 - (void)loadBoostSummary {
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService boostStatusForChat:self.chatId completion:^(NSDictionary *status, TDError *error) {
-		if (error || ![status isKindOfClass:[NSDictionary class]])
+	[TGPremiumService chatBoostStatusWithChatId:self.chatId completion:^(TDChatBoostStatus *status, TDError *error) {
+		if (error || !status)
 			return;
 		weakSelf.boostsKnown = YES;
-		weakSelf.boostLevel = [status[@"level"] isKindOfClass:[NSNumber class]]
-			? [status[@"level"] integerValue]
-			: 0;
+		weakSelf.boostLevel = status.level;
 		[weakSelf rebuildManageRows];
 	}];
 }
@@ -366,12 +376,12 @@
 - (void)loadChannelSignatures {
 	__weak typeof(self) weakSelf = self;
 	[TGProfileService channelSignaturesForChat:self.chatId
-									completion:^(NSDictionary *info, TDError *error) {
-										if (error || ![info isKindOfClass:[NSDictionary class]])
+									completion:^(TDSupergroup *group, TDError *error) {
+										if (error || !group)
 											return;
 										weakSelf.signaturesKnown = YES;
-										weakSelf.signMessages = TGProfileBool(info[@"sign_messages"]);
-										weakSelf.showAuthorProfiles = TGProfileBool(info[@"show_message_sender"]);
+										weakSelf.signMessages = group.signMessages;
+										weakSelf.showAuthorProfiles = group.showMessageSender;
 										[weakSelf rebuildManageRows];
 									}];
 }
@@ -648,19 +658,16 @@
 		return;
 	__weak typeof(self) weakSelf = self;
 	[TGProfileService managementInfoForChat:self.chatId
-								 completion:^(NSDictionary *info, TDError *error) {
+								 completion:^(TGGroupInfo *info, TDError *error) {
 									 if (error) {
 										 [weakSelf showToast:TGStr_Login_UnknownError()];
 										 return;
 									 }
-									 int64_t supergroupId = [info isKindOfClass:[NSDictionary class]]
-										 ? TGProfileInt64(info[@"supergroupId"])
-										 : 0;
-									 if (!supergroupId) {
+									 if (!info.supergroup) {
 										 [weakSelf showToast:TGStr_Toast_OnlyOwnerCanChangeTopics()];
 										 return;
 									 }
-									 [weakSelf applyForumMode:isForum toSupergroup:supergroupId];
+									 [weakSelf applyForumMode:isForum toSupergroup:info.supergroup.identifier];
 								 }];
 }
 

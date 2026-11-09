@@ -1,5 +1,6 @@
 #import "TGClient+ChatManagement.h"
 #import "TGClient+Private.h"
+#import "TGMessageService.h"
 #import "TGMessageModel.h"
 #import "TDError.h"
 #import "TGChatViewController.h"
@@ -66,11 +67,17 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 			[strongSelf adoptPinnedMessages:found];
 			return;
 		}
-		[[TGClient shared] pinnedMessageForChat:strongSelf.chatId completion:^(NSDictionary *m, TDError *innerError) {
+		[TGMessageService pinnedMessageForChat:strongSelf.chatId completion:^(TDMessage *message, TDError *innerError) {
 			TGChatViewController *innerSelf = weakSelf;
-			if (!innerSelf || innerError)
+			if (!innerSelf)
 				return;
-			[innerSelf adoptPinnedMessages:[m isKindOfClass:NSDictionary.class] ? @[ [TGMessagePresentation presentationOfFlat:m context:TGCurrentFlattenContext()] ] : @[]];
+			if (innerError.code == 404) {
+				[innerSelf adoptPinnedMessages:@[]];
+				return;
+			}
+			if (innerError || !message)
+				return;
+			[innerSelf adoptPinnedMessages:@[ [TGClient presentationOfMessage:message] ]];
 		}];
 	}];
 }

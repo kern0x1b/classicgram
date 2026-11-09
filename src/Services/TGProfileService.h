@@ -4,6 +4,8 @@
 @class TDChatInviteLinkMember;
 @class TDError;
 @class TDReceivedGift;
+@class TDSupergroup;
+@class TGGroupInfo;
 
 @interface TGProfileService : NSObject
 
@@ -20,6 +22,15 @@
 				  completion:(void (^)(NSArray<TDAudio *> *audios, TDError *error))completion;
 
 + (void)giftsForUser:(int64_t)userId completion:(void (^)(NSArray<TDReceivedGift *> *gifts, TDError *error))completion;
+
++ (void)channelSignaturesForChat:(int64_t)chatId
+					  completion:(void (^)(TDSupergroup *_Nullable group, TDError *_Nullable error))completion;
+
++ (void)managementInfoForChat:(int64_t)chatId
+				   completion:(void (^)(TGGroupInfo *_Nullable info, TDError *_Nullable error))completion;
+
++ (void)chatProfile:(int64_t)chatId
+		 completion:(void (^)(TGGroupInfo *_Nullable info, TDError *_Nullable error))completion;
 
 @end
 
