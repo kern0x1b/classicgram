@@ -96,6 +96,7 @@ local host_sources = {
     "../library/uigen/runtime/UGTableScreen.m",
     "../library/uigen/runtime/UGTableScreenLayout.m",
     "../library/uigen/runtime/UGTableSection.m",
+    "../src/Services/TGChatService.m",
     "../src/Services/TGContactsService.m",
     "../src/Services/TGGroupService.m",
     "../src/Services/TGMessageService.m",
