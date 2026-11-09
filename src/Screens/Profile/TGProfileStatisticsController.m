@@ -22,6 +22,7 @@
 #import "TGTableRow.h"
 #import "TGTableSection.h"
 #import "TGTheme.h"
+#import "TGUserDisplayName.h"
 #import "TGAlertView.h"
 
 static const NSInteger kStatsChartRowHeight = 128;
@@ -68,12 +69,23 @@ static long long TGStatsMessageId(TDChatStatisticsInteractionInfo *info) {
 	return ((TDChatStatisticsObjectTypeMessage *)info.objectType).messageId;
 }
 
-static NSString *TGStatsNameForUser(int64_t userId) {
-	return TGProfileText([[TGClient shared] nameForUserId:userId]) ?: @"";
+static NSArray<NSNumber *> *TGStatsUserIds(TDChatStatistics *stats) {
+	if (stats.kind != TDChatStatisticsKindChatStatisticsSupergroup)
+		return @[];
+	TDChatStatisticsSupergroup *supergroup = (TDChatStatisticsSupergroup *)stats;
+	NSMutableOrderedSet<NSNumber *> *userIds = [NSMutableOrderedSet orderedSet];
+	for (TDChatStatisticsMessageSenderInfo *info in supergroup.topSenders)
+		[userIds addObject:@(info.userId)];
+	for (TDChatStatisticsAdministratorActionsInfo *info in supergroup.topAdministrators)
+		[userIds addObject:@(info.userId)];
+	for (TDChatStatisticsInviterInfo *info in supergroup.topInviters)
+		[userIds addObject:@(info.userId)];
+	return userIds.array;
 }
 
 @interface TGProfileStatisticsController () <TGProfileStatisticsScreenSource>
 @property (nonatomic, strong) TDChatStatistics *statistics;
+@property (nonatomic, strong) NSDictionary<NSNumber *, NSString *> *peopleNames;
 @property (nonatomic, strong) NSArray *boosters;
 @property (nonatomic, strong) TDChatBoostStatus *boostStatus;
 @property (nonatomic, assign) BOOL loaded;
@@ -148,18 +160,15 @@ static NSString *TGStatsNameForUser(int64_t userId) {
 	[TGProfileService statisticsForChat:self.chatId
 								 isDark:NO
 							 completion:^(TDChatStatistics *stats, TDError *error) {
-								 weakSelf.loaded = YES;
 								 BOOL known = stats.kind == TDChatStatisticsKindChatStatisticsChannel
 									 || stats.kind == TDChatStatisticsKindChatStatisticsSupergroup;
-								 if (stats && known) {
-									 weakSelf.loadError = nil;
-									 weakSelf.statistics = stats;
-								 } else {
-									 weakSelf.statistics = nil;
-									 weakSelf.loadError = error.message.length ? error.message : TGStr_Stats_LoadFailed();
+								 if (!stats || !known) {
+									 [weakSelf finishLoadWithStatistics:nil
+														   names:nil
+														   error:error.message.length ? error.message : TGStr_Stats_LoadFailed()];
+									 return;
 								 }
-								 [weakSelf loadGraphs];
-								 [weakSelf refreshScreen];
+								 [weakSelf loadPeopleNamesForStatistics:stats];
 							 }];
 
 	[TGPremiumService chatBoostStatusWithChatId:self.chatId completion:^(TDChatBoostStatus *status, TDError *error) {
@@ -182,6 +191,53 @@ static NSString *TGStatsNameForUser(int64_t userId) {
 	weakSelf.boosters = [boosts isKindOfClass:[NSArray class]] ? boosts : @[];
 							  [weakSelf refreshScreen];
 						  }];
+}
+
+- (void)loadPeopleNamesForStatistics:(TDChatStatistics *)stats {
+	NSArray<NSNumber *> *userIds = TGStatsUserIds(stats);
+	if (!userIds.count) {
+		[self finishLoadWithStatistics:stats names:@{} error:nil];
+		return;
+	}
+	__weak typeof(self) weakSelf = self;
+	NSMutableDictionary<NSNumber *, NSString *> *names = [NSMutableDictionary dictionary];
+	__block NSInteger pending = (NSInteger)userIds.count;
+	__block BOOL failed = NO;
+	for (NSNumber *userId in userIds) {
+		[TGProfileService userInfo:userId.longLongValue completion:^(TDUser *user, TDError *error) {
+			if (failed)
+				return;
+			if (error || !user) {
+				failed = YES;
+				[weakSelf finishLoadWithStatistics:nil
+											 names:nil
+											 error:error.message.length ? error.message : TGStr_Stats_LoadFailed()];
+				return;
+			}
+			names[userId] = TGUserDisplayName(user.rawJSON);
+			pending--;
+			if (pending)
+				return;
+			[weakSelf finishLoadWithStatistics:stats names:names error:nil];
+		}];
+	}
+}
+
+- (void)finishLoadWithStatistics:(TDChatStatistics *)stats
+						   names:(NSDictionary<NSNumber *, NSString *> *)names
+						   error:(NSString *)error {
+	self.loaded = YES;
+	if (stats) {
+		self.loadError = nil;
+		self.statistics = stats;
+		self.peopleNames = names;
+	} else {
+		self.statistics = nil;
+		self.peopleNames = nil;
+		self.loadError = error;
+	}
+	[self loadGraphs];
+	[self refreshScreen];
 }
 
 - (TDChatStatisticsChannel *)channelStatistics {
@@ -444,7 +500,7 @@ static NSString *TGStatsNameForUser(int64_t userId) {
 		for (NSInteger index = 0; index < (NSInteger)supergroup.topSenders.count; index++) {
 			TDChatStatisticsMessageSenderInfo *info = supergroup.topSenders[(NSUInteger)index];
 			int64_t userId = info.userId;
-			NSString *name = TGStatsNameForUser(userId);
+			NSString *name = self.peopleNames[@(userId)];
 			NSInteger messages = info.sentMessageCount;
 			NSInteger characters = info.averageCharacterCount;
 			double fraction = (largest > 0 && messages > 0) ? (double)messages / (double)largest : 0;
@@ -490,7 +546,7 @@ static NSString *TGStatsNameForUser(int64_t userId) {
 
 - (TGTableRow *)personRowWithIdentifier:(NSString *)identifier userId:(int64_t)userId subtitle:(NSString *)subtitle {
 	__weak typeof(self) weakSelf = self;
-	NSString *name = TGStatsNameForUser(userId);
+	NSString *name = self.peopleNames[@(userId)];
 	dispatch_block_t action = userId ? ^{ [weakSelf openProfileForUserId:userId name:name]; } : nil;
 	return [TGTableRow subtitleRowWithIdentifier:identifier title:name subtitle:subtitle action:action];
 }
