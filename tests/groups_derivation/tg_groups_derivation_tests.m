@@ -6,6 +6,8 @@
 #import "TDChatPermissions.h"
 #import "TDChatMemberStatus.h"
 #import "TDChatMemberStatusRestricted.h"
+#import "TDChatMemberStatusAdministrator.h"
+#import "TDChatMemberStatusCreator.h"
 #import "TDChatAdministratorRights.h"
 #import "TDChatInviteLink.h"
 #import "TDBasicGroup.h"
@@ -214,6 +216,101 @@ TGTestOutcome TGGroupsDerivationTestAdministratorRightsEncodeFlagsIntoTypedObjec
 	TGTestExpectTrue(&outcome, rights != nil, "the flags must encode into a chatAdministratorRights object");
 	TGTestExpectTrue(&outcome, rights.canManageChat, "a flag set to YES must stay granted");
 	TGTestExpectTrue(&outcome, !rights.canRestrictMembers, "a flag set to NO must stay withheld");
+
+	return outcome;
+}
+
+static NSMutableDictionary *TGGroupsDerivationAdministratorRightsJSON(BOOL value) {
+	NSMutableDictionary *json = [NSMutableDictionary dictionaryWithObject:@"chatAdministratorRights" forKey:@"@type"];
+	for (NSString *key in [TDChatAdministratorRights flagNames])
+		json[key] = @(value);
+	return json;
+}
+
+TGTestOutcome TGGroupsDerivationTestCreatorGetsEveryAdministratorRightAndKeepsAnonymity(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDChatMemberStatus *anonymous = [TDChatMemberStatus objectWithJSON:TDFixtureJSON(@"chatMemberStatusCreator", @{
+		@"is_member" : @YES,
+		@"is_anonymous" : @YES,
+		@"custom_title" : @"",
+	})];
+	TGTestExpectTrue(&outcome, anonymous != nil, "a creator status must decode");
+	NSDictionary *flags = TGGroupsAdministratorRightFlags(anonymous);
+	for (NSString *key in TGGroupsAdministratorRightKeys()) {
+		if ([key isEqualToString:@"is_anonymous"])
+			continue;
+		TGTestExpectTrue(&outcome, [flags[key] boolValue], "a creator must hold every administrator right");
+	}
+	TGTestExpectTrue(&outcome, [flags[@"is_anonymous"] boolValue], "a creator that is anonymous must be flagged anonymous");
+
+	TDChatMemberStatus *named = [TDChatMemberStatus objectWithJSON:TDFixtureJSON(@"chatMemberStatusCreator", @{
+		@"is_member" : @YES,
+		@"is_anonymous" : @NO,
+		@"custom_title" : @"",
+	})];
+	TGTestExpectTrue(&outcome, ![TGGroupsAdministratorRightFlags(named)[@"is_anonymous"] boolValue],
+			"a creator that is not anonymous must not be flagged anonymous");
+
+	return outcome;
+}
+
+TGTestOutcome TGGroupsDerivationTestAdministratorRightFlagsReadItsRights(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	NSMutableDictionary *rights = TGGroupsDerivationAdministratorRightsJSON(YES);
+	rights[@"can_restrict_members"] = @NO;
+	TDChatMemberStatus *status = [TDChatMemberStatus objectWithJSON:TDFixtureJSON(@"chatMemberStatusAdministrator", @{
+		@"custom_title" : @"",
+		@"can_be_edited" : @NO,
+		@"rights" : rights,
+	})];
+	TGTestExpectTrue(&outcome, status != nil, "an administrator status must decode");
+	NSDictionary *flags = TGGroupsAdministratorRightFlags(status);
+	TGTestExpectTrue(&outcome, [flags[@"can_manage_chat"] boolValue],
+			"a granted administrator right must be reported as granted");
+	TGTestExpectTrue(&outcome, ![flags[@"can_restrict_members"] boolValue],
+			"a withheld administrator right must be reported as withheld");
+
+	return outcome;
+}
+
+TGTestOutcome TGGroupsDerivationTestNonAdministratorsHoldNoRightFlags(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDChatMemberStatus *member = [TDChatMemberStatus objectWithJSON:TDFixtureJSON(@"chatMemberStatusMember", @{})];
+	TGTestExpectTrue(&outcome, member != nil, "a member status must decode");
+	NSDictionary *flags = TGGroupsAdministratorRightFlags(member);
+	for (NSString *key in TGGroupsAdministratorRightKeys())
+		TGTestExpectTrue(&outcome, ![flags[key] boolValue], "a plain member must hold no administrator right");
+
+	return outcome;
+}
+
+TGTestOutcome TGGroupsDerivationTestCanBeEditedOnlyForEditableAdministrators(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDChatMemberStatus *editable = [TDChatMemberStatus objectWithJSON:TDFixtureJSON(@"chatMemberStatusAdministrator", @{
+		@"custom_title" : @"",
+		@"can_be_edited" : @YES,
+		@"rights" : TGGroupsDerivationAdministratorRightsJSON(NO),
+	})];
+	TDChatMemberStatus *locked = [TDChatMemberStatus objectWithJSON:TDFixtureJSON(@"chatMemberStatusAdministrator", @{
+		@"custom_title" : @"",
+		@"can_be_edited" : @NO,
+		@"rights" : TGGroupsDerivationAdministratorRightsJSON(NO),
+	})];
+	TDChatMemberStatus *creator = [TDChatMemberStatus objectWithJSON:TDFixtureJSON(@"chatMemberStatusCreator", @{
+		@"is_member" : @YES,
+		@"is_anonymous" : @NO,
+		@"custom_title" : @"",
+	})];
+	TDChatMemberStatus *member = [TDChatMemberStatus objectWithJSON:TDFixtureJSON(@"chatMemberStatusMember", @{})];
+
+	TGTestExpectTrue(&outcome, TGGroupsCanBeEdited(editable), "an administrator marked editable must be editable");
+	TGTestExpectTrue(&outcome, !TGGroupsCanBeEdited(locked), "an administrator not marked editable must not be editable");
+	TGTestExpectTrue(&outcome, !TGGroupsCanBeEdited(creator), "a creator must not be editable");
+	TGTestExpectTrue(&outcome, !TGGroupsCanBeEdited(member), "a plain member must not be editable");
 
 	return outcome;
 }
