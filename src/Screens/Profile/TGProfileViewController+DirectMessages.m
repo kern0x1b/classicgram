@@ -783,13 +783,12 @@
 	__weak typeof(self) weakSelf = self;
 	[TGSecretChatService createSecretChatWithUser:self.userId
 									   completion:^(TDChat *createdChat, __unused TDSecretChat *secret, TDError *error) {
-										   int64_t chatId = error == nil ? createdChat.identifier : 0;
-										   if (!chatId) {
+										   if (error) {
 											   [weakSelf showToast:TGStr_Login_UnknownError()];
 											   return;
 										   }
 										   TGChatViewController *chat = [[TGChatViewController alloc] init];
-										   chat.chatId = chatId;
+										   chat.chatId = createdChat.identifier;
 										   chat.chatTitle = name;
 										   [navigation pushViewController:chat animated:YES];
 									   }];

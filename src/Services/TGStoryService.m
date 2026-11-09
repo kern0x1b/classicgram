@@ -7,10 +7,6 @@ static TDError *TGStoryRequestFailure(void) {
 	return [[TDError alloc] initWithCode:500 message:TGStr_Error_RequestDidNotFinish()];
 }
 
-static TDError *TGStoryMessageFailure(void) {
-	return [[TDError alloc] initWithCode:400 message:@"MESSAGE_IS_NOT_STORY"];
-}
-
 @implementation TGStoryService
 
 + (void)resolveStoryLink:(NSString *)link completion:(void (^)(int64_t chatId, NSInteger storyId, TDError *_Nullable error))completion {
@@ -50,7 +46,7 @@ static TDError *TGStoryMessageFailure(void) {
 			return;
 		}
 		if (![message.content isKindOfClass:[TDMessageStory class]]) {
-			completion(nil, TGStoryMessageFailure());
+			completion(nil, TGStoryRequestFailure());
 			return;
 		}
 		TDMessageStory *content = (TDMessageStory *)message.content;
