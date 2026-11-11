@@ -357,7 +357,7 @@
 
 - (void)submitReportSelection {
 	NSArray *messageIds = [self.selectedIds copy];
-	NSString *optionId = self.reportSelectionOptionId;
+	NSData *optionId = self.reportSelectionOptionId;
 	self.reportSelectionOptionId = nil;
 	[self endSelection];
 	if (!messageIds.count)
