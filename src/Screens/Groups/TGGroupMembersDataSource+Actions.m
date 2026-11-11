@@ -26,11 +26,11 @@
 #pragma mark - manage menu
 
 - (BOOL)isSupergroup {
-	return [[self.groupInfo objectForKey:@"isSupergroup"] boolValue];
+	return self.groupSupergroup != nil;
 }
 
 - (NSArray *)availableManageActions {
-	if (![self.groupInfo isKindOfClass:NSDictionary.class])
+	if (!self.groupChat)
 		return [NSArray array];
 
 	NSMutableArray *actions = [NSMutableArray array];
@@ -51,7 +51,7 @@
 	if ([action isEqualToString:@"defaultPermissions"])
 		return TGStr_GroupInfo_Permissions();
 	if ([action isEqualToString:@"publicLink"]) {
-		NSString *current = TGMembersString(self.groupInfo, @"editableUsername");
+		NSString *current = self.groupSupergroup.usernames.editableUsername;
 		return current.length
 			? TGStr_Group_PublicLinkWithUsername(current)
 			: TGStr_GroupInfo_PublicLink();
@@ -92,8 +92,8 @@
 	if ([action isEqualToString:@"publicLink"]) {
 		TGGroupPublicLinkViewController *editor = [[TGGroupPublicLinkViewController alloc]
 			initWithChatId:self.controller.chatId
-				  username:TGMembersString(self.groupInfo, @"editableUsername")
-				 isChannel:[[self.groupInfo objectForKey:@"isChannel"] boolValue]];
+				  username:self.groupSupergroup.usernames.editableUsername
+				 isChannel:self.groupSupergroup.isChannel];
 		editor.onChanged = ^{
 			TGGroupMembersDataSource *strongSelf = weakSelf;
 			if (!strongSelf)
@@ -118,7 +118,6 @@
 
 - (void)upgradeToSupergroupThen:(void (^)(void))then {
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
 	[TGGroupService upgradeBasicGroupWithChatId:self.controller.chatId
 							   completion:^(TDChat *chat, TDError *error) {
 								   int64_t newChatId = chat.identifier;
@@ -134,25 +133,31 @@
 									   return;
 								   }
 								   strongSelf.controller.chatId = newChatId;
-								   strongSelf.groupInfo = nil;
+								   strongSelf.groupChat = nil;
+								   strongSelf.groupBasicGroup = nil;
+								   strongSelf.groupSupergroup = nil;
+								   strongSelf.groupSupergroupFullInfo = nil;
 								   if (strongSelf.controller.onChatUpgraded)
 									   strongSelf.controller.onChatUpgraded(newChatId);
-								   [client groupInfoForChat:newChatId completion:^(NSDictionary *info, TDError *error) {
+								   [TGGroupService groupInfoForChatId:newChatId completion:^(TDChat *chat, TDBasicGroup *basicGroup, __unused TDBasicGroupFullInfo *basicGroupFullInfo, TDSupergroup *supergroup, TDSupergroupFullInfo *supergroupFullInfo, TDError *error) {
 									   TGGroupMembersDataSource *innerSelf = weakSelf;
 									   if (!innerSelf)
 										   return;
-									   if ([info isKindOfClass:NSDictionary.class]) {
-										   innerSelf.groupInfo = info;
+									   if (!error) {
+										   innerSelf.groupChat = chat;
+										   innerSelf.groupBasicGroup = basicGroup;
+										   innerSelf.groupSupergroup = supergroup;
+										   innerSelf.groupSupergroupFullInfo = supergroupFullInfo;
 										   [innerSelf.controller refreshScreen];
 									   }
-									   [client myAdministratorRightsInGroup:newChatId completion:^(NSDictionary *rights, NSString *status, TDError *error) {
+									   [TGGroupService myMemberInGroup:newChatId completion:^(TDChatMember *member, TDError *error) {
 										   TGGroupMembersDataSource *last = weakSelf;
 										   if (!last)
 											   return;
-										   if ([rights isKindOfClass:NSDictionary.class])
-											   last.myRights = rights;
-										   if ([status isKindOfClass:NSString.class])
-											   last.myStatus = status;
+										   if (member)
+											   last.myRights = TGGroupsAdministratorRightFlags(member.status);
+										   if (member)
+											   last.myStatus = TGGroupsStatusName(member.status);
 										   [last reload];
 										   if (then)
 											   then();
@@ -304,7 +309,7 @@
 }
 
 - (BOOL)actionNeedsSupergroup:(NSString *)action {
-	if (![self.groupInfo isKindOfClass:NSDictionary.class] || [self isSupergroup])
+	if (!self.groupChat || [self isSupergroup])
 		return NO;
 	return [action isEqualToString:@"restrict"] || [action isEqualToString:@"editRestrictions"] || [action isEqualToString:@"unrestrict"];
 }
@@ -534,9 +539,8 @@
 
 - (void)runUnrestrict:(int64_t)userId {
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client defaultPermissionsInGroup:self.controller.chatId
-						   completion:^(NSDictionary *permissions, TDError *error) {
+	[TGGroupService defaultPermissionsInGroup:self.controller.chatId
+						   completion:^(TDChatPermissions *permissions, TDError *error) {
 							   TGGroupMembersDataSource *strongSelf = weakSelf;
 							   if (!strongSelf)
 								   return;
@@ -544,12 +548,7 @@
 								   [strongSelf finishWithSuccess:NO failureText:TGStr_GroupMembers_CouldNotLiftRestrictions() userId:userId];
 								   return;
 							   }
-							   NSDictionary *restore = permissions;
-							   TDChatPermissions *allowed = TGGroupsChatPermissions(restore);
-							   if (!allowed) {
-								   [strongSelf finishWithSuccess:NO failureText:TGStr_GroupMembers_CouldNotLiftRestrictions() userId:userId];
-								   return;
-							   }
+							   TDChatPermissions *allowed = permissions;
 							   [TGGroupService setMemberStatusWithChatId:strongSelf.controller.chatId
 																memberId:[[TDMessageSenderUser alloc] initWithUserId:userId]
 																  status:[[TDChatMemberStatusRestricted alloc] initWithIsMember:YES restrictedUntilDate:0 permissions:allowed]
@@ -588,9 +587,12 @@
 				retryAfterSeconds:((TDCanTransferOwnershipResultSessionTooFresh *)result).retryAfter];
 			return;
 		}
-		NSString *group = [strongSelf.groupInfo[@"title"] isKindOfClass:NSString.class]
-			? strongSelf.groupInfo[@"title"]
-			: @"";
+		if (!strongSelf.groupChat) {
+			[[[TGAlertView alloc] initWithTitle:nil message:TGStr_Login_UnknownError() delegate:nil
+				cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+			return;
+		}
+		NSString *group = strongSelf.groupChat.title;
 		NSString *description = TGStr_Group_OwnershipTransfer_DescriptionInfo(group, name);
 		[strongSelf confirmWithTitle:TGStr_Group_OwnershipTransfer_Title()
 					 message:description

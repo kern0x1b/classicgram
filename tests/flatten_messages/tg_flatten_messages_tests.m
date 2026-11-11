@@ -850,45 +850,6 @@ TGTestOutcome TGFlattenMessagesTestPollVoterChatIdentity(void) {
 	return outcome;
 }
 
-TGTestOutcome TGFlattenMessagesTestMessageLinkTargetCarriesTheMessage(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TDMessageLinkInfo *info = [TDMessageLinkInfo objectWithJSON:TDFixtureJSON(@"messageLinkInfo", @{
-		@"is_public" : @YES,
-		@"chat_id" : @(-1001234),
-		@"message" : TDFixtureJSON(@"message", @{ @"id" : @777}),
-		@"media_timestamp" : @12,
-	})];
-	NSDictionary *target = TGMessageLinkTargetFromInfo(info);
-
-	TGTestExpectEqualLongLong(&outcome, [target[@"chatId"] longLongValue], -1001234,
-			"a link's chat is the chat_id TDLib resolved, negative for a supergroup");
-	TGTestExpectEqualLongLong(&outcome, [target[@"messageId"] longLongValue], 777,
-			"a link to a message names the message it points at");
-	TGTestExpectEqualInteger(&outcome, [target[@"mediaTimestamp"] integerValue], 12,
-			"a link with a time keeps it");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenMessagesTestMessageLinkTargetWithoutMessageIsChatOnly(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TDMessageLinkInfo *info = [TDMessageLinkInfo objectWithJSON:TDFixtureJSON(@"messageLinkInfo", @{
-		@"is_public" : @YES,
-		@"chat_id" : @(-1001234),
-		@"message" : [NSNull null],
-	})];
-	NSDictionary *target = TGMessageLinkTargetFromInfo(info);
-
-	TGTestExpectEqualLongLong(&outcome, [target[@"chatId"] longLongValue], -1001234,
-			"a link that names only a chat still opens that chat");
-	TGTestExpectEqualLongLong(&outcome, [target[@"messageId"] longLongValue], 0,
-			"with no message the target has message id zero, so the chat opens without a focus message");
-
-	return outcome;
-}
-
 TGTestOutcome TGFlattenMessagesTestPlainMessageCarriesNoEditFlag(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

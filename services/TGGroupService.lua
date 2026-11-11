@@ -15,5 +15,12 @@ function facade()
         {"tdSetSupergroupUsernameWithSupergroupId:username:completion:", as = "setUsernameWithSupergroupId:username:completion:"},
         {"tdToggleSupergroupUsernameIsActiveWithSupergroupId:username:isActive:completion:", as = "toggleUsernameIsActiveWithSupergroupId:username:isActive:completion:"},
         {"tdReorderSupergroupActiveUsernamesWithSupergroupId:usernames:completion:", as = "reorderActiveUsernamesWithSupergroupId:usernames:completion:"},
+        {"tdReplacePrimaryChatInviteLinkWithChatId:completion:", as = "replacePrimaryInviteLinkForGroup:completion:"},
+        {"tdGetSupergroupFullInfoWithSupergroupId:completion:", as = "supergroupFullInfoWithSupergroupId:completion:"},
+        {"tdGetBasicGroupFullInfoWithBasicGroupId:completion:", as = "basicGroupFullInfoWithBasicGroupId:completion:"},
+        {"tdGetChatMemberWithChatId:memberId:completion:", as = "chatMemberWithChatId:memberId:completion:"},
+        {"tdGetMeWithCompletion:", as = "meWithCompletion:"},
+        {"tdGetBasicGroupWithBasicGroupId:completion:", as = "basicGroupWithBasicGroupId:completion:"},
+        {"tdGetSupergroupWithSupergroupId:completion:", as = "supergroupWithSupergroupId:completion:"},
     }
 end

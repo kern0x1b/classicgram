@@ -22,8 +22,6 @@ function facade()
         "birthdateForUser:completion:",
         "badgesForUser:completion:",
         "secretChatIdForChat:",
-        "createSecretChatWithUser:completion:",
-        "openSecretChatId:completion:",
         "privateChatWithUser:completion:",
         {"tdCreatePrivateChatWithUserId:force:completion:", as = "privateChatWithUserId:completion:", pin = {force = "NO"}},
         "isSecretChat:",

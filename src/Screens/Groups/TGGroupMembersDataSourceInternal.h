@@ -1,5 +1,10 @@
 #import "TGGroupMembersDataSource.h"
 
+@class TDBasicGroup;
+@class TDChat;
+@class TDSupergroup;
+@class TDSupergroupFullInfo;
+
 @interface TGGroupMembersDataSource ()
 
 @property (nonatomic, assign) NSInteger mode;
@@ -12,7 +17,10 @@
 @property (nonatomic, assign) BOOL failed;
 @property (nonatomic, assign) BOOL loadingMore;
 @property (nonatomic, assign) NSInteger generation;
-@property (nonatomic, strong) NSDictionary *groupInfo;
+@property (nonatomic, strong) TDChat *groupChat;
+@property (nonatomic, strong) TDBasicGroup *groupBasicGroup;
+@property (nonatomic, strong) TDSupergroup *groupSupergroup;
+@property (nonatomic, strong) TDSupergroupFullInfo *groupSupergroupFullInfo;
 @property (nonatomic, strong) NSDictionary *myRights;
 @property (nonatomic, strong) NSString *myStatus;
 @property (nonatomic, strong) NSArray *manageActions;

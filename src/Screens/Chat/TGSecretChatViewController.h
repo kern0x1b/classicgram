@@ -7,7 +7,7 @@
 @property (nonatomic, copy) NSString *peerName;
 @property (nonatomic, assign) int secretChatId;
 @property (nonatomic, copy) NSString *stateText;
-@property (nonatomic, copy) NSString *rawState;
+@property (nonatomic, assign) BOOL secretChatReady;
 @property (nonatomic, copy) NSString *sendText;
 @property (nonatomic, assign) NSInteger ttl;
 @property (nonatomic, assign) BOOL ttlKnown;

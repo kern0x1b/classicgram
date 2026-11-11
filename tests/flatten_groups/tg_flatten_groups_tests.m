@@ -5,7 +5,6 @@
 #import "TDProfileTab.h"
 #import "TDMessageSender.h"
 #import "TDChatMemberStatus.h"
-#import "TDChatInviteLink.h"
 #import "TDChatPermissions.h"
 #import "TDSupergroupMembersFilter.h"
 #import "TDChatMembersFilter.h"
@@ -13,10 +12,6 @@
 
 static NSDictionary *TGGroupsTestMemberIdentity(id raw) {
 	return TGGroupsMemberIdentity([TDMessageSender objectWithJSON:raw]);
-}
-
-static NSDictionary *TGGroupsTestInviteLink(id raw) {
-	return TGGroupsInviteLinkInfo([TDChatInviteLink objectWithJSON:raw]);
 }
 
 static NSDictionary *TGGroupsTestSupergroupFilter(NSString *filter, NSString *query) {
@@ -289,79 +284,6 @@ TGTestOutcome TGFlattenGroupsTestChatMembersFilterFallsBackToMembersForUnknownFi
 			"an unrecognised filter name must fall back to chatMembersFilterMembers");
 	TGTestExpectTrue(&outcome, [TGGroupsTestChatMembersFilter(nil)[@"@type"] isEqualToString:@"chatMembersFilterMembers"],
 			"a nil filter name must fall back to chatMembersFilterMembers, not crash");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenGroupsTestFlattenInviteLinkMapsAllFieldsForValidLink(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *link = TDFixtureJSON(@"chatInviteLink", @{
-		@"invite_link" : @"https://t.me/joinchat/abc",
-		@"name" : @"General",
-		@"creator_user_id" : @101,
-		@"date" : @1700000000,
-		@"expiration_date" : @1700003600,
-		@"member_limit" : @50,
-		@"member_count" : @12,
-		@"pending_join_request_count" : @3,
-		@"creates_join_request" : @YES,
-		@"is_primary" : @YES,
-		@"is_revoked" : @NO,
-	});
-
-	NSDictionary *flat = TGGroupsTestInviteLink(link);
-
-	TGTestExpectTrue(&outcome, [flat[@"link"] isEqualToString:@"https://t.me/joinchat/abc"],
-			"the flattened invite link must carry the invite_link string through");
-	TGTestExpectTrue(&outcome, [flat[@"name"] isEqualToString:@"General"],
-			"the flattened invite link must carry the name string through");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"creatorUserId"] longLongValue], 101,
-			"the flattened invite link must carry creator_user_id through as creatorUserId");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"memberLimit"] longLongValue], 50,
-			"the flattened invite link must carry member_limit through as memberLimit");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"memberCount"] longLongValue], 12,
-			"the flattened invite link must carry member_count through as memberCount");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"pendingJoinRequestCount"] longLongValue], 3,
-			"the flattened invite link must carry pending_join_request_count through");
-	TGTestExpectTrue(&outcome, [flat[@"createsJoinRequest"] boolValue] == YES,
-			"the flattened invite link must carry creates_join_request through as a bool");
-	TGTestExpectTrue(&outcome, [flat[@"isPrimary"] boolValue] == YES,
-			"the flattened invite link must carry is_primary through as a bool");
-	TGTestExpectTrue(&outcome, [flat[@"isRevoked"] boolValue] == NO,
-			"the flattened invite link must carry is_revoked through as a bool");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenGroupsTestFlattenInviteLinkDefaultsMissingNumericAndBooleanFields(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *link = TDFixtureJSON(@"chatInviteLink", @{ @"invite_link" : @"https://t.me/x"});
-
-	NSDictionary *flat = TGGroupsTestInviteLink(link);
-
-	TGTestExpectEqualLongLong(&outcome, [flat[@"creatorUserId"] longLongValue], 0,
-			"a missing creator_user_id must default to 0, not crash");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"memberLimit"] longLongValue], 0,
-			"a missing member_limit must default to 0, not crash");
-	TGTestExpectTrue(&outcome, [flat[@"isRevoked"] boolValue] == NO,
-			"a missing is_revoked must default to NO, not crash");
-	TGTestExpectTrue(&outcome, [flat[@"name"] isEqualToString:@""],
-			"a missing name must default to an empty string, not crash");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenGroupsTestFlattenInviteLinkReturnsNilForWrongTypeOrNonDictionaryOrNil(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectTrue(&outcome, TGGroupsTestInviteLink(nil) == nil,
-			"a nil invite link must flatten to nil, not crash");
-	TGTestExpectTrue(&outcome, TGGroupsTestInviteLink((NSDictionary *)@"not a dictionary") == nil,
-			"a non-dictionary invite link must flatten to nil, not crash");
-	TGTestExpectTrue(&outcome, TGGroupsTestInviteLink(@{@"@type" : @"someOtherType"}) == nil,
-			"an invite link with the wrong @type discriminator must flatten to nil");
 
 	return outcome;
 }

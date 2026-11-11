@@ -5,6 +5,7 @@
 #import "TGBase64.h"
 #import "TGLocalization.h"
 #import "TGSecretChatDerivation.h"
+#import "TGSecretChatService.h"
 #import "TGStrings.h"
 #import "TDLib.h"
 
@@ -36,10 +37,6 @@ static NSNumber *TGScNumber(id value) {
 	return [value isKindOfClass:NSNumber.class] ? value : @(0);
 }
 
-static TDError *TGSecretChatFailure(void) {
-	return [[TDError alloc] initWithCode:500 message:TGStr_Login_UnknownError()];
-}
-
 @implementation TGClient (SecretChats)
 
 #pragma mark - internals
@@ -57,7 +54,7 @@ static TDError *TGSecretChatFailure(void) {
 	TGSecretChatUserIds()[chatId] = TGScNumber(type[@"user_id"]);
 }
 
-- (void)tgSecretRememberType:(TDChatType *)type chatId:(int64_t)chatId {
+- (void)rememberSecretChatType:(TDChatType *)type chatId:(int64_t)chatId {
 	TGSecretChatIds()[@(chatId)] = @(TGSecretChatSecretIdForType(type));
 	TGSecretChatUserIds()[@(chatId)] = @(TGSecretChatPeerUserIdForType(type));
 }
@@ -66,81 +63,20 @@ static TDError *TGSecretChatFailure(void) {
 	[self sendFunction:[[TDGetChat alloc] initWithChatId:chatId]
 		typedCompletion:^(TDChat *chat, TDError *error) {
 			if (error == nil)
-				[self tgSecretRememberType:chat.type chatId:chatId];
+				[self rememberSecretChatType:chat.type chatId:chatId];
 			if (completion)
 				completion(chat, error);
 		}];
 }
 
-- (void)tgSecretWithSecretChat:(int64_t)chatId completion:(void (^)(TDSecretChat *secret, TDError *error))completion {
-	void (^withSecretId)(int32_t) = ^(int32_t secretId) {
-		if (secretId == 0) {
-			if (completion)
-				completion(nil, TGSecretChatFailure());
-			return;
-		}
-		[self sendFunction:[[TDGetSecretChat alloc] initWithSecretChatId:secretId]
-			typedCompletion:^(TDSecretChat *secret, TDError *error) {
-				if (completion)
-					completion(secret, error);
-			}];
-	};
-
-	NSNumber *known = TGSecretChatIds()[@(chatId)];
-	if (known) {
-		withSecretId([known intValue]);
-		return;
-	}
-	[self tgSecretFetchChat:chatId completion:^(TDChat *chat, TDError *error) {
-		if (error != nil) {
-			if (completion)
-				completion(nil, error);
-			return;
-		}
-		withSecretId(TGSecretChatSecretIdForType(chat.type));
-	}];
-}
-
-- (void)tgSecretDeliverInfo:(TDSecretChat *)secret chatId:(int64_t)chatId completion:(void (^)(NSDictionary *info, TDError *error))completion {
-	NSDictionary *info = TGSecretChatInfoFrom(secret, chatId, [self nameForUserId:secret.userId]);
-	if (completion)
-		completion(info, info ? nil : TGSecretChatFailure());
-}
-
 #pragma mark - lifecycle
-
-- (void)createSecretChatWithUser:(int64_t)userId
-					  completion:(void (^)(NSDictionary *info, TDError *error))completion {
-	[self sendFunction:[[TDCreateNewSecretChat alloc] initWithUserId:userId]
-		typedCompletion:^(TDChat *chat, TDError *error) {
-			if (error != nil) {
-				if (completion)
-					completion(nil, error);
-				return;
-			}
-			[self tgSecretRememberType:chat.type chatId:chat.identifier];
-			if (TGSecretChatSecretIdForType(chat.type) == 0) {
-				if (completion)
-					completion(nil, TGSecretChatFailure());
-				return;
-			}
-			[self tgSecretWithSecretChat:chat.identifier completion:^(TDSecretChat *secret, TDError *secretError) {
-				if (secretError != nil) {
-					if (completion)
-						completion(nil, secretError);
-					return;
-				}
-				[self tgSecretDeliverInfo:secret chatId:chat.identifier completion:completion];
-			}];
-		}];
-}
 
 - (void)openSecretChatId:(int)secretChatId
 			  completion:(void (^)(int64_t chatId, TDError *error))completion {
 	[self sendFunction:[[TDCreateSecretChat alloc] initWithSecretChatId:secretChatId]
 		typedCompletion:^(TDChat *chat, TDError *error) {
 			if (error == nil)
-				[self tgSecretRememberType:chat.type chatId:chat.identifier];
+				[self rememberSecretChatType:chat.type chatId:chat.identifier];
 			if (completion)
 				completion(error == nil ? chat.identifier : 0, error);
 		}];
@@ -187,6 +123,10 @@ static TDError *TGSecretChatFailure(void) {
 
 #pragma mark - state
 
+- (NSNumber *)knownSecretChatIdForChat:(int64_t)chatId {
+	return TGSecretChatIds()[@(chatId)];
+}
+
 - (int)secretChatIdForChat:(int64_t)chatId {
 	NSNumber *known = TGSecretChatIds()[@(chatId)];
 	if (known)
@@ -207,28 +147,16 @@ static TDError *TGSecretChatFailure(void) {
 	return 0;
 }
 
-- (void)secretChatInfoForChat:(int64_t)chatId
-				   completion:(void (^)(NSDictionary *info, TDError *error))completion {
-	[self tgSecretWithSecretChat:chatId completion:^(TDSecretChat *secret, TDError *error) {
-		if (error != nil) {
-			if (completion)
-				completion(nil, error);
-			return;
-		}
-		[self tgSecretDeliverInfo:secret chatId:chatId completion:completion];
-	}];
-}
-
 - (void)secretChatStatusForChat:(int64_t)chatId
 					 completion:(void (^)(NSString *status, TDError *error))completion {
-	[self secretChatInfoForChat:chatId completion:^(NSDictionary *info, TDError *error) {
+	[TGSecretChatService secretChatForChatId:chatId completion:^(TDSecretChat *secret, TDError *error) {
 		if (!completion)
 			return;
 		if (error != nil) {
 			completion(nil, error);
 			return;
 		}
-		switch (TGSecretChatStatusForStateName(info[@"state"], [info[@"isOutbound"] boolValue])) {
+		switch (TGSecretChatStatusForState(secret.state.kind, secret.isOutbound)) {
 			case TGSecretChatStatusNone:
 				completion(nil, nil);
 				return;
@@ -236,8 +164,8 @@ static TDError *TGSecretChatFailure(void) {
 				completion(TGStr_DialogList_EncryptionRejected(), nil);
 				return;
 			case TGSecretChatStatusAwaitingEncryption: {
-				NSString *name = [info[@"name"] length] ? info[@"name"] : TGStr_Notification_UnknownUserListLowercase();
-				completion(TGStr_DialogList_AwaitingEncryption(name), nil);
+				NSString *name = [self nameForUserId:secret.userId];
+				completion(TGStr_DialogList_AwaitingEncryption(name.length ? name : TGStr_Notification_UnknownUserListLowercase()), nil);
 				return;
 			}
 			case TGSecretChatStatusProcessing:
@@ -251,16 +179,15 @@ static TDError *TGSecretChatFailure(void) {
 }
 
 - (void)canSendInSecretChat:(int64_t)chatId
-				 completion:(void (^)(BOOL canSend, NSString *state, TDError *error))completion {
-	[self secretChatInfoForChat:chatId completion:^(NSDictionary *info, TDError *error) {
+				 completion:(void (^)(BOOL canSend, TDError *error))completion {
+	[TGSecretChatService secretChatForChatId:chatId completion:^(TDSecretChat *secret, TDError *error) {
 		if (!completion)
 			return;
 		if (error != nil) {
-			completion(NO, nil, error);
+			completion(NO, error);
 			return;
 		}
-		NSString *state = info[@"state"];
-		completion([state isEqualToString:@"ready"], state, nil);
+		completion(secret.state.kind == TDSecretChatStateKindSecretChatStateReady, nil);
 	}];
 }
 
@@ -268,7 +195,7 @@ static TDError *TGSecretChatFailure(void) {
 
 - (void)encryptionKeyGridForChat:(int64_t)chatId
 					  completion:(void (^)(NSArray *cells, TDError *error))completion {
-	[self tgSecretWithSecretChat:chatId completion:^(TDSecretChat *secret, TDError *error) {
+	[TGSecretChatService secretChatForChatId:chatId completion:^(TDSecretChat *secret, TDError *error) {
 		if (!completion)
 			return;
 		if (error != nil) {
@@ -282,7 +209,7 @@ static TDError *TGSecretChatFailure(void) {
 
 - (void)encryptionKeyHashForChat:(int64_t)chatId
 					  completion:(void (^)(NSString *base64, TDError *error))completion {
-	[self tgSecretWithSecretChat:chatId completion:^(TDSecretChat *secret, TDError *error) {
+	[TGSecretChatService secretChatForChatId:chatId completion:^(TDSecretChat *secret, TDError *error) {
 		if (!completion)
 			return;
 		if (error != nil) {

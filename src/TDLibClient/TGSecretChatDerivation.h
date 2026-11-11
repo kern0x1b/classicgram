@@ -2,7 +2,7 @@
 #import "TDSecretChatState.h"
 
 @class TDChatType;
-@class TDSecretChat;
+@class TDError;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -14,11 +14,10 @@ typedef NS_ENUM(NSInteger, TGSecretChatStatus) {
 	TGSecretChatStatusProcessing,
 };
 
-NSString *_Nullable TGSecretChatStateName(TDSecretChatStateKind kind);
+TDError *TGSecretChatFailure(void);
 int32_t TGSecretChatSecretIdForType(TDChatType *_Nullable type);
 int64_t TGSecretChatPeerUserIdForType(TDChatType *_Nullable type);
-TGSecretChatStatus TGSecretChatStatusForStateName(NSString *_Nullable state, BOOL isOutbound);
-NSDictionary *_Nullable TGSecretChatInfoFrom(TDSecretChat *secret, int64_t chatId, NSString *_Nullable name);
+TGSecretChatStatus TGSecretChatStatusForState(TDSecretChatStateKind kind, BOOL isOutbound);
 NSArray *_Nullable TGSecretKeyGridCells(NSData *_Nullable hash);
 
 NS_ASSUME_NONNULL_END

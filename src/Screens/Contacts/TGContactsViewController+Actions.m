@@ -12,6 +12,9 @@
 #import "TDChat.h"
 #import "TGGroupService.h"
 #import "TGContactsService.h"
+#import "TGSecretChatService.h"
+#import "TGSecretChatViewController.h"
+#import "TDLib.h"
 #import "TGIcons.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
@@ -175,9 +178,9 @@
 - (void)startSecretChatWithUser:(TDUser *)u {
 	NSString *name = TGContactName(u);
 	__weak typeof(self) weakSelf = self;
-	[TGContactsService
+	[TGSecretChatService
 		createSecretChatWithUser:u.identifier
-					  completion:^(NSDictionary *info, TDError *error) {
+					  completion:^(TDChat *chat, TDSecretChat *secret, TDError *error) {
 						  TGContactsViewController *strongSelf = weakSelf;
 						  if (!strongSelf)
 							  return;
@@ -192,32 +195,10 @@
 							  return;
 						  }
 						  TGSecretChatViewController *vc = [[TGSecretChatViewController alloc] init];
-						  vc.chatId = [info[@"chatId"] longLongValue];
-						  vc.secretChatId = [info[@"secretChatId"] intValue];
+						  vc.chatId = chat.identifier;
+						  vc.secretChatId = secret.identifier;
 						  vc.userId = u.identifier;
 						  vc.peerName = name;
-						  if (vc.chatId == 0 && vc.secretChatId == 0) {
-							  TGAlertView *alert = [[TGAlertView alloc]
-									  initWithTitle:nil
-											message:TGStr_Profile_CreateEncryptedChatError()
-										   delegate:nil
-								  cancelButtonTitle:TGStr_Common_OK()
-								  otherButtonTitles:nil];
-							  [alert show];
-							  return;
-						  }
-						  if (vc.chatId == 0) {
-							  [TGContactsService openSecretChatId:vc.secretChatId completion:^(int64_t chatId, TDError *error) {
-								  TGContactsViewController *innerSelf = weakSelf;
-								  if (!innerSelf)
-									  return;
-								  if (error != nil)
-									  return;
-								  vc.chatId = chatId;
-								  [innerSelf openTarget:vc];
-							  }];
-							  return;
-						  }
 						  [strongSelf openTarget:vc];
 					  }];
 }

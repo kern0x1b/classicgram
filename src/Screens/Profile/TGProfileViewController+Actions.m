@@ -17,6 +17,7 @@
 #import "TGSnackbar.h"
 #import "TGFriendlyError.h"
 #import "TGContactsService.h"
+#import "TGSecretChatService.h"
 #import "TGClient.h"
 #import "TGClient+Privacy.h"
 #import "TGClient+SecretChats.h"
@@ -406,12 +407,12 @@
 	if (!self.chatId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGChatService secretChatInfoForChat:self.chatId completion:^(NSDictionary *info, TDError *error) {
+	[TGSecretChatService secretChatForChatId:self.chatId completion:^(TDSecretChat *secret, TDError *error) {
 		TGProfileViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		NSString *state = error == nil ? info[@"state"] : nil;
-		if (![state isEqualToString:@"ready"]) {
+		BOOL ready = error == nil && secret.state.kind == TDSecretChatStateKindSecretChatStateReady;
+		if (!ready) {
 			[[[TGAlertView alloc] initWithTitle:nil
 										message:TGStr_SecretChat_CannotChangeTimerNow()
 									   delegate:nil

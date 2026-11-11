@@ -8,5 +8,6 @@ function facade()
         "sharedMessagesInChat:topicId:query:filterName:fromMessageId:limit:completion:",
         {"tdGetPublicPostSearchLimitsWithQuery:completion:", as = "publicPostSearchLimitsForQuery:completion:"},
         {"tdSearchPublicPostsWithQuery:offset:limit:starCount:completion:", as = "searchPublicPostsWithQuery:offset:limit:starCount:completion:"},
+        {"tdGetMessageLinkInfoWithUrl:completion:", as = "messageLinkInfoWithUrl:completion:"},
     }
 end

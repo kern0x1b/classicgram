@@ -16,24 +16,6 @@ NSDictionary *TGGroupsMemberIdentity(TDMessageSender *sender) {
 	};
 }
 
-NSDictionary *TGGroupsInviteLinkInfo(TDChatInviteLink *link) {
-	if (!link)
-		return nil;
-	return @{
-		@"link" : link.inviteLink ?: @"",
-		@"name" : link.name ?: @"",
-		@"creatorUserId" : @(link.creatorUserId),
-		@"date" : @(link.date),
-		@"expirationDate" : @(link.expirationDate),
-		@"memberLimit" : @(link.memberLimit),
-		@"memberCount" : @(link.memberCount),
-		@"pendingJoinRequestCount" : @(link.pendingJoinRequestCount),
-		@"createsJoinRequest" : @(link.createsJoinRequest),
-		@"isPrimary" : @(link.isPrimary),
-		@"isRevoked" : @(link.isRevoked),
-	};
-}
-
 TDSupergroupMembersFilter *TGGroupsSupergroupMembersFilter(NSString *filter, NSString *query) {
 	NSString *text = query ?: @"";
 	if ([filter isEqualToString:@"administrators"])
@@ -82,98 +64,6 @@ BOOL TGGroupsChatPermissionsRestricted(TDChatPermissions *permissions) {
 		&& permissions.canAddLinkPreviews);
 }
 
-NSDictionary *TGGroupsBasicGroupInfo(int64_t chatId, TDChat *chat, TDBasicGroupFullInfo *full,
-	TDBasicGroup *group) {
-	return @{
-		@"id" : @(chatId),
-		@"title" : chat.title,
-		@"description" : full.descriptionValue,
-		@"isSupergroup" : @NO,
-		@"isChannel" : @NO,
-		@"isForum" : @NO,
-		@"isBroadcastGroup" : @NO,
-		@"memberCount" : @(group.memberCount),
-		@"adminCount" : @(0),
-		@"restrictedCount" : @(0),
-		@"bannedCount" : @(0),
-		@"slowModeDelay" : @(0),
-		@"username" : @"",
-		@"inviteLink" : full.inviteLink.inviteLink ?: @"",
-		@"linkedChatId" : @(0),
-		@"stickerSetId" : @(0),
-		@"isAllHistoryAvailable" : @YES,
-		@"hasHiddenMembers" : @NO,
-		@"canHideMembers" : @(full.canHideMembers),
-		@"hasAggressiveAntiSpam" : @NO,
-		@"canToggleAggressiveAntiSpam" : @(full.canToggleAggressiveAntiSpam),
-		@"hasDirectMessagesGroup" : @NO,
-		@"directMessagesStarCount" : @(0),
-		@"directMessagesChatId" : @(0),
-		@"canSetStickerSet" : @NO,
-		@"canGetMembers" : @YES,
-		@"pendingJoinRequests" : @(0),
-		@"myStatus" : TGGroupsStatusName(group.status),
-		@"canBeEdited" : @NO,
-		@"upgradedFromBasicGroup" : @(0),
-		@"unrestrictBoostCount" : @(0),
-		@"hasRestrictedSendPermissions" : @(TGGroupsChatPermissionsRestricted(chat.permissions)),
-		@"hasAutomaticTranslation" : @NO,
-		@"mainProfileTab" : @"",
-		@"activeUsernames" : @[],
-		@"disabledUsernames" : @[],
-		@"editableUsername" : @"",
-		@"videoChatGroupCallId" : @(chat.videoChat.groupCallId),
-		@"videoChatHasParticipants" : @(chat.videoChat.hasParticipants),
-		@"restrictionReason" : @"",
-	};
-}
-
-NSDictionary *TGGroupsSupergroupInfo(int64_t chatId, TDChat *chat, TDSupergroup *group,
-	TDSupergroupFullInfo *full) {
-	return @{
-		@"id" : @(chatId),
-		@"title" : chat.title,
-		@"description" : full.descriptionValue,
-		@"isSupergroup" : @YES,
-		@"isChannel" : @(group.isChannel),
-		@"isForum" : @(group.isForum),
-		@"isBroadcastGroup" : @(group.isBroadcastGroup),
-		@"memberCount" : @(full.memberCount),
-		@"adminCount" : @(full.administratorCount),
-		@"restrictedCount" : @(full.restrictedCount),
-		@"bannedCount" : @(full.bannedCount),
-		@"slowModeDelay" : @(full.slowModeDelay),
-		@"username" : group.usernames.activeUsernames.firstObject ?: @"",
-		@"inviteLink" : full.inviteLink.inviteLink ?: @"",
-		@"linkedChatId" : @(full.linkedChatId),
-		@"stickerSetId" : @(full.stickerSetId),
-		@"isAllHistoryAvailable" : @(full.isAllHistoryAvailable),
-		@"hasHiddenMembers" : @(full.hasHiddenMembers),
-		@"canHideMembers" : @(full.canHideMembers),
-		@"hasAggressiveAntiSpam" : @(full.hasAggressiveAntiSpamEnabled),
-		@"canToggleAggressiveAntiSpam" : @(full.canToggleAggressiveAntiSpam),
-		@"hasDirectMessagesGroup" : @(group.hasDirectMessagesGroup),
-		@"directMessagesStarCount" : @(group.paidMessageStarCount),
-		@"directMessagesChatId" : @(full.directMessagesChatId),
-		@"canSetStickerSet" : @(full.canSetStickerSet),
-		@"canGetMembers" : @(full.canGetMembers),
-		@"pendingJoinRequests" : @(full.inviteLink.pendingJoinRequestCount),
-		@"myStatus" : TGGroupsStatusName(group.status),
-		@"canBeEdited" : @NO,
-		@"upgradedFromBasicGroup" : @(full.upgradedFromBasicGroupId),
-		@"unrestrictBoostCount" : @(full.unrestrictBoostCount),
-		@"hasRestrictedSendPermissions" : @(TGGroupsChatPermissionsRestricted(chat.permissions)),
-		@"hasAutomaticTranslation" : @(group.hasAutomaticTranslation),
-		@"mainProfileTab" : TGGroupsProfileTabName(full.mainProfileTab),
-		@"activeUsernames" : group.usernames.activeUsernames ?: @[],
-		@"disabledUsernames" : group.usernames.disabledUsernames ?: @[],
-		@"editableUsername" : group.usernames.editableUsername ?: @"",
-		@"videoChatGroupCallId" : @(chat.videoChat.groupCallId),
-		@"videoChatHasParticipants" : @(chat.videoChat.hasParticipants),
-		@"restrictionReason" : group.restrictionInfo.restrictionReason ?: @"",
-	};
-}
-
 NSArray *TGGroupsAdministratorRightKeys(void) {
 	static NSArray *keys = nil;
 	if (!keys)
@@ -184,6 +74,28 @@ NSArray *TGGroupsAdministratorRightKeys(void) {
 			@"can_edit_stories", @"can_delete_stories", @"can_manage_direct_messages",
 			@"can_manage_tags", @"is_anonymous" ];
 	return keys;
+}
+
+NSDictionary *TGGroupsAdministratorRightFlags(TDChatMemberStatus *status) {
+	NSArray *keys = TGGroupsAdministratorRightKeys();
+	NSMutableDictionary *rights = [NSMutableDictionary dictionaryWithCapacity:keys.count];
+	if (status.kind == TDChatMemberStatusKindChatMemberStatusCreator) {
+		for (NSString *key in keys)
+			rights[key] = @YES;
+		rights[@"is_anonymous"] = @(((TDChatMemberStatusCreator *)status).isAnonymous);
+	} else if (status.kind == TDChatMemberStatusKindChatMemberStatusAdministrator) {
+		NSDictionary *raw = [((TDChatMemberStatusAdministrator *)status).rights flagDictionary];
+		for (NSString *key in keys)
+			rights[key] = @([raw[key] boolValue]);
+	} else {
+		for (NSString *key in keys)
+			rights[key] = @NO;
+	}
+	return rights;
+}
+
+BOOL TGGroupsCanBeEdited(TDChatMemberStatus *status) {
+	return status.kind == TDChatMemberStatusKindChatMemberStatusAdministrator && ((TDChatMemberStatusAdministrator *)status).canBeEdited;
 }
 
 NSString *TGGroupsStatusName(TDChatMemberStatus *status) {

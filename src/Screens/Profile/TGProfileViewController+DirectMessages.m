@@ -15,6 +15,7 @@
 #import "TGStrings.h"
 #import "TGProfileService.h"
 #import "TGContactsService.h"
+#import "TGSecretChatService.h"
 #import "TGFlattenContacts.h"
 #import "TGFileDownloadService.h"
 #import "TGTheme.h"
@@ -780,20 +781,17 @@
 	UINavigationController *navigation = self.navigationController;
 	NSString *name = TGProfileText(self.name) ?: @"";
 	__weak typeof(self) weakSelf = self;
-	[TGContactsService createSecretChatWithUser:self.userId
-									 completion:^(NSDictionary *info, TDError *error) {
-										 int64_t chatId = error == nil
-											 ? TGProfileInt64(info[@"chatId"])
-											 : 0;
-										 if (!chatId) {
-											 [weakSelf showToast:TGStr_Login_UnknownError()];
-											 return;
-										 }
-										 TGChatViewController *chat = [[TGChatViewController alloc] init];
-										 chat.chatId = chatId;
-										 chat.chatTitle = name;
-										 [navigation pushViewController:chat animated:YES];
-									 }];
+	[TGSecretChatService createSecretChatWithUser:self.userId
+									   completion:^(TDChat *createdChat, __unused TDSecretChat *secret, TDError *error) {
+										   if (error) {
+											   [weakSelf showToast:TGStr_Login_UnknownError()];
+											   return;
+										   }
+										   TGChatViewController *chat = [[TGChatViewController alloc] init];
+										   chat.chatId = createdChat.identifier;
+										   chat.chatTitle = name;
+										   [navigation pushViewController:chat animated:YES];
+									   }];
 }
 
 - (void)loadDetails {

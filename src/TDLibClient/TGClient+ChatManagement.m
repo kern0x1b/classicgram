@@ -2,6 +2,7 @@
 #import "TGPreferences.h"
 #import "TGMessageModel.h"
 #import "TGChatManagementDerivation.h"
+#import "TGGroupService.h"
 #import "TGClient+ChatStore.h"
 #import "TDLib.h"
 #import "TGClient+ChatState.h"
@@ -902,7 +903,7 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 		}
 
 		if (type.kind == TDChatTypeKindChatTypeSecret) {
-			[strongSelf canSendInSecretChat:chatId completion:^(BOOL canSend, NSString *secretState, TDError *secretError) {
+			[strongSelf canSendInSecretChat:chatId completion:^(BOOL canSend, TDError *secretError) {
 				if (secretError) {
 					completion(NO, NO, nil, 0, YES, NO, secretError);
 					return;
@@ -930,14 +931,14 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 
 			BOOL isMember = TGChatMemberIsMember(status);
 			int64_t myId = [innerSelf.me[@"id"] longLongValue];
-			[innerSelf permissionsOfUser:myId
+			[TGGroupService permissionsOfUser:myId
 								 inGroup:chatId
-							  completion:^(NSDictionary *permissions, BOOL isRestricted, NSInteger untilDate, TDError *permissionsError) {
+							  completion:^(TDChatPermissions *permissions, BOOL isRestricted, NSInteger untilDate, TDError *permissionsError) {
 								  if (permissionsError) {
 									  completion(NO, isChannel, nil, 0, isMember, NO, permissionsError);
 									  return;
 								  }
-								  BOOL canSend = [permissions[@"can_send_basic_messages"] boolValue];
+								  BOOL canSend = [[permissions flagDictionary][@"can_send_basic_messages"] boolValue];
 								  int64_t supergroupId = TGCMSupergroupIdOf(chat);
 								  if (!isChannel && supergroupId) {
 									  [innerSelf sendFunction:[[TDGetSupergroupFullInfo alloc]

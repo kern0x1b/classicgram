@@ -1,5 +1,6 @@
 #import "TGClient.h"
 
+@class TDChatType;
 @class TDError;
 @class TDMessage;
 
@@ -10,9 +11,6 @@ extern NSString *const TGSecretChatStateDidChangeNotification;
 @interface TGClient (SecretChats)
 
 #pragma mark - lifecycle
-
-- (void)createSecretChatWithUser:(int64_t)userId
-					  completion:(void (^ _Nullable)(NSDictionary *_Nullable info, TDError *_Nullable error))completion;
 
 - (void)openSecretChatId:(int)secretChatId
 			  completion:(void (^ _Nullable)(int64_t chatId, TDError *_Nullable error))completion;
@@ -27,16 +25,17 @@ extern NSString *const TGSecretChatStateDidChangeNotification;
 
 - (int)secretChatIdForChat:(int64_t)chatId;
 
-- (int64_t)secretChatUserIdForChat:(int64_t)chatId;
+- (NSNumber *_Nullable)knownSecretChatIdForChat:(int64_t)chatId;
 
-- (void)secretChatInfoForChat:(int64_t)chatId
-				   completion:(void (^ _Nullable)(NSDictionary *_Nullable info, TDError *_Nullable error))completion;
+- (void)rememberSecretChatType:(TDChatType *_Nullable)type chatId:(int64_t)chatId;
+
+- (int64_t)secretChatUserIdForChat:(int64_t)chatId;
 
 - (void)secretChatStatusForChat:(int64_t)chatId
 					 completion:(void (^ _Nullable)(NSString *_Nullable status, TDError *_Nullable error))completion;
 
 - (void)canSendInSecretChat:(int64_t)chatId
-				 completion:(void (^ _Nullable)(BOOL canSend, NSString *_Nullable state, TDError *_Nullable error))completion;
+				 completion:(void (^ _Nullable)(BOOL canSend, TDError *_Nullable error))completion;
 
 #pragma mark - encryption key
 

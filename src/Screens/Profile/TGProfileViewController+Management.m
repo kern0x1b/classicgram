@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGProfileViewController.h"
 #import "TGFriendlyError.h"
 #import "TGProfileViewControllerInternal.h"
@@ -13,6 +14,8 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGProfileService.h"
+#import "TGGroupService.h"
+#import "TGGroupsDerivation.h"
 #import "TGSettingsService.h"
 #import "TGChatService.h"
 #import "TGTheme.h"
@@ -59,8 +62,8 @@
 											[strongSelf refreshDerivedManagementRights];
 											[strongSelf rebuildManageRows];
 										}];
-	[TGProfileService groupInfoForChat:self.chatId completion:^(NSDictionary *info, TDError *error) {
-		if (error || ![info isKindOfClass:[NSDictionary class]]) {
+	[TGGroupService groupInfoForChatId:self.chatId completion:^(TDChat *chat, TDBasicGroup *basicGroup, TDBasicGroupFullInfo *basicGroupFullInfo, TDSupergroup *supergroup, TDSupergroupFullInfo *supergroupFullInfo, TDError *error) {
+		if (error) {
 			if (!weakSelf.managementLoaded) {
 				weakSelf.managementLoaded = YES;
 				weakSelf.canListMembers = !weakSelf.channelChat;
@@ -68,10 +71,11 @@
 			[weakSelf rebuildManageRows];
 			return;
 		}
-		NSString *status = TGProfileText(info[@"myStatus"]) ?: @"";
-		BOOL admin = [status isEqualToString:@"creator"] || [status isEqualToString:@"administrator"];
+		TDChatMemberStatus *myStatus = supergroup ? supergroup.status : basicGroup.status;
+		BOOL owner = myStatus.kind == TDChatMemberStatusKindChatMemberStatusCreator;
+		BOOL admin = owner || myStatus.kind == TDChatMemberStatusKindChatMemberStatusAdministrator;
 		weakSelf.chatAdmin = admin;
-		weakSelf.chatOwner = [status isEqualToString:@"creator"];
+		weakSelf.chatOwner = owner;
 		if (!admin) {
 			weakSelf.adminCount = 0;
 			weakSelf.inviteLinkCount = 0;
@@ -83,49 +87,39 @@
 			weakSelf.canHideMembers = NO;
 			weakSelf.canToggleAntiSpam = NO;
 		}
-		weakSelf.unrestrictBoostCount =
-			[info[@"unrestrictBoostCount"] isKindOfClass:[NSNumber class]]
-			? [info[@"unrestrictBoostCount"] integerValue]
-			: 0;
-		weakSelf.automaticTranslation = TGProfileBool(info[@"hasAutomaticTranslation"]);
-		weakSelf.channelMainProfileTab = TGProfileText(info[@"mainProfileTab"]) ?: @"";
-		weakSelf.videoChatGroupCallId = [info[@"videoChatGroupCallId"] intValue];
-		weakSelf.videoChatHasParticipants = TGProfileBool(info[@"videoChatHasParticipants"]);
-		weakSelf.activeUsernames = info[@"activeUsernames"];
-		weakSelf.disabledUsernames = info[@"disabledUsernames"];
-		weakSelf.editableUsername = TGProfileText(info[@"editableUsername"]);
+		weakSelf.unrestrictBoostCount = supergroupFullInfo.unrestrictBoostCount;
+		weakSelf.automaticTranslation = supergroup.hasAutomaticTranslation;
+		weakSelf.channelMainProfileTab = TGGroupsProfileTabName(supergroupFullInfo.mainProfileTab);
+		weakSelf.videoChatGroupCallId = chat.videoChat.groupCallId;
+		weakSelf.videoChatHasParticipants = chat.videoChat.hasParticipants;
+		weakSelf.activeUsernames = supergroup ? supergroup.usernames.activeUsernames : @[];
+		weakSelf.disabledUsernames = supergroup ? supergroup.usernames.disabledUsernames : @[];
+		weakSelf.editableUsername = supergroup.usernames.editableUsername;
 		[weakSelf refreshDerivedManagementRights];
-		weakSelf.channelChat = TGProfileBool(info[@"isChannel"]);
-		weakSelf.supergroupChat = TGProfileBool(info[@"isSupergroup"]);
-		weakSelf.forumChat = TGProfileBool(info[@"isForum"]);
-		NSNumber *slowModeValue = info[@"slowModeDelay"];
-		weakSelf.slowModeDelayKnown = [slowModeValue isKindOfClass:[NSNumber class]];
-		if (weakSelf.slowModeDelayKnown)
-			weakSelf.slowModeDelay = [slowModeValue integerValue];
-		weakSelf.hasRestrictedSendPermissions = TGProfileBool(info[@"hasRestrictedSendPermissions"]);
+		weakSelf.channelChat = supergroup.isChannel;
+		weakSelf.supergroupChat = supergroup != nil;
+		weakSelf.forumChat = supergroup.isForum;
+		weakSelf.slowModeDelayKnown = YES;
+		weakSelf.slowModeDelay = supergroupFullInfo.slowModeDelay;
+		weakSelf.hasRestrictedSendPermissions = TGGroupsChatPermissionsRestricted(chat.permissions);
 
-		weakSelf.historyAvailable = TGProfileBool(info[@"isAllHistoryAvailable"]);
-		weakSelf.hiddenMembers = TGProfileBool(info[@"hasHiddenMembers"]);
-		weakSelf.canHideMembers = TGProfileBool(info[@"canHideMembers"]);
-		weakSelf.canSetStickerSet = TGProfileBool(info[@"canSetStickerSet"]);
-		weakSelf.antiSpam = TGProfileBool(info[@"hasAggressiveAntiSpam"]);
-		weakSelf.canToggleAntiSpam =
-			TGProfileBool(info[@"canToggleAggressiveAntiSpam"]);
-		weakSelf.directMessagesGroup = TGProfileBool(info[@"hasDirectMessagesGroup"]);
-		NSNumber *starCountValue = info[@"directMessagesStarCount"];
-		weakSelf.directMessagesStarCountKnown = [starCountValue isKindOfClass:[NSNumber class]];
-		if (weakSelf.directMessagesStarCountKnown)
-			weakSelf.directMessagesStarCount = [starCountValue integerValue];
-		weakSelf.directMessagesChatId = [info[@"directMessagesChatId"] longLongValue];
-		NSNumber *pendingValue = info[@"pendingJoinRequests"];
-		weakSelf.pendingJoinRequestsKnown = [pendingValue isKindOfClass:[NSNumber class]];
-		if (weakSelf.pendingJoinRequestsKnown)
-			weakSelf.pendingJoinRequests = [pendingValue integerValue];
+		weakSelf.historyAvailable = supergroup ? supergroupFullInfo.isAllHistoryAvailable : YES;
+		weakSelf.hiddenMembers = supergroupFullInfo.hasHiddenMembers;
+		weakSelf.canHideMembers = supergroup ? supergroupFullInfo.canHideMembers : basicGroupFullInfo.canHideMembers;
+		weakSelf.canSetStickerSet = supergroupFullInfo.canSetStickerSet;
+		weakSelf.antiSpam = supergroupFullInfo.hasAggressiveAntiSpamEnabled;
+		weakSelf.canToggleAntiSpam = supergroup ? supergroupFullInfo.canToggleAggressiveAntiSpam : basicGroupFullInfo.canToggleAggressiveAntiSpam;
+		weakSelf.directMessagesGroup = supergroup.hasDirectMessagesGroup;
+		weakSelf.directMessagesStarCountKnown = YES;
+		weakSelf.directMessagesStarCount = supergroup.paidMessageStarCount;
+		weakSelf.directMessagesChatId = supergroupFullInfo.directMessagesChatId;
+		weakSelf.pendingJoinRequestsKnown = YES;
+		weakSelf.pendingJoinRequests = supergroupFullInfo.inviteLink.pendingJoinRequestCount;
 
-		weakSelf.groupTitle = TGProfileText(info[@"title"]) ?: @"";
-		weakSelf.canListMembers = TGProfileBool(info[@"canGetMembers"]) || admin || !weakSelf.channelChat;
+		weakSelf.groupTitle = chat.title;
+		weakSelf.canListMembers = (supergroup ? supergroupFullInfo.canGetMembers : YES) || admin || !weakSelf.channelChat;
 		weakSelf.managementLoaded = YES;
-		weakSelf.restrictionReason = TGProfileText(info[@"restrictionReason"]) ?: @"";
+		weakSelf.restrictionReason = supergroup.restrictionInfo.restrictionReason;
 		[weakSelf rebuildManageRows];
 		[weakSelf rebuildDetailRows];
 		[weakSelf loadChannelExtras];
@@ -457,10 +451,10 @@
 
 	if (self.primaryInviteLink.length)
 		return;
-	[TGProfileService primaryInviteLinkForGroup:self.chatId
-									 completion:^(NSDictionary *link, TDError *error) {
-										 NSString *text = !error && [link isKindOfClass:[NSDictionary class]]
-											 ? TGProfileText(link[@"link"])
+	[TGGroupService primaryInviteLinkForGroup:self.chatId
+									 completion:^(TDChatInviteLink *link, TDError *error) {
+										 NSString *text = !error && link
+											 ? TGProfileText(link.inviteLink)
 											 : nil;
 										 if (!text)
 											 return;
@@ -500,9 +494,9 @@
 
 - (void)replacePrimaryInviteLink {
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService replacePrimaryInviteLinkForGroup:self.chatId completion:^(NSDictionary *link, TDError *error) {
-		NSString *text = !error && [link isKindOfClass:[NSDictionary class]]
-			? TGProfileText(link[@"link"])
+	[TGGroupService replacePrimaryInviteLinkForGroup:self.chatId completion:^(TDChatInviteLink *link, TDError *error) {
+		NSString *text = !error && link
+			? TGProfileText(link.inviteLink)
 			: nil;
 		if (!text) {
 			[weakSelf showToast:TGStr_Login_UnknownError()];

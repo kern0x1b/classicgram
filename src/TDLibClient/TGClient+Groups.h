@@ -16,11 +16,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)upgradeBasicGroupToSupergroup:(int64_t)chatId
 						   completion:(void (^ _Nullable)(int64_t newChatId, TDError *_Nullable error))completion;
 
-#pragma mark - group info
-
-- (void)groupInfoForChat:(int64_t)chatId
-			  completion:(void (^ _Nullable)(NSDictionary *_Nullable info, TDError *_Nullable error))completion;
-
 #pragma mark - members
 
 - (void)membersInGroup:(int64_t)chatId
@@ -40,21 +35,7 @@ NS_ASSUME_NONNULL_BEGIN
 						   limit:(NSInteger)limit
 					  completion:(void (^_Nullable)(NSArray<TDUser *> *candidates, TDError *_Nullable error))completion;
 
-- (void)memberStatusOfUser:(int64_t)userId
-				   inGroup:(int64_t)chatId
-				completion:(void (^ _Nullable)(NSDictionary *_Nullable member, TDError *_Nullable error))completion;
-
-- (void)administratorRightsOfUser:(int64_t)userId
-						  inGroup:(int64_t)chatId
-					   completion:(void (^ _Nullable)(NSDictionary *_Nullable rights, NSString *_Nullable status,
-									  BOOL canBeEdited, NSString *_Nullable customTitle, TDError *_Nullable error))completion;
-
-- (void)permissionsOfUser:(int64_t)userId
-				  inGroup:(int64_t)chatId
-			   completion:(void (^ _Nullable)(NSDictionary *_Nullable permissions, BOOL isRestricted, NSInteger untilDate, TDError *_Nullable error))completion;
-
-- (void)myAdministratorRightsInGroup:(int64_t)chatId
-						  completion:(void (^ _Nullable)(NSDictionary *_Nullable rights, NSString *_Nullable status, TDError *_Nullable error))completion;
+- (NSDictionary *)memberRowForChatMember:(TDChatMember *)member;
 
 - (NSArray *)administratorRightKeys;
 
@@ -92,11 +73,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)ownerAfterLeavingGroup:(int64_t)chatId
 					completion:(void (^ _Nullable)(NSString *_Nullable name, TDError *_Nullable error))completion;
 
-#pragma mark - default permissions
-
-- (void)defaultPermissionsInGroup:(int64_t)chatId
-					   completion:(void (^ _Nullable)(NSDictionary *_Nullable permissions, TDError *_Nullable error))completion;
-
 #pragma mark - public groups
 
 - (void)setGroup:(int64_t)chatId unrestrictBoostCount:(NSInteger)count
@@ -111,12 +87,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)createdPublicChatsWithCompletion:(void (^ _Nullable)(NSArray *chats, TDError *_Nullable error))completion;
 
 #pragma mark - invite links
-
-- (void)primaryInviteLinkForGroup:(int64_t)chatId
-					   completion:(void (^ _Nullable)(NSDictionary *_Nullable link, TDError *_Nullable error))completion;
-
-- (void)replacePrimaryInviteLinkForGroup:(int64_t)chatId
-							  completion:(void (^ _Nullable)(NSDictionary *_Nullable link, TDError *_Nullable error))completion;
 
 - (void)inviteLinkCountsInGroup:(int64_t)chatId
 					 completion:(void (^ _Nullable)(NSArray *counts, TDError *_Nullable error))completion;

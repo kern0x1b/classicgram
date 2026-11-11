@@ -165,14 +165,6 @@ NSArray *TGMentionNameRunsFromEntities(NSArray<TDTextEntity *> *entities, NSStri
 	return runs;
 }
 
-NSDictionary *TGMessageLinkTargetFromInfo(TDMessageLinkInfo *info) {
-	return @{
-		@"chatId" : @(info.chatId),
-		@"messageId" : @(info.message ? info.message.identifier : 0),
-		@"mediaTimestamp" : @(info.mediaTimestamp),
-	};
-}
-
 BOOL TGPollVoterIsChat(TDPollVoter *voter) {
 	return [voter.voterId isKindOfClass:TDMessageSenderChat.class];
 }

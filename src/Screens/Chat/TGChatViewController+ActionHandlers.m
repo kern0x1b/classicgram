@@ -9,6 +9,8 @@
 #import "TGTranslationResponseStaleness.h"
 #import "TGTranslationLanguageCode.h"
 #import "TGClient.h"
+#import "TGGroupService.h"
+#import "TGGroupsDerivation.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Messages.h"
 #import "TGClient+Network.h"
@@ -504,23 +506,24 @@
 
 	__weak typeof(self) weakSelf = self;
 	TGClient *client = [TGClient shared];
-	[client myAdministratorRightsInGroup:self.chatId
-							  completion:^(NSDictionary *rights, NSString *status, TDError *error) {
+	[TGGroupService myMemberInGroup:self.chatId
+							  completion:^(TDChatMember *member, TDError *error) {
 								  TGChatViewController *strongSelf = weakSelf;
-								  if (!strongSelf || !rights || !strongSelf.view.window)
+								  if (!strongSelf || !member || !strongSelf.view.window)
 									  return;
-								  BOOL isCreator = [status isEqualToString:@"creator"];
+								  NSDictionary *rights = TGGroupsAdministratorRightFlags(member.status);
+								  BOOL isCreator = member.status.kind == TDChatMemberStatusKindChatMemberStatusCreator;
 								  BOOL canRestrict = [rights[@"can_restrict_members"] boolValue] || isCreator;
 								  BOOL canDeleteMessages = [rights[@"can_delete_messages"] boolValue] || isCreator;
 								  if (!canRestrict && !canDeleteMessages)
 									  return;
 
-								  [client groupInfoForChat:strongSelf.chatId
-												 completion:^(NSDictionary *info, TDError *error) {
+								  [TGGroupService groupInfoForChatId:strongSelf.chatId
+												 completion:^(__unused TDChat *chat, __unused TDBasicGroup *basicGroup, __unused TDBasicGroupFullInfo *basicGroupFullInfo, TDSupergroup *supergroup, __unused TDSupergroupFullInfo *supergroupFullInfo, TDError *error) {
 													 TGChatViewController *innerSelf = weakSelf;
 													 if (!innerSelf || !innerSelf.view.window)
 														 return;
-													 BOOL canDeleteAllFromUser = canDeleteMessages && !error && [info[@"isSupergroup"] boolValue];
+													 BOOL canDeleteAllFromUser = canDeleteMessages && !error && supergroup != nil;
 													 if (!canRestrict && !canDeleteAllFromUser)
 														 return;
 
