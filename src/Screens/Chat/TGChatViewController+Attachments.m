@@ -5,6 +5,7 @@
 #import "TGClient+MessageContent.h"
 #import "TGClient+Premium.h"
 #import "TGClient+SecretChats.h"
+#import "TDReportOption.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
