@@ -1,6 +1,7 @@
 #import <UIKit/UIKit.h>
 #import "TGMessage.h"
 
+@class TGLinkPreviewPresentation;
 @class TGRichTextLayout;
 
 @interface TGMessageItemResolvedInputs : NSObject
@@ -23,7 +24,7 @@
 @property (nonatomic, copy) NSString *serviceLineText;
 @property (nonatomic, copy) NSArray *reactionChips;
 @property (nonatomic, assign) CGSize reactionRowSize;
-@property (nonatomic, strong) NSDictionary *linkPreview;
+@property (nonatomic, strong) TGLinkPreviewPresentation *linkPreview;
 @property (nonatomic, assign) CGSize linkPreviewImageSize;
 @property (nonatomic, assign) CGSize pictureSize;
 @property (nonatomic, assign) BOOL pictureLoadFailed;

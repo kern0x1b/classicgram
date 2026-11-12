@@ -218,9 +218,6 @@ static TGMessageItemResolvedInputs *TGChatRowsResolvedInputs(TGChatRowsRun *run,
 	[run guardStage:@"resolve" key:@"reactionChips" work:^{
 		resolved.reactionChips = presentation.reactionChips;
 	}];
-	[run guardStage:@"resolve" key:@"linkPreviewOptions" work:^{
-		resolved.linkPreview = presentation.linkPreviewOptions;
-	}];
 	[run guardStage:@"resolve" key:@"kind" work:^{
 		(void)TGMessageModel(flat).date;
 	}];

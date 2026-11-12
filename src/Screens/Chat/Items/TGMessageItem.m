@@ -61,7 +61,7 @@ static uint32_t TGMessageItemAlbumFNV1a(NSArray<TGMessage *> *members) {
 			 commentLastMessageId:(int64_t)commentLastMessageId
 				commentReplierIds:(NSArray *)commentReplierIds
 				 hasCommentThread:(BOOL)hasCommentThread
-					  linkPreview:(NSDictionary *)linkPreview
+					  linkPreview:(TGLinkPreviewPresentation *)linkPreview
 			 linkPreviewImageSize:(CGSize)linkPreviewImageSize
 			   richCoverImageSize:(CGSize)richCoverImageSize
 					  pictureSize:(CGSize)pictureSize

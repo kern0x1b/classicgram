@@ -3,6 +3,7 @@
 #import "TGClient+UserStatus.h"
 #import "TGSenderNameColour.h"
 #import "TGDurationText.h"
+#import "TGLinkPreviewPresentation.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGChatLayoutBridge.h"
@@ -140,9 +141,7 @@
 
 	resolved.linkPreview = [self previewFor:m];
 	if (resolved.linkPreview) {
-		NSNumber *photoFileId = [resolved.linkPreview[@"photoFileId"] isKindOfClass:NSNumber.class]
-			? resolved.linkPreview[@"photoFileId"]
-			: nil;
+		NSNumber *photoFileId = resolved.linkPreview.photoFileId;
 		UIImage *shown = photoFileId ? self.images[photoFileId] : nil;
 		resolved.linkPreviewImageSize = shown ? shown.size : CGSizeZero;
 	}

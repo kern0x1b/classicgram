@@ -2,6 +2,7 @@
 #import "TGMessageLayoutBuilder+Private.h"
 #import "TGMessageLayout+Construction.h"
 #import "TGMessageItem.h"
+#import "TGLinkPreviewPresentation.h"
 #import "TGChatLayoutContext.h"
 #import "TGMessage.h"
 #import "TGRichText.h"
@@ -260,8 +261,8 @@ CGFloat TGMessageLayoutBareStampBoxHeight(TGMessageItem *item,
 }
 
 CGSize TGMessageLayoutLinkPreviewSize(TGMessageItem *item, TGChatLayoutContext *context) {
-	NSDictionary *preview = item.linkPreview;
-	if (!preview || ![preview[@"url"] length])
+	TGLinkPreviewPresentation *preview = item.linkPreview;
+	if (!preview || !preview.url.length)
 		return CGSizeZero;
 
 	CGFloat maxWidth = TGMessageLayoutMaxBubbleWidth(item, context) - 2 * kMessageLayoutPadH;
@@ -270,24 +271,23 @@ CGSize TGMessageLayoutLinkPreviewSize(TGMessageItem *item, TGChatLayoutContext *
 
 	CGFloat columnX = kPreviewBar + kPreviewGap;
 	CGFloat columnW = maxWidth - columnX;
-	BOOL large = hasImage && [preview[@"hasLargeMedia"] boolValue] &&
-		[preview[@"showLargeMedia"] boolValue];
+	BOOL large = hasImage && preview.hasLargeMedia && preview.showLargeMedia;
 	BOOL smallThumb = hasImage && !large;
 	CGFloat textW = smallThumb ? columnW - kPreviewThumb - 6 : columnW;
 	if (textW < 40)
 		textW = columnW;
 
 	CGFloat textH = 0;
-	if ([preview[@"siteName"] length])
+	if (preview.siteName.length)
 		textH += 17;
-	NSString *title = preview[@"title"];
+	NSString *title = preview.title;
 	if ([title length]) {
 		CGSize s = [title sizeWithFont:[UIFont boldSystemFontOfSize:14]
 					 constrainedToSize:CGSizeMake(textW, 32)
 						 lineBreakMode:NSLineBreakByWordWrapping];
 		textH += MIN(s.height, 32);
 	}
-	NSString *body = preview[@"description"];
+	NSString *body = preview.bodyText;
 	if ([body length]) {
 		CGSize s = [body sizeWithFont:[UIFont systemFontOfSize:14]
 					constrainedToSize:CGSizeMake(textW, 32)
@@ -306,7 +306,7 @@ CGSize TGMessageLayoutLinkPreviewSize(TGMessageItem *item, TGChatLayoutContext *
 	}
 	if (height < 1)
 		return CGSizeZero;
-	if ([preview[@"hasInstantView"] boolValue])
+	if (preview.hasInstantView)
 		height += 8 + kInstantHeight;
 
 	CGFloat width = (large || smallThumb) ? maxWidth : columnX + textW;

@@ -3,6 +3,7 @@
 #import "TDError.h"
 #import "TGFriendlyError.h"
 #import "TGChatViewControllerInternal.h"
+#import "TGLinkPreviewPresentation.h"
 #import "TGClient.h"
 #import "TGClient+TDSenders.h"
 #import "UIImage+WebP.h"
@@ -766,17 +767,15 @@ static NSString *TGChatGiveawayStatusText(int64_t chatId, TDGiveawayInfo *info) 
 	[self presentViewController:viewer animated:YES completion:nil];
 }
 
-- (void)showGalleryForLinkPreview:(NSDictionary *)preview {
-	NSNumber *fileId = [preview[@"photoFileId"] isKindOfClass:NSNumber.class]
-		? preview[@"photoFileId"]
-		: nil;
+- (void)showGalleryForLinkPreview:(TGLinkPreviewPresentation *)preview {
+	NSNumber *fileId = preview.photoFileId;
 	if (!fileId || [fileId longLongValue] <= 0)
 		return;
 
 	NSDictionary *item = @{
 		@"fullId" : fileId,
 		@"thumbId" : fileId,
-		@"caption" : preview[@"title"] ?: @"",
+		@"caption" : preview.title ?: @"",
 		@"author" : @"",
 		@"date" : @(0),
 		@"messageId" : @(0),

@@ -20,6 +20,7 @@
 @class TGChatNotificationSettingsDidChangePayload;
 @class TGChatReadOutboxDidChangePayload;
 @class TGChatVideoChatDidChangePayload;
+@class TGLinkPreviewPresentation;
 @class TGNotificationUpdatePayload;
 @class TGFileStateDidChangePayload;
 #import "TGMessagePresentation.h"
@@ -823,7 +824,7 @@ BOOL TGChatIsPad(void);
 - (void)tapFellThroughOnMessage:(TGMessagePresentation *)m;
 - (BOOL)revealMediaSpoilerIfActiveForMessage:(TGMessagePresentation *)m row:(NSInteger)row;
 - (void)showGalleryForMessage:(TGMessagePresentation *)m;
-- (void)showGalleryForLinkPreview:(NSDictionary *)preview;
+- (void)showGalleryForLinkPreview:(TGLinkPreviewPresentation *)preview;
 
 @end
 
@@ -882,9 +883,9 @@ BOOL TGChatIsPad(void);
 - (void)invalidateMapCacheForMessage:(TGMessagePresentation *)message;
 - (void)invalidateLinkPreviewForMessage:(TGMessagePresentation *)message;
 - (void)setNeedsTableReload;
-- (NSDictionary *)previewFor:(TGMessagePresentation *)m;
-- (NSDictionary *)richPreviewDictFor:(TGMessagePresentation *)m;
-- (UIImage *)previewImageFor:(NSDictionary *)preview;
+- (TGLinkPreviewPresentation *)previewFor:(TGMessagePresentation *)m;
+- (TGLinkPreviewPresentation *)richPreviewFor:(TGMessagePresentation *)m;
+- (UIImage *)previewImageFor:(TGLinkPreviewPresentation *)preview;
 - (void)customReactionEmojiResolved;
 - (void)savedMessagesTagLabelsChanged;
 - (BOOL)historyStopsShortOfTheNewest;

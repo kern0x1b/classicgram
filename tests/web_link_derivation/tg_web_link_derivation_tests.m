@@ -2,6 +2,7 @@
 #import "TDFixtures.h"
 #import "../../src/TDLibClient/TGWebLinkDerivation.h"
 #import "../../src/Wire/Message/TGPageBlocks.h"
+#import "../../src/Wire/Message/TGLinkPreviewPresentation.h"
 #import "TDInternalLinkType.h"
 #import "TDLoginUrlInfo.h"
 #import "TDOauthLinkInfo.h"
@@ -57,16 +58,16 @@ TGTestOutcome TGWebLinkDerivationTestLinkPreview(void) {
 		}),
 		@"instant_view_version" : @2,
 	})];
-	NSDictionary *info = TGWebLinkPreview(article);
-	TGTestExpectTrue(&outcome, [info[@"kind"] isEqualToString:@"article"],
-			"an article preview reads as the article kind");
-	TGTestExpectTrue(&outcome, [info[@"description"] isEqualToString:@"desc"],
+	TGLinkPreviewPresentation *info = [TGLinkPreviewPresentation presentationWithLinkPreview:article];
+	TGTestExpectTrue(&outcome, [info.url isEqualToString:@"https://a.example"],
+			"a preview carries its url");
+	TGTestExpectTrue(&outcome, [info.title isEqualToString:@"Title"],
+			"a preview carries its title");
+	TGTestExpectTrue(&outcome, [info.bodyText isEqualToString:@"desc"],
 			"a preview carries its description text");
-	TGTestExpectTrue(&outcome, [info[@"photoFileId"] longLongValue] == 11,
+	TGTestExpectTrue(&outcome, [info.photoFileId longLongValue] == 11,
 			"a preview photo is taken from its photo size");
-	TGTestExpectTrue(&outcome, [info[@"mediaKind"] isEqualToString:@"photo"],
-			"an article with a photo has photo media");
-	TGTestExpectTrue(&outcome, [info[@"hasInstantView"] boolValue],
+	TGTestExpectTrue(&outcome, info.hasInstantView,
 			"a preview with an instant view version has an instant view");
 
 	TDLinkPreview *video = [TDLinkPreview objectWithJSON:TDFixtureJSON(@"linkPreview", @{
@@ -79,15 +80,54 @@ TGTestOutcome TGWebLinkDerivationTestLinkPreview(void) {
 			@"duration" : @5,
 		}),
 	})];
-	NSDictionary *videoInfo = TGWebLinkPreview(video);
-	TGTestExpectTrue(&outcome, [videoInfo[@"mediaKind"] isEqualToString:@"external"],
-			"an external video preview has external media");
-	TGTestExpectTrue(&outcome, [videoInfo[@"externalUrl"] isEqualToString:@"https://v.example/clip.mp4"],
-			"an external video preview carries the media url");
-	TGTestExpectTrue(&outcome, [videoInfo[@"width"] intValue] == 320,
-			"an external video preview carries its width");
-	TGTestExpectTrue(&outcome, TGWebLinkPreview(nil) == nil,
-			"a missing preview yields no info");
+	TGLinkPreviewPresentation *videoInfo = [TGLinkPreviewPresentation presentationWithLinkPreview:video];
+	TGTestExpectTrue(&outcome, [videoInfo.url isEqualToString:@"https://v.example"],
+			"an external video preview carries its url");
+	TGTestExpectTrue(&outcome, videoInfo.photoFileId == nil,
+			"an external video preview without a thumbnail has no photo");
+	TGTestExpectTrue(&outcome, [TGLinkPreviewPresentation presentationWithLinkPreview:nil] == nil,
+			"a missing preview yields no presentation");
+
+	TDLinkPreview *covered = [TDLinkPreview objectWithJSON:TDFixtureJSON(@"linkPreview", @{
+		@"url" : @"https://c.example",
+		@"type" : TDFixtureJSON(@"linkPreviewTypeVideo", @{
+			@"video" : TDFixtureJSON(@"video", @{
+				@"thumbnail" : TDFixtureJSON(@"thumbnail", @{ @"file" : TDFixtureJSON(@"file", @{ @"id" : @22})}),
+			}),
+			@"cover" : TDFixtureJSON(@"photo", @{
+				@"sizes" : @[ TDFixtureJSON(@"photoSize", @{
+					@"photo" : TDFixtureJSON(@"file", @{ @"id" : @33}),
+					@"width" : @10,
+					@"height" : @10,
+				}) ],
+			}),
+		}),
+	})];
+	TGTestExpectTrue(&outcome, [[TGLinkPreviewPresentation presentationWithLinkPreview:covered].photoFileId longLongValue] == 33,
+			"a video preview takes its cover as the photo");
+
+	TDLinkPreview *thumbnailed = [TDLinkPreview objectWithJSON:TDFixtureJSON(@"linkPreview", @{
+		@"url" : @"https://c.example",
+		@"type" : TDFixtureJSON(@"linkPreviewTypeVideo", @{
+			@"video" : TDFixtureJSON(@"video", @{
+				@"thumbnail" : TDFixtureJSON(@"thumbnail", @{ @"file" : TDFixtureJSON(@"file", @{ @"id" : @22})}),
+			}),
+			@"cover" : TDFixtureJSON(@"photo", @{ @"sizes" : @[] }),
+		}),
+	})];
+	TGTestExpectTrue(&outcome, [[TGLinkPreviewPresentation presentationWithLinkPreview:thumbnailed].photoFileId longLongValue] == 22,
+			"a video preview without a cover takes its video thumbnail");
+
+	TDLinkPreview *animated = [TDLinkPreview objectWithJSON:TDFixtureJSON(@"linkPreview", @{
+		@"url" : @"https://g.example",
+		@"type" : TDFixtureJSON(@"linkPreviewTypeAnimation", @{
+			@"animation" : TDFixtureJSON(@"animation", @{
+				@"thumbnail" : TDFixtureJSON(@"thumbnail", @{ @"file" : TDFixtureJSON(@"file", @{ @"id" : @44})}),
+			}),
+		}),
+	})];
+	TGTestExpectTrue(&outcome, [[TGLinkPreviewPresentation presentationWithLinkPreview:animated].photoFileId longLongValue] == 44,
+			"an animation preview takes its thumbnail as the photo");
 	return outcome;
 }
 
