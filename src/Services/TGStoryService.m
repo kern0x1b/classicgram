@@ -1,10 +1,23 @@
 #import "TDLib.h"
+#import "TGClient+TDSenders.h"
 #import "TGMessageService.h"
 #import "TGStoryService.h"
 #import "TGStrings.h"
 
 static TDError *TGStoryRequestFailure(void) {
 	return [[TDError alloc] initWithCode:500 message:TGStr_Error_RequestDidNotFinish()];
+}
+
+static void TGStoryAlbumCompletion(TDStoryAlbum *album, TDError *error, void (^completion)(TDStoryAlbum *album, TDError *error)) {
+	if (error != nil) {
+		completion(nil, error);
+		return;
+	}
+	if (album == nil || album.identifier == 0) {
+		completion(nil, TGStoryRequestFailure());
+		return;
+	}
+	completion(album, nil);
 }
 
 @implementation TGStoryService
@@ -61,6 +74,36 @@ static TDError *TGStoryRequestFailure(void) {
 			}
 			completion(story, nil);
 		}];
+	}];
+}
+
++ (void)createStoryAlbumWithChatId:(int64_t)chatId name:(NSString *)name storyIds:(NSArray *)storyIds completion:(void (^)(TDStoryAlbum *album, TDError *error))completion {
+	[[TGClient shared] tdCreateStoryAlbumWithStoryPosterChatId:chatId name:name storyIds:storyIds completion:^(TDStoryAlbum *album, TDError *error) {
+		TGStoryAlbumCompletion(album, error, completion);
+	}];
+}
+
++ (void)setStoryAlbumNameWithChatId:(int64_t)chatId storyAlbumId:(NSInteger)storyAlbumId name:(NSString *)name completion:(void (^)(TDStoryAlbum *album, TDError *error))completion {
+	[[TGClient shared] tdSetStoryAlbumNameWithChatId:chatId storyAlbumId:(int32_t)storyAlbumId name:name completion:^(TDStoryAlbum *album, TDError *error) {
+		TGStoryAlbumCompletion(album, error, completion);
+	}];
+}
+
++ (void)addStoryAlbumStoriesWithChatId:(int64_t)chatId storyAlbumId:(NSInteger)storyAlbumId storyIds:(NSArray *)storyIds completion:(void (^)(TDStoryAlbum *album, TDError *error))completion {
+	[[TGClient shared] tdAddStoryAlbumStoriesWithChatId:chatId storyAlbumId:(int32_t)storyAlbumId storyIds:storyIds completion:^(TDStoryAlbum *album, TDError *error) {
+		TGStoryAlbumCompletion(album, error, completion);
+	}];
+}
+
++ (void)removeStoryAlbumStoriesWithChatId:(int64_t)chatId storyAlbumId:(NSInteger)storyAlbumId storyIds:(NSArray *)storyIds completion:(void (^)(TDStoryAlbum *album, TDError *error))completion {
+	[[TGClient shared] tdRemoveStoryAlbumStoriesWithChatId:chatId storyAlbumId:(int32_t)storyAlbumId storyIds:storyIds completion:^(TDStoryAlbum *album, TDError *error) {
+		TGStoryAlbumCompletion(album, error, completion);
+	}];
+}
+
++ (void)reorderStoryAlbumStoriesWithChatId:(int64_t)chatId storyAlbumId:(NSInteger)storyAlbumId storyIds:(NSArray *)storyIds completion:(void (^)(TDStoryAlbum *album, TDError *error))completion {
+	[[TGClient shared] tdReorderStoryAlbumStoriesWithChatId:chatId storyAlbumId:(int32_t)storyAlbumId storyIds:storyIds completion:^(TDStoryAlbum *album, TDError *error) {
+		TGStoryAlbumCompletion(album, error, completion);
 	}];
 }
 

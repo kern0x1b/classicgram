@@ -517,8 +517,7 @@ static TDError *TGStoryListMissingFailure(void) {
 	__weak TGStoryListViewController *weakSelf = self;
 	TGAlertView *alert = nil;
 	__block __weak TGAlertView *weakAlert = nil;
-	void (^created)(NSDictionary *, TDError *) = ^(NSDictionary *album, TDError *error) {
-		(void)album;
+	void (^created)(TDStoryAlbum *, TDError *) = ^(__unused TDStoryAlbum *album, TDError *error) {
 		TGStoryListViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
@@ -538,7 +537,7 @@ static TDError *TGStoryListMissingFailure(void) {
 		if (name.length == 0)
 			return;
 		NSArray *empty = [NSArray array];
-		[TGStoryService createStoryAlbumInChat:strongSelf.chatId name:name storyIds:empty completion:created];
+		[TGStoryService createStoryAlbumWithChatId:strongSelf.chatId name:name storyIds:empty completion:created];
 	};
 	alert = [[TGAlertView alloc] initWithTitle:nil
 									   message:TGStr_Stories_CreateAlbum_Placeholder()
@@ -556,8 +555,7 @@ static TDError *TGStoryListMissingFailure(void) {
 	__weak TGStoryListViewController *weakSelf = self;
 	TGAlertView *alert = nil;
 	__block __weak TGAlertView *weakAlert = nil;
-	void (^renamed)(NSDictionary *, TDError *) = ^(NSDictionary *updated, TDError *error) {
-		(void)updated;
+	void (^renamed)(TDStoryAlbum *, TDError *) = ^(__unused TDStoryAlbum *updated, TDError *error) {
 		TGStoryListViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
@@ -576,7 +574,7 @@ static TDError *TGStoryListMissingFailure(void) {
 			name = [weakAlert textFieldAtIndex:0].text;
 		if (name.length == 0)
 			return;
-		[TGStoryService renameStoryAlbum:albumId inChat:strongSelf.chatId name:name completion:renamed];
+		[TGStoryService setStoryAlbumNameWithChatId:strongSelf.chatId storyAlbumId:albumId name:name completion:renamed];
 	};
 	alert = [[TGAlertView alloc] initWithTitle:nil
 									   message:TGStr_Stories_CreateAlbum_Placeholder()
@@ -656,11 +654,10 @@ static TDError *TGStoryListMissingFailure(void) {
 		[ids addObject:[NSNumber numberWithInteger:TGStoryNumber(entry, @"id")]];
 
 	__weak TGStoryListViewController *weakSelf = self;
-	[TGStoryService reorderStories:ids
-							  inAlbum:self.albumId
-							   inChat:self.chatId
-						   completion:^(NSDictionary *album, TDError *error) {
-							   (void)album;
+	[TGStoryService reorderStoryAlbumStoriesWithChatId:self.chatId
+										  storyAlbumId:self.albumId
+											  storyIds:ids
+											completion:^(__unused TDStoryAlbum *album, TDError *error) {
 							   TGStoryListViewController *strongSelf = weakSelf;
 							   if (strongSelf == nil)
 								   return;
@@ -713,8 +710,7 @@ static TDError *TGStoryListMissingFailure(void) {
 	}
 
 	__weak TGStoryListViewController *weakSelf = self;
-	void (^added)(NSDictionary *, TDError *) = ^(NSDictionary *album, TDError *error) {
-		(void)album;
+	void (^added)(TDStoryAlbum *, TDError *) = ^(__unused TDStoryAlbum *album, TDError *error) {
 		TGStoryListViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
@@ -730,7 +726,7 @@ static TDError *TGStoryListMissingFailure(void) {
 		if (albumId == nil)
 			return;
 		NSArray *ids = [NSArray arrayWithObject:[NSNumber numberWithInteger:storyId]];
-		[TGStoryService addStories:ids toAlbum:[albumId integerValue] inChat:chatId completion:added];
+		[TGStoryService addStoryAlbumStoriesWithChatId:chatId storyAlbumId:[albumId integerValue] storyIds:ids completion:added];
 	};
 	TGActionSheet *sheet = [TGActionSheet alloc];
 	sheet = [sheet initWithTitle:TGStr_Stories_MenuAddToAlbum()
@@ -742,11 +738,10 @@ static TDError *TGStoryListMissingFailure(void) {
 
 - (void)removeStoryFromAlbum:(NSInteger)storyId {
 	__weak TGStoryListViewController *weakSelf = self;
-	[TGStoryService removeStories:[NSArray arrayWithObject:[NSNumber numberWithInteger:storyId]]
-						   fromAlbum:self.albumId
-							  inChat:self.chatId
-						  completion:^(NSDictionary *album, TDError *error) {
-							  (void)album;
+	[TGStoryService removeStoryAlbumStoriesWithChatId:self.chatId
+									 storyAlbumId:self.albumId
+										 storyIds:[NSArray arrayWithObject:[NSNumber numberWithInteger:storyId]]
+									   completion:^(__unused TDStoryAlbum *album, TDError *error) {
 							  TGStoryListViewController *strongSelf = weakSelf;
 							  if (strongSelf == nil)
 								  return;

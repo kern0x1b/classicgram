@@ -3,12 +3,23 @@
 
 @class TDError;
 @class TDStory;
+@class TDStoryAlbum;
 
 @interface TGStoryService : NSObject
 
 + (void)resolveStoryLink:(NSString *)link completion:(void (^)(int64_t chatId, NSInteger storyId, TDError *_Nullable error))completion;
 
 + (void)storyForMessageWithChatId:(int64_t)chatId messageId:(int64_t)messageId completion:(void (^)(TDStory *_Nullable story, TDError *_Nullable error))completion;
+
++ (void)createStoryAlbumWithChatId:(int64_t)chatId name:(NSString *)name storyIds:(NSArray *)storyIds completion:(void (^)(TDStoryAlbum *_Nullable album, TDError *_Nullable error))completion;
+
++ (void)setStoryAlbumNameWithChatId:(int64_t)chatId storyAlbumId:(NSInteger)storyAlbumId name:(NSString *)name completion:(void (^)(TDStoryAlbum *_Nullable album, TDError *_Nullable error))completion;
+
++ (void)addStoryAlbumStoriesWithChatId:(int64_t)chatId storyAlbumId:(NSInteger)storyAlbumId storyIds:(NSArray *)storyIds completion:(void (^)(TDStoryAlbum *_Nullable album, TDError *_Nullable error))completion;
+
++ (void)removeStoryAlbumStoriesWithChatId:(int64_t)chatId storyAlbumId:(NSInteger)storyAlbumId storyIds:(NSArray *)storyIds completion:(void (^)(TDStoryAlbum *_Nullable album, TDError *_Nullable error))completion;
+
++ (void)reorderStoryAlbumStoriesWithChatId:(int64_t)chatId storyAlbumId:(NSInteger)storyAlbumId storyIds:(NSArray *)storyIds completion:(void (^)(TDStoryAlbum *_Nullable album, TDError *_Nullable error))completion;
 
 @end
 

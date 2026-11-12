@@ -259,9 +259,6 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 				progress:(void (^)(float fraction))progress
 			  completion:(void (^)(NSDictionary *story, TDError *error))completion;
 - (NSArray *)flattenedStoryInteractions:(NSArray<TDStoryInteraction *> *)interactions;
-- (void)completeStoryAlbum:(TDStoryAlbum *)album
-					 error:(TDError *)error
-				completion:(void (^)(NSDictionary *album, TDError *error))completion;
 - (void)handleFoundStories:(TDFoundStories *)result
 					 error:(TDError *)error
 				completion:(void (^)(NSArray *stories, NSString *nextOffset, NSInteger total, TDError *error))completion;
@@ -1001,47 +998,6 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 		}];
 }
 
-- (void)completeStoryAlbum:(TDStoryAlbum *)album
-					 error:(TDError *)error
-				completion:(void (^)(NSDictionary *, TDError *))completion {
-	if (!completion)
-		return;
-	if (error) {
-		completion(nil, error);
-		return;
-	}
-	NSDictionary *flat = TGStoryAlbumPresentation(album);
-	if (!flat) {
-		completion(nil, TGStoriesFailure(TGStr_Error_RequestDidNotFinish()));
-		return;
-	}
-	completion(flat, nil);
-}
-
-- (void)createStoryAlbumInChat:(int64_t)chatId
-						  name:(NSString *)name
-					  storyIds:(NSArray *)storyIds
-					completion:(void (^)(NSDictionary *, TDError *))completion {
-	[self sendFunction:[[TDCreateStoryAlbum alloc] initWithStoryPosterChatId:chatId
-																		name:TGStoryText(name)
-																	storyIds:TGStoryIdList(storyIds)]
-		typedCompletion:^(TDStoryAlbum *album, TDError *error) {
-			[self completeStoryAlbum:album error:error completion:completion];
-		}];
-}
-
-- (void)renameStoryAlbum:(NSInteger)albumId
-				  inChat:(int64_t)chatId
-					name:(NSString *)name
-			  completion:(void (^)(NSDictionary *, TDError *))completion {
-	[self sendFunction:[[TDSetStoryAlbumName alloc] initWithChatId:chatId
-													  storyAlbumId:(int32_t)albumId
-															  name:TGStoryText(name)]
-		typedCompletion:^(TDStoryAlbum *album, TDError *error) {
-			[self completeStoryAlbum:album error:error completion:completion];
-		}];
-}
-
 - (void)reorderStoryAlbums:(NSArray *)albumIds inChat:(int64_t)chatId {
 	[self reorderStoryAlbums:albumIds inChat:chatId completion:nil];
 }
@@ -1073,42 +1029,6 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 				return;
 			}
 			completion(TGStoriesPresentation(result.stories), result.totalCount, nil);
-		}];
-}
-
-- (void)addStories:(NSArray *)storyIds
-		   toAlbum:(NSInteger)albumId
-			inChat:(int64_t)chatId
-		completion:(void (^)(NSDictionary *, TDError *))completion {
-	[self sendFunction:[[TDAddStoryAlbumStories alloc] initWithChatId:chatId
-														 storyAlbumId:(int32_t)albumId
-															 storyIds:TGStoryIdList(storyIds)]
-		typedCompletion:^(TDStoryAlbum *album, TDError *error) {
-			[self completeStoryAlbum:album error:error completion:completion];
-		}];
-}
-
-- (void)removeStories:(NSArray *)storyIds
-			fromAlbum:(NSInteger)albumId
-			   inChat:(int64_t)chatId
-		   completion:(void (^)(NSDictionary *, TDError *))completion {
-	[self sendFunction:[[TDRemoveStoryAlbumStories alloc] initWithChatId:chatId
-															storyAlbumId:(int32_t)albumId
-																storyIds:TGStoryIdList(storyIds)]
-		typedCompletion:^(TDStoryAlbum *album, TDError *error) {
-			[self completeStoryAlbum:album error:error completion:completion];
-		}];
-}
-
-- (void)reorderStories:(NSArray *)storyIds
-			   inAlbum:(NSInteger)albumId
-				inChat:(int64_t)chatId
-			completion:(void (^)(NSDictionary *, TDError *))completion {
-	[self sendFunction:[[TDReorderStoryAlbumStories alloc] initWithChatId:chatId
-															 storyAlbumId:(int32_t)albumId
-																 storyIds:TGStoryIdList(storyIds)]
-		typedCompletion:^(TDStoryAlbum *album, TDError *error) {
-			[self completeStoryAlbum:album error:error completion:completion];
 		}];
 }
 
