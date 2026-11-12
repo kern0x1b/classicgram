@@ -542,7 +542,7 @@ static UIImage *TGVideoPosterFrame(AVAsset *asset, CGSize maximumSize) {
 		[strongSelf->_options setProgress:fraction];
 	};
 
-	void (^done)(NSDictionary *, TDError *) = ^(NSDictionary *story, TDError *error) {
+	void (^done)(TDStory *, TDError *) = ^(TDStory *story, TDError *error) {
 		TGStoryComposer *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;

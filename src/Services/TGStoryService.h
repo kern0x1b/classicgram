@@ -4,6 +4,7 @@
 @class TDError;
 @class TDStory;
 @class TDChatActiveStories;
+@class TDInputStoryArea;
 @class TDReportStoryResult;
 @class TDStoryAlbum;
 
@@ -14,6 +15,31 @@
 + (void)storyForMessageWithChatId:(int64_t)chatId messageId:(int64_t)messageId completion:(void (^)(TDStory *_Nullable story, TDError *_Nullable error))completion;
 
 + (void)activeStoriesWithChatId:(int64_t)chatId completion:(void (^)(TDChatActiveStories *_Nullable active, TDError *_Nullable error))completion;
+
++ (void)postPhotoStoryAtPath:(NSString *)path
+					  asChat:(int64_t)chatId
+					 caption:(NSString *)caption
+					 privacy:(NSString *)privacy
+					 userIds:(NSArray *)userIds
+				activePeriod:(NSInteger)activePeriod
+					   areas:(NSArray<TDInputStoryArea *> *_Nullable)areas
+				   toProfile:(BOOL)toProfile
+					progress:(void (^_Nullable)(float fraction))progress
+				  completion:(void (^)(TDStory *_Nullable story, TDError *_Nullable error))completion;
+
++ (void)postVideoStoryAtPath:(NSString *)path
+					duration:(double)duration
+					  asChat:(int64_t)chatId
+					 caption:(NSString *)caption
+					 privacy:(NSString *)privacy
+					 userIds:(NSArray *)userIds
+				activePeriod:(NSInteger)activePeriod
+					   areas:(NSArray<TDInputStoryArea *> *_Nullable)areas
+				   toProfile:(BOOL)toProfile
+					progress:(void (^_Nullable)(float fraction))progress
+				  completion:(void (^)(TDStory *_Nullable story, TDError *_Nullable error))completion;
+
++ (void)cancelStoryPostsForAccountSwitch;
 
 + (void)reportStoryWithStoryPosterChatId:(int64_t)chatId storyId:(NSInteger)storyId optionId:(NSData *)optionId text:(NSString *)text completion:(void (^)(TDReportStoryResult *_Nullable result, TDError *_Nullable error))completion;
 

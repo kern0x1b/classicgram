@@ -74,37 +74,6 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 
 - (void)chatsToPostStoriesWithCompletion:(void (^ _Nullable)(NSArray *chats, TDError *_Nullable error))completion;
 
-- (void)postPhotoStoryAtPath:(NSString *)path
-					  asChat:(int64_t)chatId
-					 caption:(NSString *)caption
-					 privacy:(NSString *)privacy
-					 userIds:(NSArray *)userIds
-				   toProfile:(BOOL)toProfile
-				  completion:(void (^ _Nullable)(NSDictionary *_Nullable story, TDError *_Nullable error))completion;
-
-- (void)postPhotoStoryAtPath:(NSString *)path
-					  asChat:(int64_t)chatId
-					 caption:(NSString *)caption
-					 privacy:(NSString *)privacy
-					 userIds:(NSArray *)userIds
-				activePeriod:(NSInteger)activePeriod
-					   areas:(NSArray<TDInputStoryArea *> * _Nullable)areas
-				   toProfile:(BOOL)toProfile
-					progress:(void (^ _Nullable)(float fraction))progress
-				  completion:(void (^ _Nullable)(NSDictionary *_Nullable story, TDError *_Nullable error))completion;
-
-- (void)postVideoStoryAtPath:(NSString *)path
-					duration:(double)duration
-					  asChat:(int64_t)chatId
-					 caption:(NSString *)caption
-					 privacy:(NSString *)privacy
-					 userIds:(NSArray *)userIds
-				activePeriod:(NSInteger)activePeriod
-					   areas:(NSArray<TDInputStoryArea *> * _Nullable)areas
-				   toProfile:(BOOL)toProfile
-					progress:(void (^ _Nullable)(float fraction))progress
-				  completion:(void (^ _Nullable)(NSDictionary *_Nullable story, TDError *_Nullable error))completion;
-
 #pragma mark - area placement helpers
 
 - (nullable TDInputStoryArea *)inputStoryAreaWithKind:(NSString *)kind
