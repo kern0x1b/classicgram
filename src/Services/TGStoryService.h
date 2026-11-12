@@ -3,6 +3,7 @@
 
 @class TDError;
 @class TDStory;
+@class TDChatActiveStories;
 @class TDReportStoryResult;
 @class TDStoryAlbum;
 
@@ -11,6 +12,8 @@
 + (void)resolveStoryLink:(NSString *)link completion:(void (^)(int64_t chatId, NSInteger storyId, TDError *_Nullable error))completion;
 
 + (void)storyForMessageWithChatId:(int64_t)chatId messageId:(int64_t)messageId completion:(void (^)(TDStory *_Nullable story, TDError *_Nullable error))completion;
+
++ (void)activeStoriesWithChatId:(int64_t)chatId completion:(void (^)(TDChatActiveStories *_Nullable active, TDError *_Nullable error))completion;
 
 + (void)reportStoryWithStoryPosterChatId:(int64_t)chatId storyId:(NSInteger)storyId optionId:(NSData *)optionId text:(NSString *)text completion:(void (^)(TDReportStoryResult *_Nullable result, TDError *_Nullable error))completion;
 

@@ -1476,8 +1476,6 @@ int main(void) {
 				TGStoryHelpersTestPosterEntryCarriesEveryStoryId},
 			{"story_helpers_poster_entry_refuses_archived_and_empty_posters",
 				TGStoryHelpersTestPosterEntryRefusesArchivedAndEmptyPosters},
-			{"story_helpers_poster_entry_defaults_the_order",
-				TGStoryHelpersTestPosterEntryDefaultsTheOrder},
 			{"flatten_story_flatten_carries_the_album_permission",
 				TGFlattenStoryTestFlattenCarriesTheAlbumPermission},
 			{"flatten_chat_list_the_badge_counts_what_the_settings_say",

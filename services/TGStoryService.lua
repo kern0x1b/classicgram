@@ -4,7 +4,6 @@ function facade()
         "loadActiveStoriesArchived:completion:",
         "hiddenStoryPostersWithCompletion:",
         "setStorySender:isChat:storiesHidden:completion:",
-        "activeStoriesForChat:completion:",
         "storyWithId:inChat:completion:",
         "markStoryRead:inChat:",
         "canPostStoryAsChat:completion:",

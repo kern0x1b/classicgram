@@ -22,9 +22,6 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 - (void)loadActiveStoriesArchived:(BOOL)archived
 							completion:(void (^_Nullable)(TDError *_Nullable error))completion;
 
-- (void)activeStoriesForChat:(int64_t)chatId
-				  completion:(void (^ _Nullable)(NSDictionary * _Nullable active, TDError * _Nullable error))completion;
-
 #pragma mark - viewing
 
 - (void)storyWithId:(NSInteger)storyId

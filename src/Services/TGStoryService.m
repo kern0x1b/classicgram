@@ -77,6 +77,20 @@ static void TGStoryAlbumCompletion(TDStoryAlbum *album, TDError *error, void (^c
 	}];
 }
 
++ (void)activeStoriesWithChatId:(int64_t)chatId completion:(void (^)(TDChatActiveStories *active, TDError *error))completion {
+	[[TGClient shared] tdGetChatActiveStoriesWithChatId:chatId completion:^(TDChatActiveStories *active, TDError *error) {
+		if (error != nil) {
+			completion(nil, error);
+			return;
+		}
+		if (active == nil || active.list == nil) {
+			completion(nil, TGStoryRequestFailure());
+			return;
+		}
+		completion(active, nil);
+	}];
+}
+
 + (void)reportStoryWithStoryPosterChatId:(int64_t)chatId storyId:(NSInteger)storyId optionId:(NSData *)optionId text:(NSString *)text completion:(void (^)(TDReportStoryResult *result, TDError *error))completion {
 	if (optionId == nil) {
 		completion(nil, TGStoryRequestFailure());

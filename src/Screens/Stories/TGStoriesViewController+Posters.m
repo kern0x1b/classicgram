@@ -69,7 +69,7 @@
 
 		NSString *title = TGChatTitle(chat, [[TGClient shared] savedMessagesChatId]) ?: @"";
 		pending++;
-		[TGStoryService activeStoriesForChat:chatId completion:^(NSDictionary *active, TDError *error) {
+		[TGStoryService activeStoriesWithChatId:chatId completion:^(TDChatActiveStories *active, TDError *error) {
 			TGStoriesViewController *strongSelf = weakSelf;
 			pending--;
 			if (strongSelf == nil)

@@ -13,6 +13,7 @@
 #import "TGClient+ChatList.h"
 #import "TGClient+Stories.h"
 #import "TGStoryService.h"
+#import "TGStoryDerivation.h"
 #import "TGClient+Sessions.h"
 #import "TGClient+TDSenders.h"
 #import "TGClient+Contacts.h"
@@ -330,7 +331,7 @@ static void TGMarkFirstLayoutCommit(void) {
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[TGStoryService activeStoriesForChat:chatId completion:^(NSDictionary *reply, TDError *error) {
+	[TGStoryService activeStoriesWithChatId:chatId completion:^(TDChatActiveStories *active, TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf || strongSelf.showsArchive || strongSelf.storyProbesPending > 0)
 			return;
@@ -339,11 +340,9 @@ static void TGMarkFirstLayoutCommit(void) {
 
 		if (error != nil)
 			return;
-		NSDictionary *active = TGReplyDictionary(reply);
-		NSArray *stories = TGReplyArray(active[@"stories"]);
 		NSNumber *key = @(chatId);
 
-		if (!stories.count || [active[@"archived"] boolValue]) {
+		if (active.stories.count == 0 || TGStoryActiveIsArchived(active)) {
 			if (!strongSelf.storyPostersById[key])
 				return;
 			[strongSelf.storyPostersById removeObjectForKey:key];
@@ -354,9 +353,8 @@ static void TGMarkFirstLayoutCommit(void) {
 		NSMutableDictionary *poster = [NSMutableDictionary dictionary];
 		poster[@"chatId"] = key;
 		poster[@"title"] = [strongSelf storyTitleForChat:chatId];
-		poster[@"stories"] = stories;
-		poster[@"order"] = active[@"order"] ?: @0;
-		poster[@"unread"] = active[@"unread"] ?: @NO;
+		poster[@"order"] = @(active.order);
+		poster[@"unread"] = @(TGStoryActiveHasUnread(active));
 		NSNumber *fileId = [strongSelf storyPhotoFileIdForChat:chatId];
 		if (fileId)
 			poster[@"photoFileId"] = fileId;

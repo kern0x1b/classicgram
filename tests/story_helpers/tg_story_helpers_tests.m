@@ -1,5 +1,27 @@
 #import "tg_story_helpers_tests.h"
 #import "../../src/Companions/TGStoryHelpers.h"
+#import "TDChatActiveStories.h"
+
+static TDChatActiveStories *TGStoryHelpersTestActive(NSArray *storyIds, BOOL archived, NSInteger order) {
+	NSMutableArray *stories = [NSMutableArray array];
+	for (NSNumber *storyId in storyIds)
+		[stories addObject:@{
+			@"@type" : @"storyInfo",
+			@"story_id" : storyId,
+			@"date" : @0,
+			@"is_for_close_friends" : @NO,
+			@"is_live" : @NO,
+		}];
+	return [TDChatActiveStories objectWithJSON:@{
+		@"@type" : @"chatActiveStories",
+		@"chat_id" : @77,
+		@"list" : @{@"@type" : archived ? @"storyListArchive" : @"storyListMain"},
+		@"order" : @(order),
+		@"can_be_archived" : @NO,
+		@"max_read_story_id" : @0,
+		@"stories" : stories,
+	}];
+}
 
 TGTestOutcome TGStoryHelpersTestReadersTolerateEveryWireShape(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
@@ -53,10 +75,7 @@ TGTestOutcome TGStoryHelpersTestAgeTextIsEmptyWithoutADate(void) {
 TGTestOutcome TGStoryHelpersTestPosterEntryCarriesEveryStoryId(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *entry = TGStoryPosterEntry(77, @"Ada", @{
-		@"stories" : @[ @{@"id" : @3}, @{@"id" : @5}, @{@"id" : @8} ],
-		@"order" : @9
-	});
+	NSDictionary *entry = TGStoryPosterEntry(77, @"Ada", TGStoryHelpersTestActive(@[ @3, @5, @8 ], NO, 9));
 	TGTestExpectTrue(&outcome, entry != nil, "a poster with stories has an entry");
 	TGTestExpectTrue(&outcome, [entry[@"chatId"] longLongValue] == 77, "the entry keeps the chat id");
 	TGTestExpectTrue(&outcome, [entry[@"title"] isEqualToString:@"Ada"], "the entry keeps the title");
@@ -65,12 +84,6 @@ TGTestOutcome TGStoryHelpersTestPosterEntryCarriesEveryStoryId(void) {
 			[entry[@"ids"] isEqualToArray:(@[ @3, @5, @8 ])],
 			"every story id is carried, in the order the server sent them");
 
-	NSDictionary *mixed = TGStoryPosterEntry(77, @"Ada", @{
-		@"stories" : @[ @{@"id" : @3}, @"not a story", @{@"id" : @5} ]
-	});
-	TGTestExpectTrue(&outcome, [mixed[@"ids"] isEqualToArray:(@[ @3, @5 ])],
-			"an element of the wrong type is skipped rather than crashing the tray");
-
 	return outcome;
 }
 
@@ -78,30 +91,12 @@ TGTestOutcome TGStoryHelpersTestPosterEntryRefusesArchivedAndEmptyPosters(void) 
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			TGStoryPosterEntry(77, @"Ada", @{@"stories" : @[ @{@"id" : @3} ], @"archived" : @YES}) == nil,
+			TGStoryPosterEntry(77, @"Ada", TGStoryHelpersTestActive(@[ @3 ], YES, 0)) == nil,
 			"an archived poster never reaches the tray");
-	TGTestExpectTrue(&outcome, TGStoryPosterEntry(77, @"Ada", @{@"stories" : @[]}) == nil,
+	TGTestExpectTrue(&outcome, TGStoryPosterEntry(77, @"Ada", TGStoryHelpersTestActive(@[], NO, 0)) == nil,
 			"a poster with no stories has no entry");
-	TGTestExpectTrue(&outcome, TGStoryPosterEntry(77, @"Ada", @{}) == nil,
-			"a poster with no stories key at all has no entry");
 	TGTestExpectTrue(&outcome, TGStoryPosterEntry(77, @"Ada", nil) == nil,
 			"a nil active-stories reply has no entry");
-	TGTestExpectTrue(&outcome, TGStoryPosterEntry(77, @"Ada", @{@"stories" : @"none"}) == nil,
-			"a stories field that is not an array has no entry");
-	TGTestExpectTrue(&outcome, TGStoryPosterEntry(77, @"Ada", @{@"stories" : @[ @"not a story" ]}) == nil,
-			"a poster whose only story is unreadable has no entry rather than an empty one");
-
-	return outcome;
-}
-
-TGTestOutcome TGStoryHelpersTestPosterEntryDefaultsTheOrder(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *unordered = TGStoryPosterEntry(77, @"Ada", @{@"stories" : @[ @{@"id" : @3} ]});
-	TGTestExpectTrue(&outcome, [unordered[@"order"] integerValue] == 0,
-			"a poster the server sent no order for sorts as zero, not as nil in the dictionary");
-	TGTestExpectTrue(&outcome, unordered[@"order"] != nil,
-			"the order key is always present so the tray's sort never reads a missing value");
 
 	return outcome;
 }

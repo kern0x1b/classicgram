@@ -278,46 +278,6 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 		}];
 }
 
-- (void)activeStoriesForChat:(int64_t)chatId
-				  completion:(void (^)(NSDictionary *, TDError *))completion {
-	[self sendFunction:[[TDGetChatActiveStories alloc] initWithChatId:chatId]
-		typedCompletion:^(TDChatActiveStories *result, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, error);
-				return;
-			}
-			if (!result.stories.count) {
-				completion(nil, nil);
-				return;
-			}
-			NSInteger maxRead = result.maxReadStoryId;
-			BOOL unread = NO;
-			NSMutableArray *stories = [NSMutableArray array];
-			for (TDStoryInfo *info in result.stories) {
-				if (info.storyId > maxRead)
-					unread = YES;
-				[stories addObject:@{
-					@"id" : @(info.storyId),
-					@"date" : @(info.date),
-					@"closeFriends" : @(info.isForCloseFriends),
-					@"isLive" : @(info.isLive),
-				}];
-			}
-			BOOL archived = result.list.kind == TDStoryListKindStoryListArchive;
-			completion(@{@"chatId" : @(result.chatId),
-				@"order" : @(result.order),
-				@"canBeArchived" : @(result.canBeArchived),
-				@"maxReadStoryId" : @(maxRead),
-				@"unread" : @(unread),
-				@"archived" : @(archived),
-				@"stories" : stories,
-			},
-				nil);
-		}];
-}
-
 #pragma mark - viewing
 
 - (void)storyWithId:(NSInteger)storyId

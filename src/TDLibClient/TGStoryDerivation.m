@@ -365,6 +365,18 @@ NSDictionary *TGStoryAlbumPresentation(TDStoryAlbum *album) {
 	};
 }
 
+BOOL TGStoryActiveHasUnread(TDChatActiveStories *active) {
+	for (TDStoryInfo *info in active.stories) {
+		if (info.storyId > active.maxReadStoryId)
+			return YES;
+	}
+	return NO;
+}
+
+BOOL TGStoryActiveIsArchived(TDChatActiveStories *active) {
+	return active.list.kind == TDStoryListKindStoryListArchive;
+}
+
 NSString *TGStoryLimitReason(NSString *type) {
 	switch (TDCanPostStoryResultKindForTypeName(type)) {
 		case TDCanPostStoryResultKindCanPostStoryResultPremiumNeeded:

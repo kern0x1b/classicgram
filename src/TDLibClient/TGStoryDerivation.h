@@ -1,5 +1,6 @@
 #import <Foundation/Foundation.h>
 
+@class TDChatActiveStories;
 @class TDInputStoryArea;
 @class TDInputStoryContent;
 @class TDMessageSender;
@@ -32,5 +33,7 @@ int64_t TGStorySenderIdOf(TDMessageSender *_Nullable sender);
 NSString *TGStoryReactionEmojiOf(TDReactionType *_Nullable type);
 NSString *TGStoryErrorText(NSString *_Nullable message);
 NSString *TGStoryLimitReason(NSString *_Nullable type);
+BOOL TGStoryActiveHasUnread(TDChatActiveStories *active);
+BOOL TGStoryActiveIsArchived(TDChatActiveStories *active);
 
 NS_ASSUME_NONNULL_END
