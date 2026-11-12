@@ -63,8 +63,10 @@ declare module "uigen" {
   export interface ScreenProps extends CommonProps {
     fidelity?: TextValue;
     leftItem?: Record<string, unknown>;
+    leftItems?: ReadonlyArray<Record<string, unknown>>;
     revealsChecked?: boolean;
     rightItem?: Record<string, unknown>;
+    rightItems?: ReadonlyArray<Record<string, unknown>>;
     tableStyle?: "grouped" | "plain";
     title: TextValue;
   }

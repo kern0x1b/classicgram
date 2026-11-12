@@ -355,12 +355,26 @@ local function screen_refusals(ctx, model, source)
     end
 end
 
-local function bar_items(ctx, model, side)
-    local items = side == "right" and model.bar_right_items or model.bar_left_items
-    if #items > 1 then
-        table.insert(ctx.refusals, "screen " .. model.name .. ": several " .. side .. " bar items are not converted yet")
+local function bar_side_attribute(ctx, where, items, side)
+    local converted = {}
+    local complete = true
+    for index, item in ipairs(items) do
+        local item_where = #items > 1 and (where .. " item " .. index) or where
+        local tsx = bar_item_tsx(ctx, item_where, item, side)
+        if tsx == nil then
+            complete = false
+        else
+            table.insert(converted, tsx)
+        end
     end
-    return items[1]
+    if not complete or #converted == 0 then
+        return nil
+    end
+    local single = side == "right" and "rightItem" or "leftItem"
+    if #converted == 1 then
+        return single .. "={" .. converted[1] .. "}"
+    end
+    return single .. "s={[" .. table.concat(converted, ", ") .. "]}"
 end
 
 function convert(model, source, authored)
@@ -368,10 +382,8 @@ function convert(model, source, authored)
     screen_refusals(ctx, model, source)
     local where = "screen " .. model.name
     local title = text_of(ctx, where .. " title", model.title)
-    local right = bar_items(ctx, model, "right")
-    local left = bar_items(ctx, model, "left")
-    local right_tsx = right and bar_item_tsx(ctx, where .. " right", right, "right") or nil
-    local left_tsx = left and bar_item_tsx(ctx, where .. " left", left, "left") or nil
+    local right_attr = bar_side_attribute(ctx, where .. " right", model.bar_right_items, "right")
+    local left_attr = bar_side_attribute(ctx, where .. " left", model.bar_left_items, "left")
     local search_tsx = nil
     if model.search_changed ~= nil then
         local placeholder = text_of(ctx, where .. " search placeholder", model.search_placeholder)
@@ -401,11 +413,11 @@ function convert(model, source, authored)
     local attrs = {"title={" .. text_expr(title) .. "}",
         'tableStyle="' .. table_style .. '"',
         'fidelity="' .. source.fidelity .. '"'}
-    if right_tsx then
-        table.insert(attrs, "rightItem={" .. right_tsx .. "}")
+    if right_attr then
+        table.insert(attrs, right_attr)
     end
-    if left_tsx then
-        table.insert(attrs, "leftItem={" .. left_tsx .. "}")
+    if left_attr then
+        table.insert(attrs, left_attr)
     end
     local names = {"Screen"}
     if search_tsx then

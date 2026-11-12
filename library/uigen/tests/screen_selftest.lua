@@ -292,6 +292,35 @@ expect_has(left_enabled_emit()["UGVenueController.m"], "leftBarItem.enabled = YE
 local left_unknown_report, left_unknown_emit = check_and_emit(replace(list_text, bar_screen, '<Screen title={{key: "Venue.Title"}} tableStyle="grouped" fidelity="settings_grouped_reload" leftItem={{title: {key: "Common.Cancel"}, onPress: {dismiss: true}, colour: true}}>'))
 expect(#left_unknown_report.errors == 0 and refused(left_unknown_emit), "a left item with an unknown key is refused by the emitter")
 
+local SEVERAL_LEFT = 'leftItems={[{title: {key: "Common.Cancel"}, onPress: delegate.cancelTapped, visible: dto.showsCancel}, {title: {key: "Common.Edit"}, onPress: {dismiss: true}}]}'
+local SEVERAL_RIGHT = 'rightItems={[{title: {key: "Common.Add"}, onPress: delegate.addTapped, bold: false}, {title: {key: "Common.Done"}, onPress: delegate.donePicker, enabled: dto.isEditing}]}'
+local bar_items_text = io.readfile(path.join(ROOT, "uigen", "tests", "fixtures", "bar_items.tsx"))
+local bar_items_module = reader.parse_module(bar_items_text, "bar_items.tsx")
+local bar_items_report = checker.check_module(bar_items_module, catalog, "bar_items.tsx")
+expect(#bar_items_report.errors == 0, "the several bar items fixture passes the checker", table.concat(bar_items_report.errors, "; "))
+local bar_items_files = screen.emit_screen(bar_items_module, bar_items_report, "BarItems", options)
+local bar_items_golden = path.join(ROOT, "uigen", "tests", "golden", "bar_items")
+local bar_items_names = reader.sorted_keys(bar_items_files)
+expect(#os.files(path.join(bar_items_golden, "*")) == #bar_items_names, "the bar items golden directory holds exactly the emitted files")
+for _, name in ipairs(bar_items_names) do
+    local golden = path.join(bar_items_golden, name)
+    expect(os.isfile(golden) and io.readfile(golden) == bar_items_files[name], "the several bar items controller output is its golden copy", name)
+end
+local bar_controller = bar_items_files["UGBarItemsController.m"]
+expect_has(bar_controller, "screen.leftBarItems = @[ leftBarItem1, leftBarItem2 ];", "several left items are one array in order")
+expect_has(bar_controller, "screen.rightBarItems = @[ rightBarItem1, rightBarItem2 ];", "several right items are one array in order")
+expect_has(bar_controller, "rightBarItem1.bold = NO;", "a right item keeps an explicit bold false")
+expect_has(bar_controller, "rightBarItem2.bold = YES;", "a right item is bold by default")
+expect(not has(bar_controller, "leftBarItem2.bold"), "a left item is not bold by default")
+expect_has(bar_controller, "leftBarItem1.hidden = !(content.showsCancel);", "a visible binding hides a left item when it is false")
+expect_has(bar_controller, "rightBarItem2.enabled = content.isEditing;", "an enabled binding reaches the right item")
+local one_right_report, one_right_emit = check_and_emit(replace(bar_items_text, SEVERAL_RIGHT, 'rightItems={[{title: {key: "Common.Done"}, onPress: delegate.donePicker}]}'))
+expect(#one_right_report.errors == 0 and refused(one_right_emit), "a rightItems list of one bar item is refused by the emitter")
+local one_left_report, one_left_emit = check_and_emit(replace(bar_items_text, SEVERAL_LEFT, 'leftItems={[{title: {key: "Common.Edit"}, onPress: {dismiss: true}}]}'))
+expect(#one_left_report.errors == 0 and refused(one_left_emit), "a leftItems list of one bar item is refused by the emitter")
+local both_right_report, both_right_emit = check_and_emit(replace(bar_items_text, SEVERAL_RIGHT, 'rightItem={{title: {key: "Common.Done"}, onPress: delegate.donePicker}} ' .. SEVERAL_RIGHT))
+expect(#both_right_report.errors == 0 and refused(both_right_emit), "rightItem and rightItems together are refused by the emitter")
+
 local SEARCH_BAR = '<SearchBar placeholder={{key: "Common.Search"}} onChangeText={delegate.search} />'
 local SEGMENTED = '<Segmented items={dto.tabs} selected={dto.selected} onChange={delegate.pickTab} placement="header" style="pillTabs" touch="down" />'
 

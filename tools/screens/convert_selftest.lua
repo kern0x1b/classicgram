@@ -70,11 +70,16 @@ local function text_form(text)
 end
 
 local function bar_form(item)
-    if item == nil then
-        return nil
-    end
     return {title = text_form(item.title), action = strip(item.action), enabled = item.enabled, busy = item.busy,
         visible = item.hidden, bold = item.bold}
+end
+
+local function bar_forms(items)
+    local forms = {}
+    for _, item in ipairs(items) do
+        table.insert(forms, bar_form(item))
+    end
+    return forms
 end
 
 local function row_form(row)
@@ -100,7 +105,7 @@ end
 local function legacy_form(model)
     return {title = text_form(model.title), table_style = model.table_style, search = model.search_changed and {
         placeholder = text_form(model.search_placeholder), changed = strip(model.search_changed)} or nil,
-        right = bar_form(model.bar_right_items[1]), left = bar_form(model.bar_left_items[1]),
+        right = bar_forms(model.bar_right_items), left = bar_forms(model.bar_left_items),
         sections = (function ()
             local sections = {}
             for _, section in ipairs(model.sections) do
@@ -144,9 +149,6 @@ local function getter_node(node)
 end
 
 local function bar_node(node, side)
-    if node == nil then
-        return nil
-    end
     local entries = entries_of(node)
     local bold = side == "right"
     if entries.bold ~= nil then
@@ -155,6 +157,19 @@ local function bar_node(node, side)
     return {title = text_node(entries.title), action = entries.onPress and getter_node(entries.onPress),
         enabled = getter_node(entries.enabled), busy = getter_node(entries.busy), visible = getter_node(entries.visible),
         bold = bold}
+end
+
+local function bar_nodes(single, several, side)
+    local nodes = {}
+    if single ~= nil then
+        table.insert(nodes, bar_node(single, side))
+    end
+    if several ~= nil then
+        for _, item in ipairs(several.items) do
+            table.insert(nodes, bar_node(item, side))
+        end
+    end
+    return nodes
 end
 
 local function row_node(cell)
@@ -233,8 +248,8 @@ local function tsx_form(module)
         end
     end
     return {title = text_node(attrs.title), table_style = table_style_class,
-        search = search, right = bar_node(attrs.rightItem and attrs.rightItem, "right"),
-        left = bar_node(attrs.leftItem and attrs.leftItem, "left"), sections = sections}
+        search = search, right = bar_nodes(attrs.rightItem, attrs.rightItems, "right"),
+        left = bar_nodes(attrs.leftItem, attrs.leftItems, "left"), sections = sections}
 end
 
 local function fidelity_of(module)
@@ -246,6 +261,18 @@ local english = describe.english_table(io.readfile(path.join(ROOT, ENGLISH)))
 local lib = library.load_library(ROOT)
 local presets = describe.fidelity_presets(lib.tokens.fidelity)
 local types = describe.type_index(io.readfile(path.join(ROOT, "tdlib", "td_api.tl")))
+
+local function verify_conversion(label, key, model, source, result)
+    local file = "screens/" .. key .. ".tsx"
+    local module = reader.parse_module(result.tsx, file)
+    local report = checker.check_module(module, catalog, file)
+    expect(#report.errors == 0, "the converted " .. label .. " passes the checker", table.concat(report.errors, "; "))
+    expect(fidelity_of(module) == source.fidelity, "the converted " .. label .. " keeps its fidelity preset")
+    local legacy = serialize(legacy_form(model))
+    local generated = serialize(tsx_form(module))
+    expect(legacy == generated, "the converted " .. label .. " has the legacy model", legacy .. " != " .. generated)
+    return legacy == generated
+end
 
 local converted, refused, reasons = 0, 0, {}
 local wave1_reasons = {}
@@ -263,16 +290,38 @@ for _, entry in ipairs(library.screens(ROOT)) do
         reasons[key] = result.refusals
     else
         converted = converted + 1
-        local file = "screens/" .. key .. ".tsx"
-        local module = reader.parse_module(result.tsx, file)
-        local report = checker.check_module(module, catalog, file)
-        expect(#report.errors == 0, "the converted " .. key .. " passes the checker", table.concat(report.errors, "; "))
-        expect(fidelity_of(module) == source.fidelity, "the converted " .. key .. " keeps its fidelity preset")
-        local legacy = serialize(legacy_form(model))
-        local generated = serialize(tsx_form(module))
-        expect(legacy == generated, "the converted " .. key .. " has the legacy model", legacy .. " != " .. generated)
-        if legacy == generated then
+        if verify_conversion(key, key, model, source, result) then
             equal_count = equal_count + 1
+        end
+    end
+end
+
+local MULTI_BAR_AREA = "settings/account_settings"
+local function with_several_bar_items(source)
+    local variant = {}
+    for name, value in pairs(source) do
+        variant[name] = value
+    end
+    variant.right_items = {
+        {title = {key = "Common.Add"}, action = "addTapped"},
+        {title = {key = "Common.Done"}, action = "doneTapped", bold = false, enabled = "canDone"},
+    }
+    variant.left_items = {
+        {title = {key = "Common.Cancel"}, action = "cancelTapped", visible = "cancelVisible"},
+        {title = {key = "Common.Edit"}, action = "editTapped"},
+    }
+    return variant
+end
+for _, entry in ipairs(library.screens(ROOT)) do
+    if entry.area == MULTI_BAR_AREA then
+        local source = with_several_bar_items(library.expand(entry.description, lib, "screens/" .. entry.area .. ".lua"))
+        local model = describe.screen(entry.name, source, english, presets, types)
+        local result = convert.convert(model, source, authored_all[entry.area])
+        expect(result.tsx ~= nil, "a spec with several bar items converts", table.concat(result.refusals or {}, "; "))
+        if result.tsx then
+            expect(result.tsx:find("rightItems={[", 1, true) ~= nil, "several right bar items convert to rightItems")
+            expect(result.tsx:find("leftItems={[", 1, true) ~= nil, "several left bar items convert to leftItems")
+            verify_conversion(entry.area .. " with several bar items", entry.area, model, source, result)
         end
     end
 end

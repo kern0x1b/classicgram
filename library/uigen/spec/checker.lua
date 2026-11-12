@@ -34,7 +34,7 @@ local DERIVED_KEYS = keys_of(GRAMMAR.sections.derived)
 local GENERATED = GRAMMAR.generated
 local PAYLOADS = {none = true, string = true, bool = true, number = true}
 local CHILDREN = {none = true, elements = true, text = true, template = true}
-local PROP_KINDS = {text = true, bool = true, number = true, string = true, style = true, list = true, object = true, path = true, status = true, binding = true}
+local PROP_KINDS = {text = true, bool = true, number = true, string = true, style = true, list = true, object = true, objects = true, path = true, status = true, binding = true}
 local STATUS_KEYS = {loading = true, failed = true, empty = true}
 local STATUS_FLAG_KEYS = {loadingWhen = true, failedWhen = true}
 local EVENT_KEYS = keys_of(GRAMMAR.events)
@@ -585,6 +585,17 @@ function check_prop(value, ptype, ctx, at)
         if value.kind ~= "object" then
             complain(report, value, "expects an object literal")
             return
+        end
+        check_any(value, ctx, nil)
+    elseif base == "objects" then
+        if value.kind ~= "array" then
+            complain(report, value, "expects a list of object literals")
+            return
+        end
+        for _, item in ipairs(value.items) do
+            if item.kind ~= "object" then
+                complain(report, item, "expects an object literal")
+            end
         end
         check_any(value, ctx, nil)
     elseif base == "event" then
