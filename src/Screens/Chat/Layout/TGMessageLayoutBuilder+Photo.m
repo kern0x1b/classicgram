@@ -1,5 +1,6 @@
 #import "TGMessageLayoutBuilder+Private.h"
 #import "TGMessageItem.h"
+#import "TGLinkPreviewPresentation.h"
 #import "TGChatLayoutContext.h"
 #import "TGMessage.h"
 #import "TGChatMessageLayout.h"
@@ -125,7 +126,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildPhoto(TGMessageItem *item,
 	y += picture.height + TGGapUnderMedia(body);
 
 	CGSize previewSize = TGMessageLayoutLinkPreviewSize(item, context);
-	BOOL previewAboveBody = previewSize.height > 0 && [item.linkPreview[@"showAboveText"] boolValue];
+	BOOL previewAboveBody = previewSize.height > 0 && item.linkPreview.showAboveText;
 	if (previewAboveBody) {
 		computed.bubble.preview = CGRectMake(kMessageLayoutPadH, y,
 			bubbleW - 2 * kMessageLayoutPadH, previewSize.height);

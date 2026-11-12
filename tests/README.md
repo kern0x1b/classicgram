@@ -173,9 +173,9 @@ file it came from and that file now just `#import`s it, same call sites, same be
 - `tests/secret_chat_derivation/` (5 cases) exercises `TGSecretChatDerivation`: the state names, the secret chat id and
   peer read from a chat type, the status for a state, the info dictionary built from a secret chat, and the key grid
   cells cut from a key hash.
-- `tests/web_link_derivation/` (4 cases) exercises `TGWebLinkDerivation` and `TGWebPageDerivation`: the internal link
+- `tests/web_link_derivation/` (4 cases) exercises `TGWebLinkDerivation` and `TGLinkPreviewPresentation`: the internal link
   kinds and their fields, the deep link text, the link
-  preview kinds and media, the page blocks with their rich text, and the instant view built from a web page.
+  preview fields and the photo each kind takes, the page blocks with their rich text, and the instant view built from a web page.
 - `tests/bot_derivation/` (7 cases) exercises `TGBotDerivation`: the bot info and commands, the admin rights in both
   directions, the start link info, the inline query results and their file identifiers, the verification target and
   parameters, the user summary, and the callback answer.

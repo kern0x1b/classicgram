@@ -7,7 +7,7 @@
 #import "TGClient+AiWriting.h"
 #import "TGFriendlyError.h"
 #import "TGWebLinkService.h"
-#import "TGWebLinkDerivation.h"
+#import "TGLinkPreviewPresentation.h"
 #import "TGClient+WebLinks.h"
 #import "TGClient+MessageContent.h"
 #import "TGClient+Translation.h"
@@ -154,20 +154,17 @@
 									       [strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 									       return;
 									   }
-									   NSDictionary *preview = TGWebLinkPreview(result);
-									   if (![preview[@"url"] length])
+									   TGLinkPreviewPresentation *preview = [TGLinkPreviewPresentation presentationWithLinkPreview:result];
+									   if (!preview.url.length)
 										   return;
 									   NSMutableArray *lines = [NSMutableArray array];
-									   for (NSString *key in @[ @"siteName", @"title", @"description", @"displayUrl" ]) {
-										   NSString *value = [preview[key] isKindOfClass:NSString.class]
-											   ? preview[key]
-											   : nil;
+									   for (NSString *value in @[ preview.siteName ?: @"", preview.title ?: @"", preview.bodyText ?: @"", preview.displayUrl ?: @"" ]) {
 										   if (value.length)
 											   [lines addObject:value];
 									   }
-									   if ([preview[@"hasInstantView"] boolValue])
+									   if (preview.hasInstantView)
 										   [lines addObject:TGStr_Chat_InstantViewAvailable()];
-									   NSString *previewTitle = preview[@"url"] ?: TGStr_Channel_Edit_LinkItem();
+									   NSString *previewTitle = preview.url;
 									   NSString *previewMessage = lines.count
 										   ? [lines componentsJoinedByString:@"\n"]
 										   : TGStr_Chat_NothingIsKnownAboutThisLink();

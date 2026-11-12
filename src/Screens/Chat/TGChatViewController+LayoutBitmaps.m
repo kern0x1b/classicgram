@@ -15,6 +15,7 @@
 #import "TGMapBubbleCell.h"
 #import "TGAudioMetadata.h"
 #import "TGLinkPreviewView.h"
+#import "TGLinkPreviewPresentation.h"
 #import "TGIcons.h"
 #import "TGTheme.h"
 #import "TGMusicPlayer.h"
@@ -41,11 +42,11 @@ static UIColor *TGBitmapDiscColour(void) {
 }
 
 - (void)tg_configureLinkPreviewBitmapsForCell:(TGBubbleCellBase *)cell message:(TGMessagePresentation *)m {
-	NSDictionary *preview = [self previewFor:m];
+	TGLinkPreviewPresentation *preview = [self previewFor:m];
 	BOOL isRichMessage = [m.message.content.typeName isEqualToString:@"messageRichMessage"];
 	if (!preview)
 		return;
-	if (!isRichMessage && ![preview[@"url"] length])
+	if (!isRichMessage && !preview.url.length)
 		return;
 
 	BOOL mine = m.message.isOutgoing;
@@ -67,10 +68,10 @@ static UIColor *TGBitmapDiscColour(void) {
 		cell.linkPreview.onInstantView = openReader;
 		cell.linkPreview.onOpenMedia = nil;
 	} else {
-		NSDictionary *capturedPreview = preview;
+		TGLinkPreviewPresentation *capturedPreview = preview;
 		cell.linkPreview.onOpen = ^(NSString *url) { [weakSelf openLink:url]; };
 		cell.linkPreview.onInstantView = ^(NSString *url) { [weakSelf openInstantView:url]; };
-		cell.linkPreview.onOpenMedia = [capturedPreview[@"photoFileId"] isKindOfClass:NSNumber.class]
+		cell.linkPreview.onOpenMedia = capturedPreview.photoFileId
 			? ^(NSString *unusedUrl) {
 				(void)unusedUrl;
 				[weakSelf showGalleryForLinkPreview:capturedPreview];

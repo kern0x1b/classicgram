@@ -17,6 +17,7 @@
 #import "TGPreferenceFlags.h"
 #import "TGPreferences.h"
 #import "TGLinkPreviewView.h"
+#import "TGLinkPreviewPresentation.h"
 #import "TGReactionPickerView.h"
 #import "TGImageDecode.h"
 #import "AppDelegate.h"
@@ -25,7 +26,6 @@
 #import "TGClient+Reactions.h"
 #import "TGClient+SecretChats.h"
 #import "TGWebLinkService.h"
-#import "TGWebLinkDerivation.h"
 #import "TGClient+WebLinks.h"
 #import "TGFileDownloadService.h"
 #import "TGAccountManager.h"
@@ -1028,12 +1028,12 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf || error != nil)
 				return;
-			NSDictionary *preview = TGWebLinkPreview(result);
-			if (![preview[@"url"] length])
+			TGLinkPreviewPresentation *preview = [TGLinkPreviewPresentation presentationWithLinkPreview:result];
+			if (!preview.url.length)
 				return;
 			strongSelf.linkPreviews[messageId] = preview;
-			NSNumber *photo = preview[@"photoFileId"];
-			if ([photo isKindOfClass:NSNumber.class] && photo.integerValue != 0 &&
+			NSNumber *photo = preview.photoFileId;
+			if (photo && photo.integerValue != 0 &&
 				!strongSelf.images[photo] && ![strongSelf.imagesRequested containsObject:photo]) {
 				[strongSelf.imagesRequested addObject:photo];
 				CGFloat limit = [strongSelf pictureDecodeLimit];
@@ -1066,30 +1066,28 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	}
 }
 
-- (NSDictionary *)richPreviewDictFor:(TGMessagePresentation *)m {
+- (TGLinkPreviewPresentation *)richPreviewFor:(TGMessagePresentation *)m {
 	NSNumber *coverFileId = m.richCoverFileId;
 	NSString *subtitle = m.richSubtitle;
 	NSString *snippet = m.richSnippet;
 	int64_t messageId = m.message.identifier;
-	return @{
-		@"url" : [NSString stringWithFormat:@"tg-rich-message:%lld", messageId],
-		@"siteName" : m.richKicker,
-		@"title" : m.richTitle.length ? m.richTitle
-									  : TGStr_Attachment_Article(),
-		@"description" : subtitle.length
-			? [NSString stringWithFormat:@"%@\n%@", subtitle, snippet]
-			: snippet,
-		@"photoFileId" : coverFileId ?: (id)[NSNull null],
-		@"hasInstantView" : @YES,
-		@"hasLargeMedia" : @(coverFileId != nil),
-		@"showLargeMedia" : @YES,
-		@"showMediaAboveDescription" : @YES,
-	};
+	return [[TGLinkPreviewPresentation alloc]
+		initWithURL:[NSString stringWithFormat:@"tg-rich-message:%lld", messageId]
+		 displayUrl:nil
+		   siteName:m.richKicker
+			  title:m.richTitle.length ? m.richTitle : TGStr_Attachment_Article()
+		   bodyText:subtitle.length ? [NSString stringWithFormat:@"%@\n%@", subtitle, snippet] : snippet
+		photoFileId:coverFileId
+	 hasInstantView:YES
+	  hasLargeMedia:coverFileId != nil
+	 showLargeMedia:YES
+  showMediaAboveDescription:YES
+	 showAboveText:NO];
 }
 
-- (NSDictionary *)previewFor:(TGMessagePresentation *)m {
+- (TGLinkPreviewPresentation *)previewFor:(TGMessagePresentation *)m {
 	if ([m.message.content.typeName isEqualToString:@"messageRichMessage"])
-		return [self richPreviewDictFor:m];
+		return [self richPreviewFor:m];
 	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	return messageId ? self.linkPreviews[messageId] : nil;
 }
@@ -1133,13 +1131,13 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	}
 }
 
-- (UIImage *)previewImageFor:(NSDictionary *)preview {
-	NSNumber *photo = preview[@"photoFileId"];
-	return [photo isKindOfClass:NSNumber.class] ? self.images[photo] : nil;
+- (UIImage *)previewImageFor:(TGLinkPreviewPresentation *)preview {
+	NSNumber *photo = preview.photoFileId;
+	return photo ? self.images[photo] : nil;
 }
 
 - (CGSize)previewSizeFor:(TGMessagePresentation *)m {
-	NSDictionary *preview = [self previewFor:m];
+	TGLinkPreviewPresentation *preview = [self previewFor:m];
 	if (!preview)
 		return CGSizeZero;
 

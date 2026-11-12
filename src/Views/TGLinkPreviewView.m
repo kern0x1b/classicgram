@@ -1,4 +1,5 @@
 #import "TGLinkPreviewView.h"
+#import "TGLinkPreviewPresentation.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
@@ -71,10 +72,10 @@ static const CGFloat kMediaRadius = 6.0f;
 	return self;
 }
 
-+ (BOOL)preview:(NSDictionary *)preview showsLargeMediaWithImage:(UIImage *)image {
++ (BOOL)preview:(TGLinkPreviewPresentation *)preview showsLargeMediaWithImage:(UIImage *)image {
 	if (!image)
 		return NO;
-	return [preview[@"showLargeMedia"] boolValue];
+	return preview.showLargeMedia;
 }
 
 + (CGSize)largeImageSizeForImage:(UIImage *)image width:(CGFloat)width {
@@ -84,10 +85,10 @@ static const CGFloat kMediaRadius = 6.0f;
 	return CGSizeMake(width, MIN(height, kPreviewLargeMax));
 }
 
-+ (CGSize)sizeForPreview:(NSDictionary *)preview
++ (CGSize)sizeForPreview:(TGLinkPreviewPresentation *)preview
 				   image:(UIImage *)image
 				maxWidth:(CGFloat)maxWidth {
-	if (![preview[@"url"] length])
+	if (!preview.url.length)
 		return CGSizeZero;
 
 	CGFloat columnX = kPreviewBar + kPreviewGap;
@@ -99,16 +100,16 @@ static const CGFloat kMediaRadius = 6.0f;
 		textW = columnW;
 
 	CGFloat textH = 0;
-	if ([preview[@"siteName"] length])
+	if (preview.siteName.length)
 		textH += 17;
-	NSString *title = preview[@"title"];
+	NSString *title = preview.title;
 	if ([title length]) {
 		CGSize s = [title sizeWithFont:[UIFont boldSystemFontOfSize:14]
 					 constrainedToSize:CGSizeMake(textW, 32)
 						 lineBreakMode:NSLineBreakByWordWrapping];
 		textH += MIN(s.height, 32);
 	}
-	NSString *body = preview[@"description"];
+	NSString *body = preview.bodyText;
 	if ([body length]) {
 		CGSize s = [body sizeWithFont:[UIFont systemFontOfSize:14]
 					constrainedToSize:CGSizeMake(textW, 32)
@@ -123,25 +124,25 @@ static const CGFloat kMediaRadius = 6.0f;
 		height += [self largeImageSizeForImage:image width:columnW].height + 5;
 	if (height < 1)
 		return CGSizeZero;
-	if ([preview[@"hasInstantView"] boolValue])
+	if (preview.hasInstantView)
 		height += 8 + kInstantHeight;
 
 	CGFloat width = (large || smallThumb) ? maxWidth : columnX + textW;
 	return CGSizeMake(width, ceil(height));
 }
 
-- (void)configureWithPreview:(NSDictionary *)preview
+- (void)configureWithPreview:(TGLinkPreviewPresentation *)preview
 					   image:(UIImage *)image
 					outgoing:(BOOL)outgoing
 					maxWidth:(CGFloat)maxWidth {
-	self.url = preview[@"url"];
+	self.url = preview.url;
 
 	UIColor *accent = outgoing ? TGColourFromHex(0x3A8E26) : TGColourFromHex(0x0E7ACD);
 	CGFloat columnX = kPreviewBar + kPreviewGap;
 	CGFloat columnW = maxWidth - columnX;
 	BOOL large = [TGLinkPreviewView preview:preview showsLargeMediaWithImage:image];
 	BOOL smallThumb = (image != nil && !large);
-	BOOL mediaAbove = large && [preview[@"showMediaAboveDescription"] boolValue];
+	BOOL mediaAbove = large && preview.showMediaAboveDescription;
 	CGFloat textW = smallThumb ? columnW - kPreviewThumb - 6 : columnW;
 	if (textW < 40)
 		textW = columnW;
@@ -164,7 +165,7 @@ static const CGFloat kMediaRadius = 6.0f;
 		}
 	}
 
-	NSString *site = preview[@"siteName"];
+	NSString *site = preview.siteName;
 	_site.hidden = ![site length];
 	if (!_site.hidden) {
 		_site.text = site;
@@ -173,7 +174,7 @@ static const CGFloat kMediaRadius = 6.0f;
 		y += 17;
 	}
 
-	NSString *title = preview[@"title"];
+	NSString *title = preview.title;
 	_title.hidden = ![title length];
 	if (!_title.hidden) {
 		CGSize s = [title sizeWithFont:[UIFont boldSystemFontOfSize:14]
@@ -184,7 +185,7 @@ static const CGFloat kMediaRadius = 6.0f;
 		y += MIN(s.height, 32);
 	}
 
-	NSString *body = preview[@"description"];
+	NSString *body = preview.bodyText;
 	_text.hidden = ![body length];
 	if (!_text.hidden) {
 		CGSize s = [body sizeWithFont:[UIFont systemFontOfSize:14]
@@ -202,7 +203,7 @@ static const CGFloat kMediaRadius = 6.0f;
 	if (smallThumb)
 		y = MAX(y, kPreviewThumb);
 
-	_instant.hidden = ![preview[@"hasInstantView"] boolValue];
+	_instant.hidden = !preview.hasInstantView;
 	if (!_instant.hidden) {
 		[_instant setTitle:(self.buttonTitleOverride.length
 								   ? self.buttonTitleOverride
