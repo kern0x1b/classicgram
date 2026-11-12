@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGClient.h"
 #import "TGClient+TDSenders.h"
 #import "TGMessageService.h"
 #import "TGNotificationCatalog.h"
