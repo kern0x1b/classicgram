@@ -33,6 +33,8 @@ local ROW_PROPS = {
     Map = {height = true, latitude = true, longitude = true, onPress = true, when = true},
 }
 local COMPLETION = {label = "completion", type = "void (^)(NSError *error)", name = "completion"}
+local REQUEST_COMPLETION = {label = "completion", type = "void (^)(BOOL success)", name = "completion"}
+local REQUEST_POLICIES = {reload = "UGTableRequestPolicyReload", pop = "UGTableRequestPolicyPop", alert = "UGTableRequestPolicyAlert"}
 
 local function fail(message)
     raise("screen emitter: " .. message)
@@ -158,6 +160,13 @@ local function expression(node, ctx)
     fail("this value is not in this slice of the emitter")
 end
 
+local function text_value(node, ctx, what)
+    if node.kind == "path" then
+        return expression(node, ctx)
+    end
+    return localized(node, what)
+end
+
 local function delegate_info(node, ctx)
     local name = node.kind == "path" and node.parts[1] == "delegate" and #node.parts == 2 and node.parts[2]
     local delegate = name and ctx.report.delegates[name]
@@ -214,7 +223,75 @@ local function navigate_block(node, ctx)
     return "^{ " .. navigate_call(node, ctx) .. "; }"
 end
 
+local function request_of(node)
+    local request = #node.entries == 1 and entry(node, "request")
+    if not request or request.kind ~= "object" then
+        fail("expects {request: {call, onSuccess, onFailure, alert, confirm, prompt}}, and nothing else")
+    end
+    return request
+end
+
+local function policy_list(node)
+    if not node then
+        return "UGTableRequestPolicyNone"
+    end
+    local names = {}
+    for index, item in ipairs(node.items) do
+        names[index] = REQUEST_POLICIES[item.value]
+    end
+    if #names == 0 then
+        return "UGTableRequestPolicyNone"
+    end
+    local joined = table.concat(names, " | ")
+    return #names > 1 and "(" .. joined .. ")" or joined
+end
+
+local function text_field(node, key, ctx, what)
+    local value = entry(node, key)
+    return value and text_value(value, ctx, what) or "nil"
+end
+
+local function request_completion(request, ctx)
+    return "^(BOOL success) { [weakSelf.screen finishRequestWithSuccess:success successPolicy:" .. policy_list(entry(request, "onSuccess"))
+        .. " failurePolicy:" .. policy_list(entry(request, "onFailure"))
+        .. " errorText:" .. text_field(request, "alert", ctx, "request alert") .. "]; }"
+end
+
+local function request_block(request, ctx)
+    local name, payload = delegate_info(entry(request, "call"), ctx)
+    local completion = request_completion(request, ctx)
+    if payload == "bool" then
+        return "^(BOOL on) { [weakSelf.bridge " .. name .. ":on completion:" .. completion .. "]; }"
+    end
+    if payload == "string" then
+        local prompt = entry(request, "prompt")
+        if not prompt then
+            fail("delegate." .. name .. " takes the text of a prompt")
+        end
+        local keyboard = entry(prompt, "keyboard")
+        return "^{ [weakSelf.screen promptWithTitle:" .. text_field(prompt, "title", ctx, "prompt title")
+            .. " message:" .. text_field(prompt, "message", ctx, "prompt message")
+            .. " placeholder:" .. text_field(prompt, "placeholder", ctx, "prompt placeholder")
+            .. " keyboard:UGTableKeyboard" .. (keyboard and cap(keyboard.value) or "Text")
+            .. " initial:" .. text_field(prompt, "initial", ctx, "prompt initial")
+            .. " button:" .. text_field(prompt, "button", ctx, "prompt button")
+            .. " perform:^(NSString *value) { [weakSelf.bridge " .. name .. ":value completion:" .. completion .. "]; }]; }"
+    end
+    local call = "[weakSelf.bridge " .. name .. "WithCompletion:" .. completion .. "]"
+    local confirm = entry(request, "confirm")
+    if not confirm then
+        return "^{ " .. call .. "; }"
+    end
+    return "^{ [weakSelf.screen confirmWithTitle:" .. text_field(confirm, "title", ctx, "confirm title")
+        .. " message:" .. text_field(confirm, "message", ctx, "confirm message")
+        .. " button:" .. text_field(confirm, "button", ctx, "confirm button")
+        .. " perform:^{ " .. call .. "; }]; }"
+end
+
 local function event_block(node, ctx)
+    if node.kind == "object" and entry(node, "request") then
+        return request_block(request_of(node), ctx)
+    end
     if node.kind == "object" and entry(node, "select") then
         ctx.selects = true
         return "^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }"
@@ -227,6 +304,9 @@ local function event_block(node, ctx)
 end
 
 local function switch_block(node, ctx)
+    if node.kind == "object" and entry(node, "request") then
+        return request_block(request_of(node), ctx)
+    end
     if node.kind ~= "object" or not entry(node, "off") then
         return delegate_block(node, ctx)
     end
@@ -291,13 +371,6 @@ local function text_row(ctx, id, props)
         end
     end
     return row
-end
-
-local function text_value(node, ctx, what)
-    if node.kind == "path" then
-        return expression(node, ctx)
-    end
-    return localized(node, what)
 end
 
 local function reject_props(props, names, form)
@@ -964,6 +1037,15 @@ local function result_parts(ctx, name, args)
     return parts
 end
 
+local function request_parts(name, payload)
+    if payload == "bool" then
+        return {{label = name, type = "BOOL", name = "value"}, REQUEST_COMPLETION}
+    elseif payload == "string" then
+        return {{label = name, type = "NSString *", name = "value"}, REQUEST_COMPLETION}
+    end
+    return {{label = name .. "WithCompletion", type = REQUEST_COMPLETION.type, name = REQUEST_COMPLETION.name}}
+end
+
 local function bridge_members(ctx)
     local members = {"- (" .. ctx.name .. "Content *)content;"}
     for _, bridge in ipairs(ctx.report.bridges) do
@@ -978,7 +1060,9 @@ local function bridge_members(ctx)
     for _, name in ipairs(sorted_keys(ctx.report.delegates)) do
         local delegate = ctx.report.delegates[name]
         local payload = delegate.payload
-        if payload == "none" then
+        if delegate.request then
+            members[#members + 1] = "- (void)" .. selector(request_parts(name, payload)) .. ";"
+        elseif payload == "none" then
             members[#members + 1] = "- (void)" .. name .. ";"
         elseif payload == "string" or payload == "bool" then
             local ptype = payload == "string" and "NSString *" or "BOOL"

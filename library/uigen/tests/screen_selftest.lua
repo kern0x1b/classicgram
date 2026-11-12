@@ -370,6 +370,20 @@ expect(#segmented_style_report.errors > 0, "an unknown segmented style is a chec
 local segmented_twice_report, segmented_twice_emit = check_and_emit(with_top(SEGMENTED .. "\n    " .. SEGMENTED, "object", "int"))
 expect(#segmented_twice_report.errors == 0 and refused(segmented_twice_emit), "a screen with two segmented controls is refused by the emitter")
 
+local CLEAR_ROW = '<Cell title={{key: "VenueSetup.DeleteLocation"}} destructive onPress={delegate.clearLocation} />'
+local CONFIRMED_REQUEST = '<Cell title={{key: "VenueSetup.DeleteLocation"}} destructive onPress={{request: {call: delegate.clearLocation, onSuccess: ["reload", "pop"], onFailure: ["alert"], alert: {key: "Common.Save"}, confirm: {title: {key: "VenueSetup.DeleteLocation"}, message: {key: "Common.Save"}, button: {key: "Common.Save"}}}}} />'
+local confirmed_report, confirmed_emit = check_and_emit(replace(source, CLEAR_ROW, CONFIRMED_REQUEST))
+expect(#confirmed_report.errors == 0, "a confirmed request passes the checker", table.concat(confirmed_report.errors, "; "))
+local confirmed_files = confirmed_emit()
+expect_has(confirmed_files["UGVenueBridge.h"], "- (void)clearLocationWithCompletion:(void (^)(BOOL success))completion;", "a request without a payload takes a completion")
+expect_has(confirmed_files["UGVenueController.m"], 'action:^{ [weakSelf.screen confirmWithTitle:UGStr_VenueSetup_DeleteLocation() message:UGStr_Common_Save() button:UGStr_Common_Save() perform:^{ [weakSelf.bridge clearLocationWithCompletion:^(BOOL success) { [weakSelf.screen finishRequestWithSuccess:success successPolicy:(UGTableRequestPolicyReload | UGTableRequestPolicyPop) failurePolicy:UGTableRequestPolicyAlert errorText:UGStr_Common_Save()]; }]; }]; }', "a confirmed request asks first, then finishes with its policies")
+local PROMPT_REQUEST = '<Cell title={{key: "VenueSetup.DeleteLocation"}} onPress={{request: {call: delegate.renameVenue, onSuccess: ["reload"], prompt: {title: {key: "Common.Save"}, message: {key: "Common.Save"}, placeholder: {key: "Common.Save"}, button: {key: "Common.Save"}, keyboard: "number", initial: dto.addressText}}}} />'
+local prompt_report, prompt_emit = check_and_emit(replace(source, CLEAR_ROW, PROMPT_REQUEST))
+expect(#prompt_report.errors == 0, "a prompt request passes the checker", table.concat(prompt_report.errors, "; "))
+local prompt_files = prompt_emit()
+expect_has(prompt_files["UGVenueBridge.h"], "- (void)renameVenue:(NSString *)value completion:(void (^)(BOOL success))completion;", "a prompt request takes the typed text and a completion")
+expect_has(prompt_files["UGVenueController.m"], 'action:^{ [weakSelf.screen promptWithTitle:UGStr_Common_Save() message:UGStr_Common_Save() placeholder:UGStr_Common_Save() keyboard:UGTableKeyboardNumber initial:content.addressText button:UGStr_Common_Save() perform:^(NSString *value) { [weakSelf.bridge renameVenue:value completion:^(BOOL success) { [weakSelf.screen finishRequestWithSuccess:success successPolicy:UGTableRequestPolicyReload failurePolicy:UGTableRequestPolicyNone errorText:nil]; }]; }]; }', "a prompt asks for the text, then finishes with its policies")
+
 io.write(string.format("screen self-test: %d checks, %d failures\n", checks, failures))
 if failures > 0 then
     raise("screen self-test failed")

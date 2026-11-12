@@ -4,7 +4,6 @@
 #import "TGPreferences.h"
 #import "TDError.h"
 #import "TGStorySettingsViewController.h"
-#import "TGStorySettingsScreen.h"
 #import "TGStoryListViewController.h"
 #import "TGAccountManager.h"
 #import "TGActionSheet.h"
@@ -20,7 +19,7 @@
 #import "TGStoryHelpers.h"
 #import "TGStrings.h"
 
-@interface TGStorySettingsViewController () <TGStorySettingsScreenSource>
+@interface TGStorySettingsViewController () <TGStorySettingsBridge>
 @property (nonatomic, assign) NSInteger closeFriendsCount;
 @property (nonatomic, assign) NSInteger hiddenCount;
 @property (nonatomic, assign) NSInteger exceptionCount;
@@ -40,9 +39,28 @@ static void TGStorePreloadOnNetwork(BOOL on, NSString *type) {
 
 @implementation TGStorySettingsViewController
 
-- (void)viewDidLoad {
-	[super viewDidLoad];
+- (instancetype)init {
+	self = [super init];
+	if (!self)
+		return nil;
+	self.bridge = self;
+	return self;
+}
+
+- (void)loadWithCompletion:(void (^)(NSError *error))completion {
 	[self loadCounts];
+	completion(nil);
+}
+
+- (TGStorySettingsContent *)content {
+	TGStorySettingsContent *content = [[TGStorySettingsContent alloc] init];
+	content.closeFriendsText = [NSString stringWithFormat:@"%d", (int)self.closeFriendsCount];
+	content.exceptionCountText = [NSString stringWithFormat:@"%d", (int)self.exceptionCount];
+	content.hiddenCountText = [NSString stringWithFormat:@"%d", (int)self.hiddenCount];
+	content.preloadOnMobile = [self preloadOnNetwork:@"mobile"];
+	content.preloadOnWifi = [self preloadOnNetwork:@"wifi"];
+	content.reactionSourceTitle = [self reactionSourceTitle];
+	return content;
 }
 
 - (void)loadCounts {
@@ -93,30 +111,10 @@ static void TGStorePreloadOnNetwork(BOOL on, NSString *type) {
 	return TGStr_PrivacySettings_LastSeenEverybody();
 }
 
-- (NSString *)exceptionCountText {
-	return [NSString stringWithFormat:@"%d", (int)self.exceptionCount];
-}
-
-- (NSString *)closeFriendsText {
-	return [NSString stringWithFormat:@"%d", (int)self.closeFriendsCount];
-}
-
-- (NSString *)hiddenCountText {
-	return [NSString stringWithFormat:@"%d", (int)self.hiddenCount];
-}
-
 - (BOOL)preloadOnNetwork:(NSString *)type {
 	if ([type isEqualToString:@"mobile"])
 		return [TGPreferences storyPreloadOnMobile];
 	return [TGPreferences storyPreloadOnWifi];
-}
-
-- (BOOL)preloadOnMobile {
-	return [self preloadOnNetwork:@"mobile"];
-}
-
-- (BOOL)preloadOnWifi {
-	return [self preloadOnNetwork:@"wifi"];
 }
 
 - (void)setPreloadOnNetwork:(NSString *)type on:(BOOL)on completion:(void (^)(BOOL success))completion {

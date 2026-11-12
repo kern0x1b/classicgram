@@ -98,6 +98,10 @@ local positives = {
     {"a text input returns to the next field", BASE, '<TextInput value={dto.t} onChangeText={delegate.p} returns="next" />'},
     {"a list row picks its item", '{content: {rows: {list: "item"}}, item: {key: "text"}}', '<FlatList data={dto.rows} keyExtractor="key"><Cell title={item.key} onPress={{pick: true}} /></FlatList>'},
     {"a section status", BASE,'<Section status={{loading: {key: "x"}, failed: {key: "y"}, empty: {key: "z"}}}><Cell title="x" /></Section>'},
+    {"a switch that requests and alerts", BASE, '<Cell title="x" accessory="switch" value={dto.on} onValueChange={{request: {call: delegate.setOn, onSuccess: ["reload"], onFailure: ["alert"], alert: {key: "x"}}}} />'},
+    {"a press that requests with a confirm", BASE, '<Cell title="x" onPress={{request: {call: delegate.drop, onSuccess: ["reload", "pop"], confirm: {title: {key: "a"}, message: {key: "b"}, button: {key: "c"}}}}} />'},
+    {"a press that prompts for text", BASE, '<Cell title="x" onPress={{request: {call: delegate.rename, onSuccess: ["reload"], prompt: {title: {key: "a"}, message: {key: "b"}, placeholder: {key: "c"}, button: {key: "d"}, keyboard: "number", initial: dto.t}}}} />'},
+    {"a press that requests with no policy", BASE, '<Cell title="x" onPress={{request: {call: delegate.run}}} />'},
 }
 
 local refusals = {
@@ -145,6 +149,23 @@ local refusals = {
     {"status with an unknown key", BASE, '<Section status={{later: {key: "x"}}}><Cell title="x" /></Section>', "status has no key 'later'"},
     {"status text that is a plain string", BASE, '<Section status={{loading: "Loading"}}><Cell title="x" /></Section>', "status loading takes {key:"},
     {"status that is not an object", BASE, '<Section status="loading"><Cell title="x" /></Section>', "expects {loading, failed, empty, loadingWhen, failedWhen}"},
+    {"a request that is not an object", BASE, '<Cell title="x" onPress={{request: "run"}} />', "request takes an object with call and the optional fields"},
+    {"a request without a call", BASE, '<Cell title="x" onPress={{request: {onSuccess: ["pop"]}}} />', "request needs call: delegate.<name>"},
+    {"a request whose call is not a delegate", BASE, '<Cell title="x" onPress={{request: {call: dto.t}}} />', "call names a delegate method"},
+    {"a request key that is not known", BASE, '<Cell title="x" onPress={{request: {call: delegate.run, retries: 2}}} />', "request has no key 'retries'"},
+    {"a request policy that is not known", BASE, '<Cell title="x" onPress={{request: {call: delegate.run, onSuccess: ["toast"]}}} />', "a request policy is reload, pop or alert"},
+    {"a request policy listed twice", BASE, '<Cell title="x" onPress={{request: {call: delegate.run, onSuccess: ["pop", "pop"]}}} />', "the request policy pop is listed once"},
+    {"request policies that are not a list", BASE, '<Cell title="x" onPress={{request: {call: delegate.run, onFailure: "pop"}}} />', "onFailure takes a list of reload, pop or alert"},
+    {"an alert policy with no alert text", BASE, '<Cell title="x" onPress={{request: {call: delegate.run, onFailure: ["alert"]}}} />', "an alert policy needs alert: the text"},
+    {"an alert text with no alert policy", BASE, '<Cell title="x" onPress={{request: {call: delegate.run, alert: {key: "x"}}}} />', "alert is given but no policy shows an alert"},
+    {"a request that confirms and prompts", BASE, '<Cell title="x" onPress={{request: {call: delegate.run, confirm: {button: {key: "a"}}, prompt: {message: {key: "b"}, button: {key: "c"}}}}} />', "a request confirms or prompts, not both"},
+    {"a switch that confirms", BASE, '<Cell title="x" accessory="switch" value={dto.on} onValueChange={{request: {call: delegate.setOn, confirm: {button: {key: "a"}}}}} />', "a switch cannot confirm"},
+    {"a switch that prompts", BASE, '<Cell title="x" accessory="switch" value={dto.on} onValueChange={{request: {call: delegate.setOn, prompt: {message: {key: "b"}, button: {key: "c"}}}}} />', "a switch cannot prompt"},
+    {"a prompt with no button", BASE, '<Cell title="x" onPress={{request: {call: delegate.run, prompt: {message: {key: "b"}}}}} />', "prompt needs message and button, both text"},
+    {"a prompt keyboard that is not known", BASE, '<Cell title="x" onPress={{request: {call: delegate.run, prompt: {message: {key: "b"}, button: {key: "c"}, keyboard: "email"}}}} />', "expects one of text, number"},
+    {"a prompt initial that is not a binding", BASE, '<Cell title="x" onPress={{request: {call: delegate.run, prompt: {message: {key: "b"}, button: {key: "c"}, initial: "x"}}}} />', "initial takes a text binding"},
+    {"a request beside select", BASE, '<Cell title="x" onPress={{select: true, request: {call: delegate.run}}} />', "a request event has only the request key"},
+    {"a request and a plain call on one delegate", BASE, '<Cell title="x" onPress={delegate.run} /><Cell title="y" onPress={{request: {call: delegate.run}}} />', "delegate.run is used with a request and a plain call"},
 }
 
 for _, case in ipairs(positives) do

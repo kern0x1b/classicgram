@@ -11,7 +11,7 @@ local WAVE1 = {"business/bot_search", "business/business_connected_bot", "busine
     "business/chat_links", "storage/file_details", "storage/storage", "storage/storage_chat", "storage/storage_downloads",
     "calls/call_detail", "calls/calls", "calls/group_call", "misc/colour"}
 
-local WAVE2_MIGRATED = {"business/chat_links", "business/bot_search", "storage/storage_downloads", "settings/text_size"}
+local WAVE2_MIGRATED = {"business/chat_links", "business/bot_search", "storage/storage_downloads", "settings/text_size", "stories/story_settings", "profile/direct_messages_settings"}
 local migrated = {}
 for _, key in ipairs(WAVE2_MIGRATED) do
     migrated[key] = true
@@ -82,9 +82,36 @@ local function bar_forms(items)
     return forms
 end
 
+local POLICY_WORDS = {TGTableRequestPolicyReload = "reload", TGTableRequestPolicyPop = "pop", TGTableRequestPolicyAlert = "alert"}
+
+local function words_form(policies)
+    local words = {}
+    for index, policy in ipairs(policies) do
+        words[index] = POLICY_WORDS[policy]
+    end
+    return words
+end
+
+local function request_name(selector)
+    return (strip(selector):gsub("WithCompletion$", ""))
+end
+
+local function request_form(request)
+    if request == nil then
+        return nil
+    end
+    local confirm = request.confirm
+    local prompt = request.prompt
+    return {selector = request_name(request.selector), success = words_form(request.success), failure = words_form(request.failure),
+        alert = text_form(request.alert),
+        confirm = confirm and {title = text_form(confirm.title), message = text_form(confirm.message), button = text_form(confirm.button)} or nil,
+        prompt = prompt and {title = text_form(prompt.title), message = text_form(prompt.message), placeholder = text_form(prompt.placeholder),
+            button = text_form(prompt.button), keyboard = string.lower(prompt.keyboard), initial = prompt.initial} or nil}
+end
+
 local function row_form(row)
     return {kind = row.kind, title = text_form(row.title), visible = row.visible, value = row.value, on = row.on,
-        action = strip(row.action), enabled = row.enabled, busy = row.busy}
+        action = strip(row.action), request = request_form(row.request), enabled = row.enabled, busy = row.busy}
 end
 
 local function section_form(section)
@@ -172,32 +199,66 @@ local function bar_nodes(single, several, side)
     return nodes
 end
 
+local function policy_nodes(array)
+    local words = {}
+    for index, item in ipairs(array.items) do
+        words[index] = item.value
+    end
+    return words
+end
+
+local function confirm_node(node)
+    local entries = entries_of(node)
+    return {title = text_node(entries.title), message = text_node(entries.message), button = text_node(entries.button)}
+end
+
+local function prompt_node(node)
+    local entries = entries_of(node)
+    return {title = text_node(entries.title), message = text_node(entries.message), placeholder = text_node(entries.placeholder),
+        button = text_node(entries.button), keyboard = entries.keyboard and entries.keyboard.value or "text",
+        initial = getter_node(entries.initial)}
+end
+
+local function event_node(node)
+    if node == nil then
+        return nil, nil
+    end
+    if node.kind ~= "object" then
+        return getter_node(node), nil
+    end
+    local fields = entries_of(entries_of(node).request)
+    return nil, {selector = getter_node(fields.call), success = fields.onSuccess and policy_nodes(fields.onSuccess) or {},
+        failure = fields.onFailure and policy_nodes(fields.onFailure) or {}, alert = text_node(fields.alert),
+        confirm = fields.confirm and confirm_node(fields.confirm) or nil, prompt = fields.prompt and prompt_node(fields.prompt) or nil}
+end
+
 local function row_node(cell)
     local attrs = attributes_of(cell)
     local kind = "action"
     local action = nil
+    local request = nil
     local value = nil
     local on = nil
     if attrs.accessory ~= nil and attrs.accessory.value == "switch" then
         kind = "switch"
         on = getter_node(attrs.value)
-        action = getter_node(attrs.onValueChange)
+        action, request = event_node(attrs.onValueChange)
     elseif attrs.destructive ~= nil then
         kind = "destructive"
-        action = getter_node(attrs.onPress)
+        action, request = event_node(attrs.onPress)
     elseif attrs.accessory ~= nil and attrs.accessory.value == "disclosure" then
         kind = "disclosure"
         value = getter_node(attrs.detail)
-        action = getter_node(attrs.onPress)
+        action, request = event_node(attrs.onPress)
     elseif attrs.detail ~= nil then
         kind = "value"
         value = getter_node(attrs.detail)
-        action = getter_node(attrs.onPress)
+        action, request = event_node(attrs.onPress)
     else
-        action = getter_node(attrs.onPress)
+        action, request = event_node(attrs.onPress)
     end
     return {kind = kind, title = text_node(attrs.title), visible = getter_node(attrs.when), value = value, on = on,
-        action = action, enabled = getter_node(attrs.enabled), busy = getter_node(attrs.busy)}
+        action = action, request = request, enabled = getter_node(attrs.enabled), busy = getter_node(attrs.busy)}
 end
 
 local function section_node(element)

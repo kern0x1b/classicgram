@@ -39,6 +39,11 @@ local STATUS_KEYS = {loading = true, failed = true, empty = true}
 local STATUS_FLAG_KEYS = {loadingWhen = true, failedWhen = true}
 local EVENT_KEYS = keys_of(GRAMMAR.events)
 local ITEM_RESERVED = set_of(GRAMMAR.item_reserved)
+local REQUEST_KEYS = set_of({"call", "onSuccess", "onFailure", "alert", "confirm", "prompt"})
+local REQUEST_POLICIES = set_of({"reload", "pop", "alert"})
+local CONFIRM_KEYS = set_of({"title", "message", "button"})
+local PROMPT_KEYS = set_of({"title", "message", "placeholder", "button", "keyboard", "initial"})
+local PROMPT_KEYBOARDS = set_of({"text", "number"})
 
 function new_report(file)
     return {file = file, errors = {}, delegates = {}, bridges = {}, content = {}, item = {}, actions = {}, navigates = {}}
@@ -350,17 +355,23 @@ function resolve(path, ctx)
     return root == "styles" and "style" or "token"
 end
 
-function record_delegate(ctx, name, payload, at, args)
+function record_delegate(ctx, name, payload, at, args, request)
     args = args or {}
-    local signature = payload .. ":" .. table.concat(args, ",")
+    request = request == true
+    local signature = (request and "request " or "") .. payload .. ":" .. table.concat(args, ",")
     local known = ctx.report.delegates[name]
     if known and known.signature ~= signature then
-        local detail = known.payload ~= payload and ("payloads " .. known.payload .. " and " .. payload) or "different result fields"
+        local detail = "different result fields"
+        if known.payload ~= payload then
+            detail = "payloads " .. known.payload .. " and " .. payload
+        elseif known.request ~= request then
+            detail = "a request and a plain call"
+        end
         complain(ctx.report, at, "delegate." .. name .. " is used with " .. detail)
         return
     end
     if not known then
-        ctx.report.delegates[name] = {payload = payload, args = args, signature = signature, line = at.line, col = at.col}
+        ctx.report.delegates[name] = {payload = payload, args = args, signature = signature, line = at.line, col = at.col, request = request}
     end
 end
 
@@ -379,6 +390,136 @@ function check_any(value, ctx, key)
             record_delegate(ctx, detail, "none", value)
         end
     end
+end
+
+function check_policies(entry, report)
+    if entry == nil then
+        return {}
+    end
+    if entry.value.kind ~= "array" then
+        complain(report, entry, entry.key .. " takes a list of reload, pop or alert")
+        return {}
+    end
+    local words = {}
+    local seen = {}
+    for _, item in ipairs(entry.value.items) do
+        if item.kind ~= "string" or not REQUEST_POLICIES[item.value] then
+            complain(report, item, "a request policy is reload, pop or alert")
+        elseif seen[item.value] then
+            complain(report, item, "the request policy " .. item.value .. " is listed once")
+        else
+            seen[item.value] = true
+            table.insert(words, item.value)
+        end
+    end
+    return words
+end
+
+function check_confirm(entry, payload, ctx)
+    local report = ctx.report
+    if payload == "bool" then
+        complain(report, entry, "a switch cannot confirm, a confirmation is asked before a press")
+        return
+    end
+    if entry.value.kind ~= "object" then
+        complain(report, entry, "confirm takes an object with title, message and button")
+        return
+    end
+    check_keys(entry.value, CONFIRM_KEYS, report, "confirm")
+    local fields = entry_map(entry.value)
+    if not fields.button then
+        complain(report, entry, "confirm needs button, a localized text")
+    end
+    for _, key in ipairs({"title", "message", "button"}) do
+        if fields[key] then
+            check_prop(fields[key].value, "text", ctx, fields[key])
+        end
+    end
+end
+
+function check_prompt(entry, payload, ctx)
+    local report = ctx.report
+    if payload == "bool" then
+        complain(report, entry, "a switch cannot prompt, a prompt asks for text before a press")
+        return
+    end
+    if entry.value.kind ~= "object" then
+        complain(report, entry, "prompt takes an object with message, button and the optional fields")
+        return
+    end
+    check_keys(entry.value, PROMPT_KEYS, report, "prompt")
+    local fields = entry_map(entry.value)
+    if not fields.message or not fields.button then
+        complain(report, entry, "prompt needs message and button, both text")
+    end
+    for _, key in ipairs({"title", "message", "placeholder", "button"}) do
+        if fields[key] then
+            check_prop(fields[key].value, "text", ctx, fields[key])
+        end
+    end
+    if fields.keyboard then
+        check_prop(fields.keyboard.value, "enum:text|number", ctx, fields.keyboard)
+    end
+    if fields.initial then
+        if fields.initial.value.kind ~= "path" then
+            complain(report, fields.initial, "initial takes a text binding: dto.<field>")
+        else
+            check_prop(fields.initial.value, "text", ctx, fields.initial)
+        end
+    end
+end
+
+function check_request(request, ctx, payload)
+    local report = ctx.report
+    if request.kind ~= "object" then
+        complain(report, request, "request takes an object with call and the optional fields")
+        return
+    end
+    check_keys(request, REQUEST_KEYS, report, "request")
+    local fields = entry_map(request)
+    if not fields.call then
+        complain(report, request, "request needs call: delegate.<name>")
+        return
+    end
+    local kind, name = nil, nil
+    if fields.call.value.kind == "path" then
+        kind, name = resolve(fields.call.value, ctx)
+    end
+    if kind ~= "delegate" then
+        complain(report, fields.call, "call names a delegate method")
+        return
+    end
+    local alerting = false
+    for _, key in ipairs({"onSuccess", "onFailure"}) do
+        for _, word in ipairs(check_policies(fields[key], report)) do
+            alerting = alerting or word == "alert"
+        end
+    end
+    if fields.alert then
+        check_prop(fields.alert.value, "text", ctx, fields.alert)
+    end
+    if alerting ~= (fields.alert ~= nil) then
+        complain(report, request, alerting and "an alert policy needs alert: the text" or "alert is given but no policy shows an alert")
+    end
+    if fields.confirm and fields.prompt then
+        complain(report, request, "a request confirms or prompts, not both")
+    end
+    if fields.confirm then
+        check_confirm(fields.confirm, payload, ctx)
+    end
+    if fields.prompt then
+        check_prompt(fields.prompt, payload, ctx)
+    end
+    local shape
+    if payload == "bool" then
+        shape = "bool"
+    elseif payload == "none" then
+        shape = fields.prompt and "string" or "none"
+    else
+        complain(report, request, "a request goes on a switch (onValueChange) or a press (onPress)")
+        return
+    end
+    record_delegate(ctx, name, shape, fields.call.value, nil, true)
 end
 
 function check_event_object(value, ctx)
@@ -609,7 +750,13 @@ function check_prop(value, ptype, ctx, at)
             end
         elseif value.kind == "object" then
             local fields = entry_map(value)
-            if not fields.off then
+            if fields.request then
+                if #value.entries ~= 1 then
+                    complain(report, fields.request, "a request event has only the request key")
+                else
+                    check_request(fields.request.value, ctx, payload)
+                end
+            elseif not fields.off then
                 check_event_object(value, ctx)
             elseif payload ~= "bool" or not fields.navigate or #value.entries ~= 2 then
                 complain(report, fields.off, "off goes with navigate on a bool event, as its second key")

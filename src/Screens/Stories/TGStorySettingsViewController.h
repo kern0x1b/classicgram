@@ -1,4 +1,4 @@
-#import "TGStorySettingsScreenController.h"
+#import "TGStorySettingsController.h"
 
-@interface TGStorySettingsViewController : TGStorySettingsScreenController
+@interface TGStorySettingsViewController : TGStorySettingsController
 @end
