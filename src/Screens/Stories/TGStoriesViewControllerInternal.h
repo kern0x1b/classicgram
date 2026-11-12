@@ -3,6 +3,8 @@
 #import "TGReactionPickerView.h"
 
 @class TGStoryPage;
+@class TDReportStoryResult;
+@class TDReportStoryResultOptionRequired;
 
 @interface TGStoriesViewController () <UIScrollViewDelegate, UIGestureRecognizerDelegate,
 	UIImagePickerControllerDelegate, UINavigationControllerDelegate> {
