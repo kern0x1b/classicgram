@@ -7,6 +7,7 @@
 @class TDInputStoryArea;
 @class TDReportStoryResult;
 @class TDStoryAlbum;
+@class TDReactionType;
 
 @interface TGStoryService : NSObject
 
@@ -54,6 +55,12 @@
 + (void)removeStoryAlbumStoriesWithChatId:(int64_t)chatId storyAlbumId:(NSInteger)storyAlbumId storyIds:(NSArray *)storyIds completion:(void (^)(TDStoryAlbum *_Nullable album, TDError *_Nullable error))completion;
 
 + (void)reorderStoryAlbumStoriesWithChatId:(int64_t)chatId storyAlbumId:(NSInteger)storyAlbumId storyIds:(NSArray *)storyIds completion:(void (^)(TDStoryAlbum *_Nullable album, TDError *_Nullable error))completion;
+
++ (void)reactToStoryWithStoryPosterChatId:(int64_t)chatId storyId:(NSInteger)storyId reactionType:(TDReactionType *_Nullable)reactionType updateRecentReactions:(BOOL)updateRecentReactions completion:(void (^)(TDStory *_Nullable story, TDError *_Nullable error))completion;
+
++ (void)updateStoryIsPostedToChatPageWithStoryPosterChatId:(int64_t)chatId storyId:(NSInteger)storyId isPostedToChatPage:(BOOL)isPostedToChatPage completion:(void (^)(TDStory *_Nullable story, TDError *_Nullable error))completion;
+
++ (void)replaceStoryPhotoAndReadWithStoryPosterChatId:(int64_t)chatId storyId:(NSInteger)storyId photoPath:(NSString *)photoPath caption:(NSString *)caption completion:(void (^)(TDStory *_Nullable story, TDError *_Nullable error))completion;
 
 @end
 

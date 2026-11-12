@@ -92,21 +92,6 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 
 #pragma mark - viewing
 
-- (void)storyWithId:(NSInteger)storyId
-			 inChat:(int64_t)chatId
-		 completion:(void (^)(NSDictionary *, TDError *))completion {
-	[self sendFunction:[[TDGetStory alloc] initWithStoryPosterChatId:chatId storyId:(int32_t)storyId onlyLocal:NO]
-		typedCompletion:^(TDStory *story, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, error);
-				return;
-			}
-			completion(TGStoryPresentation(story), nil);
-		}];
-}
-
 - (void)markStoryRead:(NSInteger)storyId inChat:(int64_t)chatId {
 	[self tdOpenStoryWithStoryPosterChatId:chatId storyId:(int32_t)storyId completion:nil];
 	[self tdCloseStoryWithStoryPosterChatId:chatId storyId:(int32_t)storyId completion:nil];

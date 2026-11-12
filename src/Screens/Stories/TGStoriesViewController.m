@@ -146,7 +146,7 @@
 	return TGStoryChatId(me, @"id") == _chatId;
 }
 
-- (NSDictionary *)currentStory {
+- (TDStory *)currentStory {
 	if (_index < 0 || _index >= (NSInteger)_storyIds.count)
 		return nil;
 	return [_stories objectForKey:[_storyIds objectAtIndex:(NSUInteger)_index]];

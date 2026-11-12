@@ -1,5 +1,7 @@
 #import <UIKit/UIKit.h>
 
+@class TDStoryArea;
+
 @interface TGStoryPage : UIView
 
 @property (nonatomic, assign) NSInteger pageIndex;
@@ -17,8 +19,8 @@
 - (void)pauseVideo;
 - (void)resumeVideo;
 - (void)setCaption:(NSString *)caption;
-- (void)setAreas:(NSArray *)areas;
-- (NSDictionary *)areaAtPoint:(CGPoint)point;
+- (void)setAreas:(NSArray<TDStoryArea *> *)areas;
+- (TDStoryArea *)areaAtPoint:(CGPoint)point;
 - (void)prepareForReuse;
 - (CGRect)captionFrame;
 - (void)beginLoading;

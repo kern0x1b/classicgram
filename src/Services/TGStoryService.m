@@ -27,6 +27,18 @@ static void TGStoryAlbumCompletion(TDStoryAlbum *album, TDError *error, void (^c
 	completion(album, nil);
 }
 
+static void TGStoryReadCompletion(TDStory *story, TDError *error, void (^completion)(TDStory *story, TDError *error)) {
+	if (error != nil) {
+		completion(nil, error);
+		return;
+	}
+	if (story == nil) {
+		completion(nil, TGStoryRequestFailure());
+		return;
+	}
+	completion(story, nil);
+}
+
 static NSMutableArray *TGStoryPostWatchers(void) {
 	static NSMutableArray *watchers = nil;
 	static dispatch_once_t once;
@@ -491,6 +503,42 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 + (void)reorderStoryAlbumStoriesWithChatId:(int64_t)chatId storyAlbumId:(NSInteger)storyAlbumId storyIds:(NSArray *)storyIds completion:(void (^)(TDStoryAlbum *album, TDError *error))completion {
 	[[TGClient shared] tdReorderStoryAlbumStoriesWithChatId:chatId storyAlbumId:(int32_t)storyAlbumId storyIds:storyIds completion:^(TDStoryAlbum *album, TDError *error) {
 		TGStoryAlbumCompletion(album, error, completion);
+	}];
+}
+
++ (void)reactToStoryWithStoryPosterChatId:(int64_t)chatId storyId:(NSInteger)storyId reactionType:(TDReactionType *)reactionType updateRecentReactions:(BOOL)updateRecentReactions completion:(void (^)(TDStory *story, TDError *error))completion {
+	[self setStoryReactionWithStoryPosterChatId:chatId storyId:(int32_t)storyId reactionType:reactionType updateRecentReactions:updateRecentReactions completion:^(__unused TDOk *ok, TDError *error) {
+		if (error != nil) {
+			completion(nil, error);
+			return;
+		}
+		[self storyWithPosterChatId:chatId storyId:(int32_t)storyId completion:^(TDStory *story, TDError *readError) {
+			TGStoryReadCompletion(story, readError, completion);
+		}];
+	}];
+}
+
++ (void)updateStoryIsPostedToChatPageWithStoryPosterChatId:(int64_t)chatId storyId:(NSInteger)storyId isPostedToChatPage:(BOOL)isPostedToChatPage completion:(void (^)(TDStory *story, TDError *error))completion {
+	[self setStoryIsPostedToChatPageWithStoryPosterChatId:chatId storyId:(int32_t)storyId isPostedToChatPage:isPostedToChatPage completion:^(__unused TDOk *ok, TDError *error) {
+		if (error != nil) {
+			completion(nil, error);
+			return;
+		}
+		[self storyWithPosterChatId:chatId storyId:(int32_t)storyId completion:^(TDStory *story, TDError *readError) {
+			TGStoryReadCompletion(story, readError, completion);
+		}];
+	}];
+}
+
++ (void)replaceStoryPhotoAndReadWithStoryPosterChatId:(int64_t)chatId storyId:(NSInteger)storyId photoPath:(NSString *)photoPath caption:(NSString *)caption completion:(void (^)(TDStory *story, TDError *error))completion {
+	[self editStory:storyId inChat:chatId photoPath:photoPath caption:caption completion:^(TDError *error) {
+		if (error != nil) {
+			completion(nil, error);
+			return;
+		}
+		[self storyWithPosterChatId:chatId storyId:(int32_t)storyId completion:^(TDStory *story, TDError *readError) {
+			TGStoryReadCompletion(story, readError, completion);
+		}];
 	}];
 }
 

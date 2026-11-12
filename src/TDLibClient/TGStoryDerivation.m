@@ -360,6 +360,46 @@ NSDictionary *TGStoryAlbumPresentation(TDStoryAlbum *album) {
 	};
 }
 
+BOOL TGStoryIsVideo(TDStory *story) {
+	return [story.content isKindOfClass:[TDStoryContentVideo class]];
+}
+
+TDStoryVideo *TGStoryVideoOf(TDStory *story) {
+	if (!TGStoryIsVideo(story))
+		return nil;
+	TDStoryContentVideo *content = (TDStoryContentVideo *)story.content;
+	return content.alternativeVideo ?: content.video;
+}
+
+NSNumber *TGStoryPhotoFileIdOf(TDStory *story) {
+	TDStoryContent *content = story.content;
+	if ([content isKindOfClass:[TDStoryContentPhoto class]])
+		return TGStoryLargestPhotoIdOf(((TDStoryContentPhoto *)content).photo);
+	TDStoryVideo *video = TGStoryVideoOf(story);
+	return video.thumbnail.file ? @(video.thumbnail.file.identifier) : nil;
+}
+
+NSNumber *TGStoryVideoFileIdOf(TDStory *story) {
+	TDStoryVideo *video = TGStoryVideoOf(story);
+	return video.video ? @(video.video.identifier) : nil;
+}
+
+NSArray *TGStoryPrivacySelectedUserIdsOf(TDStory *story) {
+	TDStoryPrivacySettings *privacy = story.privacySettings;
+	if ([privacy isKindOfClass:[TDStoryPrivacySettingsSelectedUsers class]])
+		return ((TDStoryPrivacySettingsSelectedUsers *)privacy).userIds;
+	return @[];
+}
+
+NSArray *TGStoryPrivacyExceptUserIdsOf(TDStory *story) {
+	TDStoryPrivacySettings *privacy = story.privacySettings;
+	if ([privacy isKindOfClass:[TDStoryPrivacySettingsEveryone class]])
+		return ((TDStoryPrivacySettingsEveryone *)privacy).exceptUserIds;
+	if ([privacy isKindOfClass:[TDStoryPrivacySettingsContacts class]])
+		return ((TDStoryPrivacySettingsContacts *)privacy).exceptUserIds;
+	return @[];
+}
+
 BOOL TGStoryActiveHasUnread(TDChatActiveStories *active) {
 	for (TDStoryInfo *info in active.stories) {
 		if (info.storyId > active.maxReadStoryId)

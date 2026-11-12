@@ -3,6 +3,7 @@
 #import "TGReactionPickerView.h"
 
 @class TGStoryPage;
+@class TDStory;
 @class TDReportStoryResult;
 @class TDReportStoryResultOptionRequired;
 
@@ -56,7 +57,7 @@
 
 - (NSString *)resolvedPosterName;
 - (BOOL)isOwnStory;
-- (NSDictionary *)currentStory;
+- (TDStory *)currentStory;
 - (NSInteger)currentStoryId;
 
 - (void)viewDidLoad;
@@ -143,7 +144,7 @@
 
 - (void)cancelAllPhotoLoads;
 
-- (void)loadPhotoForPage:(TGStoryPage *)page story:(NSDictionary *)story;
+- (void)loadPhotoForPage:(TGStoryPage *)page story:(TDStory *)story;
 
 - (void)retryFailedPages;
 
@@ -215,7 +216,7 @@
 
 - (void)appendOtherPosterActionsTo:(NSMutableArray *)actions;
 
-- (void)appendStoryStateActionsTo:(NSMutableArray *)actions story:(NSDictionary *)story;
+- (void)appendStoryStateActionsTo:(NSMutableArray *)actions story:(TDStory *)story;
 
 - (void)morePressed;
 
