@@ -23,6 +23,8 @@ local host_sources = {
     "../src/TDLibClient/TGWebPageDerivation.m",
     "../src/TDLibClient/TGWebLinkDerivation.m",
     "../src/TDLibClient/TGBotDerivation.m",
+    "../src/TDLibClient/TGBotStartLink.m",
+    "../src/Views/TGInlineResultItem.m",
     "../src/TDLibClient/TGGroupsDerivation.m",
     "../src/TDLibClient/TGChannelsDerivation.m",
     "../src/TDLibClient/TGMessagesDerivation.m",

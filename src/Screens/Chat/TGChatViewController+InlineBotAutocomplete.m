@@ -10,6 +10,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGInlineQueryResultStrip.h"
+#import "TGInlineResultItem.h"
 #import "TGMentionTrigger.h"
 
 static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
@@ -120,7 +121,7 @@ static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf || generation != strongSelf.inlineQueryGeneration)
 				return;
-			[strongSelf runInlineQueryForBot:botId query:query offset:nil];
+			[strongSelf runInlineQueryForBot:botId query:query offset:@""];
 		});
 }
 
@@ -170,7 +171,7 @@ static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 		UIViewAutoresizingFlexibleTopMargin;
 
 	__weak typeof(self) weakSelf = self;
-	strip.onResultPicked = ^(NSDictionary *result) {
+	strip.onResultPicked = ^(TGInlineResultItem *result) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -208,13 +209,13 @@ static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 	self.inlineQueryStrip = strip;
 }
 
-- (void)sendInlineQueryResult:(NSDictionary *)result {
-	if ([result[@"kind"] isEqualToString:@"animation"]) {
-		long long fileId = [result[@"fileId"] longLongValue];
+- (void)sendInlineQueryResult:(TGInlineResultItem *)result {
+	if (result.kind == TDInlineQueryResultKindInlineQueryResultAnimation) {
+		long long fileId = result.fileId.longLongValue;
 		if (fileId != 0)
 			[[TGClient shared] saveGifWithFileId:fileId completion:nil];
 	}
-	[[TGClient shared] sendInlineResult:result[@"id"]
+	[[TGClient shared] sendInlineResult:result.identifier
 								queryId:self.inlineQueryId
 								 toChat:self.chatId
 								 thread:self.threadId

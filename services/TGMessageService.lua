@@ -10,5 +10,8 @@ function facade()
         {"tdSearchPublicPostsWithQuery:offset:limit:starCount:completion:", as = "searchPublicPostsWithQuery:offset:limit:starCount:completion:"},
         {"tdGetMessageLinkInfoWithUrl:completion:", as = "messageLinkInfoWithUrl:completion:"},
         {"tdGetChatPinnedMessageWithChatId:completion:", as = "pinnedMessageForChat:completion:"},
+        {"tdGetMessageThreadWithChatId:messageId:completion:", as = "messageThreadWithChatId:messageId:completion:"},
+        {"tdReportChatWithChatId:optionId:messageIds:text:completion:", as = "reportChatWithChatId:optionId:messageIds:text:completion:"},
+        {"tdGetMessageAvailableReactionsWithChatId:messageId:rowSize:completion:", as = "availableReactionsWithChatId:messageId:completion:", pin = {rowSize = "7"}},
     }
 end

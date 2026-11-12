@@ -12,8 +12,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (NSArray *)inlineKeyboardRowsForMessage:(TDMessage *_Nullable)message;
 
-- (NSDictionary *)replyKeyboardForMessage:(TDMessage *_Nullable)message;
-
 - (void)shareUsers:(NSArray *)userIds
 	 withBotButton:(NSInteger)buttonId
 			inChat:(int64_t)chatId
@@ -26,22 +24,7 @@ NS_ASSUME_NONNULL_BEGIN
 		  message:(int64_t)messageId
 	   completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
-#pragma mark - callback buttons
-
-- (void)pressCallbackButton:(NSDictionary *)button
-					 inChat:(int64_t)chatId
-					message:(int64_t)messageId
-				 completion:(void (^ _Nullable)(NSDictionary *_Nullable answer, TDError *_Nullable error))completion;
-
-- (void)pressCallbackButton:(NSDictionary *)button
-					 inChat:(int64_t)chatId
-					message:(int64_t)messageId
-				   password:(NSString * _Nullable)password
-				 completion:(void (^ _Nullable)(NSDictionary *_Nullable answer, TDError *_Nullable error))completion;
-
 #pragma mark - bot profile and commands
-
-- (void)botInfoForUser:(int64_t)userId completion:(void (^ _Nullable)(NSDictionary *_Nullable info, TDError *_Nullable error))completion;
 
 - (void)botCommandsForUser:(int64_t)userId completion:(void (^ _Nullable)(NSArray *_Nullable commands, TDError *_Nullable error))completion;
 
@@ -57,8 +40,6 @@ NS_ASSUME_NONNULL_BEGIN
 		  inChat:(int64_t)chatId
 	   parameter:(nullable NSString *)parameter
 	  completion:(nullable void (^)(TDError *_Nullable error))completion;
-
-- (void)botStartLinkInfo:(NSString *)link completion:(void (^ _Nullable)(NSDictionary *_Nullable info, TDError *_Nullable error))completion;
 
 - (void)chatsAcceptingBots:(BOOL)channelsOnly
 				completion:(void (^ _Nullable)(NSArray *chats))completion;
@@ -81,12 +62,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)allowBotToSendMessages:(int64_t)botUserId completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 #pragma mark - inline queries
-
-- (void)inlineQueryToBot:(int64_t)botUserId
-				  inChat:(int64_t)chatId
-				   query:(NSString *)query
-				  offset:(nullable NSString *)offset
-			  completion:(void (^ _Nullable)(NSDictionary *_Nullable results, TDError *_Nullable error))completion;
 
 - (void)sendInlineResult:(NSString *)resultId
 				 queryId:(NSNumber *)queryId
@@ -112,12 +87,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (NSString *)botServiceTextForMessage:(TDMessage *)message;
 
 #pragma mark - verification granting
-
-- (void)botVerificationParametersForBotUserId:(int64_t)botUserId
-								   completion:(void (^ _Nullable)(NSDictionary *_Nullable parameters, TDError *_Nullable error))completion;
-
-- (void)resolveBotVerificationTargetForUsername:(NSString *)username
-									 completion:(void (^ _Nullable)(NSDictionary *_Nullable target, TDError *_Nullable error))completion;
 
 - (void)grantBotVerification:(int64_t)botUserId
 				  toTargetId:(int64_t)targetId

@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGMessageActionsSheet.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -8,6 +9,10 @@
 #import "TGAlertView.h"
 #import "TGClient+Messages.h"
 #import "TGClient+SecretChats.h"
+#import "TGDisappearingMedia.h"
+#import "TGFlattenMessages.h"
+#import "TGMessageService.h"
+#import "TGMessagesDerivation.h"
 
 NSString *const TGMessageActionReact = @"react";
 NSString *const TGMessageActionReply = @"reply";
@@ -39,6 +44,13 @@ NSString *const TGMessageActionSuggestPostEditMessage = @"suggestPostEditMessage
 NSString *const TGMessageActionSetNotificationSound = @"setNotificationSound";
 
 static NSString *const TGMessageActionDeleteRow = @"deleteRow";
+
+static BOOL TGMessageSheetHasTextToTranslate(TDMessage *message) {
+	NSString *text = TGMessageDisappears(message.rawJSON)
+		? TGDisappearingMediaLabel(message.content)
+		: (TGMessageContentText(message.content).text ?: TGMessageContentCaption(message.content).text);
+	return text.length > 0;
+}
 
 @interface TGMessageActionsSheet ()
 @property (nonatomic, strong) NSArray *actionIds;
@@ -96,37 +108,35 @@ static NSString *const TGMessageActionDeleteRow = @"deleteRow";
 	self.resolvedPinned = self.pinned;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] propertiesOfMessage:self.messageId
-									inChat:self.chatId
-								completion:^(NSDictionary *properties) {
-									dispatch_async(dispatch_get_main_queue(), ^{
-										__strong typeof(weakSelf) strongSelf = weakSelf;
-										if (strongSelf == nil || strongSelf.finished)
-											return;
-										if ([properties isKindOfClass:NSDictionary.class] && properties.count > 0)
-											strongSelf.canTranscribe = [properties[@"canRecognizeSpeech"] boolValue];
-										[strongSelf resolveExtras:properties then:^{
-											__strong typeof(weakSelf) innerSelf = weakSelf;
-											if (innerSelf == nil || innerSelf.finished)
-												return;
-											[innerSelf showMenuAtPoint:point properties:properties];
-										}];
-									});
-								}];
+	[TGMessageService messageMenuWithChatId:self.chatId
+								  messageId:self.messageId
+								 completion:^(TDMessageProperties *properties, TDMessage *message, TDAvailableReactions *reactions, TDError *error) {
+									 dispatch_async(dispatch_get_main_queue(), ^{
+										 __strong typeof(weakSelf) strongSelf = weakSelf;
+										 if (strongSelf == nil || strongSelf.finished)
+											 return;
+										 if (error != nil || !properties || !message || !reactions) {
+											 [strongSelf showMenuAtPoint:point properties:nil message:nil reactions:nil];
+											 return;
+										 }
+										 strongSelf.canTranscribe = properties.canRecognizeSpeech;
+										 [strongSelf resolveExtras:properties then:^{
+											 __strong typeof(weakSelf) innerSelf = weakSelf;
+											 if (innerSelf == nil || innerSelf.finished)
+												 return;
+											 [innerSelf showMenuAtPoint:point properties:properties message:message reactions:reactions];
+										 }];
+									 });
+								 }];
 }
 
-- (void)resolveExtras:(NSDictionary *)properties then:(void (^)(void))done {
-	if (![properties isKindOfClass:NSDictionary.class]) {
-		done();
-		return;
-	}
-
+- (void)resolveExtras:(TDMessageProperties *)properties then:(void (^)(void))done {
 	__weak typeof(self) weakSelf = self;
 	void (^afterPinned)(void) = ^{
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (strongSelf == nil || strongSelf.finished)
 			return;
-		if (![strongSelf flag:@"canGetViewers" in:properties]) {
+		if (!properties.canGetViewers) {
 			done();
 			return;
 		}
@@ -145,7 +155,7 @@ static NSString *const TGMessageActionDeleteRow = @"deleteRow";
 								 }];
 	};
 
-	if (![self flag:@"canPin" in:properties]) {
+	if (!properties.canBePinned) {
 		afterPinned();
 		return;
 	}
@@ -162,7 +172,10 @@ static NSString *const TGMessageActionDeleteRow = @"deleteRow";
 							}];
 }
 
-- (void)showMenuAtPoint:(CGPoint)point properties:(NSDictionary *)properties {
+- (void)showMenuAtPoint:(CGPoint)point
+			 properties:(TDMessageProperties *)properties
+				message:(TDMessage *)message
+			  reactions:(TDAvailableReactions *)reactions {
 	if (self.finished)
 		return;
 
@@ -174,14 +187,14 @@ static NSString *const TGMessageActionDeleteRow = @"deleteRow";
 		return;
 	}
 
-	if (![properties isKindOfClass:NSDictionary.class] || properties.count == 0) {
+	if (!properties || !message || !reactions) {
 		[self reportUnavailable];
 		return;
 	}
 
 	NSMutableArray *items = [[NSMutableArray alloc] init];
 	NSMutableArray *ids = [[NSMutableArray alloc] init];
-	[self buildItems:items ids:ids fromProperties:properties];
+	[self buildItems:items ids:ids fromProperties:properties message:message reactions:reactions];
 
 	if (items.count == 0) {
 		[self reportUnavailable];
@@ -241,11 +254,6 @@ static NSString *const TGMessageActionDeleteRow = @"deleteRow";
 											   object:nil];
 }
 
-- (BOOL)flag:(NSString *)key in:(NSDictionary *)properties {
-	id value = properties[key];
-	return [value respondsToSelector:@selector(boolValue)] ? [value boolValue] : NO;
-}
-
 - (void)add:(NSMutableArray *)items
 			ids:(NSMutableArray *)ids
 		  title:(NSString *)title
@@ -264,15 +272,17 @@ static NSString *const TGMessageActionDeleteRow = @"deleteRow";
 
 - (void)buildItems:(NSMutableArray *)items
 			   ids:(NSMutableArray *)ids
-	fromProperties:(NSDictionary *)properties {
+	fromProperties:(TDMessageProperties *)properties
+		   message:(TDMessage *)message
+		 reactions:(TDAvailableReactions *)reactions {
 	BOOL hasText = self.messageText.length > 0;
 
-	if ([self flag:@"canReactTo" in:properties])
+	if (TGMsgCanReactTo(reactions))
 		[self add:items ids:ids title:TGStr_Chat_ReactAction() icon:@"react"
 				 action:TGMessageActionReact
 			destructive:NO];
 
-	if ([self flag:@"canReply" in:properties]) {
+	if (properties.canBeReplied) {
 		[self add:items ids:ids title:TGStr_Conversation_ContextMenuReply() icon:@"reply"
 				 action:TGMessageActionReply
 			destructive:NO];
@@ -282,12 +292,12 @@ static NSString *const TGMessageActionDeleteRow = @"deleteRow";
 				destructive:NO];
 	}
 
-	if ([self flag:@"canEdit" in:properties] || [self flag:@"canEditMedia" in:properties])
+	if (properties.canBeEdited || properties.canEditMedia)
 		[self add:items ids:ids title:TGStr_Conversation_MessageDialogEdit() icon:@"edit"
 				 action:TGMessageActionEdit
 			destructive:NO];
 
-	if (hasText && [self flag:@"canCopy" in:properties]) {
+	if (hasText && properties.canBeCopied) {
 		[self add:items ids:ids title:TGStr_Conversation_ContextMenuCopy() icon:@"copy"
 				 action:TGMessageActionCopy
 			destructive:NO];
@@ -296,17 +306,17 @@ static NSString *const TGMessageActionDeleteRow = @"deleteRow";
 			destructive:NO];
 	}
 
-	if ([self flag:@"canGetLink" in:properties])
+	if (properties.canGetLink)
 		[self add:items ids:ids title:TGStr_Conversation_ContextMenuCopyLink() icon:@"copy"
 				 action:TGMessageActionCopyLink
 			destructive:NO];
 
-	if ([self flag:@"canForward" in:properties])
+	if (properties.canBeForwarded)
 		[self add:items ids:ids title:TGStr_Conversation_ContextMenuForward() icon:@"forward"
 				 action:TGMessageActionForward
 			destructive:NO];
 
-	if ([self flag:@"canSave" in:properties]) {
+	if (properties.canBeSaved) {
 		if ([self.mediaKind isEqualToString:@"photo"])
 			[self add:items ids:ids title:TGStr_Gallery_SaveImage() icon:@"save"
 					 action:TGMessageActionSaveImage
@@ -321,12 +331,12 @@ static NSString *const TGMessageActionDeleteRow = @"deleteRow";
 				destructive:NO];
 	}
 
-	if ([self flag:@"canSetAsNotificationSound" in:properties])
+	if (TGMsgNotificationSoundPath(message) != nil)
 		[self add:items ids:ids title:TGStr_Chat_SaveForNotifications() icon:nil
 				 action:TGMessageActionSetNotificationSound
 			destructive:NO];
 
-	if ([self flag:@"canPin" in:properties]) {
+	if (properties.canBePinned) {
 		if (self.resolvedPinned)
 			[self add:items ids:ids title:TGStr_Conversation_Unpin() icon:@"unpin"
 					 action:TGMessageActionUnpin
@@ -344,9 +354,7 @@ static NSString *const TGMessageActionDeleteRow = @"deleteRow";
 				 action:TGMessageActionTranscribe
 			destructive:NO];
 
-	BOOL canTranslate = properties[@"canTranslate"] != nil
-		? [self flag:@"canTranslate" in:properties]
-		: hasText;
+	BOOL canTranslate = TGMessageSheetHasTextToTranslate(message) && ![[TGClient shared] isSecretChat:self.chatId];
 	if (canTranslate && [TGPreferences showsTranslateButton])
 		[self add:items ids:ids
 				  title:(self.translationShown ? TGStr_Chat_HideTranslation() : TGStr_Conversation_ContextMenuTranslate())
@@ -361,8 +369,8 @@ static NSString *const TGMessageActionDeleteRow = @"deleteRow";
 				 action:TGMessageActionSummarize
 			destructive:NO];
 
-	BOOL forMe = [self flag:@"canDeleteForMe" in:properties];
-	BOOL forEveryone = [self flag:@"canDeleteForEveryone" in:properties];
+	BOOL forMe = properties.canBeDeletedOnlyForSelf;
+	BOOL forEveryone = properties.canBeDeletedForAllUsers;
 	if (forEveryone && !forMe)
 		[self add:items ids:ids title:TGStr_Conversation_DeleteMessagesForEveryone() icon:@"delete"
 				 action:TGMessageActionDeleteForEveryone
@@ -376,8 +384,8 @@ static NSString *const TGMessageActionDeleteRow = @"deleteRow";
 				 action:TGMessageActionDeleteRow
 			destructive:YES];
 
-	self.canGetViewers = [self flag:@"canGetViewers" in:properties];
-	self.canGetReadDate = [self flag:@"canGetReadDate" in:properties];
+	self.canGetViewers = properties.canGetViewers;
+	self.canGetReadDate = properties.canGetReadDate;
 	if (self.canGetViewers || self.canGetReadDate)
 		[self add:items ids:ids
 				  title:(self.viewerCount > 0
@@ -387,46 +395,47 @@ static NSString *const TGMessageActionDeleteRow = @"deleteRow";
 				 action:TGMessageActionSeenBy
 			destructive:NO];
 
-	if ([self flag:@"canGetAuthor" in:properties])
+	if (properties.canGetAuthor)
 		[self add:items ids:ids title:TGStr_Chat_ViewAuthor() icon:nil
 				 action:TGMessageActionViewAuthor
 			destructive:NO];
 
-	if (self.allowsSelection && (properties[@"canSelect"] == nil || [self flag:@"canSelect" in:properties]))
+	BOOL canSelect = properties.canBeCopied || properties.canBeForwarded || forMe || forEveryone;
+	if (self.allowsSelection && canSelect)
 		[self add:items ids:ids title:TGStr_Conversation_ContextMenuSelect() icon:nil
 				 action:TGMessageActionSelect
 			destructive:NO];
 
-	if ([self flag:@"canReport" in:properties])
+	if (properties.canReportChat)
 		[self add:items ids:ids title:TGStr_Conversation_ContextMenuReport() icon:nil
 				 action:TGMessageActionReport
 			destructive:NO];
 
-	if ([self flag:@"canSetFactCheck" in:properties])
+	if (properties.canSetFactCheck)
 		[self add:items ids:ids
 				  title:(self.factCheckText.length ? TGStr_Conversation_ContextMenuEditFactCheck() : TGStr_Conversation_ContextMenuAddFactCheck())
 			icon:nil
 				 action:TGMessageActionFactCheck
 			destructive:NO];
 
-	if ([self flag:@"canApproveSuggestedPost" in:properties])
+	if (properties.canBeApproved)
 		[self add:items ids:ids
 				  title:TGStr_Chat_PostApproval_Message_ActionApprove()
 				   icon:nil
 				 action:TGMessageActionApprovePost
 			destructive:NO];
 
-	if ([self flag:@"canDeclineSuggestedPost" in:properties])
+	if (properties.canBeDeclined)
 		[self add:items ids:ids title:TGStr_Chat_PostApproval_Message_ActionReject() icon:nil
 				 action:TGMessageActionDeclinePost
 			destructive:YES];
 
-	if ([self flag:@"canAddOffer" in:properties])
+	if (properties.canAddOffer)
 		[self add:items ids:ids title:TGStr_Chat_ContextMenu_SuggestedPost_Create() icon:nil
 				 action:TGMessageActionSuggestPost
 			destructive:NO];
-	else if ([self flag:@"canEditSuggestedPostInfo" in:properties]) {
-		if ([self flag:@"canEdit" in:properties] || [self flag:@"canEditMedia" in:properties])
+	else if (properties.canEditSuggestedPostInfo) {
+		if (properties.canBeEdited || properties.canEditMedia)
 			[self add:items ids:ids title:TGStr_Chat_ContextMenu_SuggestedPost_EditMessage() icon:nil
 					 action:TGMessageActionSuggestPostEditMessage
 				destructive:NO];

@@ -5,6 +5,7 @@
 #import "TGClient+MessageContent.h"
 #import "TGClient+Premium.h"
 #import "TGClient+SecretChats.h"
+#import "TDReportOption.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
@@ -332,7 +333,7 @@ const NSInteger kModerationConfirmSheetTag = 131;
 	if (sheet.tag == kReportSheetTag) {
 		if (index < (NSInteger)self.reportOptions.count)
 			[self reportMessages:self.reportMessageIds
-						 optionId:self.reportOptions[index][@"id"]];
+						 optionId:((TDReportOption *)self.reportOptions[index]).identifier];
 		return;
 	}
 	if (sheet.tag == kAttachMoreSheetTag) {

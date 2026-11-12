@@ -12,6 +12,7 @@
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TGFileDownloadService.h"
+#import "TGMessageService.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
@@ -306,35 +307,34 @@
 		[self.selectionPermissionsRequested addObject:messageId];
 
 		int64_t chatId = self.chatId;
-		[[TGClient shared] propertiesOfMessage:messageId.longLongValue inChat:chatId
-									 completion:^(NSDictionary *properties) {
-										 TGChatViewController *strongSelf = weakSelf;
-										 if (!strongSelf || strongSelf.chatId != chatId)
-											 return;
-										 [strongSelf.forwardPermissionKnownMessageIds addObject:messageId];
-										 if (![properties[@"canSave"] boolValue]) {
-											 [strongSelf.nonSaveableMessageIds addObject:messageId];
-											 [strongSelf updateSelectionSaveAvailability];
-										 }
-										 if (![properties[@"canCopy"] boolValue]) {
-											 [strongSelf.nonCopyableMessageIds addObject:messageId];
-											 [strongSelf updateSelectionCopyAvailability];
-										 }
-										 if (![properties[@"canDeleteForEveryone"] boolValue])
-											 [strongSelf.nonDeletableForEveryoneMessageIds addObject:messageId];
-										 if (![properties[@"canForward"] boolValue]) {
-											 [strongSelf.nonForwardableMessageIds addObject:messageId];
-											 if ([strongSelf.selectedIds containsObject:messageId]) {
-												 [strongSelf.selectedIds removeObject:messageId];
-												 if (!strongSelf.selectedIds.count)
-													 [strongSelf endSelection];
-												 else
-													 [strongSelf updateSelectionChrome];
-											 }
-											 [strongSelf.table reloadData];
-										 }
-										 [strongSelf updateSelectionForwardAvailability];
-									 }];
+		[TGMessageService messagePropertiesWithChatId:chatId messageId:messageId.longLongValue completion:^(TDMessageProperties *properties, TDError *error) {
+			TGChatViewController *strongSelf = weakSelf;
+			if (!strongSelf || strongSelf.chatId != chatId)
+				return;
+			[strongSelf.forwardPermissionKnownMessageIds addObject:messageId];
+			if (error != nil || !properties.canBeSaved) {
+				[strongSelf.nonSaveableMessageIds addObject:messageId];
+				[strongSelf updateSelectionSaveAvailability];
+			}
+			if (error != nil || !properties.canBeCopied) {
+				[strongSelf.nonCopyableMessageIds addObject:messageId];
+				[strongSelf updateSelectionCopyAvailability];
+			}
+			if (error != nil || !properties.canBeDeletedForAllUsers)
+				[strongSelf.nonDeletableForEveryoneMessageIds addObject:messageId];
+			if (error != nil || !properties.canBeForwarded) {
+				[strongSelf.nonForwardableMessageIds addObject:messageId];
+				if ([strongSelf.selectedIds containsObject:messageId]) {
+					[strongSelf.selectedIds removeObject:messageId];
+					if (!strongSelf.selectedIds.count)
+						[strongSelf endSelection];
+					else
+						[strongSelf updateSelectionChrome];
+				}
+				[strongSelf.table reloadData];
+			}
+			[strongSelf updateSelectionForwardAvailability];
+		}];
 	}
 }
 
@@ -360,7 +360,7 @@
 
 - (void)submitReportSelection {
 	NSArray *messageIds = [self.selectedIds copy];
-	NSString *optionId = self.reportSelectionOptionId;
+	NSData *optionId = self.reportSelectionOptionId;
 	self.reportSelectionOptionId = nil;
 	[self endSelection];
 	if (!messageIds.count)
@@ -558,15 +558,14 @@
 		return;
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] propertiesOfMessage:messageId.longLongValue inChat:chatId
-								 completion:^(NSDictionary *properties) {
-									 TGChatViewController *strongSelf = weakSelf;
-									 if (!strongSelf || strongSelf.chatId != chatId)
-										 return;
-									 if (![properties[@"canSave"] boolValue])
-										 return;
-									 [strongSelf saveMediaMessageToCameraRoll:m];
-								 }];
+	[TGMessageService messagePropertiesWithChatId:chatId messageId:messageId.longLongValue completion:^(TDMessageProperties *properties, TDError *error) {
+		TGChatViewController *strongSelf = weakSelf;
+		if (!strongSelf || strongSelf.chatId != chatId)
+			return;
+		if (error != nil || !properties.canBeSaved)
+			return;
+		[strongSelf saveMediaMessageToCameraRoll:m];
+	}];
 }
 
 - (void)saveSelectedToCameraRoll {

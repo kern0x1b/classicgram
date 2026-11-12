@@ -8,6 +8,7 @@
 #import "TGClient.h"
 #import "TGEmoji.h"
 #import "TGClient+Messages.h"
+#import "TGMessageService.h"
 #import "TGClient+Forums.h"
 #import "TGClient+SavedMessages.h"
 #import "TGClient+TDSenders.h"
@@ -379,23 +380,24 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] fetchMessageId:messageId inChat:self.chatId
-						   completion:^(NSDictionary *fetched, BOOL confirmedNotFound) {
-							   TGChatViewController *strongSelf = weakSelf;
-							   if (!strongSelf)
-								   return;
-							   if (!fetched) {
-								   if (confirmedNotFound) {
-									   if (notFound)
-										   notFound();
-								   } else {
-									   [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotJumpToMessage()];
-								   }
-								   return;
-							   }
-							   if ([strongSelf scrollToMessageId:messageId])
-								   return;
-							   if ([strongSelf insertMessagePlaceholder:[TGMessagePresentation presentationOfFlat:fetched context:TGCurrentFlattenContext()]]) {
+	[TGMessageService messageWithChatId:self.chatId
+							  messageId:messageId
+							 completion:^(TDMessage *fetched, TDError *error) {
+								 TGChatViewController *strongSelf = weakSelf;
+								 if (!strongSelf)
+									 return;
+								 if (error != nil && error.code == 404) {
+									 if (notFound)
+										 notFound();
+									 return;
+								 }
+								 if (error != nil || fetched == nil) {
+									 [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotJumpToMessage()];
+									 return;
+								 }
+								 if ([strongSelf scrollToMessageId:messageId])
+									 return;
+								 if ([strongSelf insertMessagePlaceholder:[TGClient presentationOfMessage:fetched]]) {
 								   [strongSelf.table reloadData];
 								   if ([strongSelf scrollToMessageId:messageId])
 									   return;
@@ -611,13 +613,14 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	int64_t chatId = self.chatId;
 	int64_t messageId = self.pinnedMessageId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] propertiesOfMessage:messageId inChat:chatId
-								 completion:^(NSDictionary *properties) {
-									 TGChatViewController *strongSelf = weakSelf;
-									 if (!strongSelf || !strongSelf.pinnedBanner)
-										 return;
-									 [strongSelf presentPinnedBannerMenuCanUnpinAll:[properties[@"canPin"] boolValue]];
-								 }];
+	[TGMessageService messagePropertiesWithChatId:chatId
+										messageId:messageId
+									   completion:^(TDMessageProperties *properties, TDError *error) {
+										   TGChatViewController *strongSelf = weakSelf;
+										   if (!strongSelf || !strongSelf.pinnedBanner)
+											   return;
+										   [strongSelf presentPinnedBannerMenuCanUnpinAll:error == nil && properties.canBePinned];
+									   }];
 }
 
 - (void)presentPinnedBannerMenuCanUnpinAll:(BOOL)canUnpinAll {

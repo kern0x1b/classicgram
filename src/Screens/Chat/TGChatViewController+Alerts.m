@@ -6,6 +6,7 @@
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TGClient+Bots.h"
+#import "TGBotService.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+Messages.h"
 #import "TGClient+Translation.h"
@@ -42,11 +43,11 @@
 		? [alertView textFieldAtIndex:0].text
 		: @"";
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] pressCallbackButton:button
+	[TGBotService pressCallbackButton:button
 									inChat:self.chatId
 								   message:self.botButtonsMessageId
 								  password:(password ?: @"")
-		completion:^(NSDictionary *answer, TDError *error) {
+		completion:^(TDCallbackQueryAnswer *answer, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;

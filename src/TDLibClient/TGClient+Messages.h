@@ -62,10 +62,6 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 
 #pragma mark - editing
 
-- (void)propertiesOfMessage:(int64_t)messageId
-					 inChat:(int64_t)chatId
-				 completion:(void (^ _Nullable)(NSDictionary *properties))completion;
-
 - (void)canEditMessage:(int64_t)messageId
 				inChat:(int64_t)chatId
 			completion:(void (^ _Nullable)(BOOL canEdit, TDError *_Nullable error))completion;
@@ -175,12 +171,6 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 			  inThread:(BOOL)inThread
 			completion:(void (^ _Nullable)(NSString *link, BOOL isPublic))completion;
 
-#pragma mark - threads
-
-- (void)threadForMessage:(int64_t)messageId
-				  inChat:(int64_t)chatId
-			  completion:(void (^ _Nullable)(NSDictionary *thread))completion;
-
 #pragma mark - translation
 
 - (void)translateText:(NSString *)text
@@ -188,14 +178,6 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 		   completion:(void (^ _Nullable)(NSString *text))completion;
 
 #pragma mark - bot buttons
-
-#pragma mark - reporting
-
-- (void)reportMessages:(NSArray *)messageIds
-				inChat:(int64_t)chatId
-			  optionId:(nullable NSString *)optionId
-				  text:(NSString *)text
-			completion:(void (^ _Nullable)(NSDictionary *result))completion;
 
 #pragma mark - quick replies
 
@@ -257,9 +239,6 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 - (void)messageWithId:(int64_t)messageId
 			   inChat:(int64_t)chatId
 		   completion:(void (^_Nullable)(TGMessagePresentation *_Nullable presentation))completion;
-- (void)fetchMessageId:(int64_t)messageId
-				 inChat:(int64_t)chatId
-			 completion:(void (^ _Nullable)(NSDictionary *message, BOOL confirmedNotFound))completion;
 - (void)recentStickersWithCompletion:(void (^ _Nullable)(NSArray *stickers))completion;
 - (void)sendStickerWithFileId:(long long)fileId
 						toChat:(int64_t)chatId

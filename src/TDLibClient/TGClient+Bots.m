@@ -10,6 +10,7 @@
 #import "TGClient+TDSenders.h"
 #import "TGMessagesDerivation.h"
 #import "TGBotDerivation.h"
+#import "TGBotStartLink.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGMessageTopic.h"
@@ -27,17 +28,6 @@ static NSString *TGBString(id value) {
 
 static BOOL TGBotsChatIsForum(TGClient *client, int64_t chatId) {
 	return [client isForumChat:[client chatForId:chatId]];
-}
-
-static TDError *TGBotsFailure(NSString *message) {
-	return [[TDError alloc] initWithCode:400 message:message];
-}
-
-static int64_t TGBotPrivateUserId(TDChat *chat) {
-	TDChatType *type = chat.type;
-	if (!type || type.kind != TDChatTypeKindChatTypePrivate)
-		return 0;
-	return ((TDChatTypePrivate *)type).userId;
 }
 
 @implementation TGClient (Bots)
@@ -133,93 +123,6 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 	return rows.count > 0 ? rows : nil;
 }
 
-- (NSDictionary *)tgb_replyButton:(TDKeyboardButton *)button {
-	TDKeyboardButtonType *type = button.type;
-	NSMutableDictionary *out = [NSMutableDictionary dictionary];
-	out[@"text"] = button.text;
-	out[@"kind"] = @"unsupported";
-
-	switch (type.kind) {
-		case TDKeyboardButtonTypeKindKeyboardButtonTypeText: {
-			out[@"kind"] = @"text";
-			break;
-		}
-		case TDKeyboardButtonTypeKindKeyboardButtonTypeRequestPhoneNumber: {
-			out[@"kind"] = @"requestPhoneNumber";
-			break;
-		}
-		case TDKeyboardButtonTypeKindKeyboardButtonTypeRequestLocation: {
-			out[@"kind"] = @"requestLocation";
-			break;
-		}
-		case TDKeyboardButtonTypeKindKeyboardButtonTypeRequestPoll: {
-			TDKeyboardButtonTypeRequestPoll *poll = (TDKeyboardButtonTypeRequestPoll *)type;
-			out[@"kind"] = @"requestPoll";
-			out[@"forceQuiz"] = @(poll.forceQuiz);
-			out[@"forceRegular"] = @(poll.forceRegular);
-			break;
-		}
-		case TDKeyboardButtonTypeKindKeyboardButtonTypeRequestUsers: {
-			TDKeyboardButtonTypeRequestUsers *users = (TDKeyboardButtonTypeRequestUsers *)type;
-			out[@"kind"] = @"requestUsers";
-			out[@"buttonId"] = @(users.identifier);
-			out[@"maxQuantity"] = @(users.maxQuantity);
-			out[@"userIsBot"] = users.restrictUserIsBot ? @(users.userIsBot) : @NO;
-			out[@"userIsPremium"] = users.restrictUserIsPremium ? @(users.userIsPremium) : @NO;
-			break;
-		}
-		case TDKeyboardButtonTypeKindKeyboardButtonTypeRequestChat: {
-			TDKeyboardButtonTypeRequestChat *chat = (TDKeyboardButtonTypeRequestChat *)type;
-			out[@"kind"] = @"requestChat";
-			out[@"buttonId"] = @(chat.identifier);
-			out[@"chatIsChannel"] = @(chat.chatIsChannel);
-			break;
-		}
-		case TDKeyboardButtonTypeKindKeyboardButtonTypeWebApp: {
-			out[@"kind"] = @"webApp";
-			out[@"url"] = ((TDKeyboardButtonTypeWebApp *)type).url;
-			break;
-		}
-		default:
-			break;
-	}
-
-	return out;
-}
-
-- (NSDictionary *)replyKeyboardForMessage:(TDMessage *)message {
-	TDReplyMarkup *markup = message.replyMarkup;
-	TDReplyMarkupKind kind = markup.kind;
-
-	if (kind == TDReplyMarkupKindReplyMarkupRemoveKeyboard)
-		return @{@"mode" : @"remove", @"rows" : @[], @"resize" : @NO, @"oneTime" : @NO, @"persistent" : @NO, @"placeholder" : @""};
-
-	if (kind == TDReplyMarkupKindReplyMarkupForceReply)
-		return @{@"mode" : @"forceReply", @"rows" : @[], @"resize" : @NO, @"oneTime" : @NO, @"persistent" : @NO, @"placeholder" : ((TDReplyMarkupForceReply *)markup).inputFieldPlaceholder};
-
-	if (kind != TDReplyMarkupKindReplyMarkupShowKeyboard)
-		return nil;
-
-	TDReplyMarkupShowKeyboard *show = (TDReplyMarkupShowKeyboard *)markup;
-	NSMutableArray *rows = [NSMutableArray array];
-	for (NSArray<TDKeyboardButton *> *typedRow in show.rows) {
-		NSMutableArray *row = [NSMutableArray array];
-		for (TDKeyboardButton *button in typedRow)
-			[row addObject:[self tgb_replyButton:button]];
-		if (row.count > 0)
-			[rows addObject:row];
-	}
-
-	return @{
-		@"mode" : @"show",
-		@"rows" : rows,
-		@"resize" : @(show.resizeKeyboard),
-		@"oneTime" : @(show.oneTime),
-		@"persistent" : @(show.isPersistent),
-		@"placeholder" : show.inputFieldPlaceholder,
-	};
-}
-
 - (void)shareUsers:(NSArray *)userIds
 	 withBotButton:(NSInteger)buttonId
 			inChat:(int64_t)chatId
@@ -249,53 +152,6 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 		typedCompletion:^(TDOk *result, TDError *error) {
 			if (completion)
 				completion(error);
-		}];
-}
-
-#pragma mark - callback buttons
-
-- (void)pressCallbackButton:(NSDictionary *)button
-					 inChat:(int64_t)chatId
-					message:(int64_t)messageId
-				 completion:(void (^)(NSDictionary *, TDError *))completion {
-	[self pressCallbackButton:button inChat:chatId message:messageId
-					 password:nil
-				   completion:completion];
-}
-
-- (void)pressCallbackButton:(NSDictionary *)button
-					 inChat:(int64_t)chatId
-					message:(int64_t)messageId
-				   password:(NSString *)password
-				 completion:(void (^)(NSDictionary *, TDError *))completion {
-	NSDictionary *b = TGBDict(button);
-	NSString *kind = TGBString(b[@"kind"]);
-	NSString *data = TGBString(b[@"data"]);
-	if ([kind isEqualToString:@"callbackGame"] || data.length == 0) {
-		if (completion)
-			completion(nil, nil);
-		return;
-	}
-
-	NSData *bytes = TGBase64Decode(data);
-	if (!bytes) {
-		if (completion)
-			completion(nil, TGBotsFailure(@"invalidCallbackData"));
-		return;
-	}
-
-	TDCallbackQueryPayload *payload = password.length > 0
-		? [[TDCallbackQueryPayloadDataWithPassword alloc] initWithPassword:password data:bytes]
-		: [[TDCallbackQueryPayloadData alloc] initWithData:bytes];
-	[self sendFunction:[[TDGetCallbackQueryAnswer alloc] initWithChatId:chatId messageId:messageId payload:payload]
-		typedCompletion:^(TDCallbackQueryAnswer *answer, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, error);
-				return;
-			}
-			completion(TGBotCallbackAnswer(answer), nil);
 		}];
 }
 
@@ -375,19 +231,6 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 		}];
 }
 
-- (void)botInfoForUser:(int64_t)userId completion:(void (^)(NSDictionary *, TDError *))completion {
-	[self sendFunction:[[TDGetUserFullInfo alloc] initWithUserId:userId]
-		typedCompletion:^(TDUserFullInfo *full, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, error);
-				return;
-			}
-			completion(TGBotInfoFromFullInfo(full), nil);
-		}];
-}
-
 - (void)botCommandsForUser:(int64_t)userId completion:(void (^)(NSArray *, TDError *))completion {
 	[self sendFunction:[[TDGetUserFullInfo alloc] initWithUserId:userId]
 		typedCompletion:^(TDUserFullInfo *full, TDError *error) {
@@ -439,19 +282,6 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 		typedCompletion:^(TDMessage *message, TDError *error) {
 			if (completion)
 				completion(error);
-		}];
-}
-
-- (void)botStartLinkInfo:(NSString *)link completion:(void (^)(NSDictionary *, TDError *))completion {
-	[self sendFunction:[[TDGetInternalLinkType alloc] initWithLink:link ?: @""]
-		typedCompletion:^(TDInternalLinkType *type, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, error);
-				return;
-			}
-			completion(TGBotStartLinkInfo(type), nil);
 		}];
 }
 
@@ -567,21 +397,25 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 			completion(openedChatId, error);
 	};
 
-	[self botStartLinkInfo:link completion:^(NSDictionary *info, TDError *error) {
+	[self tdGetInternalLinkTypeWithLink:link completion:^(TDInternalLinkType *type, TDError *error) {
 		if (error) {
 			finish(0, error);
 			return;
 		}
-		if (!info) {
+		TGBotStartLink *startLink = [TGBotStartLink linkForType:type];
+		if (!startLink) {
 			finish(0, TGBotsFailure(@"notFound"));
 			return;
 		}
-		if ([info[@"inGroup"] boolValue] || [info[@"inChannel"] boolValue]) {
+		if (startLink.kind != TGBotStartLinkKindPrivate) {
 			finish(0, TGBotsFailure(@"pickChat"));
 			return;
 		}
-		NSString *parameter = TGBString(info[@"parameter"]);
-		[self sendFunction:[[TDSearchPublicChat alloc] initWithUsername:TGBString(info[@"username"])]
+		if (!startLink.username.length) {
+			finish(0, TGBotsFailure(@"notFound"));
+			return;
+		}
+		[self sendFunction:[[TDSearchPublicChat alloc] initWithUsername:startLink.username]
 			typedCompletion:^(TDChat *chat, TDError *searchError) {
 				if (searchError) {
 					finish(0, TGBotsFailure(@"notFound"));
@@ -593,7 +427,7 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 					finish(0, TGBotsFailure(@"notFound"));
 					return;
 				}
-				[self startBot:botUserId inChat:chatId parameter:parameter
+				[self startBot:botUserId inChat:chatId parameter:startLink.parameter
 					completion:^(TDError *startError) {
 						if (startError) {
 							finish(0, startError);
@@ -628,27 +462,6 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 }
 
 #pragma mark - inline queries
-
-- (void)inlineQueryToBot:(int64_t)botUserId
-				  inChat:(int64_t)chatId
-				   query:(NSString *)query
-				  offset:(NSString *)offset
-			  completion:(void (^)(NSDictionary *, TDError *))completion {
-	[self sendFunction:[[TDGetInlineQueryResults alloc] initWithBotUserId:botUserId
-																   chatId:chatId
-															 userLocation:nil
-																	query:query ?: @""
-																   offset:offset ?: @""]
-		typedCompletion:^(TDInlineQueryResults *results, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, error);
-				return;
-			}
-			completion(TGBotInlineQueryResults(results), nil);
-		}];
-}
 
 - (void)sendInlineResult:(NSString *)resultId
 				 queryId:(NSNumber *)queryId
@@ -802,46 +615,6 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 }
 
 #pragma mark - verification granting
-
-- (void)botVerificationParametersForBotUserId:(int64_t)botUserId
-								   completion:(void (^)(NSDictionary *, TDError *))completion {
-	if (!completion)
-		return;
-	[self sendFunction:[[TDGetUserFullInfo alloc] initWithUserId:botUserId]
-		typedCompletion:^(TDUserFullInfo *full, TDError *error) {
-			if (error) {
-				completion(nil, error);
-				return;
-			}
-			completion(TGBotVerificationParameters(full.botInfo.verificationParameters), nil);
-		}];
-}
-
-- (void)resolveBotVerificationTargetForUsername:(NSString *)username
-									 completion:(void (^)(NSDictionary *, TDError *))completion {
-	if (!completion)
-		return;
-	NSString *name = username ?: @"";
-	while ([name hasPrefix:@"@"])
-		name = [name substringFromIndex:1];
-	if (!name.length) {
-		completion(nil, TGBotsFailure(@"notFound"));
-		return;
-	}
-	[self sendFunction:[[TDSearchPublicChat alloc] initWithUsername:name]
-		typedCompletion:^(TDChat *chat, TDError *error) {
-			if (error) {
-				completion(nil, error);
-				return;
-			}
-			NSDictionary *target = TGBotVerificationTarget(chat);
-			if (!target) {
-				completion(nil, TGBotsFailure(@"notFound"));
-				return;
-			}
-			completion(target, nil);
-		}];
-}
 
 - (void)grantBotVerification:(int64_t)botUserId
 				  toTargetId:(int64_t)targetId

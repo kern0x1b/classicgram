@@ -1,7 +1,9 @@
 #import "TGBotVerificationDataSource.h"
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGAlertView.h"
 #import "TGFriendlyError.h"
+#import "TGBotDerivation.h"
 #import "TGBotService.h"
 #import "TGComplaintAlert.h"
 #import "TGContactsService.h"
@@ -14,7 +16,7 @@
 @property (nonatomic, assign) int64_t botUserId;
 @property (nonatomic, copy) NSString *botName;
 @property (nonatomic, assign) BOOL checked;
-@property (nonatomic, strong) NSDictionary *parameters;
+@property (nonatomic, strong) TDBotVerificationParameters *parameters;
 @end
 
 @implementation TGBotVerificationDataSource
@@ -24,7 +26,8 @@
 }
 
 - (NSString *)organizationName {
-	return [self.parameters[@"organizationName"] length] ? self.parameters[@"organizationName"] : @"";
+	NSString *organizationName = self.parameters.organizationName;
+	return organizationName.length ? organizationName : @"";
 }
 
 - (NSString *)emptyText {
@@ -78,11 +81,11 @@
 		strongSelf.checked = NO;
 		strongSelf.parameters = nil;
 		[strongSelf.controller refreshScreen];
-		[TGBotService botVerificationParametersForBotUserId:userId completion:^(NSDictionary *parameters, TDError *error) {
+		[TGBotService verificationParametersForBotUserId:userId completion:^(TDBotVerificationParameters *parameters, TDError *error) {
 			TGBotVerificationDataSource *innerSelf = weakSelf;
 			if (!innerSelf || innerSelf.botUserId != userId)
 				return;
-			if (error || !parameters.count) {
+			if (error || !parameters) {
 				innerSelf.botUserId = 0;
 				innerSelf.botName = nil;
 				innerSelf.checked = NO;
@@ -110,19 +113,18 @@
 
 - (void)resolveGrantTargetForUsername:(NSString *)username {
 	__weak typeof(self) weakSelf = self;
-	[TGBotService resolveBotVerificationTargetForUsername:username completion:^(NSDictionary *target, TDError *error) {
+	[TGBotService resolveBotVerificationTargetForUsername:username completion:^(TDChat *chat, TDError *error) {
 		TGBotVerificationDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (error) {
+		int64_t targetId = TGBotVerificationTargetId(chat);
+		if (error || !targetId) {
 			TGPrivacyComplain(TGStr_BotVerification_Resolve_ErrorNotFound());
 			return;
 		}
-		int64_t targetId = [target[@"targetId"] longLongValue];
-		BOOL isChat = [target[@"isChat"] boolValue];
-		NSString *displayName = target[@"displayName"];
-		NSString *name = displayName.length ? displayName : username;
-		TGAlertView *ask = [strongSelf alertWithTitle:TGStr_BotVerification_Verify_Verify() message:TGStr_BotVerification_Verify_Confirm_Text(name) okTitle:TGStr_BotVerification_Verify_Verify() plainText:YES text:strongSelf.parameters[@"defaultCustomDescription"] placeholder:nil completion:^(BOOL ok, NSString *description) {
+		BOOL isChat = TGBotVerificationTargetIsChat(chat);
+		NSString *name = chat.title.length ? chat.title : username;
+		TGAlertView *ask = [strongSelf alertWithTitle:TGStr_BotVerification_Verify_Verify() message:TGStr_BotVerification_Verify_Confirm_Text(name) okTitle:TGStr_BotVerification_Verify_Verify() plainText:YES text:strongSelf.parameters.defaultCustomDescription.text placeholder:nil completion:^(BOOL ok, NSString *description) {
 			if (ok)
 				[weakSelf grantTargetId:targetId isChat:isChat name:name description:description];
 		}];
@@ -153,18 +155,17 @@
 
 - (void)resolveRevokeTargetForUsername:(NSString *)username {
 	__weak typeof(self) weakSelf = self;
-	[TGBotService resolveBotVerificationTargetForUsername:username completion:^(NSDictionary *target, TDError *error) {
+	[TGBotService resolveBotVerificationTargetForUsername:username completion:^(TDChat *chat, TDError *error) {
 		TGBotVerificationDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (error) {
+		int64_t targetId = TGBotVerificationTargetId(chat);
+		if (error || !targetId) {
 			TGPrivacyComplain(TGStr_BotVerification_Resolve_ErrorNotFound());
 			return;
 		}
-		int64_t targetId = [target[@"targetId"] longLongValue];
-		BOOL isChat = [target[@"isChat"] boolValue];
-		NSString *displayName = target[@"displayName"];
-		NSString *name = displayName.length ? displayName : username;
+		BOOL isChat = TGBotVerificationTargetIsChat(chat);
+		NSString *name = chat.title.length ? chat.title : username;
 		TGAlertView *confirm = [strongSelf alertWithTitle:TGStr_BotVerification_Remove_Remove() message:TGStr_BotVerification_Remove_Confirm_Text(name) okTitle:TGStr_BotVerification_Remove_Remove() plainText:NO text:nil placeholder:nil completion:^(BOOL ok, NSString *value) {
 			if (ok)
 				[weakSelf revokeTargetId:targetId isChat:isChat name:name];
