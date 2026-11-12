@@ -340,47 +340,6 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 		}];
 }
 
-- (void)repostStory:(NSInteger)storyId
-		   fromChat:(int64_t)fromChatId
-			 asChat:(int64_t)chatId
-			caption:(NSString *)caption
-			privacy:(NSString *)privacy
-		 completion:(void (^)(NSDictionary *, TDError *))completion {
-	[self storyWithId:storyId inChat:fromChatId completion:^(NSDictionary *source, TDError *sourceError) {
-		if (sourceError) {
-			if (completion)
-				completion(nil, sourceError);
-			return;
-		}
-		TDInputStoryContent *content = TGStoryRepostInputContent(source);
-		if (!content) {
-			if (completion)
-				completion(nil, TGStoriesFailure(TGStr_Story_PostError_RepostUnavailable()));
-			return;
-		}
-		[self sendFunction:[[TDPostStory alloc] initWithChatId:chatId
-													   content:content
-														 areas:[[TDInputStoryAreas alloc] initWithAreas:@[]]
-													   caption:[[TDFormattedText alloc] initWithText:TGStoryText(caption) entities:@[]]
-											   privacySettings:TGStoryPrivacySettingsFor(privacy, nil)
-													  albumIds:@[]
-												  activePeriod:86400
-											   fromStoryFullId:[[TDStoryFullId alloc] initWithPosterChatId:fromChatId
-																								   storyId:(int32_t)storyId]
-											isPostedToChatPage:NO
-												protectContent:NO]
-			typedCompletion:^(TDStory *story, TDError *error) {
-				if (!completion)
-					return;
-				if (error) {
-					completion(nil, error);
-					return;
-				}
-				completion(TGStoryPresentation(story), nil);
-			}];
-	}];
-}
-
 - (void)editStory:(NSInteger)storyId
 		   inChat:(int64_t)chatId
 		  caption:(NSString *)caption {

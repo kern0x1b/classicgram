@@ -67,29 +67,28 @@ TDInputStoryContent *TGStoryVideoInputContent(NSString *path, double duration) {
 											   isAnimation:NO];
 }
 
-TDInputStoryContent *TGStoryRepostInputContent(NSDictionary *source) {
-	NSDictionary *story = TGStoryDerivationDict(source);
-	if (!story)
+TDInputStoryContent *TGStoryRepostInputContent(TDStory *source) {
+	if (!source)
 		return nil;
 
-	NSString *kind = TGStoryDerivationString(story[@"kind"]);
-	if ([kind isEqualToString:@"video"]) {
-		NSNumber *videoId = TGStoryDerivationNumber(story[@"videoId"]);
-		if (!videoId)
+	TDStoryContent *content = source.content;
+	if ([content isKindOfClass:[TDStoryContentVideo class]]) {
+		TDStoryContentVideo *videoContent = (TDStoryContentVideo *)content;
+		TDStoryVideo *video = videoContent.alternativeVideo ?: videoContent.video;
+		if (!video.video)
 			return nil;
-		NSNumber *duration = TGStoryDerivationNumber(story[@"duration"]);
-		return [[TDInputStoryContentVideo alloc] initWithVideo:[[TDInputFileId alloc] initWithIdentifier:videoId.intValue]
+		return [[TDInputStoryContentVideo alloc] initWithVideo:[[TDInputFileId alloc] initWithIdentifier:video.video.identifier]
 										   addedStickerFileIds:@[]
-													  duration:duration.doubleValue
+													  duration:video.duration
 										   coverFrameTimestamp:0.0
 												   isAnimation:NO];
 	}
 
-	if ([kind isEqualToString:@"photo"]) {
-		NSNumber *photoId = TGStoryDerivationNumber(story[@"photoId"]);
-		if (!photoId)
+	if ([content isKindOfClass:[TDStoryContentPhoto class]]) {
+		TDPhotoSize *biggest = ((TDStoryContentPhoto *)content).photo.sizes.lastObject;
+		if (!biggest.photo)
 			return nil;
-		return [[TDInputStoryContentPhoto alloc] initWithPhoto:[[TDInputFileId alloc] initWithIdentifier:photoId.intValue]
+		return [[TDInputStoryContentPhoto alloc] initWithPhoto:[[TDInputFileId alloc] initWithIdentifier:biggest.photo.identifier]
 										addedStickerFileIds:@[]];
 	}
 

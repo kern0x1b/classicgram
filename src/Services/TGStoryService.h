@@ -41,6 +41,8 @@
 
 + (void)cancelStoryPostsForAccountSwitch;
 
++ (void)repostStory:(NSInteger)storyId fromChat:(int64_t)fromChatId asChat:(int64_t)chatId caption:(NSString *)caption privacy:(NSString *)privacy completion:(void (^)(TDStory *_Nullable story, TDError *_Nullable error))completion;
+
 + (void)reportStoryWithStoryPosterChatId:(int64_t)chatId storyId:(NSInteger)storyId optionId:(NSData *)optionId text:(NSString *)text completion:(void (^)(TDReportStoryResult *_Nullable result, TDError *_Nullable error))completion;
 
 + (void)createStoryAlbumWithChatId:(int64_t)chatId name:(NSString *)name storyIds:(NSArray *)storyIds completion:(void (^)(TDStoryAlbum *_Nullable album, TDError *_Nullable error))completion;

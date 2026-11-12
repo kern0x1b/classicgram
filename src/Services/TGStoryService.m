@@ -406,6 +406,45 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 	[TGStoryPostWatcher cancelAll];
 }
 
++ (void)repostStory:(NSInteger)storyId fromChat:(int64_t)fromChatId asChat:(int64_t)chatId caption:(NSString *)caption privacy:(NSString *)privacy completion:(void (^)(TDStory *story, TDError *error))completion {
+	[self storyWithPosterChatId:fromChatId storyId:storyId completion:^(TDStory *source, TDError *sourceError) {
+		if (sourceError != nil) {
+			completion(nil, sourceError);
+			return;
+		}
+		if (source == nil) {
+			completion(nil, TGStoryRequestFailure());
+			return;
+		}
+		TDInputStoryContent *content = TGStoryRepostInputContent(source);
+		if (content == nil) {
+			completion(nil, TGStoryPostFailure(TGStr_Story_PostError_RepostUnavailable()));
+			return;
+		}
+		[[TGClient shared] tdPostStoryWithChatId:chatId
+										 content:content
+										   areas:[[TDInputStoryAreas alloc] initWithAreas:@[]]
+										 caption:[[TDFormattedText alloc] initWithText:caption ?: @"" entities:@[]]
+								 privacySettings:TGStoryPrivacySettingsFor(privacy, nil)
+										albumIds:@[]
+									activePeriod:TGStoryPeriodDay
+								 fromStoryFullId:[[TDStoryFullId alloc] initWithPosterChatId:fromChatId storyId:(int32_t)storyId]
+							  isPostedToChatPage:NO
+								  protectContent:NO
+									  completion:^(TDStory *story, TDError *error) {
+			if (error != nil) {
+				completion(nil, error);
+				return;
+			}
+			if (story == nil || story.identifier == 0) {
+				completion(nil, TGStoryPostFailure(TGStr_Story_PostError_NotAccepted()));
+				return;
+			}
+			completion(story, nil);
+		}];
+	}];
+}
+
 + (void)reportStoryWithStoryPosterChatId:(int64_t)chatId storyId:(NSInteger)storyId optionId:(NSData *)optionId text:(NSString *)text completion:(void (^)(TDReportStoryResult *result, TDError *error))completion {
 	if (optionId == nil) {
 		completion(nil, TGStoryRequestFailure());

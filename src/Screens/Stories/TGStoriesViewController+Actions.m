@@ -223,7 +223,7 @@
 				 asChat:myId
 				caption:@""
 				privacy:@"everyone"
-			 completion:^(NSDictionary *repostedStory, TDError *error) {
+			 completion:^(TDStory *repostedStory, TDError *error) {
 				 TGStoriesViewController *strongSelf = weakSelf;
 				 if (!strongSelf)
 					 return;

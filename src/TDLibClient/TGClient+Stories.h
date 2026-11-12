@@ -96,13 +96,6 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 
 - (void)storyReactionAreaCountMaxWithCompletion:(void (^ _Nullable)(NSInteger countMax, TDError *_Nullable error))completion;
 
-- (void)repostStory:(NSInteger)storyId
-		   fromChat:(int64_t)fromChatId
-			 asChat:(int64_t)chatId
-			caption:(NSString *)caption
-			privacy:(NSString *)privacy
-		 completion:(nullable void (^)(NSDictionary *_Nullable story, TDError *_Nullable error))completion;
-
 - (void)editStory:(NSInteger)storyId
 		   inChat:(int64_t)chatId
 		  caption:(NSString *)caption;

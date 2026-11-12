@@ -36,7 +36,6 @@ function facade()
         "statisticalGraphForChat:token:zoomAtX:completion:",
         "messageCanBeSharedInStory:inChat:completion:",
         "replyToStory:inChat:text:completion:",
-        "repostStory:fromChat:asChat:caption:privacy:completion:",
         "setStory:privacy:userIds:completion:",
         "editStory:inChat:photoPath:caption:completion:",
         "setStoryReactionNotificationSource:completion:",
