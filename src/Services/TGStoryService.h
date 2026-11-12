@@ -3,6 +3,7 @@
 
 @class TDError;
 @class TDStory;
+@class TDReportStoryResult;
 @class TDStoryAlbum;
 
 @interface TGStoryService : NSObject
@@ -10,6 +11,8 @@
 + (void)resolveStoryLink:(NSString *)link completion:(void (^)(int64_t chatId, NSInteger storyId, TDError *_Nullable error))completion;
 
 + (void)storyForMessageWithChatId:(int64_t)chatId messageId:(int64_t)messageId completion:(void (^)(TDStory *_Nullable story, TDError *_Nullable error))completion;
+
++ (void)reportStoryWithStoryPosterChatId:(int64_t)chatId storyId:(NSInteger)storyId optionId:(NSData *)optionId text:(NSString *)text completion:(void (^)(TDReportStoryResult *_Nullable result, TDError *_Nullable error))completion;
 
 + (void)createStoryAlbumWithChatId:(int64_t)chatId name:(NSString *)name storyIds:(NSArray *)storyIds completion:(void (^)(TDStoryAlbum *_Nullable album, TDError *_Nullable error))completion;
 

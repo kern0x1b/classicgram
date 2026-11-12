@@ -2,7 +2,6 @@
 #import "TGNotificationCatalog.h"
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
-#import "TGBase64.h"
 #import "TGClient+Notifications.h"
 #import "TGReactionNotificationDraft.h"
 #import "TGClient+Stories.h"
@@ -1121,62 +1120,6 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 }
 
 #pragma mark - reporting and notifications
-
-- (void)reportStory:(NSInteger)storyId
-			 inChat:(int64_t)chatId
-		   optionId:(NSString *)optionId
-			   text:(NSString *)text
-		 completion:(void (^)(NSDictionary *, TDError *))completion {
-	NSData *option = TGBase64Decode(TGStoryText(optionId));
-	if (!option) {
-		if (completion)
-			completion(nil, TGStoriesFailure(TGStr_Error_RequestDidNotFinish()));
-		return;
-	}
-	[self sendFunction:[[TDReportStory alloc] initWithStoryPosterChatId:chatId
-																storyId:(int32_t)storyId
-															   optionId:option
-																   text:TGStoryText(text)]
-		typedCompletion:^(TDReportStoryResult *result, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, error);
-				return;
-			}
-			if (result.kind == TDReportStoryResultKindReportStoryResultOk) {
-				completion(@{@"status" : @"ok"}, nil);
-				return;
-			}
-			if (result.kind == TDReportStoryResultKindReportStoryResultOptionRequired) {
-				TDReportStoryResultOptionRequired *required = (TDReportStoryResultOptionRequired *)result;
-				NSMutableArray *options = [NSMutableArray array];
-				for (TDReportOption *option in required.options) {
-					[options addObject:@{
-						@"id" : TGBase64Encode(option.identifier),
-						@"text" : option.text ?: @"",
-					}];
-				}
-				completion(@{
-					@"status" : @"option",
-					@"title" : required.title ?: @"",
-					@"options" : options,
-				},
-					nil);
-				return;
-			}
-			if (result.kind == TDReportStoryResultKindReportStoryResultTextRequired) {
-				TDReportStoryResultTextRequired *textRequired = (TDReportStoryResultTextRequired *)result;
-				completion(@{@"status" : @"text",
-					@"optionId" : TGBase64Encode(textRequired.optionId),
-					@"optional" : @(textRequired.isOptional),
-				},
-					nil);
-				return;
-			}
-			completion(nil, TGStoriesFailure(TGStr_Error_RequestDidNotFinish()));
-		}];
-}
 
 - (void)setChat:(int64_t)chatId storiesMuted:(BOOL)muted {
 	[self setChat:chatId storiesMuted:muted completion:nil];

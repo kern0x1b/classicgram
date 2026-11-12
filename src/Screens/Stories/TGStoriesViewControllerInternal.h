@@ -258,12 +258,12 @@
 
 - (void)applyReplacementPhotoAtPath:(NSString *)path forStoryId:(NSInteger)storyId;
 
-- (void)reportWithOptionId:(NSString *)optionId text:(NSString *)text;
+- (void)reportWithOptionId:(NSData *)optionId text:(NSString *)text;
 
-- (void)handleReportResult:(NSDictionary *)result;
+- (void)handleReportResult:(TDReportStoryResult *)result;
 
-- (void)presentReportOptions:(NSDictionary *)result;
+- (void)presentReportOptions:(TDReportStoryResultOptionRequired *)result;
 
-- (void)askReportCommentWithOptionId:(NSString *)optionId optional:(BOOL)optional;
+- (void)askReportCommentWithOptionId:(NSData *)optionId optional:(BOOL)optional;
 
 @end

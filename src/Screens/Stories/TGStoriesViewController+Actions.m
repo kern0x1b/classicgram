@@ -489,7 +489,7 @@
 		_reportStoryId = storyId;
 		_reportChatId = _chatId;
 		[self setModalPaused:YES];
-		[self reportWithOptionId:nil text:nil];
+		[self reportWithOptionId:[NSData data] text:@""];
 		return;
 	}
 
@@ -910,38 +910,32 @@
 	}];
 }
 
-- (void)reportWithOptionId:(NSString *)optionId text:(NSString *)text {
+- (void)reportWithOptionId:(NSData *)optionId text:(NSString *)text {
 	NSInteger storyId = _reportStoryId;
 	int64_t chatId = _reportChatId;
 	if (storyId == 0)
 		return;
 
 	__weak TGStoriesViewController *weakSelf = self;
-	[TGStoryService reportStory:storyId
-							inChat:chatId
-						  optionId:optionId
-							  text:text
-						completion:^(NSDictionary *result, TDError *error) {
-							TGStoriesViewController *strongSelf = weakSelf;
-							if (strongSelf == nil)
-								return;
-							if (error != nil) {
-								[strongSelf setModalPaused:NO];
-								[[[TGAlertView alloc] initWithTitle:nil
-															message:TGStr_Stories_CouldNotReportThisStory()
-												  cancelButtonTitle:TGStr_Common_OK()
-													  okButtonTitle:nil
-													completionBlock:nil] show];
-								return;
-							}
-							[strongSelf handleReportResult:result];
-						}];
+	[TGStoryService reportStoryWithStoryPosterChatId:chatId storyId:storyId optionId:optionId text:text completion:^(TDReportStoryResult *result, TDError *error) {
+		TGStoriesViewController *strongSelf = weakSelf;
+		if (strongSelf == nil)
+			return;
+		if (error != nil) {
+			[strongSelf setModalPaused:NO];
+			[[[TGAlertView alloc] initWithTitle:nil
+										message:TGStr_Stories_CouldNotReportThisStory()
+							  cancelButtonTitle:TGStr_Common_OK()
+								  okButtonTitle:nil
+								completionBlock:nil] show];
+			return;
+		}
+		[strongSelf handleReportResult:result];
+	}];
 }
 
-- (void)handleReportResult:(NSDictionary *)result {
-	NSString *status = TGStoryString(result, @"status");
-
-	if ([status isEqualToString:@"ok"]) {
+- (void)handleReportResult:(TDReportStoryResult *)result {
+	if (result.kind == TDReportStoryResultKindReportStoryResultOk) {
 		[self setModalPaused:NO];
 		[[[TGAlertView alloc] initWithTitle:nil
 									message:TGStr_Report_Succeed()
@@ -951,15 +945,14 @@
 		return;
 	}
 
-	if ([status isEqualToString:@"option"]) {
-		[self presentReportOptions:result];
+	if (result.kind == TDReportStoryResultKindReportStoryResultOptionRequired) {
+		[self presentReportOptions:(TDReportStoryResultOptionRequired *)result];
 		return;
 	}
 
-	if ([status isEqualToString:@"text"]) {
-		NSString *optionId = TGStoryString(result, @"optionId");
-		BOOL optional = TGStoryFlag(result, @"optional");
-		[self askReportCommentWithOptionId:optionId optional:optional];
+	if (result.kind == TDReportStoryResultKindReportStoryResultTextRequired) {
+		TDReportStoryResultTextRequired *textRequired = (TDReportStoryResultTextRequired *)result;
+		[self askReportCommentWithOptionId:textRequired.optionId optional:textRequired.isOptional];
 		return;
 	}
 
@@ -971,34 +964,30 @@
 						completionBlock:nil] show];
 }
 
-- (void)presentReportOptions:(NSDictionary *)result {
-	NSArray *rawOptions = [result objectForKey:@"options"];
-	if (![rawOptions isKindOfClass:[NSArray class]] || rawOptions.count == 0) {
-		[self setModalPaused:NO];
-		return;
-	}
-
+- (void)presentReportOptions:(TDReportStoryResultOptionRequired *)result {
 	NSMutableArray *actions = [[NSMutableArray alloc] init];
 	NSMutableArray *validOptions = [[NSMutableArray alloc] init];
 	NSString *actionPrefix = @"report-option-";
-	for (NSDictionary *option in rawOptions) {
-		if (![option isKindOfClass:[NSDictionary class]])
-			continue;
-		NSString *title = TGStoryString(option, @"text");
-		if (title.length == 0)
+	for (TDReportOption *option in result.options) {
+		if (option.text.length == 0)
 			continue;
 		NSString *action = [actionPrefix stringByAppendingFormat:@"%lu", (unsigned long)validOptions.count];
 		[validOptions addObject:option];
-		[actions addObject:[[TGActionSheetAction alloc] initWithTitle:title action:action]];
+		[actions addObject:[[TGActionSheetAction alloc] initWithTitle:option.text action:action]];
 	}
 	if (actions.count == 0) {
 		[self setModalPaused:NO];
+		[[[TGAlertView alloc] initWithTitle:nil
+									message:TGStr_Stories_CouldNotReportThisStory()
+						  cancelButtonTitle:TGStr_Common_OK()
+							  okButtonTitle:nil
+							completionBlock:nil] show];
 		return;
 	}
 
 	__weak TGStoriesViewController *weakSelf = self;
 	TGActionSheet *sheet = [TGActionSheet alloc];
-	sheet = [sheet initWithTitle:TGStoryString(result, @"title")
+	sheet = [sheet initWithTitle:result.title
 						 actions:actions
 					 actionBlock:^(id target, NSString *action) {
 						 (void)target;
@@ -1014,14 +1003,14 @@
 							 [strongSelf setModalPaused:NO];
 							 return;
 						 }
-						 NSString *identifier = TGStoryString([validOptions objectAtIndex:(NSUInteger)index], @"id");
-						 [strongSelf reportWithOptionId:identifier text:nil];
+						 TDReportOption *option = [validOptions objectAtIndex:(NSUInteger)index];
+						 [strongSelf reportWithOptionId:option.identifier text:@""];
 					 }
 						  target:self];
 	[sheet tg_showFromRect:_actionButton.bounds inView:_actionButton];
 }
 
-- (void)askReportCommentWithOptionId:(NSString *)optionId optional:(BOOL)optional {
+- (void)askReportCommentWithOptionId:(NSData *)optionId optional:(BOOL)optional {
 	__weak TGStoriesViewController *weakSelf = self;
 	TGAlertView *alert = nil;
 	__block __weak TGAlertView *weakAlert = nil;

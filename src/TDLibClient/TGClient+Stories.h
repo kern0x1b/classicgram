@@ -249,12 +249,6 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 
 #pragma mark - reporting and notifications
 
-- (void)reportStory:(NSInteger)storyId
-			 inChat:(int64_t)chatId
-		   optionId:(nullable NSString *)optionId
-			   text:(NSString *)text
-		 completion:(void (^ _Nullable)(NSDictionary *result, TDError *_Nullable error))completion;
-
 - (void)setChat:(int64_t)chatId storiesMuted:(BOOL)muted;
 
 - (void)setChat:(int64_t)chatId

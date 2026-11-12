@@ -42,7 +42,6 @@ function facade()
         "repostStory:fromChat:asChat:caption:privacy:completion:",
         "setStory:privacy:userIds:completion:",
         "editStory:inChat:photoPath:caption:completion:",
-        "reportStory:inChat:optionId:text:completion:",
         "setStoryReactionNotificationSource:completion:",
         "setStoryPreloading:onNetwork:completion:",
         {"tdEditStoryCoverWithStoryPosterChatId:storyId:coverFrameTimestamp:completion:", as = "editStoryCoverWithStoryPosterChatId:storyId:coverFrameTimestamp:completion:"},
