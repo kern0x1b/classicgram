@@ -1,6 +1,6 @@
 #import <UIKit/UIKit.h>
-#import "TGTextSizeScreenController.h"
+#import "TGTextSizeController.h"
 
-@interface TGTextSizeViewController : TGTextSizeScreenController
+@interface TGTextSizeViewController : TGTextSizeController
 
 @end

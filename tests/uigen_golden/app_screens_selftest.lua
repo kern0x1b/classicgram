@@ -101,6 +101,16 @@ expect_has(tone_files["UGNotificationToneController.m"], "UGTableSection *sectio
 expect_has(tone_files["UGNotificationToneController.m"], "styledWithTitleStyle:UGTableTextStyleBold17 detailStyle:UGTableTextStyleSystem detailLines:1 disclosed:NO] checkedWhen:item.selected]];", "a notification tone row is bold and checked by its item")
 expect_has(tone_files["UGNotificationToneController.m"], "[weakSelf.bridge selectItem:item]; [weakSelf refreshScreen];", "a notification tone row selects its item")
 expect_has(tone_files["UGNotificationToneBridge.h"], "- (void)selectItem:(id<UGNotificationToneItem>)item;", "the notification tone bridge takes the selected item")
+local size_text = io.readfile(path.join(ROOT, "screens", "settings", "text_size.tsx"))
+local size_module = reader.parse_module(size_text, "text_size.tsx")
+local size_report = checker.check_module(size_module, catalog, "text_size.tsx")
+expect(#size_report.errors == 0, "the text size spec passes the checker", table.concat(size_report.errors, "; "))
+local size_files = screen.emit_screen(size_module, size_report, "TextSize", start_page_options)
+expect_has(size_files["UGTextSizeController.m"], "footer:UGStr_Appearance_TextSizeFooter()]", "the text size footer is localized")
+expect_has(size_files["UGTextSizeController.m"], '[NSString stringWithFormat:@"section1_%@", item.rowId] title:item.title detail:nil copyable:NO]', "a text size row is keyed by its row id")
+expect_has(size_files["UGTextSizeController.m"], "styledWithTitleStyle:UGTableTextStyleBold17 detailStyle:UGTableTextStyleSystem detailLines:1 disclosed:NO] checkedWhen:item.checked]];", "a text size row is bold and checked by its item")
+expect_has(size_files["UGTextSizeController.m"], "[weakSelf.bridge selectItem:item]; [weakSelf refreshScreen];", "a text size row selects its item")
+expect_has(size_files["UGTextSizeBridge.h"], "- (void)selectItem:(id<UGTextSizeItem>)item;", "the text size bridge takes the selected item")
 
 io.write(string.format("app screens self-test: %d checks, %d failures\n", checks, failures))
 if failures > 0 then

@@ -1,10 +1,10 @@
 # Parity: legacy Lua specs against uigen TSX
 
-Scope: the 128 legacy specs in `screens/<area>/<name>.lua` (3,413 lines), read by `tools/screens/describe.lua` (1,635 lines) and emitted by `tools/screens/emit.lua` (651 lines). The target is the uigen TSX subset (`library/uigen/schema/catalog.json`, `library/uigen/schema/contract.json`, `library/uigen/spec/reader.lua`, `library/uigen/spec/checker.lua`) and its emitter (`library/uigen/generator/screen.lua`).
+Scope: the 124 legacy specs still in `screens/<area>/<name>.lua` (3,319 lines), read by `tools/screens/describe.lua` (1,635 lines) and emitted by `tools/screens/emit.lua` (651 lines). Four of the 128 specs are uigen TSX now (`business/chat_links`, `business/bot_search`, `storage/storage_downloads`, `settings/text_size`) and are no longer measured. The target is the uigen TSX subset (`library/uigen/schema/catalog.json`, `library/uigen/schema/contract.json`, `library/uigen/spec/reader.lua`, `library/uigen/spec/checker.lua`) and its emitter (`library/uigen/generator/screen.lua`).
 
 ## How the counts were measured
 
-`xmake lua tools/screens/inventory.lua` walks every legacy description table and counts, for each structural path, how many specs contain it. `xmake lua tools/screens/inventory.lua <spec> ...` restricts the walk to the named specs. A path such as `screen.sections[].rows[].kind=action` counts the specs that have a row of kind `action`. Counts are specs out of 128 (or out of 13 for the wave-1 column), not occurrences. The tables below group those paths by feature; each row names the paths it sums.
+`xmake lua tools/screens/inventory.lua` walks every legacy description table and counts, for each structural path, how many specs contain it. `xmake lua tools/screens/inventory.lua <spec> ...` restricts the walk to the named specs. A path such as `screen.sections[].rows[].kind=action` counts the specs that have a row of kind `action`. Counts are specs out of 124 (or out of 10 for the wave-1 column, the wave-1 specs still in Lua), not occurrences. The tables below group those paths by feature; each row names the paths it sums.
 
 ## Where uigen stands today
 
@@ -14,51 +14,51 @@ Status values: **yes** (uigen expresses it), **partial** (some forms), **no** (r
 
 ## Screen level
 
-| Feature | Specs | Wave-1 (of 13) | uigen | Plan |
+| Feature | Specs | Wave-1 (of 10) | uigen | Plan |
 |---|---:|---:|---|---|
-| `title = {key}` | 81 | 7 | yes | in place |
-| `title = {source}` | 47 | 6 | binding (`title={dto.x}`) | converter |
-| `style = "grouped"` / `"plain"` | 90 / 36 | 12 / 1 | yes | in place |
+| `title = {key}` | 78 | 5 | yes | in place |
+| `title = {source}` | 46 | 5 | binding (`title={dto.x}`) | converter |
+| `style = "grouped"` / `"plain"` | 87 / 35 | 10 / 0 | yes | in place |
 | `style = {source}` | 2 | 0 | no | refuse |
-| `fidelity` (named preset) | 128 | 13 | yes (presets from `tokens/fidelity.lua`) | in place |
-| `right`: `title = {key}` | 28 | 4 | yes | in place |
-| `right`: `title = {source}` | 9 | 2 | yes (a text binding) | done (P2) |
-| `right`: `action` | 37 | 6 | yes (`delegate.<name>`, `actions.save`) | in place |
-| `right`: `enabled` | 17 | 4 | yes (path) | in place |
-| `right`: `bold = false` | 16 | 3 | yes | done (P2) |
+| `fidelity` (named preset) | 124 | 10 | yes (presets from `tokens/fidelity.lua`) | in place |
+| `right`: `title = {key}` | 27 | 3 | yes | in place |
+| `right`: `title = {source}` | 8 | 1 | yes (a text binding) | done (P2) |
+| `right`: `action` | 35 | 4 | yes (`delegate.<name>`, `actions.save`) | in place |
+| `right`: `enabled` | 16 | 3 | yes (path) | in place |
+| `right`: `bold = false` | 14 | 1 | yes | done (P2) |
 | `right`: `busy` | 2 | 1 | yes | done (P2) |
 | `right`: `visible` | 6 | 0 | yes (`hidden`) | done (P2) |
 | `right_items` (several right items) | 6 | 0 | yes (`rightItems`, two or more) | done (P2b) |
 | `left`: `action`, `title = {key}` | 10, 9 | 1, 0 | yes | in place |
 | `left`: `title = {source}`, `enabled`, `visible` | 1, 1, 2 | 1, 1, 1 | yes | done (P2) |
 | `left_items` | 1 | 0 | yes (`leftItem`; two or more as `leftItems`) | done (P2b) |
-| `search` (navigation bar search) | 14 | 1 | yes (`SearchBar`) | done (P4) |
+| `search` (navigation bar search) | 13 | 0 | yes (`SearchBar`) | done (P4) |
 | `segmented` (bar or top control) | 7 | 1 | yes (`Segmented`) | done (P5) |
 | `section_list` (sections from the data source) | 12 | 0 | no (the tree is static) | refuse |
 | `data_source` (legacy data source class) | 10 | 1 | binding (the bridge replaces it) | converter |
 | `section_index` | 3 | 0 | no | refuse for now |
 | `table_header` | 1 | 0 | no | refuse for now |
-| `refresh`, `bottom_button`, `empty_state` | 4, 3, 1 | 0 | no | later |
-| `editable`, `done`, `copied`, `typed` | 4, 1, 1, 1 | 0 | no | refuse (edit mode, close, copy text, TDLib type) |
+| `refresh`, `bottom_button`, `empty_state` | 4, 3, 1 | 0, 0, 0 | no | later |
+| `editable`, `done`, `copied`, `typed` | 4, 1, 1, 1 | 0, 0, 0, 0 | no | refuse (edit mode, close, copy text, TDLib type) |
 | `reveal_checked` | 0 | 0 | yes (`revealsChecked`) | in place |
 
 ## Section level
 
 | Feature | Specs | Wave-1 | uigen | Plan |
 |---|---:|---:|---|---|
-| `dynamic = <getter>` (rows from the data source) | 105 | 13 | yes for the Cell forms (`FlatList`, one template row) | done (P6); the converter needs the row template |
+| `dynamic = <getter>` (rows from the data source) | 101 | 10 | yes for the Cell forms (`FlatList`, one template row) | done (P6); the converter needs the row template |
 | `header = {key}` | 39 | 6 | yes | in place |
-| `header = {source}` | 19 | 3 | binding | converter |
-| `footer = {key}` | 45 | 3 | yes | in place |
-| `footer = {source}` | 44 | 5 | binding | converter |
+| `header = {source}` | 18 | 2 | binding | converter |
+| `footer = {key}` | 44 | 3 | yes | in place |
+| `footer = {source}` | 43 | 4 | binding | converter |
 | `footer` with `args` | 3 | 0 | no | later |
 | `footer_positive` | 1 | 0 | no | later |
 | `rich_footer` | 1 | 0 | no | refuse for now |
-| `untitled_header`, `untitled_footer` | 10, 2 | 3, 0 | yes (`untitledHeader`, `untitledFooter`) | done (P7) |
-| `status` (loading, failed, empty footers) | 37 | 6 | yes (footers, plus `loadingWhen` and `failedWhen`) | done (P3) |
-| `visible = <getter>` | 35 | 3 | yes (`when={dto.flag}`) | binding |
-| `more = {available, action}` (load more) | 17 | 2 | yes (`hasMore`, `onLoadMore`) | done (P8) |
-| `remove = {setter, title}` (swipe to remove) | 6 | 1 | yes (`removeTitle`, `onRemove`) | done (P9) |
+| `untitled_header`, `untitled_footer` | 9, 2 | 2, 0 | yes (`untitledHeader`, `untitledFooter`) | done (P7) |
+| `status` (loading, failed, empty footers) | 34 | 3 | yes (footers, plus `loadingWhen` and `failedWhen`) | done (P3) |
+| `visible = <getter>` | 34 | 2 | yes (`when={dto.flag}`) | binding |
+| `more = {available, action}` (load more) | 16 | 1 | yes (`hasMore`, `onLoadMore`) | done (P8) |
+| `remove = {setter, title}` (swipe to remove) | 5 | 0 | yes (`removeTitle`, `onRemove`) | done (P9) |
 | `reorder` | 5 | 0 | no | refuse for now |
 | `header_slot` (call summary, disk usage, story preview) | 3 | 2 | no | P10 |
 
@@ -67,7 +67,7 @@ Status values: **yes** (uigen expresses it), **partial** (some forms), **no** (r
 | Feature | Specs | Wave-1 | uigen | Plan |
 |---|---:|---:|---|---|
 | `kind = "destructive"` | 18 | 3 | yes | in place |
-| `kind = "action"` (plain tappable row) | 15 | 4 | yes | done (P1) |
+| `kind = "action"` (plain tappable row) | 14 | 3 | yes | done (P1) |
 | `kind = "disclosure"` | 12 | 2 | yes | in place |
 | `kind = "switch"` | 9 | 0 | yes | in place |
 | `kind = "value"` (title and value, no accessory) | 6 | 2 | yes | done (P1) |
@@ -83,8 +83,8 @@ Status values: **yes** (uigen expresses it), **partial** (some forms), **no** (r
 | row `disclosure = true` on an avatar row | 1 | 1 | yes (`disclosed`) | done (P1) |
 | row `action` with `request`, `confirm`, `prompt`, `alert` | 1 each (`alert` 5) | 1 each | no | P13 |
 | row `action.screen` | 1 | 0 | no | refuse |
-| row `tone` (link tone) | 2 | 0 | no | refuse for now |
-| row `disabled`, `copy`, `title_style`, `detail_style` | 2, 1, 2, 1 | 0 | no | later |
+| row `tone` (link tone) | 1, 1 | 0, 0 | no | refuse for now |
+| row `disabled`, `copy`, `title_style`, `detail_style` | 2, 1, 2, 1 | 0, 0, 0, 0 | no | later |
 
 ## Text fields (kind = text)
 
@@ -92,9 +92,9 @@ Status values: **yes** (uigen expresses it), **partial** (some forms), **no** (r
 
 ## Fidelity presets used
 
-`settings_grouped` 88, `plain_rows` 12, `media_list` 8, `settings_leading` 9, `settings_grouped_lines` 7, and one spec each for `device_info`, `passcode_lock`, `settings_grouped_tall`, `settings_leading_lines`. uigen reads the same presets from `tokens/fidelity.lua`, so the names need no change.
+`settings_grouped` 85, `plain_rows` 12, `media_list` 8, `settings_leading` 8, `settings_grouped_lines` 7, and one spec each for `device_info`, `passcode_lock`, `settings_grouped_tall`, `settings_leading_lines`. uigen reads the same presets from `tokens/fidelity.lua`, so the names need no change.
 
-## Wave-1 set (13 specs)
+## Wave-1 set (13 specs; `bot_search`, `chat_links` and `storage_downloads` are TSX now, ten are still Lua)
 
 bot_search, business_connected_bot, business_message, business_opening_hours, chat_links, file_details, storage, storage_chat, storage_downloads, call_detail, calls, group_call, colour. All 13 have a dynamic section. The rest of their features, measured: a search field (bot_search, P4), a segmented control and a left bar item (calls, P5 and P2), load more (calls, storage_downloads, P8), swipe removal (chat_links, P9), header slots (group_call, storage, P10), flagged status (5 specs, P3), untitled header heights (storage, storage_chat, storage_downloads, P7), value, busy and enabled rows (storage, storage_chat, file_details, P1), avatar with a disclosure (call_detail, P1), and request, confirm and alert actions (storage_chat, P13).
 
@@ -119,9 +119,9 @@ Each step is a commit that keeps the golden output of the committed screens byte
 
 With P1 to P9 in place, the wave-1 set still needs P10 (header slots: group_call and storage) and P13 (the confirm and alert request action with its success and failure handlers: storage_chat). The plain-row subtitle is not in the wave-1 set; the one spec that uses it is `settings/proxy`. The converter (`tools/screens/convert.lua`) refuses every feature that has no step yet, naming the spec, the row or section and the feature.
 
-## Converter coverage at wave 2
+## Converter coverage after wave 2
 
-Each line is one of the 125 Lua specs still in `screens/`, as `tools/screens/convert.lua` sees it: `CONVERTS`, or `REFUSED` with the distinct reasons. Three more specs of the 128 were migrated in wave 2 and have no Lua: `business/chat_links`, `business/bot_search` and `storage/storage_downloads`, all converted through authored templates (`tools/screens/authored.lua`). The wave-1 specs that are still refused are: business_connected_bot, business_message, business_opening_hours, call_detail, calls, group_call, colour, file_details, storage, storage_chat.
+Each line is one of the 124 Lua specs still in `screens/`, as `tools/screens/convert.lua` sees it: `CONVERTS`, or `REFUSED` with the distinct reasons. Four more specs of the 128 were migrated and have no Lua: `business/chat_links`, `business/bot_search` and `storage/storage_downloads` in wave 2, and `settings/text_size` after them, all converted through authored templates (`tools/screens/authored.lua`). The text size conversion was proved before its Lua was removed: the equivalence check of `tools/screens/convert_selftest.lua` reported `convert equivalence: 2 of 2 converted specs match their legacy model` with the Lua still present, and the converter's TSX is byte-identical to the committed `screens/settings/text_size.tsx`. The wave-1 specs that are still refused are: business_connected_bot, business_message, business_opening_hours, call_detail, calls, group_call, colour, file_details, storage, storage_chat.
 
 ```
 business/business_connected_bot: REFUSED — section 'recipients': rows come from the data source getter 'recipientRows'; an authored row template is needed; section 'rights': rows come from the data source getter 'rightRows'; an authored row template is needed
@@ -218,7 +218,6 @@ settings/security_step: REFUSED — section 'entry' row 'field': row kind text i
 settings/session_detail: REFUSED — section 'info': rows come from the data source getter 'infoRows'; an authored row template is needed; section 'accept' row 'calls': styled is not converted yet; section 'accept' row 'secrets': styled is not converted yet
 settings/sessions: REFUSED — section 'link' row 'link': styled is not converted yet; section 'current': rows come from the data source getter 'currentRows'; an authored row template is needed; section 'others': rows come from the data source getter 'otherRows'; an authored row template is needed; section 'ttl' row 'ttl': styled is not converted yet
 settings/terms_of_service: REFUSED — section 'decline': rich_footer is not converted yet; section 'decline': rich_footer_link is not converted yet
-settings/text_size: REFUSED — section 'sizes': rows come from the data source getter 'sizeRows'; an authored row template is needed
 settings/two_step: REFUSED — section 'loading': rows come from the data source getter 'loadingRows'; an authored row template is needed; section 'unset': rows come from the data source getter 'setPasswordRows'; an authored row template is needed; section 'status': rows come from the data source getter 'statusRows'; an authored row template is needed; section 'changes': rows come from the data source getter 'changeRows'; an authored row template is needed; section 'removal': rows come from the data source getter 'removalRows'; an authored row template is needed
 settings/wallpaper_gradient: REFUSED — section 'presets': rows come from the data source getter 'presetRows'; an authored row template is needed
 settings/wallpaper: REFUSED — section 'chooser': rows come from the data source getter 'chooserRows'; an authored row template is needed; section 'builtin': rows come from the data source getter 'builtinRows'; an authored row template is needed; section 'account': rows come from the data source getter 'accountRows'; an authored row template is needed
