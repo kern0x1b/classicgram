@@ -9,10 +9,6 @@ static NSString *TGStoryDerivationText(NSString *value) {
 	return @"";
 }
 
-static NSDictionary *TGStoryDerivationDict(id value) {
-	return [value isKindOfClass:NSDictionary.class] ? value : nil;
-}
-
 static NSString *TGStoryDerivationString(id value) {
 	return [value isKindOfClass:NSString.class] ? value : @"";
 }
