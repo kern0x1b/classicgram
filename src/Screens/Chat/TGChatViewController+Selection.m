@@ -1,4 +1,7 @@
 #import "TDError.h"
+#import "TDLib.h"
+#import "TGGroupInfo.h"
+#import "TGProfileService.h"
 #import "TGNotificationCatalog.h"
 #import "TGClient+UpdateHandling.h"
 #import "TGMessageModel.h"
@@ -269,11 +272,11 @@
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
 	[self installProtectedContentObserver];
-	[[TGClient shared] managementInfoForChat:chatId completion:^(NSDictionary *info, TDError *error) {
+	[TGProfileService managementInfoForChat:chatId completion:^(TGGroupInfo *info, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf || strongSelf.chatId != chatId || error)
 			return;
-		[strongSelf adoptProtectedContentFlag:[info[@"hasProtectedContent"] boolValue]];
+		[strongSelf adoptProtectedContentFlag:info.chat.hasProtectedContent];
 	}];
 }
 

@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGGroupInfo.h"
 #import "TGListBackground.h"
 #import "TGBusinessOpenState.h"
 #import "TGBusinessOpeningDay.h"
@@ -48,6 +49,16 @@
 #import "TGAlertView.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGImageRender.h"
+
+static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
+	NSInteger count = 0;
+	for (TDChatMember *member in members) {
+		TDChatMemberStatusKind kind = member.status.kind;
+		if (kind == TDChatMemberStatusKindChatMemberStatusCreator || kind == TDChatMemberStatusKindChatMemberStatusAdministrator)
+			count++;
+	}
+	return count;
+}
 
 @implementation TGProfileViewController (DirectMessages)
 
@@ -817,21 +828,35 @@
 		weakSelf.members = error ? @[] : members;
 		[weakSelf refreshScreen];
 	}];
-	[TGProfileService chatProfile:self.chatId completion:^(NSDictionary *info, TDError *error) {
-		if (error || ![info isKindOfClass:[NSDictionary class]])
+	[TGProfileService chatProfile:self.chatId completion:^(TGGroupInfo *info, TDError *error) {
+		if (error)
 			return;
+		NSString *about = nil;
+		NSInteger memberCount = 0;
+		NSInteger administratorCount = 0;
+		TDChatInviteLink *invite = nil;
+		if (info.supergroupFullInfo) {
+			about = TGProfileText(info.supergroupFullInfo.descriptionValue);
+			memberCount = info.supergroupFullInfo.memberCount;
+			administratorCount = info.supergroupFullInfo.administratorCount;
+			invite = info.supergroupFullInfo.inviteLink;
+		} else if (info.basicGroupFullInfo) {
+			about = TGProfileText(info.basicGroupFullInfo.descriptionValue);
+			memberCount = info.basicGroupFullInfo.members.count;
+			administratorCount = TGProfileAdministratorCount(info.basicGroupFullInfo.members);
+			invite = info.basicGroupFullInfo.inviteLink;
+		} else {
+			return;
+		}
 		NSMutableArray *rows = [NSMutableArray array];
-		NSString *about = TGProfileText(info[@"description"]);
 		weakSelf.chatDescription = about;
 		if (about)
 			[rows addObject:@[ @"about", about ]];
-		NSString *members = TGProfileNumberText(info[@"members"]);
-		if (members.integerValue > 0)
-			[rows addObject:@[ @"members", members ]];
-		NSString *admins = TGProfileNumberText(info[@"admins"]);
-		if (admins.integerValue > 0)
-			[rows addObject:@[ @"admins", admins ]];
-		NSString *link = TGProfileText(info[@"inviteLink"]);
+		if (memberCount > 0)
+			[rows addObject:@[ @"members", [NSString stringWithFormat:@"%ld", (long)memberCount] ]];
+		if (administratorCount > 0)
+			[rows addObject:@[ @"admins", [NSString stringWithFormat:@"%ld", (long)administratorCount] ]];
+		NSString *link = TGProfileText(invite.inviteLink);
 		if (link) {
 			weakSelf.primaryInviteLink = link;
 			[rows addObject:@[ @"invite link", link ]];

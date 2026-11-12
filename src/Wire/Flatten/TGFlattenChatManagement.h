@@ -12,14 +12,10 @@
 @class TDChatMemberStatus;
 @class TDChatPermissions;
 @class TDSupergroup;
-@class TDSupergroupFullInfo;
-@class TDBasicGroupFullInfo;
 
 NS_ASSUME_NONNULL_BEGIN
 
 NSString *TGCMStatusName(TDChatMemberStatus * _Nullable status);
-NSDictionary *TGCMManagementInfo(TDChat *chat, TDSupergroup * _Nullable supergroup,
-	TDSupergroupFullInfo * _Nullable supergroupFull, TDBasicGroupFullInfo * _Nullable basicGroupFull);
 NSDictionary *TGCMFlatInactiveChat(TDChat *chat, TDSupergroup *supergroup);
 int64_t TGCMSenderUserId(TDMessageSender *sender);
 NSString *TGCMEventActionName(TDChatEventAction *action);

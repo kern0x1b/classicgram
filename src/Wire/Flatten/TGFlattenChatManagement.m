@@ -13,43 +13,6 @@ NSString *TGCMStatusName(TDChatMemberStatus *status) {
 	return @"member";
 }
 
-NSDictionary *TGCMManagementInfo(TDChat *chat, TDSupergroup *supergroup,
-	TDSupergroupFullInfo *supergroupFull, TDBasicGroupFullInfo *basicGroupFull) {
-	BOOL isBasicGroup = chat.type.kind == TDChatTypeKindChatTypeBasicGroup;
-	BOOL isSupergroup = chat.type.kind == TDChatTypeKindChatTypeSupergroup;
-	NSString *description = isBasicGroup ? basicGroupFull.descriptionValue : supergroupFull.descriptionValue;
-	TDChatInviteLink *link = isBasicGroup ? basicGroupFull.inviteLink : supergroupFull.inviteLink;
-	int64_t supergroupId = isSupergroup ? ((TDChatTypeSupergroup *)chat.type).supergroupId : 0;
-	return @{
-		@"isChannel" : @(supergroup.isChannel),
-		@"isSupergroup" : @(isSupergroup),
-		@"isBasicGroup" : @(isBasicGroup),
-		@"supergroupId" : @(supergroupId),
-		@"title" : chat.title ?: @"",
-		@"description" : description ?: @"",
-		@"username" : supergroup.usernames.activeUsernames.firstObject ?: @"",
-		@"inviteLink" : link.inviteLink ?: @"",
-		@"members" : @(supergroupFull.memberCount),
-		@"admins" : @(supergroupFull.administratorCount),
-		@"restricted" : @(supergroupFull.restrictedCount),
-		@"banned" : @(supergroupFull.bannedCount),
-		@"slowModeDelay" : @(supergroupFull.slowModeDelay),
-		@"isAllHistoryAvailable" : @(isBasicGroup || supergroupFull.isAllHistoryAvailable),
-		@"hasHiddenMembers" : @(supergroupFull.hasHiddenMembers),
-		@"canHideMembers" : @(isBasicGroup ? basicGroupFull.canHideMembers : supergroupFull.canHideMembers),
-		@"hasAntiSpam" : @(supergroupFull.hasAggressiveAntiSpamEnabled),
-		@"canToggleAntiSpam" : @(isBasicGroup ? basicGroupFull.canToggleAggressiveAntiSpam
-			: supergroupFull.canToggleAggressiveAntiSpam),
-		@"hasProtectedContent" : @(chat.hasProtectedContent),
-		@"signMessages" : @(supergroup.signMessages),
-		@"showMessageSender" : @(supergroup.showMessageSender),
-		@"joinByRequest" : @(supergroup.joinByRequest),
-		@"joinToSendMessages" : @(supergroup.joinToSendMessages),
-		@"isForum" : @(supergroup.isForum),
-		@"pendingJoinRequests" : @(chat.pendingJoinRequests.totalCount),
-	};
-}
-
 NSDictionary *TGCMFlatInactiveChat(TDChat *chat, TDSupergroup *supergroup) {
 	return @{
 		@"id" : @(chat.identifier),
