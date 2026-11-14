@@ -13,9 +13,7 @@
 #import "TGStickerCatalogService.h"
 #import "TGSnackbar.h"
 #import "TGFriendlyError.h"
-#import "TGClient+Gifs.h"
 #import "TGGifDerivation.h"
-#import "TGGifEntry.h"
 #import "TGLazyFramework.h"
 #import "TGStickerThumbnailCache.h"
 #import "TGStickerDerivation.h"
@@ -28,11 +26,28 @@ static const CGFloat kGifColumnWidthTarget = 150.0f;
 static const NSTimeInterval kGifSearchDelay = 0.4;
 static const CGFloat kGifWindowMargin = 220.0f;
 
+static TDAnimation *TGGifAnimationOf(id gif) {
+	return [gif isKindOfClass:TDInlineQueryResultAnimation.class] ? ((TDInlineQueryResultAnimation *)gif).animation : gif;
+}
+
+static NSArray *TGGifPlayableResults(TDInlineQueryResults *answer) {
+	NSMutableArray *results = [NSMutableArray array];
+	for (TDInlineQueryResult *item in answer.results) {
+		if (![item isKindOfClass:TDInlineQueryResultAnimation.class])
+			continue;
+		TDInlineQueryResultAnimation *result = (TDInlineQueryResultAnimation *)item;
+		if (result.animation.animation)
+			[results addObject:result];
+	}
+	return results;
+}
+
 @interface TGGifTile : UIControl
 
 @property (nonatomic, strong) UIImageView *imageView;
 @property (nonatomic, strong) UILabel *badge;
-@property (nonatomic, strong) TGGifEntry *gif;
+@property (nonatomic, strong) id gif;
+@property (nonatomic, strong, nullable) NSNumber *inlineQueryId;
 @property (nonatomic, strong) id imageToken;
 
 @end
@@ -90,6 +105,7 @@ static const CGFloat kGifWindowMargin = 220.0f;
 @property (nonatomic, strong) UILabel *statusLabel;
 
 @property (nonatomic, strong) NSMutableArray *gifs;
+@property (nonatomic, strong) NSMutableArray *gifQueryIds;
 @property (nonatomic, strong) NSMutableArray *frames;
 @property (nonatomic, strong) NSMutableDictionary *tiles;
 @property (nonatomic, strong) NSArray *categories;
@@ -100,7 +116,7 @@ static const CGFloat kGifWindowMargin = 220.0f;
 @property (nonatomic, assign) NSInteger generation;
 @property (nonatomic, assign) BOOL loadingMore;
 @property (nonatomic, assign) CGFloat laidOutWidth;
-@property (nonatomic, strong) TGGifEntry *menuGif;
+@property (nonatomic, strong) id menuGif;
 @property (nonatomic, strong) TGActionSheet *currentActionSheet;
 @property (nonatomic, strong) id keyboardWillShowObserverToken;
 @property (nonatomic, strong) id keyboardWillHideObserverToken;
@@ -115,6 +131,7 @@ static const CGFloat kGifWindowMargin = 220.0f;
 	self = [super init];
 	if (self != nil) {
 		_gifs = [[NSMutableArray alloc] init];
+		_gifQueryIds = [[NSMutableArray alloc] init];
 		_frames = [[NSMutableArray alloc] init];
 		_tiles = [[NSMutableDictionary alloc] init];
 		_savedFileIds = [[NSMutableSet alloc] init];
@@ -325,21 +342,30 @@ static const CGFloat kGifWindowMargin = 220.0f;
 	self.loadingMore = NO;
 	self.nextOffset = @"";
 	[self.gifs removeAllObjects];
+	[self.gifQueryIds removeAllObjects];
 	[self relayout];
 	self.grid.contentOffset = CGPointZero;
 	self.statusLabel.hidden = YES;
 	[self.spinner startAnimating];
 }
 
-- (void)finishLoadWithGifs:(NSArray *)gifs
-				nextOffset:(NSString *)nextOffset
-				generation:(NSInteger)generation
-					 empty:(NSString *)emptyText {
+- (void)appendItems:(NSArray *)items queryId:(NSNumber *)queryId {
+	for (id item in items) {
+		[self.gifs addObject:item];
+		[self.gifQueryIds addObject:queryId ?: NSNull.null];
+	}
+}
+
+- (void)finishLoadWithItems:(NSArray *)items
+					queryId:(NSNumber *)queryId
+				 nextOffset:(NSString *)nextOffset
+				 generation:(NSInteger)generation
+					  empty:(NSString *)emptyText {
 	if (generation != self.generation)
 		return;
 	[self.spinner stopAnimating];
-	self.nextOffset = nextOffset ?: @"";
-	[self.gifs addObjectsFromArray:(gifs ?: @[])];
+	self.nextOffset = nextOffset;
+	[self appendItems:items queryId:queryId];
 	[self relayout];
 	self.statusLabel.text = emptyText;
 	self.statusLabel.hidden = (self.gifs.count > 0);
@@ -349,19 +375,24 @@ static const CGFloat kGifWindowMargin = 220.0f;
 	[self beginLoad];
 	NSInteger generation = self.generation;
 	__weak TGGifPickerViewController *weakSelf = self;
-	[TGStickerCatalogService savedGifsWithCompletion:^(NSArray *gifs, TDError *error) {
+	[TGStickerCatalogService savedAnimationsWithCompletion:^(TDAnimations *answer, TDError *error) {
 		TGGifPickerViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (error != nil) {
-			[strongSelf finishLoadWithGifs:nil nextOffset:@"" generation:generation empty:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			[strongSelf finishLoadWithItems:@[] queryId:nil nextOffset:@"" generation:generation empty:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			return;
 		}
+		NSMutableArray *animations = [NSMutableArray array];
+		for (TDAnimation *animation in answer.animations) {
+			if (animation.animation)
+				[animations addObject:animation];
+		}
 		[strongSelf.savedFileIds removeAllObjects];
-		for (TGGifEntry *gif in gifs)
-			[strongSelf.savedFileIds addObject:@(gif.animation.animation.identifier)];
-		[strongSelf finishLoadWithGifs:gifs nextOffset:@"" generation:generation
-						 empty:TGStr_GifPicker_NoSavedGifsYet()];
+		for (TDAnimation *animation in animations)
+			[strongSelf.savedFileIds addObject:@(animation.animation.identifier)];
+		[strongSelf finishLoadWithItems:animations queryId:nil nextOffset:@"" generation:generation
+								  empty:TGStr_GifPicker_NoSavedGifsYet()];
 	}];
 }
 
@@ -369,16 +400,16 @@ static const CGFloat kGifWindowMargin = 220.0f;
 	[self beginLoad];
 	NSInteger generation = self.generation;
 	__weak TGGifPickerViewController *weakSelf = self;
-	[TGStickerCatalogService trendingGifsWithCompletion:^(NSArray *gifs, NSString *nextOffset, TDError *error) {
+	[TGStickerCatalogService searchGifsWithQuery:@"" offset:@"" completion:^(TDInlineQueryResults *answer, TDError *error) {
 		TGGifPickerViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (error != nil) {
-			[strongSelf finishLoadWithGifs:nil nextOffset:@"" generation:generation empty:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			[strongSelf finishLoadWithItems:@[] queryId:nil nextOffset:@"" generation:generation empty:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			return;
 		}
-		[strongSelf finishLoadWithGifs:gifs nextOffset:nextOffset generation:generation
-						 empty:TGStr_GifPicker_TrendingGifsNotAvailable()];
+		[strongSelf finishLoadWithItems:TGGifPlayableResults(answer) queryId:@(answer.inlineQueryId) nextOffset:answer.nextOffset generation:generation
+								  empty:TGStr_GifPicker_TrendingGifsNotAvailable()];
 	}];
 }
 
@@ -391,18 +422,17 @@ static const CGFloat kGifWindowMargin = 220.0f;
 	[self beginLoad];
 	NSInteger generation = self.generation;
 	__weak TGGifPickerViewController *weakSelf = self;
-	[TGStickerCatalogService searchGifs:self.query offset:nil
-					   completion:^(NSArray *gifs, NSString *nextOffset, TDError *error) {
-						   TGGifPickerViewController *strongSelf = weakSelf;
-						   if (!strongSelf)
-							   return;
-						   if (error != nil) {
-							   [strongSelf finishLoadWithGifs:nil nextOffset:@"" generation:generation empty:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
-							   return;
-						   }
-						   [strongSelf finishLoadWithGifs:gifs nextOffset:nextOffset generation:generation
-											empty:TGStr_Gif_NoGifsFound()];
-					   }];
+	[TGStickerCatalogService searchGifsWithQuery:self.query offset:@"" completion:^(TDInlineQueryResults *answer, TDError *error) {
+		TGGifPickerViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error != nil) {
+			[strongSelf finishLoadWithItems:@[] queryId:nil nextOffset:@"" generation:generation empty:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			return;
+		}
+		[strongSelf finishLoadWithItems:TGGifPlayableResults(answer) queryId:@(answer.inlineQueryId) nextOffset:answer.nextOffset generation:generation
+								  empty:TGStr_Gif_NoGifsFound()];
+	}];
 }
 
 - (void)loadNextPage {
@@ -412,21 +442,20 @@ static const CGFloat kGifWindowMargin = 220.0f;
 	NSInteger generation = self.generation;
 	NSString *offset = self.nextOffset;
 	__weak TGGifPickerViewController *weakSelf = self;
-	[TGStickerCatalogService searchGifs:self.query offset:offset
-					   completion:^(NSArray *gifs, NSString *nextOffset, TDError *error) {
-						   TGGifPickerViewController *strongSelf = weakSelf;
-						   if (!strongSelf || generation != strongSelf.generation)
-							   return;
-						   if (error != nil) {
-							   strongSelf.loadingMore = NO;
-							   [TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:2 onCommit:nil];
-							   return;
-						   }
-						   strongSelf.loadingMore = NO;
-						   strongSelf.nextOffset = [(nextOffset ?: @"") isEqualToString:offset] ? @"" : (nextOffset ?: @"");
-						   [strongSelf.gifs addObjectsFromArray:(gifs ?: @[])];
-						   [strongSelf relayout];
-					   }];
+	[TGStickerCatalogService searchGifsWithQuery:self.query offset:offset completion:^(TDInlineQueryResults *answer, TDError *error) {
+		TGGifPickerViewController *strongSelf = weakSelf;
+		if (!strongSelf || generation != strongSelf.generation)
+			return;
+		if (error != nil) {
+			strongSelf.loadingMore = NO;
+			[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:2 onCommit:nil];
+			return;
+		}
+		strongSelf.loadingMore = NO;
+		strongSelf.nextOffset = [answer.nextOffset isEqualToString:offset] ? @"" : answer.nextOffset;
+		[strongSelf appendItems:TGGifPlayableResults(answer) queryId:@(answer.inlineQueryId)];
+		[strongSelf relayout];
+	}];
 }
 
 #pragma mark - the masonry
@@ -448,9 +477,10 @@ static const CGFloat kGifWindowMargin = 220.0f;
 		columnY[i] = kGifGridSpacing;
 
 	[self.frames removeAllObjects];
-	for (TGGifEntry *gif in self.gifs) {
-		CGFloat w = gif.animation.width;
-		CGFloat h = gif.animation.height;
+	for (id gif in self.gifs) {
+		TDAnimation *animation = TGGifAnimationOf(gif);
+		CGFloat w = animation.width;
+		CGFloat h = animation.height;
 		CGFloat ratio = (w > 0 && h > 0) ? (h / w) : 0.75f;
 		if (ratio < 0.4f)
 			ratio = 0.4f;
@@ -508,6 +538,8 @@ static const CGFloat kGifWindowMargin = 220.0f;
 		if (tile == nil) {
 			tile = [[TGGifTile alloc] initWithFrame:frame];
 			tile.gif = self.gifs[index];
+			id queryId = self.gifQueryIds[index];
+			tile.inlineQueryId = [queryId isKindOfClass:NSNumber.class] ? queryId : nil;
 			tile.tag = (NSInteger)index;
 			[tile addTarget:self action:@selector(tileTapped:)
 				forControlEvents:UIControlEventTouchUpInside];
@@ -526,7 +558,7 @@ static const CGFloat kGifWindowMargin = 220.0f;
 }
 
 - (void)loadThumbnailForTile:(TGGifTile *)tile {
-	TDAnimation *animation = tile.gif.animation;
+	TDAnimation *animation = TGGifAnimationOf(tile.gif);
 
 	NSData *bytes = animation.minithumbnail.data;
 	UIImage *blur = bytes.length ? [UIImage imageWithData:bytes] : nil;
@@ -646,7 +678,7 @@ static NSCache *TGGifVideoStillMemory(void) {
 				TGGifTile *strongTile = weakTile;
 				if (!strongSelf || !strongTile || strongTile.superview == nil)
 					return;
-				if (![TGGifPreviewUniqueId(strongTile.gif.animation) isEqualToString:uniqueId])
+				if (![TGGifPreviewUniqueId(TGGifAnimationOf(strongTile.gif)) isEqualToString:uniqueId])
 					return;
 				strongTile.imageView.image = still;
 			});
@@ -659,14 +691,17 @@ static NSCache *TGGifVideoStillMemory(void) {
 - (void)tileTapped:(TGGifTile *)tile {
 	if (self.finishing)
 		return;
-	TGGifEntry *gif = tile.gif;
+	id gif = tile.gif;
 	if (gif == nil)
 		return;
 	self.finishing = YES;
-	void (^picked)(TGGifEntry *) = self.onPicked;
+	TDAnimation *animation = TGGifAnimationOf(gif);
+	TDInlineQueryResultAnimation *inlineResult = tile.inlineQueryId ? gif : nil;
+	int64_t inlineQueryId = tile.inlineQueryId.longLongValue;
+	void (^picked)(TDAnimation *, TDInlineQueryResultAnimation *, int64_t) = self.onPicked;
 	[self dismissViewControllerAnimated:YES completion:^{
 		if (picked)
-			picked(gif);
+			picked(animation, inlineResult, inlineQueryId);
 	}];
 }
 
@@ -678,7 +713,7 @@ static NSCache *TGGifVideoStillMemory(void) {
 		return;
 
 	self.menuGif = tile.gif;
-	NSNumber *fileId = @(tile.gif.animation.animation.identifier);
+	NSNumber *fileId = @(TGGifAnimationOf(tile.gif).animation.identifier);
 	BOOL saved = [self.savedFileIds containsObject:fileId];
 
 	NSMutableArray *actions = [NSMutableArray array];
@@ -708,21 +743,21 @@ static NSCache *TGGifVideoStillMemory(void) {
 }
 
 - (void)performMenuAction:(NSString *)action {
-	TGGifEntry *gif = self.menuGif;
+	id gif = self.menuGif;
 	self.menuGif = nil;
 	if (gif == nil)
 		return;
-	long long identifier = gif.animation.animation.identifier;
+	long long identifier = TGGifAnimationOf(gif).animation.identifier;
 	NSNumber *fileId = @(identifier);
 
 	__weak TGGifPickerViewController *weakSelf = self;
 	if ([action isEqualToString:@"save"]) {
-		[TGStickerCatalogService saveGifWithFileId:identifier completion:^(BOOL ok) {
+		[TGStickerCatalogService saveGifWithFileId:identifier completion:^(TDError *error) {
 			TGGifPickerViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			if (!ok) {
-				[strongSelf sayCouldNotSave];
+			if (error != nil) {
+				[strongSelf sayMessage:TGStr_GifPicker_ThisGIFIsHostedOutsideTelegram()];
 				return;
 			}
 			[strongSelf.savedFileIds addObject:fileId];
@@ -730,10 +765,14 @@ static NSCache *TGGifVideoStillMemory(void) {
 		return;
 	}
 	if ([action isEqualToString:@"unsave"]) {
-		[TGStickerCatalogService unsaveGifWithFileId:identifier completion:^(BOOL ok) {
+		[TGStickerCatalogService unsaveGifWithFileId:identifier completion:^(TDError *error) {
 			TGGifPickerViewController *strongSelf = weakSelf;
-			if (!strongSelf || !ok)
+			if (!strongSelf)
 				return;
+			if (error != nil) {
+				[strongSelf sayMessage:TGStr_Login_UnknownError()];
+				return;
+			}
 			[strongSelf.savedFileIds removeObject:fileId];
 			if (strongSelf.query.length == 0 && strongSelf.scopeControl.selectedSegmentIndex == 0)
 				[strongSelf reloadSaved];
@@ -741,10 +780,10 @@ static NSCache *TGGifVideoStillMemory(void) {
 	}
 }
 
-- (void)sayCouldNotSave {
+- (void)sayMessage:(NSString *)message {
 	TGAlertView *alert = [[TGAlertView alloc]
 			initWithTitle:TGStr_WebSearch_GIFs()
-				  message:TGStr_GifPicker_ThisGIFIsHostedOutsideTelegram()
+				  message:message
 		cancelButtonTitle:TGStr_Common_OK()
 			okButtonTitle:nil
 		  completionBlock:nil];

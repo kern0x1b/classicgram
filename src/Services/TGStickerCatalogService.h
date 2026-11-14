@@ -5,6 +5,7 @@
 @class TDEmojiCategories;
 @class TDEmojiKeyword;
 @class TDError;
+@class TDInlineQueryResults;
 @class TDNewSticker;
 @class TDSticker;
 @class TDStickerSet;
@@ -22,6 +23,9 @@
 + (void)removeStickerWithFileId:(long long)fileId completion:(void (^)(TDError *_Nullable error))completion;
 + (void)setEmoji:(NSString *)emoji forStickerWithFileId:(long long)fileId completion:(void (^)(TDError *_Nullable error))completion;
 + (void)setKeywords:(NSArray<NSString *> *)keywords forStickerWithFileId:(long long)fileId completion:(void (^_Nullable)(TDError *_Nullable error))completion;
++ (void)searchGifsWithQuery:(NSString *)query offset:(NSString *)offset completion:(void (^)(TDInlineQueryResults *_Nullable results, TDError *_Nullable error))completion;
++ (void)saveGifWithFileId:(long long)fileId completion:(void (^)(TDError *_Nullable error))completion;
++ (void)unsaveGifWithFileId:(long long)fileId completion:(void (^)(TDError *_Nullable error))completion;
 
 @end
 

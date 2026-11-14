@@ -56,10 +56,11 @@ function facade()
         {"tdRemoveStickerFromSetWithSticker:completion:", as = "removeStickerFromSetWithSticker:completion:"},
         {"tdSetStickerEmojisWithSticker:emojis:completion:", as = "setStickerEmojisWithSticker:emojis:completion:"},
         {"tdSetStickerKeywordsWithSticker:keywords:completion:", as = "setStickerKeywordsWithSticker:keywords:completion:"},
-        "savedGifsWithCompletion:",
-        "trendingGifsWithCompletion:",
-        "searchGifs:offset:completion:",
-        "saveGifWithFileId:completion:",
-        "unsaveGifWithFileId:completion:",
+        {"tdGetSavedAnimationsWithCompletion:", as = "savedAnimationsWithCompletion:"},
+        {"tdAddSavedAnimationWithAnimation:completion:", as = "addSavedAnimationWithAnimation:completion:"},
+        {"tdRemoveSavedAnimationWithAnimation:completion:", as = "removeSavedAnimationWithAnimation:completion:"},
+        {"tdGetOptionWithName:completion:", as = "optionWithName:completion:"},
+        {"tdSearchPublicChatWithUsername:completion:", as = "searchPublicChatWithUsername:completion:"},
+        {"tdGetInlineQueryResultsWithBotUserId:chatId:userLocation:query:offset:completion:", as = "inlineQueryResultsWithBotUserId:query:offset:completion:", pin = {chatId = "0", userLocation = "nil"}},
     }
 end

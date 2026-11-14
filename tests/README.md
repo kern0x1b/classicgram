@@ -154,7 +154,7 @@ file it came from and that file now just `#import`s it, same call sites, same be
   `+SecretChats.m`, `+Reactions.m`, `+Bots.m`, `+Notifications.m`, `+MessageContent.m`, `+Forums.m`,
   `+SavedMessages.m`, and `+DirectMessages.m` respectively.
 - `tests/gifs/` (5 cases) exercises `TGGifDerivation`: which thumbnail is a preview, which previews are video, and the
-  minithumbnail decode. The pairing `TGGifEntry` needs no test of its own.
+  minithumbnail decode.
 - `tests/direct_messages/` (18 cases) exercises `TGDirectMessagesPreviewText`, the preview of a direct-messages topic's
   last message read from `TDMessage`, and the typed decode of a topic payload.
 - `tests/stickers/` (11 cases) exercises `TGStickerDerivation`, the outline, emoji category and emoji suggestion

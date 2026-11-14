@@ -2,13 +2,14 @@
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
-#import "TGClient+Gifs.h"
+#import "TGFriendlyError.h"
 #import "TGClient+Premium.h"
 #import "TDAnimation.h"
 #import "TDFile.h"
 #import "TDLib.h"
 #import "TGStickerDerivation.h"
-#import "TGGifEntry.h"
+#import "TGMessageService.h"
+#import "TGStickerCatalogService.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGStickerPanelView.h"
@@ -144,22 +145,39 @@
 
 	TGGifPickerViewController *picker = [[TGGifPickerViewController alloc] init];
 	__weak typeof(self) weakSelf = self;
-	picker.onPicked = ^(TGGifEntry *gif) {
+	picker.onPicked = ^(TDAnimation *animation, TDInlineQueryResultAnimation *inlineResult, int64_t inlineQueryId) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf || strongSelf.postingBlocked)
 			return;
 		if ([strongSelf blockSendForSlowMode])
 			return;
-		long long fileId = gif.animation.animation.identifier;
-		if (fileId != 0)
-			[[TGClient shared] saveGifWithFileId:fileId completion:nil];
-		[[TGClient shared] sendGif:gif
-							toChat:strongSelf.chatId
-							thread:strongSelf.threadId
-			   directMessagesTopic:strongSelf.directMessagesTopicId
-						savedTopic:strongSelf.savedTopicId
-						   replyTo:strongSelf.replyToId
-						   options:[strongSelf sendOptionsDictionary]];
+		[TGStickerCatalogService saveGifWithFileId:animation.animation.identifier completion:^(TDError *error) {
+			TGChatViewController *savedSelf = weakSelf;
+			if (savedSelf && error != nil)
+				[savedSelf showAlertTitle:@"" message:TGStr_GifPicker_ThisGIFIsHostedOutsideTelegram()];
+		}];
+		void (^sendCompletion)(TDMessage *, TDError *) = ^(TDMessage *message, TDError *error) {
+			TGChatViewController *sentSelf = weakSelf;
+			if (sentSelf && error != nil)
+				[sentSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+		};
+		if (inlineResult != nil)
+			[TGMessageService sendInlineResult:inlineResult
+									   queryId:inlineQueryId
+										toChat:strongSelf.chatId
+										thread:strongSelf.threadId
+						   directMessagesTopic:strongSelf.directMessagesTopicId
+									   replyTo:strongSelf.replyToId
+									   options:[strongSelf sendOptionsDictionary]
+									completion:sendCompletion];
+		else
+			[TGMessageService sendAnimation:animation
+									 toChat:strongSelf.chatId
+									 thread:strongSelf.threadId
+						directMessagesTopic:strongSelf.directMessagesTopicId
+									replyTo:strongSelf.replyToId
+									options:[strongSelf sendOptionsDictionary]
+								 completion:sendCompletion];
 		[strongSelf clearComposeState];
 		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
 			dispatch_get_main_queue(), ^{ [strongSelf reload]; });

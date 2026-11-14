@@ -12,7 +12,6 @@ local host_sources = {
     "../src/TDLibClient/TGStickerDerivation.m",
     "../src/TDLibClient/TGChatManagementDerivation.m",
     "../src/TDLibClient/TGGifDerivation.m",
-    "../src/TDLibClient/TGGifEntry.m",
     "../src/TDLibClient/TGDirectMessagesDerivation.m",
     "../src/TDLibClient/TGHistoryDerivation.m",
     "../src/TDLibClient/TGStoryDerivation.m",
