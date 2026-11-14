@@ -27,6 +27,8 @@ int64_t TGStickerCustomEmojiId(TDSticker *sticker);
 
 int64_t TGStickerThumbnailFileId(TDThumbnail *_Nullable thumbnail);
 NSString *TGStickerThumbnailUniqueId(TDThumbnail *_Nullable thumbnail);
+int64_t TGStickerPreviewFileId(TDSticker *sticker);
+NSArray<TDSticker *> *TGStickersInCustomEmojiIdOrder(NSArray<TDSticker *> *stickers, NSArray<NSNumber *> *customEmojiIds);
 
 NSArray<NSArray<TDVectorPathCommand *> *> *TGStickerOutlinePaths(TDOutline *outline);
 TDPoint *_Nullable TGStickerOutlineEndPoint(TDVectorPathCommand *command);

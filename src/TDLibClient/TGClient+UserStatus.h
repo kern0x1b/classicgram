@@ -31,36 +31,6 @@ extern NSString *const TGAccentColorCatalogDidChangeNotification;
 - (void)groupOnlineSummaryForChat:(int64_t)chatId
 					   completion:(void (^ _Nullable)(NSString *text, NSInteger members, NSInteger online))completion;
 
-#pragma mark - emoji status
-
-- (void)emojiStatusForUser:(int64_t)userId
-				completion:(void (^ _Nullable)(TGEmojiBadge *_Nullable badge))completion;
-
-- (void)emojiStatusForChat:(int64_t)chatId
-				completion:(void (^ _Nullable)(TGEmojiBadge *_Nullable badge))completion;
-
-#pragma mark - bot verification badge
-
-- (void)botVerificationForUser:(int64_t)userId
-					completion:(void (^ _Nullable)(TGEmojiBadge *_Nullable badge))completion;
-
-- (void)botVerificationForChat:(int64_t)chatId
-					completion:(void (^ _Nullable)(TGEmojiBadge *_Nullable badge))completion;
-
-- (void)pickableEmojiStatusIconsWithCompletion:(void (^ _Nullable)(NSArray<TGEmojiBadge *> *icons, TDError *_Nullable error))completion;
-
-- (void)pickableChatEmojiStatusIconsForChat:(int64_t)chatId
-								  completion:(void (^ _Nullable)(NSArray<TGEmojiBadge *> *icons, TDError *_Nullable error))completion;
-
-- (void)setMyEmojiStatusCustomEmojiId:(int64_t)customEmojiId
-					   expirationDate:(int32_t)expirationDate
-						   completion:(void (^ _Nullable)(BOOL ok, NSString *error))completion;
-
-- (void)setChatEmojiStatusCustomEmojiId:(int64_t)customEmojiId
-						 expirationDate:(int32_t)expirationDate
-								forChat:(int64_t)chatId
-							 completion:(void (^ _Nullable)(BOOL ok, NSString *error))completion;
-
 #pragma mark - badges
 
 - (void)badgesForUser:(int64_t)userId

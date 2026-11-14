@@ -15,6 +15,8 @@
 #import "TGPopupMenu.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
+#import "TGStickerDerivation.h"
+#import "TGUserStatusDerivation.h"
 
 static const CGFloat kThumbSide = 28.0f;
 
@@ -26,10 +28,6 @@ static void TGEmojiStatusComplain(NSString *message) {
 			   cancelButtonTitle:TGStr_Common_OK()
 			   otherButtonTitles:nil];
 	[alert show];
-}
-
-static int64_t TGEmojiStatusThumbFileId(TGEmojiBadge *icon) {
-	return icon.thumbFileId ?: icon.stickerFileId;
 }
 
 @interface TGEmojiStatusPickerViewController () <TGEmojiStatusPickerScreenSource>
@@ -87,53 +85,65 @@ static int64_t TGEmojiStatusThumbFileId(TGEmojiBadge *icon) {
 		[[NSNotificationCenter defaultCenter] removeObserver:_userProfileObserverToken];
 }
 
-- (void)applyCurrent:(TGEmojiBadge *)current {
-	self.currentCustomEmojiId = current.customEmojiId;
+- (void)applyCurrentStatus:(TDEmojiStatus *)current error:(TDError *)error {
+	if (error != nil) {
+		self.loadError = TGFriendlyErrorText(error.message, TGStr_Login_UnknownError());
+		self.loaded = YES;
+		[self refreshScreen];
+		return;
+	}
+	self.currentCustomEmojiId = TGEmojiStatusCustomEmojiId(current);
 	__weak typeof(self) weakSelf = self;
-	void (^onIcons)(NSArray *, TDError *) = ^(NSArray *icons, TDError *error) {
+	void (^onIcons)(NSArray *, TDError *) = ^(NSArray *stickers, TDError *iconsError) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (error != nil) {
-			strongSelf.loadError = TGFriendlyErrorText(error.message, TGStr_Login_UnknownError());
+		if (iconsError != nil) {
+			strongSelf.loadError = TGFriendlyErrorText(iconsError.message, TGStr_Login_UnknownError());
 			strongSelf.loaded = YES;
 			[strongSelf refreshScreen];
 			return;
 		}
 		strongSelf.loadError = nil;
-		strongSelf.icons = icons;
+		strongSelf.icons = stickers;
 		strongSelf.loaded = YES;
 		[strongSelf refreshScreen];
 	};
 	if (self.chatId)
-		[TGPremiumService pickableChatEmojiStatusIconsForChat:self.chatId completion:onIcons];
+		[TGPremiumService pickableChatEmojiStatusStickersForChat:self.chatId completion:onIcons];
 	else
-		[TGPremiumService pickableEmojiStatusIconsWithCompletion:onIcons];
+		[TGPremiumService pickableEmojiStatusStickersWithCompletion:onIcons];
 }
 
 - (void)reload {
 	if (self.chatId) {
 		__weak typeof(self) weakSelf = self;
-		[TGContactsService emojiStatusForChat:self.chatId completion:^(TGEmojiBadge *current) {
+		[TGContactsService emojiStatusForChat:self.chatId completion:^(TDEmojiStatus *current, TDSticker *sticker, TDError *error) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (strongSelf)
-				[strongSelf applyCurrent:current];
+				[strongSelf applyCurrentStatus:current error:error];
 		}];
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
 	[TGAccountInfoService currentUserWithCompletion:^(TDUser *user, TDError *error) {
-		int64_t myUserId = user.identifier;
-		[TGContactsService emojiStatusForUser:myUserId completion:^(TGEmojiBadge *current) {
-			__strong typeof(weakSelf) strongSelf = weakSelf;
-			if (strongSelf)
-				[strongSelf applyCurrent:current];
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error != nil) {
+			[strongSelf applyCurrentStatus:nil error:error];
+			return;
+		}
+		[TGContactsService emojiStatusForUser:user.identifier completion:^(TDEmojiStatus *current, TDSticker *sticker, TDError *statusError) {
+			__strong typeof(weakSelf) innerSelf = weakSelf;
+			if (innerSelf)
+				[innerSelf applyCurrentStatus:current error:statusError];
 		}];
 	}];
 }
 
-- (void)fetchThumbnailForIcon:(TGEmojiBadge *)icon {
-	int64_t fileId = TGEmojiStatusThumbFileId(icon);
+- (void)fetchThumbnailForSticker:(TDSticker *)sticker {
+	int64_t fileId = TGStickerPreviewFileId(sticker);
 	if (fileId <= 0)
 		return;
 	NSNumber *key = @(fileId);
@@ -193,12 +203,12 @@ static int64_t TGEmojiStatusThumbFileId(TGEmojiBadge *icon) {
 - (NSArray *)iconRows {
 	__weak typeof(self) weakSelf = self;
 	NSMutableArray *rows = [NSMutableArray array];
-	[self.icons enumerateObjectsUsingBlock:^(TGEmojiBadge *icon, NSUInteger index, BOOL *stop) {
-		int64_t thumb = TGEmojiStatusThumbFileId(icon);
+	[self.icons enumerateObjectsUsingBlock:^(TDSticker *icon, NSUInteger index, BOOL *stop) {
+		int64_t thumb = TGStickerPreviewFileId(icon);
 		UIImage *thumbImage = thumb ? self.thumbnails[@(thumb)] : nil;
 		NSString *glyph = icon.emoji ?: @"";
 		if (!thumbImage)
-			[self fetchThumbnailForIcon:icon];
+			[self fetchThumbnailForSticker:icon];
 		NSString *title = thumbImage ? @"" : (glyph.length ? glyph : @"?");
 		TGTableRow *row = [TGTableRow imageRowWithIdentifier:[NSString stringWithFormat:@"icon.%lu", (unsigned long)index]
 													   title:title
@@ -206,7 +216,7 @@ static int64_t TGEmojiStatusThumbFileId(TGEmojiBadge *icon) {
 													   image:thumbImage
 													  action:nil];
 		row = [row styledWithTitleStyle:TGTableTextStyleRegular28 detailStyle:TGTableTextStyleDefault detailLines:1 disclosed:NO];
-		int64_t emojiId = icon.customEmojiId;
+		int64_t emojiId = TGStickerCustomEmojiId(icon);
 		[rows addObject:[[row tappedWith:^{ [weakSelf tapIconAtIndex:index]; }]
 			checkedWhen:emojiId != 0 && emojiId == self.currentCustomEmojiId]];
 	}];
@@ -268,8 +278,8 @@ static int64_t TGEmojiStatusThumbFileId(TGEmojiBadge *icon) {
 - (void)tapIconAtIndex:(NSUInteger)index {
 	if (!self.loaded || self.applyingStatus)
 		return;
-	TGEmojiBadge *icon = index < self.icons.count ? self.icons[index] : nil;
-	int64_t emojiId = icon.customEmojiId;
+	TDSticker *icon = index < self.icons.count ? self.icons[index] : nil;
+	int64_t emojiId = TGStickerCustomEmojiId(icon);
 	if (!emojiId)
 		return;
 
@@ -310,21 +320,21 @@ static int64_t TGEmojiStatusThumbFileId(TGEmojiBadge *icon) {
 	self.applyingStatus = YES;
 
 	__weak typeof(self) weakSelf = self;
-	void (^done)(BOOL, NSString *) = ^(BOOL ok, NSString *error) {
+	void (^done)(TDError *) = ^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		strongSelf.applyingStatus = NO;
-		if (ok) {
+		if (error == nil) {
 			strongSelf.currentCustomEmojiId = emojiId;
 			[strongSelf refreshScreen];
 			return;
 		}
 		[strongSelf refreshScreen];
-		NSString *fallback = strongSelf.chatId
+		NSString *rejected = strongSelf.chatId
 			? TGStr_EmojiStatusPicker_ChatRejectedBoost()
 			: TGStr_EmojiStatusPicker_MyRejectedPremium();
-		TGEmojiStatusComplain(TGFriendlyErrorText(error, fallback));
+		TGEmojiStatusComplain(TGFriendlyErrorText(error.message, rejected));
 	};
 	if (self.chatId)
 		[TGPremiumService setChatEmojiStatusCustomEmojiId:emojiId

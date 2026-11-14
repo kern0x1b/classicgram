@@ -11,6 +11,8 @@ TGTestOutcome TGStickersTestOutlineDropsCommandsWithoutEndOrControlPoints(void);
 TGTestOutcome TGStickersTestEmojiCategoryNamesSearchEmojisOnly(void);
 TGTestOutcome TGStickersTestEmojiSuggestionsSkipEntriesWithoutAnEmoji(void);
 TGTestOutcome TGStickersTestFormatHelpersReadTheStickerFormat(void);
+TGTestOutcome TGStickersTestPreviewFileIdPrefersThumbnailThenSticker(void);
+TGTestOutcome TGStickersTestInCustomEmojiIdOrderFollowsIdsAndDropsMissing(void);
 TGTestOutcome TGStickersTestIdentifiersAndCustomEmojiIdReadTheTypedSticker(void);
 
 #endif

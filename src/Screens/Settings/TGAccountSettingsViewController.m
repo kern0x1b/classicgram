@@ -140,12 +140,22 @@
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
+		if (error != nil) {
+			strongSelf.emojiStatusDetail = TGFriendlyErrorText(error.message, TGStr_Login_UnknownError());
+			[strongSelf refreshScreen];
+			return;
+		}
 		int64_t myUserId = user.identifier;
-		[TGContactsService emojiStatusForUser:myUserId completion:^(TGEmojiBadge *status) {
+		[TGContactsService emojiStatusForUser:myUserId completion:^(TDEmojiStatus *status, TDSticker *sticker, TDError *statusError) {
 			typeof(self) innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
-			NSString *glyph = status.emoji;
+			if (statusError != nil) {
+				innerSelf.emojiStatusDetail = TGFriendlyErrorText(statusError.message, TGStr_Login_UnknownError());
+				[innerSelf refreshScreen];
+				return;
+			}
+			NSString *glyph = sticker.emoji;
 			innerSelf.emojiStatusDetail = glyph.length ? glyph : TGStr_Stickers_SuggestNone();
 			[innerSelf refreshScreen];
 		}];

@@ -4,6 +4,30 @@
 
 @implementation TGStickerCatalogService
 
++ (void)stickersForCustomEmojiIds:(NSArray<NSNumber *> *)customEmojiIds completion:(void (^)(NSArray<TDSticker *> *_Nullable stickers, TDError *_Nullable error))completion {
+	if (!customEmojiIds.count) {
+		completion(@[], nil);
+		return;
+	}
+	[self customEmojiStickersWithCustomEmojiIds:customEmojiIds completion:^(TDStickers *result, TDError *error) {
+		if (error != nil) {
+			completion(nil, error);
+			return;
+		}
+		completion(TGStickersInCustomEmojiIdOrder(result.stickers, customEmojiIds), nil);
+	}];
+}
+
++ (void)customEmojiStickerWithId:(int64_t)customEmojiId completion:(void (^)(TDSticker *_Nullable sticker, TDError *_Nullable error))completion {
+	[self stickersForCustomEmojiIds:@[ @(customEmojiId) ] completion:^(NSArray<TDSticker *> *stickers, TDError *error) {
+		if (error != nil) {
+			completion(nil, error);
+			return;
+		}
+		completion(stickers.firstObject, nil);
+	}];
+}
+
 + (void)defaultEmojiCategoriesWithCompletion:(void (^)(TDEmojiCategories *_Nullable result, TDError *_Nullable error))completion {
 	[self emojiCategoriesWithType:[[TDEmojiCategoryTypeDefault alloc] init] completion:completion];
 }

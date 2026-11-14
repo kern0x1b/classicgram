@@ -118,25 +118,6 @@ static NSString *TGUserStatusLastSeenText(int32_t wasOnline) {
 
 @end
 
-@implementation TGEmojiBadge
-
-+ (instancetype)badgeWithCustomEmojiId:(int64_t)customEmojiId
-							   expires:(int32_t)expires
-							 giftTitle:(NSString *)giftTitle
-							   sticker:(TDSticker *)sticker {
-	TGEmojiBadge *badge = [[self alloc] init];
-	badge->_customEmojiId = customEmojiId;
-	badge->_expires = expires;
-	badge->_giftTitle = [giftTitle copy] ?: @"";
-	badge->_emoji = [sticker.emoji copy] ?: @"";
-	badge->_thumbFileId = sticker.thumbnail.file.identifier;
-	badge->_stickerFileId = sticker.sticker.identifier;
-	badge->_isTgs = sticker.format.kind == TDStickerFormatKindStickerFormatTgs;
-	return badge;
-}
-
-@end
-
 @implementation TGPeerBadges
 
 + (instancetype)badgesWithVerification:(TDVerificationStatus *)verification isPremium:(BOOL)isPremium {
@@ -156,6 +137,38 @@ static NSString *TGUserStatusLastSeenText(int32_t wasOnline) {
 }
 
 @end
+
+int64_t TGEmojiStatusCustomEmojiId(TDEmojiStatus *status) {
+	TDEmojiStatusType *type = status.type;
+	if (type.kind == TDEmojiStatusTypeKindEmojiStatusTypeCustomEmoji)
+		return ((TDEmojiStatusTypeCustomEmoji *)type).customEmojiId;
+	if (type.kind == TDEmojiStatusTypeKindEmojiStatusTypeUpgradedGift)
+		return ((TDEmojiStatusTypeUpgradedGift *)type).modelCustomEmojiId;
+	return 0;
+}
+
+NSString *TGEmojiStatusGiftTitle(TDEmojiStatus *status) {
+	TDEmojiStatusType *type = status.type;
+	if (type.kind != TDEmojiStatusTypeKindEmojiStatusTypeUpgradedGift)
+		return nil;
+	return ((TDEmojiStatusTypeUpgradedGift *)type).giftTitle;
+}
+
+NSArray<NSNumber *> *TGEmojiStatusesCustomEmojiIds(TDEmojiStatuses *statuses) {
+	NSMutableArray<NSNumber *> *ids = [NSMutableArray array];
+	for (TDEmojiStatus *status in statuses.emojiStatuses) {
+		if (status.type.kind == TDEmojiStatusTypeKindEmojiStatusTypeCustomEmoji)
+			[ids addObject:@(((TDEmojiStatusTypeCustomEmoji *)status.type).customEmojiId)];
+	}
+	return ids;
+}
+
+TDEmojiStatus *TGEmojiStatusForCustomEmoji(int64_t customEmojiId, int32_t expirationDate) {
+	if (customEmojiId == 0)
+		return nil;
+	return [[TDEmojiStatus alloc] initWithType:[[TDEmojiStatusTypeCustomEmoji alloc] initWithCustomEmojiId:customEmojiId]
+								expirationDate:expirationDate];
+}
 
 NSArray<NSNumber *> *TGUserStatusMergePickableEmojiIds(NSArray<NSNumber *> *themedIds,
 	NSArray<NSNumber *> *recentIds,

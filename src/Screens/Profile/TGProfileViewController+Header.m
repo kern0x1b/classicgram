@@ -5,6 +5,8 @@
 #import "TGProfileViewController.h"
 #import "TGProfileViewControllerInternal.h"
 #import "TGClient.h"
+#import "TGClient+ChatState.h"
+#import "TGStickerDerivation.h"
 #import "TGUserStatusDerivation.h"
 #import "TGProfilePermissionsController.h"
 #import "TGProfileStatisticsController.h"
@@ -205,10 +207,9 @@
 	self.badgeLottieView.frame = viewFrame;
 }
 
-- (NSString *)statusRowValueFor:(TGEmojiBadge *)badge emoji:(NSString *)emoji {
-	NSString *gift = badge.giftTitle;
-	NSTimeInterval expires = badge.expires;
-	NSString *text = gift;
+- (NSString *)statusRowValueFor:(TDEmojiStatus *)status emoji:(NSString *)emoji {
+	NSString *text = TGEmojiStatusGiftTitle(status);
+	NSTimeInterval expires = status.expirationDate;
 	if (expires > [[NSDate date] timeIntervalSince1970]) {
 		NSString *until = TGStr_Channel_AdminLog_MessageRestrictedUntil([TGDateUtils stringForUntil:(int)expires]);
 		text = text.length ? [NSString stringWithFormat:@"%@, %@", text, until] : until;
@@ -218,8 +219,8 @@
 	return [NSString stringWithFormat:@"%@  %@", text, (emoji ?: @"")];
 }
 
-- (void)applyEmojiStatus:(TGEmojiBadge *)badge {
-	if (!badge) {
+- (void)applyEmojiStatus:(TDEmojiStatus *)status sticker:(TDSticker *)sticker {
+	if (!status) {
 		self.emojiStatusShown = NO;
 		self.badgeLabel.hidden = YES;
 		self.badgeView.hidden = YES;
@@ -228,20 +229,20 @@
 		return;
 	}
 	self.emojiStatusShown = YES;
-	NSString *emoji = badge.emoji;
+	NSString *emoji = sticker.emoji;
 	NSString *glyph = emoji ?: @"⭐";
 	self.badgeLabel.text = glyph;
 	self.badgeLabel.hidden = !TGProfileCanRenderText(glyph) && !TGEmojiTextNeedsSubstitution(glyph);
 	self.badgeView.hidden = YES;
 	[self layoutNameBadge];
-	NSString *statusValue = [self statusRowValueFor:badge emoji:self.badgeLabel.text];
+	NSString *statusValue = [self statusRowValueFor:status emoji:self.badgeLabel.text];
 	self.emojiStatusDetail = statusValue.length ? statusValue : nil;
 	[self setDetail:statusValue forLabel:@"status"];
 
-	BOOL isTgs = badge.isTgs;
-	int64_t badgeId = isTgs ? badge.stickerFileId : 0;
+	BOOL isTgs = TGStickerIsAnimated(sticker);
+	int64_t badgeId = isTgs ? TGStickerFileId(sticker) : 0;
 	if (!badgeId)
-		badgeId = badge.thumbFileId ?: badge.stickerFileId;
+		badgeId = TGStickerPreviewFileId(sticker);
 	if (badgeId <= 0) {
 		self.badgeFileId = 0;
 		[self.badgeLottieView stop];
@@ -295,19 +296,19 @@
 	}];
 }
 
-- (void)applyBotVerification:(TGEmojiBadge *)badge {
-	if (!badge || self.emojiStatusShown)
+- (void)applyBotVerification:(TDBotVerification *)verification sticker:(TDSticker *)sticker {
+	if (!verification || self.emojiStatusShown)
 		return;
 
-	NSString *emoji = badge.emoji;
+	NSString *emoji = sticker.emoji;
 	NSString *glyph = emoji ?: @"✔";
 	self.badgeLabel.text = glyph;
 	self.badgeLabel.hidden = !TGProfileCanRenderText(glyph) && !TGEmojiTextNeedsSubstitution(glyph);
 	self.badgeView.hidden = YES;
 	[self layoutNameBadge];
 
-	NSString *botName = badge.botName;
-	NSString *description = badge.verificationDescription;
+	NSString *botName = [[TGClient shared] nameForUserId:verification.botUserId];
+	NSString *description = verification.customDescription.text;
 	NSString *value = botName.length
 		? TGStr_Profile_VerifiedByBot(botName)
 		: TGStr_Profile_VerifiedByABot();
@@ -316,7 +317,7 @@
 	self.botVerificationDetail = value;
 	[self setDetail:value forLabel:@"verified by"];
 
-	int64_t badgeId = badge.thumbFileId ?: badge.stickerFileId;
+	int64_t badgeId = TGStickerPreviewFileId(sticker);
 	if (badgeId <= 0) {
 		self.badgeFileId = 0;
 		return;
@@ -409,11 +410,13 @@
 
 - (void)reloadEmojiStatus {
 	__weak typeof(self) weakSelf = self;
-	[TGContactsService emojiStatusForUser:self.userId completion:^(TGEmojiBadge *badge) {
-		[weakSelf applyEmojiStatus:badge];
-		if (!badge) {
-			[TGContactsService botVerificationForUser:weakSelf.userId completion:^(TGEmojiBadge *verification) {
-				[weakSelf applyBotVerification:verification];
+	[TGContactsService emojiStatusForUser:self.userId completion:^(TDEmojiStatus *status, TDSticker *sticker, TDError *error) {
+		if (error != nil)
+			return;
+		[weakSelf applyEmojiStatus:status sticker:sticker];
+		if (!status) {
+			[TGContactsService botVerificationForUser:weakSelf.userId completion:^(TDBotVerification *verification, TDSticker *verificationSticker, TDError *verificationError) {
+				[weakSelf applyBotVerification:verification sticker:verificationSticker];
 			}];
 		}
 	}];
@@ -503,11 +506,13 @@
 
 - (void)reloadChatEmojiStatus {
 	__weak typeof(self) weakSelf = self;
-	[TGContactsService emojiStatusForChat:self.chatId completion:^(TGEmojiBadge *badge) {
-		[weakSelf applyEmojiStatus:badge];
-		if (!badge) {
-			[TGContactsService botVerificationForChat:weakSelf.chatId completion:^(TGEmojiBadge *verification) {
-				[weakSelf applyBotVerification:verification];
+	[TGContactsService emojiStatusForChat:self.chatId completion:^(TDEmojiStatus *status, TDSticker *sticker, TDError *error) {
+		if (error != nil)
+			return;
+		[weakSelf applyEmojiStatus:status sticker:sticker];
+		if (!status) {
+			[TGContactsService botVerificationForChat:weakSelf.chatId completion:^(TDBotVerification *verification, TDSticker *verificationSticker, TDError *verificationError) {
+				[weakSelf applyBotVerification:verification sticker:verificationSticker];
 			}];
 		}
 	}];

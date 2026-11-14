@@ -51,101 +51,84 @@ static TGUserPresence *TGUserStatusTestPresence(NSDictionary *status) {
 	return [TGUserPresence presenceForStatus:[TDUserStatus objectWithJSON:status]];
 }
 
-TGTestOutcome TGUserStatusTestEmojiBadgeCarriesScalarFields(void) {
+static NSDictionary *TGUserStatusTestCustomEmojiStatusJSON(int64_t customEmojiId) {
+	return TDFixtureJSON(@"emojiStatus", @{
+		@"type" : TDFixtureJSON(@"emojiStatusTypeCustomEmoji", @{ @"custom_emoji_id" : @(customEmojiId)}),
+		@"expiration_date" : @999,
+	});
+}
+
+static NSDictionary *TGUserStatusTestUpgradedGiftStatusJSON(void) {
+	return TDFixtureJSON(@"emojiStatus", @{
+		@"type" : TDFixtureJSON(@"emojiStatusTypeUpgradedGift", @{
+			@"gift_title" : @"Cool Gift",
+			@"model_custom_emoji_id" : @77,
+		}),
+		@"expiration_date" : @0,
+	});
+}
+
+TGTestOutcome TGUserStatusTestEmojiStatusCustomEmojiIdReadsCustomEmojiAndUpgradedGift(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDSticker *sticker = [TDSticker objectWithJSON:TDFixtureJSON(@"sticker", @{ @"emoji" : @"\U0001F525"})];
-	TGEmojiBadge *badge = [TGEmojiBadge badgeWithCustomEmojiId:12345 expires:999 giftTitle:@"Cool Gift" sticker:sticker];
+	TDEmojiStatus *custom = [TDEmojiStatus objectWithJSON:TGUserStatusTestCustomEmojiStatusJSON(12345)];
+	TDEmojiStatus *gift = [TDEmojiStatus objectWithJSON:TGUserStatusTestUpgradedGiftStatusJSON()];
 
-	TGTestExpectEqualLongLong(&outcome, badge.customEmojiId, 12345,
-			"the badge must carry the given customEmojiId verbatim");
-	TGTestExpectEqualLongLong(&outcome, badge.expires, 999,
-			"the badge must carry the given expiration verbatim");
-	TGTestExpectTrue(&outcome, [badge.giftTitle isEqualToString:@"Cool Gift"],
-			"the badge must carry the given giftTitle verbatim");
-	TGTestExpectTrue(&outcome, [badge.emoji isEqualToString:@"\U0001F525"],
-			"the badge's emoji must come from the sticker's emoji field");
+	TGTestExpectEqualLongLong(&outcome, TGEmojiStatusCustomEmojiId(custom), 12345,
+			"a custom emoji status must report its custom emoji id");
+	TGTestExpectEqualLongLong(&outcome, TGEmojiStatusCustomEmojiId(gift), 77,
+			"an upgraded gift status must report its model custom emoji id");
+	TGTestExpectEqualLongLong(&outcome, TGEmojiStatusCustomEmojiId(nil), 0,
+			"a missing status must report no custom emoji id");
 
 	return outcome;
 }
 
-TGTestOutcome TGUserStatusTestEmojiBadgeNilGiftTitleAndStickerFallBackToEmptyStrings(void) {
+TGTestOutcome TGUserStatusTestEmojiStatusGiftTitleIsOnlyForUpgradedGift(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGEmojiBadge *badge = [TGEmojiBadge badgeWithCustomEmojiId:1 expires:0 giftTitle:nil sticker:nil];
+	TDEmojiStatus *gift = [TDEmojiStatus objectWithJSON:TGUserStatusTestUpgradedGiftStatusJSON()];
+	TDEmojiStatus *custom = [TDEmojiStatus objectWithJSON:TGUserStatusTestCustomEmojiStatusJSON(12345)];
 
-	TGTestExpectTrue(&outcome, [badge.giftTitle isEqualToString:@""],
-			"a nil giftTitle must become an empty string, not nil or a crash");
-	TGTestExpectTrue(&outcome, [badge.emoji isEqualToString:@""],
-			"a nil sticker must become an empty emoji string, not crash");
+	TGTestExpectTrue(&outcome, [TGEmojiStatusGiftTitle(gift) isEqualToString:@"Cool Gift"],
+			"an upgraded gift status must report its gift title");
+	TGTestExpectTrue(&outcome, TGEmojiStatusGiftTitle(custom) == nil,
+			"a custom emoji status must have no gift title");
+	TGTestExpectTrue(&outcome, TGEmojiStatusGiftTitle(nil) == nil,
+			"a missing status must have no gift title");
 
 	return outcome;
 }
 
-TGTestOutcome TGUserStatusTestEmojiBadgeNilStickerHasNoFileIds(void) {
+TGTestOutcome TGUserStatusTestEmojiStatusesCustomEmojiIdsKeepOnlyCustomEmojiStatuses(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGEmojiBadge *badge = [TGEmojiBadge badgeWithCustomEmojiId:1 expires:0 giftTitle:@"" sticker:nil];
-
-	TGTestExpectEqualLongLong(&outcome, badge.thumbFileId, 0,
-			"a nil sticker must leave thumbFileId at zero");
-	TGTestExpectEqualLongLong(&outcome, badge.stickerFileId, 0,
-			"a nil sticker must leave stickerFileId at zero");
-	TGTestExpectTrue(&outcome, badge.isTgs == NO,
-			"a nil sticker must not be flagged as TGS");
-
-	return outcome;
-}
-
-TGTestOutcome TGUserStatusTestEmojiBadgeFileIdsComeFromThumbnailAndSticker(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TDSticker *sticker = [TDSticker objectWithJSON:TDFixtureJSON(@"sticker", @{
-		@"thumbnail" : TDFixtureJSON(@"thumbnail", @{ @"file" : TDFixtureJSON(@"file", @{ @"id" : @777})}),
-		@"sticker" : TDFixtureJSON(@"file", @{ @"id" : @888}),
+	TDEmojiStatuses *statuses = [TDEmojiStatuses objectWithJSON:TDFixtureJSON(@"emojiStatuses", @{
+		@"emoji_statuses" : @[
+			TGUserStatusTestCustomEmojiStatusJSON(5),
+			TGUserStatusTestUpgradedGiftStatusJSON(),
+			TGUserStatusTestCustomEmojiStatusJSON(9),
+		],
 	})];
-	TGEmojiBadge *badge = [TGEmojiBadge badgeWithCustomEmojiId:1 expires:0 giftTitle:@"" sticker:sticker];
 
-	TGTestExpectEqualLongLong(&outcome, badge.thumbFileId, 777,
-			"the thumbnail file identifier must become thumbFileId");
-	TGTestExpectEqualLongLong(&outcome, badge.stickerFileId, 888,
-			"the sticker file identifier must become stickerFileId");
+	NSArray<NSNumber *> *expected = @[ @5, @9 ];
+	TGTestExpectTrue(&outcome, [TGEmojiStatusesCustomEmojiIds(statuses) isEqualToArray:expected],
+			"only custom emoji statuses contribute ids, in their order; the gift's model id is not a custom emoji status");
 
 	return outcome;
 }
 
-TGTestOutcome TGUserStatusTestEmojiBadgeTgsFormatIsTgs(void) {
+TGTestOutcome TGUserStatusTestEmojiStatusForCustomEmojiBuildsStatusOrNilForZeroId(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDSticker *sticker = [TDSticker objectWithJSON:TDFixtureJSON(@"sticker", @{ @"format" : TDFixtureJSON(@"stickerFormatTgs", @{})})];
-	TGEmojiBadge *badge = [TGEmojiBadge badgeWithCustomEmojiId:1 expires:0 giftTitle:@"" sticker:sticker];
+	TGTestExpectTrue(&outcome, TGEmojiStatusForCustomEmoji(0, 999) == nil,
+			"a zero custom emoji id must not build a status");
 
-	TGTestExpectTrue(&outcome, badge.isTgs == YES,
-			"stickerFormatTgs must make the badge TGS");
-
-	return outcome;
-}
-
-TGTestOutcome TGUserStatusTestEmojiBadgeWebmFormatIsNotTgs(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TDSticker *sticker = [TDSticker objectWithJSON:TDFixtureJSON(@"sticker", @{ @"format" : TDFixtureJSON(@"stickerFormatWebm", @{})})];
-	TGEmojiBadge *badge = [TGEmojiBadge badgeWithCustomEmojiId:1 expires:0 giftTitle:@"" sticker:sticker];
-
-	TGTestExpectTrue(&outcome, badge.isTgs == NO,
-			"stickerFormatWebm must not be flagged as TGS, only stickerFormatTgs is");
-
-	return outcome;
-}
-
-TGTestOutcome TGUserStatusTestEmojiBadgeStaticFormatIsNotTgs(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TDSticker *sticker = [TDSticker objectWithJSON:TDFixtureJSON(@"sticker", @{ @"format" : TDFixtureJSON(@"stickerFormatWebp", @{})})];
-	TGEmojiBadge *badge = [TGEmojiBadge badgeWithCustomEmojiId:1 expires:0 giftTitle:@"" sticker:sticker];
-
-	TGTestExpectTrue(&outcome, badge.isTgs == NO,
-			"stickerFormatWebp must not be flagged as TGS");
+	TDEmojiStatus *status = TGEmojiStatusForCustomEmoji(12, 999);
+	TGTestExpectEqualLongLong(&outcome, TGEmojiStatusCustomEmojiId(status), 12,
+			"the built status must carry the given custom emoji id");
+	TGTestExpectEqualLongLong(&outcome, status.expirationDate, 999,
+			"the built status must carry the given expiration date");
 
 	return outcome;
 }

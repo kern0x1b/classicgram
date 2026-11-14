@@ -88,8 +88,8 @@
 	data.verified = badges.isVerified;
 	data.closeFriend = !self.pickerMode && [self isCloseFriend:u];
 	if (badges.isPremium) {
-		TGEmojiBadge *emojiStatus = [self cachedEmojiStatusForUserId:userId];
-		UIImage *statusImage = emojiStatus ? [self cachedEmojiStatusImageForIcon:emojiStatus] : nil;
+		TDSticker *emojiStatus = [self cachedEmojiStatusStickerForUserId:userId];
+		UIImage *statusImage = emojiStatus ? [self cachedEmojiStatusImageForSticker:emojiStatus] : nil;
 		data.premiumImage = statusImage ?: TGContactsScaledImage(@"tgpremiumicon.png", kContactBadgeSide);
 	}
 

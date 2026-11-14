@@ -35,6 +35,7 @@ function facade()
         "allStickerEmojisForQuery:completion:",
         "stickersFromSetId:offset:limit:completion:",
         "customEmojiStickersWithIds:completion:",
+        {"tdGetCustomEmojiStickersWithCustomEmojiIds:completion:", as = "customEmojiStickersWithCustomEmojiIds:completion:"},
         "ownedStickerSetsFromSetId:limit:completion:",
         {"tdGetAttachedStickerSetsWithFileId:completion:", as = "attachedStickerSetsForFileId:completion:"},
         {"tdGetEmojiCategoriesWithType:completion:", as = "emojiCategoriesWithType:completion:"},

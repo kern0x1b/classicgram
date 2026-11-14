@@ -6,10 +6,13 @@
 @class TDEmojiKeyword;
 @class TDError;
 @class TDNewSticker;
+@class TDSticker;
 @class TDStickerSet;
 
 @interface TGStickerCatalogService : NSObject
 
++ (void)stickersForCustomEmojiIds:(NSArray<NSNumber *> *)customEmojiIds completion:(void (^)(NSArray<TDSticker *> *_Nullable stickers, TDError *_Nullable error))completion;
++ (void)customEmojiStickerWithId:(int64_t)customEmojiId completion:(void (^)(TDSticker *_Nullable sticker, TDError *_Nullable error))completion;
 + (void)defaultEmojiCategoriesWithCompletion:(void (^)(TDEmojiCategories *_Nullable result, TDError *_Nullable error))completion;
 + (void)emojiSuggestionsForText:(NSString *)text completion:(void (^)(NSArray<TDEmojiKeyword *> *_Nullable suggestions, TDError *_Nullable error))completion;
 + (void)createStickerSetForUser:(int64_t)userId title:(NSString *)title name:(NSString *)name stickers:(NSArray<TDNewSticker *> *)stickers completion:(void (^)(TDStickerSet *_Nullable set, TDError *_Nullable error))completion;
