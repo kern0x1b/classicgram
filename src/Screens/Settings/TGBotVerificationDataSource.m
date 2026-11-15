@@ -1,4 +1,5 @@
 #import "TGBotVerificationDataSource.h"
+#import "TGBotVerificationContent.h"
 #import "TDError.h"
 #import "TDLib.h"
 #import "TGAlertView.h"
@@ -36,6 +37,15 @@
 
 - (BOOL)isChecked {
 	return self.botUserId != 0 && self.checked;
+}
+
+- (TGBotVerificationContent *)content {
+	TGBotVerificationContent *content = [[TGBotVerificationContent alloc] init];
+	content.botNameText = self.botNameText;
+	content.organizationName = self.organizationName;
+	content.emptyText = self.emptyText;
+	content.isChecked = self.isChecked;
+	return content;
 }
 
 - (TGAlertView *)alertWithTitle:(NSString *)title message:(NSString *)message okTitle:(NSString *)okTitle plainText:(BOOL)plainText text:(NSString *)text placeholder:(NSString *)placeholder completion:(void (^)(BOOL ok, NSString *value))completion {
