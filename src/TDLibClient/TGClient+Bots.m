@@ -453,14 +453,6 @@ static BOOL TGBotsChatIsForum(TGClient *client, int64_t chatId) {
 		}];
 }
 
-- (void)allowBotToSendMessages:(int64_t)botUserId completion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDAllowBotToSendMessages alloc] initWithBotUserId:botUserId]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
 #pragma mark - inline queries
 
 - (void)sendInlineResult:(NSString *)resultId

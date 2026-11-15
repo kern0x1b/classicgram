@@ -138,6 +138,25 @@ static TDMessageTopic *TGMessageServiceTopic(int64_t chatId, int64_t threadId, i
 										  completion:completion];
 }
 
++ (void)resendMessagesWithChatId:(int64_t)chatId
+					  messageIds:(NSArray *)messageIds
+					   dropQuote:(BOOL)dropQuote
+				   paidStarCount:(int64_t)paidStarCount
+					  completion:(void (^)(TDMessages *_Nullable messages, TDError *_Nullable error))completion {
+	if (!messageIds.count) {
+		completion(nil, nil);
+		return;
+	}
+	TDInputTextQuote *quote = dropQuote
+		? [[TDInputTextQuote alloc] initWithText:TGMessagesPlainFormattedText(@"") position:0]
+		: nil;
+	[[TGClient shared] tdResendMessagesWithChatId:chatId
+									   messageIds:messageIds
+											quote:quote
+							 paidMessageStarCount:paidStarCount
+									   completion:completion];
+}
+
 + (void)replaceChecklistTasksWithChatId:(int64_t)chatId
 							  messageId:(int64_t)messageId
 								  tasks:(NSArray *)tasks

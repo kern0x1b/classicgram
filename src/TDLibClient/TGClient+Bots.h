@@ -59,8 +59,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)canBotSendMessages:(int64_t)botUserId completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
-- (void)allowBotToSendMessages:(int64_t)botUserId completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
 #pragma mark - inline queries
 
 - (void)sendInlineResult:(NSString *)resultId
