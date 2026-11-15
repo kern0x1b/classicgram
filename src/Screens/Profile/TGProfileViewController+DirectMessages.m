@@ -65,13 +65,13 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 - (void)openOrToggleDirectMessagesGroup {
 	TGDirectMessagesSettingsViewController *settings =
 		[[TGDirectMessagesSettingsViewController alloc] init];
-	settings.topicsChatId = self.directMessagesChatId;
-	settings.chatTitle = self.groupTitle;
-	settings.enabled = self.directMessagesGroup;
-	settings.starCount = self.directMessagesStarCount;
+	settings.source.topicsChatId = self.directMessagesChatId;
+	settings.source.chatTitle = self.groupTitle;
+	settings.source.messagesEnabled = self.directMessagesGroup;
+	settings.source.starCount = self.directMessagesStarCount;
 
 	__weak typeof(self) weakSelf = self;
-	settings.onChange = ^(BOOL enabled, NSInteger starCount, void (^completion)(BOOL ok)) {
+	settings.source.onChange = ^(BOOL enabled, NSInteger starCount, void (^completion)(BOOL ok)) {
 		TGProfileViewController *strongSelf = weakSelf;
 		if (!strongSelf) {
 			if (completion)
@@ -80,7 +80,7 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 		}
 		[strongSelf setDirectMessagesGroupEnabled:enabled starCount:starCount completion:completion];
 	};
-	settings.onOpenTopics = ^{
+	settings.source.onOpenTopics = ^{
 		TGProfileViewController *strongSelf = weakSelf;
 		if (strongSelf)
 			[strongSelf pushDirectMessagesTopics];

@@ -41,14 +41,17 @@ local SECTION_ALLOWED = set_of({"id", "header", "footer", "visible", "untitled_h
     "remove", "remove_title", "rows", "variable", "dynamic"})
 
 local ROW_ALLOWED = {
-    value = set_of({"id", "kind", "title", "visible", "value", "action", "enabled", "busy"}),
-    disclosure = set_of({"id", "kind", "title", "visible", "value", "action"}),
-    switch = set_of({"id", "kind", "title", "visible", "on", "action"}),
-    action = set_of({"id", "kind", "title", "visible", "action", "enabled"}),
-    destructive = set_of({"id", "kind", "title", "visible", "action", "enabled"}),
+    value = set_of({"id", "kind", "title", "visible", "value", "action", "request", "enabled", "busy"}),
+    disclosure = set_of({"id", "kind", "title", "visible", "value", "action", "request"}),
+    switch = set_of({"id", "kind", "title", "visible", "on", "action", "request"}),
+    action = set_of({"id", "kind", "title", "visible", "action", "request", "enabled"}),
+    destructive = set_of({"id", "kind", "title", "visible", "action", "request", "enabled"}),
 }
 
 local ROW_NEEDS_ACTION = {switch = true, action = true, destructive = true}
+
+local POLICY_WORDS = {TGTableRequestPolicyReload = "reload", TGTableRequestPolicyPop = "pop", TGTableRequestPolicyAlert = "alert"}
+local KEYBOARD_WORDS = {Text = "text", Number = "number"}
 
 local BAR_ALLOWED = set_of({"title", "action", "hidden", "bold", "enabled", "busy"})
 
@@ -163,6 +166,101 @@ local function status_tsx(ctx, where, section)
     return "{" .. table.concat(entries, ", ") .. "}"
 end
 
+local function request_delegate(selector)
+    return (selector:gsub(":$", ""):gsub("WithCompletion$", ""))
+end
+
+local function policies_expr(policies)
+    if #policies == 0 then
+        return nil
+    end
+    local words = {}
+    for index, policy in ipairs(policies) do
+        words[index] = '"' .. POLICY_WORDS[policy] .. '"'
+    end
+    return "[" .. table.concat(words, ", ") .. "]"
+end
+
+local function optional_text_expr(ctx, where, value)
+    local text = text_of(ctx, where, value)
+    if text == nil then
+        return nil
+    end
+    return text_expr(text)
+end
+
+local function required_text_expr(ctx, where, value)
+    local expr = optional_text_expr(ctx, where, value)
+    if expr == nil then
+        table.insert(ctx.refusals, where .. " is needed")
+        return ""
+    end
+    return expr
+end
+
+local function confirm_expr(ctx, where, confirm)
+    local fields = {}
+    local title = optional_text_expr(ctx, where .. " confirm title", confirm.title)
+    if title ~= nil then
+        table.insert(fields, "title: " .. title)
+    end
+    local message = optional_text_expr(ctx, where .. " confirm message", confirm.message)
+    if message ~= nil then
+        table.insert(fields, "message: " .. message)
+    end
+    table.insert(fields, "button: " .. required_text_expr(ctx, where .. " confirm button", confirm.button))
+    return "{" .. table.concat(fields, ", ") .. "}"
+end
+
+local function prompt_expr(ctx, where, prompt)
+    local fields = {}
+    local title = optional_text_expr(ctx, where .. " prompt title", prompt.title)
+    if title ~= nil then
+        table.insert(fields, "title: " .. title)
+    end
+    table.insert(fields, "message: " .. required_text_expr(ctx, where .. " prompt message", prompt.message))
+    local placeholder = optional_text_expr(ctx, where .. " prompt placeholder", prompt.placeholder)
+    if placeholder ~= nil then
+        table.insert(fields, "placeholder: " .. placeholder)
+    end
+    table.insert(fields, "button: " .. required_text_expr(ctx, where .. " prompt button", prompt.button))
+    table.insert(fields, 'keyboard: "' .. KEYBOARD_WORDS[prompt.keyboard] .. '"')
+    if prompt.initial ~= nil then
+        table.insert(fields, "initial: dto." .. use_getter(ctx, where .. " prompt initial", prompt.initial, "text"))
+    end
+    return "{" .. table.concat(fields, ", ") .. "}"
+end
+
+local function request_tsx(ctx, where, request)
+    local fields = {"call: delegate." .. request_delegate(request.selector)}
+    local success = policies_expr(request.success)
+    if success ~= nil then
+        table.insert(fields, "onSuccess: " .. success)
+    end
+    local failure = policies_expr(request.failure)
+    if failure ~= nil then
+        table.insert(fields, "onFailure: " .. failure)
+    end
+    local alert = optional_text_expr(ctx, where .. " alert", request.alert)
+    if alert ~= nil then
+        table.insert(fields, "alert: " .. alert)
+    end
+    if request.confirm ~= nil then
+        table.insert(fields, "confirm: " .. confirm_expr(ctx, where, request.confirm))
+    end
+    if request.prompt ~= nil then
+        table.insert(fields, "prompt: " .. prompt_expr(ctx, where, request.prompt))
+    end
+    return "{request: {" .. table.concat(fields, ", ") .. "}}"
+end
+
+local function row_event(ctx, where, row)
+    if row.request ~= nil then
+        return request_tsx(ctx, where, row.request)
+    end
+    return "delegate." .. delegate_name(row.action)
+end
+
 local function row_tsx(ctx, where, row)
     local allowed = ROW_ALLOWED[row.kind]
     if allowed == nil then
@@ -174,7 +272,7 @@ local function row_tsx(ctx, where, row)
     if #ctx.refusals > refused_before then
         return nil
     end
-    if ROW_NEEDS_ACTION[row.kind] and row.action == nil then
+    if ROW_NEEDS_ACTION[row.kind] and row.action == nil and row.request == nil then
         table.insert(ctx.refusals, where .. ": a " .. row.kind .. " row needs an action")
         return nil
     end
@@ -187,10 +285,10 @@ local function row_tsx(ctx, where, row)
     if row.kind == "switch" then
         table.insert(attrs, 'accessory="switch"')
         table.insert(attrs, "value={" .. bool_expr(ctx, where, row.on) .. "}")
-        table.insert(attrs, "onValueChange={delegate." .. delegate_name(row.action) .. "}")
+        table.insert(attrs, "onValueChange={" .. row_event(ctx, where, row) .. "}")
     elseif row.kind == "destructive" then
         table.insert(attrs, "destructive")
-        table.insert(attrs, "onPress={delegate." .. delegate_name(row.action) .. "}")
+        table.insert(attrs, "onPress={" .. row_event(ctx, where, row) .. "}")
     else
         if row.kind == "disclosure" then
             table.insert(attrs, 'accessory="disclosure"')
@@ -198,8 +296,8 @@ local function row_tsx(ctx, where, row)
         if row.value ~= nil then
             table.insert(attrs, "detail={dto." .. use_getter(ctx, where, row.value, "text") .. "}")
         end
-        if row.action ~= nil then
-            table.insert(attrs, "onPress={delegate." .. delegate_name(row.action) .. "}")
+        if row.action ~= nil or row.request ~= nil then
+            table.insert(attrs, "onPress={" .. row_event(ctx, where, row) .. "}")
         end
     end
     if row.enabled ~= nil then
@@ -355,12 +453,26 @@ local function screen_refusals(ctx, model, source)
     end
 end
 
-local function bar_items(ctx, model, side)
-    local items = side == "right" and model.bar_right_items or model.bar_left_items
-    if #items > 1 then
-        table.insert(ctx.refusals, "screen " .. model.name .. ": several " .. side .. " bar items are not converted yet")
+local function bar_side_attribute(ctx, where, items, side)
+    local converted = {}
+    local complete = true
+    for index, item in ipairs(items) do
+        local item_where = #items > 1 and (where .. " item " .. index) or where
+        local tsx = bar_item_tsx(ctx, item_where, item, side)
+        if tsx == nil then
+            complete = false
+        else
+            table.insert(converted, tsx)
+        end
     end
-    return items[1]
+    if not complete or #converted == 0 then
+        return nil
+    end
+    local single = side == "right" and "rightItem" or "leftItem"
+    if #converted == 1 then
+        return single .. "={" .. converted[1] .. "}"
+    end
+    return single .. "s={[" .. table.concat(converted, ", ") .. "]}"
 end
 
 function convert(model, source, authored)
@@ -368,10 +480,8 @@ function convert(model, source, authored)
     screen_refusals(ctx, model, source)
     local where = "screen " .. model.name
     local title = text_of(ctx, where .. " title", model.title)
-    local right = bar_items(ctx, model, "right")
-    local left = bar_items(ctx, model, "left")
-    local right_tsx = right and bar_item_tsx(ctx, where .. " right", right, "right") or nil
-    local left_tsx = left and bar_item_tsx(ctx, where .. " left", left, "left") or nil
+    local right_attr = bar_side_attribute(ctx, where .. " right", model.bar_right_items, "right")
+    local left_attr = bar_side_attribute(ctx, where .. " left", model.bar_left_items, "left")
     local search_tsx = nil
     if model.search_changed ~= nil then
         local placeholder = text_of(ctx, where .. " search placeholder", model.search_placeholder)
@@ -401,11 +511,11 @@ function convert(model, source, authored)
     local attrs = {"title={" .. text_expr(title) .. "}",
         'tableStyle="' .. table_style .. '"',
         'fidelity="' .. source.fidelity .. '"'}
-    if right_tsx then
-        table.insert(attrs, "rightItem={" .. right_tsx .. "}")
+    if right_attr then
+        table.insert(attrs, right_attr)
     end
-    if left_tsx then
-        table.insert(attrs, "leftItem={" .. left_tsx .. "}")
+    if left_attr then
+        table.insert(attrs, left_attr)
     end
     local names = {"Screen"}
     if search_tsx then

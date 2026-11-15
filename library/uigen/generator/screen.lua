@@ -14,7 +14,7 @@ local FIDELITY_WORDS = {
     link_highlight = {system = true, white = true},
     appear = {keep = true, reload = true},
 }
-local SCREEN_PROPS = {title = true, fidelity = true, tableStyle = true, leftItem = true, rightItem = true, revealsChecked = true}
+local SCREEN_PROPS = {title = true, fidelity = true, tableStyle = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true}
 local SECTION_PROPS = {header = true, footer = true, status = true, when = true, untitledHeader = true, untitledFooter = true,
     hasMore = true, onLoadMore = true, removeTitle = true, onRemove = true}
 local STATUS_FOOTERS = {loading = "loadingFooter", failed = "loadFailedFooter", empty = "emptyFooter"}
@@ -33,6 +33,8 @@ local ROW_PROPS = {
     Map = {height = true, latitude = true, longitude = true, onPress = true, when = true},
 }
 local COMPLETION = {label = "completion", type = "void (^)(NSError *error)", name = "completion"}
+local REQUEST_COMPLETION = {label = "completion", type = "void (^)(BOOL success)", name = "completion"}
+local REQUEST_POLICIES = {reload = "UGTableRequestPolicyReload", pop = "UGTableRequestPolicyPop", alert = "UGTableRequestPolicyAlert"}
 
 local function fail(message)
     raise("screen emitter: " .. message)
@@ -158,6 +160,13 @@ local function expression(node, ctx)
     fail("this value is not in this slice of the emitter")
 end
 
+local function text_value(node, ctx, what)
+    if node.kind == "path" then
+        return expression(node, ctx)
+    end
+    return localized(node, what)
+end
+
 local function delegate_info(node, ctx)
     local name = node.kind == "path" and node.parts[1] == "delegate" and #node.parts == 2 and node.parts[2]
     local delegate = name and ctx.report.delegates[name]
@@ -214,7 +223,75 @@ local function navigate_block(node, ctx)
     return "^{ " .. navigate_call(node, ctx) .. "; }"
 end
 
+local function request_of(node)
+    local request = #node.entries == 1 and entry(node, "request")
+    if not request or request.kind ~= "object" then
+        fail("expects {request: {call, onSuccess, onFailure, alert, confirm, prompt}}, and nothing else")
+    end
+    return request
+end
+
+local function policy_list(node)
+    if not node then
+        return "UGTableRequestPolicyNone"
+    end
+    local names = {}
+    for index, item in ipairs(node.items) do
+        names[index] = REQUEST_POLICIES[item.value]
+    end
+    if #names == 0 then
+        return "UGTableRequestPolicyNone"
+    end
+    local joined = table.concat(names, " | ")
+    return #names > 1 and "(" .. joined .. ")" or joined
+end
+
+local function text_field(node, key, ctx, what)
+    local value = entry(node, key)
+    return value and text_value(value, ctx, what) or "nil"
+end
+
+local function request_completion(request, ctx)
+    return "^(BOOL success) { [weakSelf.screen finishRequestWithSuccess:success successPolicy:" .. policy_list(entry(request, "onSuccess"))
+        .. " failurePolicy:" .. policy_list(entry(request, "onFailure"))
+        .. " errorText:" .. text_field(request, "alert", ctx, "request alert") .. "]; }"
+end
+
+local function request_block(request, ctx)
+    local name, payload = delegate_info(entry(request, "call"), ctx)
+    local completion = request_completion(request, ctx)
+    if payload == "bool" then
+        return "^(BOOL on) { [weakSelf.bridge " .. name .. ":on completion:" .. completion .. "]; }"
+    end
+    if payload == "string" then
+        local prompt = entry(request, "prompt")
+        if not prompt then
+            fail("delegate." .. name .. " takes the text of a prompt")
+        end
+        local keyboard = entry(prompt, "keyboard")
+        return "^{ [weakSelf.screen promptWithTitle:" .. text_field(prompt, "title", ctx, "prompt title")
+            .. " message:" .. text_field(prompt, "message", ctx, "prompt message")
+            .. " placeholder:" .. text_field(prompt, "placeholder", ctx, "prompt placeholder")
+            .. " keyboard:UGTableKeyboard" .. (keyboard and cap(keyboard.value) or "Text")
+            .. " initial:" .. text_field(prompt, "initial", ctx, "prompt initial")
+            .. " button:" .. text_field(prompt, "button", ctx, "prompt button")
+            .. " perform:^(NSString *value) { [weakSelf.bridge " .. name .. ":value completion:" .. completion .. "]; }]; }"
+    end
+    local call = "[weakSelf.bridge " .. name .. "WithCompletion:" .. completion .. "]"
+    local confirm = entry(request, "confirm")
+    if not confirm then
+        return "^{ " .. call .. "; }"
+    end
+    return "^{ [weakSelf.screen confirmWithTitle:" .. text_field(confirm, "title", ctx, "confirm title")
+        .. " message:" .. text_field(confirm, "message", ctx, "confirm message")
+        .. " button:" .. text_field(confirm, "button", ctx, "confirm button")
+        .. " perform:^{ " .. call .. "; }]; }"
+end
+
 local function event_block(node, ctx)
+    if node.kind == "object" and entry(node, "request") then
+        return request_block(request_of(node), ctx)
+    end
     if node.kind == "object" and entry(node, "select") then
         ctx.selects = true
         return "^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }"
@@ -227,6 +304,9 @@ local function event_block(node, ctx)
 end
 
 local function switch_block(node, ctx)
+    if node.kind == "object" and entry(node, "request") then
+        return request_block(request_of(node), ctx)
+    end
     if node.kind ~= "object" or not entry(node, "off") then
         return delegate_block(node, ctx)
     end
@@ -291,13 +371,6 @@ local function text_row(ctx, id, props)
         end
     end
     return row
-end
-
-local function text_value(node, ctx, what)
-    if node.kind == "path" then
-        return expression(node, ctx)
-    end
-    return localized(node, what)
 end
 
 local function reject_props(props, names, form)
@@ -613,51 +686,71 @@ local function bar_title(node, ctx, what)
     return localized(node, what)
 end
 
-local function bar_item_lines(ctx, node, spec, body)
+local BAR_SIDES = {
+    right = {single = "rightItem", several = "rightItems", variable = "rightBarItem", property = "rightBarItems", default_bold = "YES"},
+    left = {single = "leftItem", several = "leftItems", variable = "leftBarItem", property = "leftBarItems"},
+}
+
+local function bar_item_lines(ctx, node, prop, default_bold, variable, body)
     if node.kind ~= "object" then
-        fail(spec.prop .. " takes an object")
+        fail(prop .. " takes an object")
     end
     local values = {}
     for _, item in ipairs(node.entries) do
         if not BAR_PROPS[item.key] then
-            fail(spec.prop .. " takes no " .. item.key)
+            fail(prop .. " takes no " .. item.key)
         end
         values[item.key] = item.value
     end
-    local title = values.title or fail(spec.prop .. " needs title")
-    local action = values.onPress or fail(spec.prop .. " needs onPress")
-    local var = spec.variable
-    body[#body + 1] = "UGTableBarItem *" .. var .. " = [UGTableBarItem barItem];"
-    body[#body + 1] = var .. ".title = " .. bar_title(title, ctx, spec.prop .. " title") .. ";"
-    body[#body + 1] = var .. ".action = " .. bar_action_block(action, ctx) .. ";"
+    local title = values.title or fail(prop .. " needs title")
+    local action = values.onPress or fail(prop .. " needs onPress")
+    body[#body + 1] = "UGTableBarItem *" .. variable .. " = [UGTableBarItem barItem];"
+    body[#body + 1] = variable .. ".title = " .. bar_title(title, ctx, prop .. " title") .. ";"
+    body[#body + 1] = variable .. ".action = " .. bar_action_block(action, ctx) .. ";"
     if values.enabled then
-        body[#body + 1] = var .. ".enabled = " .. bool_expression(values.enabled, ctx, spec.prop .. " enabled") .. ";"
+        body[#body + 1] = variable .. ".enabled = " .. bool_expression(values.enabled, ctx, prop .. " enabled") .. ";"
     end
-    local bold = spec.default_bold
+    local bold = default_bold
     if values.bold then
         if values.bold.kind ~= "bool" then
-            fail(spec.prop .. " bold is true or false")
+            fail(prop .. " bold is true or false")
         end
         bold = values.bold.value and "YES" or "NO"
     end
     if bold then
-        body[#body + 1] = var .. ".bold = " .. bold .. ";"
+        body[#body + 1] = variable .. ".bold = " .. bold .. ";"
     end
     if values.busy then
-        body[#body + 1] = var .. ".busy = " .. bool_expression(values.busy, ctx, spec.prop .. " busy") .. ";"
+        body[#body + 1] = variable .. ".busy = " .. bool_expression(values.busy, ctx, prop .. " busy") .. ";"
     end
     if values.visible then
-        body[#body + 1] = var .. ".hidden = !(" .. bool_expression(values.visible, ctx, spec.prop .. " visible") .. ");"
+        body[#body + 1] = variable .. ".hidden = !(" .. bool_expression(values.visible, ctx, prop .. " visible") .. ");"
     end
-    body[#body + 1] = "screen." .. spec.property .. " = @[ " .. var .. " ];"
 end
 
-local function right_item_lines(ctx, node, body)
-    bar_item_lines(ctx, node, {prop = "rightItem", variable = "rightBarItem", property = "rightBarItems", default_bold = "YES"}, body)
-end
-
-local function left_item_lines(ctx, node, body)
-    bar_item_lines(ctx, node, {prop = "leftItem", variable = "leftBarItem", property = "leftBarItems"}, body)
+local function bar_side_lines(ctx, props, side, body)
+    local single, several = props[side.single], props[side.several]
+    if single and several then
+        fail(side.single .. " and " .. side.several .. " are not both given")
+    end
+    if single then
+        bar_item_lines(ctx, single, side.single, side.default_bold, side.variable, body)
+        body[#body + 1] = "screen." .. side.property .. " = @[ " .. side.variable .. " ];"
+        return
+    end
+    if not several then
+        return
+    end
+    if several.kind ~= "array" or #several.items < 2 then
+        fail(side.several .. " takes two or more bar items; one bar item is " .. side.single)
+    end
+    local variables = {}
+    for index, item in ipairs(several.items) do
+        local variable = side.variable .. index
+        bar_item_lines(ctx, item, side.several, side.default_bold, variable, body)
+        variables[index] = variable
+    end
+    body[#body + 1] = "screen." .. side.property .. " = @[ " .. table.concat(variables, ", ") .. " ];"
 end
 
 local function search_lines(ctx, node, body)
@@ -714,12 +807,8 @@ local function build_method(ctx)
         end
         body[#body + 1] = "screen.revealsChecked = YES;"
     end
-    if props.leftItem then
-        left_item_lines(ctx, props.leftItem, body)
-    end
-    if props.rightItem then
-        right_item_lines(ctx, props.rightItem, body)
-    end
+    bar_side_lines(ctx, props, BAR_SIDES.left, body)
+    bar_side_lines(ctx, props, BAR_SIDES.right, body)
     local sections = {}
     for _, child in ipairs(root.children) do
         if child.name == "SearchBar" then
@@ -948,6 +1037,15 @@ local function result_parts(ctx, name, args)
     return parts
 end
 
+local function request_parts(name, payload)
+    if payload == "bool" then
+        return {{label = name, type = "BOOL", name = "value"}, REQUEST_COMPLETION}
+    elseif payload == "string" then
+        return {{label = name, type = "NSString *", name = "value"}, REQUEST_COMPLETION}
+    end
+    return {{label = name .. "WithCompletion", type = REQUEST_COMPLETION.type, name = REQUEST_COMPLETION.name}}
+end
+
 local function bridge_members(ctx)
     local members = {"- (" .. ctx.name .. "Content *)content;"}
     for _, bridge in ipairs(ctx.report.bridges) do
@@ -962,7 +1060,9 @@ local function bridge_members(ctx)
     for _, name in ipairs(sorted_keys(ctx.report.delegates)) do
         local delegate = ctx.report.delegates[name]
         local payload = delegate.payload
-        if payload == "none" then
+        if delegate.request then
+            members[#members + 1] = "- (void)" .. selector(request_parts(name, payload)) .. ";"
+        elseif payload == "none" then
             members[#members + 1] = "- (void)" .. name .. ";"
         elseif payload == "string" or payload == "bool" then
             local ptype = payload == "string" and "NSString *" or "BOOL"

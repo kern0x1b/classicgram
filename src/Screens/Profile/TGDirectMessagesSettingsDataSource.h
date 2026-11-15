@@ -1,12 +1,15 @@
 #import <Foundation/Foundation.h>
-#import "TGDirectMessagesSettingsScreen.h"
+#import "TGDirectMessagesSettingsBridge.h"
 
-@class TGDirectMessagesSettingsViewController;
+@interface TGDirectMessagesSettingsDataSource : NSObject <TGDirectMessagesSettingsBridge>
 
-@interface TGDirectMessagesSettingsDataSource : NSObject <TGDirectMessagesSettingsScreenSource>
-
-@property (nonatomic, weak) TGDirectMessagesSettingsViewController *controller;
-
-- (void)loadCommission;
+@property (nonatomic, assign) BOOL messagesEnabled;
+@property (nonatomic, assign) NSInteger starCount;
+@property (nonatomic, assign) int64_t topicsChatId;
+@property (nonatomic, copy) NSString *chatTitle;
+@property (nonatomic, assign) NSInteger commissionPercent;
+@property (nonatomic, copy) void (^onChange)(BOOL enabled, NSInteger starCount, void (^completion)(BOOL ok));
+@property (nonatomic, copy) void (^onOpenTopics)(void);
+@property (nonatomic, copy) dispatch_block_t screenChanged;
 
 @end

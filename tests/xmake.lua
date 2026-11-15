@@ -92,6 +92,7 @@ local host_sources = {
     "../src/Screens/Chat/TGScheduledFooterText.m",
     "../src/Screens/Settings/TGCloseFriendsStatus.m",
     "../src/Screens/Settings/TGCloseFriendsScreenBridge.m",
+    "../src/Screens/Profile/TGDirectMessagesSettingsDataSource.m",
     "../library/uigen/runtime/UGGroupedMetrics.m",
     "../library/uigen/runtime/UGTableRow.m",
     "../library/uigen/runtime/UGTableScreen.m",
@@ -727,6 +728,7 @@ target("host-tests")
         target:add("files", path.join(uigen_screens, "TGCloseFriendsContent.m"))
         target:add("files", path.join(uigen_screens, "TGChatLinksContent.m"))
         target:add("files", path.join(uigen_screens, "TGBotSearchContent.m"))
+        target:add("files", path.join(uigen_screens, "TGDirectMessagesSettingsContent.m"))
         target:add("includedirs", uigen_screens)
         target:add("includedirs", path.join(os.projectdir(), "src", "Screens", "Settings"))
         target:add("includedirs", path.join(os.projectdir(), "src", "Services"))

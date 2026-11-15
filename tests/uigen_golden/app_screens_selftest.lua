@@ -27,7 +27,10 @@ local start_page_text = io.readfile(path.join(ROOT, "screens", "business", "busi
 local start_page_module = reader.parse_module(start_page_text, "business_start_page.tsx")
 local start_page_report = checker.check_module(start_page_module, catalog, "business_start_page.tsx")
 expect(#start_page_report.errors == 0, "the business start page spec passes the checker", table.concat(start_page_report.errors, "; "))
-local start_page_options = {fidelity = {settings_grouped = {separator = "system", alignment = "system", link_highlight = "system", appear = "reload", untitled_header = 8, untitled_footer = 1, row_height = 44}}}
+local start_page_options = {fidelity = {
+    settings_grouped = {separator = "system", alignment = "system", link_highlight = "system", appear = "reload", untitled_header = 8, untitled_footer = 1, row_height = 44},
+    settings_leading_lines = {separator = "grouped", alignment = "leading", link_highlight = "system", appear = "keep", untitled_header = 8, untitled_footer = 1, row_height = 44},
+}}
 local start_page_files = screen.emit_screen(start_page_module, start_page_report, "BusinessStartPage", start_page_options)
 expect_has(start_page_files["UGBusinessStartPageController.m"], 'disclosureRowWithIdentifier:@"section3_row1" title:UGStr_Message_Sticker() detail:stickerText action:^{ [weakSelf openStickerPicker]; }', "a disclosure row shows its detail and opens its target")
 expect_has(start_page_files["UGBusinessStartPageController.m"], " alloc] init];", "a target with no keywords is initialised with init")
@@ -101,6 +104,32 @@ expect_has(tone_files["UGNotificationToneController.m"], "UGTableSection *sectio
 expect_has(tone_files["UGNotificationToneController.m"], "styledWithTitleStyle:UGTableTextStyleBold17 detailStyle:UGTableTextStyleSystem detailLines:1 disclosed:NO] checkedWhen:item.selected]];", "a notification tone row is bold and checked by its item")
 expect_has(tone_files["UGNotificationToneController.m"], "[weakSelf.bridge selectItem:item]; [weakSelf refreshScreen];", "a notification tone row selects its item")
 expect_has(tone_files["UGNotificationToneBridge.h"], "- (void)selectItem:(id<UGNotificationToneItem>)item;", "the notification tone bridge takes the selected item")
+local size_text = io.readfile(path.join(ROOT, "screens", "settings", "text_size.tsx"))
+local size_module = reader.parse_module(size_text, "text_size.tsx")
+local size_report = checker.check_module(size_module, catalog, "text_size.tsx")
+expect(#size_report.errors == 0, "the text size spec passes the checker", table.concat(size_report.errors, "; "))
+local size_files = screen.emit_screen(size_module, size_report, "TextSize", start_page_options)
+expect_has(size_files["UGTextSizeController.m"], "footer:UGStr_Appearance_TextSizeFooter()]", "the text size footer is localized")
+expect_has(size_files["UGTextSizeController.m"], '[NSString stringWithFormat:@"section1_%@", item.rowId] title:item.title detail:nil copyable:NO]', "a text size row is keyed by its row id")
+expect_has(size_files["UGTextSizeController.m"], "styledWithTitleStyle:UGTableTextStyleBold17 detailStyle:UGTableTextStyleSystem detailLines:1 disclosed:NO] checkedWhen:item.checked]];", "a text size row is bold and checked by its item")
+expect_has(size_files["UGTextSizeController.m"], "[weakSelf.bridge selectItem:item]; [weakSelf refreshScreen];", "a text size row selects its item")
+expect_has(size_files["UGTextSizeBridge.h"], "- (void)selectItem:(id<UGTextSizeItem>)item;", "the text size bridge takes the selected item")
+local story_text = io.readfile(path.join(ROOT, "screens", "stories", "story_settings.tsx"))
+local story_module = reader.parse_module(story_text, "story_settings.tsx")
+local story_report = checker.check_module(story_module, catalog, "story_settings.tsx")
+expect(#story_report.errors == 0, "the story settings spec passes the checker", table.concat(story_report.errors, "; "))
+local story_files = screen.emit_screen(story_module, story_report, "StorySettings", start_page_options)
+expect_has(story_files["UGStorySettingsController.m"], "[weakSelf.bridge setPreloadOnMobile:on completion:^(BOOL success) { [weakSelf.screen finishRequestWithSuccess:success successPolicy:UGTableRequestPolicyNone failurePolicy:UGTableRequestPolicyReload errorText:nil]; }]", "a story preload switch sends its value and reloads when the request fails")
+expect_has(story_files["UGStorySettingsController.m"], "[weakSelf.bridge askReactionSource]; [weakSelf refreshScreen];", "the reaction source row asks through the bridge")
+expect_has(story_files["UGStorySettingsBridge.h"], "- (void)setPreloadOnMobile:(BOOL)value completion:(void (^)(BOOL success))completion;", "the preload delegate takes a bool and a completion")
+local dm_text = io.readfile(path.join(ROOT, "screens", "profile", "direct_messages_settings.tsx"))
+local dm_module = reader.parse_module(dm_text, "direct_messages_settings.tsx")
+local dm_report = checker.check_module(dm_module, catalog, "direct_messages_settings.tsx")
+expect(#dm_report.errors == 0, "the direct messages settings spec passes the checker", table.concat(dm_report.errors, "; "))
+local dm_files = screen.emit_screen(dm_module, dm_report, "DirectMessagesSettings", start_page_options)
+expect_has(dm_files["UGDirectMessagesSettingsController.m"], "action:^{ [weakSelf.screen promptWithTitle:UGStr_ChannelMessages_PriceSectionTitle() message:content.priceFooterText placeholder:nil keyboard:UGTableKeyboardNumber initial:content.starCountText button:UGStr_Conversation_LinkDialogSave() perform:^(NSString *value) { [weakSelf.bridge setStarCount:value completion:^(BOOL success) { [weakSelf.screen finishRequestWithSuccess:success successPolicy:UGTableRequestPolicyNone failurePolicy:UGTableRequestPolicyNone errorText:nil]; }]; }]; }", "the price row prompts for a number with the commission footer and the current price")
+expect_has(dm_files["UGDirectMessagesSettingsBridge.h"], "- (void)setStarCount:(NSString *)value completion:(void (^)(BOOL success))completion;", "the price delegate takes the typed text and a completion")
+expect_has(dm_files["UGDirectMessagesSettingsController.m"], "[weakSelf.bridge setEnabled:on]; [weakSelf refreshScreen];", "the accept switch sends its value to the bridge and refreshes")
 
 io.write(string.format("app screens self-test: %d checks, %d failures\n", checks, failures))
 if failures > 0 then
