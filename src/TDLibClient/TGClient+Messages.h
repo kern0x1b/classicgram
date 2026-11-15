@@ -183,44 +183,19 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 
 - (void)resetQuickReplyCachesForAccountSwitch;
 
-- (void)addQuickReplyShortcutNamed:(NSString *)name
-							  text:(NSString *)text
-						  entities:(NSArray *)entities
-						completion:(void (^ _Nullable)(BOOL ok))completion;
-
-- (void)editQuickReplyMessage:(int64_t)messageId
-					inShortcut:(NSInteger)shortcutId
-						  text:(NSString *)text
-					  entities:(NSArray *)entities
-					completion:(void (^ _Nullable)(BOOL ok))completion;
-
 - (void)sendQuickReplyShortcut:(NSInteger)shortcutId
 						toChat:(int64_t)chatId
 					completion:(void (^ _Nullable)(NSArray *messages, BOOL ok))completion;
-
-- (void)checkQuickReplyShortcutName:(NSString *)name completion:(void (^ _Nullable)(BOOL valid))completion;
 
 - (NSArray<TDQuickReplyShortcut *> *)quickReplyShortcuts;
 
 - (NSArray *)cachedQuickReplyShortcutMessages:(NSInteger)shortcutId;
 
-- (void)deleteQuickReplyShortcutMessages:(NSArray *)messageIds
-							  inShortcut:(NSInteger)shortcutId
-							  completion:(void (^ _Nullable)(BOOL ok))completion;
+- (void)removeQuickReplyShortcutWithId:(NSInteger)shortcutId;
 
-- (void)retryQuickReplyShortcutMessages:(NSArray *)messageIds
-						   shortcutName:(NSString *)shortcutName
-							 completion:(void (^ _Nullable)(BOOL ok))completion;
+- (void)removeQuickReplyShortcutMessages:(NSArray *)messageIds inShortcut:(NSInteger)shortcutId;
 
-- (void)deleteQuickReplyShortcut:(NSInteger)shortcutId
-					  completion:(void (^ _Nullable)(BOOL ok))completion;
-
-- (void)setQuickReplyShortcutName:(NSInteger)shortcutId
-							 name:(NSString *)name
-					   completion:(void (^ _Nullable)(BOOL ok))completion;
-
-- (void)reorderQuickReplyShortcuts:(NSArray *)orderedShortcutIds
-						completion:(void (^ _Nullable)(BOOL ok))completion;
+- (void)setQuickReplyShortcutOrder:(NSArray *)orderedShortcutIds;
 
 - (void)handleQuickReplyUpdate:(TDUpdate *)update;
 
