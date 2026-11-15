@@ -2,7 +2,6 @@
 #import "TGClient+Private.h"
 #import "TGClient+SecretChats.h"
 #import "TGClient+TypedAnswer.h"
-#import "TGBase64.h"
 #import "TGLocalization.h"
 #import "TGSecretChatDerivation.h"
 #import "TGSecretChatService.h"
@@ -69,58 +68,6 @@ static NSNumber *TGScNumber(id value) {
 		}];
 }
 
-#pragma mark - lifecycle
-
-- (void)openSecretChatId:(int)secretChatId
-			  completion:(void (^)(int64_t chatId, TDError *error))completion {
-	[self sendFunction:[[TDCreateSecretChat alloc] initWithSecretChatId:secretChatId]
-		typedCompletion:^(TDChat *chat, TDError *error) {
-			if (error == nil)
-				[self rememberSecretChatType:chat.type chatId:chat.identifier];
-			if (completion)
-				completion(error == nil ? chat.identifier : 0, error);
-		}];
-}
-
-- (void)closeSecretChatForChat:(int64_t)chatId
-				 deleteHistory:(BOOL)deleteHistory
-					completion:(void (^)(TDError *error))completion {
-	void (^finish)(int32_t) = ^(int32_t secretId) {
-		if (secretId == 0) {
-			if (completion)
-				completion(TGSecretChatFailure());
-			return;
-		}
-		[self sendFunction:[[TDCloseSecretChat alloc] initWithSecretChatId:secretId]
-			typedCompletion:^(__unused TDOk *ok, TDError *closeError) {
-				if (closeError != nil || !deleteHistory) {
-					if (completion)
-						completion(closeError);
-					return;
-				}
-				[self sendFunction:[[TDDeleteChatHistory alloc] initWithChatId:chatId removeFromChatList:YES revoke:YES]
-					typedCompletion:^(__unused TDOk *ok, TDError *historyError) {
-						if (completion)
-							completion(historyError);
-					}];
-			}];
-	};
-
-	int known = [self secretChatIdForChat:chatId];
-	if (known != 0) {
-		finish(known);
-		return;
-	}
-	[self tgSecretFetchChat:chatId completion:^(TDChat *chat, TDError *error) {
-		if (error != nil) {
-			if (completion)
-				completion(error);
-			return;
-		}
-		finish(TGSecretChatSecretIdForType(chat.type));
-	}];
-}
-
 #pragma mark - state
 
 - (NSNumber *)knownSecretChatIdForChat:(int64_t)chatId {
@@ -178,57 +125,7 @@ static NSNumber *TGScNumber(id value) {
 	}];
 }
 
-- (void)canSendInSecretChat:(int64_t)chatId
-				 completion:(void (^)(BOOL canSend, TDError *error))completion {
-	[TGSecretChatService secretChatForChatId:chatId completion:^(TDSecretChat *secret, TDError *error) {
-		if (!completion)
-			return;
-		if (error != nil) {
-			completion(NO, error);
-			return;
-		}
-		completion(secret.state.kind == TDSecretChatStateKindSecretChatStateReady, nil);
-	}];
-}
-
-#pragma mark - encryption key
-
-- (void)encryptionKeyGridForChat:(int64_t)chatId
-					  completion:(void (^)(NSArray *cells, TDError *error))completion {
-	[TGSecretChatService secretChatForChatId:chatId completion:^(TDSecretChat *secret, TDError *error) {
-		if (!completion)
-			return;
-		if (error != nil) {
-			completion(nil, error);
-			return;
-		}
-		NSArray *cells = TGSecretKeyGridCells(secret.keyHash);
-		completion(cells, cells ? nil : TGSecretChatFailure());
-	}];
-}
-
-- (void)encryptionKeyHashForChat:(int64_t)chatId
-					  completion:(void (^)(NSString *base64, TDError *error))completion {
-	[TGSecretChatService secretChatForChatId:chatId completion:^(TDSecretChat *secret, TDError *error) {
-		if (!completion)
-			return;
-		if (error != nil) {
-			completion(nil, error);
-			return;
-		}
-		completion(TGBase64Encode(secret.keyHash), nil);
-	}];
-}
-
 #pragma mark - self-destruct timer
-
-- (void)autoDeleteTimeForChat:(int64_t)chatId
-				   completion:(void (^)(NSInteger seconds, TDError *error))completion {
-	[self tgSecretFetchChat:chatId completion:^(TDChat *chat, TDError *error) {
-		if (completion)
-			completion(error == nil ? chat.messageAutoDeleteTime : 0, error);
-	}];
-}
 
 + (NSArray *)autoDeleteLadder {
 	NSArray *values = @[ @(0), @(1), @(2), @(5), @(10), @(30),
@@ -263,23 +160,6 @@ static NSNumber *TGScNumber(id value) {
 	}
 	NSInteger weeks = seconds / 604800;
 	return TGStr_MessageTimer_Weeks(weeks);
-}
-
-- (void)defaultAutoDeleteTimeWithCompletion:(void (^)(NSInteger seconds, TDError *error))completion {
-	[self sendFunction:[[TDGetDefaultMessageAutoDeleteTime alloc] init]
-		typedCompletion:^(TDMessageAutoDeleteTime *autoDelete, TDError *error) {
-			if (completion)
-				completion(error == nil ? autoDelete.time : 0, error);
-		}];
-}
-
-- (void)setDefaultAutoDeleteTime:(NSInteger)seconds completion:(void (^)(TDError *error))completion {
-	TDMessageAutoDeleteTime *autoDelete = [[TDMessageAutoDeleteTime alloc] initWithTime:(int32_t)(seconds < 0 ? 0 : seconds)];
-	[self sendFunction:[[TDSetDefaultMessageAutoDeleteTime alloc] initWithMessageAutoDeleteTime:autoDelete]
-		typedCompletion:^(__unused TDOk *ok, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
 }
 
 #pragma mark - sessions

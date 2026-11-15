@@ -1075,16 +1075,6 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 		completion:completion];
 }
 
-- (void)setChat:(int64_t)chatId autoDeleteSeconds:(NSInteger)seconds {
-	[self setChat:chatId autoDeleteSeconds:seconds completion:nil];
-}
-
-- (void)setChat:(int64_t)chatId autoDeleteSeconds:(NSInteger)seconds completion:(void (^)(TDError *error))completion {
-	[self cm_runOk:[[TDSetChatMessageAutoDeleteTime alloc] initWithChatId:chatId
-													messageAutoDeleteTime:(int32_t)seconds]
-		completion:completion];
-}
-
 - (NSInteger)autoDeleteSecondsForChat:(int64_t)chatId {
 	return [self chatForId:chatId].messageAutoDeleteTime;
 }

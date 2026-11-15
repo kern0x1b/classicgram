@@ -9,6 +9,7 @@ function facade()
         "privacyRuleDetailed:completion:",
         "setPrivacyRule:to:allowedUsers:restrictedUsers:allowedChats:restrictedChats:allowBots:restrictBots:allowPremiumUsers:completion:",
         "defaultAutoDeleteSecondsWithCompletion:",
+        {"tdGetDefaultMessageAutoDeleteTimeWithCompletion:", as = "defaultMessageAutoDeleteTimeWithCompletion:"},
         "setNewChatPrivacyAllowsUnknownUsers:completion:",
     }
 end
