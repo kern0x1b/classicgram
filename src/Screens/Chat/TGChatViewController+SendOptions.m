@@ -6,7 +6,8 @@
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TDMessageEffect.h"
-#import "TGClient+Messages.h"
+#import "TGMessageService.h"
+#import "TGMessagesDerivation.h"
 #import "TGClient+MessageContent.h"
 #import "TGLocalization.h"
 #import "TGTheme.h"
@@ -376,12 +377,16 @@
 			return;
 		int64_t messageId = TGMessageModel(m).identifier;
 		int64_t chatId = strongSelf.chatId;
-		[[TGClient shared] messageWithId:messageId inChat:chatId completion:^(TGMessagePresentation *presented) {
-			NSDictionary *full = presented.flat;
+		[TGMessageService messageWithChatId:chatId messageId:messageId completion:^(TDMessage *message, TDError *error) {
 			TGChatViewController *innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
-			[innerSelf beginEditingScheduledMessage:(full ?: m) messageId:messageId];
+			NSDictionary *full = error || !message ? nil : [TGClient presentationOfMessage:message].flat;
+			if (!full) {
+				[innerSelf showAlertTitle:@"" message:TGStr_Conversation_MessageDoesntExist()];
+				return;
+			}
+			[innerSelf beginEditingScheduledMessage:full messageId:messageId];
 		}];
 	};
 	[self.navigationController pushViewController:screen animated:YES];
@@ -409,20 +414,19 @@
 	if (!messageId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] rescheduleMessage:messageId
-								  inChat:self.chatId
-								sendDate:stamp
-							  whenOnline:NO
-							  completion:^(TDError *error) {
-								  TGChatViewController *strongSelf = weakSelf;
-								  if (!strongSelf)
-									  return;
-								  if (error) {
-									  [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotRescheduleMessage()];
-									  return;
-								  }
-								  [strongSelf loadScheduledMessages];
-							  }];
+	[TGMessageService editMessageSchedulingStateWithChatId:self.chatId
+												 messageId:messageId
+										   schedulingState:TGMessagesSchedulingState(NO, stamp)
+												completion:^(__unused TDOk *ok, TDError *error) {
+													TGChatViewController *strongSelf = weakSelf;
+													if (!strongSelf)
+														return;
+													if (error) {
+														[strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotRescheduleMessage()];
+														return;
+													}
+													[strongSelf loadScheduledMessages];
+												}];
 }
 
 @end

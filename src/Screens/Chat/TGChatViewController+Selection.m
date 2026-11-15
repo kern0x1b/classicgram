@@ -24,7 +24,7 @@
 #import "TGClient+SecretChats.h"
 #import "TGMessageInfoViewController.h"
 #import "UIImage+WebP.h"
-#import "TGClient+Messages.h"
+#import "TGMessageService.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+Storage.h"
 #import "TGMessageRowCell.h"
@@ -403,15 +403,19 @@
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] resendMessages:messageIds inChat:self.chatId dropQuote:needDropReply
-						 paidStarCount:paidStarCount
-						completion:^(NSArray *messages) {
-							   TGChatViewController *strongSelf = weakSelf;
-							   if (!strongSelf)
-								   return;
-							   [strongSelf endSelection];
-							   [strongSelf reload];
-						   }];
+	[TGMessageService resendMessagesWithChatId:self.chatId
+									messageIds:messageIds
+									 dropQuote:needDropReply
+								 paidStarCount:paidStarCount
+									completion:^(__unused TDMessages *messages, TDError *error) {
+										TGChatViewController *strongSelf = weakSelf;
+										if (!strongSelf)
+											return;
+										if (error)
+											[TGSnackbar showInView:strongSelf.view text:TGStr_Toast_CouldNotSendMessage() seconds:3 onCommit:nil];
+										[strongSelf endSelection];
+										[strongSelf reload];
+									}];
 }
 
 - (void)openInfoForMessageId:(int64_t)messageId {
@@ -636,17 +640,18 @@
 				   seconds:5
 					  kind:TGSnackbarKindDestructiveUndo
 				  onCommit:^{
-					  [[TGClient shared] deleteMessages:ids inChat:chatId
-											forEveryone:forEveryone
-											 completion:^(TDError *error) {
-												 TGChatViewController *strongSelf = weakSelf;
-												 if (!strongSelf)
-													 return;
-												 if (error) {
-													 [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotDeleteMessages()];
-													 [strongSelf reload];
-												 }
-											 }];
+					  [TGMessageService deleteMessagesWithChatId:chatId
+													  messageIds:ids
+														  revoke:forEveryone
+													  completion:^(__unused TDOk *ok, TDError *error) {
+														  TGChatViewController *strongSelf = weakSelf;
+														  if (!strongSelf)
+															  return;
+														  if (error) {
+															  [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotDeleteMessages()];
+															  [strongSelf reload];
+														  }
+													  }];
 				  }];
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(6.0 * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{ [weakSelf reload]; });

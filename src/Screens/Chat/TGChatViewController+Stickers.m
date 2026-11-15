@@ -1,4 +1,5 @@
-#import "TGClient+Messages.h"
+#import "TGSnackbar.h"
+#import "TGStrings.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
@@ -82,12 +83,16 @@
 			return;
 		if ([strongSelf blockSendForSlowMode])
 			return;
-		[[TGClient shared] sendStickerWithFileId:fileId
-										  toChat:strongSelf.chatId
-										  thread:strongSelf.threadId
-									  savedTopic:strongSelf.savedTopicId
-										 replyTo:strongSelf.replyToId
-										 options:[strongSelf sendOptionsDictionary]];
+		[TGMessageService sendStickerWithFileId:fileId
+										 toChat:strongSelf.chatId
+										 thread:strongSelf.threadId
+										replyTo:strongSelf.replyToId
+										options:[strongSelf sendOptionsDictionary]
+									 completion:^(__unused TDMessage *message, TDError *error) {
+			TGChatViewController *inner = weakSelf;
+			if (error && inner)
+				[TGSnackbar showInView:inner.view text:TGStr_Toast_CouldNotSendMessage() seconds:3 onCommit:nil];
+		}];
 		[strongSelf clearComposeState];
 		[strongSelf toggleStickerPanel];
 	};

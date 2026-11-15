@@ -67,6 +67,7 @@
 #import "TGQuickReplyListViewController.h"
 #import "TGStickerSuggestionStrip.h"
 #import "TGClient+Messages.h"
+#import "TGMessageService.h"
 #import "TGClient+Reactions.h"
 #import "TGQuotePickerViewController.h"
 #import "TGScheduledMessagesViewController.h"
@@ -790,7 +791,7 @@ NSString *TGFormatByteCount(long long bytes) {
 			[strongSelf setNeedsFetchMissingImages];
 			[strongSelf fetchMissingQuotes];
 			if (newId && follow)
-				[[TGClient shared] markRead:@[ newId ] inChat:strongSelf.chatId];
+				[TGMessageService markMessagesReadWithChatId:strongSelf.chatId messageIds:@[ newId ] source:nil];
 			if (follow && !message.message.isOutgoing) {
 				int64_t effectId = message.effectId;
 				if (effectId) {

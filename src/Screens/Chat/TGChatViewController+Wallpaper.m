@@ -1,8 +1,7 @@
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGNotificationCatalog.h"
-#import "TGClient.h"
-#import "TGClient+AppSettings.h"
+#import "TGChatService.h"
 #import "TDError.h"
 #import "TDLib.h"
 #import "TGAppSettingsBackground.h"
@@ -27,13 +26,15 @@
 
 	NSUInteger generation = ++self.chatWallpaperLoadGeneration;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] chatBackgroundForChat:self.chatId
-								  completion:^(TDBackground *background, NSInteger dimming, TDError *error) {
-									  __strong typeof(weakSelf) strongSelf = weakSelf;
-									  if (!strongSelf || strongSelf.chatWallpaperLoadGeneration != generation)
-										  return;
-									  [strongSelf applyChatWallpaperRow:background generation:generation];
-								  }];
+	[TGChatService chatWithChatId:self.chatId
+					   completion:^(TDChat *chat, TDError *error) {
+						   __strong typeof(weakSelf) strongSelf = weakSelf;
+						   if (!strongSelf || strongSelf.chatWallpaperLoadGeneration != generation)
+							   return;
+						   if (error)
+							   return;
+						   [strongSelf applyChatWallpaperRow:chat.background.background generation:generation];
+					   }];
 }
 
 - (void)applyChatWallpaperRow:(TDBackground *)row generation:(NSUInteger)generation {
@@ -187,9 +188,9 @@
 		return;
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] deleteChatBackgroundForChat:chatId
-								   restorePrevious:YES
-										completion:^(TDError *error) {
+	[TGChatService deleteChatBackgroundWithChatId:chatId
+								  restorePrevious:YES
+									   completion:^(__unused TDOk *ok, TDError *error) {
 											TGChatViewController *strongSelf = weakSelf;
 											if (!strongSelf)
 												return;

@@ -7,11 +7,6 @@
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TGEmoji.h"
-#import "TGClient+Messages.h"
-#import "TGMessageService.h"
-#import "TGClient+Forums.h"
-#import "TGClient+SavedMessages.h"
-#import "TGClient+TDSenders.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGIcons.h"
@@ -60,12 +55,18 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 
 - (void)loadPinnedMessage {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] pinnedMessagesForChat:self.chatId thread:self.threadId savedTopic:self.savedTopicId completion:^(NSArray *found, TDError *error) {
+	[TGMessageService pinnedMessagesWithChatId:self.chatId threadId:self.threadId savedTopicId:self.savedTopicId completion:^(TDFoundChatMessages *found, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf || error)
 			return;
-		if (found.count || strongSelf.threadId != 0 || strongSelf.savedTopicId != 0) {
-			[strongSelf adoptPinnedMessages:found];
+		NSMutableArray<TGMessagePresentation *> *pinned = [NSMutableArray array];
+		for (TDMessage *message in found.messages) {
+			TGMessagePresentation *presentation = [TGClient presentationOfMessage:message];
+			if (presentation)
+				[pinned insertObject:presentation atIndex:0];
+		}
+		if (pinned.count || strongSelf.threadId != 0 || strongSelf.savedTopicId != 0) {
+			[strongSelf adoptPinnedMessages:pinned];
 			return;
 		}
 		[TGMessageService pinnedMessageForChat:strongSelf.chatId completion:^(TDMessage *message, TDError *innerError) {
@@ -173,9 +174,11 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] messageWithId:messageId inChat:self.chatId
-						  completion:^(TGMessagePresentation *presented) {
+	[TGMessageService messageWithChatId:self.chatId
+								  messageId:messageId
+						  completion:^(TDMessage *message, TDError *error) {
 							  TGChatViewController *strongSelf = weakSelf;
+							  TGMessagePresentation *presented = error ? nil : [TGClient presentationOfMessage:message];
 							  if (!strongSelf || ![strongSelf pinnedMessageIsResolved:presented])
 								  return;
 							  if (index < 0 || index >= (NSInteger)strongSelf.pinnedMessages.count)
@@ -352,7 +355,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 					seconds:5
 					   kind:TGSnackbarKindDestructiveUndo
 				   onCommit:^{
-					   [[TGClient shared] tdUnpinChatMessageWithChatId:chatId messageId:messageId completion:^(__unused TDOk *ok, TDError *error) {
+					   [TGMessageService unpinChatMessageWithChatId:chatId messageId:messageId completion:^(__unused TDOk *ok, TDError *error) {
 												 TGChatViewController *strongSelf = weakSelf;
 												 if (!strongSelf || !error)
 													 return;
@@ -667,17 +670,17 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 										 onCommit:nil];
 					   };
 					   if (threadId != 0) {
-						   [[TGClient shared] unpinAllMessagesInForumTopicInChat:chatId
-																		   topic:(int32_t)threadId
-																	  completion:afterUnpin];
+						   [TGMessageService unpinAllForumTopicMessagesWithChatId:chatId
+																		   forumTopicId:(int32_t)threadId
+																	  completion:^(__unused TDOk *ok, TDError *error) { afterUnpin(error); }];
 						   return;
 					   }
 					   if (savedTopicId != 0) {
-						   [[TGClient shared] unpinAllMessagesInSavedTopic:savedTopicId
+						   [TGMessageService unpinAllMessagesInSavedTopicWithTopicId:savedTopicId
 																 completion:afterUnpin];
 						   return;
 					   }
-					   [[TGClient shared] unpinAllMessagesInChat:chatId completion:afterUnpin];
+					   [TGMessageService unpinAllChatMessagesWithChatId:chatId completion:^(__unused TDOk *ok, TDError *error) { afterUnpin(error); }];
 				   }];
 
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(6.0 * NSEC_PER_SEC)),

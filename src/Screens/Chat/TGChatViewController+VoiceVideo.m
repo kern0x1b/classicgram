@@ -1,7 +1,8 @@
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
-#import "TGClient.h"
-#import "TGClient+Messages.h"
+#import "TGMessageService.h"
+#import "TGSnackbar.h"
+#import "TGStrings.h"
 #import "TGStickerDerivation.h"
 #import "TDLib.h"
 #import "TGFileDownloadService.h"
@@ -34,7 +35,7 @@
 	}
 	if (self.lastTypingSent) {
 		self.lastTypingSent = nil;
-		[[TGClient shared] sendChatAction:@"cancel" toChat:self.chatId thread:self.threadId];
+		[TGMessageService sendChatAction:@"cancel" toChat:self.chatId thread:self.threadId];
 	}
 }
 
@@ -72,12 +73,16 @@
 			return;
 		if ([strongSelf blockSendForSlowMode])
 			return;
-		[[TGClient shared] sendStickerWithFileId:fileId
-										  toChat:strongSelf.chatId
-										  thread:strongSelf.threadId
-									  savedTopic:strongSelf.savedTopicId
-										 replyTo:strongSelf.replyToId
-										 options:[strongSelf sendOptionsDictionary]];
+		[TGMessageService sendStickerWithFileId:fileId
+										 toChat:strongSelf.chatId
+										 thread:strongSelf.threadId
+										replyTo:strongSelf.replyToId
+										options:[strongSelf sendOptionsDictionary]
+									 completion:^(__unused TDMessage *message, TDError *error) {
+			TGChatViewController *inner = weakSelf;
+			if (error && inner)
+				[TGSnackbar showInView:inner.view text:TGStr_Toast_CouldNotSendMessage() seconds:3 onCommit:nil];
+		}];
 		strongSelf.input.text = @"";
 		[strongSelf clearComposeState];
 	};
@@ -121,7 +126,7 @@
 		[now timeIntervalSinceDate:self.lastTypingSent] < 4.0)
 		return;
 	self.lastTypingSent = now;
-	[[TGClient shared] sendChatAction:@"typing" toChat:self.chatId thread:self.threadId];
+	[TGMessageService sendChatAction:@"typing" toChat:self.chatId thread:self.threadId];
 }
 
 - (void)showRecordPanel {
@@ -208,7 +213,7 @@
 		return;
 	}
 	[self showRecordPanel];
-	[[TGClient shared] sendChatAction:@"recordingVoice" toChat:self.chatId
+	[TGMessageService sendChatAction:@"recordingVoice" toChat:self.chatId
 							   thread:self.threadId];
 	self.recordTimer = [NSTimer
 		scheduledTimerWithTimeInterval:0.5
@@ -223,7 +228,7 @@
 	self.recordTimer = nil;
 	[self hideRecordPanel];
 	self.lastTypingSent = nil;
-	[[TGClient shared] sendChatAction:@"cancel" toChat:self.chatId thread:self.threadId];
+	[TGMessageService sendChatAction:@"cancel" toChat:self.chatId thread:self.threadId];
 	[self clearComposeState];
 
 	if ([error.domain isEqualToString:TGVoiceRecorderErrorDomain] &&
@@ -246,7 +251,7 @@
 		[now timeIntervalSinceDate:self.lastTypingSent] < 4.0)
 		return;
 	self.lastTypingSent = now;
-	[[TGClient shared] sendChatAction:@"recordingVoice" toChat:self.chatId
+	[TGMessageService sendChatAction:@"recordingVoice" toChat:self.chatId
 							   thread:self.threadId];
 }
 
@@ -255,7 +260,7 @@
 	self.recordTimer = nil;
 	[self hideRecordPanel];
 	self.lastTypingSent = nil;
-	[[TGClient shared] sendChatAction:@"uploadingVoice" toChat:self.chatId
+	[TGMessageService sendChatAction:@"uploadingVoice" toChat:self.chatId
 							   thread:self.threadId];
 
 	__weak typeof(self) weakSelf = self;
@@ -277,13 +282,17 @@
 				[[NSFileManager defaultManager] removeItemAtPath:path error:nil];
 			return;
 		}
-		[[TGClient shared] sendVoiceAtPath:path
-								  duration:(NSInteger)seconds
-								  waveform:waveform
-									toChat:strongSelf.chatId
-									thread:strongSelf.threadId
-								savedTopic:strongSelf.savedTopicId
-								   options:[strongSelf sendOptionsDictionary]];
+			[TGMessageService sendVoiceAtPath:path
+									 duration:(NSInteger)seconds
+									 waveform:waveform
+									   toChat:strongSelf.chatId
+									   thread:strongSelf.threadId
+									  options:[strongSelf sendOptionsDictionary]
+								   completion:^(__unused TDMessage *message, TDError *error) {
+				TGChatViewController *inner = weakSelf;
+				if (error && inner)
+					[TGSnackbar showInView:inner.view text:TGStr_Toast_CouldNotSendMessage() seconds:3 onCommit:nil];
+			}];
 	}];
 }
 
@@ -293,7 +302,7 @@
 	[self hideRecordPanel];
 	[[TGVoiceRecorder shared] cancel];
 	self.lastTypingSent = nil;
-	[[TGClient shared] sendChatAction:@"cancel" toChat:self.chatId thread:self.threadId];
+	[TGMessageService sendChatAction:@"cancel" toChat:self.chatId thread:self.threadId];
 	[self clearComposeState];
 }
 
