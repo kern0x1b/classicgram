@@ -1,8 +1,9 @@
-#import "TDUser.h"
+#import "TDLib.h"
 #import "TGContactsViewControllerInternal.h"
 #import "TGContactsService.h"
 #import "TGFileDownloadService.h"
 #import "TGImageDecode.h"
+#import "TGStickerDerivation.h"
 #import "TGUserStatusDerivation.h"
 
 @implementation TGContactsViewController (Badges)
@@ -11,13 +12,13 @@
 	return userId ? self.badges[userId] : nil;
 }
 
-- (TGEmojiBadge *)cachedEmojiStatusForUserId:(NSNumber *)userId {
-	id icon = userId ? self.emojiStatusIcons[userId] : nil;
-	return [icon isKindOfClass:TGEmojiBadge.class] ? icon : nil;
+- (TDSticker *)cachedEmojiStatusStickerForUserId:(NSNumber *)userId {
+	id sticker = userId ? self.emojiStatusIcons[userId] : nil;
+	return [sticker isKindOfClass:TDSticker.class] ? sticker : nil;
 }
 
-- (UIImage *)cachedEmojiStatusImageForIcon:(TGEmojiBadge *)icon {
-	NSNumber *fileId = [self fileIdForEmojiStatusIcon:icon];
+- (UIImage *)cachedEmojiStatusImageForSticker:(TDSticker *)sticker {
+	NSNumber *fileId = [self fileIdForEmojiStatusSticker:sticker];
 	return fileId ? [self.emojiStatusImages objectForKey:fileId] : nil;
 }
 
@@ -48,19 +49,23 @@
 
 	__weak typeof(self) weakSelf = self;
 	[TGContactsService emojiStatusForUser:userId.longLongValue
-							   completion:^(TGEmojiBadge *icon) {
+							   completion:^(TDEmojiStatus *status, TDSticker *sticker, TDError *error) {
 								   TGContactsViewController *strongSelf = weakSelf;
 								   if (!strongSelf)
 									   return;
-								   strongSelf.emojiStatusIcons[userId] = icon ?: NSNull.null;
-								   if (icon)
-									   [strongSelf loadEmojiStatusImageForIcon:icon];
+								   if (error != nil) {
+									   [strongSelf.emojiStatusIconsRequested removeObject:userId];
+									   return;
+								   }
+								   strongSelf.emojiStatusIcons[userId] = sticker ?: NSNull.null;
+								   if (sticker)
+									   [strongSelf loadEmojiStatusImageForSticker:sticker];
 								   [strongSelf reloadTableSoon];
 							   }];
 }
 
-- (void)loadEmojiStatusImageForIcon:(TGEmojiBadge *)icon {
-	NSNumber *fileId = [self fileIdForEmojiStatusIcon:icon];
+- (void)loadEmojiStatusImageForSticker:(TDSticker *)sticker {
+	NSNumber *fileId = [self fileIdForEmojiStatusSticker:sticker];
 	if (!fileId || [self.emojiStatusImages objectForKey:fileId] || [self.emojiStatusImagesRequested containsObject:fileId])
 		return;
 	[self.emojiStatusImagesRequested addObject:fileId];
@@ -82,8 +87,8 @@
 	}];
 }
 
-- (NSNumber *)fileIdForEmojiStatusIcon:(TGEmojiBadge *)icon {
-	int64_t fileId = icon.thumbFileId ?: icon.stickerFileId;
+- (NSNumber *)fileIdForEmojiStatusSticker:(TDSticker *)sticker {
+	int64_t fileId = TGStickerPreviewFileId(sticker);
 	return fileId ? @(fileId) : nil;
 }
 

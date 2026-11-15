@@ -4,6 +4,8 @@
 #import "TGStrings.h"
 #import "TGPremiumService.h"
 #import "TGPremiumDerivation.h"
+#import "TGStickerCatalogService.h"
+#import "TGUserStatusDerivation.h"
 
 static const int64_t TGPremiumGiftCodeSenderUserId = 777000;
 static const int32_t TGPremiumGiftCodeHistoryLimit = 100;
@@ -246,6 +248,70 @@ static NSArray<NSString *> *TGPremiumDisplayLimitTags(void) {
 			}
 			completion(nil);
 		}];
+	}];
+}
+
++ (void)pickableEmojiStatusStickersWithCompletion:(void (^)(NSArray<TDSticker *> *_Nullable, TDError *_Nullable))completion {
+	[self themedEmojiStatusesWithCompletion:^(TDEmojiStatusCustomEmojis *themed, TDError *themedError) {
+		if (themedError != nil) {
+			completion(nil, themedError);
+			return;
+		}
+		[self recentEmojiStatusesWithCompletion:^(TDEmojiStatuses *recent, TDError *recentError) {
+			if (recentError != nil) {
+				completion(nil, recentError);
+				return;
+			}
+			[self defaultEmojiStatusesWithCompletion:^(TDEmojiStatusCustomEmojis *defaults, TDError *defaultError) {
+				if (defaultError != nil) {
+					completion(nil, defaultError);
+					return;
+				}
+				NSArray<NSNumber *> *ids = TGUserStatusMergePickableEmojiIds(themed.customEmojiIds,
+					TGEmojiStatusesCustomEmojiIds(recent), defaults.customEmojiIds, 40);
+				[TGStickerCatalogService stickersForCustomEmojiIds:ids completion:completion];
+			}];
+		}];
+	}];
+}
+
++ (void)pickableChatEmojiStatusStickersForChat:(int64_t)chatId completion:(void (^)(NSArray<TDSticker *> *_Nullable, TDError *_Nullable))completion {
+	[self themedChatEmojiStatusesWithCompletion:^(TDEmojiStatusCustomEmojis *themed, TDError *themedError) {
+		if (themedError != nil) {
+			completion(nil, themedError);
+			return;
+		}
+		[self defaultChatEmojiStatusesWithCompletion:^(TDEmojiStatusCustomEmojis *defaults, TDError *defaultError) {
+			if (defaultError != nil) {
+				completion(nil, defaultError);
+				return;
+			}
+			[self disallowedChatEmojiStatusesWithCompletion:^(TDEmojiStatusCustomEmojis *disallowed, TDError *disallowedError) {
+				if (disallowedError != nil) {
+					completion(nil, disallowedError);
+					return;
+				}
+				NSSet<NSNumber *> *disallowedIds = [NSSet setWithArray:disallowed.customEmojiIds];
+				NSMutableArray<NSNumber *> *ids = [NSMutableArray array];
+				for (NSNumber *customEmojiId in TGUserStatusMergePickableEmojiIds(themed.customEmojiIds, @[], defaults.customEmojiIds, 40)) {
+					if (![disallowedIds containsObject:customEmojiId])
+						[ids addObject:customEmojiId];
+				}
+				[TGStickerCatalogService stickersForCustomEmojiIds:ids completion:completion];
+			}];
+		}];
+	}];
+}
+
++ (void)setMyEmojiStatusCustomEmojiId:(int64_t)customEmojiId expirationDate:(int32_t)expirationDate completion:(void (^)(TDError *_Nullable))completion {
+	[self setEmojiStatusWithEmojiStatus:TGEmojiStatusForCustomEmoji(customEmojiId, expirationDate) completion:^(TDOk *ok, TDError *error) {
+		completion(error);
+	}];
+}
+
++ (void)setChatEmojiStatusCustomEmojiId:(int64_t)customEmojiId expirationDate:(int32_t)expirationDate forChat:(int64_t)chatId completion:(void (^)(TDError *_Nullable))completion {
+	[self setChatEmojiStatusWithChatId:chatId emojiStatus:TGEmojiStatusForCustomEmoji(customEmojiId, expirationDate) completion:^(TDOk *ok, TDError *error) {
+		completion(error);
 	}];
 }
 

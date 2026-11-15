@@ -7,9 +7,14 @@
 @class TDOptionValueInteger;
 @class TDPremiumFeature;
 @class TDPremiumLimit;
-@class TGEmojiBadge;
+@class TDSticker;
 
 @interface TGPremiumService : NSObject
+
++ (void)pickableEmojiStatusStickersWithCompletion:(void (^)(NSArray<TDSticker *> *_Nullable stickers, TDError *_Nullable error))completion;
++ (void)pickableChatEmojiStatusStickersForChat:(int64_t)chatId completion:(void (^)(NSArray<TDSticker *> *_Nullable stickers, TDError *_Nullable error))completion;
++ (void)setMyEmojiStatusCustomEmojiId:(int64_t)customEmojiId expirationDate:(int32_t)expirationDate completion:(void (^)(TDError *_Nullable error))completion;
++ (void)setChatEmojiStatusCustomEmojiId:(int64_t)customEmojiId expirationDate:(int32_t)expirationDate forChat:(int64_t)chatId completion:(void (^)(TDError *_Nullable error))completion;
 
 + (void)launchPrepaidGiveawayWithId:(long long)giveawayId inChat:(int64_t)chatId winnerCount:(NSInteger)winnerCount winnersDate:(NSTimeInterval)winnersDate onlyNewMembers:(BOOL)onlyNewMembers hasPublicWinners:(BOOL)hasPublicWinners countryCodes:(NSArray<NSString *> *)countryCodes prizeDescription:(NSString *)prizeDescription stars:(long long)stars completion:(void (^)(TDError *_Nullable error))completion;
 + (void)businessFeaturesWithCompletion:(void (^)(NSArray<TDBusinessFeature *> *_Nullable features, TDError *_Nullable error))completion;

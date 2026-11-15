@@ -218,6 +218,49 @@ TGTestOutcome TGStickersTestFormatHelpersReadTheStickerFormat(void) {
 	return outcome;
 }
 
+TGTestOutcome TGStickersTestPreviewFileIdPrefersThumbnailThenSticker(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDSticker *withThumbnail = [TDSticker objectWithJSON:TDFixtureJSON(@"sticker", @{
+		@"sticker" : TDFixtureJSON(@"file", @{ @"id" : @501}),
+		@"thumbnail" : TDFixtureJSON(@"thumbnail", @{ @"file" : TDFixtureJSON(@"file", @{ @"id" : @601})}),
+	})];
+	TGTestExpectEqualLongLong(&outcome, TGStickerPreviewFileId(withThumbnail), 601,
+		"a sticker with a thumbnail previews through the thumbnail file");
+
+	TDSticker *withoutThumbnail = [TDSticker objectWithJSON:TDFixtureJSON(@"sticker", @{
+		@"sticker" : TDFixtureJSON(@"file", @{ @"id" : @501}),
+	})];
+	TGTestExpectEqualLongLong(&outcome, TGStickerPreviewFileId(withoutThumbnail), 501,
+		"a sticker without a thumbnail previews through the sticker file");
+
+	return outcome;
+}
+
+TGTestOutcome TGStickersTestInCustomEmojiIdOrderFollowsIdsAndDropsMissing(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDSticker *one = [TDSticker objectWithJSON:TDFixtureJSON(@"sticker", @{
+		@"full_type" : TDFixtureJSON(@"stickerFullTypeCustomEmoji", @{ @"custom_emoji_id" : @1}),
+	})];
+	TDSticker *two = [TDSticker objectWithJSON:TDFixtureJSON(@"sticker", @{
+		@"full_type" : TDFixtureJSON(@"stickerFullTypeCustomEmoji", @{ @"custom_emoji_id" : @2}),
+	})];
+	TDSticker *three = [TDSticker objectWithJSON:TDFixtureJSON(@"sticker", @{
+		@"full_type" : TDFixtureJSON(@"stickerFullTypeCustomEmoji", @{ @"custom_emoji_id" : @3}),
+	})];
+
+	NSArray<TDSticker *> *ordered = TGStickersInCustomEmojiIdOrder(@[ one, two, three ], @[ @3, @9, @1 ]);
+	TGTestExpectTrue(&outcome, ordered.count == 2 && ordered[0] == three && ordered[1] == one,
+		"the stickers must follow the requested id order, and an id with no sticker must be dropped");
+
+	NSArray<TDSticker *> *none = TGStickersInCustomEmojiIdOrder(@[ one ], @[]);
+	TGTestExpectEqualInteger(&outcome, none.count, 0,
+		"no requested ids must yield no stickers");
+
+	return outcome;
+}
+
 TGTestOutcome TGStickersTestIdentifiersAndCustomEmojiIdReadTheTypedSticker(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

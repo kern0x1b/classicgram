@@ -5,6 +5,17 @@
 #import "TGMessageService.h"
 #import "TGMessageTopic.h"
 #import "TGMessagesDerivation.h"
+#import "TGStickerDerivation.h"
+#import "TGStrings.h"
+
+static TDError *TGMessageServiceUnknownError(void) {
+	return [[TDError alloc] initWithCode:500 message:TGStr_Login_UnknownError()];
+}
+
+static TDMessageTopic *TGMessageServiceTopic(int64_t chatId, int64_t threadId, int64_t directMessagesTopicId) {
+	BOOL isForum = [[TGClient shared] isForumChat:[[TGClient shared] chatForId:chatId]];
+	return TGTopicMessageTopic(threadId, directMessagesTopicId, 0, isForum);
+}
 
 @implementation TGMessageService
 
@@ -12,9 +23,8 @@
 		  toChat:(int64_t)chatId
 	  clearDraft:(BOOL)clearDraft
 	  completion:(void (^)(TDMessage *_Nullable message, TDError *_Nullable error))completion {
-	BOOL isForum = [[TGClient shared] isForumChat:[[TGClient shared] chatForId:chatId]];
 	[self sendMessageWithChatId:chatId
-						topicId:TGTopicMessageTopic(0, 0, 0, isForum)
+						topicId:TGMessageServiceTopic(chatId, 0, 0)
 						replyTo:TGMessagesReplyTo(0, nil, nil, 0)
 						options:TGMsgSendOptions(nil)
 					replyMarkup:nil
@@ -46,6 +56,59 @@
 																		}];
 											}];
 						   }];
+}
+
++ (void)sendAnimation:(TDAnimation *)animation
+			   toChat:(int64_t)chatId
+			   thread:(int64_t)threadId
+  directMessagesTopic:(int64_t)directMessagesTopicId
+			  replyTo:(int64_t)replyToId
+			  options:(NSDictionary *)options
+		   completion:(void (^)(TDMessage *_Nullable message, TDError *_Nullable error))completion {
+	long long fileId = animation.animation.identifier;
+	if (fileId <= 0) {
+		completion(nil, TGMessageServiceUnknownError());
+		return;
+	}
+	TDInputAnimation *input = [[TDInputAnimation alloc] initWithAnimation:TGInputFileWithId(fileId)
+																thumbnail:nil
+													  addedStickerFileIds:@[]
+																 duration:animation.duration
+																	width:animation.width
+																   height:animation.height];
+	TDInputMessageAnimation *content = [[TDInputMessageAnimation alloc] initWithAnimation:input
+																				  caption:TGMessagesPlainFormattedText(@"")
+																	showCaptionAboveMedia:NO
+																			   hasSpoiler:NO];
+	[self sendMessageWithChatId:chatId
+						topicId:TGMessageServiceTopic(chatId, threadId, directMessagesTopicId)
+						replyTo:TGMessagesReplyTo(replyToId, nil, nil, 0)
+						options:TGMsgSendOptions(options)
+					replyMarkup:nil
+		   inputMessageContent:content
+					completion:completion];
+}
+
++ (void)sendInlineResult:(TDInlineQueryResultAnimation *)result
+				 queryId:(int64_t)queryId
+				  toChat:(int64_t)chatId
+				  thread:(int64_t)threadId
+	 directMessagesTopic:(int64_t)directMessagesTopicId
+				 replyTo:(int64_t)replyToId
+				 options:(NSDictionary *)options
+			  completion:(void (^)(TDMessage *_Nullable message, TDError *_Nullable error))completion {
+	if (queryId == 0 || result.identifier.length == 0) {
+		completion(nil, TGMessageServiceUnknownError());
+		return;
+	}
+	[self sendInlineQueryResultMessageWithChatId:chatId
+										 topicId:TGMessageServiceTopic(chatId, threadId, directMessagesTopicId)
+										 replyTo:TGMessagesReplyTo(replyToId, nil, nil, 0)
+										 options:TGMsgSendOptions(options)
+										 queryId:queryId
+										resultId:result.identifier
+									  hideViaBot:YES
+									  completion:completion];
 }
 
 @end

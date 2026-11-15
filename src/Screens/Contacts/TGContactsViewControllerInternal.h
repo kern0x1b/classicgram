@@ -8,6 +8,7 @@
 #import "TDUser.h"
 #import "TDBirthdate.h"
 
+@class TDSticker;
 @class TGContactsProgressWindow;
 @class TGContactRowData;
 @class TGTableRow;
@@ -119,13 +120,13 @@ NSString *TGContactSectionLetter(TDUser *u, BOOL byFirstName);
 
 @interface TGContactsViewController (Badges)
 
-- (NSNumber *)fileIdForEmojiStatusIcon:(TGEmojiBadge *)icon;
+- (NSNumber *)fileIdForEmojiStatusSticker:(TDSticker *)sticker;
 - (TGPeerBadges *)cachedBadgesForUserId:(NSNumber *)userId;
-- (TGEmojiBadge *)cachedEmojiStatusForUserId:(NSNumber *)userId;
-- (UIImage *)cachedEmojiStatusImageForIcon:(TGEmojiBadge *)icon;
+- (TDSticker *)cachedEmojiStatusStickerForUserId:(NSNumber *)userId;
+- (UIImage *)cachedEmojiStatusImageForSticker:(TDSticker *)sticker;
 - (void)loadBadgesForUser:(TDUser *)u;
 - (void)loadEmojiStatusForUser:(TDUser *)u;
-- (void)loadEmojiStatusImageForIcon:(TGEmojiBadge *)icon;
+- (void)loadEmojiStatusImageForSticker:(TDSticker *)sticker;
 
 @end
 

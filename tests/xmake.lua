@@ -12,7 +12,6 @@ local host_sources = {
     "../src/TDLibClient/TGStickerDerivation.m",
     "../src/TDLibClient/TGChatManagementDerivation.m",
     "../src/TDLibClient/TGGifDerivation.m",
-    "../src/TDLibClient/TGGifEntry.m",
     "../src/TDLibClient/TGDirectMessagesDerivation.m",
     "../src/TDLibClient/TGHistoryDerivation.m",
     "../src/TDLibClient/TGStoryDerivation.m",
@@ -100,6 +99,7 @@ local host_sources = {
     "../library/uigen/runtime/UGTableSection.m",
     "../src/Services/TGChatService.m",
     "../src/Services/TGContactsService.m",
+    "../src/Services/TGStickerCatalogService.m",
     "../src/Services/TGGroupService.m",
     "../src/Services/TGMessageService.m",
     "../src/Services/TGSecretChatService.m",
@@ -733,6 +733,7 @@ target("host-tests")
         local services = path.join(os.projectdir(), "build", "generated", "services")
         import("tools.services.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), services)
         target:add("files", path.join(services, "TGContactsService+Facade.m"))
+        target:add("files", path.join(services, "TGStickerCatalogService+Facade.m"))
         target:add("files", path.join(services, "TGStoryService+Facade.m"))
         target:add("includedirs", services)
         local gallery = path.join(os.projectdir(), "build", "generated", "gallery")

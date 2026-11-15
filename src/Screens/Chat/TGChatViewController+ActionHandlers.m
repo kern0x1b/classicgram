@@ -27,7 +27,7 @@
 #import "TGReactionPickerView.h"
 #import "TGMessageActionsSheet.h"
 #import "TGTextSelectionOverlay.h"
-#import "TGClient+Gifs.h"
+#import "TGStickerCatalogService.h"
 #import "TGClient+Notifications.h"
 #import "TGClient+SecretChats.h"
 #import "TGClient+Groups.h"
@@ -152,11 +152,11 @@
 	} else if ([action isEqualToString:TGMessageActionSaveGif]) {
 		NSNumber *fileId = [TGMessageMedia mediaOf:m.message].fileId;
 		if (fileId) {
-			[[TGClient shared] saveGifWithFileId:[fileId longLongValue] completion:^(BOOL ok) {
+			[TGStickerCatalogService saveGifWithFileId:[fileId longLongValue] completion:^(TDError *error) {
 				TGChatViewController *strongSelf = weakSelf;
 				if (!strongSelf)
 					return;
-				if (!ok) {
+				if (error != nil) {
 					[strongSelf showAlertTitle:@"" message:TGStr_GifPicker_ThisGIFIsHostedOutsideTelegram()];
 					return;
 				}

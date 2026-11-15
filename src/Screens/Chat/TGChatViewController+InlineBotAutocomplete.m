@@ -6,7 +6,7 @@
 #import "TGClient+Bots.h"
 #import "TGClient+Contacts.h"
 #import "TGClient+DirectMessages.h"
-#import "TGClient+Gifs.h"
+#import "TGStickerCatalogService.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGInlineQueryResultStrip.h"
@@ -212,8 +212,14 @@ static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 - (void)sendInlineQueryResult:(TGInlineResultItem *)result {
 	if (result.kind == TDInlineQueryResultKindInlineQueryResultAnimation) {
 		long long fileId = result.fileId.longLongValue;
-		if (fileId != 0)
-			[[TGClient shared] saveGifWithFileId:fileId completion:nil];
+		if (fileId != 0) {
+			__weak typeof(self) weakSelf = self;
+			[TGStickerCatalogService saveGifWithFileId:fileId completion:^(TDError *error) {
+				TGChatViewController *strongSelf = weakSelf;
+				if (strongSelf && error != nil)
+					[strongSelf showAlertTitle:@"" message:TGStr_GifPicker_ThisGIFIsHostedOutsideTelegram()];
+			}];
+		}
 	}
 	[[TGClient shared] sendInlineResult:result.identifier
 								queryId:self.inlineQueryId

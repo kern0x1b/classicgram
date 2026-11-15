@@ -4,6 +4,7 @@ function facade()
         {"tdGetMessagePropertiesWithChatId:messageId:completion:", as = "messagePropertiesWithChatId:messageId:completion:"},
         {"tdDeleteMessagesWithChatId:messageIds:revoke:completion:", as = "deleteMessagesWithChatId:messageIds:revoke:completion:"},
         {"tdSendMessageWithChatId:topicId:replyTo:options:replyMarkup:inputMessageContent:completion:", as = "sendMessageWithChatId:topicId:replyTo:options:replyMarkup:inputMessageContent:completion:"},
+        {"tdSendInlineQueryResultMessageWithChatId:topicId:replyTo:options:queryId:resultId:hideViaBot:completion:", as = "sendInlineQueryResultMessageWithChatId:topicId:replyTo:options:queryId:resultId:hideViaBot:completion:"},
         "historyForChat:limit:completion:",
         "sharedMessagesInChat:topicId:query:filterName:fromMessageId:limit:completion:",
         {"tdGetPublicPostSearchLimitsWithQuery:completion:", as = "publicPostSearchLimitsForQuery:completion:"},

@@ -56,6 +56,27 @@ NSString *TGStickerThumbnailUniqueId(TDThumbnail *thumbnail) {
 	return thumbnail.file.remote.uniqueId ?: @"";
 }
 
+int64_t TGStickerPreviewFileId(TDSticker *sticker) {
+	int64_t thumbnailFileId = TGStickerThumbId(sticker);
+	return thumbnailFileId != 0 ? thumbnailFileId : TGStickerFileId(sticker);
+}
+
+NSArray<TDSticker *> *TGStickersInCustomEmojiIdOrder(NSArray<TDSticker *> *stickers, NSArray<NSNumber *> *customEmojiIds) {
+	NSMutableDictionary<NSNumber *, TDSticker *> *byId = [NSMutableDictionary dictionary];
+	for (TDSticker *sticker in stickers) {
+		int64_t customEmojiId = TGStickerCustomEmojiId(sticker);
+		if (customEmojiId != 0)
+			byId[@(customEmojiId)] = sticker;
+	}
+	NSMutableArray<TDSticker *> *ordered = [NSMutableArray array];
+	for (NSNumber *customEmojiId in customEmojiIds) {
+		TDSticker *sticker = byId[customEmojiId];
+		if (sticker != nil)
+			[ordered addObject:sticker];
+	}
+	return ordered;
+}
+
 NSArray<NSArray<TDVectorPathCommand *> *> *TGStickerOutlinePaths(TDOutline *outline) {
 	NSMutableArray *paths = [NSMutableArray array];
 	for (TDClosedVectorPath *path in outline.paths) {

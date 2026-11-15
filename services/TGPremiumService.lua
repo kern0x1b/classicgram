@@ -1,10 +1,14 @@
 function facade()
     return {
         {"tdClearRecentEmojiStatusesWithCompletion:", as = "clearRecentEmojiStatusesWithCompletion:"},
-        "pickableEmojiStatusIconsWithCompletion:",
-        "pickableChatEmojiStatusIconsForChat:completion:",
-        "setMyEmojiStatusCustomEmojiId:expirationDate:completion:",
-        "setChatEmojiStatusCustomEmojiId:expirationDate:forChat:completion:",
+        {"tdGetThemedEmojiStatusesWithCompletion:", as = "themedEmojiStatusesWithCompletion:"},
+        {"tdGetRecentEmojiStatusesWithCompletion:", as = "recentEmojiStatusesWithCompletion:"},
+        {"tdGetDefaultEmojiStatusesWithCompletion:", as = "defaultEmojiStatusesWithCompletion:"},
+        {"tdGetThemedChatEmojiStatusesWithCompletion:", as = "themedChatEmojiStatusesWithCompletion:"},
+        {"tdGetDefaultChatEmojiStatusesWithCompletion:", as = "defaultChatEmojiStatusesWithCompletion:"},
+        {"tdGetDisallowedChatEmojiStatusesWithCompletion:", as = "disallowedChatEmojiStatusesWithCompletion:"},
+        {"tdSetEmojiStatusWithEmojiStatus:completion:", as = "setEmojiStatusWithEmojiStatus:completion:"},
+        {"tdSetChatEmojiStatusWithChatId:emojiStatus:completion:", as = "setChatEmojiStatusWithChatId:emojiStatus:completion:"},
         {"tdCheckPremiumGiftCodeWithCode:completion:", as = "checkGiftCodeWithCode:completion:"},
         {"tdApplyPremiumGiftCodeWithCode:completion:", as = "applyGiftCodeWithCode:completion:"},
         {"tdGetAvailableChatBoostSlotsWithCompletion:", as = "availableBoostSlotsWithCompletion:"},

@@ -154,12 +154,13 @@ file it came from and that file now just `#import`s it, same call sites, same be
   `+SecretChats.m`, `+Reactions.m`, `+Bots.m`, `+Notifications.m`, `+MessageContent.m`, `+Forums.m`,
   `+SavedMessages.m`, and `+DirectMessages.m` respectively.
 - `tests/gifs/` (5 cases) exercises `TGGifDerivation`: which thumbnail is a preview, which previews are video, and the
-  minithumbnail decode. The pairing `TGGifEntry` needs no test of its own.
+  minithumbnail decode.
 - `tests/direct_messages/` (18 cases) exercises `TGDirectMessagesPreviewText`, the preview of a direct-messages topic's
   last message read from `TDMessage`, and the typed decode of a topic payload.
-- `tests/stickers/` (9 cases) exercises `TGStickerDerivation`, the outline, emoji category and emoji suggestion
+- `tests/stickers/` (11 cases) exercises `TGStickerDerivation`, the outline, emoji category and emoji suggestion
   derivations that `TGClient+Stickers.m` used to carry inline, plus the typed decode of installed sets, name-check
-  results, sticker file identifiers, the sticker format helpers, and the thumbnail and custom emoji ids of a typed sticker.
+  results, sticker file identifiers, the sticker format helpers, the thumbnail and custom emoji ids of a typed sticker,
+  the preview file id, and the custom emoji id order.
 - `tests/stories/` (5 cases) exercises `TGStoryDerivation`: the privacy settings kinds, the repost content kinds,
   the input area kinds, the statistics graph entries, and the sender and list selection that the story screens use.
 - `tests/premium_derivation/` (2 cases) exercises `TGPremiumDerivation`: the boost progress clamped to the level
