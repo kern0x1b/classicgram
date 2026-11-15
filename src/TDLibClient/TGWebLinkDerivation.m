@@ -33,7 +33,3 @@ NSString *TGWebLinkDeepLinkText(TDDeepLinkInfo *info) {
 		return text;
 	return nil;
 }
-
-BOOL TGWebLinkDeepLinkNeedsUpdate(TDDeepLinkInfo *info) {
-	return info.needUpdateApplication;
-}

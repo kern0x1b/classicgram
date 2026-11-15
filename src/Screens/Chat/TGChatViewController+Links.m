@@ -18,6 +18,7 @@
 #import "TGLinkPreviewView.h"
 #import "TGClient+Bots.h"
 #import "TGBotService.h"
+#import "TGWebLinkService.h"
 #import "TGBotStartLink.h"
 #import "TGClient+MessageContent.h"
 #import "TGClient+WebLinks.h"
@@ -59,10 +60,14 @@
 	if (!url.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGBotService internalLinkTypeWithLink:url completion:^(TDInternalLinkType *type, TDError *__unused error) {
+	[TGBotService internalLinkTypeWithLink:url completion:^(TDInternalLinkType *type, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
+		if (error) {
+			[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink()) seconds:2 onCommit:nil];
+			return;
+		}
 		TGBotStartLink *startLink = [TGBotStartLink linkForType:type];
 		NSString *username = startLink.username;
 		if (!username.length) {
@@ -310,13 +315,13 @@
 	if (![mention isKindOfClass:NSString.class] || !mention.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] publicLinkForUsername:mention completion:^(NSString *link, TDError *error) {
+	[TGWebLinkService publicLinkForUsername:mention completion:^(NSString *link, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!link.length) {
+		if (error) {
 			[strongSelf showAlertTitle:@""
-					   message:TGStr_Resolve_ErrorNotFound()];
+					   message:TGFriendlyErrorText(error.message, TGStr_Resolve_ErrorNotFound())];
 			return;
 		}
 		[strongSelf openLink:link];
@@ -325,10 +330,14 @@
 
 - (void)resolveAndOpenLink:(NSString *)url {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] resolveLink:url completion:^(TDInternalLinkType *link, TDError *error) {
+	[TGBotService internalLinkTypeWithLink:url completion:^(TDInternalLinkType *link, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
+		if (error) {
+			[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink()) seconds:2 onCommit:nil];
+			return;
+		}
 		if (link.kind == TDInternalLinkTypeKindInternalLinkTypeMessage) {
 			[TGMessageService messageLinkInfoWithUrl:url completion:^(TDMessageLinkInfo *info, TDError *error) {
 				TGChatViewController *innerSelf = weakSelf;
@@ -686,12 +695,13 @@
 
 - (void)presentOauthLoginForUrl:(NSString *)url {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] oauthLinkInfoForUrl:url completion:^(TDOauthLinkInfo *info, TDError *error) {
+	[TGWebLinkService oauthLinkInfoWithUrl:url completion:^(TDOauthLinkInfo *info, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!info) {
-			[strongSelf openExternalLink:url];
+		if (error || !info) {
+			[strongSelf showAlertTitle:TGStr_AuthConfirmation_LoginFail_Title()
+							   message:TGFriendlyErrorText(error.message, TGStr_AuthConfirmation_LoginFail_TextUnknown())];
 			return;
 		}
 		NSMutableArray *codes = [NSMutableArray array];
@@ -729,16 +739,16 @@
 			  if (!strongSelf)
 				  return;
 			  if ([action isEqualToString:@"cancel"]) {
-				  [[TGClient shared] tdDeclineOauthRequestWithUrl:url completion:nil];
+				  [strongSelf declineOauthRequestForUrl:url];
 				  return;
 			  }
-			  [[TGClient shared] checkOauthMatchCode:action forUrl:url completion:^(TDError *error) {
+			  [TGWebLinkService checkOauthRequestMatchCodeWithUrl:url matchCode:action completion:^(TDOk *result, TDError *error) {
 				  TGChatViewController *innerSelf = weakSelf;
 				  if (!innerSelf)
 					  return;
 				  if (error) {
-					  [[TGClient shared] tdDeclineOauthRequestWithUrl:url completion:nil];
-					  [innerSelf showAlertTitle:TGStr_AuthConfirmation_LoginFail_Title() message:TGStr_AuthConfirmation_LoginFail_TextUnknown()];
+					  [innerSelf declineOauthRequestForUrl:url];
+					  [innerSelf showAlertTitle:TGStr_AuthConfirmation_LoginFail_Title() message:TGFriendlyErrorText(error.message, TGStr_AuthConfirmation_LoginFail_TextUnknown())];
 					  return;
 				  }
 				  [innerSelf presentOauthConfirmForUrl:url info:info matchCode:action];
@@ -746,6 +756,17 @@
 		  }
 			   target:self];
 	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+}
+
+- (void)declineOauthRequestForUrl:(NSString *)url {
+	__weak typeof(self) weakSelf = self;
+	[TGWebLinkService declineOauthRequestWithUrl:url completion:^(TDOk *result, TDError *error) {
+		TGChatViewController *strongSelf = weakSelf;
+		if (!strongSelf || !error)
+			return;
+		[strongSelf showAlertTitle:TGStr_AuthConfirmation_LoginFail_Title()
+						   message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+	}];
 }
 
 - (void)presentOauthConfirmForUrl:(NSString *)url info:(TDOauthLinkInfo *)info matchCode:(NSString *)matchCode {
@@ -776,35 +797,47 @@
 		cancelButtonTitle:TGStr_Common_Cancel()
 			okButtonTitle:TGStr_AuthConfirmation_LogIn()
 		  completionBlock:^(bool okButtonPressed) {
-			  TGClient *client = [TGClient shared];
+			  TGChatViewController *strongSelf = weakSelf;
+			  if (!strongSelf)
+				  return;
 			  if (!okButtonPressed) {
-				  [client tdDeclineOauthRequestWithUrl:url completion:nil];
+				  [strongSelf declineOauthRequestForUrl:url];
 				  return;
 			  }
-			  [client acceptOauthRequestForUrl:url
-									 matchCode:matchCode ?: @""
-							  allowWriteAccess:allowWrite
-						allowPhoneNumberAccess:allowPhone
-									completion:^(NSString *openUrl, TDError *error) {
-										TGChatViewController *strongSelf = weakSelf;
-										if (!strongSelf)
-											return;
-										if (openUrl.length)
-											[TGWebViewController openURLString:openUrl fromViewController:strongSelf];
-										else
-											[strongSelf showAlertTitle:TGStr_AuthConfirmation_LoginSuccess_Title() message:TGStr_AuthConfirmation_LoginSuccess_Text(domain)];
-									}];
+			  [TGWebLinkService acceptOauthRequestWithUrl:url
+												matchCode:matchCode
+										 allowWriteAccess:allowWrite
+								   allowPhoneNumberAccess:allowPhone
+											   completion:^(TDHttpUrl *result, TDError *error) {
+												   TGChatViewController *innerSelf = weakSelf;
+												   if (!innerSelf)
+													   return;
+												   if (error) {
+													   [innerSelf showAlertTitle:TGStr_AuthConfirmation_LoginFail_Title()
+																		 message:TGFriendlyErrorText(error.message, TGStr_AuthConfirmation_LoginFail_TextUnknown())];
+													   return;
+												   }
+												   if (result.url.length)
+													   [TGWebViewController openURLString:result.url fromViewController:innerSelf];
+												   else
+													   [innerSelf showAlertTitle:TGStr_AuthConfirmation_LoginSuccess_Title() message:TGStr_AuthConfirmation_LoginSuccess_Text(domain)];
+											   }];
 		  }];
 	[alert show];
 }
 
 - (void)explainUnsupportedLink:(NSString *)url {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] deepLinkInfoForUrl:url completion:^(NSString *text, BOOL needsUpdate, TDError *error) {
+	[TGWebLinkService deepLinkInfoWithLink:url completion:^(TDDeepLinkInfo *info, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		(void)needsUpdate;
+		if (error) {
+			[strongSelf showAlertTitle:@""
+							   message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink())];
+			return;
+		}
+		NSString *text = TGWebLinkDeepLinkText(info);
 		if (!text.length) {
 			[strongSelf openExternalLink:url];
 			return;
@@ -862,10 +895,15 @@
 
 - (void)confirmExternalLink:(NSString *)url {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] externalLinkInfoForUrl:url completion:^(TDLoginUrlInfo *info, TDError *error) {
+	[TGWebLinkService externalLinkInfoWithLink:url completion:^(TDLoginUrlInfo *info, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
+		if (error || !info) {
+			[strongSelf showAlertTitle:@""
+							   message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink())];
+			return;
+		}
 		NSString *target = url;
 		BOOL needsConfirmation = YES;
 		NSString *domain = nil;
@@ -901,12 +939,17 @@
 
 - (void)openExternalLink:(NSString *)url {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] externalLinkForUrl:url allowWriteAccess:NO
-							   completion:^(NSString *opened, TDError *error) {
+	[TGWebLinkService externalLinkWithLink:url allowWriteAccess:NO
+							   completion:^(TDHttpUrl *opened, TDError *error) {
 								   TGChatViewController *strongSelf = weakSelf;
 								   if (!strongSelf)
 									   return;
-								   [TGWebViewController openURLString:(opened.length ? opened : url) fromViewController:strongSelf];
+								   if (error || !opened.url.length) {
+									   [strongSelf showAlertTitle:@""
+														  message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink())];
+									   return;
+								   }
+								   [TGWebViewController openURLString:opened.url fromViewController:strongSelf];
 							   }];
 }
 
