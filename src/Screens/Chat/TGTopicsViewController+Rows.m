@@ -1,7 +1,7 @@
 #import "TGTopicsViewControllerInternal.h"
 #import "TDLib.h"
 #import "TGStrings.h"
-#import "TGClient+Forums.h"
+#import "TGForumTopicService.h"
 #import "TGCustomEmojiCache.h"
 
 @implementation TGTopicsViewController (Rows)
@@ -95,7 +95,7 @@
 
 	int32_t topicId = [self topicIdOf:topic];
 	if (topicId != 0 && topic.unreadCount > 0)
-		[[TGClient shared] markForumTopicReadInChat:self.chatId topic:topicId completion:nil];
+		[TGForumTopicService markForumTopicReadWithChatId:self.chatId forumTopicId:topicId completion:nil];
 }
 
 @end
