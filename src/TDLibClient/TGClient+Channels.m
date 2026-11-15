@@ -287,22 +287,6 @@ static TDError *TGChFailure(NSString *message) {
 	});
 }
 
-- (void)pollVoteStatisticsForMessage:(int64_t)messageId
-							  inChat:(int64_t)chatId
-							  isDark:(BOOL)isDark
-						  completion:(void (^)(TDStatisticalGraph *graph, TDError *error))completion {
-	[self sendFunction:[[TDGetPollVoteStatistics alloc] initWithChatId:chatId messageId:messageId isDark:isDark]
-		typedCompletion:^(TDPollVoteStatistics *result, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, error);
-				return;
-			}
-			completion(TGChannelsGraphJson(result.voteGraph) ? result.voteGraph : nil, nil);
-		}];
-}
-
 #pragma mark - Boosts
 
 - (void)channelBoostSlotsWithCompletion:(void (^)(NSArray *slots, TDError *error))completion {

@@ -521,22 +521,20 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 		return;
 	if (sheet.tag == kInfoStopPollActionSheetTag) {
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] stopPoll:self.messageId
-							  inChat:self.chatId
-						  completion:^(BOOL ok) {
-							  TGMessageInfoViewController *strongSelf = weakSelf;
-							  if (!strongSelf)
-								  return;
-							  if (!ok) {
-								  [strongSelf say:@"" message:TGStr_Toast_CouldNotStopPoll()];
-								  return;
-							  }
-							  NSMutableArray *list = strongSelf->_rows[@"Poll"];
-							  for (NSInteger i = (NSInteger)list.count - 1; i >= 0; i--)
-								  if ([list[i][@"action"] isEqualToString:@"stopPoll"])
-									  [list removeObjectAtIndex:(NSUInteger)i];
-							  [strongSelf refresh];
-						  }];
+		[TGMessageService stopPollWithChatId:self.chatId messageId:self.messageId completion:^(__unused TDOk *ok, TDError *error) {
+			TGMessageInfoViewController *strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			if (error) {
+				[strongSelf say:@"" message:TGStr_Toast_CouldNotStopPoll()];
+				return;
+			}
+			NSMutableArray *list = strongSelf->_rows[@"Poll"];
+			for (NSInteger i = (NSInteger)list.count - 1; i >= 0; i--)
+				if ([list[i][@"action"] isEqualToString:@"stopPoll"])
+					[list removeObjectAtIndex:(NSUInteger)i];
+			[strongSelf refresh];
+		}];
 		return;
 	}
 	NSTimeInterval date = [self messageDate];
@@ -596,8 +594,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 	[super viewDidLoad];
 
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client pollVoteStatisticsForMessage:self.messageId inChat:self.chatId isDark:NO completion:^(TDStatisticalGraph *graph, TDError *error) {
+	[TGMessageService pollVoteStatisticsWithChatId:self.chatId messageId:self.messageId isDark:NO completion:^(TDPollVoteStatistics *result, TDError *error) {
 		TGPollVoteStatisticsViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -605,9 +602,10 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 			[strongSelf showLoadFailure];
 			return;
 		}
+		TDStatisticalGraph *graph = TGChannelsGraphJson(result.voteGraph) ? result.voteGraph : nil;
 		NSString *token = TGChannelsGraphToken(graph);
 		if (!TGChannelsGraphJson(graph) && token.length) {
-			[client statisticalGraphForChat:strongSelf.chatId token:token zoomAtX:0 completion:^(TDStatisticalGraph *loaded, TDError *loadError) {
+			[TGMessageService statisticalGraphWithChatId:strongSelf.chatId token:token zoomAtX:0 completion:^(TDStatisticalGraph *loaded, TDError *loadError) {
 				if (loadError) {
 					[strongSelf showLoadFailure];
 					return;

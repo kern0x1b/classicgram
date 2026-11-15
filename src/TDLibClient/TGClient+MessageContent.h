@@ -187,12 +187,6 @@ TDTextEntity *TGMentionNameEntity(NSInteger offset, NSInteger length, int64_t us
 				 sendOptions:(nullable NSDictionary *)sendOptions
 				  completion:(void (^ _Nullable)(int64_t messageId))completion;
 
-- (void)stopPoll:(int64_t)messageId inChat:(int64_t)chatId;
-
-- (void)stopPoll:(int64_t)messageId
-		  inChat:(int64_t)chatId
-	  completion:(void (^ _Nullable)(BOOL ok))completion;
-
 - (void)votersForPollOption:(NSInteger)optionIndex
 				  ofMessage:(int64_t)messageId
 					 inChat:(int64_t)chatId
