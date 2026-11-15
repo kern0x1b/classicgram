@@ -51,7 +51,6 @@ function facade()
         "setGroup:hasAutomaticTranslation:completion:",
         "chatsToPostStoriesWithCompletion:",
         "canPostStoryAsChat:completion:",
-        "postPhotoStoryAtPath:asChat:caption:privacy:userIds:toProfile:completion:",
         "reportChatPhoto:fileId:reason:text:completion:",
         {"tdGetUserWithUserId:completion:", as = "userInfo:completion:"},
         {"tdGetUserFullInfoWithUserId:completion:", as = "userProfile:completion:"},

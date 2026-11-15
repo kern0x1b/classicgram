@@ -14,6 +14,7 @@
 #import "TGFriendlyError.h"
 #import "TGStrings.h"
 #import "TDLib.h"
+#import "TGStoryDerivation.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGTheme.h"
@@ -120,7 +121,7 @@ static void TGStoryShowViewError(TDError *error) {
 	}
 
 	NSNumber *key = [self currentStoryKey];
-	NSDictionary *keep = key != nil ? [_stories objectForKey:key] : nil;
+	TDStory *keep = key != nil ? [_stories objectForKey:key] : nil;
 	[_stories removeAllObjects];
 	if (keep != nil)
 		[_stories setObject:keep forKey:key];
@@ -274,10 +275,10 @@ static void TGStoryShowViewError(TDError *error) {
 	if (key == nil)
 		return;
 
-	NSDictionary *known = [_stories objectForKey:key];
+	TDStory *known = [_stories objectForKey:key];
 	if (known != nil) {
-		[page setCaption:TGStoryString(known, @"caption")];
-		[page setAreas:[known objectForKey:@"areas"]];
+		[page setCaption:known.caption.text];
+		[page setAreas:known.areas];
 		[self loadPhotoForPage:page story:known];
 		[self loadVideoForPage:page story:known];
 		return;
@@ -286,9 +287,9 @@ static void TGStoryShowViewError(TDError *error) {
 	int64_t chatId = _chatId;
 	__weak TGStoriesViewController *weakSelf = self;
 	__weak TGStoryPage *weakPage = page;
-	[TGStoryService storyWithId:[key integerValue]
-							inChat:chatId
-						completion:^(NSDictionary *story, TDError *error) {
+	[TGStoryService storyWithPosterChatId:chatId
+								  storyId:(int32_t)[key integerValue]
+							   completion:^(TDStory *story, TDError *error) {
 							TGStoriesViewController *strongSelf = weakSelf;
 							TGStoryPage *strongPage = weakPage;
 							if (strongSelf == nil || strongSelf->_chatId != chatId)
@@ -303,8 +304,8 @@ static void TGStoryShowViewError(TDError *error) {
 								[strongSelf updateChrome];
 							if (strongPage == nil || ![strongPage.itemId isEqual:key])
 								return;
-							[strongPage setCaption:TGStoryString(story, @"caption")];
-							[strongPage setAreas:[story objectForKey:@"areas"]];
+							[strongPage setCaption:story.caption.text];
+							[strongPage setAreas:story.areas];
 							[strongSelf loadPhotoForPage:strongPage story:story];
 							[strongSelf loadVideoForPage:strongPage story:story];
 						}];
@@ -333,9 +334,9 @@ static void TGStoryShowViewError(TDError *error) {
 		[self cancelPhotoForPage:page];
 }
 
-- (void)loadPhotoForPage:(TGStoryPage *)page story:(NSDictionary *)story {
-	NSNumber *photoId = [story objectForKey:@"photoId"];
-	if (![photoId isKindOfClass:[NSNumber class]]) {
+- (void)loadPhotoForPage:(TGStoryPage *)page story:(TDStory *)story {
+	NSNumber *photoId = TGStoryPhotoFileIdOf(story);
+	if (photoId == nil) {
 		[self cancelPhotoForPage:page];
 		[page setStoryImage:nil animated:NO];
 		return;
@@ -395,15 +396,15 @@ static void TGStoryShowViewError(TDError *error) {
 						 }];
 }
 
-- (void)loadVideoForPage:(TGStoryPage *)page story:(NSDictionary *)story {
-	if (![TGStoryString(story, @"kind") isEqualToString:@"video"]) {
+- (void)loadVideoForPage:(TGStoryPage *)page story:(TDStory *)story {
+	if (!TGStoryIsVideo(story)) {
 		[page stopVideo];
 		page.videoFileId = nil;
 		return;
 	}
 
-	NSNumber *videoId = [story objectForKey:@"videoId"];
-	if (![videoId isKindOfClass:[NSNumber class]])
+	NSNumber *videoId = TGStoryVideoFileIdOf(story);
+	if (videoId == nil)
 		return;
 
 	if (page.videoFileId != nil && [page.videoFileId isEqualToNumber:videoId])

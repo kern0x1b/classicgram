@@ -22,14 +22,7 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 - (void)loadActiveStoriesArchived:(BOOL)archived
 							completion:(void (^_Nullable)(TDError *_Nullable error))completion;
 
-- (void)activeStoriesForChat:(int64_t)chatId
-				  completion:(void (^ _Nullable)(NSDictionary * _Nullable active, TDError * _Nullable error))completion;
-
 #pragma mark - viewing
-
-- (void)storyWithId:(NSInteger)storyId
-			 inChat:(int64_t)chatId
-		 completion:(void (^ _Nullable)(NSDictionary *_Nullable story, TDError *_Nullable error))completion;
 
 - (void)markStoryRead:(NSInteger)storyId inChat:(int64_t)chatId;
 
@@ -77,37 +70,6 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 
 - (void)chatsToPostStoriesWithCompletion:(void (^ _Nullable)(NSArray *chats, TDError *_Nullable error))completion;
 
-- (void)postPhotoStoryAtPath:(NSString *)path
-					  asChat:(int64_t)chatId
-					 caption:(NSString *)caption
-					 privacy:(NSString *)privacy
-					 userIds:(NSArray *)userIds
-				   toProfile:(BOOL)toProfile
-				  completion:(void (^ _Nullable)(NSDictionary *_Nullable story, TDError *_Nullable error))completion;
-
-- (void)postPhotoStoryAtPath:(NSString *)path
-					  asChat:(int64_t)chatId
-					 caption:(NSString *)caption
-					 privacy:(NSString *)privacy
-					 userIds:(NSArray *)userIds
-				activePeriod:(NSInteger)activePeriod
-					   areas:(NSArray<TDInputStoryArea *> * _Nullable)areas
-				   toProfile:(BOOL)toProfile
-					progress:(void (^ _Nullable)(float fraction))progress
-				  completion:(void (^ _Nullable)(NSDictionary *_Nullable story, TDError *_Nullable error))completion;
-
-- (void)postVideoStoryAtPath:(NSString *)path
-					duration:(double)duration
-					  asChat:(int64_t)chatId
-					 caption:(NSString *)caption
-					 privacy:(NSString *)privacy
-					 userIds:(NSArray *)userIds
-				activePeriod:(NSInteger)activePeriod
-					   areas:(NSArray<TDInputStoryArea *> * _Nullable)areas
-				   toProfile:(BOOL)toProfile
-					progress:(void (^ _Nullable)(float fraction))progress
-				  completion:(void (^ _Nullable)(NSDictionary *_Nullable story, TDError *_Nullable error))completion;
-
 #pragma mark - area placement helpers
 
 - (nullable TDInputStoryArea *)inputStoryAreaWithKind:(NSString *)kind
@@ -129,13 +91,6 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 - (void)storyLinkAreaCountMaxWithCompletion:(void (^ _Nullable)(NSInteger countMax, TDError *_Nullable error))completion;
 
 - (void)storyReactionAreaCountMaxWithCompletion:(void (^ _Nullable)(NSInteger countMax, TDError *_Nullable error))completion;
-
-- (void)repostStory:(NSInteger)storyId
-		   fromChat:(int64_t)fromChatId
-			 asChat:(int64_t)chatId
-			caption:(NSString *)caption
-			privacy:(NSString *)privacy
-		 completion:(nullable void (^)(NSDictionary *_Nullable story, TDError *_Nullable error))completion;
 
 - (void)editStory:(NSInteger)storyId
 		   inChat:(int64_t)chatId
@@ -203,14 +158,6 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 #pragma mark - albums
 
 - (void)storyAlbumsInChat:(int64_t)chatId completion:(void (^ _Nullable)(NSArray *albums, TDError *_Nullable error))completion;
-- (void)createStoryAlbumInChat:(int64_t)chatId
-						  name:(NSString *)name
-					  storyIds:(NSArray *)storyIds
-					completion:(void (^ _Nullable)(NSDictionary *album, TDError *_Nullable error))completion;
-- (void)renameStoryAlbum:(NSInteger)albumId
-				  inChat:(int64_t)chatId
-					name:(NSString *)name
-			  completion:(void (^ _Nullable)(NSDictionary *album, TDError *_Nullable error))completion;
 - (void)reorderStoryAlbums:(NSArray *)albumIds inChat:(int64_t)chatId;
 
 - (void)reorderStoryAlbums:(NSArray *)albumIds
@@ -222,19 +169,6 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 				offset:(NSInteger)offset
 				 limit:(NSInteger)limit
 			completion:(void (^ _Nullable)(NSArray *stories, NSInteger total, TDError *_Nullable error))completion;
-
-- (void)addStories:(NSArray *)storyIds
-		   toAlbum:(NSInteger)albumId
-			inChat:(int64_t)chatId
-		completion:(void (^ _Nullable)(NSDictionary *album, TDError *_Nullable error))completion;
-- (void)removeStories:(NSArray *)storyIds
-			fromAlbum:(NSInteger)albumId
-			   inChat:(int64_t)chatId
-		   completion:(void (^ _Nullable)(NSDictionary *album, TDError *_Nullable error))completion;
-- (void)reorderStories:(NSArray *)storyIds
-			   inAlbum:(NSInteger)albumId
-				inChat:(int64_t)chatId
-			completion:(void (^ _Nullable)(NSDictionary *album, TDError *_Nullable error))completion;
 
 #pragma mark - search and links
 
@@ -269,12 +203,6 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 				completion:(void (^ _Nullable)(NSArray *graphs, TDError *_Nullable error))completion;
 
 #pragma mark - reporting and notifications
-
-- (void)reportStory:(NSInteger)storyId
-			 inChat:(int64_t)chatId
-		   optionId:(nullable NSString *)optionId
-			   text:(NSString *)text
-		 completion:(void (^ _Nullable)(NSDictionary *result, TDError *_Nullable error))completion;
 
 - (void)setChat:(int64_t)chatId storiesMuted:(BOOL)muted;
 

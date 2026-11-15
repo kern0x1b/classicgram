@@ -14,6 +14,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGProfileService.h"
+#import "TGStoryService.h"
 #import "TGContactsService.h"
 #import "TGFlattenContacts.h"
 #import "TGFileDownloadService.h"
@@ -169,14 +170,17 @@
 	self.storyPath = nil;
 	[self showToast:TGStr_Story_Editor_Uploading()];
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService
+	[TGStoryService
 		postPhotoStoryAtPath:path
 					  asChat:self.storyChatId
 					 caption:(caption ?: @"")
 		privacy:(self.storyPrivacy ?: @"everyone")
 		userIds:nil
+		activePeriod:TGStoryPeriodDay
+		areas:nil
 				   toProfile:NO
-				  completion:^(NSDictionary *story, TDError *error) {
+				  progress:nil
+				  completion:^(TDStory *story, TDError *error) {
 					  BOOL posted = error == nil;
 					  [weakSelf showToast:(posted
 							  ? TGStr_Story_PostedToast()

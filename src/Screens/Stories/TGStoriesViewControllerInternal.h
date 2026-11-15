@@ -3,6 +3,9 @@
 #import "TGReactionPickerView.h"
 
 @class TGStoryPage;
+@class TDStory;
+@class TDReportStoryResult;
+@class TDReportStoryResultOptionRequired;
 
 @interface TGStoriesViewController () <UIScrollViewDelegate, UIGestureRecognizerDelegate,
 	UIImagePickerControllerDelegate, UINavigationControllerDelegate> {
@@ -54,7 +57,7 @@
 
 - (NSString *)resolvedPosterName;
 - (BOOL)isOwnStory;
-- (NSDictionary *)currentStory;
+- (TDStory *)currentStory;
 - (NSInteger)currentStoryId;
 
 - (void)viewDidLoad;
@@ -141,7 +144,7 @@
 
 - (void)cancelAllPhotoLoads;
 
-- (void)loadPhotoForPage:(TGStoryPage *)page story:(NSDictionary *)story;
+- (void)loadPhotoForPage:(TGStoryPage *)page story:(TDStory *)story;
 
 - (void)retryFailedPages;
 
@@ -213,7 +216,7 @@
 
 - (void)appendOtherPosterActionsTo:(NSMutableArray *)actions;
 
-- (void)appendStoryStateActionsTo:(NSMutableArray *)actions story:(NSDictionary *)story;
+- (void)appendStoryStateActionsTo:(NSMutableArray *)actions story:(TDStory *)story;
 
 - (void)morePressed;
 
@@ -258,12 +261,12 @@
 
 - (void)applyReplacementPhotoAtPath:(NSString *)path forStoryId:(NSInteger)storyId;
 
-- (void)reportWithOptionId:(NSString *)optionId text:(NSString *)text;
+- (void)reportWithOptionId:(NSData *)optionId text:(NSString *)text;
 
-- (void)handleReportResult:(NSDictionary *)result;
+- (void)handleReportResult:(TDReportStoryResult *)result;
 
-- (void)presentReportOptions:(NSDictionary *)result;
+- (void)presentReportOptions:(TDReportStoryResultOptionRequired *)result;
 
-- (void)askReportCommentWithOptionId:(NSString *)optionId optional:(BOOL)optional;
+- (void)askReportCommentWithOptionId:(NSData *)optionId optional:(BOOL)optional;
 
 @end

@@ -92,8 +92,7 @@
 	if (controller.navigationController == nil)
 		return;
 	UINavigationController *navigation = controller.navigationController;
-	[TGStoryService activeStoriesForChat:chatId completion:^(NSDictionary *active, TDError *error) {
-		NSArray *stories = [active objectForKey:@"stories"];
+	[TGStoryService activeStoriesWithChatId:chatId completion:^(TDChatActiveStories *active, TDError *error) {
 		if (error != nil) {
 			[[[TGAlertView alloc] initWithTitle:nil
 										message:TGStr_Stories_ListLoadFailed()
@@ -102,7 +101,7 @@
 								completionBlock:nil] show];
 			return;
 		}
-		if (stories.count == 0) {
+		if (active.stories.count == 0) {
 			[[[TGAlertView alloc] initWithTitle:nil
 										message:TGStr_Stories_StatusEmpty()
 							  cancelButtonTitle:TGStr_Common_OK()
@@ -111,13 +110,11 @@
 			return;
 		}
 
-		NSInteger maxRead = TGStoryNumber(active, @"maxReadStoryId");
+		NSInteger maxRead = active.maxReadStoryId;
 		NSMutableArray *ids = [[NSMutableArray alloc] init];
 		NSInteger start = 0;
-		for (NSDictionary *story in stories) {
-			if (![story isKindOfClass:[NSDictionary class]])
-				continue;
-			NSInteger storyId = TGStoryNumber(story, @"id");
+		for (TDStoryInfo *story in active.stories) {
+			NSInteger storyId = story.storyId;
 			if (storyId <= maxRead)
 				start = (NSInteger)ids.count + 1;
 			[ids addObject:[NSNumber numberWithInteger:storyId]];
@@ -149,7 +146,7 @@
 	return TGStoryChatId(me, @"id") == _chatId;
 }
 
-- (NSDictionary *)currentStory {
+- (TDStory *)currentStory {
 	if (_index < 0 || _index >= (NSInteger)_storyIds.count)
 		return nil;
 	return [_stories objectForKey:[_storyIds objectAtIndex:(NSUInteger)_index]];
