@@ -2,14 +2,14 @@
 #import "TGNotificationCatalog.h"
 #import "TDLib.h"
 #import "TGClient+ChatManagement.h"
-#import "TGClient+TDSenders.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TGClient+ChatState.h"
-#import "TGClient+Contacts.h"
-#import "TGClient+Privacy.h"
 #import "TGChatService.h"
+#import "TGContactsService.h"
+#import "TGPrivacyService.h"
+#import "TGProfileService.h"
 #import "TGClient+SecretChats.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
@@ -245,7 +245,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	TDChatActionBar *dismissed = self.chatActionBar;
 	[self setChatActionBarInfo:nil];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] tdRemoveChatActionBarWithChatId:chatId completion:^(TDOk *result, TDError *error) {
+	[TGChatService removeChatActionBarWithChatId:chatId completion:^(TDOk *result, TDError *error) {
 		BOOL ok = !error;
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf || ok)
@@ -324,7 +324,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	__weak typeof(self) weakSelf = self;
 	[self setChatActionBarInfo:nil];
 	if (block && userId) {
-		[[TGClient shared] setUser:userId blocked:YES completion:^(TDError *error) {
+		[TGPrivacyService setUser:userId blocked:YES completion:^(TDError *error) {
 			if (!error)
 				return;
 			TGChatViewController *strongSelf = weakSelf;
@@ -344,7 +344,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 - (void)actionBarAddContact {
 	int64_t userId = [self resolvedActionBarUserId];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] tdGetUserWithUserId:userId completion:^(TDUser *user, TDError *error) {
+	[TGContactsService userWithUserId:userId completion:^(TDUser *user, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf || error)
 			return;
@@ -389,7 +389,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 - (void)performActionBarSharePhoneNumber {
 	int64_t userId = [self resolvedActionBarUserId];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] sharePhoneNumberWithUser:userId completion:^(TDError *error) {
+	[TGContactsService sharePhoneNumberWithUser:userId completion:^(TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -423,7 +423,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 
 - (void)recomputeComposerState {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] canSendInChat:self.chatId
+	[TGChatService canSendInChat:self.chatId
 							   topic:self.threadId
 						  completion:^(BOOL canSend, BOOL isChannel, TDChatPermissions *permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *error) {
 							  TGChatViewController *strongSelf = weakSelf;
@@ -619,7 +619,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 		return;
 	button.userInteractionEnabled = NO;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setChat:self.chatId joined:YES completion:^(TDError *error) {
+	[TGProfileService setChat:self.chatId joined:YES completion:^(TDError *error) {
 		if (!error)
 			return;
 		TGChatViewController *strongSelf = weakSelf;
@@ -640,7 +640,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	button.userInteractionEnabled = NO;
 	int64_t userId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setUser:userId blocked:NO completion:^(TDError *error) {
+	[TGPrivacyService setUser:userId blocked:NO completion:^(TDError *error) {
 		if (!error)
 			return;
 		TGChatViewController *strongSelf = weakSelf;
@@ -658,7 +658,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 - (void)refreshSecretChatBlockedStatusText {
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] secretChatStatusForChat:chatId completion:^(NSString *status, TDError *error) {
+	[TGChatService secretChatStatusForChat:chatId completion:^(NSString *status, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf || strongSelf.chatId != chatId || error != nil || !status.length)
 			return;
