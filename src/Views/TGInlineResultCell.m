@@ -30,8 +30,6 @@ static NSString *TGInlineResultKindLabel(TDInlineQueryResultKind kind) {
 			return TGStr_Message_Game();
 		case TDInlineQueryResultKindInlineQueryResultArticle:
 			return TGStr_Attachment_Article();
-		default:
-			return @"";
 	}
 }
 
