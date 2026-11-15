@@ -247,7 +247,7 @@ static NSString *TGString(id value) {
 - (void)mentionCandidatesInGroup:(int64_t)chatId
 						   query:(NSString *)query
 						   limit:(NSInteger)limit
-					  completion:(void (^)(NSArray *candidates, TDError *error))completion {
+					  completion:(void (^_Nullable)(NSArray<TDUser *> *candidates, TDError *_Nullable error))completion {
 	NSInteger wanted = limit > 0 ? limit : 8;
 	__block int64_t myUserId = 0;
 	__block NSArray *rawMembers = nil;
