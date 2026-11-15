@@ -7,5 +7,6 @@ function facade()
         "revokeBotVerification:fromTargetId:targetIsChat:completion:",
         "chatsAcceptingBots:completion:",
         "addBot:toChat:administratorRights:parameter:completion:",
+        {"tdSendBotStartMessageWithBotUserId:chatId:parameter:completion:", as = "startBotWithBotUserId:chatId:parameter:completion:"},
     }
 end

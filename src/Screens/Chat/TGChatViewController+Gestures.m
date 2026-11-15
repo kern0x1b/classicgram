@@ -14,6 +14,9 @@
 #import "TGRichText.h"
 #import "TGTheme.h"
 #import "TGSnackbar.h"
+#import "TGBotDerivation.h"
+#import "TGContactsService.h"
+#import "TGFriendlyError.h"
 #import "TGForwardPicker.h"
 #import "TGClient+Bots.h"
 #import "TGReactionPickerView.h"
@@ -108,11 +111,15 @@ static UIImage *TGReplySwipeArrowImage(void) {
 	}
 	if ([chosen isEqualToString:TGStr_UserInfo_SendMessage()]) {
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
+		[TGContactsService privateChatWithUserId:userId completion:^(TDChat *chat, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
-			if (!strongSelf || !chatId)
+			if (!strongSelf)
 				return;
-			[strongSelf openChatId:chatId title:(name.length ? name : @"Chat")isGroup:NO];
+			if (error) {
+				[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Resolve_ErrorNotFound())];
+				return;
+			}
+			[strongSelf openChatId:chat.identifier title:(name.length ? name : @"Chat")isGroup:NO];
 		}];
 		return;
 	}
@@ -122,7 +129,7 @@ static UIImage *TGReplySwipeArrowImage(void) {
 
 - (void)insertMentionOfUser:(int64_t)userId name:(NSString *)name {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] tdGetUserWithUserId:userId completion:^(TDUser *user, TDError *error) {
+	[TGContactsService userWithUserId:userId completion:^(TDUser *user, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf || error)
 			return;
@@ -461,8 +468,12 @@ static UIImage *TGReplySwipeArrowImage(void) {
 	[self.input becomeFirstResponder];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] viaBotForMessage:m.flat completion:^(NSString *username, TDError *error) {
+	int64_t viaBotId = m.message.viaBotUserId;
+	if (!viaBotId)
+		return;
+	[TGContactsService userWithUserId:viaBotId completion:^(TDUser *user, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
+		NSString *username = TGBotUsername(user);
 		if (!strongSelf || error || !username.length || strongSelf.replyToId != m.message.identifier)
 			return;
 		[strongSelf showComposeBanner:TGStr_Chat_ReplyPanel_ReplyToBot(username, bodyText.length ? bodyText : (m.kind ?: @"message"))];

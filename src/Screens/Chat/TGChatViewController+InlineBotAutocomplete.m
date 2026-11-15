@@ -1,5 +1,6 @@
 #import "TGChatViewController.h"
 #import "TDError.h"
+#import "TGBotService.h"
 #import "TGFriendlyError.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
@@ -187,10 +188,10 @@ static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf || !strongSelf.inlineQueryBotId)
 			return;
-		[[TGClient shared] startBot:strongSelf.inlineQueryBotId
-							  inChat:strongSelf.chatId
-						   parameter:strongSelf.inlineQueryButtonParameter
-						  completion:^(TDError *error) {
+		[TGBotService startBotWithBotUserId:strongSelf.inlineQueryBotId
+							  chatId:strongSelf.chatId
+						   parameter:(strongSelf.inlineQueryButtonParameter ?: @"")
+						  completion:^(TDMessage *message, TDError *error) {
 							  TGChatViewController *innerSelf = weakSelf;
 							  if (!innerSelf || !error)
 								  return;

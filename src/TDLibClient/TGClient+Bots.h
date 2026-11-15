@@ -81,9 +81,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - message decoration
 
-- (void)viaBotForMessage:(NSDictionary *)message
-			  completion:(void (^ _Nullable)(NSString *_Nullable username, TDError *_Nullable error))completion;
-
 - (NSString *)botServiceTextForMessage:(TDMessage *)message;
 
 #pragma mark - verification granting

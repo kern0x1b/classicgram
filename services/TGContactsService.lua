@@ -6,6 +6,7 @@ function facade()
         "addContactWithUserId:phone:firstName:lastName:sharePhoneNumber:completion:",
         "removeContacts:completion:",
         "userForPhone:completion:",
+        {"tdSearchUserByPhoneNumberWithPhoneNumber:onlyLocal:completion:", as = "userForPhoneNumber:onlyLocal:completion:"},
         "importContactWithPhone:firstName:lastName:completion:",
         "sharePhoneNumberWithUser:completion:",
         "userIdForUsername:completion:",

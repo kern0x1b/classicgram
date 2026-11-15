@@ -51,10 +51,6 @@ extern NSString *const TGCloseBirthdaysDidChangeNotification;
 - (void)userForUsername:(NSString *)username
 			 completion:(void (^_Nullable)(TDUser *_Nullable user, TDError *_Nullable error))completion;
 
-- (void)userForPhoneNumber:(NSString *)phoneNumber
-				 onlyLocal:(BOOL)onlyLocal
-				completion:(void (^_Nullable)(TDUser *_Nullable user, TDError *_Nullable error))completion;
-
 - (void)userIdForUsername:(NSString *)username
 			   completion:(void (^ _Nullable)(int64_t userId, TDError * _Nullable error))completion;
 

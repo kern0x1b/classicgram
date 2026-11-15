@@ -267,21 +267,6 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 	}];
 }
 
-- (void)userForPhoneNumber:(NSString *)phoneNumber
-				 onlyLocal:(BOOL)onlyLocal
-				completion:(void (^)(TDUser *, TDError *))completion {
-	if (!phoneNumber.length) {
-		if (completion)
-			completion(nil, TGContactsFailure(TGStr_Login_UnknownError()));
-		return;
-	}
-	[self sendFunction:[[TDSearchUserByPhoneNumber alloc] initWithPhoneNumber:phoneNumber onlyLocal:onlyLocal]
-		typedCompletion:^(TDUser *user, TDError *error) {
-			if (completion)
-				completion(error == nil ? user : nil, error);
-		}];
-}
-
 - (void)userIdForUsername:(NSString *)username
 			   completion:(void (^)(int64_t, TDError *))completion {
 	NSString *name = username;

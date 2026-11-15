@@ -17,6 +17,8 @@
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
+#import "TGContactsService.h"
+#import "TGFriendlyError.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Files.h"
@@ -410,16 +412,16 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 		return;
 	NSString *name = [[TGClient shared] nameForUserId:userId] ?: @"";
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
+	[TGContactsService privateChatWithUserId:userId completion:^(TDChat *chat, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!chatId) {
+		if (error) {
 			[strongSelf showAlertTitle:@""
 							   message:TGStr_Resolve_ErrorNotFound()];
 			return;
 		}
-		[TGProfileViewController showProfileForChatId:chatId
+		[TGProfileViewController showProfileForChatId:chat.identifier
 											   userId:userId
 												title:name
 										 inNavigation:navigation];
@@ -428,11 +430,15 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 
 - (void)openForwardOriginUser:(int64_t)userId title:(NSString *)title {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
+	[TGContactsService privateChatWithUserId:userId completion:^(TDChat *chat, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf || !chatId)
+		if (!strongSelf)
 			return;
-		[strongSelf openChatId:chatId
+		if (error) {
+			[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Resolve_ErrorNotFound())];
+			return;
+		}
+		[strongSelf openChatId:chat.identifier
 				   title:(title.length ? title : TGStr_ChatList_UnnamedChat())
 			isGroup:NO
 			focusMessage:0];

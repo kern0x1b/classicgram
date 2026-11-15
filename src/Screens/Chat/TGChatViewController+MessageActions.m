@@ -12,6 +12,7 @@
 #import "TGClient+Contacts.h"
 #import "TDUser.h"
 #import "TGClient+Messages.h"
+#import "TGContactsService.h"
 #import "TGCallViewController.h"
 #import "TGNewContactViewController.h"
 #import "TGSearchViewController.h"
@@ -201,8 +202,7 @@
 														   lastName:lastName];
 					  } else if (index == 1 || index == 2) {
 						  BOOL video = (index == 2);
-						  [[TGClient shared]
-							  userForPhoneNumber:digits
+						  [TGContactsService userForPhoneNumber:digits
 									   onlyLocal:NO
 									  completion:^(TDUser *user, TDError *error) {
 										  TGChatViewController *innerSelf = weakSelf;
