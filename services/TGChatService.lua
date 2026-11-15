@@ -4,6 +4,7 @@ function facade()
         {"tdLeaveChatWithChatId:completion:", as = "leaveChatWithChatId:completion:"},
         {"tdSetChatThemeWithChatId:theme:completion:", as = "setChatThemeWithChatId:theme:completion:"},
         {"tdDeleteChatBackgroundWithChatId:restorePrevious:completion:", as = "deleteChatBackgroundWithChatId:completion:", pin = {restorePrevious = "NO"}},
+        {"tdSetChatBackgroundWithChatId:background:type:darkThemeDimming:onlyForSelf:completion:", as = "setChatBackgroundWithChatId:background:type:onlyForSelf:completion:", pin = {darkThemeDimming = "50"}},
         "chatsInList:limit:completion:",
         "loadMoreChatsInList:limit:",
         "supportChatWithCompletion:",

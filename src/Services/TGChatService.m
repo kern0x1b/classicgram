@@ -2,6 +2,7 @@
 #import "TGClient.h"
 #import "TGClient+ChatList.h"
 #import "TGChatService.h"
+#import "TGAppSettingsBackground.h"
 
 @implementation TGChatService
 
@@ -42,6 +43,25 @@
 			}];
 		}];
 	}];
+}
+
++ (void)setChatBackground:(TDBackground *)background blurred:(BOOL)blurred forChat:(int64_t)chatId onlyForSelf:(BOOL)onlyForSelf completion:(void (^)(TDOk *_Nullable ok, TDError *_Nullable error))completion {
+	BOOL isFill = TGASIsFillBackground(background);
+	if (!isFill && !background.identifier) {
+		completion(nil, [[TDError alloc] initWithCode:400 message:@"the background has no id"]);
+		return;
+	}
+	TDInputBackgroundRemote *input = isFill ? nil : [[TDInputBackgroundRemote alloc] initWithBackgroundId:background.identifier];
+	[self setChatBackgroundWithChatId:chatId background:input type:TGASTypeForBackground(background, blurred) onlyForSelf:onlyForSelf completion:completion];
+}
+
++ (void)setChatBackgroundAtPath:(NSString *)path blurred:(BOOL)blurred forChat:(int64_t)chatId onlyForSelf:(BOOL)onlyForSelf completion:(void (^)(TDOk *_Nullable ok, TDError *_Nullable error))completion {
+	if (path.length == 0) {
+		completion(nil, [[TDError alloc] initWithCode:400 message:@"the background file path is empty"]);
+		return;
+	}
+	TDInputBackgroundLocal *background = [[TDInputBackgroundLocal alloc] initWithBackground:[[TDInputFileLocal alloc] initWithPath:path]];
+	[self setChatBackgroundWithChatId:chatId background:background type:[[TDBackgroundTypeWallpaper alloc] initWithIsBlurred:blurred isMoving:NO] onlyForSelf:onlyForSelf completion:completion];
 }
 
 @end

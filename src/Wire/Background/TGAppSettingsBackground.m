@@ -40,6 +40,18 @@ BOOL TGASIsBlurred(TDBackground *background) {
 	return background.type.kind == TDBackgroundTypeKindBackgroundTypeWallpaper && ((TDBackgroundTypeWallpaper *)background.type).isBlurred;
 }
 
+BOOL TGASIsFillBackground(TDBackground *background) {
+	return background.type.kind == TDBackgroundTypeKindBackgroundTypeFill;
+}
+
+TDBackgroundType *TGASTypeForBackground(TDBackground *background, BOOL blurred) {
+	TDBackgroundType *type = background.type;
+	if (type.kind == TDBackgroundTypeKindBackgroundTypePattern || type.kind == TDBackgroundTypeKindBackgroundTypeFill)
+		return type;
+	BOOL isMoving = type.kind == TDBackgroundTypeKindBackgroundTypeWallpaper && ((TDBackgroundTypeWallpaper *)type).isMoving;
+	return [[TDBackgroundTypeWallpaper alloc] initWithIsBlurred:blurred isMoving:isMoving];
+}
+
 NSString *TGASBackgroundIdentifier(TDBackground *background) {
 	return [NSString stringWithFormat:@"%lld", background.identifier];
 }

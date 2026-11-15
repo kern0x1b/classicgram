@@ -55,18 +55,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)chatBackgroundForChat:(int64_t)chatId
 				   completion:(void (^ _Nullable)(TDBackground *background, NSInteger darkThemeDimming, TDError *error))completion;
 
-- (void)setChatBackground:(TDBackground *)background
-				  blurred:(BOOL)blurred
-				  forChat:(int64_t)chatId
-			  onlyForSelf:(BOOL)onlyForSelf
-			   completion:(void (^ _Nullable)(TDError *error, BOOL premiumRequired))completion;
-
-- (void)setChatBackgroundAtPath:(NSString *)path
-						blurred:(BOOL)blurred
-						forChat:(int64_t)chatId
-					onlyForSelf:(BOOL)onlyForSelf
-					 completion:(void (^ _Nullable)(TDError *error, BOOL premiumRequired))completion;
-
 - (void)deleteChatBackgroundForChat:(int64_t)chatId
 					restorePrevious:(BOOL)restorePrevious
 						 completion:(void (^ _Nullable)(TDError *error))completion;
