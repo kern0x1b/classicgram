@@ -105,16 +105,15 @@ static const NSInteger kOwnedSetsPageSize = 100;
 	UIImage *placeholder = [TGIcons avatarWithInitials:initials size:kCoverSide
 											  colourId:set.identifier];
 	TDSticker *cover = set.covers.firstObject;
-	long long thumbId = TGStickerThumbId(cover);
-	NSString *uniqueId = thumbId ? TGStickerThumbUniqueId(cover) : TGStickerUniqueId(cover);
-	if (!uniqueId.length)
+	long long fileId = TGStickerPreviewFileId(cover);
+	NSString *uniqueId = TGStickerPreviewUniqueId(cover);
+	if (fileId <= 0 || !uniqueId.length)
 		return placeholder;
 	UIImage *cached = [TGStickerThumbnailCache cachedThumbnailForUniqueId:uniqueId side:kCoverSide];
 	if (cached)
 		return cached;
 	if (![self.thumbnailsRequested containsObject:uniqueId]) {
 		[self.thumbnailsRequested addObject:uniqueId];
-		long long fileId = thumbId ?: TGStickerFileId(cover);
 		__weak typeof(self) weakSelf = self;
 		[TGStickerThumbnailCache thumbnailForFileId:fileId
 										   uniqueId:uniqueId

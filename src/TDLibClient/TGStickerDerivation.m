@@ -56,9 +56,16 @@ NSString *TGStickerThumbnailUniqueId(TDThumbnail *thumbnail) {
 	return thumbnail.file.remote.uniqueId ?: @"";
 }
 
+static BOOL TGStickerPictureIsThumbnail(TDSticker *sticker) {
+	return TGStickerIsAnimated(sticker) || TGStickerIsVideo(sticker);
+}
+
 int64_t TGStickerPreviewFileId(TDSticker *sticker) {
-	int64_t thumbnailFileId = TGStickerThumbId(sticker);
-	return thumbnailFileId != 0 ? thumbnailFileId : TGStickerFileId(sticker);
+	return TGStickerPictureIsThumbnail(sticker) ? TGStickerThumbId(sticker) : TGStickerFileId(sticker);
+}
+
+NSString *TGStickerPreviewUniqueId(TDSticker *sticker) {
+	return TGStickerPictureIsThumbnail(sticker) ? TGStickerThumbUniqueId(sticker) : TGStickerUniqueId(sticker);
 }
 
 NSArray<TDSticker *> *TGStickersInCustomEmojiIdOrder(NSArray<TDSticker *> *stickers, NSArray<NSNumber *> *customEmojiIds) {

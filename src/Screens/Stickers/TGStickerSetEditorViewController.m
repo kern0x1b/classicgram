@@ -156,8 +156,8 @@ static long long TGStickerSetEditorFileId(id item) {
 			data.path = TGStickerSetEditorPendingPath(item);
 		} else {
 			data.emoji = ((TDSticker *)item).emoji;
-			data.uniqueId = TGStickerUniqueId(item);
-			data.thumbFileId = TGStickerThumbId(item) ?: TGStickerFileId(item);
+			data.uniqueId = TGStickerPreviewUniqueId(item);
+			data.thumbFileId = TGStickerPreviewFileId(item);
 		}
 
 		NSString *identifier = [NSString stringWithFormat:@"sticker.%lu", (unsigned long)index];

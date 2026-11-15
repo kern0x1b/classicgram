@@ -363,12 +363,8 @@ static BOOL TGStickerSuggestionExtractQuery(NSString *text, NSString **outQuery)
 
 - (void)loadThumbnailForTile:(TGStickerSuggestionTile *)tile {
 	TDSticker *sticker = tile.sticker;
-	long long fileId = TGStickerThumbId(sticker);
-	NSString *uniqueId = TGStickerThumbUniqueId(sticker);
-	if (fileId <= 0 && !TGStickerIsAnimated(sticker) && !TGStickerIsVideo(sticker)) {
-		fileId = TGStickerFileId(sticker);
-		uniqueId = TGStickerUniqueId(sticker);
-	}
+	long long fileId = TGStickerPreviewFileId(sticker);
+	NSString *uniqueId = TGStickerPreviewUniqueId(sticker);
 	if (fileId <= 0)
 		return;
 

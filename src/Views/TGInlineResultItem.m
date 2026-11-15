@@ -1,7 +1,13 @@
 #import "TGInlineResultItem.h"
+#import "TGStickerDerivation.h"
 
 static NSNumber *TGInlineFileId(TDFile *file) {
 	return file ? @(file.identifier) : nil;
+}
+
+static NSNumber *TGInlineStickerPreviewFileId(TDSticker *sticker) {
+	int64_t fileId = TGStickerPreviewFileId(sticker);
+	return fileId > 0 ? @(fileId) : nil;
 }
 
 static NSNumber *TGInlinePhotoFileId(TDPhoto *photo) {
@@ -62,7 +68,7 @@ static NSString *TGInlineContactName(TDContact *contact) {
 			item.identifier = sticker.identifier;
 			item.title = sticker.sticker.emoji;
 			item.fileId = TGInlineFileId(sticker.sticker.sticker);
-			item.thumbnailFileId = TGInlineThumbnailFileId(sticker.sticker.thumbnail) ?: item.fileId;
+			item.thumbnailFileId = TGInlineStickerPreviewFileId(sticker.sticker);
 			break;
 		}
 		case TDInlineQueryResultKindInlineQueryResultAnimation: {
