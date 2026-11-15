@@ -14,5 +14,14 @@ function facade()
         {"tdGetMessageThreadWithChatId:messageId:completion:", as = "messageThreadWithChatId:messageId:completion:"},
         {"tdReportChatWithChatId:optionId:messageIds:text:completion:", as = "reportChatWithChatId:optionId:messageIds:text:completion:"},
         {"tdGetMessageAvailableReactionsWithChatId:messageId:rowSize:completion:", as = "availableReactionsWithChatId:messageId:completion:", pin = {rowSize = "7"}},
+        {"tdUnpinChatMessageWithChatId:messageId:completion:", as = "unpinChatMessageWithChatId:messageId:completion:"},
+        {"tdUnpinAllChatMessagesWithChatId:completion:", as = "unpinAllChatMessagesWithChatId:completion:"},
+        {"tdUnpinAllForumTopicMessagesWithChatId:forumTopicId:completion:", as = "unpinAllForumTopicMessagesWithChatId:forumTopicId:completion:"},
+        {"tdSetPollAnswerWithChatId:messageId:optionIds:completion:", as = "setPollAnswerWithChatId:messageId:optionIds:completion:"},
+        {"tdSendMessageViewMetricsWithChatId:messageId:timeInViewMs:activeTimeInViewMs:heightToViewportRatioPerMille:seenRangeRatioPerMille:completion:", as = "sendMessageViewMetricsWithChatId:messageId:timeInViewMs:activeTimeInViewMs:heightToViewportRatioPerMille:seenRangeRatioPerMille:completion:"},
+        {"tdOpenMessageContentWithChatId:messageId:completion:", as = "openMessageContentWithChatId:messageId:completion:"},
+        {"tdGetRepliedMessageWithChatId:messageId:completion:", as = "repliedMessageWithChatId:messageId:completion:"},
+        {"tdClickAnimatedEmojiMessageWithChatId:messageId:completion:", as = "clickAnimatedEmojiMessageWithChatId:messageId:completion:"},
+        {"tdEditMessageSchedulingStateWithChatId:messageId:schedulingState:completion:", as = "editMessageSchedulingStateWithChatId:messageId:schedulingState:completion:"},
     }
 end
