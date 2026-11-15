@@ -202,9 +202,6 @@ TDTextEntity *TGMentionNameEntity(NSInteger offset, NSInteger length, int64_t us
 
 #pragma mark - odds and ends
 
-- (void)bankCardInfoForNumber:(NSString *)cardNumber
-				   completion:(void (^ _Nullable)(NSString *title, NSArray *actions))completion;
-
 - (void)translateMessage:(int64_t)messageId
 				  inChat:(int64_t)chatId
 			  toLanguage:(NSString *)languageCode

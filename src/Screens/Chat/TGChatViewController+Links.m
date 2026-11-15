@@ -117,12 +117,19 @@
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] entitiesInText:text completion:^(NSArray *entities) {
+	[TGMessageService textEntitiesWithText:text completion:^(TDTextEntities *result, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
+		if (error) {
+			[TGSnackbar showInView:strongSelf.view
+							  text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
+						   seconds:2
+						  onCommit:nil];
+			return;
+		}
 		NSMutableArray *targets = [NSMutableArray array];
-		for (TDTextEntity *entity in entities) {
+		for (TDTextEntity *entity in result.entities) {
 			TDTextEntityTypeKind kind = entity.type.kind;
 			NSString *fragment = [strongSelf fragmentOf:text entity:entity];
 			if (!fragment.length)
@@ -308,8 +315,8 @@
 	}
 	NSString *command = target[@"command"];
 	if ([command isKindOfClass:NSString.class] && command.length) {
-		[[TGClient shared] sendText:command toChat:self.chatId
-							 thread:self.threadId];
+		[TGMessageService sendText:command toChat:self.chatId
+							 thread:self.threadId options:nil completion:nil];
 		return;
 	}
 	NSNumber *userId = target[@"userId"];
@@ -1012,13 +1019,14 @@
 
 	int64_t messageId = m.message.identifier;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] fullRichMessageForMessage:messageId inChat:self.chatId
-									  completion:^(NSArray *fullBlocks, BOOL isRtl, TDError *error) {
+	[TGWebLinkService fullRichMessageWithChatId:self.chatId messageId:messageId
+									  completion:^(TDRichMessage *full, TDError *error) {
 										  TGChatViewController *strongSelf = weakSelf;
 										  if (!strongSelf)
 											  return;
-										  (void)isRtl;
-										  [strongSelf pushRichMessageReaderWithBlocks:(fullBlocks.count ? fullBlocks : blocks) title:title];
+										  if (error)
+											  [TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:2 onCommit:nil];
+										  [strongSelf pushRichMessageReaderWithBlocks:(full.blocks.count ? full.blocks : blocks) title:title];
 									  }];
 }
 

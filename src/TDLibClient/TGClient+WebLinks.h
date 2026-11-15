@@ -55,12 +55,6 @@ NS_ASSUME_NONNULL_BEGIN
 				onlyLocal:(BOOL)onlyLocal
 			   completion:(void (^ _Nullable)(TDWebPageInstantView *_Nullable view, TDError *_Nullable error))completion;
 
-#pragma mark - rich messages
-
-- (void)fullRichMessageForMessage:(int64_t)messageId
-						   inChat:(int64_t)chatId
-					   completion:(void (^ _Nullable)(NSArray<TDPageBlock *> *_Nullable blocks, BOOL isRtl, TDError *_Nullable error))completion;
-
 #pragma mark - misc t.me
 
 - (void)recentlyVisitedTMeUrlsWithReferrer:(NSString *)referrer

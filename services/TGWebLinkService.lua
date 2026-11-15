@@ -10,5 +10,6 @@ function facade()
         {"tdAcceptOauthRequestWithUrl:matchCode:allowWriteAccess:allowPhoneNumberAccess:completion:", as = "acceptOauthRequestWithUrl:matchCode:allowWriteAccess:allowPhoneNumberAccess:completion:"},
         {"tdDeclineOauthRequestWithUrl:completion:", as = "declineOauthRequestWithUrl:completion:"},
         {"tdGetChatBoostLinkInfoWithUrl:completion:", as = "chatBoostLinkInfoWithUrl:completion:"},
+        {"tdGetFullRichMessageWithChatId:messageId:completion:", as = "fullRichMessageWithChatId:messageId:completion:"},
     }
 end

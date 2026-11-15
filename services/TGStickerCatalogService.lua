@@ -48,6 +48,7 @@ function facade()
         "greetingStickersWithCompletion:",
         "premiumStickersWithLimit:completion:",
         "stickerOutlineForFileId:completion:",
+        {"tdGetStickerOutlineWithStickerFileId:forAnimatedEmoji:forClickedAnimatedEmojiMessage:completion:", as = "stickerOutlineWithStickerFileId:completion:", pin = {forAnimatedEmoji = "NO", forClickedAnimatedEmojiMessage = "NO"}},
         "stickerSetNameForId:completion:",
         {"tdCreateNewStickerSetWithUserId:title:name:stickerType:needsRepainting:stickers:source:completion:", as = "newStickerSetWithUserId:title:name:stickerType:stickers:completion:", pin = {needsRepainting = "NO", source = '@""'}},
         {"tdAddStickerToSetWithUserId:name:sticker:completion:", as = "addStickerToSetWithUserId:name:sticker:completion:"},

@@ -205,23 +205,6 @@ static TDError *TGWebLinksFailure(void) {
 	}];
 }
 
-#pragma mark - rich messages
-
-- (void)fullRichMessageForMessage:(int64_t)messageId
-						   inChat:(int64_t)chatId
-					   completion:(void (^)(NSArray *, BOOL, TDError *))completion {
-	[self sendFunction:[[TDGetFullRichMessage alloc] initWithChatId:chatId messageId:messageId]
-		typedCompletion:^(TDRichMessage *result, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, NO, error);
-				return;
-			}
-			completion(result.blocks, result.isRtl, nil);
-		}];
-}
-
 #pragma mark - misc t.me
 
 - (void)recentlyVisitedTMeUrlsWithReferrer:(NSString *)referrer

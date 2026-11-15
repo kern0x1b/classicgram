@@ -14,5 +14,8 @@ function facade()
         {"tdGetMessageThreadWithChatId:messageId:completion:", as = "messageThreadWithChatId:messageId:completion:"},
         {"tdReportChatWithChatId:optionId:messageIds:text:completion:", as = "reportChatWithChatId:optionId:messageIds:text:completion:"},
         {"tdGetMessageAvailableReactionsWithChatId:messageId:rowSize:completion:", as = "availableReactionsWithChatId:messageId:completion:", pin = {rowSize = "7"}},
+        {"tdGetTextEntitiesWithText:completion:", as = "textEntitiesWithText:completion:"},
+        {"tdEditMessageLiveLocationWithChatId:messageId:replyMarkup:location:completion:", as = "stopLiveLocationWithChatId:messageId:completion:", pin = {replyMarkup = "nil", location = "nil"}},
+        {"tdViewMessagesWithChatId:messageIds:source:forceRead:completion:", as = "viewMessagesWithChatId:messageIds:source:", pin = {forceRead = "YES", completion = "nil"}},
     }
 end

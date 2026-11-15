@@ -111,4 +111,26 @@ static TDMessageTopic *TGMessageServiceTopic(int64_t chatId, int64_t threadId, i
 									  completion:completion];
 }
 
++ (void)sendText:(NSString *)text
+		  toChat:(int64_t)chatId
+		  thread:(int64_t)threadId
+		 options:(NSDictionary *)options
+	  completion:(void (^)(TDMessage *_Nullable message, TDError *_Nullable error))completion {
+	[self sendMessageWithChatId:chatId
+						topicId:TGMessageServiceTopic(chatId, threadId, 0)
+						replyTo:TGMessagesReplyTo(0, nil, nil, 0)
+						options:TGMsgSendOptions(options)
+					replyMarkup:nil
+		   inputMessageContent:TGMessagesTextContent(text, nil, YES)
+					completion:completion];
+}
+
++ (void)markMessagesReadInChat:(int64_t)chatId messageIds:(NSArray *)messageIds {
+	if (!messageIds.count)
+		return;
+	[self viewMessagesWithChatId:chatId
+					  messageIds:messageIds
+						  source:[[TDMessageSourceChatHistory alloc] init]];
+}
+
 @end

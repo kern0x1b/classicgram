@@ -1,6 +1,7 @@
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
+#import "TGMessageService.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
@@ -111,7 +112,7 @@ static UIImage *TGFloatingBadgeDisc(UIColor *fill, UIColor *border) {
 		return;
 	}
 	[self.mentionIds removeLastObject];
-	[[TGClient shared] markRead:@[ next ] inChat:self.chatId source:@"history"];
+	[TGMessageService markMessagesReadInChat:self.chatId messageIds:@[ next ]];
 	if (![self scrollToMessageId:next.longLongValue])
 		[self showAlertTitle:@"" message:TGStr_Conversation_MessageDoesntExist()];
 	if (self.mentionIds.count)
@@ -168,7 +169,7 @@ static UIImage *TGFloatingBadgeDisc(UIColor *fill, UIColor *border) {
 		return;
 	}
 	[self.reactionMessageIds removeObjectAtIndex:0];
-	[[TGClient shared] markRead:@[ next ] inChat:self.chatId source:@"history"];
+	[TGMessageService markMessagesReadInChat:self.chatId messageIds:@[ next ]];
 	if (![self scrollToMessageId:next.longLongValue])
 		[self showAlertTitle:@"" message:TGStr_Conversation_MessageDoesntExist()];
 	if (self.reactionMessageIds.count)

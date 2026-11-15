@@ -3,6 +3,7 @@
 #import "TGClient+Private.h"
 #import "TGChatOpenAnchor.h"
 #import "TGStickerDerivation.h"
+#import "TGStickerCatalogService.h"
 #import "TGClient+Contacts.h"
 #import "TGMessageService.h"
 #import "TGMessageModel.h"
@@ -1294,11 +1295,13 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] stickerOutlineForFileId:fileId.longLongValue completion:^(NSArray *paths) {
+	[TGStickerCatalogService stickerOutlineWithStickerFileId:(int32_t)fileId.longLongValue completion:^(TDOutline *result, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		UIImage *outline = [strongSelf renderStickerOutlinePaths:paths width:width height:height fitSize:points];
+		if (error)
+			return;
+		UIImage *outline = [strongSelf renderStickerOutlinePaths:TGStickerOutlinePaths(result) width:width height:height fitSize:points];
 		if (!outline)
 			return;
 		strongSelf.stickerOutlineImages[key] = outline;
