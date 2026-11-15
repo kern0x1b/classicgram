@@ -1,5 +1,6 @@
 #import "TDError.h"
 #import "TGMessageModel.h"
+#import "TGMessageService.h"
 #import "TGSavedMessagesDataSourceInternal.h"
 
 #import "TGActionSheet.h"
@@ -89,9 +90,7 @@
 				   seconds:5
 					  kind:TGSnackbarKindDestructiveUndo
 				  onCommit:^{
-					  [[TGClient shared] deleteMessages:@[ @(messageId) ] inChat:chatId
-											forEveryone:NO
-											 completion:^(TDError *error) {
+					  [TGMessageService deleteMessagesWithChatId:chatId messageIds:@[ @(messageId) ] revoke:NO completion:^(__unused TDOk *ok, TDError *error) {
 												 if (error)
 													 [weakSelf reloadReminders];
 											 }];

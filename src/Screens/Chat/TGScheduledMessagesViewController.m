@@ -8,6 +8,7 @@
 #import "TGTheme.h"
 #import "TGClient.h"
 #import "TGClient+Messages.h"
+#import "TGMessageService.h"
 #import "TGClient+TDSenders.h"
 #import "TGMessageModel.h"
 #import "TGSnackbar.h"
@@ -236,8 +237,7 @@ static const NSInteger kItemSheetTag = 71;
 
 - (void)sendMessageNow:(int64_t)messageId {
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client tdEditMessageSchedulingStateWithChatId:self.chatId messageId:messageId schedulingState:nil completion:^(__unused TDOk *ok, TDError *error) {
+	[TGMessageService sendScheduledMessageNowWithChatId:self.chatId messageId:messageId completion:^(__unused TDOk *ok, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -264,9 +264,7 @@ static const NSInteger kItemSheetTag = 71;
 				   seconds:5
 					  kind:TGSnackbarKindDestructiveUndo
 				  onCommit:^{
-					  [[TGClient shared] deleteMessages:@[ @(messageId) ] inChat:chatId
-											forEveryone:NO
-											 completion:^(TDError *error) {
+					  [TGMessageService deleteMessagesWithChatId:chatId messageIds:@[ @(messageId) ] revoke:NO completion:^(__unused TDOk *ok, TDError *error) {
 												 __strong typeof(weakSelf) strongSelf = weakSelf;
 												 if (!strongSelf)
 													 return;

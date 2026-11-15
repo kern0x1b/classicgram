@@ -43,15 +43,6 @@ static void TGDMStoreTopic(TDDirectMessagesChatTopic *topic) {
 
 #pragma mark - topics
 
-- (void)directMessagesTopicsForChat:(int64_t)chatId
-						 completion:(void (^)(NSArray *topics))completion {
-	[self sendFunction:[[TDLoadDirectMessagesChatTopics alloc] initWithChatId:chatId limit:100]
-		typedCompletion:^(TDOk *answer, TDError *error) {
-			if (completion)
-				completion([self cachedDirectMessagesTopicsForChat:chatId]);
-		}];
-}
-
 - (NSArray<TDDirectMessagesChatTopic *> *)cachedDirectMessagesTopicsForChat:(int64_t)chatId {
 	NSDictionary *byTopic = TGDMTopicsStore()[@(chatId)];
 	if (![byTopic isKindOfClass:NSDictionary.class])
@@ -62,34 +53,6 @@ static void TGDMStoreTopic(TDDirectMessagesChatTopic *topic) {
 					return NSOrderedSame;
 				return a.order > b.order ? NSOrderedAscending : NSOrderedDescending;
 			}];
-}
-
-- (void)setDirectMessagesTopicInChat:(int64_t)chatId
-							   topic:(int64_t)topicId
-					  markedAsUnread:(BOOL)markedAsUnread
-						  completion:(void (^)(BOOL success))completion {
-	[self sendFunction:[[TDSetDirectMessagesChatTopicIsMarkedAsUnread alloc] initWithChatId:chatId
-																					topicId:topicId
-																		   isMarkedAsUnread:markedAsUnread]
-		typedCompletion:^(TDOk *answer, TDError *error) {
-			if (completion)
-				completion(!error);
-		}];
-}
-
-- (void)toggleDirectMessagesTopicInChat:(int64_t)chatId
-								  topic:(int64_t)topicId
-				  canSendUnpaidMessages:(BOOL)canSendUnpaid
-						 refundPayments:(BOOL)refundPayments
-							 completion:(void (^)(BOOL success))completion {
-	[self sendFunction:[[TDToggleDirectMessagesChatTopicCanSendUnpaidMessages alloc] initWithChatId:chatId
-																							topicId:topicId
-																			  canSendUnpaidMessages:canSendUnpaid
-																					 refundPayments:refundPayments]
-		typedCompletion:^(TDOk *answer, TDError *error) {
-			if (completion)
-				completion(!error);
-		}];
 }
 
 #pragma mark - sending inside a topic
