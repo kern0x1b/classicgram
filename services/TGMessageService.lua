@@ -14,5 +14,7 @@ function facade()
         {"tdGetMessageThreadWithChatId:messageId:completion:", as = "messageThreadWithChatId:messageId:completion:"},
         {"tdReportChatWithChatId:optionId:messageIds:text:completion:", as = "reportChatWithChatId:optionId:messageIds:text:completion:"},
         {"tdGetMessageAvailableReactionsWithChatId:messageId:rowSize:completion:", as = "availableReactionsWithChatId:messageId:completion:", pin = {rowSize = "7"}},
+        {"tdDeleteChatMessagesByDateWithChatId:minDate:maxDate:revoke:completion:", as = "deleteChatMessagesByDateWithChatId:minDate:maxDate:completion:", pin = {revoke = "NO"}},
+        {"tdRateSpeechRecognitionWithChatId:messageId:isGood:completion:", as = "rateSpeechRecognitionWithChatId:messageId:isGood:completion:"},
     }
 end

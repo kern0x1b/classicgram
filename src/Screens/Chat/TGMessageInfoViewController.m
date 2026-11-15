@@ -30,7 +30,8 @@
 #import "TGFlattenTranslationAnswer.h"
 #import "TGClient+Groups.h"
 #import "TGGroupService.h"
-#import "TGClient+TDSenders.h"
+#import "TGFriendlyError.h"
+#import "TGMessageService.h"
 #import "TGStoryService.h"
 #import "TGTheme.h"
 #import "TGAlertView.h"
@@ -480,8 +481,11 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 }
 
 - (void)rateTranscript:(BOOL)good {
-	TGClient *client = [TGClient shared];
-	[client tdRateSpeechRecognitionWithChatId:self.chatId messageId:self.messageId isGood:good completion:nil];
+	__weak typeof(self) weakSelf = self;
+	[TGMessageService rateSpeechRecognitionWithChatId:self.chatId messageId:self.messageId isGood:good completion:^(__unused TDOk *ok, TDError *error) {
+		if (error)
+			[weakSelf say:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+	}];
 	[self say:@"" message:TGStr_Chat_AudioTranscriptionFeedbackTip()];
 	NSMutableArray *list = _rows[@"Voice"];
 	for (NSInteger i = (NSInteger)list.count - 1; i >= 0; i--)
@@ -546,7 +550,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 										  fromDate:[NSDate dateWithTimeIntervalSince1970:date]];
 	NSTimeInterval start = [[calendar dateFromComponents:parts] timeIntervalSince1970];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] tdDeleteChatMessagesByDateWithChatId:self.chatId minDate:(int32_t)start maxDate:(int32_t)(start + 86399) revoke:NO completion:^(__unused TDOk *ok, TDError *error) {
+	[TGMessageService deleteChatMessagesByDateWithChatId:self.chatId minDate:(int32_t)start maxDate:(int32_t)(start + 86399) completion:^(__unused TDOk *ok, TDError *error) {
 									 TGMessageInfoViewController *strongSelf = weakSelf;
 									 if (!strongSelf)
 										 return;
