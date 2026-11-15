@@ -178,14 +178,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)availableMessageSendersForChat:(int64_t)chatId
 							completion:(void (^ _Nullable)(NSArray *senders, TDError *_Nullable error))completion;
 
-- (void)currentMessageSenderForChat:(int64_t)chatId
-						 completion:(void (^ _Nullable)(int64_t senderId, BOOL isChat, TDError *_Nullable error))completion;
-
-- (void)setMessageSenderId:(int64_t)senderId
-					isChat:(BOOL)isChat
-				   forChat:(int64_t)chatId
-				completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
 #pragma mark - event log
 
 - (void)eventLogForChat:(int64_t)chatId

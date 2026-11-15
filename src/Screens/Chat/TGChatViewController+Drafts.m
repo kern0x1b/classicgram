@@ -10,6 +10,7 @@
 #import "TGPopupMenu.h"
 #import "TGClient+SecretChats.h"
 #import "TGClient+ChatManagement.h"
+#import "TGChatService.h"
 #import "TGClient+MessageContent.h"
 #import "TGClient+Premium.h"
 #import "TGSendAsPremiumGuard.h"
@@ -259,7 +260,7 @@
 		if (strongSelf && !error && senders.count > 1)
 			strongSelf.availableSenders = senders;
 	}];
-	[client currentMessageSenderForChat:self.chatId completion:^(int64_t senderId, BOOL isChat, TDError *error) {
+	[TGChatService currentSenderForChatId:self.chatId completion:^(int64_t senderId, BOOL isChat, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf || error)
 			return;
@@ -361,8 +362,7 @@
 	}
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client setMessageSenderId:senderId isChat:isChat forChat:chatId completion:^(TDError *error) {
+	[TGChatService setSendAsSenderId:senderId isChat:isChat forChatId:chatId completion:^(TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -371,7 +371,7 @@
 							  text:TGStr_Chat_CouldNotChangeSender()
 						   seconds:2
 						  onCommit:nil];
-			[[TGClient shared] currentMessageSenderForChat:chatId completion:^(int64_t currentSenderId, BOOL currentIsChat, TDError *currentError) {
+			[TGChatService currentSenderForChatId:chatId completion:^(int64_t currentSenderId, BOOL currentIsChat, TDError *currentError) {
 				TGChatViewController *innerSelf = weakSelf;
 				if (!innerSelf || currentError)
 					return;

@@ -11,6 +11,12 @@
 
 + (void)supportChatWithCompletion:(void (^)(int64_t chatId, NSString *_Nullable title, TDError *_Nullable error))completion;
 
++ (void)currentSenderForChatId:(int64_t)chatId completion:(void (^)(int64_t senderId, BOOL isChat, TDError *_Nullable error))completion;
+
++ (void)setSendAsSenderId:(int64_t)senderId isChat:(BOOL)isChat forChatId:(int64_t)chatId completion:(void (^)(TDError *_Nullable error))completion;
+
 @end
+
+#import "TGChatService+Facade.h"
 
 #import "TGChatService+Facade.h"

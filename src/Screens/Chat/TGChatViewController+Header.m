@@ -8,6 +8,7 @@
 #import "TGChatTitleCredibility.h"
 #import "TGChatTitlePremium.h"
 #import "TGContactsService.h"
+#import "TGChatService.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TGClient+ChatState.h"
@@ -274,9 +275,12 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 	}];
 
 	if (!self.group) {
-		[[TGClient shared] statusForUser:TGChatHeaderStatusUserId(self) completion:^(NSString *status, TDError *error) {
+		[TGContactsService userWithUserId:TGChatHeaderStatusUserId(self) completion:^(TDUser *user, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
-			if (!strongSelf || error || !status.length)
+			if (!strongSelf || error || !user)
+				return;
+			NSString *status = [TGUserPresence presenceForStatus:user.status].text;
+			if (!status.length)
 				return;
 			strongSelf.chatHeaderRestingSubtitle = status;
 			if (!subtitle.text.length)
@@ -352,9 +356,12 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 	(void)timer;
 	self.userStatusExpiryTimer = nil;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] statusForUser:TGChatHeaderStatusUserId(self) completion:^(NSString *status, TDError *error) {
+	[TGContactsService userWithUserId:TGChatHeaderStatusUserId(self) completion:^(TDUser *user, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf || error || !status.length)
+		if (!strongSelf || error || !user)
+			return;
+		NSString *status = [TGUserPresence presenceForStatus:user.status].text;
+		if (!status.length)
 			return;
 		strongSelf.chatHeaderRestingSubtitle = status;
 		[strongSelf refreshHeaderRestingSubtitle];
@@ -632,7 +639,7 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 	[self updateChannelActionTitle];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setChat:self.chatId
+	[TGChatService setChat:self.chatId
 				muteForSeconds:(muted ? kNotificationMuteForever : 0)
 		completion:^(TDError *error) {
 			if (!error)

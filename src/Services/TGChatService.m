@@ -3,6 +3,7 @@
 #import "TGClient+ChatList.h"
 #import "TGChatService.h"
 #import "TGContactsService.h"
+#import "TGFlattenChatManagement.h"
 
 @implementation TGChatService
 
@@ -20,6 +21,31 @@
 		if (chat.title.length > 0)
 			[[TGClient shared] setCachedTitle:chat.title forChatId:chatId];
 		completion(chat.title, nil);
+	}];
+}
+
++ (void)currentSenderForChatId:(int64_t)chatId completion:(void (^)(int64_t senderId, BOOL isChat, TDError *_Nullable error))completion {
+	if (!completion)
+		return;
+	[self chatWithChatId:chatId completion:^(TDChat *chat, TDError *error) {
+		if (error) {
+			completion(0, NO, error);
+			return;
+		}
+		BOOL isChat = chat.messageSenderId.kind == TDMessageSenderKindMessageSenderChat;
+		int64_t senderId = isChat ? ((TDMessageSenderChat *)chat.messageSenderId).chatId
+								  : TGCMSenderUserId(chat.messageSenderId);
+		completion(senderId, isChat, nil);
+	}];
+}
+
++ (void)setSendAsSenderId:(int64_t)senderId isChat:(BOOL)isChat forChatId:(int64_t)chatId completion:(void (^)(TDError *_Nullable error))completion {
+	TDMessageSender *sender = isChat
+		? [[TDMessageSenderChat alloc] initWithChatId:senderId]
+		: [[TDMessageSenderUser alloc] initWithUserId:senderId];
+	[self setMessageSenderOkWithChatId:chatId messageSenderId:sender completion:^(__unused BOOL ok, TDError *error) {
+		if (completion)
+			completion(error);
 	}];
 }
 

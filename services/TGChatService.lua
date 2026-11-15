@@ -20,5 +20,6 @@ function facade()
         {"tdReadAllChatMentionsWithChatId:completion:", as = "readAllChatMentionsWithChatId:completion:"},
         {"tdReadAllChatReactionsWithChatId:completion:", as = "readAllChatReactionsWithChatId:completion:"},
         {"tdReadAllChatPollVotesWithChatId:completion:", as = "readAllChatPollVotesWithChatId:completion:"},
+        {"tdSetChatMessageSenderOkWithChatId:messageSenderId:completion:", as = "setMessageSenderOkWithChatId:messageSenderId:completion:"},
     }
 end

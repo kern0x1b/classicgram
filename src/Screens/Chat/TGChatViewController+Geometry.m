@@ -18,6 +18,7 @@
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TGContactsService.h"
+#import "TGChatService.h"
 #import "TGFriendlyError.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+ChatState.h"
@@ -449,7 +450,7 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 						title:(NSString *)title
 					  message:(int64_t)messageId {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] titleForChatId:chatId completion:^(NSString *name, TDError *error) {
+	[TGChatService titleForChatId:chatId completion:^(NSString *name, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
