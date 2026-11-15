@@ -102,6 +102,7 @@ int64_t TGBotVerificationTargetId(TDChat *chat) {
 		case TDChatTypeKindChatTypeBasicGroup:
 			return chat.identifier;
 		case TDChatTypeKindChatTypeSecret:
+		case TDChatTypeKindUnknown:
 			return 0;
 	}
 }
@@ -116,6 +117,7 @@ BOOL TGBotVerificationTargetIsChat(TDChat *chat) {
 			return YES;
 		case TDChatTypeKindChatTypePrivate:
 		case TDChatTypeKindChatTypeSecret:
+		case TDChatTypeKindUnknown:
 			return NO;
 	}
 }

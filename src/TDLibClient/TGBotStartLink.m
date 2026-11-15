@@ -97,6 +97,7 @@
 		case TDInternalLinkTypeKindInternalLinkTypeUserToken:
 		case TDInternalLinkTypeKindInternalLinkTypeVideoChat:
 		case TDInternalLinkTypeKindInternalLinkTypeWebApp:
+		case TDInternalLinkTypeKindUnknown:
 			return nil;
 	}
 }
