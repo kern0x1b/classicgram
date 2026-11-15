@@ -383,6 +383,13 @@ expect(#prompt_report.errors == 0, "a prompt request passes the checker", table.
 local prompt_files = prompt_emit()
 expect_has(prompt_files["UGVenueBridge.h"], "- (void)renameVenue:(NSString *)value completion:(void (^)(BOOL success))completion;", "a prompt request takes the typed text and a completion")
 expect_has(prompt_files["UGVenueController.m"], 'action:^{ [weakSelf.screen promptWithTitle:UGStr_Common_Save() message:UGStr_Common_Save() placeholder:UGStr_Common_Save() keyboard:UGTableKeyboardNumber initial:content.addressText button:UGStr_Common_Save() perform:^(NSString *value) { [weakSelf.bridge renameVenue:value completion:^(BOOL success) { [weakSelf.screen finishRequestWithSuccess:success successPolicy:UGTableRequestPolicyReload failurePolicy:UGTableRequestPolicyNone errorText:nil]; }]; }]; }', "a prompt asks for the text, then finishes with its policies")
+local ARGUMENT_TITLE = '<Cell title={{key: "VenueSetup.DeleteLocation", args: [{format: "text", source: dto.addressText}]}} destructive onPress={delegate.clearLocation} />'
+local argument_report, argument_emit = check_and_emit(replace(source, CLEAR_ROW, ARGUMENT_TITLE))
+expect(#argument_report.errors == 0, "a localized title with a text argument passes the checker", table.concat(argument_report.errors, "; "))
+expect_has(argument_emit()["UGVenueController.m"], "UGStr_VenueSetup_DeleteLocation(content.addressText)", "a localized title passes its text argument to the accessor")
+local DATE_ARGUMENT_TITLE = '<Cell title={{key: "VenueSetup.DeleteLocation", args: [{format: "date", source: dto.addressText}]}} destructive onPress={delegate.clearLocation} />'
+local date_argument_report = check_and_emit(replace(source, CLEAR_ROW, DATE_ARGUMENT_TITLE))
+expect(#date_argument_report.errors > 0, "a date argument is a checker error")
 
 io.write(string.format("screen self-test: %d checks, %d failures\n", checks, failures))
 if failures > 0 then

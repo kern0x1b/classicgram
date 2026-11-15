@@ -73,16 +73,8 @@ local function entry(object, key)
     return nil
 end
 
-local function key_expression(key)
-    return "UGStr_" .. (key:gsub("%.", "_")) .. "()"
-end
-
-local function localized(node, what)
-    local entries = node and node.kind == "object" and node.entries
-    if not entries or #entries ~= 1 or entries[1].key ~= "key" or entries[1].value.kind ~= "string" then
-        fail(what .. " takes {key: \"...\"}")
-    end
-    return key_expression(entries[1].value.value)
+local function key_expression(key, values)
+    return "UGStr_" .. (key:gsub("%.", "_")) .. "(" .. table.concat(values or {}, ", ") .. ")"
 end
 
 local function props_of(element, allowed)
@@ -160,11 +152,41 @@ local function expression(node, ctx)
     fail("this value is not in this slice of the emitter")
 end
 
+local function argument_expression(node, ctx, what)
+    local format = node.kind == "object" and entry(node, "format")
+    local source = node.kind == "object" and entry(node, "source")
+    if not format or format.kind ~= "string" or format.value ~= "text" or not source or source.kind ~= "path" then
+        fail(what .. " argument takes {format: \"text\", source: dto.<field>}")
+    end
+    return expression(source, ctx)
+end
+
+local function localized(node, what, ctx)
+    local entries = node and node.kind == "object" and node.entries
+    local key = entries and entry(node, "key")
+    local args = entries and entry(node, "args")
+    local expected = args and 2 or 1
+    if not key or key.kind ~= "string" or #entries ~= expected then
+        fail(what .. " takes {key: \"...\"}, with args when the text takes them")
+    end
+    if not args then
+        return key_expression(key.value)
+    end
+    if args.kind ~= "array" then
+        fail(what .. " args takes a list of {format: \"text\", source: dto.<field>}")
+    end
+    local values = {}
+    for index, item in ipairs(args.items) do
+        values[index] = argument_expression(item, ctx, what)
+    end
+    return key_expression(key.value, values)
+end
+
 local function text_value(node, ctx, what)
     if node.kind == "path" then
         return expression(node, ctx)
     end
-    return localized(node, what)
+    return localized(node, what, ctx)
 end
 
 local function delegate_info(node, ctx)
@@ -351,7 +373,7 @@ end
 
 local function text_row(ctx, id, props)
     local row = "[UGTableRow textRowWithIdentifier:" .. id .. " title:nil text:" .. expression(required(props, "value", "TextInput"), ctx)
-    local placeholder = props.placeholder and localized(props.placeholder, "placeholder") or "nil"
+    local placeholder = props.placeholder and localized(props.placeholder, "placeholder", ctx) or "nil"
     row = row .. " placeholder:" .. placeholder .. " numeric:NO secure:NO changed:" .. delegate_block(required(props, "onChangeText", "TextInput"), ctx) .. "]"
     if props.maxLength then
         row = chain(row, "limitedToLength:" .. expression(props.maxLength, ctx))
@@ -683,7 +705,7 @@ local function bar_title(node, ctx, what)
     if node.kind == "path" then
         return expression(node, ctx)
     end
-    return localized(node, what)
+    return localized(node, what, ctx)
 end
 
 local BAR_SIDES = {

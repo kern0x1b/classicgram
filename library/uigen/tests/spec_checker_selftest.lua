@@ -101,6 +101,10 @@ local positives = {
     {"a switch that requests and alerts", BASE, '<Cell title="x" accessory="switch" value={dto.on} onValueChange={{request: {call: delegate.setOn, onSuccess: ["reload"], onFailure: ["alert"], alert: {key: "x"}}}} />'},
     {"a press that requests with a confirm", BASE, '<Cell title="x" onPress={{request: {call: delegate.drop, onSuccess: ["reload", "pop"], confirm: {title: {key: "a"}, message: {key: "b"}, button: {key: "c"}}}}} />'},
     {"a press that prompts for text", BASE, '<Cell title="x" onPress={{request: {call: delegate.rename, onSuccess: ["reload"], prompt: {title: {key: "a"}, message: {key: "b"}, placeholder: {key: "c"}, button: {key: "d"}, keyboard: "number", initial: dto.t}}}} />'},
+    {"a localized title with a text argument", BASE, '<Cell title={{key: "x", args: [{format: "text", source: dto.t}]}} />'},
+    {"a localized title with two text arguments", BASE, '<Cell title={{key: "x", args: [{format: "text", source: dto.t}, {format: "text", source: dto.t}]}} />'},
+    {"a section footer with a text argument", BASE, '<Section footer={{key: "x", args: [{format: "text", source: dto.t}]}}><Cell title="x" /></Section>'},
+    {"a status footer with a text argument", BASE, '<Section status={{loading: {key: "x", args: [{format: "text", source: dto.t}]}}}><Cell title="x" /></Section>'},
     {"a press that requests with no policy", BASE, '<Cell title="x" onPress={{request: {call: delegate.run}}} />'},
 }
 
@@ -166,6 +170,15 @@ local refusals = {
     {"a prompt initial that is not a binding", BASE, '<Cell title="x" onPress={{request: {call: delegate.run, prompt: {message: {key: "b"}, button: {key: "c"}, initial: "x"}}}} />', "initial takes a text binding"},
     {"a request beside select", BASE, '<Cell title="x" onPress={{select: true, request: {call: delegate.run}}} />', "a request event has only the request key"},
     {"a request and a plain call on one delegate", BASE, '<Cell title="x" onPress={delegate.run} /><Cell title="y" onPress={{request: {call: delegate.run}}} />', "delegate.run is used with a request and a plain call"},
+    {"args that are not a list", BASE, '<Cell title={{key: "x", args: dto.t}} />', "args expects a list of"},
+    {"a text argument with a date format", BASE, '<Cell title={{key: "x", args: [{format: "date", source: dto.t}]}} />', "takes format: \"text\""},
+    {"a text argument that reads a bool", BASE, '<Cell title={{key: "x", args: [{format: "text", source: dto.on}]}} />', "dto.on is bool, expected text"},
+    {"a text argument with a missing text", BASE, '<Cell title={{key: "x", args: [{format: "text", source: dto.t, missing: {key: "y"}}]}} />', "a text argument has no key 'missing'"},
+    {"a text argument with no source", BASE, '<Cell title={{key: "x", args: [{format: "text"}]}} />', "takes source: dto.<field>"},
+    {"a text argument that is a string", BASE, '<Cell title={{key: "x", args: ["t"]}} />', "a text argument is {format"},
+    {"a localized text with an unknown key", BASE, '<Cell title={{key: "x", value: "y"}} />', "a localized text has no key 'value'"},
+    {"a localized text with no key", BASE, '<Cell title={{args: [{format: "text", source: dto.t}]}} />', "a localized text needs a key"},
+    {"a status footer with a bool argument", BASE, '<Section status={{loading: {key: "x", args: [{format: "text", source: dto.on}]}}}><Cell title="x" /></Section>', "dto.on is bool, expected text"},
 }
 
 for _, case in ipairs(positives) do
