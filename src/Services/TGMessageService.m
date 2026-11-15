@@ -1,6 +1,7 @@
 #import "TDLib.h"
 #import "TGClient.h"
 #import "TGClient+ChatStore.h"
+#import "TGClient+TDSenders.h"
 #import "TGFlattenMessages.h"
 #import "TGMessageService.h"
 #import "TGMessageTopic.h"
@@ -109,6 +110,55 @@ static TDMessageTopic *TGMessageServiceTopic(int64_t chatId, int64_t threadId, i
 										resultId:result.identifier
 									  hideViaBot:YES
 									  completion:completion];
+}
+
++ (void)setChecklistTaskDoneWithChatId:(int64_t)chatId
+							 messageId:(int64_t)messageId
+								taskId:(int32_t)taskId
+								  done:(BOOL)done
+							completion:(void (^)(TDOk *_Nullable ok, TDError *_Nullable error))completion {
+	NSArray<NSNumber *> *markedAsDone = done ? @[ @(taskId) ] : @[];
+	NSArray<NSNumber *> *markedAsNotDone = done ? @[] : @[ @(taskId) ];
+	[[TGClient shared] tdMarkChecklistTasksAsDoneWithChatId:chatId
+												  messageId:messageId
+										markedAsDoneTaskIds:markedAsDone
+									 markedAsNotDoneTaskIds:markedAsNotDone
+												 completion:completion];
+}
+
++ (void)addChecklistTaskWithChatId:(int64_t)chatId
+						 messageId:(int64_t)messageId
+							taskId:(int32_t)taskId
+							  text:(NSString *)text
+						completion:(void (^)(TDOk *_Nullable ok, TDError *_Nullable error))completion {
+	TDInputChecklistTask *task = [[TDInputChecklistTask alloc] initWithIdentifier:taskId text:TGMessagesPlainFormattedText(text)];
+	[[TGClient shared] tdAddChecklistTasksWithChatId:chatId
+										   messageId:messageId
+											   tasks:@[ task ]
+										  completion:completion];
+}
+
++ (void)replaceChecklistTasksWithChatId:(int64_t)chatId
+							  messageId:(int64_t)messageId
+								  tasks:(NSArray *)tasks
+								  title:(NSString *)title
+						   othersCanAdd:(BOOL)othersCanAdd
+						  othersCanMark:(BOOL)othersCanMark
+							 completion:(void (^)(TDMessage *_Nullable message, TDError *_Nullable error))completion {
+	NSArray<TDInputChecklistTask *> *inputTasks = TGMessagesInputChecklistTasks(tasks);
+	if (!inputTasks) {
+		completion(nil, TGMessageServiceUnknownError());
+		return;
+	}
+	TDInputChecklist *checklist = [[TDInputChecklist alloc] initWithTitle:TGMessagesPlainFormattedText(title)
+																	tasks:inputTasks
+														othersCanAddTasks:othersCanAdd
+												 othersCanMarkTasksAsDone:othersCanMark];
+	[[TGClient shared] tdEditMessageChecklistWithChatId:chatId
+											  messageId:messageId
+											replyMarkup:nil
+											  checklist:checklist
+											 completion:completion];
 }
 
 @end

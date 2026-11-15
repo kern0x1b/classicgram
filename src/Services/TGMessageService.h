@@ -6,6 +6,7 @@
 @class TDInlineQueryResultAnimation;
 @class TDMessage;
 @class TDMessageProperties;
+@class TDOk;
 
 @interface TGMessageService : NSObject
 
@@ -34,6 +35,26 @@
 				 replyTo:(int64_t)replyToId
 				 options:(NSDictionary *)options
 			  completion:(void (^)(TDMessage *_Nullable message, TDError *_Nullable error))completion;
+
++ (void)setChecklistTaskDoneWithChatId:(int64_t)chatId
+							 messageId:(int64_t)messageId
+								taskId:(int32_t)taskId
+								  done:(BOOL)done
+							completion:(void (^)(TDOk *_Nullable ok, TDError *_Nullable error))completion;
+
++ (void)addChecklistTaskWithChatId:(int64_t)chatId
+						 messageId:(int64_t)messageId
+							taskId:(int32_t)taskId
+							  text:(NSString *)text
+						completion:(void (^)(TDOk *_Nullable ok, TDError *_Nullable error))completion;
+
++ (void)replaceChecklistTasksWithChatId:(int64_t)chatId
+							  messageId:(int64_t)messageId
+								  tasks:(NSArray *)tasks
+								  title:(NSString *)title
+						   othersCanAdd:(BOOL)othersCanAdd
+						  othersCanMark:(BOOL)othersCanMark
+							 completion:(void (^)(TDMessage *_Nullable message, TDError *_Nullable error))completion;
 
 @end
 

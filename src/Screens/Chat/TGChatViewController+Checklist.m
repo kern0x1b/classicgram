@@ -1,8 +1,7 @@
-#import "TGClient+Messages.h"
+#import "TGMessageService.h"
 #import "TGMessageModel.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
-#import "TGClient.h"
 #import "TGActionSheet.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
@@ -77,11 +76,11 @@
 	BOOL currentlyDone = [task[@"done"] boolValue];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] markChecklistTask:taskId
-									done:!currentlyDone
-							   inMessage:messageId
-									chat:self.chatId
-							  completion:^(TDError *error) {
+	[TGMessageService setChecklistTaskDoneWithChatId:self.chatId
+										   messageId:messageId
+											  taskId:taskId
+												done:!currentlyDone
+										  completion:^(__unused TDOk *ok, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -109,11 +108,11 @@
 	int32_t nextId = TGNextChecklistTaskId(m.checklistTasks);
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] addChecklistTaskId:nextId
-									 text:text
-								inMessage:messageId
-									 chat:self.chatId
-							   completion:^(TDError *error) {
+	[TGMessageService addChecklistTaskWithChatId:self.chatId
+									  messageId:messageId
+										 taskId:nextId
+										   text:text
+									 completion:^(__unused TDOk *ok, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -141,13 +140,13 @@
 	NSString *taskText = [text isKindOfClass:NSString.class] ? text : @"";
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] canEditMessage:messageId
-							   inChat:self.chatId
-						   completion:^(BOOL canEdit, TDError *error) {
+	[TGMessageService messagePropertiesWithChatId:self.chatId
+										messageId:messageId
+									   completion:^(TDMessageProperties *properties, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		switch (TGChecklistTaskMenuOutcomeFor(error != nil, canEdit)) {
+		switch (TGChecklistTaskMenuOutcomeFor(error != nil || !properties, properties.canBeEdited)) {
 			case TGChecklistTaskMenuOutcomeOffer:
 				[strongSelf presentChecklistTaskMenuForMessage:messageId taskId:taskId text:taskText];
 				break;
@@ -247,16 +246,24 @@
 	if (!m)
 		return;
 
+	NSString *title = m.checklistTitle;
+	if (!title) {
+		[TGSnackbar showInView:self.view
+						   text:TGStr_Toast_CouldNotEditChecklistTask()
+						seconds:3
+					   onCommit:nil];
+		return;
+	}
 	NSArray *updated = TGChecklistTasksByReplacingTaskId(m.checklistTasks, taskId, text);
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] replaceChecklistTasks:updated
-									   title:(m.checklistTitle ?: @"")
-		othersCanAdd:m.checklistOthersCanAdd
-							   othersCanMark:m.checklistOthersCanMark
-								   inMessage:messageId
-										chat:self.chatId
-								  completion:^(TDError *error) {
+	[TGMessageService replaceChecklistTasksWithChatId:self.chatId
+											messageId:messageId
+												tasks:updated
+												title:title
+										 othersCanAdd:m.checklistOthersCanAdd
+										othersCanMark:m.checklistOthersCanMark
+										   completion:^(__unused TDMessage *message, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -283,16 +290,24 @@
 	if (!m)
 		return;
 
+	NSString *title = m.checklistTitle;
+	if (!title) {
+		[TGSnackbar showInView:self.view
+						   text:TGStr_Toast_CouldNotDeleteChecklistTask()
+						seconds:3
+					   onCommit:nil];
+		return;
+	}
 	NSArray *updated = TGChecklistTasksByRemovingTaskId(m.checklistTasks, taskId);
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] replaceChecklistTasks:updated
-									   title:(m.checklistTitle ?: @"")
-		othersCanAdd:m.checklistOthersCanAdd
-							   othersCanMark:m.checklistOthersCanMark
-								   inMessage:messageId
-										chat:self.chatId
-								  completion:^(TDError *error) {
+	[TGMessageService replaceChecklistTasksWithChatId:self.chatId
+											messageId:messageId
+												tasks:updated
+												title:title
+										 othersCanAdd:m.checklistOthersCanAdd
+										othersCanMark:m.checklistOthersCanMark
+										   completion:^(__unused TDMessage *message, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
