@@ -8,6 +8,7 @@
 #import "TDMessageEffect.h"
 #import "TGMessageService.h"
 #import "TGMessagesDerivation.h"
+#import "TGClient+Messages.h"
 #import "TGClient+MessageContent.h"
 #import "TGLocalization.h"
 #import "TGTheme.h"

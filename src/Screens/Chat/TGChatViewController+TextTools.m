@@ -2,6 +2,7 @@
 #import "TDLib.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
+#import "TGClient+AiWriting.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTextService.h"

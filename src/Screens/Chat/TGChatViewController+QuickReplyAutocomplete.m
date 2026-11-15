@@ -3,6 +3,7 @@
 #import "TDLib.h"
 #import "TGBusinessService.h"
 #import "TGClient.h"
+#import "TGClient+Messages.h"
 #import "TGMentionSuggestionStrip.h"
 #import "TGSnackbar.h"
 #import "TGStrings.h"
