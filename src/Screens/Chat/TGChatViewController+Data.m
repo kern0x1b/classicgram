@@ -709,7 +709,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 							 TGChatViewController *strongSelf = weakSelf;
 							 if (!strongSelf || fileId <= 0)
 								 return;
-							 [client downloadFile:fileId completion:^(NSString *path) {
+							 [TGFileDownloadService downloadFile:fileId completion:^(NSString *path) {
 								 if (!path.length)
 									 return;
 								 CGFloat cardPixels = MAX(kMapCardW, kMapCardH) * [UIScreen mainScreen].scale;
@@ -1022,7 +1022,6 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 															 forceLargeMedia:[optionValues[TGLinkPreviewOptionForceLargeMedia] boolValue]
 															   showAboveText:[optionValues[TGLinkPreviewOptionShowAboveText] boolValue]];
 
-		TGClient *client = [TGClient shared];
 		TDFormattedText *formatted = [[TDFormattedText alloc] initWithText:text entities:@[]];
 		[TGWebLinkService linkPreviewWithText:formatted linkPreviewOptions:previewOptions completion:^(TDLinkPreview *result, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
@@ -1037,7 +1036,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 				!strongSelf.images[photo] && ![strongSelf.imagesRequested containsObject:photo]) {
 				[strongSelf.imagesRequested addObject:photo];
 				CGFloat limit = [strongSelf pictureDecodeLimit];
-				[client downloadFile:photo.integerValue completion:^(NSString *path) {
+				[TGFileDownloadService downloadFile:photo.integerValue completion:^(NSString *path) {
 					TGChatViewController *innerSelf = weakSelf;
 					if (!path.length) {
 						[innerSelf.imagesRequested removeObject:photo];
@@ -1106,7 +1105,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 		int64_t messageId = m.message.identifier;
 		__weak typeof(self) weakSelf = self;
 		CGFloat limit = [self pictureDecodeLimit];
-		[[TGClient shared] downloadFile:photo.integerValue completion:^(NSString *path) {
+		[TGFileDownloadService downloadFile:photo.integerValue completion:^(NSString *path) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!path.length) {
 				[strongSelf.imagesRequested removeObject:photo];
@@ -1196,7 +1195,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 			continue;
 		[self.imagesRequested addObject:docId];
 
-		[[TGClient shared] downloadFile:[docId longLongValue] completion:^(NSString *path) {
+		[TGFileDownloadService downloadFile:[docId longLongValue] completion:^(NSString *path) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf || !path)
 				return;

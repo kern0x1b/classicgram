@@ -6,6 +6,7 @@
 #import "TGMessageModel.h"
 #import "TGMessageMedia.h"
 #import "TGClient+Files.h"
+#import "TGFileDownloadService.h"
 #import "TGMessageRowCell.h"
 #import "TGMosaicTileView.h"
 #import "TGImageDecode.h"
@@ -203,7 +204,7 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 			continue;
 		if ([fileId longLongValue] == self.downloadingFileId)
 			continue;
-		[[TGClient shared] cancelDownloadOfFile:[fileId longLongValue] onlyIfPending:NO];
+		[TGFileDownloadService cancelDownloadOfFile:[fileId longLongValue] onlyIfPending:NO];
 		[self.photoFilesInFlight removeObject:fileId];
 		[self.photoFilesCancelled addObject:fileId];
 		[self.imagesRequested removeObject:fileId];
@@ -323,7 +324,7 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 	[self.photoFilesCancelled removeObject:fileId];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] downloadFile:[fileId longLongValue] completion:^(NSString *path) {
+	[TGFileDownloadService downloadFile:[fileId longLongValue] completion:^(NSString *path) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
