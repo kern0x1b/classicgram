@@ -67,23 +67,13 @@ NS_ASSUME_NONNULL_BEGIN
 					onlyForSelf:(BOOL)onlyForSelf
 					 completion:(void (^ _Nullable)(TDError *error, BOOL premiumRequired))completion;
 
-- (void)resetChatBackgroundForChat:(int64_t)chatId
-						completion:(void (^ _Nullable)(TDError *error))completion;
-
 - (void)deleteChatBackgroundForChat:(int64_t)chatId
 					restorePrevious:(BOOL)restorePrevious
 						 completion:(void (^ _Nullable)(TDError *error))completion;
 
 #pragma mark - per-chat theme
 
-- (void)setChatThemeName:(NSString *)themeName
-				 forChat:(int64_t)chatId
-			  completion:(void (^ _Nullable)(TDError *error))completion;
-
 - (NSArray<NSString *> *)emojiChatThemeNames;
-
-- (void)chatThemeEmojiForChat:(int64_t)chatId
-				   completion:(void (^ _Nullable)(NSString *emoji, TDError *error))completion;
 
 - (void)chatThemeSettingsForChat:(int64_t)chatId
 					  completion:(void (^ _Nullable)(TDThemeSettings *_Nullable settings, BOOL unresolved, TDError *_Nullable error))completion;

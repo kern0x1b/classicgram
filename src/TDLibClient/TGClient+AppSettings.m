@@ -384,11 +384,6 @@ static void TGASWebBrowserSettingsChanged(void) {
 		}];
 }
 
-- (void)resetChatBackgroundForChat:(int64_t)chatId
-						completion:(void (^)(TDError *error))completion {
-	[self deleteChatBackgroundForChat:chatId restorePrevious:NO completion:completion];
-}
-
 - (void)deleteChatBackgroundForChat:(int64_t)chatId
 					restorePrevious:(BOOL)restorePrevious
 						 completion:(void (^)(TDError *error))completion {
@@ -400,21 +395,6 @@ static void TGASWebBrowserSettingsChanged(void) {
 }
 
 #pragma mark - per-chat theme
-
-- (void)chatThemeEmojiForChat:(int64_t)chatId
-				   completion:(void (^)(NSString *emoji, TDError *error))completion {
-	[self sendFunction:[[TDGetChat alloc] initWithChatId:chatId]
-		typedCompletion:^(TDChat *chat, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, error);
-				return;
-			}
-			NSString *name = chat.theme.kind == TDChatThemeKindChatThemeEmoji ? ((TDChatThemeEmoji *)chat.theme).name : nil;
-			completion(name.length ? name : nil, nil);
-		}];
-}
 
 - (void)chatThemeSettingsForChat:(int64_t)chatId
 					  completion:(void (^)(TDThemeSettings *settings, BOOL unresolved, TDError *error))completion {
@@ -447,17 +427,6 @@ static void TGASWebBrowserSettingsChanged(void) {
 					break;
 			}
 			completion(settings, hasUnresolvedThemeName, nil);
-		}];
-}
-
-- (void)setChatThemeName:(NSString *)themeName
-				 forChat:(int64_t)chatId
-			  completion:(void (^)(TDError *error))completion {
-	TDInputChatTheme *theme = themeName.length ? [[TDInputChatThemeEmoji alloc] initWithName:themeName] : nil;
-	[self sendFunction:[[TDSetChatTheme alloc] initWithChatId:chatId theme:theme]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error);
 		}];
 }
 
