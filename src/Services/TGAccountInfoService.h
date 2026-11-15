@@ -16,6 +16,8 @@
 
 + (void)profileAudiosForCurrentUserWithOffset:(NSInteger)offset limit:(NSInteger)limit completion:(void (^)(TDAudios *_Nullable audios, TDError *_Nullable error))completion;
 
++ (void)publicLinkWithCompletion:(void (^)(NSString *_Nullable url, NSInteger expiresIn, TDError *_Nullable error))completion;
+
 @end
 
 #import "TGAccountInfoService+Facade.h"

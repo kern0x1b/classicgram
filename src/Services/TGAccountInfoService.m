@@ -1,6 +1,8 @@
 #import "TDLib.h"
 #import "TGClient.h"
 #import "TGClient+Account.h"
+#import "TGInternalLinkUsername.h"
+#import "TGWebLinkService.h"
 #import "TGAccountInfoService.h"
 
 static TDError *TGAccountInfoFailure(NSString *message) {
@@ -87,6 +89,33 @@ static TDError *TGAccountInfoFailure(NSString *message) {
 			return;
 		}
 		[[TGClient shared] profileAudiosForUser:user.identifier offset:offset limit:limit completion:completion];
+	}];
+}
+
++ (void)publicLinkWithCompletion:(void (^)(NSString *_Nullable url, NSInteger expiresIn, TDError *_Nullable error))completion {
+	[self userLinkWithCompletion:^(TDUserLink *link, TDError *error) {
+		if (error != nil) {
+			completion(nil, 0, error);
+			return;
+		}
+		NSString *url = link.url;
+		NSInteger expiresIn = link.expiresIn;
+		NSString *username = TGUsernameInInternalPublicChatLink(url);
+		if (username == nil) {
+			completion(url, expiresIn, nil);
+			return;
+		}
+		[TGWebLinkService publicLinkForUsername:username completion:^(NSString *_Nullable httpLink, TDError *_Nullable linkError) {
+			if (linkError != nil) {
+				completion(nil, 0, linkError);
+				return;
+			}
+			if (httpLink.length == 0) {
+				completion(nil, 0, TGAccountInfoFailure(@"PUBLIC_LINK_EMPTY"));
+				return;
+			}
+			completion(httpLink, expiresIn, nil);
+		}];
 	}];
 }
 

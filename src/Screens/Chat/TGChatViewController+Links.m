@@ -19,6 +19,12 @@
 #import "TGClient+Bots.h"
 #import "TGBotService.h"
 #import "TGWebLinkService.h"
+#import "TGChatService.h"
+#import "TGContactsService.h"
+#import "TGInviteLinkService.h"
+#import "TGSettingsService.h"
+#import "TGAccountInfoService.h"
+#import "TGChatDerivation.h"
 #import "TGBotStartLink.h"
 #import "TGClient+MessageContent.h"
 #import "TGClient+WebLinks.h"
@@ -392,16 +398,16 @@
 		if (!token.length)
 			return NO;
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] userForToken:token completion:^(TDUser *user, TDError *error) {
+		[TGContactsService userForToken:token completion:^(TDUser *user, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			int64_t userId = user.identifier;
-			if (!userId) {
-				[strongSelf showAlertTitle:@"" message:TGStr_Resolve_ErrorNotFound()];
+			if (error || !user.identifier) {
+				[strongSelf showAlertTitle:@""
+								   message:TGFriendlyErrorText(error.message, TGStr_Resolve_ErrorNotFound())];
 				return;
 			}
-			[strongSelf openProfileForUserId:userId];
+			[strongSelf openProfileForUserId:user.identifier];
 		}];
 		return YES;
 	}
@@ -413,12 +419,13 @@
 		if (!invite.length)
 			return NO;
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] previewInviteLink:invite completion:^(TDChatInviteLinkInfo *info, TDError *error) {
+		[TGInviteLinkService checkChatInviteLinkWithInviteLink:invite completion:^(TDChatInviteLinkInfo *info, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
 			if (error || !info) {
-				[strongSelf showAlertTitle:@"" message:TGStr_InviteLinks_InviteLinkExpired()];
+				[strongSelf showAlertTitle:@""
+								   message:TGFriendlyErrorText(error.message, TGStr_InviteLinks_InviteLinkExpired())];
 				return;
 			}
 			int64_t known = info.chatId;
@@ -438,18 +445,19 @@
 		if (!packId.length)
 			return NO;
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] languagePackInfoForId:packId completion:^(TDLanguagePackInfo *pack) {
+		[TGSettingsService languagePackInfoWithLanguagePackId:packId completion:^(TDLanguagePackInfo *pack, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			if (!pack) {
-				[strongSelf showAlertTitle:@"" message:TGStr_ApplyLanguage_LanguageNotSupportedError()];
+			if (error) {
+				[strongSelf showAlertTitle:@""
+								   message:TGFriendlyErrorText(error.message, TGStr_ApplyLanguage_LanguageNotSupportedError())];
 				return;
 			}
 			NSString *name = pack.nativeName;
-			if (!name.length) {
-				NSLog(@"language pack %@ has no native name", packId);
-				name = TGStr_Settings_AppLanguage();
+			if (!pack.identifier.length || !name.length) {
+				[strongSelf showAlertTitle:@"" message:TGStr_ApplyLanguage_LanguageNotSupportedError()];
+				return;
 			}
 			strongSelf.pendingLanguagePackId = packId;
 			TGAlertView *ask = [TGAlertView alloc];
@@ -530,18 +538,32 @@
 		if (!url.length)
 			return NO;
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] resolveBoostLink:url completion:^(NSNumber *chatId, BOOL isPublic, TDError *error) {
-			typeof(self) strongSelf = weakSelf;
-			if (!strongSelf || error || !chatId)
+		[TGWebLinkService chatBoostLinkInfoWithUrl:url completion:^(TDChatBoostLinkInfo *info, TDError *error) {
+			TGChatViewController *strongSelf = weakSelf;
+			if (!strongSelf)
 				return;
-			int64_t resolvedChatId = [chatId longLongValue];
-			[[TGClient shared] isChannelChat:resolvedChatId completion:^(BOOL isChannel, TDError *channelError) {
-				typeof(self) innerSelf = weakSelf;
-				if (!innerSelf || channelError)
+			if (error) {
+				[strongSelf showAlertTitle:@""
+								   message:TGFriendlyErrorText(error.message, TGStr_Resolve_ChannelErrorNotFound())];
+				return;
+			}
+			int64_t resolvedChatId = info.chatId;
+			if (!resolvedChatId) {
+				[strongSelf showAlertTitle:@"" message:TGStr_Resolve_ChannelErrorNotFound()];
+				return;
+			}
+			[TGChatService chatWithChatId:resolvedChatId completion:^(TDChat *chat, TDError *chatError) {
+				TGChatViewController *innerSelf = weakSelf;
+				if (!innerSelf)
 					return;
+				if (chatError) {
+					[innerSelf showAlertTitle:@""
+									  message:TGFriendlyErrorText(chatError.message, TGStr_Resolve_ChannelErrorNotFound())];
+					return;
+				}
 				TGProfileBoostsController *boosts = [[TGProfileBoostsController alloc] init];
 				boosts.chatId = resolvedChatId;
-				boosts.channel = isChannel;
+				boosts.channel = TGChatIsChannel(chat);
 				[innerSelf.navigationController pushViewController:boosts animated:YES];
 			}];
 		}];
@@ -663,12 +685,13 @@
 
 	if (section.kind == TDSettingsSectionKindSettingsSectionAskQuestion) {
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] supportChatWithCompletion:^(int64_t chatId, NSString *title, TDError *error) {
+		[TGChatService supportChatWithCompletion:^(int64_t chatId, NSString *title, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
 			if (error) {
-				[strongSelf showAlertTitle:@"" message:TGStr_Settings_TheSupportChatCouldNotBe()];
+				[strongSelf showAlertTitle:@""
+								   message:TGFriendlyErrorText(error.message, TGStr_Settings_TheSupportChatCouldNotBe())];
 				return;
 			}
 			[strongSelf openChatId:chatId title:title isGroup:NO];
@@ -678,10 +701,15 @@
 
 	if (section.kind == TDSettingsSectionKindSettingsSectionQrCode) {
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] publicLinkWithCompletion:^(NSString *url, NSInteger expiresIn, TDError *error) {
+		[TGAccountInfoService publicLinkWithCompletion:^(NSString *url, NSInteger expiresIn, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
-			if (!strongSelf || !url.length)
+			if (!strongSelf)
 				return;
+			if (error || !url.length) {
+				[strongSelf showAlertTitle:@""
+								   message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+				return;
+			}
 			TGQRCodeViewController *code = [[TGQRCodeViewController alloc]
 				initWithLink:url
 					 caption:nil];

@@ -420,32 +420,6 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 	}];
 }
 
-- (void)publicLinkWithCompletion:(void (^)(NSString *, NSInteger, TDError *))completion {
-	[self sendFunction:[[TDGetUserLink alloc] init]
-	   typedCompletion:^(TDUserLink *link, TDError *error) {
-		   if (!completion)
-			   return;
-		   if (error) {
-			   completion(nil, 0, error);
-			   return;
-		   }
-		   NSString *url = link.url;
-		   NSInteger expiresIn = link.expiresIn;
-		   NSString *username = TGUsernameInInternalPublicChatLink(url);
-		   if (!username) {
-			   completion(url, expiresIn, nil);
-			   return;
-		   }
-		   [self publicLinkForUsername:username completion:^(NSString *httpLink, TDError *linkError) {
-			   if (linkError) {
-				   completion(nil, 0, linkError);
-				   return;
-			   }
-			   completion(httpLink.length ? httpLink : url, expiresIn, nil);
-		   }];
-	   }];
-}
-
 - (void)setBirthdateDay:(NSInteger)day
 				  month:(NSInteger)month
 				   year:(NSInteger)year

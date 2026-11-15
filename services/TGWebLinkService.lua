@@ -9,5 +9,6 @@ function facade()
         {"tdCheckOauthRequestMatchCodeWithUrl:matchCode:completion:", as = "checkOauthRequestMatchCodeWithUrl:matchCode:completion:"},
         {"tdAcceptOauthRequestWithUrl:matchCode:allowWriteAccess:allowPhoneNumberAccess:completion:", as = "acceptOauthRequestWithUrl:matchCode:allowWriteAccess:allowPhoneNumberAccess:completion:"},
         {"tdDeclineOauthRequestWithUrl:completion:", as = "declineOauthRequestWithUrl:completion:"},
+        {"tdGetChatBoostLinkInfoWithUrl:completion:", as = "chatBoostLinkInfoWithUrl:completion:"},
     }
 end

@@ -3,7 +3,7 @@ function facade()
         {"tdGetChatWithChatId:completion:", as = "chatWithChatId:completion:"},
         "chatsInList:limit:completion:",
         "loadMoreChatsInList:limit:",
-        "supportChatWithCompletion:",
+        {"tdGetSupportUserWithCompletion:", as = "supportUserWithCompletion:"},
         "markChatAsRead:completion:",
         "markListAsRead:completion:",
         "setChat:markedAsUnread:completion:",

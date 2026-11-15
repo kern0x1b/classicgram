@@ -2,6 +2,7 @@
 #import "TGClient.h"
 #import "TGClient+ChatList.h"
 #import "TGChatService.h"
+#import "TGContactsService.h"
 
 @implementation TGChatService
 
@@ -40,6 +41,24 @@
 				}
 				[self markChatAsRead:chatId completion:completion];
 			}];
+		}];
+	}];
+}
+
++ (void)supportChatWithCompletion:(void (^)(int64_t chatId, NSString *_Nullable title, TDError *_Nullable error))completion {
+	[self supportUserWithCompletion:^(TDUser *user, TDError *error) {
+		if (error != nil) {
+			completion(0, nil, error);
+			return;
+		}
+		NSString *title = [[NSString stringWithFormat:@"%@ %@", user.firstName, user.lastName]
+			stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+		[TGContactsService privateChatWithUserId:user.identifier completion:^(TDChat *chat, TDError *chatError) {
+			if (chatError != nil) {
+				completion(0, nil, chatError);
+				return;
+			}
+			completion(chat.identifier, title, nil);
 		}];
 	}];
 }

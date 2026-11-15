@@ -689,22 +689,6 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 	}];
 }
 
-- (void)supportChatWithCompletion:(void (^)(int64_t chatId, NSString *title, TDError *error))completion {
-	[self tdGetSupportUserWithCompletion:^(TDUser *user, TDError *error) {
-		if (error) {
-			if (completion)
-				completion(0, nil, error);
-			return;
-		}
-		NSString *title = [[NSString stringWithFormat:@"%@ %@", user.firstName, user.lastName]
-			stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
-		[self privateChatWithUser:user.identifier completion:^(int64_t chatId, TDError *chatError) {
-			if (completion)
-				completion(chatError ? 0 : chatId, title, chatError);
-		}];
-	}];
-}
-
 - (void)privateChatWithUser:(int64_t)userId completion:(void (^)(int64_t, TDError *))completion {
 	[self sendFunction:[[TDCreatePrivateChat alloc] initWithUserId:userId force:NO]
 		typedCompletion:^(TDChat *chat, TDError *error) {

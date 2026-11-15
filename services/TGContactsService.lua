@@ -14,7 +14,7 @@ function facade()
         "importContacts:completion:",
         "importedContactCountWithCompletion:",
         "clearImportedContactsWithCompletion:",
-        "userForToken:completion:",
+        {"tdSearchUserByTokenWithToken:completion:", as = "userForToken:completion:"},
         "myContactLinkWithCompletion:",
         "contactCloseFriendsWithCompletion:",
         "myUsernamesWithCompletion:",

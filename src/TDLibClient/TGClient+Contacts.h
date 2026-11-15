@@ -134,8 +134,6 @@ extern NSString *const TGCloseBirthdaysDidChangeNotification;
 - (void)privateChatWithUser:(int64_t)userId
 				 completion:(void (^ _Nullable)(int64_t chatId, TDError * _Nullable error))completion;
 
-- (void)supportChatWithCompletion:(void (^ _Nullable)(int64_t chatId, NSString * _Nullable title, TDError * _Nullable error))completion;
-
 - (void)canSendMessageToUser:(int64_t)userId
 				  completion:(void (^ _Nullable)(BOOL canSend, BOOL isPaid, NSInteger starCount, NSString * _Nullable blockReason, TDError * _Nullable error))completion;
 
