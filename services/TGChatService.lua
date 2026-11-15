@@ -1,6 +1,7 @@
 function facade()
     return {
         {"tdGetChatWithChatId:completion:", as = "chatWithChatId:completion:"},
+        {"tdLeaveChatWithChatId:completion:", as = "leaveChatWithChatId:completion:"},
         "chatsInList:limit:completion:",
         "loadMoreChatsInList:limit:",
         "supportChatWithCompletion:",

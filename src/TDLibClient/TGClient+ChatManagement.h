@@ -145,8 +145,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)inactiveSupergroupChatsWithCompletion:(void (^ _Nullable)(NSArray *chats, TDError *_Nullable error))completion;
 
-- (void)leaveChatForJoinLimit:(int64_t)chatId completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
 #pragma mark - join requests
 
 - (void)joinRequestsForChat:(int64_t)chatId

@@ -5,7 +5,7 @@
 #import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
-#import "TGClient+ChatManagement.h"
+#import "TGChatService.h"
 #import "TGSnackbar.h"
 #import "TGTableRow.h"
 #import "TGAlertView.h"
@@ -155,8 +155,8 @@
 	__block BOOL anyFailed = NO;
 	__weak typeof(self) weakSelf = self;
 	for (NSNumber *chatId in [self.chosen allObjects]) {
-		[[TGClient shared] leaveChatForJoinLimit:[chatId longLongValue]
-									  completion:^(TDError *error) {
+		[TGChatService leaveChatWithChatId:[chatId longLongValue]
+									  completion:^(__unused TDOk *ok, TDError *error) {
 										  TGOldChannelsViewController *strongSelf = weakSelf;
 										  if (error)
 											  anyFailed = YES;
