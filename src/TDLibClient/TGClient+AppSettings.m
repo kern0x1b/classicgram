@@ -386,13 +386,7 @@ static void TGASWebBrowserSettingsChanged(void) {
 
 - (void)resetChatBackgroundForChat:(int64_t)chatId
 						completion:(void (^)(TDError *error))completion {
-	[self deleteChatBackgroundForChat:chatId restorePrevious:NO completion:completion];
-}
-
-- (void)deleteChatBackgroundForChat:(int64_t)chatId
-					restorePrevious:(BOOL)restorePrevious
-						 completion:(void (^)(TDError *error))completion {
-	[self sendFunction:[[TDDeleteChatBackground alloc] initWithChatId:chatId restorePrevious:restorePrevious]
+	[self sendFunction:[[TDDeleteChatBackground alloc] initWithChatId:chatId restorePrevious:NO]
 		typedCompletion:^(TDOk *result, TDError *error) {
 			if (completion)
 				completion(error);

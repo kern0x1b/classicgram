@@ -74,11 +74,6 @@ int64_t TGSavedOriginChatId(TDSavedMessagesTopic *topic);
 - (nullable NSString *)cachedSavedMessagesTagLabelForEmoji:(nullable NSString *)emoji
 											 customEmojiId:(int64_t)customEmojiId;
 
-#pragma mark - pinned message inside Saved Messages
-
-- (void)unpinAllMessagesInSavedTopic:(int64_t)topicId
-						  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
 #pragma mark - per-topic drafts
 
 #pragma mark - links

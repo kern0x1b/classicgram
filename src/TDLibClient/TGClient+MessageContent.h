@@ -173,20 +173,6 @@ TDTextEntity *TGMentionNameEntity(NSInteger offset, NSInteger length, int64_t us
 
 #pragma mark - polls
 
-- (void)sendPollWithQuestion:(NSString *)question
-					 options:(NSArray * _Nullable)options
-				   anonymous:(BOOL)anonymous
-			 multipleAnswers:(BOOL)multipleAnswers
-		   quizCorrectOption:(NSInteger)quizCorrectOption
-			 quizExplanation:(NSString *)quizExplanation
-					  toChat:(int64_t)chatId
-					  thread:(int64_t)threadId
-		 directMessagesTopic:(int64_t)directMessagesTopicId
-				  savedTopic:(int64_t)savedTopicId
-					 replyTo:(int64_t)replyToId
-				 sendOptions:(nullable NSDictionary *)sendOptions
-				  completion:(void (^ _Nullable)(int64_t messageId))completion;
-
 - (void)stopPoll:(int64_t)messageId inChat:(int64_t)chatId;
 
 - (void)stopPoll:(int64_t)messageId
@@ -218,10 +204,6 @@ TDTextEntity *TGMentionNameEntity(NSInteger offset, NSInteger length, int64_t us
 						  scale:(NSInteger)scale
 						 inChat:(int64_t)chatId
 					 completion:(void (^ _Nullable)(long long fileId))completion;
-
-- (void)clickAnimatedEmojiInMessage:(int64_t)messageId
-							 inChat:(int64_t)chatId
-						 completion:(void (^ _Nullable)(long long stickerFileId, BOOL isAnimated))completion;
 
 @end
 

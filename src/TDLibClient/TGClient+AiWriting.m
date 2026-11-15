@@ -10,52 +10,6 @@ NSString *const TGAiWritingStylesDidChangeNotification =
 
 #pragma mark - ai text composition
 
-- (void)composeTextWithAi:(NSString *)text
-		translateToLanguageCode:(NSString *)languageCode
-					  styleName:(NSString *)styleName
-					  addEmojis:(BOOL)addEmojis
-					 completion:(void (^)(NSString *, NSString *))completion {
-	if (!text.length) {
-		if (completion)
-			completion(nil, @"");
-		return;
-	}
-	[self tdComposeTextWithAiWithText:[[TDFormattedText alloc] initWithText:text entities:@[]]
-					translateToLanguageCode:languageCode ?: @""
-								  styleName:styleName ?: @""
-								  addEmojis:addEmojis
-								 completion:^(TDFormattedText *result, TDError *error) {
-		if (!completion)
-			return;
-		if (error) {
-			completion(nil, error.message);
-			return;
-		}
-		NSString *out = result.text;
-		completion(out.length ? out : nil, @"");
-	}];
-}
-
-- (void)fixTextWithAi:(NSString *)text
-		   completion:(void (^)(NSString *, NSString *))completion {
-	if (!text.length) {
-		if (completion)
-			completion(nil, @"");
-		return;
-	}
-	[self tdFixTextWithAiWithText:[[TDFormattedText alloc] initWithText:text entities:@[]]
-							 completion:^(TDFixedText *result, TDError *error) {
-		if (!completion)
-			return;
-		if (error) {
-			completion(nil, error.message);
-			return;
-		}
-		NSString *out = result.text.text;
-		completion(out.length ? out : nil, @"");
-	}];
-}
-
 - (void)summarizeMessage:(int64_t)messageId
 					 inChat:(int64_t)chatId
 		translateToLanguageCode:(NSString *)languageCode

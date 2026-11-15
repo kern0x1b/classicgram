@@ -296,41 +296,6 @@ static void TGSavedReportFailure(TDError *error, NSString *operation) {
 	return label.length ? label : nil;
 }
 
-#pragma mark - pinned message inside Saved Messages
-
-- (void)unpinAllMessagesInSavedTopic:(int64_t)topicId completion:(void (^)(TDError *error))completion {
-	int64_t chatId = [self savedMessagesChatId];
-	[self pinnedMessagesForChat:chatId thread:0 savedTopic:topicId completion:^(NSArray *pinned, TDError *error) {
-		if (error) {
-			if (completion)
-				completion(error);
-			return;
-		}
-		if (!pinned.count) {
-			if (completion)
-				completion(nil);
-			return;
-		}
-		dispatch_group_t group = dispatch_group_create();
-		__block TDError *firstError = nil;
-		for (NSDictionary *message in [pinned valueForKey:@"flat"]) {
-			int64_t messageId = TGMessageModel(message).identifier;
-			if (!messageId)
-				continue;
-			dispatch_group_enter(group);
-			[self tdUnpinChatMessageWithChatId:chatId messageId:messageId completion:^(__unused TDOk *ok, TDError *unpinError) {
-				if (unpinError)
-					firstError = firstError ?: unpinError;
-				dispatch_group_leave(group);
-			}];
-		}
-		dispatch_group_notify(group, dispatch_get_main_queue(), ^{
-			if (completion)
-				completion(firstError);
-		});
-	}];
-}
-
 #pragma mark - per-topic drafts
 
 #pragma mark - links
