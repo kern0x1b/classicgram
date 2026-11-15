@@ -7,6 +7,9 @@
 #import "TGClient.h"
 #import "TGClient+AppSettings.h"
 #import "TGClient+Premium.h"
+#import "TGChatService.h"
+#import "TGFriendlyError.h"
+#import "TGSettingsService.h"
 #import "TDError.h"
 #import "TDLib.h"
 #import "TGAppSettingsBackground.h"
@@ -79,7 +82,7 @@ static UIImage *TGCBFillSwatch(int32_t top) {
 
 - (void)reload {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] installedBackgroundsForDarkTheme:NO completion:^(NSArray<TDBackground *> *backgrounds, TDError *error) {
+	[TGSettingsService installedBackgroundsWithForDarkTheme:NO completion:^(TDBackgrounds *result, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -90,20 +93,24 @@ static UIImage *TGCBFillSwatch(int32_t top) {
 			return;
 		}
 		strongSelf.backgroundsFailed = NO;
-		strongSelf.backgrounds = backgrounds ?: @[];
+		strongSelf.backgrounds = result.backgrounds;
 		strongSelf.backgroundsLoaded = YES;
 		[strongSelf refreshScreen];
 	}];
-	[[TGClient shared] chatBackgroundForChat:self.chatId
-								  completion:^(TDBackground *row, NSInteger dimming, TDError *error) {
-									  __strong typeof(weakSelf) strongSelf = weakSelf;
-									  if (!strongSelf)
-										  return;
-									  strongSelf.currentBackgroundId = row ? TGASBackgroundIdentifier(row) : nil;
-									  strongSelf.currentLoaded = YES;
-									  strongSelf.blurred = TGASIsBlurred(row);
-									  [strongSelf refreshScreen];
-								  }];
+	[TGChatService chatWithChatId:self.chatId completion:^(TDChat *chat, TDError *error) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error) {
+			TGCBComplain(TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()));
+			return;
+		}
+		TDBackground *row = chat.background.background;
+		strongSelf.currentBackgroundId = row ? TGASBackgroundIdentifier(row) : nil;
+		strongSelf.currentLoaded = YES;
+		strongSelf.blurred = TGASIsBlurred(row);
+		[strongSelf refreshScreen];
+	}];
 }
 
 - (BOOL)backgroundsPending {
@@ -137,7 +144,7 @@ static UIImage *TGCBFillSwatch(int32_t top) {
 
 - (void)resetBackground {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] resetChatBackgroundForChat:self.chatId completion:^(TDError *error) {
+	[TGChatService deleteChatBackgroundWithChatId:self.chatId completion:^(__unused TDOk *ok, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

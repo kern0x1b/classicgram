@@ -5,7 +5,10 @@
 #import "TGStrings.h"
 #import "TGClient.h"
 #import "TGClient+AppSettings.h"
+#import "TGChatService.h"
+#import "TGFriendlyError.h"
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGTheme.h"
 #import "TGNotificationCatalog.h"
 #import "TGAlertView.h"
@@ -90,11 +93,16 @@ static void TGCTComplain(NSString *message) {
 
 - (void)loadCurrentTheme {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] chatThemeEmojiForChat:_chatId completion:^(NSString *emoji, TDError *error) {
+	[TGChatService chatWithChatId:_chatId completion:^(TDChat *chat, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		strongSelf.currentThemeName = emoji;
+		if (error) {
+			TGCTComplain(TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()));
+			return;
+		}
+		NSString *name = chat.theme.kind == TDChatThemeKindChatThemeEmoji ? ((TDChatThemeEmoji *)chat.theme).name : nil;
+		strongSelf.currentThemeName = name.length ? name : nil;
 		strongSelf.currentLoaded = YES;
 		[strongSelf refreshScreen];
 	}];
@@ -136,7 +144,8 @@ static void TGCTComplain(NSString *message) {
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setChatThemeName:name forChat:_chatId completion:^(TDError *error) {
+	TDInputChatTheme *theme = name.length ? [[TDInputChatThemeEmoji alloc] initWithName:name] : nil;
+	[TGChatService setChatThemeWithChatId:_chatId theme:theme completion:^(__unused TDOk *ok, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!error || !strongSelf)
 			return;

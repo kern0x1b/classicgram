@@ -2,6 +2,8 @@ function facade()
     return {
         {"tdGetChatWithChatId:completion:", as = "chatWithChatId:completion:"},
         {"tdLeaveChatWithChatId:completion:", as = "leaveChatWithChatId:completion:"},
+        {"tdSetChatThemeWithChatId:theme:completion:", as = "setChatThemeWithChatId:theme:completion:"},
+        {"tdDeleteChatBackgroundWithChatId:restorePrevious:completion:", as = "deleteChatBackgroundWithChatId:completion:", pin = {restorePrevious = "NO"}},
         "chatsInList:limit:completion:",
         "loadMoreChatsInList:limit:",
         "supportChatWithCompletion:",
