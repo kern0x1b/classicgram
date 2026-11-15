@@ -20,7 +20,7 @@ NSArray *TGBotCommandsFromList(NSArray<TDBotCommand *> *commands) {
 
 NSDictionary *TGBotAdminRightsDictionary(TDChatAdministratorRights *rights) {
 	if (!rights)
-		return @{};
+		return nil;
 	return @{
 		@"can_manage_chat" : @(rights.canManageChat),
 		@"can_change_info" : @(rights.canChangeInfo),
@@ -43,6 +43,8 @@ NSDictionary *TGBotAdminRightsDictionary(TDChatAdministratorRights *rights) {
 }
 
 TDChatAdministratorRights *TGBotAdminRightsRequest(NSDictionary *rights) {
+	if (!rights)
+		return nil;
 	NSDictionary *normalised = TGBotAdminRightsNormalised(rights);
 	return [[TDChatAdministratorRights alloc] initWithCanManageChat:[normalised[@"can_manage_chat"] boolValue]
 		canChangeInfo:[normalised[@"can_change_info"] boolValue]
