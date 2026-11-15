@@ -15,7 +15,7 @@
 		NSString *description = entry[@"description"];
 		dispatch_block_t action = command.length ? ^{ [self pickCommand:command]; } : nil;
 		[rows addObject:[TGTableRow subtitleRowWithIdentifier:[NSString stringWithFormat:@"command.%lu", (unsigned long)index]
-														title:[NSString stringWithFormat:@"/%@", command ?: @""]
+														title:[NSString stringWithFormat:@"/%@", command]
 													 subtitle:description.length ? description : nil
 													   action:action]];
 		index++;
