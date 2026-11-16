@@ -375,7 +375,7 @@ static NSDictionary *TGMusicTrackFromRawMessage(NSDictionary *m, NSString *chatT
 		return;
 	}
 
-	NSDictionary *track = @{
+	NSMutableDictionary *track = [@{
 		TGMusicTrackMessageId : @(messageId),
 		TGMusicTrackChatId : @(chatId),
 		TGMusicTrackFileId : @(fileId),
@@ -384,10 +384,11 @@ static NSDictionary *TGMusicTrackFromRawMessage(NSDictionary *m, NSString *chatT
 		TGMusicTrackFileName : @"",
 		TGMusicTrackDuration : @(duration),
 		TGMusicTrackIsVoice : @YES,
-		TGMusicTrackSender : sender ?: @"",
 		TGMusicTrackDate : @(date),
 		TGMusicTrackAlbumCoverId : @0,
-	};
+	} mutableCopy];
+	if (sender)
+		track[TGMusicTrackSender] = sender;
 
 	_chatTitle = nil;
 	[_playlist removeAllObjects];

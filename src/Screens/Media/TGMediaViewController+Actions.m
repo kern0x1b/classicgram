@@ -33,7 +33,7 @@
 
 	if (self.scope == TGMediaScopeVoice && ![item[@"isVideoNote"] boolValue]) {
 		BOOL outgoing = [item[@"outgoing"] boolValue];
-		NSString *sender = outgoing ? @"" : ([item[@"senderName"] isKindOfClass:NSString.class] ? item[@"senderName"] : @"");
+		NSString *sender = outgoing ? nil : item[@"senderName"];
 		[[TGMusicPlayer shared] playVoiceMessageId:((TDMessage *)item[@"message"]).identifier
 											chatId:[item[@"chatId"] longLongValue]
 											fileId:fileId
