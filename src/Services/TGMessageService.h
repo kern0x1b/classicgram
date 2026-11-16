@@ -37,6 +37,85 @@
 				 options:(NSDictionary *)options
 			  completion:(void (^)(TDMessage *_Nullable message, TDError *_Nullable error))completion;
 
++ (void)sendPhotoAtPath:(NSString *)path
+				 toChat:(int64_t)chatId
+				 thread:(int64_t)threadId
+	directMessagesTopic:(int64_t)directMessagesTopicId
+				replyTo:(int64_t)replyToId
+				caption:(NSString *)caption
+				spoiler:(BOOL)spoiler
+	selfDestructSeconds:(NSInteger)selfDestructSeconds
+				options:(NSDictionary *)options
+			 completion:(void (^)(TDMessage *_Nullable message, TDError *_Nullable error))completion;
+
++ (void)sendVideoAtPath:(NSString *)path
+				 toChat:(int64_t)chatId
+				 thread:(int64_t)threadId
+	directMessagesTopic:(int64_t)directMessagesTopicId
+				replyTo:(int64_t)replyToId
+				caption:(NSString *)caption
+			   duration:(NSInteger)duration
+				  width:(NSInteger)width
+				 height:(NSInteger)height
+				spoiler:(BOOL)spoiler
+	selfDestructSeconds:(NSInteger)selfDestructSeconds
+				options:(NSDictionary *)options
+			 completion:(void (^)(TDMessage *_Nullable message, TDError *_Nullable error))completion;
+
++ (void)sendVideoNoteAtPath:(NSString *)path
+					 toChat:(int64_t)chatId
+					 thread:(int64_t)threadId
+		directMessagesTopic:(int64_t)directMessagesTopicId
+					replyTo:(int64_t)replyToId
+				   duration:(NSInteger)duration
+					   side:(NSInteger)side
+					options:(NSDictionary *)options
+				 completion:(void (^)(TDMessage *_Nullable message, TDError *_Nullable error))completion;
+
++ (void)sendAnimationAtPath:(NSString *)path
+					 toChat:(int64_t)chatId
+					 thread:(int64_t)threadId
+		directMessagesTopic:(int64_t)directMessagesTopicId
+					replyTo:(int64_t)replyToId
+					caption:(NSString *)caption
+				   duration:(NSInteger)duration
+					  width:(NSInteger)width
+					 height:(NSInteger)height
+					options:(NSDictionary *)options
+				 completion:(void (^)(TDMessage *_Nullable message, TDError *_Nullable error))completion;
+
++ (void)sendAudioAtPath:(NSString *)path
+				 toChat:(int64_t)chatId
+				 thread:(int64_t)threadId
+	directMessagesTopic:(int64_t)directMessagesTopicId
+				replyTo:(int64_t)replyToId
+				  title:(NSString *)title
+			  performer:(NSString *)performer
+			   duration:(NSInteger)duration
+				caption:(NSString *)caption
+				options:(NSDictionary *)options
+			 completion:(void (^)(TDMessage *_Nullable message, TDError *_Nullable error))completion;
+
++ (void)sendDocumentAtPath:(NSString *)path
+					toChat:(int64_t)chatId
+					thread:(int64_t)threadId
+	   directMessagesTopic:(int64_t)directMessagesTopicId
+				   replyTo:(int64_t)replyToId
+				   caption:(NSString *)caption
+				   options:(NSDictionary *)options
+				completion:(void (^)(TDMessage *_Nullable message, TDError *_Nullable error))completion;
+
++ (void)sendPhotoAlbumAtPaths:(NSArray *)paths
+					   toChat:(int64_t)chatId
+					   thread:(int64_t)threadId
+		  directMessagesTopic:(int64_t)directMessagesTopicId
+					  replyTo:(int64_t)replyToId
+					  caption:(NSString *)caption
+					  spoiler:(BOOL)spoiler
+		  selfDestructSeconds:(NSInteger)selfDestructSeconds
+					  options:(NSDictionary *)options
+				   completion:(void (^)(TDMessages *_Nullable messages, TDError *_Nullable error))completion;
+
 + (void)setChecklistTaskDoneWithChatId:(int64_t)chatId
 							 messageId:(int64_t)messageId
 								taskId:(int32_t)taskId

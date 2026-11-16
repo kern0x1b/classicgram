@@ -3,6 +3,7 @@
 #import "TGClient.h"
 #import "TGClient+Messages.h"
 #import "TGClient+MessageContent.h"
+#import "TGMessageService.h"
 #import "TGClient+Premium.h"
 #import "TGClient+SecretChats.h"
 #import "TDReportOption.h"
@@ -225,20 +226,18 @@ const NSInteger kModerationConfirmSheetTag = 131;
 	}
 
 	NSInteger side = (NSInteger)MIN(dimensions.width, dimensions.height);
-	if (side <= 0)
-		side = 240;
 
 	NSDictionary *sendOptions = [self sendOptionsDictionary];
 	[[TGClient shared] sendChatAction:@"uploadingVideoNote" toChat:self.chatId thread:self.threadId];
-	[[TGClient shared] sendVideoNoteAtPath:path
-									toChat:self.chatId
-									thread:self.threadId
-					   directMessagesTopic:self.directMessagesTopicId
-								savedTopic:self.savedTopicId
-								   replyTo:self.replyToId
-								  duration:(NSInteger)duration
-									  side:side
-								   options:sendOptions];
+	[TGMessageService sendVideoNoteAtPath:path
+								   toChat:self.chatId
+								   thread:self.threadId
+					  directMessagesTopic:self.directMessagesTopicId
+								  replyTo:self.replyToId
+								 duration:(NSInteger)duration
+									 side:side
+								  options:sendOptions
+							   completion:[self mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendMessage()]];
 
 	[self clearComposeState];
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
