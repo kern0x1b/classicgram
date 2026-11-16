@@ -127,7 +127,7 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 
 - (void)preferredLanguageForCountry:(NSString *)countryCode
 						 completion:(void (^)(TDText *, TDError *))completion {
-	[self sendFunction:[[TDGetPreferredCountryLanguage alloc] initWithCountryCode:countryCode ?: @""]
+	[self sendFunction:[[TDGetPreferredCountryLanguage alloc] initWithCountryCode:countryCode]
 	   typedCompletion:^(TDText *text, TDError *error) {
 		   if (completion)
 			   completion(text, error);
@@ -139,7 +139,7 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 - (void)startLoginWithPhoneNumber:(NSString *)phoneNumber
 				  isCurrentNumber:(BOOL)isCurrentNumber
 					   completion:(void (^)(TDError *, NSInteger))completion {
-	[self sendFunction:[[TDSetAuthenticationPhoneNumber alloc] initWithPhoneNumber:phoneNumber ?: @""
+	[self sendFunction:[[TDSetAuthenticationPhoneNumber alloc] initWithPhoneNumber:phoneNumber
 																			settings:TGAccountPhoneSettings(isCurrentNumber)]
 	   typedCompletion:^(TDOk *result, TDError *error) {
 		   if (completion)
@@ -166,7 +166,7 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 }
 
 - (void)sendCode:(NSString *)code completion:(void (^)(TDError *, NSInteger))completion {
-	[self sendFunction:[[TDCheckAuthenticationCode alloc] initWithCode:code ?: @""]
+	[self sendFunction:[[TDCheckAuthenticationCode alloc] initWithCode:code]
 	   typedCompletion:^(TDOk *result, TDError *error) {
 		   if (completion)
 			   completion(error, TGAccountRetrySeconds(error));
@@ -174,7 +174,7 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 }
 
 - (void)sendPassword:(NSString *)password completion:(void (^)(TDError *, NSInteger))completion {
-	[self sendFunction:[[TDCheckAuthenticationPassword alloc] initWithPassword:password ?: @""]
+	[self sendFunction:[[TDCheckAuthenticationPassword alloc] initWithPassword:password]
 	   typedCompletion:^(TDOk *result, TDError *error) {
 		   if (completion)
 			   completion(error, TGAccountRetrySeconds(error));
@@ -245,7 +245,7 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 - (void)setAuthenticationEmailAddress:(NSString *)emailAddress
 						   completion:(void (^)(TDAuthorizationStateWaitEmailCode *, TDError *))completion {
 	__weak TGClient *weakSelf = self;
-	[self sendFunction:[[TDSetAuthenticationEmailAddress alloc] initWithEmailAddress:emailAddress ?: @""]
+	[self sendFunction:[[TDSetAuthenticationEmailAddress alloc] initWithEmailAddress:emailAddress]
 	   typedCompletion:^(TDOk *result, TDError *error) {
 		   if (error) {
 			   if (completion)
@@ -259,7 +259,7 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 - (void)checkAuthenticationEmailCode:(NSString *)code
 						  completion:(void (^)(TDError *))completion {
 	[self sendFunction:[[TDCheckAuthenticationEmailCode alloc]
-						   initWithCode:[[TDEmailAddressAuthenticationCode alloc] initWithCode:code ?: @""]]
+						   initWithCode:[[TDEmailAddressAuthenticationCode alloc] initWithCode:code]]
 	   typedCompletion:^(TDOk *result, TDError *error) {
 		   if (completion)
 			   completion(error);
@@ -285,7 +285,7 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 
 - (void)sendChangePhoneNumberCode:(NSString *)phoneNumber
 					   completion:(void (^)(TDAuthenticationCodeInfo *, TDError *))completion {
-	[self sendFunction:[[TDSendPhoneNumberCode alloc] initWithPhoneNumber:phoneNumber ?: @""
+	[self sendFunction:[[TDSendPhoneNumberCode alloc] initWithPhoneNumber:phoneNumber
 																 settings:TGAccountPhoneSettings(NO)
 																	 type:[[TDPhoneNumberCodeTypeChange alloc] init]]
 	   typedCompletion:^(TDAuthenticationCodeInfo *info, TDError *error) {
@@ -306,7 +306,7 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 
 - (void)setLoginEmailAddress:(NSString *)emailAddress
 				  completion:(void (^)(TDEmailAddressAuthenticationCodeInfo *, TDError *))completion {
-	[self sendFunction:[[TDSetLoginEmailAddress alloc] initWithTdNewLoginEmailAddress:emailAddress ?: @""]
+	[self sendFunction:[[TDSetLoginEmailAddress alloc] initWithTdNewLoginEmailAddress:emailAddress]
 	   typedCompletion:^(TDEmailAddressAuthenticationCodeInfo *info, TDError *error) {
 		   if (completion)
 			   completion(info, error);
@@ -323,7 +323,7 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 
 - (void)checkLoginEmailAddressCode:(NSString *)code completion:(void (^)(TDError *))completion {
 	[self sendFunction:[[TDCheckLoginEmailAddressCode alloc]
-						   initWithCode:[[TDEmailAddressAuthenticationCode alloc] initWithCode:code ?: @""]]
+						   initWithCode:[[TDEmailAddressAuthenticationCode alloc] initWithCode:code]]
 	   typedCompletion:^(TDOk *result, TDError *error) {
 		   if (completion)
 			   completion(error);
@@ -334,7 +334,7 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 
 - (void)sendEmailAddressVerificationCode:(NSString *)emailAddress
 							  completion:(void (^)(TDEmailAddressAuthenticationCodeInfo *, TDError *))completion {
-	[self sendFunction:[[TDSendEmailAddressVerificationCode alloc] initWithEmailAddress:emailAddress ?: @""]
+	[self sendFunction:[[TDSendEmailAddressVerificationCode alloc] initWithEmailAddress:emailAddress]
 	   typedCompletion:^(TDEmailAddressAuthenticationCodeInfo *info, TDError *error) {
 		   if (completion)
 			   completion(info, error);
@@ -350,7 +350,7 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 }
 
 - (void)checkEmailAddressVerificationCode:(NSString *)code completion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDCheckEmailAddressVerificationCode alloc] initWithCode:code ?: @""]
+	[self sendFunction:[[TDCheckEmailAddressVerificationCode alloc] initWithCode:code]
 	   typedCompletion:^(TDOk *result, TDError *error) {
 		   if (completion)
 			   completion(error);
@@ -471,7 +471,7 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 			completion(TGAccountFailure(@"emptyFirstName"));
 		return;
 	}
-	[self sendFunction:[[TDSetName alloc] initWithFirstName:firstName lastName:lastName ?: @""]
+	[self sendFunction:[[TDSetName alloc] initWithFirstName:firstName lastName:lastName]
 	   typedCompletion:^(TDOk *result, TDError *error) {
 		   if (completion)
 			   completion(error);
@@ -506,8 +506,8 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 	TDInputAudio *audio = [[TDInputAudio alloc] initWithAudio:[[TDInputFileLocal alloc] initWithPath:path]
 										  albumCoverThumbnail:nil
 													 duration:(int32_t)duration
-														title:title ?: @""
-													performer:performer ?: @""];
+														title:title
+													performer:performer];
 	[self sendFunction:[[TDAddProfileAudio alloc] initWithAudio:audio]
 	   typedCompletion:^(TDOk *result, TDError *error) {
 		   if (completion)
