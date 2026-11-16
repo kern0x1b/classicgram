@@ -50,6 +50,7 @@ function facade()
         "shareUrlForBackground:completion:",
         "removeInstalledBackground:completion:",
         "resetInstalledBackgroundsWithCompletion:",
+        {"tdGetInstalledBackgroundsWithForDarkTheme:completion:", as = "installedBackgroundsWithForDarkTheme:completion:"},
         "hideArchiveAndMuteSuggestion",
         "acceptArchiveAndMuteSuggestion",
         "notificationSettingsForScope:completion:",

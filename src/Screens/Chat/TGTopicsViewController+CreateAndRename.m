@@ -1,6 +1,7 @@
 #import "TGTopicsViewControllerInternal.h"
 #import "TDError.h"
 #import "TDLib.h"
+#import "TGForumTopicService.h"
 #import "TGStrings.h"
 #import "TGClient.h"
 #import "TGClient+Forums.h"
@@ -178,16 +179,13 @@ static int64_t TGTopicsIconEmojiId(TDSticker *sticker) {
 		: [self iconColourForName:name];
 	self.pendingColour = 0;
 
+	TDForumTopicIcon *icon = [[TDForumTopicIcon alloc] initWithColor:(int32_t)colour customEmojiId:emojiId];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] createForumTopicInChat:self.chatId
-										 name:name
-									iconColor:colour
-								  iconEmojiId:emojiId
-								   completion:^(TDForumTopicInfo *info, TDError *error) {
-									   if (error)
-										   [weakSelf showError:TGStr_Topics_CouldNotCreate()];
-									   [weakSelf loadFirstPage];
-								   }];
+	[TGForumTopicService createForumTopicWithChatId:self.chatId name:name icon:icon completion:^(__unused TDForumTopicInfo *info, TDError *error) {
+		if (error)
+			[weakSelf showError:TGStr_Topics_CouldNotCreate()];
+		[weakSelf loadFirstPage];
+	}];
 }
 
 - (void)commitEditWithName:(NSString *)name changeIcon:(BOOL)changeIcon iconEmojiId:(int64_t)emojiId {
@@ -199,16 +197,11 @@ static int64_t TGTopicsIconEmojiId(TDSticker *sticker) {
 	self.actionTopic = nil;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] editForumTopicInChat:self.chatId
-									  topic:topicId
-									   name:name
-								 changeIcon:changeIcon
-								iconEmojiId:emojiId
-								 completion:^(TDError *error) {
-									 if (error)
-										 [weakSelf showError:TGStr_Topics_CouldNotEdit()];
-									 [weakSelf loadFirstPage];
-								 }];
+	[TGForumTopicService editForumTopicWithChatId:self.chatId forumTopicId:topicId name:name editIconCustomEmoji:changeIcon iconCustomEmojiId:(changeIcon ? emojiId : 0) completion:^(__unused TDOk *ok, TDError *error) {
+		if (error)
+			[weakSelf showError:TGStr_Topics_CouldNotEdit()];
+		[weakSelf loadFirstPage];
+	}];
 }
 
 @end

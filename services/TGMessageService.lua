@@ -3,6 +3,7 @@ function facade()
         {"tdGetMessageWithChatId:messageId:completion:", as = "messageWithChatId:messageId:completion:"},
         {"tdGetMessagePropertiesWithChatId:messageId:completion:", as = "messagePropertiesWithChatId:messageId:completion:"},
         {"tdDeleteMessagesWithChatId:messageIds:revoke:completion:", as = "deleteMessagesWithChatId:messageIds:revoke:completion:"},
+        {"tdEditMessageSchedulingStateWithChatId:messageId:schedulingState:completion:", as = "sendScheduledMessageNowWithChatId:messageId:completion:", pin = {schedulingState = "nil"}},
         {"tdSendMessageWithChatId:topicId:replyTo:options:replyMarkup:inputMessageContent:completion:", as = "sendMessageWithChatId:topicId:replyTo:options:replyMarkup:inputMessageContent:completion:"},
         {"tdSendInlineQueryResultMessageWithChatId:topicId:replyTo:options:queryId:resultId:hideViaBot:completion:", as = "sendInlineQueryResultMessageWithChatId:topicId:replyTo:options:queryId:resultId:hideViaBot:completion:"},
         "historyForChat:limit:completion:",
@@ -26,5 +27,10 @@ function facade()
         {"tdGetRepliedMessageWithChatId:messageId:completion:", as = "repliedMessageWithChatId:messageId:completion:"},
         {"tdClickAnimatedEmojiMessageWithChatId:messageId:completion:", as = "clickAnimatedEmojiMessageWithChatId:messageId:completion:"},
         {"tdEditMessageSchedulingStateWithChatId:messageId:schedulingState:completion:", as = "editMessageSchedulingStateWithChatId:messageId:schedulingState:completion:"},
+        {"tdDeleteChatMessagesByDateWithChatId:minDate:maxDate:revoke:completion:", as = "deleteChatMessagesByDateWithChatId:minDate:maxDate:completion:", pin = {revoke = "NO"}},
+        {"tdRateSpeechRecognitionWithChatId:messageId:isGood:completion:", as = "rateSpeechRecognitionWithChatId:messageId:isGood:completion:"},
+        {"tdStopPollWithChatId:messageId:replyMarkup:completion:", as = "stopPollWithChatId:messageId:completion:", pin = {replyMarkup = "nil"}},
+        {"tdGetPollVoteStatisticsWithChatId:messageId:isDark:completion:", as = "pollVoteStatisticsWithChatId:messageId:isDark:completion:"},
+        {"tdGetStatisticalGraphWithChatId:token:x:completion:", as = "statisticalGraphWithChatId:token:zoomAtX:completion:"},
     }
 end

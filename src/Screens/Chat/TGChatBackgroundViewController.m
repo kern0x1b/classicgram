@@ -5,8 +5,10 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient.h"
-#import "TGClient+AppSettings.h"
 #import "TGClient+Premium.h"
+#import "TGChatService.h"
+#import "TGFriendlyError.h"
+#import "TGSettingsService.h"
 #import "TDError.h"
 #import "TDLib.h"
 #import "TGAppSettingsBackground.h"
@@ -21,6 +23,10 @@ static void TGCBComplain(NSString *message) {
 			   cancelButtonTitle:TGStr_Common_OK()
 			   otherButtonTitles:nil];
 	[alert show];
+}
+
+static BOOL TGCBErrorNeedsPremium(TDError *error) {
+	return [error.message rangeOfString:@"PREMIUM" options:NSCaseInsensitiveSearch].location != NSNotFound;
 }
 
 static NSString *TGCBTitleForRow(TDBackground *background, NSInteger index) {
@@ -79,7 +85,7 @@ static UIImage *TGCBFillSwatch(int32_t top) {
 
 - (void)reload {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] installedBackgroundsForDarkTheme:NO completion:^(NSArray<TDBackground *> *backgrounds, TDError *error) {
+	[TGSettingsService installedBackgroundsWithForDarkTheme:NO completion:^(TDBackgrounds *result, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -90,20 +96,24 @@ static UIImage *TGCBFillSwatch(int32_t top) {
 			return;
 		}
 		strongSelf.backgroundsFailed = NO;
-		strongSelf.backgrounds = backgrounds ?: @[];
+		strongSelf.backgrounds = result.backgrounds;
 		strongSelf.backgroundsLoaded = YES;
 		[strongSelf refreshScreen];
 	}];
-	[[TGClient shared] chatBackgroundForChat:self.chatId
-								  completion:^(TDBackground *row, NSInteger dimming, TDError *error) {
-									  __strong typeof(weakSelf) strongSelf = weakSelf;
-									  if (!strongSelf)
-										  return;
-									  strongSelf.currentBackgroundId = row ? TGASBackgroundIdentifier(row) : nil;
-									  strongSelf.currentLoaded = YES;
-									  strongSelf.blurred = TGASIsBlurred(row);
-									  [strongSelf refreshScreen];
-								  }];
+	[TGChatService chatWithChatId:self.chatId completion:^(TDChat *chat, TDError *error) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error) {
+			TGCBComplain(TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()));
+			return;
+		}
+		TDBackground *row = chat.background.background;
+		strongSelf.currentBackgroundId = row ? TGASBackgroundIdentifier(row) : nil;
+		strongSelf.currentLoaded = YES;
+		strongSelf.blurred = TGASIsBlurred(row);
+		[strongSelf refreshScreen];
+	}];
 }
 
 - (BOOL)backgroundsPending {
@@ -137,7 +147,7 @@ static UIImage *TGCBFillSwatch(int32_t top) {
 
 - (void)resetBackground {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] resetChatBackgroundForChat:self.chatId completion:^(TDError *error) {
+	[TGChatService deleteChatBackgroundWithChatId:self.chatId completion:^(__unused TDOk *ok, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -187,23 +197,21 @@ static UIImage *TGCBFillSwatch(int32_t top) {
 	self.pendingCustomPhotoPath = nil;
 	if (customPath) {
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] setChatBackgroundAtPath:customPath blurred:self.blurred forChat:self.chatId
-									   onlyForSelf:onlyForSelf
-										completion:^(TDError *error, BOOL premiumRequired) {
-											[[NSFileManager defaultManager] removeItemAtPath:customPath error:NULL];
-											__strong typeof(weakSelf) strongSelf = weakSelf;
-											if (!strongSelf)
-												return;
-											if (error) {
-												NSString *complaint = premiumRequired
-													? TGStr_Chat_WallpaperBothSidesNeedsPremium()
-													: TGStr_Chat_WallpaperCouldNotBeSet();
-												TGCBComplain(complaint);
-												return;
-											}
-											strongSelf.currentBackgroundId = nil;
-											[strongSelf reload];
-										}];
+		[TGChatService setChatBackgroundAtPath:customPath blurred:self.blurred forChat:self.chatId onlyForSelf:onlyForSelf completion:^(__unused TDOk *ok, TDError *error) {
+			[[NSFileManager defaultManager] removeItemAtPath:customPath error:NULL];
+			__strong typeof(weakSelf) strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			if (error) {
+				NSString *complaint = TGCBErrorNeedsPremium(error)
+					? TGStr_Chat_WallpaperBothSidesNeedsPremium()
+					: TGStr_Chat_WallpaperCouldNotBeSet();
+				TGCBComplain(complaint);
+				return;
+			}
+			strongSelf.currentBackgroundId = nil;
+			[strongSelf reload];
+		}];
 		return;
 	}
 
@@ -214,21 +222,18 @@ static UIImage *TGCBFillSwatch(int32_t top) {
 
 	NSString *rowId = TGASBackgroundIdentifier(row);
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client setChatBackground:row blurred:self.blurred forChat:self.chatId
-				  onlyForSelf:onlyForSelf
-				   completion:^(TDError *error, BOOL premiumRequired) {
-					   __strong typeof(weakSelf) strongSelf = weakSelf;
-					   if (!strongSelf)
-						   return;
-					   if (error) {
-						   NSString *premium = TGStr_Chat_WallpaperBothSidesNeedsPremium();
-						   TGCBComplain(premiumRequired ? premium : TGStr_Chat_WallpaperCouldNotBeSet());
-						   return;
-					   }
-					   strongSelf.currentBackgroundId = rowId;
-					   [strongSelf refreshScreen];
-				   }];
+	[TGChatService setChatBackground:row blurred:self.blurred forChat:self.chatId onlyForSelf:onlyForSelf completion:^(__unused TDOk *ok, TDError *error) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error) {
+			NSString *premium = TGStr_Chat_WallpaperBothSidesNeedsPremium();
+			TGCBComplain(TGCBErrorNeedsPremium(error) ? premium : TGStr_Chat_WallpaperCouldNotBeSet());
+			return;
+		}
+		strongSelf.currentBackgroundId = rowId;
+		[strongSelf refreshScreen];
+	}];
 }
 
 - (void)presentCustomPhotoPicker {

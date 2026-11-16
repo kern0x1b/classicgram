@@ -16,29 +16,11 @@ static int64_t TGASIdentifier(id value) {
 	return 0;
 }
 
-static BOOL TGASErrorNeedsPremium(TDError *error) {
-	if (!error)
-		return NO;
-	return [error.message rangeOfString:@"PREMIUM" options:NSCaseInsensitiveSearch].location != NSNotFound;
-}
-
 static NSMutableArray *TGASEmojiChatThemesCache(void) {
 	static NSMutableArray *cache = nil;
 	if (!cache)
 		cache = [[NSMutableArray alloc] init];
 	return cache;
-}
-
-static BOOL TGASIsFillBackground(TDBackground *background) {
-	return background.type.kind == TDBackgroundTypeKindBackgroundTypeFill;
-}
-
-static TDBackgroundType *TGASTypeForBackground(TDBackground *background, BOOL blurred) {
-	TDBackgroundType *type = background.type;
-	if (type.kind == TDBackgroundTypeKindBackgroundTypePattern || type.kind == TDBackgroundTypeKindBackgroundTypeFill)
-		return type;
-	BOOL isMoving = type.kind == TDBackgroundTypeKindBackgroundTypeWallpaper && ((TDBackgroundTypeWallpaper *)type).isMoving;
-	return [[TDBackgroundTypeWallpaper alloc] initWithIsBlurred:blurred isMoving:isMoving];
 }
 
 @implementation TGClient (AppSettings)
@@ -338,77 +320,7 @@ static void TGASWebBrowserSettingsChanged(void) {
 		}];
 }
 
-- (void)setChatBackground:(TDBackground *)background
-				  blurred:(BOOL)blurred
-				  forChat:(int64_t)chatId
-			  onlyForSelf:(BOOL)onlyForSelf
-			   completion:(void (^)(TDError *error, BOOL premiumRequired))completion {
-	BOOL isFill = TGASIsFillBackground(background);
-	if (!isFill && !background.identifier) {
-		if (completion)
-			completion(TGASFailure(@"the background has no id"), NO);
-		return;
-	}
-	TDInputBackgroundRemote *input = isFill ? nil : [[TDInputBackgroundRemote alloc] initWithBackgroundId:background.identifier];
-	[self sendFunction:[[TDSetChatBackground alloc] initWithChatId:chatId
-														background:input
-															  type:TGASTypeForBackground(background, blurred)
-												  darkThemeDimming:50
-													   onlyForSelf:onlyForSelf]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error, TGASErrorNeedsPremium(error));
-		}];
-}
-
-- (void)setChatBackgroundAtPath:(NSString *)path
-						blurred:(BOOL)blurred
-						forChat:(int64_t)chatId
-					onlyForSelf:(BOOL)onlyForSelf
-					 completion:(void (^)(TDError *error, BOOL premiumRequired))completion {
-	if (path.length == 0) {
-		if (completion)
-			completion(TGASFailure(@"the background file path is empty"), NO);
-		return;
-	}
-	TDInputBackgroundLocal *background = [[TDInputBackgroundLocal alloc]
-		initWithBackground:[[TDInputFileLocal alloc] initWithPath:path]];
-	[self sendFunction:[[TDSetChatBackground alloc] initWithChatId:chatId
-														 background:background
-															   type:[[TDBackgroundTypeWallpaper alloc] initWithIsBlurred:blurred isMoving:NO]
-												   darkThemeDimming:50
-														onlyForSelf:onlyForSelf]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error, TGASErrorNeedsPremium(error));
-		}];
-}
-
-- (void)resetChatBackgroundForChat:(int64_t)chatId
-						completion:(void (^)(TDError *error))completion {
-	[self sendFunction:[[TDDeleteChatBackground alloc] initWithChatId:chatId restorePrevious:NO]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
 #pragma mark - per-chat theme
-
-- (void)chatThemeEmojiForChat:(int64_t)chatId
-				   completion:(void (^)(NSString *emoji, TDError *error))completion {
-	[self sendFunction:[[TDGetChat alloc] initWithChatId:chatId]
-		typedCompletion:^(TDChat *chat, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, error);
-				return;
-			}
-			NSString *name = chat.theme.kind == TDChatThemeKindChatThemeEmoji ? ((TDChatThemeEmoji *)chat.theme).name : nil;
-			completion(name.length ? name : nil, nil);
-		}];
-}
 
 - (void)chatThemeSettingsForChat:(int64_t)chatId
 					  completion:(void (^)(TDThemeSettings *settings, BOOL unresolved, TDError *error))completion {
@@ -441,17 +353,6 @@ static void TGASWebBrowserSettingsChanged(void) {
 					break;
 			}
 			completion(settings, hasUnresolvedThemeName, nil);
-		}];
-}
-
-- (void)setChatThemeName:(NSString *)themeName
-				 forChat:(int64_t)chatId
-			  completion:(void (^)(TDError *error))completion {
-	TDInputChatTheme *theme = themeName.length ? [[TDInputChatThemeEmoji alloc] initWithName:themeName] : nil;
-	[self sendFunction:[[TDSetChatTheme alloc] initWithChatId:chatId theme:theme]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error);
 		}];
 }
 

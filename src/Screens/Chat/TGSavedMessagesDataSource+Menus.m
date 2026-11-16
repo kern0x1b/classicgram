@@ -1,5 +1,6 @@
 #import "TGSavedMessagesDataSourceInternal.h"
 #import "TGMessageModel.h"
+#import "TGMessageService.h"
 
 #import "TGActionSheet.h"
 #import "TGActionSheetIndexBuilder.h"
@@ -291,7 +292,7 @@
 		}
 
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] tdEditMessageSchedulingStateWithChatId:chatId messageId:messageId schedulingState:nil completion:^(__unused TDOk *ok, TDError *error) {
+		[TGMessageService sendScheduledMessageNowWithChatId:chatId messageId:messageId completion:^(__unused TDOk *ok, TDError *error) {
 											[weakSelf reloadReminders];
 										}];
 	}

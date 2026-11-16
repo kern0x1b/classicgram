@@ -4,6 +4,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGChatViewController.h"
+#import "TGChatService.h"
 #import "TGClient+DirectMessages.h"
 #import "TGClient+Notifications.h"
 #import "TDLib.h"
@@ -70,7 +71,7 @@ static NSString *TGDMTopicPartnerName(TDDirectMessagesChatTopic *topic) {
 	self.loaded = cached.count > 0;
 	[self reloadFromCache];
 	[self performSelector:@selector(loadTimedOut) withObject:nil afterDelay:6.0];
-	[[TGClient shared] directMessagesTopicsForChat:self.chatId completion:nil];
+	[TGChatService loadDirectMessagesChatTopicsWithChatId:self.chatId limit:100 completion:nil];
 }
 
 - (void)loadTimedOut {
@@ -149,9 +150,7 @@ static NSString *TGDMTopicPartnerName(TDDirectMessagesChatTopic *topic) {
 	[self.navigationController pushViewController:vc animated:YES];
 
 	if (topic.unreadCount > 0 || topic.isMarkedAsUnread)
-		[[TGClient shared] setDirectMessagesTopicInChat:self.chatId topic:topicId
-										 markedAsUnread:NO
-											 completion:nil];
+		[TGChatService setDirectMessagesChatTopicIsMarkedAsUnreadWithChatId:self.chatId topicId:topicId isMarkedAsUnread:NO completion:nil];
 }
 
 - (void)presentMenuForTopic:(TDDirectMessagesChatTopic *)topic atIndexPath:(NSIndexPath *)indexPath {
@@ -190,21 +189,12 @@ static NSString *TGDMTopicPartnerName(TDDirectMessagesChatTopic *topic) {
 			  if (!topicId || [action isEqualToString:@"cancel"])
 				  return;
 
-			  TGClient *client = [TGClient shared];
 			  if ([action isEqualToString:@"toggleRead"]) {
 				  BOOL nowUnread = !topic.isMarkedAsUnread && topic.unreadCount == 0;
-				  [client setDirectMessagesTopicInChat:strongSelf.chatId
-												 topic:topicId
-										markedAsUnread:nowUnread
-											completion:nil];
+				  [TGChatService setDirectMessagesChatTopicIsMarkedAsUnreadWithChatId:strongSelf.chatId topicId:topicId isMarkedAsUnread:nowUnread completion:nil];
 			  } else if ([action isEqualToString:@"toggleUnpaid"]) {
 				  BOOL nowCanSendUnpaid = !topic.canSendUnpaidMessages;
-				  [client
-					  toggleDirectMessagesTopicInChat:strongSelf.chatId
-												topic:topicId
-								canSendUnpaidMessages:nowCanSendUnpaid
-									   refundPayments:NO
-										   completion:nil];
+				  [TGChatService toggleDirectMessagesChatTopicCanSendUnpaidMessagesWithChatId:strongSelf.chatId topicId:topicId canSendUnpaidMessages:nowCanSendUnpaid refundPayments:NO completion:nil];
 			  }
 		  }
 			   target:self];

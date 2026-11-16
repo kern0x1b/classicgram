@@ -139,4 +139,10 @@ static void TGProfileSupergroupInfo(TDChat *chat, void (^completion)(TGGroupInfo
 	}];
 }
 
++ (void)setChat:(int64_t)chatId autoDeleteSeconds:(NSInteger)seconds completion:(void (^)(TDError *error))completion {
+	[self setChatMessageAutoDeleteTimeWithChatId:chatId messageAutoDeleteTime:(int32_t)seconds completion:^(__unused TDOk *ok, TDError *error) {
+		completion(error);
+	}];
+}
+
 @end

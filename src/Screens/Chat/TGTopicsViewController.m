@@ -1,7 +1,9 @@
 #import "TGTopicsViewControllerInternal.h"
 #import "TGNotificationCatalog.h"
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGFriendlyError.h"
+#import "TGForumTopicService.h"
 #import "TGTopicsScreen.h"
 #import "TGStrings.h"
 #import "TGClient.h"
@@ -51,12 +53,12 @@
 	[self loadRights];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] forumTopicDefaultIconsWithCompletion:^(NSArray *icons, TDError *error) {
+	[TGForumTopicService forumTopicDefaultIconsWithCompletion:^(TDStickers *result, TDError *error) {
 		if (error) {
 			[weakSelf showError:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			return;
 		}
-		weakSelf.iconChoices = icons;
+		weakSelf.iconChoices = result.stickers;
 	}];
 
 	self.themeChangedObserverToken = [TGThemeChanged observe:^{

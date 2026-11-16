@@ -389,22 +389,6 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 
 #pragma mark - polls
 
-- (void)stopPoll:(int64_t)messageId inChat:(int64_t)chatId {
-	[self stopPoll:messageId inChat:chatId completion:nil];
-}
-
-- (void)stopPoll:(int64_t)messageId
-		  inChat:(int64_t)chatId
-	  completion:(void (^)(BOOL ok))completion {
-	[self tdStopPollWithChatId:chatId
-						   messageId:messageId
-						 replyMarkup:nil
-						  completion:^(TDOk *result, TDError *error) {
-		if (completion)
-			completion(error == nil);
-	}];
-}
-
 - (void)votersForPollOption:(NSInteger)optionIndex
 				  ofMessage:(int64_t)messageId
 					 inChat:(int64_t)chatId

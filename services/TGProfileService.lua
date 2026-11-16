@@ -2,8 +2,7 @@ function facade()
     return {
         "ownerAfterLeavingGroup:completion:",
         {"sendContactFirstName:lastName:phone:vcard:userId:toChat:options:", pin = {["vcard"] = '@""', ["options"] = "nil"}},
-        "setChat:autoDeleteSeconds:",
-        "setChat:autoDeleteSeconds:completion:",
+        {"tdSetChatMessageAutoDeleteTimeWithChatId:messageAutoDeleteTime:completion:", as = "setChatMessageAutoDeleteTimeWithChatId:messageAutoDeleteTime:completion:"},
         "autoDeleteSecondsForChat:",
         "setSlowModeDelay:forChat:completion:",
         "clearHistoryInChat:",

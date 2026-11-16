@@ -618,45 +618,6 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 	[TGQuickReplyShortcutsUpdated postObject:nil];
 }
 
-- (void)addQuickReplyShortcutNamed:(NSString *)name
-							  text:(NSString *)text
-						  entities:(NSArray *)entities
-						completion:(void (^)(BOOL))completion {
-	if (!name.length || !text.length) {
-		if (completion)
-			completion(NO);
-		return;
-	}
-
-	[self sendFunction:[[TDAddQuickReplyShortcutMessage alloc] initWithShortcutName:name
-																   replyToMessageId:0
-																inputMessageContent:TGMessagesTextContent(text, entities, NO)]
-		typedCompletion:^(TDQuickReplyMessage *result, TDError *error) {
-			if (completion)
-				completion(error == nil);
-		}];
-}
-
-- (void)editQuickReplyMessage:(int64_t)messageId
-				   inShortcut:(NSInteger)shortcutId
-						 text:(NSString *)text
-					 entities:(NSArray *)entities
-				   completion:(void (^)(BOOL))completion {
-	if (!text.length) {
-		if (completion)
-			completion(NO);
-		return;
-	}
-
-	[self sendFunction:[[TDEditQuickReplyMessage alloc] initWithShortcutId:(int32_t)shortcutId
-																 messageId:messageId
-													   inputMessageContent:TGMessagesTextContent(text, entities, NO)]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error == nil);
-		}];
-}
-
 - (void)sendQuickReplyShortcut:(NSInteger)shortcutId
 						toChat:(int64_t)chatId
 					completion:(void (^)(NSArray *, BOOL))completion {
@@ -667,19 +628,6 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 			if (!completion)
 				return;
 			completion(error ? @[] : TGMsgBriefListOfMessages(result.messages), !error);
-		}];
-}
-
-- (void)checkQuickReplyShortcutName:(NSString *)name completion:(void (^)(BOOL valid))completion {
-	if (!name.length) {
-		if (completion)
-			completion(NO);
-		return;
-	}
-	[self sendFunction:[[TDCheckQuickReplyShortcutName alloc] initWithName:name]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(!error);
 		}];
 }
 
@@ -709,92 +657,28 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 	return [cached isKindOfClass:NSArray.class] ? cached : nil;
 }
 
-- (void)deleteQuickReplyShortcutMessages:(NSArray *)messageIds
-							  inShortcut:(NSInteger)shortcutId
-							  completion:(void (^)(BOOL))completion {
-	if (!messageIds.count) {
-		if (completion)
-			completion(NO);
+- (void)removeQuickReplyShortcutWithId:(NSInteger)shortcutId {
+	[TGQuickReplyStore() removeObjectForKey:@(shortcutId)];
+	[TGQuickReplyOrder() removeObject:@(shortcutId)];
+	[TGQuickReplyShortcutsUpdated postObject:nil];
+}
+
+- (void)removeQuickReplyShortcutMessages:(NSArray *)messageIds inShortcut:(NSInteger)shortcutId {
+	NSArray *cached = TGQuickReplyMessagesStore()[@(shortcutId)];
+	if (!cached)
 		return;
-	}
-	[self sendFunction:[[TDDeleteQuickReplyShortcutMessages alloc] initWithShortcutId:(int32_t)shortcutId
-																		   messageIds:messageIds]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			BOOL ok = !error;
-			if (ok) {
-				NSMutableArray *remaining = [(TGQuickReplyMessagesStore()[@(shortcutId)] ?: @[]) mutableCopy];
-				NSSet *removed = [NSSet setWithArray:messageIds];
-				NSPredicate *keep = [NSPredicate
-					predicateWithBlock:^BOOL(NSDictionary *m, NSDictionary *bindings) {
-						return ![removed containsObject:@(TGQuickReplyMessageOf(m).identifier)];
-					}];
-				[remaining filterUsingPredicate:keep];
-				TGQuickReplyMessagesStore()[@(shortcutId)] = remaining;
-				[TGQuickReplyShortcutMessagesUpdated postObject:nil shortcutId:shortcutId];
-			}
-			if (completion)
-				completion(ok);
+	NSSet *removed = [NSSet setWithArray:messageIds];
+	NSPredicate *keep = [NSPredicate
+		predicateWithBlock:^BOOL(NSDictionary *m, NSDictionary *bindings) {
+			return ![removed containsObject:@(TGQuickReplyMessageOf(m).identifier)];
 		}];
+	TGQuickReplyMessagesStore()[@(shortcutId)] = [cached filteredArrayUsingPredicate:keep];
+	[TGQuickReplyShortcutMessagesUpdated postObject:nil shortcutId:shortcutId];
 }
 
-- (void)retryQuickReplyShortcutMessages:(NSArray *)messageIds
-						   shortcutName:(NSString *)shortcutName
-							 completion:(void (^)(BOOL))completion {
-	if (!messageIds.count || !shortcutName.length) {
-		if (completion)
-			completion(NO);
-		return;
-	}
-	[self sendFunction:[[TDReaddQuickReplyShortcutMessages alloc] initWithShortcutName:shortcutName
-																			messageIds:messageIds]
-		typedCompletion:^(TDQuickReplyMessages *result, TDError *error) {
-			if (completion)
-				completion(!error);
-		}];
-}
-
-- (void)setQuickReplyShortcutName:(NSInteger)shortcutId
-							 name:(NSString *)name
-					   completion:(void (^)(BOOL))completion {
-	if (!name.length) {
-		if (completion)
-			completion(NO);
-		return;
-	}
-	[self sendFunction:[[TDSetQuickReplyShortcutName alloc] initWithShortcutId:(int32_t)shortcutId name:name]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(!error);
-		}];
-}
-
-- (void)reorderQuickReplyShortcuts:(NSArray *)orderedShortcutIds
-						completion:(void (^)(BOOL))completion {
-	[self sendFunction:[[TDReorderQuickReplyShortcuts alloc] initWithShortcutIds:orderedShortcutIds ?: @[]]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			BOOL ok = !error;
-			if (ok) {
-				[TGQuickReplyOrder() removeAllObjects];
-				[TGQuickReplyOrder() addObjectsFromArray:orderedShortcutIds ?: @[]];
-			}
-			if (completion)
-				completion(ok);
-		}];
-}
-
-- (void)deleteQuickReplyShortcut:(NSInteger)shortcutId
-					  completion:(void (^)(BOOL))completion {
-	[self sendFunction:[[TDDeleteQuickReplyShortcut alloc] initWithShortcutId:(int32_t)shortcutId]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			BOOL ok = !error;
-			if (ok) {
-				[TGQuickReplyStore() removeObjectForKey:@(shortcutId)];
-				[TGQuickReplyOrder() removeObject:@(shortcutId)];
-			}
-			[TGQuickReplyShortcutsUpdated postObject:nil];
-			if (completion)
-				completion(ok);
-		}];
+- (void)setQuickReplyShortcutOrder:(NSArray *)orderedShortcutIds {
+	[TGQuickReplyOrder() removeAllObjects];
+	[TGQuickReplyOrder() addObjectsFromArray:orderedShortcutIds];
 }
 
 - (void)handleQuickReplyUpdate:(TDUpdate *)update {

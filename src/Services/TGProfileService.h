@@ -23,6 +23,8 @@
 
 + (void)giftsForUser:(int64_t)userId completion:(void (^)(NSArray<TDReceivedGift *> *gifts, TDError *error))completion;
 
++ (void)setChat:(int64_t)chatId autoDeleteSeconds:(NSInteger)seconds completion:(void (^)(TDError *error))completion;
+
 + (void)channelSignaturesForChat:(int64_t)chatId
 					  completion:(void (^)(TDSupergroup *_Nullable group, TDError *_Nullable error))completion;
 

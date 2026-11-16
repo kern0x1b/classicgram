@@ -1,6 +1,7 @@
 #import "TGTopicsViewControllerInternal.h"
 #import "TDError.h"
 #import "TDLib.h"
+#import "TGForumTopicService.h"
 #import "TGFriendlyError.h"
 #import "TGStrings.h"
 #import "TGClient+Forums.h"
@@ -88,12 +89,11 @@
 
 - (void)sendPinnedTopicOrder:(NSArray *)ids {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setPinnedForumTopicsInChat:self.chatId topicIds:ids
-									   completion:^(TDError *error) {
-										   if (error)
-											   [weakSelf showError:TGStr_Topics_CouldNotReorder()];
-										   [weakSelf loadFirstPage];
-									   }];
+	[TGForumTopicService setPinnedForumTopicsWithChatId:self.chatId forumTopicIds:ids completion:^(__unused TDOk *ok, TDError *error) {
+		if (error)
+			[weakSelf showError:TGStr_Topics_CouldNotReorder()];
+		[weakSelf loadFirstPage];
+	}];
 }
 
 - (NSArray *)pinnedTopicIdsFromTopics:(NSArray *)topics {

@@ -5,9 +5,7 @@
 
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGClient.h"
-#import "TGClient+TDSenders.h"
-#import "TGClient+Network.h"
+#import "TGSettingsService.h"
 #import "TGTableRow.h"
 
 static const NSUInteger kTGPollOptionLengthMax = 100;
@@ -46,7 +44,7 @@ static const NSInteger kTGPollOptionCountMin = 2;
 
 - (void)loadOptionCountLimit {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] tdGetOptionWithName:@"poll_answer_count_max" completion:^(TDOptionValue *value, TDError *error) {
+	[TGSettingsService optionNamed:@"poll_answer_count_max" completion:^(TDOptionValue *value, TDError *error) {
 		TGPollComposerViewController *strongSelf = weakSelf;
 		if (!strongSelf || error)
 			return;

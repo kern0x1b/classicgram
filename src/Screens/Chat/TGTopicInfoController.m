@@ -2,6 +2,7 @@
 #import "TGNotificationCatalog.h"
 #import "TDError.h"
 #import "TGFriendlyError.h"
+#import "TGForumTopicService.h"
 #import "TGTopicInfoDataSource.h"
 #import "TGTopicsViewControllerInternal.h"
 #import "TGTheme.h"
@@ -91,25 +92,20 @@
 
 - (void)loadRecent {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared]
-		forumTopicHistoryForChat:self.chatId
-						   topic:self.topicId
-					 fromMessage:0
-						   limit:5
-					  completion:^(NSArray *messages, TDError *error) {
-						  TGTopicInfoController *strongSelf = weakSelf;
-						  if (!strongSelf)
-							  return;
-						  if (error) {
-							   [TGSnackbar showInView:strongSelf.navigationController.view
-								   text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-								   seconds:2
-								   onCommit:nil];
-							   return;
-						  }
-						  strongSelf.source.recent = messages;
-						  [strongSelf refreshScreen];
-					  }];
+	[TGForumTopicService forumTopicHistoryWithChatId:self.chatId forumTopicId:self.topicId fromMessageId:0 limit:5 completion:^(TDMessages *result, TDError *error) {
+		TGTopicInfoController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error) {
+			[TGSnackbar showInView:strongSelf.navigationController.view
+				text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
+				seconds:2
+				onCommit:nil];
+			return;
+		}
+		strongSelf.source.recent = [[result.messages reverseObjectEnumerator] allObjects];
+		[strongSelf refreshScreen];
+	}];
 }
 
 - (void)unpinAllPressed {
@@ -121,23 +117,20 @@
 					seconds:5
 					   kind:TGSnackbarKindDestructiveUndo
 				   onCommit:^{
-					   [[TGClient shared]
-						   unpinAllMessagesInForumTopicInChat:chatId
-														topic:topicId
-												   completion:^(TDError *error) {
-													   TGTopicInfoController *strongSelf = weakSelf;
-													   if (!strongSelf)
-														   return;
-													   if (error) {
-														   [TGSnackbar showInView:strongSelf.navigationController.view
-																			 text:TGStr_Chat_CouldNotUnpinAllMessages()
-																		  seconds:2
-																		 onCommit:nil];
-														   return;
-													   }
-													   [strongSelf loadTopic];
-													   [strongSelf loadRecent];
-												   }];
+					   [TGForumTopicService unpinAllForumTopicMessagesWithChatId:chatId forumTopicId:topicId completion:^(__unused TDOk *ok, TDError *error) {
+						   TGTopicInfoController *strongSelf = weakSelf;
+						   if (!strongSelf)
+							   return;
+						   if (error) {
+							   [TGSnackbar showInView:strongSelf.navigationController.view
+												 text:TGStr_Chat_CouldNotUnpinAllMessages()
+											  seconds:2
+											 onCommit:nil];
+							   return;
+						   }
+						   [strongSelf loadTopic];
+						   [strongSelf loadRecent];
+					   }];
 				   }];
 }
 

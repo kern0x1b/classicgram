@@ -3,6 +3,7 @@
 #import "TGMessageModel.h"
 #import "TGChatManagementDerivation.h"
 #import "TGGroupService.h"
+#import "TGSecretChatService.h"
 #import "TGClient+ChatStore.h"
 #import "TDLib.h"
 #import "TGClient+ChatState.h"
@@ -609,10 +610,6 @@ static void TGCMFinishPrimaryInviteLink(TDChatInviteLink *inviteLink, TDError *e
 		}];
 }
 
-- (void)leaveChatForJoinLimit:(int64_t)chatId completion:(void (^)(TDError *error))completion {
-	[self cm_runOk:[[TDLeaveChat alloc] initWithChatId:chatId] completion:completion];
-}
-
 #pragma mark - join requests
 
 - (void)joinRequestsForChat:(int64_t)chatId
@@ -861,11 +858,12 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 		}
 
 		if (type.kind == TDChatTypeKindChatTypeSecret) {
-			[strongSelf canSendInSecretChat:chatId completion:^(BOOL canSend, TDError *secretError) {
+			[TGSecretChatService secretChatForChatId:chatId completion:^(TDSecretChat *secret, TDError *secretError) {
 				if (secretError) {
 					completion(NO, NO, nil, 0, YES, NO, secretError);
 					return;
 				}
+				BOOL canSend = secret.state.kind == TDSecretChatStateKindSecretChatStateReady;
 				completion(canSend, NO, canSend ? TGChatAllPermissions() : nil, 0, YES, NO, nil);
 			}];
 			return;
@@ -1046,16 +1044,6 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 - (void)clearHistoryInChat:(int64_t)chatId revoke:(BOOL)revoke completion:(void (^)(TDError *error))completion {
 	BOOL effectiveRevoke = [self isSecretChat:chatId] ? YES : (revoke && [self isPrivateChat:chatId]);
 	[self cm_runOk:[[TDDeleteChatHistory alloc] initWithChatId:chatId removeFromChatList:NO revoke:effectiveRevoke]
-		completion:completion];
-}
-
-- (void)setChat:(int64_t)chatId autoDeleteSeconds:(NSInteger)seconds {
-	[self setChat:chatId autoDeleteSeconds:seconds completion:nil];
-}
-
-- (void)setChat:(int64_t)chatId autoDeleteSeconds:(NSInteger)seconds completion:(void (^)(TDError *error))completion {
-	[self cm_runOk:[[TDSetChatMessageAutoDeleteTime alloc] initWithChatId:chatId
-													messageAutoDeleteTime:(int32_t)seconds]
 		completion:completion];
 }
 
