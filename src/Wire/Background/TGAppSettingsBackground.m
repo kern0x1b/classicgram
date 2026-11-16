@@ -31,7 +31,7 @@ BOOL TGASFillEnds(TDBackgroundFill *fill, int32_t *top, int32_t *bottom, NSInteg
 			*bottom = colors.lastObject.intValue;
 			return YES;
 		}
-		default:
+		case TDBackgroundFillKindUnknown:
 			return NO;
 	}
 }

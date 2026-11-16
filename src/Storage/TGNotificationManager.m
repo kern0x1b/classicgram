@@ -120,7 +120,104 @@ static BOOL TGNotifMessageContentIsSelfNarrating(TDMessageContentKind kind) {
 		case TDMessageContentKindMessageChatChangePhoto:
 		case TDMessageContentKindMessagePinMessage:
 			return YES;
-		default:
+		case TDMessageContentKindMessageText:
+		case TDMessageContentKindMessageRichMessage:
+		case TDMessageContentKindMessageAnimation:
+		case TDMessageContentKindMessageAudio:
+		case TDMessageContentKindMessageDocument:
+		case TDMessageContentKindMessagePaidMedia:
+		case TDMessageContentKindMessagePhoto:
+		case TDMessageContentKindMessageSticker:
+		case TDMessageContentKindMessageVideo:
+		case TDMessageContentKindMessageVideoNote:
+		case TDMessageContentKindMessageVoiceNote:
+		case TDMessageContentKindMessageExpiredPhoto:
+		case TDMessageContentKindMessageExpiredVideo:
+		case TDMessageContentKindMessageExpiredVideoNote:
+		case TDMessageContentKindMessageExpiredVoiceNote:
+		case TDMessageContentKindMessageLiveLocation:
+		case TDMessageContentKindMessageLocation:
+		case TDMessageContentKindMessageVenue:
+		case TDMessageContentKindMessageContact:
+		case TDMessageContentKindMessageAnimatedEmoji:
+		case TDMessageContentKindMessageDice:
+		case TDMessageContentKindMessageGame:
+		case TDMessageContentKindMessagePoll:
+		case TDMessageContentKindMessageStakeDice:
+		case TDMessageContentKindMessageStory:
+		case TDMessageContentKindMessageChecklist:
+		case TDMessageContentKindMessageInvoice:
+		case TDMessageContentKindMessageCall:
+		case TDMessageContentKindMessageGroupCall:
+		case TDMessageContentKindMessageVideoChatScheduled:
+		case TDMessageContentKindMessageVideoChatStarted:
+		case TDMessageContentKindMessageVideoChatEnded:
+		case TDMessageContentKindMessageInviteVideoChatParticipants:
+		case TDMessageContentKindMessagePollOptionAdded:
+		case TDMessageContentKindMessagePollOptionDeleted:
+		case TDMessageContentKindMessageBasicGroupChatCreate:
+		case TDMessageContentKindMessageSupergroupChatCreate:
+		case TDMessageContentKindMessageChatDeletePhoto:
+		case TDMessageContentKindMessageChatOwnerLeft:
+		case TDMessageContentKindMessageChatOwnerChanged:
+		case TDMessageContentKindMessageChatHasProtectedContentToggled:
+		case TDMessageContentKindMessageChatHasProtectedContentDisableRequested:
+		case TDMessageContentKindMessageChatJoinFromCommunity:
+		case TDMessageContentKindMessageChatAddedToCommunity:
+		case TDMessageContentKindMessageChatRemovedFromCommunity:
+		case TDMessageContentKindMessageChatUpgradeTo:
+		case TDMessageContentKindMessageChatUpgradeFrom:
+		case TDMessageContentKindMessageChatSetBackground:
+		case TDMessageContentKindMessageChatSetTheme:
+		case TDMessageContentKindMessageChatSetMessageAutoDeleteTime:
+		case TDMessageContentKindMessageChatBoost:
+		case TDMessageContentKindMessageForumTopicCreated:
+		case TDMessageContentKindMessageForumTopicEdited:
+		case TDMessageContentKindMessageForumTopicIsClosedToggled:
+		case TDMessageContentKindMessageForumTopicIsHiddenToggled:
+		case TDMessageContentKindMessageSuggestProfilePhoto:
+		case TDMessageContentKindMessageSuggestBirthdate:
+		case TDMessageContentKindMessageCustomServiceAction:
+		case TDMessageContentKindMessageGameScore:
+		case TDMessageContentKindMessageManagedBotCreated:
+		case TDMessageContentKindMessagePaymentSuccessful:
+		case TDMessageContentKindMessagePaymentSuccessfulBot:
+		case TDMessageContentKindMessagePaymentRefunded:
+		case TDMessageContentKindMessageGiftedPremium:
+		case TDMessageContentKindMessagePremiumGiftCode:
+		case TDMessageContentKindMessageGiveawayCreated:
+		case TDMessageContentKindMessageGiveaway:
+		case TDMessageContentKindMessageGiveawayCompleted:
+		case TDMessageContentKindMessageGiveawayWinners:
+		case TDMessageContentKindMessageGiftedStars:
+		case TDMessageContentKindMessageGiftedGrams:
+		case TDMessageContentKindMessageGiveawayPrizeStars:
+		case TDMessageContentKindMessageGift:
+		case TDMessageContentKindMessageUpgradedGift:
+		case TDMessageContentKindMessageRefundedUpgradedGift:
+		case TDMessageContentKindMessageUpgradedGiftPurchaseOffer:
+		case TDMessageContentKindMessageUpgradedGiftPurchaseOfferRejected:
+		case TDMessageContentKindMessagePaidMessagesRefunded:
+		case TDMessageContentKindMessagePaidMessagePriceChanged:
+		case TDMessageContentKindMessageDirectMessagePriceChanged:
+		case TDMessageContentKindMessageChecklistTasksDone:
+		case TDMessageContentKindMessageChecklistTasksAdded:
+		case TDMessageContentKindMessageSuggestedPostApprovalFailed:
+		case TDMessageContentKindMessageSuggestedPostApproved:
+		case TDMessageContentKindMessageSuggestedPostDeclined:
+		case TDMessageContentKindMessageSuggestedPostPaid:
+		case TDMessageContentKindMessageSuggestedPostRefunded:
+		case TDMessageContentKindMessageContactRegistered:
+		case TDMessageContentKindMessageUsersShared:
+		case TDMessageContentKindMessageChatShared:
+		case TDMessageContentKindMessageBotWriteAccessAllowed:
+		case TDMessageContentKindMessageWebAppDataSent:
+		case TDMessageContentKindMessageWebAppDataReceived:
+		case TDMessageContentKindMessagePassportDataSent:
+		case TDMessageContentKindMessagePassportDataReceived:
+		case TDMessageContentKindMessageProximityAlertTriggered:
+		case TDMessageContentKindMessageUnsupported:
+		case TDMessageContentKindUnknown:
 			return NO;
 	}
 }
@@ -181,7 +278,7 @@ static BOOL TGNotificationAlertText(TGClient *tg, TDNotification *notification, 
 		case TDNotificationTypeKindNotificationTypeNewCall:
 			body = TGStr_Notification_CallIncoming();
 			break;
-		default:
+		case TDNotificationTypeKindUnknown:
 			break;
 	}
 

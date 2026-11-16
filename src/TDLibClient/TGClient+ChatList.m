@@ -464,7 +464,7 @@ static NSCache *TGChatTitleCache(void) {
 						  chatIds:(NSArray *)chatIds
 					   completion:(void (^)(TDChatFolderInviteLink *, TDError *))completion {
 	[self sendFunction:[[TDCreateChatFolderInviteLink alloc] initWithChatFolderId:(int32_t)folderId
-																			 name:name ?: @""
+																			 name:name
 																		  chatIds:TGNumberArray(chatIds)]
 		typedCompletion:^(TDChatFolderInviteLink *link, TDError *error) {
 			if (!completion)
@@ -489,7 +489,7 @@ static NSCache *TGChatTitleCache(void) {
 	}
 	[self sendFunction:[[TDEditChatFolderInviteLink alloc] initWithChatFolderId:(int32_t)folderId
 																	 inviteLink:link
-																		   name:name ?: @""
+																		   name:name
 																		chatIds:TGNumberArray(chatIds)]
 		typedCompletion:^(TDChatFolderInviteLink *updated, TDError *error) {
 			if (!completion)

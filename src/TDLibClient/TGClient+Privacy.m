@@ -84,7 +84,7 @@ static TDReportReason *TGPrivacyReportReason(NSString *reason) {
 }
 
 + (NSString *)titleForPrivacySetting:(NSString *)setting {
-	return TGPrivacySettingTitle(setting ?: @"");
+	return TGPrivacySettingTitle(setting);
 }
 
 #pragma mark - privacy rules
@@ -237,7 +237,7 @@ static TDReportReason *TGPrivacyReportReason(NSString *reason) {
 																										   username:nil]];
 													   break;
 												   }
-												   default:
+												   case TDMessageSenderKindUnknown:
 													   completion(nil, 0, TGPrivacyFailure(@"lists a sender of unknown kind"));
 													   return;
 											   }
@@ -306,7 +306,7 @@ static TDReportReason *TGPrivacyReportReason(NSString *reason) {
 
 - (void)recoveryEmailWithPassword:(NSString *)password
 					   completion:(void (^)(NSString *, NSString *))completion {
-	[self tdGetRecoveryEmailAddressWithPassword:password ?: @"" completion:^(TDRecoveryEmailAddress *address, TDError *error) {
+	[self tdGetRecoveryEmailAddressWithPassword:password completion:^(TDRecoveryEmailAddress *address, TDError *error) {
 		if (!completion)
 			return;
 		if (error) {

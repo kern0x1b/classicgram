@@ -52,7 +52,14 @@ static TDRichText *TGPageRichChild(TDRichText *node) {
 			return ((TDRichTextUnderline *)node).text;
 		case TDRichTextKindRichTextUrl:
 			return ((TDRichTextUrl *)node).text;
-		default:
+		case TDRichTextKindRichTextPlain:
+		case TDRichTextKindRichTextCustomEmoji:
+		case TDRichTextKindRichTextIcon:
+		case TDRichTextKindRichTextMathematicalExpression:
+		case TDRichTextKindRichTextButton:
+		case TDRichTextKindRichTextAnchor:
+		case TDRichTextKindRichTexts:
+		case TDRichTextKindUnknown:
 			return nil;
 	}
 }
@@ -104,7 +111,20 @@ static NSDictionary *TGPageRichEntityType(TDRichText *node) {
 			return TGTextEntityTypeJSON(@"textEntityTypeBankCardNumber", nil);
 		case TDRichTextKindRichTextBotCommand:
 			return TGTextEntityTypeJSON(@"textEntityTypeBotCommand", nil);
-		default:
+		case TDRichTextKindRichTextPlain:
+		case TDRichTextKindRichTextSubscript:
+		case TDRichTextKindRichTextSuperscript:
+		case TDRichTextKindRichTextMarked:
+		case TDRichTextKindRichTextDateTime:
+		case TDRichTextKindRichTextCustomEmoji:
+		case TDRichTextKindRichTextIcon:
+		case TDRichTextKindRichTextMathematicalExpression:
+		case TDRichTextKindRichTextButton:
+		case TDRichTextKindRichTextDiff:
+		case TDRichTextKindRichTextReference:
+		case TDRichTextKindRichTextAnchor:
+		case TDRichTextKindRichTexts:
+		case TDRichTextKindUnknown:
 			return nil;
 	}
 }
@@ -144,7 +164,31 @@ static void TGPageRichAppend(TDRichText *node, NSMutableString *text, NSMutableA
 				[text appendString:alternative];
 			return;
 		}
-		default:
+		case TDRichTextKindRichTextBold:
+		case TDRichTextKindRichTextItalic:
+		case TDRichTextKindRichTextUnderline:
+		case TDRichTextKindRichTextStrikethrough:
+		case TDRichTextKindRichTextSpoiler:
+		case TDRichTextKindRichTextSubscript:
+		case TDRichTextKindRichTextSuperscript:
+		case TDRichTextKindRichTextMarked:
+		case TDRichTextKindRichTextDateTime:
+		case TDRichTextKindRichTextMention:
+		case TDRichTextKindRichTextHashtag:
+		case TDRichTextKindRichTextCashtag:
+		case TDRichTextKindRichTextBankCardNumber:
+		case TDRichTextKindRichTextBotCommand:
+		case TDRichTextKindRichTextFixed:
+		case TDRichTextKindRichTextMentionName:
+		case TDRichTextKindRichTextUrl:
+		case TDRichTextKindRichTextEmailAddress:
+		case TDRichTextKindRichTextPhoneNumber:
+		case TDRichTextKindRichTextButton:
+		case TDRichTextKindRichTextDiff:
+		case TDRichTextKindRichTextReference:
+		case TDRichTextKindRichTextReferenceLink:
+		case TDRichTextKindRichTextAnchorLink:
+		case TDRichTextKindUnknown:
 			break;
 	}
 
@@ -198,7 +242,28 @@ TDRichText *TGPageBlockText(TDPageBlock *block) {
 			return ((TDPageBlockDetails *)block).header;
 		case TDPageBlockKindPageBlockRelatedArticles:
 			return ((TDPageBlockRelatedArticles *)block).header;
-		default:
+		case TDPageBlockKindPageBlockDivider:
+		case TDPageBlockKindPageBlockMathematicalExpression:
+		case TDPageBlockKindPageBlockAnchor:
+		case TDPageBlockKindPageBlockList:
+		case TDPageBlockKindPageBlockBlockQuote:
+		case TDPageBlockKindPageBlockAnimation:
+		case TDPageBlockKindPageBlockAudio:
+		case TDPageBlockKindPageBlockDocument:
+		case TDPageBlockKindPageBlockPhoto:
+		case TDPageBlockKindPageBlockVideo:
+		case TDPageBlockKindPageBlockVoiceNote:
+		case TDPageBlockKindPageBlockCover:
+		case TDPageBlockKindPageBlockEmbedded:
+		case TDPageBlockKindPageBlockEmbeddedPost:
+		case TDPageBlockKindPageBlockCollage:
+		case TDPageBlockKindPageBlockSlideshow:
+		case TDPageBlockKindPageBlockChatLink:
+		case TDPageBlockKindPageBlockTable:
+		case TDPageBlockKindPageBlockMap:
+		case TDPageBlockKindPageBlockButtonRow:
+		case TDPageBlockKindPageBlockUnsupported:
+		case TDPageBlockKindUnknown:
 			return nil;
 	}
 }
@@ -219,7 +284,37 @@ static NSArray<TDPageBlock *> *TGPageNestedBlocks(TDPageBlock *block) {
 			return ((TDPageBlockBlockQuote *)block).blocks;
 		case TDPageBlockKindPageBlockDetails:
 			return ((TDPageBlockDetails *)block).blocks;
-		default:
+		case TDPageBlockKindPageBlockTitle:
+		case TDPageBlockKindPageBlockSubtitle:
+		case TDPageBlockKindPageBlockAuthorDate:
+		case TDPageBlockKindPageBlockHeader:
+		case TDPageBlockKindPageBlockSubheader:
+		case TDPageBlockKindPageBlockSectionHeading:
+		case TDPageBlockKindPageBlockKicker:
+		case TDPageBlockKindPageBlockParagraph:
+		case TDPageBlockKindPageBlockPreformatted:
+		case TDPageBlockKindPageBlockFooter:
+		case TDPageBlockKindPageBlockThinking:
+		case TDPageBlockKindPageBlockDivider:
+		case TDPageBlockKindPageBlockMathematicalExpression:
+		case TDPageBlockKindPageBlockAnchor:
+		case TDPageBlockKindPageBlockList:
+		case TDPageBlockKindPageBlockExpandableBlockQuote:
+		case TDPageBlockKindPageBlockPullQuote:
+		case TDPageBlockKindPageBlockAnimation:
+		case TDPageBlockKindPageBlockAudio:
+		case TDPageBlockKindPageBlockDocument:
+		case TDPageBlockKindPageBlockPhoto:
+		case TDPageBlockKindPageBlockVideo:
+		case TDPageBlockKindPageBlockVoiceNote:
+		case TDPageBlockKindPageBlockEmbedded:
+		case TDPageBlockKindPageBlockChatLink:
+		case TDPageBlockKindPageBlockTable:
+		case TDPageBlockKindPageBlockRelatedArticles:
+		case TDPageBlockKindPageBlockMap:
+		case TDPageBlockKindPageBlockButtonRow:
+		case TDPageBlockKindPageBlockUnsupported:
+		case TDPageBlockKindUnknown:
 			return @[];
 	}
 }
@@ -259,7 +354,40 @@ TDRichText *TGPageMediaCaptionText(TDPageBlock *block) {
 		case TDPageBlockKindPageBlockVideo:
 			caption = ((TDPageBlockVideo *)media).caption;
 			break;
-		default:
+		case TDPageBlockKindPageBlockTitle:
+		case TDPageBlockKindPageBlockSubtitle:
+		case TDPageBlockKindPageBlockAuthorDate:
+		case TDPageBlockKindPageBlockHeader:
+		case TDPageBlockKindPageBlockSubheader:
+		case TDPageBlockKindPageBlockSectionHeading:
+		case TDPageBlockKindPageBlockKicker:
+		case TDPageBlockKindPageBlockParagraph:
+		case TDPageBlockKindPageBlockPreformatted:
+		case TDPageBlockKindPageBlockFooter:
+		case TDPageBlockKindPageBlockThinking:
+		case TDPageBlockKindPageBlockDivider:
+		case TDPageBlockKindPageBlockMathematicalExpression:
+		case TDPageBlockKindPageBlockAnchor:
+		case TDPageBlockKindPageBlockList:
+		case TDPageBlockKindPageBlockBlockQuote:
+		case TDPageBlockKindPageBlockExpandableBlockQuote:
+		case TDPageBlockKindPageBlockPullQuote:
+		case TDPageBlockKindPageBlockAudio:
+		case TDPageBlockKindPageBlockDocument:
+		case TDPageBlockKindPageBlockVoiceNote:
+		case TDPageBlockKindPageBlockCover:
+		case TDPageBlockKindPageBlockEmbedded:
+		case TDPageBlockKindPageBlockEmbeddedPost:
+		case TDPageBlockKindPageBlockCollage:
+		case TDPageBlockKindPageBlockSlideshow:
+		case TDPageBlockKindPageBlockChatLink:
+		case TDPageBlockKindPageBlockTable:
+		case TDPageBlockKindPageBlockDetails:
+		case TDPageBlockKindPageBlockRelatedArticles:
+		case TDPageBlockKindPageBlockMap:
+		case TDPageBlockKindPageBlockButtonRow:
+		case TDPageBlockKindPageBlockUnsupported:
+		case TDPageBlockKindUnknown:
 			break;
 	}
 	return caption.text;
@@ -278,7 +406,40 @@ NSString *TGPageBlockURL(TDPageBlock *block) {
 		case TDPageBlockKindPageBlockEmbeddedPost:
 			url = ((TDPageBlockEmbeddedPost *)media).url;
 			break;
-		default:
+		case TDPageBlockKindPageBlockTitle:
+		case TDPageBlockKindPageBlockSubtitle:
+		case TDPageBlockKindPageBlockAuthorDate:
+		case TDPageBlockKindPageBlockHeader:
+		case TDPageBlockKindPageBlockSubheader:
+		case TDPageBlockKindPageBlockSectionHeading:
+		case TDPageBlockKindPageBlockKicker:
+		case TDPageBlockKindPageBlockParagraph:
+		case TDPageBlockKindPageBlockPreformatted:
+		case TDPageBlockKindPageBlockFooter:
+		case TDPageBlockKindPageBlockThinking:
+		case TDPageBlockKindPageBlockDivider:
+		case TDPageBlockKindPageBlockMathematicalExpression:
+		case TDPageBlockKindPageBlockAnchor:
+		case TDPageBlockKindPageBlockList:
+		case TDPageBlockKindPageBlockBlockQuote:
+		case TDPageBlockKindPageBlockExpandableBlockQuote:
+		case TDPageBlockKindPageBlockPullQuote:
+		case TDPageBlockKindPageBlockAnimation:
+		case TDPageBlockKindPageBlockAudio:
+		case TDPageBlockKindPageBlockDocument:
+		case TDPageBlockKindPageBlockVideo:
+		case TDPageBlockKindPageBlockVoiceNote:
+		case TDPageBlockKindPageBlockCover:
+		case TDPageBlockKindPageBlockCollage:
+		case TDPageBlockKindPageBlockSlideshow:
+		case TDPageBlockKindPageBlockChatLink:
+		case TDPageBlockKindPageBlockTable:
+		case TDPageBlockKindPageBlockDetails:
+		case TDPageBlockKindPageBlockRelatedArticles:
+		case TDPageBlockKindPageBlockMap:
+		case TDPageBlockKindPageBlockButtonRow:
+		case TDPageBlockKindPageBlockUnsupported:
+		case TDPageBlockKindUnknown:
 			break;
 	}
 	return url.length ? url : nil;
@@ -310,7 +471,40 @@ NSNumber *TGPageMediaFileId(TDPageBlock *block) {
 			return TGPageFileNumber(((TDPageBlockAnimation *)media).animation.thumbnail.file);
 		case TDPageBlockKindPageBlockVideo:
 			return TGPageFileNumber(((TDPageBlockVideo *)media).video.thumbnail.file);
-		default:
+		case TDPageBlockKindPageBlockTitle:
+		case TDPageBlockKindPageBlockSubtitle:
+		case TDPageBlockKindPageBlockAuthorDate:
+		case TDPageBlockKindPageBlockHeader:
+		case TDPageBlockKindPageBlockSubheader:
+		case TDPageBlockKindPageBlockSectionHeading:
+		case TDPageBlockKindPageBlockKicker:
+		case TDPageBlockKindPageBlockParagraph:
+		case TDPageBlockKindPageBlockPreformatted:
+		case TDPageBlockKindPageBlockFooter:
+		case TDPageBlockKindPageBlockThinking:
+		case TDPageBlockKindPageBlockDivider:
+		case TDPageBlockKindPageBlockMathematicalExpression:
+		case TDPageBlockKindPageBlockAnchor:
+		case TDPageBlockKindPageBlockList:
+		case TDPageBlockKindPageBlockBlockQuote:
+		case TDPageBlockKindPageBlockExpandableBlockQuote:
+		case TDPageBlockKindPageBlockPullQuote:
+		case TDPageBlockKindPageBlockAudio:
+		case TDPageBlockKindPageBlockDocument:
+		case TDPageBlockKindPageBlockVoiceNote:
+		case TDPageBlockKindPageBlockCover:
+		case TDPageBlockKindPageBlockEmbedded:
+		case TDPageBlockKindPageBlockEmbeddedPost:
+		case TDPageBlockKindPageBlockCollage:
+		case TDPageBlockKindPageBlockSlideshow:
+		case TDPageBlockKindPageBlockChatLink:
+		case TDPageBlockKindPageBlockTable:
+		case TDPageBlockKindPageBlockDetails:
+		case TDPageBlockKindPageBlockRelatedArticles:
+		case TDPageBlockKindPageBlockMap:
+		case TDPageBlockKindPageBlockButtonRow:
+		case TDPageBlockKindPageBlockUnsupported:
+		case TDPageBlockKindUnknown:
 			return nil;
 	}
 }
@@ -332,7 +526,40 @@ void TGPageMediaSize(TDPageBlock *block, NSInteger *width, NSInteger *height) {
 			*width = ((TDPageBlockVideo *)media).video.width;
 			*height = ((TDPageBlockVideo *)media).video.height;
 			return;
-		default:
+		case TDPageBlockKindPageBlockTitle:
+		case TDPageBlockKindPageBlockSubtitle:
+		case TDPageBlockKindPageBlockAuthorDate:
+		case TDPageBlockKindPageBlockHeader:
+		case TDPageBlockKindPageBlockSubheader:
+		case TDPageBlockKindPageBlockSectionHeading:
+		case TDPageBlockKindPageBlockKicker:
+		case TDPageBlockKindPageBlockParagraph:
+		case TDPageBlockKindPageBlockPreformatted:
+		case TDPageBlockKindPageBlockFooter:
+		case TDPageBlockKindPageBlockThinking:
+		case TDPageBlockKindPageBlockDivider:
+		case TDPageBlockKindPageBlockMathematicalExpression:
+		case TDPageBlockKindPageBlockAnchor:
+		case TDPageBlockKindPageBlockList:
+		case TDPageBlockKindPageBlockBlockQuote:
+		case TDPageBlockKindPageBlockExpandableBlockQuote:
+		case TDPageBlockKindPageBlockPullQuote:
+		case TDPageBlockKindPageBlockAudio:
+		case TDPageBlockKindPageBlockDocument:
+		case TDPageBlockKindPageBlockVoiceNote:
+		case TDPageBlockKindPageBlockCover:
+		case TDPageBlockKindPageBlockEmbedded:
+		case TDPageBlockKindPageBlockEmbeddedPost:
+		case TDPageBlockKindPageBlockCollage:
+		case TDPageBlockKindPageBlockSlideshow:
+		case TDPageBlockKindPageBlockChatLink:
+		case TDPageBlockKindPageBlockTable:
+		case TDPageBlockKindPageBlockDetails:
+		case TDPageBlockKindPageBlockRelatedArticles:
+		case TDPageBlockKindPageBlockMap:
+		case TDPageBlockKindPageBlockButtonRow:
+		case TDPageBlockKindPageBlockUnsupported:
+		case TDPageBlockKindUnknown:
 			*width = 0;
 			*height = 0;
 			return;

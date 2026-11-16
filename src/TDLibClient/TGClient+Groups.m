@@ -2,6 +2,7 @@
 #import "TGBase64.h"
 #import "TGClient+ChatState.h"
 #import "TGStringTruncation.h"
+#import "TGStrings.h"
 #import "TGClient+Private.h"
 #import "TGClient+Groups.h"
 #import "TGClient+ChatList.h"
@@ -65,8 +66,8 @@ static NSString *TGString(id value) {
 
 	TDUser *userRecord = isChat ? nil : self.userRecordsById[@(userId)];
 	TGUserPresence *presence = userRecord ? [TGUserPresence presenceForStatus:userRecord.status] : nil;
-	NSString *displayName = isChat ? ([self cachedTitleForChatId:chatId] ?: @"")
-								   : ([self nameForUserId:userId] ?: @"");
+	NSString *displayName = isChat ? ([self cachedTitleForChatId:chatId] ?: TGStr_Contacts_UnknownName())
+								   : ([self nameForUserId:userId] ?: TGStr_Contacts_UnknownName());
 	return @{
 		@"id" : @(isChat ? chatId : userId),
 		@"isChat" : @(isChat),
@@ -421,7 +422,7 @@ static NSString *TGString(id value) {
 			for (TDChatAdministrator *admin in result.administrators) {
 				NSDictionary *flat = @{
 					@"id" : @(admin.userId),
-					@"name" : [self nameForUserId:admin.userId] ?: @"",
+					@"name" : [self nameForUserId:admin.userId] ?: TGStr_Contacts_UnknownName(),
 					@"customTitle" : admin.customTitle,
 					@"isOwner" : @(admin.isOwner),
 					@"canBeEdited" : @(admin.canBeEdited),
@@ -565,7 +566,7 @@ static NSString *TGString(id value) {
 				[out addObject:@{
 					@"id" : @(entry.userId),
 					@"isMe" : @(entry.userId == myId),
-					@"name" : [self nameForUserId:entry.userId] ?: @"",
+					@"name" : [self nameForUserId:entry.userId] ?: TGStr_Contacts_UnknownName(),
 					@"linkCount" : @(entry.inviteLinkCount),
 					@"revokedLinkCount" : @(entry.revokedInviteLinkCount),
 				}];
@@ -663,7 +664,7 @@ static NSString *TGString(id value) {
 		   optionId:(NSData *)optionId
 			   text:(NSString *)text
 		 completion:(void (^)(TDReportChatResult *, TDError *))completion {
-	[self sendFunction:[[TDReportChat alloc] initWithChatId:chatId optionId:optionId ?: [NSData data] messageIds:@[]
+	[self sendFunction:[[TDReportChat alloc] initWithChatId:chatId optionId:optionId messageIds:@[]
 													   text:text ?: @""]
 		typedCompletion:^(TDReportChatResult *result, TDError *error) {
 			if (completion)

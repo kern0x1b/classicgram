@@ -619,8 +619,8 @@ static void TGMessageServiceParseCaption(NSString *caption,
 		TDInputAudio *audio = [[TDInputAudio alloc] initWithAudio:TGMessageServiceLocalFile(path)
 											  albumCoverThumbnail:nil
 														 duration:(int32_t)duration
-															title:title ?: @""
-														performer:performer ?: @""];
+															title:title
+														performer:performer];
 		TDInputMessageAudio *content = [[TDInputMessageAudio alloc] initWithAudio:audio caption:formatted];
 		TGMessageServiceSendContent(content, chatId, threadId, directMessagesTopicId, replyToId, options, completion);
 	});

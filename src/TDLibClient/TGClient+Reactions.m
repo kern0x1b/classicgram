@@ -43,7 +43,7 @@ static int64_t TGReactionSenderId(TDMessageSender *sender) {
 			return ((TDMessageSenderChat *)sender).chatId;
 		case TDMessageSenderKindMessageSenderUser:
 			return ((TDMessageSenderUser *)sender).userId;
-		default:
+		case TDMessageSenderKindUnknown:
 			return 0;
 	}
 }
@@ -68,7 +68,7 @@ static NSString *TGReactionUnavailability(TDReactionUnavailabilityReason *reason
 		case TDReactionUnavailabilityReasonKindReactionUnavailabilityReasonGuest:
 		case TDReactionUnavailabilityReasonKindReactionUnavailabilityReasonRestricted:
 			return TGStr_Chat_SendReactionRestricted();
-		default:
+		case TDReactionUnavailabilityReasonKindUnknown:
 			return @"";
 	}
 }
@@ -177,7 +177,7 @@ static NSString *TGReactionEmoji(TDReactionType *type) {
 			TGReactionResolveCustomEmoji(key);
 			return TGReactionPlaceholder;
 		}
-		default:
+		case TDReactionTypeKindUnknown:
 			return TGReactionPlaceholder;
 	}
 }
@@ -208,8 +208,8 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 	if (!client || senderId == 0)
 		return @"";
 	if (senderId > 0)
-		return [client nameForUserId:senderId] ?: @"";
-	return [client chatForId:senderId].title ?: @"";
+		return [client nameForUserId:senderId] ?: TGStr_Contacts_UnknownName();
+	return [client chatForId:senderId].title ?: TGStr_Contacts_UnknownName();
 }
 
 static NSArray *TGReactionChipsFromInfo(TDMessageInteractionInfo *info, int64_t chatId) {
@@ -543,7 +543,7 @@ static NSArray *TGReactionChipsFromInfo(TDMessageInteractionInfo *info, int64_t 
 																			top:NO
 																	  anonymous:NO]];
 										}
-										completion(out, result.nextOffset ?: @"", result.totalCount);
+										completion(out, result.nextOffset, result.totalCount);
 									}];
 }
 
@@ -869,9 +869,14 @@ static NSArray *TGReactionChipsFromInfo(TDMessageInteractionInfo *info, int64_t 
 }
 
 - (void)availableMessageEffectsWithCompletion:(void (^)(NSArray *))completion {
+	if (!self.availableEffectReactionIds || !self.availableEffectStickerIds) {
+		if (completion)
+			completion(nil);
+		return;
+	}
 	NSMutableArray *ids = [NSMutableArray array];
-	[ids addObjectsFromArray:self.availableEffectReactionIds ?: @[]];
-	[ids addObjectsFromArray:self.availableEffectStickerIds ?: @[]];
+	[ids addObjectsFromArray:self.availableEffectReactionIds];
+	[ids addObjectsFromArray:self.availableEffectStickerIds];
 	if (!ids.count) {
 		if (completion)
 			completion(@[]);

@@ -59,7 +59,7 @@ static NSString *TGStorySenderName(TGClient *client, int64_t senderId) {
 	if (!client || senderId == 0)
 		return @"";
 	if (senderId > 0)
-		return [client nameForUserId:senderId] ?: @"";
+		return [client nameForUserId:senderId] ?: TGStr_Contacts_UnknownName();
 	NSString *title = [client chatForId:senderId].title;
 	if (title.length)
 		return title;
@@ -140,7 +140,8 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 			case TDStoryInteractionTypeKindStoryInteractionTypeRepost:
 				kind = @"repost";
 				break;
-			default:
+			case TDStoryInteractionTypeKindStoryInteractionTypeView:
+			case TDStoryInteractionTypeKindUnknown:
 				break;
 		}
 		TDReactionType *reaction = [one.type isKindOfClass:[TDStoryInteractionTypeView class]]

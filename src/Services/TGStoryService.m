@@ -385,7 +385,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 	[[TGClient shared] tdPostStoryWithChatId:chatId
 									 content:content
 									   areas:[[TDInputStoryAreas alloc] initWithAreas:areas ?: @[]]
-									 caption:[[TDFormattedText alloc] initWithText:caption ?: @"" entities:@[]]
+									 caption:[[TDFormattedText alloc] initWithText:caption entities:@[]]
 							 privacySettings:TGStoryPrivacySettingsFor(privacy, userIds)
 									albumIds:@[]
 								activePeriod:period
@@ -437,7 +437,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 		[[TGClient shared] tdPostStoryWithChatId:chatId
 										 content:content
 										   areas:[[TDInputStoryAreas alloc] initWithAreas:@[]]
-										 caption:[[TDFormattedText alloc] initWithText:caption ?: @"" entities:@[]]
+										 caption:[[TDFormattedText alloc] initWithText:caption entities:@[]]
 								 privacySettings:TGStoryPrivacySettingsFor(privacy, nil)
 										albumIds:@[]
 									activePeriod:TGStoryPeriodDay

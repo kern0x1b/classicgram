@@ -165,7 +165,8 @@ static TDAnswerCompletion TGNetProxyAcknowledgement(TGClient *client, void (^com
 			return TGStr_State_ConnectingToProxy();
 		case TGConnectionStateUpdating:
 			return TGStr_State_Updating();
-		default:
+		case TGConnectionStateUnknown:
+		case TGConnectionStateReady:
 			return nil;
 	}
 }
@@ -180,7 +181,8 @@ static TDAnswerCompletion TGNetProxyAcknowledgement(TGClient *client, void (^com
 			return TGStr_State_ConnectingToProxy();
 		case TGConnectionStateUpdating:
 			return TGStr_State_Updating();
-		default:
+		case TGConnectionStateUnknown:
+		case TGConnectionStateReady:
 			return nil;
 	}
 }

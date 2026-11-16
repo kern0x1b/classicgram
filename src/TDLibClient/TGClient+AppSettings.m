@@ -335,7 +335,7 @@ static void TGASWebBrowserSettingsChanged(void) {
 				case TDChatThemeKindChatThemeGift:
 					settings = ((TDChatThemeGift *)chat.theme).giftTheme.lightSettings;
 					break;
-				default:
+				case TDChatThemeKindUnknown:
 					break;
 			}
 			completion(settings, hasUnresolvedThemeName, nil);

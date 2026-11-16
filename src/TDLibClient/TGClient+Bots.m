@@ -96,7 +96,8 @@ static BOOL TGBotsChatIsForum(TGClient *client, int64_t chatId) {
 			out[@"kind"] = @"buy";
 			break;
 		}
-		default:
+		case TDInlineKeyboardButtonTypeKindInlineKeyboardButtonTypeDisabled:
+		case TDInlineKeyboardButtonTypeKindUnknown:
 			break;
 	}
 
@@ -127,7 +128,7 @@ static BOOL TGBotsChatIsForum(TGClient *client, int64_t chatId) {
 	TDKeyboardButtonSourceMessage *source = [[TDKeyboardButtonSourceMessage alloc] initWithChatId:chatId messageId:messageId];
 	[self sendFunction:[[TDShareUsersWithBot alloc] initWithSource:source
 														  buttonId:(int32_t)buttonId
-													 sharedUserIds:userIds ?: @[]
+													 sharedUserIds:userIds
 														 onlyCheck:NO]
 		typedCompletion:^(TDOk *result, TDError *error) {
 			if (completion)
@@ -243,7 +244,7 @@ static BOOL TGBotsChatIsForum(TGClient *client, int64_t chatId) {
 - (void)botCommandsForUser:(int64_t)userId
 			matchingPrefix:(NSString *)prefix
 				completion:(void (^)(NSArray *, TDError *))completion {
-	NSString *needle = prefix ?: @"";
+	NSString *needle = prefix;
 	if ([needle hasPrefix:@"/"])
 		needle = [needle substringFromIndex:1];
 	needle = [needle lowercaseString];
@@ -274,7 +275,7 @@ static BOOL TGBotsChatIsForum(TGClient *client, int64_t chatId) {
 		  inChat:(int64_t)chatId
 	   parameter:(NSString *)parameter
 	  completion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDSendBotStartMessage alloc] initWithBotUserId:botUserId chatId:chatId parameter:parameter ?: @""]
+	[self sendFunction:[[TDSendBotStartMessage alloc] initWithBotUserId:botUserId chatId:chatId parameter:parameter]
 		typedCompletion:^(TDMessage *message, TDError *error) {
 			if (completion)
 				completion(error);
@@ -459,13 +460,13 @@ static BOOL TGBotsChatIsForum(TGClient *client, int64_t chatId) {
 			  savedTopic:(int64_t)savedTopicId
 				 replyTo:(int64_t)replyToId
 				 hideVia:(BOOL)hideVia {
-	[self tdSendInlineQueryResultMessageWithChatId:chatId topicId:TGTopicMessageTopic(threadId, directMessagesTopicId, 0, TGBotsChatIsForum(self, chatId)) replyTo:TGMessagesReplyTo(replyToId, nil, nil, 0) options:nil queryId:[queryId longLongValue] resultId:resultId ?: @"" hideViaBot:hideVia completion:nil];
+	[self tdSendInlineQueryResultMessageWithChatId:chatId topicId:TGTopicMessageTopic(threadId, directMessagesTopicId, 0, TGBotsChatIsForum(self, chatId)) replyTo:TGMessagesReplyTo(replyToId, nil, nil, 0) options:nil queryId:[queryId longLongValue] resultId:resultId hideViaBot:hideVia completion:nil];
 }
 
 #pragma mark - users
 
 - (void)tgb_usersForIds:(NSArray<NSNumber *> *)userIds completion:(void (^)(NSArray *, TDError *))completion {
-	NSArray *ids = userIds ?: @[];
+	NSArray *ids = userIds;
 	if (ids.count == 0) {
 		if (completion)
 			completion(@[], nil);
@@ -587,7 +588,7 @@ static BOOL TGBotsChatIsForum(TGClient *client, int64_t chatId) {
 				  completion:(void (^)(TDError *))completion {
 	[self sendFunction:[[TDSetMessageSenderBotVerification alloc] initWithBotUserId:botUserId
 																		 verifiedId:TGBotVerifiedSender(targetId, targetIsChat)
-																  customDescription:customDescription ?: @""]
+																  customDescription:customDescription]
 		typedCompletion:^(TDOk *result, TDError *error) {
 			if (completion)
 				completion(error);
