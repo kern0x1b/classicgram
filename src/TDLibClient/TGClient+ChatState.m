@@ -107,7 +107,7 @@ static NSString *TGScopeNameOf(TDNotificationSettingsScope *scope) {
 
 - (void)chatWithUsername:(NSString *)username
 			  completion:(void (^)(int64_t, NSString *))completion {
-	[self tdSearchPublicChatWithUsername:username ?: @"" completion:^(TDChat *chat, TDError *error) {
+	[self tdSearchPublicChatWithUsername:username completion:^(TDChat *chat, TDError *error) {
 		if (completion)
 			completion(chat.identifier, chat.title);
 	}];
