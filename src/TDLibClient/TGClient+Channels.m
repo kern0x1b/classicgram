@@ -246,7 +246,7 @@ static TDError *TGChFailure(NSString *message) {
 					 completion:(void (^)(NSArray *forwards, NSString *nextOffset, TDError *error))completion {
 	[self tdGetMessagePublicForwardsWithChatId:chatId
 										   messageId:messageId
-											  offset:offset ?: @""
+											  offset:offset
 											   limit:(int32_t)limit
 										  completion:^(TDPublicForwards *result, TDError *error) {
 		if (!completion)
@@ -268,7 +268,7 @@ static TDError *TGChFailure(NSString *message) {
 		NSNumber *chatId = forward[@"chatId"];
 		if (titles[chatId])
 			continue;
-		titles[chatId] = @"";
+		titles[chatId] = TGStr_Contacts_UnknownName();
 		dispatch_group_enter(group);
 		[self chatSummaryForChatId:chatId.longLongValue completion:^(TGChatSummary *chat, TDError *error) {
 			if (chat.title.length)
@@ -380,12 +380,12 @@ static TDError *TGChFailure(NSString *message) {
 		if ([source isKindOfClass:TDChatBoostSourceGiftCode.class]) {
 			kind = @"gift_code";
 			userId = ((TDChatBoostSourceGiftCode *)source).userId;
-			giftCode = ((TDChatBoostSourceGiftCode *)source).giftCode ?: @"";
+			giftCode = ((TDChatBoostSourceGiftCode *)source).giftCode;
 		} else if ([source isKindOfClass:TDChatBoostSourceGiveaway.class]) {
 			TDChatBoostSourceGiveaway *giveaway = (TDChatBoostSourceGiveaway *)source;
 			kind = @"giveaway";
 			userId = giveaway.userId;
-			giftCode = giveaway.giftCode ?: @"";
+			giftCode = giveaway.giftCode;
 			starCount = giveaway.starCount;
 			giveawayMessageId = giveaway.giveawayMessageId;
 			isUnclaimed = giveaway.isUnclaimed;
@@ -393,11 +393,11 @@ static TDError *TGChFailure(NSString *message) {
 			userId = ((TDChatBoostSourcePremium *)source).userId;
 		}
 		[out addObject:@{
-			@"id" : boost.identifier ?: @"",
+			@"id" : boost.identifier,
 			@"count" : @(boost.countValue),
 			@"source" : kind,
 			@"user_id" : @(userId),
-			@"name" : [self nameForUserId:userId] ?: @"",
+			@"name" : [self nameForUserId:userId] ?: TGStr_Contacts_UnknownName(),
 			@"gift_code" : giftCode,
 			@"star_count" : @(starCount),
 			@"giveaway_message_id" : @(giveawayMessageId),
