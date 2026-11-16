@@ -7,6 +7,9 @@
 #import "TGEmoji.h"
 #import "TGClient.h"
 #import "TGSnackbar.h"
+#import "TDLib.h"
+#import "TGBankCardService.h"
+#import "TGFriendlyError.h"
 #import "TGClient+MessageContent.h"
 
 @implementation TGChatViewController (LinkHitTesting)
@@ -185,13 +188,24 @@
 	if (!cardNumber.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] bankCardInfoForNumber:cardNumber
-								  completion:^(NSString *title, NSArray *actions) {
-									  TGChatViewController *strongSelf = weakSelf;
-									  if (!strongSelf)
-										  return;
-									  [strongSelf showBankCardSheetForNumber:cardNumber title:title actions:actions];
-								  }];
+	[TGBankCardService bankCardInfoWithBankCardNumber:cardNumber completion:^(TDBankCardInfo *info, TDError *error) {
+		TGChatViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error) {
+			[TGSnackbar showInView:strongSelf.view
+							  text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
+						   seconds:2
+						  onCommit:nil];
+			return;
+		}
+		NSMutableArray *actions = [NSMutableArray array];
+		for (TDBankCardActionOpenUrl *action in info.actions) {
+			if (action.text.length && action.url.length)
+				[actions addObject:action];
+		}
+		[strongSelf showBankCardSheetForNumber:cardNumber title:info.title actions:actions];
+	}];
 }
 
 - (void)showBankCardSheetForNumber:(NSString *)cardNumber
@@ -205,8 +219,8 @@
 			 cancelButtonTitle:nil
 		destructiveButtonTitle:nil
 			 otherButtonTitles:nil];
-	for (NSDictionary *action in actions)
-		[sheet addButtonWithTitle:action[@"text"]];
+	for (TDBankCardActionOpenUrl *action in actions)
+		[sheet addButtonWithTitle:action.text];
 	[sheet addButtonWithTitle:TGStr_Chat_Context_Card_Copy()];
 	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.tag = kBankCardSheetTag;
@@ -219,7 +233,7 @@
 	self.bankCardActions = nil;
 	self.bankCardNumber = nil;
 	if (index >= 0 && index < (NSInteger)actions.count) {
-		NSString *url = actions[(NSUInteger)index][@"url"];
+		NSString *url = ((TDBankCardActionOpenUrl *)actions[(NSUInteger)index]).url;
 		if (url.length)
 			[self openLink:url];
 		return;

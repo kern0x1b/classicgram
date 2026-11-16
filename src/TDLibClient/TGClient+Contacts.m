@@ -267,21 +267,6 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 	}];
 }
 
-- (void)userForPhoneNumber:(NSString *)phoneNumber
-				 onlyLocal:(BOOL)onlyLocal
-				completion:(void (^)(TDUser *, TDError *))completion {
-	if (!phoneNumber.length) {
-		if (completion)
-			completion(nil, TGContactsFailure(TGStr_Login_UnknownError()));
-		return;
-	}
-	[self sendFunction:[[TDSearchUserByPhoneNumber alloc] initWithPhoneNumber:phoneNumber onlyLocal:onlyLocal]
-		typedCompletion:^(TDUser *user, TDError *error) {
-			if (completion)
-				completion(error == nil ? user : nil, error);
-		}];
-}
-
 - (void)userIdForUsername:(NSString *)username
 			   completion:(void (^)(int64_t, TDError *))completion {
 	NSString *name = username;
@@ -686,22 +671,6 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 					}
 				}];
 		}
-	}];
-}
-
-- (void)supportChatWithCompletion:(void (^)(int64_t chatId, NSString *title, TDError *error))completion {
-	[self tdGetSupportUserWithCompletion:^(TDUser *user, TDError *error) {
-		if (error) {
-			if (completion)
-				completion(0, nil, error);
-			return;
-		}
-		NSString *title = [[NSString stringWithFormat:@"%@ %@", user.firstName, user.lastName]
-			stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
-		[self privateChatWithUser:user.identifier completion:^(int64_t chatId, TDError *chatError) {
-			if (completion)
-				completion(chatError ? 0 : chatId, title, chatError);
-		}];
 	}];
 }
 

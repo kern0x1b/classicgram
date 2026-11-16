@@ -12,10 +12,14 @@
 #import "TGClient+Contacts.h"
 #import "TDUser.h"
 #import "TGClient+Messages.h"
+#import "TGContactsService.h"
 #import "TGCallViewController.h"
 #import "TGNewContactViewController.h"
 #import "TGSearchViewController.h"
 #import "TGSnackbar.h"
+#import "TDLib.h"
+#import "TGFriendlyError.h"
+#import "TGMessageService.h"
 #import "TGLazyFramework.h"
 
 @implementation TGChatViewController (MessageActions)
@@ -198,8 +202,7 @@
 														   lastName:lastName];
 					  } else if (index == 1 || index == 2) {
 						  BOOL video = (index == 2);
-						  [[TGClient shared]
-							  userForPhoneNumber:digits
+						  [TGContactsService userForPhoneNumber:digits
 									   onlyLocal:NO
 									  completion:^(TDUser *user, TDError *error) {
 										  TGChatViewController *innerSelf = weakSelf;
@@ -357,19 +360,17 @@ static NSString *TGFormattedTimecode(NSTimeInterval seconds) {
 	}
 	NSString *text = title.length ? title : TGStr_ScheduledMessages_ReminderNotification();
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] sendText:text
+	[TGMessageService sendText:text
 						  toChat:savedMessagesChatId
 						  thread:0
-					  savedTopic:0
-						 replyTo:0
 						 options:@{@"sendDate" : @(unixTime)}
-					  completion:^(NSDictionary *result) {
+					  completion:^(TDMessage *message, TDError *error) {
 						  TGChatViewController *strongSelf = weakSelf;
 						  if (!strongSelf)
 							  return;
 						  [strongSelf showAlertTitle:@""
-											  message:(result ? TGStr_Conversation_DateReminderSet()
-															   : TGStr_Chat_RemindersAreNotAvailable())];
+											  message:(error ? TGFriendlyErrorText(error.message, TGStr_Chat_RemindersAreNotAvailable())
+															 : TGStr_Conversation_DateReminderSet())];
 					  }];
 }
 

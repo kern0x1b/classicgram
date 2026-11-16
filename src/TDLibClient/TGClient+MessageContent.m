@@ -513,29 +513,6 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 
 #pragma mark - odds and ends
 
-- (void)bankCardInfoForNumber:(NSString *)cardNumber
-				   completion:(void (^)(NSString *title, NSArray *actions))completion {
-	if (!cardNumber.length) {
-		if (completion)
-			completion(nil, nil);
-		return;
-	}
-	[self tdGetBankCardInfoWithBankCardNumber:cardNumber completion:^(TDBankCardInfo *info, TDError *error) {
-		if (!completion)
-			return;
-		if (error) {
-			completion(nil, nil);
-			return;
-		}
-		NSMutableArray *actions = [NSMutableArray array];
-		for (TDBankCardActionOpenUrl *action in info.actions) {
-			if (action.text.length && action.url.length)
-				[actions addObject:@{@"text" : action.text, @"url" : action.url}];
-		}
-		completion(info.title.length ? info.title : nil, actions);
-	}];
-}
-
 - (void)translateMessage:(int64_t)messageId
 				  inChat:(int64_t)chatId
 			  toLanguage:(NSString *)languageCode

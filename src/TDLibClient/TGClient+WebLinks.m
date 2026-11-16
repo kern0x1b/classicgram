@@ -83,53 +83,6 @@ static TDError *TGWebLinksFailure(void) {
 
 #pragma mark - external links
 
-- (void)externalLinkInfoForUrl:(NSString *)url
-					completion:(void (^)(TDLoginUrlInfo *, TDError *))completion {
-	if (url.length == 0) {
-		if (completion)
-			completion(nil, TGWebLinksFailure());
-		return;
-	}
-	[self sendFunction:[[TDGetExternalLinkInfo alloc] initWithLink:url]
-		typedCompletion:^(TDLoginUrlInfo *result, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, error);
-				return;
-			}
-			if (!TGWebLinkIsLoginUrlInfo(result)) {
-				completion(nil, TGWebLinksFailure());
-				return;
-			}
-			completion(result, nil);
-		}];
-}
-
-- (void)externalLinkForUrl:(NSString *)url
-		  allowWriteAccess:(BOOL)allowWriteAccess
-				completion:(void (^)(NSString *, TDError *))completion {
-	if (url.length == 0) {
-		if (completion)
-			completion(nil, TGWebLinksFailure());
-		return;
-	}
-	[self sendFunction:[[TDGetExternalLink alloc] initWithLink:url allowWriteAccess:allowWriteAccess]
-		typedCompletion:^(TDHttpUrl *result, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, error);
-				return;
-			}
-			if (result.url.length == 0) {
-				completion(nil, TGWebLinksFailure());
-				return;
-			}
-			completion(result.url, nil);
-		}];
-}
-
 - (void)loginUrlInfoForButton:(int64_t)buttonId
 					inMessage:(int64_t)messageId
 					   inChat:(int64_t)chatId
@@ -159,84 +112,6 @@ static TDError *TGWebLinksFailure(void) {
 												   messageId:messageId
 													buttonId:buttonId
 											allowWriteAccess:allowWriteAccess]
-		typedCompletion:^(TDHttpUrl *result, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, error);
-				return;
-			}
-			if (result.url.length == 0) {
-				completion(nil, TGWebLinksFailure());
-				return;
-			}
-			completion(result.url, nil);
-		}];
-}
-
-- (void)deepLinkInfoForUrl:(NSString *)url
-				completion:(void (^)(NSString *, BOOL, TDError *))completion {
-	if (url.length == 0) {
-		if (completion)
-			completion(nil, NO, TGWebLinksFailure());
-		return;
-	}
-	[self sendFunction:[[TDGetDeepLinkInfo alloc] initWithLink:url]
-		typedCompletion:^(TDDeepLinkInfo *result, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, NO, error);
-				return;
-			}
-			completion(TGWebLinkDeepLinkText(result), TGWebLinkDeepLinkNeedsUpdate(result), nil);
-		}];
-}
-
-#pragma mark - third-party login (oauth)
-
-- (void)oauthLinkInfoForUrl:(NSString *)url
-				 completion:(void (^)(TDOauthLinkInfo *, TDError *))completion {
-	if (url.length == 0) {
-		if (completion)
-			completion(nil, TGWebLinksFailure());
-		return;
-	}
-	[self sendFunction:[[TDGetOauthLinkInfo alloc] initWithUrl:url inAppOrigin:@""]
-		typedCompletion:^(TDOauthLinkInfo *result, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, error);
-				return;
-			}
-			if (!result) {
-				completion(nil, TGWebLinksFailure());
-				return;
-			}
-			completion(result, nil);
-		}];
-}
-
-- (void)checkOauthMatchCode:(NSString *)matchCode
-					 forUrl:(NSString *)url
-				 completion:(void (^)(TDError *))completion {
-	[self sendFunction:[[TDCheckOauthRequestMatchCode alloc] initWithUrl:url matchCode:matchCode]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
-- (void)acceptOauthRequestForUrl:(NSString *)url
-					   matchCode:(NSString *)matchCode
-				allowWriteAccess:(BOOL)allowWriteAccess
-		  allowPhoneNumberAccess:(BOOL)allowPhoneNumberAccess
-					  completion:(void (^)(NSString *, TDError *))completion {
-	[self sendFunction:[[TDAcceptOauthRequest alloc] initWithUrl:url
-													   matchCode:matchCode
-												allowWriteAccess:allowWriteAccess
-										  allowPhoneNumberAccess:allowPhoneNumberAccess]
 		typedCompletion:^(TDHttpUrl *result, TDError *error) {
 			if (!completion)
 				return;
@@ -328,23 +203,6 @@ static TDError *TGWebLinksFailure(void) {
 			completion(fresh, nil);
 		}];
 	}];
-}
-
-#pragma mark - rich messages
-
-- (void)fullRichMessageForMessage:(int64_t)messageId
-						   inChat:(int64_t)chatId
-					   completion:(void (^)(NSArray *, BOOL, TDError *))completion {
-	[self sendFunction:[[TDGetFullRichMessage alloc] initWithChatId:chatId messageId:messageId]
-		typedCompletion:^(TDRichMessage *result, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, NO, error);
-				return;
-			}
-			completion(result.blocks, result.isRtl, nil);
-		}];
 }
 
 #pragma mark - misc t.me

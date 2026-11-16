@@ -18,10 +18,6 @@
 
 static NSMutableSet *TGBotStartLinksInFlight = nil;
 
-static NSDictionary *TGBDict(id value) {
-	return [value isKindOfClass:NSDictionary.class] ? value : nil;
-}
-
 static NSString *TGBString(id value) {
 	return [value isKindOfClass:NSString.class] ? value : @"";
 }
@@ -535,30 +531,6 @@ static BOOL TGBotsChatIsForum(TGClient *client, int64_t chatId) {
 }
 
 #pragma mark - message decoration
-
-- (void)viaBotForMessage:(NSDictionary *)message completion:(void (^)(NSString *, TDError *))completion {
-	NSDictionary *m = TGBDict(message);
-	NSNumber *botId = [m[@"via_bot_user_id"] isKindOfClass:NSNumber.class]
-		? m[@"via_bot_user_id"]
-		: @(TGMessageModel(m).viaBotUserId);
-	if (![botId isKindOfClass:NSNumber.class] || [botId longLongValue] == 0) {
-		if (completion)
-			completion(nil, nil);
-		return;
-	}
-
-	[self sendFunction:[[TDGetUser alloc] initWithUserId:[botId longLongValue]]
-		typedCompletion:^(TDUser *user, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, error);
-				return;
-			}
-			NSString *username = TGBotUsername(user);
-			completion(username.length > 0 ? username : nil, nil);
-		}];
-}
 
 - (NSString *)botServiceTextForMessage:(TDMessage *)message {
 	TDMessageContent *content = message.content;

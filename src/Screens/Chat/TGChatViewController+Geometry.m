@@ -3,6 +3,7 @@
 #import "TGClient+Private.h"
 #import "TGChatOpenAnchor.h"
 #import "TGStickerDerivation.h"
+#import "TGStickerCatalogService.h"
 #import "TGClient+Contacts.h"
 #import "TGMessageService.h"
 #import "TGMessageModel.h"
@@ -16,6 +17,9 @@
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
+#import "TGContactsService.h"
+#import "TGChatService.h"
+#import "TGFriendlyError.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Files.h"
@@ -409,16 +413,16 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 		return;
 	NSString *name = [[TGClient shared] nameForUserId:userId] ?: @"";
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
+	[TGContactsService privateChatWithUserId:userId completion:^(TDChat *chat, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!chatId) {
+		if (error) {
 			[strongSelf showAlertTitle:@""
 							   message:TGStr_Resolve_ErrorNotFound()];
 			return;
 		}
-		[TGProfileViewController showProfileForChatId:chatId
+		[TGProfileViewController showProfileForChatId:chat.identifier
 											   userId:userId
 												title:name
 										 inNavigation:navigation];
@@ -427,11 +431,15 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 
 - (void)openForwardOriginUser:(int64_t)userId title:(NSString *)title {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
+	[TGContactsService privateChatWithUserId:userId completion:^(TDChat *chat, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf || !chatId)
+		if (!strongSelf)
 			return;
-		[strongSelf openChatId:chatId
+		if (error) {
+			[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Resolve_ErrorNotFound())];
+			return;
+		}
+		[strongSelf openChatId:chat.identifier
 				   title:(title.length ? title : TGStr_ChatList_UnnamedChat())
 			isGroup:NO
 			focusMessage:0];
@@ -442,7 +450,7 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 						title:(NSString *)title
 					  message:(int64_t)messageId {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] titleForChatId:chatId completion:^(NSString *name, TDError *error) {
+	[TGChatService titleForChatId:chatId completion:^(NSString *name, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -1294,11 +1302,13 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] stickerOutlineForFileId:fileId.longLongValue completion:^(NSArray *paths) {
+	[TGStickerCatalogService stickerOutlineWithStickerFileId:(int32_t)fileId.longLongValue completion:^(TDOutline *result, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		UIImage *outline = [strongSelf renderStickerOutlinePaths:paths width:width height:height fitSize:points];
+		if (error)
+			return;
+		UIImage *outline = [strongSelf renderStickerOutlinePaths:TGStickerOutlinePaths(result) width:width height:height fitSize:points];
 		if (!outline)
 			return;
 		strongSelf.stickerOutlineImages[key] = outline;

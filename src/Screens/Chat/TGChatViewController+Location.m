@@ -6,6 +6,7 @@
 #import "TGStrings.h"
 #import "TGAlertView.h"
 #import "TGSnackbar.h"
+#import "TGMessageService.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGActionSheet.h"
 
@@ -71,11 +72,11 @@
 	int64_t messageId = self.liveLocationMessageId;
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] stopLiveLocation:messageId inChat:chatId completion:^(BOOL ok, NSInteger errorCode) {
+	[TGMessageService stopLiveLocationWithChatId:chatId messageId:messageId completion:^(TDMessage *message, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error) {
 			[TGSnackbar showInView:strongSelf.view
 							   text:TGStr_Map_StopLiveLocationFailed()
 							seconds:3

@@ -16,5 +16,6 @@ function facade()
         "processJoinRequestFromUser:inChat:approve:completion:",
         "processAllJoinRequestsInChat:inviteLink:approve:completion:",
         {"tdJoinChatByInviteLinkWithInviteLink:completion:", as = "joinChatByInviteLink:completion:"},
+        {"tdCheckChatInviteLinkWithInviteLink:completion:", as = "checkChatInviteLinkWithInviteLink:completion:"},
     }
 end

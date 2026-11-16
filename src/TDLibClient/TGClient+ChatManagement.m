@@ -758,32 +758,6 @@ static void TGCMFinishPrimaryInviteLink(TDChatInviteLink *inviteLink, TDError *e
 		}];
 }
 
-- (void)currentMessageSenderForChat:(int64_t)chatId
-						 completion:(void (^)(int64_t senderId, BOOL isChat, TDError *error))completion {
-	if (!completion)
-		return;
-	[self cm_chat:chatId completion:^(TDChat *chat, TDError *error) {
-		if (error) {
-			completion(0, NO, error);
-			return;
-		}
-		BOOL isChat = chat.messageSenderId.kind == TDMessageSenderKindMessageSenderChat;
-		int64_t senderId = isChat ? ((TDMessageSenderChat *)chat.messageSenderId).chatId
-								  : TGCMSenderUserId(chat.messageSenderId);
-		completion(senderId, isChat, nil);
-	}];
-}
-
-- (void)setMessageSenderId:(int64_t)senderId
-					isChat:(BOOL)isChat
-				   forChat:(int64_t)chatId
-				completion:(void (^)(TDError *error))completion {
-	TDMessageSender *sender = isChat
-		? [[TDMessageSenderChat alloc] initWithChatId:senderId]
-		: [[TDMessageSenderUser alloc] initWithUserId:senderId];
-	[self cm_runOk:[[TDSetChatMessageSender alloc] initWithChatId:chatId messageSenderId:sender] completion:completion];
-}
-
 #pragma mark - event log
 
 static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {

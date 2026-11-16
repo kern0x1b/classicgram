@@ -8,5 +8,6 @@ function facade()
         "chatsAcceptingBots:completion:",
         {"tdAllowBotToSendMessagesWithBotUserId:completion:", as = "allowBotToSendMessagesWithBotUserId:completion:"},
         "addBot:toChat:administratorRights:parameter:completion:",
+        {"tdSendBotStartMessageWithBotUserId:chatId:parameter:completion:", as = "startBotWithBotUserId:chatId:parameter:completion:"},
     }
 end

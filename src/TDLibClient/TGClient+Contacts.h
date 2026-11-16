@@ -51,10 +51,6 @@ extern NSString *const TGCloseBirthdaysDidChangeNotification;
 - (void)userForUsername:(NSString *)username
 			 completion:(void (^_Nullable)(TDUser *_Nullable user, TDError *_Nullable error))completion;
 
-- (void)userForPhoneNumber:(NSString *)phoneNumber
-				 onlyLocal:(BOOL)onlyLocal
-				completion:(void (^_Nullable)(TDUser *_Nullable user, TDError *_Nullable error))completion;
-
 - (void)userIdForUsername:(NSString *)username
 			   completion:(void (^ _Nullable)(int64_t userId, TDError * _Nullable error))completion;
 
@@ -133,8 +129,6 @@ extern NSString *const TGCloseBirthdaysDidChangeNotification;
 
 - (void)privateChatWithUser:(int64_t)userId
 				 completion:(void (^ _Nullable)(int64_t chatId, TDError * _Nullable error))completion;
-
-- (void)supportChatWithCompletion:(void (^ _Nullable)(int64_t chatId, NSString * _Nullable title, TDError * _Nullable error))completion;
 
 - (void)canSendMessageToUser:(int64_t)userId
 				  completion:(void (^ _Nullable)(BOOL canSend, BOOL isPaid, NSInteger starCount, NSString * _Nullable blockReason, TDError * _Nullable error))completion;

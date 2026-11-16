@@ -27,13 +27,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - external links
 
-- (void)externalLinkInfoForUrl:(NSString *)url
-					completion:(void (^ _Nullable)(TDLoginUrlInfo *_Nullable info, TDError *_Nullable error))completion;
-
-- (void)externalLinkForUrl:(NSString *)url
-		  allowWriteAccess:(BOOL)allowWriteAccess
-				completion:(void (^ _Nullable)(NSString *_Nullable url, TDError *_Nullable error))completion;
-
 - (void)loginUrlInfoForButton:(int64_t)buttonId
 					inMessage:(int64_t)messageId
 					   inChat:(int64_t)chatId
@@ -44,24 +37,6 @@ NS_ASSUME_NONNULL_BEGIN
 				   inChat:(int64_t)chatId
 		 allowWriteAccess:(BOOL)allowWriteAccess
 			   completion:(void (^ _Nullable)(NSString *_Nullable url, TDError *_Nullable error))completion;
-
-- (void)deepLinkInfoForUrl:(NSString *)url
-				completion:(void (^ _Nullable)(NSString *_Nullable text, BOOL needsUpdate, TDError *_Nullable error))completion;
-
-#pragma mark - third-party login (oauth)
-
-- (void)oauthLinkInfoForUrl:(NSString *)url
-				 completion:(void (^ _Nullable)(TDOauthLinkInfo *_Nullable info, TDError *_Nullable error))completion;
-
-- (void)checkOauthMatchCode:(NSString *)matchCode
-					 forUrl:(NSString *)url
-				 completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
-- (void)acceptOauthRequestForUrl:(NSString *)url
-					   matchCode:(NSString *)matchCode
-				allowWriteAccess:(BOOL)allowWriteAccess
-		  allowPhoneNumberAccess:(BOOL)allowPhoneNumberAccess
-					  completion:(void (^ _Nullable)(NSString *_Nullable openUrl, TDError *_Nullable error))completion;
 
 #pragma mark - link previews
 
@@ -79,12 +54,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)instantViewForUrl:(NSString *)url
 				onlyLocal:(BOOL)onlyLocal
 			   completion:(void (^ _Nullable)(TDWebPageInstantView *_Nullable view, TDError *_Nullable error))completion;
-
-#pragma mark - rich messages
-
-- (void)fullRichMessageForMessage:(int64_t)messageId
-						   inChat:(int64_t)chatId
-					   completion:(void (^ _Nullable)(NSArray<TDPageBlock *> *_Nullable blocks, BOOL isRtl, TDError *_Nullable error))completion;
 
 #pragma mark - misc t.me
 

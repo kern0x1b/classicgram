@@ -9,6 +9,8 @@
 @class TDMessages;
 @class TDOk;
 
+NS_ASSUME_NONNULL_BEGIN
+
 @interface TGMessageService : NSObject
 
 + (void)sendText:(NSString *)text
@@ -142,6 +144,16 @@
 						  othersCanMark:(BOOL)othersCanMark
 							 completion:(void (^)(TDMessage *_Nullable message, TDError *_Nullable error))completion;
 
++ (void)sendText:(NSString *)text
+		  toChat:(int64_t)chatId
+		  thread:(int64_t)threadId
+		 options:(NSDictionary *_Nullable)options
+	  completion:(void (^ _Nullable)(TDMessage *_Nullable message, TDError *_Nullable error))completion;
+
++ (void)markMessagesReadInChat:(int64_t)chatId messageIds:(NSArray *)messageIds;
+
 @end
+
+NS_ASSUME_NONNULL_END
 
 #import "TGMessageService+Facade.h"

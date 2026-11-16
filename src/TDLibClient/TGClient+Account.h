@@ -98,8 +98,6 @@ extern NSString *const TGTermsOfServiceDidChangeNotification;
 
 - (void)profilePhotosWithCompletion:(void (^ _Nullable)(TDChatPhotos * _Nullable photos, TDError * _Nullable error))completion;
 
-- (void)publicLinkWithCompletion:(void (^ _Nullable)(NSString * _Nullable url, NSInteger expiresIn, TDError * _Nullable error))completion;
-
 - (void)setBirthdateDay:(NSInteger)day
 				  month:(NSInteger)month
 				   year:(NSInteger)year

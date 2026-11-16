@@ -23,6 +23,7 @@ function facade()
         "languagePacksWithCompletion:",
         "synchronizeLanguagePack:",
         {"tdGetLanguagePackStringsWithLanguagePackId:keys:completion:", as = "languagePackStrings:keys:completion:"},
+        {"tdGetLanguagePackInfoWithLanguagePackId:completion:", as = "languagePackInfoWithLanguagePackId:completion:"},
         "deleteLanguagePack:completion:",
         {"tdSetOptionWithName:value:completion:", as = "setOptionNamed:value:completion:"},
         {"tdGetOptionWithName:completion:", as = "optionNamed:completion:"},
