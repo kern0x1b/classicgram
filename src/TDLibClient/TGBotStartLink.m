@@ -43,7 +43,61 @@
 			link.administratorRights = channel.administratorRights;
 			return link;
 		}
-		default:
+		case TDInternalLinkTypeKindInternalLinkTypeAttachmentMenuBot:
+		case TDInternalLinkTypeKindInternalLinkTypeAuthenticationCode:
+		case TDInternalLinkTypeKindInternalLinkTypeBackground:
+		case TDInternalLinkTypeKindInternalLinkTypeBusinessChat:
+		case TDInternalLinkTypeKindInternalLinkTypeCallsPage:
+		case TDInternalLinkTypeKindInternalLinkTypeChatAffiliateProgram:
+		case TDInternalLinkTypeKindInternalLinkTypeChatBoost:
+		case TDInternalLinkTypeKindInternalLinkTypeChatFolderInvite:
+		case TDInternalLinkTypeKindInternalLinkTypeChatInvite:
+		case TDInternalLinkTypeKindInternalLinkTypeChatSelection:
+		case TDInternalLinkTypeKindInternalLinkTypeContactsPage:
+		case TDInternalLinkTypeKindInternalLinkTypeDirectMessagesChat:
+		case TDInternalLinkTypeKindInternalLinkTypeGame:
+		case TDInternalLinkTypeKindInternalLinkTypeGiftAuction:
+		case TDInternalLinkTypeKindInternalLinkTypeGiftCollection:
+		case TDInternalLinkTypeKindInternalLinkTypeGroupCall:
+		case TDInternalLinkTypeKindInternalLinkTypeInstantView:
+		case TDInternalLinkTypeKindInternalLinkTypeInvoice:
+		case TDInternalLinkTypeKindInternalLinkTypeLanguagePack:
+		case TDInternalLinkTypeKindInternalLinkTypeLiveStory:
+		case TDInternalLinkTypeKindInternalLinkTypeMainWebApp:
+		case TDInternalLinkTypeKindInternalLinkTypeMessage:
+		case TDInternalLinkTypeKindInternalLinkTypeMessageDraft:
+		case TDInternalLinkTypeKindInternalLinkTypeMyProfilePage:
+		case TDInternalLinkTypeKindInternalLinkTypeNewChannelChat:
+		case TDInternalLinkTypeKindInternalLinkTypeNewGroupChat:
+		case TDInternalLinkTypeKindInternalLinkTypeNewPrivateChat:
+		case TDInternalLinkTypeKindInternalLinkTypeNewStory:
+		case TDInternalLinkTypeKindInternalLinkTypeOauth:
+		case TDInternalLinkTypeKindInternalLinkTypePassportDataRequest:
+		case TDInternalLinkTypeKindInternalLinkTypePhoneNumberConfirmation:
+		case TDInternalLinkTypeKindInternalLinkTypePremiumFeaturesPage:
+		case TDInternalLinkTypeKindInternalLinkTypePremiumGiftCode:
+		case TDInternalLinkTypeKindInternalLinkTypePremiumGiftPurchase:
+		case TDInternalLinkTypeKindInternalLinkTypeProxy:
+		case TDInternalLinkTypeKindInternalLinkTypePublicChat:
+		case TDInternalLinkTypeKindInternalLinkTypeQrCodeAuthentication:
+		case TDInternalLinkTypeKindInternalLinkTypeRequestManagedBot:
+		case TDInternalLinkTypeKindInternalLinkTypeRestorePurchases:
+		case TDInternalLinkTypeKindInternalLinkTypeSavedMessages:
+		case TDInternalLinkTypeKindInternalLinkTypeSearch:
+		case TDInternalLinkTypeKindInternalLinkTypeSettings:
+		case TDInternalLinkTypeKindInternalLinkTypeStarPurchase:
+		case TDInternalLinkTypeKindInternalLinkTypeStickerSet:
+		case TDInternalLinkTypeKindInternalLinkTypeStory:
+		case TDInternalLinkTypeKindInternalLinkTypeStoryAlbum:
+		case TDInternalLinkTypeKindInternalLinkTypeTextCompositionStyle:
+		case TDInternalLinkTypeKindInternalLinkTypeTheme:
+		case TDInternalLinkTypeKindInternalLinkTypeUnknownDeepLink:
+		case TDInternalLinkTypeKindInternalLinkTypeUpgradedGift:
+		case TDInternalLinkTypeKindInternalLinkTypeUserPhoneNumber:
+		case TDInternalLinkTypeKindInternalLinkTypeUserToken:
+		case TDInternalLinkTypeKindInternalLinkTypeVideoChat:
+		case TDInternalLinkTypeKindInternalLinkTypeWebApp:
+		case TDInternalLinkTypeKindUnknown:
 			return nil;
 	}
 }

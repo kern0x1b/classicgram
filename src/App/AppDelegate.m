@@ -1016,14 +1016,29 @@ static void TGWatchForIncomingCalls(void) {
 - (void)handleBotStartLinkURL:(NSURL *)url {
 	NSString *link = url.absoluteString;
 	__weak typeof(self) weakSelf = self;
-	[TGBotService internalLinkTypeWithLink:link completion:^(TDInternalLinkType *type, TDError *__unused error) {
+	[TGBotService internalLinkTypeWithLink:link completion:^(TDInternalLinkType *type, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error) {
+			dispatch_async(dispatch_get_main_queue(), ^{
+				[TGSnackbar showInView:strongSelf.window.rootViewController.view
+								  text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
+							   seconds:3
+							  onCommit:nil];
+			});
+			return;
+		}
 		TGBotStartLink *startLink = [TGBotStartLink linkForType:type];
-		if (!strongSelf || !startLink)
+		if (!startLink) {
+			[strongSelf showLinkCouldNotBeOpenedToast];
 			return;
+		}
 		NSString *username = startLink.username;
-		if (!username.length)
+		if (!username.length) {
+			[strongSelf showLinkCouldNotBeOpenedToast];
 			return;
+		}
 		if (startLink.kind != TGBotStartLinkKindPrivate) {
 			[strongSelf addBotFromLink:link];
 			return;

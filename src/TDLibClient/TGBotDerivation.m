@@ -2,16 +2,12 @@
 #import "TGBotAdminRights.h"
 #import "TDLib.h"
 
-static NSString *TGBotText(NSString *value) {
-	return value ?: @"";
-}
-
 NSArray *TGBotCommandsFromList(NSArray<TDBotCommand *> *commands) {
 	NSMutableArray *out = [NSMutableArray array];
 	for (TDBotCommand *command in commands) {
 		[out addObject:@{
-			@"command" : TGBotText(command.command),
-			@"description" : TGBotText(command.descriptionValue),
+			@"command" : command.command,
+			@"description" : command.descriptionValue,
 			@"isEphemeral" : @(command.isEphemeral),
 		}];
 	}
@@ -20,7 +16,7 @@ NSArray *TGBotCommandsFromList(NSArray<TDBotCommand *> *commands) {
 
 NSDictionary *TGBotAdminRightsDictionary(TDChatAdministratorRights *rights) {
 	if (!rights)
-		return @{};
+		return nil;
 	return @{
 		@"can_manage_chat" : @(rights.canManageChat),
 		@"can_change_info" : @(rights.canChangeInfo),
@@ -43,6 +39,8 @@ NSDictionary *TGBotAdminRightsDictionary(TDChatAdministratorRights *rights) {
 }
 
 TDChatAdministratorRights *TGBotAdminRightsRequest(NSDictionary *rights) {
+	if (!rights)
+		return nil;
 	NSDictionary *normalised = TGBotAdminRightsNormalised(rights);
 	return [[TDChatAdministratorRights alloc] initWithCanManageChat:[normalised[@"can_manage_chat"] boolValue]
 		canChangeInfo:[normalised[@"can_change_info"] boolValue]
@@ -65,16 +63,19 @@ TDChatAdministratorRights *TGBotAdminRightsRequest(NSDictionary *rights) {
 }
 
 NSDictionary *TGBotUserSummary(TDUser *user) {
-	NSString *full = [NSString stringWithFormat:@"%@ %@", TGBotText(user.firstName), TGBotText(user.lastName)];
-	return @{
+	NSString *full = [NSString stringWithFormat:@"%@ %@", user.firstName, user.lastName];
+	NSMutableDictionary *summary = [@{
 		@"id" : @(user.identifier),
 		@"name" : [full stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]],
-		@"username" : TGBotUsername(user),
-	};
+	} mutableCopy];
+	NSString *username = TGBotUsername(user);
+	if (username)
+		summary[@"username"] = username;
+	return [summary copy];
 }
 
 NSString *TGBotUsername(TDUser *user) {
-	return TGBotText(user.usernames.activeUsernames.firstObject);
+	return user.usernames.activeUsernames.firstObject;
 }
 
 TDMessageSender *TGBotVerifiedSender(int64_t targetId, BOOL isChat) {
@@ -100,7 +101,8 @@ int64_t TGBotVerificationTargetId(TDChat *chat) {
 		case TDChatTypeKindChatTypeSupergroup:
 		case TDChatTypeKindChatTypeBasicGroup:
 			return chat.identifier;
-		default:
+		case TDChatTypeKindChatTypeSecret:
+		case TDChatTypeKindUnknown:
 			return 0;
 	}
 }
@@ -113,7 +115,9 @@ BOOL TGBotVerificationTargetIsChat(TDChat *chat) {
 		case TDChatTypeKindChatTypeSupergroup:
 		case TDChatTypeKindChatTypeBasicGroup:
 			return YES;
-		default:
+		case TDChatTypeKindChatTypePrivate:
+		case TDChatTypeKindChatTypeSecret:
+		case TDChatTypeKindUnknown:
 			return NO;
 	}
 }

@@ -22,8 +22,7 @@
 	if (![alertView respondsToSelector:@selector(textFieldAtIndex:)])
 		return @"";
 	return [[alertView textFieldAtIndex:0].text stringByTrimmingCharactersInSet:
-				   [NSCharacterSet whitespaceAndNewlineCharacterSet]]
-		?: @"";
+				   [NSCharacterSet whitespaceAndNewlineCharacterSet]];
 }
 
 - (void)handlePastePhotoAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {

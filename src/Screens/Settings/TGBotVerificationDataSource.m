@@ -26,8 +26,7 @@
 }
 
 - (NSString *)organizationName {
-	NSString *organizationName = self.parameters.organizationName;
-	return organizationName.length ? organizationName : @"";
+	return self.parameters.organizationName;
 }
 
 - (NSString *)emptyText {
@@ -85,7 +84,7 @@
 			TGBotVerificationDataSource *innerSelf = weakSelf;
 			if (!innerSelf || innerSelf.botUserId != userId)
 				return;
-			if (error || !parameters) {
+			if (error || !parameters || !parameters.organizationName.length) {
 				innerSelf.botUserId = 0;
 				innerSelf.botName = nil;
 				innerSelf.checked = NO;
