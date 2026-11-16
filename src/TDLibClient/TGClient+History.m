@@ -201,19 +201,19 @@ static void TGHistoryReply(TDMessages *answer, TDError *error, NSString *source,
 			if (finished)
 				return;
 			BOOL enough = newest && (NSInteger)newest.count >= limit;
-			if (!enough && (!newest || !below))
+			if (!newestFailed && !belowFailed && !enough && (!newest || !below))
 				return;
 			finished = YES;
 			TGClient *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			if (newestFailed && belowFailed) {
+			if (newestFailed || belowFailed) {
 				if (completion)
 					completion(nil);
 				return;
 			}
 			[strongSelf finishPipelinedHistoryForChat:chatId head:head
-											   newest:(newest ?: @[])
+											   newest:newest
 				below:(below ?: @[])
 				limit:limit
 											onlyLocal:onlyLocal
@@ -228,7 +228,6 @@ static void TGHistoryReply(TDMessages *answer, TDError *error, NSString *source,
 				if (answer) {
 					newest = answer.messages;
 				} else {
-					newest = @[];
 					newestFailed = YES;
 				}
 				TGMarkOpenStage([NSString stringWithFormat:@"getChatHistory(%@) head of %lu",
@@ -243,7 +242,6 @@ static void TGHistoryReply(TDMessages *answer, TDError *error, NSString *source,
 				if (answer) {
 					below = answer.messages;
 				} else {
-					below = @[];
 					belowFailed = YES;
 				}
 				TGMarkOpenStage([NSString stringWithFormat:@"getChatHistory(%@) page of %lu",
@@ -377,6 +375,7 @@ static void TGHistoryReply(TDMessages *answer, TDError *error, NSString *source,
 	__block NSArray<TDMessage *> *below = nil;
 	__block BOOL waitingAbove = (newer > 0);
 	__block BOOL waitingBelow = YES;
+	__block BOOL historyFailed = NO;
 	__weak typeof(self) weakSelf = self;
 
 	void (^join)(void) = ^{
@@ -385,9 +384,14 @@ static void TGHistoryReply(TDMessages *answer, TDError *error, NSString *source,
 		TGClient *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
+		if (historyFailed) {
+			if (completion)
+				completion(nil);
+			return;
+		}
 		[strongSelf finishAnchoredHistoryForChat:chatId thread:threadId
 										   above:(above ?: @[])
-			below:(below ?: @[])
+			below:below
 			limit:limit
 									   onlyLocal:onlyLocal
 										progress:progress
@@ -401,7 +405,10 @@ static void TGHistoryReply(TDMessages *answer, TDError *error, NSString *source,
 												 limit:newer
 											 onlyLocal:onlyLocal]
 			typedCompletion:^(TDMessages *answer, TDError *error) {
-				above = answer.messages ?: @[];
+				if (answer)
+					above = answer.messages;
+				else
+					historyFailed = YES;
 				TGMarkOpenStage([NSString stringWithFormat:
 						@"getChatHistory(%@) %lu newer than the anchor",
 					onlyLocal ? @"local" : @"net", (unsigned long)above.count]);
@@ -415,7 +422,10 @@ static void TGHistoryReply(TDMessages *answer, TDError *error, NSString *source,
 											 limit:older
 										 onlyLocal:onlyLocal]
 		typedCompletion:^(TDMessages *answer, TDError *error) {
-			below = answer.messages ?: @[];
+			if (answer)
+				below = answer.messages;
+			else
+				historyFailed = YES;
 			TGMarkOpenStage([NSString stringWithFormat:
 					@"getChatHistory(%@) %lu at and under the anchor",
 				onlyLocal ? @"local" : @"net", (unsigned long)below.count]);
@@ -491,7 +501,9 @@ static NSString *TGChatOpenPrefetchKey(int64_t chatId, int64_t anchorMessageId,
 				   limit:limit
 			   onlyLocal:YES
 				progress:nil completion:^(NSArray *messages) {
-					slot[@"messages"] = messages ?: @[];
+					if (messages)
+						slot[@"messages"] = messages;
+					slot[@"done"] = @YES;
 					NSArray *waiters = [slot[@"waiters"] copy];
 					[slot[@"waiters"] removeAllObjects];
 					for (void (^waiter)(NSArray *) in waiters)
@@ -511,10 +523,9 @@ static NSString *TGChatOpenPrefetchKey(int64_t chatId, int64_t anchorMessageId,
 		return NO;
 
 	[slots removeObjectForKey:key];
-	NSArray *messages = slot[@"messages"];
-	if (messages) {
+	if (slot[@"done"]) {
 		if (completion)
-			completion(messages);
+			completion(slot[@"messages"]);
 		return YES;
 	}
 	if (completion)
