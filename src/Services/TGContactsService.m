@@ -126,7 +126,7 @@ static void TGContactsServiceResolveVerification(TDBotVerification *verification
 					completion(nil, NO, nil);
 				return;
 			}
-			[[TGClient shared] userForToken:token completion:^(TDUser *user, TDError *error) {
+			[self userForToken:token completion:^(TDUser *user, TDError *error) {
 				if (completion)
 					completion(user, YES, error);
 			}];
@@ -139,7 +139,7 @@ static void TGContactsServiceResolveVerification(TDBotVerification *verification
 					completion(nil, NO, nil);
 				return;
 			}
-			[[TGClient shared] userForUsername:username completion:^(TDUser *user, TDError *error) {
+			[self userForUsername:username completion:^(TDUser *user, TDError *error) {
 				if (completion)
 					completion(user, YES, error);
 			}];
@@ -147,6 +147,56 @@ static void TGContactsServiceResolveVerification(TDBotVerification *verification
 		}
 		if (completion)
 			completion(nil, NO, nil);
+	}];
+}
+
++ (void)userForToken:(NSString *)token completion:(void (^)(TDUser *_Nullable user, TDError *_Nullable error))completion {
+	if (!token.length) {
+		if (completion)
+			completion(nil, TGContactsServiceFailure());
+		return;
+	}
+	[self searchUserByTokenWithToken:token completion:^(TDUser *user, TDError *error) {
+		if (completion)
+			completion(error == nil ? user : nil, error);
+	}];
+}
+
++ (void)userIdForUsername:(NSString *)username completion:(void (^)(int64_t userId, TDError *_Nullable error))completion {
+	NSString *name = username;
+	while ([name hasPrefix:@"@"])
+		name = [name substringFromIndex:1];
+	if (!name.length) {
+		if (completion)
+			completion(0, TGContactsServiceFailure());
+		return;
+	}
+	[self searchPublicChatWithUsername:name completion:^(TDChat *chat, TDError *error) {
+		if (!completion)
+			return;
+		if (error != nil) {
+			completion(0, error);
+			return;
+		}
+		if (chat.type.kind != TDChatTypeKindChatTypePrivate) {
+			completion(0, TGContactsServiceFailure());
+			return;
+		}
+		completion(((TDChatTypePrivate *)chat.type).userId, nil);
+	}];
+}
+
++ (void)userForUsername:(NSString *)username completion:(void (^)(TDUser *_Nullable user, TDError *_Nullable error))completion {
+	[self userIdForUsername:username completion:^(int64_t userId, TDError *error) {
+		if (error != nil) {
+			if (completion)
+				completion(nil, error);
+			return;
+		}
+		[self userWithUserId:userId completion:^(TDUser *user, TDError *userError) {
+			if (completion)
+				completion(userError == nil ? user : nil, userError);
+		}];
 	}];
 }
 
