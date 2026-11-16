@@ -5,9 +5,8 @@
 #import "TGChatOpenAnchor.h"
 #import "TGClient.h"
 #import "TGClient+ChatState.h"
-#import "TGClient+Messages.h"
-#import "TGClient+TDSenders.h"
 #import "TGMessageReadSource.h"
+#import "TGMessageService.h"
 
 @implementation TGChatViewController (ReadState)
 
@@ -49,7 +48,7 @@
 	[self flushChannelViewMetricsExceptForIds:currentlyVisibleChannelPostIds];
 	if (fresh.count) {
 		BOOL chatIsForum = [[TGClient shared] isForumChat:[[TGClient shared] chatInfoForId:self.chatId]];
-		[[TGClient shared] markRead:fresh inChat:self.chatId
+		[TGMessageService markMessagesReadWithChatId:self.chatId messageIds:fresh
 							 source:TGMessageReadSource(self.threadId != 0, chatIsForum)];
 		[self updateScrollDownButton];
 	}
@@ -88,7 +87,7 @@
 	int32_t ms = (int32_t)MIN(elapsed * 1000.0, (NSTimeInterval)INT32_MAX);
 	if (ms < 200)
 		return;
-	[[TGClient shared] tdSendMessageViewMetricsWithChatId:self.chatId messageId:messageId.longLongValue timeInViewMs:ms activeTimeInViewMs:ms heightToViewportRatioPerMille:heightToViewportRatio seenRangeRatioPerMille:seenRatio completion:nil];
+	[TGMessageService sendMessageViewMetricsWithChatId:self.chatId messageId:messageId.longLongValue timeInViewMs:ms activeTimeInViewMs:ms heightToViewportRatioPerMille:heightToViewportRatio seenRangeRatioPerMille:seenRatio completion:nil];
 }
 
 @end

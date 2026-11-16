@@ -8,15 +8,6 @@ extern NSString *const TGAiWritingStylesDidChangeNotification;
 
 #pragma mark - ai text composition
 
-- (void)composeTextWithAi:(NSString *)text
-	translateToLanguageCode:(NSString *)languageCode
-				  styleName:(NSString *)styleName
-				  addEmojis:(BOOL)addEmojis
-				 completion:(void (^ _Nullable)(NSString *text, NSString *errorMessage))completion;
-
-- (void)fixTextWithAi:(NSString *)text
-		   completion:(void (^ _Nullable)(NSString *text, NSString *errorMessage))completion;
-
 - (void)summarizeMessage:(int64_t)messageId
 					 inChat:(int64_t)chatId
 	translateToLanguageCode:(NSString *)languageCode

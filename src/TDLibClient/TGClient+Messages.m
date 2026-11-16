@@ -28,36 +28,6 @@ static BOOL TGMsgChatIsForum(TGClient *client, int64_t chatId) {
 	return [client isForumChat:[client chatForId:chatId]];
 }
 
-static TDChatAction *TGMsgChatActionFor(NSString *action) {
-	if ([action isEqualToString:@"typing"])
-		return [[TDChatActionTyping alloc] init];
-	if ([action isEqualToString:@"recordingVoice"])
-		return [[TDChatActionRecordingVoiceNote alloc] init];
-	if ([action isEqualToString:@"uploadingVoice"])
-		return [[TDChatActionUploadingVoiceNote alloc] initWithProgress:0];
-	if ([action isEqualToString:@"recordingVideo"])
-		return [[TDChatActionRecordingVideo alloc] init];
-	if ([action isEqualToString:@"uploadingVideo"])
-		return [[TDChatActionUploadingVideo alloc] initWithProgress:0];
-	if ([action isEqualToString:@"recordingVideoNote"])
-		return [[TDChatActionRecordingVideoNote alloc] init];
-	if ([action isEqualToString:@"uploadingVideoNote"])
-		return [[TDChatActionUploadingVideoNote alloc] initWithProgress:0];
-	if ([action isEqualToString:@"uploadingPhoto"])
-		return [[TDChatActionUploadingPhoto alloc] initWithProgress:0];
-	if ([action isEqualToString:@"uploadingDocument"])
-		return [[TDChatActionUploadingDocument alloc] initWithProgress:0];
-	if ([action isEqualToString:@"choosingSticker"])
-		return [[TDChatActionChoosingSticker alloc] init];
-	if ([action isEqualToString:@"choosingLocation"])
-		return [[TDChatActionChoosingLocation alloc] init];
-	if ([action isEqualToString:@"choosingContact"])
-		return [[TDChatActionChoosingContact alloc] init];
-	if ([action isEqualToString:@"cancel"])
-		return [[TDChatActionCancel alloc] init];
-	return nil;
-}
-
 static TDLinkPreviewOptions *TGMsgDefaultLinkPreviewOptions(void) {
 	return [[TDLinkPreviewOptions alloc] initWithIsDisabled:NO url:@"" forceSmallMedia:NO forceLargeMedia:NO showAboveText:NO];
 }
@@ -101,20 +71,6 @@ static NSArray *TGMsgBriefListOfMessages(NSArray<TDMessage *> *messages) {
 			[out addObject:flat];
 	}
 	return out;
-}
-
-static TDMessageSource *TGMsgReadSource(NSString *source) {
-	if ([source isEqualToString:@"thread"])
-		return [[TDMessageSourceMessageThreadHistory alloc] init];
-	if ([source isEqualToString:@"forum_topic"])
-		return [[TDMessageSourceForumTopicHistory alloc] init];
-	if ([source isEqualToString:@"search"])
-		return [[TDMessageSourceSearch alloc] init];
-	if ([source isEqualToString:@"notification"])
-		return [[TDMessageSourceNotification alloc] init];
-	if ([source isEqualToString:@"screenshot"])
-		return [[TDMessageSourceScreenshot alloc] init];
-	return [[TDMessageSourceChatHistory alloc] init];
 }
 
 static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^completion)(NSString *, BOOL)) {
@@ -240,30 +196,6 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 		}];
 }
 
-- (void)sendingStateOfMessage:(int64_t)messageId
-					   inChat:(int64_t)chatId
-				   completion:(void (^)(NSString *, BOOL))completion {
-	[self sendFunction:[[TDGetMessage alloc] initWithChatId:chatId messageId:messageId]
-		typedCompletion:^(TDMessage *message, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(@"failed", NO);
-				return;
-			}
-			TDMessageSendingState *state = message.sendingState;
-			if (!state) {
-				completion(@"sent", NO);
-				return;
-			}
-			if ([state isKindOfClass:TDMessageSendingStateFailed.class]) {
-				completion(@"failed", ((TDMessageSendingStateFailed *)state).canRetry);
-				return;
-			}
-			completion(@"pending", NO);
-		}];
-}
-
 #pragma mark - editing
 
 - (void)notificationSoundPathForMessage:(int64_t)messageId
@@ -331,15 +263,6 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 }
 
 #pragma mark - pinning a message
-
-- (void)unpinAllMessagesInChat:(int64_t)chatId
-					completion:(void (^)(TDError *error))completion {
-	[self sendFunction:[[TDUnpinAllChatMessages alloc] initWithChatId:chatId]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
 
 - (void)isMessagePinned:(int64_t)messageId
 				 inChat:(int64_t)chatId
@@ -546,19 +469,6 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 		}];
 }
 
-- (void)rescheduleMessage:(int64_t)messageId
-				   inChat:(int64_t)chatId
-				 sendDate:(NSTimeInterval)sendDate
-			   whenOnline:(BOOL)whenOnline
-			   completion:(void (^)(TDError *error))completion {
-	TDMessageSchedulingState *state = TGMessagesSchedulingState(whenOnline, sendDate);
-	[self sendFunction:[[TDEditMessageSchedulingState alloc] initWithChatId:chatId messageId:messageId schedulingState:state]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
 #pragma mark - read state
 
 - (void)markRead:(NSArray *)messageIds
@@ -569,7 +479,7 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 
 	[self sendFunction:[[TDViewMessages alloc] initWithChatId:chatId
 												   messageIds:messageIds
-													   source:TGMsgReadSource(source)
+													   source:TGMessagesReadSource(source)
 													forceRead:YES]
 		typedCompletion:nil];
 }
@@ -642,7 +552,7 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 #pragma mark - typing indicator
 
 - (void)sendChatAction:(NSString *)action toChat:(int64_t)chatId thread:(int64_t)threadId {
-	TDChatAction *type = TGMsgChatActionFor(action);
+	TDChatAction *type = TGMessagesChatAction(action);
 	if (!type)
 		return;
 	TDMessageTopic *topic = TGTopicMessageTopic(threadId, 0, 0, TGMsgChatIsForum(self, chatId));
@@ -913,17 +823,6 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 	[TGQuickReplyShortcutsUpdated postObject:nil];
 }
 
-- (void)repliedMessageOf:(int64_t)messageId
-				  inChat:(int64_t)chatId
-			  completion:(void (^)(int64_t repliedMessageId))completion {
-	[self sendFunction:[[TDGetRepliedMessage alloc] initWithChatId:chatId messageId:messageId]
-		typedCompletion:^(TDMessage *result, TDError *error) {
-			if (!completion)
-				return;
-			completion(error ? 0 : result.identifier);
-		}];
-}
-
 #pragma mark - moved from TGClient.m core
 
 - (void)sendText:(NSString *)text toChat:(int64_t)chatId {
@@ -1007,59 +906,6 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 		}];
 }
 
-- (void)sendStickerWithFileId:(long long)fileId
-					   toChat:(int64_t)chatId
-					   thread:(int64_t)threadId
-				   savedTopic:(int64_t)savedTopicId
-					  replyTo:(int64_t)replyToId
-					  options:(NSDictionary *)options {
-	TDInputSticker *sticker = [[TDInputSticker alloc] initWithSticker:[[TDInputFileId alloc] initWithIdentifier:(int32_t)fileId]
-															thumbnail:nil
-																width:0
-															   height:0];
-	[self sendFunction:[[TDSendMessage alloc] initWithChatId:chatId
-													 topicId:TGTopicMessageTopic(threadId, 0, 0, TGMsgChatIsForum(self, chatId))
-													 replyTo:TGMessagesReplyTo(replyToId, nil, nil, 0)
-													 options:TGMsgSendOptions(options)
-												 replyMarkup:nil
-										 inputMessageContent:[[TDInputMessageSticker alloc] initWithSticker:sticker emoji:@""]]
-		typedCompletion:nil];
-}
-
-- (void)sendVoiceAtPath:(NSString *)path duration:(NSInteger)seconds
-			   waveform:(NSData *)waveform
-				 toChat:(int64_t)chatId
-				 thread:(int64_t)threadId
-			 savedTopic:(int64_t)savedTopicId
-				options:(NSDictionary *)options {
-	if (!path.length)
-		return;
-
-	NSDictionary *attributes = [[NSFileManager defaultManager]
-		attributesOfItemAtPath:path
-						 error:nil];
-	NSLog(@"TGClient: sending voice %@ (%llu bytes, %lds) to %lld",
-		path.lastPathComponent, [attributes fileSize], (long)seconds, chatId);
-
-	TDInputVoiceNote *voiceNote = [[TDInputVoiceNote alloc] initWithVoiceNote:[[TDInputFileLocal alloc] initWithPath:path]
-																	 duration:(int32_t)seconds
-																	 waveform:waveform];
-	[self sendFunction:[[TDSendMessage alloc] initWithChatId:chatId
-													 topicId:TGTopicMessageTopic(threadId, 0, 0, TGMsgChatIsForum(self, chatId))
-													 replyTo:nil
-													 options:TGMsgSendOptions(options)
-												 replyMarkup:nil
-										 inputMessageContent:[[TDInputMessageVoiceNote alloc] initWithVoiceNote:voiceNote
-																										caption:nil
-																							   selfDestructType:nil]]
-		typedCompletion:^(TDMessage *result, TDError *error) {
-			if (error)
-				NSLog(@"TGClient: voice rejected: %d %@", error.code, error.message);
-			else
-				NSLog(@"TGClient: voice accepted, message %lld", (long long)result.identifier);
-		}];
-}
-
 - (void)sendLocation:(double)latitude longitude:(double)longitude toChat:(int64_t)chatId options:(NSDictionary *)options {
 	TDLocation *location = [[TDLocation alloc] initWithLatitude:latitude longitude:longitude horizontalAccuracy:0];
 	[self sendFunction:[[TDSendMessage alloc] initWithChatId:chatId
@@ -1113,30 +959,6 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 																				  showCaptionAboveMedia:NO
 																					   selfDestructType:nil
 																							 hasSpoiler:NO]]
-		typedCompletion:nil];
-}
-
-- (void)addPollOptionText:(NSString *)text
-				inMessage:(int64_t)messageId
-					 chat:(int64_t)chatId
-			   completion:(void (^)(TDError *error))completion {
-	if (!text.length) {
-		if (completion)
-			completion(TGMessagesFailure(@"Empty poll option"));
-		return;
-	}
-	TDInputPollOption *option = [[TDInputPollOption alloc] initWithText:TGMessagesPlainFormattedText(text) media:nil];
-	[self sendFunction:[[TDAddPollOption alloc] initWithChatId:chatId messageId:messageId option:option]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
-- (void)markRead:(NSArray *)messageIds inChat:(int64_t)chatId {
-	if (!messageIds.count)
-		return;
-	[self sendFunction:[[TDViewMessages alloc] initWithChatId:chatId messageIds:messageIds source:nil forceRead:YES]
 		typedCompletion:nil];
 }
 

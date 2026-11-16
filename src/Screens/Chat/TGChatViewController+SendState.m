@@ -1,7 +1,7 @@
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
-#import "TGClient.h"
-#import "TGClient+Messages.h"
+#import "TDLib.h"
+#import "TGMessageService.h"
 #import "TGIcons.h"
 #import "TGTheme.h"
 #import "TGMessageModel.h"
@@ -39,19 +39,25 @@ static NSString *TGCarriedSendState(TGMessagePresentation *message) {
 
 	[self.sendStatesRequested addObject:messageId];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] sendingStateOfMessage:[messageId longLongValue]
-									  inChat:self.chatId
-								  completion:^(NSString *state, BOOL canRetry) {
-									  TGChatViewController *strongSelf = weakSelf;
-									  if (!strongSelf || !state.length)
-										  return;
-									  NSString *before = strongSelf.sendStates[messageId];
-									  strongSelf.sendStates[messageId] = state;
-									  if (!before && ![state isEqualToString:@"sent"]) {
-										  [strongSelf tg_invalidateLayoutForMessageId:messageId.longLongValue];
-										  [strongSelf.table reloadData];
-									  }
-								  }];
+	[TGMessageService messageWithChatId:self.chatId
+							  messageId:messageId.longLongValue
+							 completion:^(TDMessage *message, TDError *error) {
+								 TGChatViewController *strongSelf = weakSelf;
+								 if (!strongSelf || error)
+									 return;
+								 TDMessageSendingState *sending = message.sendingState;
+								 NSString *state = @"sent";
+								 if ([sending isKindOfClass:TDMessageSendingStateFailed.class])
+									 state = @"failed";
+								 else if (sending)
+									 state = @"pending";
+								 NSString *before = strongSelf.sendStates[messageId];
+								 strongSelf.sendStates[messageId] = state;
+								 if (!before && ![state isEqualToString:@"sent"]) {
+									 [strongSelf tg_invalidateLayoutForMessageId:messageId.longLongValue];
+									 [strongSelf.table reloadData];
+								 }
+							 }];
 	return @"sent";
 }
 

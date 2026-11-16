@@ -5,7 +5,7 @@
 #import "TGChatViewControllerInternal.h"
 #import "TGLinkPreviewPresentation.h"
 #import "TGClient.h"
-#import "TGClient+TDSenders.h"
+#import "TGMessageService.h"
 #import "UIImage+WebP.h"
 #import "TGLazyFramework.h"
 #import "TGLottieView.h"
@@ -19,6 +19,8 @@
 #import "TGMessageModel.h"
 #import "TGMessageMedia.h"
 #import "TGClient+Notifications.h"
+#import "TGSnackbar.h"
+#import "TGStrings.h"
 #import "TGFlattenContext.h"
 #import "TGFileDownloadService.h"
 #import "TGUserDisplayNameStore.h"
@@ -206,7 +208,7 @@
 		[kind isEqualToString:@"messageVideoNote"] || [kind isEqualToString:@"messageVideo"] ||
 		[kind isEqualToString:@"messagePhoto"]) {
 		if ([m.messageId isKindOfClass:NSNumber.class])
-			[[TGClient shared] tdOpenMessageContentWithChatId:self.chatId messageId:m.message.identifier completion:nil];
+			[TGMessageService openMessageContentWithChatId:self.chatId messageId:m.message.identifier completion:nil];
 	}
 
 	if ([m.messageId isKindOfClass:NSNumber.class] && [self largeEmojiCountFor:m] > 0) {
@@ -386,15 +388,15 @@
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] repliedMessageOf:m.message.identifier
-								 inChat:self.chatId
-							 completion:^(int64_t pinned) {
-								 TGChatViewController *strongSelf = weakSelf;
-								 if (!strongSelf)
-									 return;
-								 if (!pinned || ![strongSelf scrollToMessageId:pinned])
-									 [strongSelf showAlertTitle:@"" message:TGStr_Conversation_MessageDoesntExist()];
-							 }];
+	[TGMessageService repliedMessageWithChatId:self.chatId
+									  messageId:m.message.identifier
+									 completion:^(TDMessage *replied, TDError *error) {
+										 TGChatViewController *strongSelf = weakSelf;
+										 if (!strongSelf)
+											 return;
+										 if (error || !replied || ![strongSelf scrollToMessageId:replied.identifier])
+											 [strongSelf showAlertTitle:@"" message:TGStr_Conversation_MessageDoesntExist()];
+									 }];
 }
 
 - (void)offerResendOfMessage:(int64_t)messageId {
@@ -444,16 +446,22 @@
 	int64_t paidStarCount = found.requiredPaidMessageStarCount;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] resendMessages:@[ @(messageId) ] inChat:self.chatId dropQuote:dropQuote
-						 paidStarCount:paidStarCount
-						completion:^(NSArray *messages) {
-							   TGChatViewController *strongSelf = weakSelf;
-							   if (!strongSelf)
-								   return;
-							   [strongSelf.sendStates removeObjectForKey:@(messageId)];
-							   [strongSelf.sendStatesRequested removeObject:@(messageId)];
-							   [strongSelf reload];
-						   }];
+	[TGMessageService resendMessagesWithChatId:self.chatId
+									messageIds:@[ @(messageId) ]
+									 dropQuote:dropQuote
+								 paidStarCount:paidStarCount
+									completion:^(__unused TDMessages *messages, TDError *error) {
+										TGChatViewController *strongSelf = weakSelf;
+										if (!strongSelf)
+											return;
+										if (error) {
+											[TGSnackbar showInView:strongSelf.view text:TGStr_Toast_CouldNotSendMessage() seconds:3 onCommit:nil];
+											return;
+										}
+										[strongSelf.sendStates removeObjectForKey:@(messageId)];
+										[strongSelf.sendStatesRequested removeObject:@(messageId)];
+										[strongSelf reload];
+									}];
 }
 
 - (void)presentAnimatedEmojiLottieEffectAtPath:(NSString *)path {
@@ -533,12 +541,12 @@
 
 - (void)playAnimatedEmojiEffectFor:(int64_t)messageId {
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client clickAnimatedEmojiInMessage:messageId inChat:self.chatId completion:^(long long stickerFileId, BOOL isAnimated) {
+	[TGMessageService clickAnimatedEmojiMessageWithChatId:self.chatId messageId:messageId completion:^(TDSticker *sticker, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf)
+		if (!strongSelf || error)
 			return;
-		[strongSelf playAnimatedEmojiSticker:stickerFileId animated:isAnimated];
+		[strongSelf playAnimatedEmojiSticker:sticker.sticker.identifier
+									animated:sticker.format.kind == TDStickerFormatKindStickerFormatTgs];
 	}];
 }
 

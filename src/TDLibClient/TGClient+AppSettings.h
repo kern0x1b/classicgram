@@ -70,10 +70,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)resetChatBackgroundForChat:(int64_t)chatId
 						completion:(void (^ _Nullable)(TDError *error))completion;
 
-- (void)deleteChatBackgroundForChat:(int64_t)chatId
-					restorePrevious:(BOOL)restorePrevious
-						 completion:(void (^ _Nullable)(TDError *error))completion;
-
 #pragma mark - per-chat theme
 
 - (void)setChatThemeName:(NSString *)themeName

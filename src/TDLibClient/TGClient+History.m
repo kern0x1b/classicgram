@@ -8,10 +8,6 @@
 #import "TGMessageTopic.h"
 #import "AppDelegate.h"
 
-static BOOL TGHistoryChatIsForum(TGClient *client, int64_t chatId) {
-	return [client isForumChat:[client chatForId:chatId]];
-}
-
 static NSArray *TGHistoryFlattened(NSArray<TDMessage *> *messages) {
 	return [TGClient presentationsOfMessages:messages];
 }
@@ -169,45 +165,6 @@ static void TGHistoryReply(TDMessages *answer, TDError *error, NSString *source,
 																			 limit:(int32_t)limit]
 		typedCompletion:^(TDMessages *answer, TDError *error) {
 			TGHistoryReply(answer, error, @"getDirectMessagesChatTopicHistory", completion);
-		}];
-}
-
-- (void)searchInChat:(int64_t)chatId
-				  query:(NSString *)query
-			   threadId:(int64_t)threadId
-	directMessagesTopic:(int64_t)directMessagesTopicId
-			 savedTopic:(int64_t)savedTopicId
-		  fromMessageId:(int64_t)fromMessageId
-				  limit:(NSInteger)limit
-			 completion:(void (^)(NSArray *, int64_t, NSInteger))completion {
-	TDMessageTopic *topic = TGTopicMessageTopic(threadId, directMessagesTopicId, savedTopicId,
-		TGHistoryChatIsForum(self, chatId));
-	[self sendFunction:[[TDSearchChatMessages alloc] initWithChatId:chatId topicId:topic query:query ?: @""
-														   senderId:nil
-													  fromMessageId:fromMessageId
-															 offset:0
-															  limit:(int32_t)(limit > 0 ? limit : 50)
-															 filter:nil]
-		typedCompletion:^(TDFoundChatMessages *answer, TDError *error) {
-			if (!completion)
-				return;
-			completion(TGHistoryFlattened(answer.messages), answer.nextFromMessageId, answer.totalCount);
-		}];
-}
-
-- (void)searchInSecretChat:(int64_t)chatId
-					 query:(NSString *)query
-					offset:(NSString *)offset
-					 limit:(NSInteger)limit
-				completion:(void (^)(NSArray *, NSString *, NSInteger))completion {
-	[self sendFunction:[[TDSearchSecretMessages alloc] initWithChatId:chatId query:query ?: @""
-															   offset:offset ?: @""
-																limit:(int32_t)(limit > 0 ? limit : 50)
-															   filter:nil]
-		typedCompletion:^(TDFoundMessages *answer, TDError *error) {
-			if (!completion)
-				return;
-			completion(TGHistoryFlattened(answer.messages), answer.nextOffset ?: @"", answer.totalCount);
 		}];
 }
 

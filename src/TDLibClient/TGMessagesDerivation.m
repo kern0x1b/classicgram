@@ -143,3 +143,47 @@ NSString *TGQuickReplyPreview(TDQuickReplyMessage *message) {
 	NSString *text = TGMessageContentText(content).text ?: TGMessageContentCaption(content).text;
 	return text.length ? text : TGQuickReplyContentLabel(content.kind);
 }
+
+TDMessageSource *TGMessagesReadSource(NSString *source) {
+	if ([source isEqualToString:@"thread"])
+		return [[TDMessageSourceMessageThreadHistory alloc] init];
+	if ([source isEqualToString:@"forum_topic"])
+		return [[TDMessageSourceForumTopicHistory alloc] init];
+	if ([source isEqualToString:@"search"])
+		return [[TDMessageSourceSearch alloc] init];
+	if ([source isEqualToString:@"notification"])
+		return [[TDMessageSourceNotification alloc] init];
+	if ([source isEqualToString:@"screenshot"])
+		return [[TDMessageSourceScreenshot alloc] init];
+	return [[TDMessageSourceChatHistory alloc] init];
+}
+
+TDChatAction *TGMessagesChatAction(NSString *action) {
+	if ([action isEqualToString:@"typing"])
+		return [[TDChatActionTyping alloc] init];
+	if ([action isEqualToString:@"recordingVoice"])
+		return [[TDChatActionRecordingVoiceNote alloc] init];
+	if ([action isEqualToString:@"uploadingVoice"])
+		return [[TDChatActionUploadingVoiceNote alloc] initWithProgress:0];
+	if ([action isEqualToString:@"recordingVideo"])
+		return [[TDChatActionRecordingVideo alloc] init];
+	if ([action isEqualToString:@"uploadingVideo"])
+		return [[TDChatActionUploadingVideo alloc] initWithProgress:0];
+	if ([action isEqualToString:@"recordingVideoNote"])
+		return [[TDChatActionRecordingVideoNote alloc] init];
+	if ([action isEqualToString:@"uploadingVideoNote"])
+		return [[TDChatActionUploadingVideoNote alloc] initWithProgress:0];
+	if ([action isEqualToString:@"uploadingPhoto"])
+		return [[TDChatActionUploadingPhoto alloc] initWithProgress:0];
+	if ([action isEqualToString:@"uploadingDocument"])
+		return [[TDChatActionUploadingDocument alloc] initWithProgress:0];
+	if ([action isEqualToString:@"choosingSticker"])
+		return [[TDChatActionChoosingSticker alloc] init];
+	if ([action isEqualToString:@"choosingLocation"])
+		return [[TDChatActionChoosingLocation alloc] init];
+	if ([action isEqualToString:@"choosingContact"])
+		return [[TDChatActionChoosingContact alloc] init];
+	if ([action isEqualToString:@"cancel"])
+		return [[TDChatActionCancel alloc] init];
+	return nil;
+}

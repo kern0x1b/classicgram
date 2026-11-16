@@ -2,9 +2,11 @@
 #import "TDLib.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
+#import "TGClient+AiWriting.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGClient+AiWriting.h"
+#import "TGTextService.h"
+#import "TGMessagesDerivation.h"
 #import "TGFriendlyError.h"
 #import "TGWebLinkService.h"
 #import "TGLinkPreviewPresentation.h"
@@ -91,23 +93,24 @@
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] composeTextWithAi:text translateToLanguageCode:@""
-							   styleName:styleName
-							   addEmojis:NO
-							  completion:^(NSString *result, NSString *errorMessage) {
-								  TGChatViewController *strongSelf = weakSelf;
-								  if (!strongSelf)
-									  return;
-								  if (!result.length) {
-									  if ([strongSelf aiPremiumRequiredFor:errorMessage])
-										  [strongSelf showAlertTitle:TGStr_TextProcessing_LimitToast_Title()
-													 message:TGStr_TextProcessing_LimitToast_Text()];
-									  else
-										  [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotRewriteText()];
-									  return;
-								  }
-								  [strongSelf presentAiSuggestion:result original:text title:TGStr_TextProcessing_TitleEdit()];
-							  }];
+	[TGTextService composeTextWithAiWithText:TGMessagesFormattedText(text, @[])
+					 translateToLanguageCode:@""
+								   styleName:styleName
+								   addEmojis:NO
+								  completion:^(TDFormattedText *result, TDError *error) {
+									  TGChatViewController *strongSelf = weakSelf;
+									  if (!strongSelf)
+										  return;
+									  if (!result.text.length) {
+										  if ([strongSelf aiPremiumRequiredFor:error.message])
+											  [strongSelf showAlertTitle:TGStr_TextProcessing_LimitToast_Title()
+														 message:TGStr_TextProcessing_LimitToast_Text()];
+										  else
+											  [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotRewriteText()];
+										  return;
+									  }
+									  [strongSelf presentAiSuggestion:result.text original:text title:TGStr_TextProcessing_TitleEdit()];
+								  }];
 }
 
 - (NSString *)composerText {
@@ -207,12 +210,13 @@
 	}
 
 	if (index == 4) {
-		[[TGClient shared] fixTextWithAi:text completion:^(NSString *fixed, NSString *errorMessage) {
+		[TGTextService fixTextWithAiWithText:TGMessagesFormattedText(text, @[]) completion:^(TDFixedText *result, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
+			NSString *fixed = result.text.text;
 			if (!fixed.length) {
-				if ([strongSelf aiPremiumRequiredFor:errorMessage])
+				if ([strongSelf aiPremiumRequiredFor:error.message])
 					[strongSelf showAlertTitle:TGStr_TextProcessing_LimitToast_Title()
 							   message:TGStr_TextProcessing_LimitToast_Text()];
 				else
@@ -239,7 +243,7 @@
 
 - (void)showFormattingPreview:(NSString *)plainText markup:(NSArray<TDTextEntity *> *)markup {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] entitiesInText:plainText completion:^(NSArray *detected) {
+	[TGTextService textEntitiesWithText:plainText completion:^(TDTextEntities *result, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -248,10 +252,11 @@
 			[lines addObject:[NSString stringWithFormat:@"%@ %@",
 								 [strongSelf entityKindNameOf:entity],
 								 [strongSelf fragmentOf:plainText entity:entity]]];
-		for (TDTextEntity *entity in detected)
-			[lines addObject:[NSString stringWithFormat:@"%@ %@",
-								 [strongSelf entityKindNameOf:entity],
-								 [strongSelf fragmentOf:plainText entity:entity]]];
+		if (!error)
+			for (TDTextEntity *entity in result.entities)
+				[lines addObject:[NSString stringWithFormat:@"%@ %@",
+									 [strongSelf entityKindNameOf:entity],
+									 [strongSelf fragmentOf:plainText entity:entity]]];
 		[strongSelf showAlertTitle:plainText
 				   message:(lines.count ? [lines componentsJoinedByString:@"\n"]
 										: TGStr_Chat_NoFormattingInThisText())];

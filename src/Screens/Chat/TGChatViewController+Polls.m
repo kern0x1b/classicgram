@@ -1,9 +1,6 @@
-#import "TGClient+Messages.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
-#import "TGClient.h"
-#import "TGClient+MessageContent.h"
-#import "TGClient+TDSenders.h"
+#import "TGMessageService.h"
 #import "TGMessageModel.h"
 #import "TGAlertView.h"
 #import "TGLocalization.h"
@@ -64,7 +61,7 @@
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] sendPollWithQuestion:question
+	[TGMessageService sendPollWithQuestion:question
 									options:options
 								  anonymous:anonymous
 							multipleAnswers:multipleAnswers
@@ -73,17 +70,16 @@
 									 toChat:self.chatId
 									 thread:self.threadId
 						directMessagesTopic:self.directMessagesTopicId
-								 savedTopic:self.savedTopicId
 									replyTo:self.replyToId
 								sendOptions:[self sendOptionsDictionary]
-								 completion:^(int64_t messageId) {
+								 completion:^(__unused TDMessage *message, TDError *error) {
 									 TGChatViewController *strongSelf = weakSelf;
 									 if (!strongSelf) {
 										 if (completion)
-											 completion(messageId != 0);
+											 completion(error == nil);
 										 return;
 									 }
-									 if (!messageId) {
+									 if (error) {
 										 [TGSnackbar showInView:strongSelf.view
 															text:TGStr_Toast_CouldNotSendPoll()
 														 seconds:3
@@ -231,7 +227,7 @@
 	NSNumber *messageKey = @(messageId);
 	[self.pollVotesInFlight addObject:messageKey];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] tdSetPollAnswerWithChatId:self.chatId messageId:messageId optionIds:voteOptions completion:^(__unused TDOk *ok, TDError *error) {
+	[TGMessageService setPollAnswerWithChatId:self.chatId messageId:messageId optionIds:voteOptions completion:^(__unused TDOk *ok, TDError *error) {
 						  TGChatViewController *strongSelf = weakSelf;
 						  if (!strongSelf)
 							  return;
@@ -279,7 +275,7 @@
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] addPollOptionText:text
+	[TGMessageService addPollOptionText:text
 								inMessage:messageId
 									 chat:self.chatId
 							   completion:^(TDError *error) {

@@ -56,10 +56,6 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 		 paidStarCount:(int64_t)paidStarCount
 			completion:(void (^ _Nullable)(NSArray *messages))completion;
 
-- (void)sendingStateOfMessage:(int64_t)messageId
-					   inChat:(int64_t)chatId
-				   completion:(void (^ _Nullable)(NSString *state, BOOL canRetry))completion;
-
 #pragma mark - editing
 
 - (void)notificationSoundPathForMessage:(int64_t)messageId
@@ -75,9 +71,6 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 				completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 #pragma mark - pinning a message
-
-- (void)unpinAllMessagesInChat:(int64_t)chatId
-					completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 - (void)isMessagePinned:(int64_t)messageId
 				 inChat:(int64_t)chatId
@@ -135,12 +128,6 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 
 - (void)scheduledMessagesInChat:(int64_t)chatId
 					 completion:(void (^ _Nullable)(NSArray *messages, BOOL failed))completion;
-
-- (void)rescheduleMessage:(int64_t)messageId
-				   inChat:(int64_t)chatId
-				 sendDate:(NSTimeInterval)sendDate
-			   whenOnline:(BOOL)whenOnline
-			   completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 #pragma mark - read state
 
@@ -220,10 +207,6 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 
 - (void)handleQuickReplyUpdate:(TDUpdate *)update;
 
-- (void)repliedMessageOf:(int64_t)messageId
-				  inChat:(int64_t)chatId
-			  completion:(void (^ _Nullable)(int64_t repliedMessageId))completion;
-
 - (void)editMessage:(int64_t)messageId inChat:(int64_t)chatId text:(NSString *)text
 			entities:(NSArray *)entities
   linkPreviewOptions:(nullable NSDictionary *)linkPreviewOptions
@@ -236,18 +219,6 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 			   inChat:(int64_t)chatId
 		   completion:(void (^_Nullable)(TGMessagePresentation *_Nullable presentation))completion;
 - (void)recentStickersWithCompletion:(void (^ _Nullable)(NSArray *stickers))completion;
-- (void)sendStickerWithFileId:(long long)fileId
-						toChat:(int64_t)chatId
-						thread:(int64_t)threadId
-					savedTopic:(int64_t)savedTopicId
-					   replyTo:(int64_t)replyToId
-					   options:(NSDictionary * _Nullable)options;
-- (void)sendVoiceAtPath:(NSString *)path duration:(NSInteger)seconds
-			   waveform:(NSData *)waveform
-				 toChat:(int64_t)chatId
-				 thread:(int64_t)threadId
-			 savedTopic:(int64_t)savedTopicId
-				options:(NSDictionary * _Nullable)options;
 - (void)sendLocation:(double)latitude longitude:(double)longitude toChat:(int64_t)chatId options:(NSDictionary * _Nullable)options;
 - (void)sendContactFirstName:(NSString *)firstName
 					 lastName:(NSString *)lastName
@@ -257,18 +228,12 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 					   toChat:(int64_t)chatId
 					  options:(NSDictionary * _Nullable)options;
 - (void)sendPhotoAtPath:(NSString *)path toChat:(int64_t)chatId;
-- (void)addPollOptionText:(NSString *)text
-				inMessage:(int64_t)messageId
-					 chat:(int64_t)chatId
-			   completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 - (void)sendText:(NSString *)text toChat:(int64_t)chatId;
 - (void)sendText:(NSString *)text toChat:(int64_t)chatId thread:(int64_t)threadId;
 - (void)sendText:(NSString *)text toChat:(int64_t)chatId
 		  thread:(int64_t)threadId
 	  savedTopic:(int64_t)savedTopicId
 		 replyTo:(int64_t)replyToId;
-- (void)markRead:(NSArray *)messageIds inChat:(int64_t)chatId;
-
 @end
 
 NS_ASSUME_NONNULL_END

@@ -1,9 +1,12 @@
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
+#import "TDLib.h"
+#import "TGBusinessService.h"
 #import "TGClient.h"
-#import "TGClient+TDSenders.h"
 #import "TGClient+Messages.h"
 #import "TGMentionSuggestionStrip.h"
+#import "TGSnackbar.h"
+#import "TGStrings.h"
 #import "TGQuickReplyTrigger.h"
 #import "TDQuickReplyShortcut.h"
 
@@ -30,7 +33,7 @@
 
 	NSArray<TDQuickReplyShortcut *> *shortcuts = [[TGClient shared] quickReplyShortcuts];
 	if (!shortcuts.count) {
-		[[TGClient shared] tdLoadQuickReplyShortcutsWithCompletion:nil];
+		[TGBusinessService loadQuickReplyShortcuts];
 		return NO;
 	}
 	NSArray<TDQuickReplyShortcut *> *matches = TGQuickReplyMatches(shortcuts,
@@ -56,7 +59,16 @@
 	[self clearMentionSuggestions];
 	self.input.text = @"";
 	[self inputChanged];
-	[[TGClient shared] sendQuickReplyShortcut:shortcutId toChat:self.chatId completion:nil];
+	__weak typeof(self) weakSelf = self;
+	[TGBusinessService sendQuickReplyShortcutWithChatId:self.chatId shortcutId:(int32_t)shortcutId completion:^(__unused TDMessages *messages, TDError *error) {
+		TGChatViewController *strongSelf = weakSelf;
+		if (!strongSelf || !error)
+			return;
+		[TGSnackbar showInView:strongSelf.view
+						  text:TGStr_Toast_CouldNotSendQuickReply()
+					   seconds:3
+					  onCommit:nil];
+	}];
 }
 
 @end

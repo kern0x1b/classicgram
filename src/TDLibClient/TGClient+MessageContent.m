@@ -389,77 +389,6 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 
 #pragma mark - polls
 
-- (void)sendPollWithQuestion:(NSString *)question
-					 options:(NSArray *)options
-				   anonymous:(BOOL)anonymous
-			 multipleAnswers:(BOOL)multipleAnswers
-		   quizCorrectOption:(NSInteger)quizCorrectOption
-			 quizExplanation:(NSString *)quizExplanation
-					  toChat:(int64_t)chatId
-					  thread:(int64_t)threadId
-		 directMessagesTopic:(int64_t)directMessagesTopicId
-				  savedTopic:(int64_t)savedTopicId
-					 replyTo:(int64_t)replyToId
-				 sendOptions:(NSDictionary *)sendOptions
-				  completion:(void (^)(int64_t))completion {
-	NSArray *safeOptions = TGMCArray(options);
-	if (!question.length || safeOptions.count < 2) {
-		if (completion)
-			completion(0);
-		return;
-	}
-
-	NSMutableArray<TDInputPollOption *> *pollOptions = [NSMutableArray array];
-	for (id item in safeOptions) {
-		NSString *option = [item isKindOfClass:[NSString class]] ? item : nil;
-		if (!option.length)
-			continue;
-		[pollOptions addObject:[[TDInputPollOption alloc] initWithText:TGMessagesPlainFormattedText(option) media:nil]];
-	}
-	if (pollOptions.count < 2) {
-		if (completion)
-			completion(0);
-		return;
-	}
-
-	BOOL isQuiz = quizCorrectOption >= 0 &&
-		quizCorrectOption < (NSInteger)pollOptions.count;
-	NSString *explanation = [quizExplanation isKindOfClass:[NSString class]]
-		? quizExplanation
-		: @"";
-	if (explanation.length > 200)
-		explanation = TGSafeSubstringToIndex(explanation, 200);
-	TDInputPollType *type = isQuiz
-		? [[TDInputPollTypeQuiz alloc] initWithCorrectOptionIds:@[ @(quizCorrectOption) ]
-													explanation:TGMessagesPlainFormattedText(explanation)
-											   explanationMedia:nil]
-		: [[TDInputPollTypeRegular alloc] initWithAllowAddingOptions:NO];
-
-	TDInputMessagePoll *poll = [[TDInputMessagePoll alloc] initWithQuestion:TGMessagesPlainFormattedText(question)
-																	options:pollOptions
-														   descriptionValue:nil
-																	  media:nil
-																isAnonymous:anonymous
-													  allowsMultipleAnswers:(!isQuiz && multipleAnswers)
-															 allowsRevoting:!isQuiz
-																membersOnly:NO
-															   countryCodes:@[]
-															 shuffleOptions:NO
-													 hideResultsUntilCloses:NO
-																	   type:type
-																 openPeriod:0
-																  closeDate:0
-																   isClosed:NO];
-	[self mc_send:poll
-					 toChat:chatId
-					 thread:threadId
-		directMessagesTopic:directMessagesTopicId
-				 savedTopic:savedTopicId
-					replyTo:replyToId
-					options:sendOptions
-				 completion:completion];
-}
-
 - (void)stopPoll:(int64_t)messageId inChat:(int64_t)chatId {
 	[self stopPoll:messageId inChat:chatId completion:nil];
 }
@@ -543,21 +472,6 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 		if (!completion)
 			return;
 		completion(error ? 0 : file.identifier);
-	}];
-}
-
-- (void)clickAnimatedEmojiInMessage:(int64_t)messageId
-							 inChat:(int64_t)chatId
-						 completion:(void (^)(long long, BOOL))completion {
-	[self tdClickAnimatedEmojiMessageWithChatId:chatId messageId:messageId completion:^(TDSticker *sticker, TDError *error) {
-		if (!completion)
-			return;
-		if (error) {
-			completion(0, NO);
-			return;
-		}
-		BOOL isAnimated = sticker.format.kind == TDStickerFormatKindStickerFormatTgs;
-		completion(sticker.sticker.identifier, isAnimated);
 	}];
 }
 
