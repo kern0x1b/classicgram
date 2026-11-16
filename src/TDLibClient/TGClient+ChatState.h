@@ -18,8 +18,6 @@ typedef NS_ENUM(NSInteger, TGUserNameLookupState) {
 
 - (void)accountTtlWithCompletion:(void (^_Nullable)(BOOL ok, NSInteger days))completion;
 - (void)setLanguage:(NSString *)packId;
-- (void)chatWithUsername:(NSString *)username
-			  completion:(void (^_Nullable)(int64_t, NSString *))completion;
 - (void)setChat:(int64_t)chatId muted:(BOOL)muted;
 - (NSNumber *)photoFileIdForChat:(int64_t)chatId;
 - (void)photoFileIdForChat:(int64_t)chatId completion:(void (^_Nullable)(NSNumber *))completion;

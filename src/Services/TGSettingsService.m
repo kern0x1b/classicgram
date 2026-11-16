@@ -72,4 +72,16 @@
 	}];
 }
 
++ (void)chatWithUsername:(NSString *)username completion:(void (^)(int64_t chatId, NSString *_Nullable title, TDError *_Nullable error))completion {
+	[self searchPublicChatWithUsername:username completion:^(TDChat *chat, TDError *error) {
+		if (!completion)
+			return;
+		if (error != nil) {
+			completion(0, nil, error);
+			return;
+		}
+		completion(chat.identifier, chat.title, nil);
+	}];
+}
+
 @end

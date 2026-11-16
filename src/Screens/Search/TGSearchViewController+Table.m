@@ -26,6 +26,8 @@
 #import <QuartzCore/QuartzCore.h>
 #import "UIView+SafeTint.h"
 #import "TGAlertView.h"
+#import "TGFriendlyError.h"
+#import "TGSettingsService.h"
 
 @implementation TGSearchViewController (Table)
 
@@ -348,11 +350,15 @@
 	NSString *username = [row[@"username"] isKindOfClass:NSString.class] ? row[@"username"] : @"";
 	if (!username.length)
 		return;
-	[[TGClient shared] chatWithUsername:username
-							 completion:^(int64_t chatId, NSString *resolvedTitle) {
+	[TGSettingsService chatWithUsername:username
+							 completion:^(int64_t chatId, NSString *resolvedTitle, TDError *error) {
 								 TGSearchViewController *strongSelf = weakSelf;
-								 if (!strongSelf || !chatId)
+								 if (!strongSelf)
 									 return;
+								 if (error) {
+									 [[[TGAlertView alloc] initWithTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+									 return;
+								 }
 								 NSString *name = resolvedTitle.length ? resolvedTitle : title;
 								 [strongSelf rememberRecent:@{@"chatId" : @(chatId),
 									 @"title" : name,
