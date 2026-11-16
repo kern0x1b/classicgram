@@ -545,8 +545,11 @@ static void TGCMFinishPrimaryInviteLink(TDChatInviteLink *inviteLink, TDError *e
 				case TDChatJoinResultKindChatJoinResultDeclined:
 					completion(0, NO, @"GUARD_BOT_DECLINED", nil);
 					return;
-				default:
+				case TDChatJoinResultKindChatJoinResultSuccess:
 					completion(((TDChatJoinResultSuccess *)result).chatId, NO, nil, nil);
+					return;
+				case TDChatJoinResultKindUnknown:
+					completion(0, NO, nil, TGCMFailure(@"Unknown chat join result"));
 					return;
 			}
 		}];
