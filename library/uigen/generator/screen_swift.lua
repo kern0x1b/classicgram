@@ -46,7 +46,7 @@ end
 local function localized(node, what)
     local entries = node and node.kind == "object" and node.entries
     if not entries or #entries ~= 1 or entries[1].key ~= "key" or entries[1].value.kind ~= "string" then
-        fail(what .. " takes {key: \"...\"}")
+        fail(what .. " takes {key: \"...\"}; a localized text with args is not in the Swift target")
     end
     return key_expression(entries[1].value.value)
 end

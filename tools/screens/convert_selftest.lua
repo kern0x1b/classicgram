@@ -11,7 +11,7 @@ local WAVE1 = {"business/bot_search", "business/business_connected_bot", "busine
     "business/chat_links", "storage/file_details", "storage/storage", "storage/storage_chat", "storage/storage_downloads",
     "calls/call_detail", "calls/calls", "calls/group_call", "misc/colour"}
 
-local WAVE2_MIGRATED = {"business/chat_links", "business/bot_search", "storage/storage_downloads", "settings/text_size", "stories/story_settings", "profile/direct_messages_settings"}
+local WAVE2_MIGRATED = {"business/chat_links", "business/bot_search", "storage/storage_downloads", "settings/text_size", "stories/story_settings", "profile/direct_messages_settings", "settings/bot_verification"}
 local migrated = {}
 for _, key in ipairs(WAVE2_MIGRATED) do
     migrated[key] = true
@@ -66,7 +66,14 @@ local function text_form(text)
     if text.source ~= nil then
         return {source = text.source}
     end
-    return {key = text.key}
+    local args = nil
+    if text.args ~= nil then
+        args = {}
+        for index, arg in ipairs(text.args) do
+            args[index] = {format = arg.format, source = arg.source}
+        end
+    end
+    return {key = text.key, args = args}
 end
 
 local function bar_form(item)
@@ -163,7 +170,16 @@ local function text_node(node)
         return nil
     end
     if node.kind == "object" then
-        return {key = entries_of(node).key.value}
+        local entries = entries_of(node)
+        local args = nil
+        if entries.args ~= nil then
+            args = {}
+            for index, item in ipairs(entries.args.items) do
+                local fields = entries_of(item)
+                args[index] = {format = fields.format.value, source = fields.source.parts[2]}
+            end
+        end
+        return {key = entries.key.value, args = args}
     end
     return {source = node.parts[2]}
 end

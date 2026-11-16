@@ -44,6 +44,8 @@ local REQUEST_POLICIES = set_of({"reload", "pop", "alert"})
 local CONFIRM_KEYS = set_of({"title", "message", "button"})
 local PROMPT_KEYS = set_of({"title", "message", "placeholder", "button", "keyboard", "initial"})
 local PROMPT_KEYBOARDS = set_of({"text", "number"})
+local TEXT_KEYS = set_of({"key", "args"})
+local TEXT_ARGUMENT_KEYS = set_of({"format", "source"})
 
 function new_report(file)
     return {file = file, errors = {}, delegates = {}, bridges = {}, content = {}, item = {}, actions = {}, navigates = {}}
@@ -619,6 +621,60 @@ function check_off(entry, ctx)
     end
 end
 
+function check_text_argument(item, ctx)
+    local report = ctx.report
+    if item.kind ~= "object" then
+        complain(report, item, "a text argument is {format: \"text\", source: dto.<field>}")
+        return
+    end
+    local fields = entry_map(item)
+    for _, entry in ipairs(item.entries) do
+        if not TEXT_ARGUMENT_KEYS[entry.key] then
+            complain(report, entry, "a text argument has no key '" .. entry.key .. "'; use format and source")
+        end
+    end
+    if not fields.format or fields.format.value.kind ~= "string" or fields.format.value.value ~= "text" then
+        complain(report, item, "a text argument takes format: \"text\"; counts, dates and relative times are not in the checker yet")
+    end
+    if not fields.source or fields.source.value.kind ~= "path" then
+        complain(report, item, "a text argument takes source: dto.<field>")
+        return
+    end
+    local source = fields.source.value
+    if source.parts[1] ~= "dto" then
+        complain(report, source, "a text argument reads dto.<field>")
+        return
+    end
+    local kind = resolve(source, ctx)
+    if kind and kind ~= "text" then
+        complain(report, source, source.text .. " is " .. kind .. ", expected text")
+    end
+end
+
+function check_localized_text(value, ctx)
+    local report = ctx.report
+    local fields = entry_map(value)
+    for _, entry in ipairs(value.entries) do
+        if not TEXT_KEYS[entry.key] then
+            complain(report, entry, "a localized text has no key '" .. entry.key .. "'; use key, and args when the text takes them")
+        end
+    end
+    if not fields.key or fields.key.value.kind ~= "string" then
+        complain(report, value, "a localized text needs a key: {key: \"Section.Name\"}")
+        return
+    end
+    if not fields.args then
+        return
+    end
+    if fields.args.value.kind ~= "array" then
+        complain(report, fields.args, "args expects a list of {format: \"text\", source: dto.<field>}")
+        return
+    end
+    for _, item in ipairs(fields.args.value.items) do
+        check_text_argument(item, ctx)
+    end
+end
+
 function check_prop(value, ptype, ctx, at)
     local report = ctx.report
     local base = ptype:match("^enum") and "enum" or ptype:match("^event") and "event" or ptype
@@ -638,7 +694,8 @@ function check_prop(value, ptype, ctx, at)
         if value.kind == "string" then
             return
         end
-        if value.kind == "object" and #value.entries == 1 and value.entries[1].key == "key" and value.entries[1].value.kind == "string" then
+        if value.kind == "object" then
+            check_localized_text(value, ctx)
             return
         end
         if value.kind == "path" then
@@ -691,7 +748,9 @@ function check_prop(value, ptype, ctx, at)
                 complain(report, entry, "status has no key '" .. entry.key .. "'; use loading, failed, empty, loadingWhen or failedWhen")
             elseif text.kind == "path" then
                 check_prop(text, "text", ctx, entry)
-            elseif not (text.kind == "object" and #text.entries == 1 and text.entries[1].key == "key" and text.entries[1].value.kind == "string") then
+            elseif text.kind == "object" then
+                check_localized_text(text, ctx)
+            else
                 complain(report, entry, "status " .. entry.key .. " takes {key: \"...\"} or a text binding")
             end
         end

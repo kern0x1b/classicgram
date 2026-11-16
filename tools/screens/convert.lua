@@ -80,16 +80,30 @@ local function text_of(ctx, where, value)
     if value.source ~= nil then
         return {source = use_getter(ctx, where, value.source, "text")}
     end
-    if value.args ~= nil then
-        table.insert(ctx.refusals, where .. ": a localized text with arguments is not converted yet")
-        return nil
+    if value.args == nil then
+        return {key = value.key}
     end
-    return {key = value.key}
+    local names = {}
+    for index, arg in ipairs(value.args) do
+        if arg.format ~= "text" then
+            table.insert(ctx.refusals, where .. ": a " .. arg.format .. " argument is not converted yet")
+            return nil
+        end
+        names[index] = use_getter(ctx, where, arg.source, "text")
+    end
+    return {key = value.key, args = names}
 end
 
 local function text_expr(text)
     if text.key ~= nil then
-        return '{key: "' .. text.key .. '"}'
+        if text.args == nil then
+            return '{key: "' .. text.key .. '"}'
+        end
+        local arguments = {}
+        for index, name in ipairs(text.args) do
+            arguments[index] = '{format: "text", source: dto.' .. name .. "}"
+        end
+        return '{key: "' .. text.key .. '", args: [' .. table.concat(arguments, ", ") .. "]}"
     end
     return "dto." .. text.source
 end

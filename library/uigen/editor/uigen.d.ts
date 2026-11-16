@@ -1,5 +1,5 @@
 declare module "uigen" {
-  export type TextValue = string | { key: string };
+  export type TextValue = string | { key: string; args?: Array<{ format: 'text'; source: string }> };
   export type StyleValue = unknown;
   export interface ActionRef { readonly action: string }
   export type EventHandler = (payload: any) => void;

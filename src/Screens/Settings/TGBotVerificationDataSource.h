@@ -1,10 +1,15 @@
 #import <Foundation/Foundation.h>
-#import "TGBotVerificationScreen.h"
 
+@class TGBotVerificationContent;
 @class TGTableScreenController;
 
-@interface TGBotVerificationDataSource : NSObject <TGBotVerificationScreenSource>
+@interface TGBotVerificationDataSource : NSObject
 
 @property (nonatomic, weak) TGTableScreenController *controller;
+
+- (TGBotVerificationContent *)content;
+- (void)askForBotUsername;
+- (void)askForGrantTarget;
+- (void)askForRevokeTarget;
 
 @end

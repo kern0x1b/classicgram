@@ -1,4 +1,4 @@
-#import "TGTableScreenController.h"
+#import "TGBotVerificationController.h"
 
-@interface TGBotVerificationViewController : TGTableScreenController
+@interface TGBotVerificationViewController : TGBotVerificationController
 @end

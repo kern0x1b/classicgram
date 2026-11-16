@@ -1,15 +1,43 @@
 #import "TGBotVerificationViewController.h"
+#import "TGBotVerificationContent.h"
 #import "TGBotVerificationDataSource.h"
-#import "TGBotVerificationScreen.h"
+
+@interface TGBotVerificationViewController () <TGBotVerificationBridge>
+
+@property (nonatomic, strong) TGBotVerificationDataSource *source;
+
+@end
 
 @implementation TGBotVerificationViewController
 
 - (instancetype)init {
-	TGBotVerificationDataSource *source = [[TGBotVerificationDataSource alloc] init];
-	self = [super initWithBuilder:^{ return TGBotVerificationScreenBuild(source); } style:TGBotVerificationScreenStyle()];
-	if (self)
-		source.controller = self;
+	self = [super init];
+	if (!self)
+		return nil;
+	self.source = [[TGBotVerificationDataSource alloc] init];
+	self.source.controller = self;
+	self.bridge = self;
 	return self;
+}
+
+- (TGBotVerificationContent *)content {
+	return [self.source content];
+}
+
+- (void)loadWithCompletion:(void (^)(NSError *error))completion {
+	completion(nil);
+}
+
+- (void)askForBotUsername {
+	[self.source askForBotUsername];
+}
+
+- (void)askForGrantTarget {
+	[self.source askForGrantTarget];
+}
+
+- (void)askForRevokeTarget {
+	[self.source askForRevokeTarget];
 }
 
 @end

@@ -24,6 +24,7 @@
     "notification_tone": {"$ref": "screens/settings/notification_tone.tsx"},
     "text_size": {"$ref": "screens/settings/text_size.tsx"},
     "story_settings": {"$ref": "screens/stories/story_settings.tsx"},
-    "direct_messages_settings": {"$ref": "screens/profile/direct_messages_settings.tsx"}
+    "direct_messages_settings": {"$ref": "screens/profile/direct_messages_settings.tsx"},
+    "bot_verification": {"$ref": "screens/settings/bot_verification.tsx"}
   }
 }

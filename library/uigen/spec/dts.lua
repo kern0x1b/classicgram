@@ -68,7 +68,7 @@ function emit_uigen(catalog)
         table.insert(out, text)
     end
     line('declare module "uigen" {')
-    line('  export type TextValue = string | { key: string };')
+    line("  export type TextValue = string | { key: string; args?: Array<{ format: 'text'; source: string }> };")
     line("  export type StyleValue = unknown;")
     line("  export interface ActionRef { readonly action: string }")
     line("  export type EventHandler = (payload: any) => void;")
