@@ -17,8 +17,8 @@ NSString *const TGAiWritingStylesDidChangeNotification =
 					 completion:(void (^)(NSString *, NSString *))completion {
 	[self tdSummarizeMessageWithChatId:chatId
 								   messageId:messageId
-					 translateToLanguageCode:languageCode ?: @""
-										tone:tone ?: @""
+					 translateToLanguageCode:languageCode
+										tone:tone
 								  completion:^(TDFormattedText *result, TDError *error) {
 		if (!completion)
 			return;
