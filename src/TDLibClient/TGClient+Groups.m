@@ -2,6 +2,7 @@
 #import "TGBase64.h"
 #import "TGClient+ChatState.h"
 #import "TGStringTruncation.h"
+#import "TGStrings.h"
 #import "TGClient+Private.h"
 #import "TGClient+Groups.h"
 #import "TGClient+ChatList.h"
