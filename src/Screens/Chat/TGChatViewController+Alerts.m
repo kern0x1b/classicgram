@@ -7,6 +7,8 @@
 #import "TGClient.h"
 #import "TGClient+Bots.h"
 #import "TGBotService.h"
+#import "TGInviteLinkService.h"
+#import "TGMessageService.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+Messages.h"
 #import "TGClient+Translation.h"
@@ -62,8 +64,7 @@
 	if (buttonIndex == alertView.cancelButtonIndex)
 		return;
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client allowBotToSendMessages:[self botChatUserId] completion:^(TDError *error) {
+	[TGBotService allowBotToSendMessagesWithBotUserId:[self botChatUserId] completion:^(__unused TDOk *ok, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -213,33 +214,43 @@
 
 - (void)joinChatByInviteLinkRetrying:(NSString *)invite {
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client joinChatByInviteLink:invite completion:^(int64_t joinedChatId, BOOL requestSent, NSString *errorCode, TDError *error) {
+	[TGInviteLinkService joinChatByInviteLink:invite completion:^(TDChatJoinResult *result, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (joinedChatId) {
-			[strongSelf openChatId:joinedChatId title:@"Chat" isGroup:YES];
+		if (error) {
+			if ([error.message isEqualToString:@"CHANNELS_TOO_MUCH"]) {
+				strongSelf.pendingInviteLink = invite;
+				[strongSelf offerToLeaveAnInactiveChannel];
+				return;
+			}
+			[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			return;
 		}
-		if (requestSent) {
-			[strongSelf showAlertTitle:@"" message:TGStr_Group_RequestToJoinSent()];
-			return;
-		}
-		if ([errorCode isEqualToString:@"CHANNELS_TOO_MUCH"]) {
-			strongSelf.pendingInviteLink = invite;
-			[strongSelf offerToLeaveAnInactiveChannel];
-			return;
-		}
-		if ([errorCode isEqualToString:@"GUARD_BOT_REQUIRED"]) {
-			[strongSelf showAlertTitle:TGStr_Login_Fee_Verification_Title()
-					   message:TGStr_Chat_VerificationRequiredMessage()];
-			return;
-		}
-		if ([errorCode isEqualToString:@"GUARD_BOT_DECLINED"]) {
-			[strongSelf showAlertTitle:TGStr_Chat_VerificationDeclined()
-					   message:TGStr_Chat_VerificationDeclinedMessage()];
-			return;
+		switch (result.kind) {
+			case TDChatJoinResultKindChatJoinResultRequestSent:
+				[strongSelf showAlertTitle:@"" message:TGStr_Group_RequestToJoinSent()];
+				return;
+			case TDChatJoinResultKindChatJoinResultGuardBotApprovalRequired:
+				[strongSelf showAlertTitle:TGStr_Login_Fee_Verification_Title()
+						   message:TGStr_Chat_VerificationRequiredMessage()];
+				return;
+			case TDChatJoinResultKindChatJoinResultDeclined:
+				[strongSelf showAlertTitle:TGStr_Chat_VerificationDeclined()
+						   message:TGStr_Chat_VerificationDeclinedMessage()];
+				return;
+			case TDChatJoinResultKindChatJoinResultSuccess: {
+				int64_t joinedChatId = ((TDChatJoinResultSuccess *)result).chatId;
+				if (!joinedChatId) {
+					[strongSelf showAlertTitle:@"" message:TGStr_Login_UnknownError()];
+					return;
+				}
+				[strongSelf openChatId:joinedChatId title:@"Chat" isGroup:YES];
+				return;
+			}
+			default:
+				[strongSelf showAlertTitle:@"" message:TGStr_Login_UnknownError()];
+				return;
 		}
 	}];
 }
@@ -373,12 +384,16 @@
 		paidStarCount += found.requiredPaidMessageStarCount;
 	}
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] resendMessages:messageIds inChat:self.chatId dropQuote:YES
-						 paidStarCount:paidStarCount
-						completion:^(NSArray *messages) {
+	[TGMessageService resendMessagesWithChatId:self.chatId
+									messageIds:messageIds
+									 dropQuote:YES
+								 paidStarCount:paidStarCount
+									completion:^(__unused TDMessages *messages, TDError *error) {
 								TGChatViewController *strongSelf = weakSelf;
 								if (!strongSelf)
 									return;
+								if (error)
+									[TGSnackbar showInView:strongSelf.view text:TGStr_Toast_CouldNotSendMessage() seconds:3 onCommit:nil];
 								if (strongSelf.selecting)
 									[strongSelf endSelection];
 								for (NSNumber *messageId in messageIds) {

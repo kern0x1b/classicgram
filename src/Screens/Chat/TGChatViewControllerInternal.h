@@ -9,6 +9,8 @@
 #import "TGNotificationCatalog.h"
 @class TDBackground;
 @class TDChatActionBar;
+@class TDError;
+@class TDMessage;
 @class TDQuickReplyShortcut;
 @class TDUser;
 @class TGChatActionBarDidChangePayload;
@@ -936,6 +938,7 @@ BOOL TGChatIsPad(void);
 
 - (NSInteger)mediaSelfDestruct;
 - (void)clearMediaSelfDestruct;
+- (void (^)(TDMessage *_Nullable message, TDError *_Nullable error))mediaSendFailureCompletionWithText:(NSString *)text;
 - (void)runEffectPickerIndex:(NSInteger)index;
 - (BOOL)allowsMessageEffects;
 - (void)showEffectPicker;

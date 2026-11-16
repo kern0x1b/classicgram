@@ -266,22 +266,6 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 
 #pragma mark - editing
 
-- (void)canEditMessage:(int64_t)messageId
-				inChat:(int64_t)chatId
-			completion:(void (^)(BOOL canEdit, TDError *error))completion {
-	[self tdGetMessagePropertiesWithChatId:chatId
-									   messageId:messageId
-									  completion:^(TDMessageProperties *properties, TDError *error) {
-		if (!completion)
-			return;
-		if (error) {
-			completion(NO, error);
-			return;
-		}
-		completion(properties.canBeEdited, nil);
-	}];
-}
-
 - (void)notificationSoundPathForMessage:(int64_t)messageId
 								 inChat:(int64_t)chatId
 							 completion:(void (^)(NSString *, NSString *))completion {
@@ -1144,63 +1128,6 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 	TDInputPollOption *option = [[TDInputPollOption alloc] initWithText:TGMessagesPlainFormattedText(text) media:nil];
 	[self sendFunction:[[TDAddPollOption alloc] initWithChatId:chatId messageId:messageId option:option]
 		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
-- (void)markChecklistTask:(int32_t)taskId
-					 done:(BOOL)done
-				inMessage:(int64_t)messageId
-					 chat:(int64_t)chatId
-			   completion:(void (^)(TDError *error))completion {
-	NSArray<NSNumber *> *markedAsDone = done ? @[ @(taskId) ] : @[];
-	NSArray<NSNumber *> *markedAsNotDone = done ? @[] : @[ @(taskId) ];
-	[self sendFunction:[[TDMarkChecklistTasksAsDone alloc] initWithChatId:chatId
-																messageId:messageId
-													  markedAsDoneTaskIds:markedAsDone
-												   markedAsNotDoneTaskIds:markedAsNotDone]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
-- (void)addChecklistTaskId:(int32_t)taskId
-					  text:(NSString *)text
-				 inMessage:(int64_t)messageId
-					  chat:(int64_t)chatId
-				completion:(void (^)(TDError *error))completion {
-	TDInputChecklistTask *task = [[TDInputChecklistTask alloc] initWithIdentifier:taskId text:TGMessagesPlainFormattedText(text)];
-	[self sendFunction:[[TDAddChecklistTasks alloc] initWithChatId:chatId messageId:messageId tasks:@[ task ]]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
-- (void)replaceChecklistTasks:(NSArray *)tasks
-						title:(NSString *)title
-				 othersCanAdd:(BOOL)othersCanAdd
-				othersCanMark:(BOOL)othersCanMark
-					inMessage:(int64_t)messageId
-						 chat:(int64_t)chatId
-				   completion:(void (^)(TDError *error))completion {
-	NSArray<TDInputChecklistTask *> *inputTasks = TGMessagesInputChecklistTasks(tasks);
-	if (!inputTasks) {
-		if (completion)
-			completion(TGMessagesFailure(@"Malformed checklist task"));
-		return;
-	}
-	TDInputChecklist *checklist = [[TDInputChecklist alloc] initWithTitle:TGMessagesPlainFormattedText(title)
-																	tasks:inputTasks
-														othersCanAddTasks:othersCanAdd
-												 othersCanMarkTasksAsDone:othersCanMark];
-	[self sendFunction:[[TDEditMessageChecklist alloc] initWithChatId:chatId
-															messageId:messageId
-														  replyMarkup:nil
-															checklist:checklist]
-		typedCompletion:^(TDMessage *result, TDError *error) {
 			if (completion)
 				completion(error);
 		}];

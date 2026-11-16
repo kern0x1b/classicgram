@@ -12,6 +12,7 @@
 #import "TGPopupMenu.h"
 #import "TGForwardPicker.h"
 #import "TGClient+MessageContent.h"
+#import "TGMessageService.h"
 #import "TGReactionPickerView.h"
 #import "TGMessageActionsSheet.h"
 #import "TGTextSelectionOverlay.h"
@@ -118,6 +119,16 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 	[self presentSendPreviewForImage:image videoPath:nil videoDuration:0 videoSize:CGSizeZero];
 }
 
+- (void (^)(TDMessage *_Nullable message, TDError *_Nullable error))mediaSendFailureCompletionWithText:(NSString *)text {
+	__weak typeof(self) weakSelf = self;
+	return ^(__unused TDMessage *message, TDError *error) {
+		TGChatViewController *strongSelf = weakSelf;
+		if (!error || !strongSelf)
+			return;
+		[TGSnackbar showInView:strongSelf.view text:text seconds:3 onCommit:nil];
+	};
+}
+
 - (void)sendPendingPastedImage {
 	UIImage *image = self.pendingPastedImage;
 	self.pendingPastedImage = nil;
@@ -136,16 +147,16 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 	if (!path)
 		return;
 	[[TGClient shared] sendChatAction:@"uploadingPhoto" toChat:self.chatId thread:self.threadId];
-	[[TGClient shared] sendPhotoAtPath:path
-								toChat:self.chatId
-								thread:self.threadId
-				   directMessagesTopic:self.directMessagesTopicId
-							savedTopic:self.savedTopicId
-							   replyTo:self.replyToId
-							   caption:@""
-							   spoiler:NO
-				   selfDestructSeconds:[self mediaSelfDestruct]
-							   options:[self sendOptionsDictionary]];
+	[TGMessageService sendPhotoAtPath:path
+							   toChat:self.chatId
+							   thread:self.threadId
+				  directMessagesTopic:self.directMessagesTopicId
+							  replyTo:self.replyToId
+							  caption:@""
+							  spoiler:NO
+				  selfDestructSeconds:[self mediaSelfDestruct]
+							  options:[self sendOptionsDictionary]
+						   completion:[self mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendPhotos()]];
 	[self clearMediaSelfDestruct];
 	[self clearComposeState];
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDeferredActionDelay * NSEC_PER_SEC)),
@@ -206,17 +217,17 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 				[strongSelf showAlertTitle:@"" message:TGStr_Chat_ThisTrackCannotBeSent()];
 				return;
 			}
-			[[TGClient shared] sendAudioAtPath:path
-										toChat:strongSelf.chatId
-										thread:strongSelf.threadId
-						   directMessagesTopic:strongSelf.directMessagesTopicId
-									savedTopic:strongSelf.savedTopicId
-									   replyTo:strongSelf.replyToId
-										 title:title
-									 performer:performer
-									  duration:(NSInteger)[seconds doubleValue]
-									   caption:@""
-									   options:[strongSelf sendOptionsDictionary]];
+			[TGMessageService sendAudioAtPath:path
+									   toChat:strongSelf.chatId
+									   thread:strongSelf.threadId
+					  directMessagesTopic:strongSelf.directMessagesTopicId
+								  replyTo:strongSelf.replyToId
+									title:title
+								performer:performer
+								 duration:(NSInteger)[seconds doubleValue]
+								  caption:@""
+								  options:[strongSelf sendOptionsDictionary]
+							   completion:[strongSelf mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendMessage()]];
 			[strongSelf clearComposeState];
 			dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDeferredActionDelay * NSEC_PER_SEC)),
 				dispatch_get_main_queue(), ^{ [strongSelf reload]; });
@@ -696,19 +707,19 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 			sendOptions = nil;
 		if (videoPath.length) {
 			[[TGClient shared] sendChatAction:@"uploadingVideo" toChat:strongSelf.chatId thread:strongSelf.threadId];
-			[[TGClient shared] sendVideoAtPath:videoPath
-										toChat:strongSelf.chatId
-										thread:strongSelf.threadId
-						   directMessagesTopic:strongSelf.directMessagesTopicId
-									savedTopic:strongSelf.savedTopicId
-									   replyTo:strongSelf.replyToId
-									   caption:caption
-									  duration:(NSInteger)videoDuration
-										 width:(NSInteger)videoSize.width
-										height:(NSInteger)videoSize.height
-									   spoiler:spoiler
-						   selfDestructSeconds:destruct
-									   options:sendOptions];
+			[TGMessageService sendVideoAtPath:videoPath
+									   toChat:strongSelf.chatId
+									   thread:strongSelf.threadId
+					  directMessagesTopic:strongSelf.directMessagesTopicId
+								  replyTo:strongSelf.replyToId
+								  caption:caption
+								 duration:(NSInteger)videoDuration
+									width:(NSInteger)videoSize.width
+								   height:(NSInteger)videoSize.height
+								  spoiler:spoiler
+					  selfDestructSeconds:destruct
+								  options:sendOptions
+							   completion:[strongSelf mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendMessage()]];
 			[strongSelf clearComposeState];
 			dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDeferredActionDelay * NSEC_PER_SEC)),
 				dispatch_get_main_queue(), ^{
@@ -720,16 +731,16 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 		if (!path)
 			return;
 		[[TGClient shared] sendChatAction:@"uploadingPhoto" toChat:strongSelf.chatId thread:strongSelf.threadId];
-		[[TGClient shared] sendPhotoAtPath:path
-									toChat:strongSelf.chatId
-									thread:strongSelf.threadId
-					   directMessagesTopic:strongSelf.directMessagesTopicId
-								savedTopic:strongSelf.savedTopicId
-								   replyTo:strongSelf.replyToId
-								   caption:caption
-								   spoiler:spoiler
-					   selfDestructSeconds:destruct
-								   options:sendOptions];
+		[TGMessageService sendPhotoAtPath:path
+								   toChat:strongSelf.chatId
+								   thread:strongSelf.threadId
+					  directMessagesTopic:strongSelf.directMessagesTopicId
+								  replyTo:strongSelf.replyToId
+								  caption:caption
+								  spoiler:spoiler
+					  selfDestructSeconds:destruct
+								  options:sendOptions
+							   completion:[strongSelf mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendPhotos()]];
 		[strongSelf clearComposeState];
 		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDeferredActionDelay * NSEC_PER_SEC)),
 			dispatch_get_main_queue(), ^{
@@ -754,13 +765,14 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 	if ([self blockSendForSlowMode])
 		return;
 	[[TGClient shared] sendChatAction:@"uploadingDocument" toChat:self.chatId thread:self.threadId];
-	[[TGClient shared] sendDocumentAtPath:path toChat:self.chatId
-								   thread:self.threadId
-					  directMessagesTopic:self.directMessagesTopicId
-							   savedTopic:self.savedTopicId
-								  replyTo:self.replyToId
-								  caption:@""
-								  options:[self sendOptionsDictionary]];
+	[TGMessageService sendDocumentAtPath:path
+								  toChat:self.chatId
+								  thread:self.threadId
+					 directMessagesTopic:self.directMessagesTopicId
+								 replyTo:self.replyToId
+								 caption:@""
+								 options:[self sendOptionsDictionary]
+							  completion:[self mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendMessage()]];
 	[self clearComposeState];
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDeferredActionDelay * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{
@@ -824,16 +836,17 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 			firstObject];
 		CGSize animationSize = CGSizeApplyAffineTransform(animationTrack.naturalSize,
 			animationTrack.preferredTransform);
-		[[TGClient shared] sendAnimationAtPath:moviePath toChat:self.chatId
-										thread:self.threadId
-						   directMessagesTopic:self.directMessagesTopicId
-									savedTopic:self.savedTopicId
-									   replyTo:self.replyToId
-									   caption:@""
-									  duration:(NSInteger)CMTimeGetSeconds(animationSource.duration)
-										 width:(NSInteger)fabs(animationSize.width)
-										height:(NSInteger)fabs(animationSize.height)
-									   options:[self sendOptionsDictionary]];
+		[TGMessageService sendAnimationAtPath:moviePath
+									   toChat:self.chatId
+									   thread:self.threadId
+					  directMessagesTopic:self.directMessagesTopicId
+								  replyTo:self.replyToId
+								  caption:@""
+								 duration:(NSInteger)CMTimeGetSeconds(animationSource.duration)
+									width:(NSInteger)fabs(animationSize.width)
+								   height:(NSInteger)fabs(animationSize.height)
+								  options:[self sendOptionsDictionary]
+							   completion:[self mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendMessage()]];
 		[self clearComposeState];
 		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDeferredActionDelay * NSEC_PER_SEC)),
 			dispatch_get_main_queue(), ^{ [self reload]; });
@@ -912,16 +925,16 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 
 	if (paths.count == 1) {
 		[[TGClient shared] sendChatAction:@"uploadingPhoto" toChat:self.chatId thread:self.threadId];
-		[[TGClient shared] sendPhotoAtPath:[paths objectAtIndex:0]
-									toChat:self.chatId
-									thread:self.threadId
-					   directMessagesTopic:self.directMessagesTopicId
-								savedTopic:self.savedTopicId
-								   replyTo:replyToId
-								   caption:caption
-								   spoiler:spoiler
-					   selfDestructSeconds:[self mediaSelfDestruct]
-								   options:sendOptions];
+		[TGMessageService sendPhotoAtPath:[paths objectAtIndex:0]
+								   toChat:self.chatId
+								   thread:self.threadId
+					  directMessagesTopic:self.directMessagesTopicId
+								  replyTo:replyToId
+								  caption:caption
+								  spoiler:spoiler
+					  selfDestructSeconds:[self mediaSelfDestruct]
+								  options:sendOptions
+							   completion:[self mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendPhotos()]];
 		[self clearMediaSelfDestruct];
 		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDeferredActionDelay * NSEC_PER_SEC)),
 			dispatch_get_main_queue(), ^{
@@ -947,39 +960,38 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] sendChatAction:@"uploadingPhoto" toChat:self.chatId thread:self.threadId];
-	[[TGClient shared] sendPhotoAlbumAtPaths:batch
-									  toChat:self.chatId
-									  thread:self.threadId
-						 directMessagesTopic:self.directMessagesTopicId
-								  savedTopic:self.savedTopicId
-									 replyTo:replyToId
-									 caption:(caption ?: @"")
-		spoiler:spoiler
-						 selfDestructSeconds:selfDestructSeconds
-									 options:options
-								  completion:^(NSInteger sent) {
-									  TGChatViewController *strongSelf = weakSelf;
-									  if (!strongSelf)
-										  return;
-									  if (!sent) {
-										  [[TGClient shared] sendChatAction:@"cancel" toChat:strongSelf.chatId thread:strongSelf.threadId];
-										  [TGSnackbar showInView:strongSelf.view
-															text:TGStr_Toast_CouldNotSendPhotos()
-														 seconds:3
-														onCommit:nil];
-										  [strongSelf reload];
-										  return;
-									  }
-									  if (rest.count) {
-										  [strongSelf sendAlbumBatch:rest caption:@"" spoiler:spoiler
-												 selfDestructSeconds:selfDestructSeconds
-															 replyTo:0
-															 options:options];
-										  return;
-									  }
-									  [[TGClient shared] sendChatAction:@"cancel" toChat:strongSelf.chatId thread:strongSelf.threadId];
-									  [strongSelf reload];
-								  }];
+	[TGMessageService sendPhotoAlbumAtPaths:batch
+									 toChat:self.chatId
+									 thread:self.threadId
+						directMessagesTopic:self.directMessagesTopicId
+									replyTo:replyToId
+									caption:caption
+									spoiler:spoiler
+						selfDestructSeconds:selfDestructSeconds
+									options:options
+								 completion:^(__unused TDMessages *messages, TDError *error) {
+									 TGChatViewController *strongSelf = weakSelf;
+									 if (!strongSelf)
+										 return;
+									 if (error) {
+										 [[TGClient shared] sendChatAction:@"cancel" toChat:strongSelf.chatId thread:strongSelf.threadId];
+										 [TGSnackbar showInView:strongSelf.view
+														   text:TGStr_Toast_CouldNotSendPhotos()
+														seconds:3
+													   onCommit:nil];
+										 [strongSelf reload];
+										 return;
+									 }
+									 if (rest.count) {
+										 [strongSelf sendAlbumBatch:rest caption:@"" spoiler:spoiler
+												selfDestructSeconds:selfDestructSeconds
+															replyTo:0
+															options:options];
+										 return;
+									 }
+									 [[TGClient shared] sendChatAction:@"cancel" toChat:strongSelf.chatId thread:strongSelf.threadId];
+									 [strongSelf reload];
+								 }];
 }
 
 - (void)chooseLiveLocationPeriodForLatitude:(double)latitude

@@ -17,6 +17,8 @@ function facade()
         "chatMarkedAsUnread:completion:",
         "notificationSettingsForChat:completion:",
         "secretChatStatusForChat:completion:",
+        {"tdRemoveChatActionBarWithChatId:completion:", as = "removeChatActionBarWithChatId:completion:"},
+        "canSendInChat:topic:completion:",
         {"tdReadAllChatMentionsWithChatId:completion:", as = "readAllChatMentionsWithChatId:completion:"},
         {"tdReadAllChatReactionsWithChatId:completion:", as = "readAllChatReactionsWithChatId:completion:"},
         {"tdReadAllChatPollVotesWithChatId:completion:", as = "readAllChatPollVotesWithChatId:completion:"},
