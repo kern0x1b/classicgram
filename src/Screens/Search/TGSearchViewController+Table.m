@@ -27,6 +27,7 @@
 #import "UIView+SafeTint.h"
 #import "TGAlertView.h"
 #import "TGFriendlyError.h"
+#import "TGSearchService.h"
 #import "TGSettingsService.h"
 
 @implementation TGSearchViewController (Table)
@@ -225,8 +226,14 @@
 }
 
 - (void)forgetUsedHashtag:(NSString *)hashtag {
-	if (hashtag.length)
-		[[TGClient shared] tdRemoveRecentHashtagWithHashtag:hashtag completion:nil];
+	if (hashtag.length) {
+		__weak typeof(self) weakSelf = self;
+		[TGSearchService removeRecentHashtagWithHashtag:hashtag completion:^(__unused TDOk *ok, TDError *error) {
+			TGSearchViewController *strongSelf = weakSelf;
+			if (strongSelf && error)
+				[strongSelf showSearchFailure:error];
+		}];
+	}
 	NSMutableArray *kept = [NSMutableArray array];
 	for (NSDictionary *old in self.hashtagHits) {
 		if ([old[@"usedHashtag"] isEqualToString:hashtag])
@@ -248,7 +255,12 @@
 		[self forgetUsedHashtag:usedTag];
 		return;
 	}
-	[[TGClient shared] tdRemoveSearchedForTagWithTag:tag completion:nil];
+	__weak typeof(self) weakSelf = self;
+	[TGSearchService removeSearchedForTagWithTag:tag completion:^(__unused TDOk *ok, TDError *error) {
+		TGSearchViewController *strongSelf = weakSelf;
+		if (strongSelf && error)
+			[strongSelf showSearchFailure:error];
+	}];
 	NSMutableArray *kept = [NSMutableArray array];
 	for (id entry in self.recentTags) {
 		NSString *entryString = [entry isKindOfClass:NSString.class] ? entry : nil;

@@ -23,6 +23,9 @@
 #import "TGClient+ChatList.h"
 #import "TGClient+SecretChats.h"
 #import "TGClient+TDSenders.h"
+#import "TGSearchService.h"
+#import "TGAlertView.h"
+#import "TGFriendlyError.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
@@ -71,7 +74,12 @@
 	[[NSUserDefaults standardUserDefaults] setObject:updated
 											  forKey:[TGAccountManager defaultsKey:kSearchRecentsKey]];
 	[[NSUserDefaults standardUserDefaults] synchronize];
-	[[TGClient shared] tdAddRecentlyFoundChatWithChatId:([row[@"chatId"] longLongValue]) completion:nil];
+	__weak typeof(self) weakSelf = self;
+	[TGSearchService addRecentlyFoundChatWithChatId:([row[@"chatId"] longLongValue]) completion:^(__unused TDOk *ok, TDError *error) {
+		TGSearchViewController *strongSelf = weakSelf;
+		if (strongSelf && error)
+			[strongSelf showSearchFailure:error];
+	}];
 }
 
 - (void)forgetRecentChat:(int64_t)chatId {
@@ -95,7 +103,12 @@
 		[keptRemote addObject:old];
 	}
 	self.remoteRecents = keptRemote;
-	[[TGClient shared] tdRemoveRecentlyFoundChatWithChatId:chatId completion:nil];
+	__weak typeof(self) weakSelf = self;
+	[TGSearchService removeRecentlyFoundChatWithChatId:chatId completion:^(__unused TDOk *ok, TDError *error) {
+		TGSearchViewController *strongSelf = weakSelf;
+		if (strongSelf && error)
+			[strongSelf showSearchFailure:error];
+	}];
 	[self rebuildSections];
 }
 
@@ -114,8 +127,12 @@
 }
 
 - (void)clearRecentTags {
-	[[TGClient shared] tdClearSearchedForTagsWithClearCashtags:NO completion:nil];
-	[[TGClient shared] tdClearSearchedForTagsWithClearCashtags:YES completion:nil];
+	__weak typeof(self) weakSelf = self;
+	[TGSearchService clearRecentTagsWithCompletion:^(TDError *error) {
+		TGSearchViewController *strongSelf = weakSelf;
+		if (strongSelf && error)
+			[strongSelf showSearchFailure:error];
+	}];
 	self.recentTags = @[];
 	[self rebuildSections];
 }
@@ -123,11 +140,20 @@
 - (void)clearRecents {
 	self.recents = @[];
 	self.remoteRecents = @[];
-	[[TGClient shared] tdClearRecentlyFoundChatsWithCompletion:nil];
+	__weak typeof(self) weakSelf = self;
+	[TGSearchService clearRecentlyFoundChatsWithCompletion:^(__unused TDOk *ok, TDError *error) {
+		TGSearchViewController *strongSelf = weakSelf;
+		if (strongSelf && error)
+			[strongSelf showSearchFailure:error];
+	}];
 	[[NSUserDefaults standardUserDefaults]
 		removeObjectForKey:[TGAccountManager defaultsKey:kSearchRecentsKey]];
 	[[NSUserDefaults standardUserDefaults] synchronize];
 	[self rebuildSections];
+}
+
+- (void)showSearchFailure:(TDError *)error {
+	[[[TGAlertView alloc] initWithTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 }
 
 #pragma mark - searching
