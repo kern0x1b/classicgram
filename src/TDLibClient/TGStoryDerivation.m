@@ -158,7 +158,7 @@ static NSString *TGStoryPrivacyNameOf(TDStoryPrivacySettings *settings) {
 			return @"contacts";
 		case TDStoryPrivacySettingsKindStoryPrivacySettingsEveryone:
 			return @"everyone";
-		default:
+		case TDStoryPrivacySettingsKindUnknown:
 			return @"";
 	}
 }
@@ -426,7 +426,8 @@ NSString *TGStoryLimitReason(NSString *type) {
 			return TGStr_Story_PostError_MonthlyLimitReached();
 		case TDCanPostStoryResultKindCanPostStoryResultLiveStoryIsActive:
 			return TGStr_Story_PostError_LiveStoryActive();
-		default:
+		case TDCanPostStoryResultKindCanPostStoryResultOk:
+		case TDCanPostStoryResultKindUnknown:
 			return TGStr_Story_PostError_CannotPostNow();
 	}
 }

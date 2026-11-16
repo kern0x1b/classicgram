@@ -110,7 +110,8 @@ NSString *TGGroupsStatusName(TDChatMemberStatus *status) {
 			return @"restricted";
 		case TDChatMemberStatusKindChatMemberStatusBanned:
 			return @"banned";
-		default:
+		case TDChatMemberStatusKindChatMemberStatusLeft:
+		case TDChatMemberStatusKindUnknown:
 			return @"left";
 	}
 }

@@ -28,7 +28,9 @@ NSNumber *TGNetworkOptionNumber(TDOptionValue *value) {
 			return @(((TDOptionValueBoolean *)value).value);
 		case TDOptionValueKindOptionValueInteger:
 			return @(((TDOptionValueInteger *)value).value);
-		default:
+		case TDOptionValueKindOptionValueEmpty:
+		case TDOptionValueKindOptionValueString:
+		case TDOptionValueKindUnknown:
 			return nil;
 	}
 }
@@ -53,7 +55,8 @@ NSString *TGNetworkProxyKind(TDProxyType *type) {
 			return @"mtproto";
 		case TDProxyTypeKindProxyTypeHttp:
 			return @"http";
-		default:
+		case TDProxyTypeKindProxyTypeSocks5:
+		case TDProxyTypeKindUnknown:
 			return @"socks5";
 	}
 }
@@ -70,7 +73,8 @@ NSString *TGNetworkProxyUsername(TDProxyType *type) {
 			return ((TDProxyTypeSocks5 *)type).username;
 		case TDProxyTypeKindProxyTypeHttp:
 			return ((TDProxyTypeHttp *)type).username;
-		default:
+		case TDProxyTypeKindProxyTypeMtproto:
+		case TDProxyTypeKindUnknown:
 			return @"";
 	}
 }
@@ -81,7 +85,8 @@ NSString *TGNetworkProxyPassword(TDProxyType *type) {
 			return ((TDProxyTypeSocks5 *)type).password;
 		case TDProxyTypeKindProxyTypeHttp:
 			return ((TDProxyTypeHttp *)type).password;
-		default:
+		case TDProxyTypeKindProxyTypeMtproto:
+		case TDProxyTypeKindUnknown:
 			return @"";
 	}
 }

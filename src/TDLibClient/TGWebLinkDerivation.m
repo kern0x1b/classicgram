@@ -22,7 +22,46 @@ BOOL TGWebLinkTypeSupported(TDInternalLinkType *type) {
 		case TDInternalLinkTypeKindInternalLinkTypeBusinessChat:
 		case TDInternalLinkTypeKindInternalLinkTypeChatSelection:
 			return NO;
-		default:
+		case TDInternalLinkTypeKindInternalLinkTypeAuthenticationCode:
+		case TDInternalLinkTypeKindInternalLinkTypeBackground:
+		case TDInternalLinkTypeKindInternalLinkTypeBotAddToChannel:
+		case TDInternalLinkTypeKindInternalLinkTypeBotStart:
+		case TDInternalLinkTypeKindInternalLinkTypeBotStartInGroup:
+		case TDInternalLinkTypeKindInternalLinkTypeCallsPage:
+		case TDInternalLinkTypeKindInternalLinkTypeChatAffiliateProgram:
+		case TDInternalLinkTypeKindInternalLinkTypeChatBoost:
+		case TDInternalLinkTypeKindInternalLinkTypeChatInvite:
+		case TDInternalLinkTypeKindInternalLinkTypeContactsPage:
+		case TDInternalLinkTypeKindInternalLinkTypeDirectMessagesChat:
+		case TDInternalLinkTypeKindInternalLinkTypeGame:
+		case TDInternalLinkTypeKindInternalLinkTypeGroupCall:
+		case TDInternalLinkTypeKindInternalLinkTypeInstantView:
+		case TDInternalLinkTypeKindInternalLinkTypeInvoice:
+		case TDInternalLinkTypeKindInternalLinkTypeLanguagePack:
+		case TDInternalLinkTypeKindInternalLinkTypeMessage:
+		case TDInternalLinkTypeKindInternalLinkTypeMessageDraft:
+		case TDInternalLinkTypeKindInternalLinkTypeMyProfilePage:
+		case TDInternalLinkTypeKindInternalLinkTypeNewChannelChat:
+		case TDInternalLinkTypeKindInternalLinkTypeNewGroupChat:
+		case TDInternalLinkTypeKindInternalLinkTypeNewPrivateChat:
+		case TDInternalLinkTypeKindInternalLinkTypeOauth:
+		case TDInternalLinkTypeKindInternalLinkTypePhoneNumberConfirmation:
+		case TDInternalLinkTypeKindInternalLinkTypePremiumGiftCode:
+		case TDInternalLinkTypeKindInternalLinkTypeProxy:
+		case TDInternalLinkTypeKindInternalLinkTypePublicChat:
+		case TDInternalLinkTypeKindInternalLinkTypeQrCodeAuthentication:
+		case TDInternalLinkTypeKindInternalLinkTypeSavedMessages:
+		case TDInternalLinkTypeKindInternalLinkTypeSearch:
+		case TDInternalLinkTypeKindInternalLinkTypeSettings:
+		case TDInternalLinkTypeKindInternalLinkTypeStickerSet:
+		case TDInternalLinkTypeKindInternalLinkTypeStory:
+		case TDInternalLinkTypeKindInternalLinkTypeTheme:
+		case TDInternalLinkTypeKindInternalLinkTypeUnknownDeepLink:
+		case TDInternalLinkTypeKindInternalLinkTypeUpgradedGift:
+		case TDInternalLinkTypeKindInternalLinkTypeUserPhoneNumber:
+		case TDInternalLinkTypeKindInternalLinkTypeUserToken:
+		case TDInternalLinkTypeKindInternalLinkTypeVideoChat:
+		case TDInternalLinkTypeKindUnknown:
 			return YES;
 	}
 }

@@ -96,7 +96,8 @@ static BOOL TGBotsChatIsForum(TGClient *client, int64_t chatId) {
 			out[@"kind"] = @"buy";
 			break;
 		}
-		default:
+		case TDInlineKeyboardButtonTypeKindInlineKeyboardButtonTypeDisabled:
+		case TDInlineKeyboardButtonTypeKindUnknown:
 			break;
 	}
 
