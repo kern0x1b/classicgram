@@ -59,7 +59,38 @@ static NSNumber *TGLinkPreviewPhotoFileIdOfType(TDLinkPreviewType *type) {
 				return thumbnail;
 			return TGLinkPreviewFileIdOfThumbnail(player.video.thumbnail);
 		}
-		default:
+		case TDLinkPreviewTypeKindLinkPreviewTypeAlbum:
+		case TDLinkPreviewTypeKindLinkPreviewTypeAudio:
+		case TDLinkPreviewTypeKindLinkPreviewTypeBackground:
+		case TDLinkPreviewTypeKindLinkPreviewTypeChannelBoost:
+		case TDLinkPreviewTypeKindLinkPreviewTypeChat:
+		case TDLinkPreviewTypeKindLinkPreviewTypeDirectMessagesChat:
+		case TDLinkPreviewTypeKindLinkPreviewTypeDocument:
+		case TDLinkPreviewTypeKindLinkPreviewTypeExternalAudio:
+		case TDLinkPreviewTypeKindLinkPreviewTypeExternalVideo:
+		case TDLinkPreviewTypeKindLinkPreviewTypeGiftAuction:
+		case TDLinkPreviewTypeKindLinkPreviewTypeGiftCollection:
+		case TDLinkPreviewTypeKindLinkPreviewTypeGroupCall:
+		case TDLinkPreviewTypeKindLinkPreviewTypeInvoice:
+		case TDLinkPreviewTypeKindLinkPreviewTypeLiveStory:
+		case TDLinkPreviewTypeKindLinkPreviewTypeMessage:
+		case TDLinkPreviewTypeKindLinkPreviewTypePremiumGiftCode:
+		case TDLinkPreviewTypeKindLinkPreviewTypeRequestManagedBot:
+		case TDLinkPreviewTypeKindLinkPreviewTypeShareableChatFolder:
+		case TDLinkPreviewTypeKindLinkPreviewTypeSticker:
+		case TDLinkPreviewTypeKindLinkPreviewTypeStickerSet:
+		case TDLinkPreviewTypeKindLinkPreviewTypeStory:
+		case TDLinkPreviewTypeKindLinkPreviewTypeStoryAlbum:
+		case TDLinkPreviewTypeKindLinkPreviewTypeSupergroupBoost:
+		case TDLinkPreviewTypeKindLinkPreviewTypeTextCompositionStyle:
+		case TDLinkPreviewTypeKindLinkPreviewTypeTheme:
+		case TDLinkPreviewTypeKindLinkPreviewTypeUnsupported:
+		case TDLinkPreviewTypeKindLinkPreviewTypeUpgradedGift:
+		case TDLinkPreviewTypeKindLinkPreviewTypeUser:
+		case TDLinkPreviewTypeKindLinkPreviewTypeVideoChat:
+		case TDLinkPreviewTypeKindLinkPreviewTypeVideoNote:
+		case TDLinkPreviewTypeKindLinkPreviewTypeVoiceNote:
+		case TDLinkPreviewTypeKindUnknown:
 			return nil;
 	}
 }
