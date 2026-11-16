@@ -109,7 +109,9 @@ static NSData *TGPasscodeSalt(void) {
 }
 
 static NSData *TGPasscodeDerive(NSString *passcode, NSData *salt, uint32_t rounds) {
-	NSData *text = [(passcode ?: @"") dataUsingEncoding:NSUTF8StringEncoding];
+	if (!passcode)
+		return nil;
+	NSData *text = [passcode dataUsingEncoding:NSUTF8StringEncoding];
 	uint8_t out[kPasscodeDigestLength];
 	int result = CCKeyDerivationPBKDF(kCCPBKDF2, text.bytes, text.length,
 		salt.bytes, salt.length, kCCPRFHmacAlgSHA256, rounds,
@@ -120,7 +122,9 @@ static NSData *TGPasscodeDerive(NSString *passcode, NSData *salt, uint32_t round
 }
 
 static NSString *TGPasscodeLegacyDigest(NSString *passcode) {
-	NSData *data = [[NSString stringWithFormat:@"tg.passcode.%@", passcode ?: @""]
+	if (!passcode)
+		return nil;
+	NSData *data = [[NSString stringWithFormat:@"tg.passcode.%@", passcode]
 		dataUsingEncoding:NSUTF8StringEncoding];
 	unsigned char out[CC_SHA1_DIGEST_LENGTH];
 	CC_SHA1(data.bytes, (CC_LONG)data.length, out);
