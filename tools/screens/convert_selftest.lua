@@ -118,7 +118,10 @@ end
 
 local function row_form(row)
     return {kind = row.kind, title = text_form(row.title), visible = row.visible, value = row.value, on = row.on,
-        action = strip(row.action), request = request_form(row.request), enabled = row.enabled, busy = row.busy}
+        action = strip(row.action), request = request_form(row.request), enabled = row.enabled, busy = row.busy,
+        changed = strip(row.changed), placeholder = text_form(row.placeholder), numeric = row.numeric, email = row.email,
+        secure = row.secure, disabled = row.disabled, submit = strip(row.submit), exact = row.exact, fill = row.fill,
+        focus = row.focus}
 end
 
 local function section_form(section)
@@ -277,6 +280,25 @@ local function row_node(cell)
         action = action, request = request, enabled = getter_node(attrs.enabled), busy = getter_node(attrs.busy)}
 end
 
+local function flag_node(node)
+    if node == nil then
+        return nil
+    end
+    if node.kind == "bool" then
+        return node.value
+    end
+    return node.parts[2]
+end
+
+local function text_input_node(element)
+    local attrs = attributes_of(element)
+    return {kind = "text", value = getter_node(attrs.value), changed = getter_node(attrs.onChangeText),
+        placeholder = text_node(attrs.placeholder), numeric = flag_node(attrs.numeric), email = flag_node(attrs.email),
+        secure = flag_node(attrs.secure), disabled = flag_node(attrs.disabled), submit = getter_node(attrs.onSubmit),
+        exact = flag_node(attrs.exact), fill = flag_node(attrs.fill), focus = flag_node(attrs.focus),
+        visible = getter_node(attrs.when)}
+end
+
 local function section_node(element)
     local attrs = attributes_of(element)
     local status = {}
@@ -291,6 +313,8 @@ local function section_node(element)
     for _, child in ipairs(element.children or {}) do
         if child.name == "FlatList" then
             dynamic = getter_node(attributes_of(child).data)
+        elseif child.name == "TextInput" then
+            table.insert(rows, text_input_node(child))
         else
             table.insert(rows, row_node(child))
         end
