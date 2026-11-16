@@ -170,7 +170,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 		@"password",
 		@"tdlog",
 	];
-	if (![harnessCommandsExemptFromPasscodeLock containsObject:host ?: @""] &&
+	if (![harnessCommandsExemptFromPasscodeLock containsObject:host] &&
 		[[TGPasscodeLock shared] isLocked])
 		return YES;
 
@@ -355,13 +355,13 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 
 	if ([host isEqualToString:@"code"] && arg.length) {
 		NSLog(@"code received (%lu chars)", (unsigned long)arg.length);
-		[[TGClient shared] tdCheckAuthenticationCodeWithCode:(arg ?: @"") completion:nil];
+		[[TGClient shared] tdCheckAuthenticationCodeWithCode:arg completion:nil];
 		return YES;
 	}
 
 	if ([host isEqualToString:@"password"] && arg.length) {
 		NSLog(@"password received (%lu chars)", (unsigned long)arg.length);
-		[[TGClient shared] tdCheckAuthenticationPasswordWithPassword:(arg ?: @"") completion:nil];
+		[[TGClient shared] tdCheckAuthenticationPasswordWithPassword:arg completion:nil];
 		return YES;
 	}
 
@@ -480,8 +480,8 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 	}
 
 	if ([host isEqualToString:@"signup"] && arg.length) {
-		[[TGClient shared] tdRegisterUserWithFirstName:(arg ?: @"") lastName:(nil ?: @"") disableNotification:NO completion:^(__unused TDOk *ok, TDError *error) {
-			NSLog(@"signup %@ error=%@", arg, error.message ?: @"none");
+		[[TGClient shared] tdRegisterUserWithFirstName:arg lastName:@"" disableNotification:NO completion:^(__unused TDOk *ok, TDError *error) {
+			NSLog(@"signup %@ error=%@", arg, error);
 		}];
 		return YES;
 	}
@@ -934,9 +934,13 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 				substringFromIndex:MIN([url absoluteString].length,
 									   [(TG_DEBUG_SCHEME @"://compose/") length])]
 				stringByReplacingPercentEscapesUsingEncoding:NSUTF8StringEncoding];
+			if (!text) {
+				NSLog(@"compose: the text is not valid UTF-8 after percent-decoding");
+				return;
+			}
 			UIViewController *top = [self topControllerOnScreen];
 			if ([top isKindOfClass:[TGChatViewController class]])
-				[(TGChatViewController *)top simulateComposerText:text ?: @""];
+				[(TGChatViewController *)top simulateComposerText:text];
 			else
 				NSLog(@"compose: no chat on screen");
 		});

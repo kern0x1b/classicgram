@@ -192,8 +192,8 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 - (void)showJoinLinkAlertTitle:(NSString *)title message:(NSString *)message {
 	dispatch_async(dispatch_get_main_queue(), ^{
 		TGAlertView *alert = [TGAlertView alloc];
-		alert = [alert initWithTitle:(title ?: @"")
-							 message:(message ?: @"")
+		alert = [alert initWithTitle:title
+							 message:message
 							delegate:nil
 				   cancelButtonTitle:TGStr_Common_OK()
 				   otherButtonTitles:nil];
@@ -240,19 +240,28 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 			[strongSelf showLinkCouldNotBeOpenedToast];
 			return;
 		}
-		NSString *name = [[TGClient shared] nameForUserId:userId] ?: @"";
-		[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
-			AppDelegate *innerSelf = weakSelf;
-			if (!innerSelf)
+		[[TGClient shared] ensureUserName:userId completion:^{
+			AppDelegate *nameSelf = weakSelf;
+			if (!nameSelf)
 				return;
-			if (!chatId) {
-				[innerSelf showLinkCouldNotBeOpenedToast];
+			NSString *name = [[TGClient shared] nameForUserId:userId];
+			if (!name) {
+				[nameSelf showLinkCouldNotBeOpenedToast];
 				return;
 			}
-			[TGProfileViewController showProfileForChatId:chatId
-												   userId:userId
-													title:name
-											 inNavigation:[innerSelf navigationControllerForPush]];
+			[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
+				AppDelegate *innerSelf = weakSelf;
+				if (!innerSelf)
+					return;
+				if (!chatId) {
+					[innerSelf showLinkCouldNotBeOpenedToast];
+					return;
+				}
+				[TGProfileViewController showProfileForChatId:chatId
+													   userId:userId
+														title:name
+												 inNavigation:[innerSelf navigationControllerForPush]];
+			}];
 		}];
 	}];
 }
