@@ -28,9 +28,9 @@ NSString *TGTranscriptText(TDSpeechRecognitionResult *result) {
 		return @"";
 	switch (result.kind) {
 		case TDSpeechRecognitionResultKindSpeechRecognitionResultText:
-			return ((TDSpeechRecognitionResultText *)result).text ?: @"";
+			return ((TDSpeechRecognitionResultText *)result).text;
 		case TDSpeechRecognitionResultKindSpeechRecognitionResultPending:
-			return ((TDSpeechRecognitionResultPending *)result).partialText ?: @"";
+			return ((TDSpeechRecognitionResultPending *)result).partialText;
 		case TDSpeechRecognitionResultKindSpeechRecognitionResultError:
 			return @"";
 		case TDSpeechRecognitionResultKindUnknown:
