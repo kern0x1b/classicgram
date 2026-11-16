@@ -471,19 +471,6 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 
 #pragma mark - read state
 
-- (void)markRead:(NSArray *)messageIds
-		  inChat:(int64_t)chatId
-		  source:(NSString *)source {
-	if (!messageIds.count)
-		return;
-
-	[self sendFunction:[[TDViewMessages alloc] initWithChatId:chatId
-												   messageIds:messageIds
-													   source:TGMessagesReadSource(source)
-													forceRead:YES]
-		typedCompletion:nil];
-}
-
 - (void)readDateOfMessage:(int64_t)messageId
 				   inChat:(int64_t)chatId
 			   completion:(void (^)(NSString *, NSTimeInterval))completion {
@@ -616,19 +603,6 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 	[TGQuickReplyOrder() removeAllObjects];
 	[TGQuickReplyMessagesStore() removeAllObjects];
 	[TGQuickReplyShortcutsUpdated postObject:nil];
-}
-
-- (void)sendQuickReplyShortcut:(NSInteger)shortcutId
-						toChat:(int64_t)chatId
-					completion:(void (^)(NSArray *, BOOL))completion {
-	[self sendFunction:[[TDSendQuickReplyShortcutMessages alloc] initWithChatId:chatId
-																	 shortcutId:(int32_t)shortcutId
-																	  sendingId:0]
-		typedCompletion:^(TDMessages *result, TDError *error) {
-			if (!completion)
-				return;
-			completion(error ? @[] : TGMsgBriefListOfMessages(result.messages), !error);
-		}];
 }
 
 - (NSArray<TDQuickReplyShortcut *> *)quickReplyShortcuts {

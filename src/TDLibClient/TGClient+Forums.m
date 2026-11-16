@@ -145,13 +145,6 @@ static NSString *TGForumsTopicSettingsKey(int64_t chatId, int32_t topicId) {
 
 #pragma mark - per-topic housekeeping
 
-- (void)unpinAllMessagesInForumTopicInChat:(int64_t)chatId
-									 topic:(int32_t)topicId
-								completion:(void (^)(TDError *))completion {
-	[self runForumOk:[[TDUnpinAllForumTopicMessages alloc] initWithChatId:chatId forumTopicId:topicId]
-		  completion:completion];
-}
-
 #pragma mark - forum mode
 
 - (void)setSupergroup:(int64_t)supergroupId

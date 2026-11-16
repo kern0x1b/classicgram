@@ -118,19 +118,6 @@ static BOOL TGMCChatIsForum(TGClient *client, int64_t chatId) {
 	}];
 }
 
-- (void)entitiesInText:(NSString *)text completion:(void (^)(NSArray *))completion {
-	if (!text.length) {
-		if (completion)
-			completion(@[]);
-		return;
-	}
-	[self tdGetTextEntitiesWithText:text completion:^(TDTextEntities *result, TDError *error) {
-		if (!completion)
-			return;
-		completion(error ? @[] : result.entities);
-	}];
-}
-
 - (void)sendMarkdown:(NSString *)text
 				 toChat:(int64_t)chatId
 				 thread:(int64_t)threadId

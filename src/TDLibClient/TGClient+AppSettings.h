@@ -52,9 +52,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - per-chat wallpaper
 
-- (void)chatBackgroundForChat:(int64_t)chatId
-				   completion:(void (^ _Nullable)(TDBackground *background, NSInteger darkThemeDimming, TDError *error))completion;
-
 #pragma mark - per-chat theme
 
 - (NSArray<NSString *> *)emojiChatThemeNames;

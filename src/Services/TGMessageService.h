@@ -13,7 +13,6 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-
 @interface TGMessageService : NSObject
 
 + (void)sendText:(NSString *)text

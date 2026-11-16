@@ -43,10 +43,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - per-topic housekeeping
 
-- (void)unpinAllMessagesInForumTopicInChat:(int64_t)chatId
-									 topic:(int32_t)topicId
-								completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
 #pragma mark - notification gating
 
 - (BOOL)isForumTopicMuted:(int32_t)topicId inChat:(int64_t)chatId;

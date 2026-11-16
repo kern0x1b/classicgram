@@ -306,20 +306,6 @@ static void TGASWebBrowserSettingsChanged(void) {
 
 #pragma mark - per-chat wallpaper
 
-- (void)chatBackgroundForChat:(int64_t)chatId
-				   completion:(void (^)(TDBackground *background, NSInteger darkThemeDimming, TDError *error))completion {
-	[self sendFunction:[[TDGetChat alloc] initWithChatId:chatId]
-		typedCompletion:^(TDChat *chat, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, 0, error);
-				return;
-			}
-			completion(chat.background.background, chat.background.darkThemeDimming, nil);
-		}];
-}
-
 #pragma mark - per-chat theme
 
 - (void)chatThemeSettingsForChat:(int64_t)chatId

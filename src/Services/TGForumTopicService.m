@@ -1,6 +1,11 @@
 #import "TDLib.h"
 #import "TGChatNotificationDraft.h"
 #import "TGForumTopicService.h"
+#import "TGStrings.h"
+
+static TDError *TGForumTopicServiceUnknownError(void) {
+	return [[TDError alloc] initWithCode:500 message:TGStr_Login_UnknownError()];
+}
 
 @implementation TGForumTopicService
 
@@ -37,7 +42,7 @@
 		}
 		TGChatNotificationDraft *draft = [TGChatNotificationDraft draftFromSettings:topic.notificationSettings];
 		if (!draft) {
-			completion([[TDError alloc] initWithCode:400 message:@"Forum topic has no notification settings"]);
+			completion(TGForumTopicServiceUnknownError());
 			return;
 		}
 		draft.useDefaultMuteFor = useDefault;

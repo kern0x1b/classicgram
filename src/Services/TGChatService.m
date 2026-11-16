@@ -5,6 +5,11 @@
 #import "TGContactsService.h"
 #import "TGFlattenChatManagement.h"
 #import "TGAppSettingsBackground.h"
+#import "TGStrings.h"
+
+static TDError *TGChatServiceUnknownError(void) {
+	return [[TDError alloc] initWithCode:500 message:TGStr_Login_UnknownError()];
+}
 
 @implementation TGChatService
 
@@ -93,7 +98,7 @@
 + (void)setChatBackground:(TDBackground *)background blurred:(BOOL)blurred forChat:(int64_t)chatId onlyForSelf:(BOOL)onlyForSelf completion:(void (^)(TDOk *_Nullable ok, TDError *_Nullable error))completion {
 	BOOL isFill = TGASIsFillBackground(background);
 	if (!isFill && !background.identifier) {
-		completion(nil, [[TDError alloc] initWithCode:400 message:@"the background has no id"]);
+		completion(nil, TGChatServiceUnknownError());
 		return;
 	}
 	TDInputBackgroundRemote *input = isFill ? nil : [[TDInputBackgroundRemote alloc] initWithBackgroundId:background.identifier];
@@ -102,7 +107,7 @@
 
 + (void)setChatBackgroundAtPath:(NSString *)path blurred:(BOOL)blurred forChat:(int64_t)chatId onlyForSelf:(BOOL)onlyForSelf completion:(void (^)(TDOk *_Nullable ok, TDError *_Nullable error))completion {
 	if (path.length == 0) {
-		completion(nil, [[TDError alloc] initWithCode:400 message:@"the background file path is empty"]);
+		completion(nil, TGChatServiceUnknownError());
 		return;
 	}
 	TDInputBackgroundLocal *background = [[TDInputBackgroundLocal alloc] initWithBackground:[[TDInputFileLocal alloc] initWithPath:path]];

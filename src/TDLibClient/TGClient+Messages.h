@@ -131,10 +131,6 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 
 #pragma mark - read state
 
-- (void)markRead:(NSArray *)messageIds
-		  inChat:(int64_t)chatId
-		  source:(NSString *)source;
-
 - (void)readDateOfMessage:(int64_t)messageId
 				   inChat:(int64_t)chatId
 			   completion:(void (^ _Nullable)(NSString *status, NSTimeInterval date))completion;
@@ -165,10 +161,6 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 #pragma mark - quick replies
 
 - (void)resetQuickReplyCachesForAccountSwitch;
-
-- (void)sendQuickReplyShortcut:(NSInteger)shortcutId
-						toChat:(int64_t)chatId
-					completion:(void (^ _Nullable)(NSArray *messages, BOOL ok))completion;
 
 - (NSArray<TDQuickReplyShortcut *> *)quickReplyShortcuts;
 

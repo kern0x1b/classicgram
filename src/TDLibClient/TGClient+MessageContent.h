@@ -19,9 +19,6 @@ extern const NSInteger kSelfDestructViewOnce;
 TDTextEntity *TGCustomEmojiEntity(NSInteger offset, NSInteger length, long long customEmojiId);
 TDTextEntity *TGMentionNameEntity(NSInteger offset, NSInteger length, int64_t userId);
 
-- (void)entitiesInText:(NSString *)text
-			completion:(void (^ _Nullable)(NSArray *entities))completion;
-
 - (void)sendMarkdown:(NSString *)text
 				 toChat:(int64_t)chatId
 				 thread:(int64_t)threadId
