@@ -221,3 +221,36 @@ Counted at this commit: 57 TGClient declarations whose completion or return valu
 | **Total** | **57** | |
 
 Flagged to fix inside this step (coordinator, 2026-11-04): the `profileAudiosForUser` caller in `TGProfileViewController+Header.m` drops its error; `sharedMediaInChat` maps a nil array with no error to an empty page (it becomes an error); the GIF bot lookup's failure reaches the picker with the server text; the GIF save and unsave completions carry the server text.
+
+## 13. Leftovers sweep: counts and classes
+
+Measured with `git grep` over `src/Screens`. Before is `76b5c0ed`; after is the last commit of the sweep.
+
+| Measure | Before | After |
+|---|---|---|
+| Lines containing `TGClient` | 1017 | 1007 |
+| Files containing `TGClient` | 153 | 153 |
+| `TGClient shared` sites | 513 | 503 |
+| `[client <selector>` sites | 63 | 63 |
+| Direct generated-sender calls (`td...` on the client) | 26 | 19 |
+| TGClient declarations in `src/TDLibClient/TGClient+*.h` (lines starting `- (`) | 758 | 754 |
+
+Requests migrated in this sweep:
+
+- `userIdForUsername` (2 Chat sites), `userForUsername` (TGContactsService chain) and `userForToken` (App link handler, QR path): implemented in `TGContactsService` over the `searchPublicChat`, `getUser` and `searchUserByToken` senders; the TGClient methods are deleted (`9cb9215b`).
+- `chatWithUsername` (1 Search site, plus the QR, age verification and search callers that already used the service): implemented in `TGSettingsService` and returns the TDError; the TGClient method is deleted (`ca7bf620`).
+- Seven direct sender calls from the search screens (recents add and remove, clear recents, clear searched tags, removing a hashtag or a searched tag): `TGSearchService`; clearing searched tags is one chain (`d7065e07`).
+
+Explicit error paths added where the user had acted and the error was dropped: QR scan, age verification, search row, recents add and remove, clear recents, clear recent tags, hashtag and searched-tag removal. Each shows `TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())`.
+
+Direct sender calls left in `src/Screens` (19 sites, not migrated):
+
+- `Chat/TGChatViewController+ActionHandlers.m`: 6 (unpin, pin, approve and decline suggested post, get option, recognize speech).
+- `Chat/TGChatViewController+Bots.m`: 2 (menu button, open similar bot).
+- `Login/`: 11 (country list, country code, phone number info, log out, reset authentication email, report code missing, request password recovery, delete account, register user, check recovery code, recover password).
+
+Selectors not yet classified per selector: 205 distinct selectors are called on the client in `src/Screens`. A first pass over their TGClient bodies (30 lines, grep) found a TDLib call in 166 of them. That pass cannot tell a request from a chain or a cached read, and it misses requests reached through helper methods (`editCaptionOfMessage` is one), so the split must be confirmed by reading each body before its migration. The state reads that section 8 and 9 name stay on TGClient (rule 4): `savedMessagesChatId`, `nameForUserId`, `cachedTitleForChatId`, `photoFileIdForChat`, `isSecretChat`, `isPremiumAccount` (its body sends `getPremiumLimit`, so confirm before keeping it), `cachedStarBalance` and `me`.
+
+Exceptions kept: none of the TGClient references in this sweep is an exception under sections 10 and 11. Those sections govern how existing error paths are presented, and nothing here changed them.
+
+Lint: `dead-client-api`, `service-facade`, `bare-ui-strings`, `dead-declarations`, `duplicate-selectors`, `source-comments` and `layer-imports` pass. There is no `nofallback` check in `tools/lint`; the diff was checked by hand for `?: @""` and comments.
