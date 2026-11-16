@@ -3,7 +3,7 @@ function facade()
         {"tdGetChatWithChatId:completion:", as = "chatWithChatId:completion:"},
         {"tdLeaveChatWithChatId:completion:", as = "leaveChatWithChatId:completion:"},
         {"tdSetChatThemeWithChatId:theme:completion:", as = "setChatThemeWithChatId:theme:completion:"},
-        {"tdDeleteChatBackgroundWithChatId:restorePrevious:completion:", as = "deleteChatBackgroundWithChatId:completion:", pin = {restorePrevious = "NO"}},
+        {"tdDeleteChatBackgroundWithChatId:restorePrevious:completion:", as = "deleteChatBackgroundWithChatId:restorePrevious:completion:"},
         {"tdSetChatBackgroundWithChatId:background:type:darkThemeDimming:onlyForSelf:completion:", as = "setChatBackgroundWithChatId:background:type:onlyForSelf:completion:", pin = {darkThemeDimming = "50"}},
         {"tdSetDirectMessagesChatTopicIsMarkedAsUnreadWithChatId:topicId:isMarkedAsUnread:completion:", as = "setDirectMessagesChatTopicIsMarkedAsUnreadWithChatId:topicId:isMarkedAsUnread:completion:"},
         {"tdToggleDirectMessagesChatTopicCanSendUnpaidMessagesWithChatId:topicId:canSendUnpaidMessages:refundPayments:completion:", as = "toggleDirectMessagesChatTopicCanSendUnpaidMessagesWithChatId:topicId:canSendUnpaidMessages:refundPayments:completion:"},

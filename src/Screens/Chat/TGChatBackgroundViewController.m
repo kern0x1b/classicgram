@@ -147,7 +147,7 @@ static UIImage *TGCBFillSwatch(int32_t top) {
 
 - (void)resetBackground {
 	__weak typeof(self) weakSelf = self;
-	[TGChatService deleteChatBackgroundWithChatId:self.chatId completion:^(__unused TDOk *ok, TDError *error) {
+	[TGChatService deleteChatBackgroundWithChatId:self.chatId restorePrevious:NO completion:^(__unused TDOk *ok, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
