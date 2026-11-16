@@ -97,12 +97,12 @@ static void TGCMFinishPrimaryInviteLink(TDChatInviteLink *inviteLink, TDError *e
 
 - (void)setTitle:(NSString *)title forChat:(int64_t)chatId
 	  completion:(void (^)(TDError *error))completion {
-	[self cm_runOk:[[TDSetChatTitle alloc] initWithChatId:chatId title:title ?: @""] completion:completion];
+	[self cm_runOk:[[TDSetChatTitle alloc] initWithChatId:chatId title:title] completion:completion];
 }
 
 - (void)setDescription:(NSString *)description forChat:(int64_t)chatId
 			completion:(void (^)(TDError *error))completion {
-	[self cm_runOk:[[TDSetChatDescription alloc] initWithChatId:chatId descriptionValue:description ?: @""]
+	[self cm_runOk:[[TDSetChatDescription alloc] initWithChatId:chatId descriptionValue:description]
 		completion:completion];
 }
 
@@ -369,7 +369,7 @@ static void TGCMFinishPrimaryInviteLink(TDChatInviteLink *inviteLink, TDError *e
 			   requiresApproval:(BOOL)requiresApproval
 					 completion:(void (^)(TDChatInviteLink *link, TDError *error))completion {
 	NSInteger limit = requiresApproval ? 0 : memberLimit;
-	[self cm_linkRequest:[[TDCreateChatInviteLink alloc] initWithChatId:chatId name:name ?: @""
+	[self cm_linkRequest:[[TDCreateChatInviteLink alloc] initWithChatId:chatId name:name
 														 expirationDate:(int32_t)expirationDate
 															memberLimit:(int32_t)limit
 													 createsJoinRequest:requiresApproval]
@@ -389,7 +389,7 @@ static void TGCMFinishPrimaryInviteLink(TDChatInviteLink *inviteLink, TDError *e
 		return;
 	}
 	NSInteger limit = requiresApproval ? 0 : memberLimit;
-	[self cm_linkRequest:[[TDEditChatInviteLink alloc] initWithChatId:chatId inviteLink:link name:name ?: @""
+	[self cm_linkRequest:[[TDEditChatInviteLink alloc] initWithChatId:chatId inviteLink:link name:name
 													   expirationDate:(int32_t)expirationDate
 														  memberLimit:(int32_t)limit
 												   createsJoinRequest:requiresApproval]
@@ -402,7 +402,7 @@ static void TGCMFinishPrimaryInviteLink(TDChatInviteLink *inviteLink, TDError *e
 								 completion:(void (^)(TDChatInviteLink *link, TDError *error))completion {
 	TDStarSubscriptionPricing *pricing = [[TDStarSubscriptionPricing alloc] initWithPeriod:2592000
 																				 starCount:starCount];
-	[self cm_linkRequest:[[TDCreateChatSubscriptionInviteLink alloc] initWithChatId:chatId name:name ?: @""
+	[self cm_linkRequest:[[TDCreateChatSubscriptionInviteLink alloc] initWithChatId:chatId name:name
 																subscriptionPricing:pricing]
 			  completion:completion];
 }
@@ -417,7 +417,7 @@ static void TGCMFinishPrimaryInviteLink(TDChatInviteLink *inviteLink, TDError *e
 		return;
 	}
 	[self cm_linkRequest:[[TDEditChatSubscriptionInviteLink alloc] initWithChatId:chatId inviteLink:link
-																			 name:name ?: @""]
+																			 name:name]
 			  completion:completion];
 }
 
@@ -1069,7 +1069,7 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 					continue;
 				[out addObject:@{
 					@"id" : @(userId),
-					@"name" : [strongSelf nameForUserId:userId] ?: @"",
+					@"name" : [strongSelf nameForUserId:userId] ?: TGStr_Contacts_UnknownName(),
 					@"status" : TGCMStatusName(member.status),
 				}];
 			}
@@ -1103,7 +1103,7 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 				   }];
 			return;
 		}
-		completion(@[], nil);
+		completion(@[], TGCMFailure(@"Chat has no member list"));
 	}];
 }
 
