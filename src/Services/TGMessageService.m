@@ -34,7 +34,7 @@ static void TGMessageServiceSendContent(TDInputMessageContent *content, int64_t 
 	int64_t directMessagesTopicId, int64_t replyToId, NSDictionary *options,
 	void (^completion)(TDMessage *_Nullable message, TDError *_Nullable error)) {
 	[TGMessageService sendMessageWithChatId:chatId
-									topicId:TGMessageServiceTopic(chatId, threadId, directMessagesTopicId)
+									topicId:TGMessageServiceTopic(chatId, threadId, directMessagesTopicId, 0)
 									replyTo:TGMessageServiceReplyTo(replyToId, options)
 									options:TGMsgSendOptions(options)
 								replyMarkup:nil
@@ -696,7 +696,7 @@ static void TGMessageServiceParseCaption(NSString *caption,
 		if ([albumOptions[@"paidStarCount"] longLongValue] > 0)
 			albumOptions[@"paidStarMessageCount"] = @(contents.count);
 		[[TGClient shared] tdSendMessageAlbumWithChatId:chatId
-												topicId:TGMessageServiceTopic(chatId, threadId, directMessagesTopicId)
+												topicId:TGMessageServiceTopic(chatId, threadId, directMessagesTopicId, 0)
 												replyTo:TGMessageServiceReplyTo(replyToId, albumOptions)
 												options:TGMsgSendOptions(albumOptions)
 								   inputMessageContents:contents
@@ -720,7 +720,7 @@ static void TGMessageServiceParseCaption(NSString *caption,
 		 options:(NSDictionary *)options
 	  completion:(void (^)(TDMessage *_Nullable message, TDError *_Nullable error))completion {
 	[self sendMessageWithChatId:chatId
-						topicId:TGMessageServiceTopic(chatId, threadId, 0)
+						topicId:TGMessageServiceTopic(chatId, threadId, 0, 0)
 						replyTo:TGMessagesReplyTo(0, nil, nil, 0)
 						options:TGMsgSendOptions(options)
 					replyMarkup:nil
