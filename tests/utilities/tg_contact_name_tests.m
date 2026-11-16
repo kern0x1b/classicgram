@@ -2,6 +2,7 @@
 #import "TDFixtures.h"
 #import "../../src/Utilities/TGContactName.h"
 #import "TDUser.h"
+#import "TGStrings.h"
 #import <Foundation/Foundation.h>
 
 static TDUser *TGContactNameTestUser(NSDictionary *fields) {
@@ -87,13 +88,13 @@ TGTestOutcome TGContactNameTestBlankNameAndUsernameFallsThroughToPhone(void) {
 	return outcome;
 }
 
-TGTestOutcome TGContactNameTestEverythingMissingReturnsEmptyString(void) {
+TGTestOutcome TGContactNameTestEverythingMissingReturnsUnknownName(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TDUser *u = TGContactNameTestUser(@{});
 
-	TGTestExpectTrue(&outcome, [TGContactName(u) isEqualToString:@""],
-		"a user with no name, username or phone must fall through to an empty string");
+	TGTestExpectTrue(&outcome, [TGContactName(u) isEqualToString:TGStr_Contacts_UnknownName()],
+		"a user with no name, username or phone must fall through to the declared unknown name");
 
 	return outcome;
 }
