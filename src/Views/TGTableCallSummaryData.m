@@ -6,8 +6,8 @@
 
 + (instancetype)dataWithTitle:(NSString *)title status:(NSString *)status live:(BOOL)live {
 	TGTableCallSummaryData *data = [[self alloc] init];
-	data->_title = [title copy] ?: @"";
-	data->_status = [status copy] ?: @"";
+	data->_title = [title copy];
+	data->_status = [status copy];
 	data->_live = live;
 	return data;
 }

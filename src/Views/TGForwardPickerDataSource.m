@@ -180,7 +180,7 @@ static NSString *TGForwardDateString(NSTimeInterval unix) {
 }
 
 - (void)searchChanged:(NSString *)text {
-	self.query = text ?: @"";
+	self.query = text;
 	[self refreshRows];
 }
 
@@ -380,14 +380,14 @@ static NSString *TGForwardDateString(NSTimeInterval unix) {
 
 	if (contact) {
 		TDUser *user = row;
-		NSString *first = user.firstName ?: @"";
-		NSString *last = user.lastName ?: @"";
+		NSString *first = user.firstName;
+		NSString *last = user.lastName;
 		if (first.length && last.length) {
 			data.title = first;
 			data.titleSecond = last;
 		}
 		TGUserPresence *presence = [TGUserPresence presenceForStatus:user.status];
-		data.preview = presence.text ?: @"";
+		data.preview = presence.text;
 		data.previewStyle = presence.isOnline ? TGTableChatRowPreviewAccent : TGTableChatRowPreviewMuted;
 	} else {
 		NSString *text = row[@"text"];
@@ -455,7 +455,10 @@ static NSString *TGForwardDateString(NSTimeInterval unix) {
 	[fields addObject:[self titleForRow:row]];
 	if (self.mode == 1) {
 		TDUser *user = row;
-		[fields addObjectsFromArray:@[ user.firstName ?: @"", user.lastName ?: @"", user.usernames.activeUsernames.firstObject ?: @"", user.phoneNumber ?: @"" ]];
+		[fields addObjectsFromArray:@[ user.firstName, user.lastName, user.phoneNumber ]];
+		NSString *username = user.usernames.activeUsernames.firstObject;
+		if (username)
+			[fields addObject:username];
 	}
 	for (id field in fields) {
 		if (![field isKindOfClass:NSString.class] || [field length] == 0)
@@ -469,7 +472,7 @@ static NSString *TGForwardDateString(NSTimeInterval unix) {
 static NSDictionary *TGForwardPickerRowForChat(TDChat *chat, int64_t savedId) {
 	NSMutableDictionary *row = [NSMutableDictionary dictionaryWithCapacity:6];
 	row[@"id"] = @(chat.identifier);
-	row[@"title"] = TGChatTitle(chat, savedId) ?: @"";
+	row[@"title"] = TGChatTitle(chat, savedId);
 	row[@"isGroup"] = @(TGChatIsGroup(chat));
 	row[@"isChannel"] = @(TGChatIsChannel(chat));
 	row[@"isSaved"] = @(TGChatIsSavedMessages(chat, savedId));
@@ -546,8 +549,8 @@ static NSDictionary *TGForwardPickerRowForChat(TDChat *chat, int64_t savedId) {
 }
 
 - (NSString *)titleForContact:(TDUser *)user {
-	NSString *first = user.firstName ?: @"";
-	NSString *last = user.lastName ?: @"";
+	NSString *first = user.firstName;
+	NSString *last = user.lastName;
 	if (first.length == 0 && last.length == 0) {
 		NSString *username = user.usernames.activeUsernames.firstObject;
 		if (username.length)
