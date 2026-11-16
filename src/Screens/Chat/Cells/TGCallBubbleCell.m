@@ -75,10 +75,10 @@ extern UIColor *TGMessageBodyColour(void);
 
 	self.isAccessibilityElement = YES;
 	self.accessibilityLabel = [self tg_accessibilityLabelWithParts:@[
-		item.senderDisplayName ?: @"",
-		item.callTitleText.length ? item.callTitleText : (item.bodyText ?: @""),
-		item.callDetailText ?: @"",
-		item.stampText ?: @"",
+		item.senderDisplayName ?: [NSNull null],
+		item.callTitleText.length ? item.callTitleText : (item.bodyText ?: [NSNull null]),
+		item.callDetailText ?: [NSNull null],
+		item.stampText ?: [NSNull null],
 	]];
 }
 

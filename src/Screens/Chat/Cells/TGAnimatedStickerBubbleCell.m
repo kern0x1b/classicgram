@@ -59,9 +59,9 @@
 
 	self.isAccessibilityElement = YES;
 	self.accessibilityLabel = [self tg_accessibilityLabelWithParts:@[
-		item.senderDisplayName ?: @"",
+		item.senderDisplayName ?: [NSNull null],
 		stickerDescription,
-		item.stampText ?: @"",
+		item.stampText ?: [NSNull null],
 	]];
 }
 
