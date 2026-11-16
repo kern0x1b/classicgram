@@ -45,15 +45,6 @@ extern NSString *const TGCloseBirthdaysDidChangeNotification;
 
 #pragma mark - finding people
 
-- (void)userForToken:(NSString *)token
-		  completion:(void (^_Nullable)(TDUser *_Nullable user, TDError *_Nullable error))completion;
-
-- (void)userForUsername:(NSString *)username
-			 completion:(void (^_Nullable)(TDUser *_Nullable user, TDError *_Nullable error))completion;
-
-- (void)userIdForUsername:(NSString *)username
-			   completion:(void (^ _Nullable)(int64_t userId, TDError * _Nullable error))completion;
-
 - (void)businessBotEligibilityForUserId:(int64_t)userId
 							 completion:(void (^ _Nullable)(BOOL isBot, BOOL canConnectToBusiness, TDError * _Nullable error))completion;
 

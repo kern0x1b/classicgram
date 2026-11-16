@@ -13,6 +13,9 @@
 + (void)emojiStatusForChat:(int64_t)chatId completion:(void (^)(TDEmojiStatus *_Nullable status, TDSticker *_Nullable sticker, TDError *_Nullable error))completion;
 + (void)botVerificationForUser:(int64_t)userId completion:(void (^)(TDBotVerification *_Nullable verification, TDSticker *_Nullable sticker, TDError *_Nullable error))completion;
 + (void)botVerificationForChat:(int64_t)chatId completion:(void (^)(TDBotVerification *_Nullable verification, TDSticker *_Nullable sticker, TDError *_Nullable error))completion;
++ (void)userForToken:(NSString *)token completion:(void (^)(TDUser *_Nullable user, TDError *_Nullable error))completion;
++ (void)userIdForUsername:(NSString *)username completion:(void (^)(int64_t userId, TDError *_Nullable error))completion;
++ (void)userForUsername:(NSString *)username completion:(void (^)(TDUser *_Nullable user, TDError *_Nullable error))completion;
 
 @end
 

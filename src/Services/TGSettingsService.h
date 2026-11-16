@@ -20,6 +20,8 @@
 						   showPreview:(BOOL)showPreview
 							completion:(void (^)(BOOL ok))completion;
 
++ (void)chatWithUsername:(NSString *)username completion:(void (^)(int64_t chatId, NSString *_Nullable title, TDError *_Nullable error))completion;
+
 + (NSInteger)notificationMuteForever;
 
 @end

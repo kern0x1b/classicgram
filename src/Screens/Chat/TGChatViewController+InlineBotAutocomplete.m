@@ -1,6 +1,7 @@
 #import "TGChatViewController.h"
 #import "TDError.h"
 #import "TGBotService.h"
+#import "TGContactsService.h"
 #import "TGFriendlyError.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
@@ -82,7 +83,7 @@ static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 
 	self.inlineQueryResolvingUsername = username;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] userIdForUsername:username completion:^(int64_t userId, TDError *error) {
+	[TGContactsService userIdForUsername:username completion:^(int64_t userId, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

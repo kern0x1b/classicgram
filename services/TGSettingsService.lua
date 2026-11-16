@@ -11,7 +11,7 @@ function facade()
         "archivedChats",
         {"frozen", as = "isFrozen"},
         "ageVerificationRequired",
-        "chatWithUsername:completion:",
+        {"tdSearchPublicChatWithUsername:completion:", as = "searchPublicChatWithUsername:completion:"},
         "setLanguage:",
         "setAccountTtlDays:completion:",
         "accountTtlWithCompletion:",

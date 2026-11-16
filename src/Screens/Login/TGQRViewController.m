@@ -7,6 +7,8 @@
 #import "TGLazyFramework.h"
 #import "TGChatViewController.h"
 #import "TGSettingsService.h"
+#import "TDError.h"
+#import "TGFriendlyError.h"
 #import "TGTheme.h"
 #import "TGWebViewController.h"
 #import "TGURLScheme.h"
@@ -397,12 +399,13 @@
 
 	__weak typeof(self) weakSelf = self;
 	[TGSettingsService chatWithUsername:username completion:^(int64_t chatId,
-		NSString *title) {
+		NSString *title, TDError *error) {
 		TGQRViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!chatId) {
+		if (error) {
 			[strongSelf resumeScanning];
+			[[[TGAlertView alloc] initWithTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		strongSelf.hint.text = [strongSelf defaultHintText];

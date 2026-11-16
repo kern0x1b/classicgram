@@ -15,6 +15,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGMessageService.h"
+#import "TGContactsService.h"
 #import "TGStickerCatalogService.h"
 #import "TGStickersViewController.h"
 #import "TGProxyViewController.h"
@@ -231,7 +232,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 
 - (void)openUserTokenLinkURL:(NSString *)token {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] userForToken:token completion:^(TDUser *user, TDError *error) {
+	[TGContactsService userForToken:token completion:^(TDUser *user, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

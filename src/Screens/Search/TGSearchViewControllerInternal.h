@@ -122,6 +122,7 @@ extern const NSUInteger kSearchRecentsLimit;
 - (void)forgetTopPeer:(int64_t)chatId;
 - (void)clearRecentTags;
 - (void)clearRecents;
+- (void)showSearchFailure:(TDError *)error;
 - (void)applySearchQuery:(NSString *)query;
 - (void)rebuildContactKeys;
 - (void)setContacts:(NSArray *)contacts;

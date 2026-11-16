@@ -105,14 +105,6 @@ static NSString *TGScopeNameOf(TDNotificationSettingsScope *scope) {
 	[self tdSetOptionWithName:@"language_pack_id" value:[[TDOptionValueString alloc] initWithValue:packId ?: @"en"] completion:nil];
 }
 
-- (void)chatWithUsername:(NSString *)username
-			  completion:(void (^)(int64_t, NSString *))completion {
-	[self tdSearchPublicChatWithUsername:username ?: @"" completion:^(TDChat *chat, TDError *error) {
-		if (completion)
-			completion(chat.identifier, chat.title);
-	}];
-}
-
 - (void)setChat:(int64_t)chatId muted:(BOOL)muted {
 	[self setChat:chatId muteForSeconds:(muted ? kNotificationMuteForever : 0)completion:nil];
 }
