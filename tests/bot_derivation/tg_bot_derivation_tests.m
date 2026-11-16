@@ -116,6 +116,7 @@ TGTestOutcome TGBotDerivationTestInlineResults(void) {
 				]})}),
 			TDFixtureJSON(@"inlineQueryResultSticker", @{ @"id" : @"s1",
 				@"sticker" : TDFixtureJSON(@"sticker", @{ @"emoji" : @"smile",
+					@"format" : TDFixtureJSON(@"stickerFormatTgs", @{}),
 					@"sticker" : TDFixtureJSON(@"file", @{ @"id" : @21}),
 					@"thumbnail" : TDFixtureJSON(@"thumbnail", @{ @"file" : TDFixtureJSON(@"file", @{ @"id" : @22})})})}),
 			TDFixtureJSON(@"inlineQueryResultAudio", @{ @"id" : @"au1",
@@ -146,7 +147,7 @@ TGTestOutcome TGBotDerivationTestInlineResults(void) {
 	TGInlineResultItem *sticker = list[2];
 	TGTestExpectTrue(&outcome, [sticker.title isEqualToString:@"smile"], "a sticker title is its emoji");
 	TGTestExpectEqualLongLong(&outcome, [sticker.fileId longLongValue], 21, "a sticker uses its sticker file");
-	TGTestExpectEqualLongLong(&outcome, [sticker.thumbnailFileId longLongValue], 22, "a sticker uses its own thumbnail");
+	TGTestExpectEqualLongLong(&outcome, [sticker.thumbnailFileId longLongValue], 22, "an animated sticker uses its own thumbnail");
 
 	TGInlineResultItem *audio = list[3];
 	TGTestExpectTrue(&outcome, [audio.title isEqualToString:@"Song"] && [audio.detail isEqualToString:@"Band"],

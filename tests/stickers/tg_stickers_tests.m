@@ -218,21 +218,30 @@ TGTestOutcome TGStickersTestFormatHelpersReadTheStickerFormat(void) {
 	return outcome;
 }
 
-TGTestOutcome TGStickersTestPreviewFileIdPrefersThumbnailThenSticker(void) {
+TGTestOutcome TGStickersTestPreviewFileIdFollowsTheStickerFormat(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDSticker *withThumbnail = [TDSticker objectWithJSON:TDFixtureJSON(@"sticker", @{
+	TDSticker *stillWithThumbnail = [TDSticker objectWithJSON:TDFixtureJSON(@"sticker", @{
 		@"sticker" : TDFixtureJSON(@"file", @{ @"id" : @501}),
 		@"thumbnail" : TDFixtureJSON(@"thumbnail", @{ @"file" : TDFixtureJSON(@"file", @{ @"id" : @601})}),
 	})];
-	TGTestExpectEqualLongLong(&outcome, TGStickerPreviewFileId(withThumbnail), 601,
-		"a sticker with a thumbnail previews through the thumbnail file");
+	TGTestExpectEqualLongLong(&outcome, TGStickerPreviewFileId(stillWithThumbnail), 501,
+		"a still sticker is its own picture even when it has a thumbnail");
 
-	TDSticker *withoutThumbnail = [TDSticker objectWithJSON:TDFixtureJSON(@"sticker", @{
-		@"sticker" : TDFixtureJSON(@"file", @{ @"id" : @501}),
+	TDSticker *animatedWithThumbnail = [TDSticker objectWithJSON:TDFixtureJSON(@"sticker", @{
+		@"format" : TDFixtureJSON(@"stickerFormatTgs", @{}),
+		@"sticker" : TDFixtureJSON(@"file", @{ @"id" : @502}),
+		@"thumbnail" : TDFixtureJSON(@"thumbnail", @{ @"file" : TDFixtureJSON(@"file", @{ @"id" : @602})}),
 	})];
-	TGTestExpectEqualLongLong(&outcome, TGStickerPreviewFileId(withoutThumbnail), 501,
-		"a sticker without a thumbnail previews through the sticker file");
+	TGTestExpectEqualLongLong(&outcome, TGStickerPreviewFileId(animatedWithThumbnail), 602,
+		"an animated sticker previews through its thumbnail file");
+
+	TDSticker *animatedWithoutThumbnail = [TDSticker objectWithJSON:TDFixtureJSON(@"sticker", @{
+		@"format" : TDFixtureJSON(@"stickerFormatTgs", @{}),
+		@"sticker" : TDFixtureJSON(@"file", @{ @"id" : @503}),
+	})];
+	TGTestExpectEqualLongLong(&outcome, TGStickerPreviewFileId(animatedWithoutThumbnail), 0,
+		"an animated sticker without a thumbnail has no picture");
 
 	return outcome;
 }
