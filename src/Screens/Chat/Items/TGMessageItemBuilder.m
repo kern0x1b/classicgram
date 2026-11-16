@@ -141,11 +141,11 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 		case TGMessageContentKindContact: {
 			TGContactContent *contactContent = [TGContactContent alloc];
 			TDContact *contact = ((TDMessageContact *)TGMessageModel(flat).content).contact;
-			return [contactContent initWithFirstName:contact.firstName ?: @""
-											lastName:contact.lastName ?: @""
-										 phoneNumber:contact.phoneNumber ?: @""
+			return [contactContent initWithFirstName:contact.firstName
+											lastName:contact.lastName
+										 phoneNumber:contact.phoneNumber
 											  userId:contact.userId
-											   vcard:contact.vcard ?: @""];
+											   vcard:contact.vcard];
 		}
 		case TGMessageContentKindVoiceNote: {
 			TGVoiceNoteContent *voiceNoteContent = [TGVoiceNoteContent alloc];
@@ -193,14 +193,14 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 			NSMutableArray<TGPollOption *> *options = [NSMutableArray arrayWithCapacity:poll.options.count];
 			for (TDPollOption *option in poll.options) {
 				TGPollOption *pollOption = [TGPollOption alloc];
-				pollOption = [pollOption initWithOptionId:option.identifier ?: @""
-													 text:option.text.text ?: @""
+				pollOption = [pollOption initWithOptionId:option.identifier
+													 text:option.text.text
 										   votePercentage:option.votePercentage
 												 isChosen:option.isChosen];
 				[options addObject:pollOption];
 			}
 			TGPollContent *pollContent = [TGPollContent alloc];
-			return [pollContent initWithQuestion:poll.question.text ?: @""
+			return [pollContent initWithQuestion:poll.question.text
 										 options:options
 								 totalVoterCount:poll.totalVoterCount
 										isClosed:poll.isClosed
@@ -210,18 +210,18 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 						   allowsMultipleAnswers:poll.allowsMultipleAnswers
 								  allowsRevoting:poll.allowsRevoting
 								 correctOptionId:correctOptionId
-									 explanation:quiz.explanation.text ?: @""
+									 explanation:quiz.explanation.text
 							 explanationEntities:TGMessagePollExplanationEntities(flat)];
 		}
 		case TGMessageContentKindChecklist: {
-			NSArray *rawTasks = presentation.checklistTasks ?: @[];
+			NSArray *rawTasks = presentation.checklistTasks;
 			NSMutableArray<TGChecklistTask *> *tasks = [NSMutableArray arrayWithCapacity:rawTasks.count];
 			for (NSDictionary *task in rawTasks) {
 				if (![task isKindOfClass:NSDictionary.class])
 					continue;
 				[tasks addObject:[[TGChecklistTask alloc]
 									 initWithTaskId:[task[@"id"] longLongValue]
-											   text:[task[@"text"] isKindOfClass:NSString.class] ? task[@"text"] : @""
+											   text:[task[@"text"] isKindOfClass:NSString.class] ? task[@"text"] : nil
 											 isDone:[task[@"done"] boolValue]]];
 			}
 			TGChecklistContent *checklistContent = [TGChecklistContent alloc];
@@ -241,8 +241,8 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 			TGVenueContent *venueContent = [TGVenueContent alloc];
 			return [venueContent initWithLatitude:location.latitude
 										longitude:location.longitude
-											title:((TDMessageVenue *)TGMessageModel(flat).content).venue.title ?: @""
-										  address:((TDMessageVenue *)TGMessageModel(flat).content).venue.address ?: @""];
+											title:((TDMessageVenue *)TGMessageModel(flat).content).venue.title
+										  address:((TDMessageVenue *)TGMessageModel(flat).content).venue.address];
 		}
 		case TGMessageContentKindLiveLocation: {
 			TGLiveLocationContent *liveLocationContent = [TGLiveLocationContent alloc];
@@ -254,8 +254,16 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 		}
 		case TGMessageContentKindExpiredMedia:
 			return [TGTextContent new];
+		case TGMessageContentKindSticker:
+		case TGMessageContentKindAnimatedEmoji:
+		case TGMessageContentKindDice:
+		case TGMessageContentKindGame:
+		case TGMessageContentKindInvoice:
+		case TGMessageContentKindStory:
+		case TGMessageContentKindPaidMedia:
+		case TGMessageContentKindUnsupported:
+		case TGMessageContentKindUnknown:
 		case TGMessageContentKindService:
-		default:
 			return [TGServiceContent new];
 	}
 }
@@ -289,7 +297,7 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 									date:typed.date
 							  isOutgoing:isOutgoing
 						   isChannelPost:typed.isChannelPost
-						 authorSignature:TGMessageModel(flat).authorSignature ?: @""
+						 authorSignature:TGMessageModel(flat).authorSignature
 								isEdited:TGMessageModel(flat).editDate > 0
 							   isService:isService
 					  serviceNamesAuthor:presentation.serviceNamesAuthor
@@ -342,7 +350,7 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 						   bodyRichLayout:resolved.bodyRichLayout
 								stampText:resolved.stampText
 							viewCountText:resolved.viewCountText
-							signatureText:TGMessageModel(flat).authorSignature ?: @""
+							signatureText:TGMessageModel(flat).authorSignature
 						  serviceLineText:resolved.serviceLineText
 						  quoteAuthorText:resolved.quoteAuthorText
 							quoteBodyText:resolved.quoteBodyText
@@ -380,8 +388,8 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 					   checklistTitleText:resolved.checklistTitleText
 							   lottiePath:resolved.lottiePath
 							   mosaicSize:resolved.mosaicSize
-						 mosaicTileFrames:resolved.mosaicTileFrames ?: @[]
-					  mosaicTilePositions:resolved.mosaicTilePositions ?: @[]
+						 mosaicTileFrames:resolved.mosaicTileFrames
+					  mosaicTilePositions:resolved.mosaicTilePositions
 							 sideRevision:resolved.sideRevision];
 }
 
