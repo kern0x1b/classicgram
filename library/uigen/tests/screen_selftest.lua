@@ -156,6 +156,31 @@ expect_has(returns_emit()["UGVenueController.m"], "returningToNext]", "a next re
 local bad_returns_report = variant("maxLength={96} fill />", 'maxLength={96} fill returns="later" />')
 expect(#bad_returns_report.errors > 0, "an unknown return key is a checker error")
 
+local input_report, input_emit = variant("maxLength={96} fill />", "maxLength={96} fill secure={dto.hasPoint} numeric={dto.hasPoint} email={dto.hasPoint} exact disabled={dto.hasPoint} focus onSubmit={delegate.clearLocation} />")
+expect(#input_report.errors == 0, "the text field options pass the checker", table.concat(input_report.errors, "; "))
+local input_controller = input_emit()["UGVenueController.m"]
+expect_has(input_controller, "numeric:content.hasPoint secure:content.hasPoint changed:", "the text field takes its numeric and secure flags from the content")
+expect_has(input_controller, "emailKeyboardWhen:content.hasPoint]", "the text field takes its email keyboard from the content")
+expect_has(input_controller, "disabledWhen:content.hasPoint]", "the text field is disabled from the content")
+expect_has(input_controller, "withoutCorrection]", "an exact text field turns autocorrection off")
+expect_has(input_controller, "focusingOnShow]", "a focused text field takes the focus on show")
+expect_has(input_controller, "submittingWith:^{", "the submit event is the text field's return action")
+
+local binding_report, binding_emit = variant('placeholder={{key: "VenueSetup.AddressPlaceholder"}}', "placeholder={dto.addressText}")
+expect(#binding_report.errors == 0 and has(binding_emit()["UGVenueController.m"], "placeholder:content.addressText "), "a text field placeholder can be a text binding")
+
+local exact_off_report, exact_off_emit = variant("maxLength={96} fill />", "maxLength={96} fill exact={false} />")
+expect(#exact_off_report.errors == 0 and refused(exact_off_emit), "an exact field that is false is refused by the emitter")
+
+local focus_bound_report, focus_bound_emit = variant("maxLength={96} fill />", "maxLength={96} fill focus={dto.hasPoint} />")
+expect(#focus_bound_report.errors == 0 and refused(focus_bound_emit), "a focus that is a binding is refused by the emitter")
+
+local submit_bound_report = variant("maxLength={96} fill />", "maxLength={96} fill onSubmit={dto.hasPoint} />")
+expect(#submit_bound_report.errors > 0, "a submit event that is a binding is a checker error")
+
+local secure_text_report = variant("maxLength={96} fill />", 'maxLength={96} fill secure="yes" />')
+expect(#secure_text_report.errors > 0, "a secure flag that is text is a checker error")
+
 local list_text = [[
 import type { ScreenContract } from "uigen";
 import { Screen, Section, Cell, FlatList } from "uigen";

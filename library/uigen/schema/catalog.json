@@ -87,7 +87,14 @@
         "multiline": "bool",
         "fill": "bool",
         "returns": "enum:next|done",
-        "onChangeText": "event:string"
+        "onChangeText": "event:string",
+        "secure": "bool",
+        "numeric": "bool",
+        "email": "bool",
+        "exact": "bool",
+        "disabled": "bool",
+        "focus": "bool",
+        "onSubmit": "event:none"
       }
     },
     "Switch": {

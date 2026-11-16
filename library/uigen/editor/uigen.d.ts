@@ -106,12 +106,19 @@ declare module "uigen" {
     numberOfLines?: number;
   }
   export interface TextInputProps extends CommonProps {
+    disabled?: boolean;
+    email?: boolean;
+    exact?: boolean;
     fill?: boolean;
+    focus?: boolean;
     maxLength?: number;
     multiline?: boolean;
+    numeric?: boolean;
     onChangeText?: EventValue;
+    onSubmit?: EventValue;
     placeholder?: TextValue;
     returns?: "next" | "done";
+    secure?: boolean;
     value?: TextValue;
   }
   export interface ViewProps extends CommonProps {

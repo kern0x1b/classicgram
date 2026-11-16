@@ -28,7 +28,7 @@ local BAR_PROPS = {title = true, onPress = true, enabled = true, busy = true, vi
 local FLATLIST_PROPS = {data = true, keyExtractor = true}
 local KEY_FORMATS = {text = "%@", int = "%lld", int64 = "%lld"}
 local ROW_PROPS = {
-    TextInput = {value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, when = true},
+    TextInput = {value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, when = true, secure = true, numeric = true, email = true, exact = true, disabled = true, focus = true, onSubmit = true},
     Cell = {title = true, subtitle = true, accessory = true, value = true, detail = true, userId = true, chatId = true, titleStyle = true, detailStyle = true, detailLines = true, disclosed = true, enabled = true, busy = true, onValueChange = true, destructive = true, onPress = true, when = true},
     Map = {height = true, latitude = true, longitude = true, onPress = true, when = true},
 }
@@ -371,30 +371,6 @@ local function fidelity_expression(node, ctx)
         preset.untitled_header, preset.untitled_footer, preset.row_height)
 end
 
-local function text_row(ctx, id, props)
-    local row = "[UGTableRow textRowWithIdentifier:" .. id .. " title:nil text:" .. expression(required(props, "value", "TextInput"), ctx)
-    local placeholder = props.placeholder and localized(props.placeholder, "placeholder", ctx) or "nil"
-    row = row .. " placeholder:" .. placeholder .. " numeric:NO secure:NO changed:" .. delegate_block(required(props, "onChangeText", "TextInput"), ctx) .. "]"
-    if props.maxLength then
-        row = chain(row, "limitedToLength:" .. expression(props.maxLength, ctx))
-    end
-    if props.fill then
-        if props.fill.kind ~= "bool" or props.fill.value ~= true then
-            fail("fill is true or not given")
-        end
-        row = chain(row, "fillingRow")
-    end
-    if props.returns then
-        if props.returns.kind ~= "string" or (props.returns.value ~= "next" and props.returns.value ~= "done") then
-            fail("returns is next or done")
-        end
-        if props.returns.value == "next" then
-            row = chain(row, "returningToNext")
-        end
-    end
-    return row
-end
-
 local function reject_props(props, names, form)
     for _, name in ipairs(names) do
         if props[name] then
@@ -411,6 +387,53 @@ local function bool_expression(node, ctx, what)
         return expression(node, ctx)
     end
     fail(what .. " is true, false or a bool field of the contract, dto.<field>")
+end
+
+local function text_row(ctx, id, props)
+    local row = "[UGTableRow textRowWithIdentifier:" .. id .. " title:nil text:" .. expression(required(props, "value", "TextInput"), ctx)
+    local placeholder = props.placeholder and text_value(props.placeholder, ctx, "placeholder") or "nil"
+    local numeric = props.numeric and bool_expression(props.numeric, ctx, "numeric") or "NO"
+    local secure = props.secure and bool_expression(props.secure, ctx, "secure") or "NO"
+    row = row .. " placeholder:" .. placeholder .. " numeric:" .. numeric .. " secure:" .. secure .. " changed:" .. delegate_block(required(props, "onChangeText", "TextInput"), ctx) .. "]"
+    if props.maxLength then
+        row = chain(row, "limitedToLength:" .. expression(props.maxLength, ctx))
+    end
+    if props.email then
+        row = chain(row, "emailKeyboardWhen:" .. bool_expression(props.email, ctx, "email"))
+    end
+    if props.disabled then
+        row = chain(row, "disabledWhen:" .. bool_expression(props.disabled, ctx, "disabled"))
+    end
+    if props.exact then
+        if props.exact.kind ~= "bool" or props.exact.value ~= true then
+            fail("exact is true or not given")
+        end
+        row = chain(row, "withoutCorrection")
+    end
+    if props.fill then
+        if props.fill.kind ~= "bool" or props.fill.value ~= true then
+            fail("fill is true or not given")
+        end
+        row = chain(row, "fillingRow")
+    end
+    if props.focus then
+        if props.focus.kind ~= "bool" or props.focus.value ~= true then
+            fail("focus is true or not given")
+        end
+        row = chain(row, "focusingOnShow")
+    end
+    if props.onSubmit then
+        row = chain(row, "submittingWith:" .. event_block(props.onSubmit, ctx))
+    end
+    if props.returns then
+        if props.returns.kind ~= "string" or (props.returns.value ~= "next" and props.returns.value ~= "done") then
+            fail("returns is next or done")
+        end
+        if props.returns.value == "next" then
+            row = chain(row, "returningToNext")
+        end
+    end
+    return row
 end
 
 local function number_expression(node, what)
