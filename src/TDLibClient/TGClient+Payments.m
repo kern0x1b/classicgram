@@ -107,7 +107,8 @@ static BOOL TGPaidReactionAnonymousDefault = NO;
 		case TDPaidReactionTypeKindPaidReactionTypeRegular:
 			[self setDefaultPaidReactionAnonymous:NO];
 			break;
-		default:
+		case TDPaidReactionTypeKindPaidReactionTypeChat:
+		case TDPaidReactionTypeKindUnknown:
 			break;
 	}
 }
@@ -144,7 +145,7 @@ static BOOL TGPaidReactionAnonymousDefault = NO;
 					int64_t userId = ((TDMessageSenderUser *)sender).userId;
 					[out addObject:@{
 						@"id" : @(userId),
-						@"name" : [self nameForUserId:userId] ?: @"",
+						@"name" : [self nameForUserId:userId] ?: TGStr_Contacts_UnknownName(),
 						@"isChat" : @(NO),
 					}];
 					continue;

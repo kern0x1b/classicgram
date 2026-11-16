@@ -162,10 +162,11 @@ static void TGSavedReportFailure(TDError *error, NSString *operation) {
 			return TGStr_DialogList_MyNotes();
 		case TDSavedMessagesTopicTypeKindSavedMessagesTopicTypeAuthorHidden:
 			return TGStr_ChatList_AuthorHidden();
-		default: {
+		case TDSavedMessagesTopicTypeKindSavedMessagesTopicTypeSavedFromChat:
+		case TDSavedMessagesTopicTypeKindUnknown: {
 			int64_t chatId = TGSavedOriginChatId(topic);
 			NSString *known = chatId ? [self cachedTitleForChatId:chatId] : nil;
-			return known.length ? known : @"";
+			return known.length ? known : TGStr_Contacts_UnknownName();
 		}
 	}
 }
