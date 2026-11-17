@@ -15,7 +15,7 @@ static NSString *TGCarriedSendState(TGMessagePresentation *message) {
 			return @"pending";
 		case TDMessageSendingStateKindMessageSendingStateFailed:
 			return @"failed";
-		default:
+		case TDMessageSendingStateKindUnknown:
 			return @"sent";
 	}
 }

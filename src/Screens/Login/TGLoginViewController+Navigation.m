@@ -115,7 +115,14 @@
 		case TDAuthenticationCodeTypeKindAuthenticationCodeTypeFlashCall:
 		case TDAuthenticationCodeTypeKindAuthenticationCodeTypeMissedCall:
 			return YES;
-		default:
+		case TDAuthenticationCodeTypeKindAuthenticationCodeTypeSms:
+		case TDAuthenticationCodeTypeKindAuthenticationCodeTypeSmsWord:
+		case TDAuthenticationCodeTypeKindAuthenticationCodeTypeSmsPhrase:
+		case TDAuthenticationCodeTypeKindAuthenticationCodeTypeFragment:
+		case TDAuthenticationCodeTypeKindAuthenticationCodeTypeFirebaseAndroid:
+		case TDAuthenticationCodeTypeKindAuthenticationCodeTypeFirebaseIos:
+		case TDAuthenticationCodeTypeKindAuthenticationCodeTypeTelegramMessage:
+		case TDAuthenticationCodeTypeKindUnknown:
 			return NO;
 	}
 }

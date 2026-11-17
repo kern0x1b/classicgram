@@ -47,7 +47,8 @@ static TGBotReplyMode TGBotReplyModeOf(TDReplyMarkup *markup) {
 			return TGBotReplyModeForceReply;
 		case TDReplyMarkupKindReplyMarkupShowKeyboard:
 			return TGBotReplyModeShow;
-		default:
+		case TDReplyMarkupKindReplyMarkupInlineKeyboard:
+		case TDReplyMarkupKindUnknown:
 			return TGBotReplyModeNone;
 	}
 }
@@ -108,7 +109,8 @@ static NSDictionary *TGBotReplyButtonPresentation(TDKeyboardButton *button) {
 			out[@"url"] = ((TDKeyboardButtonTypeWebApp *)type).url;
 			break;
 		}
-		default:
+		case TDKeyboardButtonTypeKindKeyboardButtonTypeRequestManagedBot:
+		case TDKeyboardButtonTypeKindUnknown:
 			break;
 	}
 	return out;
