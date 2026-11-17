@@ -22,6 +22,7 @@
     "close_friends": {"$ref": "screens/settings/close_friends.tsx"},
     "folder_icon": {"$ref": "screens/settings/folder_icon.tsx"},
     "notification_tone": {"$ref": "screens/settings/notification_tone.tsx"},
+    "security_step": {"$ref": "screens/settings/security_step.tsx"},
     "text_size": {"$ref": "screens/settings/text_size.tsx"},
     "story_settings": {"$ref": "screens/stories/story_settings.tsx"},
     "direct_messages_settings": {"$ref": "screens/profile/direct_messages_settings.tsx"},

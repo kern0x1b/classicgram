@@ -11,7 +11,7 @@ local WAVE1 = {"business/bot_search", "business/business_connected_bot", "busine
     "business/chat_links", "storage/file_details", "storage/storage", "storage/storage_chat", "storage/storage_downloads",
     "calls/call_detail", "calls/calls", "calls/group_call", "misc/colour"}
 
-local WAVE2_MIGRATED = {"business/chat_links", "business/bot_search", "storage/storage_downloads", "settings/text_size", "stories/story_settings", "profile/direct_messages_settings", "settings/bot_verification"}
+local WAVE2_MIGRATED = {"business/chat_links", "business/bot_search", "storage/storage_downloads", "settings/text_size", "stories/story_settings", "profile/direct_messages_settings", "settings/bot_verification", "settings/security_step"}
 local migrated = {}
 for _, key in ipairs(WAVE2_MIGRATED) do
     migrated[key] = true
