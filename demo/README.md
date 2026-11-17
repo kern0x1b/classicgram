@@ -290,7 +290,7 @@ Tools and claim. The phone is reached through revenant's device tool (`device-se
 into a tracked file: the address, the port and the password live in `device.iphone.env` in the project root, which git
 ignores.
 
-- `export REVENANT_PATH=/Users/alexanderhavrysh/Git/projects/ios/revenant`
+- `export REVENANT_PATH=<path to your revenant checkout>`
 - `export REVENANT_DEVICE=iphone REVENANT_DEVICE_HOLDER=coordinator`
 - Claim before any device step: `"$REVENANT_PATH/xmakew" device --minutes=30 claim`. Release at the end:
   `"$REVENANT_PATH/xmakew" device release`. A claim held by another name fails.
