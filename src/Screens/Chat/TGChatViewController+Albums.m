@@ -43,7 +43,7 @@
 	if (album)
 		return album;
 	TGMessagePresentation *m = [self messageAtRow:row];
-	return m ? @[ m ] : @[];
+	return m ? @[ m ] : nil;
 }
 
 - (NSArray<TGMessagePresentation *> *)albumAtRow:(NSInteger)row {

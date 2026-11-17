@@ -217,7 +217,7 @@ static const NSInteger kTGPollOptionCountMin = 2;
 	if (self.quizMode && correct < 0)
 		return;
 
-	NSString *explanation = self.quizMode ? [self trimmed:self.explanationText] : @"";
+	NSString *explanation = self.quizMode ? [self trimmed:self.explanationText] : nil;
 	self.sending = YES;
 	[self refreshScreen];
 

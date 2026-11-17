@@ -28,8 +28,8 @@
 }
 
 - (TGTableRow *)rowForManageItem:(NSArray *)item {
-	NSString *action = item.count > 1 ? item[1] : @"";
-	NSString *title = item.count > 0 ? item[0] : @"";
+	NSString *action = item.count > 1 ? item[1] : nil;
+	NSString *title = item.count > 0 ? item[0] : nil;
 	NSString *detail = item.count > 2 ? item[2] : nil;
 	__weak TGProfileViewController *weakController = self.controller;
 	if ([action isEqualToString:@"viewastopics"])

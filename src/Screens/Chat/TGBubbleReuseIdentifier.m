@@ -6,7 +6,7 @@ NSString *TGBubbleReuseIdentifierForKind(NSString *kind,
 	BOOL isAnimatedSticker,
 	BOOL rendersAsSticker,
 	BOOL burnsOnOpening) {
-	NSString *name = [kind isKindOfClass:NSString.class] ? kind : @"";
+	NSString *name = kind;
 
 	if (isAlbum)
 		return @"TGBubbleCell.Album";

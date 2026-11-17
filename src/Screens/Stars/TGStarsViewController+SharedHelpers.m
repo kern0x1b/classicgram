@@ -37,7 +37,7 @@ static const char *TGStarsPromptFieldLengthLimiterKey = "TGStarsPromptFieldLengt
 }
 
 - (BOOL)textField:(UITextField *)field shouldChangeCharactersInRange:(NSRange)range replacementString:(NSString *)string {
-	NSString *current = field.text ?: @"";
+	NSString *current = field.text;
 	if (range.location > current.length)
 		return NO;
 	NSString *next = [current stringByReplacingCharactersInRange:range withString:string];

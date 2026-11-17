@@ -35,7 +35,7 @@ static const NSInteger kTGStoryMessagePickerHistoryLimit = 100;
 }
 
 - (void)viewDidLoad {
-	self.source.chatTitle = [[TGClient shared] titleForChatId:self.chatId] ?: @"";
+	self.source.chatTitle = [[TGClient shared] titleForChatId:self.chatId];
 	[super viewDidLoad];
 	[self reload];
 }

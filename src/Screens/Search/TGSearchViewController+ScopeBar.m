@@ -189,7 +189,7 @@
 								   int64_t userId = [member[@"id"] longLongValue];
 								   NSString *name = [member[@"name"] isKindOfClass:NSString.class]
 									   ? member[@"name"]
-									   : @"";
+									   : nil;
 								   if (!userId || !name.length)
 									   continue;
 								   [people addObject:@{@"userId" : @(userId),
@@ -295,7 +295,7 @@
 	calendar.calendarFilterName = scoped ? scopeFilter : @"searchMessagesFilterPhotoAndVideo";
 	calendar.positionsFilterName = scoped ? scopeFilter : @"searchMessagesFilterEmpty";
 
-	NSString *name = title ?: @"";
+	NSString *name = title;
 	__weak typeof(self) weakSelf = self;
 	calendar.onPickDate = ^(NSInteger date) {
 		TGSearchViewController *strongSelf = weakSelf;
@@ -412,7 +412,7 @@
 		TDSavedMessagesTag *tag = self.savedTags[i];
 		NSString *emoji = TGSavedTagEmoji(tag);
 		int64_t customEmojiId = TGSavedTagCustomEmojiId(tag);
-		NSString *label = tag.label ?: @"";
+		NSString *label = tag.label;
 		NSString *title = customEmojiId
 			? label
 			: (label.length ? [NSString stringWithFormat:@"%@ %@", emoji, label] : emoji);

@@ -13,10 +13,10 @@
 }
 
 + (TGSearchResultItem *)itemFromMessageRow:(NSDictionary *)row {
-	NSString *title = [row[@"title"] isKindOfClass:NSString.class] ? row[@"title"] : @"";
-	NSString *author = [row[@"author"] isKindOfClass:NSString.class] ? row[@"author"] : @"";
-	NSString *subtitle = [row[@"subtitle"] isKindOfClass:NSString.class] ? row[@"subtitle"] : @"";
-	NSString *date = [row[@"date"] isKindOfClass:NSString.class] ? row[@"date"] : @"";
+	NSString *title = [row[@"title"] isKindOfClass:NSString.class] ? row[@"title"] : nil;
+	NSString *author = [row[@"author"] isKindOfClass:NSString.class] ? row[@"author"] : nil;
+	NSString *subtitle = [row[@"subtitle"] isKindOfClass:NSString.class] ? row[@"subtitle"] : nil;
+	NSString *date = [row[@"date"] isKindOfClass:NSString.class] ? row[@"date"] : nil;
 	int64_t chatId = [row[@"chatId"] longLongValue];
 	NSNumber *fileId = [row[@"fileId"] isKindOfClass:NSNumber.class] ? row[@"fileId"] : nil;
 
@@ -36,15 +36,15 @@
 }
 
 + (TGSearchResultItem *)itemFromGenericRow:(NSDictionary *)row {
-	NSString *title = [row[@"title"] isKindOfClass:NSString.class] ? row[@"title"] : @"";
-	NSString *subtitle = [row[@"subtitle"] isKindOfClass:NSString.class] ? row[@"subtitle"] : @"";
-	NSString *date = [row[@"date"] isKindOfClass:NSString.class] ? row[@"date"] : @"";
+	NSString *title = [row[@"title"] isKindOfClass:NSString.class] ? row[@"title"] : nil;
+	NSString *subtitle = [row[@"subtitle"] isKindOfClass:NSString.class] ? row[@"subtitle"] : nil;
+	NSString *date = [row[@"date"] isKindOfClass:NSString.class] ? row[@"date"] : nil;
 	int64_t colourId = [row[@"chatId"] longLongValue];
 	if (!colourId)
 		colourId = [row[@"userId"] longLongValue];
 
-	NSString *nameFirst = [row[@"firstName"] isKindOfClass:NSString.class] ? row[@"firstName"] : @"";
-	NSString *nameLast = [row[@"lastName"] isKindOfClass:NSString.class] ? row[@"lastName"] : @"";
+	NSString *nameFirst = [row[@"firstName"] isKindOfClass:NSString.class] ? row[@"firstName"] : nil;
+	NSString *nameLast = [row[@"lastName"] isKindOfClass:NSString.class] ? row[@"lastName"] : nil;
 	NSString *titleFirst;
 	NSString *titleSecond;
 	if (nameFirst.length || nameLast.length) {

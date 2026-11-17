@@ -158,7 +158,7 @@ static const NSTimeInterval kEmojiSearchDelay = 0.3;
 		NSInteger count = (NSInteger)TGStickerEmojiCategoryEmojis(category).count;
 		NSString *identifier = [NSString stringWithFormat:@"category.%lu", (unsigned long)index];
 		TGTableRow *row = [TGTableRow disclosureRowWithIdentifier:identifier
-															title:category.name ?: @""
+															title:category.name
 														   detail:count ? [NSString stringWithFormat:@"%ld", (long)count] : @""
 														   action:^{ [weakSelf openCategory:category]; }];
 		row.titleStyle = TGTableTextStyleBold17;
@@ -205,7 +205,7 @@ static const NSTimeInterval kEmojiSearchDelay = 0.3;
 
 - (TGTableRow *)emojiRowWithIdentifier:(NSString *)identifier emoji:(NSString *)emoji {
 	__weak typeof(self) weakSelf = self;
-	TGTableRow *row = [TGTableRow valueRowWithIdentifier:identifier title:emoji ?: @"" detail:@"" copyable:NO];
+	TGTableRow *row = [TGTableRow valueRowWithIdentifier:identifier title:emoji detail:@"" copyable:NO];
 	row.titleStyle = TGTableTextStyleRegular24;
 	row.action = ^{ [weakSelf copyEmoji:emoji]; };
 	return row;

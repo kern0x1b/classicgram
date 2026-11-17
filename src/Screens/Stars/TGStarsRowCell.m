@@ -23,20 +23,20 @@
 	self.selectionStyle = data.selectable ? UITableViewCellSelectionStyleBlue : UITableViewCellSelectionStyleNone;
 	self.imageView.image = data.avatar;
 
-	self.textLabel.text = data.title ?: @"";
+	self.textLabel.text = data.title;
 	self.textLabel.font = [UIFont systemFontOfSize:16];
 	self.textLabel.textColor = data.titleColour ?: [theme groupedTitleColour];
 	self.textLabel.shadowColor = nil;
 	self.textLabel.shadowOffset = CGSizeZero;
 	self.textLabel.textAlignment = NSTextAlignmentLeft;
-	self.detailTextLabel.text = data.detail ?: @"";
+	self.detailTextLabel.text = data.detail;
 	self.detailTextLabel.font = [UIFont systemFontOfSize:13];
 	self.detailTextLabel.textColor = data.detailColour ?: [theme secondaryTextColour];
 
 	if (data.style == TGStarsRowStyleBalance) {
 		self.textLabel.font = [UIFont boldSystemFontOfSize:17];
 		self.detailTextLabel.text = @"";
-		self.accessoryView = [self labelWithText:data.detail ?: @""
+		self.accessoryView = [self labelWithText:data.detail
 										  colour:data.detailColour ?: [theme secondaryTextColour]
 											font:[UIFont systemFontOfSize:16]];
 	} else if (data.style == TGStarsRowStyleStatus) {

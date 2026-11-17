@@ -46,7 +46,7 @@
 }
 
 - (void)setPoints:(NSArray *)points {
-	_points = points ?: @[];
+	_points = points;
 	[self layoutLabels];
 	[self setNeedsDisplay];
 }
@@ -99,19 +99,19 @@
 
 	top.frame = CGRectMake(0, 6, 26, 12);
 	top.textAlignment = NSTextAlignmentRight;
-	top.text = self.points.count ? [self shortNumber:maximum] : @"";
+	top.text = self.points.count ? [self shortNumber:maximum] : nil;
 
 	bottom.frame = CGRectMake(0, height - 34, 26, 12);
 	bottom.textAlignment = NSTextAlignmentRight;
-	bottom.text = self.points.count ? [self shortNumber:minimum] : @"";
+	bottom.text = self.points.count ? [self shortNumber:minimum] : nil;
 
 	left.frame = CGRectMake(30, height - 18, 100, 12);
 	left.textAlignment = NSTextAlignmentLeft;
-	left.text = self.leftDate ?: @"";
+	left.text = self.leftDate;
 
 	right.frame = CGRectMake(width - 110, height - 18, 100, 12);
 	right.textAlignment = NSTextAlignmentRight;
-	right.text = self.rightDate ?: @"";
+	right.text = self.rightDate;
 }
 
 - (NSString *)shortNumber:(double)value {

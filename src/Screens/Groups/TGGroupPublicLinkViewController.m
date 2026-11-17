@@ -32,7 +32,7 @@
 	_chatId = chatId;
 	self.channel = isChannel;
 	self.existingUsername = username.length ? username : nil;
-	_linkName = self.existingUsername ?: @"";
+	_linkName = self.existingUsername;
 	self.publicChats = [NSArray array];
 	self.statusText = [self helpText];
 	return self;
@@ -143,7 +143,7 @@
 	__weak typeof(self) weakSelf = self;
 	[self.publicChats enumerateObjectsUsingBlock:^(id entry, NSUInteger index, BOOL *stop) {
 		NSDictionary *chat = [entry isKindOfClass:NSDictionary.class] ? entry : nil;
-		NSString *title = chat ? TGMembersString(chat, @"title") : @"";
+		NSString *title = chat ? TGMembersString(chat, @"title") : nil;
 		NSString *identifier = [NSString stringWithFormat:@"chat.%lu", (unsigned long)index];
 		[rows addObject:[[TGTableRow valueRowWithIdentifier:identifier title:title detail:nil copyable:NO]
 			tappedWith:^{

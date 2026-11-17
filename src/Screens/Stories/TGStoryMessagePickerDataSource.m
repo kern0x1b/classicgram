@@ -24,7 +24,7 @@
 	if (caption.length)
 		return caption;
 
-	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : @"";
+	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
 	if ([kind isEqualToString:@"messagePhoto"])
 		return TGStr_Message_Photo();
 	if ([kind isEqualToString:@"messageVideo"])
@@ -45,7 +45,7 @@
 		return TGStr_Attachment_Contact();
 	if ([kind isEqualToString:@"messagePoll"])
 		return TGStr_AttachmentMenu_Poll();
-	return TGMessageKindLabel(kind) ?: @"";
+	return TGMessageKindLabel(kind);
 }
 
 - (NSString *)stampForMessage:(TGMessagePresentation *)m {

@@ -518,7 +518,7 @@ static UIImage *TGChatVideoNoteGlyph(UIColor *colour, CGFloat side) {
 	if (!self.input || self.inputBar.hidden)
 		return;
 	[self.input becomeFirstResponder];
-	self.input.text = text ?: @"";
+	self.input.text = text;
 	[self composerTextWasAssigned];
 }
 
@@ -530,7 +530,7 @@ static UIImage *TGChatVideoNoteGlyph(UIColor *colour, CGFloat side) {
 	if (!self.input || self.pendingCustomEmojiRuns.count == 0)
 		return;
 
-	NSString *text = self.input.text ?: @"";
+	NSString *text = self.input.text;
 	NSInteger length = text.length;
 
 	for (NSDictionary *entry in self.pendingCustomEmojiRuns) {
@@ -744,7 +744,7 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 }
 
 - (void)sendTapped {
-	NSString *original = self.input.text ?: @"";
+	NSString *original = self.input.text;
 	NSString *text = [original stringByTrimmingCharactersInSet:
 			[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 	if (!text.length)
@@ -861,7 +861,8 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 	};
 
 	if (self.directMessagesTopicId != 0) {
-		NSMutableDictionary *options = [([self sendOptionsDictionary] ?: @{}) mutableCopy];
+		NSDictionary *sendOptions = [self sendOptionsDictionary];
+		NSMutableDictionary *options = sendOptions ? [sendOptions mutableCopy] : [NSMutableDictionary dictionary];
 		NSMutableArray *combinedEntities = [NSMutableArray array];
 		if (customEmojiEntities.count > 0)
 			[combinedEntities addObjectsFromArray:customEmojiEntities];
@@ -888,7 +889,8 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 							options:options
 						 completion:sendCompletion];
 	} else if (self.replyToId != 0 && self.replyQuoteText.length) {
-		NSMutableDictionary *options = [([self sendOptionsDictionary] ?: @{}) mutableCopy];
+		NSDictionary *sendOptions = [self sendOptionsDictionary];
+		NSMutableDictionary *options = sendOptions ? [sendOptions mutableCopy] : [NSMutableDictionary dictionary];
 		NSMutableArray *combinedEntities = [NSMutableArray array];
 		if (customEmojiEntities.count > 0)
 			[combinedEntities addObjectsFromArray:customEmojiEntities];
@@ -916,7 +918,8 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 							options:options
 						 completion:sendCompletion];
 	} else {
-		NSMutableDictionary *options = [([self sendOptionsDictionary] ?: @{}) mutableCopy];
+		NSDictionary *sendOptions = [self sendOptionsDictionary];
+		NSMutableDictionary *options = sendOptions ? [sendOptions mutableCopy] : [NSMutableDictionary dictionary];
 		NSMutableArray *combinedEntities = [NSMutableArray array];
 		if (customEmojiEntities.count > 0)
 			[combinedEntities addObjectsFromArray:customEmojiEntities];

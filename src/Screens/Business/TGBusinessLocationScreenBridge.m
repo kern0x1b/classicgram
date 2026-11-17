@@ -38,7 +38,7 @@
 			return;
 		}
 		TDBusinessLocation *location = info.location;
-		strongSelf->_addressText = location.address ?: @"";
+		strongSelf->_addressText = location.address;
 		strongSelf->_hasPoint = location.location != nil;
 		strongSelf->_latitude = location.location.latitude;
 		strongSelf->_longitude = location.location.longitude;

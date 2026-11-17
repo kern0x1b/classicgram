@@ -222,7 +222,7 @@
 }
 
 - (NSString *)customTitle {
-	return self.rankTitle ?: @"";
+	return self.rankTitle;
 }
 
 - (void)setCustomTitle:(NSString *)text {

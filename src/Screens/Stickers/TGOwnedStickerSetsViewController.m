@@ -66,7 +66,7 @@ static const NSInteger kOwnedSetsPageSize = 100;
 						   if (!strongSelf || strongSelf.generation != generation)
 							   return;
 						   strongSelf.loaded = YES;
-						   strongSelf.sets = sets ?: @[];
+						   strongSelf.sets = sets;
 						   strongSelf.exhausted = (NSInteger)strongSelf.sets.count < kOwnedSetsPageSize;
 						   [strongSelf refreshScreen];
 					   }];
@@ -135,7 +135,7 @@ static const NSInteger kOwnedSetsPageSize = 100;
 	NSString *identifier = [NSString stringWithFormat:@"set.%lld", set.identifier];
 	NSString *subtitle = TGStr_StickerPack_StickerCount(set.size);
 	return [TGTableRow imageRowWithIdentifier:identifier
-										title:set.title ?: @""
+										title:set.title
 									 subtitle:subtitle
 										image:[self coverForSet:set]
 									   action:^{ [weakSelf openSet:set]; }];

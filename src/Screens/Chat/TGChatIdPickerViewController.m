@@ -25,9 +25,9 @@
 }
 
 - (void)viewDidLoad {
-	_selected = self.singleSelection
+	_selected = self.singleSelection || !self.chatIds
 		? [NSMutableSet set]
-		: [NSMutableSet setWithArray:(self.chatIds ?: @[])];
+		: [NSMutableSet setWithArray:self.chatIds];
 	[super viewDidLoad];
 
 	if (!self.titles.count && self.chatIds.count) {
@@ -36,7 +36,7 @@
 			TGChatIdPickerViewController *strongSelf = weakSelf;
 			if (!strongSelf || error)
 				return;
-			strongSelf.titles = TGReplyDictionary(reply) ?: @{};
+			strongSelf.titles = TGReplyDictionary(reply);
 			[strongSelf refreshScreen];
 		}];
 	}
@@ -65,7 +65,7 @@
 - (NSArray *)chatRows {
 	__weak typeof(self) weakSelf = self;
 	NSMutableArray *rows = [NSMutableArray array];
-	for (NSNumber *key in (self.chatIds ?: @[])) {
+	for (NSNumber *key in self.chatIds) {
 		int64_t chatId = [key longLongValue];
 		NSString *title = TGReplyString(self.titles[key]);
 		if (!title.length)
@@ -102,7 +102,7 @@
 	[self refreshScreen];
 
 	NSMutableArray *picked = [NSMutableArray array];
-	for (NSNumber *key in (self.chatIds ?: @[]))
+	for (NSNumber *key in self.chatIds)
 		if ([_selected containsObject:key])
 			[picked addObject:key];
 	void (^confirm)(NSArray *) = self.onConfirm;

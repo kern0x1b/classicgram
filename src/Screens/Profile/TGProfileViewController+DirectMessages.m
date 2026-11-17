@@ -273,7 +273,7 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 	rename.tag = 73;
 	if ([rename respondsToSelector:@selector(setAlertViewStyle:)]) {
 		rename.alertViewStyle = UIAlertViewStylePlainTextInput;
-		[rename textFieldAtIndex:0].text = TGProfileText(self.name) ?: @"";
+		[rename textFieldAtIndex:0].text = TGProfileText(self.name);
 	}
 	[rename show];
 }
@@ -303,7 +303,7 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 	editor.tag = 91;
 	if ([editor respondsToSelector:@selector(setAlertViewStyle:)]) {
 		editor.alertViewStyle = UIAlertViewStylePlainTextInput;
-		[editor textFieldAtIndex:0].text = self.chatDescription ?: @"";
+		[editor textFieldAtIndex:0].text = self.chatDescription;
 	}
 	[editor show];
 }
@@ -764,7 +764,7 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 	UIViewController *info = [TGContactsViewController
 		secretChatInfoForChat:self.chatId
 					   userId:self.userId
-						 name:TGProfileText(self.name) ?: @""];
+						 name:TGProfileText(self.name)];
 	[self.navigationController pushViewController:info animated:YES];
 }
 
@@ -773,7 +773,7 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 		return;
 	TGChatBackgroundViewController *screen = [[TGChatBackgroundViewController alloc]
 		initWithChatId:self.chatId
-				 title:TGProfileText(self.name) ?: @""];
+				 title:TGProfileText(self.name)];
 	[self.navigationController pushViewController:screen animated:YES];
 }
 
@@ -782,7 +782,7 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 		return;
 	TGChatThemeViewController *screen = [[TGChatThemeViewController alloc]
 		initWithChatId:self.chatId
-				 title:TGProfileText(self.name) ?: @""];
+				 title:TGProfileText(self.name)];
 	[self.navigationController pushViewController:screen animated:YES];
 }
 
@@ -790,7 +790,7 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 	if (!self.userId)
 		return;
 	UINavigationController *navigation = self.navigationController;
-	NSString *name = TGProfileText(self.name) ?: @"";
+	NSString *name = TGProfileText(self.name);
 	__weak typeof(self) weakSelf = self;
 	[TGSecretChatService createSecretChatWithUser:self.userId
 									   completion:^(TDChat *createdChat, __unused TDSecretChat *secret, TDError *error) {
@@ -935,7 +935,7 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 		if (error)
 			return;
 		weakSelf.profileBio = TGProfileText(info.bio.text);
-		weakSelf.profileBioEntities = info.bio.entities ?: @[];
+		weakSelf.profileBioEntities = info.bio.entities;
 		weakSelf.profileBirthdayText = TGProfileText(TGBirthdateText(info.birthdate));
 		weakSelf.profileCommonGroupCount = info.groupInCommonCount;
 		weakSelf.personalPhoto = info.personalPhoto != nil;
@@ -980,7 +980,7 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 }
 
 - (void)rebuildDetailRows {
-	NSMutableArray *more = [(self.baseDetailRows ?: @[]) mutableCopy];
+	NSMutableArray *more = [(self.baseDetailRows) mutableCopy];
 	NSString *businessText = [self businessHoursText];
 	if (businessText.length)
 		[more addObject:@[ @"chat", businessText ]];
@@ -1034,7 +1034,7 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 	alert.tag = 81;
 	if ([alert respondsToSelector:@selector(setAlertViewStyle:)]) {
 		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
-		[alert textFieldAtIndex:0].text = self.profileNote ?: @"";
+		[alert textFieldAtIndex:0].text = self.profileNote;
 	}
 	[alert show];
 }
@@ -1052,7 +1052,7 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 	__weak typeof(self) weakSelf = self;
 	if (self.userId) {
 		[TGProfileService giftsForUser:self.userId completion:^(NSArray<TDReceivedGift *> *gifts, TDError *error) {
-			weakSelf.gifts = gifts ?: @[];
+			weakSelf.gifts = gifts;
 			[weakSelf refreshScreen];
 		}];
 		[TGContactsService isUserBlocked:self.userId completion:^(BOOL blocked, TDError *error) {

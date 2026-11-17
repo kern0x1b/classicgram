@@ -191,7 +191,7 @@
 		}
 		NSMutableArray *items = [NSMutableArray array];
 		NSMutableArray *ids = [NSMutableArray array];
-		for (id entry in (TGReplyArray(reply) ?: @[])) {
+		for (id entry in (TGReplyArray(reply))) {
 			NSDictionary *list = TGReplyDictionary(entry);
 			if (![list[@"list"] isKindOfClass:[NSNumber class]])
 				continue;
@@ -691,7 +691,7 @@
 
 	if (TGChatIsPrivate(chat)) {
 		self.chatPendingDeleteChoice = chat;
-		NSString *name = chat.title ?: @"";
+		NSString *name = chat.title;
 		NSInteger cancelIndex;
 		UIActionSheet *sheet = [TGActionSheetIndexBuilder
 					sheetWithTitle:nil

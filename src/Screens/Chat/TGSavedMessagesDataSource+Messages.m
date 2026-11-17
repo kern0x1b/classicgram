@@ -55,7 +55,7 @@ static NSInteger TGSavedMediaScopeForSavedScope(NSInteger savedScope) {
 			return;
 		strongSelf.messagesLoading = NO;
 		strongSelf.messagesLoadedOnce = YES;
-		strongSelf.messageHits = [messages isKindOfClass:NSArray.class] ? messages : @[];
+		strongSelf.messageHits = messages;
 		strongSelf.messagesNextId = next;
 		strongSelf.messagesCanLoadMore = next != 0;
 		[strongSelf redraw];
@@ -87,7 +87,7 @@ static NSInteger TGSavedMediaScopeForSavedScope(NSInteger savedScope) {
 		if (!strongSelf || token != strongSelf.searchToken)
 			return;
 		strongSelf.messagesLoading = NO;
-		NSArray *appended = [messages isKindOfClass:NSArray.class] ? messages : @[];
+		NSArray *appended = messages;
 		if (appended.count)
 			strongSelf.messageHits = [strongSelf.messageHits arrayByAddingObjectsFromArray:appended];
 		strongSelf.messagesNextId = next;

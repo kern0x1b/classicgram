@@ -35,7 +35,7 @@ UIImage *TGTopicBadgeHighlightedImage(void) {
 NSString *TGTopicDate(NSTimeInterval unix) {
 	if (unix <= 0)
 		return @"";
-	return [TGDateUtils stringForMessageListDate:(int)unix] ?: @"";
+	return [TGDateUtils stringForMessageListDate:(int)unix];
 }
 
 NSString *TGTopicInitial(NSString *name) {

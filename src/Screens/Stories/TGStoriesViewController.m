@@ -134,7 +134,7 @@
 		return self.posterName;
 	for (TDChat *chat in [[TGClient shared] chats]) {
 		if (chat.identifier == _chatId)
-			return TGChatTitle(chat, [[TGClient shared] savedMessagesChatId]) ?: @"";
+			return TGChatTitle(chat, [[TGClient shared] savedMessagesChatId]);
 	}
 	return TGStr_Message_Story();
 }

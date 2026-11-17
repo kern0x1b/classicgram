@@ -70,7 +70,7 @@
 		for (CFIndex j = 0; j < phoneCount; j++) {
 			NSString *raw = (__bridge_transfer NSString *)
 				ABMultiValueCopyValueAtIndex(phones, j);
-			NSString *phone = [self normalisedPhone:raw ?: @""];
+			NSString *phone = [self normalisedPhone:raw];
 			if (phone.length < 5)
 				continue;
 			[entries addObject:@{

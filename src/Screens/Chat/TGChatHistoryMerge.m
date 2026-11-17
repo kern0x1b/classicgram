@@ -11,10 +11,8 @@ NSArray<TGMessagePresentation *> *TGHistoryWithOlderPagePrepended(NSArray<TGMess
 	long long anchorMessageId) {
 	if (![incoming isKindOfClass:[NSArray class]] || !incoming.count)
 		return nil;
-	NSArray<TGMessagePresentation *> *kept = [existing isKindOfClass:[NSArray class]] ? existing : @[];
-
 	NSMutableSet *known = [NSMutableSet set];
-	for (TGMessagePresentation *message in kept)
+	for (TGMessagePresentation *message in existing)
 		[known addObject:TGHistoryMessageId(message)];
 
 	NSMutableArray<TGMessagePresentation *> *older = [NSMutableArray array];
@@ -37,5 +35,5 @@ NSArray<TGMessagePresentation *> *TGHistoryWithOlderPagePrepended(NSArray<TGMess
 			return NSOrderedSame;
 		return a < b ? NSOrderedAscending : NSOrderedDescending;
 	}];
-	return [older arrayByAddingObjectsFromArray:kept];
+	return existing ? [older arrayByAddingObjectsFromArray:existing] : older;
 }

@@ -558,7 +558,7 @@ static NSString *TGAssetPickerStage(ALAsset *asset, double stamp, NSInteger seri
 }
 
 - (void)showNotice:(NSString *)text {
-	_noticeLabel.text = text ?: @"";
+	_noticeLabel.text = text;
 	_noticeLabel.hidden = !text.length;
 }
 

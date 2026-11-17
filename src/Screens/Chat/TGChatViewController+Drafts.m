@@ -75,7 +75,7 @@
 - (void)saveDraft {
 	if (self.editingId != 0)
 		return;
-	NSString *text = self.input.text ?: @"";
+	NSString *text = self.input.text;
 	NSArray *customEmojiEntities = [self customEmojiEntitiesForOriginalText:text sentAsText:text];
 	NSArray *mentionEntities = [self mentionNameEntitiesForOriginalText:text sentAsText:text];
 	NSMutableArray *entities = [NSMutableArray array];
@@ -118,8 +118,8 @@
 		[titles addObject:timer];
 	}
 	if ([self allowsMessageEffects])
-		[titles addObject:(self.pendingEffectId
-								  ? TGStr_Chat_MessageEffect(self.pendingEffectEmoji ?: @"")
+		[titles addObject:(self.pendingEffectId && self.pendingEffectEmoji.length
+								  ? TGStr_Chat_MessageEffect(self.pendingEffectEmoji)
 								  : TGStr_Chat_MessageEffectPlaceholder())];
 	if (self.availableSenders.count > 1)
 		[titles addObject:TGStr_Conversation_SendMessageAs()];

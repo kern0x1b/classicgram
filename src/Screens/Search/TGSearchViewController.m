@@ -132,7 +132,7 @@ const NSInteger kSheetSender = 4;
 		TGSearchViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		strongSelf.contacts = users ?: @[];
+		strongSelf.contacts = users;
 		[strongSelf runLocalSearch];
 	}];
 
@@ -329,7 +329,7 @@ const NSInteger kSheetSender = 4;
 			userId = ((TDTMeUrlTypeUser *)type).userId;
 		TDChatInviteLinkInfo *info = type.kind == TDTMeUrlTypeKindTMeUrlTypeChatInvite ? ((TDTMeUrlTypeChatInvite *)type).info : nil;
 		if (info) {
-			title = info.title ?: @"";
+			title = info.title;
 			members = info.memberCount;
 			chatId = info.chatId;
 			if (info.photo.small)

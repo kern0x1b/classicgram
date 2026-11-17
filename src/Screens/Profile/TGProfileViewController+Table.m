@@ -131,7 +131,7 @@
 	TGMediaViewController *media =
 		[[TGMediaViewController alloc] initWithChatId:self.chatId];
 	media.topicId = self.threadId;
-	media.chatTitle = TGProfileText(self.name) ?: @"";
+	media.chatTitle = TGProfileText(self.name);
 	[self.navigationController pushViewController:media animated:YES];
 }
 
@@ -152,7 +152,7 @@
 - (void)deleteContactConfirmed {
 	if (!self.userId)
 		return;
-	NSString *name = TGProfileText(self.name) ?: @"";
+	NSString *name = TGProfileText(self.name);
 	__weak typeof(self) weakSelf = self;
 	[TGContactsService removeContacts:@[ @(self.userId) ] completion:^(TDError *error) {
 		TGProfileViewController *strongSelf = weakSelf;
@@ -164,7 +164,7 @@
 		}
 		strongSelf.contact = NO;
 		[strongSelf rebuildDetailRows];
-		[strongSelf showToast:TGStr_Conversation_DeletedFromContacts(name)];
+		[strongSelf showToast:TGStr_Conversation_DeletedFromContacts(name.length ? name : TGStr_User_DeletedAccount())];
 		[strongSelf.navigationController popViewControllerAnimated:YES];
 	}];
 }
@@ -226,14 +226,14 @@
 	if (!userId || userId == self.userId)
 		return;
 	NSString *storedName = TGProfileText([TGUserDisplayNameStore nameForUserId:userId]);
-	NSString *name = TGProfileText(member[@"name"]) ?: (storedName ?: @"");
+	NSString *name = TGProfileText(member[@"name"]) ?: storedName;
 	UINavigationController *navigation = self.navigationController;
 	if (!navigation)
 		return;
 	[TGContactsService privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
 		[TGProfileViewController showProfileForChatId:chatId
 											   userId:userId
-												title:name
+												title:name.length ? name : TGStr_User_DeletedAccount()
 										 inNavigation:navigation];
 	}];
 }
@@ -252,13 +252,13 @@
 	UINavigationController *navigation = self.navigationController;
 	if (!navigation)
 		return;
-	NSString *name = [[TGClient shared] nameForUserId:userId] ?: @"";
+	NSString *name = [[TGClient shared] nameForUserId:userId];
 	[TGContactsService privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
 		if (!chatId)
 			return;
 		[TGProfileViewController showProfileForChatId:chatId
 											   userId:userId
-												title:name
+												title:name.length ? name : TGStr_User_DeletedAccount()
 										 inNavigation:navigation];
 	}];
 }
@@ -275,7 +275,7 @@
 }
 
 - (void)openBioEntityIfAny {
-	NSString *text = self.profileBio ?: @"";
+	NSString *text = self.profileBio;
 	for (TDTextEntity *entity in self.profileBioEntities) {
 		if (![entity isKindOfClass:TDTextEntity.class])
 			continue;
@@ -288,7 +288,7 @@
 				return;
 			}
 		} else if (kind == TDTextEntityTypeKindTextEntityTypeTextUrl) {
-			NSString *url = ((TDTextEntityTypeTextUrl *)type).url ?: @"";
+			NSString *url = ((TDTextEntityTypeTextUrl *)type).url;
 			if (url.length) {
 				[TGWebViewController openURLString:url fromViewController:self];
 				return;

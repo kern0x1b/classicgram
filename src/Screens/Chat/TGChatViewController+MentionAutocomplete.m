@@ -36,7 +36,7 @@ static const NSTimeInterval kMentionSuggestionDebounce = 0.35;
 		return;
 	}
 
-	NSString *text = self.input.text ?: @"";
+	NSString *text = self.input.text;
 	NSRange caret = self.input.selectedRange;
 	NSRange trigger = TGMentionTriggerRangeInText(text, caret.location);
 	if (trigger.location == NSNotFound) {
@@ -70,7 +70,7 @@ static const NSTimeInterval kMentionSuggestionDebounce = 0.35;
 												 if (![innerSelf mentionAutocompleteEligible])
 													 return;
 												 NSRange stillTrigger = TGMentionTriggerRangeInText(
-													 innerSelf.input.text ?: @"", innerSelf.input.selectedRange.location);
+													 innerSelf.input.text, innerSelf.input.selectedRange.location);
 												 if (stillTrigger.location == NSNotFound ||
 													 !NSEqualRanges(stillTrigger, innerSelf.mentionTriggerRange))
 													 return;
@@ -137,7 +137,7 @@ static const NSTimeInterval kMentionSuggestionDebounce = 0.35;
 
 - (void)insertMentionCandidate:(TDUser *)candidate {
 	NSRange trigger = self.mentionTriggerRange;
-	NSString *text = self.input.text ?: @"";
+	NSString *text = self.input.text;
 	if (trigger.location == NSNotFound || NSMaxRange(trigger) > text.length) {
 		[self clearMentionSuggestions];
 		return;

@@ -65,9 +65,9 @@ static NSString *const TGBubbleCellIdentifierLocation = @"TGBubbleCell.Location"
 			return TGBubbleCellIdentifierRichMessage;
 		case TGChatRowKindLocation:
 			return TGBubbleCellIdentifierLocation;
-		default:
-			return nil;
 	}
+	[NSException raise:NSInternalInconsistencyException format:@"no bubble cell for TGChatRowKind %ld", (long)kind];
+	return nil;
 }
 
 + (Class)cellClassForReuseIdentifier:(NSString *)identifier {

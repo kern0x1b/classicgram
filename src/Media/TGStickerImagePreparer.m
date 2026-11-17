@@ -9,7 +9,7 @@ static const NSUInteger kStickerMaxBytes = 512 * 1024;
 
 static NSError *TGStickerPrepError(NSInteger code, NSString *message) {
 	return [NSError errorWithDomain:@"TGStickerImagePreparer" code:code
-						   userInfo:@{NSLocalizedDescriptionKey : message ?: @""}];
+						   userInfo:@{NSLocalizedDescriptionKey : message}];
 }
 
 @implementation TGStickerImagePreparer

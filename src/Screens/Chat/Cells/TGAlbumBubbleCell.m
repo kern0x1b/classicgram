@@ -126,11 +126,11 @@ extern CGFloat TGMessageBaseFontSize(void);
 
 	self.isAccessibilityElement = YES;
 	self.accessibilityLabel = [self tg_accessibilityLabelWithParts:@[
-		item.senderDisplayName ?: @"",
+		item.senderDisplayName ?: [NSNull null],
 		TGStr_Attachment_PhotoAlbum(),
-		albumItemCountText ?: @"",
-		item.bodyText ?: @"",
-		item.stampText ?: @"",
+		albumItemCountText ?: [NSNull null],
+		item.bodyText ?: [NSNull null],
+		item.stampText ?: [NSNull null],
 	]];
 }
 

@@ -137,14 +137,14 @@
 }
 
 - (void)queryChanged:(NSString *)text {
-	self.typedQuery = text ?: @"";
+	self.typedQuery = text;
 	if (self.typedQuery.length == 0 && self.query.length > 0)
 		[self runQuery];
 }
 
 - (void)runQuery {
-	NSString *text = self.typedQuery ?: @"";
-	if ([text isEqualToString:self.query ?: @""])
+	NSString *text = self.typedQuery;
+	if ([text isEqualToString:self.query])
 		return;
 	self.query = text;
 	[self reloadFromStart];

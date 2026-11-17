@@ -113,7 +113,7 @@ static const NSInteger kTagsMessagePageSize = 50;
 		if (![text isKindOfClass:[NSString class]] || !text.length)
 			text = @"Media";
 		int date = message.date;
-		NSString *detail = date ? [TGDateUtils stringForMessageListDate:date] : @"";
+		NSString *detail = date ? [TGDateUtils stringForMessageListDate:date] : nil;
 		int64_t messageId = message.identifier;
 		NSString *identifier = [NSString stringWithFormat:@"message_%ld", (long)index];
 		index++;

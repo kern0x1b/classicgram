@@ -206,7 +206,7 @@ static void TGEmojiStatusComplain(NSString *message) {
 	[self.icons enumerateObjectsUsingBlock:^(TDSticker *icon, NSUInteger index, BOOL *stop) {
 		int64_t thumb = TGStickerPreviewFileId(icon);
 		UIImage *thumbImage = thumb ? self.thumbnails[@(thumb)] : nil;
-		NSString *glyph = icon.emoji ?: @"";
+		NSString *glyph = icon.emoji;
 		if (!thumbImage)
 			[self fetchThumbnailForSticker:icon];
 		NSString *title = thumbImage ? @"" : (glyph.length ? glyph : @"?");

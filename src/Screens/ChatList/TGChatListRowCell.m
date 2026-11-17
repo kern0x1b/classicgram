@@ -28,13 +28,13 @@
 		: (data.previewAccented ? TGChatListActionColour() : TGChatListMessageColour());
 	self.dateLabel.textColor = [theme accentColour];
 	self.onlineDot.layer.borderColor = [theme listBackgroundColour].CGColor;
-	self.titleLabel.text = data.title ?: @"";
-	self.previewLabel.text = data.previewText ?: @"";
-	[self setDateText:data.dateText ?: @"" suffix:data.dateSuffix bold:data.dateBold];
+	self.titleLabel.text = data.title;
+	self.previewLabel.text = data.previewText;
+	[self setDateText:data.dateText suffix:data.dateSuffix bold:data.dateBold];
 	self.avatar.image = data.avatar;
 	self.avatar.backgroundColor = [UIColor clearColor];
 
-	self.authorLabel.text = data.authorText ?: @"";
+	self.authorLabel.text = data.authorText;
 	self.authorLabel.hidden = !data.authorText.length;
 	self.draftLabel.hidden = !data.draft;
 
@@ -72,12 +72,12 @@
 	self.muteIcon.hidden = !data.muted;
 	self.groupIcon.hidden = !data.group;
 	self.premiumIcon.hidden = !data.premium;
-	self.credibilityLabel.text = data.credibilityText ?: @"";
+	self.credibilityLabel.text = data.credibilityText;
 	self.credibilityLabel.hidden = !data.credibilityText.length;
 	self.credibilityLabel.textColor = data.credibilityWarning
 		? [UIColor colorWithRed:0xC4 / 255.0f green:0x2B / 255.0f blue:0x1E / 255.0f alpha:1.0f]
 		: [UIColor colorWithRed:0x33 / 255.0f green:0x7a / 255.0f blue:0xcc / 255.0f alpha:1.0f];
-	self.folderTag.text = data.folderTagText ?: @"";
+	self.folderTag.text = data.folderTagText;
 	self.folderTag.backgroundColor = data.folderTagColour;
 	self.folderTag.hidden = !data.folderTagText.length;
 

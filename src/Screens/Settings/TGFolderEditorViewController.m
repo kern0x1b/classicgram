@@ -68,7 +68,7 @@ static const unsigned int kFolderTagColours[7] = {
 	NSString *title = self.draft.name.text.text;
 	TGTableRow *name = [TGTableRow textRowWithIdentifier:@"details.name"
 												   title:nil
-													text:title ?: @""
+													text:title
 											 placeholder:TGStr_ChatListFolder_NamePlaceholder()
 												 numeric:NO
 												  secure:NO

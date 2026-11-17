@@ -94,7 +94,7 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 		return;
 	}
 
-	NSMutableDictionary *all = [(known ?: @{}) mutableCopy];
+	NSMutableDictionary *all = known ? [known mutableCopy] : [NSMutableDictionary dictionary];
 	if (messageId == 0) {
 		[all removeObjectForKey:key];
 	} else {
@@ -125,7 +125,7 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 + (NSDictionary *)forgetStoredScrollPositions {
 	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
 	NSString *key = [TGAccountManager defaultsKey:TGChatScrollPositionsKey];
-	NSDictionary *removed = [defaults dictionaryForKey:key] ?: @{};
+	NSDictionary *removed = [defaults dictionaryForKey:key];
 	[defaults removeObjectForKey:key];
 	[defaults synchronize];
 	return removed;

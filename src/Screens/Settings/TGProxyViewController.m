@@ -41,7 +41,7 @@ static NSString *TGProxyPasteboardLink(void) {
 }
 
 static NSString *TGProxyServerLine(TDAddedProxy *added) {
-	NSString *server = added.proxy.server ?: @"";
+	NSString *server = added.proxy.server;
 	NSInteger port = added.proxy.port;
 	if (!server.length)
 		return TGStr_SocksProxySetup_UnnamedProxy();
@@ -238,7 +238,7 @@ static void TGProxyShowError(TDError *error) {
 	if (proxy)
 		self.type = TGNetworkProxyKind(proxy.type);
 
-	self.server = proxy.server ?: @"";
+	self.server = proxy.server;
 
 	NSInteger port = proxy.port;
 	self.port = port > 0
@@ -335,7 +335,7 @@ static void TGProxyShowError(TDError *error) {
 		return TGNetworkProxyForForm(server, port, self.type, secret, nil, nil);
 	}
 	NSString *username = [self trimmed:self.username];
-	NSString *password = self.password ?: @"";
+	NSString *password = self.password;
 	return TGNetworkProxyForForm(server, port, self.type, nil, username, password);
 }
 
@@ -605,7 +605,7 @@ static void TGProxyShowError(TDError *error) {
 
 	TGTableRow *direct = [TGTableRow subtitleRowWithIdentifier:@"proxy_none"
 														 title:TGStr_SocksProxySetup_TypeNone()
-													  subtitle:[self pingTextForProxy:nil] ?: @""
+													  subtitle:[self pingTextForProxy:nil]
 														action:^{
 															[weakSelf disable];
 														}];

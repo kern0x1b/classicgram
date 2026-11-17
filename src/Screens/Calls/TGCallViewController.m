@@ -93,7 +93,7 @@
 - (instancetype)initWithUserId:(int64_t)userId name:(NSString *)name outgoing:(BOOL)outgoing video:(BOOL)video {
 	if ((self = [super init])) {
 		_userId = userId;
-		_peerName = [(name ?: @"") stringByTrimmingCharactersInSet:
+		_peerName = [(name) stringByTrimmingCharactersInSet:
 				[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 		_outgoing = outgoing;
 		_requestedVideo = video;

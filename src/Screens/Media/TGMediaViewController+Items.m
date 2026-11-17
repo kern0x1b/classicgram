@@ -224,9 +224,9 @@ static NSString *TGMediaSenderName(TDMessage *message) {
 	TGClient *client = [TGClient shared];
 	int64_t userId = TGMessageSenderUserId(message);
 	if (userId)
-		return [client nameForUserId:userId] ?: @"";
+		return [client nameForUserId:userId];
 	int64_t chatId = TGMessageSenderChatId(message);
-	return chatId ? ([client titleForChatId:chatId] ?: @"") : @"";
+	return chatId ? ([client titleForChatId:chatId]) : nil;
 }
 
 NSDictionary *TGMediaItemFromMessage(NSDictionary *message) {
@@ -375,7 +375,7 @@ NSDictionary *TGMediaItemFromMessage(NSDictionary *message) {
 	if (![thumbId isKindOfClass:NSNumber.class] && ![fullId isKindOfClass:NSNumber.class])
 		return nil;
 
-	NSString *caption = TGMessageContentCaption(content).text ?: @"";
+	NSString *caption = TGMessageContentCaption(content).text;
 	NSString *author = typed.isOutgoing ? @"" : TGMediaSenderName(typed);
 
 	NSMutableDictionary *item = [NSMutableDictionary dictionaryWithDictionary:@{

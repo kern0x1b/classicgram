@@ -21,7 +21,7 @@
 		self.quickReplySuggestionsActive = NO;
 		return NO;
 	}
-	NSString *text = self.input.text ?: @"";
+	NSString *text = self.input.text;
 	NSRange trigger = TGQuickReplyTriggerRangeInText(text, self.input.selectedRange.location);
 	if (trigger.location == NSNotFound) {
 		if (self.quickReplySuggestionsActive) {

@@ -574,8 +574,8 @@
 
 - (void)showAlertTitle:(NSString *)title message:(NSString *)message {
 	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:(title ?: @"")
-						 message:(message ?: @"")
+	alert = [alert initWithTitle:title
+						 message:message
 		delegate:nil
 			   cancelButtonTitle:TGStr_Common_OK()
 			   otherButtonTitles:nil];
@@ -677,7 +677,7 @@ static NSString *TGChatGiveawayStatusText(int64_t chatId, TDGiveawayInfo *info) 
 }
 
 - (NSDictionary *)galleryItemForMessage:(TGMessagePresentation *)m {
-	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : @"";
+	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
 	BOOL isVideo = [kind isEqualToString:@"messageVideo"];
 	if (!isVideo && ![kind isEqualToString:@"messagePhoto"])
 		return nil;
@@ -694,10 +694,10 @@ static NSString *TGChatGiveawayStatusText(int64_t chatId, TDGiveawayInfo *info) 
 	int64_t senderUserId = TGMessageSenderUserId(m);
 	int64_t senderChatId = TGMessageSenderChatId(m);
 	NSString *author = m.message.isOutgoing
-		? @""
+		? nil
 		: (senderUserId != 0
-				  ? ([TGUserDisplayNameStore nameForUserId:senderUserId] ?: @"")
-				  : ([[TGClient shared] titleForChatId:senderChatId] ?: @""));
+				  ? [TGUserDisplayNameStore nameForUserId:senderUserId]
+				  : [[TGClient shared] titleForChatId:senderChatId]);
 
 	NSTimeInterval destructAt = m.destructAt;
 	NSTimeInterval remainingDestructSeconds = TGRemainingSecondsUntilDestruct(destructAt,
@@ -706,8 +706,6 @@ static NSString *TGChatGiveawayStatusText(int64_t chatId, TDGiveawayInfo *info) 
 	NSMutableDictionary *item = [NSMutableDictionary dictionaryWithDictionary:@{
 		@"fullId" : fullId,
 		@"thumbId" : thumbId,
-		@"caption" : caption,
-		@"author" : author,
 		@"date" : m.date ?: @(0),
 		@"messageId" : m.messageId ?: @(0),
 		@"duration" : @(media.duration),
@@ -716,6 +714,10 @@ static NSString *TGChatGiveawayStatusText(int64_t chatId, TDGiveawayInfo *info) 
 		@"destructTimer" : @(TGMessageDestructTimer(m)),
 		@"destructIn" : @(remainingDestructSeconds),
 	}];
+	if (caption)
+		item[@"caption"] = caption;
+	if (author)
+		item[@"author"] = author;
 	NSDictionary *minithumb = m.minithumbnail;
 	if (minithumb)
 		item[@"minithumb"] = minithumb;
@@ -780,11 +782,9 @@ static NSString *TGChatGiveawayStatusText(int64_t chatId, TDGiveawayInfo *info) 
 	if (!fileId || [fileId longLongValue] <= 0)
 		return;
 
-	NSDictionary *item = @{
+	NSMutableDictionary *item = [NSMutableDictionary dictionaryWithDictionary:@{
 		@"fullId" : fileId,
 		@"thumbId" : fileId,
-		@"caption" : preview.title ?: @"",
-		@"author" : @"",
 		@"date" : @(0),
 		@"messageId" : @(0),
 		@"duration" : @(0),
@@ -792,7 +792,9 @@ static NSString *TGChatGiveawayStatusText(int64_t chatId, TDGiveawayInfo *info) 
 		@"burns" : @NO,
 		@"destructTimer" : @0,
 		@"destructIn" : @0,
-	};
+	}];
+	if (preview.title)
+		item[@"caption"] = preview.title;
 
 	TGMediaFullscreenController *viewer = [[TGMediaFullscreenController alloc]
 		initWithItems:@[ item ]

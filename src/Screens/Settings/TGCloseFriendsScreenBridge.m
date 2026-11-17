@@ -51,8 +51,8 @@
 }
 
 - (NSString *)nameOfUser:(TDUser *)user {
-	NSString *first = user.firstName ?: @"";
-	NSString *last = user.lastName ?: @"";
+	NSString *first = user.firstName;
+	NSString *last = user.lastName;
 	NSString *name = [[NSString stringWithFormat:@"%@ %@", first, last]
 		stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
 	return name.length ? name : TGStr_User_DeletedAccount();

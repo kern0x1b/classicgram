@@ -45,7 +45,7 @@
 }
 
 - (void)setStatusText:(NSString *)text {
-	self.statusMessage = text ?: @"";
+	self.statusMessage = text;
 	[self refreshScreen];
 }
 
@@ -58,7 +58,7 @@
 }
 
 - (void)queryChanged:(NSString *)text {
-	self.typedQuery = text ?: @"";
+	self.typedQuery = text;
 }
 
 - (void)runSearch {
@@ -220,8 +220,8 @@
 	__weak typeof(self) weakSelf = self;
 	[self.posts enumerateObjectsUsingBlock:^(TGMessagePresentation *presentation, NSUInteger index, BOOL *stop) {
 		TDMessage *post = presentation.message;
-		NSString *chatTitle = [[TGClient shared] chatForId:post.chatId].title ?: @"";
-		NSString *text = TGSearchTextForContent(post.content) ?: @"";
+		NSString *chatTitle = [[TGClient shared] chatForId:post.chatId].title;
+		NSString *text = TGSearchTextForContent(post.content);
 		NSInteger date = post.date;
 		NSString *snippet = text.length ? text : TGStr_Business_Links_ItemNoText();
 		NSString *detail = date > 0

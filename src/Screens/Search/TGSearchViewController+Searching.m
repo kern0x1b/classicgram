@@ -159,7 +159,7 @@
 #pragma mark - searching
 
 - (void)applySearchQuery:(NSString *)query {
-	NSString *trimmed = [(query ?: @"") stringByTrimmingCharactersInSet:
+	NSString *trimmed = [(query) stringByTrimmingCharactersInSet:
 			[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 	if ([trimmed isEqualToString:_query])
 		return;
@@ -201,9 +201,9 @@
 - (void)rebuildContactKeys {
 	NSMutableArray *keys = [NSMutableArray arrayWithCapacity:self.contacts.count];
 	for (TDUser *u in self.contacts) {
-		NSString *first = u.firstName ?: @"";
-		NSString *last = u.lastName ?: @"";
-		NSString *username = u.usernames.activeUsernames.firstObject ?: @"";
+		NSString *first = u.firstName;
+		NSString *last = u.lastName;
+		NSString *username = u.usernames.activeUsernames.firstObject;
 		NSString *name = [[first stringByAppendingString:
 				(last.length ? [@" " stringByAppendingString:last] : @"")]
 			stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
@@ -301,7 +301,7 @@
 	NSMutableSet *seen = [NSMutableSet set];
 	for (NSDictionary *r in self.recents) {
 		int64_t chatId = [r[@"chatId"] longLongValue];
-		NSString *title = [r[@"title"] isKindOfClass:NSString.class] ? r[@"title"] : @"";
+		NSString *title = [r[@"title"] isKindOfClass:NSString.class] ? r[@"title"] : nil;
 		if (!chatId || !title.length || [seen containsObject:@(chatId)])
 			continue;
 		[seen addObject:@(chatId)];
@@ -394,8 +394,8 @@ static NSString *TGSearchSenderName(TDMessage *message) {
 		int64_t chatId = saved ? (m.chatId ?: _scopedChatId) : m.chatId;
 		if (!chatId)
 			continue;
-		NSString *chatTitle = saved ? (_scopedChatTitle ?: @"") : ([[TGClient shared] chatForId:chatId].title ?: @"");
-		NSString *sender = saved ? @"" : (TGSearchSenderName(m) ?: @"");
+		NSString *chatTitle = saved ? (_scopedChatTitle) : ([[TGClient shared] chatForId:chatId].title);
+		NSString *sender = saved ? @"" : (TGSearchSenderName(m));
 		NSString *text = saved ? TGSavedPreview(m) : TGSearchTextForContent(m.content);
 		BOOL outgoing = !saved && m.isOutgoing;
 		NSString *title = inChat
@@ -436,7 +436,7 @@ static NSString *TGSearchSenderName(TDMessage *message) {
 
 	for (NSInteger i = start; i < end; i++) {
 		NSDictionary *row = self.messageHits[i];
-		NSString *text = [row[@"subtitle"] isKindOfClass:NSString.class] ? row[@"subtitle"] : @"";
+		NSString *text = [row[@"subtitle"] isKindOfClass:NSString.class] ? row[@"subtitle"] : nil;
 		if (text.length < 80)
 			continue;
 		__weak typeof(self) weakSelf = self;
@@ -504,14 +504,14 @@ static NSString *TGSearchSenderName(TDMessage *message) {
 }
 
 - (void)loadGlobalMessagesPage:(NSString *)query generation:(NSUInteger)generation {
-	NSString *offset = _messagesOffset ?: @"";
+	NSString *offset = _messagesOffset;
 	__weak typeof(self) weakSelf = self;
 	void (^handler)(NSArray *, NSString *) = ^(NSArray *messages, NSString *nextOffset) {
 		TGSearchViewController *strongSelf = weakSelf;
 		if (!strongSelf || generation != strongSelf->_generation)
 			return;
 		[strongSelf appendMessageRows:[strongSelf rowsForMessages:messages inChat:NO saved:NO]];
-		strongSelf->_messagesOffset = [nextOffset isKindOfClass:NSString.class] ? nextOffset : @"";
+		strongSelf->_messagesOffset = [nextOffset isKindOfClass:NSString.class] ? nextOffset : nil;
 		strongSelf->_loadingMore = NO;
 		if (strongSelf->_pending > 0)
 			strongSelf->_pending--;
@@ -543,7 +543,7 @@ static NSString *TGSearchSenderName(TDMessage *message) {
 	__weak typeof(self) weakSelf = self;
 
 	if (query.length && [[TGClient shared] isSecretChat:chatId]) {
-		NSString *offset = _messagesOffset ?: @"";
+		NSString *offset = _messagesOffset;
 		[[TGClient shared] searchSecretMessagesInChat:chatId
 												query:query
 											   filter:[[self class] filterForScope:_scope]
@@ -557,7 +557,7 @@ static NSString *TGSearchSenderName(TDMessage *message) {
 											   [strongSelf appendMessageRows:[strongSelf rowsForMessages:messages inChat:YES saved:NO]];
 											   strongSelf->_messagesOffset = [nextOffset isKindOfClass:NSString.class]
 												   ? nextOffset
-												   : @"";
+												   : nil;
 											   strongSelf->_messagesFromId = strongSelf->_messagesOffset.length ? 1 : 0;
 											   strongSelf->_loadingMore = NO;
 											   if (strongSelf->_pending > 0)
@@ -588,7 +588,7 @@ static NSString *TGSearchSenderName(TDMessage *message) {
 }
 
 - (void)loadTagMessagesPage:(NSString *)tag generation:(NSUInteger)generation {
-	NSString *offset = _messagesOffset ?: @"";
+	NSString *offset = _messagesOffset;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] searchPublicMessagesWithTag:tag
 											offset:offset
@@ -598,7 +598,7 @@ static NSString *TGSearchSenderName(TDMessage *message) {
 											if (!strongSelf || generation != strongSelf->_generation)
 												return;
 											[strongSelf appendMessageRows:[strongSelf rowsForMessages:messages inChat:NO saved:NO]];
-											strongSelf->_messagesOffset = [nextOffset isKindOfClass:NSString.class] ? nextOffset : @"";
+											strongSelf->_messagesOffset = [nextOffset isKindOfClass:NSString.class] ? nextOffset : nil;
 											strongSelf->_loadingMore = NO;
 											if (strongSelf->_pending > 0)
 												strongSelf->_pending--;

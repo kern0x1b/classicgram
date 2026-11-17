@@ -1003,7 +1003,7 @@
 
 - (void)pushRichMessageReaderWithBlocks:(NSArray *)blocks title:(NSString *)title {
 	TGInstantViewController *reader = [[TGInstantViewController alloc] init];
-	reader.presetBlocks = blocks ?: @[];
+	reader.presetBlocks = blocks;
 	reader.readerTitle = title.length ? title : TGStr_Attachment_Article();
 	[self.navigationController pushViewController:reader animated:YES];
 }

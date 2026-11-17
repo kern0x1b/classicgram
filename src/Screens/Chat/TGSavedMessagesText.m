@@ -71,7 +71,7 @@ NSString *TGSavedKindLabel(NSString *kind) {
 		return TGStr_Message_Animation();
 	if ([kind isEqualToString:@"messageSticker"])
 		return TGStr_Message_Sticker();
-	return TGMessageKindLabel(kind) ?: @"";
+	return TGMessageKindLabel(kind);
 }
 
 NSString *TGSavedShortText(NSDictionary *message, NSUInteger limit) {

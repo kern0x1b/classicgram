@@ -135,7 +135,7 @@
 - (NSString *)savableMediaKindFor:(TGMessagePresentation *)m {
 	if ([self messageBurnsOnOpening:m])
 		return nil;
-	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : @"";
+	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
 	if ([kind isEqualToString:@"messagePhoto"])
 		return @"photo";
 	if ([kind isEqualToString:@"messageVideo"] || [kind isEqualToString:@"messageVideoNote"])
@@ -148,7 +148,7 @@
 - (TGRichTextLayout *)textSelectionLayoutFor:(TGMessagePresentation *)m text:(NSString *)text {
 	if (!text.length)
 		return nil;
-	NSArray *entities = [self entitiesOf:m] ?: @[];
+	NSArray *entities = [self entitiesOf:m];
 	CGFloat maxW = floor([self maxBubbleWidthFor:m] - 2 * kPadH);
 	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	BOOL revealed = messageId && [self.revealedSpoilers containsObject:messageId];
@@ -290,7 +290,7 @@
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		NSString *reason = availability.reason ?: @"";
+		NSString *reason = availability.reason;
 		if (reason.length) {
 			[strongSelf.quickReactionRequestsInFlight removeObject:requestKey];
 			[strongSelf showAlertTitle:@"" message:reason];

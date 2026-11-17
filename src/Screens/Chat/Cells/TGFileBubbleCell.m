@@ -139,12 +139,12 @@ extern UIColor *TGMessageBodyColour(void);
 
 	self.isAccessibilityElement = YES;
 	self.accessibilityLabel = [self tg_accessibilityLabelWithParts:@[
-		item.senderDisplayName ?: @"",
+		item.senderDisplayName ?: [NSNull null],
 		kindNoun,
-		item.fileTitleText ?: @"",
-		item.fileMetaText ?: @"",
-		item.fileCaptionText ?: @"",
-		item.stampText ?: @"",
+		item.fileTitleText ?: [NSNull null],
+		item.fileMetaText ?: [NSNull null],
+		item.fileCaptionText ?: [NSNull null],
+		item.stampText ?: [NSNull null],
 	]];
 }
 

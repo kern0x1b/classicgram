@@ -418,8 +418,8 @@
 		strongSelf.resolveFinished = YES;
 		strongSelf.resolvedForPhone = phone;
 		strongSelf.resolvedUserId = user.identifier;
-		NSString *first = user.firstName ?: @"";
-		NSString *last = user.lastName ?: @"";
+		NSString *first = user.firstName;
+		NSString *last = user.lastName;
 		NSString *name = [[NSString stringWithFormat:@"%@ %@", first, last]
 			stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
 		strongSelf.resolvedName = name.length ? name : nil;
@@ -474,7 +474,7 @@
 	NSArray *phones = [self enteredPhones];
 	NSString *primaryPhone = phones.count
 		? [[phones objectAtIndex:0] objectForKey:@"phone"]
-		: (self.controller.prefillPhone ?: @"");
+		: (self.controller.prefillPhone);
 
 	self.saving = YES;
 	[self refreshScreenIfAttached];
@@ -586,7 +586,7 @@
 					for (CFIndex j = 0; j < phoneCount; j++) {
 						NSString *raw = (__bridge_transfer NSString *)
 							ABMultiValueCopyValueAtIndex(phoneValues, j);
-						if ([[self digitsOf:(raw ?: @"")] isEqualToString:targetDigits]) {
+						if ([[self digitsOf:(raw)] isEqualToString:targetDigits]) {
 							matchedPerson = person;
 							break;
 						}
@@ -708,9 +708,9 @@
 			}
 			TGNewContactViewController *form = [[TGNewContactViewController alloc] init];
 			form.peerUserId = userId;
-			form.prefillFirstName = user.firstName ?: @"";
-			form.prefillLastName = user.lastName ?: @"";
-			form.prefillPhone = user.phoneNumber ?: @"";
+			form.prefillFirstName = user.firstName;
+			form.prefillLastName = user.lastName;
+			form.prefillPhone = user.phoneNumber;
 			form.onDone = controller.onDone;
 			NSMutableArray *stack = [controller.navigationController.viewControllers mutableCopy];
 			[stack removeLastObject];

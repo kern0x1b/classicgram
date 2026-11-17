@@ -20,7 +20,7 @@
 - (instancetype)initWithLabels:(NSArray *)labels selected:(NSString *)selected {
 	self = [super init];
 	if (self) {
-		_labels = labels ?: @[];
+		_labels = labels;
 		_selected = [selected copy];
 	}
 	return self;

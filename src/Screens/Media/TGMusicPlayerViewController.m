@@ -785,7 +785,7 @@ static UIImage *TGPlayerRowTile(UIImage *cover, BOOL current, BOOL playing) {
 
 	NSInteger seconds = [track[TGMusicTrackDuration] integerValue];
 	UILabel *clock = (UILabel *)[cell.accessoryView viewWithTag:0x7C10];
-	clock.text = seconds > 0 ? TGPlayerClock(seconds, NO) : @"";
+	clock.text = seconds > 0 ? TGPlayerClock(seconds, NO) : nil;
 	clock.textColor = [theme secondaryTextColour];
 
 	cell.textLabel.textColor = current ? [theme accentColour] : [theme primaryTextColour];

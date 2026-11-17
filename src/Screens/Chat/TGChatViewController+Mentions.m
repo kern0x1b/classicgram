@@ -135,7 +135,7 @@ static UIImage *TGFloatingBadgeDisc(UIColor *fill, UIColor *border) {
 									  TGChatViewController *strongSelf = weakSelf;
 									  if (!strongSelf)
 										  return;
-									  strongSelf.reactionMessageIds = [(messageIds ?: @[]) mutableCopy];
+									  strongSelf.reactionMessageIds = [messageIds mutableCopy];
 									  [strongSelf updateReactionButton];
 								  }];
 }

@@ -6,8 +6,8 @@
 
 + (instancetype)dataWithName:(NSString *)name status:(NSString *)status avatar:(UIImage *)avatar {
 	TGTableProfileHeaderData *data = [[self alloc] init];
-	data->_name = [name copy] ?: @"";
-	data->_status = [status copy] ?: @"";
+	data->_name = [name copy];
+	data->_status = [status copy];
 	data->_avatar = avatar;
 	return data;
 }

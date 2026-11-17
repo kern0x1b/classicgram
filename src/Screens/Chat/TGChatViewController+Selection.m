@@ -341,7 +341,7 @@
 - (void)selectionButtonTapped:(UIButton *)button {
 	if (!self.selectedIds.count)
 		return;
-	NSString *title = button.currentTitle ?: @"";
+	NSString *title = button.currentTitle;
 	if (self.reportSelectionOptionId.length) {
 		[self submitReportSelection];
 		return;
@@ -488,7 +488,7 @@
 	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	if (self.chatHasProtectedContent || (messageId && [self.nonSaveableMessageIds containsObject:messageId]))
 		return NO;
-	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : @"";
+	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
 	if ([kind isEqualToString:@"messagePhoto"]) {
 		NSNumber *fileId = [TGMessageMedia mediaOf:m.message].thumbnailFileId;
 		if (!fileId)
@@ -541,7 +541,7 @@
 - (void)autosaveMessageIfNeeded:(TGMessagePresentation *)m {
 	if (m.message.isOutgoing)
 		return;
-	NSString *kind = [m.kind isKindOfClass:[NSString class]] ? m.kind : @"";
+	NSString *kind = [m.kind isKindOfClass:[NSString class]] ? m.kind : nil;
 	NSString *category = TGAutosaveCategoryForKind(kind);
 	if (!category)
 		return;

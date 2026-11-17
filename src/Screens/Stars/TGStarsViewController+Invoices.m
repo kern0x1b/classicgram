@@ -127,7 +127,7 @@ static NSMutableArray *TGStarsInvoicePricePairs(TGStarsViewController *controlle
 	__weak TGStarsDetailViewController *weakController = controller;
 	NSArray *pairs = [self pairsForPaymentForm:form];
 	NSArray *first = pairs.firstObject;
-	NSString *priceLabel = first.count > 1 ? first[1] : @"";
+	NSString *priceLabel = first.count > 1 ? first[1] : nil;
 	return TGStarsAction(TGStr_Checkout_PayNone(), priceLabel, NO, ^{
 		TGStarsDetailViewController *strongController = weakController;
 		if (!strongController || strongController.busy)

@@ -272,6 +272,9 @@ const NSInteger kModerationConfirmSheetTag = 131;
 		return;
 	}
 
+	NSString *chosen = [sheet buttonTitleAtIndex:index];
+	if (!chosen)
+		return;
 	if (sheet.tag == kTextLinksSheetTag) {
 		if (index >= 0 && index < (NSInteger)self.tappedLinkTargets.count)
 			[self followTextTarget:[self.tappedLinkTargets objectAtIndex:index]];
@@ -279,15 +282,15 @@ const NSInteger kModerationConfirmSheetTag = 131;
 		return;
 	}
 	if (sheet.tag == kPeerMenuSheetTag) {
-		[self runPeerMenuOption:([sheet buttonTitleAtIndex:index] ?: @"")];
+		[self runPeerMenuOption:chosen];
 		return;
 	}
 	if (sheet.tag == kHeldLinkSheetTag) {
-		[self runHeldLinkOption:([sheet buttonTitleAtIndex:index] ?: @"")];
+		[self runHeldLinkOption:chosen];
 		return;
 	}
 	if (sheet.tag == kFailedMessageSheetTag) {
-		[self runFailedMessageOption:([sheet buttonTitleAtIndex:index] ?: @"")];
+		[self runFailedMessageOption:chosen];
 		return;
 	}
 	if (sheet.tag == kForwardSheetTag) {
@@ -295,7 +298,7 @@ const NSInteger kModerationConfirmSheetTag = 131;
 		return;
 	}
 	if (sheet.tag == kPinOptionsSheetTag) {
-		[self runPinOption:([sheet buttonTitleAtIndex:index] ?: @"")];
+		[self runPinOption:chosen];
 		return;
 	}
 	if (sheet.tag == kChecklistDeleteTaskSheetTag) {
@@ -303,12 +306,12 @@ const NSInteger kModerationConfirmSheetTag = 131;
 		return;
 	}
 	if (sheet.tag == kChecklistTaskMenuSheetTag) {
-		[self runChecklistTaskMenuOption:([sheet buttonTitleAtIndex:index] ?: @"")];
+		[self runChecklistTaskMenuOption:chosen];
 		return;
 	}
 	if (sheet.tag == kActionBarBlockSheetTag) {
 		if (index != sheet.cancelButtonIndex)
-			[self runActionBarBlockOption:([sheet buttonTitleAtIndex:index] ?: @"")];
+			[self runActionBarBlockOption:chosen];
 		return;
 	}
 	if (sheet.tag == kEffectPickerSheetTag) {
@@ -326,7 +329,7 @@ const NSInteger kModerationConfirmSheetTag = 131;
 	}
 	if (sheet.tag == kSuggestPostTimingSheetTag) {
 		if (index != sheet.cancelButtonIndex)
-			[self runSuggestPostTimingOption:([sheet buttonTitleAtIndex:index] ?: @"")];
+			[self runSuggestPostTimingOption:chosen];
 		return;
 	}
 	if (sheet.tag == kReportSheetTag) {
@@ -336,11 +339,11 @@ const NSInteger kModerationConfirmSheetTag = 131;
 		return;
 	}
 	if (sheet.tag == kAttachMoreSheetTag) {
-		[self runAttachMore:([sheet buttonTitleAtIndex:index] ?: @"")];
+		[self runAttachMore:chosen];
 		return;
 	}
 	if (sheet.tag == kBotMenuSheetTag) {
-		[self runBotMenu:([sheet buttonTitleAtIndex:index] ?: @"")];
+		[self runBotMenu:chosen];
 		return;
 	}
 	if (sheet.tag == kBotButtonsSheetTag) {
@@ -353,7 +356,7 @@ const NSInteger kModerationConfirmSheetTag = 131;
 		return;
 	}
 	if (sheet.tag == kLocationSheetTag) {
-		[self runLocationOption:([sheet buttonTitleAtIndex:index] ?: @"")];
+		[self runLocationOption:chosen];
 		return;
 	}
 	if (sheet.tag == kTextToolsSheetTag) {
@@ -366,7 +369,6 @@ const NSInteger kModerationConfirmSheetTag = 131;
 	}
 	if (sheet.tag == kPinnedSheetTag) {
 		if (index != sheet.cancelButtonIndex) {
-			NSString *chosen = [sheet buttonTitleAtIndex:index] ?: @"";
 			if ([chosen isEqualToString:TGStr_Chat_PinnedListPreview_ShowAllMessages()])
 				[self showAllPinnedMessages];
 			else
@@ -375,7 +377,7 @@ const NSInteger kModerationConfirmSheetTag = 131;
 		return;
 	}
 	if (sheet.tag == kSelectionMoreSheetTag) {
-		[self runSelectionMore:([sheet buttonTitleAtIndex:index] ?: @"")];
+		[self runSelectionMore:chosen];
 		return;
 	}
 	if (sheet.tag == kLinkSheetTag) {
@@ -390,7 +392,7 @@ const NSInteger kModerationConfirmSheetTag = 131;
 		return;
 	}
 	if (sheet.tag == kModerationSheetTag) {
-		[self runModerationAction:([sheet buttonTitleAtIndex:index] ?: @"")];
+		[self runModerationAction:chosen];
 		return;
 	}
 	if (sheet.tag == kModerationConfirmSheetTag) {
@@ -403,14 +405,12 @@ const NSInteger kModerationConfirmSheetTag = 131;
 	if (sheet.tag == kSelectionDeleteSheetTag) {
 		if (index == sheet.cancelButtonIndex)
 			return;
-		NSString *chosen = [sheet buttonTitleAtIndex:index] ?: @"";
 		[self deleteSelectedForEveryone:[chosen isEqualToString:TGStr_Stickers_Delete_ForEveryone()]];
 		return;
 	}
 	if (sheet.tag != kAttachSheetTag)
 		return;
 
-	NSString *chosen = [sheet buttonTitleAtIndex:index] ?: @"";
 	if ([chosen isEqualToString:TGStr_Common_TakePhoto()])
 		[self takePhoto];
 	else if ([chosen isEqualToString:TGStr_Attachment_Pasteboard()])

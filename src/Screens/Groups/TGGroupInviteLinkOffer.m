@@ -11,7 +11,7 @@
 
 static NSString *TGRestrictedUsersOfferMessage(NSArray *userIds, NSDictionary *namesByUserId, BOOL available) {
 	if (userIds.count == 1) {
-		NSString *name = [namesByUserId objectForKey:[userIds objectAtIndex:0]] ?: @"";
+		NSString *name = [namesByUserId objectForKey:[userIds objectAtIndex:0]];
 		return available ? TGStr_SendInviteLink_TextAvailableSingleUser(name) : TGStr_SendInviteLink_TextUnavailableSingleUser(name);
 	}
 	return available

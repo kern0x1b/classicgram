@@ -55,7 +55,7 @@
 			}
 			NSString *glyph = sticker.emoji;
 			if (glyph.length > 0) {
-				NSString *current = strongSelf.input.text ?: @"";
+				NSString *current = strongSelf.input.text;
 				NSRange caret = strongSelf.input.selectedRange;
 				if (caret.location > current.length)
 					caret = NSMakeRange(current.length, 0);

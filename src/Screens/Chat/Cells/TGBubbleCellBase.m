@@ -292,7 +292,7 @@ static UIImage *TGBubbleFailedGlyph(void) {
 		self.forwardLabel.frame = layout.bubble.forward;
 
 		NSString *prefix = item.forwardLinePrefix;
-		NSString *from = item.forwardDisplayName ?: @"";
+		NSString *from = item.forwardDisplayName;
 		NSString *line = item.forwardLineText ?: prefix;
 		UIColor *titleColour = layout.outgoing ? TGColourFromHex(0x3a8e26)
 												 : TGColourFromHex(0x0e7acd);
@@ -531,13 +531,13 @@ static UIImage *TGBubbleFailedGlyph(void) {
 	[self.delegate bubbleCell:self didTapPart:TGBubbleCellPartQuote atRow:self.appliedRow];
 }
 
-- (NSString *)tg_accessibilityLabelWithParts:(NSArray<NSString *> *)parts {
-	NSMutableArray<NSString *> *nonEmpty = [NSMutableArray arrayWithCapacity:parts.count];
-	for (NSString *part in parts) {
-		if (part.length)
-			[nonEmpty addObject:part];
+- (NSString *)tg_accessibilityLabelWithParts:(NSArray *)parts {
+	NSMutableArray<NSString *> *present = [NSMutableArray arrayWithCapacity:parts.count];
+	for (id part in parts) {
+		if ([part isKindOfClass:NSString.class] && [part length])
+			[present addObject:part];
 	}
-	return [nonEmpty componentsJoinedByString:@", "];
+	return [present componentsJoinedByString:@", "];
 }
 
 @end

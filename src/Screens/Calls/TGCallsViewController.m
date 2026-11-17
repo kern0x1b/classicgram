@@ -212,7 +212,7 @@ static BOOL TGCallsTabletLayout(void) {
 
 	NSInteger generation = self.reloadGeneration;
 	BOOL missed = self.onlyMissed;
-	NSString *offset = self.nextOffset ?: @"";
+	NSString *offset = self.nextOffset;
 	[self refreshScreen];
 	__weak typeof(self) weakSelf = self;
 

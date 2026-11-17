@@ -352,7 +352,7 @@ CGFloat TGMessageLayoutCaptionWidthCap(TGMessageItem *item) {
 }
 
 CGSize TGMessageLayoutBodySize(TGMessageItem *item, TGChatLayoutContext *context) {
-	NSString *text = item.bodyText ?: @"";
+	NSString *text = item.bodyText;
 	if (!text.length)
 		return CGSizeZero;
 	if (item.bodyRichLayout)

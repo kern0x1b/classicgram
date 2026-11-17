@@ -152,7 +152,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 		if (shortcut.identifier != shortcutId)
 			continue;
 		NSString *name = shortcut.name;
-		if ([name isEqualToString:self.shortcutName ?: @""])
+		if ([name isEqualToString:self.shortcutName])
 			return;
 		self.shortcutName = name;
 		self.title = [NSString stringWithFormat:@"/%@", name.length ? name : @"reply"];
@@ -254,7 +254,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 
 - (void)presentEditMessageAlertWithMessage:(NSDictionary *)message {
 	self.editingMessageId = TGQuickReplyMessageOf(message).identifier;
-	NSString *text = message[@"text"] ?: @"";
+	NSString *text = message[@"text"];
 	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:TGStr_Conversation_EditCurrentMessage()
 						 message:nil
@@ -439,7 +439,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 }
 
 - (void)beginCreatingShortcutWithText:(NSString *)text {
-	self.pendingCreateText = text ?: @"";
+	self.pendingCreateText = text;
 	self.autoPresentCreateAlert = YES;
 	if (self.isViewLoaded && self.view.window) {
 		self.autoPresentCreateAlert = NO;
@@ -505,7 +505,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 		NSString *name = shortcut.name;
 		NSInteger count = shortcut.messageCount;
 		NSString *preview = TGQuickReplyPreview(shortcut.firstMessage);
-		NSString *detail = preview ?: @"";
+		NSString *detail = preview;
 		if (count > 1) {
 			NSString *countText = TGStr_ChatList_Search_Messages(count);
 			detail = preview.length
@@ -635,7 +635,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 			   cancelButtonTitle:TGStr_Common_Cancel()
 			   otherButtonTitles:TGStr_Conversation_LinkDialogSave(), nil];
 	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
-	[alert textFieldAtIndex:0].text = name ?: @"";
+	[alert textFieldAtIndex:0].text = name;
 	alert.tag = kRenameAlertTag;
 	[alert show];
 }

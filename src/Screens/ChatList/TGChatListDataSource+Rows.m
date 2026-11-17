@@ -21,7 +21,7 @@
 #import "TGStrings.h"
 
 static NSString *TGChatListPreviewText(TDChat *chat) {
-	return chat.lastMessage ? ([[TGClient shared] previewTextForChat:chat] ?: @"") : @"";
+	return chat.lastMessage ? ([[TGClient shared] previewTextForChat:chat]) : nil;
 }
 
 static void TGChatListApplyPreview(TGChatListRowData *data, TDChat *chat, TGChatListViewController *controller, BOOL plain) {
@@ -126,7 +126,7 @@ static void TGChatListApplyPreview(TGChatListRowData *data, TDChat *chat, TGChat
 	data.credibilityWarning = TGChatTitleCredibilityMarkIsWarning(credibility);
 	NSDictionary *tag = [client primaryFolderTagForChatId:chatId];
 	if (tag) {
-		data.folderTagText = [(tag[@"title"] ?: @"") uppercaseString];
+		data.folderTagText = [(tag[@"title"]) uppercaseString];
 		data.folderTagColour = [TGTheme folderTagColourForColourId:[tag[@"colorId"] integerValue]];
 	}
 

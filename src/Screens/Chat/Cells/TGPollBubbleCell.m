@@ -141,7 +141,7 @@
 					? [self.delegate bubbleCell:self
 						  pollOptionTitleAtIndex:row.index
 										   atRow:self.appliedRow]
-					: @"";
+					: nil;
 				CGFloat fraction = [self.delegate respondsToSelector:
 										   @selector(bubbleCell:pollOptionFractionAtIndex:atRow:)]
 					? [self.delegate bubbleCell:self
@@ -202,7 +202,9 @@
 				}
 				break;
 			}
-			default:
+			case TGMessageLayoutRowAlbumTile:
+			case TGMessageLayoutRowChecklistTask:
+			case TGMessageLayoutRowChecklistAdd:
 				break;
 		}
 	}
@@ -211,11 +213,11 @@
 
 	self.isAccessibilityElement = YES;
 	self.accessibilityLabel = [self tg_accessibilityLabelWithParts:@[
-		item.senderDisplayName ?: @"",
+		item.senderDisplayName ?: [NSNull null],
 		TGStr_AttachmentMenu_Poll(),
-		item.pollQuestionText ?: @"",
-		item.pollSubtitleText ?: @"",
-		item.stampText ?: @"",
+		item.pollQuestionText ?: [NSNull null],
+		item.pollSubtitleText ?: [NSNull null],
+		item.stampText ?: [NSNull null],
 	]];
 }
 

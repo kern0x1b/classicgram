@@ -93,8 +93,8 @@ static NSDictionary *TGBusinessBotNoRightFlags(void) {
 	self.recipientNewChats = recipients.selectNewChats;
 	self.recipientContacts = recipients.selectContacts;
 	self.recipientNonContacts = recipients.selectNonContacts;
-	self.recipientChatIds = recipients.chatIds ?: @[];
-	self.recipientExcludedChatIds = recipients.excludedChatIds ?: @[];
+	self.recipientChatIds = recipients.chatIds;
+	self.recipientExcludedChatIds = recipients.excludedChatIds;
 	self.recipientExcludeSelected = recipients.excludeSelected;
 }
 

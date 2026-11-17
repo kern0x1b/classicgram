@@ -13,7 +13,9 @@ TGLaunchScreen TGLaunchScreenForAuthState(TGAuthState state, BOOL wasSignedIn) {
 		case TGAuthStateLoggingOut:
 		case TGAuthStateClosed:
 			return TGLaunchScreenLogin;
-		default:
+		case TGAuthStateUnknown:
 			return wasSignedIn ? TGLaunchScreenMain : TGLaunchScreenLoading;
 	}
+	[NSException raise:NSInternalInconsistencyException format:@"unhandled TGAuthState %ld", (long)state];
+	return TGLaunchScreenLoading;
 }

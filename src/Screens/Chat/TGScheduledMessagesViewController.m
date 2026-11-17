@@ -144,7 +144,7 @@ static const NSInteger kItemSheetTag = 71;
 										__strong typeof(weakSelf) strongSelf = weakSelf;
 										if (!strongSelf)
 											return;
-										strongSelf.source.messages = [found isKindOfClass:[NSArray class]] ? found : @[];
+										strongSelf.source.messages = found;
 										strongSelf.source.loadFailed = failed;
 										strongSelf.source.loaded = YES;
 										[strongSelf refreshList];

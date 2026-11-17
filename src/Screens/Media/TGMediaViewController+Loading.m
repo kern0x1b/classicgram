@@ -67,7 +67,7 @@
 	__weak typeof(self) weakSelf = self;
 	[TGMessageService sharedMessagesInChat:self.chatId
 								 topicId:self.topicId
-								   query:self.query ?: @""
+								   query:self.query
 							  filterName:TGMediaFilterForScope(scope)
 						   fromMessageId:self.lastMessageId
 								   limit:kMediaPageSize
@@ -149,7 +149,7 @@
 	__weak typeof(self) weakSelf = self;
 	[TGMessageService sharedMessagesInChat:self.chatId
 								 topicId:self.topicId
-								   query:self.query ?: @""
+								   query:self.query
 							  filterName:TGMediaFilterForScope(scope)
 						   fromMessageId:0
 								   limit:1

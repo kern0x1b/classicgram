@@ -370,7 +370,7 @@
 	if (alertView.tag == 10) {
 		if (index == alertView.cancelButtonIndex)
 			return;
-		[self lookUpContactToken:[self tokenFromLink:[alertView textFieldAtIndex:0].text ?: @""]];
+		[self lookUpContactToken:[self tokenFromLink:[alertView textFieldAtIndex:0].text]];
 		return;
 	}
 	if (alertView.tag == 13) {

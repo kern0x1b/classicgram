@@ -613,7 +613,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 }
 
 - (void)searchTextChanged:(NSString *)text {
-	self.searchText = text ?: @"";
+	self.searchText = text;
 	[NSObject cancelPreviousPerformRequestsWithTarget:self
 											 selector:@selector(runSearch)
 											   object:nil];
@@ -645,7 +645,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 		if (![[strongSelf trimmedQuery] isEqualToString:query])
 			return;
 		strongSelf.searchFailed = (sets == nil);
-		strongSelf.sets = [NSMutableArray arrayWithArray:(sets ?: @[])];
+		strongSelf.sets = [NSMutableArray arrayWithArray:(sets)];
 		[strongSelf refreshScreen];
 	};
 

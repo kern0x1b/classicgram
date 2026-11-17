@@ -116,7 +116,7 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 }
 
 - (NSString *)nameOfLink:(TDChatInviteLink *)link {
-	return link.name ?: @"";
+	return link.name;
 }
 
 - (void)askUsesForLink:(TDChatInviteLink *)link {
@@ -307,7 +307,7 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 		return;
 	}
 	[self applyEditToLink:link
-					 name:name
+					 name:name ?: @""
 		   expirationDate:link.expirationDate
 			  memberLimit:link.memberLimit
 		 requiresApproval:link.createsJoinRequest];
@@ -349,7 +349,7 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 	__weak typeof(self) weakSelf = self;
 	[TGInviteLinkService editInviteLink:url
 								 inChat:self.chatId
-								   name:name ?: @""
+								   name:name
 						 expirationDate:expirationDate
 							memberLimit:memberLimit
 					   requiresApproval:requiresApproval

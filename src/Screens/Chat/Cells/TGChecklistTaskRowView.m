@@ -32,8 +32,8 @@
 
 - (void)setChecked:(BOOL)checked title:(NSString *)title completedByName:(NSString *)completedByName {
 	self.checkbox.backgroundColor = checked ? [[TGTheme shared] accentColour] : [UIColor clearColor];
-	if (checked) {
-		NSMutableAttributedString *struck = [[NSMutableAttributedString alloc] initWithString:title ?: @""];
+	if (checked && title) {
+		NSMutableAttributedString *struck = [[NSMutableAttributedString alloc] initWithString:title];
 		NSRange titleRange = NSMakeRange(0, struck.length);
 		[struck addAttribute:NSFontAttributeName value:self.titleLabel.font range:titleRange];
 		[struck addAttribute:NSForegroundColorAttributeName

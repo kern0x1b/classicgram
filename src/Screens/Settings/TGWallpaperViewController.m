@@ -125,7 +125,7 @@ static BOOL TGWallpaperIsMovingPhoto(TDBackground *background) {
 	[TGSettingsService installedBackgroundsForDarkTheme:NO completion:^(NSArray<TDBackground *> *backgrounds, TDError *error) {
 		weakSelf.backgroundsFailed = error != nil;
 		if (!error)
-			weakSelf.backgrounds = backgrounds ?: @[];
+			weakSelf.backgrounds = backgrounds;
 		weakSelf.backgroundsLoaded = YES;
 		weakSelf.wallpaperBackgroundId = [TGTheme shared].defaultBackgroundId;
 		[weakSelf refreshScreen];

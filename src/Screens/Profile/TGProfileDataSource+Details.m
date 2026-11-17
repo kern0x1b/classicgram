@@ -61,7 +61,7 @@
 	if ([label isEqualToString:@"username"]) {
 		if (controller.usernameIsCollectible)
 			return ^{ [weakController showCollectibleInfoForUsername:weakController.collectibleUsername]; };
-		NSString *username = pair.count > 1 ? pair[1] : @"";
+		NSString *username = pair.count > 1 ? pair[1] : nil;
 		return ^{ [weakController showUsernameCode:username]; };
 	}
 	if ([label isEqualToString:@"mobile"])

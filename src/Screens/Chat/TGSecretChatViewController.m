@@ -187,7 +187,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 	NSString *peerName = self.peerName.length ? self.peerName : TGStr_SecretChat_Title();
 	self.fingerprintData = [TGTableFingerprintData dataWithImage:image
 														 caption:TGStr_EncryptionKey_Description(peerName, peerName)
-													 fingerprint:[base64 isKindOfClass:NSString.class] ? base64 : @""];
+													 fingerprint:base64];
 	[self refreshScreen];
 }
 
@@ -215,7 +215,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 	__weak typeof(self) weakSelf = self;
 	TGTableRow *status = [TGTableRow valueRowWithIdentifier:@"status"
 													  title:TGStr_SecretChat_Status()
-													 detail:self.stateText ?: @""
+													 detail:self.stateText
 												   copyable:NO];
 	TGTableRow *open = [TGTableRow disclosureRowWithIdentifier:@"open"
 														 title:TGStr_SavedMessages_OpenChat()

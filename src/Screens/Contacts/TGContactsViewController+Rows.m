@@ -54,8 +54,8 @@
 	data.user = u;
 	data.userId = u.identifier;
 	NSNumber *userId = @(u.identifier);
-	NSString *first = u.firstName ?: @"";
-	NSString *last = u.lastName ?: @"";
+	NSString *first = u.firstName;
+	NSString *last = u.lastName;
 
 	NSString *primary = self.displayFirstNameFirst ? first : last;
 	NSString *secondary = self.displayFirstNameFirst ? last : first;
@@ -70,11 +70,11 @@
 
 	TGPeerBadges *badges = [self cachedBadgesForUserId:userId];
 	BOOL flagged = badges.isScam || badges.isFake;
-	NSString *phone = u.phoneNumber ?: @"";
+	NSString *phone = u.phoneNumber;
 	TGUserPresence *presence = [TGUserPresence presenceForStatus:u.status];
 	NSString *subtitle = self.pickerMode
 		? (phone.length ? [NSString stringWithFormat:@"+%@", phone] : @"")
-		: (presence.text ?: @"");
+		: (presence.text);
 	data.subtitleOnline = presence.isOnline && !self.pickerMode;
 	data.subtitleFlagged = flagged && !self.pickerMode;
 	if (data.subtitleFlagged) {

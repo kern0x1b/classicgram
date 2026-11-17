@@ -1312,7 +1312,7 @@ static void TGWatchForIncomingCalls(void) {
 		case TGAuthStateLoggingOut:
 			[self showLoginUI];
 			break;
-		default:
+		case TGAuthStateUnknown:
 			break;
 	}
 }
@@ -1497,10 +1497,10 @@ static void TGWatchForIncomingCalls(void) {
 		[[TGClient shared] sendPhoneNumber:phoneNumber];
 	};
 	coordinator.onCodeSubmitted = ^(NSString *code) {
-		[[TGClient shared] tdCheckAuthenticationCodeWithCode:(code ?: @"") completion:nil];
+		[[TGClient shared] tdCheckAuthenticationCodeWithCode:code completion:nil];
 	};
 	coordinator.onPasswordSubmitted = ^(NSString *password) {
-		[[TGClient shared] tdCheckAuthenticationPasswordWithPassword:(password ?: @"") completion:nil];
+		[[TGClient shared] tdCheckAuthenticationPasswordWithPassword:password completion:nil];
 	};
 
 	self.loginCoordinator = coordinator;

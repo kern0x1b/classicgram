@@ -82,11 +82,11 @@ extern UIColor *TGMessageBodyColour(void);
 
 	self.isAccessibilityElement = YES;
 	self.accessibilityLabel = [self tg_accessibilityLabelWithParts:@[
-		item.senderDisplayName ?: @"",
+		item.senderDisplayName ?: [NSNull null],
 		TGStr_VoiceOver_Chat_VoiceMessage(),
-		item.voiceDurationText ?: @"",
-		item.transcriptText ?: @"",
-		item.stampText ?: @"",
+		item.voiceDurationText ?: [NSNull null],
+		item.transcriptText ?: [NSNull null],
+		item.stampText ?: [NSNull null],
 	]];
 }
 

@@ -145,7 +145,7 @@ static NSString *TGPremiumGiveawayStatusText(TDGiveawayInfo *info, int64_t chatI
 				payload:(id)payload {
 	NSMutableDictionary *row = [NSMutableDictionary dictionaryWithCapacity:4];
 	row[@"title"] = title.length ? title : @" ";
-	row[@"detail"] = detail.length ? detail : @"";
+	row[@"detail"] = detail.length ? detail : nil;
 	row[@"kind"] = @(kind);
 	if (payload)
 		row[@"payload"] = payload;
@@ -195,7 +195,7 @@ static NSString *TGPremiumGiveawayStatusText(TDGiveawayInfo *info, int64_t chatI
 		for (TDMessage *message in messages) {
 			TDMessagePremiumGiftCode *gift = [message.content isKindOfClass:TDMessagePremiumGiftCode.class] ? (TDMessagePremiumGiftCode *)message.content : nil;
 			TDMessageGiveawayPrizeStars *prize = [message.content isKindOfClass:TDMessageGiveawayPrizeStars.class] ? (TDMessageGiveawayPrizeStars *)message.content : nil;
-			NSString *code = gift ? gift.code : @"";
+			NSString *code = gift ? gift.code : nil;
 			NSMutableString *detail = [NSMutableString string];
 			if (prize.starCount > 0)
 				[detail appendString:TGStr_PeerInfo_Bot_Balance_Stars((NSInteger)prize.starCount)];
@@ -344,7 +344,7 @@ static NSString *TGPremiumGiveawayStatusText(TDGiveawayInfo *info, int64_t chatI
 			[weakSelf.rows removeLastObject];
 		for (TDChatBoost *boost in page.boosts) {
 			int64_t userId = TGPremiumBoostSourceUserId(boost.source);
-			NSString *name = userId ? [[TGClient shared] nameForUserId:userId] : @"";
+			NSString *name = userId ? [[TGClient shared] nameForUserId:userId] : nil;
 			BOOL unclaimed = [boost.source isKindOfClass:TDChatBoostSourceGiveaway.class] && ((TDChatBoostSourceGiveaway *)boost.source).isUnclaimed;
 			if (!name.length)
 				name = unclaimed ? TGStr_Notification_PremiumPrize_Unclaimed() : TGStr_Premium_Booster();
@@ -506,7 +506,7 @@ static NSString *TGPremiumGiveawayStatusText(TDGiveawayInfo *info, int64_t chatI
 
 - (void)showGiftCode:(TDMessage *)message {
 	TDMessagePremiumGiftCode *gift = [message.content isKindOfClass:TDMessagePremiumGiftCode.class] ? (TDMessagePremiumGiftCode *)message.content : nil;
-	NSString *code = gift ? gift.code : @"";
+	NSString *code = gift ? gift.code : nil;
 	if (!code.length)
 		return;
 	__weak typeof(self) weakSelf = self;

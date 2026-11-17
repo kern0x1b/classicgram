@@ -302,7 +302,7 @@ static void TGMarkFirstLayoutCommit(void) {
 - (NSString *)storyTitleForChat:(int64_t)chatId {
 	for (TDChat *chat in self.chats) {
 		if (chat.identifier == chatId)
-			return chat.title ?: @"";
+			return chat.title;
 	}
 	NSString *name = chatId > 0 ? [[TGClient shared] nameForUserId:chatId] : nil;
 	return name.length ? name : @"Story";
@@ -490,7 +490,7 @@ static void TGMarkFirstLayoutCommit(void) {
 }
 
 - (NSArray *)folderList {
-	return TGReplyArray([TGClient shared].folders) ?: @[];
+	return TGReplyArray([TGClient shared].folders);
 }
 
 - (BOOL)hasFolders {
@@ -529,7 +529,7 @@ static void TGMarkFirstLayoutCommit(void) {
 		[self.titleStatusContainer addSubview:self.titleStatusIndicator];
 	}
 
-	self.titleStatusLabel.text = self.connectionText ?: @"";
+	self.titleStatusLabel.text = self.connectionText;
 	[self.titleStatusLabel sizeToFit];
 	CGRect holder = self.titleStatusContainer.bounds;
 	CGRect label = self.titleStatusLabel.frame;
@@ -997,7 +997,7 @@ static void TGMarkFirstLayoutCommit(void) {
 	if (showArchive)
 		[signature appendFormat:@"|top:%lld:%@:%@:%@:%ld",
 			topArchivedChat.identifier,
-			[[TGClient shared] previewTextForChat:topArchivedChat] ?: @"",
+			[[TGClient shared] previewTextForChat:topArchivedChat],
 			[[TGClient shared] chatActionPhraseForChatId:topArchivedChat.identifier],
 			TGChatDraftText(topArchivedChat),
 			(long)topArchivedChat.lastMessage.date];
@@ -1477,7 +1477,7 @@ static void TGMarkFirstLayoutCommit(void) {
 	BOOL single = (count == 1);
 	if (single) {
 		int64_t userId = [[users.firstObject objectForKey:@"userId"] longLongValue];
-		NSString *name = [[TGClient shared] nameForUserId:userId] ?: @"";
+		NSString *name = [[TGClient shared] nameForUserId:userId];
 		title.text = TGStr_ChatList_BirthdaySingleTitle(name);
 	} else {
 		title.text = TGStr_ChatList_BirthdayMultipleTitle((NSInteger)count);

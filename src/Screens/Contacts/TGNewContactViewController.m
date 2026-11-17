@@ -21,8 +21,8 @@
 	TGNewContactHeaderView *header = [[TGNewContactHeaderView alloc]
 		initWithFrame:CGRectMake(0, 0, self.tableView.bounds.size.width, TGNewContactHeaderHeight)];
 	header.showsPhoto = !self.editingExistingContact && self.peerUserId == 0;
-	header.firstNameField.text = self.prefillFirstName ?: @"";
-	header.lastNameField.text = self.prefillLastName ?: @"";
+	header.firstNameField.text = self.prefillFirstName;
+	header.lastNameField.text = self.prefillLastName;
 	header.photoTapped = ^{
 		[source addPhotoPressed];
 	};

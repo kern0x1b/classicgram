@@ -29,7 +29,7 @@ static NSString *TGProfileAudioTitle(TDAudio *audio) {
 }
 
 static NSString *TGProfileAudioSubtitle(TDAudio *audio) {
-	NSString *performer = audio.performer.length ? audio.performer : @"";
+	NSString *performer = audio.performer.length ? audio.performer : nil;
 	NSInteger duration = audio.duration;
 	return performer.length
 		? [NSString stringWithFormat:@"%@ · %@", performer, TGProfileAudioDuration(duration)]
@@ -216,7 +216,7 @@ static NSString *TGProfileAudioSubtitle(TDAudio *audio) {
 			return;
 		}
 		NSString *title = TGProfileAudioTitle(audio);
-		NSString *performer = audio.performer.length ? audio.performer : @"";
+		NSString *performer = audio.performer.length ? audio.performer : nil;
 		NSInteger duration = audio.duration;
 		void (^added)(TDError *) = ^(TDError *error) {
 			__strong typeof(weakSelf) innerSelf = weakSelf;

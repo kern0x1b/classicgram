@@ -80,7 +80,7 @@ static UIImage *TGReplySwipeArrowImage(void) {
 	if (userId <= 0 || self.selecting)
 		return;
 	self.peerMenuUserId = userId;
-	self.peerMenuName = [[TGClient shared] nameForUserId:userId] ?: @"";
+	self.peerMenuName = [[TGClient shared] nameForUserId:userId];
 	UIActionSheet *sheet =
 		[[TGActionSheet alloc] initWithTitle:(self.peerMenuName.length ? self.peerMenuName : nil)
 									delegate:self
@@ -145,7 +145,7 @@ static UIImage *TGReplySwipeArrowImage(void) {
 		if (insert.length < 2)
 			return;
 
-		NSString *text = strongSelf.input.text ?: @"";
+		NSString *text = strongSelf.input.text;
 		NSString *padding = (text.length && ![text hasSuffix:@" "]) ? @" " : @"";
 		NSInteger insertionStart = (NSInteger)(text.length + padding.length);
 		NSRange trigger = NSMakeRange(text.length, 0);

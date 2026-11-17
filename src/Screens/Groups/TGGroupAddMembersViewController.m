@@ -61,13 +61,13 @@
 }
 
 - (void)setSearchText:(NSString *)text {
-	_searchText = [text copy] ?: @"";
+	_searchText = [text copy];
 	[NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(runDelayedSearch) object:nil];
 	[self performSelector:@selector(runDelayedSearch) withObject:nil afterDelay:0.3f];
 }
 
 - (void)runDelayedSearch {
-	[self runSearchWithQuery:self.searchText ?: @""];
+	[self runSearchWithQuery:self.searchText];
 }
 
 - (void)runSearchWithQuery:(NSString *)query {
@@ -76,7 +76,7 @@
 	self.searching = YES;
 	[self refreshScreen];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] searchContacts:query ?: @"" limit:kMemberPageSize
+	[[TGClient shared] searchContacts:query limit:kMemberPageSize
 						   completion:^(NSArray *users, TDError *error) {
 							   TGGroupAddMembersViewController *strongSelf = weakSelf;
 							   if (!strongSelf || strongSelf.generation != generation)
@@ -89,13 +89,13 @@
 }
 
 - (NSString *)nameOfUser:(TDUser *)user {
-	NSString *first = user.firstName ?: @"";
-	NSString *last = user.lastName ?: @"";
+	NSString *first = user.firstName;
+	NSString *last = user.lastName;
 	NSString *name = last.length
 		? (first.length ? [NSString stringWithFormat:@"%@ %@", first, last] : last)
 		: first;
 	if (!name.length)
-		name = user.usernames.activeUsernames.firstObject ?: @"";
+		name = user.usernames.activeUsernames.firstObject;
 	return name.length ? name : TGStr_Contacts_UnknownName();
 }
 

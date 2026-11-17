@@ -135,7 +135,9 @@ static const NSTimeInterval kChatSearchDebounce = 0.35;
 	NSInteger generation = self.chatSearchGeneration;
 
 	if ([[TGClient shared] isSecretChat:self.chatId]) {
-		NSString *offset = append ? (self.chatSearchNextOffset ?: @"") : @"";
+		NSString *offset = append ? self.chatSearchNextOffset : nil;
+		if (append && !offset)
+			return;
 		[TGMessageService searchSecretChatMessagesWithChatId:self.chatId
 													   query:query
 													  offset:offset
@@ -210,7 +212,7 @@ static const NSTimeInterval kChatSearchDebounce = 0.35;
 		self.chatSearchTotalCount = 0;
 		self.chatSearchCurrentIndex = -1;
 		[self hideChatSearchNavBar];
-		self.messages = self.messagesBeforeSearch ?: @[];
+		self.messages = self.messagesBeforeSearch;
 		[self.table reloadData];
 		[self updateEmptyState];
 		return;

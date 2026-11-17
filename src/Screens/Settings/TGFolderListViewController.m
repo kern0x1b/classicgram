@@ -200,7 +200,7 @@ static const CGFloat kCaptionInset = 20.0f;
 		TGFolderListViewController *strongSelf = weakSelf;
 		if (!strongSelf || error)
 			return;
-		strongSelf.recommended = entries ?: @[];
+		strongSelf.recommended = entries;
 		[strongSelf refreshScreen];
 	}];
 }

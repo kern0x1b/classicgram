@@ -133,7 +133,7 @@
 	self.avatar.image = data.avatar;
 	self.pinIcon.hidden = !data.pinned;
 	self.muteIcon.hidden = !data.muted;
-	self.badge.text = data.badgeText ?: @"";
+	self.badge.text = data.badgeText;
 	self.badge.hidden = data.badgeText == nil;
 	self.badgeBackground.hidden = data.badgeText == nil;
 	[self applyBadgeShadowForHighlight:(self.highlighted || self.selected)];
