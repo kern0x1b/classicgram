@@ -90,7 +90,7 @@ static long long TGStickerSetEditorFileId(id item) {
 
 - (NSString *)screenTitle {
 	if ([self isCreated])
-		return [self currentSetTitle] ?: @"";
+		return [self currentSetTitle];
 	return TGStr_MediaEditor_CreateNewPack();
 }
 
@@ -135,7 +135,7 @@ static long long TGStickerSetEditorFileId(id item) {
 		return @[];
 	TGTableRow *title = [TGTableRow valueRowWithIdentifier:@"title"
 													 title:TGStr_Stickers_PackTitle()
-													detail:[self currentSetTitle] ?: @""
+													detail:[self currentSetTitle]
 												  copyable:NO];
 	TGTableRow *link = [TGTableRow valueRowWithIdentifier:@"name"
 													title:TGStr_Channel_Edit_LinkItem()
@@ -221,7 +221,7 @@ static long long TGStickerSetEditorFileId(id item) {
 		cancelButtonTitle:TGStr_Common_Cancel()
 		otherButtonTitles:TGStr_Common_OK(), nil];
 	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
-	[alert textFieldAtIndex:0].text = self.pendingTitle ?: @"";
+	[alert textFieldAtIndex:0].text = self.pendingTitle;
 	[alert textFieldAtIndex:0].placeholder = TGStr_ImportStickerPack_NamePlaceholder();
 	alert.tag = kAlertChooseName;
 	[alert show];
@@ -235,7 +235,7 @@ static long long TGStickerSetEditorFileId(id item) {
 		cancelButtonTitle:TGStr_Common_Cancel()
 		otherButtonTitles:TGStr_Common_OK(), nil];
 	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
-	[alert textFieldAtIndex:0].text = self.pendingName ?: @"";
+	[alert textFieldAtIndex:0].text = self.pendingName;
 	alert.tag = kAlertChooseLink;
 	[alert show];
 }

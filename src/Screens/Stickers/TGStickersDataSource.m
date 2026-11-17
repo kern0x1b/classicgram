@@ -258,7 +258,7 @@ static NSString *TGStickersDetailCount(NSInteger count) {
 
 - (NSArray *)gridSections {
 	TGStickersViewController *controller = self.controller;
-	NSArray *stickers = controller.stickers ?: @[];
+	NSArray *stickers = controller.stickers;
 	NSInteger columns = [controller gridColumns];
 	__weak TGStickersViewController *weakController = controller;
 

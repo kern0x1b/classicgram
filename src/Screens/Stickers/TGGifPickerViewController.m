@@ -414,7 +414,7 @@ static NSArray *TGGifPlayableResults(TDInlineQueryResults *answer) {
 }
 
 - (void)runSearch:(NSString *)query {
-	self.query = query ?: @"";
+	self.query = query;
 	if (self.query.length == 0) {
 		[self scopeChanged];
 		return;
