@@ -162,7 +162,30 @@ static const CGFloat kPreviewBar = 2.0f;
 		case TDPageBlockKindPageBlockPullQuote:
 		case TDPageBlockKindPageBlockList:
 			return YES;
-		default:
+		case TDPageBlockKindUnknown:
+		case TDPageBlockKindPageBlockAnchor:
+		case TDPageBlockKindPageBlockAnimation:
+		case TDPageBlockKindPageBlockAudio:
+		case TDPageBlockKindPageBlockButtonRow:
+		case TDPageBlockKindPageBlockChatLink:
+		case TDPageBlockKindPageBlockCollage:
+		case TDPageBlockKindPageBlockCover:
+		case TDPageBlockKindPageBlockDetails:
+		case TDPageBlockKindPageBlockDivider:
+		case TDPageBlockKindPageBlockDocument:
+		case TDPageBlockKindPageBlockEmbedded:
+		case TDPageBlockKindPageBlockEmbeddedPost:
+		case TDPageBlockKindPageBlockExpandableBlockQuote:
+		case TDPageBlockKindPageBlockMap:
+		case TDPageBlockKindPageBlockMathematicalExpression:
+		case TDPageBlockKindPageBlockPhoto:
+		case TDPageBlockKindPageBlockRelatedArticles:
+		case TDPageBlockKindPageBlockSlideshow:
+		case TDPageBlockKindPageBlockTable:
+		case TDPageBlockKindPageBlockThinking:
+		case TDPageBlockKindPageBlockUnsupported:
+		case TDPageBlockKindPageBlockVideo:
+		case TDPageBlockKindPageBlockVoiceNote:
 			return NO;
 	}
 }
@@ -174,7 +197,39 @@ static const CGFloat kPreviewBar = 2.0f;
 		case TDPageBlockKindPageBlockAnimation:
 		case TDPageBlockKindPageBlockVideo:
 			return YES;
-		default:
+		case TDPageBlockKindUnknown:
+		case TDPageBlockKindPageBlockAnchor:
+		case TDPageBlockKindPageBlockAudio:
+		case TDPageBlockKindPageBlockAuthorDate:
+		case TDPageBlockKindPageBlockBlockQuote:
+		case TDPageBlockKindPageBlockButtonRow:
+		case TDPageBlockKindPageBlockChatLink:
+		case TDPageBlockKindPageBlockCollage:
+		case TDPageBlockKindPageBlockDetails:
+		case TDPageBlockKindPageBlockDivider:
+		case TDPageBlockKindPageBlockDocument:
+		case TDPageBlockKindPageBlockEmbedded:
+		case TDPageBlockKindPageBlockEmbeddedPost:
+		case TDPageBlockKindPageBlockExpandableBlockQuote:
+		case TDPageBlockKindPageBlockFooter:
+		case TDPageBlockKindPageBlockHeader:
+		case TDPageBlockKindPageBlockKicker:
+		case TDPageBlockKindPageBlockList:
+		case TDPageBlockKindPageBlockMap:
+		case TDPageBlockKindPageBlockMathematicalExpression:
+		case TDPageBlockKindPageBlockParagraph:
+		case TDPageBlockKindPageBlockPreformatted:
+		case TDPageBlockKindPageBlockPullQuote:
+		case TDPageBlockKindPageBlockRelatedArticles:
+		case TDPageBlockKindPageBlockSectionHeading:
+		case TDPageBlockKindPageBlockSlideshow:
+		case TDPageBlockKindPageBlockSubheader:
+		case TDPageBlockKindPageBlockSubtitle:
+		case TDPageBlockKindPageBlockTable:
+		case TDPageBlockKindPageBlockThinking:
+		case TDPageBlockKindPageBlockTitle:
+		case TDPageBlockKindPageBlockUnsupported:
+		case TDPageBlockKindPageBlockVoiceNote:
 			return NO;
 	}
 }
@@ -201,7 +256,32 @@ static const CGFloat kPreviewBar = 2.0f;
 			return [UIFont italicSystemFontOfSize:15];
 		case TDPageBlockKindPageBlockFooter:
 			return [UIFont systemFontOfSize:13];
-		default:
+		case TDPageBlockKindUnknown:
+		case TDPageBlockKindPageBlockAnchor:
+		case TDPageBlockKindPageBlockAnimation:
+		case TDPageBlockKindPageBlockAudio:
+		case TDPageBlockKindPageBlockButtonRow:
+		case TDPageBlockKindPageBlockChatLink:
+		case TDPageBlockKindPageBlockCollage:
+		case TDPageBlockKindPageBlockCover:
+		case TDPageBlockKindPageBlockDetails:
+		case TDPageBlockKindPageBlockDivider:
+		case TDPageBlockKindPageBlockDocument:
+		case TDPageBlockKindPageBlockEmbedded:
+		case TDPageBlockKindPageBlockEmbeddedPost:
+		case TDPageBlockKindPageBlockExpandableBlockQuote:
+		case TDPageBlockKindPageBlockList:
+		case TDPageBlockKindPageBlockMap:
+		case TDPageBlockKindPageBlockMathematicalExpression:
+		case TDPageBlockKindPageBlockParagraph:
+		case TDPageBlockKindPageBlockPhoto:
+		case TDPageBlockKindPageBlockRelatedArticles:
+		case TDPageBlockKindPageBlockSlideshow:
+		case TDPageBlockKindPageBlockTable:
+		case TDPageBlockKindPageBlockThinking:
+		case TDPageBlockKindPageBlockUnsupported:
+		case TDPageBlockKindPageBlockVideo:
+		case TDPageBlockKindPageBlockVoiceNote:
 			return [UIFont systemFontOfSize:15];
 	}
 }
@@ -216,7 +296,39 @@ static const CGFloat kPreviewBar = 2.0f;
 			return TGColourFromHex(0x999999);
 		case TDPageBlockKindPageBlockFooter:
 			return TGColourFromHex(0x697487);
-		default:
+		case TDPageBlockKindUnknown:
+		case TDPageBlockKindPageBlockAnchor:
+		case TDPageBlockKindPageBlockAnimation:
+		case TDPageBlockKindPageBlockAudio:
+		case TDPageBlockKindPageBlockBlockQuote:
+		case TDPageBlockKindPageBlockButtonRow:
+		case TDPageBlockKindPageBlockChatLink:
+		case TDPageBlockKindPageBlockCollage:
+		case TDPageBlockKindPageBlockCover:
+		case TDPageBlockKindPageBlockDetails:
+		case TDPageBlockKindPageBlockDivider:
+		case TDPageBlockKindPageBlockDocument:
+		case TDPageBlockKindPageBlockEmbedded:
+		case TDPageBlockKindPageBlockEmbeddedPost:
+		case TDPageBlockKindPageBlockExpandableBlockQuote:
+		case TDPageBlockKindPageBlockHeader:
+		case TDPageBlockKindPageBlockList:
+		case TDPageBlockKindPageBlockMap:
+		case TDPageBlockKindPageBlockMathematicalExpression:
+		case TDPageBlockKindPageBlockParagraph:
+		case TDPageBlockKindPageBlockPhoto:
+		case TDPageBlockKindPageBlockPreformatted:
+		case TDPageBlockKindPageBlockPullQuote:
+		case TDPageBlockKindPageBlockRelatedArticles:
+		case TDPageBlockKindPageBlockSectionHeading:
+		case TDPageBlockKindPageBlockSlideshow:
+		case TDPageBlockKindPageBlockSubheader:
+		case TDPageBlockKindPageBlockTable:
+		case TDPageBlockKindPageBlockThinking:
+		case TDPageBlockKindPageBlockTitle:
+		case TDPageBlockKindPageBlockUnsupported:
+		case TDPageBlockKindPageBlockVideo:
+		case TDPageBlockKindPageBlockVoiceNote:
 			return TGColourFromHex(0x141617);
 	}
 }
