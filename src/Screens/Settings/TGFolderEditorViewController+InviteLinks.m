@@ -204,7 +204,7 @@ static const NSInteger kRenameLinkAlertTag = 202;
 			return;
 		}
 		NSArray *rows = [chats isKindOfClass:[NSArray class]] ? chats : @[];
-		NSArray *currentChatIds = link.chatIds ?: @[];
+		NSArray *currentChatIds = link.chatIds;
 		[strongSelf pushChatPickerWithFixedChats:rows
 										selected:currentChatIds
 										   title:TGStr_FolderLinkScreen_Title()
@@ -273,7 +273,7 @@ static const NSInteger kRenameLinkAlertTag = 202;
 	TDChatFolderInviteLink *link = self.activeLink;
 	if (!link)
 		return;
-	NSString *name = [alertView textFieldAtIndex:0].text ?: @"";
+	NSString *name = [alertView textFieldAtIndex:0].text;
 	[self pushChatPickerForEditingLink:link withName:name];
 }
 

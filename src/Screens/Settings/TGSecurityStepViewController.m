@@ -30,7 +30,7 @@
 }
 
 - (NSString *)text {
-	NSString *text = self.enteredText ?: @"";
+	NSString *text = self.enteredText;
 	if (self.secure)
 		return text;
 	return [text stringByTrimmingCharactersInSet:

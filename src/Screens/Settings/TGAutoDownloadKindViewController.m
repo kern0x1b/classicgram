@@ -116,7 +116,7 @@ static void TGAutoDownloadDraftSetPreload(TGAutoDownloadDraft *draft, NSInteger 
 }
 
 - (NSString *)screenTitle {
-	NSInteger index = [[TGAutoDownloadPresets networkKinds] indexOfObject:self.networkKind ?: @""];
+	NSInteger index = [[TGAutoDownloadPresets networkKinds] indexOfObject:self.networkKind];
 	if (index == NSNotFound)
 		return TGStr_AutoDownloadSettings_Title();
 	return [TGAutoDownloadPresets networkTitles][index];

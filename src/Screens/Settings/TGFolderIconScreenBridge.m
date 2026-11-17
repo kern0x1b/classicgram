@@ -24,8 +24,8 @@
 - (instancetype)initWithCurrentIcon:(NSString *)currentIcon {
 	self = [super init];
 	if (self) {
-		_currentIcon = [currentIcon copy] ?: @"";
-		_iconNames = [[TGClient shared] folderIconNames] ?: @[];
+		_currentIcon = [currentIcon copy];
+		_iconNames = [[TGClient shared] folderIconNames];
 	}
 	return self;
 }

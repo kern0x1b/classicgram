@@ -247,7 +247,7 @@
 	[TGAccountInfoService profilePhotosWithCompletion:^(TDChatPhotos *photos, TDError *error) {
 		BOOL failed = error != nil;
 		if (!failed)
-			weakSelf.photos = photos.photos ?: @[];
+			weakSelf.photos = photos.photos;
 		weakSelf.photosLoaded = !failed;
 		weakSelf.photosFailed = failed;
 		[weakSelf refreshScreen];
@@ -255,8 +255,8 @@
 }
 
 - (NSString *)accountName {
-	NSString *first = self.account.firstName ?: @"";
-	NSString *last = self.account.lastName ?: @"";
+	NSString *first = self.account.firstName;
+	NSString *last = self.account.lastName;
 	return last.length ? [NSString stringWithFormat:@"%@ %@", first, last] : first;
 }
 

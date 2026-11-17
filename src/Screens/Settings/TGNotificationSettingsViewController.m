@@ -189,7 +189,7 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 			NSNumber *count = self.exceptionCounts[scope];
 			row = [TGTableRow disclosureRowWithIdentifier:identifier
 				title:TGStr_Notifications_MessageNotificationsExceptions()
-				detail:count ? [count stringValue] : @""
+				detail:count ? [count stringValue] : nil
 				action:^{
 					[weakSelf openExceptionsForScope:scope];
 				}];
@@ -387,7 +387,7 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 	NSNumber *count = self.exceptionCounts[TGSettingsStoriesExceptionsScope];
 	TGTableRow *row = [TGTableRow disclosureRowWithIdentifier:@"stories.exceptions"
 		title:TGStr_Notifications_StoriesTitle()
-		detail:count ? [count stringValue] : @""
+		detail:count ? [count stringValue] : nil
 		action:^{
 			[weakSelf openExceptionsForScope:TGSettingsStoriesExceptionsScope];
 		}];

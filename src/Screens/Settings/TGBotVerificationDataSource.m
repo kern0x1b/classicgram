@@ -55,7 +55,7 @@
 	weakAlert = alert;
 	if (plainText) {
 		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
-		[alert textFieldAtIndex:0].text = text ?: @"";
+		[alert textFieldAtIndex:0].text = text;
 		[alert textFieldAtIndex:0].placeholder = placeholder;
 	}
 	return alert;

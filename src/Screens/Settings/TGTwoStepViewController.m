@@ -58,7 +58,7 @@
 }
 
 - (NSString *)hint {
-	return self.state.passwordHint ?: @"";
+	return self.state.passwordHint;
 }
 
 - (NSString *)pendingEmailPattern {
