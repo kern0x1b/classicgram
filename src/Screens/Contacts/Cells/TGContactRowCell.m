@@ -148,9 +148,9 @@
 	self.titleLabel.font = data.primaryBold ? bold : regular;
 	self.titleLabel.text = data.primaryName;
 	self.secondTitleLabel.font = data.primaryBold ? regular : bold;
-	self.secondTitleLabel.text = data.secondaryName ?: @"";
+	self.secondTitleLabel.text = data.secondaryName;
 	self.secondTitleLabel.hidden = (data.secondaryName.length == 0);
-	self.subtitleLabel.text = data.subtitle ?: @"";
+	self.subtitleLabel.text = data.subtitle;
 	self.subtitleLabel.textColor = data.subtitleFlagged
 		? TGColourFromHex(0xcc1e2c)
 		: (data.subtitleOnline ? TGColourFromHex(0x0779d0) : TGColourFromHex(0x888888));

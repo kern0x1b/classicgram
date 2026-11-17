@@ -79,7 +79,7 @@ static BOOL TGCanSendSMS(void) {
 - (NSArray *)entryRows {
 	__weak typeof(self) weakSelf = self;
 	NSMutableArray *rows = [NSMutableArray array];
-	[(self.entries ?: @[]) enumerateObjectsUsingBlock:^(NSDictionary *entry, NSUInteger index, BOOL *stop) {
+	[(self.entries) enumerateObjectsUsingBlock:^(NSDictionary *entry, NSUInteger index, BOOL *stop) {
 		NSString *phone = TGContactString(entry, @"phone");
 		NSString *detail = phone.length ? [NSString stringWithFormat:@"+%@", phone] : @"";
 		TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:[NSString stringWithFormat:@"entry.%lu", (unsigned long)index]
@@ -102,7 +102,7 @@ static BOOL TGCanSendSMS(void) {
 }
 
 - (void)shareFallback {
-	NSString *text = self.inviteText.length ? self.inviteText : @"";
+	NSString *text = self.inviteText.length ? self.inviteText : nil;
 	if (!text.length)
 		return;
 #ifdef TG_DEMO
@@ -119,7 +119,7 @@ static BOOL TGCanSendSMS(void) {
 	if (!_selected.count)
 		return;
 	NSMutableArray *recipients = [NSMutableArray array];
-	for (NSDictionary *entry in (self.entries ?: @[])) {
+	for (NSDictionary *entry in (self.entries)) {
 		NSString *phone = TGContactString(entry, @"phone");
 		if (phone.length && [_selected containsObject:phone])
 			[recipients addObject:[NSString stringWithFormat:@"+%@", phone]];
