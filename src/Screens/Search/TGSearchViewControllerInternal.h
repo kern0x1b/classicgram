@@ -7,6 +7,7 @@
 #import "TGTableCategoryHeaderData.h"
 #import "TGMessagePresentation.h"
 
+@class TDError;
 @class TDSavedMessagesTag;
 @class TGChatSummary;
 
