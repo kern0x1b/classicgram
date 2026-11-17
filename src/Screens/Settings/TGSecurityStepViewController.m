@@ -1,10 +1,10 @@
 #import "TGSecurityStepViewController.h"
-#import "TGSecurityStepScreen.h"
+#import "TGSecurityStepContent.h"
 #import "TGPrivacyViewControllerInternal.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 
-@interface TGSecurityStepViewController () <TGSecurityStepScreenSource>
+@interface TGSecurityStepViewController () <TGSecurityStepBridge>
 @property (nonatomic, copy) NSString *enteredText;
 @property (nonatomic, assign) BOOL busy;
 @end
@@ -17,8 +17,13 @@
 		_actionTitle = TGStr_Common_Next();
 		_secure = YES;
 		_enteredText = @"";
+		self.bridge = self;
 	}
 	return self;
+}
+
+- (void)loadWithCompletion:(void (^)(NSError *error))completion {
+	completion(nil);
 }
 
 - (BOOL)hasSkip {
@@ -27,6 +32,24 @@
 
 - (BOOL)hasCancel {
 	return self.onCancel != nil;
+}
+
+- (TGSecurityStepContent *)content {
+	TGSecurityStepContent *content = [[TGSecurityStepContent alloc] init];
+	content.stepTitle = self.stepTitle;
+	content.stepCaption = self.stepCaption;
+	content.footerText = self.footerText;
+	content.placeholder = self.placeholder;
+	content.actionTitle = self.actionTitle;
+	content.skipTitle = self.skipTitle;
+	content.hasSkip = self.hasSkip;
+	content.hasCancel = self.hasCancel;
+	content.busy = self.busy;
+	content.secure = self.secure;
+	content.numeric = self.numeric;
+	content.email = self.email;
+	content.enteredText = self.enteredText;
+	return content;
 }
 
 - (NSString *)text {

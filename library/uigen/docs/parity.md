@@ -1,10 +1,10 @@
 # Parity: legacy Lua specs against uigen TSX
 
-Scope: the 121 legacy specs still in `screens/<area>/<name>.lua` (3,205 lines), read by `tools/screens/describe.lua` (1,635 lines) and emitted by `tools/screens/emit.lua` (651 lines). Seven of the 128 specs are uigen TSX now (`business/chat_links`, `business/bot_search`, `storage/storage_downloads`, `settings/text_size`, `stories/story_settings`, `profile/direct_messages_settings`, `settings/bot_verification`) and are no longer measured. The target is the uigen TSX subset (`library/uigen/schema/catalog.json`, `library/uigen/schema/contract.json`, `library/uigen/spec/reader.lua`, `library/uigen/spec/checker.lua`) and its emitter (`library/uigen/generator/screen.lua`).
+Scope: the 120 legacy specs still in `screens/<area>/<name>.lua` (3,165 lines), read by `tools/screens/describe.lua` (1,635 lines) and emitted by `tools/screens/emit.lua` (651 lines). Eight of the 128 specs are uigen TSX now (`business/chat_links`, `business/bot_search`, `storage/storage_downloads`, `settings/text_size`, `stories/story_settings`, `profile/direct_messages_settings`, `settings/bot_verification`, `settings/security_step`) and are no longer measured. The target is the uigen TSX subset (`library/uigen/schema/catalog.json`, `library/uigen/schema/contract.json`, `library/uigen/spec/reader.lua`, `library/uigen/spec/checker.lua`) and its emitter (`library/uigen/generator/screen.lua`).
 
 ## How the counts were measured
 
-`xmake lua tools/screens/inventory.lua` walks every legacy description table and counts, for each structural path, how many specs contain it. `xmake lua tools/screens/inventory.lua <spec> ...` restricts the walk to the named specs. A path such as `screen.sections[].rows[].kind=action` counts the specs that have a row of kind `action`. Counts are specs out of 121 (or out of 10 for the wave-1 column, the wave-1 specs still in Lua), not occurrences. The tables below group those paths by feature; each row names the paths it sums.
+`xmake lua tools/screens/inventory.lua` walks every legacy description table and counts, for each structural path, how many specs contain it. `xmake lua tools/screens/inventory.lua <spec> ...` restricts the walk to the named specs. A path such as `screen.sections[].rows[].kind=action` counts the specs that have a row of kind `action`. Counts are specs out of 120 (or out of 10 for the wave-1 column, the wave-1 specs still in Lua), not occurrences. The tables below group those paths by feature; each row names the paths it sums.
 
 ## Where uigen stands today
 
@@ -17,20 +17,20 @@ Status values: **yes** (uigen expresses it), **partial** (some forms), **no** (r
 | Feature | Specs | Wave-1 (of 10) | uigen | Plan |
 |---|---:|---:|---|---|
 | `title = {key}` | 76 | 5 | yes | in place |
-| `title = {source}` | 45 | 5 | binding (`title={dto.x}`) | converter |
-| `style = "grouped"` / `"plain"` | 84 / 35 | 10 / 0 | yes | in place |
+| `title = {source}` | 44 | 5 | binding (`title={dto.x}`) | converter |
+| `style = "grouped"` / `"plain"` | 83 / 35 | 10 / 0 | yes | in place |
 | `style = {source}` | 2 | 0 | no | refuse |
-| `fidelity` (named preset) | 121 | 10 | yes (presets from `tokens/fidelity.lua`) | in place |
+| `fidelity` (named preset) | 120 | 10 | yes (presets from `tokens/fidelity.lua`) | in place |
 | `right`: `title = {key}` | 27 | 3 | yes | in place |
-| `right`: `title = {source}` | 8 | 1 | yes (a text binding) | done (P2) |
-| `right`: `action` | 35 | 4 | yes (`delegate.<name>`, `actions.save`) | in place |
+| `right`: `title = {source}` | 7 | 1 | yes (a text binding) | done (P2) |
+| `right`: `action` | 34 | 4 | yes (`delegate.<name>`, `actions.save`) | in place |
 | `right`: `enabled` | 16 | 3 | yes (path) | in place |
 | `right`: `bold = false` | 14 | 1 | yes | done (P2) |
-| `right`: `busy` | 2 | 1 | yes | done (P2) |
+| `right`: `busy` | 1 | 1 | yes | done (P2) |
 | `right`: `visible` | 6 | 0 | yes (`hidden`) | done (P2) |
 | `right_items` (several right items) | 6 | 0 | yes (`rightItems`, two or more) | done (P2b) |
-| `left`: `action`, `title = {key}` | 10, 9 | 1, 0 | yes | in place |
-| `left`: `title = {source}`, `enabled`, `visible` | 1, 1, 2 | 1, 1, 1 | yes | done (P2) |
+| `left`: `action`, `title = {key}` | 9, 8 | 1, 0 | yes | in place |
+| `left`: `title = {source}`, `enabled`, `visible` | 1, 1, 1 | 1, 1, 1 | yes | done (P2) |
 | `left_items` | 1 | 0 | yes (`leftItem`; two or more as `leftItems`) | done (P2b) |
 | `search` (navigation bar search) | 13 | 0 | yes (`SearchBar`) | done (P4) |
 | `segmented` (bar or top control) | 7 | 1 | yes (`Segmented`) | done (P5) |
@@ -48,15 +48,15 @@ Status values: **yes** (uigen expresses it), **partial** (some forms), **no** (r
 |---|---:|---:|---|---|
 | `dynamic = <getter>` (rows from the data source) | 101 | 10 | yes for the Cell forms (`FlatList`, one template row) | done (P6); the converter needs the row template |
 | `header = {key}` | 38 | 6 | yes | in place |
-| `header = {source}` | 18 | 2 | binding | converter |
+| `header = {source}` | 17 | 2 | binding | converter |
 | `footer = {key}` | 42 | 3 | yes | in place |
-| `footer = {source}` | 42 | 4 | binding | converter |
+| `footer = {source}` | 41 | 4 | binding | converter |
 | `footer` with `args` | 3 | 0 | yes for text arguments, `{key, args}` (P14); date and count arguments no | text done (P14); date and count later |
 | `footer_positive` | 1 | 0 | no | later |
 | `rich_footer` | 1 | 0 | no | refuse for now |
 | `untitled_header`, `untitled_footer` | 8, 1 | 2, 0 | yes (`untitledHeader`, `untitledFooter`) | done (P7) |
 | `status` (loading, failed, empty footers) | 34 | 3 | yes (footers, plus `loadingWhen` and `failedWhen`) | done (P3) |
-| `visible = <getter>` | 32 | 2 | yes (`when={dto.flag}`) | binding |
+| `visible = <getter>` | 31 | 2 | yes (`when={dto.flag}`) | binding |
 | `more = {available, action}` (load more) | 16 | 1 | yes (`hasMore`, `onLoadMore`) | done (P8) |
 | `remove = {setter, title}` (swipe to remove) | 5 | 0 | yes (`removeTitle`, `onRemove`) | done (P9) |
 | `reorder` | 5 | 0 | no | refuse for now |
@@ -67,32 +67,32 @@ Status values: **yes** (uigen expresses it), **partial** (some forms), **no** (r
 | Feature | Specs | Wave-1 | uigen | Plan |
 |---|---:|---:|---|---|
 | `kind = "destructive"` | 17 | 3 | yes | in place |
-| `kind = "action"` (plain tappable row) | 13 | 3 | yes | done (P1) |
+| `kind = "action"` (plain tappable row) | 12 | 3 | yes | done (P1) |
 | `kind = "disclosure"` | 9 | 2 | yes | in place |
 | `kind = "switch"` | 8 | 0 | yes | in place |
 | `kind = "value"` (title and value, no accessory) | 5 | 2 | yes | done (P1) |
-| `kind = "text"` (editable text field) | 6 | 0 | partial (value, placeholder, limit, returns, fill, changed) | P11 |
+| `kind = "text"` (editable text field) | 5 | 0 | partial (value, placeholder, limit, returns, fill, changed, secure, numeric, email, exact, disabled, focus, submit) | P11 (in part) |
 | `kind = "choice"` | 2 | 0 | no | P12 |
 | `kind = "avatar"` | 1 | 1 | yes (with or without a disclosure) | done (P1) |
 | `kind = "subtitle"` | 1 | 0 | yes (a plain or disclosure Cell with a subtitle) | done (P1); not in the wave-1 set |
 | `kind = "component"` (plugin slot) | 1 | 0 | no (only `Map`) | P10 |
 | row `visible = <getter>` | 12 | 2 | yes (`when`) | binding |
-| row `title = {source}` | 3 | 1 | binding | converter |
-| row `value = <getter>` | 14 | 3 | yes (detail) | binding |
+| row `title = {source}` | 2 | 1 | binding | converter |
+| row `value = <getter>` | 13 | 3 | yes (detail) | binding |
 | row `busy`, `enabled` on a value or action row | 1, 2 | 1, 2 | yes | done (P1) |
 | row `disclosure = true` on an avatar row | 1 | 1 | yes (`disclosed`) | done (P1) |
 | row `action` with `request`, `confirm`, `prompt`, `alert` | request 4, confirm 3, prompt 0, alert 4 | request 1, confirm 1, prompt 0, alert 1 | yes (`request` with its policies, `alert`, `confirm`, `prompt`) | done (P13) |
 | row `action.screen` | 1 | 0 | no | refuse |
 | row `tone` (link tone) | 1, 1 | 0, 0 | no | refuse for now |
-| row `disabled`, `copy`, `title_style`, `detail_style` | 2, 1, 2, 1 | 0, 0, 0, 0 | no | later |
+| row `disabled`, `copy`, `title_style`, `detail_style` | 1, 1, 2, 1 | 0, 0, 0, 0 | no | later |
 
 ## Text fields (kind = text)
 
-`keyboard`, `numeric`, `email`, `secure`, `submit`, `focus`, `prefix`, `sanitize`, `debounce`, `exact` each occur in 1 to 3 specs, none in the wave-1 set. They are P11, after the wave-1 set.
+After P11 (the first step, `16ffdad6`, and the converter step `9c1b2ba4`), a text field takes `secure`, `numeric`, `email`, `exact`, `disabled`, `focus` and `onSubmit`, and the converter maps them; `settings/security_step` is the first spec to use them. Measured now (specs still in Lua): `exact` 2, `focus` 2, `disabled` 1 (all with other blockers), and still refused by the converter: `limit` 2, `returns` 2, `prefix` 1, `sanitize` 1 (username), `debounce` 1. `limit` and `returns` already have uigen props (`maxLength`, `returns`), so their open step is the converter rule only; `prefix`, `sanitize` and `debounce` have no uigen prop yet.
 
 ## Fidelity presets used
 
-`settings_grouped` 83, `plain_rows` 12, `media_list` 8, `settings_leading` 8, `settings_grouped_lines` 7, and one spec each for `device_info`, `passcode_lock`, `settings_grouped_tall`. uigen reads the same presets from `tokens/fidelity.lua`, so the names need no change.
+`settings_grouped` 82, `plain_rows` 12, `media_list` 8, `settings_leading` 8, `settings_grouped_lines` 7, and one spec each for `device_info`, `passcode_lock`, `settings_grouped_tall`. uigen reads the same presets from `tokens/fidelity.lua`, so the names need no change.
 
 ## Wave-1 set (13 specs; `bot_search`, `chat_links` and `storage_downloads` are TSX now, ten are still Lua)
 
@@ -100,7 +100,7 @@ bot_search, business_connected_bot, business_message, business_opening_hours, ch
 
 ## Parity plan, in order
 
-Status: P1 to P9 are in `7be2b08d`, and the plain-row subtitle is in `86a0832f`. That is one commit, not one per capability, because the checker, catalog, generator and tests were edited together before the commit rule was applied. P2b (several bar items, `rightItems` and `leftItems`) is done in this round. P13 (request actions) is done in the commit that moves `stories/story_settings` and `profile/direct_messages_settings` to TSX. P14 (text arguments) is done in this commit. P10 to P12 are open.
+Status: P1 to P9 are in `7be2b08d`, and the plain-row subtitle is in `86a0832f`. That is one commit, not one per capability, because the checker, catalog, generator and tests were edited together before the commit rule was applied. P2b (several bar items, `rightItems` and `leftItems`) is done in this round. P13 (request actions) is done in the commit that moves `stories/story_settings` and `profile/direct_messages_settings` to TSX. P14 (text arguments) is done in the commit that moves `settings/bot_verification`. P11 is in part: the text field flags the security step needs are in `16ffdad6` (grammar) and `9c1b2ba4` (converter), and the commit that moves `settings/security_step` to TSX removes its Lua. P10 and P12 are open.
 
 Each step is a commit that keeps the golden output of the committed screens byte for byte, adds its own selftest, and updates the grammar (`catalog.json`, `contract.json` where it changes), the TSX parser and checker where they need it, the emitter, `editor/uigen.d.ts` and the JSON Schemas.
 
@@ -115,7 +115,7 @@ Each step is a commit that keeps the golden output of the committed screens byte
 - P8 load more: `more={{available, onLoadMore}}` on a Section.
 - P9 swipe removal: `remove={{title, onRemove}}` on a Section, with the bridge's index payload.
 - P10 header slots and the component row: after P1 to P9, if a wave-1 spec still needs them.
-- P11 text field extras, P12 choice rows: after the wave-1 set, unless a wave-1 spec needs them.
+- P11 text field extras, P12 choice rows: after the wave-1 set, unless a wave-1 spec needs them. P11 done: `secure`, `numeric`, `email`, `exact`, `disabled`, `focus` and `onSubmit` on a `TextInput` (`16ffdad6`), converted by the converter (`9c1b2ba4`). Open: the converter rules for `limit` (maxLength) and `returns`, and the uigen props for `prefix`, `sanitize` and `debounce`.
 - P13 request actions (done): `request` on an event with its `call`, the `onSuccess` and `onFailure` policies (`reload`, `pop`, `alert`), an `alert` text, `confirm` (title, message, button) and `prompt` (message, button, a text or number keyboard, an initial value). A switch takes a request with policies or an alert; it cannot take a confirm or a prompt.
 - P14 localized text arguments (done): `args` on a localized text in any text prop or status footer, written `{key: "...", args: [{format: "text", source: dto.<field>}]}`. The emitter calls the accessor with the content field, `UGStr_<key>(content.<field>, ...)`, which the strings tool generates with one `NSString *` per `%@`. The checker refuses other formats (date, count and relative), a source that is not a text field, and a list that is not `args`. The Swift target refuses the form by name. It converts `settings/bot_verification`.
 
@@ -123,7 +123,7 @@ With P1 to P9 in place, the wave-1 set still needs P10 (header slots: group_call
 
 ## Converter coverage after wave 2
 
-Each line is one of the 121 Lua specs still in `screens/`, as `tools/screens/convert.lua` sees it: `CONVERTS`, or `REFUSED` with the distinct reasons. Seven more specs of the 128 were migrated and have no Lua: `business/chat_links`, `business/bot_search` and `storage/storage_downloads` in wave 2, and `settings/text_size` after them, all converted through authored templates (`tools/screens/authored.lua`); and `stories/story_settings` and `profile/direct_messages_settings` in P13, converted by the converter alone. The text size conversion was proved before its Lua was removed: the equivalence check of `tools/screens/convert_selftest.lua` reported `convert equivalence: 2 of 2 converted specs match their legacy model` with the Lua still present, and the converter's TSX is byte-identical to the committed `screens/settings/text_size.tsx`. The P13 pair was proved the same way: with their Lua present, the check reported `convert equivalence: 3 of 3 converted specs match` (`settings/account_settings`, `stories/story_settings`, `profile/direct_messages_settings`), and the two P13 TSX files are byte-identical to the converter's output. P14 moved `settings/bot_verification` the same way: its title carries a text argument, the equivalence check compares the arguments, and it reported `convert equivalence: 2 of 2 converted specs match their legacy model` with the Lua present, then the Lua was removed. The wave-1 specs that are still refused are: business_connected_bot, business_message, business_opening_hours, call_detail, calls, group_call, colour, file_details, storage, storage_chat.
+Each line is one of the 120 Lua specs still in `screens/`, as `tools/screens/convert.lua` sees it: `CONVERTS`, or `REFUSED` with the distinct reasons. Eight more specs of the 128 were migrated and have no Lua (`settings/security_step` the last, in P11): `business/chat_links`, `business/bot_search` and `storage/storage_downloads` in wave 2, and `settings/text_size` after them, all converted through authored templates (`tools/screens/authored.lua`); and `stories/story_settings` and `profile/direct_messages_settings` in P13, converted by the converter alone. The text size conversion was proved before its Lua was removed: the equivalence check of `tools/screens/convert_selftest.lua` reported `convert equivalence: 2 of 2 converted specs match their legacy model` with the Lua still present, and the converter's TSX is byte-identical to the committed `screens/settings/text_size.tsx`. The P13 pair was proved the same way: with their Lua present, the check reported `convert equivalence: 3 of 3 converted specs match` (`settings/account_settings`, `stories/story_settings`, `profile/direct_messages_settings`), and the two P13 TSX files are byte-identical to the converter's output. P14 moved `settings/bot_verification` the same way: its title carries a text argument, the equivalence check compares the arguments, and it reported `convert equivalence: 2 of 2 converted specs match their legacy model` with the Lua present, then the Lua was removed. P11 moved `settings/security_step` the same way: its text field takes the flags the converter now maps (`secure`, `numeric`, `email`, `disabled`, `exact`, `fill`, `focus`, the placeholder text and the submit action). The equivalence check reported `convert equivalence: 2 of 2 converted specs match their legacy model` with the Lua present, and it is sensitive to the field: with the secure flag left out of the converter it reported `1 of 2` and named the row, so the flag was restored before the conversion. The TSX is the converter's output, written byte for byte. The wave-1 specs that are still refused are: business_connected_bot, business_message, business_opening_hours, call_detail, calls, group_call, colour, file_details, storage, storage_chat.
 
 ```
 business/business_connected_bot: REFUSED — section 'recipients': rows come from the data source getter 'recipientRows'; an authored row template is needed; section 'rights': rows come from the data source getter 'rightRows'; an authored row template is needed
@@ -144,7 +144,7 @@ chat/direct_messages: REFUSED — section 'topics': rows come from the data sour
 chat/forward_picker: REFUSED — screen forward_picker: a section_list is not converted yet
 chat/message_info: REFUSED — screen message_info: a section_list is not converted yet
 chat/old_channels: REFUSED — section 'channels': rows come from the data source getter 'chatRows'; an authored row template is needed
-chat/poll_composer: REFUSED — section 'question' row 'question_text': row kind text is not converted yet; section 'options': rows come from the data source getter 'optionRows'; an authored row template is needed; section 'explanation' row 'explanation_text': row kind text is not converted yet
+chat/poll_composer: REFUSED — section 'question' row 'question_text': limit is not converted yet; section 'question' row 'question_text': returns_next is not converted yet; section 'options': rows come from the data source getter 'optionRows'; an authored row template is needed; section 'explanation' row 'explanation_text': limit is not converted yet; section 'explanation' row 'explanation_text': returns_next is not converted yet
 chat/poll_option_voters: REFUSED — screen poll_option_voters: pull to refresh is not converted yet; section 'voters': rows come from the data source getter 'voterRows'; an authored row template is needed
 chat/poll_vote_statistics: REFUSED — section 'votes' row 'votes_chart': row kind component is not converted yet
 chat/public_forwards: REFUSED — screen public_forwards: pull to refresh is not converted yet; section 'forwards': rows come from the data source getter 'forwardRows'; an authored row template is needed
@@ -165,8 +165,8 @@ contacts/invite_links: REFUSED — section 'primary': rows come from the data so
 contacts/new_contact: REFUSED — section 'phones': rows come from the data source getter 'phoneRows'; an authored row template is needed; section 'options': rows come from the data source getter 'optionRows'; an authored row template is needed
 groups/group_add_members: REFUSED — section 'users': rows come from the data source getter 'userRows'; an authored row template is needed
 groups/group_members: REFUSED — screen group_members: a segmented control is not converted yet; section 'members': rows come from the data source getter 'memberRows'; an authored row template is needed
-groups/group_public_link: REFUSED — section 'link': footer_positive is not converted yet; section 'link' row 'link_name': row kind text is not converted yet; section 'chats': rows come from the data source getter 'publicChatRows'; an authored row template is needed
-groups/member_rights: REFUSED — section 'rank' row 'rank': row kind text is not converted yet; section 'rights': rows come from the data source getter 'rightRows'; an authored row template is needed
+groups/group_public_link: REFUSED — section 'link': footer_positive is not converted yet; section 'link' row 'link_name': debounce is not converted yet; section 'link' row 'link_name': debounce_delay is not converted yet; section 'link' row 'link_name': prefix is not converted yet; section 'link' row 'link_name': sanitizer is not converted yet; section 'chats': rows come from the data source getter 'publicChatRows'; an authored row template is needed
+groups/member_rights: REFUSED — section 'rank' row 'rank': limit is not converted yet; section 'rights': rows come from the data source getter 'rightRows'; an authored row template is needed
 groups/new_group_members: REFUSED — section 'contacts': rows come from the data source getter 'contactRows'; an authored row template is needed
 groups/supergroup_usernames: REFUSED — section 'active': rows come from the data source getter 'activeRows'; an authored row template is needed; section 'disabled': rows come from the data source getter 'disabledRows'; an authored row template is needed
 login/country_picker: REFUSED — screen country_picker: a section_list is not converted yet
@@ -214,7 +214,6 @@ settings/privacy_rule: REFUSED — section 'values': rows come from the data sou
 settings/proxy: REFUSED — section 'status' row 'connection': row kind subtitle is not converted yet; section 'proxies': rows come from the data source getter 'proxyRows'; an authored row template is needed
 settings/proxy_edit: REFUSED — section 'type': rows come from the data source getter 'typeRows'; an authored row template is needed; section 'fields': rows come from the data source getter 'fieldRows'; an authored row template is needed
 settings/root: REFUSED — screen root: a table header is not converted yet; screen root: edit mode is not converted yet; section 'suggestions': rows come from the data source getter 'suggestionRows'; an authored row template is needed; section 'accounts': rows come from the data source getter 'accountRows'; an authored row template is needed; section 'proxy' row 'proxy': styled is not converted yet; section 'payment' row 'premium': styled is not converted yet
-settings/security_step: REFUSED — section 'entry' row 'field': row kind text is not converted yet
 settings/session_detail: REFUSED — section 'info': rows come from the data source getter 'infoRows'; an authored row template is needed; section 'accept' row 'calls': styled is not converted yet; section 'accept' row 'secrets': styled is not converted yet
 settings/sessions: REFUSED — section 'link' row 'link': styled is not converted yet; section 'current': rows come from the data source getter 'currentRows'; an authored row template is needed; section 'others': rows come from the data source getter 'otherRows'; an authored row template is needed; section 'ttl' row 'ttl': styled is not converted yet
 settings/terms_of_service: REFUSED — section 'decline': rich_footer is not converted yet; section 'decline': rich_footer_link is not converted yet
@@ -223,7 +222,7 @@ settings/wallpaper: REFUSED — section 'chooser': rows come from the data sourc
 settings/wallpaper_gradient: REFUSED — section 'presets': rows come from the data source getter 'presetRows'; an authored row template is needed
 settings/web_browser_settings: REFUSED — section 'in_app': rows come from the data source getter 'inAppRows'; an authored row template is needed; section 'external_list': rows come from the data source getter 'externalRows'; an authored row template is needed; section 'exceptions' row 'add': row kind link is not converted yet
 stars/collectible_info: REFUSED — section 'phone' footer: a date argument is not converted yet; section 'username' footer: a date argument is not converted yet
-stars/gift_premium: REFUSED — section 'tiers': rows come from the data source getter 'tierRows'; an authored row template is needed; section 'message' row 'message_text': row kind text is not converted yet
+stars/gift_premium: REFUSED — section 'tiers': rows come from the data source getter 'tierRows'; an authored row template is needed; section 'message' row 'message_text': returns_next is not converted yet
 stars/gift_value_info: REFUSED — section 'values': rows come from the data source getter 'valueRows'; an authored row template is needed
 stars/premium: REFUSED — section 'account': rows come from the data source getter 'accountRows'; an authored row template is needed; section 'limits': rows come from the data source getter 'limitRows'; an authored row template is needed; section 'features': rows come from the data source getter 'featureRows'; an authored row template is needed; section 'boosts': rows come from the data source getter 'boostRows'; an authored row template is needed; section 'gift_code': rows come from the data source getter 'giftCodeRows'; an authored row template is needed
 stars/premium_list: REFUSED — section 'rows': rows come from the data source getter 'rowItems'; an authored row template is needed
@@ -245,6 +244,6 @@ stories/story_contact_picker: REFUSED — section 'contacts': rows come from the
 stories/story_list: REFUSED — section 'stories': rows come from the data source getter 'storyRows'; an authored row template is needed
 stories/story_menu: REFUSED — section 'library': rows come from the data source getter 'libraryRows'; an authored row template is needed; section 'settings': rows come from the data source getter 'settingsRows'; an authored row template is needed
 stories/story_message_picker: REFUSED — section 'messages': rows come from the data source getter 'messageRows'; an authored row template is needed
-stories/story_post_options: REFUSED — section 'caption': header_slot is not converted yet; section 'caption' row 'caption': row kind text is not converted yet; section 'chat' row 'chat': styled is not converted yet; section 'privacy' row 'privacy': styled is not converted yet; section 'privacy' row 'privacy_except': styled is not converted yet; section 'period' row 'period': styled is not converted yet; section 'areas' row 'areas': styled is not converted yet
+stories/story_post_options: REFUSED — section 'caption': header_slot is not converted yet; section 'chat' row 'chat': styled is not converted yet; section 'privacy' row 'privacy': styled is not converted yet; section 'privacy' row 'privacy_except': styled is not converted yet; section 'period' row 'period': styled is not converted yet; section 'areas' row 'areas': styled is not converted yet
 stories/story_viewers: REFUSED — section 'viewers': rows come from the data source getter 'viewerRows'; an authored row template is needed
 ```

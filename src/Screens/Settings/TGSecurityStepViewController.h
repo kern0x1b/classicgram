@@ -1,10 +1,10 @@
-#import "TGSecurityStepScreenController.h"
+#import "TGSecurityStepController.h"
 
 @class TGSecurityStepViewController;
 
 typedef void (^TGSecurityStepBlock)(TGSecurityStepViewController *step, NSString *text);
 
-@interface TGSecurityStepViewController : TGSecurityStepScreenController
+@interface TGSecurityStepViewController : TGSecurityStepController
 @property (nonatomic, strong) NSString *stepTitle;
 @property (nonatomic, strong) NSString *stepCaption;
 @property (nonatomic, strong) NSString *footerText;

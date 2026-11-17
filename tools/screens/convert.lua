@@ -46,6 +46,7 @@ local ROW_ALLOWED = {
     switch = set_of({"id", "kind", "title", "visible", "on", "action", "request"}),
     action = set_of({"id", "kind", "title", "visible", "action", "request", "enabled"}),
     destructive = set_of({"id", "kind", "title", "visible", "action", "request", "enabled"}),
+    text = set_of({"id", "kind", "value", "changed", "placeholder", "numeric", "email", "secure", "disabled", "submit", "exact", "fill", "focus", "visible"}),
 }
 
 local ROW_NEEDS_ACTION = {switch = true, action = true, destructive = true}
@@ -275,6 +276,59 @@ local function row_event(ctx, where, row)
     return "delegate." .. delegate_name(row.action)
 end
 
+local function text_flag_attribute(ctx, where, name, value)
+    if value == nil then
+        return nil
+    end
+    if type(value) == "boolean" then
+        return name .. "={" .. tostring(value) .. "}"
+    end
+    return name .. "={dto." .. use_getter(ctx, where, value, "bool") .. "}"
+end
+
+local function text_shorthand_attribute(ctx, where, name, value)
+    if value == nil then
+        return nil
+    end
+    if value ~= true then
+        table.insert(ctx.refusals, where .. ": a text field with " .. name .. " = " .. tostring(value) .. " is not converted yet")
+        return nil
+    end
+    return name
+end
+
+local function text_input_tsx(ctx, where, row)
+    local attrs = {"value={dto." .. use_getter(ctx, where, row.value, "text") .. "}"}
+    if row.placeholder ~= nil then
+        local placeholder = text_of(ctx, where .. " placeholder", row.placeholder)
+        if placeholder == nil then
+            return nil
+        end
+        table.insert(attrs, "placeholder={" .. text_expr(placeholder) .. "}")
+    end
+    table.insert(attrs, "onChangeText={delegate." .. delegate_name(row.changed) .. "}")
+    for _, pair in ipairs({{"numeric", row.numeric}, {"secure", row.secure}, {"email", row.email}, {"disabled", row.disabled}}) do
+        local attribute = text_flag_attribute(ctx, where, pair[1], pair[2])
+        if attribute then
+            table.insert(attrs, attribute)
+        end
+    end
+    for _, pair in ipairs({{"exact", row.exact}, {"fill", row.fill}, {"focus", row.focus}}) do
+        local attribute = text_shorthand_attribute(ctx, where, pair[1], pair[2])
+        if attribute then
+            table.insert(attrs, attribute)
+        end
+    end
+    if row.submit ~= nil then
+        table.insert(attrs, "onSubmit={delegate." .. delegate_name(row.submit) .. "}")
+    end
+    if row.visible ~= nil then
+        table.insert(attrs, "when={" .. bool_expr(ctx, where, row.visible) .. "}")
+    end
+    ctx.used.TextInput = true
+    return "<TextInput " .. table.concat(attrs, " ") .. " />"
+end
+
 local function row_tsx(ctx, where, row)
     local allowed = ROW_ALLOWED[row.kind]
     if allowed == nil then
@@ -285,6 +339,9 @@ local function row_tsx(ctx, where, row)
     refuse_keys(ctx, where, row, allowed)
     if #ctx.refusals > refused_before then
         return nil
+    end
+    if row.kind == "text" then
+        return text_input_tsx(ctx, where, row)
     end
     if ROW_NEEDS_ACTION[row.kind] and row.action == nil and row.request == nil then
         table.insert(ctx.refusals, where .. ": a " .. row.kind .. " row needs an action")
@@ -323,6 +380,7 @@ local function row_tsx(ctx, where, row)
     if row.visible ~= nil then
         table.insert(attrs, "when={" .. bool_expr(ctx, where, row.visible) .. "}")
     end
+    ctx.used.Cell = true
     return "<Cell " .. table.concat(attrs, " ") .. " />"
 end
 
@@ -369,6 +427,7 @@ local function authored_list(ctx, where, getter, template)
         return nil
     end
     ctx.content[getter] = "list"
+    ctx.used.Cell = true
     return {'<FlatList data={dto.' .. getter .. '} keyExtractor="' .. template.key .. '">', "  " .. template.cell, "</FlatList>"}
 end
 
@@ -490,7 +549,7 @@ local function bar_side_attribute(ctx, where, items, side)
 end
 
 function convert(model, source, authored)
-    local ctx = {refusals = {}, content = {}, authored = authored}
+    local ctx = {refusals = {}, content = {}, used = {}, authored = authored}
     screen_refusals(ctx, model, source)
     local where = "screen " .. model.name
     local title = text_of(ctx, where .. " title", model.title)
@@ -535,18 +594,14 @@ function convert(model, source, authored)
     if search_tsx then
         table.insert(names, "SearchBar")
     end
-    local has_section, has_cell = false, false
-    for _, section in ipairs(sections) do
-        has_section = true
-        if section.children then
-            has_cell = true
-        end
-    end
-    if has_section then
+    if #sections > 0 then
         table.insert(names, "Section")
     end
-    if has_cell then
+    if ctx.used.Cell then
         table.insert(names, "Cell")
+    end
+    if ctx.used.TextInput then
+        table.insert(names, "TextInput")
     end
     if ctx.item then
         table.insert(names, "FlatList")
