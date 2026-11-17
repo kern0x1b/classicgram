@@ -63,8 +63,8 @@ static const CGFloat kSearchTextRight = 5.0f;
 }
 
 - (void)setTitleFirst:(NSString *)first second:(NSString *)second {
-	NSString *firstText = first ?: @"";
-	NSString *secondText = second ?: @"";
+	NSString *firstText = first;
+	NSString *secondText = second;
 
 	if (!secondText.length){
 		_titleLabel.text = firstText;

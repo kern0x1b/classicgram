@@ -184,7 +184,7 @@
 
 - (TGTableCategoryHeaderData *)categoryHeaderForInfo:(NSDictionary *)info first:(BOOL)first {
 	TGTableCategoryHeaderData *header = [[TGTableCategoryHeaderData alloc] init];
-	header.title = [info[@"title"] isKindOfClass:NSString.class] ? info[@"title"] : @"";
+	header.title = [info[@"title"] isKindOfClass:NSString.class] ? info[@"title"] : nil;
 	header.first = first;
 	BOOL isRecent = [info[@"recent"] boolValue];
 	BOOL isTags = [info[@"tags"] boolValue];
@@ -318,7 +318,7 @@
 }
 
 - (void)openRecentLinkRow:(NSDictionary *)row {
-	NSString *title = [row[@"title"] isKindOfClass:NSString.class] ? row[@"title"] : @"";
+	NSString *title = [row[@"title"] isKindOfClass:NSString.class] ? row[@"title"] : nil;
 	BOOL isGroup = [row[@"isGroup"] boolValue];
 	int64_t chatId = [row[@"chatId"] longLongValue];
 	int64_t userId = [row[@"userId"] longLongValue];
@@ -345,7 +345,7 @@
 		return;
 	}
 
-	NSString *username = [row[@"username"] isKindOfClass:NSString.class] ? row[@"username"] : @"";
+	NSString *username = [row[@"username"] isKindOfClass:NSString.class] ? row[@"username"] : nil;
 	if (!username.length)
 		return;
 	[[TGClient shared] chatWithUsername:username
@@ -367,7 +367,7 @@
 	NSString *action = [row[@"action"] isKindOfClass:NSString.class] ? row[@"action"] : nil;
 	if ([action isEqualToString:@"calendar"]) {
 		[self openCalendarForChat:_scopedChatId
-							title:(_scopedChatTitle ?: @"")
+							title:(_scopedChatTitle)
 						  isGroup:_scopedIsGroup];
 		return;
 	}
@@ -386,7 +386,7 @@
 		return;
 	}
 
-	NSString *title = [row[@"title"] isKindOfClass:NSString.class] ? row[@"title"] : @"";
+	NSString *title = [row[@"title"] isKindOfClass:NSString.class] ? row[@"title"] : nil;
 	BOOL isGroup = [row[@"isGroup"] boolValue];
 	int64_t chatId = [row[@"chatId"] longLongValue];
 	int64_t focusMessageId = [row[@"messageId"] longLongValue];
@@ -440,7 +440,7 @@
 
 	_sheetKind = kSheetRowActions;
 	_sheetChatId = chatId;
-	_sheetChatTitle = [row[@"title"] isKindOfClass:NSString.class] ? row[@"title"] : @"";
+	_sheetChatTitle = [row[@"title"] isKindOfClass:NSString.class] ? row[@"title"] : nil;
 	_sheetIsGroup = [row[@"isGroup"] boolValue];
 	_sheetIsTopPeer = [row[@"isTopPeer"] boolValue];
 
