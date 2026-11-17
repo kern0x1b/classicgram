@@ -23,7 +23,7 @@
 - (instancetype)initWithChats:(NSArray *)chats total:(NSInteger)total {
 	self = [super init];
 	if (self) {
-		_chats = chats ?: @[];
+		_chats = chats;
 		_total = total;
 	}
 	return self;

@@ -35,7 +35,7 @@ static NSString *TGProfileMemberRoleLabel(NSString *status) {
 		action = ^{ [weakController openMember:member]; };
 	}
 	return [TGTableRow avatarRowWithIdentifier:[NSString stringWithFormat:@"member-%lld", userId]
-										 title:name ?: @""
+										 title:name
 									  subtitle:role
 										userId:userId
 										action:action];

@@ -227,9 +227,9 @@
 	form.peerUserId = self.userId;
 	form.prefillFirstName = self.firstName.length
 		? self.firstName
-		: (TGProfileText(self.name) ?: @"");
-	form.prefillLastName = self.lastName ?: @"";
-	form.prefillPhone = self.phoneNumber ?: @"";
+		: (TGProfileText(self.name));
+	form.prefillLastName = self.lastName;
+	form.prefillPhone = self.phoneNumber;
 	form.editingExistingContact = editing;
 	form.offersShareException = !editing;
 	__weak typeof(self) weakSelf = self;
@@ -250,7 +250,7 @@
 }
 
 - (void)confirmShareMyPhoneNumber {
-	NSString *name = TGProfileText(self.name) ?: @"";
+	NSString *name = TGProfileText(self.name);
 	TGAlertView *confirm = [TGAlertView alloc];
 	confirm = [confirm initWithTitle:TGStr_Conversation_ShareMyPhoneNumber()
 							 message:TGStr_Conversation_ShareMyPhoneNumberConfirmation(name)
@@ -467,7 +467,7 @@
 	BOOL offersRevokeChoice = isPrivate && !self.isBot && !isSelfChat;
 
 	if (offersRevokeChoice) {
-		NSString *name = TGProfileText(self.name) ?: @"";
+		NSString *name = TGProfileText(self.name);
 		NSInteger cancelIndex;
 		UIActionSheet *sheet = [TGActionSheetIndexBuilder
 					sheetWithTitle:TGStr_PeerInfo_ClearConfirmationUser(name)
@@ -505,7 +505,7 @@
 }
 
 - (void)confirmBlockUser {
-	NSString *name = TGProfileText(self.name) ?: @"";
+	NSString *name = TGProfileText(self.name);
 	NSInteger cancelIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
 				sheetWithTitle:TGStr_UserInfo_BlockConfirmationTitle(name)
@@ -520,7 +520,7 @@
 }
 
 - (void)confirmUnblockUser {
-	NSString *name = TGProfileText(self.name) ?: @"";
+	NSString *name = TGProfileText(self.name);
 	TGAlertView *confirm = [TGAlertView alloc];
 	confirm = [confirm initWithTitle:nil
 							 message:TGStr_UserInfo_UnblockConfirmation(name)
@@ -797,7 +797,7 @@
 
 - (void)runInviteLinkAction:(NSString *)pressed {
 	if ([pressed isEqualToString:TGStr_GroupInfo_InviteLink_CopyLink()]) {
-		[UIPasteboard generalPasteboard].string = self.primaryInviteLink ?: @"";
+		[UIPasteboard generalPasteboard].string = self.primaryInviteLink;
 		[self showToast:TGStr_InviteLink_InviteLinkCopiedText()];
 		return;
 	}
@@ -864,7 +864,7 @@
 	}
 	if (alert.tag == 91 && self.chatId) {
 		NSString *description = [self textFromAlert:alert];
-		[self saveChatDescription:(description ?: @"")];
+		[self saveChatDescription:(description)];
 		return;
 	}
 	if (alert.tag == 79) {

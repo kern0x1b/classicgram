@@ -114,7 +114,7 @@ static const NSInteger kBoostersPageLimit = 50;
 							  }
 							  NSString *next = [nextOffset isKindOfClass:[NSString class]]
 								  ? nextOffset
-								  : @"";
+								  : nil;
 							  NSArray *merged = TGBoostersWithPageAppended(strongSelf.boosters, boosts);
 							  if (!merged || !next.length || [next isEqualToString:offset]) {
 								  strongSelf.boostersExhausted = YES;

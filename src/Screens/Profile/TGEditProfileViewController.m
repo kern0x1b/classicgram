@@ -87,7 +87,7 @@ static const NSTimeInterval kUsernameCheckDelay = 0.5;
 }
 
 - (NSString *)stringValue:(id)value {
-	return [value isKindOfClass:NSString.class] ? value : @"";
+	return [value isKindOfClass:NSString.class] ? value : nil;
 }
 
 - (NSString *)trimmed:(NSString *)text {
@@ -107,7 +107,7 @@ static const NSTimeInterval kUsernameCheckDelay = 0.5;
 	NSDictionary *me = [TGClient shared].me;
 	if (![me isKindOfClass:NSDictionary.class])
 		return @"";
-	return [me[@"username"] isKindOfClass:NSString.class] ? me[@"username"] : @"";
+	return [me[@"username"] isKindOfClass:NSString.class] ? me[@"username"] : nil;
 }
 
 #pragma mark - screen source
@@ -214,7 +214,7 @@ static const NSTimeInterval kUsernameCheckDelay = 0.5;
 
 	BOOL nameChanged = ![first isEqualToString:currentFirst] || ![last isEqualToString:currentLast];
 	NSString *bio = [self trimmed:self.bio];
-	BOOL bioChanged = ![bio isEqualToString:self.loadedBio ?: @""];
+	BOOL bioChanged = ![bio isEqualToString:self.loadedBio];
 
 	self.saving = YES;
 	[self refreshScreen];
@@ -379,7 +379,7 @@ static const NSTimeInterval kUsernameCheckDelay = 0.5;
 }
 
 - (void)showUsernameHint:(NSString *)text available:(BOOL)available {
-	self.usernameHintText = text ?: @"";
+	self.usernameHintText = text;
 	self.usernameHintAvailable = available;
 	[self refreshScreen];
 }

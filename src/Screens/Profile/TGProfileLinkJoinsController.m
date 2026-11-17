@@ -93,7 +93,7 @@ static const NSInteger kJoinsPageLimit = 50;
 	int64_t userId = member.userId;
 	if (!userId)
 		return;
-	NSString *name = [[TGClient shared] nameForUserId:userId] ?: @"";
+	NSString *name = [[TGClient shared] nameForUserId:userId];
 	UINavigationController *navigation = self.navigationController;
 	if (!navigation)
 		return;

@@ -183,9 +183,9 @@
 	if (!self.canEditChat)
 		return;
 	[rows addObject:@[ (self.channelChat ? TGStr_GroupInfo_ChannelListNamePlaceholder() : TGStr_GroupInfo_GroupNamePlaceholder()),
-		@"title", self.groupTitle ?: @"" ]];
+		@"title", self.groupTitle ]];
 	[rows addObject:@[ TGStr_Channel_Edit_AboutItem(), @"description",
-		(self.chatDescription.length ? self.chatDescription : @"") ]];
+		(self.chatDescription.length ? self.chatDescription : nil) ]];
 	[rows addObject:@[ TGStr_Settings_SetPhoto(), @"photo", @"" ]];
 }
 
@@ -406,7 +406,7 @@
 			if (!strongSelf2 || strongSelf2.discussionChatId != newChatId)
 				return;
 			NSString *resolvedTitle = TGProfileText(title);
-			if ([(strongSelf2.discussionTitle ?: @"") isEqualToString:resolvedTitle ?: @""])
+			if ([(strongSelf2.discussionTitle) isEqualToString:resolvedTitle])
 				return;
 			strongSelf2.discussionTitle = resolvedTitle;
 			[strongSelf2 rebuildManageRows];
@@ -828,7 +828,7 @@
 		return;
 	TGChatViewController *chat = [[TGChatViewController alloc] init];
 	chat.chatId = chatId;
-	chat.chatTitle = title ?: @"";
+	chat.chatTitle = title;
 	[self.navigationController pushViewController:chat animated:YES];
 }
 

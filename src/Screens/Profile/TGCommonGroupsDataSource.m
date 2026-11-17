@@ -18,7 +18,7 @@
 	for (id raw in self.chats) {
 		NSDictionary *chat = [raw isKindOfClass:[NSDictionary class]] ? raw : @{};
 		int64_t chatId = TGProfileInt64(chat[@"id"]);
-		NSString *title = TGProfileText(chat[@"title"]) ?: @"";
+		NSString *title = TGProfileText(chat[@"title"]);
 		[rows addObject:[TGTableRow chatAvatarRowWithIdentifier:[NSString stringWithFormat:@"common.%lld", chatId]
 			title:title
 			subtitle:nil

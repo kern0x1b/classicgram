@@ -290,7 +290,7 @@ static NSArray<NSNumber *> *TGStatsUserIds(TDChatStatistics *stats) {
 }
 
 - (void)resolveGraph:(NSDictionary *)descriptor isPrimary:(BOOL)isPrimary {
-	NSString *title = TGProfileText(descriptor[@"title"]) ?: @"";
+	NSString *title = TGProfileText(descriptor[@"title"]);
 	TDStatisticalGraph *graph = descriptor[@"graph"];
 	NSString *error = TGProfileText(TGChannelsGraphError(graph));
 	if (error) {

@@ -60,7 +60,7 @@
 		return;
 	TGChatViewController *chat = [[TGChatViewController alloc] init];
 	chat.chatId = chatId;
-	chat.chatTitle = TGProfileText(raw[@"title"]) ?: @"";
+	chat.chatTitle = TGProfileText(raw[@"title"]);
 	[self.navigationController pushViewController:chat animated:YES];
 }
 

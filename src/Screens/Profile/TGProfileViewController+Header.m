@@ -175,7 +175,7 @@
 	[TGStoryService
 		postPhotoStoryAtPath:path
 					  asChat:self.storyChatId
-					 caption:(caption ?: @"")
+					 caption:(caption)
 		privacy:(self.storyPrivacy ?: @"everyone")
 		userIds:nil
 		activePeriod:TGStoryPeriodDay
@@ -191,7 +191,7 @@
 }
 
 - (void)layoutNameBadge {
-	NSString *text = self.nameLabel.text ?: @"";
+	NSString *text = self.nameLabel.text;
 	CGFloat available = self.nameLabel.frame.size.width;
 	CGFloat textWidth = available;
 	if (text.length) {
@@ -219,7 +219,7 @@
 		text = text.length ? [NSString stringWithFormat:@"%@, %@", text, until] : until;
 	}
 	if (!text.length)
-		return emoji ?: @"";
+		return emoji;
 	return [NSString stringWithFormat:@"%@  %@", text, (emoji ?: @"")];
 }
 
@@ -745,7 +745,7 @@
 		initWithFrame:
 			CGRectMake(labelLeft, 24, width - labelLeft - kGroupedInset, 24)];
 	nameLabel.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	nameLabel.text = TGProfileText(self.name) ?: @"";
+	nameLabel.text = TGProfileText(self.name);
 	nameLabel.font = [UIFont boldSystemFontOfSize:19];
 	nameLabel.backgroundColor = [UIColor clearColor];
 	nameLabel.textColor = TGColourFromHex(0x222932);
@@ -867,7 +867,7 @@
 				return;
 			}
 			[TGSettingsService statusForUser:weakSelf.userId completion:^(NSString *status, TDError *error) {
-				weakSelf.statusLabel.text = error ? @"" : TGProfileText(status) ?: @"";
+				weakSelf.statusLabel.text = error ? @"" : TGProfileText(status);
 			}];
 		}];
 		return;
@@ -988,7 +988,7 @@
 	UINavigationController *navigation = self.navigationController;
 	if (!navigation)
 		return;
-	NSString *name = TGProfileText(self.name) ?: @"";
+	NSString *name = TGProfileText(self.name);
 	if (self.chatId) {
 		for (UIViewController *controller in navigation.viewControllers) {
 			if ([controller isKindOfClass:[TGChatViewController class]] && ((TGChatViewController *)controller).chatId == self.chatId) {
@@ -1365,7 +1365,7 @@
 	self.reportPhotoReason = nil;
 	if (fileId <= 0)
 		return;
-	NSString *text = buttonIndex == 1 ? ([alertView textFieldAtIndex:0].text ?: @"") : @"";
+	NSString *text = buttonIndex == 1 ? [alertView textFieldAtIndex:0].text : nil;
 	[self sendReportChatPhoto:fileId reason:reason text:text];
 }
 
