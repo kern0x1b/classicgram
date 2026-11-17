@@ -222,7 +222,8 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 			return [[TDBusinessAwayMessageScheduleOutsideOfOpeningHours alloc] init];
 		case TDBusinessAwayMessageScheduleKindBusinessAwayMessageScheduleCustom:
 			return [[TDBusinessAwayMessageScheduleCustom alloc] initWithStartDate:(int32_t)self.startDate endDate:(int32_t)self.endDate];
-		default:
+		case TDBusinessAwayMessageScheduleKindUnknown:
+		case TDBusinessAwayMessageScheduleKindBusinessAwayMessageScheduleAlways:
 			return [[TDBusinessAwayMessageScheduleAlways alloc] init];
 	}
 }

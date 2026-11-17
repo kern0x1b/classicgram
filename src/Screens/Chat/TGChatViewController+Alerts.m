@@ -248,7 +248,7 @@
 				[strongSelf openChatId:joinedChatId title:@"Chat" isGroup:YES];
 				return;
 			}
-			default:
+			case TDChatJoinResultKindUnknown:
 				[strongSelf showAlertTitle:@"" message:TGStr_Login_UnknownError()];
 				return;
 		}

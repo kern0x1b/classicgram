@@ -143,7 +143,7 @@ static NSString *TGInlineContactName(TDContact *contact) {
 			item.thumbnailFileId = TGInlinePhotoFileId(game.game.photo);
 			break;
 		}
-		default:
+		case TDInlineQueryResultKindUnknown:
 			return nil;
 	}
 	return item;

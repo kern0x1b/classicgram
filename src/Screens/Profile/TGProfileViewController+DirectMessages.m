@@ -577,7 +577,7 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 							   case TDReportChatResultKindReportChatResultMessagesRequired:
 								   [weakSelf showToast:TGStr_Report_SelectMessagesInChat()];
 								   return;
-							   default:
+							   case TDReportChatResultKindUnknown:
 								   [weakSelf showToast:TGStr_Toast_CouldNotSendReport()];
 								   return;
 						   }

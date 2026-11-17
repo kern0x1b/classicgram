@@ -99,7 +99,8 @@ NSString *TGSavedTopicKind(TDSavedMessagesTopic *topic) {
 			return @"myNotes";
 		case TDSavedMessagesTopicTypeKindSavedMessagesTopicTypeAuthorHidden:
 			return @"authorHidden";
-		default:
+		case TDSavedMessagesTopicTypeKindUnknown:
+		case TDSavedMessagesTopicTypeKindSavedMessagesTopicTypeSavedFromChat:
 			return @"";
 	}
 }
