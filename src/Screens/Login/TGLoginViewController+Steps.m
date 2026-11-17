@@ -159,7 +159,7 @@
 }
 
 - (void)applyRegistrationTerms:(TDTermsOfService *)terms {
-	NSString *text = terms.text.text ?: @"";
+	NSString *text = terms.text.text;
 	self.termsText = text;
 
 	self.termsMinUserAge = terms.minUserAge;
@@ -466,7 +466,7 @@
 - (void)deleteAccountNow {
 	[self setBusy:YES];
 	__weak TGLoginViewController *weakSelf = self;
-	[[TGClient shared] tdDeleteAccountWithReason:((@"Forgot password") ?: @"") password:(nil ?: @"") completion:^(__unused TDOk *ok, TDError *error) {
+	[[TGClient shared] tdDeleteAccountWithReason:((@"Forgot password")) password:(nil ?: @"") completion:^(__unused TDOk *ok, TDError *error) {
 		TGLoginViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;

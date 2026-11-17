@@ -101,7 +101,7 @@ static NSArray *TGPhoneCountries(void) {
 		for (TDCountryInfo *c in known.countries) {
 			if (c.isHidden)
 				continue;
-			NSString *iso = c.countryCode ?: @"";
+			NSString *iso = c.countryCode;
 			if ([iso isEqualToString:@"FT"])
 				continue;
 			NSString *name = c.name;
@@ -228,8 +228,8 @@ static NSArray *TGPhoneCountries(void) {
 	if (!matches.count) {
 		for (NSArray *section in self.sections) {
 			for (NSArray *item in section) {
-				NSString *iso = item.count > 3 ? [item[3] lowercaseString] : @"";
-				NSString *dial = item.count > 2 ? item[2] : @"";
+				NSString *iso = item.count > 3 ? [item[3] lowercaseString] : nil;
+				NSString *dial = item.count > 2 ? item[2] : nil;
 				if (dial.length > 1)
 					dial = [dial substringFromIndex:1];
 				if ((iso.length && [iso hasPrefix:string]) || (dial.length && [dial hasPrefix:string]))
