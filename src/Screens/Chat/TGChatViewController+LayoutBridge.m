@@ -192,7 +192,7 @@
 		NSDictionary *mosaic = [self mosaicForRow:row];
 		NSArray *frames = mosaic[@"frames"];
 		resolved.mosaicSize = mosaic ? [mosaic[@"size"] CGSizeValue] : CGSizeZero;
-		resolved.mosaicTileFrames = frames ?: @[];
+		resolved.mosaicTileFrames = frames;
 		NSMutableArray *positions = [NSMutableArray arrayWithCapacity:frames.count];
 		for (NSInteger i = 0; i < frames.count; i++)
 			[positions addObject:@(i)];
@@ -204,7 +204,7 @@
 	}
 
 	if ([m.message.content.typeName isEqualToString:@"messageCall"] || [m.message.content.typeName isEqualToString:@"messageGroupCall"]) {
-		NSString *title = m.callTitle.length ? m.callTitle : ([self textOf:m] ?: @"");
+		NSString *title = m.callTitle.length ? m.callTitle : [self textOf:m];
 		NSInteger seconds = m.callDuration;
 		NSString *length = seconds > 0 ? TGDurationText(seconds) : nil;
 		NSString *stamp = [self stampFor:m];

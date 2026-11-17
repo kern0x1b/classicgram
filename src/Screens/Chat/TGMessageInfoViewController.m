@@ -508,7 +508,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 		return;
 	NSString *caption = @"";
 	if ([alertView respondsToSelector:@selector(textFieldAtIndex:)])
-		caption = [alertView textFieldAtIndex:0].text ?: @"";
+		caption = [alertView textFieldAtIndex:0].text;
 	TGClient *client = [TGClient shared];
 	[client editCaptionOfMessage:self.messageId inChat:self.chatId caption:caption
 						 entities:nil
@@ -561,7 +561,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 }
 
 - (void)say:(NSString *)title message:(NSString *)message {
-	[[[TGAlertView alloc] initWithTitle:(title ?: @"")
+	[[[TGAlertView alloc] initWithTitle:title
 								message:message
 							   delegate:nil
 					  cancelButtonTitle:TGStr_Common_OK()
@@ -673,7 +673,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 	}
 
 	self.loading = NO;
-	self.chartPoints = points ?: @[];
+	self.chartPoints = points;
 	self.leftDateText = left;
 	self.rightDateText = right;
 	[self refreshScreen];
@@ -782,7 +782,7 @@ static const NSInteger kPollOptionVotersPageSize = 50;
 - (NSArray *)voterRows {
 	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:self.voters.count];
 	[self.voters enumerateObjectsUsingBlock:^(NSDictionary *voter, NSUInteger index, BOOL *stop) {
-		NSString *name = [voter[@"name"] isKindOfClass:NSString.class] ? voter[@"name"] : @"";
+		NSString *name = [voter[@"name"] isKindOfClass:NSString.class] ? voter[@"name"] : TGStr_Notification_ForwardFromUnknownUser();
 		int64_t voterId = [voter[@"id"] longLongValue];
 		NSString *identifier = [NSString stringWithFormat:@"voter_%lu", (unsigned long)index];
 		TGTableRow *row = voterId > 0

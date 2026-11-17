@@ -86,7 +86,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 
 - (void)adoptPinnedMessages:(NSArray<TGMessagePresentation *> *)messages {
 	int64_t previous = self.pinnedMessageId;
-	self.pinnedMessages = messages ?: @[];
+	self.pinnedMessages = messages;
 	if (!self.pinnedMessages.count) {
 		self.pinnedMessageId = 0;
 		self.pinnedMessage = nil;
@@ -142,7 +142,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	if (!m.flat)
 		return TGPinnedBannerLoadingText();
 
-	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : @"";
+	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
 	NSString *text = TGFirstLineOfText(m.text);
 
 	if ([kind isEqualToString:@"messageSticker"] ||
@@ -422,7 +422,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	if (!self.pinnedMessages.count)
 		return;
 	if (!self.messagesBeforePinnedList) {
-		self.messagesBeforePinnedList = self.messages ?: @[];
+		self.messagesBeforePinnedList = self.messages;
 		self.rightItemBeforePinnedList = self.navigationItem.rightBarButtonItem;
 		self.titleViewBeforePinnedList = self.navigationItem.titleView;
 		self.navigationItem.titleView = nil;
@@ -582,7 +582,13 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 - (NSArray *)messagesMerging:(NSArray *)incoming {
 	NSMutableDictionary *byId = [NSMutableDictionary dictionary];
 	NSMutableArray *unkeyed = [NSMutableArray array];
-	for (NSArray *source in @[ self.messages ?: @[], TGMessagesWithChatUpgradeMarkersRemoved(incoming) ?: @[] ]) {
+	NSMutableArray *sources = [NSMutableArray array];
+	if (self.messages)
+		[sources addObject:self.messages];
+	NSArray *upgraded = TGMessagesWithChatUpgradeMarkersRemoved(incoming);
+	if (upgraded)
+		[sources addObject:upgraded];
+	for (NSArray *source in sources) {
 		for (TGMessagePresentation *m in source) {
 			if (m.message.identifier != 0)
 				byId[@(m.message.identifier)] = m;

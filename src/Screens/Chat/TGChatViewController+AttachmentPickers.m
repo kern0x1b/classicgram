@@ -513,8 +513,12 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 			if (!strongSelf || error || !placemarks.count)
 				return;
 			CLPlacemark *place = placemarks[0];
-			NSString *street = [[@[place.subThoroughfare ?: @"", place.thoroughfare ?: @""]
-					componentsJoinedByString:@" "]
+			NSMutableArray *streetParts = [NSMutableArray array];
+			if (place.subThoroughfare.length)
+				[streetParts addObject:place.subThoroughfare];
+			if (place.thoroughfare.length)
+				[streetParts addObject:place.thoroughfare];
+			NSString *street = [[streetParts componentsJoinedByString:@" "]
 				stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
 			NSMutableArray *parts = [NSMutableArray array];
 			if (street.length)
@@ -700,7 +704,8 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 		if ([strongSelf blockSendForSlowMode])
 			return;
 		NSInteger destruct = sendOnce ? kSelfDestructViewOnce : wantedTimer;
-		NSMutableDictionary *sendOptions = [([strongSelf sendOptionsDictionary] ?: @{}) mutableCopy];
+		NSDictionary *baseSendOptions = [strongSelf sendOptionsDictionary];
+		NSMutableDictionary *sendOptions = baseSendOptions ? [baseSendOptions mutableCopy] : [NSMutableDictionary dictionary];
 		if (silent)
 			sendOptions[@"silent"] = @YES;
 		if (sendOptions.count == 0)

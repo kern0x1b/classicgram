@@ -76,7 +76,8 @@ static TDError *TGBotAddFailure(NSString *code) {
 		if (![chatId isKindOfClass:NSNumber.class])
 			continue;
 		[chatIds addObject:chatId];
-		titles[chatId] = [chat[@"title"] isKindOfClass:NSString.class] ? chat[@"title"] : @"";
+		if ([chat[@"title"] isKindOfClass:NSString.class])
+			titles[chatId] = chat[@"title"];
 	}
 
 	TGChatIdPickerViewController *picker = [[TGChatIdPickerViewController alloc] init];

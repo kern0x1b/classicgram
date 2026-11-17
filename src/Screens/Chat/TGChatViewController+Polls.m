@@ -101,8 +101,8 @@
 	TGMessagePresentation *m = [self messageAtRow:row];
 	NSArray<TDPollOption *> *options = TGMessagePoll(m).options;
 	if (index >= options.count)
-		return @"";
-	return options[index].text.text ?: @"";
+		return nil;
+	return options[index].text.text;
 }
 
 - (CGFloat)bubbleCell:(TGMessageRowCell *)__unused cell

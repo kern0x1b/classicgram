@@ -11,8 +11,10 @@ NSString *TGPinnedDescriptor(TGMessagePresentation *target) {
 	if (descriptor.length)
 		return descriptor;
 
-	NSString *body = target.text ?: @"";
-	body = [[body componentsSeparatedByCharactersInSet:
+	NSString *text = target.text;
+	if (!text.length)
+		return TGStr_Chat_PinnedDescriptor_Message();
+	NSString *body = [[text componentsSeparatedByCharactersInSet:
 			[NSCharacterSet newlineCharacterSet]] componentsJoinedByString:@" "];
 	body = [body stringByTrimmingCharactersInSet:
 			[NSCharacterSet whitespaceCharacterSet]];

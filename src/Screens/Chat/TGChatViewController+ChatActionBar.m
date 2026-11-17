@@ -81,10 +81,8 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 		[specs addObject:@{@"title" : TGStr_Conversation_ShareMyPhoneNumber(), @"destructive" : @NO, @"action" : @"sharePhone"}];
 	} else if ([bar isKindOfClass:TDChatActionBarJoinRequest.class]) {
 		NSString *pendingTitle = ((TDChatActionBarJoinRequest *)bar).title;
-		if (!pendingTitle.length)
-			pendingTitle = self.chatTitle ?: @"";
 		NSString *pendingText = TGStr_Chat_JoinRequestPendingFormat(pendingTitle);
-		[specs addObject:@{@"title" : pendingText, @"destructive" : @NO, @"action" : @""}];
+		[specs addObject:@{@"title" : pendingText, @"destructive" : @NO}];
 	} else {
 		[self setActionBarShown:NO];
 		return;
@@ -151,10 +149,11 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	UIColor *destructiveColour = [UIColor colorWithRed:0.85f green:0.16f blue:0.14f alpha:1.0f];
 	for (NSInteger i = 0; i < count; i++) {
 		NSDictionary *spec = specs[i];
-		[actions addObject:spec[@"action"] ?: @""];
+		[actions addObject:spec[@"action"] ?: NSNull.null];
 
 		UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
 		button.tag = kActionBarButtonBase + i;
+		button.enabled = [spec[@"action"] isKindOfClass:NSString.class];
 		button.frame = CGRectMake(i * buttonWidth, 0, buttonWidth, kChatActionBarHeight);
 		button.titleLabel.font = [UIFont systemFontOfSize:15];
 		BOOL destructive = [spec[@"destructive"] boolValue];
@@ -226,7 +225,10 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	NSInteger index = sender.tag - 9100;
 	if (index < 0 || index >= (NSInteger)self.actionBarActions.count)
 		return;
-	NSString *action = self.actionBarActions[index];
+	id entry = self.actionBarActions[index];
+	if (![entry isKindOfClass:NSString.class])
+		return;
+	NSString *action = entry;
 	if ([action isEqualToString:@"reportSpam"]) {
 		[self actionBarReportSpam];
 	} else if ([action isEqualToString:@"addMembers"]) {
@@ -352,7 +354,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 		NSString *lastName = user.lastName;
 		TGNewContactViewController *form = [[TGNewContactViewController alloc] init];
 		form.peerUserId = userId;
-		form.prefillFirstName = firstName.length ? firstName : (strongSelf.chatTitle ?: @"");
+		form.prefillFirstName = firstName;
 		form.prefillLastName = lastName;
 		form.offersShareException = YES;
 		__weak typeof(strongSelf) weakInnerSelf = strongSelf;

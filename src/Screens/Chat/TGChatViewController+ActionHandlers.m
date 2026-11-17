@@ -113,7 +113,7 @@
 		self.editingLinkPreviewOptions = m.linkPreviewOptions;
 		self.preEditDraftText = self.input.text;
 		[self seedPendingStyleEntitiesFromMessage:m];
-		self.input.text = bodyText ?: @"";
+		self.input.text = bodyText;
 		[self inputChanged];
 		[self.sendButton setTitle:TGStr_Conversation_LinkDialogSave() forState:UIControlStateNormal];
 		[self showComposeBanner:TGStr_Chat_SendMessageMenu_EditMessage()];
@@ -247,7 +247,7 @@
 - (void)confirmApproveSuggestedPost:(int64_t)messageId price:(NSString *)price senderName:(NSString *)senderName {
 	NSString *message = price.length
 		? TGStr_Chat_PostApproval_WillPay(price)
-		: TGStr_Chat_PostSuggestion_Approve_AdminConfirmationText(senderName.length ? senderName : @"");
+		: TGStr_Chat_PostSuggestion_Approve_AdminConfirmationText(senderName.length ? senderName : TGStr_Notification_ForwardFromUnknownUser());
 	TGAlertView *confirmAlloc = [TGAlertView alloc];
 	UIAlertView *confirm = [confirmAlloc initWithTitle:TGStr_Chat_PostApproval_Message_ActionApprove()
 											   message:message
@@ -362,7 +362,7 @@
 		return;
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] tdDeclineSuggestedPostWithChatId:chatId messageId:messageId comment:(comment ?: @"") completion:^(__unused TDOk *ok, TDError *error) {
+	[[TGClient shared] tdDeclineSuggestedPostWithChatId:chatId messageId:messageId comment:comment completion:^(__unused TDOk *ok, TDError *error) {
 									 TGChatViewController *strongSelf = weakSelf;
 									 if (!strongSelf)
 										 return;
@@ -404,10 +404,7 @@
 		return;
 
 	BOOL isRemove = alertView.numberOfButtons == 3 && buttonIndex == 1;
-	NSString *text = isRemove ? @""
-							  : ([alertView respondsToSelector:@selector(textFieldAtIndex:)]
-										? [alertView textFieldAtIndex:0].text ?: @""
-										: @"");
+	NSString *text = isRemove ? @"" : [alertView textFieldAtIndex:0].text;
 	if (!isRemove && !text.length)
 		return;
 
@@ -533,9 +530,9 @@
 														 name = TGStr_Notification_ForwardFromUnknownUser();
 													 innerSelf.moderationUserId = senderId;
 													 innerSelf.moderationName = name;
-													 innerSelf.moderationMessageIds = ([m.messageId isKindOfClass:NSNumber.class]
+													 innerSelf.moderationMessageIds = [m.messageId isKindOfClass:NSNumber.class]
 															 ? @[ m.messageId ]
-															 : @[]);
+															 : nil;
 
 													 NSMutableArray *titles = [NSMutableArray array];
 													 if (canDeleteAllFromUser)
@@ -871,7 +868,7 @@
 }
 
 - (BOOL)messageCanBeTranscribed:(TGMessagePresentation *)m {
-	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : @"";
+	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
 	if (![kind isEqualToString:@"messageVoiceNote"] && ![kind isEqualToString:@"messageVideoNote"])
 		return NO;
 	return ![self messageBurnsOnOpening:m];

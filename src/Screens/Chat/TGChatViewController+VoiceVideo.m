@@ -40,7 +40,7 @@
 }
 
 - (void)updateStickerSuggestions {
-	NSString *text = self.input.text ?: @"";
+	NSString *text = self.input.text;
 	if (self.stickerSuggestions == nil) {
 		if (self.inputBar == nil)
 			return;
@@ -377,7 +377,6 @@ UIImage *TGRoundNoteMuteBadge(void) {
 		TGMusicTrackChatId : [NSNumber numberWithLongLong:self.chatId],
 		TGMusicTrackFileId : media.fileId ?: @(0),
 		TGMusicTrackTitle : sender.length ? sender : fallback,
-		TGMusicTrackPerformer : @"",
 		TGMusicTrackFileName : media.fileName,
 		TGMusicTrackDuration : @(media.duration),
 		TGMusicTrackIsVoice : @YES,

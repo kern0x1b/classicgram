@@ -232,7 +232,7 @@ static const CGFloat kTGMediaPreviewBarHeight = 50.0f;
 	self.onSend = nil;
 	[self.captionField resignFirstResponder];
 	NSString *caption = [self.captionField.text stringByTrimmingCharactersInSet:
-			[NSCharacterSet whitespaceAndNewlineCharacterSet]] ?: @"";
+			[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 	BOOL once = self.sendOnce;
 	BOOL spoiler = self.spoiler;
 	BOOL silent = self.silentSend;

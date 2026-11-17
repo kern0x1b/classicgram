@@ -184,7 +184,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 		return nil;
 	NSString *kind = [original[@"kind"] isKindOfClass:NSString.class]
 		? original[@"kind"]
-		: @"";
+		: nil;
 	if ([kind isEqualToString:@"messageSticker"] ||
 		[kind isEqualToString:@"messageAnimatedEmoji"])
 		return nil;
@@ -411,7 +411,7 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 	UINavigationController *navigation = self.navigationController;
 	if (!navigation)
 		return;
-	NSString *name = [[TGClient shared] nameForUserId:userId] ?: @"";
+	NSString *name = [[TGClient shared] nameForUserId:userId];
 	__weak typeof(self) weakSelf = self;
 	[TGContactsService privateChatWithUserId:userId completion:^(TDChat *chat, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
@@ -424,7 +424,7 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 		}
 		[TGProfileViewController showProfileForChatId:chat.identifier
 											   userId:userId
-												title:name
+												title:name.length ? name : TGStr_User_DeletedAccount()
 										 inNavigation:navigation];
 	}];
 }
@@ -550,7 +550,7 @@ static BOOL TGIsEmojiPiece(NSString *piece) {
 		return 0;
 	if (m.isService)
 		return 0;
-	NSString *text = [([self textOf:m] ?: @"")
+	NSString *text = [[self textOf:m]
 		stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 	if (!text.length || text.length > kLargeEmojiTextLimit)
 		return 0;
@@ -613,7 +613,7 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 - (BOOL)messageBurnsOnOpening:(TGMessagePresentation *)m {
 	if (m.message.selfDestructType.kind != TDMessageSelfDestructTypeKindMessageSelfDestructTypeImmediately && !TGMediaContentDisappears(m.message.content))
 		return NO;
-	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : @"";
+	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
 	return [kind isEqualToString:@"messagePhoto"] ||
 		[kind isEqualToString:@"messageVideo"] ||
 		[kind isEqualToString:@"messageVideoNote"] ||
@@ -623,7 +623,7 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 - (NSString *)burnLabelFor:(TGMessagePresentation *)m {
 	if (![self messageBurnsOnOpening:m])
 		return nil;
-	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : @"";
+	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
 	NSInteger timer = TGMessageDestructTimer(m);
 	NSString *line = TGBurnLabelLineForKind(kind, m.message.isOutgoing, timer);
 
@@ -663,7 +663,9 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 	NSString *quoteBody = [NSString stringWithFormat:@"%@\n%@", TGStr_Message_FactCheck(), factCheck];
 	if (outRange)
 		*outRange = NSMakeRange(base.length + separator.length, quoteBody.length);
-	return [NSString stringWithFormat:@"%@%@%@", base ?: @"", separator, quoteBody];
+	if (!base.length)
+		return quoteBody;
+	return [NSString stringWithFormat:@"%@%@%@", base, separator, quoteBody];
 }
 
 - (NSString *)suggestedPostLineFor:(TGMessagePresentation *)m {
@@ -697,10 +699,12 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 			*outRange = NSMakeRange(NSNotFound, 0);
 		return base;
 	}
-	NSString *separator = base.length ? @"\n\n" : @"";
+	NSString *separator = base.length ? @"\n\n" : nil;
 	if (outRange)
 		*outRange = NSMakeRange(base.length + separator.length, line.length);
-	return [NSString stringWithFormat:@"%@%@%@", base ?: @"", separator, line];
+	if (!base.length)
+		return line;
+	return [NSString stringWithFormat:@"%@%@%@", base, separator, line];
 }
 
 - (NSString *)bubbleTextFor:(TGMessagePresentation *)m {
@@ -729,7 +733,7 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 	if (messageId && self.aiSummaries[messageId])
 		return nil;
 	if (messageId && self.translations[messageId])
-		return self.translationEntities[messageId] ?: nil;
+		return self.translationEntities[messageId];
 	NSArray *entities = TGMessageTextEntities(m.message, m.text);
 	NSArray *base = entities.count ? entities : nil;
 
@@ -791,7 +795,7 @@ static const CGFloat kCaptionMinWrapWidth = 120.0f;
 	NSArray *entities = [self entitiesOf:m];
 	if (!entities.count)
 		return nil;
-	NSString *text = [self bubbleTextFor:m] ?: @"";
+	NSString *text = [self bubbleTextFor:m];
 	if (!text.length)
 		return nil;
 
@@ -845,7 +849,7 @@ static const CGFloat kCaptionMinWrapWidth = 120.0f;
 }
 
 - (NSString *)pictureKindOf:(TGMessagePresentation *)m {
-	return [m.kind isKindOfClass:NSString.class] ? m.kind : @"";
+	return [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
 }
 
 - (CGFloat)mediaMaxSide {

@@ -17,10 +17,10 @@ TGMessageLayoutComputed TGMessageLayoutBuildBareEmoji(TGMessageItem *item,
 	CGFloat senderH = hasSender ? 17 : 0;
 
 	UIFont *glyphFont = [UIFont systemFontOfSize:kBareEmojiFontSize];
-	NSString *text = item.bodyText ?: @"";
-	CGSize measured = TGEmojiTextSize(text, glyphFont,
+	NSString *text = item.bodyText;
+	CGSize measured = text.length ? TGEmojiTextSize(text, glyphFont,
 		CGSizeMake(kBareEmojiMeasureWidth, kBareEmojiFontSize * 1.4f),
-		NSLineBreakByClipping, 1);
+		NSLineBreakByClipping, 1) : CGSizeZero;
 	CGSize glyph = CGSizeMake(ceil(measured.width), ceil(measured.height));
 	if (glyph.width < 1 || glyph.height < 1)
 		glyph = CGSizeMake(kBareEmojiFontSize, kBareEmojiFontSize);

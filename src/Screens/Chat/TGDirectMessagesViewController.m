@@ -17,7 +17,7 @@
 static NSString *TGDMTopicDate(NSTimeInterval unix) {
 	if (unix <= 0)
 		return @"";
-	return [TGDateUtils stringForMessageListDate:(int)unix] ?: @"";
+	return [TGDateUtils stringForMessageListDate:(int)unix];
 }
 
 static NSString *TGDMTopicPartnerName(TDDirectMessagesChatTopic *topic) {

@@ -214,8 +214,8 @@
 											  [innerSelf showAlertTitle:@"" message:absent];
 											  return;
 										  }
-										  NSString *first = user.firstName ?: @"";
-										  NSString *last = user.lastName ?: @"";
+										  NSString *first = user.firstName;
+										  NSString *last = user.lastName;
 										  NSString *raw = [NSString stringWithFormat:@"%@ %@", first, last];
 										  NSCharacterSet *blanks = [NSCharacterSet whitespaceCharacterSet];
 										  NSString *name = [raw stringByTrimmingCharactersInSet:blanks];

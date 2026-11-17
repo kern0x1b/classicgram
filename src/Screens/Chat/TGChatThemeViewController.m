@@ -136,7 +136,7 @@ static void TGCTComplain(NSString *message) {
 - (void)applyTheme:(NSString *)name {
 	if (!self.currentLoaded)
 		return;
-	if ([name isEqualToString:self.currentThemeName ?: @""])
+	if ([name isEqualToString:self.currentThemeName])
 		return;
 
 	NSString *previous = self.currentThemeName;

@@ -291,7 +291,7 @@ static NSString *TGTagsCountString(NSInteger count) {
 - (BOOL)textField:(UITextField *)textField
 	shouldChangeCharactersInRange:(NSRange)range
 				replacementString:(NSString *)string {
-	NSString *current = textField.text ?: @"";
+	NSString *current = textField.text;
 	if (range.location > current.length)
 		return NO;
 	NSString *next = [current stringByReplacingCharactersInRange:range withString:string];

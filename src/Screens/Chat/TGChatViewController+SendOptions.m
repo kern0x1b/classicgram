@@ -336,7 +336,7 @@
 									completion:^(NSArray *messages, BOOL failed) {
 										if (failed)
 											return;
-										weakSelf.scheduledMessages = messages ?: @[];
+										weakSelf.scheduledMessages = messages;
 									}];
 }
 
@@ -402,7 +402,7 @@
 	self.editingLinkPreviewOptions = presented.linkPreviewOptions;
 	self.preEditDraftText = self.input.text;
 	[self seedPendingStyleEntitiesFromMessage:presented];
-	self.input.text = [self originalTextOf:presented] ?: @"";
+	self.input.text = [self originalTextOf:presented];
 	[self inputChanged];
 	[self.sendButton setTitle:TGStr_Conversation_LinkDialogSave() forState:UIControlStateNormal];
 	[self showComposeBanner:TGStr_Chat_SendMessageMenu_EditMessage()];

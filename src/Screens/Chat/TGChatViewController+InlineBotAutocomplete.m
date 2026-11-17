@@ -31,7 +31,7 @@ static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 }
 
 - (BOOL)updateInlineBotQueryTrigger {
-	NSString *text = self.input.text ?: @"";
+	NSString *text = self.input.text;
 	NSRange usernameRange = TGInlineBotUsernameRangeInText(text);
 	if (usernameRange.location == NSNotFound) {
 		[self clearInlineBotQuery];
@@ -105,7 +105,8 @@ static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 				return;
 			}
 
-			NSMutableArray *cache = [(innerSelf.recentInlineBotList ?: @[]) mutableCopy];
+			NSArray *recent = innerSelf.recentInlineBotList;
+			NSMutableArray *cache = recent ? [recent mutableCopy] : [NSMutableArray array];
 			[cache addObject:@{ @"id" : @(userId), @"username" : username }];
 			innerSelf.recentInlineBotList = cache;
 

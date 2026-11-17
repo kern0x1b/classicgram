@@ -18,9 +18,9 @@
 	TGMessagePresentation *m = [self messageAtRow:row];
 	NSArray *tasks = m.checklistTasks;
 	if (index >= tasks.count)
-		return @"";
+		return nil;
 	id text = tasks[index][@"text"];
-	return [text isKindOfClass:NSString.class] ? text : @"";
+	return [text isKindOfClass:NSString.class] ? text : nil;
 }
 
 - (BOOL)bubbleCell:(TGMessageRowCell *)__unused cell
@@ -38,12 +38,12 @@
 							   atRow:(NSInteger)row {
 	TGMessagePresentation *m = [self messageAtRow:row];
 	if (!m.checklistOthersCanMark)
-		return @"";
+		return nil;
 	NSArray *tasks = m.checklistTasks;
 	if (index >= tasks.count)
-		return @"";
+		return nil;
 	id name = tasks[index][@"completedByName"];
-	return [name isKindOfClass:NSString.class] ? name : @"";
+	return [name isKindOfClass:NSString.class] ? name : nil;
 }
 
 - (void)promptAddChecklistTaskForRow:(NSInteger)row {
@@ -137,7 +137,7 @@
 	NSDictionary *task = tasks[index];
 	int32_t taskId = [task[@"id"] intValue];
 	id text = task[@"text"];
-	NSString *taskText = [text isKindOfClass:NSString.class] ? text : @"";
+	NSString *taskText = [text isKindOfClass:NSString.class] ? text : nil;
 
 	__weak typeof(self) weakSelf = self;
 	[TGMessageService messagePropertiesWithChatId:self.chatId

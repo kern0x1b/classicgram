@@ -326,7 +326,7 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 	BOOL hasParticipants = [[TGClient shared] videoChatHasParticipantsForChat:self.chatId];
 	NSString *next = (groupCallId > 0 && hasParticipants)
 		? [NSString stringWithFormat:@"\U0001F534 %@", TGStr_VoiceChat_Title()]
-		: (self.chatHeaderRestingSubtitle ?: @"");
+		: self.chatHeaderRestingSubtitle;
 	[self applyHeaderSubtitleText:next];
 }
 
@@ -377,7 +377,7 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 		if (!strongSelf)
 			return;
 		NSString *mark = TGChatTitleCredibilityMark(badges);
-		strongSelf.titleCredibilityLabel.text = mark ?: @"";
+		strongSelf.titleCredibilityLabel.text = mark;
 		strongSelf.titleCredibilityLabel.hidden = !mark.length;
 		strongSelf.titleCredibilityLabel.textColor = TGChatTitleCredibilityMarkIsWarning(badges)
 			? [UIColor whiteColor]
@@ -391,14 +391,13 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 
 - (void)applyHeaderSubtitleText:(NSString *)text {
 	UILabel *subtitle = self.titleStatusLabel;
-	NSString *next = text ?: @"";
-	if ([next isEqualToString:subtitle.text ?: @""])
+	if ([text isEqualToString:subtitle.text])
 		return;
 	CATransition *fade = [CATransition animation];
 	fade.duration = 0.2;
 	fade.type = kCATransitionFade;
 	[subtitle.layer addAnimation:fade forKey:@"tgStatusFade"];
-	subtitle.text = next;
+	subtitle.text = text;
 	[self layoutTitleView];
 }
 
@@ -504,7 +503,7 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 
 	NSString *markText = self.titleCredibilityLabel.hidden
 		? @""
-		: (self.titleCredibilityLabel.text ?: @"");
+		: self.titleCredibilityLabel.text;
 	CGSize markSize = markText.length
 		? [markText sizeWithFont:self.titleCredibilityLabel.font]
 		: CGSizeZero;
@@ -568,7 +567,7 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 	[button addTarget:self action:@selector(openProfile)
 		forControlEvents:UIControlEventTouchUpInside];
 
-	NSString *title = self.chatTitle ?: @"";
+	NSString *title = self.chatTitle ?: TGStr_ChatList_UnnamedChat();
 	BOOL isSaved = (self.chatId == [[TGClient shared] savedMessagesChatId]);
 	BOOL showsSavedIcon = isSaved && self.savedTopicOriginChatId == 0;
 	int64_t avatarChatId = (isSaved && self.savedTopicOriginChatId != 0)

@@ -40,14 +40,12 @@
 	self.pendingCallbackButton = nil;
 	if (buttonIndex == alertView.cancelButtonIndex || !button)
 		return;
-	NSString *password = [alertView respondsToSelector:@selector(textFieldAtIndex:)]
-		? [alertView textFieldAtIndex:0].text
-		: @"";
+	NSString *password = [alertView textFieldAtIndex:0].text;
 	__weak typeof(self) weakSelf = self;
 	[TGBotService pressCallbackButton:button
 									inChat:self.chatId
 								   message:self.botButtonsMessageId
-								  password:(password ?: @"")
+								  password:password
 		completion:^(TDCallbackQueryAnswer *answer, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
@@ -337,7 +335,7 @@
 		return;
 	self.pendingAiSuggestion = suggestion;
 	NSString *message = [NSString stringWithFormat:@"%@\n%@\n\n%@\n%@",
-			TGStr_TextProcessing_OriginalBadge(), original ?: @"",
+			TGStr_TextProcessing_OriginalBadge(), original,
 			TGStr_TextProcessing_ResultBadge(), suggestion];
 	UIAlertView *ask = [[TGAlertView alloc]
 			initWithTitle:title
@@ -410,7 +408,7 @@
 	BOOL wantsText = self.reportTextOptional ? (buttonIndex == 1) : (buttonIndex != alertView.cancelButtonIndex);
 	NSString *text = @"";
 	if (wantsText && [alertView respondsToSelector:@selector(textFieldAtIndex:)])
-		text = [alertView textFieldAtIndex:0].text ?: @"";
+		text = [alertView textFieldAtIndex:0].text;
 	[self reportMessages:self.reportMessageIds
 				 optionId:self.reportTextOptionId
 					 text:text];
@@ -495,18 +493,14 @@
 	if (alertView.tag == kDeclinePostAlertTag) {
 		if (buttonIndex == alertView.cancelButtonIndex)
 			return;
-		NSString *comment = [alertView respondsToSelector:@selector(textFieldAtIndex:)]
-			? [alertView textFieldAtIndex:0].text
-			: @"";
-		[self performDeclineSuggestedPostWithComment:comment ?: @""];
+		NSString *comment = [alertView textFieldAtIndex:0].text;
+		[self performDeclineSuggestedPostWithComment:comment];
 		return;
 	}
 	if (alertView.tag == kSuggestPostPriceAlertTag) {
 		if (buttonIndex == alertView.cancelButtonIndex)
 			return;
-		NSString *priceText = [alertView respondsToSelector:@selector(textFieldAtIndex:)]
-			? [alertView textFieldAtIndex:0].text
-			: @"";
+		NSString *priceText = [alertView textFieldAtIndex:0].text;
 		self.suggestPostStarCount = MAX(0, [priceText longLongValue]);
 		[self showSuggestPostTimingSheet];
 		return;

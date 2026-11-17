@@ -133,7 +133,7 @@ NSString *TGSavedTopicTitle(TDSavedMessagesTopic *topic) {
 }
 
 - (void)searchChanged:(NSString *)text {
-	NSString *query = text ?: @"";
+	NSString *query = text;
 	self.query = query;
 	self.searchToken++;
 	if (!query.length) {
@@ -286,14 +286,14 @@ NSString *TGSavedTopicTitle(TDSavedMessagesTopic *topic) {
 	NSString *identifier = [NSString stringWithFormat:@"message.%lld", messageId];
 
 	NSString *text = TGSearchTextForContent(message.content);
-	NSString *kindLabel = TGSavedKindLabel(message.content.typeName ?: @"");
+	NSString *kindLabel = TGSavedKindLabel(message.content.typeName);
 	BOOL hasText = text.length > 0;
 	NSString *title = hasText
 		? text
 		: (kindLabel.length ? kindLabel : TGStr_PeerInfo_PaneMedia());
 
 	NSString *stamp = TGSavedDate(message.date);
-	NSString *detail = (kindLabel.length && ![kindLabel isEqualToString:title]) ? kindLabel : @"";
+	NSString *detail = (kindLabel.length && ![kindLabel isEqualToString:title]) ? kindLabel : nil;
 	NSString *subtitle = (detail.length && stamp.length)
 		? [NSString stringWithFormat:@"%@  %@", detail, stamp]
 		: (detail.length ? detail : stamp);

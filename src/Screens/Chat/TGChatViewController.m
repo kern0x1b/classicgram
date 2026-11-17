@@ -662,7 +662,8 @@ NSString *TGFormatByteCount(long long bytes) {
 			return;
 
 		if (strongSelf.chatSearchBar) {
-			NSMutableArray *behind = [(strongSelf.messagesBeforeSearch ?: @[]) mutableCopy];
+			NSArray *before = strongSelf.messagesBeforeSearch;
+			NSMutableArray *behind = before ? [before mutableCopy] : [NSMutableArray array];
 			if (deletedId != 0) {
 				NSUInteger staleIndex = [behind indexOfObjectPassingTest:
 						^BOOL(TGMessagePresentation *candidate, NSUInteger idx, BOOL *stop) {

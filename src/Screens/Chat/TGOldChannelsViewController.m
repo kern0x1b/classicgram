@@ -103,7 +103,7 @@
 	for (NSDictionary *chat in self.chats) {
 		NSString *identifier = [NSString stringWithFormat:@"chat_%ld", (long)index];
 		index++;
-		NSString *title = [chat[@"title"] isKindOfClass:NSString.class] ? chat[@"title"] : @"";
+		NSString *title = [chat[@"title"] isKindOfClass:NSString.class] ? chat[@"title"] : TGStr_ChatList_UnnamedChat();
 		NSNumber *chatId = [chat[@"id"] isKindOfClass:NSNumber.class] ? chat[@"id"] : nil;
 		BOOL checked = chatId && [self.chosen containsObject:chatId];
 		__weak typeof(self) weakSelf = self;

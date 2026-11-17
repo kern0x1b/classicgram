@@ -19,7 +19,7 @@ int32_t TGNextChecklistTaskId(NSArray *tasks) {
 }
 
 static NSDictionary *TGChecklistTask(id taskId, NSString *text) {
-	return @{@"id" : taskId ?: @0, @"text" : text ?: @""};
+	return @{@"id" : taskId, @"text" : text};
 }
 
 NSArray *TGChecklistTasksByReplacingTaskId(NSArray *tasks, int32_t taskId, NSString *text) {

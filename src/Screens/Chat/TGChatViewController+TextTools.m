@@ -161,10 +161,14 @@
 									   if (!preview.url.length)
 										   return;
 									   NSMutableArray *lines = [NSMutableArray array];
-									   for (NSString *value in @[ preview.siteName ?: @"", preview.title ?: @"", preview.bodyText ?: @"", preview.displayUrl ?: @"" ]) {
-										   if (value.length)
-											   [lines addObject:value];
-									   }
+									   if (preview.siteName.length)
+									   	[lines addObject:preview.siteName];
+									   if (preview.title.length)
+									   	[lines addObject:preview.title];
+									   if (preview.bodyText.length)
+									   	[lines addObject:preview.bodyText];
+									   if (preview.displayUrl.length)
+									   	[lines addObject:preview.displayUrl];
 									   if (preview.hasInstantView)
 										   [lines addObject:TGStr_Chat_InstantViewAvailable()];
 									   NSString *previewTitle = preview.url;

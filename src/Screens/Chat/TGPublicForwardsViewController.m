@@ -86,7 +86,7 @@ static const NSInteger kPublicForwardsPageSize = 50;
 - (NSArray *)forwardRows {
 	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:self.forwards.count];
 	[self.forwards enumerateObjectsUsingBlock:^(NSDictionary *forward, NSUInteger index, BOOL *stop) {
-		NSString *title = [forward[@"title"] isKindOfClass:NSString.class] ? forward[@"title"] : @"";
+		NSString *title = [forward[@"title"] isKindOfClass:NSString.class] ? forward[@"title"] : nil;
 		NSString *identifier = [NSString stringWithFormat:@"forward_%lu", (unsigned long)index];
 		[rows addObject:[TGTableRow chatAvatarRowWithIdentifier:identifier
 														  title:title.length ? title : TGStr_ChatList_UnnamedChat()

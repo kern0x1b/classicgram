@@ -76,8 +76,10 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 		return pinned;
 
 	NSString *who = m.serviceActor;
-	NSString *body = [self textOf:m] ?: @"";
+	NSString *body = [self textOf:m];
 	BOOL alreadyNamed = m.serviceNamesAuthor;
+	if (!body.length)
+		return who.length && !alreadyNamed ? who : nil;
 	return (who.length && !alreadyNamed)
 		? [NSString stringWithFormat:@"%@ %@", who, body]
 		: body;
@@ -128,7 +130,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 		TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];
 		NSString *performer = media.performer;
 		NSInteger seconds = media.duration;
-		NSString *length = seconds > 0 ? TGDurationText(seconds) : @"";
+		NSString *length = seconds > 0 ? TGDurationText(seconds) : nil;
 		if (performer.length && length.length)
 			return [NSString stringWithFormat:@"%@ • %@", performer, length];
 		if (performer.length)
@@ -155,23 +157,27 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (NSString *)contactNameFor:(TGMessagePresentation *)m {
-	NSString *first = ((TDMessageContact *)m.message.content).contact.firstName ?: @"";
-	NSString *last = ((TDMessageContact *)m.message.content).contact.lastName ?: @"";
-	NSString *name = [[NSString stringWithFormat:@"%@ %@", first, last]
-		stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+	NSString *first = ((TDMessageContact *)m.message.content).contact.firstName;
+	NSString *last = ((TDMessageContact *)m.message.content).contact.lastName;
+	NSMutableArray<NSString *> *parts = [NSMutableArray array];
+	if (first.length)
+		[parts addObject:first];
+	if (last.length)
+		[parts addObject:last];
+	NSString *name = [parts componentsJoinedByString:@" "];
 	if (name.length)
 		return name;
-	NSArray *lines = [([self textOf:m] ?: @"") componentsSeparatedByString:@"\n"];
-	return lines.count ? lines[0] : @"";
+	NSArray *lines = [[self textOf:m] componentsSeparatedByString:@"\n"];
+	return lines.count ? lines[0] : nil;
 }
 
 - (NSString *)contactPhoneFor:(TGMessagePresentation *)m {
-	NSString *phone = ((TDMessageContact *)m.message.content).contact.phoneNumber ?: @"";
+	NSString *phone = ((TDMessageContact *)m.message.content).contact.phoneNumber;
 	if (phone.length)
 		return [phone hasPrefix:@"+"] ? phone
 									  : [@"+" stringByAppendingString:phone];
-	NSArray *lines = [([self textOf:m] ?: @"") componentsSeparatedByString:@"\n"];
-	return lines.count > 1 ? lines[1] : @"";
+	NSArray *lines = [[self textOf:m] componentsSeparatedByString:@"\n"];
+	return lines.count > 1 ? lines[1] : nil;
 }
 
 - (BOOL)fileCellShowsThumbnailFor:(TGMessagePresentation *)m {

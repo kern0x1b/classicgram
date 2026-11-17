@@ -496,7 +496,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 	}
 
 	if ([kind isEqualToString:@"switchInline"]) {
-		NSString *query = button[@"query"] ?: @"";
+		NSString *query = button[@"query"];
 		NSString *target = button[@"target"];
 		TGMessagePresentation *sourceMessage = [self messageAtRow:self.botButtonsRow];
 		int64_t botUserId = [self tgb_botUserIdForMessage:sourceMessage];
