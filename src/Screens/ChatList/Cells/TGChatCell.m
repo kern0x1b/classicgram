@@ -261,7 +261,7 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 	for (NSInteger i = 0; i < self.swipeActions.count; i++) {
 		NSDictionary *action = self.swipeActions[i];
 		BOOL destructive = [action[@"destructive"] boolValue];
-		NSString *title = action[@"title"] ?: @"";
+		NSString *title = action[@"title"];
 
 		UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
 		button.exclusiveTouch = YES;
@@ -310,7 +310,7 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 	if (index >= _swipeButtons.count)
 		return kSwipeButtonMinWidth;
 	UIButton *button = _swipeButtons[index];
-	NSString *title = [button titleForState:UIControlStateNormal] ?: @"";
+	NSString *title = [button titleForState:UIControlStateNormal];
 	CGFloat text = [title sizeWithFont:button.titleLabel.font].width;
 	return MAX(kSwipeButtonMinWidth, (int)text + 22);
 }
@@ -464,7 +464,7 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 - (void)applyDateAppearance {
 	UIFont *main = _dateBold ? [UIFont boldSystemFontOfSize:13] : [UIFont systemFontOfSize:13];
 	self.dateLabel.font = main;
-	NSString *text = _dateMain ?: @"";
+	NSString *text = _dateMain;
 	UIColor *ink = (self.highlighted || self.selected) && self.dateLabel.highlightedTextColor
 		? self.dateLabel.highlightedTextColor
 		: (_dateBaseColor ?: self.dateLabel.textColor);

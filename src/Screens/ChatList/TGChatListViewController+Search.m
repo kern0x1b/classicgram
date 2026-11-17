@@ -94,7 +94,7 @@
 	NSArray *chats = [self visibleChats];
 	NSInteger first = NSIntegerMax;
 	NSInteger last = -1;
-	for (NSIndexPath *path in ([self.tableView indexPathsForVisibleRows] ?: @[])) {
+	for (NSIndexPath *path in ([self.tableView indexPathsForVisibleRows])) {
 		TDChat *held = [self chatAtIndexPath:path];
 		if (!held)
 			continue;
