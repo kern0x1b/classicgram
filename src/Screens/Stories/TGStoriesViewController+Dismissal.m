@@ -175,7 +175,7 @@
 		(int)(_index + 1), (int)_storyIds.count];
 	_authorLabel.text = [self resolvedPosterName];
 
-	_dateLabel.text = story != nil && story.date > 0 ? [TGDateUtils stringForLastSeen:story.date] : @"";
+	_dateLabel.text = story != nil && story.date > 0 ? [TGDateUtils stringForLastSeen:story.date] : nil;
 
 	_deleteButton.hidden = !(story != nil && story.canBeDeleted);
 
@@ -284,9 +284,9 @@
 		if (latitude == 0.0 && longitude == 0.0)
 			return NO;
 
-		NSString *title = venue.title ?: @"";
-		NSString *venueProvider = venue.provider ?: @"";
-		NSString *venueId = venue.identifier ?: @"";
+		NSString *title = venue.title;
+		NSString *venueProvider = venue.provider;
+		NSString *venueId = venue.identifier;
 		if (venueProvider.length > 0 && venueId.length > 0) {
 			[self presentVenueAreaOptionsWithLatitude:latitude longitude:longitude title:title
 											 provider:venueProvider
@@ -304,7 +304,7 @@
 		if (latitude == 0.0 && longitude == 0.0)
 			return NO;
 
-		[self openAreaMapAtLatitude:latitude longitude:longitude title:location.address.city ?: @""];
+		[self openAreaMapAtLatitude:latitude longitude:longitude title:location.address.city];
 		return YES;
 	}
 

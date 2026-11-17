@@ -561,7 +561,7 @@ static UIImage *TGVideoPosterFrame(AVAsset *asset, CGSize maximumSize) {
 		[TGStoryService postVideoStoryAtPath:_path
 									duration:_duration
 									  asChat:_asChatId
-									 caption:(_options.caption ?: @"")
+									 caption:(_options.caption)
 			privacy:(_options.privacy ?: @"everyone")
 			userIds:_options.userIds
 								activePeriod:_options.period
@@ -574,7 +574,7 @@ static UIImage *TGVideoPosterFrame(AVAsset *asset, CGSize maximumSize) {
 
 	[TGStoryService postPhotoStoryAtPath:_path
 								  asChat:_asChatId
-								 caption:(_options.caption ?: @"")
+								 caption:(_options.caption)
 		privacy:(_options.privacy ?: @"everyone")
 		userIds:_options.userIds
 							activePeriod:_options.period

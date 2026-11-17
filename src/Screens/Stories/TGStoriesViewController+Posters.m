@@ -67,7 +67,7 @@
 		if (chatId == 0 || chatId == _chatId)
 			continue;
 
-		NSString *title = TGChatTitle(chat, [[TGClient shared] savedMessagesChatId]) ?: @"";
+		NSString *title = TGChatTitle(chat, [[TGClient shared] savedMessagesChatId]);
 		pending++;
 		[TGStoryService activeStoriesWithChatId:chatId completion:^(TDChatActiveStories *active, TDError *error) {
 			TGStoriesViewController *strongSelf = weakSelf;

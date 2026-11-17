@@ -46,7 +46,7 @@
 	if (storyId == 0)
 		return;
 
-	NSString *value = emoji ?: @"";
+	NSString *value = emoji;
 	TDReactionType *reaction = nil;
 	if (value.length)
 		reaction = [[TDReactionTypeEmoji alloc] initWithEmoji:value];
