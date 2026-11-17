@@ -68,7 +68,7 @@
 	[super viewDidLoad];
 	TGTheme *theme = [TGTheme shared];
 	[theme styleNavigationBar:self.navigationController.navigationBar];
-	self.title = [NSURL URLWithString:self.urlString].host ?: @"";
+	self.title = [NSURL URLWithString:self.urlString].host;
 	self.view.backgroundColor = [theme listBackgroundColour];
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
@@ -91,7 +91,7 @@
 #ifdef TG_DEMO
 	[self webView:self.webView didFailLoadWithError:[NSError errorWithDomain:NSURLErrorDomain code:NSURLErrorNotConnectedToInternet userInfo:nil]];
 #else
-	NSURL *url = [NSURL URLWithString:self.urlString ?: @""];
+	NSURL *url = [NSURL URLWithString:self.urlString];
 	if (url)
 		[self.webView loadRequest:[NSURLRequest requestWithURL:url]];
 #endif
@@ -105,7 +105,7 @@
 	NSURLRequest *request = self.webView.request;
 	NSURL *url = request.mainDocumentURL ?: request.URL;
 	if (!url)
-		url = [NSURL URLWithString:self.urlString ?: @""];
+		url = [NSURL URLWithString:self.urlString];
 	if (url)
 #ifdef TG_DEMO
 		TGDemoRefuseOutwardAction();

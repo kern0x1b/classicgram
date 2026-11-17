@@ -11,7 +11,7 @@
 - (instancetype)initWithItems:(NSArray *)items index:(NSInteger)index {
 	self = [super init];
 	if (self) {
-		_items = [NSMutableArray arrayWithArray:items ?: @[]];
+		_items = [NSMutableArray arrayWithArray:items];
 		_startIndex = index;
 		_currentIndex = index;
 		_busyPageIndex = NSNotFound;

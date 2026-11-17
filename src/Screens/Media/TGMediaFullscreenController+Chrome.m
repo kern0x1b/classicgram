@@ -422,8 +422,8 @@
 	[self updateBurnCountdownForItem:item];
 	NSString *caption = item[@"caption"];
 	NSString *author = item[@"author"];
-	_captionLabel.text = [caption isKindOfClass:NSString.class] ? caption : @"";
-	_authorLabel.text = [author isKindOfClass:NSString.class] ? author : @"";
+	_captionLabel.text = [caption isKindOfClass:NSString.class] ? caption : nil;
+	_authorLabel.text = [author isKindOfClass:NSString.class] ? author : nil;
 	_dateLabel.text = TGMediaDayForDate(((TDMessage *)item[@"message"]).date);
 	_dateLabel.frame = CGRectMake(_dateLabel.frame.origin.x,
 		_authorLabel.text.length > 0 ? 23.0f : 14.0f,
