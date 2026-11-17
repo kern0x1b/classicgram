@@ -38,8 +38,8 @@
 			return;
 		}
 		TDBusinessStartPage *page = info.startPage;
-		strongSelf->_titleText = page.title ?: @"";
-		strongSelf->_messageText = page.message ?: @"";
+		strongSelf->_titleText = page.title;
+		strongSelf->_messageText = page.message;
 		strongSelf->_sticker = page.sticker;
 		completion(nil);
 	}];

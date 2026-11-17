@@ -53,7 +53,7 @@ static NSString *TGTimeZoneOffsetText(NSTimeZone *zone) {
 		TGTimeZonePickerRow *row = [[TGTimeZonePickerRow alloc] init];
 		row.zoneId = identifier;
 		row.title = identifier;
-		row.detail = zone ? TGTimeZoneOffsetText(zone) : @"";
+		row.detail = zone ? TGTimeZoneOffsetText(zone) : nil;
 		row.selected = [identifier isEqualToString:self.selectedTimeZoneId];
 		[zones addObject:row];
 	}

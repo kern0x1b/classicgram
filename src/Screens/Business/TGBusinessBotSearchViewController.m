@@ -111,7 +111,7 @@ typedef NS_ENUM(NSInteger, TGBotSearchState) {
 	[NSObject cancelPreviousPerformRequestsWithTarget:self
 											 selector:@selector(runBotSearch)
 											   object:nil];
-	self.currentQuery = [(text ?: @"") stringByTrimmingCharactersInSet:
+	self.currentQuery = [(text) stringByTrimmingCharactersInSet:
 		[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 	if (self.currentQuery.length == 0) {
 		self.searchState = TGBotSearchStateIdle;
