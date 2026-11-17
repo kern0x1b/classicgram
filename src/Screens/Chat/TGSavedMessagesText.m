@@ -54,7 +54,7 @@ NSString *TGSavedEmptyTextForScope(NSInteger scope) {
 
 NSString *TGSavedKindLabel(NSString *kind) {
 	if (![kind isKindOfClass:NSString.class])
-		return @"";
+		return nil;
 	if ([kind isEqualToString:@"messagePhoto"])
 		return TGStr_Message_Photo();
 	if ([kind isEqualToString:@"messageVideo"])

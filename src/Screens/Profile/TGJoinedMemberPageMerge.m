@@ -19,5 +19,5 @@ NSArray<TDChatInviteLinkMember *> *TGJoinedMembersWithPageAppended(NSArray<TDCha
 	}
 	if (!fresh.count)
 		return nil;
-	return [kept arrayByAddingObjectsFromArray:fresh];
+	return kept ? [kept arrayByAddingObjectsFromArray:fresh] : fresh;
 }

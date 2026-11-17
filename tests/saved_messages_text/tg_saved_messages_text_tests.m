@@ -76,14 +76,14 @@ TGTestOutcome TGSavedMessagesTextTestKindLabelCoversEveryMediaKind(void) {
 TGTestOutcome TGSavedMessagesTextTestKindLabelIsEmptyForAnythingElse(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectTrue(&outcome, [TGSavedKindLabel(@"messageText") isEqualToString:@""],
+	TGTestExpectTrue(&outcome, TGSavedKindLabel(@"messageText") == nil,
 			"a text message needs no kind label: its own text is shown instead");
-	TGTestExpectTrue(&outcome, [TGSavedKindLabel(@"messageSomethingNewerTdlibAdded") isEqualToString:@""],
+	TGTestExpectTrue(&outcome, TGSavedKindLabel(@"messageSomethingNewerTdlibAdded") == nil,
 			"an unknown kind must produce no label rather than a placeholder");
-	TGTestExpectTrue(&outcome, [TGSavedKindLabel(nil) isEqualToString:@""],
-			"a nil kind must answer empty rather than crash");
-	TGTestExpectTrue(&outcome, [TGSavedKindLabel((NSString *)@42) isEqualToString:@""],
-			"a non-string kind coming off the wire must answer empty rather than be messaged as a string");
+	TGTestExpectTrue(&outcome, TGSavedKindLabel(nil) == nil,
+			"a nil kind must answer no label rather than crash");
+	TGTestExpectTrue(&outcome, TGSavedKindLabel((NSString *)@42) == nil,
+			"a non-string kind coming off the wire must answer no label rather than be messaged as a string");
 
 	return outcome;
 }
@@ -150,10 +150,10 @@ TGTestOutcome TGSavedMessagesTextTestKindLabelFallsThroughToTheSharedTable(void)
 			[TGSavedKindLabel(@"messagePoll") isEqualToString:@"Poll"],
 			"and so is a poll");
 	TGTestExpectTrue(&outcome,
-			[TGSavedKindLabel(@"messageSomethingTelegramAddedLater") isEqualToString:@""],
-			"a kind nothing knows still answers an empty string, which the row turns into "
+			TGSavedKindLabel(@"messageSomethingTelegramAddedLater") == nil,
+			"a kind nothing knows still answers no label, which the row turns into "
 			"its own Media wording");
-	TGTestExpectTrue(&outcome, [TGSavedKindLabel(nil) isEqualToString:@""],
+	TGTestExpectTrue(&outcome, TGSavedKindLabel(nil) == nil,
 			"and so does no kind at all");
 
 	return outcome;
