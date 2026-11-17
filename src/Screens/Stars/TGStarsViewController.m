@@ -39,7 +39,7 @@ NSDictionary *TGStarsRow(NSString *title,
 	NSString *value,
 	void (^block)(void)) {
 	NSMutableDictionary *row = [NSMutableDictionary dictionary];
-	row[@"title"] = title ?: @"";
+	row[@"title"] = title;
 	if (subtitle.length)
 		row[@"subtitle"] = subtitle;
 	if (value.length)
@@ -54,7 +54,7 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 	NSString *detailText,
 	void (^block)(void)) {
 	NSMutableDictionary *row = [NSMutableDictionary dictionary];
-	row[@"title"] = title ?: @"";
+	row[@"title"] = title;
 	if (badgeText.length)
 		row[@"badge"] = badgeText;
 	if (detailText.length)

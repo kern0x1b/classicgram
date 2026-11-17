@@ -189,8 +189,8 @@ static NSString *const kTGGiftValueRowKind = @"value";
 	for (NSArray *pair in self.infoPairs) {
 		NSString *identifier = [NSString stringWithFormat:@"gift_%ld", (long)index];
 		index++;
-		NSString *title = pair.firstObject ?: @"";
-		NSString *detail = pair.count > 1 ? pair[1] : @"";
+		NSString *title = pair.firstObject;
+		NSString *detail = pair.count > 1 ? pair[1] : nil;
 		BOOL isValueRow = pair.count > 2 && [pair[2] isEqualToString:kTGGiftValueRowKind];
 		if (isValueRow && hasValueRows) {
 			__weak typeof(self) weakSelf = self;

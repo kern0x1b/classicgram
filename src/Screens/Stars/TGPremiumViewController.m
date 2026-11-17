@@ -370,7 +370,7 @@ NSString *TGPremiumDateText(id value) {
 			[weakSelf formattedNumber:@(limit.defaultValue)],
 			[weakSelf formattedNumber:@(limit.premiumValue)]];
 		TGTableRow *row = [TGTableRow valueRowWithIdentifier:identifier
-													   title:name ?: @""
+													   title:name
 													  detail:comparison
 													copyable:NO];
 		row.action = ^{ [weakSelf showLimitDetail:limit]; };
@@ -391,7 +391,7 @@ NSString *TGPremiumDateText(id value) {
 		NSString *name = title.length ? title : tag;
 		if (![weakSelf featureIsSupported:feature]) {
 			TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:identifier
-															  title:name ?: @""
+															  title:name
 														   subtitle:TGStr_Premium_NotAvailableInThisClient()
 															 action:nil];
 			row.disabled = YES;
@@ -400,7 +400,7 @@ NSString *TGPremiumDateText(id value) {
 		}
 		NSString *subtitle = TGPremiumFeatureSubtitle(tag);
 		[rows addObject:[TGTableRow subtitleRowWithIdentifier:identifier
-														title:name ?: @""
+														title:name
 													 subtitle:subtitle
 													   action:^{ [weakSelf openFeature:feature]; }]];
 	}];

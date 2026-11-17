@@ -29,7 +29,7 @@ NSString *const TGGiftValueInfoFragmentRowKind = @"fragment";
 	for (NSArray *pair in self.rows) {
 		NSString *identifier = [NSString stringWithFormat:@"value_%ld", (long)index];
 		index++;
-		NSString *title = pair.firstObject ?: @"";
+		NSString *title = pair.firstObject;
 		if (pair.count > 2 && [pair[2] isEqualToString:TGGiftValueInfoFragmentRowKind]) {
 			__weak typeof(self) weakSelf = self;
 			[result addObject:[TGTableRow linkRowWithIdentifier:identifier title:title tone:TGTableRowToneAccent action:^{
@@ -39,7 +39,7 @@ NSString *const TGGiftValueInfoFragmentRowKind = @"fragment";
 			}]];
 			continue;
 		}
-		NSString *detail = pair.count > 1 ? pair[1] : @"";
+		NSString *detail = pair.count > 1 ? pair[1] : nil;
 		[result addObject:[TGTableRow valueRowWithIdentifier:identifier title:title detail:detail copyable:NO]];
 	}
 	return result;
