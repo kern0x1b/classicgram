@@ -102,7 +102,9 @@ static NSString *TGScopeNameOf(TDNotificationSettingsScope *scope) {
 }
 
 - (void)setLanguage:(NSString *)packId {
-	[self tdSetOptionWithName:@"language_pack_id" value:[[TDOptionValueString alloc] initWithValue:packId ?: @"en"] completion:nil];
+	if (!packId.length)
+		return;
+	[self tdSetOptionWithName:@"language_pack_id" value:[[TDOptionValueString alloc] initWithValue:packId] completion:nil];
 }
 
 - (void)setChat:(int64_t)chatId muted:(BOOL)muted {

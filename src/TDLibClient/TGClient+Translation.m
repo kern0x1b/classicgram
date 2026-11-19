@@ -4,6 +4,7 @@
 #import "TGClient+Translation.h"
 #import "TGClient+TypedAnswer.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGFlattenTranslationAnswer.h"
 #import "TGClient+TDSenders.h"
 #import "TGLanguagePackDerivation.h"
@@ -35,9 +36,14 @@ static NSArray<TDLanguagePackInfo *> *TGTrPacks(TDLocalizationTargetInfo *target
 			  toLanguage:(NSString *)languageCode
 					tone:(NSString *)tone
 			  completion:(void (^)(NSString *, NSArray *, NSString *))completion {
+	if (!languageCode.length) {
+		if (completion)
+			completion(nil, nil, TGStr_Login_UnknownError());
+		return;
+	}
 	TDTranslateMessageText *request = [[TDTranslateMessageText alloc] initWithChatId:chatId
 																		   messageId:messageId
-																	  toLanguageCode:languageCode.length ? languageCode : @"en"
+																	  toLanguageCode:languageCode
 																				tone:tone ?: @""];
 	[self sendFunction:request completion:^(NSDictionary *result) {
 		if (!completion)
@@ -63,9 +69,15 @@ static NSArray<TDLanguagePackInfo *> *TGTrPacks(TDLocalizationTargetInfo *target
 		return;
 	}
 
+	if (!languageCode.length) {
+		if (completion)
+			completion(nil, nil, TGStr_Login_UnknownError());
+		return;
+	}
+
 	TDFormattedText *formatted = [[TDFormattedText alloc] initWithText:text entities:entities ?: @[]];
 	TDTranslateText *request = [[TDTranslateText alloc] initWithText:formatted
-													  toLanguageCode:languageCode.length ? languageCode : @"en"
+													  toLanguageCode:languageCode
 																tone:tone ?: @""];
 	[self sendFunction:request typedCompletion:^(TDFormattedText *answer, TDError *error) {
 		if (!completion)

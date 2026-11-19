@@ -387,7 +387,7 @@ static BOOL TGLocalizationFormsAcceptable(NSDictionary *forms, NSString *pluralC
 	return [[self systemLanguagePackId] length] > 0;
 }
 
-- (NSString *)systemLanguagePackId {
+- (NSString *)systemLanguageCode {
 	NSArray *preferred = [NSLocale preferredLanguages];
 	NSString *first = [preferred.firstObject isKindOfClass:[NSString class]]
 		? preferred.firstObject
@@ -395,7 +395,12 @@ static BOOL TGLocalizationFormsAcceptable(NSDictionary *forms, NSString *pluralC
 	if (!first.length)
 		return nil;
 	NSString *code = [[first componentsSeparatedByString:@"-"] firstObject];
-	if (!code.length || [code isEqualToString:@"en"])
+	return code.length ? code : nil;
+}
+
+- (NSString *)systemLanguagePackId {
+	NSString *code = [self systemLanguageCode];
+	if ([code isEqualToString:@"en"])
 		return nil;
 	return code;
 }

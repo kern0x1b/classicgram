@@ -579,9 +579,15 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 		return;
 	}
 
+	if (!languageCode.length) {
+		if (completion)
+			completion(nil);
+		return;
+	}
+
 	TDFormattedText *formatted = [[TDFormattedText alloc] initWithText:text entities:[NSArray array]];
 	[self sendFunction:[[TDTranslateText alloc] initWithText:formatted
-											  toLanguageCode:languageCode ?: @"en"
+											  toLanguageCode:languageCode
 														tone:@"neutral"]
 		typedCompletion:^(TDFormattedText *result, TDError *error) {
 			if (!completion)

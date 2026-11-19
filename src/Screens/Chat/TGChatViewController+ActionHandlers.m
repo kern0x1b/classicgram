@@ -1002,6 +1002,10 @@
 
 	NSString *preferred = [[NSLocale preferredLanguages] firstObject];
 	NSString *language = TGTranslationLanguageCodeForLocaleIdentifier(preferred);
+	if (!language.length) {
+		[self showAlertTitle:@"" message:TGStr_Login_UnknownError()];
+		return;
+	}
 	NSNumber *generation = @(++self.translationRequestGeneration);
 	self.translationsPending[key] = generation;
 	__weak typeof(self) weakSelf = self;

@@ -187,6 +187,10 @@
 		}
 		NSString *preferred = [[NSLocale preferredLanguages] firstObject];
 		NSString *language = TGTranslationLanguageCodeForLocaleIdentifier(preferred);
+		if (!language.length) {
+			[self showAlertTitle:@"" message:TGStr_Login_UnknownError()];
+			return;
+		}
 		void (^performTranslate)(NSString *, NSArray *) = ^(NSString *sourceText, NSArray *sourceEntities) {
 			[[TGClient shared] translateText:sourceText entities:sourceEntities toLanguage:language tone:nil
 								  completion:^(NSString *translated, NSArray *translatedEntities, NSString *errorMessage) {

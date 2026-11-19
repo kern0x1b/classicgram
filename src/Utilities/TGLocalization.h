@@ -48,6 +48,7 @@ void TGApplyRTLHeaderMirroring(UIView *headerOrFooterView);
 - (NSString *)installedPackId;
 
 - (BOOL)wantsSystemLanguagePack;
+- (NSString *)systemLanguageCode;
 - (NSString *)systemLanguagePackId;
 - (void)rememberSystemLanguagePackAttempt;
 

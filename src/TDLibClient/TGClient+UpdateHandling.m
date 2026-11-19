@@ -1342,7 +1342,7 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 	parameters[@"use_secret_chats"] = @YES;
 	parameters[@"api_id"] = @(apiId);
 	parameters[@"api_hash"] = [NSString stringWithUTF8String:apiHash];
-	parameters[@"system_language_code"] = @"en";
+	parameters[@"system_language_code"] = [[TGLocalization shared] systemLanguageCode];
 	parameters[@"device_model"] = dev.model ?: @"iPhone";
 	parameters[@"system_version"] = dev.systemVersion ?: @"7.1.2";
 	parameters[@"application_version"] = @"1.16.48";

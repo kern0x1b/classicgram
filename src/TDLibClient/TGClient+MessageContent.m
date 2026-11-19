@@ -517,7 +517,12 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 				  inChat:(int64_t)chatId
 			  toLanguage:(NSString *)languageCode
 			  completion:(void (^)(NSString *))completion {
-	[self tdTranslateMessageTextWithChatId:chatId messageId:messageId toLanguageCode:languageCode.length ? languageCode : @"en" tone:@"" completion:^(TDFormattedText *result, TDError *error) {
+	if (!languageCode.length) {
+		if (completion)
+			completion(nil);
+		return;
+	}
+	[self tdTranslateMessageTextWithChatId:chatId messageId:messageId toLanguageCode:languageCode tone:@"" completion:^(TDFormattedText *result, TDError *error) {
 		if (!completion)
 			return;
 		completion((error || !result.text.length) ? nil : result.text);
