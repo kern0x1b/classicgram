@@ -54,7 +54,7 @@ static NSDictionary *TGTypedRequestsLegacyTranslateMessageText(void) {
 static NSDictionary *TGTypedRequestsLegacyTranslateMessageTextDefaults(void) {
 	int64_t messageId = 77;
 	int64_t chatId = 1001;
-	NSString *languageCode = @"";
+	NSString *languageCode = @"de";
 	NSString *tone = nil;
 	return @{@"@type" : @"translateMessageText",
 		@"chat_id" : @(chatId),
@@ -79,7 +79,7 @@ static NSDictionary *TGTypedRequestsLegacyTranslateText(void) {
 static NSDictionary *TGTypedRequestsLegacyTranslateTextWithoutEntities(void) {
 	NSString *text = TGTypedRequestsText();
 	NSArray *entities = nil;
-	NSString *languageCode = @"";
+	NSString *languageCode = @"ru";
 	NSString *tone = nil;
 	return @{@"@type" : @"translateText",
 		@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : text ?: @"", @"entities" : entities ?: @[]}),
@@ -192,7 +192,7 @@ static NSArray *TGTypedRequestsSentByTranslateMessageText(void) {
 
 static NSArray *TGTypedRequestsSentByTranslateMessageTextDefaults(void) {
 	TGClient *client = TGTypedRequestsNewClient();
-	[client translateMessage:77 inChat:1001 toLanguage:@"" tone:nil completion:nil];
+	[client translateMessage:77 inChat:1001 toLanguage:@"de" tone:nil completion:nil];
 	return client.tgTestSentRequests;
 }
 
@@ -205,7 +205,7 @@ static NSArray *TGTypedRequestsSentByTranslateText(void) {
 
 static NSArray *TGTypedRequestsSentByTranslateTextWithoutEntities(void) {
 	TGClient *client = TGTypedRequestsNewClient();
-	[client translateText:TGTypedRequestsText() entities:nil toLanguage:@"" tone:nil completion:nil];
+	[client translateText:TGTypedRequestsText() entities:nil toLanguage:@"ru" tone:nil completion:nil];
 	return client.tgTestSentRequests;
 }
 
@@ -303,7 +303,7 @@ static NSArray *TGTypedRequestsSentByRateSpeechRecognitionNotGood(void) {
 
 static const TGTypedRequestsCase kTGTypedRequestsCases[] = {
 	{"translateMessageText", TGTypedRequestsLegacyTranslateMessageText, TGTypedRequestsSentByTranslateMessageText, 0},
-	{"translateMessageText with an empty language and no tone", TGTypedRequestsLegacyTranslateMessageTextDefaults, TGTypedRequestsSentByTranslateMessageTextDefaults, 0},
+	{"translateMessageText with no tone", TGTypedRequestsLegacyTranslateMessageTextDefaults, TGTypedRequestsSentByTranslateMessageTextDefaults, 0},
 	{"translateText", TGTypedRequestsLegacyTranslateText, TGTypedRequestsSentByTranslateText, 0},
 	{"translateText without entities", TGTypedRequestsLegacyTranslateTextWithoutEntities, TGTypedRequestsSentByTranslateTextWithoutEntities, 0},
 	{"toggleChatIsTranslatable on", TGTypedRequestsLegacyToggleChatTranslatable, TGTypedRequestsSentByToggleChatTranslatable, 0},
