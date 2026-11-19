@@ -11,6 +11,7 @@
 #import "TGActionSheet.h"
 #import "TGPopupMenu.h"
 #import "TGForwardPicker.h"
+#import "TGFriendlyError.h"
 #import "TGClient+MessageContent.h"
 #import "TGMessageService.h"
 #import "TGReactionPickerView.h"
@@ -1055,18 +1056,18 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 											  period:period
 											  toChat:self.chatId
 											 replyTo:self.replyToId
-										  completion:^(int64_t messageId) {
+										  completion:^(TDMessage *message, TDError *error) {
 											  TGChatViewController *strongSelf = weakSelf;
 											  if (!strongSelf)
 												  return;
-											  if (!messageId) {
+											  if (error || !message) {
 												  [TGSnackbar showInView:strongSelf.view
-																	 text:TGStr_Toast_CouldNotShareLiveLocation()
+																	 text:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotShareLiveLocation())
 																  seconds:3
 																 onCommit:nil];
 												  return;
 											  }
-											  strongSelf.liveLocationMessageId = messageId;
+											  strongSelf.liveLocationMessageId = message.identifier;
 											  strongSelf.locationMode = @"tracking";
 											  strongSelf.liveLocationFailureCount = 0;
 											  strongSelf.locationManager.desiredAccuracy = TGHundredMeters();

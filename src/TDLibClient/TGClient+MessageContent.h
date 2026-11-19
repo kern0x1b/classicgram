@@ -68,7 +68,7 @@ TDTextEntity *TGMentionNameEntity(NSInteger offset, NSInteger length, int64_t us
 							  period:(NSInteger)period
 							  toChat:(int64_t)chatId
 							 replyTo:(int64_t)replyToId
-						  completion:(void (^ _Nullable)(int64_t messageId))completion;
+						  completion:(void (^ _Nullable)(TDMessage *_Nullable message, TDError *_Nullable error))completion;
 
 - (void)updateLiveLocation:(int64_t)messageId
 					inChat:(int64_t)chatId
@@ -111,7 +111,7 @@ TDTextEntity *TGMentionNameEntity(NSInteger offset, NSInteger length, int64_t us
 						 height:(NSInteger)height
 						  scale:(NSInteger)scale
 						 inChat:(int64_t)chatId
-					 completion:(void (^ _Nullable)(long long fileId))completion;
+					 completion:(void (^ _Nullable)(TDFile *_Nullable file, TDError *_Nullable error))completion;
 
 @end
 

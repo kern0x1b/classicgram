@@ -705,11 +705,11 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 							 height:(NSInteger)kMapCardH
 							  scale:1
 							 inChat:self.chatId
-						 completion:^(long long fileId) {
+						 completion:^(TDFile *file, TDError *error) {
 							 TGChatViewController *strongSelf = weakSelf;
-							 if (!strongSelf || fileId <= 0)
+							 if (!strongSelf || error)
 								 return;
-							 [TGFileDownloadService downloadFile:fileId completion:^(NSString *path) {
+							 [TGFileDownloadService downloadFile:file.identifier completion:^(NSString *path) {
 								 if (!path.length)
 									 return;
 								 CGFloat cardPixels = MAX(kMapCardW, kMapCardH) * [UIScreen mainScreen].scale;

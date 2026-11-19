@@ -64,7 +64,7 @@ static BOOL TGMCChatIsForum(TGClient *client, int64_t chatId) {
 			 savedTopic:(int64_t)savedTopicId
 				replyTo:(int64_t)replyToId
 				options:(NSDictionary *)options
-			 completion:(void (^)(int64_t messageId))completion {
+			 completion:(void (^)(TDMessage *message, TDError *error))completion {
 	[self sendFunction:[self mc_sendRequestForChat:chatId
 											thread:threadId
 							   directMessagesTopic:directMessagesTopicId
@@ -76,7 +76,7 @@ static BOOL TGMCChatIsForum(TGClient *client, int64_t chatId) {
 			if (error)
 				NSLog(@"TGClient: send rejected: %d %@", error.code, error.message);
 			if (completion)
-				completion(error ? 0 : result.identifier);
+				completion(result, error);
 		}];
 }
 
@@ -401,7 +401,7 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 							  period:(NSInteger)period
 							  toChat:(int64_t)chatId
 							 replyTo:(int64_t)replyToId
-						  completion:(void (^)(int64_t))completion {
+						  completion:(void (^)(TDMessage *, TDError *))completion {
 	NSInteger safePeriod = period;
 	if (safePeriod < 60)
 		safePeriod = 60;
@@ -536,7 +536,7 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 						 height:(NSInteger)height
 						  scale:(NSInteger)scale
 						 inChat:(int64_t)chatId
-					 completion:(void (^)(long long))completion {
+					 completion:(void (^)(TDFile *, TDError *))completion {
 	TDLocation *location = [[TDLocation alloc] initWithLatitude:latitude longitude:longitude horizontalAccuracy:0];
 	[self tdGetMapThumbnailFileWithLocation:location
 											 zoom:(int32_t)zoom
@@ -545,9 +545,8 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 											scale:(int32_t)scale
 										   chatId:chatId
 									   completion:^(TDFile *file, TDError *error) {
-		if (!completion)
-			return;
-		completion(error ? 0 : file.identifier);
+		if (completion)
+			completion(file, error);
 	}];
 }
 
