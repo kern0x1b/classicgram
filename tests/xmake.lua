@@ -102,6 +102,7 @@ local host_sources = {
     "../src/Services/TGContactsService.m",
     "../src/Services/TGStickerCatalogService.m",
     "../src/Services/TGGroupService.m",
+    "../src/Services/TGLoginService.m",
     "../src/Services/TGMessageService.m",
     "../src/Services/TGSecretChatService.m",
     "../src/Services/TGStoryService.m",
