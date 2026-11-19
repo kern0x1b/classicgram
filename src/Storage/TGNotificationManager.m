@@ -387,9 +387,8 @@ static NSString *TGNotificationSoundName(long long soundId) {
 		}];
 	}
 
-	TGClient *tg = [TGClient shared];
-	[tg tdSetOptionWithName:@"notification_group_count_max" value:TGNetworkOptionInteger(kNotificationGroupCountMax) completion:nil];
-	[tg tdSetOptionWithName:@"notification_group_size_max" value:TGNetworkOptionInteger(kNotificationGroupSizeMax) completion:nil];
+	[TGSettingsService setOptionNamed:@"notification_group_count_max" value:TGNetworkOptionInteger(kNotificationGroupCountMax) completion:nil];
+	[TGSettingsService setOptionNamed:@"notification_group_size_max" value:TGNetworkOptionInteger(kNotificationGroupSizeMax) completion:nil];
 }
 
 - (void)requestAlertPermission {

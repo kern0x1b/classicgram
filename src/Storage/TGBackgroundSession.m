@@ -4,6 +4,7 @@
 #import "TGClient+TDSenders.h"
 #import "TGClient+Network.h"
 #import "TDLib.h"
+#import "TGProxyService.h"
 #import "TGReachabilityMonitor.h"
 
 #include <dlfcn.h>
@@ -336,7 +337,7 @@ static void TGVoipMarkPrimarySocket(int fd) {
 		application.backgroundTimeRemaining);
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] tdPingProxyWithProxy:nil completion:^(TDSeconds *seconds, TDError *error) {
+	[TGProxyService pingProxy:nil completion:^(TDSeconds *seconds, TDError *error) {
 		BOOL failed = error != nil;
 		[weakSelf finishHealthCheck:generation
 							 reason:failed ? @"ping_failed" : @"ping_ok"
@@ -395,7 +396,7 @@ static void TGVoipMarkPrimarySocket(int fd) {
 
 - (void)runDiagnosticProbe {
 	NSTimeInterval started = CFAbsoluteTimeGetCurrent();
-	[[TGClient shared] tdPingProxyWithProxy:nil completion:^(TDSeconds *seconds, TDError *error) {
+	[TGProxyService pingProxy:nil completion:^(TDSeconds *seconds, TDError *error) {
 		NSLog(@"BGSESSION probe %@ after %.0f ms",
 			error ? @"failed" : @"ok",
 			(CFAbsoluteTimeGetCurrent() - started) * 1000.0);

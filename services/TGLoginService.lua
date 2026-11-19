@@ -1,6 +1,8 @@
 function facade()
     return {
         {"tdLogOutWithCompletion:", as = "logOutWithCompletion:"},
+        {"tdCheckAuthenticationCodeWithCode:completion:", as = "checkAuthenticationCode:completion:"},
+        {"tdCheckAuthenticationPasswordWithPassword:completion:", as = "checkAuthenticationPassword:completion:"},
         {"tdGetCountriesWithCompletion:", as = "countriesWithCompletion:"},
         {"tdGetCountryCodeWithCompletion:", as = "countryCodeWithCompletion:"},
         {"tdGetPhoneNumberInfoWithPhoneNumberPrefix:completion:", as = "phoneNumberInfoWithPhoneNumberPrefix:completion:"},
