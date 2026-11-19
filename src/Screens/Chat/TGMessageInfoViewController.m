@@ -437,19 +437,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 			[ask show];
 			return;
 		}
-		if (_resendInFlight)
-			return;
-		_resendInFlight = YES;
-		BOOL dropQuote = self.presentation.needDropReply;
-		int64_t paidStarCount = self.presentation.requiredPaidMessageStarCount;
-		TGClient *client = [TGClient shared];
-		__weak typeof(self) weakSelf = self;
-		[client resendMessages:@[ @(self.messageId) ] inChat:self.chatId dropQuote:dropQuote
-					  paidStarCount:paidStarCount completion:^(NSArray *messages) {
-			TGMessageInfoViewController *strongSelf = weakSelf;
-			if (strongSelf)
-				strongSelf->_resendInFlight = NO;
-		}];
+		[self resendDroppingQuote:self.presentation.needDropReply];
 		return;
 	}
 	if ([action isEqualToString:@"deleteDay"]) {
@@ -494,14 +482,28 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 	[self refresh];
 }
 
+- (void)resendDroppingQuote:(BOOL)dropQuote {
+	if (_resendInFlight)
+		return;
+	_resendInFlight = YES;
+	__weak typeof(self) weakSelf = self;
+	[[TGClient shared] resendMessages:@[ @(self.messageId) ] inChat:self.chatId dropQuote:dropQuote
+						paidStarCount:self.presentation.requiredPaidMessageStarCount
+						   completion:^(__unused TDMessages *messages, TDError *error) {
+		TGMessageInfoViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		strongSelf->_resendInFlight = NO;
+		if (error)
+			[strongSelf say:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+	}];
+}
+
 - (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
 	if (alertView.tag == kInfoQuoteOutdatedAlertTag) {
 		if (buttonIndex == alertView.cancelButtonIndex)
 			return;
-		TGClient *client = [TGClient shared];
-		int64_t paidStarCount = self.presentation.requiredPaidMessageStarCount;
-		[client resendMessages:@[ @(self.messageId) ] inChat:self.chatId dropQuote:YES
-					  paidStarCount:paidStarCount completion:nil];
+		[self resendDroppingQuote:YES];
 		return;
 	}
 	if (alertView.tag != kInfoCaptionAlertTag || buttonIndex == alertView.cancelButtonIndex)

@@ -63,16 +63,6 @@ static NSMutableDictionary *TGQuickReplyMessagesStore(void) {
 	return store;
 }
 
-static NSArray *TGMsgBriefListOfMessages(NSArray<TDMessage *> *messages) {
-	NSMutableArray *out = [NSMutableArray array];
-	for (TDMessage *message in messages) {
-		NSDictionary *flat = TGMsgBrief(message.rawJSON);
-		if (flat)
-			[out addObject:flat];
-	}
-	return out;
-}
-
 static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^completion)(NSString *, BOOL)) {
 	if (!completion)
 		return;
@@ -160,28 +150,9 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 
 - (void)resendMessages:(NSArray *)messageIds
 				inChat:(int64_t)chatId
-			completion:(void (^)(NSArray *))completion {
-	[self resendMessages:messageIds inChat:chatId dropQuote:NO completion:completion];
-}
-
-- (void)resendMessages:(NSArray *)messageIds
-				inChat:(int64_t)chatId
-			 dropQuote:(BOOL)dropQuote
-			completion:(void (^)(NSArray *))completion {
-	[self resendMessages:messageIds inChat:chatId dropQuote:dropQuote paidStarCount:0 completion:completion];
-}
-
-- (void)resendMessages:(NSArray *)messageIds
-				inChat:(int64_t)chatId
 			 dropQuote:(BOOL)dropQuote
 		 paidStarCount:(int64_t)paidStarCount
-			completion:(void (^)(NSArray *))completion {
-	if (!messageIds.count) {
-		if (completion)
-			completion(@[]);
-		return;
-	}
-
+			completion:(void (^)(TDMessages *, TDError *))completion {
 	TDInputTextQuote *quote = dropQuote
 		? [[TDInputTextQuote alloc] initWithText:TGMessagesPlainFormattedText(@"") position:0]
 		: nil;
@@ -190,9 +161,8 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 														  quote:quote
 										   paidMessageStarCount:paidStarCount]
 		typedCompletion:^(TDMessages *result, TDError *error) {
-			if (!completion)
-				return;
-			completion(error ? @[] : TGMsgBriefListOfMessages(result.messages));
+			if (completion)
+				completion(result, error);
 		}];
 }
 
@@ -318,13 +288,7 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 				 asCopy:(BOOL)asCopy
 		 removeCaptions:(BOOL)removeCaptions
 				 silent:(BOOL)silent
-			 completion:(void (^)(NSArray *))completion {
-	if (!messageIds.count) {
-		if (completion)
-			completion(@[]);
-		return;
-	}
-
+			 completion:(void (^)(TDMessages *, TDError *))completion {
 	[self sendFunction:[[TDForwardMessages alloc] initWithChatId:toChatId
 														 topicId:TGTopicMessageTopic(threadId, 0, 0, TGMsgChatIsForum(self, toChatId))
 													  fromChatId:fromChatId
@@ -333,9 +297,8 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 														sendCopy:asCopy
 												   removeCaption:removeCaptions]
 		typedCompletion:^(TDMessages *result, TDError *error) {
-			if (!completion)
-				return;
-			completion(error ? @[] : TGMsgBriefListOfMessages(result.messages));
+			if (completion)
+				completion(result, error);
 		}];
 }
 

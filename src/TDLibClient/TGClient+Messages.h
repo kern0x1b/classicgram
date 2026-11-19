@@ -43,18 +43,9 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 
 - (void)resendMessages:(NSArray *)messageIds
 				inChat:(int64_t)chatId
-			completion:(void (^ _Nullable)(NSArray *messages))completion;
-
-- (void)resendMessages:(NSArray *)messageIds
-				inChat:(int64_t)chatId
-			 dropQuote:(BOOL)dropQuote
-			completion:(void (^ _Nullable)(NSArray *messages))completion;
-
-- (void)resendMessages:(NSArray *)messageIds
-				inChat:(int64_t)chatId
 			 dropQuote:(BOOL)dropQuote
 		 paidStarCount:(int64_t)paidStarCount
-			completion:(void (^ _Nullable)(NSArray *messages))completion;
+			completion:(void (^ _Nullable)(TDMessages *_Nullable messages, TDError *_Nullable error))completion;
 
 #pragma mark - editing
 
@@ -96,7 +87,7 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 				 asCopy:(BOOL)asCopy
 		 removeCaptions:(BOOL)removeCaptions
 				 silent:(BOOL)silent
-			 completion:(nullable void (^)(NSArray *messages))completion;
+			 completion:(nullable void (^)(TDMessages *_Nullable messages, TDError *_Nullable error))completion;
 
 #pragma mark - drafts
 

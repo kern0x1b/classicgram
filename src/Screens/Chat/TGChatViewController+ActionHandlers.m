@@ -764,17 +764,18 @@
 								asCopy:asCopy
 						removeCaptions:removeCaptions
 								silent:silent
-							completion:^(NSArray *forwarded) {
+							completion:^(TDMessages *forwarded, TDError *error) {
 								TGChatViewController *strongSelf = weakSelf;
 								if (!strongSelf)
 									return;
+								NSUInteger forwardedNow = error ? 0 : forwarded.messages.count;
 								[strongSelf forwardChunks:idChunks
 												  atIndex:chunkIndex + 1
 												   toChat:toChatId
 												   asCopy:asCopy
 										   removeCaptions:removeCaptions
 												   silent:silent
-												forwarded:forwardedSoFar + forwarded.count
+												forwarded:forwardedSoFar + forwardedNow
 											   completion:completion];
 							}];
 }

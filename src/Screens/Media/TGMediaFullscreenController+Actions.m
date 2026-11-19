@@ -9,6 +9,7 @@
 #import "TGMessageService.h"
 #import "TGStickerCatalogService.h"
 #import "TGForwardPicker.h"
+#import "TGFriendlyError.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGActionSheet.h"
@@ -369,11 +370,11 @@
 										asCopy:asCopy
 								removeCaptions:removeCaptions
 										silent:NO
-									completion:^(NSArray *forwarded) {
+									completion:^(TDMessages *forwarded, TDError *error) {
 										TGMediaFullscreenController *strongSelf = weakSelf;
-										if (!strongSelf || forwarded.count)
+										if (!strongSelf || (!error && forwarded.messages.count))
 											return;
-										[strongSelf showMessage:TGStr_Toast_CouldNotForwardMessages()];
+										[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotForwardMessages())];
 									}];
 	};
 
