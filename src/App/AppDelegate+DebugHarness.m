@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGLoginService.h"
 #import "TGNotificationCatalog.h"
 #import "TGDecodeFault.h"
 #import "TGPreferences.h"
@@ -355,13 +356,13 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 
 	if ([host isEqualToString:@"code"] && arg.length) {
 		NSLog(@"code received (%lu chars)", (unsigned long)arg.length);
-		[[TGClient shared] tdCheckAuthenticationCodeWithCode:arg completion:nil];
+		[TGLoginService checkAuthenticationCode:arg completion:nil];
 		return YES;
 	}
 
 	if ([host isEqualToString:@"password"] && arg.length) {
 		NSLog(@"password received (%lu chars)", (unsigned long)arg.length);
-		[[TGClient shared] tdCheckAuthenticationPasswordWithPassword:arg completion:nil];
+		[TGLoginService checkAuthenticationPassword:arg completion:nil];
 		return YES;
 	}
 
@@ -480,7 +481,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 	}
 
 	if ([host isEqualToString:@"signup"] && arg.length) {
-		[[TGClient shared] tdRegisterUserWithFirstName:arg lastName:@"" disableNotification:NO completion:^(__unused TDOk *ok, TDError *error) {
+		[TGLoginService registerUserWithFirstName:arg lastName:@"" completion:^(__unused TDOk *ok, TDError *error) {
 			NSLog(@"signup %@ error=%@", arg, error);
 		}];
 		return YES;

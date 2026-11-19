@@ -31,6 +31,7 @@
 #import "TGAlertView.h"
 #import "TGChatHistoryCache.h"
 #import "TGClient.h"
+#import "TGLoginService.h"
 #import "TGClient+Account.h"
 #import "TGClient+UserStatus.h"
 #import "TGClient+Translation.h"
@@ -1497,10 +1498,10 @@ static void TGWatchForIncomingCalls(void) {
 		[[TGClient shared] sendPhoneNumber:phoneNumber];
 	};
 	coordinator.onCodeSubmitted = ^(NSString *code) {
-		[[TGClient shared] tdCheckAuthenticationCodeWithCode:code completion:nil];
+		[TGLoginService checkAuthenticationCode:code completion:nil];
 	};
 	coordinator.onPasswordSubmitted = ^(NSString *password) {
-		[[TGClient shared] tdCheckAuthenticationPasswordWithPassword:password completion:nil];
+		[TGLoginService checkAuthenticationPassword:password completion:nil];
 	};
 
 	self.loginCoordinator = coordinator;

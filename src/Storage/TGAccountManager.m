@@ -7,6 +7,7 @@
 #import "TGClient+Private.h"
 #import "TGClient+Account.h"
 #import "TGClient+TDSenders.h"
+#import "TGLoginService.h"
 #import "TGDiskCache.h"
 #import "TGDatabaseEncryptionKey.h"
 #import "TGLocalization.h"
@@ -278,7 +279,7 @@ static NSString *const TGAccountRecordsKey = @"TGAccountRecords";
 		[[TGClient shared] resumeFromBackground];
 		if (strongSelf.slotAwaitingSignOut == slot) {
 			NSInteger resumeSlot = strongSelf.slotToResumeAfterSignOut;
-			[[TGClient shared] tdLogOutWithCompletion:^(__unused TDOk *ok, TDError *error) {
+			[TGLoginService logOutWithCompletion:^(__unused TDOk *ok, TDError *error) {
 				TGAccountManager *innerSelf = weakSelf;
 				if (!innerSelf || !error)
 					return;

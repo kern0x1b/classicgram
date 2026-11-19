@@ -85,7 +85,7 @@
 
 - (void)logOutAndReturnToPhoneStep {
 	__weak TGLoginViewController *weakSelf = self;
-	[[TGClient shared] tdLogOutWithCompletion:^(__unused TDOk *ok, TDError *error) {
+	[TGLoginService logOutWithCompletion:^(__unused TDOk *ok, TDError *error) {
 		TGLoginViewController *strongSelf = weakSelf;
 		if (strongSelf == nil || !error)
 			return;
@@ -263,7 +263,7 @@
 
 	if (self.currentStep == TGLoginStepEmailCode) {
 		[self setBusy:YES];
-		[[TGClient shared] tdResetAuthenticationEmailAddressWithCompletion:^(__unused TDOk *ok, TDError *error) {
+		[TGLoginService resetAuthenticationEmailAddressWithCompletion:^(__unused TDOk *ok, TDError *error) {
 			TGLoginViewController *strongSelf = weakSelf;
 			if (strongSelf == nil)
 				return;

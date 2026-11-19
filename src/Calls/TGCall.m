@@ -9,6 +9,7 @@
 #import "TGVideoCapture.h"
 #import "TGVideoFrameView.h"
 #import "TDLib.h"
+#import "TGCallService.h"
 #import <AVFoundation/AVFoundation.h>
 #import <dlfcn.h>
 
@@ -364,7 +365,7 @@ static Class TGCallsEngineClass(void) {
 	engine.onSignalingData = ^(NSData *data){
 		TGCall *strongSelf = weakSelf;
 		if (strongSelf.callId && data.length)
-			[[TGClient shared] tdSendCallSignalingDataWithCallId:strongSelf.callId data:data completion:nil];
+			[TGCallService sendCallSignalingDataWithCallId:strongSelf.callId data:data completion:nil];
 	};
 	engine.onRemoteMediaChanged = ^(BOOL audioMuted, BOOL videoActive){
 		[weakSelf peerMediaChangedAudioMuted:audioMuted videoActive:videoActive];

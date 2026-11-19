@@ -273,7 +273,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 	}
 
 	if ([chosen isEqualToString:TGStr_Chat_BotMenuButton()]) {
-		[[TGClient shared] tdGetMenuButtonWithUserId:botId completion:^(TDBotMenuButton *button, TDError *error) {
+		[TGBotService menuButtonWithUserId:botId completion:^(TDBotMenuButton *button, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -334,7 +334,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 		return;
 	int64_t sourceBotId = [self botChatUserId];
 	if (sourceBotId)
-		[[TGClient shared] tdOpenBotSimilarBotWithBotUserId:userId openedBotUserId:sourceBotId completion:nil];
+		[TGBotService openSimilarBotWithBotUserId:userId openedBotUserId:sourceBotId completion:nil];
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t openedChatId, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;

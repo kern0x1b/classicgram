@@ -12,6 +12,7 @@
 #import "TGGroupService.h"
 #import "TGGroupsDerivation.h"
 #import "TGMessageService.h"
+#import "TGSettingsService.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Messages.h"
 #import "TGClient+Network.h"
@@ -203,7 +204,7 @@
 		[self showPinOptionsForMessage:messageId];
 
 	} else if ([action isEqualToString:TGMessageActionUnpin]) {
-		[[TGClient shared] tdUnpinChatMessageWithChatId:self.chatId messageId:messageId completion:^(__unused TDOk *ok, TDError *error) {
+		[TGMessageService unpinChatMessageWithChatId:self.chatId messageId:messageId completion:^(__unused TDOk *ok, TDError *error) {
 								 TGChatViewController *strongSelf = weakSelf;
 								 if (!strongSelf)
 									 return;
@@ -265,7 +266,7 @@
 		return;
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] tdApproveSuggestedPostWithChatId:chatId messageId:messageId sendDate:0 completion:^(__unused TDOk *ok, TDError *error) {
+	[TGMessageService approveSuggestedPostWithChatId:chatId messageId:messageId sendDate:0 completion:^(__unused TDOk *ok, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -362,7 +363,7 @@
 		return;
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] tdDeclineSuggestedPostWithChatId:chatId messageId:messageId comment:comment completion:^(__unused TDOk *ok, TDError *error) {
+	[TGMessageService declineSuggestedPostWithChatId:chatId messageId:messageId comment:comment completion:^(__unused TDOk *ok, TDError *error) {
 									 TGChatViewController *strongSelf = weakSelf;
 									 if (!strongSelf)
 										 return;
@@ -434,7 +435,7 @@
 	self.pendingDeleteForEveryone = forEveryone;
 	NSTimeInterval sentAt = m.message.date;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] tdGetOptionWithName:@"suggested_post_lifetime_min" completion:^(TDOptionValue *value, TDError *error) {
+	[TGSettingsService optionNamed:@"suggested_post_lifetime_min" completion:^(TDOptionValue *value, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -659,7 +660,7 @@
 	BOOL onlyForMe = [chosen isEqualToString:TGStr_Conversation_PinMessagesForMe()];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] tdPinChatMessageWithChatId:self.chatId messageId:messageId disableNotification:silently onlyForSelf:onlyForMe completion:^(__unused TDOk *ok, TDError *error) {
+	[TGMessageService pinChatMessageWithChatId:self.chatId messageId:messageId disableNotification:silently onlyForSelf:onlyForMe completion:^(__unused TDOk *ok, TDError *error) {
 							TGChatViewController *strongSelf = weakSelf;
 							if (!strongSelf)
 								return;
@@ -915,8 +916,7 @@
 	[self.table reloadData];
 
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client tdRecognizeSpeechWithChatId:self.chatId messageId:messageId completion:^(__unused TDOk *ok, TDError *error) {
+	[TGMessageService recognizeSpeechWithChatId:self.chatId messageId:messageId completion:^(__unused TDOk *ok, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
