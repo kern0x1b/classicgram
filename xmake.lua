@@ -549,7 +549,7 @@ target("TGCallsEngine")
     add_mxxflags("-Os", "-fPIC", "-fobjc-arc", "-fvisibility=hidden", "-fvisibility-inlines-hidden", "-Wall", "-Wno-deprecated-declarations")
     add_frameworks("Foundation", "UIKit", "AVFoundation", "AudioToolbox", "CoreAudio", "CoreVideo", "CoreMedia", "Security", "SystemConfiguration", "CFNetwork")
     add_syslinks("z")
-    add_shflags("-Wl,-dead_strip", "-nostdlib++", "-Wl,-exported_symbol,_OBJC_CLASS_$_TGCallsEngineSession", "-Wl,-exported_symbol,_OBJC_METACLASS_$_TGCallsEngineSession", {force = true})
+    add_shflags("-Wl,-dead_strip", "-Wl,-headerpad_max_install_names", "-nostdlib++", "-Wl,-exported_symbol,_OBJC_CLASS_$_TGCallsEngineSession", "-Wl,-exported_symbol,_OBJC_METACLASS_$_TGCallsEngineSession", {force = true})
 target_end()
 
 target("tdjson-mock")
