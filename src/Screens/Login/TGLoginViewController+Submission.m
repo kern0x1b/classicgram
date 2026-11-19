@@ -76,9 +76,17 @@
 }
 
 - (void)submitRegistrationFirstName:(NSString *)text {
-	NSString *lastName = [self.lastNameField.text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+	if (!text.length) {
+		[self setBusy:NO];
+		[self showLoginAlert:TGStr_Login_UnknownError()];
+		return;
+	}
+	NSString *typedLastName = self.lastNameField.text;
+	NSString *lastName = typedLastName.length
+		? [typedLastName stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]]
+		: @"";
 	__weak TGLoginViewController *weakSelf = self;
-	[[TGClient shared] tdRegisterUserWithFirstName:(text ?: @"") lastName:((lastName.length > 0 ? lastName : nil) ?: @"") disableNotification:NO completion:^(__unused TDOk *ok, TDError *error) {
+	[TGLoginService registerUserWithFirstName:text lastName:lastName completion:^(__unused TDOk *ok, TDError *error) {
 		TGLoginViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
@@ -136,8 +144,13 @@
 }
 
 - (void)submitRecoveryCode:(NSString *)text {
+	if (!text.length) {
+		[self setBusy:NO];
+		[self showLoginAlert:TGStr_Login_InvalidCodeError()];
+		return;
+	}
 	__weak TGLoginViewController *weakSelf = self;
-	[[TGClient shared] tdCheckAuthenticationPasswordRecoveryCodeWithRecoveryCode:(text ?: @"") completion:^(__unused TDOk *ok, TDError *error) {
+	[TGLoginService checkAuthenticationPasswordRecoveryCode:text completion:^(__unused TDOk *ok, TDError *error) {
 		TGLoginViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
@@ -185,7 +198,13 @@
 - (void)finishNewPasswordRecoveryWithHint:(NSString *)hint {
 	__weak TGLoginViewController *weakSelf = self;
 	NSString *password = self.pendingNewPassword;
-	[[TGClient shared] tdRecoverAuthenticationPasswordWithRecoveryCode:(self.verifiedRecoveryCode ?: @"") tdNewPassword:(password ?: @"") tdNewHint:(hint ?: @"") completion:^(__unused TDOk *ok, TDError *error) {
+	NSString *recoveryCode = self.verifiedRecoveryCode;
+	if (!recoveryCode.length || !password.length) {
+		[self setBusy:NO];
+		[self showLoginAlert:TGStr_Login_UnknownError()];
+		return;
+	}
+	[TGLoginService recoverAuthenticationPasswordWithRecoveryCode:recoveryCode newPassword:password newHint:(hint.length ? hint : @"") completion:^(__unused TDOk *ok, TDError *error) {
 		TGLoginViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;

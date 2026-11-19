@@ -39,3 +39,5 @@
 + (void)authenticationEmailStateWithCompletion:(void (^)(TDAuthorizationStateWaitEmailCode *state, TDError *error))completion;
 
 @end
+
+#import "TGLoginService+Facade.h"

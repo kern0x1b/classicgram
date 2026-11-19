@@ -35,7 +35,7 @@ static inline NSDictionary *tgDialCodes(void) {
 	self.didPrefillGuessedCountry = YES;
 
 	__weak TGLoginViewController *weakSelf = self;
-	[[TGClient shared] tdGetCountryCodeWithCompletion:^(TDText *text, TDError *error) {
+	[TGLoginService countryCodeWithCompletion:^(TDText *text, TDError *error) {
 		NSString *countryCode = error ? nil : text.text;
 		TGLoginViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
@@ -73,7 +73,7 @@ static inline NSDictionary *tgDialCodes(void) {
 	self.lastQueriedPhonePrefix = prefix;
 
 	__weak TGLoginViewController *weakSelf = self;
-	[[TGClient shared] tdGetPhoneNumberInfoWithPhoneNumberPrefix:(prefix ?: @"") completion:^(TDPhoneNumberInfo *info, TDError *error) {
+	[TGLoginService phoneNumberInfoWithPhoneNumberPrefix:prefix completion:^(TDPhoneNumberInfo *info, TDError *error) {
 		TGLoginViewController *strongSelf = weakSelf;
 		if (strongSelf == nil || strongSelf.currentStep != TGLoginStepPhone)
 			return;
