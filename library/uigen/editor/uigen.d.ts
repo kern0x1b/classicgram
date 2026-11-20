@@ -3,7 +3,7 @@ declare module "uigen" {
   export type StyleValue = unknown;
   export interface ActionRef { readonly action: string }
   export type EventHandler = (payload: any) => void;
-  export type EventObject = { accessory: boolean } | { alert: Record<string, unknown> } | { change: boolean } | { choose: string } | { display: boolean } | { endDisplay: boolean } | { longPress: boolean } | { navigate: { to: string; params?: Record<string, unknown>; onResult?: EventHandler }; off?: EventHandler } | { pick: boolean } | { remove: boolean } | { request: { call: EventHandler; onSuccess?: Array<'reload' | 'pop' | 'alert'>; onFailure?: Array<'reload' | 'pop' | 'alert'>; alert?: TextValue; confirm?: { title?: TextValue; message?: TextValue; button: TextValue }; prompt?: { title?: TextValue; message: TextValue; placeholder?: TextValue; button: TextValue; keyboard?: 'text' | 'number'; initial?: string } } } | { select: boolean } | { toggle: boolean };
+  export type EventObject = { accessory: boolean } | { alert: Record<string, unknown> } | { change: boolean } | { choose: string } | { display: boolean } | { endDisplay: boolean } | { focus: boolean } | { longPress: boolean } | { mark: boolean } | { navigate: { to: string; params?: Record<string, unknown>; onResult?: EventHandler }; off?: EventHandler } | { pick: boolean } | { remove: boolean } | { request: { call: EventHandler; onSuccess?: Array<'reload' | 'pop' | 'alert'>; onFailure?: Array<'reload' | 'pop' | 'alert'>; alert?: TextValue; confirm?: { title?: TextValue; message?: TextValue; button: TextValue }; prompt?: { title?: TextValue; message: TextValue; placeholder?: TextValue; button: TextValue; keyboard?: 'text' | 'number'; initial?: string } } } | { select: boolean } | { toggle: boolean };
   export type EventValue = EventHandler | ActionRef | EventObject;
   export type LoadResult<T> = { ok: true; value: T } | { ok: false; error: string };
   export type SaveResult = { ok: true } | { ok: false; error: string };
@@ -171,17 +171,29 @@ declare module "uigen" {
     fill?: boolean;
     focus?: boolean;
     id?: string;
+    marked?: boolean;
     maxLength?: number;
     multiline?: boolean;
     numeric?: boolean;
     onChangeText?: EventValue;
     onDebounce?: EventValue;
+    onFocus?: EventValue;
+    onMark?: EventValue;
+    onPress?: EventValue;
+    onRemove?: EventValue;
     onSubmit?: EventValue;
     placeholder?: TextValue;
+    prefill?: TextValue;
     prefix?: TextValue;
+    removable?: boolean;
+    removeControl?: boolean;
+    removeTitle?: TextValue;
     returns?: "next" | "done";
     sanitize?: "username" | "phone";
     secure?: boolean;
+    title?: TextValue;
+    titleColumn?: boolean;
+    tone?: "normal" | "primary" | "muted" | "accent" | "info" | "destructive" | "disabled";
     value?: TextValue;
   }
   export interface ViewProps extends CommonProps {

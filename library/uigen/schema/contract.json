@@ -19,6 +19,8 @@
     "longPress": "{ longPress: boolean }",
     "display": "{ display: boolean }",
     "change": "{ change: boolean }",
+    "mark": "{ mark: boolean }",
+    "focus": "{ focus: boolean }",
     "endDisplay": "{ endDisplay: boolean }",
     "remove": "{ remove: boolean }",
     "choose": "{ choose: string }",

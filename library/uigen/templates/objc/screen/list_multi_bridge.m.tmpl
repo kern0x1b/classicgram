@@ -64,6 +64,33 @@
 {{/change_dispatch}}
 }
 {{/changes}}
+{{#text_changes}}
+
+- (void)changeItem:(id<{{name}}Item>)item text:(NSString *)text {
+	{{name}}ListItem *listItem = ({{name}}ListItem *)item;
+{{#text_change_dispatch}}
+{{.}}
+{{/text_change_dispatch}}
+}
+{{/text_changes}}
+{{#marks}}
+
+- (void)markItem:(id<{{name}}Item>)item {
+	{{name}}ListItem *listItem = ({{name}}ListItem *)item;
+{{#mark_dispatch}}
+{{.}}
+{{/mark_dispatch}}
+}
+{{/marks}}
+{{#focuses}}
+
+- (void)focusItem:(id<{{name}}Item>)item {
+	{{name}}ListItem *listItem = ({{name}}ListItem *)item;
+{{#focus_dispatch}}
+{{.}}
+{{/focus_dispatch}}
+}
+{{/focuses}}
 {{#accessories}}
 
 - (void)accessoryItem:(id<{{name}}Item>)item atIndexPath:(NSIndexPath *)indexPath {

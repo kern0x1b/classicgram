@@ -604,6 +604,14 @@ expect_has(press_files["UGVenueController.m"], "longPressedWith:^{ [weakSelf.bri
 expect_has(press_files["UGVenueBridge.h"], "- (void)longPressItem:(id<UGVenueItem>)item;", "the bridge protocol has the long press")
 expect_has(press_files["UGVenueListBridge.h"], "- (void)longPressModel:(AcmeRecord *)model;", "the handler receives the model")
 expect_has(press_files["UGVenueListBridge.m"], "[self.handler longPressModel:((UGVenueListItem *)item).model];", "the list bridge forwards the long press")
+do
+local single_text_report, single_text_emit = check_and_emit(replace(chosen_text, '<Cell title={item.title} subtitle={item.subtitle} accessory="checkmark" value={item.selected} onPress={{select: true}} />', '<TextInput value={item.title} onChangeText={{change: true}} onFocus={{focus: true}} marked={item.selected} onMark={{mark: true}} />'))
+expect(#single_text_report.errors == 0, "an editable row of a single list passes the checker", table.concat(single_text_report.errors, "; "))
+local single_text_files = single_text_emit()
+expect_has(single_text_files["UGVenueListBridge.h"], "- (void)changeModel:(AcmeRecord *)model text:(NSString *)text;", "the handler of a single list receives the text")
+expect_has(single_text_files["UGVenueListBridge.h"], "- (void)focusModel:(AcmeRecord *)model;", "the handler of a single list receives the focus")
+expect_has(single_text_files["UGVenueListBridge.m"], "[self.handler markModel:((UGVenueListItem *)item).model];", "the list bridge forwards the marker tap")
+end
 local component_press_report, component_press_emit = check_and_emit(replace(chosen_text, '<Cell title={item.title} subtitle={item.subtitle} accessory="checkmark" value={item.selected} onPress={{select: true}} />', '<Component data={{type: "AcmeRowData", factory: "dataWithTitle:", args: [item.title]}} height={52} onPress={{select: true}} onLongPress={{longPress: true}} />'))
 expect(#component_press_report.errors == 0, "a Component long press passes the checker", table.concat(component_press_report.errors, "; "))
 expect_has(component_press_emit()["UGVenueController.m"], "tappedWith:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }] longPressedWith:^{ [weakSelf.bridge longPressItem:item]; }]", "a Component row takes a long press after its tap")
@@ -888,6 +896,31 @@ local change_multi_m = change_multi_files["UGVenueListBridge.m"]
 local _, change_count = change_multi_m:gsub("%- %(void%)changeItem:", "")
 expect(change_count == 1, "a list bridge with two lists defines changeItem:value: once", tostring(change_count))
 expect_has(change_multi_m, "[self.handler changeSecondModel:(AcmeOther *)listItem.model value:value];", "a change goes to its list's handler method")
+end
+do
+local text_multi_report, text_multi_emit = check_and_emit(replace(multi_text, '<Cell title={item.title} accessory="disclosure" onPress={{select: true}} />\n      </FlatList>\n    </Section>\n  </Screen>', '<TextInput value={item.title} placeholder={{key: "Venue.Title"}} onChangeText={{change: true}} focus={item.selected} marked={item.selected} onMark={{mark: true}} removable={item.selected} removeTitle={{key: "Venue.Title"}} onRemove={{remove: true}} />\n      </FlatList>\n    </Section>\n  </Screen>'))
+expect(#text_multi_report.errors == 0, "an editable list row passes the checker", table.concat(text_multi_report.errors, "; "))
+local text_multi_files = text_multi_emit()
+expect_has(text_multi_files["UGVenueController.m"], "changed:^(NSString *text) { [weakSelf.bridge changeItem:item text:text]; }]", "an editable row sends its text with its item")
+expect_has(text_multi_files["UGVenueController.m"], "markedWhen:item.selected tappedWith:^{ [weakSelf.bridge markItem:item]; }]", "an editable row can carry a marker")
+expect_has(text_multi_files["UGVenueController.m"], "removableWhen:item.selected title:UGStr_Venue_Title() action:^{ [weakSelf.bridge removeItem:item]; }]", "an editable row can be removed by a swipe")
+expect_has(text_multi_files["UGVenueListBridge.h"], "- (void)changeSecondModel:(AcmeOther *)model text:(NSString *)text;", "the handler receives the edited text of its list")
+expect_has(text_multi_files["UGVenueListBridge.h"], "- (void)markSecondModel:(AcmeOther *)model;", "the handler receives the marker tap of its list")
+expect_has(text_multi_files["UGVenueListBridge.m"], "[self.handler changeSecondModel:(AcmeOther *)listItem.model text:text];", "the list bridge forwards the text to its list")
+local _, text_count = text_multi_files["UGVenueListBridge.m"]:gsub("%- %(void%)changeItem:", "")
+expect(text_count == 1, "the list bridge defines changeItem:text: once", tostring(text_count))
+local phone_report, phone_emit = check_and_emit(replace(multi_text, '<Cell title={item.title} accessory="disclosure" onPress={{select: true}} />\n      </FlatList>\n    </Section>\n  </Screen>', '<TextInput title={item.title} titleColumn value={item.title} onChangeText={{change: true}} prefill="+" onFocus={{focus: true}} onPress={{select: true}} tone="muted" sanitize="phone" removeControl removable={item.selected} removeTitle={{key: "Venue.Title"}} onRemove={{remove: true}} />\n      </FlatList>\n    </Section>\n  </Screen>'))
+expect(#phone_report.errors == 0, "a phone entry row passes the checker", table.concat(phone_report.errors, "; "))
+local phone_files = phone_emit()
+local phone_controller = phone_files["UGVenueController.m"]
+expect_has(phone_controller, "textRowWithIdentifier:[NSString stringWithFormat:@\"section2_%lld\", (long long)item.userId] title:item.title text:item.title", "a list text row takes a title")
+expect_has(phone_controller, "] withTitleColumn] prefilledWith:@\"+\"]", "a text row can have a title column and a prefill")
+expect_has(phone_controller, "focusedWith:^{ [weakSelf.bridge focusItem:item]; }]", "a text row reports its focus with its item")
+expect_has(phone_controller, "tappedWith:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }]", "a text row can be tapped")
+expect_has(phone_controller, "withRemoveControl]", "a text row can show the inline remove control")
+expect_has(phone_files["UGVenueListBridge.h"], "- (void)focusSecondModel:(AcmeOther *)model;", "the handler receives the focus of its list")
+local text_stray_report, text_stray_emit = check_and_emit(replace(multi_text, '<Cell title={item.title} accessory="disclosure" onPress={{select: true}} />\n      </FlatList>\n    </Section>\n  </Screen>', '<TextInput value={item.title} onChangeText={{change: true}} marked={item.selected} />\n      </FlatList>\n    </Section>\n  </Screen>'))
+expect(#text_stray_report.errors == 0 and refused(text_stray_emit), "a marker without its tap is refused by the emitter")
 end
 local quiet_report, quiet_emit = check_and_emit(replace(multi_text, [[<Cell title={item.title} accessory="disclosure" onPress={{select: true}} />
       </FlatList>
