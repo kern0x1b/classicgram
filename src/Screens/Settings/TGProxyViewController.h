@@ -1,6 +1,6 @@
-#import "TGTableScreenController.h"
+#import "TGProxyController.h"
 
-@interface TGProxyViewController : TGTableScreenController
+@interface TGProxyViewController : TGProxyController
 
 - (instancetype)init;
 
