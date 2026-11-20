@@ -482,6 +482,8 @@ expect(#checked_chat_report.errors == 0, "an avatar Cell with value passes the c
 expect_has(checked_chat_emit()["UGVenueController.m"], "action:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }] checkedWhen:item.selected]", "an avatar Cell's value is its checked state")
 local stray_value_report, stray_value_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} detail={item.key} value={item.selected} accessory="disclosure" onPress={{select: true}} />'))
 expect(#stray_value_report.errors == 0 and refused(stray_value_emit), "a value on a disclosure Cell is refused by the emitter")
+end
+do
 local accessory_report, accessory_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress', 'accessory="disclosure" onAccessoryPress={{accessory: true}} onPress'))
 expect(#accessory_report.errors == 0, "a row accessory action passes the checker", table.concat(accessory_report.errors, "; "))
 local accessory_files = accessory_emit()
@@ -491,6 +493,8 @@ expect_has(accessory_files["UGVenueListBridge.h"], "- (void)accessoryModel:(Acme
 expect_has(accessory_files["UGVenueListBridge.m"], "[self.handler accessoryModel:((UGVenueListItem *)item).model atIndexPath:indexPath];", "the list bridge forwards the accessory tap to the handler")
 local accessory_bad_report, accessory_bad_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress', 'accessory="disclosure" onAccessoryPress={delegate.tapRow} onPress'))
 expect(#accessory_bad_report.errors == 0 and refused(accessory_bad_emit), "an accessory action that is not the accessory event is refused by the emitter")
+end
+do
 local component_report, component_emit = check_and_emit(replace(chosen_text, '<Cell title={item.title} subtitle={item.subtitle} accessory="checkmark" value={item.selected} onPress={{select: true}} />', '<Component data={{type: "AcmeRowData", factory: "dataWithTitle:chosen:", args: [item.title, item.selected]}} height={52} onPress={{select: true}} />'))
 expect(#component_report.errors == 0, "a Component row passes the checker", table.concat(component_report.errors, "; "))
 local component_files = component_emit()
@@ -498,6 +502,35 @@ expect_has(component_files["UGVenueController.m"], "[UGTableRow componentRowWith
 expect_has(component_files["UGVenueController.m"], "#import \"AcmeRowData.h\"", "the controller imports the slot data class")
 local component_bad_report, component_bad_emit = check_and_emit(replace(chosen_text, '<Cell title={item.title} subtitle={item.subtitle} accessory="checkmark" value={item.selected} onPress={{select: true}} />', '<Component data={{type: "AcmeRowData", factory: "dataWithTitle:chosen:", args: [item.title]}} height={52} />'))
 expect(#component_bad_report.errors == 0 and refused(component_bad_emit), "a Component factory with a different number of parts than args is refused by the emitter")
+end
+do
+local sectioned_text = replace(replace(replace(replace(mapped_text,
+    'content: {rows: {list: "item"}, isLoading: "bool", noticeShown: "bool", heading: "text"},', 'content: {rows: {list: "item"}, isLoading: "bool", noticeShown: "bool", heading: "text", letters: "texts"},'),
+    'item: {userId: "int64", title: "text", subtitle: "text"},', 'item: {userId: "int64", title: "text", subtitle: "text", initial: "text"},'),
+    'heading: {bridge: "heading", args: []}},', 'heading: {bridge: "heading", args: []}, letters: {bridge: "letters", args: []}},'),
+    'subtitle: {from: ["first", "second"], via: "AcmeJoin"}}},', 'subtitle: {from: ["first", "second"], via: "AcmeJoin"}, initial: {from: "title", via: "AcmeText"}}},')
+sectioned_text = replace(sectioned_text, [[<Screen title={dto.heading} tableStyle="plain" fidelity="settings_grouped_reload">
+    <Section status={{loading: {key: "Venue.Title"}, loadingWhen: dto.isLoading, failed: {key: "Venue.Title"}, failedWhen: dto.noticeShown}}>
+      <FlatList data={dto.rows} keyExtractor="userId">
+        <Cell title={item.title} subtitle={item.subtitle} accessory="disclosure" onPress={{select: true}} />
+      </FlatList>
+    </Section>
+  </Screen>]], [[<Screen title={dto.heading} tableStyle="plain" fidelity="settings_grouped_reload" indexTitles={dto.letters}>
+    <SectionList data={dto.rows} keyExtractor="userId" sectionExtractor="initial">
+      <Cell title={item.title} subtitle={item.subtitle} accessory="disclosure" onPress={{select: true}} />
+    </SectionList>
+  </Screen>]])
+    local sectioned_report, sectioned_emit = check_and_emit(sectioned_text)
+    expect(#sectioned_report.errors == 0, "a section list passes the checker", table.concat(sectioned_report.errors, "; "))
+    local sectioned_files = sectioned_emit()
+    expect_has(sectioned_files["UGVenueController.m"], "if (listSection == nil || ![item.initial isEqualToString:listTitle]) {", "a section list starts a section when the section field changes")
+    expect_has(sectioned_files["UGVenueController.m"], "listSection = [UGTableSection sectionWithIdentifier:listTitle header:(listTitle.length > 0 ? listTitle : nil) footer:nil];", "a section list titles its sections by the section field")
+    expect_has(sectioned_files["UGVenueController.m"], "screen.sectionIndexTitles = letters;", "the index titles come from the derived texts field")
+    expect_has(sectioned_files["UGVenueBridge.h"], "- (NSArray *)letters;", "a derived texts field is an array from the bridge")
+    local bad_extractor_report = check_and_emit(replace(sectioned_text, 'sectionExtractor="initial"', 'sectionExtractor="userId"'))
+    expect(#bad_extractor_report.errors > 0, "a section extractor that is not a text item field is a checker error")
+end
+do
 local wrapped_report, wrapped_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress', 'accessory="disclosure" titleLines={2} onPress'))
 expect(#wrapped_report.errors == 0, "a subtitle Cell with titleLines passes the checker", table.concat(wrapped_report.errors, "; "))
 expect_has(wrapped_emit()["UGVenueController.m"], "disclosed:YES] wrappingTitleToLines:2]", "a subtitle row wraps its title to the given lines")

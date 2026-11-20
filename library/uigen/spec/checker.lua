@@ -1071,9 +1071,11 @@ function check_children(element, kind, ctx)
             end
         end
         for _, attribute in ipairs(element.attributes) do
-            if attribute.name == "keyExtractor" and attribute.value.kind == "string" then
+            if (attribute.name == "keyExtractor" or attribute.name == "sectionExtractor") and attribute.value.kind == "string" then
                 if not ctx.contract.item[attribute.value.value] then
-                    complain(report, attribute.value, "keyExtractor names an item field, and " .. attribute.value.value .. " is not one")
+                    complain(report, attribute.value, attribute.name .. " names an item field, and " .. attribute.value.value .. " is not one")
+                elseif attribute.name == "sectionExtractor" and ctx.contract.item[attribute.value.value] ~= "text" then
+                    complain(report, attribute.value, "sectionExtractor names a text item field")
                 end
             end
         end

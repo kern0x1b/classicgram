@@ -8,7 +8,7 @@ declare module "uigen" {
   export type LoadResult<T> = { ok: true; value: T } | { ok: false; error: string };
   export type SaveResult = { ok: true } | { ok: false; error: string };
   export interface CommonProps { style?: StyleValue; when?: boolean; children?: unknown }
-  export type ContentType = "bool" | "double" | "int" | "int64" | "object" | "text";
+  export type ContentType = "bool" | "double" | "int" | "int64" | "object" | "text" | "texts";
   export interface ScreenContract {
     content?: Record<string, ContentType | { list: "item" }>;
     item?: Record<string, ContentType>;
@@ -71,6 +71,7 @@ declare module "uigen" {
   }
   export interface ScreenProps extends CommonProps {
     fidelity?: TextValue;
+    indexTitles?: unknown;
     leftItem?: Record<string, unknown>;
     leftItems?: ReadonlyArray<Record<string, unknown>>;
     revealsChecked?: boolean;
@@ -95,6 +96,11 @@ declare module "uigen" {
     status?: { loading?: TextValue; failed?: TextValue; empty?: TextValue; loadingWhen?: boolean; failedWhen?: boolean };
     untitledFooter?: number;
     untitledHeader?: number;
+  }
+  export interface SectionListProps extends CommonProps {
+    data: ReadonlyArray<unknown>;
+    keyExtractor?: string;
+    sectionExtractor: string;
   }
   export interface SegmentedProps extends CommonProps {
     items: unknown;
@@ -144,6 +150,7 @@ declare module "uigen" {
   export const ScrollView: (props: ScrollViewProps) => JSX.Element;
   export const SearchBar: (props: SearchBarProps) => JSX.Element;
   export const Section: (props: SectionProps) => JSX.Element;
+  export const SectionList: (props: SectionListProps) => JSX.Element;
   export const Segmented: (props: SegmentedProps) => JSX.Element;
   export const StatusBar: (props: StatusBarProps) => JSX.Element;
   export const Switch: (props: SwitchProps) => JSX.Element;
@@ -165,6 +172,7 @@ declare module "uigen" {
       ScrollView: ScrollViewProps;
       SearchBar: SearchBarProps;
       Section: SectionProps;
+      SectionList: SectionListProps;
       Segmented: SegmentedProps;
       StatusBar: StatusBarProps;
       Switch: SwitchProps;

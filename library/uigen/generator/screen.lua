@@ -5,7 +5,7 @@ local render = import("template_render", {rootdir = os.scriptdir()})
 local swift_screen = import("screen_swift", {rootdir = os.scriptdir()})
 render.configure(path.join(os.scriptdir(), "..", "templates", "objc", "screen"), nil)
 
-local DEFAULT_TYPES = {text = "NSString *", bool = "BOOL", int = "NSInteger", int64 = "long long", double = "double", object = "id"}
+local DEFAULT_TYPES = {text = "NSString *", bool = "BOOL", int = "NSInteger", int64 = "long long", double = "double", object = "id", texts = "NSArray *"}
 local TYPES = DEFAULT_TYPES
 local TABLE_STYLES = {grouped = "UGTableStyleGrouped", plain = "UGTableStylePlain"}
 local FIDELITY_WORDS = {
@@ -14,7 +14,7 @@ local FIDELITY_WORDS = {
     link_highlight = {system = true, white = true},
     appear = {keep = true, reload = true},
 }
-local SCREEN_PROPS = {title = true, fidelity = true, tableStyle = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true}
+local SCREEN_PROPS = {title = true, fidelity = true, tableStyle = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true, indexTitles = true}
 local SECTION_PROPS = {header = true, footer = true, status = true, when = true, untitledHeader = true, untitledFooter = true,
     hasMore = true, onLoadMore = true, removeTitle = true, onRemove = true}
 local STATUS_FOOTERS = {loading = "loadingFooter", failed = "loadFailedFooter", empty = "emptyFooter"}
@@ -27,6 +27,7 @@ local MAX_DETAIL_LINES = 3
 local MAX_TITLE_LINES = 3
 local BAR_PROPS = {title = true, onPress = true, enabled = true, busy = true, visible = true, bold = true}
 local FLATLIST_PROPS = {data = true, keyExtractor = true}
+local SECTIONLIST_PROPS = {data = true, keyExtractor = true, sectionExtractor = true}
 local KEY_FORMATS = {text = "%@", int = "%lld", int64 = "%lld"}
 local ROW_PROPS = {
     TextInput = {value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, when = true, secure = true, numeric = true, email = true, exact = true, disabled = true, focus = true, onSubmit = true},
@@ -60,7 +61,7 @@ local function declaration(ctype, name)
 end
 
 local function attribute_of(ctype)
-    if ctype == "text" or type(ctype) == "table" then
+    if ctype == "text" or ctype == "texts" or type(ctype) == "table" then
         return "copy"
     end
     return ctype == "object" and "strong" or "assign"
@@ -723,6 +724,40 @@ local function flatlist_lines(ctx, section, node, body)
     body[#body + 1] = "}"
 end
 
+local function sectionlist_lines(ctx, node, body)
+    local props = props_of(node, SECTIONLIST_PROPS)
+    local data = required(props, "data", "SectionList")
+    if data.kind ~= "path" or data.parts[1] ~= "dto" or #data.parts ~= 2 or type(ctx.content[data.parts[2]]) ~= "table" then
+        fail("SectionList data is a list of the contract, dto.<list>")
+    end
+    local key = required(props, "keyExtractor", "SectionList")
+    local ktype = key.kind == "string" and ctx.report.item[key.value]
+    if not ktype or not KEY_FORMATS[ktype] then
+        fail("keyExtractor names a text, int or int64 item field")
+    end
+    local extractor = required(props, "sectionExtractor", "SectionList")
+    if extractor.kind ~= "string" or ctx.report.item[extractor.value] ~= "text" then
+        fail("sectionExtractor names a text item field")
+    end
+    local cast = ktype == "text" and "" or "(long long)"
+    local identifier = '[NSString stringWithFormat:@"row_' .. KEY_FORMATS[ktype] .. '", ' .. cast .. "item." .. key.value .. "]"
+    local title = "item." .. extractor.value
+    body[#body + 1] = "UGTableSection *listSection = nil;"
+    body[#body + 1] = "NSString *listTitle = nil;"
+    body[#body + 1] = "for (id<" .. ctx.name .. "Item> item in content." .. data.parts[2] .. ") {"
+    body[#body + 1] = "    if (listSection == nil || ![" .. title .. " isEqualToString:listTitle]) {"
+    body[#body + 1] = "        listTitle = " .. title .. ";"
+    body[#body + 1] = "        listSection = [UGTableSection sectionWithIdentifier:listTitle header:(listTitle.length > 0 ? listTitle : nil) footer:nil];"
+    body[#body + 1] = "        [screen addSection:listSection];"
+    body[#body + 1] = "    }"
+    ctx.item_scope = true
+    for _, child in ipairs(node.children) do
+        body[#body + 1] = "    " .. row_statement(ctx, "listSection", identifier, child)
+    end
+    ctx.item_scope = false
+    body[#body + 1] = "}"
+end
+
 local function status_lines(ctx, section, node, body)
     local flags = {}
     for _, item in ipairs(node.entries) do
@@ -946,6 +981,13 @@ local function build_method(ctx)
     end
     bar_side_lines(ctx, props, BAR_SIDES.left, body)
     bar_side_lines(ctx, props, BAR_SIDES.right, body)
+    if props.indexTitles then
+        local titles = props.indexTitles
+        if titles.kind ~= "path" or titles.parts[1] ~= "dto" or #titles.parts ~= 2 or ctx.content[titles.parts[2]] ~= "texts" then
+            fail("indexTitles is a texts field of the contract, dto.<field>")
+        end
+        body[#body + 1] = "screen.sectionIndexTitles = " .. expression(titles, ctx) .. ";"
+    end
     local sections = {}
     for _, child in ipairs(root.children) do
         if child.name == "SearchBar" then
@@ -957,7 +999,11 @@ local function build_method(ctx)
         end
     end
     for index, section in ipairs(sections) do
-        section_lines(ctx, section, index, body)
+        if section.name == "SectionList" then
+            sectionlist_lines(ctx, section, body)
+        else
+            section_lines(ctx, section, index, body)
+        end
     end
     local derived = {}
     for _, field in ipairs(sorted_keys(ctx.used_derived)) do

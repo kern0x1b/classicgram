@@ -7,6 +7,7 @@
     "int": "number",
     "int64": "number",
     "double": "number",
+    "texts": "string[]",
     "object": "Record<string, unknown>"
   },
   "item_reserved": ["id", "class", "description", "hash", "selected"],
