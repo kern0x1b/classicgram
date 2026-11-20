@@ -30,7 +30,7 @@ end
 
 local STATUS_FOOTERS = {loading = "loadingFooter", failed = "loadFailedFooter", empty = "emptyFooter"}
 local STATUS_FLAGS = {loadingWhen = true, failedWhen = true}
-local SEARCH_PROPS = {placeholder = true, onChangeText = true, onSubmit = true, status = true}
+local SEARCH_PROPS = {placeholder = true, onChangeText = true, onSubmit = true, status = true, when = true}
 local BOTTOM_BUTTON_PROPS = {title = true, onPress = true, enabled = true, visible = true, destructive = true, positive = true}
 local SEGMENTED_PROPS = {items = true, selected = true, onChange = true, placement = true, style = true, touch = true, background = true, inset = true, shownAbove = true, divided = true}
 local SEGMENTED_BACKGROUNDS = {plate = "UGSegmentedBarBackgroundPlate", list = "UGSegmentedBarBackgroundList", scope = "UGSegmentedBarBackgroundScope"}
@@ -1245,6 +1245,9 @@ local function search_lines(ctx, node, body)
     end
     if props.status then
         body[#body + 1] = "screen.searchStatus = " .. text_value(props.status, ctx, "SearchBar status") .. ";"
+    end
+    if props.when then
+        body[#body + 1] = "screen.searchHidden = !(" .. bool_expression(props.when, ctx, "SearchBar when") .. ");"
     end
     body[#body + 1] = "screen.searchChanged = " .. delegate_block(required(props, "onChangeText", "SearchBar"), ctx) .. ";"
     if props.onSubmit then

@@ -656,7 +656,7 @@ export const contract: ScreenContract = {
 
 export default (
   <Screen title={dto.heading} tableStyle="grouped" fidelity="settings_grouped_reload" rightItem={{busy: dto.busy}}>
-    <SearchBar placeholder={{key: "Venue.Title"}} onChangeText={delegate.find} status={dto.heading} />
+    <SearchBar placeholder={{key: "Venue.Title"}} onChangeText={delegate.find} status={dto.heading} when={dto.flag} />
     <Section footerPositive={dto.on} footer={{key: "Venue.Title", args: [{format: "count", source: dto.minAge}, {format: "date", source: dto.stamp, missing: {key: "Venue.Title"}}]}}>
       <Cell title={{key: "Venue.Title"}} accessory="switch" value={dto.on} detail={dto.pairs} enabled={dto.flag} titleLines={0} titleStyle="bold17" id="venue.switch" onValueChange={delegate.flip} onPress={delegate.open} />
       <Cell title={{key: "Venue.Title"}} accessory="link" tone="normal" detail={dto.pairs} enabled={dto.flag} onPress={delegate.open} />
@@ -677,6 +677,7 @@ expect_has(pack_controller, "linkRowWithIdentifier:@\"section1_row2\" title:UGSt
 expect_has(pack_controller, "sanitizedWith:UGTableTextSanitizerUsername] prefixedWith:UGStr_Venue_Title()] debouncedWithDelay:0.5 action:", "a text input sanitizes, prefixes and debounces")
 expect_has(pack_controller, "section1.footerPositive = content.on;", "a section footer can be positive")
 expect_has(pack_controller, "screen.searchStatus = content.heading;", "a search bar can show a status text")
+expect_has(pack_controller, "screen.searchHidden = !(content.flag);", "a search bar can be hidden by a bool field")
 expect_has(pack_controller, "styledWithTitleStyle:UGTableTextStyleBold17", "a switch Cell takes a title style")
 expect_has(pack_controller, "changed:^(BOOL on) { [weakSelf.bridge flip:on]; }]", "a switch does not refresh the screen after its handler")
 expect_has(pack_controller, "RowWithIdentifier:@\"venue.switch\"", "a row can name its own identifier")
