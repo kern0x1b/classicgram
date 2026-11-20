@@ -1,4 +1,5 @@
 #import "TGEmojiStatusPickerFields.h"
+#import <UIKit/UIKit.h>
 
 NSString *TGEmojiStatusPickerTitle(id value) {
 	return [value isKindOfClass:[NSString class]] ? value : @"";

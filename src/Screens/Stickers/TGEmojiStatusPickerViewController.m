@@ -3,6 +3,8 @@
 #import "TDLib.h"
 #import "TGEmojiStatusPickerListBridge.h"
 #import "TGEmojiStatusPickerFields.h"
+#import "TGTableScreen.h"
+#import "TGTableSection.h"
 #import "TGFriendlyError.h"
 #import "TGFileDownloadService.h"
 #import "TGLocalization.h"
@@ -296,7 +298,7 @@ static void TGEmojiStatusComplain(NSString *message) {
 	NSInteger sectionIndex = NSNotFound;
 	NSArray *sections = self.screen.sections;
 	for (NSInteger candidate = 0; candidate < (NSInteger)sections.count; candidate++) {
-		if ([sections[(NSUInteger)candidate].identifier isEqualToString:@"icons"]) {
+		if ([((TGTableSection *)sections[(NSUInteger)candidate]).identifier isEqualToString:@"icons"]) {
 			sectionIndex = candidate;
 			break;
 		}

@@ -1,4 +1,5 @@
 #import "TGChatBackgroundFields.h"
+#import <UIKit/UIKit.h>
 
 NSString *TGChatBackgroundIdentifier(id value) {
 	return [value isKindOfClass:[NSString class]] ? value : @"";

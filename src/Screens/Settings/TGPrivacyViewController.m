@@ -1,6 +1,7 @@
 #import "TGPasswordCheckOutcome.h"
 #import "TGAlertView.h"
 #import "TGPrivacyViewController.h"
+#import "TGNetworkDerivation.h"
 #import "TGPrivacyListBridge.h"
 #import "TGPrivacyRowModel.h"
 #import "TGClient+ChatState.h"

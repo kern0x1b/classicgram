@@ -125,7 +125,7 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 }
 
 - (NSDictionary *)rowWithId:(NSString *)identifier title:(NSString *)title detail:(NSString *)detail
-	isSwitch:(BOOL)isSwitch isDisclosure:(BOOL)isDisclosure isSource:(BOOL)isSource isPoll:(BOOL)isPoll
+	isSwitch:(BOOL)isSwitch isDisclosure:(BOOL)isDisclosure source:(BOOL)isSource poll:(BOOL)isPoll
 	value:(BOOL)value current:(NSInteger)current {
 	return @{@"id" : identifier ?: @"", @"title" : title ?: @"", @"detail" : detail ?: @"",
 		@"value" : @(value), @"isSwitch" : @(isSwitch), @"isDisclosure" : @(isDisclosure),

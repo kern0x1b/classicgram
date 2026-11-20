@@ -2,6 +2,7 @@
 #import "TGNotificationCatalog.h"
 #import "TGProxyListBridge.h"
 #import "TGProxyFields.h"
+#import "TGProxyEditController.h"
 #import "TGProxyEditListBridge.h"
 #import "TGProxyEditFields.h"
 #import "TGFriendlyError.h"
