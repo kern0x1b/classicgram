@@ -497,7 +497,7 @@ static const CGFloat kCaptionInset = 20.0f;
 }
 
 - (void)selectActionsModel:(NSDictionary *)model {
-	if ([[TGFolderListRowKey(model)] isEqualToString:@"new"])
+	if ([TGFolderListRowKey(model) isEqualToString:@"new"])
 		[self newFolderTapped];
 }
 
@@ -505,7 +505,7 @@ static const CGFloat kCaptionInset = 20.0f;
 }
 
 - (void)setActionsModel:(NSDictionary *)model on:(BOOL)on {
-	if ([[TGFolderListRowKey(model)] isEqualToString:@"tags"])
+	if ([TGFolderListRowKey(model) isEqualToString:@"tags"])
 		[self folderTagsChanged:on];
 }
 
