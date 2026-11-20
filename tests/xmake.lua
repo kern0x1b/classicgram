@@ -632,6 +632,7 @@ local host_tests = {
     "screen_schema/tg_screen_schema_connected_websites_tests.m",
     "screen_schema/tg_screen_schema_hidden_stories_tests.m",
     "screen_schema/tg_screen_schema_blocked_users_tests.m",
+    "screen_schema/tg_screen_schema_invite_friends_tests.m",
     "screen_schema/tg_screen_schema_migrated_screens_tests.m",
     "screen_schema/tg_screen_schema_gallery_tests.m",
     "host_tests_main.m"
