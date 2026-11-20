@@ -1,7 +1,7 @@
 #import "TGPremiumListViewController.h"
 #import "TGPremiumGiftCode.h"
-#import "TGPremiumListScreen.h"
-#import "TGTableRow.h"
+#import "TGPremiumListListBridge.h"
+#import "TGPremiumListFields.h"
 #import "TDError.h"
 #import "TGFriendlyError.h"
 #import "TGPremiumViewControllerInternal.h"
@@ -29,13 +29,6 @@
 #import "TGPrepaidGiveawayViewController.h"
 #import "TGQuickReplyListViewController.h"
 #import "TGContactsService.h"
-
-enum {
-	TGPremiumRowPlain = 0,
-	TGPremiumRowTappable,
-	TGPremiumRowLevel,
-	TGPremiumRowLoadMore
-};
 
 static int64_t TGPremiumBoostSourceUserId(TDChatBoostSource *source) {
 	if ([source isKindOfClass:TDChatBoostSourcePremium.class])
@@ -108,7 +101,7 @@ static NSString *TGPremiumGiveawayStatusText(TDGiveawayInfo *info, int64_t chatI
 	return statusText;
 }
 
-@interface TGPremiumListViewController () <TGPremiumListScreenSource>
+@interface TGPremiumListViewController () <TGPremiumListListHandler>
 @property (nonatomic, assign) NSInteger mode;
 @property (nonatomic, assign) int64_t chatId;
 @property (nonatomic, strong) NSMutableArray *rows;
@@ -116,13 +109,18 @@ static NSString *TGPremiumGiveawayStatusText(TDGiveawayInfo *info, int64_t chatI
 @property (nonatomic, strong) NSString *statusText;
 @property (nonatomic, assign) BOOL loading;
 @property (nonatomic, assign) int64_t sheetChatId;
+@property (nonatomic, strong) TGPremiumListListBridge *list;
+@property (nonatomic, copy) void (^loadCompletion)(NSArray *models, NSError *error);
 @end
 
 @implementation TGPremiumListViewController
 
 - (id)initWithMode:(NSInteger)mode chatId:(int64_t)chatId title:(NSString *)title {
-	self = [super init];
+	TGPremiumListListBridge *list = [[TGPremiumListListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
+		self.list = list;
+		list.handler = self;
 		_mode = mode;
 		_chatId = chatId;
 		_rows = [[NSMutableArray alloc] init];
@@ -137,17 +135,17 @@ static NSString *TGPremiumGiveawayStatusText(TDGiveawayInfo *info, int64_t chatI
 	[super viewDidLoad];
 	if (self.navigationController.navigationBar)
 		[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
-	[self load];
 }
 
 - (void)addRowWithTitle:(NSString *)title
 				 detail:(NSString *)detail
 				   kind:(NSInteger)kind
 				payload:(id)payload {
-	NSMutableDictionary *row = [NSMutableDictionary dictionaryWithCapacity:4];
+	NSMutableDictionary *row = [NSMutableDictionary dictionaryWithCapacity:5];
 	row[@"title"] = title.length ? title : @" ";
 	row[@"detail"] = detail.length ? detail : nil;
 	row[@"kind"] = @(kind);
+	row[@"identifier"] = [NSString stringWithFormat:@"section1_%lu", (unsigned long)self.rows.count];
 	if (payload)
 		row[@"payload"] = payload;
 	[self.rows addObject:row];
@@ -156,6 +154,17 @@ static NSString *TGPremiumGiveawayStatusText(TDGiveawayInfo *info, int64_t chatI
 - (void)finishedWithEmptyText:(NSString *)text {
 	self.loading = NO;
 	self.statusText = self.rows.count ? @"" : text;
+	[self rowsReady];
+}
+
+- (void)rowsReady {
+	if (self.loadCompletion) {
+		void (^completion)(NSArray *, NSError *) = self.loadCompletion;
+		self.loadCompletion = nil;
+		completion([self.rows copy], nil);
+		return;
+	}
+	self.list.models = [self.rows copy];
 	[self refreshScreen];
 }
 
@@ -406,33 +415,21 @@ static NSString *TGPremiumGiveawayStatusText(TDGiveawayInfo *info, int64_t chatI
 	return self.loading && !self.rows.count;
 }
 
-- (NSArray *)rowItems {
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *items = [NSMutableArray arrayWithCapacity:self.rows.count];
-	[self.rows enumerateObjectsUsingBlock:^(NSDictionary *row, NSUInteger index, BOOL *stop) {
-		NSString *identifier = [NSString stringWithFormat:@"row_%lu", (unsigned long)index];
-		NSInteger kind = [row[@"kind"] integerValue];
-		if (kind == TGPremiumRowLoadMore) {
-			[items addObject:[TGTableRow actionRowWithIdentifier:identifier title:row[@"title"] enabled:YES action:^{
-				[weakSelf load];
-			}]];
-			return;
-		}
-		if (kind == TGPremiumRowLevel) {
-			TGTableRow *level = [TGTableRow subtitleRowWithIdentifier:identifier title:row[@"title"]
-															 subtitle:row[@"detail"] action:nil];
-			[items addObject:[[level styledWithTitleStyle:TGTableTextStyleBold14 detailStyle:TGTableTextStyleDefault
-											  detailLines:1 disclosed:NO] withTitleTone:TGTableRowToneMuted]];
-			return;
-		}
-		BOOL tappable = kind == TGPremiumRowTappable;
-		TGTableRow *item = [TGTableRow subtitleRowWithIdentifier:identifier title:row[@"title"]
-														subtitle:row[@"detail"]
-														  action:tappable ? ^{ [weakSelf tapRow:row identifier:identifier]; } : nil];
-		[items addObject:[item styledWithTitleStyle:TGTableTextStyleRegular16 detailStyle:TGTableTextStyleDefault
-										detailLines:2 disclosed:tappable]];
-	}];
-	return items;
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	self.loadCompletion = completion;
+	[self load];
+}
+
+- (void)selectModel:(NSDictionary *)model {
+	if ([model[@"kind"] integerValue] == TGPremiumRowLoadMore) {
+		[self load];
+		return;
+	}
+	[self tapRow:model identifier:model[@"identifier"]];
+}
+
+- (NSString *)statusText {
+	return _statusText;
 }
 
 - (void)tapRow:(NSDictionary *)row identifier:(NSString *)identifier {
