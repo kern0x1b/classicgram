@@ -76,19 +76,19 @@
 	NSString *systemVersion = [self.bridge systemVersion];
 	NSString *tierName = [self.bridge tierName];
 	__weak TGDeviceController *weakSelf = self;
-	TGTableScreen *screen = [TGTableScreen screenWithTitle:TGStr_AuthSessions_View_Device() copiedText:nil fidelity:TGTableFidelityMake(TGTableSeparatorGrouped, TGTableAlignmentSystem, TGTableLinkHighlightSystem, TGTableAppearReload, 8, 1, 44)];
-	TGTableSection *section1 = [TGTableSection sectionWithIdentifier:@"section1" header:TGStr_Device_Hardware() footer:TGStr_Device_HardwareFooter()];
-	[section1 addRow:[[TGTableRow subtitleRowWithIdentifier:@"section1_row1" title:TGStr_Device_Model() subtitle:modelName action:nil] styledWithTitleStyle:TGTableTextStyleDefault detailStyle:TGTableTextStyleSystem detailLines:1 disclosed:NO]];
-	[section1 addRow:[[TGTableRow subtitleRowWithIdentifier:@"section1_row2" title:TGStr_Device_Identifier() subtitle:machine action:nil] styledWithTitleStyle:TGTableTextStyleDefault detailStyle:TGTableTextStyleSystem detailLines:1 disclosed:NO]];
-	[section1 addRow:[[TGTableRow subtitleRowWithIdentifier:@"section1_row3" title:TGStr_Device_ChipAndMemory() subtitle:chipAndMemory action:nil] styledWithTitleStyle:TGTableTextStyleDefault detailStyle:TGTableTextStyleSystem detailLines:1 disclosed:NO]];
-	[section1 addRow:[[TGTableRow subtitleRowWithIdentifier:@"section1_row4" title:TGStr_Device_Screen() subtitle:screenText action:nil] styledWithTitleStyle:TGTableTextStyleDefault detailStyle:TGTableTextStyleSystem detailLines:1 disclosed:NO]];
-	[section1 addRow:[[TGTableRow subtitleRowWithIdentifier:@"section1_row5" title:TGStr_AuthSessions_View_OS() subtitle:systemVersion action:nil] styledWithTitleStyle:TGTableTextStyleDefault detailStyle:TGTableTextStyleSystem detailLines:1 disclosed:NO]];
-	[section1 addRow:[[TGTableRow subtitleRowWithIdentifier:@"section1_row6" title:TGStr_Device_FreeSpace() subtitle:freeSpaceText action:nil] styledWithTitleStyle:TGTableTextStyleDefault detailStyle:TGTableTextStyleSystem detailLines:1 disclosed:NO]];
-	[section1 addRow:[[TGTableRow subtitleRowWithIdentifier:@"section1_row7" title:TGStr_Device_Tier() subtitle:tierName action:nil] styledWithTitleStyle:TGTableTextStyleDefault detailStyle:TGTableTextStyleSystem detailLines:1 disclosed:NO]];
+	TGTableScreen *screen = [TGTableScreen screenWithTitle:TGStr_AuthSessions_View_Device() copiedText:TGStr_Device_Copied() fidelity:TGTableFidelityMake(TGTableSeparatorGrouped, TGTableAlignmentSystem, TGTableLinkHighlightSystem, TGTableAppearReload, 8, 1, 44)];
+	TGTableSection *section1 = [TGTableSection sectionWithIdentifier:@"hardware" header:TGStr_Device_Hardware() footer:TGStr_Device_HardwareFooter()];
+	[section1 addRow:[TGTableRow valueRowWithIdentifier:@"model" title:TGStr_Device_Model() detail:modelName copyable:YES]];
+	[section1 addRow:[TGTableRow valueRowWithIdentifier:@"identifier" title:TGStr_Device_Identifier() detail:machine copyable:YES]];
+	[section1 addRow:[TGTableRow valueRowWithIdentifier:@"chip" title:TGStr_Device_ChipAndMemory() detail:chipAndMemory copyable:YES]];
+	[section1 addRow:[TGTableRow valueRowWithIdentifier:@"screen" title:TGStr_Device_Screen() detail:screenText copyable:YES]];
+	[section1 addRow:[TGTableRow valueRowWithIdentifier:@"system" title:TGStr_AuthSessions_View_OS() detail:systemVersion copyable:YES]];
+	[section1 addRow:[TGTableRow valueRowWithIdentifier:@"free" title:TGStr_Device_FreeSpace() detail:freeSpaceText copyable:YES]];
+	[section1 addRow:[TGTableRow valueRowWithIdentifier:@"tier" title:TGStr_Device_Tier() detail:tierName copyable:YES]];
 	[screen addSection:section1];
-	TGTableSection *section2 = [TGTableSection sectionWithIdentifier:@"section2" header:TGStr_Device_Features() footer:featuresFooter];
+	TGTableSection *section2 = [TGTableSection sectionWithIdentifier:@"features" header:TGStr_Device_Features() footer:featuresFooter];
 	for (id<TGDeviceItem> item in content.capabilities) {
-	    [section2 addRow:[[TGTableRow subtitleRowWithIdentifier:[NSString stringWithFormat:@"section2_%@", item.identifier] title:item.title subtitle:item.detail action:nil] styledWithTitleStyle:TGTableTextStyleDefault detailStyle:TGTableTextStyleSystem detailLines:1 disclosed:NO]];
+	    [section2 addRow:[TGTableRow valueRowWithIdentifier:[NSString stringWithFormat:@"features_%@", item.identifier] title:item.title detail:item.detail copyable:NO]];
 	}
 	[screen addSection:section2];
 	return screen;

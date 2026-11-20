@@ -1,18 +1,27 @@
 #import "tg_screen_schema_tests.h"
 #import <Foundation/Foundation.h>
-#import "TGDeviceScreen.h"
+#import "TGDeviceController.h"
+#import "TGDeviceListBridge.h"
 #import "TGTableRow.h"
 #import "TGTableScreen.h"
 #import "TGTableScreenLayout.h"
 
 static NSString *const kTGScreenSchemaEnglishDeviceFooter = @"Vintage: iPhone 3GS and 4, iPod touch 4. Legacy: iPhone 4S, 5 and 5c, iPad 2 and later armv7 iPads, iPod touch 5. Modern: iPhone 5s and 6. Full: 6s and later. Tap a row to copy it.";
 
-@interface TGScreenSchemaStubDeviceSource : NSObject <TGDeviceScreenSource>
+@interface TGScreenSchemaStubDeviceSource : NSObject <TGDeviceListHandler>
 @property (nonatomic, copy) NSString *model;
 @property (nonatomic, assign) NSInteger capabilityCount;
 @end
 
 @implementation TGScreenSchemaStubDeviceSource
+
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	NSMutableArray *models = [NSMutableArray array];
+	for (NSInteger index = 0; index < self.capabilityCount; index++) {
+		[models addObject:@{ @"identifier" : [NSString stringWithFormat:@"capability.%ld", (long)index], @"title" : @"Feature", @"detail" : @"on" }];
+	}
+	completion(models, nil);
+}
 
 - (NSString *)modelName {
 	return self.model ?: @"iPhone3,1";
@@ -46,22 +55,24 @@ static NSString *const kTGScreenSchemaEnglishDeviceFooter = @"Vintage: iPhone 3G
 	return @"Features footer";
 }
 
-- (NSArray *)capabilityRows {
-	NSMutableArray *rows = [NSMutableArray array];
-	for (NSInteger index = 0; index < self.capabilityCount; index++) {
-		NSString *identifier = [NSString stringWithFormat:@"capability.%ld", (long)index];
-		[rows addObject:[TGTableRow valueRowWithIdentifier:identifier title:@"Feature" detail:@"on" copyable:NO]];
-	}
-	return rows;
-}
-
 @end
 
 static TGTableScreen *TGScreenSchemaDeviceScreen(NSString *model, NSInteger capabilityCount) {
+	static NSMutableArray *keep;
+	if (!keep)
+		keep = [NSMutableArray array];
 	TGScreenSchemaStubDeviceSource *source = [[TGScreenSchemaStubDeviceSource alloc] init];
 	source.model = model;
 	source.capabilityCount = capabilityCount;
-	return TGDeviceScreenBuild(source);
+	TGDeviceListBridge *bridge = [[TGDeviceListBridge alloc] init];
+	bridge.handler = source;
+	[keep addObject:source];
+	[keep addObject:bridge];
+	[bridge loadWithCompletion:^(NSError *error) {}];
+	TGDeviceController *controller = [[TGDeviceController alloc] initWithBridge:bridge];
+	[keep addObject:controller];
+	[controller refreshScreen];
+	return controller.screen;
 }
 
 static TGTableScreen *TGScreenSchemaSampleScreen(NSString *firstDetail, NSString *footer) {
@@ -360,12 +371,12 @@ TGTestOutcome TGScreenSchemaTestDeviceDescriptionRowsAndRouting(void) {
 	TGTestExpectTrue(&outcome, [tierRow.detail isEqualToString:@"Legacy"], "the tier row shows the tier");
 
 	TGTableRow *capability = ((TGTableSection *)screen.sections[1]).rows[1];
-	TGTestExpectTrue(&outcome, [capability.identifier isEqualToString:@"capability.1"], "capability rows are identified by their position");
+	TGTestExpectTrue(&outcome, [capability.identifier isEqualToString:@"features_capability.1"], "capability rows are identified by their position");
 	TGTestExpectTrue(&outcome, TGTableScreenSelectionForRow(capability) == TGTableScreenSelectionNone,
 		"a capability row is not tappable");
-	TGTestExpectTrue(&outcome, TGScreenSchemaPathIs(TGTableScreenIndexPathForIdentifier(screen, @"capability.1"), 1, 1),
+	TGTestExpectTrue(&outcome, TGScreenSchemaPathIs(TGTableScreenIndexPathForIdentifier(screen, @"features_capability.1"), 1, 1),
 		"a capability is found in the features section");
-	TGTestExpectTrue(&outcome, TGTableScreenIndexPathForIdentifier(screen, @"capability.3") == nil,
+	TGTestExpectTrue(&outcome, TGTableScreenIndexPathForIdentifier(screen, @"features_capability.3") == nil,
 		"a capability past the count is not in the screen");
 
 	return outcome;

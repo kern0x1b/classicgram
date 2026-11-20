@@ -34,19 +34,19 @@ export const contract: ScreenContract = {
 };
 
 export default (
-  <Screen title={{key: "AuthSessions.View.Device"}} tableStyle="grouped" fidelity="device_info">
-    <Section header={{key: "Device.Hardware"}} footer={{key: "Device.HardwareFooter"}}>
-      <Cell title={{key: "Device.Model"}} subtitle={dto.modelName} detailStyle="system" detailLines={1} />
-      <Cell title={{key: "Device.Identifier"}} subtitle={dto.machine} detailStyle="system" detailLines={1} />
-      <Cell title={{key: "Device.ChipAndMemory"}} subtitle={dto.chipAndMemory} detailStyle="system" detailLines={1} />
-      <Cell title={{key: "Device.Screen"}} subtitle={dto.screenText} detailStyle="system" detailLines={1} />
-      <Cell title={{key: "AuthSessions.View.OS"}} subtitle={dto.systemVersion} detailStyle="system" detailLines={1} />
-      <Cell title={{key: "Device.FreeSpace"}} subtitle={dto.freeSpaceText} detailStyle="system" detailLines={1} />
-      <Cell title={{key: "Device.Tier"}} subtitle={dto.tierName} detailStyle="system" detailLines={1} />
+  <Screen title={{key: "AuthSessions.View.Device"}} copied={{key: "Device.Copied"}} tableStyle="grouped" fidelity="device_info">
+    <Section id="hardware" header={{key: "Device.Hardware"}} footer={{key: "Device.HardwareFooter"}}>
+      <Cell id="model" title={{key: "Device.Model"}} detail={dto.modelName} copy />
+      <Cell id="identifier" title={{key: "Device.Identifier"}} detail={dto.machine} copy />
+      <Cell id="chip" title={{key: "Device.ChipAndMemory"}} detail={dto.chipAndMemory} copy />
+      <Cell id="screen" title={{key: "Device.Screen"}} detail={dto.screenText} copy />
+      <Cell id="system" title={{key: "AuthSessions.View.OS"}} detail={dto.systemVersion} copy />
+      <Cell id="free" title={{key: "Device.FreeSpace"}} detail={dto.freeSpaceText} copy />
+      <Cell id="tier" title={{key: "Device.Tier"}} detail={dto.tierName} copy />
     </Section>
-    <Section header={{key: "Device.Features"}} footer={dto.featuresFooter}>
+    <Section id="features" header={{key: "Device.Features"}} footer={dto.featuresFooter}>
       <FlatList data={dto.capabilities} keyExtractor="identifier">
-        <Cell title={item.title} subtitle={item.detail} detailStyle="system" detailLines={1} />
+        <Cell title={item.title} detail={item.detail} />
       </FlatList>
     </Section>
   </Screen>

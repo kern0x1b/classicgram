@@ -239,6 +239,13 @@ local avatar_report, avatar_emit = check_and_emit(replace(list_text, '<Cell titl
 expect(#avatar_report.errors == 0, "an avatar row passes the checker", table.concat(avatar_report.errors, "; "))
 expect_has(avatar_emit()["UGVenueController.m"], [=[[section1 addRow:[UGTableRow avatarRowWithIdentifier:[NSString stringWithFormat:@"section1_%lld", (long long)item.userId] title:item.title subtitle:item.key userId:item.userId action:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }]];]=], "an avatar row takes its subtitle and user id")
 do
+local copy_report, copy_emit = check_and_emit(replace(replace(list_text, '<Screen title={{key: "Venue.Title"}}', '<Screen copied={{key: "Venue.Title"}} title={{key: "Venue.Title"}}'), '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} detail={item.key} copy />'))
+expect(#copy_report.errors == 0, "a copying value Cell passes the checker", table.concat(copy_report.errors, "; "))
+local copy_controller = copy_emit()["UGVenueController.m"]
+expect_has(copy_controller, "detail:item.key copyable:YES]", "a value Cell can copy its detail on tap")
+expect_has(copy_controller, "copiedText:UGStr_Venue_Title()", "a Screen names its copied indicator text")
+local copy_tap_report, copy_tap_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} detail={item.key} copy onPress={delegate.tapRow} />'))
+expect(#copy_tap_report.errors == 0 and refused(copy_tap_emit), "a copying Cell with a tap is refused")
 local badge_report, badge_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} subtitle={item.key} accessory="avatar" userId={item.userId} value={item.selected} badge={item.userId} onPress={{select: true}} onDismiss={{select: true}} />'))
 expect(#badge_report.errors == 0, "an avatar Cell with a badge and a dismiss passes the checker", table.concat(badge_report.errors, "; "))
 local badge_controller = badge_emit()["UGVenueController.m"]

@@ -228,6 +228,7 @@ local host_sources = {
     "../src/Screens/Settings/TGWebBrowserExceptionURL.m",
     "../src/Screens/Settings/TGWebBrowserExceptionRows.m",
     "../src/Screens/Settings/TGWebBrowserSettingsFields.m",
+    "../src/Screens/Settings/TGDeviceFields.m",
     "../src/Screens/Settings/TGPasscodeText.m",
     "../src/Wire/Types/*.m",
     "../src/Wire/TD/*.m",
@@ -751,6 +752,11 @@ target("host-tests")
         target:add("files", path.join(uigen_screens, "TGAgeVerificationContent.m"))
         target:add("files", path.join(uigen_screens, "TGWebBrowserSettingsContent.m"))
         target:add("files", path.join(uigen_screens, "TGWebBrowserSettingsController.m"))
+        target:add("files", path.join(uigen_screens, "TGDeviceContent.m"))
+        target:add("files", path.join(uigen_screens, "TGDeviceController.m"))
+        target:add("files", path.join(uigen_screens, "TGDeviceListBridge.m"))
+        target:add("files", path.join(uigen_screens, "TGFrozenAccountContent.m"))
+        target:add("files", path.join(uigen_screens, "TGFrozenAccountController.m"))
         target:add("includedirs", uigen_screens)
         target:add("includedirs", path.join(os.projectdir(), "src", "Screens", "Settings"))
         target:add("includedirs", path.join(os.projectdir(), "src", "Services"))

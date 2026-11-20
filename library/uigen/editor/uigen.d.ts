@@ -28,6 +28,7 @@ declare module "uigen" {
     badge?: number;
     busy?: boolean;
     chatId?: number;
+    copy?: boolean;
     current?: number;
     destructive?: boolean;
     detail?: TextValue;
@@ -95,6 +96,7 @@ declare module "uigen" {
   export interface ScreenProps extends CommonProps {
     bottomButton?: Record<string, unknown>;
     closesWithDone?: boolean;
+    copied?: TextValue;
     editable?: boolean;
     editableLeft?: boolean;
     fidelity?: TextValue;

@@ -14,7 +14,7 @@ local FIDELITY_WORDS = {
     link_highlight = {system = true, white = true},
     appear = {keep = true, reload = true},
 }
-local SCREEN_PROPS = {title = true, fidelity = true, tableStyle = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true, indexTitles = true, onRefresh = true, tableHeader = true, bottomButton = true, editable = true, editableLeft = true, closesWithDone = true}
+local SCREEN_PROPS = {copied = true, title = true, fidelity = true, tableStyle = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true, indexTitles = true, onRefresh = true, tableHeader = true, bottomButton = true, editable = true, editableLeft = true, closesWithDone = true}
 local SECTION_PROPS = {id = true, headerSlot = true, header = true, footer = true, status = true, when = true, untitledHeader = true, untitledFooter = true,
     hasMore = true, onLoadMore = true, removeTitle = true, onRemove = true, onReorder = true, richFooter = true, onFooterLink = true, footerPositive = true, editingHeaderGap = true}
 local function mark(ctx, flag)
@@ -45,7 +45,7 @@ local SECTIONLIST_PROPS = {data = true, keyExtractor = true, sectionExtractor = 
 local KEY_FORMATS = {text = "%@", int = "%lld", int64 = "%lld"}
 local ROW_PROPS = {
     TextInput = {id = true, value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, when = true, secure = true, numeric = true, email = true, exact = true, disabled = true, focus = true, onSubmit = true, sanitize = true, prefix = true, debounce = true, onDebounce = true},
-    Cell = {current = true, options = true, onChoose = true, id = true, image = true, title = true, subtitle = true, accessory = true, value = true, detail = true, userId = true, chatId = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, onLongPress = true, tone = true, detailTone = true, trailing = true, removeTitle = true, removable = true, onRemove = true, when = true, badge = true, onDismiss = true},
+    Cell = {current = true, options = true, onChoose = true, id = true, image = true, title = true, subtitle = true, accessory = true, value = true, detail = true, userId = true, chatId = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, onLongPress = true, tone = true, detailTone = true, trailing = true, removeTitle = true, removable = true, onRemove = true, when = true, badge = true, onDismiss = true, copy = true},
     Map = {id = true, height = true, latitude = true, longitude = true, onPress = true, when = true},
     Component = {id = true, data = true, height = true, enabled = true, onPress = true, onLongPress = true, onDisplay = true, onEndDisplay = true, onChange = true, removeTitle = true, removable = true, onRemove = true, when = true},
 }
@@ -745,7 +745,14 @@ local function base_cell_row(ctx, id, props)
         if props.enabled and not props.onPress then
             fail("enabled on a value Cell needs onPress, the tap that it enables")
         end
-        local row = "[UGTableRow valueRowWithIdentifier:" .. id .. " title:" .. title .. " detail:" .. expression(props.detail, ctx) .. " copyable:NO]"
+        local copyable = "NO"
+        if props.copy then
+            if props.copy.kind ~= "bool" or props.copy.value ~= true or props.onPress then
+                fail("copy is true, on a value Cell without onPress")
+            end
+            copyable = "YES"
+        end
+        local row = "[UGTableRow valueRowWithIdentifier:" .. id .. " title:" .. title .. " detail:" .. expression(props.detail, ctx) .. " copyable:" .. copyable .. "]"
         if props.onPress then
             row = chain(row, "tappedWith:" .. event_block(props.onPress, ctx))
         end
@@ -1366,7 +1373,8 @@ local function build_method(ctx)
     local title = text_value(required(props, "title", "Screen"), ctx, "Screen title")
     local fidelity = fidelity_expression(required(props, "fidelity", "Screen"), ctx)
     local body = {}
-    body[#body + 1] = "UGTableScreen *screen = [UGTableScreen screenWithTitle:" .. title .. " copiedText:nil fidelity:" .. fidelity .. "];"
+    local copied = props.copied and text_value(props.copied, ctx, "Screen copied") or "nil"
+    body[#body + 1] = "UGTableScreen *screen = [UGTableScreen screenWithTitle:" .. title .. " copiedText:" .. copied .. " fidelity:" .. fidelity .. "];"
     if props.revealsChecked then
         if props.revealsChecked.kind ~= "bool" or props.revealsChecked.value ~= true then
             fail("revealsChecked is true or not given")
