@@ -689,6 +689,10 @@ expect_has(change_files["UGVenueListBridge.h"], "- (void)changeModel:(AcmeRecord
 local image_report, image_emit = check_and_emit(replace(chosen_text, '<Cell title={item.title} subtitle={item.subtitle} accessory="checkmark" value={item.selected} onPress={{select: true}} />', '<Cell title={item.title} subtitle={item.subtitle} image={item.title} onPress={{select: true}} />'))
 expect(#image_report.errors == 0, "an image Cell passes the checker", table.concat(image_report.errors, "; "))
 expect_has(image_emit()["UGVenueController.m"], "imageRowWithIdentifier:", "an image Cell is an image row")
+local image_check_report, image_check_emit = check_and_emit(replace(chosen_text, '<Cell title={item.title} subtitle={item.subtitle} accessory="checkmark" value={item.selected} onPress={{select: true}} />', '<Cell title={item.title} subtitle={item.subtitle} image={item.title} accessory="checkmark" value={item.selected} onPress={{select: true}} />'))
+expect(#image_check_report.errors == 0, "an image Cell with a checkmark passes the checker", table.concat(image_check_report.errors, "; "))
+expect_has(image_check_emit()["UGVenueController.m"], "image:item.title action:", "a checkmark image Cell keeps its image")
+expect_has(image_check_emit()["UGVenueController.m"], "checkedWhen:item.selected", "a checkmark image Cell is checked by its value")
 local display_bad_report, display_bad_emit = check_and_emit(replace(chosen_text, '<Cell title={item.title} subtitle={item.subtitle} accessory="checkmark" value={item.selected} onPress={{select: true}} />', '<Component data={{type: "AcmeRowData", factory: "dataWithTitle:", args: [item.title]}} height={52} onDisplay={delegate.shown} />'))
 expect(#display_bad_report.errors == 0 and refused(display_bad_emit), "a display that is not the display event is refused by the emitter")
 end

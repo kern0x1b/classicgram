@@ -564,16 +564,20 @@ local function base_cell_row(ctx, id, props)
     end
     local title = text_value(required(props, "title", "Cell"), ctx, "Cell title")
     if props.image then
-        if not plain then
-            fail("image is for a plain Cell with a title and a subtitle")
+        if not plain and not checkmark then
+            fail("image is for a plain or checkmark Cell with a title and a subtitle")
         end
-        reject_props(props, {"detail", "busy", "enabled", "value", "titleStyle", "detailStyle", "detailLines"}, "an image Cell")
+        reject_props(props, {"detail", "busy", "enabled", "titleStyle", "detailStyle", "detailLines"}, "an image Cell")
         local subtitle = props.subtitle and text_value(props.subtitle, ctx, "Cell subtitle") or "nil"
         local action = props.onPress and event_block(props.onPress, ctx) or "nil"
         if props.image.kind ~= "path" or props.image.parts[1] ~= "item" then
             fail("image is an object field of the item, item.<field>, that holds a UIImage")
         end
-        return "[UGTableRow imageRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:" .. subtitle .. " image:" .. expression(props.image, ctx) .. " action:" .. action .. "]"
+        local image_row = "[UGTableRow imageRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:" .. subtitle .. " image:" .. expression(props.image, ctx) .. " action:" .. action .. "]"
+        if checkmark then
+            return chain(image_row, "checkedWhen:" .. expression(required(props, "value", "Cell"), ctx))
+        end
+        return image_row
     end
     if switch then
         reject_props(props, {"titleStyle", "detailStyle", "detailLines", "busy"}, "a switch Cell")
@@ -838,7 +842,9 @@ local function component_row(ctx, id, props)
         block = "^(NSInteger value) { [weakSelf.bridge changeItem:item value:value]; }"
     end
     local call = slot_call(ctx, required(props, "data", "Component"), "Component data", nil, block)
-    local row = "[UGTableRow componentRowWithIdentifier:" .. id .. " height:" .. number_expression(required(props, "height", "Component"), "Component height") .. " data:" .. call .. "]"
+    local height = required(props, "height", "Component")
+    local height_text = height.kind == "path" and ("(NSInteger)" .. expression(height, ctx)) or number_expression(height, "Component height")
+    local row = "[UGTableRow componentRowWithIdentifier:" .. id .. " height:" .. height_text .. " data:" .. call .. "]"
     if props.onPress then
         row = chain(row, "tappedWith:" .. event_block(props.onPress, ctx))
     end
