@@ -1,8 +1,8 @@
 #import "TDUser.h"
 #import "TDError.h"
 #import "TGNewGroupMembersViewController.h"
-#import "TGNewGroupMembersScreen.h"
-#import "TGNewGroupMemberData.h"
+#import "TGNewGroupMembersListBridge.h"
+#import "TGNewGroupMemberFields.h"
 #import "TGContactName.h"
 #import "TGChatViewController.h"
 #import "TDLib.h"
@@ -12,17 +12,20 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGAlertView.h"
-#import "TGTableRow.h"
 #import "TGGroupInviteLinkOffer.h"
 
-@interface TGNewGroupMembersViewController () <TGNewGroupMembersScreenSource, UIAlertViewDelegate>
+@interface TGNewGroupMembersViewController () <TGNewGroupMembersListHandler, UIAlertViewDelegate>
+@property (nonatomic, strong) TGNewGroupMembersListBridge *list;
 @end
 
 @implementation TGNewGroupMembersViewController
 
 - (instancetype)init {
-	self = [super init];
+	TGNewGroupMembersListBridge *list = [[TGNewGroupMembersListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
+		self.list = list;
+		list.handler = self;
 		_selected = [NSMutableArray array];
 	}
 	return self;
@@ -58,27 +61,16 @@
 	self.nextButton.alpha = self.selected.count ? 1.0f : 0.5f;
 }
 
-- (NSArray *)contactRows {
-	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:self.contacts.count];
-	__weak typeof(self) weakSelf = self;
-	NSInteger index = 0;
-	for (TDUser *user in self.contacts) {
-		NSNumber *userId = @(user.identifier);
-		NSString *identifier = [NSString stringWithFormat:@"contact_%ld", (long)index];
-		index++;
-		BOOL selected = userId && [self.selected containsObject:userId];
-		TGNewGroupMemberData *data = [TGNewGroupMemberData dataWithTitle:TGContactName(user) selected:selected];
-		TGTableRow *row = [TGTableRow componentRowWithIdentifier:identifier height:(NSInteger)kContactRowHeight data:data];
-		if (userId)
-			row = [row tappedWith:^{
-				[weakSelf toggleUserId:userId];
-			}];
-		[rows addObject:row];
-	}
-	return rows;
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	completion(self.contacts, nil);
 }
 
-- (void)toggleUserId:(NSNumber *)userId {
+- (BOOL)isSelectedModel:(TDUser *)model {
+	return TGNewGroupMemberChosen(model, self.selected);
+}
+
+- (void)selectModel:(TDUser *)model {
+	NSNumber *userId = @(model.identifier);
 	if ([self.selected containsObject:userId])
 		[self.selected removeObject:userId];
 	else

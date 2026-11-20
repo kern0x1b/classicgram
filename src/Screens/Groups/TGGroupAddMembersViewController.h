@@ -1,6 +1,6 @@
-#import "TGGroupAddMembersScreenController.h"
+#import "TGGroupAddMembersController.h"
 
-@interface TGGroupAddMembersViewController : TGGroupAddMembersScreenController
+@interface TGGroupAddMembersViewController : TGGroupAddMembersController
 
 @property (nonatomic, copy) void (^onAdded)(void);
 

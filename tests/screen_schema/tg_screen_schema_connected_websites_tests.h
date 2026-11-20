@@ -5,6 +5,5 @@
 
 TGTestOutcome TGScreenSchemaConnectedWebsitesTestScreen(void);
 TGTestOutcome TGScreenSchemaConnectedWebsitesTestRows(void);
-TGTestOutcome TGScreenSchemaConnectedWebsitesTestHooks(void);
 
 #endif

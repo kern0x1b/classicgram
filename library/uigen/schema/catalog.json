@@ -63,8 +63,8 @@
       "required": ["title"],
       "props": {
         "title": "text",
-        "titleStyle": "enum:default|system|bold17|regular15|regular12|regular16|regular24",
-        "detailStyle": "enum:default|system|bold17|regular15|regular12|regular16|regular24",
+        "titleStyle": "enum:default|system|bold17|bold14|regular15|regular12|regular16|regular24|regular28",
+        "detailStyle": "enum:default|system|bold17|bold14|regular15|regular12|regular16|regular24|regular28",
         "detailLines": "number",
         "titleLines": "number",
         "subtitle": "text",
@@ -78,7 +78,14 @@
         "enabled": "bool",
         "busy": "bool",
         "onPress": "event:none",
+        "tone": "enum:normal|primary|muted|accent|info|destructive|disabled",
+        "trailing": "text",
+        "detailTone": "enum:normal|primary|muted|accent|info|destructive|disabled",
+        "removeTitle": "text",
+        "removable": "bool",
+        "onRemove": "event:none",
         "onAccessoryPress": "event:none",
+        "onLongPress": "event:none",
         "onValueChange": "event:bool"
       }
     },
@@ -116,7 +123,7 @@
     "SectionList": {
       "children": "template",
       "required": ["data", "sectionExtractor"],
-      "props": {"data": "list", "keyExtractor": "string", "sectionExtractor": "string"}
+      "props": {"data": "list", "keyExtractor": "string", "sectionExtractor": "string", "headerSlot": "object"}
     },
     "FlatList": {
       "children": "template",
@@ -138,7 +145,8 @@
       "props": {
         "data": "object",
         "height": "number",
-        "onPress": "event:none"
+        "onPress": "event:none",
+        "onLongPress": "event:none"
       }
     },
     "ActivityIndicator": {

@@ -48,6 +48,21 @@
     "direct_messages": {"$ref": "screens/chat/direct_messages.tsx"},
     "folder_chat_picker": {"$ref": "screens/settings/folder_chat_picker.tsx"},
     "story_message_picker": {"$ref": "screens/stories/story_message_picker.tsx"},
-    "privacy_contact_picker": {"$ref": "screens/settings/privacy_contact_picker.tsx"}
+    "privacy_contact_picker": {"$ref": "screens/settings/privacy_contact_picker.tsx"},
+    "new_group_members": {"$ref": "screens/groups/new_group_members.tsx"},
+    "chat_events_spam": {"$ref": "screens/chat/chat_events_spam.tsx"},
+    "chat_id_picker": {"$ref": "screens/chat/chat_id_picker.tsx"},
+    "chat_events_other": {"$ref": "screens/chat/chat_events_other.tsx"},
+    "saved_messages_tag_filter": {"$ref": "screens/chat/saved_messages_tag_filter.tsx"},
+    "connected_websites": {"$ref": "screens/settings/connected_websites.tsx"},
+    "group_add_members": {"$ref": "screens/groups/group_add_members.tsx"},
+    "notification_exceptions": {"$ref": "screens/settings/notification_exceptions.tsx"},
+    "saved_messages_tags": {"$ref": "screens/chat/saved_messages_tags.tsx"},
+    "story_viewers": {"$ref": "screens/stories/story_viewers.tsx"},
+    "storage_chat": {"$ref": "screens/storage/storage_chat.tsx"},
+    "public_forwards": {"$ref": "screens/chat/public_forwards.tsx"},
+    "poll_option_voters": {"$ref": "screens/chat/poll_option_voters.tsx"},
+    "stars_list": {"$ref": "screens/stars/stars_list.tsx"},
+    "wallpaper_gradient": {"$ref": "screens/settings/wallpaper_gradient.tsx"}
   }
 }

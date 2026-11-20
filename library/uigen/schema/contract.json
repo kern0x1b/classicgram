@@ -16,6 +16,8 @@
     "pick": "{ pick: boolean }",
     "toggle": "{ toggle: boolean }",
     "accessory": "{ accessory: boolean }",
+    "longPress": "{ longPress: boolean }",
+    "remove": "{ remove: boolean }",
     "choose": "{ choose: string }",
     "navigate": "{ navigate: { to: string; params?: Record<string, unknown>; onResult?: EventHandler }; off?: EventHandler }",
     "alert": "{ alert: Record<string, unknown> }",

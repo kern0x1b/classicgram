@@ -711,10 +711,10 @@ function check_event_object(value, ctx)
     end
     local entry = value.entries[1]
     if not EVENT_KEYS[entry.key] then
-        complain(report, entry, "an event object has no key '" .. entry.key .. "'; use select, pick, toggle, accessory, choose, navigate or alert")
+        complain(report, entry, "an event object has no key '" .. entry.key .. "'; use select, pick, toggle, accessory, longPress, remove, choose, navigate or alert")
         return
     end
-    if entry.key == "select" or entry.key == "pick" or entry.key == "toggle" or entry.key == "accessory" then
+    if entry.key == "select" or entry.key == "pick" or entry.key == "toggle" or entry.key == "accessory" or entry.key == "longPress" or entry.key == "remove" then
         if entry.value.kind ~= "bool" or entry.value.value ~= true then
             complain(report, entry, entry.key .. " takes true")
         elseif not ctx.in_item then
@@ -1105,7 +1105,11 @@ function check_element(element, ctx)
         if not ptype then
             complain(report, attribute, "<" .. element.name .. "> has no prop '" .. attribute.name .. "'")
         else
-            check_prop(attribute.value, ptype, ctx, attribute)
+            local scope = ctx
+            if element.name == "SectionList" and attribute.name == "headerSlot" then
+                scope = {report = ctx.report, catalog = ctx.catalog, contract = ctx.contract, in_item = true}
+            end
+            check_prop(attribute.value, ptype, scope, attribute)
         end
     end
     for _, name in ipairs(kind.required or {}) do

@@ -1,24 +1,19 @@
-#import "TGClient+ChatManagement.h"
-#import "TGClient+SavedMessages.h"
 #import "TGSavedMessagesTagFilterViewController.h"
-#import "TGSavedMessagesTagFilterScreen.h"
+#import "TGSavedMessagesTagFilterListBridge.h"
+#import "TGClient+SavedMessages.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGClient.h"
 #import "TGTheme.h"
-#import "TGDateUtils.h"
 #import "TGChatViewController.h"
 #import "TDLib.h"
-#import "TGMessageModel.h"
-#import "TGTableRow.h"
 #import "TGSettingsService.h"
 #import "TGMessageService.h"
 
 static const NSInteger kTagsMessagePageSize = 50;
 
-@interface TGSavedMessagesTagFilterViewController () <TGSavedMessagesTagFilterScreenSource>
+@interface TGSavedMessagesTagFilterViewController () <TGSavedMessagesTagFilterListHandler>
 
-@property (nonatomic, strong) NSMutableArray *messages;
+@property (nonatomic, strong) TGSavedMessagesTagFilterListBridge *list;
 @property (nonatomic, copy) NSString *tagTitle;
 @property (nonatomic, copy) NSString *tagEmoji;
 @property (nonatomic, assign) int64_t tagCustomEmojiId;
@@ -32,11 +27,11 @@ static const NSInteger kTagsMessagePageSize = 50;
 @implementation TGSavedMessagesTagFilterViewController
 
 - (instancetype)initWithTagEmoji:(NSString *)emoji topicId:(int64_t)topicId title:(NSString *)title {
-	__block __weak TGSavedMessagesTagFilterViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGSavedMessagesTagFilterScreenBuild(source); } style:TGSavedMessagesTagFilterScreenStyle()];
+	TGSavedMessagesTagFilterListBridge *list = [[TGSavedMessagesTagFilterListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
-		source = self;
-		_messages = [NSMutableArray array];
+		self.list = list;
+		list.handler = self;
 		_tagEmoji = [emoji copy];
 		_topicId = topicId;
 		_tagTitle = [title copy];
@@ -45,11 +40,11 @@ static const NSInteger kTagsMessagePageSize = 50;
 }
 
 - (instancetype)initWithTagCustomEmojiId:(int64_t)customEmojiId topicId:(int64_t)topicId title:(NSString *)title {
-	__block __weak TGSavedMessagesTagFilterViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGSavedMessagesTagFilterScreenBuild(source); } style:TGSavedMessagesTagFilterScreenStyle()];
+	TGSavedMessagesTagFilterListBridge *list = [[TGSavedMessagesTagFilterListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
-		source = self;
-		_messages = [NSMutableArray array];
+		self.list = list;
+		list.handler = self;
 		_tagCustomEmojiId = customEmojiId;
 		_topicId = topicId;
 		_tagTitle = [title copy];
@@ -57,80 +52,70 @@ static const NSInteger kTagsMessagePageSize = 50;
 	return self;
 }
 
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	[self fetchNextPage];
-}
-
 - (void)viewWillAppear:(BOOL)animated {
 	[super viewWillAppear:animated];
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 }
 
-- (void)fetchNextPage {
-	if (self.loadingMore || self.exhausted)
-		return;
+- (void)fetchPageWithCompletion:(void (^)(NSArray<TDMessage *> *messages))completion {
 	self.loadingMore = YES;
 	__weak typeof(self) weakSelf = self;
 	[TGMessageService searchSavedMessagesWithQuery:@""
-								tagEmoji:self.tagEmoji
-						tagCustomEmojiId:self.tagCustomEmojiId
-								 topicId:self.topicId
-						   fromMessageId:self.fromMessageId
-								   limit:kTagsMessagePageSize
-							  completion:^(NSArray<TDMessage *> *messages, int64_t nextFromMessageId) {
-								  typeof(self) strongSelf = weakSelf;
-								  if (!strongSelf)
-									  return;
-								  strongSelf.loadingMore = NO;
-								  [strongSelf.messages addObjectsFromArray:messages];
-								  strongSelf.fromMessageId = nextFromMessageId;
-								  if (messages.count < kTagsMessagePageSize || !strongSelf.fromMessageId)
-									  strongSelf.exhausted = YES;
-								  [strongSelf refreshScreen];
-							  }];
+									tagEmoji:self.tagEmoji
+							tagCustomEmojiId:self.tagCustomEmojiId
+									 topicId:self.topicId
+							   fromMessageId:self.fromMessageId
+									   limit:kTagsMessagePageSize
+								  completion:^(NSArray<TDMessage *> *messages, int64_t nextFromMessageId) {
+									  typeof(self) strongSelf = weakSelf;
+									  if (!strongSelf)
+										  return;
+									  strongSelf.loadingMore = NO;
+									  strongSelf.fromMessageId = nextFromMessageId;
+									  if (messages.count < kTagsMessagePageSize || !strongSelf.fromMessageId)
+										  strongSelf.exhausted = YES;
+									  completion(messages);
+								  }];
 }
 
-#pragma mark - screen source
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	self.exhausted = NO;
+	self.fromMessageId = 0;
+	__weak typeof(self) weakSelf = self;
+	[self fetchPageWithCompletion:^(NSArray<TDMessage *> *messages) {
+		if (weakSelf)
+			completion(messages, nil);
+	}];
+}
 
-- (NSString *)screenTitle {
-	return self.tagTitle.length ? self.tagTitle : TGStr_VoiceOver_MessageSelectionButtonTag();
+- (void)loadMoreMessages {
+	if (self.loadingMore || self.exhausted || !self.list.loaded)
+		return;
+	__weak typeof(self) weakSelf = self;
+	[self fetchPageWithCompletion:^(NSArray<TDMessage *> *messages) {
+		typeof(self) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (messages.count) {
+			NSMutableArray *combined = [NSMutableArray arrayWithArray:strongSelf.list.models ?: @[]];
+			[combined addObjectsFromArray:messages];
+			strongSelf.list.models = combined;
+		}
+		[strongSelf refreshScreen];
+	}];
 }
 
 - (BOOL)canLoadMore {
 	return !self.exhausted;
 }
 
-- (void)loadMoreMessages {
-	[self fetchNextPage];
+- (NSString *)screenTitle {
+	return self.tagTitle.length ? self.tagTitle : TGStr_VoiceOver_MessageSelectionButtonTag();
 }
 
-- (NSArray *)messageRows {
-	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:self.messages.count];
-	__weak typeof(self) weakSelf = self;
-	NSInteger index = 0;
-	for (TDMessage *message in self.messages) {
-		NSString *text = TGSavedPreview(message);
-		if (![text isKindOfClass:[NSString class]] || !text.length)
-			text = @"Media";
-		int date = message.date;
-		NSString *detail = date ? [TGDateUtils stringForMessageListDate:date] : nil;
-		int64_t messageId = message.identifier;
-		NSString *identifier = [NSString stringWithFormat:@"message_%ld", (long)index];
-		index++;
-		TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:identifier
-														  title:text
-													   subtitle:detail
-														 action:^{
-															 [weakSelf openMessageWithId:messageId];
-														 }];
-		row.titleStyle = TGTableTextStyleRegular15;
-		[rows addObject:row];
-	}
-	return rows;
+- (void)selectModel:(TDMessage *)model {
+	[self openMessageWithId:model.identifier];
 }
-
-#pragma mark - actions
 
 - (void)openMessageWithId:(int64_t)messageId {
 	int64_t chatId = [TGSettingsService savedMessagesChatId];

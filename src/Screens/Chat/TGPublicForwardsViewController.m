@@ -1,35 +1,40 @@
 #import "TGPublicForwardsViewController.h"
-#import "TGPublicForwardsScreen.h"
+#import "TGPublicForwardsListBridge.h"
 #import "TGClient+Channels.h"
-#import "TGTableRow.h"
-#import "TGLocalization.h"
-#import "TGStrings.h"
 #import "TGMessageService.h"
+#import "TDError.h"
 
 static const NSInteger kPublicForwardsPageSize = 50;
 
-@interface TGPublicForwardsViewController () <TGPublicForwardsScreenSource>
+@interface TGPublicForwardsViewController () <TGPublicForwardsListHandler>
 @property (nonatomic, strong) NSMutableArray *forwards;
 @property (nonatomic, copy) NSString *nextOffset;
 @property (nonatomic, assign) BOOL loading;
 @property (nonatomic, assign) BOOL failed;
 @property (nonatomic, assign) NSInteger forwardsGeneration;
+@property (nonatomic, strong) TGPublicForwardsListBridge *list;
+@property (nonatomic, copy) void (^loadCompletion)(NSArray *models, NSError *error);
 @end
 
 @implementation TGPublicForwardsViewController
 
 - (instancetype)init {
-	__block __weak TGPublicForwardsViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGPublicForwardsScreenBuild(source); } style:TGPublicForwardsScreenStyle()];
+	TGPublicForwardsListBridge *list = [[TGPublicForwardsListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
-		source = self;
+		self.list = list;
+		list.handler = self;
 		self.forwards = [NSMutableArray array];
 	}
 	return self;
 }
 
-- (void)viewDidLoad {
-	[super viewDidLoad];
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	self.loadCompletion = completion;
+	[self loadFirstPage];
+}
+
+- (void)refresh {
 	[self loadFirstPage];
 }
 
@@ -47,6 +52,7 @@ static const NSInteger kPublicForwardsPageSize = 50;
 
 - (void)loadFirstPage {
 	[self.forwards removeAllObjects];
+	self.list.models = @[];
 	self.nextOffset = nil;
 	self.failed = NO;
 	self.forwardsGeneration++;
@@ -80,22 +86,19 @@ static const NSInteger kPublicForwardsPageSize = 50;
 											[strongSelf.forwards addObjectsFromArray:forwards];
 											strongSelf.nextOffset = nextOffset;
 										}
-										[strongSelf refreshScreen];
+										[strongSelf finishRequest];
 									}];
 }
 
-- (NSArray *)forwardRows {
-	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:self.forwards.count];
-	[self.forwards enumerateObjectsUsingBlock:^(NSDictionary *forward, NSUInteger index, BOOL *stop) {
-		NSString *title = [forward[@"title"] isKindOfClass:NSString.class] ? forward[@"title"] : nil;
-		NSString *identifier = [NSString stringWithFormat:@"forward_%lu", (unsigned long)index];
-		[rows addObject:[TGTableRow chatAvatarRowWithIdentifier:identifier
-														  title:title.length ? title : TGStr_ChatList_UnnamedChat()
-													   subtitle:TGStr_Stats_RecentPostViews([forward[@"views"] integerValue])
-														 chatId:[forward[@"chatId"] longLongValue]
-														 action:nil]];
-	}];
-	return rows;
+- (void)finishRequest {
+	if (self.loadCompletion) {
+		void (^completion)(NSArray *, NSError *) = self.loadCompletion;
+		self.loadCompletion = nil;
+		completion([self.forwards copy], nil);
+		return;
+	}
+	self.list.models = [self.forwards copy];
+	[self refreshScreen];
 }
 
 @end

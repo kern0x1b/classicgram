@@ -1,7 +1,9 @@
 #import "TGNotificationExceptionsViewController.h"
 #import "TGNotificationCatalog.h"
-#import "TGNotificationExceptionsScreen.h"
+#import "TGNotificationExceptionsListBridge.h"
+#import "TGNotificationExceptionFields.h"
 #import "TGChatNotificationDraft.h"
+#import "TDError.h"
 #import "TGSettingsService.h"
 #import "TGPopupMenu.h"
 #import "TGSnackbar.h"
@@ -13,12 +15,13 @@
 
 NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 
-@interface TGNotificationExceptionsViewController () <TGNotificationExceptionsScreenSource>
+@interface TGNotificationExceptionsViewController () <TGNotificationExceptionsListHandler>
 
 @property (nonatomic, strong) NSString *exceptionsScope;
 @property (nonatomic, strong) NSArray *exceptions;
 @property (nonatomic, assign) BOOL exceptionsLoaded;
 @property (nonatomic, assign) BOOL exceptionsFailed;
+@property (nonatomic, strong) TGNotificationExceptionsListBridge *list;
 @property (nonatomic, strong) id notificationUpdateObserverToken;
 
 @end
@@ -26,9 +29,12 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 @implementation TGNotificationExceptionsViewController
 
 - (instancetype)initWithScope:(NSString *)scope {
-	self = [super init];
+	TGNotificationExceptionsListBridge *list = [[TGNotificationExceptionsListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (!self)
 		return nil;
+	self.list = list;
+	list.handler = self;
 	_exceptionsScope = scope;
 	_exceptions = @[];
 	return self;
@@ -47,36 +53,61 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 		observeObject:nil
 				queue:nil
 				block:^(TGNotificationUpdatePayload *payload) {
-					TGNotificationExceptionsViewController *strongSelf = weakSelf;
+					__strong typeof(weakSelf) strongSelf = weakSelf;
 					if (!strongSelf)
 						return;
 					if (!strongSelf.isViewLoaded || !strongSelf.view.window)
 						return;
-					[strongSelf loadExceptions];
+					[strongSelf reload];
 				}];
-	[self loadExceptions];
 }
 
-- (void)receivedExceptions:(NSArray *)chats error:(TDError *)error {
-	self.exceptionsFailed = error != nil;
-	if (error == nil)
-		self.exceptions = chats;
-	self.exceptionsLoaded = YES;
-	[self refreshScreen];
-}
-
-- (void)loadExceptions {
+- (void)reload {
 	__weak typeof(self) weakSelf = self;
-	if ([self.exceptionsScope isEqualToString:TGSettingsStoriesExceptionsScope]) {
-		[TGSettingsService storyNotificationExceptionsWithCompletion:^(NSArray *chats, TDError *error) {
-			[weakSelf receivedExceptions:chats error:error];
-		}];
-		return;
-	}
-	[TGSettingsService notificationExceptionsForScope:self.exceptionsScope compareSound:YES completion:^(NSArray *chats, TDError *error) {
-		[weakSelf receivedExceptions:chats error:error];
+	[self.list loadWithCompletion:^(NSError *error) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (strongSelf)
+			[strongSelf refreshScreen];
 	}];
 }
+
+- (NSArray *)exceptionModels {
+	BOOL stories = [self.exceptionsScope isEqualToString:TGSettingsStoriesExceptionsScope];
+	NSMutableArray *models = [NSMutableArray arrayWithCapacity:self.exceptions.count];
+	for (NSDictionary *chat in self.exceptions) {
+		if (![chat isKindOfClass:[NSDictionary class]])
+			continue;
+		if (![chat[@"id"] longLongValue])
+			continue;
+		NSMutableDictionary *model = [chat mutableCopy];
+		model[@"stories"] = @(stories);
+		[models addObject:model];
+	}
+	return models;
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	__weak typeof(self) weakSelf = self;
+	void (^received)(NSArray *, TDError *) = ^(NSArray *chats, TDError *error) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		strongSelf.exceptionsFailed = error != nil;
+		if (!error)
+			strongSelf.exceptions = chats ?: @[];
+		strongSelf.exceptionsLoaded = YES;
+		if (error)
+			completion(nil, [NSError errorWithDomain:@"TGNotificationExceptions" code:error.code userInfo:nil]);
+		else
+			completion([strongSelf exceptionModels], nil);
+	};
+	if ([self.exceptionsScope isEqualToString:TGSettingsStoriesExceptionsScope]) {
+		[TGSettingsService storyNotificationExceptionsWithCompletion:received];
+		return;
+	}
+	[TGSettingsService notificationExceptionsForScope:self.exceptionsScope compareSound:YES completion:received];
+}
+
 - (NSString *)screenTitle {
 	return [self.exceptionsScope isEqualToString:TGSettingsStoriesExceptionsScope]
 		? TGStr_Settings_StoryExceptionsTitle()
@@ -97,47 +128,15 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 	return TGListShowsLoadFailureNotice(self.exceptionsFailed, self.exceptions.count);
 }
 
-- (NSArray *)exceptionRows {
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
-	for (NSDictionary *chat in self.exceptions) {
-		if (![chat isKindOfClass:[NSDictionary class]])
-			continue;
-		int64_t chatId = [chat[@"id"] longLongValue];
-		if (chatId == 0)
-			continue;
-
-		NSString *title = [chat[@"title"] isKindOfClass:[NSString class]] ? chat[@"title"] : nil;
-		NSString *detail = nil;
-		if ([self.exceptionsScope isEqualToString:TGSettingsStoriesExceptionsScope]) {
-			detail = TGStr_Notifications_ExceptionsMuted();
-		} else {
-			NSMutableArray *parts = [NSMutableArray array];
-			[parts addObject:[chat[@"muted"] boolValue]
-				? TGStr_Notifications_ExceptionsMuted()
-				: TGStr_Notifications_ExceptionsUnmuted()];
-			if (chat[@"showPreview"])
-				[parts addObject:[chat[@"showPreview"] boolValue]
-					? TGStr_Notifications_ExceptionsPreviewOn()
-					: TGStr_Notifications_ExceptionsPreviewOff()];
-			if ([chat[@"customSound"] boolValue])
-				[parts addObject:TGStr_Notifications_ExceptionsCustomSound()];
-			detail = [parts componentsJoinedByString:@", "];
-		}
-
-		NSString *identifier = [NSString stringWithFormat:@"exception.%lld", chatId];
-		TGTableRow *row = [[TGTableRow subtitleRowWithIdentifier:identifier
-			title:title.length ? title : TGStr_ChatList_UnnamedChat()
-			subtitle:detail
-			action:^{
-				[weakSelf tapExceptionChat:chatId identifier:identifier];
-			}] styledWithTitleStyle:TGTableTextStyleBold17
-			detailStyle:TGTableTextStyleSystem
-			detailLines:1
-			disclosed:NO];
-		[rows addObject:row];
+- (void)selectModel:(NSDictionary *)model {
+	int64_t chatId = [model[@"id"] longLongValue];
+	if (!chatId)
+		return;
+	if ([self.exceptionsScope isEqualToString:TGSettingsStoriesExceptionsScope]) {
+		[self removeExceptionForChatId:chatId];
+		return;
 	}
-	return rows;
+	[self showNotificationOptionsForExceptionChat:chatId];
 }
 
 - (void)removeExceptionAt:(NSInteger)index {
@@ -149,22 +148,15 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 	NSMutableArray *rest = [self.exceptions mutableCopy];
 	[rest removeObjectAtIndex:(NSUInteger)index];
 	self.exceptions = rest;
+	self.list.models = [self exceptionModels];
 	[self resetExceptionChat:chat atIndex:(NSUInteger)index];
 }
 
-- (void)tapExceptionChat:(int64_t)chatId identifier:(NSString *)identifier {
-	if ([self.exceptionsScope isEqualToString:TGSettingsStoriesExceptionsScope]) {
-		[self removeExceptionForChatId:chatId];
-		return;
-	}
-	[self showNotificationOptionsForExceptionChat:chatId identifier:identifier];
-}
-
-- (void)showNotificationOptionsForExceptionChat:(int64_t)chatId identifier:(NSString *)identifier {
+- (void)showNotificationOptionsForExceptionChat:(int64_t)chatId {
 	__weak typeof(self) weakSelf = self;
 	[TGSettingsService notificationSettingsForChat:chatId completion:^(TGChatNotificationDraft *draft, TDError *error) {
 		(void)error;
-		TGNotificationExceptionsViewController *strongSelf = weakSelf;
+		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (!draft)
@@ -179,6 +171,7 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 			@{@"title" : TGStr_Notifications_ExceptionsResetToDefaults()},
 		];
 
+		NSString *identifier = [NSString stringWithFormat:@"section1_%lld", chatId];
 		CGRect rowFrame = [strongSelf rectForRowWithIdentifier:identifier];
 		CGPoint point = [strongSelf.tableView convertPoint:CGPointMake(CGRectGetMidX(rowFrame), CGRectGetMidY(rowFrame))
 											 toView:strongSelf.navigationController.view];
@@ -186,7 +179,7 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 		[TGPopupMenu showItems:items atPoint:point inView:strongSelf.navigationController.view
 					  onChoice:^(NSInteger choice, NSString *title) {
 						  (void)title;
-						  TGNotificationExceptionsViewController *innerSelf = weakSelf;
+						  __strong typeof(weakSelf) innerSelf = weakSelf;
 						  if (!innerSelf)
 							  return;
 						  if (choice == 0)
@@ -212,7 +205,7 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 		[TGSettingsService setChat:chatId muteForSeconds:0 completion:^(TDError *error) {
 			if (!error)
 				return;
-			TGNotificationExceptionsViewController *strongSelf = weakSelf;
+			__strong typeof(weakSelf) strongSelf = weakSelf;
 			[strongSelf reportExceptionSettingCouldNotBeChanged];
 		}];
 		return;
@@ -229,7 +222,7 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 	[TGPopupMenu showItems:items atPoint:self.view.center inView:self.navigationController.view
 				  onChoice:^(NSInteger choice, NSString *title) {
 					  (void)title;
-					  TGNotificationExceptionsViewController *strongSelf = weakSelf;
+					  __strong typeof(weakSelf) strongSelf = weakSelf;
 					  if (!strongSelf || choice < 0 || choice >= (NSInteger)seconds.count)
 						  return;
 					  [TGSettingsService setChat:chatId
@@ -237,7 +230,7 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 									  completion:^(TDError *error) {
 						  if (!error)
 							  return;
-						  TGNotificationExceptionsViewController *innerSelf = weakSelf;
+						  __strong typeof(weakSelf) innerSelf = weakSelf;
 						  [innerSelf reportExceptionSettingCouldNotBeChanged];
 					  }];
 				  }];
@@ -253,7 +246,7 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 					   completion:^(TDError *error) {
 		if (!error)
 			return;
-		TGNotificationExceptionsViewController *strongSelf = weakSelf;
+		__strong typeof(weakSelf) strongSelf = weakSelf;
 		[strongSelf reportExceptionSettingCouldNotBeChanged];
 	}];
 }
@@ -272,6 +265,7 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 	NSMutableArray *rest = [self.exceptions mutableCopy];
 	[rest removeObjectAtIndex:row];
 	self.exceptions = rest;
+	self.list.models = [self exceptionModels];
 	[self refreshScreen];
 	[self resetExceptionChat:removed atIndex:row];
 }
@@ -295,6 +289,7 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 		NSUInteger insertAt = MIN(row, restored.count);
 		[restored insertObject:removed atIndex:insertAt];
 		strongSelf.exceptions = restored;
+		strongSelf.list.models = [strongSelf exceptionModels];
 		[strongSelf refreshScreen];
 		[TGSnackbar showInView:strongSelf.view
 						   text:TGStr_Toast_CouldNotChangeNotificationException()

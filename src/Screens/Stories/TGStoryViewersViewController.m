@@ -1,24 +1,20 @@
 #import "TDError.h"
 #import "TGStoryService.h"
 #import "TGStoryViewersViewController.h"
-#import "TGStoryViewersScreen.h"
-#import "TGClient+Stories.h"
-#import "TGContactsService.h"
+#import "TGStoryViewersListBridge.h"
 #import "TGStoryViewersFooter.h"
 #import "TGStoryHelpers.h"
 #import "TGActionSheet.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGProfileViewController.h"
-#import "TGTableRow.h"
+#import "TGContactsService.h"
 #import "TGSettingsService.h"
 
-@interface TGStoryViewersViewController () <TGStoryViewersScreenSource>
-@property (nonatomic, strong) NSMutableArray *viewers;
+@interface TGStoryViewersViewController () <TGStoryViewersListHandler>
+@property (nonatomic, strong) TGStoryViewersListBridge *list;
 @property (nonatomic, copy) NSString *nextOffset;
 @property (nonatomic, assign) BOOL loading;
-@property (nonatomic, assign) BOOL loaded;
-@property (nonatomic, assign) BOOL loadFailed;
 @property (nonatomic, assign) BOOL exhausted;
 @property (nonatomic, assign) NSInteger loadGeneration;
 @property (nonatomic, assign) TGStoryViewerSortMode sortMode;
@@ -27,17 +23,13 @@
 @implementation TGStoryViewersViewController
 
 - (instancetype)init {
-	self = [super init];
-	if (!self)
-		return nil;
-	self.viewers = [NSMutableArray array];
+	TGStoryViewersListBridge *list = [[TGStoryViewersListBridge alloc] init];
+	self = [super initWithBridge:list];
+	if (self) {
+		self.list = list;
+		list.handler = self;
+	}
 	return self;
-}
-
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	self.sortMode = [self isChannelInteractions] ? TGStoryViewerSortRecent : TGStoryViewerSortReactions;
-	[self loadMore];
 }
 
 - (BOOL)isChannelInteractions {
@@ -46,40 +38,101 @@
 }
 
 - (NSString *)footerText {
-	return TGStoryViewersFooterText(self.loaded, self.loadFailed, self.viewers.count);
+	return TGStoryViewersFooterText(self.list.loaded, self.list.loadFailed, self.list.models.count);
 }
 
 - (BOOL)canLoadMore {
-	return !self.exhausted && !self.loadFailed;
+	return !self.exhausted && !self.list.loadFailed;
 }
 
-- (NSArray *)viewerRows {
-	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:self.viewers.count];
+- (BOOL)showsRetry {
+	return self.list.loadFailed;
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	self.sortMode = [self isChannelInteractions] ? TGStoryViewerSortRecent : TGStoryViewerSortReactions;
+	self.nextOffset = nil;
+	self.exhausted = NO;
+	self.loading = YES;
+	self.loadGeneration++;
+	NSInteger generation = self.loadGeneration;
 	__weak TGStoryViewersViewController *weakSelf = self;
-	for (NSDictionary *viewer in self.viewers) {
-		NSString *name = TGStoryString(viewer, @"name");
-		NSString *emoji = TGStoryString(viewer, @"emoji");
-		NSString *title = emoji.length > 0
-			? [NSString stringWithFormat:@"%@  %@", name, emoji]
-			: name;
-		NSString *subtitle = TGStoryAgeText((int)TGStoryNumber(viewer, @"date"));
-		NSString *identifier = [NSString stringWithFormat:@"viewer.%lu", (unsigned long)rows.count];
-		[rows addObject:[TGTableRow subtitleRowWithIdentifier:identifier
-														title:title
-													 subtitle:subtitle
-													   action:^{
-														   [weakSelf openViewer:viewer];
-													   }]];
+	void (^handler)(NSArray *, NSString *, NSInteger, TDError *) =
+			^(NSArray *page, NSString *nextOffset, NSInteger total, TDError *error) {
+		(void)total;
+		TGStoryViewersViewController *strongSelf = weakSelf;
+		if (!strongSelf || strongSelf.loadGeneration != generation)
+			return;
+		strongSelf.loading = NO;
+		if (error != nil) {
+			completion(nil, [NSError errorWithDomain:@"TGStoryViewers" code:error.code userInfo:nil]);
+			return;
+		}
+		strongSelf.nextOffset = nextOffset;
+		strongSelf.exhausted = (nextOffset.length == 0);
+		completion(page, nil);
+	};
+	if ([self isChannelInteractions]) {
+		[TGStoryService viewersOfStory:self.storyId
+								   inChat:self.chatId
+								 sortMode:self.sortMode
+								   offset:nil
+									limit:50
+							   completion:handler];
+	} else {
+		[TGStoryService viewersOfStory:self.storyId
+								 sortMode:self.sortMode
+								   offset:nil
+									limit:50
+							   completion:handler];
 	}
-	if (self.loadFailed) {
-		[rows addObject:[TGTableRow actionRowWithIdentifier:@"viewers.retry"
-				title:TGStr_Common_Retry()
-				enabled:YES
-				action:^{
-					[weakSelf retryLoad];
-				}]];
+}
+
+- (void)loadMore {
+	if (self.loading || self.exhausted)
+		return;
+	self.loading = YES;
+	NSInteger generation = self.loadGeneration;
+	__weak TGStoryViewersViewController *weakSelf = self;
+	void (^handler)(NSArray *, NSString *, NSInteger, TDError *) =
+			^(NSArray *page, NSString *nextOffset, NSInteger total, TDError *error) {
+		(void)total;
+		TGStoryViewersViewController *strongSelf = weakSelf;
+		if (!strongSelf || strongSelf.loadGeneration != generation)
+			return;
+		strongSelf.loading = NO;
+		if (error != nil) {
+			strongSelf.list.loaded = YES;
+			strongSelf.list.loadFailed = YES;
+			[strongSelf refreshScreen];
+			return;
+		}
+		NSArray *existing = strongSelf.list.models ?: @[];
+		strongSelf.list.models = [existing arrayByAddingObjectsFromArray:page];
+		strongSelf.list.loaded = YES;
+		strongSelf.nextOffset = nextOffset;
+		strongSelf.exhausted = (nextOffset.length == 0);
+		[strongSelf refreshScreen];
+	};
+	if ([self isChannelInteractions]) {
+		[TGStoryService viewersOfStory:self.storyId
+								   inChat:self.chatId
+								 sortMode:self.sortMode
+								   offset:self.nextOffset
+									limit:50
+							   completion:handler];
+	} else {
+		[TGStoryService viewersOfStory:self.storyId
+								 sortMode:self.sortMode
+								   offset:self.nextOffset
+									limit:50
+							   completion:handler];
 	}
-	return rows;
+}
+
+- (void)retryLoad {
+	self.list.loadFailed = NO;
+	[self loadMore];
 }
 
 - (void)sortPressed {
@@ -125,62 +178,16 @@
 	self.sortMode = mode;
 	self.loadGeneration++;
 	self.loading = NO;
-	self.loaded = NO;
-	self.loadFailed = NO;
-	[self.viewers removeAllObjects];
 	self.nextOffset = nil;
 	self.exhausted = NO;
+	self.list.loaded = NO;
+	self.list.loadFailed = NO;
+	self.list.models = @[];
 	[self refreshScreen];
 	[self loadMore];
 }
 
-- (void)retryLoad {
-	self.loadFailed = NO;
-	[self loadMore];
-}
-
-- (void)loadMore {
-	if (self.loading || self.exhausted)
-		return;
-	self.loading = YES;
-	NSInteger generation = self.loadGeneration;
-	__weak TGStoryViewersViewController *weakSelf = self;
-	void (^handler)(NSArray *, NSString *, NSInteger, TDError *) =
-			^(NSArray *page, NSString *nextOffset, NSInteger total, TDError *error) {
-		(void)total;
-		TGStoryViewersViewController *strongSelf = weakSelf;
-		if (strongSelf == nil)
-			return;
-		if (strongSelf.loadGeneration != generation)
-			return;
-		strongSelf.loading = NO;
-		strongSelf.loaded = YES;
-		strongSelf.loadFailed = error != nil;
-		if (error == nil) {
-			[strongSelf.viewers addObjectsFromArray:page];
-			strongSelf.nextOffset = nextOffset;
-			strongSelf.exhausted = (nextOffset.length == 0);
-		}
-		[strongSelf refreshScreen];
-	};
-
-	if ([self isChannelInteractions]) {
-		[TGStoryService viewersOfStory:self.storyId
-								   inChat:self.chatId
-								 sortMode:self.sortMode
-								   offset:self.nextOffset
-									limit:50
-							   completion:handler];
-	} else {
-		[TGStoryService viewersOfStory:self.storyId
-								 sortMode:self.sortMode
-								   offset:self.nextOffset
-									limit:50
-							   completion:handler];
-	}
-}
-
-- (void)openViewer:(NSDictionary *)viewer {
+- (void)selectModel:(NSDictionary *)viewer {
 	int64_t actorId = TGStoryChatId(viewer, @"id");
 	if (actorId == 0)
 		return;

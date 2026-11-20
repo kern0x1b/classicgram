@@ -1,8 +1,8 @@
-#import "TGWallpaperGradientScreenController.h"
+#import "TGWallpaperGradientController.h"
 
 @class TDBackground;
 
-@interface TGWallpaperGradientViewController : TGWallpaperGradientScreenController
+@interface TGWallpaperGradientViewController : TGWallpaperGradientController
 
 @property (nonatomic, assign) NSInteger topColor;
 @property (nonatomic, assign) NSInteger bottomColor;

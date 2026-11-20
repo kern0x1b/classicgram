@@ -64,6 +64,24 @@
 {{/accessory_dispatch}}
 }
 {{/accessories}}
+{{#long_presses}}
+
+- (void)longPressItem:(id<{{name}}Item>)item {
+	{{name}}ListItem *listItem = ({{name}}ListItem *)item;
+{{#long_press_dispatch}}
+{{.}}
+{{/long_press_dispatch}}
+}
+{{/long_presses}}
+{{#row_removals}}
+
+- (void)removeItem:(id<{{name}}Item>)item {
+	{{name}}ListItem *listItem = ({{name}}ListItem *)item;
+{{#remove_dispatch}}
+{{.}}
+{{/remove_dispatch}}
+}
+{{/row_removals}}
 {{#forwards}}
 
 {{.}}

@@ -1,7 +1,6 @@
-#import <UIKit/UIKit.h>
-#import "TGTableScreenController.h"
+#import "TGPublicForwardsController.h"
 
-@interface TGPublicForwardsViewController : TGTableScreenController
+@interface TGPublicForwardsViewController : TGPublicForwardsController
 @property (nonatomic, assign) int64_t chatId;
 @property (nonatomic, assign) int64_t messageId;
 @end

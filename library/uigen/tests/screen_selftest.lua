@@ -379,6 +379,13 @@ expect_has(segmented_controller, "screen.segmentedStyle = UGSegmentedStylePillTa
 expect_has(segmented_controller, "screen.segmentedTouchDown = YES;", "a down touch is set")
 expect_has(segmented_files["UGVenueBridge.h"], "- (void)pickTab:(NSInteger)value;", "the segmented delegate takes an integer")
 expect(not has(segmented_controller, "segmentedInTop"), "a header segmented control is not in the top bar")
+do
+local segmented_texts_report, segmented_texts_emit = check_and_emit(with_top(SEGMENTED, "texts", "int"))
+expect(#segmented_texts_report.errors == 0, "a segmented control bound to a texts field passes the checker", table.concat(segmented_texts_report.errors, "; "))
+expect_has(segmented_texts_emit()["UGVenueController.m"], "screen.segmentedTitles = content.tabs;", "the segmented titles are the bound texts")
+local segmented_text_bad_report, segmented_text_bad_emit = check_and_emit(with_top(SEGMENTED, "text", "int"))
+expect(#segmented_text_bad_report.errors == 0 and refused(segmented_text_bad_emit), "a segmented control bound to a text field is refused by the emitter")
+end
 local segmented_top_report, segmented_top_emit = check_and_emit(with_top(replace(SEGMENTED, 'placement="header" style="pillTabs" touch="down"', 'placement="top" style="buttonGroup" touch="up"'), "object", "int"))
 expect(#segmented_top_report.errors == 0, "a top segmented control passes the checker", table.concat(segmented_top_report.errors, "; "))
 local segmented_top_controller = segmented_top_emit()["UGVenueController.m"]
@@ -515,9 +522,9 @@ end
 do
 local sectioned_text = replace(replace(replace(replace(mapped_text,
     'content: {rows: {list: "item"}, isLoading: "bool", noticeShown: "bool", heading: "text"},', 'content: {rows: {list: "item"}, isLoading: "bool", noticeShown: "bool", heading: "text", letters: "texts"},'),
-    'item: {userId: "int64", title: "text", subtitle: "text"},', 'item: {userId: "int64", title: "text", subtitle: "text", initial: "text"},'),
+    'item: {userId: "int64", title: "text", subtitle: "text"},', 'item: {userId: "int64", title: "text", subtitle: "text", initial: "text", isFirst: "bool"},'),
     'heading: {bridge: "heading", args: []}},', 'heading: {bridge: "heading", args: []}, letters: {bridge: "letters", args: []}},'),
-    'subtitle: {from: ["first", "second"], via: "AcmeJoin"}}},', 'subtitle: {from: ["first", "second"], via: "AcmeJoin"}, initial: {from: "title", via: "AcmeText"}}},')
+    'subtitle: {from: ["first", "second"], via: "AcmeJoin"}}},', 'subtitle: {from: ["first", "second"], via: "AcmeJoin"}, initial: {from: "title", via: "AcmeText"}, isFirst: {from: "first", via: "AcmeBool"}}},')
 sectioned_text = replace(sectioned_text, [[<Screen title={dto.heading} tableStyle="plain" fidelity="settings_grouped_reload">
     <Section status={{loading: {key: "Venue.Title"}, loadingWhen: dto.isLoading, failed: {key: "Venue.Title"}, failedWhen: dto.noticeShown}}>
       <FlatList data={dto.rows} keyExtractor="userId">
@@ -536,6 +543,10 @@ sectioned_text = replace(sectioned_text, [[<Screen title={dto.heading} tableStyl
     expect_has(sectioned_files["UGVenueController.m"], "listSection = [UGTableSection sectionWithIdentifier:listTitle header:(listTitle.length > 0 ? listTitle : nil) footer:nil];", "a section list titles its sections by the section field")
     expect_has(sectioned_files["UGVenueController.m"], "screen.sectionIndexTitles = letters;", "the index titles come from the derived texts field")
     expect_has(sectioned_files["UGVenueBridge.h"], "- (NSArray *)letters;", "a derived texts field is an array from the bridge")
+    local slotted_report, slotted_emit = check_and_emit(replace(sectioned_text, 'sectionExtractor="initial">', 'sectionExtractor="initial" headerSlot={{type: "AcmeDividerData", factory: "dataWithTitle:first:", args: [item.initial, item.isFirst], height: 28}}>'))
+    expect(#slotted_report.errors == 0, "a section list header slot passes the checker", table.concat(slotted_report.errors, "; "))
+    local slotted_controller = slotted_emit()["UGVenueController.m"]
+    expect_has(slotted_controller, "listSection = [UGTableSection sectionWithIdentifier:listTitle header:nil footer:nil];\n\t        if (listTitle.length > 0) {\n\t            listSection.headerSlotData = [AcmeDividerData dataWithTitle:item.initial first:item.isFirst];\n\t            listSection.headerSlotHeight = 28;\n\t        }", "a section list builds a header slot from the first item of each section")
     local bad_extractor_report = check_and_emit(replace(sectioned_text, 'sectionExtractor="initial"', 'sectionExtractor="userId"'))
     expect(#bad_extractor_report.errors > 0, "a section extractor that is not a text item field is a checker error")
 end
@@ -550,6 +561,43 @@ expect_has(slot_controller, "section1.headerSlotData = [AcmeSectionData dataWith
 expect_has(slot_controller, "#import \"AcmeHeaderData.h\"", "the slot data class is imported")
 local slot_bad_report, slot_bad_emit = check_and_emit(replace(slot_text, ', height: 76', ''))
 expect(#slot_bad_report.errors == 0 and refused(slot_bad_emit), "a header slot without a height is refused by the emitter")
+end
+do
+local row_report, row_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress={{select: true}} />', 'detailTone="accent" trailing={item.subtitle} removeTitle={{key: "Venue.Title"}} removable={dto.noticeShown} onRemove={{remove: true}} onPress={{select: true}} />'))
+expect(#row_report.errors == 0, "a row with detail tone, trailing text and a removal passes the checker", table.concat(row_report.errors, "; "))
+local row_files = row_emit()
+expect_has(row_files["UGVenueController.m"], "withDetailTone:UGTableRowToneAccent]", "a detail tone is set on the row")
+expect_has(row_files["UGVenueController.m"], "withTrailingText:item.subtitle]", "a trailing text is set on the row")
+expect_has(row_files["UGVenueController.m"], "removableWhen:noticeShown title:", "a removal is conditional on its item field")
+expect_has(row_files["UGVenueController.m"], "action:^{ [weakSelf.bridge removeItem:item]; }]", "a row removal goes to the bridge")
+expect_has(row_files["UGVenueListBridge.h"], "- (void)removeModel:(AcmeRecord *)model;", "the handler removes a model")
+local row_bad_report, row_bad_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress={{select: true}} />', 'accessory="disclosure" removeTitle={{key: "Venue.Title"}} onPress={{select: true}} />'))
+expect(#row_bad_report.errors == 0 and refused(row_bad_emit), "a removeTitle without onRemove is refused by the emitter")
+end
+do
+local tone_report, tone_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress={{select: true}} />', 'titleStyle="bold14" detailStyle="default" detailLines={1} tone="muted" />'))
+expect(#tone_report.errors == 0, "a muted bold14 title passes the checker", table.concat(tone_report.errors, "; "))
+expect_has(tone_emit()["UGVenueController.m"], "styledWithTitleStyle:UGTableTextStyleBold14 detailStyle:UGTableTextStyleDefault detailLines:1 disclosed:NO] withTitleTone:UGTableRowToneMuted]", "a subtitle row takes its title tone after its styles")
+local tone_bad_report, tone_bad_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress={{select: true}} />', 'accessory="link" tone="muted" onPress={{select: true}} />'))
+expect(#tone_bad_report.errors == 0 and refused(tone_bad_emit), "a tone on a link Cell is refused by the emitter")
+local trailing_bad_report, trailing_bad_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress={{select: true}} />', 'accessory="switch" value={item.selected} trailing={item.title} onValueChange={{toggle: true}} />'))
+expect(#trailing_bad_report.errors == 0 and refused(trailing_bad_emit), "trailing text on a switch Cell is refused by the emitter")
+local tone_word_report, tone_word_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress={{select: true}} />', 'titleStyle="bold14" tone="purple" />'))
+expect(#tone_word_report.errors > 0 or refused(tone_word_emit), "an unknown tone is refused")
+end
+do
+local press_report, press_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress', 'accessory="disclosure" onLongPress={{longPress: true}} onPress'))
+expect(#press_report.errors == 0, "a row long press passes the checker", table.concat(press_report.errors, "; "))
+local press_files = press_emit()
+expect_has(press_files["UGVenueController.m"], "longPressedWith:^{ [weakSelf.bridge longPressItem:item]; }]", "a row long press goes to the bridge")
+expect_has(press_files["UGVenueBridge.h"], "- (void)longPressItem:(id<UGVenueItem>)item;", "the bridge protocol has the long press")
+expect_has(press_files["UGVenueListBridge.h"], "- (void)longPressModel:(AcmeRecord *)model;", "the handler receives the model")
+expect_has(press_files["UGVenueListBridge.m"], "[self.handler longPressModel:((UGVenueListItem *)item).model];", "the list bridge forwards the long press")
+local component_press_report, component_press_emit = check_and_emit(replace(chosen_text, '<Cell title={item.title} subtitle={item.subtitle} accessory="checkmark" value={item.selected} onPress={{select: true}} />', '<Component data={{type: "AcmeRowData", factory: "dataWithTitle:", args: [item.title]}} height={52} onPress={{select: true}} onLongPress={{longPress: true}} />'))
+expect(#component_press_report.errors == 0, "a Component long press passes the checker", table.concat(component_press_report.errors, "; "))
+expect_has(component_press_emit()["UGVenueController.m"], "tappedWith:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }] longPressedWith:^{ [weakSelf.bridge longPressItem:item]; }]", "a Component row takes a long press after its tap")
+local press_bad_report, press_bad_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress', 'accessory="disclosure" onLongPress={delegate.hold} onPress'))
+expect(#press_bad_report.errors == 0 and refused(press_bad_emit), "a long press that is not the long press event is refused by the emitter")
 end
 do
 local reorder_text = replace(replace(mapped_text, 'fidelity="settings_grouped_reload">', 'fidelity="settings_grouped_reload" editable={true} editableLeft={true} closesWithDone={true}>'), '<Section status=', '<Section onReorder={delegate.moveRow} status=')

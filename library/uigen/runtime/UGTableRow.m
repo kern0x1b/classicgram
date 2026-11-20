@@ -198,6 +198,14 @@
 	return self;
 }
 
+- (instancetype)removableWhen:(BOOL)removable title:(NSString *)title action:(dispatch_block_t)action {
+	if (removable) {
+		self.removeTitle = title;
+		self.removeAction = action;
+	}
+	return self;
+}
+
 - (instancetype)tappedWith:(dispatch_block_t)tap {
 	self.action = tap;
 	return self;
