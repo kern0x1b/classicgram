@@ -3,7 +3,6 @@
 #import "TGNetworkDerivation.h"
 #import "TGEditProfileViewController.h"
 #import "TGEditProfileContent.h"
-#import "TGTableRow.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Account.h"
@@ -16,8 +15,6 @@
 #import "TGAccountInfoService.h"
 #import "TGFriendlyError.h"
 #import "TGSettingsService.h"
-
-static const NSTimeInterval kUsernameCheckDelay = 0.5;
 
 @interface TGEditProfileViewController () <TGEditProfileBridge>
 @property (nonatomic, copy) NSString *firstName;
@@ -52,10 +49,6 @@ static const NSTimeInterval kUsernameCheckDelay = 0.5;
 	_bioLengthMax = 70;
 	self.bridge = self;
 	return self;
-}
-
-- (void)dealloc {
-	[NSObject cancelPreviousPerformRequestsWithTarget:self];
 }
 
 - (NSString *)stringValue:(id)value {
@@ -134,7 +127,7 @@ static const NSTimeInterval kUsernameCheckDelay = 0.5;
 }
 
 - (void)setUsername:(NSString *)value {
-	_username = [[TGTableRow sanitizedText:value ?: @"" sanitizer:TGTableTextSanitizerUsername] copy];
+	_username = [value copy];
 	[self usernameTyped];
 }
 
@@ -254,9 +247,6 @@ static const NSTimeInterval kUsernameCheckDelay = 0.5;
 #pragma mark - username
 
 - (void)usernameTyped {
-	[NSObject cancelPreviousPerformRequestsWithTarget:self
-											 selector:@selector(checkTypedUsername)
-											   object:nil];
 	NSString *typed = [self typedUsername];
 	if (!typed.length || [typed isEqualToString:[self savedUsername]]) {
 		self.checkingUsername = NO;
@@ -271,13 +261,11 @@ static const NSTimeInterval kUsernameCheckDelay = 0.5;
 	}
 	self.checkingUsername = YES;
 	[self showUsernameHint:TGStr_EditProfile_UsernameHintChecking() available:NO];
-	[self performSelector:@selector(checkTypedUsername) withObject:nil
-			   afterDelay:kUsernameCheckDelay];
 }
 
 - (void)checkTypedUsername {
 	NSString *typed = [self typedUsername];
-	if (!typed.length || [self problemWithUsername:typed])
+	if (!typed.length || [typed isEqualToString:[self savedUsername]] || [self problemWithUsername:typed])
 		return;
 	__weak typeof(self) weakSelf = self;
 	[TGAccountInfoService checkUsernameAvailable:typed completion:^(NSString *status, TDError *error) {

@@ -14,7 +14,7 @@ export default (
       <TextInput value={dto.lastName} placeholder={{key: "Login.InfoLastNamePlaceholder"}} onChangeText={delegate.setLastName} maxLength={64} returns="next" fill />
     </Section>
     <Section footer={{key: "EditProfile.UsernameFooter"}}>
-      <TextInput value={dto.username} placeholder={{key: "Profile.LabelUsername"}} onChangeText={delegate.setUsername} maxLength={32} returns="next" fill />
+      <TextInput value={dto.username} placeholder={{key: "Profile.LabelUsername"}} onChangeText={delegate.setUsername} maxLength={32} returns="next" fill sanitize="username" debounce={0.5} onDebounce={delegate.checkTypedUsername} />
       <Component data={{type: "TGEditProfileHintData", factory: "dataWithText:colour:", args: [dto.usernameHintText, dto.usernameHintColour]}} height={26} />
     </Section>
     <Section footer={{key: "EditProfile.BioFooter"}}>
