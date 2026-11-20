@@ -120,6 +120,7 @@ local host_sources = {
     "../src/Screens/Stickers/TGStickerFavouriteAction.m",
     "../src/Screens/Stickers/TGStickerCoverSource.m",
     "../src/Screens/Settings/TGWallpaperListText.m",
+    "../src/Screens/Settings/TGWallpaperFields.m",
     "../src/TDLibClient/TGFloodWaitMessage.m",
     "../src/TDLibClient/TGRedactedRequestForLogging.m",
     "../src/TDLibClient/TGDatabaseEncryptionKey.m",
