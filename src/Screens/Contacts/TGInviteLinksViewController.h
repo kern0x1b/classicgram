@@ -1,6 +1,6 @@
-#import "TGInviteLinksScreenController.h"
+#import "TGInviteLinksController.h"
 
-@interface TGInviteLinksViewController : TGInviteLinksScreenController
+@interface TGInviteLinksViewController : TGInviteLinksController
 
 @property (nonatomic, assign) int64_t chatId;
 
