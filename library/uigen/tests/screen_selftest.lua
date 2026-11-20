@@ -552,6 +552,43 @@ local slot_bad_report, slot_bad_emit = check_and_emit(replace(slot_text, ', heig
 expect(#slot_bad_report.errors == 0 and refused(slot_bad_emit), "a header slot without a height is refused by the emitter")
 end
 do
+local row_report, row_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress={{select: true}} />', 'detailTone="accent" trailing={item.subtitle} removeTitle={{key: "Venue.Title"}} removable={dto.noticeShown} onRemove={{remove: true}} onPress={{select: true}} />'))
+expect(#row_report.errors == 0, "a row with detail tone, trailing text and a removal passes the checker", table.concat(row_report.errors, "; "))
+local row_files = row_emit()
+expect_has(row_files["UGVenueController.m"], "withDetailTone:UGTableRowToneAccent]", "a detail tone is set on the row")
+expect_has(row_files["UGVenueController.m"], "withTrailingText:item.subtitle]", "a trailing text is set on the row")
+expect_has(row_files["UGVenueController.m"], "removableWhen:noticeShown title:", "a removal is conditional on its item field")
+expect_has(row_files["UGVenueController.m"], "action:^{ [weakSelf.bridge removeItem:item]; }]", "a row removal goes to the bridge")
+expect_has(row_files["UGVenueListBridge.h"], "- (void)removeModel:(AcmeRecord *)model;", "the handler removes a model")
+local row_bad_report, row_bad_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress={{select: true}} />', 'accessory="disclosure" removeTitle={{key: "Venue.Title"}} onPress={{select: true}} />'))
+expect(#row_bad_report.errors == 0 and refused(row_bad_emit), "a removeTitle without onRemove is refused by the emitter")
+end
+do
+local tone_report, tone_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress={{select: true}} />', 'titleStyle="bold14" detailStyle="default" detailLines={1} tone="muted" />'))
+expect(#tone_report.errors == 0, "a muted bold14 title passes the checker", table.concat(tone_report.errors, "; "))
+expect_has(tone_emit()["UGVenueController.m"], "styledWithTitleStyle:UGTableTextStyleBold14 detailStyle:UGTableTextStyleDefault detailLines:1 disclosed:NO] withTitleTone:UGTableRowToneMuted]", "a subtitle row takes its title tone after its styles")
+local tone_bad_report, tone_bad_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress={{select: true}} />', 'accessory="link" tone="muted" onPress={{select: true}} />'))
+expect(#tone_bad_report.errors == 0 and refused(tone_bad_emit), "a tone on a link Cell is refused by the emitter")
+local trailing_bad_report, trailing_bad_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress={{select: true}} />', 'accessory="switch" value={item.selected} trailing={item.title} onValueChange={{toggle: true}} />'))
+expect(#trailing_bad_report.errors == 0 and refused(trailing_bad_emit), "trailing text on a switch Cell is refused by the emitter")
+local tone_word_report, tone_word_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress={{select: true}} />', 'titleStyle="bold14" tone="purple" />'))
+expect(#tone_word_report.errors > 0 or refused(tone_word_emit), "an unknown tone is refused")
+end
+do
+local press_report, press_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress', 'accessory="disclosure" onLongPress={{longPress: true}} onPress'))
+expect(#press_report.errors == 0, "a row long press passes the checker", table.concat(press_report.errors, "; "))
+local press_files = press_emit()
+expect_has(press_files["UGVenueController.m"], "longPressedWith:^{ [weakSelf.bridge longPressItem:item]; }]", "a row long press goes to the bridge")
+expect_has(press_files["UGVenueBridge.h"], "- (void)longPressItem:(id<UGVenueItem>)item;", "the bridge protocol has the long press")
+expect_has(press_files["UGVenueListBridge.h"], "- (void)longPressModel:(AcmeRecord *)model;", "the handler receives the model")
+expect_has(press_files["UGVenueListBridge.m"], "[self.handler longPressModel:((UGVenueListItem *)item).model];", "the list bridge forwards the long press")
+local component_press_report, component_press_emit = check_and_emit(replace(chosen_text, '<Cell title={item.title} subtitle={item.subtitle} accessory="checkmark" value={item.selected} onPress={{select: true}} />', '<Component data={{type: "AcmeRowData", factory: "dataWithTitle:", args: [item.title]}} height={52} onPress={{select: true}} onLongPress={{longPress: true}} />'))
+expect(#component_press_report.errors == 0, "a Component long press passes the checker", table.concat(component_press_report.errors, "; "))
+expect_has(component_press_emit()["UGVenueController.m"], "tappedWith:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }] longPressedWith:^{ [weakSelf.bridge longPressItem:item]; }]", "a Component row takes a long press after its tap")
+local press_bad_report, press_bad_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress', 'accessory="disclosure" onLongPress={delegate.hold} onPress'))
+expect(#press_bad_report.errors == 0 and refused(press_bad_emit), "a long press that is not the long press event is refused by the emitter")
+end
+do
 local reorder_text = replace(replace(mapped_text, 'fidelity="settings_grouped_reload">', 'fidelity="settings_grouped_reload" editable={true} editableLeft={true} closesWithDone={true}>'), '<Section status=', '<Section onReorder={delegate.moveRow} status=')
 local reorder_report, reorder_emit = check_and_emit(reorder_text)
 expect(#reorder_report.errors == 0, "a reorderable section passes the checker", table.concat(reorder_report.errors, "; "))

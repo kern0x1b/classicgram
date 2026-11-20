@@ -185,6 +185,8 @@ typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 
 - (instancetype)accessoryTappedWith:(void (^)(NSIndexPath *indexPath))tap;
 
+- (instancetype)removableWhen:(BOOL)removable title:(NSString *)title action:(dispatch_block_t)action;
+
 - (instancetype)markedWhen:(BOOL)marked tappedWith:(dispatch_block_t)tap;
 
 - (instancetype)destructiveTitleWhen:(BOOL)destructive;

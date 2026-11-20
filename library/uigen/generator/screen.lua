@@ -24,7 +24,8 @@ local BOTTOM_BUTTON_PROPS = {title = true, onPress = true, enabled = true, visib
 local SEGMENTED_PROPS = {items = true, selected = true, onChange = true, placement = true, style = true, touch = true, background = true, inset = true, shownAbove = true, divided = true}
 local SEGMENTED_BACKGROUNDS = {plate = "UGSegmentedBarBackgroundPlate", list = "UGSegmentedBarBackgroundList", scope = "UGSegmentedBarBackgroundScope"}
 local SEGMENTED_STYLES = {buttonGroup = "UGSegmentedStyleButtonGroup", scopePlates = "UGSegmentedStyleScopePlates", pillTabs = "UGSegmentedStylePillTabs"}
-local TITLE_STYLES = {default = "Default", system = "System", bold17 = "Bold17", regular15 = "Regular15", regular12 = "Regular12", regular16 = "Regular16", regular24 = "Regular24"}
+local TITLE_STYLES = {default = "Default", system = "System", bold17 = "Bold17", regular15 = "Regular15", regular12 = "Regular12", regular16 = "Regular16", regular24 = "Regular24", bold14 = "Bold14", regular28 = "Regular28"}
+local ROW_TONES = {normal = "Normal", primary = "Primary", muted = "Muted", accent = "Accent", info = "Info", destructive = "Destructive", disabled = "Disabled"}
 local MAX_DETAIL_LINES = 3
 local MAX_TITLE_LINES = 3
 local BAR_PROPS = {title = true, onPress = true, enabled = true, busy = true, visible = true, bold = true}
@@ -33,9 +34,9 @@ local SECTIONLIST_PROPS = {data = true, keyExtractor = true, sectionExtractor = 
 local KEY_FORMATS = {text = "%@", int = "%lld", int64 = "%lld"}
 local ROW_PROPS = {
     TextInput = {value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, when = true, secure = true, numeric = true, email = true, exact = true, disabled = true, focus = true, onSubmit = true},
-    Cell = {title = true, subtitle = true, accessory = true, value = true, detail = true, userId = true, chatId = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, when = true},
+    Cell = {title = true, subtitle = true, accessory = true, value = true, detail = true, userId = true, chatId = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, onLongPress = true, tone = true, detailTone = true, trailing = true, removeTitle = true, removable = true, onRemove = true, when = true},
     Map = {height = true, latitude = true, longitude = true, onPress = true, when = true},
-    Component = {data = true, height = true, onPress = true, when = true},
+    Component = {data = true, height = true, onPress = true, onLongPress = true, when = true},
 }
 local COMPLETION = {label = "completion", type = "void (^)(NSError *error)", name = "completion"}
 local REQUEST_COMPLETION = {label = "completion", type = "void (^)(BOOL success)", name = "completion"}
@@ -457,7 +458,7 @@ end
 local function title_style_word(node, name)
     local word = node.kind == "string" and TITLE_STYLES[node.value]
     if not word then
-        fail(name .. " is default, system, bold17, regular15, regular12, regular16 or regular24")
+        fail(name .. " is default, system, bold17, regular15, regular12, regular16, regular24, bold14 or regular28")
     end
     return word
 end
@@ -628,17 +629,67 @@ local function base_cell_row(ctx, id, props)
     fail("this Cell form is not in this slice of the emitter")
 end
 
-local function cell_row(ctx, id, props)
-    local row = base_cell_row(ctx, id, props)
-    if not props.onAccessoryPress then
+local function long_pressed(ctx, row, props)
+    if not props.onLongPress then
         return row
     end
-    local event = props.onAccessoryPress
-    if event.kind ~= "object" or not entry(event, "accessory") then
-        fail("onAccessoryPress is {accessory: true}")
+    local event = props.onLongPress
+    if event.kind ~= "object" or not entry(event, "longPress") then
+        fail("onLongPress is {longPress: true}")
     end
-    ctx.accessories = true
-    return chain(row, "accessoryTappedWith:^(NSIndexPath *indexPath) { [weakSelf.bridge accessoryItem:item atIndexPath:indexPath]; }")
+    ctx.long_presses = true
+    return chain(row, "longPressedWith:^{ [weakSelf.bridge longPressItem:item]; }")
+end
+
+local function cell_row(ctx, id, props)
+    local row = base_cell_row(ctx, id, props)
+    local fixed = props.accessory and (props.accessory.value == "switch" or props.accessory.value == "link")
+        or (props.destructive and props.destructive.kind == "bool" and props.destructive.value == true)
+    if fixed and (props.tone or props.detailTone or props.trailing or props.onRemove or props.removeTitle or props.removable or props.onLongPress) then
+        fail("tone, detailTone, trailing, removal and long press are not for a switch, link or destructive Cell")
+    end
+    if props.tone then
+        local word = props.tone.kind == "string" and ROW_TONES[props.tone.value]
+        if not word then
+            fail("tone is normal, primary, muted, accent, info, destructive or disabled")
+        end
+        local accessory = props.accessory and props.accessory.value
+        if accessory == "switch" or accessory == "link" or (props.destructive and props.destructive.kind == "bool" and props.destructive.value == true) then
+            fail("tone is not for a switch, link or destructive Cell")
+        end
+        row = chain(row, "withTitleTone:UGTableRowTone" .. word)
+    end
+    if props.detailTone then
+        local word = props.detailTone.kind == "string" and ROW_TONES[props.detailTone.value]
+        if not word then
+            fail("detailTone is normal, primary, muted, accent, info, destructive or disabled")
+        end
+        row = chain(row, "withDetailTone:UGTableRowTone" .. word)
+    end
+    if props.trailing then
+        row = chain(row, "withTrailingText:" .. text_value(props.trailing, ctx, "Cell trailing"))
+    end
+    if props.onRemove or props.removeTitle or props.removable then
+        if not (props.onRemove and props.removeTitle) then
+            fail("a Cell's removeTitle and onRemove go together, and removable needs them")
+        end
+        local event = props.onRemove
+        if event.kind ~= "object" or not entry(event, "remove") then
+            fail("onRemove is {remove: true}")
+        end
+        ctx.row_removals = true
+        local removable = props.removable and expression(props.removable, ctx) or "YES"
+        row = chain(row, "removableWhen:" .. removable .. " title:" .. text_value(props.removeTitle, ctx, "Cell removeTitle") .. " action:^{ [weakSelf.bridge removeItem:item]; }")
+    end
+    if props.onAccessoryPress then
+        local event = props.onAccessoryPress
+        if event.kind ~= "object" or not entry(event, "accessory") then
+            fail("onAccessoryPress is {accessory: true}")
+        end
+        ctx.accessories = true
+        row = chain(row, "accessoryTappedWith:^(NSIndexPath *indexPath) { [weakSelf.bridge accessoryItem:item atIndexPath:indexPath]; }")
+    end
+    return long_pressed(ctx, row, props)
 end
 
 local function map_row(ctx, id, props)
@@ -696,7 +747,7 @@ local function component_row(ctx, id, props)
     if props.onPress then
         row = chain(row, "tappedWith:" .. event_block(props.onPress, ctx))
     end
-    return row
+    return long_pressed(ctx, row, props)
 end
 
 local function row_statement(ctx, section, id, child)
@@ -1379,6 +1430,12 @@ local function bridge_members(ctx)
     if ctx.accessories then
         members[#members + 1] = "- (void)accessoryItem:(id<" .. ctx.name .. "Item>)item atIndexPath:(NSIndexPath *)indexPath;"
     end
+    if ctx.long_presses then
+        members[#members + 1] = "- (void)longPressItem:(id<" .. ctx.name .. "Item>)item;"
+    end
+    if ctx.row_removals then
+        members[#members + 1] = "- (void)removeItem:(id<" .. ctx.name .. "Item>)item;"
+    end
     return members
 end
 
@@ -1494,10 +1551,16 @@ local function list_files(ctx)
     if ctx.accessories then
         handler_members[#handler_members + 1] = "- (void)accessoryModel:(" .. list.model .. " *)model atIndexPath:(NSIndexPath *)indexPath;"
     end
+    if ctx.long_presses then
+        handler_members[#handler_members + 1] = "- (void)longPressModel:(" .. list.model .. " *)model;"
+    end
+    if ctx.row_removals then
+        handler_members[#handler_members + 1] = "- (void)removeModel:(" .. list.model .. " *)model;"
+    end
     local forwards = {}
     for _, member in ipairs(bridge_members(ctx)) do
         local first = member:match("^%- %b()([%w_]+)")
-        if first ~= "content" and first ~= ctx.load.name and first ~= "selectItem" and first ~= "toggleItem" and first ~= "accessoryItem" then
+        if first ~= "content" and first ~= ctx.load.name and first ~= "selectItem" and first ~= "toggleItem" and first ~= "accessoryItem" and first ~= "longPressItem" and first ~= "removeItem" then
             handler_members[#handler_members + 1] = member
             forwards[#forwards + 1] = member_call(member)
         end
@@ -1518,6 +1581,8 @@ local function list_files(ctx)
         selects = ctx.selects == true,
         toggles = ctx.toggles == true,
         accessories = ctx.accessories == true,
+        long_presses = ctx.long_presses == true,
+        row_removals = ctx.row_removals == true,
         forwards = forwards,
     }
     return render.file("list_bridge.h", data), render.file("list_bridge.m", data)
@@ -1537,7 +1602,7 @@ local function lists_files(ctx)
     local handler_members = {"- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion;"}
     local model_classes, seen_classes = {}, {}
     local model_properties, model_assignments, content_blocks = {}, {}, {}
-    local select_dispatch, toggle_dispatch, accessory_dispatch = {}, {}, {}
+    local select_dispatch, toggle_dispatch, accessory_dispatch, long_press_dispatch, remove_dispatch = {}, {}, {}, {}, {}
     local imports, seen_imports = {}, {}
     local loading, failed = "", ""
     for index, name in ipairs(names) do
@@ -1609,6 +1674,14 @@ local function lists_files(ctx)
         if ctx.item_selected then
             handler_members[#handler_members + 1] = "- (BOOL)isSelected" .. label .. "Model:(" .. list.model .. " *)model;"
         end
+        if ctx.row_removals then
+            handler_members[#handler_members + 1] = "- (void)remove" .. label .. "Model:(" .. list.model .. " *)model;"
+            remove_dispatch[#remove_dispatch + 1] = "\t" .. branch .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler remove" .. label .. "Model:(" .. list.model .. " *)listItem.model];"
+        end
+        if ctx.long_presses then
+            handler_members[#handler_members + 1] = "- (void)longPress" .. label .. "Model:(" .. list.model .. " *)model;"
+            long_press_dispatch[#long_press_dispatch + 1] = "\t" .. branch .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler longPress" .. label .. "Model:(" .. list.model .. " *)listItem.model];"
+        end
         if ctx.accessories then
             handler_members[#handler_members + 1] = "- (void)accessory" .. label .. "Model:(" .. list.model .. " *)model atIndexPath:(NSIndexPath *)indexPath;"
             accessory_dispatch[#accessory_dispatch + 1] = "\t" .. branch .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler accessory" .. label .. "Model:(" .. list.model .. " *)listItem.model atIndexPath:indexPath];"
@@ -1621,7 +1694,7 @@ local function lists_files(ctx)
     local forwards = {}
     for _, member in ipairs(bridge_members(ctx)) do
         local first = member:match("^%- %b()([%w_]+)")
-        if first ~= "content" and first ~= ctx.load.name and first ~= "selectItem" and first ~= "toggleItem" and first ~= "accessoryItem" then
+        if first ~= "content" and first ~= ctx.load.name and first ~= "selectItem" and first ~= "toggleItem" and first ~= "accessoryItem" and first ~= "longPressItem" and first ~= "removeItem" then
             handler_members[#handler_members + 1] = member
             forwards[#forwards + 1] = member_call(member)
         end
@@ -1645,6 +1718,10 @@ local function lists_files(ctx)
         toggle_dispatch = toggle_dispatch,
         accessories = ctx.accessories == true,
         accessory_dispatch = accessory_dispatch,
+        long_presses = ctx.long_presses == true,
+        long_press_dispatch = long_press_dispatch,
+        row_removals = ctx.row_removals == true,
+        remove_dispatch = remove_dispatch,
         forwards = forwards,
     }
     return render.file("list_multi_bridge.h", data), render.file("list_multi_bridge.m", data)
