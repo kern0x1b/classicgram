@@ -69,11 +69,6 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 
 #pragma mark - deleting
 
-- (void)deleteMessages:(NSArray *)messageIds
-				inChat:(int64_t)chatId
-		   forEveryone:(BOOL)forEveryone
-			completion:(nullable void (^)(TDError *_Nullable error))completion;
-
 - (void)deleteMessagesFromUser:(int64_t)userId
 						inChat:(int64_t)chatId
 					completion:(void (^ _Nullable)(TDError *_Nullable error))completion;

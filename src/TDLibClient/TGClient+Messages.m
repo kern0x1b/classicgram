@@ -20,10 +20,6 @@
 #import "TGClient+TDSenders.h"
 #import "TGMessagesDerivation.h"
 
-static TDError *TGMessagesFailure(NSString *message) {
-	return [[TDError alloc] initWithCode:400 message:message];
-}
-
 static BOOL TGMsgChatIsForum(TGClient *client, int64_t chatId) {
 	return [client isForumChat:[client chatForId:chatId]];
 }
@@ -250,23 +246,6 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 }
 
 #pragma mark - deleting
-
-- (void)deleteMessages:(NSArray *)messageIds
-				inChat:(int64_t)chatId
-		   forEveryone:(BOOL)forEveryone
-			completion:(void (^)(TDError *error))completion {
-	if (!messageIds.count) {
-		if (completion)
-			completion(TGMessagesFailure(@"No messages to delete"));
-		return;
-	}
-
-	[self sendFunction:[[TDDeleteMessages alloc] initWithChatId:chatId messageIds:messageIds revoke:forEveryone]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
 
 - (void)deleteMessagesFromUser:(int64_t)userId
 						inChat:(int64_t)chatId
