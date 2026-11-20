@@ -1,12 +1,12 @@
 #import "TGSeenByViewController.h"
-#import "TGSeenByDataSource.h"
-#import "TGSeenByScreen.h"
-#import "TGClient.h"
-#import "TGClient+Messages.h"
+#import "TGSeenByListBridge.h"
+#import "TGSeenByStatusText.h"
+#import "TGMessageService.h"
 #import "TGNotificationCatalog.h"
 
-@interface TGSeenByViewController ()
-@property (nonatomic, strong) TGSeenByDataSource *source;
+@interface TGSeenByViewController () <TGSeenByListHandler>
+@property (nonatomic, strong) TGSeenByListBridge *list;
+@property (nonatomic, copy) NSString *unavailableReason;
 @property (nonatomic, assign) int64_t messageId;
 @property (nonatomic, assign) int64_t chatId;
 @property (nonatomic, assign) NSInteger fetchGeneration;
@@ -17,20 +17,15 @@
 @implementation TGSeenByViewController
 
 - (id)initWithMessageId:(int64_t)messageId chatId:(int64_t)chatId {
-	TGSeenByDataSource *source = [[TGSeenByDataSource alloc] init];
-	source.viewers = @[];
-	self = [super initWithBuilder:^{ return TGSeenByScreenBuild(source); } style:TGSeenByScreenStyle()];
+	TGSeenByListBridge *list = [[TGSeenByListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
-		self.source = source;
+		self.list = list;
+		list.handler = self;
 		self.messageId = messageId;
 		self.chatId = chatId;
 	}
 	return self;
-}
-
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	[self fetchViewers];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -54,12 +49,12 @@
 	self.readStateObserverToken = [TGChatReadOutboxDidChange observeOnMainQueue:^(TGChatReadOutboxDidChangePayload *payload) {
 		TGSeenByViewController *strongSelf = weakSelf;
 		if (strongSelf && payload.chatId == strongSelf.chatId)
-			[strongSelf fetchViewers];
+			[strongSelf reloadViewers];
 	}];
 	self.interactionObserverToken = [TGMessageInteractionInfoDidChange observeOnMainQueue:^(TGMessageInteractionInfoDidChangePayload *payload) {
 		TGSeenByViewController *strongSelf = weakSelf;
 		if (strongSelf && payload.chatId == strongSelf.chatId && payload.messageId == strongSelf.messageId)
-			[strongSelf fetchViewers];
+			[strongSelf reloadViewers];
 	}];
 }
 
@@ -73,18 +68,36 @@
 	self.interactionObserverToken = nil;
 }
 
-- (void)fetchViewers {
+- (void)fetchViewers:(void (^)(NSArray *viewers))completion {
 	NSInteger generation = ++self.fetchGeneration;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] viewersOfMessage:self.messageId inChat:self.chatId completion:^(NSArray *viewers, NSString *unavailableReason) {
+	[TGMessageService viewersOfMessage:self.messageId inChat:self.chatId completion:^(NSArray *viewers, NSString *unavailableReason) {
 		TGSeenByViewController *strongSelf = weakSelf;
 		if (!strongSelf || strongSelf.fetchGeneration != generation)
 			return;
-		strongSelf.source.viewers = [viewers isKindOfClass:[NSArray class]] ? viewers : @[];
-		strongSelf.source.unavailableReason = unavailableReason;
-		strongSelf.source.loaded = YES;
-		[strongSelf refreshScreen];
+		strongSelf.unavailableReason = unavailableReason;
+		completion(viewers);
 	}];
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	[self fetchViewers:^(NSArray *viewers) {
+		completion(viewers, nil);
+	}];
+}
+
+- (void)reloadViewers {
+	__weak typeof(self) weakSelf = self;
+	[self fetchViewers:^(NSArray *viewers) {
+		weakSelf.list.models = viewers;
+		[weakSelf refreshScreen];
+	}];
+}
+
+- (NSString *)statusText {
+	if (self.list.models.count)
+		return nil;
+	return TGSeenByStatusText(self.unavailableReason);
 }
 
 @end

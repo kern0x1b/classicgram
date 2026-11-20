@@ -302,7 +302,7 @@ local host_sources = {
     "../src/Screens/Settings/TGConnectedWebsitesDataSource.m",
     "../src/Screens/Settings/TGHiddenStoriesDataSource.m",
     "../src/Screens/Settings/TGBlockedUsersDataSource.m",
-    "../src/Views/TGSeenByDataSource.m",
+    "../src/Views/TGSeenByFields.m",
     "../src/Views/TGSeenByStatusText.m",
     "../src/Screens/Profile/TGLinkJoinHeader.m",
     "../src/Screens/Stories/TGStoryMessagePickerDataSource.m",

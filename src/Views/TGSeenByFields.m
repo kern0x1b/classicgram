@@ -1,0 +1,18 @@
+#import "TGSeenByFields.h"
+
+long long TGSeenByUserId(id value) {
+	return [value longLongValue];
+}
+
+NSString *TGSeenByName(id value) {
+	return [value isKindOfClass:[NSString class]] ? value : @"";
+}
+
+NSString *TGSeenByTime(id value) {
+	NSTimeInterval when = [value doubleValue];
+	if (when <= 0)
+		return @"";
+	return [NSDateFormatter localizedStringFromDate:[NSDate dateWithTimeIntervalSince1970:when]
+										  dateStyle:NSDateFormatterNoStyle
+										  timeStyle:NSDateFormatterShortStyle];
+}

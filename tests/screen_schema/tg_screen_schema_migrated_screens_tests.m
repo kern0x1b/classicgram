@@ -1,8 +1,7 @@
 #import "tg_screen_schema_migrated_screens_tests.h"
 #import "TDFixtures.h"
 #import <Foundation/Foundation.h>
-#import "TGSeenByDataSource.h"
-#import "TGSeenByScreen.h"
+#import "TGSeenByFields.h"
 #import "TGLinkJoinHeader.h"
 #import "../support/tg_flatten_message_fixture.h"
 #import "TGStoryMessagePickerDataSource.h"
@@ -14,24 +13,11 @@
 TGTestOutcome TGScreenSchemaSeenByTestRows(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGSeenByDataSource *loading = [[TGSeenByDataSource alloc] init];
-	loading.viewers = @[];
-	TGTableScreen *screen = TGSeenByScreenBuild(loading);
-	TGTestExpectTrue(&outcome, [screen.title isEqualToString:TGStr_Chat_SeenBy()],
-		"the seen by screen is titled with the official title");
-	TGTestExpectTrue(&outcome, [loading isLoading], "seen by that has not loaded is loading");
-
-	NSArray *viewers = @[ @{ @"id" : @7, @"name" : @"Alice", @"date" : @0 }, @{ @"id" : @8, @"name" : @"Bob", @"date" : @0 } ];
-	TGSeenByDataSource *shown = [[TGSeenByDataSource alloc] init];
-	shown.viewers = viewers;
-	shown.loaded = YES;
-	TGTestExpectTrue(&outcome, [shown viewerRows].count == 2, "each viewer is one row");
-	TGTestExpectTrue(&outcome, [shown statusText] == nil, "viewers shown leave no status footer");
-
-	TGSeenByDataSource *empty = [[TGSeenByDataSource alloc] init];
-	empty.viewers = @[];
-	empty.loaded = YES;
-	TGTestExpectTrue(&outcome, [empty viewerRows].count == 0, "no viewers means no rows");
+	TGTestExpectTrue(&outcome, TGSeenByUserId(@7) == 7, "a viewer's id is read as a number");
+	TGTestExpectTrue(&outcome, [TGSeenByName(@"Alice") isEqualToString:@"Alice"], "a viewer's name is shown as it is");
+	TGTestExpectTrue(&outcome, [TGSeenByName(nil) isEqualToString:@""], "a viewer without a name has an empty title");
+	TGTestExpectTrue(&outcome, [TGSeenByTime(@0) isEqualToString:@""], "a viewer without a date has no time");
+	TGTestExpectTrue(&outcome, TGSeenByTime(@1700000000).length > 0, "a viewer with a date shows a time");
 
 	return outcome;
 }
