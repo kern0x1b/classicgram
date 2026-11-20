@@ -2,7 +2,7 @@
 #import "TGNotificationCatalog.h"
 #import "TGSettingValueText.h"
 #import "TGSecretChatViewController.h"
-#import "TGSecretChatScreen.h"
+#import "TGSecretChatContent.h"
 #import "TGChatViewController.h"
 #import "TGClient.h"
 #import "TGClient+ChatState.h"
@@ -17,13 +17,10 @@
 #import "TGActionSheet.h"
 #import "TGSnackbar.h"
 #import "TGHexColour.h"
-#import "TGTableRow.h"
 #import "TGTableFingerprintData.h"
 #import "TGAlertView.h"
 #import "TGImageRender.h"
 #import "TGContactsService.h"
-
-static const NSInteger kSecretChatFingerprintRowHeight = 210;
 
 static UIImage *TGSecretKeyImage(NSArray *cells) {
 	if (![cells isKindOfClass:NSArray.class] || cells.count < 144)
@@ -42,7 +39,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 	return image;
 }
 
-@interface TGSecretChatViewController () <TGSecretChatScreenSource>
+@interface TGSecretChatViewController () <TGSecretChatBridge>
 @property (nonatomic, strong) id secretChatStateChangedObserverToken;
 @property (nonatomic, strong) id autoDeleteTimeChangedObserverToken;
 @property (nonatomic, strong) TGTableFingerprintData *fingerprintData;
@@ -51,12 +48,34 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 @implementation TGSecretChatViewController
 
 - (id)init {
-	__block __weak TGSecretChatViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGSecretChatScreenBuild(source); } style:TGSecretChatScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
+	self.bridge = self;
 	return self;
+}
+
+- (TGSecretChatContent *)content {
+	TGSecretChatContent *content = [[TGSecretChatContent alloc] init];
+	content.screenTitle = [self screenTitle];
+	content.stateHeader = [self stateHeader];
+	content.stateFooter = [self stateFooter];
+	content.stateText = self.stateText;
+	content.autodeleteHeader = [self autodeleteHeader];
+	content.autodeleteFooter = [self autodeleteFooter];
+	content.ttlDetail = self.ttlKnown ? [TGClient autoDeleteTitleForSeconds:self.ttl] : @"…";
+	content.defaultDetail = TGSettingValueText(self.defaultTtlKnown, self.defaultTtlFailed,
+		[TGClient autoDeleteTitleForSeconds:self.defaultTtl]);
+	content.openDetail = @"";
+	content.hasFingerprint = self.fingerprintData != nil;
+	content.fingerprintImage = self.fingerprintData.image;
+	content.fingerprintCaption = self.fingerprintData.caption;
+	content.fingerprintHash = self.fingerprintData.fingerprint;
+	return content;
+}
+
+- (void)loadWithCompletion:(void (^)(NSError *error))completion {
+	completion(nil);
 }
 
 - (void)viewDidLoad {
@@ -210,51 +229,6 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 
 - (NSString *)autodeleteFooter {
 	return TGStr_AutoremoveSetup_TimerInfoChat();
-}
-
-- (NSArray *)stateRows {
-	__weak typeof(self) weakSelf = self;
-	TGTableRow *status = [TGTableRow valueRowWithIdentifier:@"status"
-													  title:TGStr_SecretChat_Status()
-													 detail:self.stateText
-												   copyable:NO];
-	TGTableRow *open = [TGTableRow disclosureRowWithIdentifier:@"open"
-														 title:TGStr_SavedMessages_OpenChat()
-														detail:@""
-														action:^{ [weakSelf openChat]; }];
-	return @[ status, open ];
-}
-
-- (NSArray *)autodeleteRows {
-	__weak typeof(self) weakSelf = self;
-	NSString *ttlDetail = self.ttlKnown ? [TGClient autoDeleteTitleForSeconds:self.ttl] : @"…";
-	TGTableRow *ttl = [TGTableRow disclosureRowWithIdentifier:@"ttl"
-														title:TGStr_AutoremoveSetup_Title()
-													   detail:ttlDetail
-													   action:^{ [weakSelf chooseTTL]; }];
-	NSString *defaultDetail = TGSettingValueText(self.defaultTtlKnown, self.defaultTtlFailed,
-		[TGClient autoDeleteTitleForSeconds:self.defaultTtl]);
-	TGTableRow *defaults = [TGTableRow disclosureRowWithIdentifier:@"default"
-															 title:TGStr_SecretChat_DefaultForNewChats()
-															detail:defaultDetail
-															action:^{ [weakSelf chooseDefaultTTL]; }];
-	return @[ ttl, defaults ];
-}
-
-- (NSArray *)terminateRows {
-	__weak typeof(self) weakSelf = self;
-	return @[ [TGTableRow destructiveRowWithIdentifier:@"terminate"
-												title:TGStr_SecretChat_Terminate()
-											  enabled:YES
-											   action:^{ [weakSelf confirmTerminate]; }] ];
-}
-
-- (NSArray *)keyRows {
-	if (!self.fingerprintData)
-		return @[];
-	return @[ [TGTableRow componentRowWithIdentifier:@"fingerprint"
-											  height:kSecretChatFingerprintRowHeight
-												data:self.fingerprintData] ];
 }
 
 - (void)chooseTTL {
