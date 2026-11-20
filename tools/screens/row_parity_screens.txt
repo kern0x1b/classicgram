@@ -37,3 +37,4 @@ stickers/sticker_set_editor
 storage/file_details
 stories/story_post_options
 groups/group_public_link
+stickers/emoji_keywords
