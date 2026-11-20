@@ -6,6 +6,7 @@ import("hierarchy", {rootdir = os.scriptdir()})
 
 local ROOT = path.absolute(path.join(os.scriptdir(), "..", ".."))
 local LIBRARY = library.load_library(ROOT)
+library.add_fixtures(LIBRARY, ROOT)
 local PRESETS = describe.fidelity_presets(LIBRARY.tokens.fidelity)
 local TYPES = describe.type_index(io.readfile(path.join(ROOT, "tdlib", "td_api.tl")))
 local ENGLISH = describe.english_table([[
