@@ -582,6 +582,13 @@ sectioned_text = replace(sectioned_text, [[<Screen title={dto.heading} tableStyl
     expect(#bad_extractor_report.errors > 0, "a section extractor that is not a text item field is a checker error")
 end
 do
+local photo_text = replace(replace(replace(mapped_text, 'heading: "text"', 'heading: "text", photo: "object"'), 'derived: {', 'derived: {photo: {bridge: "headerPhoto", args: []}, '),
+    'fidelity="settings_grouped_reload">', 'fidelity="settings_grouped_reload" tableHeader={{type: "AcmeHeaderData", factory: "dataWithTitle:photo:", args: [dto.heading, dto.photo], height: 76}}>')
+local photo_report, photo_emit = check_and_emit(photo_text)
+expect(#photo_report.errors == 0, "a derived object field (a photo for a header slot) passes the checker", table.concat(photo_report.errors, "; "))
+local photo_files = photo_emit()
+expect_has(photo_files["UGVenueBridge.h"], "- (id)headerPhoto;", "a derived object field is a bridge method returning id")
+expect_has(photo_files["UGVenueController.m"], "[AcmeHeaderData dataWithTitle:heading photo:photo]", "the derived object reaches the header slot data")
 local slot_text = replace(replace(mapped_text, 'fidelity="settings_grouped_reload">', 'fidelity="settings_grouped_reload" tableHeader={{type: "AcmeHeaderData", factory: "dataWithTitle:", args: [dto.heading], height: 76}}>'),
     '<Section status=', '<Section headerSlot={{type: "AcmeSectionData", factory: "dataWithCount:flag:", args: [3, true], height: 40}} status=')
 local slot_report, slot_emit = check_and_emit(slot_text)

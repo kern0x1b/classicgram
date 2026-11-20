@@ -425,8 +425,6 @@ function check_contract(node, report)
                 complain(report, field, what .. " is not in the contract content")
             elseif type(ftype) == "table" then
                 complain(report, field, what .. " returns text, bool or a number, not a list")
-            elseif ftype == "object" then
-                complain(report, field, what .. " returns text, bool or a number, not an object")
             end
             local bridge_fields = object_of(field, report)
             if bridge_fields then
