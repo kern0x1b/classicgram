@@ -1,6 +1,8 @@
 #import "TGWallpaperViewController.h"
 #import "TGNotificationCatalog.h"
-#import "TGWallpaperScreen.h"
+#import "TGWallpaperListBridge.h"
+#import "TGWallpaperFields.h"
+#import "TGTableSection.h"
 #import "TGWallpaperGradientViewController.h"
 #import "TGWallpaperListText.h"
 #import "TGWallpaperRowText.h"
@@ -38,8 +40,9 @@ static NSString *TGWallpaperBuiltinFileAtIndex(NSInteger index) {
 	return [NSString stringWithFormat:@"builtin-wallpaper-%d", (int)index];
 }
 
-@interface TGWallpaperViewController () <TGWallpaperScreenSource, UIActionSheetDelegate, UIAlertViewDelegate, UIImagePickerControllerDelegate, UINavigationControllerDelegate>
+@interface TGWallpaperViewController () <TGWallpaperListHandler, UIActionSheetDelegate, UIAlertViewDelegate, UIImagePickerControllerDelegate, UINavigationControllerDelegate>
 
+@property (nonatomic, strong) TGWallpaperListBridge *list;
 @property (nonatomic, strong) NSArray<TDBackground *> *backgrounds;
 @property (nonatomic, assign) BOOL backgroundsLoaded;
 @property (nonatomic, assign) BOOL backgroundsFailed;
@@ -60,9 +63,12 @@ static BOOL TGWallpaperIsMovingPhoto(TDBackground *background) {
 @implementation TGWallpaperViewController
 
 - (instancetype)init {
-	self = [super init];
+	TGWallpaperListBridge *list = [[TGWallpaperListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (!self)
 		return nil;
+	self.list = list;
+	list.handler = self;
 	_backgrounds = @[];
 	_wallpaperBlurred = [TGPreferences wallpaperBlurred];
 	return self;
@@ -75,7 +81,6 @@ static BOOL TGWallpaperIsMovingPhoto(TDBackground *background) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	[self loadWallpaperPage];
 	__weak typeof(self) weakSelf = self;
 	self.defaultBackgroundObserverToken = [TGChatBackgroundDidChange observeOnMainQueue:^(TGChatBackgroundDidChangePayload *payload) {
 		TGWallpaperViewController *strongSelf = weakSelf;
@@ -132,63 +137,72 @@ static BOOL TGWallpaperIsMovingPhoto(TDBackground *background) {
 	}];
 }
 
-- (NSArray *)chooserRows {
-	__weak typeof(self) weakSelf = self;
+- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+	[self loadWallpaperPage];
+	if (completion)
+		completion([self modelsByList], nil);
+}
+
+- (NSDictionary *)modelsByList {
+	return @{
+		@"chooserRows": [self chooserModels],
+		@"builtinRows": [self builtinModels],
+		@"accountRows": [self accountModels]
+	};
+}
+
+- (void)refreshScreen {
+	self.list.chooserRowsModels = [self chooserModels];
+	self.list.builtinRowsModels = [self builtinModels];
+	self.list.accountRowsModels = [self accountModels];
+	[super refreshScreen];
+}
+
+- (void)selectChooserRowsModel:(NSDictionary *)model {
+	NSString *identifier = TGWallpaperIdentifier(model);
+	if ([identifier isEqualToString:@"chooser.custom"])
+		[self presentWallpaperPicker];
+	else if ([identifier isEqualToString:@"chooser.colour"])
+		[self showWallpaperColourSheet];
+	else if ([identifier isEqualToString:@"chooser.gradient"])
+		[self pushWallpaperGradientScreen];
+	else if ([identifier isEqualToString:@"chooser.remove"])
+		[self removeChatWallpaperPressed];
+}
+
+- (void)selectBuiltinRowsModel:(NSDictionary *)model {
+	NSString *identifier = TGWallpaperIdentifier(model);
+	if (![identifier hasPrefix:@"builtin."])
+		return;
+	NSInteger row = [[identifier substringFromIndex:@"builtin.".length] integerValue];
+	[self applyBuiltinWallpaperAtRow:row];
+}
+
+- (void)selectAccountRowsModel:(NSDictionary *)model {
+	NSInteger row = [TGWallpaperIdentifier(model) integerValue];
+	if (row >= 0 && row < (NSInteger)self.backgrounds.count)
+		[self applyBackground:self.backgrounds[(NSUInteger)row]];
+}
+
+- (void)longPressAccountRowsModel:(NSDictionary *)model {
+	NSInteger row = [TGWallpaperIdentifier(model) integerValue];
+	if (row >= 0 && row < (NSInteger)self.backgrounds.count)
+		[self pressBackground:self.backgrounds[(NSUInteger)row] atRow:row];
+}
+
+- (NSArray *)chooserModels {
 	NSMutableArray *rows = [NSMutableArray array];
-	TGTableRow *custom = [TGTableRow disclosureRowWithIdentifier:@"chooser.custom"
-		title:TGStr_Wallpaper_SetCustomBackground()
-		detail:[TGTheme shared].wallpaper ? TGStr_Wallpaper_Set() : TGStr_Stickers_SuggestNone()
-		action:^{
-			[weakSelf presentWallpaperPicker];
-		}];
-	[rows addObject:[custom styledWithTitleStyle:TGTableTextStyleBold17
-		detailStyle:TGTableTextStyleSystem
-		detailLines:1
-		disclosed:YES]];
-	TGTableRow *colour = [TGTableRow disclosureRowWithIdentifier:@"chooser.colour"
-		title:TGStr_Wallpaper_SetColor()
-		detail:@""
-		action:^{
-			[weakSelf showWallpaperColourSheet];
-		}];
-	[rows addObject:[colour styledWithTitleStyle:TGTableTextStyleBold17
-		detailStyle:TGTableTextStyleSystem
-		detailLines:1
-		disclosed:YES]];
-	TGTableRow *gradient = [TGTableRow disclosureRowWithIdentifier:@"chooser.gradient"
-		title:TGStr_Wallpaper_Gradient()
-		detail:@""
-		action:^{
-			[weakSelf pushWallpaperGradientScreen];
-		}];
-	[rows addObject:[gradient styledWithTitleStyle:TGTableTextStyleBold17
-		detailStyle:TGTableTextStyleSystem
-		detailLines:1
-		disclosed:YES]];
-	TGTableRow *blur = [TGTableRow switchRowWithIdentifier:@"chooser.blur"
-		title:TGStr_Story_Editor_Blur_Title()
-		on:self.wallpaperBlurred
-		changed:^(BOOL on) {
-			[weakSelf changeWallpaperBlurred:on];
-		}];
-	[rows addObject:[blur styledWithTitleStyle:TGTableTextStyleBold17
-		detailStyle:TGTableTextStyleSystem
-		detailLines:1
-		disclosed:NO]];
-	if ([TGTheme shared].wallpaper) {
-		TGTableRow *reset = [TGTableRow destructiveRowWithIdentifier:@"chooser.remove"
-			title:TGStr_Conversation_Theme_ResetWallpaper()
-			enabled:YES
-			action:^{
-				[weakSelf removeChatWallpaperPressed];
-			}];
-		[rows addObject:reset];
-	}
+	[rows addObject:@{@"identifier": @"chooser.custom", @"title": TGStr_Wallpaper_SetCustomBackground(),
+		@"detail": [TGTheme shared].wallpaper ? TGStr_Wallpaper_Set() : TGStr_Stickers_SuggestNone(), @"isCustom": @YES}];
+	[rows addObject:@{@"identifier": @"chooser.colour", @"title": TGStr_Wallpaper_SetColor(), @"detail": @"", @"isColour": @YES}];
+	[rows addObject:@{@"identifier": @"chooser.gradient", @"title": TGStr_Wallpaper_Gradient(), @"detail": @"", @"isGradient": @YES}];
+	[rows addObject:@{@"identifier": @"chooser.blur", @"title": TGStr_Story_Editor_Blur_Title(), @"value": @(self.wallpaperBlurred), @"isBlur": @YES}];
+	if ([TGTheme shared].wallpaper)
+		[rows addObject:@{@"identifier": @"chooser.remove", @"title": TGStr_Conversation_Theme_ResetWallpaper(), @"isRemove": @YES}];
 	return rows;
 }
 
-- (NSArray *)builtinRows {
-	__weak typeof(self) weakSelf = self;
+- (NSArray *)builtinModels {
 	NSMutableArray *rows = [NSMutableArray array];
 	NSArray *names = TGWallpaperBuiltinNames();
 	CGSize swatch = CGSizeMake(30, 30);
@@ -198,58 +212,36 @@ static BOOL TGWallpaperIsMovingPhoto(TDBackground *background) {
 		UIImage *image = thumb
 			? [self swatchFromImage:thumb size:swatch]
 			: [self blankSwatchOfSize:swatch];
-		NSString *identifier = [NSString stringWithFormat:@"builtin.%lu", (unsigned long)index];
-		TGTableRow *row = [TGTableRow imageRowWithIdentifier:identifier
-			title:names[index]
-			subtitle:@""
-			image:image
-			action:^{
-				[weakSelf applyBuiltinWallpaperAtRow:(NSInteger)index];
-			}];
-		row = [row checkedWhen:[[TGTheme shared].builtinWallpaperName isEqualToString:file]];
-		[rows addObject:[row styledWithTitleStyle:TGTableTextStyleBold17
-			detailStyle:TGTableTextStyleSystem
-			detailLines:1
-			disclosed:NO]];
+		[rows addObject:@{
+			@"identifier": [NSString stringWithFormat:@"builtin.%lu", (unsigned long)index],
+			@"title": names[index],
+			@"detail": @"",
+			@"image": image,
+			@"value": @([[TGTheme shared].builtinWallpaperName isEqualToString:file]),
+			@"isImage": @YES
+		}];
 	}
 	return rows;
 }
 
-- (NSArray *)accountRows {
+- (NSArray *)accountModels {
 	if (!self.backgrounds.count) {
-		TGTableRow *status = [TGTableRow actionRowWithIdentifier:@"account.status"
-			title:TGWallpaperListText(self.backgroundsLoaded, self.backgroundsFailed)
-			enabled:NO
-			action:nil];
-		status = [[status withTitleTone:TGTableRowToneMuted] styledWithTitleStyle:TGTableTextStyleRegular15
-			detailStyle:TGTableTextStyleDefault
-			detailLines:1
-			disclosed:NO];
-		return @[ status ];
+		return @[ @{@"identifier": @"status", @"title": TGWallpaperListText(self.backgroundsLoaded, self.backgroundsFailed) ?: @"", @"isStatus": @YES} ];
 	}
-	__weak typeof(self) weakSelf = self;
 	NSMutableArray *rows = [NSMutableArray array];
 	CGSize swatch = CGSizeMake(30, 30);
 	for (NSInteger index = 0; index < (NSInteger)self.backgrounds.count; index++) {
 		TDBackground *background = self.backgrounds[index];
 		NSString *backgroundId = TGASBackgroundIdentifier(background);
 		UIImage *image = [self swatchForBackground:background size:swatch] ?: [self blankSwatchOfSize:swatch];
-		NSString *identifier = [NSString stringWithFormat:@"account.%ld", (long)index];
-		TGTableRow *row = [TGTableRow imageRowWithIdentifier:identifier
-			title:TGWallpaperTitleForBackground(background, [self ordinalOfBackgroundAtRow:index])
-			subtitle:TGWallpaperDetailForBackground(background)
-			image:image
-			action:^{
-				[weakSelf applyBackground:background];
-			}];
-		row = [row checkedWhen:self.wallpaperBackgroundId.length > 0 && [self.wallpaperBackgroundId isEqualToString:backgroundId]];
-		row = [row longPressedWith:^{
-			[weakSelf pressBackground:background atRow:index];
+		[rows addObject:@{
+			@"identifier": [NSString stringWithFormat:@"%ld", (long)index],
+			@"title": TGWallpaperTitleForBackground(background, [self ordinalOfBackgroundAtRow:index]) ?: @"",
+			@"detail": TGWallpaperDetailForBackground(background) ?: @"",
+			@"image": image,
+			@"value": @(self.wallpaperBackgroundId.length > 0 && [self.wallpaperBackgroundId isEqualToString:backgroundId]),
+			@"isImage": @YES
 		}];
-		[rows addObject:[row styledWithTitleStyle:TGTableTextStyleBold17
-			detailStyle:TGTableTextStyleSystem
-			detailLines:1
-			disclosed:NO]];
 	}
 	return rows;
 }
@@ -505,7 +497,7 @@ static BOOL TGWallpaperIsMovingPhoto(TDBackground *background) {
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 152;
-	[self showSheet:sheet forRowWithIdentifier:[NSString stringWithFormat:@"account.%ld", (long)row]];
+	[self showSheet:sheet forRowWithIdentifier:[NSString stringWithFormat:@"account_%ld", (long)row]];
 }
 
 - (void)handlePressedBackgroundSheet:(UIActionSheet *)sheet atIndex:(NSInteger)index {

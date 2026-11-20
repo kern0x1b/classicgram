@@ -29,6 +29,7 @@ settings/frozen_account
 settings/privacy_rule
 settings/proxy
 settings/session_detail
+settings/wallpaper
 settings/sessions
 settings/terms_of_service
 settings/two_step
