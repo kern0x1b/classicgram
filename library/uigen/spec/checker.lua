@@ -46,7 +46,8 @@ local CONFIRM_KEYS = set_of({"title", "message", "button"})
 local PROMPT_KEYS = set_of({"title", "message", "placeholder", "button", "keyboard", "initial"})
 local PROMPT_KEYBOARDS = set_of({"text", "number"})
 local TEXT_KEYS = set_of({"key", "args"})
-local TEXT_ARGUMENT_KEYS = set_of({"format", "source"})
+local TEXT_ARGUMENT_KEYS = set_of({"format", "source", "missing"})
+local TEXT_ARGUMENT_FORMATS = set_of({"text", "count", "date", "relative"})
 
 function new_report(file)
     return {file = file, errors = {}, delegates = {}, bridges = {}, content = {}, item = {}, actions = {}, navigates = {}}
@@ -714,7 +715,7 @@ function check_event_object(value, ctx)
         complain(report, entry, "an event object has no key '" .. entry.key .. "'; use select, pick, toggle, accessory, longPress, display, endDisplay, remove, choose, navigate or alert")
         return
     end
-    if entry.key == "select" or entry.key == "pick" or entry.key == "toggle" or entry.key == "accessory" or entry.key == "longPress" or entry.key == "display" or entry.key == "endDisplay" or entry.key == "remove" then
+    if entry.key == "select" or entry.key == "pick" or entry.key == "toggle" or entry.key == "accessory" or entry.key == "longPress" or entry.key == "display" or entry.key == "endDisplay" or entry.key == "change" or entry.key == "remove" then
         if entry.value.kind ~= "bool" or entry.value.value ~= true then
             complain(report, entry, entry.key .. " takes true")
         elseif not ctx.in_item then
@@ -812,8 +813,20 @@ function check_text_argument(item, ctx)
             complain(report, entry, "a text argument has no key '" .. entry.key .. "'; use format and source")
         end
     end
-    if not fields.format or fields.format.value.kind ~= "string" or fields.format.value.value ~= "text" then
-        complain(report, item, "a text argument takes format: \"text\"; counts, dates and relative times are not in the checker yet")
+    local format = "text"
+    if not fields.format or fields.format.value.kind ~= "string" or not TEXT_ARGUMENT_FORMATS[fields.format.value.value] then
+        complain(report, item, "a text argument takes format: \"text\", \"count\", \"date\" or \"relative\"")
+    else
+        format = fields.format.value.value
+    end
+    if format == "date" or format == "relative" then
+        if not fields.missing then
+            complain(report, item, "a " .. format .. " argument needs missing: {key: \"...\"}, the text for an unreadable value")
+        elseif fields.missing.value.kind ~= "object" then
+            complain(report, fields.missing, "missing is {key: \"...\"}")
+        end
+    elseif fields.missing then
+        complain(report, fields.missing, "missing is for a date or relative argument")
     end
     if not fields.source or fields.source.value.kind ~= "path" then
         complain(report, item, "a text argument takes source: dto.<field>")
@@ -825,8 +838,12 @@ function check_text_argument(item, ctx)
         return
     end
     local kind = resolve(source, ctx)
-    if kind and kind ~= "text" then
-        complain(report, source, source.text .. " is " .. kind .. ", expected text")
+    if format == "text" then
+        if kind and kind ~= "text" then
+            complain(report, source, source.text .. " is " .. kind .. ", expected text")
+        end
+    elseif kind and kind ~= "int" and kind ~= "int64" then
+        complain(report, source, source.text .. " is " .. kind .. ", expected int or int64 for a " .. format .. " argument")
     end
 end
 

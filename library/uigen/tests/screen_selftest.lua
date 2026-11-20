@@ -642,6 +642,53 @@ local rich_both_report, rich_both_emit = check_and_emit(replace(rich_text, '<Sec
 expect(#rich_both_report.errors == 0 and refused(rich_both_emit), "a footer and a rich footer together are refused by the emitter")
 local rich_text_report, rich_text_emit = check_and_emit(replace(rich_text, 'body: "object"', 'body: "text"'))
 expect(#rich_text_report.errors == 0 and refused(rich_text_emit), "a rich footer bound to a text field is refused by the emitter")
+end
+do
+local pack_text = [[
+import type { ScreenContract } from "uigen";
+import { Screen, Section, Cell, TextInput } from "uigen";
+
+export const contract: ScreenContract = {
+  content: {heading: "text", minAge: "int", stamp: "int64", busy: "bool", on: "bool", flag: "bool", detail: "text", name: "text"},
+  load: {bridge: "loadWithCompletion"},
+};
+
+export default (
+  <Screen title={dto.heading} tableStyle="grouped" fidelity="settings_grouped_reload" rightItem={{busy: dto.busy}}>
+    <Section footer={{key: "Venue.Title", args: [{format: "count", source: dto.minAge}, {format: "date", source: dto.stamp, missing: {key: "Venue.Title"}}]}}>
+      <Cell title={{key: "Venue.Title"}} accessory="switch" value={dto.on} detail={dto.detail} enabled={dto.flag} titleLines={0} onValueChange={delegate.flip} onPress={delegate.open} />
+      <Cell title={{key: "Venue.Title"}} accessory="link" tone="normal" detail={dto.detail} enabled={dto.flag} onPress={delegate.open} />
+      <TextInput value={dto.name} placeholder={{key: "Venue.Title"}} onChangeText={delegate.rename} sanitize="username" prefix={{key: "Venue.Title"}} debounce={0.5} onDebounce={delegate.check} />
+    </Section>
+  </Screen>
+);
+]]
+local pack_report, pack_emit = check_and_emit(pack_text)
+expect(#pack_report.errors == 0, "the batch five grammar passes the checker", table.concat(pack_report.errors, "; "))
+local pack_files = pack_emit()
+local pack_controller = pack_files["UGVenueController.m"]
+expect_has(pack_controller, "UGStr_Venue_Title((long)content.minAge, UGTableFormatDate((long long)content.stamp, UGStr_Venue_Title()))", "a count and a date argument format in the text")
+expect_has(pack_controller, "#import \"UGTableFormat.h\"", "a date argument imports the format helpers")
+expect_has(pack_controller, "UGTableBarItem *rightBarItem = [UGTableBarItem barItem];\n\trightBarItem.busy = content.busy;", "a bar item with only busy is a spinner")
+expect_has(pack_controller, "withDetail:content.detail] tappedWith:^{ [weakSelf.bridge open]; [weakSelf refreshScreen]; }] enabledWhen:content.flag] wrappingTitleToLines:0]", "a switch Cell takes detail, a tap and enabled, and titleLines 0")
+expect_has(pack_controller, "linkRowWithIdentifier:@\"section1_row2\" title:UGStr_Venue_Title() tone:UGTableRowToneNormal", "a link Cell takes a tone")
+expect_has(pack_controller, "sanitizedWith:UGTableTextSanitizerUsername] prefixedWith:UGStr_Venue_Title()] debouncedWithDelay:0.5 action:", "a text input sanitizes, prefixes and debounces")
+local bar_title_only_report, bar_title_only_emit = check_and_emit(replace(pack_text, 'rightItem={{busy: dto.busy}}', 'rightItem={{title: {key: "Venue.Title"}}}'))
+expect(#bar_title_only_report.errors == 0 and refused(bar_title_only_emit), "a bar item with a title and no tap is refused by the emitter")
+local date_bad_report, date_bad_emit = check_and_emit(replace(pack_text, ', missing: {key: "Venue.Title"}', ''))
+expect(#date_bad_report.errors > 0, "a date argument without missing is a checker error")
+local count_bad_report = check_and_emit(replace(pack_text, 'source: dto.minAge', 'source: dto.heading'))
+expect(#count_bad_report.errors > 0, "a count argument over a text field is a checker error")
+end
+do
+local change_report, change_emit = check_and_emit(replace(chosen_text, '<Cell title={item.title} subtitle={item.subtitle} accessory="checkmark" value={item.selected} onPress={{select: true}} />', '<Component data={{type: "AcmeRowData", factory: "dataWithMinute:changed:", args: [item.userId]}} height={52} onChange={{change: true}} />'))
+expect(#change_report.errors == 0, "a Component change event passes the checker", table.concat(change_report.errors, "; "))
+local change_files = change_emit()
+expect_has(change_files["UGVenueController.m"], "[AcmeRowData dataWithMinute:item.userId changed:^(NSInteger value) { [weakSelf.bridge changeItem:item value:value]; }]", "a Component passes its change block to the factory")
+expect_has(change_files["UGVenueListBridge.h"], "- (void)changeModel:(AcmeRecord *)model value:(NSInteger)value;", "the handler receives the changed model and value")
+local image_report, image_emit = check_and_emit(replace(chosen_text, '<Cell title={item.title} subtitle={item.subtitle} accessory="checkmark" value={item.selected} onPress={{select: true}} />', '<Cell title={item.title} subtitle={item.subtitle} image={item.title} onPress={{select: true}} />'))
+expect(#image_report.errors == 0, "an image Cell passes the checker", table.concat(image_report.errors, "; "))
+expect_has(image_emit()["UGVenueController.m"], "imageRowWithIdentifier:", "an image Cell is an image row")
 local display_bad_report, display_bad_emit = check_and_emit(replace(chosen_text, '<Cell title={item.title} subtitle={item.subtitle} accessory="checkmark" value={item.selected} onPress={{select: true}} />', '<Component data={{type: "AcmeRowData", factory: "dataWithTitle:", args: [item.title]}} height={52} onDisplay={delegate.shown} />'))
 expect(#display_bad_report.errors == 0 and refused(display_bad_emit), "a display that is not the display event is refused by the emitter")
 end

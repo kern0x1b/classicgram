@@ -55,6 +55,15 @@
 {{/toggle_dispatch}}
 }
 {{/toggles}}
+{{#changes}}
+
+- (void)changeItem:(id<{{name}}Item>)item value:(NSInteger)value {
+	{{name}}ListItem *listItem = ({{name}}ListItem *)item;
+{{#change_dispatch}}
+{{.}}
+{{/change_dispatch}}
+}
+{{/changes}}
 {{#accessories}}
 
 - (void)accessoryItem:(id<{{name}}Item>)item atIndexPath:(NSIndexPath *)indexPath {

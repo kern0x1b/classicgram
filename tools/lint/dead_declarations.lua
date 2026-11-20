@@ -19,6 +19,9 @@ function main(args)
     local declarations, methods = {}, {}
     count_words(tree.read(path.join(tree.root(), "tools", "screens", "emit.lua")), generated)
     count_words(dispatching.files(route_spec.spec())["TGUpdateDispatch.inc"], generated)
+    for _, spec in ipairs(tree.walk(path.join(tree.root(), "screens"), {".tsx"})) do
+        count_words(tree.read(spec), generated)
+    end
     for _, file in ipairs(tree.walk(tree.src(), tree.implementation_and_headers())) do
         local text = tree.read(file)
         count_words(text, words)
