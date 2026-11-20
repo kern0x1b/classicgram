@@ -1,24 +1,31 @@
-#import "TGCollectibleInfoDataSource.h"
+#import "TGCollectibleInfoScreenBridge.h"
+#import "TGCollectibleInfoContent.h"
+#import "TGCollectibleInfoFields.h"
 #import "TDLib.h"
 #import "TGStarGiftService.h"
 #import "TGFriendlyError.h"
 #import "TGSnackbar.h"
 #import "TGStrings.h"
-#import "TGPaymentsDerivation.h"
 #import "TGLocalization.h"
 #import "TGTableScreenController.h"
 #import "TGWebViewController.h"
 
-@interface TGCollectibleInfoDataSource ()
+@interface TGCollectibleInfoScreenBridge ()
+
+@property (nonatomic, copy) NSString *screenTitle;
 @property (nonatomic, strong) TDCollectibleItemType *collectibleType;
 @property (nonatomic, assign) BOOL infoLoaded;
 @property (nonatomic, assign) long long purchaseTimestamp;
 @property (nonatomic, copy) NSString *cryptoText;
 @property (nonatomic, copy) NSString *fiatText;
 @property (nonatomic, copy) NSString *fragmentUrl;
+
+- (void)applyInfo:(TDCollectibleItemInfo *)info;
+- (BOOL)collectibleIsPhone;
+
 @end
 
-@implementation TGCollectibleInfoDataSource
+@implementation TGCollectibleInfoScreenBridge
 
 - (instancetype)initWithCollectibleType:(TDCollectibleItemType *)type title:(NSString *)title {
 	self = [super init];
@@ -29,16 +36,14 @@
 	return self;
 }
 
-- (NSString *)formattedAmount:(long long)amount currency:(NSString *)currency {
-	if (!currency.length)
-		return nil;
-	return [NSString stringWithFormat:@"%@ %@", TGPayDecimalAmount(amount, currency), currency];
+- (TGCollectibleInfoContent *)content {
+	return [[TGCollectibleInfoContent alloc] init];
 }
 
-- (void)load {
+- (void)loadWithCompletion:(void (^)(NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGStarGiftService collectibleItemInfoWithType:self.collectibleType completion:^(TDCollectibleItemInfo *info, TDError *error) {
-		TGCollectibleInfoDataSource *strongSelf = weakSelf;
+		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		TDError *failure = error;
@@ -49,7 +54,8 @@
 			info = nil;
 		}
 		[strongSelf applyInfo:info];
-		[strongSelf.controller refreshScreen];
+		if (completion)
+			completion(nil);
 	}];
 }
 
@@ -61,17 +67,9 @@
 		return;
 
 	self.purchaseTimestamp = info.purchaseDate;
-
-	NSString *cryptoCurrency = info.cryptocurrency;
-	long long cryptoAmount = info.cryptocurrencyAmount;
-	self.cryptoText = (cryptoCurrency.length && cryptoAmount > 0)
-		? [NSString stringWithFormat:@"~%.4f %@", cryptoAmount / 1000000000.0, cryptoCurrency]
-		: @"";
-
-	self.fiatText = [self formattedAmount:info.amount currency:info.currency];
-
-	NSString *url = info.url;
-	self.fragmentUrl = url.length ? url : nil;
+	self.cryptoText = TGCollectibleInfoCryptoText(info.cryptocurrency, info.cryptocurrencyAmount);
+	self.fiatText = TGCollectibleInfoFiatText(info.amount, info.currency);
+	self.fragmentUrl = TGCollectibleInfoFragmentUrl(info.url);
 }
 
 - (BOOL)collectibleIsPhone {
@@ -79,11 +77,11 @@
 }
 
 - (BOOL)hasPhoneInfo {
-	return self.infoLoaded && [self collectibleIsPhone];
+	return TGCollectibleInfoPhoneVisible(self.infoLoaded, [self collectibleIsPhone]);
 }
 
 - (BOOL)hasUsernameInfo {
-	return self.infoLoaded && ![self collectibleIsPhone];
+	return TGCollectibleInfoUsernameVisible(self.infoLoaded, [self collectibleIsPhone]);
 }
 
 - (long long)purchaseDate {

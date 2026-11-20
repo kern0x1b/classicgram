@@ -313,7 +313,8 @@ local host_sources = {
     "../src/Screens/Profile/TGGroupPermissionTitle.m",
     "../src/Screens/Stories/TGStoryMessageFields.m",
     "../src/Screens/Settings/TGPrivacyContactFields.m",
-    "../src/Screens/Storage/TGStorageDownloadsText.m"
+    "../src/Screens/Storage/TGStorageDownloadsText.m",
+    "../src/Screens/Stars/TGCollectibleInfoFields.m"
 }
 
 local host_tests = {

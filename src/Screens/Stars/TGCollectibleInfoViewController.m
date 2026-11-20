@@ -1,10 +1,11 @@
 #import "TGCollectibleInfoViewController.h"
+#import "TGCollectibleInfoScreenBridge.h"
 #import "TDLib.h"
-#import "TGCollectibleInfoDataSource.h"
-#import "TGCollectibleInfoScreen.h"
 
 @interface TGCollectibleInfoViewController ()
-@property (nonatomic, strong) TGCollectibleInfoDataSource *source;
+
+@property (nonatomic, strong) TGCollectibleInfoScreenBridge *infoBridge;
+
 @end
 
 @implementation TGCollectibleInfoViewController
@@ -15,18 +16,13 @@
 }
 
 - (instancetype)initWithCollectibleType:(TDCollectibleItemType *)type title:(NSString *)title {
-	TGCollectibleInfoDataSource *source = [[TGCollectibleInfoDataSource alloc] initWithCollectibleType:type title:title];
-	self = [super initWithBuilder:^{ return TGCollectibleInfoScreenBuild(source); } style:TGCollectibleInfoScreenStyle()];
+	TGCollectibleInfoScreenBridge *bridge = [[TGCollectibleInfoScreenBridge alloc] initWithCollectibleType:type title:title];
+	self = [super initWithBridge:bridge];
 	if (self) {
-		self.source = source;
-		source.controller = self;
+		self.infoBridge = bridge;
+		bridge.controller = self;
 	}
 	return self;
-}
-
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	[self.source load];
 }
 
 @end
