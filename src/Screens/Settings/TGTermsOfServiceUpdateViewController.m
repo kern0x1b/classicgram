@@ -1,5 +1,5 @@
 #import "TGTermsOfServiceUpdateViewController.h"
-#import "TGTermsOfServiceScreen.h"
+#import "TGTermsOfServiceContent.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient.h"
@@ -26,7 +26,7 @@ static void TGTermsOfServiceComplain(NSString *message) {
 	[alert show];
 }
 
-@interface TGTermsOfServiceUpdateViewController () <UIAlertViewDelegate, TGTermsOfServiceScreenSource>
+@interface TGTermsOfServiceUpdateViewController () <UIAlertViewDelegate, TGTermsOfServiceBridge>
 @property (nonatomic, copy) NSString *termsId;
 @property (nonatomic, strong) NSAttributedString *bodyText;
 @property (nonatomic, assign) BOOL accepting;
@@ -37,6 +37,7 @@ static void TGTermsOfServiceComplain(NSString *message) {
 - (instancetype)init {
 	self = [super init];
 	if (self) {
+		self.bridge = self;
 		self.termsId = [TGSettingsService pendingTermsOfServiceId];
 		NSString *text = [TGSettingsService pendingTermsOfServiceText];
 		NSArray *entities = [TGSettingsService pendingTermsOfServiceEntities];
@@ -61,6 +62,16 @@ static void TGTermsOfServiceComplain(NSString *message) {
 		self.bodyText = TGRichTextBuild(combined, entities, palette, YES);
 	}
 	return self;
+}
+
+- (TGTermsOfServiceContent *)content {
+	TGTermsOfServiceContent *content = [[TGTermsOfServiceContent alloc] init];
+	content.body = self.bodyText;
+	return content;
+}
+
+- (void)loadWithCompletion:(void (^)(NSError *error))completion {
+	completion(nil);
 }
 
 - (void)viewWillAppear:(BOOL)animated {
