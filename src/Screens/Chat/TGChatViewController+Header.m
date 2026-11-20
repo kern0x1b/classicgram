@@ -596,7 +596,7 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService photoFileIdForChat:avatarChatId completion:^(NSNumber *fetchedFileId) {
+	[TGSettingsService resolvePhotoFileIdForChatId:avatarChatId completion:^(NSNumber *fetchedFileId) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf || !fetchedFileId)
 			return;

@@ -125,7 +125,7 @@
 			continue;
 		[self.avatarChatIdsRequested addObject:chatKey];
 
-		[TGProfileService photoFileIdForChat:chatId completion:^(NSNumber *fetchedFileId) {
+		[TGSettingsService resolvePhotoFileIdForChatId:chatId completion:^(NSNumber *fetchedFileId) {
 			TGSavedMessagesDataSource *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
