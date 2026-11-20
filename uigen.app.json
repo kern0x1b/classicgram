@@ -64,6 +64,15 @@
     "poll_option_voters": {"$ref": "screens/chat/poll_option_voters.tsx"},
     "stars_list": {"$ref": "screens/stars/stars_list.tsx"},
     "wallpaper_gradient": {"$ref": "screens/settings/wallpaper_gradient.tsx"},
-    "contacts": {"$ref": "screens/contacts/contacts.tsx"}
+    "contacts": {"$ref": "screens/contacts/contacts.tsx"},
+    "quick_reply_list": {"$ref": "screens/chat/quick_reply_list.tsx"},
+    "chat_folder_link_preview": {"$ref": "screens/chat_list/chat_folder_link_preview.tsx"},
+    "calls": {"$ref": "screens/calls/calls.tsx"},
+    "notification_sounds": {"$ref": "screens/settings/notification_sounds.tsx"},
+    "premium_list": {"$ref": "screens/stars/premium_list.tsx"},
+    "reaction_list": {"$ref": "screens/reactions/reaction_list.tsx"},
+    "app_language": {"$ref": "screens/settings/app_language.tsx"},
+    "story_list": {"$ref": "screens/stories/story_list.tsx"},
+    "group_members": {"$ref": "screens/groups/group_members.tsx"}
   }
 }
