@@ -146,7 +146,9 @@
         "data": "object",
         "height": "number",
         "onPress": "event:none",
-        "onLongPress": "event:none"
+        "onLongPress": "event:none",
+        "onDisplay": "event:none",
+        "onEndDisplay": "event:none"
       }
     },
     "ActivityIndicator": {

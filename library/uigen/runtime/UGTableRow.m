@@ -287,6 +287,16 @@
 	return self;
 }
 
+- (instancetype)displayedWith:(dispatch_block_t)display {
+	self.displayAction = display;
+	return self;
+}
+
+- (instancetype)endDisplayedWith:(dispatch_block_t)endDisplay {
+	self.endDisplayAction = endDisplay;
+	return self;
+}
+
 - (instancetype)styledWithTitleStyle:(UGTableTextStyle)titleStyle
 						 detailStyle:(UGTableTextStyle)detailStyle
 						 detailLines:(NSInteger)detailLines

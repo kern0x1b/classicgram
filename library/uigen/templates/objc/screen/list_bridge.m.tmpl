@@ -72,6 +72,16 @@
 	[self.handler longPressModel:(({{name}}ListItem *)item).model];
 }
 {{/long_presses}}
+{{#displays}}
+
+- (void)displayItem:(id<{{name}}Item>)item {
+	[self.handler displayModel:(({{name}}ListItem *)item).model];
+}
+
+- (void)endDisplayItem:(id<{{name}}Item>)item {
+	[self.handler endDisplayModel:(({{name}}ListItem *)item).model];
+}
+{{/displays}}
 {{#row_removals}}
 
 - (void)removeItem:(id<{{name}}Item>)item {

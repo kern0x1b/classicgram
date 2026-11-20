@@ -17,6 +17,8 @@
     "toggle": "{ toggle: boolean }",
     "accessory": "{ accessory: boolean }",
     "longPress": "{ longPress: boolean }",
+    "display": "{ display: boolean }",
+    "endDisplay": "{ endDisplay: boolean }",
     "remove": "{ remove: boolean }",
     "choose": "{ choose: string }",
     "navigate": "{ navigate: { to: string; params?: Record<string, unknown>; onResult?: EventHandler }; off?: EventHandler }",

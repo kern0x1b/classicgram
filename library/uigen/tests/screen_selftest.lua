@@ -596,7 +596,18 @@ expect_has(press_files["UGVenueListBridge.m"], "[self.handler longPressModel:((U
 local component_press_report, component_press_emit = check_and_emit(replace(chosen_text, '<Cell title={item.title} subtitle={item.subtitle} accessory="checkmark" value={item.selected} onPress={{select: true}} />', '<Component data={{type: "AcmeRowData", factory: "dataWithTitle:", args: [item.title]}} height={52} onPress={{select: true}} onLongPress={{longPress: true}} />'))
 expect(#component_press_report.errors == 0, "a Component long press passes the checker", table.concat(component_press_report.errors, "; "))
 expect_has(component_press_emit()["UGVenueController.m"], "tappedWith:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }] longPressedWith:^{ [weakSelf.bridge longPressItem:item]; }]", "a Component row takes a long press after its tap")
-local press_bad_report, press_bad_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress', 'accessory="disclosure" onLongPress={delegate.hold} onPress'))
+do
+local display_report, display_emit = check_and_emit(replace(chosen_text, '<Cell title={item.title} subtitle={item.subtitle} accessory="checkmark" value={item.selected} onPress={{select: true}} />', '<Component data={{type: "AcmeRowData", factory: "dataWithTitle:", args: [item.title]}} height={52} onDisplay={{display: true}} onEndDisplay={{endDisplay: true}} />'))
+expect(#display_report.errors == 0, "a Component display and end display pass the checker", table.concat(display_report.errors, "; "))
+local display_files = display_emit()
+expect_has(display_files["UGVenueController.m"], "displayedWith:^{ [weakSelf.bridge displayItem:item]; }] endDisplayedWith:^{ [weakSelf.bridge endDisplayItem:item]; }]", "a Component row takes display and end display blocks")
+expect_has(display_files["UGVenueListBridge.h"], "- (void)displayModel:(AcmeRecord *)model;", "the handler receives the displayed model")
+expect_has(display_files["UGVenueListBridge.h"], "- (void)endDisplayModel:(AcmeRecord *)model;", "the handler receives the model that left the screen")
+expect_has(display_files["UGVenueListBridge.m"], "[self.handler endDisplayModel:((UGVenueListItem *)item).model];", "the list bridge forwards the end of display")
+local display_bad_report, display_bad_emit = check_and_emit(replace(chosen_text, '<Cell title={item.title} subtitle={item.subtitle} accessory="checkmark" value={item.selected} onPress={{select: true}} />', '<Component data={{type: "AcmeRowData", factory: "dataWithTitle:", args: [item.title]}} height={52} onDisplay={delegate.shown} />'))
+expect(#display_bad_report.errors == 0 and refused(display_bad_emit), "a display that is not the display event is refused by the emitter")
+end
+local press_bad_report, press_bad_emit =check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress', 'accessory="disclosure" onLongPress={delegate.hold} onPress'))
 expect(#press_bad_report.errors == 0 and refused(press_bad_emit), "a long press that is not the long press event is refused by the emitter")
 end
 do

@@ -73,6 +73,22 @@
 {{/long_press_dispatch}}
 }
 {{/long_presses}}
+{{#displays}}
+
+- (void)displayItem:(id<{{name}}Item>)item {
+	{{name}}ListItem *listItem = ({{name}}ListItem *)item;
+{{#display_dispatch}}
+{{.}}
+{{/display_dispatch}}
+}
+
+- (void)endDisplayItem:(id<{{name}}Item>)item {
+	{{name}}ListItem *listItem = ({{name}}ListItem *)item;
+{{#end_display_dispatch}}
+{{.}}
+{{/end_display_dispatch}}
+}
+{{/displays}}
 {{#row_removals}}
 
 - (void)removeItem:(id<{{name}}Item>)item {

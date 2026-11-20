@@ -36,7 +36,7 @@ local ROW_PROPS = {
     TextInput = {value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, when = true, secure = true, numeric = true, email = true, exact = true, disabled = true, focus = true, onSubmit = true},
     Cell = {title = true, subtitle = true, accessory = true, value = true, detail = true, userId = true, chatId = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, onLongPress = true, tone = true, detailTone = true, trailing = true, removeTitle = true, removable = true, onRemove = true, when = true},
     Map = {height = true, latitude = true, longitude = true, onPress = true, when = true},
-    Component = {data = true, height = true, onPress = true, onLongPress = true, when = true},
+    Component = {data = true, height = true, onPress = true, onLongPress = true, onDisplay = true, onEndDisplay = true, when = true},
 }
 local COMPLETION = {label = "completion", type = "void (^)(NSError *error)", name = "completion"}
 local REQUEST_COMPLETION = {label = "completion", type = "void (^)(BOOL success)", name = "completion"}
@@ -747,6 +747,16 @@ local function component_row(ctx, id, props)
     if props.onPress then
         row = chain(row, "tappedWith:" .. event_block(props.onPress, ctx))
     end
+    for _, kind in ipairs({{prop = "onDisplay", key = "display", method = "displayedWith:", bridge = "displayItem"}, {prop = "onEndDisplay", key = "endDisplay", method = "endDisplayedWith:", bridge = "endDisplayItem"}}) do
+        local event = props[kind.prop]
+        if event then
+            if event.kind ~= "object" or not entry(event, kind.key) then
+                fail(kind.prop .. " is {" .. kind.key .. ": true}")
+            end
+            ctx.displays = true
+            row = chain(row, kind.method .. "^{ [weakSelf.bridge " .. kind.bridge .. ":item]; }")
+        end
+    end
     return long_pressed(ctx, row, props)
 end
 
@@ -1441,6 +1451,10 @@ local function bridge_members(ctx)
     if ctx.long_presses then
         members[#members + 1] = "- (void)longPressItem:(id<" .. ctx.name .. "Item>)item;"
     end
+    if ctx.displays then
+        members[#members + 1] = "- (void)displayItem:(id<" .. ctx.name .. "Item>)item;"
+        members[#members + 1] = "- (void)endDisplayItem:(id<" .. ctx.name .. "Item>)item;"
+    end
     if ctx.row_removals then
         members[#members + 1] = "- (void)removeItem:(id<" .. ctx.name .. "Item>)item;"
     end
@@ -1562,13 +1576,17 @@ local function list_files(ctx)
     if ctx.long_presses then
         handler_members[#handler_members + 1] = "- (void)longPressModel:(" .. list.model .. " *)model;"
     end
+    if ctx.displays then
+        handler_members[#handler_members + 1] = "- (void)displayModel:(" .. list.model .. " *)model;"
+        handler_members[#handler_members + 1] = "- (void)endDisplayModel:(" .. list.model .. " *)model;"
+    end
     if ctx.row_removals then
         handler_members[#handler_members + 1] = "- (void)removeModel:(" .. list.model .. " *)model;"
     end
     local forwards = {}
     for _, member in ipairs(bridge_members(ctx)) do
         local first = member:match("^%- %b()([%w_]+)")
-        if first ~= "content" and first ~= ctx.load.name and first ~= "selectItem" and first ~= "toggleItem" and first ~= "accessoryItem" and first ~= "longPressItem" and first ~= "removeItem" then
+        if first ~= "content" and first ~= ctx.load.name and first ~= "selectItem" and first ~= "toggleItem" and first ~= "accessoryItem" and first ~= "longPressItem" and first ~= "displayItem" and first ~= "endDisplayItem" and first ~= "removeItem" then
             handler_members[#handler_members + 1] = member
             forwards[#forwards + 1] = member_call(member)
         end
@@ -1590,6 +1608,7 @@ local function list_files(ctx)
         toggles = ctx.toggles == true,
         accessories = ctx.accessories == true,
         long_presses = ctx.long_presses == true,
+        displays = ctx.displays == true,
         row_removals = ctx.row_removals == true,
         forwards = forwards,
     }
@@ -1611,6 +1630,7 @@ local function lists_files(ctx)
     local model_classes, seen_classes = {}, {}
     local model_properties, model_assignments, content_blocks = {}, {}, {}
     local select_dispatch, toggle_dispatch, accessory_dispatch, long_press_dispatch, remove_dispatch = {}, {}, {}, {}, {}
+    local display_dispatch, end_display_dispatch = {}, {}
     local imports, seen_imports = {}, {}
     local loading, failed = "", ""
     for index, name in ipairs(names) do
@@ -1690,6 +1710,12 @@ local function lists_files(ctx)
             handler_members[#handler_members + 1] = "- (void)longPress" .. label .. "Model:(" .. list.model .. " *)model;"
             long_press_dispatch[#long_press_dispatch + 1] = "\t" .. branch .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler longPress" .. label .. "Model:(" .. list.model .. " *)listItem.model];"
         end
+        if ctx.displays then
+            handler_members[#handler_members + 1] = "- (void)display" .. label .. "Model:(" .. list.model .. " *)model;"
+            handler_members[#handler_members + 1] = "- (void)endDisplay" .. label .. "Model:(" .. list.model .. " *)model;"
+            display_dispatch[#display_dispatch + 1] = "\t" .. branch .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler display" .. label .. "Model:(" .. list.model .. " *)listItem.model];"
+            end_display_dispatch[#end_display_dispatch + 1] = "\t" .. branch .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler endDisplay" .. label .. "Model:(" .. list.model .. " *)listItem.model];"
+        end
         if ctx.accessories then
             handler_members[#handler_members + 1] = "- (void)accessory" .. label .. "Model:(" .. list.model .. " *)model atIndexPath:(NSIndexPath *)indexPath;"
             accessory_dispatch[#accessory_dispatch + 1] = "\t" .. branch .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler accessory" .. label .. "Model:(" .. list.model .. " *)listItem.model atIndexPath:indexPath];"
@@ -1702,7 +1728,7 @@ local function lists_files(ctx)
     local forwards = {}
     for _, member in ipairs(bridge_members(ctx)) do
         local first = member:match("^%- %b()([%w_]+)")
-        if first ~= "content" and first ~= ctx.load.name and first ~= "selectItem" and first ~= "toggleItem" and first ~= "accessoryItem" and first ~= "longPressItem" and first ~= "removeItem" then
+        if first ~= "content" and first ~= ctx.load.name and first ~= "selectItem" and first ~= "toggleItem" and first ~= "accessoryItem" and first ~= "longPressItem" and first ~= "displayItem" and first ~= "endDisplayItem" and first ~= "removeItem" then
             handler_members[#handler_members + 1] = member
             forwards[#forwards + 1] = member_call(member)
         end
@@ -1728,6 +1754,9 @@ local function lists_files(ctx)
         accessory_dispatch = accessory_dispatch,
         long_presses = ctx.long_presses == true,
         long_press_dispatch = long_press_dispatch,
+        displays = ctx.displays == true,
+        display_dispatch = display_dispatch,
+        end_display_dispatch = end_display_dispatch,
         row_removals = ctx.row_removals == true,
         remove_dispatch = remove_dispatch,
         forwards = forwards,
