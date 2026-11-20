@@ -1,6 +1,7 @@
 #import "TGPrivacyViewController.h"
 #import "TGPrivacyViewControllerInternal.h"
-#import "TGPrivacyRuleScreen.h"
+#import "TGPrivacyRuleListBridge.h"
+#import "TGPrivacyRuleRowModel.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Privacy.h"
@@ -8,12 +9,12 @@
 #import "TDError.h"
 #import "TGPrivacyRule.h"
 #import "TGTheme.h"
-#import "TGTableRow.h"
 
 #import "TGPrivacyContactPickerViewController.h"
 #import "TGPrivacyBotsFlags.h"
 
-@interface TGPrivacyRuleViewController () <TGPrivacyRuleScreenSource>
+@interface TGPrivacyRuleViewController () <TGPrivacyRuleListHandler>
+@property (nonatomic, strong) TGPrivacyRuleListBridge *list;
 @property (nonatomic, strong) NSString *setting;
 @property (nonatomic, strong) NSString *value;
 @property (nonatomic, strong) NSArray *allowedUsers;
@@ -29,18 +30,17 @@
 @implementation TGPrivacyRuleViewController
 
 - (instancetype)initWithSetting:(NSString *)setting {
-	__block __weak TGPrivacyRuleViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGPrivacyRuleScreenBuild(source); } style:TGPrivacyRuleScreenStyle()];
+	TGPrivacyRuleListBridge *list = [[TGPrivacyRuleListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
-		source = self;
+		self.list = list;
+		list.handler = self;
 		_setting = setting;
 	}
 	return self;
 }
 
-- (void)viewDidLoad {
-	[super viewDidLoad];
-
+- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGPrivacyService privacyRuleDetailed:self.setting completion:^(TGPrivacyRule *rule, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -48,7 +48,7 @@
 			return;
 		if (error || !rule.value) {
 			TGPrivacyComplain(TGStr_Privacy_TheSettingCouldNotBeRead());
-			[strongSelf refreshScreen];
+			completion(@{@"values": @[], @"exceptions": @[]}, nil);
 			return;
 		}
 		strongSelf.loaded = YES;
@@ -60,7 +60,7 @@
 		strongSelf.allowBots = rule.allowBots;
 		strongSelf.restrictBots = rule.restrictBots;
 		strongSelf.allowPremiumUsers = rule.allowPremiumUsers;
-		[strongSelf refreshScreen];
+		completion(@{@"values": [strongSelf builtValueModels], @"exceptions": [strongSelf builtExceptionModels]}, nil);
 	}];
 }
 
@@ -121,67 +121,102 @@
 	return nil;
 }
 
-- (NSArray *)valueRows {
-	NSMutableArray *rows = [NSMutableArray array];
+- (NSArray *)builtValueModels {
+	NSMutableArray *models = [NSMutableArray array];
 	if (!self.loaded)
-		return rows;
-	__weak typeof(self) weakSelf = self;
+		return models;
 	for (NSString *value in [self values]) {
-		TGTableRow *row = [TGTableRow valueRowWithIdentifier:[@"value_" stringByAppendingString:value]
-													   title:[self titleForValue:value]
-													  detail:nil
-													copyable:NO];
-		row.titleStyle = TGTableTextStyleBold17;
-		row = [[row checkedWhen:[value isEqualToString:self.value]] tappedWith:^{
-			[weakSelf chooseValue:value];
-		}];
-		[rows addObject:row];
+		TGPrivacyRuleRowModel *model = [[TGPrivacyRuleRowModel alloc] init];
+		model.identifier = [@"value_" stringByAppendingString:value];
+		model.title = [self titleForValue:value];
+		model.isCheck = YES;
+		model.selected = [value isEqualToString:self.value];
+		model.key = value;
+		[models addObject:model];
 	}
-	return rows;
+	return models;
 }
 
-- (NSArray *)exceptionRows {
-	NSMutableArray *rows = [NSMutableArray array];
+- (NSArray *)builtExceptionModels {
+	NSMutableArray *models = [NSMutableArray array];
 	if (!self.loaded)
-		return rows;
-	__weak typeof(self) weakSelf = self;
-	if ([self showsAllowedRow])
-		[rows addObject:[self exceptionRowAllowed:YES]];
-	if ([self showsRestrictedRow])
-		[rows addObject:[self exceptionRowAllowed:NO]];
+		return models;
+	if ([self showsAllowedRow]) {
+		TGPrivacyRuleRowModel *model = [[TGPrivacyRuleRowModel alloc] init];
+		model.identifier = @"allowed";
+		model.title = TGStr_PrivacyLastSeenSettings_AlwaysShareWith();
+		model.detail = self.allowedUsers.count ? TGStr_UserCount((NSInteger)self.allowedUsers.count) : TGStr_PrivacyLastSeenSettings_EmpryUsersPlaceholder();
+		model.isDisclosure = YES;
+		model.kind = @"allowed";
+		[models addObject:model];
+	}
+	if ([self showsRestrictedRow]) {
+		TGPrivacyRuleRowModel *model = [[TGPrivacyRuleRowModel alloc] init];
+		model.identifier = @"restricted";
+		model.title = TGStr_PrivacyLastSeenSettings_NeverShareWith();
+		model.detail = self.restrictedUsers.count ? TGStr_UserCount((NSInteger)self.restrictedUsers.count) : TGStr_PrivacyLastSeenSettings_EmpryUsersPlaceholder();
+		model.isDisclosure = YES;
+		model.kind = @"restricted";
+		[models addObject:model];
+	}
 	if ([self showsBotsRow]) {
 		BOOL everybody = [self.value isEqualToString:@"everybody"];
-		[rows addObject:[TGTableRow switchRowWithIdentifier:@"bots"
-													  title:everybody ? TGStr_Privacy_ExcludeBots() : TGStr_Privacy_IncludeBots()
-														 on:everybody ? self.restrictBots : self.allowBots
-													changed:^(BOOL on) {
-														[weakSelf toggleBotsOn:on];
-													}]];
+		TGPrivacyRuleRowModel *model = [[TGPrivacyRuleRowModel alloc] init];
+		model.identifier = @"bots";
+		model.title = everybody ? TGStr_Privacy_ExcludeBots() : TGStr_Privacy_IncludeBots();
+		model.value = everybody ? self.restrictBots : self.allowBots;
+		model.isSwitch = YES;
+		model.kind = @"bots";
+		[models addObject:model];
 	}
 	if ([self showsPremiumRow]) {
-		[rows addObject:[TGTableRow switchRowWithIdentifier:@"premium"
-													  title:TGStr_Privacy_IncludePremiumUsers()
-														 on:self.allowPremiumUsers
-													changed:^(BOOL on) {
-														[weakSelf togglePremiumOn:on];
-													}]];
+		TGPrivacyRuleRowModel *model = [[TGPrivacyRuleRowModel alloc] init];
+		model.identifier = @"premium";
+		model.title = TGStr_Privacy_IncludePremiumUsers();
+		model.value = self.allowPremiumUsers;
+		model.isSwitch = YES;
+		model.kind = @"premium";
+		[models addObject:model];
 	}
-	return rows;
+	return models;
 }
 
-- (TGTableRow *)exceptionRowAllowed:(BOOL)allowed {
-	NSArray *list = allowed ? self.allowedUsers : self.restrictedUsers;
-	NSString *detail = list.count ? TGStr_UserCount((NSInteger)list.count) : TGStr_PrivacyLastSeenSettings_EmpryUsersPlaceholder();
-	NSString *title = allowed ? TGStr_PrivacyLastSeenSettings_AlwaysShareWith() : TGStr_PrivacyLastSeenSettings_NeverShareWith();
-	__weak typeof(self) weakSelf = self;
-	TGTableRow *row = [TGTableRow disclosureRowWithIdentifier:allowed ? @"allowed" : @"restricted"
-														title:title
-													   detail:detail
-													   action:^{
-														   [weakSelf editExceptionsAllowed:allowed];
-													   }];
-	row.titleStyle = TGTableTextStyleBold17;
-	return row;
+- (void)refreshModels {
+	self.list.valuesModels = [self builtValueModels];
+	self.list.exceptionsModels = [self builtExceptionModels];
+	[self refreshScreen];
+}
+
+- (void)selectValuesModel:(TGPrivacyRuleRowModel *)model {
+	[self chooseValue:model.key];
+}
+
+- (BOOL)isSelectedValuesModel:(TGPrivacyRuleRowModel *)model {
+	return model.selected;
+}
+
+- (void)setValuesModel:(TGPrivacyRuleRowModel *)model on:(BOOL)on {
+	(void)model;
+	(void)on;
+}
+
+- (void)selectExceptionsModel:(TGPrivacyRuleRowModel *)model {
+	if ([model.kind isEqualToString:@"allowed"])
+		[self editExceptionsAllowed:YES];
+	else if ([model.kind isEqualToString:@"restricted"])
+		[self editExceptionsAllowed:NO];
+}
+
+- (BOOL)isSelectedExceptionsModel:(TGPrivacyRuleRowModel *)model {
+	(void)model;
+	return NO;
+}
+
+- (void)setExceptionsModel:(TGPrivacyRuleRowModel *)model on:(BOOL)on {
+	if ([model.kind isEqualToString:@"bots"])
+		[self toggleBotsOn:on];
+	else if ([model.kind isEqualToString:@"premium"])
+		[self togglePremiumOn:on];
 }
 
 - (void)saveExceptionsAllowed:(NSArray *)allowed restricted:(NSArray *)restricted {
@@ -189,7 +224,7 @@
 	NSArray *previousRestricted = self.restrictedUsers;
 	self.allowedUsers = allowed;
 	self.restrictedUsers = restricted;
-	[self refreshScreen];
+	[self refreshModels];
 
 	BOOL effectiveAllowBots = NO;
 	BOOL effectiveRestrictBots = NO;
@@ -212,7 +247,7 @@
 								   return;
 							   strongSelf.allowedUsers = previousAllowed;
 							   strongSelf.restrictedUsers = previousRestricted;
-							   [strongSelf refreshScreen];
+							   [strongSelf refreshModels];
 							   TGPrivacyComplain(TGStr_Privacy_TheExceptionsCouldNotBeSaved());
 						   }];
 }
@@ -263,7 +298,7 @@
 							   strongSelf.allowBots = previousBots;
 							   strongSelf.restrictBots = previousRestrictBots;
 							   strongSelf.allowPremiumUsers = previousPremium;
-							   [strongSelf refreshScreen];
+							   [strongSelf refreshModels];
 							   TGPrivacyComplain(TGStr_Privacy_TheSettingCouldNotBeChanged());
 						   }];
 }
@@ -299,7 +334,7 @@
 
 	NSString *previous = self.value;
 	self.value = picked;
-	[self refreshScreen];
+	[self refreshModels];
 
 	BOOL effectiveAllowBots = NO;
 	BOOL effectiveRestrictBots = NO;
@@ -323,7 +358,7 @@
 							   if (!error || !strongSelf)
 								   return;
 							   strongSelf.value = previous;
-							   [strongSelf refreshScreen];
+							   [strongSelf refreshModels];
 							   TGPrivacyComplain(TGStr_Privacy_TheSettingCouldNotBeChanged());
 						   }];
 }
