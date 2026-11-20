@@ -1,5 +1,8 @@
 function facade()
     return {
+        "banMember:inGroup:untilDate:revokeMessages:completion:",
+        "deleteMessagesFromUser:inChat:completion:",
+        "reportNotSpamMessages:inChat:completion:",
         "addMembers:toGroup:completion:",
         "administratorRightKeys",
         "administratorsForChat:completion:",

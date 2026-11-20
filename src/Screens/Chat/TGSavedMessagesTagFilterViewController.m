@@ -72,8 +72,7 @@ static const NSInteger kTagsMessagePageSize = 50;
 		return;
 	self.loadingMore = YES;
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client searchSavedMessagesWithQuery:@""
+	[TGMessageService searchSavedMessagesWithQuery:@""
 								tagEmoji:self.tagEmoji
 						tagCustomEmojiId:self.tagCustomEmojiId
 								 topicId:self.topicId

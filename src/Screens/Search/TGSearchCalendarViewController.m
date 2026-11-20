@@ -8,6 +8,7 @@
 #import "TDLib.h"
 #import "TGAlertView.h"
 #import "TGMessageCalendarService.h"
+#import "TGMessageService.h"
 
 @interface TGSearchCalendarViewController () <TGSearchCalendarScreenSource>
 @end
@@ -68,8 +69,7 @@ static NSInteger TGSearchCalendarDayStart(int32_t date) {
 									   [strongSelf refreshScreen];
 								   }];
 
-	TGClient *client = [TGClient shared];
-	[client sparseMessagePositionsInChat:_chatId
+	[TGMessageService sparseMessagePositionsInChat:_chatId
 								  filter:_positionsFilterName
 						   fromMessageId:0
 								   limit:100

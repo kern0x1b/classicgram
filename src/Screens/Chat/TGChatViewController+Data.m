@@ -141,13 +141,12 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 	self.cachedUnreadRow = NSNotFound;
 	self.cachedUnreadKey = nil;
 
-	TGClient *client = [TGClient shared];
-	self.unreadOnOpen = [client unreadCountInChat:self.chatId];
-	self.lastReadInboxOnOpen = [client lastReadIncomingMessageInChat:self.chatId];
+	self.unreadOnOpen = [TGChatService unreadCountInChat:self.chatId];
+	self.lastReadInboxOnOpen = [TGMessageService lastReadIncomingMessageInChat:self.chatId];
 
 	if (self.unreadOnOpen == 0 && self.directMessagesTopicId == 0 &&
-		[client isChatMarkedAsUnread:self.chatId])
-		[client setChat:self.chatId markedAsUnread:NO completion:nil];
+		[TGChatService isChatMarkedAsUnread:self.chatId])
+		[TGChatService setChat:self.chatId markedAsUnread:NO completion:nil];
 
 	NSDictionary *stored = TGStoredChatPosition(self.chatId, self.threadId);
 	int64_t remembered = [stored[@"m"] longLongValue];
@@ -360,13 +359,12 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 		[strongSelf applyHistory:messages final:NO partial:NO];
 	};
 
-	TGClient *client = [TGClient shared];
 	void (^onPrefetched)(NSArray *) = ^(NSArray *messages) {
 		TGMarkOpenStage(@"prefetched local history attached");
 		onLocalHistory(messages);
 	};
 	BOOL attachedToPrefetch = self.threadId == 0 &&
-		[client attachToPrefetchedHistoryForChat:self.chatId
+		[TGMessageService attachToPrefetchedHistoryForChat:self.chatId
 								   aroundMessage:self.openAnchorFetchId
 										   newer:self.openAnchorNewerWanted
 										   limit:kHistoryPageLimit
@@ -442,8 +440,7 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 	}
 
 	if (self.directMessagesTopicId != 0) {
-		TGClient *client = [TGClient shared];
-		[client historyForDirectMessagesTopic:self.directMessagesTopicId
+		[TGMessageService historyForDirectMessagesTopic:self.directMessagesTopicId
 									   inChat:self.chatId
 										limit:kHistoryPageLimit
 								   completion:^(NSArray *messages) {
@@ -700,8 +697,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	[self.mapTilesRequested addObject:key];
 
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client mapThumbnailForLatitude:m.location.latitude
+	[TGMessageService mapThumbnailForLatitude:m.location.latitude
 						  longitude:m.location.longitude
 							   zoom:16
 							  width:(NSInteger)kMapCardW

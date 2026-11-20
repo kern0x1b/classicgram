@@ -154,8 +154,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 	BOOL outgoing = TGMessageModel(self.message).isOutgoing;
 	__weak typeof(self) weakSelf = self;
 
-	TGClient *client = [TGClient shared];
-	[client hasMediaForMessage:messageId inChat:chatId completion:^(BOOL hasMedia) {
+	[TGMessageService hasMediaForMessage:messageId inChat:chatId completion:^(BOOL hasMedia) {
 		TGMessageInfoViewController *strongSelf = weakSelf;
 		if (!strongSelf || !hasMedia)
 			return;
@@ -165,7 +164,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 	}];
 
 	if (outgoing && !self.group) {
-		[client readDateOfMessage:messageId inChat:chatId completion:^(NSString *status, NSTimeInterval when) {
+		[TGMessageService readDateOfMessage:messageId inChat:chatId completion:^(NSString *status, NSTimeInterval when) {
 			TGMessageInfoViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -185,7 +184,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 	}
 
 	if (outgoing && self.group) {
-		[client viewersOfMessage:messageId
+		[TGMessageService viewersOfMessage:messageId
 						  inChat:chatId
 					  completion:^(NSArray *viewers, NSString *unavailableReason) {
 						  TGMessageInfoViewController *strongSelf = weakSelf;
@@ -291,8 +290,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 
 - (void)loadTranscript {
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client speechTranscriptForMessage:self.messageId inChat:self.chatId completion:^(TDSpeechRecognitionResult *transcript) {
+	[TGMessageService speechTranscriptForMessage:self.messageId inChat:self.chatId completion:^(TDSpeechRecognitionResult *transcript) {
 		TGMessageInfoViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -511,8 +509,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 	NSString *caption = @"";
 	if ([alertView respondsToSelector:@selector(textFieldAtIndex:)])
 		caption = [alertView textFieldAtIndex:0].text;
-	TGClient *client = [TGClient shared];
-	[client editCaptionOfMessage:self.messageId inChat:self.chatId caption:caption
+	[TGMessageService editCaptionOfMessage:self.messageId inChat:self.chatId caption:caption
 						 entities:nil
 		  showCaptionAboveMedia:[TGMessagePresentation presentationOfFlat:self.message context:TGCurrentFlattenContext()].captionAboveMedia
 					  completion:nil];

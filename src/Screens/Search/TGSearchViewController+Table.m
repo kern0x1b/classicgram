@@ -32,6 +32,7 @@
 #import "TGContactsService.h"
 #import "TGProfileService.h"
 #import "TGFileDownloadService.h"
+#import "TGChatService.h"
 
 @implementation TGSearchViewController (Table)
 
@@ -414,8 +415,7 @@
 	if (chatId) {
 		if ([row[@"unknownType"] boolValue]) {
 			__weak typeof(self) weakSelf = self;
-			TGClient *client = [TGClient shared];
-			[client chatSummaryForChatId:chatId completion:^(TGChatSummary *chat, TDError *error) {
+			[TGChatService chatSummaryForChatId:chatId completion:^(TGChatSummary *chat, TDError *error) {
 				TGSearchViewController *strongSelf = weakSelf;
 				if (!strongSelf)
 					return;

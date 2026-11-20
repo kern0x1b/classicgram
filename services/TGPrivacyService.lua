@@ -1,5 +1,7 @@
 function facade()
     return {
+        "canIgnoreSensitiveContentRestrictions",
+        "ignoresSensitiveContentRestrictions",
         {"tdGetReadDatePrivacySettingsWithCompletion:", as = "readDatePrivacySettingsWithCompletion:"},
         {"tdSetReadDatePrivacySettingsWithSettings:completion:", as = "setReadDatePrivacySettings:completion:"},
         {"tdSetDefaultMessageAutoDeleteTimeWithMessageAutoDeleteTime:completion:", as = "setDefaultMessageAutoDeleteTime:completion:"},

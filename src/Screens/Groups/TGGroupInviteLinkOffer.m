@@ -8,6 +8,7 @@
 #import "TGClient+Messages.h"
 #import "TGLocalization.h"
 #import "TGAlertView.h"
+#import "TGMessageService.h"
 
 static NSString *TGRestrictedUsersOfferMessage(NSArray *userIds, NSDictionary *namesByUserId, BOOL available) {
 	if (userIds.count == 1) {
@@ -20,12 +21,11 @@ static NSString *TGRestrictedUsersOfferMessage(NSArray *userIds, NSDictionary *n
 }
 
 static void TGSendInviteLinkToUsers(NSString *link, NSArray *userIds) {
-	TGClient *client = [TGClient shared];
 	for (NSNumber *userId in userIds) {
 		[TGContactsService privateChatWithUserId:[userId longLongValue] completion:^(TDChat *chat, TDError *error) {
 			if (error || !chat.identifier)
 				return;
-			[client sendText:link toChat:chat.identifier thread:0 savedTopic:0 replyTo:0 options:nil completion:nil];
+			[TGMessageService sendText:link toChat:chat.identifier thread:0 savedTopic:0 replyTo:0 options:nil completion:nil];
 		}];
 	}
 }

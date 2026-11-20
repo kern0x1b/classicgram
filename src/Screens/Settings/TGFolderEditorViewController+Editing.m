@@ -14,6 +14,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGAlertView.h"
+#import "TGSettingsService.h"
 
 @implementation TGFolderEditorViewController (Editing)
 
@@ -126,7 +127,7 @@
 }
 
 - (BOOL)folderLimitReached {
-	NSArray *known = [TGClient shared].folders;
+	NSArray *known = [TGSettingsService folders];
 	NSInteger count = [known isKindOfClass:[NSArray class]] ? (NSInteger)known.count : 0;
 	return self.folderLimit > 0 && count >= self.folderLimit;
 }
@@ -273,7 +274,7 @@
 }
 
 - (NSString *)titleForChatId:(NSNumber *)identifier {
-	for (NSArray<TDChat *> *pool in @[ [TGClient shared].chats ?: @[], [TGClient shared].archivedChats ?: @[] ]) {
+	for (NSArray<TDChat *> *pool in @[ [TGSettingsService chats] ?: @[], [TGSettingsService archivedChats] ?: @[] ]) {
 		for (TDChat *chat in pool) {
 			if (chat.identifier == identifier.longLongValue && chat.title.length)
 				return chat.title;

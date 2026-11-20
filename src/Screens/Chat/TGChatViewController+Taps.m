@@ -590,10 +590,9 @@ static NSString *TGChatGiveawayShortDate(NSTimeInterval seconds) {
 }
 
 static NSString *TGChatGiveawayOngoingStatusText(int64_t chatId, TDGiveawayInfoOngoing *running) {
-	TGClient *client = [TGClient shared];
 	TDGiveawayParticipantStatus *status = running.status;
 	NSString *tag = TGPremiumTag(status.typeName, @"giveawayParticipantStatus");
-	NSString *channelTitle = [client titleForChatId:chatId];
+	NSString *channelTitle = [TGChatService titleForChatId:chatId];
 	int32_t joinedChatDate = 0;
 	int64_t adminChatId = 0;
 	if ([status isKindOfClass:[TDGiveawayParticipantStatusAlreadyWasMember class]])
@@ -604,7 +603,7 @@ static NSString *TGChatGiveawayOngoingStatusText(int64_t chatId, TDGiveawayInfoO
 	if ([tag isEqualToString:@"alreadyWasMember"]) {
 		statusText = TGStr_Chat_Giveaway_Info_NotAllowedJoinedEarly(TGChatGiveawayShortDate(joinedChatDate));
 	} else if ([tag isEqualToString:@"administrator"]) {
-		NSString *adminChatTitle = adminChatId ? [client titleForChatId:adminChatId] : channelTitle;
+		NSString *adminChatTitle = adminChatId ? [TGChatService titleForChatId:adminChatId] : channelTitle;
 		if (!adminChatTitle.length)
 			return nil;
 		statusText = TGStr_Chat_Giveaway_Info_NotAllowedAdmin(adminChatTitle);

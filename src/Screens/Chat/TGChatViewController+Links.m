@@ -57,6 +57,7 @@
 #import "TGNotificationSettingsViewController.h"
 #import "TGWebBrowserSettingsViewController.h"
 #import "TGQRCodeViewController.h"
+#import "TGProfileService.h"
 
 @implementation TGChatViewController (Links)
 
@@ -484,9 +485,8 @@
 		if (!username.length)
 			return NO;
 		__weak typeof(self) weakSelf = self;
-		TGClient *client = [TGClient shared];
 		NSString *referrer = ((TDInternalLinkTypeChatAffiliateProgram *)link).referrer;
-		[client chatAffiliateProgramWithUsername:username referrer:referrer completion:^(TGChatSummary *chat, TDError *error) {
+		[TGProfileService chatAffiliateProgramWithUsername:username referrer:referrer completion:^(TGChatSummary *chat, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;

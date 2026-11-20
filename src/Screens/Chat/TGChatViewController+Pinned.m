@@ -557,23 +557,22 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 		[strongSelf scrollToMessageId:messageId];
 	};
 
-	TGClient *client = [TGClient shared];
 	if (self.savedTopicId != 0) {
-		[client historyForSavedTopic:self.savedTopicId
+		[TGMessageService historyForSavedTopic:self.savedTopicId
 							   limit:400
 						  completion:applyDeeper];
 		return;
 	}
 
 	if (self.directMessagesTopicId != 0) {
-		[client historyForDirectMessagesTopic:self.directMessagesTopicId
+		[TGMessageService historyForDirectMessagesTopic:self.directMessagesTopicId
 									   inChat:self.chatId
 										limit:400
 								   completion:applyDeeper];
 		return;
 	}
 
-	[client historyForChat:self.chatId
+	[TGMessageService historyForChat:self.chatId
 					thread:self.threadId
 					 limit:400
 				completion:applyDeeper];

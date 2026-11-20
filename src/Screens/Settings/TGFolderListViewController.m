@@ -18,6 +18,7 @@
 #import "TGSnackbar.h"
 #import "TGTableRow.h"
 #import "TGChatService.h"
+#import "TGSettingsService.h"
 
 static const CGFloat kCaptionInset = 20.0f;
 
@@ -48,7 +49,7 @@ static const CGFloat kCaptionInset = 20.0f;
 	_counts = [NSMutableDictionary dictionary];
 	_icons = [NSMutableDictionary dictionary];
 	_recommended = [NSArray array];
-	_mainListPosition = [TGClient shared].mainChatListPosition;
+	_mainListPosition = [TGSettingsService mainChatListPosition];
 	return self;
 }
 
@@ -128,7 +129,7 @@ static const CGFloat kCaptionInset = 20.0f;
 #pragma mark - data
 
 - (void)loadFolders {
-	NSArray *known = [TGClient shared].folders;
+	NSArray *known = [TGSettingsService folders];
 	if (![known isKindOfClass:[NSArray class]])
 		known = nil;
 	[self.folders removeAllObjects];
@@ -137,11 +138,11 @@ static const CGFloat kCaptionInset = 20.0f;
 			[self.folders addObject:folder];
 	}
 	if (!self.orderDirty)
-		self.mainListPosition = [TGClient shared].mainChatListPosition;
+		self.mainListPosition = [TGSettingsService mainChatListPosition];
 	if (self.mainListPosition > (NSInteger)self.folders.count)
 		self.mainListPosition = (NSInteger)self.folders.count;
 
-	if (![TGClient shared].available && self.folders.count == 0)
+	if (![TGSettingsService available] && self.folders.count == 0)
 		[self showStatus:TGStr_Folders_NotConnected()];
 	else if (self.folders.count == 0)
 		[self showStatus:TGStr_Folders_NoFoldersYet()];
@@ -252,7 +253,7 @@ static const CGFloat kCaptionInset = 20.0f;
 }
 
 - (BOOL)folderLimitReached {
-	NSArray *known = [TGClient shared].folders;
+	NSArray *known = [TGSettingsService folders];
 	NSInteger count = [known isKindOfClass:[NSArray class]] ? (NSInteger)known.count : 0;
 	return self.folderLimit > 0 && count >= self.folderLimit;
 }
@@ -456,7 +457,7 @@ static const CGFloat kCaptionInset = 20.0f;
 														 }];
 	TGTableRow *tags = [TGTableRow switchRowWithIdentifier:@"folders.tags"
 													 title:TGStr_Premium_FolderTags()
-														on:[TGClient shared].folderTagsEnabled
+														on:[TGFolderService folderTagsEnabled]
 												   changed:^(BOOL on) {
 													   [weakSelf folderTagsChanged:on];
 												   }];

@@ -1,5 +1,13 @@
 function facade()
     return {
+        "cachedCredibilityForChatId:",
+        "cachedPremiumForChatId:",
+        "isOnlineChat:",
+        "pinnedArchivedChatCountMax",
+        "pinnedChatCountMax",
+        "searchPublicChatsWithQuery:type:completion:",
+        "unreadCountInChat:",
+        "unreadSummaryForList:",
         "activeVideoChatGroupCallIdForChat:",
         "cachedDirectMessagesTopicsForChat:",
         "chatActionPhraseForChatId:",

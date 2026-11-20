@@ -21,6 +21,9 @@
 #import "TGStrings.h"
 #import "TGChatService.h"
 #import "TGMessageService.h"
+#import "TGSettingsService.h"
+#import "TGContactsService.h"
+#import "TGFolderService.h"
 
 static NSString *TGChatListPreviewText(TDChat *chat) {
 	return chat.lastMessage ? ([TGMessageService previewTextForChat:chat]) : nil;
@@ -72,7 +75,7 @@ static void TGChatListApplyPreview(TGChatListRowData *data, TDChat *chat, TGChat
 	data.controller = controller;
 	data.headerKind = kind;
 	data.title = archive ? TGStr_ChatList_ArchivedChatsTitle() : TGSavedMessagesTitle();
-	TDChat *topArchivedChat = archive ? [TGClient shared].archivedChats.firstObject : nil;
+	TDChat *topArchivedChat = archive ? [TGSettingsService archivedChats].firstObject : nil;
 	if (topArchivedChat)
 		TGChatListApplyPreview(data, topArchivedChat, controller, plain);
 	else
@@ -85,9 +88,8 @@ static void TGChatListApplyPreview(TGChatListRowData *data, TDChat *chat, TGChat
 
 - (TGChatListRowData *)dataForChat:(TDChat *)chat search:(BOOL)search {
 	TGChatListViewController *controller = self.controller;
-	TGClient *client = [TGClient shared];
 	int64_t chatId = chat.identifier;
-	int64_t savedId = [client savedMessagesChatId];
+	int64_t savedId = [TGSettingsService savedMessagesChatId];
 	BOOL isSaved = TGChatIsSavedMessages(chat, savedId);
 	TDMessage *last = chat.lastMessage;
 
@@ -96,7 +98,7 @@ static void TGChatListApplyPreview(TGChatListRowData *data, TDChat *chat, TGChat
 	data.chatId = chatId;
 	data.chat = chat;
 	data.title = TGChatTitle(chat, savedId);
-	data.secretTitle = !search && chatId && [client secretChatIdForChat:chatId] != 0;
+	data.secretTitle = !search && chatId && [TGContactsService secretChatIdForChat:chatId] != 0;
 
 	NSString *marker = nil;
 	BOOL bold = NO;
@@ -111,7 +113,7 @@ static void TGChatListApplyPreview(TGChatListRowData *data, TDChat *chat, TGChat
 	data.mention = chat.unreadMentionCount > 0;
 	data.reaction = chat.unreadReactionCount > 0;
 	data.pinned = TGChatIsPinnedInMain(chat);
-	data.online = [client isOnlineChat:chat] && !isSaved;
+	data.online = [TGChatService isOnlineChat:chat] && !isSaved;
 	BOOL hasReader = !isSaved && !TGChatIsChannel(chat);
 	NSDictionary *state = TGChatListOutgoingState(last, hasReader);
 	data.outgoing = [state[@"outgoing"] boolValue];
@@ -119,14 +121,14 @@ static void TGChatListApplyPreview(TGChatListRowData *data, TDChat *chat, TGChat
 	data.failed = [state[@"failed"] boolValue];
 	int64_t lastId = last.identifier;
 	data.outgoingRead = lastId != 0 && chat.lastReadOutboxMessageId >= lastId;
-	data.muted = [client effectiveMutedForChat:chat];
+	data.muted = [TGChatService effectiveMutedForChat:chat];
 	data.group = TGChatIsGroup(chat);
 
-	data.premium = [client cachedPremiumForChatId:chatId];
-	TGPeerBadges *credibility = [client cachedCredibilityForChatId:chatId];
+	data.premium = [TGChatService cachedPremiumForChatId:chatId];
+	TGPeerBadges *credibility = [TGChatService cachedCredibilityForChatId:chatId];
 	data.credibilityText = TGChatTitleCredibilityMark(credibility);
 	data.credibilityWarning = TGChatTitleCredibilityMarkIsWarning(credibility);
-	NSDictionary *tag = [client primaryFolderTagForChatId:chatId];
+	NSDictionary *tag = [TGFolderService primaryFolderTagForChatId:chatId];
 	if (tag) {
 		data.folderTagText = [(tag[@"title"]) uppercaseString];
 		data.folderTagColour = [TGTheme folderTagColourForColourId:[tag[@"colorId"] integerValue]];

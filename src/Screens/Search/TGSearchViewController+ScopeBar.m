@@ -313,7 +313,6 @@
 - (void)jumpToDate:(NSInteger)date chat:(int64_t)chatId title:(NSString *)title
 		   isGroup:(BOOL)isGroup {
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
 	void (^jump)(int64_t, TDError *) = ^(int64_t messageId, TDError *error) {
 		TGSearchViewController *strongSelf = weakSelf;
 		if (!strongSelf)
@@ -324,7 +323,7 @@
 		NSString *label = [TGDateUtils stringForFullDate:(int)date];
 		[strongSelf anchorChat:chatId title:title isGroup:isGroup atMessage:messageId label:label];
 	};
-	[client messageInChat:chatId closestToDate:(date + 86399) completion:jump];
+	[TGMessageService messageInChat:chatId closestToDate:(date + 86399) completion:jump];
 }
 
 - (void)anchorChat:(int64_t)chatId title:(NSString *)title isGroup:(BOOL)isGroup

@@ -187,7 +187,7 @@
 }
 
 - (void)showPinLimitReachedAlert {
-	NSInteger max = [TGClient shared].pinnedForumTopicCountMax;
+	NSInteger max = [TGForumTopicService pinnedForumTopicCountMax];
 	NSString *message = TGStr_ChatList_MaxThreadPinsFinalText(max);
 	TGAlertView *alert = [[TGAlertView alloc]
 		initWithTitle:TGStr_Premium_LimitReached()
@@ -199,7 +199,7 @@
 }
 
 - (void)setTopic:(int32_t)topicId pinned:(BOOL)pin {
-	if (pin && [self pinnedCount] + 1 > [TGClient shared].pinnedForumTopicCountMax) {
+	if (pin && [self pinnedCount] + 1 > [TGForumTopicService pinnedForumTopicCountMax]) {
 		[self showPinLimitReachedAlert];
 		return;
 	}

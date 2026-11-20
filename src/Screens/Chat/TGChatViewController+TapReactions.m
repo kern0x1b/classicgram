@@ -280,15 +280,14 @@
 - (void)sendQuickReactionToMessage:(int64_t)messageId {
 	if (!messageId || self.selecting)
 		return;
-	TGClient *client = [TGClient shared];
-	if ([client isReactionInFlightForMessage:messageId inChat:self.chatId emoji:[client quickReactionEmoji]])
+	if ([TGReactionService isReactionInFlightForMessage:messageId inChat:self.chatId emoji:[TGReactionService quickReactionEmoji]])
 		return;
 	NSNumber *requestKey = @(messageId);
 	if ([self.quickReactionRequestsInFlight containsObject:requestKey])
 		return;
 	[self.quickReactionRequestsInFlight addObject:requestKey];
 	__weak typeof(self) weakSelf = self;
-	[client availableReactionsForMessage:messageId inChat:self.chatId completion:^(TGReactionAvailability *availability) {
+	[TGReactionService availableReactionsForMessage:messageId inChat:self.chatId completion:^(TGReactionAvailability *availability) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -316,7 +315,7 @@
 			[strongSelf.quickReactionRequestsInFlight removeObject:requestKey];
 			return;
 		}
-		[client toggleReaction:emoji onMessage:messageId inChat:strongSelf.chatId big:NO completion:^(BOOL __unused nowChosen, BOOL succeeded) {
+		[TGReactionService toggleReaction:emoji onMessage:messageId inChat:strongSelf.chatId big:NO completion:^(BOOL __unused nowChosen, BOOL succeeded) {
 			TGChatViewController *innerSelf = weakSelf;
 			[innerSelf.quickReactionRequestsInFlight removeObject:requestKey];
 			if (!innerSelf)

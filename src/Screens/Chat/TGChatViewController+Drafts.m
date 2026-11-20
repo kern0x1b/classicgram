@@ -257,8 +257,7 @@
 	if (!self.group || !self.chatId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client availableMessageSendersForChat:self.chatId completion:^(NSArray *senders, TDError *error) {
+	[TGMessageService availableMessageSendersForChat:self.chatId completion:^(NSArray *senders, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (strongSelf && !error && senders.count > 1)
 			strongSelf.availableSenders = senders;

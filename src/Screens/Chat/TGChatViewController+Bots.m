@@ -655,7 +655,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 		if (!strongSelf || !pickedChatId)
 			return;
 		TDChat *chat = nil;
-		for (TDChat *candidate in [TGClient shared].chats) {
+		for (TDChat *candidate in [TGSettingsService chats]) {
 			if (candidate.identifier == pickedChatId) {
 				chat = candidate;
 				break;

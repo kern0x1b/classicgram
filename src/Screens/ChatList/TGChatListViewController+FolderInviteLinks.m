@@ -553,7 +553,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 	[self reportFirstRows];
 	[self refreshUnconfirmedSession];
 	if (self.showsArchive) {
-		self.chats = [TGClient shared].archivedChats;
+		self.chats = [TGSettingsService archivedChats];
 		[self refreshScreen];
 		[self pinHeaderIfSearchBarClipped];
 		[self applyInitialScrollOffset];
@@ -591,7 +591,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 		return;
 	}
 
-	self.chats = [TGClient shared].chats;
+	self.chats = [TGSettingsService chats];
 	self.loadingMore = NO;
 	BOOL firstScreen = !firstScreenBuilt;
 	firstScreenBuilt = YES;
@@ -652,12 +652,12 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 	BOOL countChats = [TGPreferences badgeCountsUnreadChats];
 	NSString *messagesKey = TGUnreadSummaryKeyForBadge(countChats, includeMuted);
 	if (![self.listUnreadIsNative containsObject:@(TGChatListMain)]) {
-		NSDictionary *main = TGReplyDictionary([client unreadSummaryForList:TGChatListMain]);
+		NSDictionary *main = TGReplyDictionary([TGChatService unreadSummaryForList:TGChatListMain]);
 		if ([main[messagesKey] isKindOfClass:[NSNumber class]])
 			self.listUnread[@(TGChatListMain)] = main[messagesKey];
 	}
 	if (![self.listUnreadIsNative containsObject:@(TGChatListArchive)]) {
-		NSDictionary *archive = TGReplyDictionary([client unreadSummaryForList:TGChatListArchive]);
+		NSDictionary *archive = TGReplyDictionary([TGChatService unreadSummaryForList:TGChatListArchive]);
 		if ([archive[messagesKey] isKindOfClass:[NSNumber class]])
 			self.listUnread[@(TGChatListArchive)] = archive[messagesKey];
 	}
@@ -676,7 +676,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 			continue;
 		if ([self.listUnreadIsNative containsObject:@(listId)])
 			continue;
-		[client chatsInList:(TGChatListId)listId limit:100 completion:^(NSArray *reply, TDError *error) {
+		[TGChatService chatsInList:(TGChatListId)listId limit:100 completion:^(NSArray *reply, TDError *error) {
 			TGChatListViewController *strongSelf = weakSelf;
 			if (!strongSelf || error)
 				return;
@@ -1154,7 +1154,7 @@ static UIImage *TGRoundedMiniAvatarImage(UIImage *source) {
 	static NSTimeInterval firstSeen = 0;
 	if (self.showsArchive)
 		return;
-	NSInteger count = [TGClient shared].chats.count;
+	NSInteger count = [TGSettingsService chats].count;
 	if (!count || count == lastCount)
 		return;
 	if (firstSeen <= 0)

@@ -661,8 +661,8 @@
 	TGChatListId list = [self currentListId];
 	if (pinned && (list == TGChatListMain || list == TGChatListArchive)) {
 		NSInteger max = list == TGChatListArchive
-			? [TGClient shared].pinnedArchivedChatCountMax
-			: [TGClient shared].pinnedChatCountMax;
+			? [TGChatService pinnedArchivedChatCountMax]
+			: [TGChatService pinnedChatCountMax];
 		if (max > 0 && [self pinnedChatCount] + 1 > max) {
 			[self showChatPinLimitReachedAlert:max];
 			return;

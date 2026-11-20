@@ -1,5 +1,6 @@
 function facade()
     return {
+        "closeBirthdayUsers",
         "cachedAccentRgbForSenderId:",
         "cachedPresenceForUserId:",
         "cachedUserForUserId:",

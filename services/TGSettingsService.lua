@@ -1,5 +1,11 @@
 function facade()
     return {
+        "addSavedNotificationSoundAtPath:completion:",
+        "authState",
+        "available",
+        "folders",
+        "mainChatListPosition",
+        "start",
         "suspendForBackgroundWithCompletion:",
         "ageVerificationBotUsername",
         "ageVerificationMinAge",

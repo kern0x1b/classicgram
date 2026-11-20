@@ -1,5 +1,6 @@
 function facade()
     return {
+        "pinnedForumTopicCountMax",
         "forumTopic:inChat:completion:",
         "forumTopicIconColors",
         "forumTopicsForChat:query:offsetDate:offsetMessageId:offsetTopicId:limit:completion:",

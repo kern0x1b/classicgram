@@ -493,7 +493,7 @@ static void TGMarkFirstLayoutCommit(void) {
 }
 
 - (NSArray *)folderList {
-	return TGReplyArray([TGClient shared].folders);
+	return TGReplyArray([TGSettingsService folders]);
 }
 
 - (BOOL)hasFolders {
@@ -873,7 +873,7 @@ static void TGMarkFirstLayoutCommit(void) {
 			@"button" : TGStr_ChatList_EmptyChatListEditFilter(),
 		};
 	}
-	if ([TGClient shared].connectionState != TGConnectionStateReady) {
+	if ([TGSettingsService connectionState] != TGConnectionStateReady) {
 		return @{
 			@"title" : TGStr_Channel_NotificationLoading(),
 			@"text" : @"",
@@ -958,7 +958,7 @@ static void TGMarkFirstLayoutCommit(void) {
 		width = self.view.bounds.size.width;
 	if (width < 1)
 		width = [UIScreen mainScreen].applicationFrame.size.width;
-	NSInteger archivedCount = [TGClient shared].archivedChats.count;
+	NSInteger archivedCount = [TGSettingsService archivedChats].count;
 	BOOL hasArchive = !self.showsArchive && self.folderId == 0 && archivedCount > 0;
 	if (!hasArchive)
 		self.archiveRevealed = NO;
@@ -978,7 +978,7 @@ static void TGMarkFirstLayoutCommit(void) {
 	CGFloat stripHeight = showStrip ? kFolderStripHeight : 0;
 	CGFloat rowsTop = kSearchBarHeight + loginHeight + folderBannerHeight + birthdayHeight + trayHeight + stripHeight;
 	CGFloat height = rowsTop + (showArchive ? kRowHeight : 0);
-	TDChat *topArchivedChat = [TGClient shared].archivedChats.firstObject;
+	TDChat *topArchivedChat = [TGSettingsService archivedChats].firstObject;
 
 	NSMutableString *signature = [NSMutableString stringWithFormat:
 			@"%.1f|%lu|%d%d%d%d%d%d%d|%ld",
@@ -1452,7 +1452,7 @@ static void TGMarkFirstLayoutCommit(void) {
 
 - (NSArray *)todaysBirthdayUsers {
 	NSMutableArray *today = [NSMutableArray array];
-	for (NSDictionary *user in [TGClient shared].closeBirthdayUsers) {
+	for (NSDictionary *user in [TGContactsService closeBirthdayUsers]) {
 		if (TGBirthdateIsToday(user[@"birthdate"]))
 			[today addObject:user];
 	}

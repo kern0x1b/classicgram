@@ -258,7 +258,7 @@
 
 	TGTableRow *sensitive = [TGTableRow switchRowWithIdentifier:@"sensitive_content"
 														  title:TGStr_SensitiveContent_ShowInChats()
-															 on:[TGClient shared].ignoresSensitiveContentRestrictions
+															 on:[TGPrivacyService ignoresSensitiveContentRestrictions]
 														changed:^(BOOL on) {
 															[TGSettingsService setOptionNamed:@"ignore_sensitive_content_restrictions"
 																						value:TGNetworkOptionBoolean(on)
@@ -272,7 +272,7 @@
 																							[TGClient shared].ignoresSensitiveContentRestrictions = on;
 																						}];
 														}];
-	sensitive.enabled = [TGClient shared].canIgnoreSensitiveContentRestrictions;
+	sensitive.enabled = [TGPrivacyService canIgnoreSensitiveContentRestrictions];
 	[rows addObject:sensitive];
 	return rows;
 }

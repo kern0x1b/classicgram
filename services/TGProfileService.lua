@@ -1,5 +1,6 @@
 function facade()
     return {
+        "chatAffiliateProgramWithUsername:referrer:completion:",
         "ownerAfterLeavingGroup:completion:",
         {"sendContactFirstName:lastName:phone:vcard:userId:toChat:options:", pin = {["vcard"] = '@""', ["options"] = "nil"}},
         {"tdSetChatMessageAutoDeleteTimeWithChatId:messageAutoDeleteTime:completion:", as = "setChatMessageAutoDeleteTimeWithChatId:messageAutoDeleteTime:completion:"},

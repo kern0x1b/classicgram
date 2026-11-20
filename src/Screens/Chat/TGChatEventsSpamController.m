@@ -9,6 +9,7 @@
 #import "TGClient+Messages.h"
 #import "TGAlertView.h"
 #import "TGDateUtils.h"
+#import "TGGroupService.h"
 
 @interface TGChatEventsSpamController () <TGChatEventsSpamScreenSource>
 
@@ -92,8 +93,7 @@
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client reportNotSpamMessages:messageIds
+	[TGGroupService reportNotSpamMessages:messageIds
 						   inChat:self.chatId
 					   completion:^(NSArray *succeededMessageIds, TDError *error) {
 						   __strong typeof(weakSelf) strongSelf = weakSelf;

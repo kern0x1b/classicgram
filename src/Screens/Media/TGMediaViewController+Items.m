@@ -13,6 +13,8 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGImageRender.h"
+#import "TGChatService.h"
+#import "TGContactsService.h"
 
 const CGFloat kMediaRowHeight = 79.0f;
 const CGFloat kMediaBannerHeight = 45.0f;
@@ -221,12 +223,11 @@ NSMutableDictionary *TGMediaMovingImageFields(TDThumbnail *thumbnail, TDFile *fi
 }
 
 static NSString *TGMediaSenderName(TDMessage *message) {
-	TGClient *client = [TGClient shared];
 	int64_t userId = TGMessageSenderUserId(message);
 	if (userId)
-		return [client nameForUserId:userId];
+		return [TGContactsService nameForUserId:userId];
 	int64_t chatId = TGMessageSenderChatId(message);
-	return chatId ? ([client titleForChatId:chatId]) : nil;
+	return chatId ? ([TGChatService titleForChatId:chatId]) : nil;
 }
 
 NSDictionary *TGMediaItemFromMessage(NSDictionary *message) {

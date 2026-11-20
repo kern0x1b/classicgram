@@ -689,14 +689,14 @@ static void TGWatchForIncomingCalls(void) {
 		return;
 	}
 	[TGLocalization shared];
-	TGAuthState knownState = [TGClient shared].authState;
+	TGAuthState knownState = [TGSettingsService authState];
 	BOOL wasSignedIn = [TGPreferences wasSignedIn];
 	TGLaunchScreen launchScreen = TGLaunchScreenForAuthState(knownState, wasSignedIn);
 	TGChatListWillLayOut = launchScreen == TGLaunchScreenMain;	switch (launchScreen) {
 		case TGLaunchScreenMain:
 			[TGChatService loadCachedChats];
 			TGMarkLaunchStage(@"snapshot loaded");
-			TGChatListPrefetchFirstAvatars([TGClient shared].chats);
+			TGChatListPrefetchFirstAvatars([TGSettingsService chats]);
 			TGChatCellWidthsLoad();
 			[self showMainUI];
 			break;
@@ -1258,7 +1258,7 @@ static void TGWatchForIncomingCalls(void) {
 				}];
 
 	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-		BOOL started = [tg start];
+		BOOL started = [TGSettingsService start];
 		if (!started)
 			NSLog(@"TDLib unavailable - libtdjson.dylib missing or unloadable");
 	});

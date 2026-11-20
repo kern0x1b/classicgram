@@ -1,5 +1,7 @@
 function facade()
     return {
+        "folderTagsEnabled",
+        "primaryFolderTagForChatId:",
         "beginObservingFolderChanges",
         "folderIconNames",
         "symbolForFolderIconName:",

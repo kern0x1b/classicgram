@@ -665,8 +665,7 @@ static NSString *TGSearchSenderName(TDMessage *message) {
 	NSString *type = nil;
 	if (_chatTypeIndex == 3)
 		type = @"channel";
-	TGClient *client = [TGClient shared];
-	[client searchPublicChatsWithQuery:query
+	[TGChatService searchPublicChatsWithQuery:query
 								  type:type
 							completion:^(NSArray<TGChatSummary *> *chats, TDError *error) {
 								TGSearchViewController *strongSelf = weakSelf;
@@ -725,7 +724,7 @@ static NSString *TGSearchSenderName(TDMessage *message) {
 }
 
 - (BOOL)localChatListIsShort {
-	return [TGClient shared].chats.count < 50;
+	return [TGSettingsService chats].count < 50;
 }
 
 - (void)searchChatsOnServer:(NSString *)query generation:(NSUInteger)generation {

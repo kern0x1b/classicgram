@@ -91,8 +91,7 @@
 		}
 
 	} else if ([action isEqualToString:TGMessageActionViewAuthor]) {
-		TGClient *client = [TGClient shared];
-		[client actualAuthorOfMessage:messageId
+		[TGMessageService actualAuthorOfMessage:messageId
 							   inChat:self.chatId
 						   completion:^(NSString *name, int64_t userId) {
 							   TGChatViewController *strongSelf = weakSelf;
@@ -169,8 +168,7 @@
 		}
 
 	} else if ([action isEqualToString:TGMessageActionSetNotificationSound]) {
-		TGClient *client = [TGClient shared];
-		[client notificationSoundPathForMessage:messageId
+		[TGMessageService notificationSoundPathForMessage:messageId
 										  inChat:self.chatId
 									  completion:^(NSString *path, NSString *error) {
 										  TGChatViewController *strongSelf = weakSelf;
@@ -179,7 +177,7 @@
 										  (void)error;
 										  if (!path.length)
 											  return;
-										  [client addSavedNotificationSoundAtPath:path completion:^(TDNotificationSound *sound, TDError *soundError) {
+										  [TGSettingsService addSavedNotificationSoundAtPath:path completion:^(TDNotificationSound *sound, TDError *soundError) {
 											  TGChatViewController *innerSelf = weakSelf;
 											  if (!innerSelf)
 												  return;
@@ -343,8 +341,7 @@
 		return;
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client addOfferForMessage:messageId
+	[TGMessageService addOfferForMessage:messageId
 						inChat:chatId
 					 starCount:starCount
 					  sendDate:sendDate
@@ -508,7 +505,6 @@
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
 	[TGGroupService myMemberInGroup:self.chatId
 							  completion:^(TDChatMember *member, TDError *error) {
 								  TGChatViewController *strongSelf = weakSelf;
@@ -530,7 +526,7 @@
 													 if (!canRestrict && !canDeleteAllFromUser)
 														 return;
 
-													 NSString *name = [client nameForUserId:senderId];
+													 NSString *name = [TGContactsService nameForUserId:senderId];
 													 if (!name.length)
 														 name = TGStr_Notification_ForwardFromUnknownUser();
 													 innerSelf.moderationUserId = senderId;
@@ -592,8 +588,7 @@
 
 	if ([action isEqualToString:TGStr_Chat_AdminActionSheet_DeleteAllMessages()]) {
 		__weak typeof(self) weakSelf = self;
-		TGClient *client = [TGClient shared];
-		[client deleteMessagesFromUser:userId
+		[TGGroupService deleteMessagesFromUser:userId
 								inChat:self.chatId
 							completion:^(TDError *error) {
 								TGChatViewController *strongSelf = weakSelf;
@@ -609,8 +604,7 @@
 	}
 	if ([action isEqualToString:TGStr_Conversation_ContextMenuBanFull()]) {
 		__weak typeof(self) weakSelf = self;
-		TGClient *client = [TGClient shared];
-		[client banMember:userId
+		[TGGroupService banMember:userId
 				   inGroup:self.chatId
 				 untilDate:0
 			revokeMessages:NO
@@ -946,8 +940,7 @@
 			if (!strongSelf || ![strongSelf.transcriptsPending containsObject:key])
 				return;
 
-			TGClient *client = [TGClient shared];
-			[client speechTranscriptForMessage:messageId
+			[TGMessageService speechTranscriptForMessage:messageId
 										inChat:strongSelf.chatId
 									completion:^(TDSpeechRecognitionResult *transcript) {
 										TGChatViewController *innerSelf = weakSelf;
@@ -1088,8 +1081,7 @@
 	}
 
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client summarizeMessage:messageId
+	[TGMessageService summarizeMessage:messageId
 						 inChat:self.chatId
 		translateToLanguageCode:@""
 						   tone:@""

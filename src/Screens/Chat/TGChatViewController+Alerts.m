@@ -80,7 +80,7 @@
 	if (buttonIndex == alertView.cancelButtonIndex)
 		return;
 	TGClient *client = [TGClient shared];
-	[client sendContactFirstName:client.me[@"first_name"]
+	[TGMessageService sendContactFirstName:client.me[@"first_name"]
 						 lastName:client.me[@"last_name"]
 							phone:client.me[@"phone"]
 							vcard:@""

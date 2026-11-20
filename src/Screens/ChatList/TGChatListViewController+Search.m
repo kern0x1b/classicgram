@@ -39,6 +39,7 @@
 #import "TGTableSection.h"
 #import "TGTableRow.h"
 #import "TGSettingsService.h"
+#import "TGMessageService.h"
 
 @implementation TGChatListViewController (Search)
 
@@ -344,9 +345,8 @@ extern NSString *const TGChatScrollPositionsKey;
 	if (!chatId)
 		return;
 
-	TGClient *client = [TGClient shared];
-	NSInteger unreadOnOpen = [client unreadCountInChat:chatId];
-	long long lastReadInbox = [client lastReadIncomingMessageInChat:chatId];
+	NSInteger unreadOnOpen = [TGChatService unreadCountInChat:chatId];
+	long long lastReadInbox = [TGMessageService lastReadIncomingMessageInChat:chatId];
 
 	int64_t anchorMessageId = 0;
 	NSInteger newerWanted = 0;
@@ -368,7 +368,7 @@ extern NSString *const TGChatScrollPositionsKey;
 		}
 	}
 
-	[client prefetchLocalHistoryForChat:chatId aroundMessage:anchorMessageId
+	[TGMessageService prefetchLocalHistoryForChat:chatId aroundMessage:anchorMessageId
 								  newer:newerWanted
 								  limit:kTGOpenHistoryPageLimit];
 }

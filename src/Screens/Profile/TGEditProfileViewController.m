@@ -16,6 +16,7 @@
 #import "TGAlertView.h"
 #import "TGAccountInfoService.h"
 #import "TGFriendlyError.h"
+#import "TGSettingsService.h"
 
 static const CGFloat kUsernameHintRowHeight = 26.0f;
 static const NSTimeInterval kUsernameCheckDelay = 0.5;
@@ -41,7 +42,7 @@ static const NSTimeInterval kUsernameCheckDelay = 0.5;
 	if (self == nil)
 		return nil;
 
-	NSDictionary *me = [TGClient shared].me;
+	NSDictionary *me = [TGSettingsService me];
 	if (![me isKindOfClass:NSDictionary.class])
 		me = @{};
 	self.firstName = [self stringValue:me[@"first_name"]];
@@ -104,7 +105,7 @@ static const NSTimeInterval kUsernameCheckDelay = 0.5;
 }
 
 - (NSString *)savedUsername {
-	NSDictionary *me = [TGClient shared].me;
+	NSDictionary *me = [TGSettingsService me];
 	if (![me isKindOfClass:NSDictionary.class])
 		return @"";
 	return [me[@"username"] isKindOfClass:NSString.class] ? me[@"username"] : nil;
@@ -194,7 +195,7 @@ static const NSTimeInterval kUsernameCheckDelay = 0.5;
 	}
 
 	NSString *username = [self typedUsername];
-	NSDictionary *me = [TGClient shared].me;
+	NSDictionary *me = [TGSettingsService me];
 	if (![me isKindOfClass:NSDictionary.class])
 		me = @{};
 	NSString *currentFirst = [self trimmed:me[@"first_name"]];

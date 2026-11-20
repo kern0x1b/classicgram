@@ -10,6 +10,7 @@
 #import "TGPopupMenu.h"
 #import "TGMosaicLayout.h"
 #import "TGClient+Search.h"
+#import "TGMessageService.h"
 
 @implementation TGChatViewController (Albums)
 
@@ -200,13 +201,12 @@
 			return;
 		[strongSelf landOnDatedMessage:messageId dayStart:dayStart];
 	};
-	TGClient *client = [TGClient shared];
 	if (self.savedTopicId != 0)
-		[client messageInSavedTopic:self.savedTopicId closestToDate:(NSInteger)seek completion:landed];
+		[TGMessageService messageInSavedTopic:self.savedTopicId closestToDate:(NSInteger)seek completion:landed];
 	else if (self.directMessagesTopicId != 0)
-		[client messageInDirectMessagesTopic:self.directMessagesTopicId inChat:self.chatId closestToDate:(NSInteger)seek completion:landed];
+		[TGMessageService messageInDirectMessagesTopic:self.directMessagesTopicId inChat:self.chatId closestToDate:(NSInteger)seek completion:landed];
 	else
-		[client messageInChat:self.chatId closestToDate:(NSInteger)seek completion:landed];
+		[TGMessageService messageInChat:self.chatId closestToDate:(NSInteger)seek completion:landed];
 }
 
 - (int64_t)firstLoadedMessageOnDayStartingAt:(NSTimeInterval)dayStart {
@@ -232,7 +232,6 @@
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
 	void (^loaded)(NSArray *) = ^(NSArray *messages) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
@@ -251,11 +250,11 @@
 		[strongSelf loadDeeperHistoryAndScrollTo:messageId];
 	};
 	if (self.savedTopicId != 0)
-		[client historyForSavedTopic:self.savedTopicId aroundMessage:messageId newer:kDayJumpContextRows limit:kHistoryPageLimit completion:loaded];
+		[TGMessageService historyForSavedTopic:self.savedTopicId aroundMessage:messageId newer:kDayJumpContextRows limit:kHistoryPageLimit completion:loaded];
 	else if (self.directMessagesTopicId != 0)
-		[client historyForDirectMessagesTopic:self.directMessagesTopicId inChat:self.chatId aroundMessage:messageId newer:kDayJumpContextRows limit:kHistoryPageLimit completion:loaded];
+		[TGMessageService historyForDirectMessagesTopic:self.directMessagesTopicId inChat:self.chatId aroundMessage:messageId newer:kDayJumpContextRows limit:kHistoryPageLimit completion:loaded];
 	else
-		[client historyForChat:self.chatId thread:self.threadId aroundMessage:messageId newer:kDayJumpContextRows limit:kHistoryPageLimit onlyLocal:NO progress:nil completion:loaded];
+		[TGMessageService historyForChat:self.chatId thread:self.threadId aroundMessage:messageId newer:kDayJumpContextRows limit:kHistoryPageLimit onlyLocal:NO progress:nil completion:loaded];
 }
 
 @end
