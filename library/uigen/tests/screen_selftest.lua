@@ -449,6 +449,7 @@ expect_has(mapped_h, "@protocol UGVenueListHandler <NSObject>", "the list bridge
 expect_has(mapped_h, "- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion;", "the handler loads the models")
 expect_has(mapped_h, "- (void)selectModel:(AcmeRecord *)model;", "the handler receives the selected model")
 expect_has(mapped_h, "- (BOOL)noticeShown;", "a derived getter is the handler's")
+expect_has(mapped_h, "@class AcmeRecord;", "the list bridge header declares the model class")
 expect_has(mapped_h, "@interface UGVenueListBridge : NSObject <UGVenueBridge>", "the list bridge is the screen's bridge")
 expect_has(mapped_h, "@property (nonatomic, assign) long long userId;", "the item class holds each mapped field")
 expect_has(mapped_m, '#import "AcmeConverters.h"', "the list bridge imports its converters")

@@ -1,6 +1,8 @@
 #import <Foundation/Foundation.h>
 #import "TGCommonGroupsBridge.h"
 
+@class NSDictionary;
+
 @protocol TGCommonGroupsListHandler <NSObject>
 
 - (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion;

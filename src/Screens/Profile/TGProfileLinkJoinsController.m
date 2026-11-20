@@ -1,95 +1,98 @@
 #import "TDError.h"
 #import "TDChatInviteLinkMember.h"
 #import "TGProfileLinkJoinsController.h"
-#import "TGLinkJoinsDataSource.h"
-#import "TGLinkJoinsScreen.h"
-#import "TGClient.h"
-#import "TGClient+Groups.h"
+#import "TGLinkJoinsListBridge.h"
 #import "TGContactsService.h"
-#import "TGClient+ChatManagement.h"
-#import "TGClient+ChatState.h"
 #import "TGInviteLinkService.h"
 #import "TGProfileViewController.h"
-#import "TGProfileViewControllerInternal.h"
 #import "TGJoinedMemberPageMerge.h"
+#import "TGLinkJoinHeader.h"
 
 static const NSInteger kJoinsPageLimit = 50;
 
-@interface TGProfileLinkJoinsController ()
-@property (nonatomic, strong) TGLinkJoinsDataSource *source;
+@interface TGProfileLinkJoinsController () <TGLinkJoinsListHandler>
+@property (nonatomic, strong) TGLinkJoinsListBridge *list;
+@property (nonatomic, assign) NSInteger total;
+@property (nonatomic, assign) BOOL exhausted;
 @property (nonatomic, assign) BOOL loadingMore;
-@property (nonatomic, assign) NSInteger joinsGeneration;
 @end
 
 @implementation TGProfileLinkJoinsController
 
 - (instancetype)init {
-	TGLinkJoinsDataSource *source = [[TGLinkJoinsDataSource alloc] init];
-	source.members = @[];
-	self = [super initWithBuilder:^{ return TGLinkJoinsScreenBuild(source); } style:TGLinkJoinsScreenStyle()];
+	TGLinkJoinsListBridge *list = [[TGLinkJoinsListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
-		self.source = source;
-		__weak typeof(self) weakSelf = self;
-		source.onLoadMore = ^{
-			[weakSelf loadMoreJoins];
-		};
-		source.onOpen = ^(TDChatInviteLinkMember *member) {
-			[weakSelf openMember:member];
-		};
+		self.list = list;
+		list.handler = self;
 	}
 	return self;
 }
 
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	[self reload];
+- (void)fetchPageAfter:(TDChatInviteLinkMember *)last completion:(void (^)(NSArray<TDChatInviteLinkMember *> *page, NSError *error))completion {
+	[TGInviteLinkService membersJoinedViaInviteLink:self.link
+											inChat:self.chatId
+									   afterMember:last
+											 limit:kJoinsPageLimit
+										completion:^(NSArray<TDChatInviteLinkMember *> *members, NSInteger total, TDError *error) {
+											if (error) {
+												completion(nil, [NSError errorWithDomain:@"TGProfileLinkJoins" code:error.code userInfo:nil]);
+												return;
+											}
+											self.total = total;
+											completion(members, nil);
+										}];
 }
 
-- (void)reload {
-	self.joinsGeneration++;
-	self.loadingMore = NO;
-	self.source.members = @[];
-	self.source.exhausted = NO;
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
 	if (!self.chatId || !self.link.length) {
-		self.source.loaded = YES;
-		[self refreshScreen];
+		completion(nil, [NSError errorWithDomain:@"TGProfileLinkJoins" code:0 userInfo:nil]);
 		return;
 	}
-	[self loadMoreJoins];
+	[self fetchPageAfter:nil completion:^(NSArray<TDChatInviteLinkMember *> *page, NSError *error) {
+		if (error) {
+			completion(nil, error);
+			return;
+		}
+		NSArray *merged = TGJoinedMembersWithPageAppended(@[], page);
+		self.exhausted = merged == nil;
+		completion(merged ?: @[], nil);
+	}];
 }
 
-- (void)loadMoreJoins {
-	if (self.loadingMore || self.source.exhausted || !self.link.length)
+- (void)loadMore {
+	if (self.loadingMore || self.exhausted || !self.list.loaded)
 		return;
 	self.loadingMore = YES;
-	TDChatInviteLinkMember *last = self.source.members.lastObject;
-	NSInteger generation = self.joinsGeneration;
+	NSArray *existing = self.list.models ?: @[];
 	__weak typeof(self) weakSelf = self;
-	[TGInviteLinkService membersJoinedViaInviteLink:self.link
-										   inChat:self.chatId
-									  afterMember:last
-											limit:kJoinsPageLimit
-									   completion:^(NSArray<TDChatInviteLinkMember *> *members, NSInteger total, TDError *error) {
-										   TGProfileLinkJoinsController *strongSelf = weakSelf;
-										   if (!strongSelf || strongSelf.joinsGeneration != generation)
-											   return;
-										   strongSelf.loadingMore = NO;
-										   if (error) {
-											   [strongSelf refreshScreen];
-											   return;
-										   }
-										   strongSelf.source.loaded = YES;
-										   strongSelf.source.total = total;
-										   NSArray *merged = TGJoinedMembersWithPageAppended(strongSelf.source.members, members);
-										   if (!merged)
-											   strongSelf.source.exhausted = YES;
-										   else
-											   strongSelf.source.members = merged;
-										   [strongSelf refreshScreen];
-									   }];
+	[self fetchPageAfter:existing.lastObject completion:^(NSArray<TDChatInviteLinkMember *> *page, NSError *error) {
+		TGProfileLinkJoinsController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		strongSelf.loadingMore = NO;
+		if (error) {
+			[strongSelf refreshScreen];
+			return;
+		}
+		NSArray *merged = TGJoinedMembersWithPageAppended(strongSelf.list.models, page);
+		if (!merged)
+			strongSelf.exhausted = YES;
+		else
+			strongSelf.list.models = merged;
+		[strongSelf refreshScreen];
+	}];
 }
 
-- (void)openMember:(TDChatInviteLinkMember *)member {
+- (BOOL)hasMore {
+	return !self.exhausted;
+}
+
+- (NSString *)headerText {
+	return TGLinkJoinHeaderText(self.list.loaded && !self.list.loadFailed, self.list.models.count, self.total);
+}
+
+- (void)selectModel:(TDChatInviteLinkMember *)member {
 	int64_t userId = member.userId;
 	if (!userId)
 		return;

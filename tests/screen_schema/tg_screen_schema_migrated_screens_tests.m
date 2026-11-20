@@ -3,9 +3,7 @@
 #import <Foundation/Foundation.h>
 #import "TGSeenByDataSource.h"
 #import "TGSeenByScreen.h"
-#import "TGLinkJoinsDataSource.h"
-#import "TGLinkJoinsScreen.h"
-#import "TDChatInviteLinkMember.h"
+#import "TGLinkJoinHeader.h"
 #import "../support/tg_flatten_message_fixture.h"
 #import "TGStoryMessagePickerDataSource.h"
 #import "TGStoryMessagePickerScreen.h"
@@ -41,32 +39,15 @@ TGTestOutcome TGScreenSchemaSeenByTestRows(void) {
 TGTestOutcome TGScreenSchemaLinkJoinsTestHeader(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGLinkJoinsDataSource *source = [[TGLinkJoinsDataSource alloc] init];
-	source.members = @[];
-	TGTableScreen *screen = TGLinkJoinsScreenBuild(source);
-	TGTestExpectTrue(&outcome, [screen.title isEqualToString:TGStr_InviteLink_JoinedListTitle()],
-		"the joins screen is titled with the official title");
-	TGTestExpectTrue(&outcome, [source headerText] == nil, "joins that have not loaded have no header");
-
-	source.loaded = YES;
-	TGTestExpectTrue(&outcome, [[source headerText] isEqualToString:TGStr_InviteLink_PeopleJoinedShortNone()],
+	TGTestExpectTrue(&outcome, TGLinkJoinHeaderText(NO, 0, 0) == nil, "joins that have not loaded have no header");
+	TGTestExpectTrue(&outcome, [TGLinkJoinHeaderText(YES, 0, 0) isEqualToString:TGStr_InviteLink_PeopleJoinedShortNone()],
 		"a link nobody has used reads as no joins");
-
-	NSArray *members = @[ [[TDChatInviteLinkMember alloc] initWithUserId:7 joinedChatDate:0 viaChatFolderInviteLink:NO approverUserId:0] ];
-	source.members = members;
-	source.total = 3;
 	NSString *latest = TGStr_InviteLink_JoinedShowingLatestFormat(3, 1);
-	TGTestExpectTrue(&outcome, [[source headerText] isEqualToString:latest],
+	TGTestExpectTrue(&outcome, [TGLinkJoinHeaderText(YES, 1, 3) isEqualToString:latest],
 		"a partial list says which joins are shown");
-
-	source.total = 1;
 	NSString *total = TGStr_InviteLink_PeopleJoinedShort(1);
-	TGTestExpectTrue(&outcome, [[source headerText] isEqualToString:total],
+	TGTestExpectTrue(&outcome, [TGLinkJoinHeaderText(YES, 1, 1) isEqualToString:total],
 		"a full list gives the total joins");
-
-	TGTestExpectTrue(&outcome, [source canLoadMore], "a list that is not exhausted can load more");
-	source.exhausted = YES;
-	TGTestExpectTrue(&outcome, ![source canLoadMore], "an exhausted list stops loading more");
 
 	return outcome;
 }
