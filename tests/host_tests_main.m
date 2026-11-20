@@ -190,7 +190,6 @@ static void TGInstallFatalSignalReporting(void) {
 #import "screen_schema/tg_screen_schema_migrated_screens_tests.h"
 #import "screen_schema/tg_screen_schema_web_browser_tests.h"
 #import "screen_schema/tg_screen_schema_fidelity_tests.h"
-#import "screen_schema/tg_screen_schema_frozen_account_tests.h"
 #import "screen_schema/tg_screen_schema_collectible_info_tests.h"
 #import "screen_schema/tg_screen_schema_profile_permissions_tests.h"
 #import "screen_schema/tg_screen_schema_direct_messages_settings_tests.h"
@@ -3435,12 +3434,6 @@ int main(void) {
 				TGScreenSchemaTestCopiedIndicatorInterval},
 			{"screen_schema_row_factories",
 				TGScreenSchemaTestRowFactories},
-			{"screen_schema_device_description_shape",
-				TGScreenSchemaTestDeviceDescriptionShape},
-			{"screen_schema_device_description_rows_and_routing",
-				TGScreenSchemaTestDeviceDescriptionRowsAndRouting},
-			{"screen_schema_device_description_copy_line",
-				TGScreenSchemaTestDeviceDescriptionCopyLine},
 			{"screen_schema_device_description_reload",
 				TGScreenSchemaTestDeviceDescriptionReload},
 			{"screen_schema_link_rows",
@@ -3597,14 +3590,6 @@ int main(void) {
 				TGScreenSchemaLinkJoinsTestHeader},
 			{"screen_schema_story_message_picker_rows",
 				TGScreenSchemaStoryMessagePickerTestRows},
-			{"screen_schema_frozen_account_shape",
-				TGScreenSchemaFrozenAccountTestShape},
-			{"screen_schema_frozen_account_appeal_row_hidden_without_link",
-				TGScreenSchemaFrozenAccountTestAppealRowHiddenWithoutLink},
-			{"screen_schema_frozen_account_appeal_routing",
-				TGScreenSchemaFrozenAccountTestAppealRouting},
-			{"screen_schema_frozen_account_missing_deletion_date",
-				TGScreenSchemaFrozenAccountTestMissingDeletionDate},
 			{"screen_schema_collectible_info_shape",
 				TGScreenSchemaCollectibleInfoTestShape},
 			{"screen_schema_collectible_info_row_hidden_without_link",

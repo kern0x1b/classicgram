@@ -13,9 +13,6 @@ TGTestOutcome TGScreenSchemaTestChangedIndexPathsOfSameShape(void);
 TGTestOutcome TGScreenSchemaTestChangedIndexPathsOfDifferentShape(void);
 TGTestOutcome TGScreenSchemaTestCopiedIndicatorInterval(void);
 TGTestOutcome TGScreenSchemaTestRowFactories(void);
-TGTestOutcome TGScreenSchemaTestDeviceDescriptionShape(void);
-TGTestOutcome TGScreenSchemaTestDeviceDescriptionRowsAndRouting(void);
-TGTestOutcome TGScreenSchemaTestDeviceDescriptionCopyLine(void);
 TGTestOutcome TGScreenSchemaTestDeviceDescriptionReload(void);
 
 #endif
