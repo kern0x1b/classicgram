@@ -73,6 +73,8 @@
     "reaction_list": {"$ref": "screens/reactions/reaction_list.tsx"},
     "app_language": {"$ref": "screens/settings/app_language.tsx"},
     "story_list": {"$ref": "screens/stories/story_list.tsx"},
-    "group_members": {"$ref": "screens/groups/group_members.tsx"}
+    "group_members": {"$ref": "screens/groups/group_members.tsx"},
+    "appearance": {"$ref": "screens/settings/appearance.tsx"},
+    "colour": {"$ref": "screens/misc/colour.tsx"}
   }
 }

@@ -60,6 +60,9 @@ declare module "uigen" {
     onEndDisplay?: EventValue;
     onLongPress?: EventValue;
     onPress?: EventValue;
+    onRemove?: EventValue;
+    removable?: boolean;
+    removeTitle?: TextValue;
   }
   export interface FlatListProps extends CommonProps {
     data: ReadonlyArray<unknown>;
