@@ -481,6 +481,9 @@ expect_has(toggle_files["UGVenueBridge.h"], "- (void)toggleItem:(id<UGVenueItem>
 expect_has(toggle_files["UGVenueListBridge.h"], "- (void)setModel:(AcmeRecord *)model on:(BOOL)on;", "the handler receives the model and the new state")
 expect_has(toggle_files["UGVenueListBridge.m"], "[self.handler setModel:((UGVenueListItem *)item).model on:on];", "the list bridge routes a toggle to the handler")
 expect_has(toggle_files["UGVenueController.m"], "changed:^(BOOL on) { [weakSelf.bridge toggleItem:item on:on]; }]", "a switch row reports its item and state")
+local title_only_report, title_only_emit = check_and_emit(replace(mapped_text, 'subtitle={item.subtitle} accessory="disclosure" onPress={{select: true}}', 'titleStyle="bold17"'))
+expect(#title_only_report.errors == 0, "a title-only Cell passes the checker", table.concat(title_only_report.errors, "; "))
+expect_has(title_only_emit()["UGVenueController.m"], "title:item.title subtitle:nil action:nil] styledWithTitleStyle:UGTableTextStyleBold17", "a title-only Cell is a styled row with no subtitle and no action")
 local object_report = check_and_emit(replace(replace(mapped_text, 'access: "dictionary"', 'access: "object"'), 'from: "id", via: "AcmeInt64"', 'from: "identifier"'))
 expect(#object_report.errors == 0, "an object field reads a property directly", table.concat(object_report.errors, "; "))
 

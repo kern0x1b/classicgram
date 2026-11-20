@@ -3582,8 +3582,6 @@ int main(void) {
 				TGScreenSchemaConnectedWebsitesTestRows},
 			{"screen_schema_connected_websites_hooks",
 				TGScreenSchemaConnectedWebsitesTestHooks},
-			{"screen_schema_hidden_stories_screen",
-				TGScreenSchemaHiddenStoriesTestScreen},
 			{"screen_schema_hidden_stories_names",
 				TGScreenSchemaHiddenStoriesTestNames},
 			{"screen_schema_blocked_users_screen",

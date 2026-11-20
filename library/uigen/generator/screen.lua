@@ -564,8 +564,12 @@ local function cell_row(ctx, id, props)
         if props.value then
             fail("a value Cell shows its text in detail, not value")
         end
+        if not props.onPress and not props.detail and props.titleStyle then
+            reject_props(props, {"busy", "enabled", "detailStyle", "detailLines", "disclosed"}, "a title-only Cell")
+            return styled_row("[UGTableRow subtitleRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:nil action:nil]", {titleStyle = props.titleStyle}, ctx)
+        end
         if not props.onPress and not props.detail then
-            fail("a plain Cell needs onPress, an action row, or detail, a value row")
+            fail("a plain Cell needs onPress, an action row, or detail, a value row; a title-only Cell has a titleStyle")
         end
         if not props.detail then
             reject_props(props, {"busy", "titleStyle", "detailStyle", "detailLines"}, "an action Cell")

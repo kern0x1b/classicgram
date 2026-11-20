@@ -3,7 +3,6 @@
 
 #import "../support/tg_test.h"
 
-TGTestOutcome TGScreenSchemaHiddenStoriesTestScreen(void);
 TGTestOutcome TGScreenSchemaHiddenStoriesTestNames(void);
 
 #endif
