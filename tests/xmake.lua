@@ -271,6 +271,7 @@ local host_sources = {
     "../src/Screens/Chat/TGBurnLabelLine.m",
     "../src/Screens/Groups/TGOwnershipTransferWaitText.m",
     "../src/Screens/Groups/TGMembersStatusText.m",
+    "../src/Screens/Groups/TGSupergroupUsernameFields.m",
     "../src/Screens/Profile/TGProfileAutoDeleteSubtitle.m",
     "../src/Screens/Settings/TGProxyLinkInText.m",
     "../src/TDLibClient/TGUserStatusDerivation.m",
