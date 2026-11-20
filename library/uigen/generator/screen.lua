@@ -632,8 +632,8 @@ local function base_cell_row(ctx, id, props)
     if props.disclosed and not avatar then
         fail("disclosed is for an avatar Cell")
     end
-    if props.detail and not (checkmark or disclosure or plain or switch or link) then
-        fail("detail is for a value, disclosure, checkmark, switch or link Cell")
+    if props.detail and not (checkmark or disclosure or plain or switch or link or choice) then
+        fail("detail is for a value, disclosure, checkmark, switch, link or choice Cell")
     end
     if props.value and not (switch or checkmark or avatar) then
         fail("value is the state of a switch, checkmark or avatar Cell")
@@ -663,7 +663,7 @@ local function base_cell_row(ctx, id, props)
         return image_row
     end
     if choice then
-        reject_props(props, {"detail", "busy", "enabled", "titleStyle", "detailStyle", "detailLines", "subtitle", "image", "value", "onPress"}, "a choice Cell")
+        reject_props(props, {"busy", "titleStyle", "detailStyle", "detailLines", "subtitle", "image", "value", "onPress"}, "a choice Cell")
         local options = required(props, "options", "Cell")
         if options.kind ~= "array" or #options.items == 0 then
             fail("options is a list of {title: {key: \"...\"}, value: <whole number>}")
@@ -682,7 +682,14 @@ local function base_cell_row(ctx, id, props)
             fail("current is an int field, dto.<field> or item.<field>")
         end
         ctx.uses_option = true
-        return "[UGTableRow choiceRowWithIdentifier:" .. id .. " title:" .. title .. " current:(NSInteger)" .. expression(current, ctx) .. " options:@[ " .. table.concat(rendered, ", ") .. " ] choose:" .. delegate_block(required(props, "onChoose", "Cell"), ctx) .. "]"
+        local choice_row = "[UGTableRow choiceRowWithIdentifier:" .. id .. " title:" .. title .. " current:(NSInteger)" .. expression(current, ctx) .. " options:@[ " .. table.concat(rendered, ", ") .. " ] choose:" .. delegate_block(required(props, "onChoose", "Cell"), ctx) .. "]"
+        if props.detail then
+            choice_row = chain(choice_row, "withDetail:" .. expression(props.detail, ctx))
+        end
+        if props.enabled then
+            choice_row = chain(choice_row, "enabledWhen:" .. bool_expression(props.enabled, ctx, "enabled"))
+        end
+        return choice_row
     end
     if switch then
         reject_props(props, {"busy"}, "a switch Cell")

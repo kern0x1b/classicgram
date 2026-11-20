@@ -739,7 +739,7 @@ import type { ScreenContract } from "uigen";
 import { Screen, Section, Cell } from "uigen";
 
 export const contract: ScreenContract = {
-  content: {ttl: "int", open: "bool", flag: "bool"},
+  content: {ttl: "int", open: "bool", flag: "bool", note: "text"},
   load: {bridge: "loadWithCompletion"},
 };
 
@@ -747,6 +747,7 @@ export default (
   <Screen title={{key: "Venue.Title"}} tableStyle="grouped" fidelity="settings_grouped_reload">
     <Section id="timers" header={{key: "Venue.Title"}}>
       <Cell id="timers.ttl" title={{key: "Venue.Title"}} accessory="choice" current={dto.ttl} options={[{title: {key: "Venue.Title"}, value: 0}, {title: {key: "Venue.Title"}, value: 86400}]} onChoose={delegate.chooseTtl} />
+      <Cell id="timers.loading" title={{key: "Venue.Title"}} accessory="choice" current={dto.ttl} detail={dto.note} enabled={dto.flag} options={[{title: {key: "Venue.Title"}, value: 0}]} onChoose={delegate.chooseTtl} />
       <Cell title={{key: "Venue.Title"}} accessory="disclosure" enabled={dto.flag} onPress={delegate.open} />
     </Section>
   </Screen>
@@ -756,9 +757,10 @@ local choice_report, choice_emit = check_and_emit(choice_text)
 expect(#choice_report.errors == 0, "a choice Cell passes the checker", table.concat(choice_report.errors, "; "))
 local choice_controller = choice_emit()["UGVenueController.m"] or ""
 expect_has(choice_controller, "choiceRowWithIdentifier:@\"timers.ttl\" title:UGStr_Venue_Title() current:(NSInteger)content.ttl options:@[ [UGTableOption optionWithTitle:UGStr_Venue_Title() value:0], [UGTableOption optionWithTitle:UGStr_Venue_Title() value:86400] ] choose:^(NSInteger value) { [weakSelf.bridge chooseTtl:value]; }]", "a choice Cell is a choice row with its options and handler")
+expect_has(choice_controller, "choose:^(NSInteger value) { [weakSelf.bridge chooseTtl:value]; }] withDetail:content.note] enabledWhen:content.flag]", "a choice Cell takes a detail and can be disabled by a bool field (a loading state)")
 expect_has(choice_controller, "#import \"UGTableOption.h\"", "a choice Cell imports the option type")
 expect_has(choice_controller, "sectionWithIdentifier:@\"timers\"", "a section can name its identifier")
-expect_has(choice_controller, "disclosureRowWithIdentifier:@\"timers_row2\"", "rows of a named section are numbered under its name")
+expect_has(choice_controller, "disclosureRowWithIdentifier:@\"timers_row3\"", "rows of a named section are numbered under its name")
 expect_has(choice_controller, "enabledWhen:content.flag]", "a disclosure Cell can be disabled by a bool field")
 local no_options_report, no_options_emit = check_and_emit(replace(choice_text, ' options={[{title: {key: "Venue.Title"}, value: 0}, {title: {key: "Venue.Title"}, value: 86400}]}', ''))
 expect(#no_options_report.errors == 0 and refused(no_options_emit), "a choice Cell without options is refused by the emitter")

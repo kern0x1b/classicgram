@@ -985,7 +985,7 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	cell.detailTextLabel.text = row.busy ? nil : [self detailForRow:row];
 	if (subtitled)
 		cell.detailTextLabel.numberOfLines = row.detailLines;
-	cell.textLabel.textColor = row.action && !row.enabled
+	cell.textLabel.textColor = (row.action || row.kind == UGTableRowKindChoice) && !row.enabled
 		? [[UGTableKit environment] groupedDisabledColour]
 		: [self titleColourForTone:row.tone];
 	cell.detailTextLabel.textColor = subtitled ? [self subtitleDetailColourForTone:row.detailTone] : [self detailColourForTone:row.tone];
