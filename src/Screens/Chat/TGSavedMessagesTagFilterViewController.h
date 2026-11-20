@@ -1,6 +1,6 @@
-#import "TGTableScreenController.h"
+#import "TGSavedMessagesTagFilterController.h"
 
-@interface TGSavedMessagesTagFilterViewController : TGTableScreenController
+@interface TGSavedMessagesTagFilterViewController : TGSavedMessagesTagFilterController
 
 - (instancetype)initWithTagEmoji:(NSString *)emoji topicId:(int64_t)topicId title:(NSString *)title;
 
