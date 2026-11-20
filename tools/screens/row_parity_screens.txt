@@ -20,6 +20,7 @@ settings/account_usernames
 settings/age_verification
 settings/auto_download
 settings/autosave
+settings/data
 settings/data_usage
 settings/device
 settings/folder_editor
