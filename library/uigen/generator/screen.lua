@@ -522,7 +522,10 @@ local function cell_row(ctx, id, props)
     if props.subtitle and not avatar then
         reject_props(props, checkmark and {"detail", "busy", "enabled"} or {"detail", "busy", "enabled", "value"}, "a subtitle Cell")
         local subtitle = text_value(props.subtitle, ctx, "Cell subtitle")
-        local action = event_block(required(props, "onPress", "Cell"), ctx)
+        local action = props.onPress and event_block(props.onPress, ctx) or "nil"
+        if not props.onPress and (checkmark or disclosure) then
+            fail("a checkmark or disclosure subtitle Cell needs onPress")
+        end
         local disclosed = disclosure and {kind = "bool", value = true} or nil
         local row = styled_row("[UGTableRow subtitleRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:" .. subtitle .. " action:" .. action .. "]",
             {titleStyle = props.titleStyle, detailStyle = props.detailStyle, detailLines = props.detailLines, disclosed = disclosed}, ctx)
@@ -638,7 +641,9 @@ local function flatlist_lines(ctx, section, node, body)
     local identifier = '[NSString stringWithFormat:@"' .. section .. "_" .. KEY_FORMATS[ktype] .. '", ' .. cast .. "item." .. key.value .. "]"
     body[#body + 1] = "for (id<" .. ctx.name .. "Item> item in content." .. data.parts[2] .. ") {"
     ctx.item_scope = true
-    body[#body + 1] = "    " .. row_statement(ctx, section, identifier, node.children[1])
+    for _, child in ipairs(node.children) do
+        body[#body + 1] = "    " .. row_statement(ctx, section, identifier, child)
+    end
     ctx.item_scope = false
     body[#body + 1] = "}"
 end
@@ -1211,6 +1216,7 @@ local function list_files(ctx)
     local list = ctx.contract.list
     local item_properties = {}
     local assignments = {}
+    local has_position = false
     if ctx.item_selected then
         item_properties[#item_properties + 1] = {attribute = "assign", declaration = "BOOL selected"}
         assignments[#assignments + 1] = "item.selected = [self.handler isSelectedModel:model];"
@@ -1219,13 +1225,18 @@ local function list_files(ctx)
         local ctype = ctx.report.item[field]
         item_properties[#item_properties + 1] = {attribute = attribute_of(ctype), declaration = declaration(ctype, field)}
         local source = list.fields[field]
-        local from = type(source.from) == "string" and {source.from} or source.from
-        local arguments = {}
-        for _, key in ipairs(from) do
-            arguments[#arguments + 1] = list.access == "dictionary" and ('model[@"' .. key .. '"]') or ("model." .. key)
+        if source.position then
+            has_position = true
+            assignments[#assignments + 1] = "item." .. field .. " = (" .. type_of(ctype) .. ")position;"
+        else
+            local from = type(source.from) == "string" and {source.from} or source.from
+            local arguments = {}
+            for _, key in ipairs(from) do
+                arguments[#arguments + 1] = list.access == "dictionary" and ('model[@"' .. key .. '"]') or ("model." .. key)
+            end
+            local expression = source.via and (source.via .. "(" .. table.concat(arguments, ", ") .. ")") or arguments[1]
+            assignments[#assignments + 1] = "item." .. field .. " = " .. expression .. ";"
         end
-        local expression = source.via and (source.via .. "(" .. table.concat(arguments, ", ") .. ")") or arguments[1]
-        assignments[#assignments + 1] = "item." .. field .. " = " .. expression .. ";"
     end
     local handler_members = {"- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion;"}
     if ctx.selects then
@@ -1257,6 +1268,7 @@ local function list_files(ctx)
         loading = list.loading or "",
         has_failed = list.failed ~= nil,
         failed = list.failed or "",
+        has_position = has_position,
         selects = ctx.selects == true,
         toggles = ctx.toggles == true,
         forwards = forwards,

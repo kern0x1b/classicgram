@@ -1,55 +1,37 @@
 #import "TGPaidReactorsViewController.h"
-#import "TGPaidReactorsScreen.h"
-#import "TGTableRow.h"
-#import "TGReactionPickerViewInternal.h"
+#import "TGPaidReactorsListBridge.h"
 #import "TGPaidReactors.h"
-#import "TGReactionModels.h"
 #import "TGReactionService.h"
-#import "TGLocalization.h"
 #import "TGStrings.h"
 
-@interface TGPaidReactorsViewController () <TGPaidReactorsScreenSource> {
+@interface TGPaidReactorsViewController () <TGPaidReactorsListHandler> {
 	int64_t _chatId;
 	int64_t _messageId;
 }
 
-@property (nonatomic, strong) NSArray *rows;
-@property (nonatomic, assign) BOOL loaded;
+@property (nonatomic, strong) TGPaidReactorsListBridge *list;
 
 @end
 
 @implementation TGPaidReactorsViewController
 
 - (id)initWithMessage:(int64_t)messageId chatId:(int64_t)chatId {
-	__block __weak TGPaidReactorsViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGPaidReactorsScreenBuild(source); } style:TGPaidReactorsScreenStyle()];
+	TGPaidReactorsListBridge *list = [[TGPaidReactorsListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self == nil)
 		return nil;
-	source = self;
-
+	_list = list;
+	list.handler = self;
 	_messageId = messageId;
 	_chatId = chatId;
-	_rows = @[];
-
 	return self;
 }
 
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	[self reload];
-}
-
-- (void)reload {
-	__weak typeof(self) weakSelf = self;
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
 	[TGReactionService paidReactorsForMessage:_messageId
 									   inChat:_chatId
 								   completion:^(NSArray *reactors) {
-									   TGPaidReactorsViewController *strongSelf = weakSelf;
-									   if (strongSelf == nil)
-										   return;
-									   strongSelf.rows = TGPaidReactorsRanked(reactors);
-									   strongSelf.loaded = YES;
-									   [strongSelf refreshScreen];
+									   completion(TGPaidReactorsRanked(reactors), nil);
 								   }];
 }
 
@@ -60,34 +42,11 @@
 		[self dismissModalViewControllerAnimated:YES];
 }
 
-- (BOOL)isLoading {
-	return !self.loaded;
-}
-
 - (NSString *)reactorsTitle {
-	NSInteger total = TGPaidReactorsTotalStars(self.rows);
+	NSInteger total = TGPaidReactorsTotalStars(self.list.models);
 	return total > 0
 		? TGPaidReactorsStarText(total)
 		: TGStr_Reactions_TopPaidReactors();
-}
-
-- (NSArray *)reactorRows {
-	NSMutableArray *result = [NSMutableArray array];
-	[self.rows enumerateObjectsUsingBlock:^(TGReactionReactor *row, NSUInteger index, BOOL *stop) {
-		NSString *name = row.name.length ? row.name : TGStr_Reactions_UnknownReactor();
-		NSString *stars = TGPaidReactorsStarText(row.stars);
-		int64_t senderId = row.senderId;
-		NSString *identifier = [NSString stringWithFormat:@"reactor.%lu", (unsigned long)index];
-		TGTableRow *tableRow = nil;
-		if (senderId > 0)
-			tableRow = [TGTableRow avatarRowWithIdentifier:identifier title:name subtitle:stars userId:senderId action:nil];
-		else if (senderId < 0)
-			tableRow = [TGTableRow chatAvatarRowWithIdentifier:identifier title:name subtitle:stars chatId:senderId action:nil];
-		else
-			tableRow = [TGTableRow subtitleRowWithIdentifier:identifier title:name subtitle:stars action:nil];
-		[result addObject:tableRow];
-	}];
-	return result;
 }
 
 @end

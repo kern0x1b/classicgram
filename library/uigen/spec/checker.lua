@@ -272,7 +272,18 @@ function check_list(entry, contract, report)
         if not contract.item[field] then
             complain(report, entry, "list.fields maps '" .. field .. "', which is not an item field")
         elseif type(source) ~= "table" then
-            complain(report, entry, "list.fields." .. field .. " takes an object with from and via")
+            complain(report, entry, "list.fields." .. field .. " takes an object with from and via, or position")
+        elseif source.position ~= nil then
+            local ftype = contract.item[field]
+            local extra = false
+            for key in pairs(source) do
+                extra = extra or key ~= "position"
+            end
+            if source.position ~= true or extra then
+                complain(report, entry, "list.fields." .. field .. " is position: true alone")
+            elseif ftype ~= "int" and ftype ~= "int64" then
+                complain(report, entry, "list.fields." .. field .. " is a position, so the item field is an int or int64")
+            end
         else
             local from = type(source.from) == "string" and {source.from} or source.from
             if type(from) ~= "table" or #from == 0 then
@@ -998,9 +1009,20 @@ function check_children(element, kind, ctx)
                 complain(report, child, "<" .. element.name .. "> takes one element as its row template")
             end
         end
-        if #rows ~= 1 then
-            complain(report, element, "<" .. element.name .. "> takes exactly one element as its row template")
+        if #rows == 0 then
+            complain(report, element, "<" .. element.name .. "> takes an element as its row template")
             return
+        end
+        if #rows > 1 then
+            for _, row in ipairs(rows) do
+                local has_when = false
+                for _, attribute in ipairs(row.attributes) do
+                    has_when = has_when or attribute.name == "when"
+                end
+                if not has_when then
+                    complain(report, row, "<" .. element.name .. "> with several row templates needs a when on each, the item field that picks it")
+                end
+            end
         end
         for _, attribute in ipairs(element.attributes) do
             if attribute.name == "keyExtractor" and attribute.value.kind == "string" then
@@ -1009,7 +1031,9 @@ function check_children(element, kind, ctx)
                 end
             end
         end
-        check_element(rows[1], {report = report, catalog = ctx.catalog, contract = ctx.contract, in_item = true})
+        for _, row in ipairs(rows) do
+            check_element(row, {report = report, catalog = ctx.catalog, contract = ctx.contract, in_item = true})
+        end
     end
 end
 

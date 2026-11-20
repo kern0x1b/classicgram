@@ -11,6 +11,9 @@
 
 - ({{name}}Content *)content {
 	NSMutableArray *items = [NSMutableArray arrayWithCapacity:self.models.count];
+{{#has_position}}
+	NSUInteger position = 0;
+{{/has_position}}
 	for ({{model}} *model in self.models) {
 		{{name}}ListItem *item = [[{{name}}ListItem alloc] init];
 		item.model = model;
@@ -18,6 +21,9 @@
 		{{.}}
 {{/assignments}}
 		[items addObject:item];
+{{#has_position}}
+		position++;
+{{/has_position}}
 	}
 	{{name}}Content *content = [[{{name}}Content alloc] init];
 	content.{{items}} = items;

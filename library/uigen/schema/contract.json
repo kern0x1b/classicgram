@@ -43,7 +43,7 @@
       "loading": {"type": "string"},
       "failed": {"type": "string"},
       "imports": {"type": "string[]"},
-      "fields": {"type": "Record<string, { from: string | string[]; via?: string }>", "required": true}
+      "fields": {"type": "Record<string, { from: string | string[]; via?: string } | { position: true }>", "required": true}
     },
     "target": {
       "class": {"type": "string", "required": true},
