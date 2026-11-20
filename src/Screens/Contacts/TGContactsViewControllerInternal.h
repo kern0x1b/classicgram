@@ -1,7 +1,7 @@
 #import <UIKit/UIKit.h>
 #import <AddressBook/AddressBook.h>
 #import "TGContactsViewController.h"
-#import "TGContactsScreen.h"
+#import "TGContactsListBridge.h"
 #import "TGContactName.h"
 #import "TGContactRowMetrics.h"
 #import "TGUserStatusDerivation.h"
@@ -31,7 +31,8 @@ UIImage *TGContactsScaledImage(NSString *name, CGFloat side);
 NSString *TGContactSortKey(TDUser *u, BOOL byFirstName);
 NSString *TGContactSectionLetter(TDUser *u, BOOL byFirstName);
 
-@interface TGContactsViewController () <TGContactsScreenSource, UIActionSheetDelegate, UIAlertViewDelegate>
+@interface TGContactsViewController () <TGContactsListHandler, UIActionSheetDelegate, UIAlertViewDelegate>
+@property (nonatomic, strong) TGContactsListBridge *list;
 @property (nonatomic, strong) NSArray *users;
 @property (nonatomic, strong) NSArray *filteredUsers;
 @property (nonatomic, strong) NSArray *contactGroups;
@@ -99,21 +100,17 @@ NSString *TGContactSectionLetter(TDUser *u, BOOL byFirstName);
 
 @interface TGContactsViewController (Sections)
 
-- (NSArray *)sectionsForScreen;
+- (NSArray *)contactModels;
+- (TGContactRowData *)contactModelForUser:(TDUser *)user title:(NSString *)title groupIndex:(NSInteger)groupIndex;
 - (NSArray *)indexTitlesForScreen;
 - (void)rebuildContactGroups;
-- (NSArray *)actionRowIdentifiers;
-- (TGTableRow *)phonebookBannerRow;
 
 @end
 
 @interface TGContactsViewController (Rows)
 
-- (NSArray *)contactRowsForUsers:(NSArray *)users;
 - (TGContactRowData *)contactRowDataForUser:(TDUser *)u;
 - (UIImage *)initialsAvatarForUser:(TDUser *)u;
-- (TGTableRow *)actionRowForIdentifier:(NSString *)identifier;
-- (void)runActionForIdentifier:(NSString *)identifier;
 - (void)openContactUser:(TDUser *)u;
 
 @end

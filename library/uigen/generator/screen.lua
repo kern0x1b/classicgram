@@ -36,7 +36,7 @@ local ROW_PROPS = {
     TextInput = {value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, when = true, secure = true, numeric = true, email = true, exact = true, disabled = true, focus = true, onSubmit = true},
     Cell = {title = true, subtitle = true, accessory = true, value = true, detail = true, userId = true, chatId = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, onLongPress = true, tone = true, detailTone = true, trailing = true, removeTitle = true, removable = true, onRemove = true, when = true},
     Map = {height = true, latitude = true, longitude = true, onPress = true, when = true},
-    Component = {data = true, height = true, onPress = true, onLongPress = true, onDisplay = true, onEndDisplay = true, when = true},
+    Component = {data = true, height = true, onPress = true, onLongPress = true, onDisplay = true, onEndDisplay = true, removeTitle = true, removable = true, onRemove = true, when = true},
 }
 local COMPLETION = {label = "completion", type = "void (^)(NSError *error)", name = "completion"}
 local REQUEST_COMPLETION = {label = "completion", type = "void (^)(BOOL success)", name = "completion"}
@@ -641,6 +641,22 @@ local function long_pressed(ctx, row, props)
     return chain(row, "longPressedWith:^{ [weakSelf.bridge longPressItem:item]; }")
 end
 
+local function removable_row(ctx, row, props)
+    if not (props.onRemove or props.removeTitle or props.removable) then
+        return row
+    end
+    if not (props.onRemove and props.removeTitle) then
+        fail("a row's removeTitle and onRemove go together, and removable needs them")
+    end
+    local event = props.onRemove
+    if event.kind ~= "object" or not entry(event, "remove") then
+        fail("onRemove is {remove: true}")
+    end
+    ctx.row_removals = true
+    local removable = props.removable and expression(props.removable, ctx) or "YES"
+    return chain(row, "removableWhen:" .. removable .. " title:" .. text_value(props.removeTitle, ctx, "row removeTitle") .. " action:^{ [weakSelf.bridge removeItem:item]; }")
+end
+
 local function cell_row(ctx, id, props)
     local row = base_cell_row(ctx, id, props)
     local fixed = props.accessory and (props.accessory.value == "switch" or props.accessory.value == "link")
@@ -669,18 +685,7 @@ local function cell_row(ctx, id, props)
     if props.trailing then
         row = chain(row, "withTrailingText:" .. text_value(props.trailing, ctx, "Cell trailing"))
     end
-    if props.onRemove or props.removeTitle or props.removable then
-        if not (props.onRemove and props.removeTitle) then
-            fail("a Cell's removeTitle and onRemove go together, and removable needs them")
-        end
-        local event = props.onRemove
-        if event.kind ~= "object" or not entry(event, "remove") then
-            fail("onRemove is {remove: true}")
-        end
-        ctx.row_removals = true
-        local removable = props.removable and expression(props.removable, ctx) or "YES"
-        row = chain(row, "removableWhen:" .. removable .. " title:" .. text_value(props.removeTitle, ctx, "Cell removeTitle") .. " action:^{ [weakSelf.bridge removeItem:item]; }")
-    end
+    row = removable_row(ctx, row, props)
     if props.onAccessoryPress then
         local event = props.onAccessoryPress
         if event.kind ~= "object" or not entry(event, "accessory") then
@@ -716,10 +721,14 @@ local function slot_call(ctx, data, what, extra)
     for label in factory.value:gmatch("([%w_]+):") do
         labels[#labels + 1] = label
     end
-    if #labels == 0 or factory.value:gsub("[%w_]+:", "") ~= "" or #labels ~= #args.items then
+    local bare = #labels == 0 and #args.items == 0 and factory.value:match("^[%a_][%w_]*$") ~= nil
+    if not bare and (#labels == 0 or factory.value:gsub("[%w_]+:", "") ~= "" or #labels ~= #args.items) then
         fail("Component factory is a class method selector with one argument for each of its parts")
     end
     local call = "[" .. class.value
+    if bare then
+        call = call .. " " .. factory.value
+    end
     for index, label in ipairs(labels) do
         local node = args.items[index]
         if node.kind ~= "path" and node.kind ~= "bool" and node.kind ~= "number" then
@@ -757,6 +766,7 @@ local function component_row(ctx, id, props)
             row = chain(row, kind.method .. "^{ [weakSelf.bridge " .. kind.bridge .. ":item]; }")
         end
     end
+    row = removable_row(ctx, row, props)
     return long_pressed(ctx, row, props)
 end
 

@@ -6,6 +6,6 @@
 @property (nonatomic, copy) NSString *title;
 @property (nonatomic, assign) BOOL first;
 
-+ (instancetype)dataWithTitle:(NSString *)title first:(BOOL)first;
++ (instancetype)dataWithTitle:(NSString *)title groupIndex:(NSInteger)groupIndex leading:(BOOL)leading;
 
 @end

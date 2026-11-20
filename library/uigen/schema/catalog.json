@@ -148,7 +148,10 @@
         "onPress": "event:none",
         "onLongPress": "event:none",
         "onDisplay": "event:none",
-        "onEndDisplay": "event:none"
+        "onEndDisplay": "event:none",
+        "removeTitle": "text",
+        "removable": "bool",
+        "onRemove": "event:none"
       }
     },
     "ActivityIndicator": {

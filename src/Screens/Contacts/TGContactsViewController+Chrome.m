@@ -22,6 +22,7 @@
 }
 
 - (void)refreshScreen {
+	self.list.models = [self contactModels];
 	[super refreshScreen];
 	[self applyAddBarItem];
 }

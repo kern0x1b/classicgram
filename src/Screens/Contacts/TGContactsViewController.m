@@ -80,11 +80,12 @@ NSString *TGContactsSortedByPresenceTitle(void) {
 @implementation TGContactsViewController
 
 - (instancetype)init {
-	__block __weak TGContactsViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGContactsScreenBuild(source); } style:TGContactsScreenStyle()];
+	TGContactsListBridge *list = [[TGContactsListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (!self)
 		return nil;
-	source = self;
+	self.list = list;
+	list.handler = self;
 	self.users = @[];
 	self.photos = [[NSCache alloc] init];
 	self.photos.countLimit = kContactPhotoCacheCount;
@@ -108,15 +109,62 @@ NSString *TGContactsSortedByPresenceTitle(void) {
 	return self;
 }
 
-- (NSArray *)contactSections {
-	return [self sectionsForScreen];
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	completion([self contactModels], nil);
 }
 
-- (NSArray *)contactIndexTitles {
+- (void)selectModel:(TGContactRowData *)model {
+	[self openContactUser:model.user];
+}
+
+- (void)longPressModel:(TGContactRowData *)model {
+	if (!self.pickerMode)
+		[self showActionsForUser:model.user];
+}
+
+- (void)removeModel:(TGContactRowData *)model {
+	if (!self.pickerMode)
+		[self deleteContact:model.user];
+}
+
+- (void)displayModel:(TGContactRowData *)model {
+	[self loadBadgesForUser:model.user];
+	[self requestPhotoForUser:model.user];
+}
+
+- (void)endDisplayModel:(TGContactRowData *)model {
+	[self releasePhotoForUser:model.user];
+}
+
+- (BOOL)hasBanner {
+	return [self phonebookBannerVisible];
+}
+
+- (NSString *)bannerTitle {
+	return TGStr_Contacts_AccessDeniedError();
+}
+
+- (void)bannerPressed {
+	[self phonebookDeniedBannerPressed];
+}
+
+- (BOOL)showsActions {
+	return !self.pickerMode && !self.filteredUsers;
+}
+
+- (BOOL)showsLink {
+	return [self shareableLink].length > 0;
+}
+
+- (BOOL)hasLeadingSections {
+	return [self hasBanner] || [self showsActions];
+}
+
+- (NSArray *)indexTitles {
 	return [self indexTitlesForScreen];
 }
 
-- (BOOL)showsSortButton {
+- (BOOL)showsSort {
 	return [self showsSortBarItem];
 }
 

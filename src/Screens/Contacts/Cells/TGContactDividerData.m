@@ -3,10 +3,10 @@
 
 @implementation TGContactDividerData
 
-+ (instancetype)dataWithTitle:(NSString *)title first:(BOOL)first {
++ (instancetype)dataWithTitle:(NSString *)title groupIndex:(NSInteger)groupIndex leading:(BOOL)leading {
 	TGContactDividerData *data = [[TGContactDividerData alloc] init];
 	data.title = title;
-	data.first = first;
+	data.first = groupIndex == 0 && !leading;
 	return data;
 }
 

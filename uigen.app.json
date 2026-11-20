@@ -63,6 +63,7 @@
     "public_forwards": {"$ref": "screens/chat/public_forwards.tsx"},
     "poll_option_voters": {"$ref": "screens/chat/poll_option_voters.tsx"},
     "stars_list": {"$ref": "screens/stars/stars_list.tsx"},
-    "wallpaper_gradient": {"$ref": "screens/settings/wallpaper_gradient.tsx"}
+    "wallpaper_gradient": {"$ref": "screens/settings/wallpaper_gradient.tsx"},
+    "contacts": {"$ref": "screens/contacts/contacts.tsx"}
   }
 }
