@@ -224,6 +224,7 @@ local host_sources = {
     "../src/Screens/Settings/TGWallpaperRowText.m",
     "../src/Screens/Settings/TGWebBrowserExceptionURL.m",
     "../src/Screens/Settings/TGWebBrowserExceptionRows.m",
+    "../src/Screens/Settings/TGWebBrowserSettingsFields.m",
     "../src/Screens/Settings/TGPasscodeText.m",
     "../src/Wire/Types/*.m",
     "../src/Wire/TD/*.m",
