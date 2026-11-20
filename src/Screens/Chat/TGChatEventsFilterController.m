@@ -1,7 +1,7 @@
 #import "TGChatEventsFilterController.h"
 #import "TGChatEventsFilterScreen.h"
-#import "TGChatEventsOtherScreen.h"
-#import "TGChatEventsFields.h"
+#import "TGChatEventsOtherViewController.h"
+#import "TGChatEventsCategories.h"
 #import "TDLib.h"
 #import "TGClient.h"
 #import "TGClient+ChatState.h"
@@ -10,74 +10,11 @@
 #import "TGTableRow.h"
 #import "TGContactsService.h"
 
-static NSArray *TGEventsAllFilters(void) {
-	static NSArray *filters = nil;
-	if (!filters) {
-		filters = [NSArray arrayWithObjects:
-				@"messageEdits", @"messageDeletions", @"messagePins",
-			@"memberJoins", @"memberLeaves", @"memberInvites",
-			@"memberPromotions", @"memberRestrictions", @"memberTagChanges",
-			@"infoChanges", @"settingChanges", @"inviteLinkChanges",
-			@"videoChatChanges", @"forumChanges", @"subscriptionExtensions", nil];
-	}
-	return filters;
-}
-
-static NSDictionary *TGEventsCategory(NSString *title, NSArray *filters) {
-	return [NSDictionary dictionaryWithObjectsAndKeys:
-			title, @"title", filters, @"filters", nil];
-}
-
-static NSArray *TGEventsMainCategories(void) {
-	static NSArray *categories = nil;
-	if (!categories) {
-		categories = [NSArray arrayWithObjects:
-				TGEventsCategory(TGStr_Channel_AdminLogFilter_EventsRestrictions(),
-								  @[ @"memberRestrictions" ]),
-			TGEventsCategory(TGStr_Channel_AdminLogFilter_EventsAdmins(),
-							  @[ @"memberPromotions" ]),
-			TGEventsCategory(TGStr_Channel_AdminLogFilter_EventsNewMembers(),
-							  @[ @"memberJoins", @"memberInvites" ]),
-			TGEventsCategory(TGStr_Channel_AdminLogFilter_EventsLeaving(),
-							  @[ @"memberLeaves" ]),
-			TGEventsCategory(TGStr_Channel_AdminLogFilter_EventsInfo(),
-							  @[ @"infoChanges", @"settingChanges" ]),
-			TGEventsCategory(TGStr_Channel_AdminLogFilter_EventsDeletedMessages(),
-							  @[ @"messageDeletions" ]),
-			TGEventsCategory(TGStr_Channel_AdminLogFilter_EventsEditedMessages(),
-							  @[ @"messageEdits" ]),
-			TGEventsCategory(TGStr_Channel_AdminLogFilter_EventsPinned(),
-							  @[ @"messagePins" ]),
-			nil];
-	}
-	return categories;
-}
-
-static NSArray *TGEventsOtherCategories(void) {
-	static NSArray *categories = nil;
-	if (!categories) {
-		categories = [NSArray arrayWithObjects:
-				TGEventsCategory(TGStr_Channel_AdminLogFilter_EventsInviteLinks(),
-								  @[ @"inviteLinkChanges" ]),
-			TGEventsCategory(TGStr_Channel_AdminLogFilter_EventsCalls(),
-							  @[ @"videoChatChanges" ]),
-			TGEventsCategory(TGStr_ChatEvents_CategoryTopics(),
-							  @[ @"forumChanges" ]),
-			TGEventsCategory(TGStr_ChatEvents_CategoryMemberTags(),
-							  @[ @"memberTagChanges" ]),
-			TGEventsCategory(TGStr_ChatEvents_CategorySubscriptions(),
-							  @[ @"subscriptionExtensions" ]),
-			nil];
-	}
-	return categories;
-}
-
-@interface TGChatEventsFilterController () <TGChatEventsFilterScreenSource, TGChatEventsOtherScreenSource>
+@interface TGChatEventsFilterController () <TGChatEventsFilterScreenSource>
 
 @property (nonatomic, strong) NSMutableArray *selection;
 @property (nonatomic, strong) NSArray *administrators;
 @property (nonatomic, strong) NSMutableArray *userSelection;
-@property (nonatomic, assign) BOOL otherActions;
 
 @end
 
@@ -103,47 +40,22 @@ static NSArray *TGEventsOtherCategories(void) {
 	return self;
 }
 
-- (instancetype)initWithSelection:(NSMutableArray *)selection {
-	__block __weak TGChatEventsFilterController *source = nil;
-	self = [super initWithBuilder:^{ return TGChatEventsOtherScreenBuild(source); } style:TGChatEventsOtherScreenStyle()];
-	if (!self)
-		return nil;
-	source = self;
-	_selection = selection;
-	_administrators = [NSArray array];
-	_userSelection = [NSMutableArray array];
-	_otherActions = YES;
-	return self;
-}
-
 - (NSArray *)categories {
-	return self.otherActions ? TGEventsOtherCategories() : TGEventsMainCategories();
+	return TGEventsMainCategories();
 }
 
 - (BOOL)isCategorySelected:(NSDictionary *)category {
-	NSArray *filters = category[@"filters"];
-	for (NSString *filter in filters) {
-		if (![self.selection containsObject:filter])
-			return NO;
-	}
-	return filters.count != 0;
+	return TGEventsCategorySelected(self.selection, category);
 }
 
 - (void)setCategory:(NSDictionary *)category selected:(BOOL)selected {
-	for (NSString *filter in category[@"filters"]) {
-		if (selected) {
-			if (![self.selection containsObject:filter])
-				[self.selection addObject:filter];
-		} else {
-			[self.selection removeObject:filter];
-		}
-	}
+	TGEventsSetCategorySelected(self.selection, category, selected);
 }
 
 - (NSInteger)selectedOtherCount {
 	NSInteger count = 0;
 	for (NSDictionary *category in TGEventsOtherCategories()) {
-		if ([self isCategorySelected:category])
+		if (TGEventsCategorySelected(self.selection, category))
 			count++;
 	}
 	return count;
@@ -178,8 +90,7 @@ static NSArray *TGEventsOtherCategories(void) {
 
 - (void)viewWillAppear:(BOOL)animated {
 	[super viewWillAppear:animated];
-	if (!self.otherActions)
-		[self refreshScreen];
+	[self refreshScreen];
 }
 
 - (BOOL)canDone {
@@ -239,14 +150,12 @@ static NSArray *TGEventsOtherCategories(void) {
 		row = [[row tappedWith:^{ [weakSelf toggleCategory:category]; }] checkedWhen:[self isCategorySelected:category]];
 		[rows addObject:row];
 	}
-	if (!self.otherActions) {
-		TGTableRow *other = [TGTableRow disclosureRowWithIdentifier:@"otherActions"
-															  title:TGStr_ChatEvents_OtherActions()
-															 detail:[NSString stringWithFormat:@"%d / %d",
-																		(int)[self selectedOtherCount], (int)TGEventsOtherCategories().count]
-															 action:^{ [weakSelf openOtherActions]; }];
-		[rows addObject:other];
-	}
+	TGTableRow *other = [TGTableRow disclosureRowWithIdentifier:@"otherActions"
+														  title:TGStr_ChatEvents_OtherActions()
+														 detail:[NSString stringWithFormat:@"%d / %d",
+																	(int)[self selectedOtherCount], (int)TGEventsOtherCategories().count]
+														 action:^{ [weakSelf openOtherActions]; }];
+	[rows addObject:other];
 	return rows;
 }
 
@@ -256,7 +165,7 @@ static NSArray *TGEventsOtherCategories(void) {
 }
 
 - (void)openOtherActions {
-	TGChatEventsFilterController *controller = [[TGChatEventsFilterController alloc] initWithSelection:self.selection];
+	TGChatEventsOtherViewController *controller = [[TGChatEventsOtherViewController alloc] initWithSelection:self.selection];
 	[self.navigationController pushViewController:controller animated:YES];
 }
 
