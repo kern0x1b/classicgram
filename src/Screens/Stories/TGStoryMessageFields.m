@@ -1,22 +1,11 @@
-#import "TGStoryMessagePickerDataSource.h"
+#import "TGStoryMessageFields.h"
 #import "TGMessagePresentation.h"
-#import "TGTableRow.h"
 #import "TGMessagePreview.h"
 #import "TGDateUtils.h"
 #import "TGStrings.h"
+#import "TGLocalization.h"
 
-@implementation TGStoryMessagePickerDataSource
-
-- (BOOL)isLoading {
-	return !self.loaded;
-}
-
-- (void)cancelPicker {
-	if (self.onCancel)
-		self.onCancel();
-}
-
-- (NSString *)previewForMessage:(TGMessagePresentation *)m {
+NSString *TGStoryMessagePreview(TGMessagePresentation *m) {
 	NSString *text = m.text;
 	if (text.length)
 		return text;
@@ -48,31 +37,9 @@
 	return TGMessageKindLabel(kind);
 }
 
-- (NSString *)stampForMessage:(TGMessagePresentation *)m {
+NSString *TGStoryMessageStamp(TGMessagePresentation *m) {
 	double when = [m.date isKindOfClass:NSNumber.class] ? [m.date doubleValue] : 0;
 	if (when <= 0)
 		return @"";
 	return [TGDateUtils stringForFullDateAndTime:(int)when];
 }
-
-- (NSArray *)messageRows {
-	NSMutableArray *rows = [NSMutableArray array];
-	__weak typeof(self) weakSelf = self;
-	for (TGMessagePresentation *m in self.messages) {
-		BOOL hasId = [m.messageId isKindOfClass:NSNumber.class];
-		int64_t messageId = hasId ? [m.messageId longLongValue] : 0;
-		NSString *identifier = [NSString stringWithFormat:@"storyPicker.%lu", (unsigned long)rows.count];
-		TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:identifier
-			title:[self previewForMessage:m]
-			subtitle:[self stampForMessage:m]
-			action:^{
-				TGStoryMessagePickerDataSource *strongSelf = weakSelf;
-				if (hasId && strongSelf.onPick)
-					strongSelf.onPick(messageId);
-			}];
-		[rows addObject:[row wrappingTitleToLines:2]];
-	}
-	return rows;
-}
-
-@end
