@@ -1,4 +1,5 @@
 #import "TGWebBrowserSettingsListBridge.h"
+#import "TDWebDomainException.h"
 #import "TDWebBrowserSettings.h"
 #import "TGWebBrowserSettingsFields.h"
 #import "TGWebBrowserExceptionRows.h"
