@@ -24,9 +24,10 @@ declare module "uigen" {
     animating?: boolean;
   }
   export interface CellProps extends CommonProps {
-    accessory?: "none" | "disclosure" | "switch" | "checkmark" | "avatar" | "link";
+    accessory?: "none" | "disclosure" | "switch" | "checkmark" | "avatar" | "link" | "choice";
     busy?: boolean;
     chatId?: number;
+    current?: number;
     destructive?: boolean;
     detail?: TextValue;
     detailLines?: number;
@@ -37,10 +38,12 @@ declare module "uigen" {
     id?: string;
     image?: unknown;
     onAccessoryPress?: EventValue;
+    onChoose?: EventValue;
     onLongPress?: EventValue;
     onPress?: EventValue;
     onRemove?: EventValue;
     onValueChange?: EventValue;
+    options?: ReadonlyArray<Record<string, unknown>>;
     removable?: boolean;
     removeTitle?: TextValue;
     subtitle?: TextValue;
@@ -117,6 +120,7 @@ declare module "uigen" {
     hasMore?: boolean;
     header?: TextValue;
     headerSlot?: Record<string, unknown>;
+    id?: string;
     onFooterLink?: EventValue;
     onLoadMore?: EventValue;
     onRemove?: EventValue;

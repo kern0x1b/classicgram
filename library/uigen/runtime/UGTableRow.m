@@ -242,6 +242,11 @@
 	return self;
 }
 
+- (instancetype)focusingOnShowWhen:(BOOL)focus {
+	self.focusesOnShow = focus;
+	return self;
+}
+
 - (instancetype)submittingWith:(dispatch_block_t)submit {
 	self.submitAction = submit;
 	return self;

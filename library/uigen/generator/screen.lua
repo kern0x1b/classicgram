@@ -15,8 +15,19 @@ local FIDELITY_WORDS = {
     appear = {keep = true, reload = true},
 }
 local SCREEN_PROPS = {title = true, fidelity = true, tableStyle = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true, indexTitles = true, onRefresh = true, tableHeader = true, bottomButton = true, editable = true, editableLeft = true, closesWithDone = true}
-local SECTION_PROPS = {headerSlot = true, header = true, footer = true, status = true, when = true, untitledHeader = true, untitledFooter = true,
+local SECTION_PROPS = {id = true, headerSlot = true, header = true, footer = true, status = true, when = true, untitledHeader = true, untitledFooter = true,
     hasMore = true, onLoadMore = true, removeTitle = true, onRemove = true, onReorder = true, richFooter = true, onFooterLink = true, footerPositive = true}
+local function mark(ctx, flag)
+    ctx[flag] = true
+    ctx.listed = ctx.listed or {}
+    ctx.listed[flag] = ctx.listed[flag] or {}
+    ctx.listed[flag][ctx.current_list or ""] = true
+end
+
+local function listed(ctx, flag, name)
+    return ctx[flag] and ctx.listed[flag][name] == true
+end
+
 local STATUS_FOOTERS = {loading = "loadingFooter", failed = "loadFailedFooter", empty = "emptyFooter"}
 local STATUS_FLAGS = {loadingWhen = true, failedWhen = true}
 local SEARCH_PROPS = {placeholder = true, onChangeText = true, onSubmit = true, status = true}
@@ -34,7 +45,7 @@ local SECTIONLIST_PROPS = {data = true, keyExtractor = true, sectionExtractor = 
 local KEY_FORMATS = {text = "%@", int = "%lld", int64 = "%lld"}
 local ROW_PROPS = {
     TextInput = {id = true, value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, when = true, secure = true, numeric = true, email = true, exact = true, disabled = true, focus = true, onSubmit = true, sanitize = true, prefix = true, debounce = true, onDebounce = true},
-    Cell = {id = true, image = true, title = true, subtitle = true, accessory = true, value = true, detail = true, userId = true, chatId = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, onLongPress = true, tone = true, detailTone = true, trailing = true, removeTitle = true, removable = true, onRemove = true, when = true},
+    Cell = {current = true, options = true, onChoose = true, id = true, image = true, title = true, subtitle = true, accessory = true, value = true, detail = true, userId = true, chatId = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, onLongPress = true, tone = true, detailTone = true, trailing = true, removeTitle = true, removable = true, onRemove = true, when = true},
     Map = {id = true, height = true, latitude = true, longitude = true, onPress = true, when = true},
     Component = {id = true, data = true, height = true, onPress = true, onLongPress = true, onDisplay = true, onEndDisplay = true, onChange = true, removeTitle = true, removable = true, onRemove = true, when = true},
 }
@@ -338,7 +349,7 @@ local function event_block(node, ctx)
         return request_block(request_of(node), ctx)
     end
     if node.kind == "object" and entry(node, "select") then
-        ctx.selects = true
+        mark(ctx, "selects")
         return "^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }"
     end
     if node.kind == "object" and entry(node, "pick") then
@@ -353,10 +364,16 @@ local function switch_block(node, ctx)
         return request_block(request_of(node), ctx)
     end
     if node.kind == "object" and entry(node, "toggle") then
-        ctx.toggles = true
+        mark(ctx, "toggles")
         return "^(BOOL on) { [weakSelf.bridge toggleItem:item on:on]; }"
     end
     if node.kind ~= "object" or not entry(node, "off") then
+        if node.kind == "path" then
+            local name, payload = delegate_info(node, ctx)
+            if payload == "bool" then
+                return "^(BOOL on) { [weakSelf.bridge " .. name .. ":on]; }"
+            end
+        end
         return delegate_block(node, ctx)
     end
     if #node.entries ~= 2 then
@@ -413,7 +430,10 @@ local function bool_expression(node, ctx, what)
     if node.kind == "path" and node.parts[1] == "dto" and #node.parts == 2 and (ctx.content[node.parts[2]] == "bool" or node.parts[2] == "canSave") then
         return expression(node, ctx)
     end
-    fail(what .. " is true, false or a bool field of the contract, dto.<field>")
+    if node.kind == "path" and node.parts[1] == "item" and #node.parts == 2 and ctx.item_scope and ctx.report.item[node.parts[2]] == "bool" then
+        return expression(node, ctx)
+    end
+    fail(what .. " is true, false or a bool field of the contract, dto.<field> or, in a list row, item.<field>")
 end
 
 local function text_row(ctx, id, props)
@@ -444,10 +464,11 @@ local function text_row(ctx, id, props)
         row = chain(row, "fillingRow")
     end
     if props.focus then
-        if props.focus.kind ~= "bool" or props.focus.value ~= true then
-            fail("focus is true or not given")
+        if props.focus.kind == "bool" and props.focus.value == true then
+            row = chain(row, "focusingOnShow")
+        else
+            row = chain(row, "focusingOnShowWhen:" .. bool_expression(props.focus, ctx, "focus"))
         end
-        row = chain(row, "focusingOnShow")
     end
     if props.onSubmit then
         row = chain(row, "submittingWith:" .. event_block(props.onSubmit, ctx))
@@ -540,6 +561,7 @@ local function base_cell_row(ctx, id, props)
     local link = accessory == "link"
     local disclosure = accessory == "disclosure"
     local switch = accessory == "switch"
+    local choice = accessory == "choice"
     local plain = accessory == nil or accessory == "none"
     if not avatar and (props.userId or props.chatId) then
         fail("userId and chatId are for an avatar Cell")
@@ -559,31 +581,55 @@ local function base_cell_row(ctx, id, props)
     if (props.detailStyle or props.detailLines) and not (disclosure or avatar or plain) then
         fail("detailStyle and detailLines are for a disclosure, avatar or value Cell")
     end
-    if props.enabled and (checkmark or disclosure or avatar) then
-        fail("enabled is for an action, destructive, value, switch or link Cell")
+    if props.enabled and (checkmark or avatar) then
+        fail("enabled is for an action, destructive, value, disclosure, switch or link Cell")
     end
     local title = text_value(required(props, "title", "Cell"), ctx, "Cell title")
     if props.image then
         if not plain and not checkmark then
             fail("image is for a plain or checkmark Cell with a title and a subtitle")
         end
-        reject_props(props, {"detail", "busy", "enabled", "titleStyle", "detailStyle", "detailLines"}, "an image Cell")
+        reject_props(props, {"detail", "busy", "enabled"}, "an image Cell")
         local subtitle = props.subtitle and text_value(props.subtitle, ctx, "Cell subtitle") or "nil"
         local action = props.onPress and event_block(props.onPress, ctx) or "nil"
         if props.image.kind ~= "path" or props.image.parts[1] ~= "item" then
             fail("image is an object field of the item, item.<field>, that holds a UIImage")
         end
-        local image_row = "[UGTableRow imageRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:" .. subtitle .. " image:" .. expression(props.image, ctx) .. " action:" .. action .. "]"
+        local image_row = styled_row("[UGTableRow imageRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:" .. subtitle .. " image:" .. expression(props.image, ctx) .. " action:" .. action .. "]",
+            {titleStyle = props.titleStyle, detailStyle = props.detailStyle, detailLines = props.detailLines}, ctx)
         if checkmark then
             return chain(image_row, "checkedWhen:" .. expression(required(props, "value", "Cell"), ctx))
         end
         return image_row
     end
+    if choice then
+        reject_props(props, {"detail", "busy", "enabled", "titleStyle", "detailStyle", "detailLines", "subtitle", "image", "value", "onPress"}, "a choice Cell")
+        local options = required(props, "options", "Cell")
+        if options.kind ~= "array" or #options.items == 0 then
+            fail("options is a list of {title: {key: \"...\"}, value: <whole number>}")
+        end
+        local rendered = {}
+        for _, option in ipairs(options.items) do
+            local label = option.kind == "object" and entry(option, "title")
+            local number = option.kind == "object" and entry(option, "value")
+            if not label or not number or number.kind ~= "number" or number.value ~= math.floor(number.value) then
+                fail("an option is {title: {key: \"...\"}, value: <whole number>}")
+            end
+            rendered[#rendered + 1] = "[UGTableOption optionWithTitle:" .. text_value(label, ctx, "option title") .. " value:" .. string.format("%d", number.value) .. "]"
+        end
+        local current = required(props, "current", "Cell")
+        if current.kind ~= "path" then
+            fail("current is an int field, dto.<field> or item.<field>")
+        end
+        ctx.uses_option = true
+        return "[UGTableRow choiceRowWithIdentifier:" .. id .. " title:" .. title .. " current:(NSInteger)" .. expression(current, ctx) .. " options:@[ " .. table.concat(rendered, ", ") .. " ] choose:" .. delegate_block(required(props, "onChoose", "Cell"), ctx) .. "]"
+    end
     if switch then
-        reject_props(props, {"titleStyle", "detailStyle", "detailLines", "busy"}, "a switch Cell")
+        reject_props(props, {"busy"}, "a switch Cell")
         local value = required(props, "value", "Cell")
         local changed = switch_block(required(props, "onValueChange", "Cell"), ctx)
-        local row = "[UGTableRow switchRowWithIdentifier:" .. id .. " title:" .. title .. " on:" .. expression(value, ctx) .. " changed:" .. changed .. "]"
+        local row = styled_row("[UGTableRow switchRowWithIdentifier:" .. id .. " title:" .. title .. " on:" .. expression(value, ctx) .. " changed:" .. changed .. "]",
+            {titleStyle = props.titleStyle, detailStyle = props.detailStyle, detailLines = props.detailLines}, ctx)
         if props.detail then
             row = chain(row, "withDetail:" .. expression(props.detail, ctx))
         end
@@ -637,7 +683,11 @@ local function base_cell_row(ctx, id, props)
         reject_props(props, {"busy", "disclosed"}, "a disclosure Cell")
         local detail = props.detail and expression(props.detail, ctx) or "nil"
         local action = event_block(required(props, "onPress", "Cell"), ctx)
-        return styled_row("[UGTableRow disclosureRowWithIdentifier:" .. id .. " title:" .. title .. " detail:" .. detail .. " action:" .. action .. "]", props, ctx)
+        local row = styled_row("[UGTableRow disclosureRowWithIdentifier:" .. id .. " title:" .. title .. " detail:" .. detail .. " action:" .. action .. "]", props, ctx)
+        if props.enabled then
+            row = chain(row, "enabledWhen:" .. bool_expression(props.enabled, ctx, "enabled"))
+        end
+        return row
     end
     if avatar then
         reject_props(props, {"busy", "detail"}, "an avatar Cell")
@@ -709,7 +759,7 @@ local function long_pressed(ctx, row, props)
     if event.kind ~= "object" or not entry(event, "longPress") then
         fail("onLongPress is {longPress: true}")
     end
-    ctx.long_presses = true
+    mark(ctx, "long_presses")
     return chain(row, "longPressedWith:^{ [weakSelf.bridge longPressItem:item]; }")
 end
 
@@ -724,7 +774,7 @@ local function removable_row(ctx, row, props)
     if event.kind ~= "object" or not entry(event, "remove") then
         fail("onRemove is {remove: true}")
     end
-    ctx.row_removals = true
+    mark(ctx, "row_removals")
     local removable = props.removable and expression(props.removable, ctx) or "YES"
     return chain(row, "removableWhen:" .. removable .. " title:" .. text_value(props.removeTitle, ctx, "row removeTitle") .. " action:^{ [weakSelf.bridge removeItem:item]; }")
 end
@@ -764,7 +814,7 @@ local function cell_row(ctx, id, props)
         if event.kind ~= "object" or not entry(event, "accessory") then
             fail("onAccessoryPress is {accessory: true}")
         end
-        ctx.accessories = true
+        mark(ctx, "accessories")
         row = chain(row, "accessoryTappedWith:^(NSIndexPath *indexPath) { [weakSelf.bridge accessoryItem:item atIndexPath:indexPath]; }")
     end
     return long_pressed(ctx, row, props)
@@ -838,7 +888,7 @@ local function component_row(ctx, id, props)
         if event.kind ~= "object" or not entry(event, "change") then
             fail("onChange is {change: true}")
         end
-        ctx.changes = true
+        mark(ctx, "changes")
         block = "^(NSInteger value) { [weakSelf.bridge changeItem:item value:value]; }"
     end
     local call = slot_call(ctx, required(props, "data", "Component"), "Component data", nil, block)
@@ -854,7 +904,7 @@ local function component_row(ctx, id, props)
             if event.kind ~= "object" or not entry(event, kind.key) then
                 fail(kind.prop .. " is {" .. kind.key .. ": true}")
             end
-            ctx.displays = true
+            mark(ctx, "displays")
             row = chain(row, kind.method .. "^{ [weakSelf.bridge " .. kind.bridge .. ":item]; }")
         end
     end
@@ -896,7 +946,7 @@ local function row_statement(ctx, section, id, child)
     return statement
 end
 
-local function flatlist_lines(ctx, section, node, body)
+local function flatlist_lines(ctx, section, node, body, ident)
     local props = props_of(node, FLATLIST_PROPS)
     local data = required(props, "data", "FlatList")
     if data.kind ~= "path" or data.parts[1] ~= "dto" or #data.parts ~= 2 or type(ctx.content[data.parts[2]]) ~= "table" then
@@ -908,12 +958,14 @@ local function flatlist_lines(ctx, section, node, body)
         fail("keyExtractor names a text, int or int64 item field")
     end
     local cast = ktype == "text" and "" or "(long long)"
-    local identifier = '[NSString stringWithFormat:@"' .. section .. "_" .. KEY_FORMATS[ktype] .. '", ' .. cast .. "item." .. key.value .. "]"
+    local identifier = '[NSString stringWithFormat:@"' .. (ident or section) .. "_" .. KEY_FORMATS[ktype] .. '", ' .. cast .. "item." .. key.value .. "]"
     body[#body + 1] = "for (id<" .. ctx.name .. "Item> item in content." .. data.parts[2] .. ") {"
     ctx.item_scope = true
+    ctx.current_list = data.parts[2]
     for _, child in ipairs(node.children) do
         body[#body + 1] = "    " .. row_statement(ctx, section, identifier, child)
     end
+    ctx.current_list = nil
     ctx.item_scope = false
     body[#body + 1] = "}"
 end
@@ -1011,9 +1063,21 @@ local function section_lines(ctx, node, index, body)
     end
     local props = props_of(node, SECTION_PROPS)
     local var = "section" .. index
+    local ident = var
+    if props.id then
+        if props.id.kind ~= "string" or not props.id.value:match("^[%a_][%w_]*$") then
+            fail("a section id is a plain name of letters, digits and underscores")
+        end
+        ctx.section_ids = ctx.section_ids or {}
+        if ctx.section_ids[props.id.value] then
+            fail("section id '" .. props.id.value .. "' is used twice")
+        end
+        ctx.section_ids[props.id.value] = true
+        ident = props.id.value
+    end
     local header = props.header and text_value(props.header, ctx, "header") or "nil"
     local footer = props.footer and text_value(props.footer, ctx, "footer") or "nil"
-    body[#body + 1] = "UGTableSection *" .. var .. " = [UGTableSection sectionWithIdentifier:@\"" .. var .. "\" header:" .. header .. " footer:" .. footer .. "];"
+    body[#body + 1] = "UGTableSection *" .. var .. " = [UGTableSection sectionWithIdentifier:@\"" .. ident .. "\" header:" .. header .. " footer:" .. footer .. "];"
     if props.footerPositive then
         body[#body + 1] = var .. ".footerPositive = " .. expression(props.footerPositive, ctx) .. ";"
     end
@@ -1063,9 +1127,9 @@ local function section_lines(ctx, node, index, body)
     end
     for rowIndex, child in ipairs(node.children) do
         if child.name == "FlatList" then
-            flatlist_lines(ctx, var, child, body)
+            flatlist_lines(ctx, var, child, body, ident)
         else
-            body[#body + 1] = row_statement(ctx, var, '@"' .. var .. "_row" .. rowIndex .. '"', child)
+            body[#body + 1] = row_statement(ctx, var, '@"' .. ident .. "_row" .. rowIndex .. '"', child)
         end
     end
     local add = "[screen addSection:" .. var .. "];"
@@ -1664,6 +1728,7 @@ local function controller_source(ctx)
         name = ctx.name,
         has_map = ctx.uses_map == true,
         has_format = ctx.uses_format == true,
+        has_option = ctx.uses_option == true,
         navigation_classes = classes,
         has_save = ctx.save ~= nil,
         open_names = open_names,
@@ -1854,38 +1919,38 @@ local function lists_files(ctx)
         block[#block + 1] = "\t}"
         content_blocks[#content_blocks + 1] = table.concat(block, "\n")
         local branch = index == 1 and "if" or "else if"
-        if ctx.selects then
+        if listed(ctx, "selects", name) then
             handler_members[#handler_members + 1] = "- (void)select" .. label .. "Model:(" .. list.model .. " *)model;"
-            select_dispatch[#select_dispatch + 1] = "\t" .. branch .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler select" .. label .. "Model:(" .. list.model .. " *)listItem.model];"
+            select_dispatch[#select_dispatch + 1] = "\t" .. (#select_dispatch == 0 and "if" or "else if") .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler select" .. label .. "Model:(" .. list.model .. " *)listItem.model];"
         end
         if ctx.item_selected then
             handler_members[#handler_members + 1] = "- (BOOL)isSelected" .. label .. "Model:(" .. list.model .. " *)model;"
         end
-        if ctx.row_removals then
+        if listed(ctx, "row_removals", name) then
             handler_members[#handler_members + 1] = "- (void)remove" .. label .. "Model:(" .. list.model .. " *)model;"
-            remove_dispatch[#remove_dispatch + 1] = "\t" .. branch .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler remove" .. label .. "Model:(" .. list.model .. " *)listItem.model];"
+            remove_dispatch[#remove_dispatch + 1] = "\t" .. (#remove_dispatch == 0 and "if" or "else if") .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler remove" .. label .. "Model:(" .. list.model .. " *)listItem.model];"
         end
-        if ctx.long_presses then
+        if listed(ctx, "long_presses", name) then
             handler_members[#handler_members + 1] = "- (void)longPress" .. label .. "Model:(" .. list.model .. " *)model;"
-            long_press_dispatch[#long_press_dispatch + 1] = "\t" .. branch .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler longPress" .. label .. "Model:(" .. list.model .. " *)listItem.model];"
+            long_press_dispatch[#long_press_dispatch + 1] = "\t" .. (#long_press_dispatch == 0 and "if" or "else if") .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler longPress" .. label .. "Model:(" .. list.model .. " *)listItem.model];"
         end
-        if ctx.displays then
+        if listed(ctx, "displays", name) then
             handler_members[#handler_members + 1] = "- (void)display" .. label .. "Model:(" .. list.model .. " *)model;"
             handler_members[#handler_members + 1] = "- (void)endDisplay" .. label .. "Model:(" .. list.model .. " *)model;"
-            display_dispatch[#display_dispatch + 1] = "\t" .. branch .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler display" .. label .. "Model:(" .. list.model .. " *)listItem.model];"
-            end_display_dispatch[#end_display_dispatch + 1] = "\t" .. branch .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler endDisplay" .. label .. "Model:(" .. list.model .. " *)listItem.model];"
+            display_dispatch[#display_dispatch + 1] = "\t" .. (#display_dispatch == 0 and "if" or "else if") .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler display" .. label .. "Model:(" .. list.model .. " *)listItem.model];"
+            end_display_dispatch[#end_display_dispatch + 1] = "\t" .. (#end_display_dispatch == 0 and "if" or "else if") .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler endDisplay" .. label .. "Model:(" .. list.model .. " *)listItem.model];"
         end
-        if ctx.accessories then
+        if listed(ctx, "accessories", name) then
             handler_members[#handler_members + 1] = "- (void)accessory" .. label .. "Model:(" .. list.model .. " *)model atIndexPath:(NSIndexPath *)indexPath;"
-            accessory_dispatch[#accessory_dispatch + 1] = "\t" .. branch .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler accessory" .. label .. "Model:(" .. list.model .. " *)listItem.model atIndexPath:indexPath];"
+            accessory_dispatch[#accessory_dispatch + 1] = "\t" .. (#accessory_dispatch == 0 and "if" or "else if") .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler accessory" .. label .. "Model:(" .. list.model .. " *)listItem.model atIndexPath:indexPath];"
         end
-        if ctx.changes then
+        if listed(ctx, "changes", name) then
             handler_members[#handler_members + 1] = "- (void)change" .. label .. "Model:(" .. list.model .. " *)model value:(NSInteger)value;"
-            change_dispatch[#change_dispatch + 1] = "\t" .. branch .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler change" .. label .. "Model:(" .. list.model .. " *)listItem.model value:value];"
+            change_dispatch[#change_dispatch + 1] = "\t" .. (#change_dispatch == 0 and "if" or "else if") .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler change" .. label .. "Model:(" .. list.model .. " *)listItem.model value:value];"
         end
-        if ctx.toggles then
+        if listed(ctx, "toggles", name) then
             handler_members[#handler_members + 1] = "- (void)set" .. label .. "Model:(" .. list.model .. " *)model on:(BOOL)on;"
-            toggle_dispatch[#toggle_dispatch + 1] = "\t" .. branch .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler set" .. label .. "Model:(" .. list.model .. " *)listItem.model on:on];"
+            toggle_dispatch[#toggle_dispatch + 1] = "\t" .. (#toggle_dispatch == 0 and "if" or "else if") .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler set" .. label .. "Model:(" .. list.model .. " *)listItem.model on:on];"
         end
     end
     local forwards = {}

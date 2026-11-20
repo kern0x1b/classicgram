@@ -12,6 +12,7 @@
     "Section": {
       "children": "elements",
       "props": {
+        "id": "string",
         "header": "text",
         "footer": "text",
         "richFooter": "binding",
@@ -76,7 +77,10 @@
         "detail": "text",
         "userId": "number",
         "chatId": "number",
-        "accessory": "enum:none|disclosure|switch|checkmark|avatar|link",
+        "accessory": "enum:none|disclosure|switch|checkmark|avatar|link|choice",
+        "current": "number",
+        "options": "objects",
+        "onChoose": "event:number",
         "disclosed": "bool",
         "value": "bool",
         "destructive": "bool",

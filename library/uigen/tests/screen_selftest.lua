@@ -173,7 +173,8 @@ local exact_off_report, exact_off_emit = variant("maxLength={96} fill />", "maxL
 expect(#exact_off_report.errors == 0 and refused(exact_off_emit), "an exact field that is false is refused by the emitter")
 
 local focus_bound_report, focus_bound_emit = variant("maxLength={96} fill />", "maxLength={96} fill focus={dto.hasPoint} />")
-expect(#focus_bound_report.errors == 0 and refused(focus_bound_emit), "a focus that is a binding is refused by the emitter")
+expect(#focus_bound_report.errors == 0 and not refused(focus_bound_emit), "a focus that is a bool binding is accepted")
+expect_has(focus_bound_emit()["UGVenueController.m"] or "", "focusingOnShowWhen:", "a bound focus is a conditional focus")
 
 local submit_bound_report = variant("maxLength={96} fill />", "maxLength={96} fill onSubmit={dto.hasPoint} />")
 expect(#submit_bound_report.errors > 0, "a submit event that is a binding is a checker error")
@@ -657,7 +658,7 @@ export default (
   <Screen title={dto.heading} tableStyle="grouped" fidelity="settings_grouped_reload" rightItem={{busy: dto.busy}}>
     <SearchBar placeholder={{key: "Venue.Title"}} onChangeText={delegate.find} status={dto.heading} />
     <Section footerPositive={dto.on} footer={{key: "Venue.Title", args: [{format: "count", source: dto.minAge}, {format: "date", source: dto.stamp, missing: {key: "Venue.Title"}}]}}>
-      <Cell title={{key: "Venue.Title"}} accessory="switch" value={dto.on} detail={dto.pairs} enabled={dto.flag} titleLines={0} id="venue.switch" onValueChange={delegate.flip} onPress={delegate.open} />
+      <Cell title={{key: "Venue.Title"}} accessory="switch" value={dto.on} detail={dto.pairs} enabled={dto.flag} titleLines={0} titleStyle="bold17" id="venue.switch" onValueChange={delegate.flip} onPress={delegate.open} />
       <Cell title={{key: "Venue.Title"}} accessory="link" tone="normal" detail={dto.pairs} enabled={dto.flag} onPress={delegate.open} />
       <TextInput value={dto.name} placeholder={{key: "Venue.Title"}} onChangeText={delegate.rename} sanitize="username" prefix={{key: "Venue.Title"}} debounce={0.5} onDebounce={delegate.check} />
     </Section>
@@ -676,6 +677,8 @@ expect_has(pack_controller, "linkRowWithIdentifier:@\"section1_row2\" title:UGSt
 expect_has(pack_controller, "sanitizedWith:UGTableTextSanitizerUsername] prefixedWith:UGStr_Venue_Title()] debouncedWithDelay:0.5 action:", "a text input sanitizes, prefixes and debounces")
 expect_has(pack_controller, "section1.footerPositive = content.on;", "a section footer can be positive")
 expect_has(pack_controller, "screen.searchStatus = content.heading;", "a search bar can show a status text")
+expect_has(pack_controller, "styledWithTitleStyle:UGTableTextStyleBold17", "a switch Cell takes a title style")
+expect_has(pack_controller, "changed:^(BOOL on) { [weakSelf.bridge flip:on]; }]", "a switch does not refresh the screen after its handler")
 expect_has(pack_controller, "RowWithIdentifier:@\"venue.switch\"", "a row can name its own identifier")
 local id_twice_report, id_twice_emit = check_and_emit(replace(pack_text, '<Cell title={{key: "Venue.Title"}} accessory="link" tone="normal"', '<Cell id="venue.switch" title={{key: "Venue.Title"}} accessory="link" tone="normal"'))
 expect(#id_twice_report.errors == 0 and refused(id_twice_emit), "two rows with one id are refused")
@@ -695,10 +698,43 @@ expect_has(change_files["UGVenueListBridge.h"], "- (void)changeModel:(AcmeRecord
 local image_report, image_emit = check_and_emit(replace(chosen_text, '<Cell title={item.title} subtitle={item.subtitle} accessory="checkmark" value={item.selected} onPress={{select: true}} />', '<Cell title={item.title} subtitle={item.subtitle} image={item.title} onPress={{select: true}} />'))
 expect(#image_report.errors == 0, "an image Cell passes the checker", table.concat(image_report.errors, "; "))
 expect_has(image_emit()["UGVenueController.m"], "imageRowWithIdentifier:", "an image Cell is an image row")
-local image_check_report, image_check_emit = check_and_emit(replace(chosen_text, '<Cell title={item.title} subtitle={item.subtitle} accessory="checkmark" value={item.selected} onPress={{select: true}} />', '<Cell title={item.title} subtitle={item.subtitle} image={item.title} accessory="checkmark" value={item.selected} onPress={{select: true}} />'))
+local image_check_report, image_check_emit = check_and_emit(replace(chosen_text, '<Cell title={item.title} subtitle={item.subtitle} accessory="checkmark" value={item.selected} onPress={{select: true}} />', '<Cell title={item.title} subtitle={item.subtitle} image={item.title} titleStyle="regular28" accessory="checkmark" value={item.selected} onPress={{select: true}} />'))
 expect(#image_check_report.errors == 0, "an image Cell with a checkmark passes the checker", table.concat(image_check_report.errors, "; "))
 expect_has(image_check_emit()["UGVenueController.m"], "image:item.title action:", "a checkmark image Cell keeps its image")
 expect_has(image_check_emit()["UGVenueController.m"], "checkedWhen:item.selected", "a checkmark image Cell is checked by its value")
+expect_has(image_check_emit()["UGVenueController.m"], "styledWithTitleStyle:UGTableTextStyleRegular28", "an image Cell takes a title style")
+end
+do
+local choice_text = [[
+import type { ScreenContract } from "uigen";
+import { Screen, Section, Cell } from "uigen";
+
+export const contract: ScreenContract = {
+  content: {ttl: "int", open: "bool", flag: "bool"},
+  load: {bridge: "loadWithCompletion"},
+};
+
+export default (
+  <Screen title={{key: "Venue.Title"}} tableStyle="grouped" fidelity="settings_grouped_reload">
+    <Section id="timers" header={{key: "Venue.Title"}}>
+      <Cell id="timers.ttl" title={{key: "Venue.Title"}} accessory="choice" current={dto.ttl} options={[{title: {key: "Venue.Title"}, value: 0}, {title: {key: "Venue.Title"}, value: 86400}]} onChoose={delegate.chooseTtl} />
+      <Cell title={{key: "Venue.Title"}} accessory="disclosure" enabled={dto.flag} onPress={delegate.open} />
+    </Section>
+  </Screen>
+);
+]]
+local choice_report, choice_emit = check_and_emit(choice_text)
+expect(#choice_report.errors == 0, "a choice Cell passes the checker", table.concat(choice_report.errors, "; "))
+local choice_controller = choice_emit()["UGVenueController.m"] or ""
+expect_has(choice_controller, "choiceRowWithIdentifier:@\"timers.ttl\" title:UGStr_Venue_Title() current:(NSInteger)content.ttl options:@[ [UGTableOption optionWithTitle:UGStr_Venue_Title() value:0], [UGTableOption optionWithTitle:UGStr_Venue_Title() value:86400] ] choose:^(NSInteger value) { [weakSelf.bridge chooseTtl:value]; }]", "a choice Cell is a choice row with its options and handler")
+expect_has(choice_controller, "#import \"UGTableOption.h\"", "a choice Cell imports the option type")
+expect_has(choice_controller, "sectionWithIdentifier:@\"timers\"", "a section can name its identifier")
+expect_has(choice_controller, "disclosureRowWithIdentifier:@\"timers_row2\"", "rows of a named section are numbered under its name")
+expect_has(choice_controller, "enabledWhen:content.flag]", "a disclosure Cell can be disabled by a bool field")
+local no_options_report, no_options_emit = check_and_emit(replace(choice_text, ' options={[{title: {key: "Venue.Title"}, value: 0}, {title: {key: "Venue.Title"}, value: 86400}]}', ''))
+expect(#no_options_report.errors == 0 and refused(no_options_emit), "a choice Cell without options is refused by the emitter")
+end
+do
 local display_bad_report, display_bad_emit = check_and_emit(replace(chosen_text, '<Cell title={item.title} subtitle={item.subtitle} accessory="checkmark" value={item.selected} onPress={{select: true}} />', '<Component data={{type: "AcmeRowData", factory: "dataWithTitle:", args: [item.title]}} height={52} onDisplay={delegate.shown} />'))
 expect(#display_bad_report.errors == 0 and refused(display_bad_emit), "a display that is not the display event is refused by the emitter")
 end
@@ -830,6 +866,18 @@ expect_has(multi_m, "item.userId = model.identifier;", "the second list reads an
 expect_has(multi_m, "content.isLoading = !self.loaded;", "the loading flag is shared")
 expect_has(multi_m, "strongSelf.secondModels = error ? nil : modelsByList[@\"second\"];", "each list takes its models from the load result")
 expect_has(multi_m, "[self.handler selectSecondModel:(AcmeOther *)listItem.model];", "a selection goes to its list's handler method")
+local quiet_report, quiet_emit = check_and_emit(replace(multi_text, [[<Cell title={item.title} accessory="disclosure" onPress={{select: true}} />
+      </FlatList>
+    </Section>
+  </Screen>]], [[<Cell title={item.title} accessory="disclosure" onPress={delegate.openSecond} />
+      </FlatList>
+    </Section>
+  </Screen>]]))
+expect(#quiet_report.errors == 0, "a list whose rows select nothing passes the checker", table.concat(quiet_report.errors, "; "))
+local quiet_files = quiet_emit()
+expect_has(quiet_files["UGVenueListBridge.h"], "- (void)selectFirstModel:(AcmeRecord *)model;", "a list whose rows select keeps its select handler")
+expect(not quiet_files["UGVenueListBridge.h"]:find("selectSecondModel", 1, true), "a list whose rows select nothing has no select handler")
+expect(not quiet_files["UGVenueListBridge.m"]:find("selectSecondModel", 1, true), "a list whose rows select nothing has no select dispatch")
 expect(#check_and_emit(replace(multi_text, "lists: {", "list: {items: \"first\", model: \"AcmeRecord\", access: \"dictionary\", fields: {}},\n  lists: {")).errors > 0, "list and lists are not both used")
 expect(#check_and_emit(replace(multi_text, 'title: {from: "name", via: "AcmeText"}', 'title: {from: "name"}')).errors == 0, "an object field reads a property directly")
 expect(#check_and_emit(replace(multi_text, 'loading: "isLoading", ', '')).errors > 0, "a content field with no source is a checker error in lists")

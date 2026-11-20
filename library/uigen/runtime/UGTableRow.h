@@ -223,6 +223,8 @@ typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 
 - (instancetype)focusingOnShow;
 
+- (instancetype)focusingOnShowWhen:(BOOL)focus;
+
 - (instancetype)submittingWith:(dispatch_block_t)submit;
 
 - (instancetype)focusedWith:(dispatch_block_t)focus;
