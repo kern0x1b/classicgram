@@ -1,6 +1,6 @@
 #import "TGChatBackgroundViewController.h"
-#import "TGChatBackgroundScreen.h"
-#import "TGTableRow.h"
+#import "TGChatBackgroundListBridge.h"
+#import "TGChatBackgroundFields.h"
 #import "TGActionSheet.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -55,7 +55,8 @@ static UIImage *TGCBFillSwatch(int32_t top) {
 }
 
 @interface TGChatBackgroundViewController () <UIActionSheetDelegate,
-	UIImagePickerControllerDelegate, UINavigationControllerDelegate, TGChatBackgroundScreenSource>
+	UIImagePickerControllerDelegate, UINavigationControllerDelegate, TGChatBackgroundListHandler>
+@property (nonatomic, strong) TGChatBackgroundListBridge *list;
 @property (nonatomic, assign) int64_t chatId;
 @property (nonatomic, strong) NSArray<TDBackground *> *backgrounds;
 @property (nonatomic, assign) BOOL backgroundsLoaded;
@@ -70,20 +71,26 @@ static UIImage *TGCBFillSwatch(int32_t top) {
 @implementation TGChatBackgroundViewController
 
 - (instancetype)initWithChatId:(int64_t)chatId title:(NSString *)title {
-	self = [super init];
+	TGChatBackgroundListBridge *list = [[TGChatBackgroundListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (!self)
 		return nil;
+	_list = list;
+	list.handler = self;
 	_chatId = chatId;
 	_backgrounds = @[];
 	return self;
 }
 
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	[self reload];
+- (void)reload {
+	__weak typeof(self) weakSelf = self;
+	[self.bridge loadWithCompletion:^(NSError *error) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		[strongSelf refreshScreen];
+	}];
 }
 
-- (void)reload {
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGSettingsService installedBackgroundsWithForDarkTheme:NO completion:^(TDBackgrounds *result, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -92,13 +99,13 @@ static UIImage *TGCBFillSwatch(int32_t top) {
 		if (error) {
 			strongSelf.backgroundsFailed = YES;
 			strongSelf.backgroundsLoaded = YES;
-			[strongSelf refreshScreen];
+			completion([strongSelf backgroundModels], nil);
 			return;
 		}
 		strongSelf.backgroundsFailed = NO;
 		strongSelf.backgrounds = result.backgrounds;
 		strongSelf.backgroundsLoaded = YES;
-		[strongSelf refreshScreen];
+		completion([strongSelf backgroundModels], nil);
 	}];
 	[TGChatService chatWithChatId:self.chatId completion:^(TDChat *chat, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -112,7 +119,7 @@ static UIImage *TGCBFillSwatch(int32_t top) {
 		strongSelf.currentBackgroundId = row ? TGASBackgroundIdentifier(row) : nil;
 		strongSelf.currentLoaded = YES;
 		strongSelf.blurred = TGASIsBlurred(row);
-		[strongSelf refreshScreen];
+		[strongSelf refreshListModels];
 	}];
 }
 
@@ -120,26 +127,65 @@ static UIImage *TGCBFillSwatch(int32_t top) {
 	return !self.backgroundsLoaded;
 }
 
-- (NSArray *)backgroundRows {
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
-	[self.backgrounds enumerateObjectsUsingBlock:^(TDBackground *row, NSUInteger index, BOOL *stop) {
+- (NSArray *)backgroundModels {
+	NSMutableArray *models = [NSMutableArray array];
+	for (NSUInteger index = 0; index < self.backgrounds.count; index++) {
+		TDBackground *row = self.backgrounds[index];
 		int32_t top = 0;
 		int32_t bottom = 0;
 		NSInteger rotation = 0;
 		UIImage *swatch = TGASFillEnds(TGASBackgroundFill(row), &top, &bottom, &rotation) ? TGCBFillSwatch(top) : nil;
 		NSString *rowId = TGASBackgroundIdentifier(row);
 		BOOL checked = self.currentLoaded && self.currentBackgroundId.length && [self.currentBackgroundId isEqualToString:rowId];
-		TGTableRow *tableRow = [TGTableRow imageRowWithIdentifier:[NSString stringWithFormat:@"background.%lu", (unsigned long)index]
-															title:TGCBTitleForRow(row, (NSInteger)index)
-														 subtitle:nil
-															image:swatch
-														   action:nil];
-		tableRow = [tableRow styledWithTitleStyle:TGTableTextStyleSystem detailStyle:TGTableTextStyleDefault detailLines:1 disclosed:NO];
-		[rows addObject:[[tableRow tappedWith:^{ [weakSelf tapBackgroundAtIndex:index]; }] checkedWhen:checked]];
-	}];
-	return rows;
+		NSMutableDictionary *model = [NSMutableDictionary dictionaryWithDictionary:@{
+			@"identifier": rowId,
+			@"title": TGCBTitleForRow(row, (NSInteger)index),
+			@"checked": @(checked)}];
+		if (swatch)
+			model[@"image"] = swatch;
+		[models addObject:model];
+	}
+	return models;
 }
+
+- (void)refreshListModels {
+	self.list.models = [self backgroundModels];
+	[self refreshScreen];
+}
+
+- (TDBackground *)backgroundWithIdentifier:(NSString *)identifier {
+	for (TDBackground *row in self.backgrounds)
+		if ([TGASBackgroundIdentifier(row) isEqualToString:identifier])
+			return row;
+	return nil;
+}
+
+#pragma mark - selection
+
+- (void)selectModel:(NSDictionary *)model {
+	NSString *identifier = TGChatBackgroundIdentifier(model[@"identifier"]);
+	TDBackground *row = [self backgroundWithIdentifier:identifier];
+	if (!row)
+		return;
+	self.pendingRow = row;
+
+	if (![TGSettingsService isPremiumAccount]) {
+		[self applyPendingRowOnlyForSelf:YES];
+		return;
+	}
+
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:nil delegate:self
+										  cancelButtonTitle:TGStr_Common_Cancel()
+									 destructiveButtonTitle:nil
+										  otherButtonTitles:TGStr_Wallpaper_ApplyForMe(),
+		TGStr_Wallpaper_ApplyForBoth(), nil];
+	CGRect rect = [self rectForRowWithIdentifier:[NSString stringWithFormat:@"backgrounds_%@", identifier]];
+	if (CGRectIsNull(rect) || CGRectIsEmpty(rect))
+		rect = CGRectMake(CGRectGetMidX(self.tableView.bounds), CGRectGetMidY(self.tableView.bounds), 1, 1);
+	[sheet tg_showFromRect:rect inView:self.tableView];
+}
+
+#pragma mark - actions
 
 - (void)setCustomBackground {
 	[self presentCustomPhotoPicker];
@@ -156,28 +202,8 @@ static UIImage *TGCBFillSwatch(int32_t top) {
 			return;
 		}
 		strongSelf.currentBackgroundId = nil;
-		[strongSelf refreshScreen];
+		[strongSelf refreshListModels];
 	}];
-}
-
-- (void)tapBackgroundAtIndex:(NSUInteger)index {
-	if (index >= self.backgrounds.count)
-		return;
-
-	self.pendingRow = self.backgrounds[index];
-
-	if (![TGSettingsService isPremiumAccount]) {
-		[self applyPendingRowOnlyForSelf:YES];
-		return;
-	}
-
-	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:nil delegate:self
-											  cancelButtonTitle:TGStr_Common_Cancel()
-										 destructiveButtonTitle:nil
-											  otherButtonTitles:TGStr_Wallpaper_ApplyForMe(),
-		TGStr_Wallpaper_ApplyForBoth(), nil];
-	UITableViewCell *cell = [self.tableView cellForRowAtIndexPath:[NSIndexPath indexPathForRow:(NSInteger)index inSection:1]];
-	[sheet tg_showFromRect:cell.frame inView:self.tableView];
 }
 
 - (void)actionSheet:(UIActionSheet *)sheet clickedButtonAtIndex:(NSInteger)index {
@@ -232,7 +258,7 @@ static UIImage *TGCBFillSwatch(int32_t top) {
 			return;
 		}
 		strongSelf.currentBackgroundId = rowId;
-		[strongSelf refreshScreen];
+		[strongSelf refreshListModels];
 	}];
 }
 
@@ -265,7 +291,7 @@ static UIImage *TGCBFillSwatch(int32_t top) {
 }
 
 - (void)imagePickerController:(UIImagePickerController *)picker
-	didFinishPickingMediaWithInfo:(NSDictionary *)info {
+ 	didFinishPickingMediaWithInfo:(NSDictionary *)info {
 	[picker dismissViewControllerAnimated:YES completion:nil];
 	UIImage *image = info[UIImagePickerControllerOriginalImage];
 	if (!image)
@@ -288,9 +314,9 @@ static UIImage *TGCBFillSwatch(int32_t top) {
 	}
 
 	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:nil delegate:self
-											  cancelButtonTitle:TGStr_Common_Cancel()
-										 destructiveButtonTitle:nil
-											  otherButtonTitles:TGStr_Wallpaper_ApplyForMe(),
+									  cancelButtonTitle:TGStr_Common_Cancel()
+								 destructiveButtonTitle:nil
+								  otherButtonTitles:TGStr_Wallpaper_ApplyForMe(),
 		TGStr_Wallpaper_ApplyForBoth(), nil];
 	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.navigationController.view.bounds), CGRectGetMidY(self.navigationController.view.bounds), 1, 1) inView:self.navigationController.view];
 }
