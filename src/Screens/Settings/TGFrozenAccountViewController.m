@@ -1,23 +1,24 @@
 #import "TGFrozenAccountViewController.h"
+#import "TGFrozenAccountContent.h"
 #import "TGNotificationCatalog.h"
-#import "TGFrozenAccountDataSource.h"
-#import "TGFrozenAccountScreen.h"
-#import "TGClient.h"
-#import "TGClient+Account.h"
-#import "TGIcons.h"
-#import "TGLocalization.h"
-#import "TGStrings.h"
 #import "TGSettingsService.h"
+#import "TGWebViewController.h"
+
+@interface TGFrozenAccountViewController () <TGFrozenAccountBridge>
+
+@end
 
 @implementation TGFrozenAccountViewController
 
+- (instancetype)init {
+	self = [super init];
+	if (self)
+		self.bridge = self;
+	return self;
+}
+
 - (void)viewDidLoad {
 	[super viewDidLoad];
-
-	self.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Done() bold:YES
-									   target:self
-									   action:@selector(doneTapped)];
-
 	__weak typeof(self) weakSelf = self;
 	self.frozenStateObserverToken = [TGFreezeStateDidChange observe:^{
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -40,8 +41,27 @@
 	[self refreshScreen];
 }
 
-- (void)doneTapped {
-	[self dismissViewControllerAnimated:YES completion:nil];
+- (TGFrozenAccountContent *)content {
+	return [[TGFrozenAccountContent alloc] init];
+}
+
+- (void)loadWithCompletion:(void (^)(NSError *error))completion {
+	if (completion)
+		completion(nil);
+}
+
+- (long long)deletionDate {
+	return [TGSettingsService freezeDeletionDate];
+}
+
+- (BOOL)hasAppealLink {
+	return [TGSettingsService freezeAppealLink].length > 0;
+}
+
+- (void)appealPressed {
+	NSString *link = [TGSettingsService freezeAppealLink];
+	if (link.length)
+		[TGWebViewController openURLString:link fromViewController:self];
 }
 
 @end
