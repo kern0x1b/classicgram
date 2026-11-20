@@ -172,7 +172,6 @@ groups/supergroup_usernames: REFUSED — section 'active': rows come from the da
 login/country_picker: REFUSED — screen country_picker: a section_list is not converted yet
 media/media: REFUSED — screen media: an empty state is not converted yet; screen media: a search visibility is not converted yet; screen media: a search submit action is not converted yet; screen media: a section_list is not converted yet
 misc/colour: REFUSED — section 'accent': rows come from the data source getter 'accentRows'; an authored row template is needed; section 'profile': rows come from the data source getter 'profileRows'; an authored row template is needed
-profile/common_groups: REFUSED — section 'chats': rows come from the data source getter 'chatRows'; an authored row template is needed
 profile/edit_profile: REFUSED — section 'name': rows come from the data source getter 'nameRows'; an authored row template is needed; section 'username': rows come from the data source getter 'usernameRows'; an authored row template is needed; section 'bio': rows come from the data source getter 'bioRows'; an authored row template is needed
 profile/link_joins: REFUSED — section 'joins': rows come from the data source getter 'joinRows'; an authored row template is needed
 profile/profile: REFUSED — screen profile: a table style from a getter is not converted yet; screen profile: a section_list is not converted yet

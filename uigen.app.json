@@ -26,6 +26,7 @@
     "text_size": {"$ref": "screens/settings/text_size.tsx"},
     "story_settings": {"$ref": "screens/stories/story_settings.tsx"},
     "direct_messages_settings": {"$ref": "screens/profile/direct_messages_settings.tsx"},
-    "bot_verification": {"$ref": "screens/settings/bot_verification.tsx"}
+    "bot_verification": {"$ref": "screens/settings/bot_verification.tsx"},
+    "common_groups": {"$ref": "screens/profile/common_groups.tsx"}
   }
 }

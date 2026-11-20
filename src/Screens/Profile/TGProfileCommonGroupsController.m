@@ -1,60 +1,50 @@
 #import "TDError.h"
 #import "TGProfileCommonGroupsController.h"
-#import "TGCommonGroupsDataSource.h"
-#import "TGCommonGroupsScreen.h"
+#import "TGCommonGroupsListBridge.h"
 #import "TGContactsService.h"
 #import "TGChatViewController.h"
 #import "TGProfileStyle.h"
+#import "TGListLoadFailure.h"
 
-@interface TGProfileCommonGroupsController ()
-@property (nonatomic, strong) TGCommonGroupsDataSource *source;
+@interface TGProfileCommonGroupsController () <TGCommonGroupsListHandler>
+@property (nonatomic, strong) TGCommonGroupsListBridge *list;
 @end
 
 @implementation TGProfileCommonGroupsController
 
 - (instancetype)init {
-	TGCommonGroupsDataSource *source = [[TGCommonGroupsDataSource alloc] init];
-	self = [super initWithBuilder:^{ return TGCommonGroupsScreenBuild(source); } style:TGCommonGroupsScreenStyle()];
+	TGCommonGroupsListBridge *list = [[TGCommonGroupsListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
-		self.source = source;
-		__weak typeof(self) weakSelf = self;
-		source.onPick = ^(NSDictionary *chat) {
-			[weakSelf openChat:chat];
-		};
+		self.list = list;
+		list.handler = self;
 	}
 	return self;
 }
 
-- (void)viewDidLoad {
-	[self syncSource];
-	[super viewDidLoad];
-	if (!self.chats.count)
-		[self reload];
-}
-
-- (void)syncSource {
-	self.source.chats = self.chats;
-	self.source.loaded = self.loaded;
-	self.source.loadFailed = self.loadFailed;
-}
-
-- (void)reload {
-	if (!self.userId)
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	if (self.chats.count) {
+		completion(self.chats, nil);
 		return;
-	__weak typeof(self) weakSelf = self;
+	}
+	if (!self.userId) {
+		completion(nil, [NSError errorWithDomain:@"TGProfileCommonGroups" code:0 userInfo:nil]);
+		return;
+	}
 	[TGContactsService groupsInCommonWithUser:self.userId completion:^(NSArray *chats, TDError *error) {
-		TGProfileCommonGroupsController *strongSelf = weakSelf;
-		if (!strongSelf)
+		if (error || ![chats isKindOfClass:[NSArray class]]) {
+			completion(nil, [NSError errorWithDomain:@"TGProfileCommonGroups" code:error ? error.code : 0 userInfo:nil]);
 			return;
-		strongSelf.loadFailed = ![chats isKindOfClass:[NSArray class]];
-		strongSelf.loaded = YES;
-		strongSelf.chats = [chats isKindOfClass:[NSArray class]] ? chats : @[];
-		[strongSelf syncSource];
-		[strongSelf refreshScreen];
+		}
+		completion(chats, nil);
 	}];
 }
 
-- (void)openChat:(NSDictionary *)raw {
+- (BOOL)loadFailedNotice {
+	return TGListShowsLoadFailureNotice(self.list.loadFailed, self.list.models.count);
+}
+
+- (void)selectModel:(NSDictionary *)raw {
 	int64_t chatId = TGProfileInt64(raw[@"id"]);
 	if (!chatId)
 		return;
