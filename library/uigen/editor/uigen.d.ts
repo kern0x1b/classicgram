@@ -25,6 +25,7 @@ declare module "uigen" {
   }
   export interface CellProps extends CommonProps {
     accessory?: "none" | "disclosure" | "switch" | "checkmark" | "avatar" | "link" | "choice";
+    badge?: number;
     busy?: boolean;
     chatId?: number;
     current?: number;
@@ -39,6 +40,7 @@ declare module "uigen" {
     image?: unknown;
     onAccessoryPress?: EventValue;
     onChoose?: EventValue;
+    onDismiss?: EventValue;
     onLongPress?: EventValue;
     onPress?: EventValue;
     onRemove?: EventValue;
@@ -116,6 +118,7 @@ declare module "uigen" {
     status?: TextValue;
   }
   export interface SectionProps extends CommonProps {
+    editingHeaderGap?: number;
     footer?: TextValue;
     footerPositive?: boolean;
     hasMore?: boolean;

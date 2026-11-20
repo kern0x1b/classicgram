@@ -16,7 +16,7 @@ local FIDELITY_WORDS = {
 }
 local SCREEN_PROPS = {title = true, fidelity = true, tableStyle = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true, indexTitles = true, onRefresh = true, tableHeader = true, bottomButton = true, editable = true, editableLeft = true, closesWithDone = true}
 local SECTION_PROPS = {id = true, headerSlot = true, header = true, footer = true, status = true, when = true, untitledHeader = true, untitledFooter = true,
-    hasMore = true, onLoadMore = true, removeTitle = true, onRemove = true, onReorder = true, richFooter = true, onFooterLink = true, footerPositive = true}
+    hasMore = true, onLoadMore = true, removeTitle = true, onRemove = true, onReorder = true, richFooter = true, onFooterLink = true, footerPositive = true, editingHeaderGap = true}
 local function mark(ctx, flag)
     ctx[flag] = true
     ctx.listed = ctx.listed or {}
@@ -45,7 +45,7 @@ local SECTIONLIST_PROPS = {data = true, keyExtractor = true, sectionExtractor = 
 local KEY_FORMATS = {text = "%@", int = "%lld", int64 = "%lld"}
 local ROW_PROPS = {
     TextInput = {id = true, value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, when = true, secure = true, numeric = true, email = true, exact = true, disabled = true, focus = true, onSubmit = true, sanitize = true, prefix = true, debounce = true, onDebounce = true},
-    Cell = {current = true, options = true, onChoose = true, id = true, image = true, title = true, subtitle = true, accessory = true, value = true, detail = true, userId = true, chatId = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, onLongPress = true, tone = true, detailTone = true, trailing = true, removeTitle = true, removable = true, onRemove = true, when = true},
+    Cell = {current = true, options = true, onChoose = true, id = true, image = true, title = true, subtitle = true, accessory = true, value = true, detail = true, userId = true, chatId = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, onLongPress = true, tone = true, detailTone = true, trailing = true, removeTitle = true, removable = true, onRemove = true, when = true, badge = true, onDismiss = true},
     Map = {id = true, height = true, latitude = true, longitude = true, onPress = true, when = true},
     Component = {id = true, data = true, height = true, enabled = true, onPress = true, onLongPress = true, onDisplay = true, onEndDisplay = true, onChange = true, removeTitle = true, removable = true, onRemove = true, when = true},
 }
@@ -704,7 +704,16 @@ local function base_cell_row(ctx, id, props)
         if props.value then
             row = chain(row, "checkedWhen:" .. expression(props.value, ctx))
         end
+        if props.badge then
+            if props.badge.kind ~= "path" then
+                fail("badge is a number field, dto.<field> or item.<field>")
+            end
+            row = chain(row, "withUnreadBadge:(NSInteger)" .. expression(props.badge, ctx))
+        end
         return row
+    end
+    if props.badge then
+        fail("badge is for an avatar Cell")
     end
     if checkmark then
         reject_props(props, {"detailStyle", "detailLines", "busy"}, "a checkmark Cell")
@@ -809,6 +818,9 @@ local function cell_row(ctx, id, props)
         row = chain(row, "withTrailingText:" .. text_value(props.trailing, ctx, "Cell trailing"))
     end
     row = removable_row(ctx, row, props)
+    if props.onDismiss then
+        row = chain(row, "dismissedWith:" .. event_block(props.onDismiss, ctx))
+    end
     if props.onAccessoryPress then
         local event = props.onAccessoryPress
         if event.kind ~= "object" or not entry(event, "accessory") then
@@ -1086,6 +1098,9 @@ local function section_lines(ctx, node, index, body)
     end
     if props.untitledHeader then
         body[#body + 1] = "[" .. var .. " overrideUntitledHeaderHeight:" .. number_expression(props.untitledHeader, "untitledHeader") .. "];"
+    end
+    if props.editingHeaderGap then
+        body[#body + 1] = var .. ".editingHeaderGap = " .. number_expression(props.editingHeaderGap, "editingHeaderGap") .. ";"
     end
     if props.untitledFooter then
         body[#body + 1] = "[" .. var .. " overrideUntitledFooterHeight:" .. number_expression(props.untitledFooter, "untitledFooter") .. "];"
@@ -1962,7 +1977,7 @@ local function lists_files(ctx)
     local forwards = {}
     for _, member in ipairs(bridge_members(ctx)) do
         local first = member:match("^%- %b()([%w_]+)")
-        if first ~= "content" and first ~= ctx.load.name and first ~= "selectItem" and first ~= "toggleItem" and first ~= "accessoryItem" and first ~= "longPressItem" and first ~= "displayItem" and first ~= "endDisplayItem" and first ~= "removeItem" then
+        if first ~= "content" and first ~= ctx.load.name and first ~= "selectItem" and first ~= "toggleItem" and first ~= "changeItem" and first ~= "accessoryItem" and first ~= "longPressItem" and first ~= "displayItem" and first ~= "endDisplayItem" and first ~= "removeItem" then
             handler_members[#handler_members + 1] = member
             forwards[#forwards + 1] = member_call(member)
         end

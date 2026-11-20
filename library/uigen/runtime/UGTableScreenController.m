@@ -825,13 +825,14 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 
 - (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
 	UGTableSection *own = [self sectionAtIndex:section];
+	CGFloat gap = self.isEditing ? own.editingHeaderGap : 0;
 	if (self.tableStyle == UGTableStylePlain) {
 		if (own.headerSlotData)
-			return own.headerSlotHeight;
-		return own.header.length ? tableView.sectionHeaderHeight : 0;
+			return own.headerSlotHeight + gap;
+		return (own.header.length ? tableView.sectionHeaderHeight : 0) + gap;
 	}
 	CGFloat height = UGTableScreenHeaderHeight(own.header, [self untitledHeaderHeightForSection:section]) + own.headerSlotHeight;
-	return height == UGTableFidelityUIKit ? tableView.sectionHeaderHeight : height;
+	return (height == UGTableFidelityUIKit ? tableView.sectionHeaderHeight : height) + gap;
 }
 
 - (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {

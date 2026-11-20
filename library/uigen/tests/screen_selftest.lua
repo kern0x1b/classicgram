@@ -238,6 +238,16 @@ local avatar_row = '<Cell title={item.title} subtitle={item.key} accessory="avat
 local avatar_report, avatar_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', avatar_row))
 expect(#avatar_report.errors == 0, "an avatar row passes the checker", table.concat(avatar_report.errors, "; "))
 expect_has(avatar_emit()["UGVenueController.m"], [=[[section1 addRow:[UGTableRow avatarRowWithIdentifier:[NSString stringWithFormat:@"section1_%lld", (long long)item.userId] title:item.title subtitle:item.key userId:item.userId action:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }]];]=], "an avatar row takes its subtitle and user id")
+do
+local badge_report, badge_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} subtitle={item.key} accessory="avatar" userId={item.userId} value={item.selected} badge={item.userId} onPress={{select: true}} onDismiss={{select: true}} />'))
+expect(#badge_report.errors == 0, "an avatar Cell with a badge and a dismiss passes the checker", table.concat(badge_report.errors, "; "))
+local badge_controller = badge_emit()["UGVenueController.m"]
+expect_has(badge_controller, "checkedWhen:item.selected] withUnreadBadge:(NSInteger)item.userId]", "an avatar Cell takes an unread badge count")
+expect_has(badge_controller, "dismissedWith:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }]", "a Cell takes a dismiss cross")
+local gap_report, gap_emit = check_and_emit(replace(list_text, '<Section', '<Section editingHeaderGap={18}'))
+expect(#gap_report.errors == 0, "a Section editing header gap passes the checker", table.concat(gap_report.errors, "; "))
+expect_has(gap_emit()["UGVenueController.m"], "section1.editingHeaderGap = 18;", "a Section can grow its header while editing")
+end
 local chat_report, chat_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} accessory="avatar" chatId={item.userId} onPress={{select: true}} />'))
 expect(#chat_report.errors == 0, "a chat avatar row passes the checker", table.concat(chat_report.errors, "; "))
 expect_has(chat_emit()["UGVenueController.m"], "chatAvatarRowWithIdentifier:", "an avatar row bound to a chat id is a chat avatar row")
@@ -870,6 +880,15 @@ expect_has(multi_m, "item.userId = model.identifier;", "the second list reads an
 expect_has(multi_m, "content.isLoading = !self.loaded;", "the loading flag is shared")
 expect_has(multi_m, "strongSelf.secondModels = error ? nil : modelsByList[@\"second\"];", "each list takes its models from the load result")
 expect_has(multi_m, "[self.handler selectSecondModel:(AcmeOther *)listItem.model];", "a selection goes to its list's handler method")
+do
+local change_multi_report, change_multi_emit = check_and_emit(replace(multi_text, '<Cell title={item.title} accessory="disclosure" onPress={{select: true}} />\n      </FlatList>\n    </Section>\n  </Screen>', '<Component data={{type: "AcmeRowData", factory: "dataWithTitle:changed:", args: [item.title]}} height={52} onChange={{change: true}} />\n      </FlatList>\n    </Section>\n  </Screen>'))
+expect(#change_multi_report.errors == 0, "a Component change in one of two lists passes the checker", table.concat(change_multi_report.errors, "; "))
+local change_multi_files = change_multi_emit()
+local change_multi_m = change_multi_files["UGVenueListBridge.m"]
+local _, change_count = change_multi_m:gsub("%- %(void%)changeItem:", "")
+expect(change_count == 1, "a list bridge with two lists defines changeItem:value: once", tostring(change_count))
+expect_has(change_multi_m, "[self.handler changeSecondModel:(AcmeOther *)listItem.model value:value];", "a change goes to its list's handler method")
+end
 local quiet_report, quiet_emit = check_and_emit(replace(multi_text, [[<Cell title={item.title} accessory="disclosure" onPress={{select: true}} />
       </FlatList>
     </Section>
