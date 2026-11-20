@@ -44,7 +44,7 @@ local FLATLIST_PROPS = {data = true, keyExtractor = true}
 local SECTIONLIST_PROPS = {data = true, keyExtractor = true, sectionExtractor = true, headerSlot = true}
 local KEY_FORMATS = {text = "%@", int = "%lld", int64 = "%lld"}
 local ROW_PROPS = {
-    TextInput = {id = true, value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, when = true, secure = true, numeric = true, email = true, exact = true, disabled = true, focus = true, onSubmit = true, sanitize = true, prefix = true, debounce = true, onDebounce = true},
+    TextInput = {id = true, value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, when = true, secure = true, numeric = true, email = true, exact = true, disabled = true, focus = true, onSubmit = true, sanitize = true, prefix = true, debounce = true, onDebounce = true, removeTitle = true, removable = true, onRemove = true, marked = true, onMark = true, title = true, titleColumn = true, prefill = true, onFocus = true, onPress = true, tone = true, removeControl = true},
     Cell = {current = true, options = true, onChoose = true, id = true, image = true, title = true, subtitle = true, accessory = true, value = true, detail = true, userId = true, chatId = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, onLongPress = true, tone = true, detailTone = true, trailing = true, removeTitle = true, removable = true, onRemove = true, when = true, badge = true, onDismiss = true, copy = true},
     Map = {id = true, height = true, latitude = true, longitude = true, onPress = true, when = true},
     Component = {id = true, data = true, height = true, enabled = true, onPress = true, onLongPress = true, onDisplay = true, onEndDisplay = true, onChange = true, removeTitle = true, removable = true, onRemove = true, when = true},
@@ -436,12 +436,25 @@ local function bool_expression(node, ctx, what)
     fail(what .. " is true, false or a bool field of the contract, dto.<field> or, in a list row, item.<field>")
 end
 
+local removable_row
+
 local function text_row(ctx, id, props)
-    local row = "[UGTableRow textRowWithIdentifier:" .. id .. " title:nil text:" .. expression(required(props, "value", "TextInput"), ctx)
+    local title = props.title and text_value(props.title, ctx, "TextInput title") or "nil"
+    local row = "[UGTableRow textRowWithIdentifier:" .. id .. " title:" .. title .. " text:" .. expression(required(props, "value", "TextInput"), ctx)
     local placeholder = props.placeholder and text_value(props.placeholder, ctx, "placeholder") or "nil"
     local numeric = props.numeric and bool_expression(props.numeric, ctx, "numeric") or "NO"
     local secure = props.secure and bool_expression(props.secure, ctx, "secure") or "NO"
-    row = row .. " placeholder:" .. placeholder .. " numeric:" .. numeric .. " secure:" .. secure .. " changed:" .. delegate_block(required(props, "onChangeText", "TextInput"), ctx) .. "]"
+    local changed = required(props, "onChangeText", "TextInput")
+    if changed.kind == "object" then
+        if not entry(changed, "change") or not ctx.item_scope then
+            fail("onChangeText is a delegate, or {change: true} in a list row")
+        end
+        mark(ctx, "text_changes")
+        changed = "^(NSString *text) { [weakSelf.bridge changeItem:item text:text]; }"
+    else
+        changed = delegate_block(changed, ctx)
+    end
+    row = row .. " placeholder:" .. placeholder .. " numeric:" .. numeric .. " secure:" .. secure .. " changed:" .. changed .. "]"
     if props.maxLength then
         row = chain(row, "limitedToLength:" .. expression(props.maxLength, ctx))
     end
@@ -501,7 +514,54 @@ local function text_row(ctx, id, props)
             row = chain(row, "returningToNext")
         end
     end
-    return row
+    if props.titleColumn then
+        if props.titleColumn.kind ~= "bool" or props.titleColumn.value ~= true or not props.title then
+            fail("titleColumn is true, with a title")
+        end
+        row = chain(row, "withTitleColumn")
+    end
+    if props.prefill then
+        if props.prefill.kind ~= "string" or not props.prefill.value:match("^[%+%d]+$") then
+            fail("prefill is a short literal of a plus sign and digits")
+        end
+        row = chain(row, "prefilledWith:@\"" .. props.prefill.value .. "\"")
+    end
+    if props.tone then
+        local word = props.tone.kind == "string" and ROW_TONES[props.tone.value]
+        if not word then
+            fail("tone is normal, primary, muted, accent, info, destructive or disabled")
+        end
+        row = chain(row, "withTitleTone:UGTableRowTone" .. word)
+    end
+    if props.onFocus then
+        local event = props.onFocus
+        if event.kind ~= "object" or not entry(event, "focus") or not ctx.item_scope then
+            fail("onFocus is {focus: true}, in a list row")
+        end
+        mark(ctx, "focuses")
+        row = chain(row, "focusedWith:^{ [weakSelf.bridge focusItem:item]; }")
+    end
+    if props.onPress then
+        row = chain(row, "tappedWith:" .. event_block(props.onPress, ctx))
+    end
+    if props.removeControl then
+        if props.removeControl.kind ~= "bool" or props.removeControl.value ~= true or not props.onRemove then
+            fail("removeControl is true, with a removal")
+        end
+        row = chain(row, "withRemoveControl")
+    end
+    if props.marked or props.onMark then
+        if not (props.marked and props.onMark and ctx.item_scope) then
+            fail("marked and onMark go together, in a list row")
+        end
+        local event = props.onMark
+        if event.kind ~= "object" or not entry(event, "mark") then
+            fail("onMark is {mark: true}")
+        end
+        mark(ctx, "marks")
+        row = chain(row, "markedWhen:" .. bool_expression(props.marked, ctx, "marked") .. " tappedWith:^{ [weakSelf.bridge markItem:item]; }")
+    end
+    return removable_row(ctx, row, props)
 end
 
 local function number_expression(node, what)
@@ -779,7 +839,7 @@ local function long_pressed(ctx, row, props)
     return chain(row, "longPressedWith:^{ [weakSelf.bridge longPressItem:item]; }")
 end
 
-local function removable_row(ctx, row, props)
+function removable_row(ctx, row, props)
     if not (props.onRemove or props.removeTitle or props.removable) then
         return row
     end
@@ -1696,6 +1756,15 @@ local function bridge_members(ctx)
     if ctx.changes then
         members[#members + 1] = "- (void)changeItem:(id<" .. ctx.name .. "Item>)item value:(NSInteger)value;"
     end
+    if ctx.text_changes then
+        members[#members + 1] = "- (void)changeItem:(id<" .. ctx.name .. "Item>)item text:(NSString *)text;"
+    end
+    if ctx.marks then
+        members[#members + 1] = "- (void)markItem:(id<" .. ctx.name .. "Item>)item;"
+    end
+    if ctx.focuses then
+        members[#members + 1] = "- (void)focusItem:(id<" .. ctx.name .. "Item>)item;"
+    end
     if ctx.accessories then
         members[#members + 1] = "- (void)accessoryItem:(id<" .. ctx.name .. "Item>)item atIndexPath:(NSIndexPath *)indexPath;"
     end
@@ -1826,6 +1895,15 @@ local function list_files(ctx)
     if ctx.changes then
         handler_members[#handler_members + 1] = "- (void)changeModel:(" .. list.model .. " *)model value:(NSInteger)value;"
     end
+    if ctx.text_changes then
+        handler_members[#handler_members + 1] = "- (void)changeModel:(" .. list.model .. " *)model text:(NSString *)text;"
+    end
+    if ctx.marks then
+        handler_members[#handler_members + 1] = "- (void)markModel:(" .. list.model .. " *)model;"
+    end
+    if ctx.focuses then
+        handler_members[#handler_members + 1] = "- (void)focusModel:(" .. list.model .. " *)model;"
+    end
     if ctx.accessories then
         handler_members[#handler_members + 1] = "- (void)accessoryModel:(" .. list.model .. " *)model atIndexPath:(NSIndexPath *)indexPath;"
     end
@@ -1842,7 +1920,7 @@ local function list_files(ctx)
     local forwards = {}
     for _, member in ipairs(bridge_members(ctx)) do
         local first = member:match("^%- %b()([%w_]+)")
-        if first ~= "content" and first ~= ctx.load.name and first ~= "selectItem" and first ~= "toggleItem" and first ~= "changeItem" and first ~= "accessoryItem" and first ~= "longPressItem" and first ~= "displayItem" and first ~= "endDisplayItem" and first ~= "removeItem" then
+        if first ~= "content" and first ~= ctx.load.name and first ~= "selectItem" and first ~= "toggleItem" and first ~= "changeItem" and first ~= "accessoryItem" and first ~= "longPressItem" and first ~= "displayItem" and first ~= "endDisplayItem" and first ~= "removeItem" and first ~= "markItem" and first ~= "focusItem" then
             handler_members[#handler_members + 1] = member
             forwards[#forwards + 1] = member_call(member)
         end
@@ -1863,6 +1941,9 @@ local function list_files(ctx)
         selects = ctx.selects == true,
         toggles = ctx.toggles == true,
         changes = ctx.changes == true,
+        text_changes = ctx.text_changes == true,
+        marks = ctx.marks == true,
+        focuses = ctx.focuses == true,
         accessories = ctx.accessories == true,
         long_presses = ctx.long_presses == true,
         displays = ctx.displays == true,
@@ -1887,7 +1968,7 @@ local function lists_files(ctx)
     local model_classes, seen_classes = {}, {}
     local model_properties, model_assignments, content_blocks = {}, {}, {}
     local select_dispatch, toggle_dispatch, accessory_dispatch, long_press_dispatch, remove_dispatch = {}, {}, {}, {}, {}
-    local display_dispatch, end_display_dispatch, change_dispatch = {}, {}, {}
+    local display_dispatch, end_display_dispatch, change_dispatch, text_change_dispatch, mark_dispatch, focus_dispatch = {}, {}, {}, {}, {}, {}
     local imports, seen_imports = {}, {}
     local loading, failed = "", ""
     for index, name in ipairs(names) do
@@ -1981,6 +2062,18 @@ local function lists_files(ctx)
             handler_members[#handler_members + 1] = "- (void)change" .. label .. "Model:(" .. list.model .. " *)model value:(NSInteger)value;"
             change_dispatch[#change_dispatch + 1] = "\t" .. (#change_dispatch == 0 and "if" or "else if") .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler change" .. label .. "Model:(" .. list.model .. " *)listItem.model value:value];"
         end
+        if listed(ctx, "text_changes", name) then
+            handler_members[#handler_members + 1] = "- (void)change" .. label .. "Model:(" .. list.model .. " *)model text:(NSString *)text;"
+            text_change_dispatch[#text_change_dispatch + 1] = "\t" .. (#text_change_dispatch == 0 and "if" or "else if") .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler change" .. label .. "Model:(" .. list.model .. " *)listItem.model text:text];"
+        end
+        if listed(ctx, "marks", name) then
+            handler_members[#handler_members + 1] = "- (void)mark" .. label .. "Model:(" .. list.model .. " *)model;"
+            mark_dispatch[#mark_dispatch + 1] = "\t" .. (#mark_dispatch == 0 and "if" or "else if") .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler mark" .. label .. "Model:(" .. list.model .. " *)listItem.model];"
+        end
+        if listed(ctx, "focuses", name) then
+            handler_members[#handler_members + 1] = "- (void)focus" .. label .. "Model:(" .. list.model .. " *)model;"
+            focus_dispatch[#focus_dispatch + 1] = "\t" .. (#focus_dispatch == 0 and "if" or "else if") .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler focus" .. label .. "Model:(" .. list.model .. " *)listItem.model];"
+        end
         if listed(ctx, "toggles", name) then
             handler_members[#handler_members + 1] = "- (void)set" .. label .. "Model:(" .. list.model .. " *)model on:(BOOL)on;"
             toggle_dispatch[#toggle_dispatch + 1] = "\t" .. (#toggle_dispatch == 0 and "if" or "else if") .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler set" .. label .. "Model:(" .. list.model .. " *)listItem.model on:on];"
@@ -1989,7 +2082,7 @@ local function lists_files(ctx)
     local forwards = {}
     for _, member in ipairs(bridge_members(ctx)) do
         local first = member:match("^%- %b()([%w_]+)")
-        if first ~= "content" and first ~= ctx.load.name and first ~= "selectItem" and first ~= "toggleItem" and first ~= "changeItem" and first ~= "accessoryItem" and first ~= "longPressItem" and first ~= "displayItem" and first ~= "endDisplayItem" and first ~= "removeItem" then
+        if first ~= "content" and first ~= ctx.load.name and first ~= "selectItem" and first ~= "toggleItem" and first ~= "changeItem" and first ~= "accessoryItem" and first ~= "longPressItem" and first ~= "displayItem" and first ~= "endDisplayItem" and first ~= "removeItem" and first ~= "markItem" and first ~= "focusItem" then
             handler_members[#handler_members + 1] = member
             forwards[#forwards + 1] = member_call(member)
         end
@@ -2013,6 +2106,12 @@ local function lists_files(ctx)
         toggle_dispatch = toggle_dispatch,
         changes = ctx.changes == true,
         change_dispatch = change_dispatch,
+        text_changes = ctx.text_changes == true,
+        text_change_dispatch = text_change_dispatch,
+        marks = ctx.marks == true,
+        mark_dispatch = mark_dispatch,
+        focuses = ctx.focuses == true,
+        focus_dispatch = focus_dispatch,
         accessories = ctx.accessories == true,
         accessory_dispatch = accessory_dispatch,
         long_presses = ctx.long_presses == true,
