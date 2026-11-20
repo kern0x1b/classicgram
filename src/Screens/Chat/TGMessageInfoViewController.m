@@ -4,7 +4,7 @@
 #import "TGFriendlyError.h"
 #import "TGMessageInfoViewController.h"
 #import "TGMessageInfoScreen.h"
-#import "TGPollOptionVotersScreen.h"
+#import "TGPollOptionVotersListBridge.h"
 #import "TGPollVoteStatisticsScreen.h"
 #import "TGPublicForwardsViewController.h"
 #import "TGMessageInfoRatingData.h"
@@ -682,7 +682,8 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 
 static const NSInteger kPollOptionVotersPageSize = 50;
 
-@interface TGPollOptionVotersViewController () <TGPollOptionVotersScreenSource>
+@interface TGPollOptionVotersViewController () <TGPollOptionVotersListHandler>
+@property (nonatomic, strong) TGPollOptionVotersListBridge *list;
 @property (nonatomic, strong) NSMutableArray *voters;
 @property (nonatomic, assign) BOOL loading;
 @property (nonatomic, assign) BOOL exhausted;
@@ -693,18 +694,14 @@ static const NSInteger kPollOptionVotersPageSize = 50;
 @implementation TGPollOptionVotersViewController
 
 - (instancetype)init {
-	__block __weak TGPollOptionVotersViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGPollOptionVotersScreenBuild(source); } style:TGPollOptionVotersScreenStyle()];
+	TGPollOptionVotersListBridge *list = [[TGPollOptionVotersListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
-		source = self;
+		self.list = list;
+		list.handler = self;
 		self.voters = [NSMutableArray array];
 	}
 	return self;
-}
-
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	[self loadFirstPage];
 }
 
 - (NSString *)screenTitle {
@@ -729,12 +726,13 @@ static const NSInteger kPollOptionVotersPageSize = 50;
 	self.exhausted = !voters.count || (total > 0 && (NSInteger)self.voters.count >= total);
 }
 
-- (void)loadFirstPage {
+- (void)loadFirstPageWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
 	self.loading = YES;
 	self.failed = NO;
 	self.exhausted = NO;
 	self.votersGeneration++;
 	[self.voters removeAllObjects];
+	self.list.models = @[];
 	NSInteger generation = self.votersGeneration;
 	[self refreshScreen];
 
@@ -743,8 +741,11 @@ static const NSInteger kPollOptionVotersPageSize = 50;
 									 inChat:self.chatId offset:0 limit:kPollOptionVotersPageSize
 								 completion:^(BOOL ok, NSArray *voters, NSInteger total) {
 									 TGPollOptionVotersViewController *strongSelf = weakSelf;
-									 if (!strongSelf || strongSelf.votersGeneration != generation)
+									 if (!strongSelf || strongSelf.votersGeneration != generation) {
+										 if (completion)
+											 completion(nil, [NSError errorWithDomain:@"TGPollOptionVoters" code:1 userInfo:nil]);
 										 return;
+									 }
 									 strongSelf.loading = NO;
 									 if (ok) {
 										 [strongSelf appendVoters:voters total:total];
@@ -752,8 +753,19 @@ static const NSInteger kPollOptionVotersPageSize = 50;
 										 strongSelf.exhausted = YES;
 										 strongSelf.failed = YES;
 									 }
+									 strongSelf.list.models = [strongSelf.voters copy];
 									 [strongSelf refreshScreen];
+									 if (completion)
+										 completion(ok ? strongSelf.list.models : nil, ok ? nil : [NSError errorWithDomain:@"TGPollOptionVoters" code:1 userInfo:nil]);
 								 }];
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	[self loadFirstPageWithCompletion:completion];
+}
+
+- (void)loadFirstPage {
+	[self loadFirstPageWithCompletion:nil];
 }
 
 - (void)loadMoreVoters {
@@ -772,24 +784,12 @@ static const NSInteger kPollOptionVotersPageSize = 50;
 									 if (!strongSelf || strongSelf.votersGeneration != generation)
 										 return;
 									 strongSelf.loading = NO;
-									 if (ok)
+									 if (ok) {
 										 [strongSelf appendVoters:voters total:total];
+										 strongSelf.list.models = [strongSelf.voters copy];
+									 }
 									 [strongSelf refreshScreen];
 								 }];
-}
-
-- (NSArray *)voterRows {
-	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:self.voters.count];
-	[self.voters enumerateObjectsUsingBlock:^(NSDictionary *voter, NSUInteger index, BOOL *stop) {
-		NSString *name = [voter[@"name"] isKindOfClass:NSString.class] ? voter[@"name"] : TGStr_Notification_ForwardFromUnknownUser();
-		int64_t voterId = [voter[@"id"] longLongValue];
-		NSString *identifier = [NSString stringWithFormat:@"voter_%lu", (unsigned long)index];
-		TGTableRow *row = voterId > 0
-			? [TGTableRow avatarRowWithIdentifier:identifier title:name subtitle:nil userId:voterId action:nil]
-			: [TGTableRow chatAvatarRowWithIdentifier:identifier title:name subtitle:nil chatId:voterId action:nil];
-		[rows addObject:row];
-	}];
-	return rows;
 }
 
 @end
