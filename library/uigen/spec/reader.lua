@@ -647,7 +647,7 @@ end
 
 function sorted_keys(map)
     local keys = {}
-    for key in pairs(map) do
+    for _, key in ipairs(table.keys(map)) do
         table.insert(keys, key)
     end
     table.sort(keys)

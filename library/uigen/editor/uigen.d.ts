@@ -34,6 +34,7 @@ declare module "uigen" {
     detailTone?: "normal" | "primary" | "muted" | "accent" | "info" | "destructive" | "disabled";
     disclosed?: boolean;
     enabled?: boolean;
+    id?: string;
     image?: unknown;
     onAccessoryPress?: EventValue;
     onLongPress?: EventValue;
@@ -57,6 +58,7 @@ declare module "uigen" {
   export interface ComponentProps extends CommonProps {
     data: Record<string, unknown>;
     height: number;
+    id?: string;
     onChange?: EventValue;
     onDisplay?: EventValue;
     onEndDisplay?: EventValue;
@@ -107,9 +109,11 @@ declare module "uigen" {
     onChangeText: EventValue;
     onSubmit?: EventValue;
     placeholder?: TextValue;
+    status?: TextValue;
   }
   export interface SectionProps extends CommonProps {
     footer?: TextValue;
+    footerPositive?: boolean;
     hasMore?: boolean;
     header?: TextValue;
     headerSlot?: Record<string, unknown>;
@@ -158,6 +162,7 @@ declare module "uigen" {
     exact?: boolean;
     fill?: boolean;
     focus?: boolean;
+    id?: string;
     maxLength?: number;
     multiline?: boolean;
     numeric?: boolean;

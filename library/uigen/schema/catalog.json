@@ -15,6 +15,7 @@
         "header": "text",
         "footer": "text",
         "richFooter": "binding",
+        "footerPositive": "bool",
         "onFooterLink": "event:link",
         "status": "status",
         "untitledHeader": "number",
@@ -30,7 +31,7 @@
     "SearchBar": {
       "children": "none",
       "required": ["onChangeText"],
-      "props": {"placeholder": "text", "onChangeText": "event:string", "onSubmit": "event:none"}
+      "props": {"placeholder": "text", "onChangeText": "event:string", "onSubmit": "event:none", "status": "text"}
     },
     "Segmented": {
       "children": "none",
@@ -64,6 +65,7 @@
       "children": "none",
       "required": ["title"],
       "props": {
+        "id": "string",
         "image": "binding",
         "title": "text",
         "titleStyle": "enum:default|system|bold17|bold14|regular15|regular12|regular16|regular24|regular28",
@@ -99,6 +101,7 @@
     "TextInput": {
       "children": "none",
       "props": {
+        "id": "string",
         "value": "text",
         "placeholder": "text",
         "maxLength": "number",
@@ -150,6 +153,7 @@
       "children": "none",
       "required": ["data", "height"],
       "props": {
+        "id": "string",
         "data": "object",
         "height": "number",
         "onPress": "event:none",

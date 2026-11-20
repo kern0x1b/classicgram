@@ -16,10 +16,10 @@ local FIDELITY_WORDS = {
 }
 local SCREEN_PROPS = {title = true, fidelity = true, tableStyle = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true, indexTitles = true, onRefresh = true, tableHeader = true, bottomButton = true, editable = true, editableLeft = true, closesWithDone = true}
 local SECTION_PROPS = {headerSlot = true, header = true, footer = true, status = true, when = true, untitledHeader = true, untitledFooter = true,
-    hasMore = true, onLoadMore = true, removeTitle = true, onRemove = true, onReorder = true, richFooter = true, onFooterLink = true}
+    hasMore = true, onLoadMore = true, removeTitle = true, onRemove = true, onReorder = true, richFooter = true, onFooterLink = true, footerPositive = true}
 local STATUS_FOOTERS = {loading = "loadingFooter", failed = "loadFailedFooter", empty = "emptyFooter"}
 local STATUS_FLAGS = {loadingWhen = true, failedWhen = true}
-local SEARCH_PROPS = {placeholder = true, onChangeText = true, onSubmit = true}
+local SEARCH_PROPS = {placeholder = true, onChangeText = true, onSubmit = true, status = true}
 local BOTTOM_BUTTON_PROPS = {title = true, onPress = true, enabled = true, visible = true, destructive = true, positive = true}
 local SEGMENTED_PROPS = {items = true, selected = true, onChange = true, placement = true, style = true, touch = true, background = true, inset = true, shownAbove = true, divided = true}
 local SEGMENTED_BACKGROUNDS = {plate = "UGSegmentedBarBackgroundPlate", list = "UGSegmentedBarBackgroundList", scope = "UGSegmentedBarBackgroundScope"}
@@ -33,10 +33,10 @@ local FLATLIST_PROPS = {data = true, keyExtractor = true}
 local SECTIONLIST_PROPS = {data = true, keyExtractor = true, sectionExtractor = true, headerSlot = true}
 local KEY_FORMATS = {text = "%@", int = "%lld", int64 = "%lld"}
 local ROW_PROPS = {
-    TextInput = {value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, when = true, secure = true, numeric = true, email = true, exact = true, disabled = true, focus = true, onSubmit = true, sanitize = true, prefix = true, debounce = true, onDebounce = true},
-    Cell = {image = true, title = true, subtitle = true, accessory = true, value = true, detail = true, userId = true, chatId = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, onLongPress = true, tone = true, detailTone = true, trailing = true, removeTitle = true, removable = true, onRemove = true, when = true},
-    Map = {height = true, latitude = true, longitude = true, onPress = true, when = true},
-    Component = {data = true, height = true, onPress = true, onLongPress = true, onDisplay = true, onEndDisplay = true, onChange = true, removeTitle = true, removable = true, onRemove = true, when = true},
+    TextInput = {id = true, value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, when = true, secure = true, numeric = true, email = true, exact = true, disabled = true, focus = true, onSubmit = true, sanitize = true, prefix = true, debounce = true, onDebounce = true},
+    Cell = {id = true, image = true, title = true, subtitle = true, accessory = true, value = true, detail = true, userId = true, chatId = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, onLongPress = true, tone = true, detailTone = true, trailing = true, removeTitle = true, removable = true, onRemove = true, when = true},
+    Map = {id = true, height = true, latitude = true, longitude = true, onPress = true, when = true},
+    Component = {id = true, data = true, height = true, onPress = true, onLongPress = true, onDisplay = true, onEndDisplay = true, onChange = true, removeTitle = true, removable = true, onRemove = true, when = true},
 }
 local COMPLETION = {label = "completion", type = "void (^)(NSError *error)", name = "completion"}
 local REQUEST_COMPLETION = {label = "completion", type = "void (^)(BOOL success)", name = "completion"}
@@ -868,6 +868,17 @@ local function row_statement(ctx, section, id, child)
         fail("<" .. child.name .. "> is not in this slice of the emitter")
     end
     local props = props_of(child, allowed)
+    if props.id then
+        if props.id.kind ~= "string" or not props.id.value:match("^[%w_%.]+$") then
+            fail("id is a plain row name of letters, digits, dots and underscores")
+        end
+        ctx.row_ids = ctx.row_ids or {}
+        if ctx.row_ids[props.id.value] then
+            fail("row id '" .. props.id.value .. "' is used twice")
+        end
+        ctx.row_ids[props.id.value] = true
+        id = '@"' .. props.id.value .. '"'
+    end
     local row
     if child.name == "TextInput" then
         row = text_row(ctx, id, props)
@@ -1003,6 +1014,9 @@ local function section_lines(ctx, node, index, body)
     local header = props.header and text_value(props.header, ctx, "header") or "nil"
     local footer = props.footer and text_value(props.footer, ctx, "footer") or "nil"
     body[#body + 1] = "UGTableSection *" .. var .. " = [UGTableSection sectionWithIdentifier:@\"" .. var .. "\" header:" .. header .. " footer:" .. footer .. "];"
+    if props.footerPositive then
+        body[#body + 1] = var .. ".footerPositive = " .. expression(props.footerPositive, ctx) .. ";"
+    end
     if props.untitledHeader then
         body[#body + 1] = "[" .. var .. " overrideUntitledHeaderHeight:" .. number_expression(props.untitledHeader, "untitledHeader") .. "];"
     end
@@ -1164,6 +1178,9 @@ local function search_lines(ctx, node, body)
     local props = props_of(node, SEARCH_PROPS)
     if props.placeholder then
         body[#body + 1] = "screen.searchPlaceholder = " .. text_value(props.placeholder, ctx, "SearchBar placeholder") .. ";"
+    end
+    if props.status then
+        body[#body + 1] = "screen.searchStatus = " .. text_value(props.status, ctx, "SearchBar status") .. ";"
     end
     body[#body + 1] = "screen.searchChanged = " .. delegate_block(required(props, "onChangeText", "SearchBar"), ctx) .. ";"
     if props.onSubmit then
@@ -1381,7 +1398,8 @@ local function save_method(ctx)
         failure_text = failure_text,
     })
     local model = {name = ctx.name, save_message = ctx.message(ctx.save, values, COMPLETION)}
-    for key, value in pairs(guard) do
+    for _, key in ipairs(table.keys(guard)) do
+        local value = guard[key]
         model[key] = value
     end
     return render.fragment("method_save", model)
@@ -2003,7 +2021,8 @@ local function type_table(mappings)
     for key, value in pairs(DEFAULT_TYPES) do
         merged[key] = value
     end
-    for key, value in pairs(mappings) do
+    for _, key in ipairs(table.keys(mappings)) do
+        local value = mappings[key]
         if DEFAULT_TYPES[key] == nil then
             fail("typeMappings has no spec type '" .. key .. "'")
         end

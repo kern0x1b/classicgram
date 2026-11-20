@@ -17,7 +17,7 @@ end
 
 local function keys_of(map)
     local out = {}
-    for key in pairs(map) do
+    for _, key in ipairs(table.keys(map)) do
         out[key] = true
     end
     return out
@@ -276,7 +276,7 @@ function check_list(entry, contract, report, forced_items)
         elseif source.position ~= nil then
             local ftype = contract.item[field]
             local extra = false
-            for key in pairs(source) do
+            for _, key in ipairs(table.keys(source)) do
                 extra = extra or key ~= "position"
             end
             if source.position ~= true or extra then

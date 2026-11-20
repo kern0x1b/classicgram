@@ -646,18 +646,19 @@ end
 do
 local pack_text = [[
 import type { ScreenContract } from "uigen";
-import { Screen, Section, Cell, TextInput } from "uigen";
+import { Screen, Section, Cell, TextInput, SearchBar } from "uigen";
 
 export const contract: ScreenContract = {
-  content: {heading: "text", minAge: "int", stamp: "int64", busy: "bool", on: "bool", flag: "bool", detail: "text", name: "text"},
+  content: {heading: "text", minAge: "int", stamp: "int64", busy: "bool", on: "bool", flag: "bool", pairs: "text", name: "text"},
   load: {bridge: "loadWithCompletion"},
 };
 
 export default (
   <Screen title={dto.heading} tableStyle="grouped" fidelity="settings_grouped_reload" rightItem={{busy: dto.busy}}>
-    <Section footer={{key: "Venue.Title", args: [{format: "count", source: dto.minAge}, {format: "date", source: dto.stamp, missing: {key: "Venue.Title"}}]}}>
-      <Cell title={{key: "Venue.Title"}} accessory="switch" value={dto.on} detail={dto.detail} enabled={dto.flag} titleLines={0} onValueChange={delegate.flip} onPress={delegate.open} />
-      <Cell title={{key: "Venue.Title"}} accessory="link" tone="normal" detail={dto.detail} enabled={dto.flag} onPress={delegate.open} />
+    <SearchBar placeholder={{key: "Venue.Title"}} onChangeText={delegate.find} status={dto.heading} />
+    <Section footerPositive={dto.on} footer={{key: "Venue.Title", args: [{format: "count", source: dto.minAge}, {format: "date", source: dto.stamp, missing: {key: "Venue.Title"}}]}}>
+      <Cell title={{key: "Venue.Title"}} accessory="switch" value={dto.on} detail={dto.pairs} enabled={dto.flag} titleLines={0} id="venue.switch" onValueChange={delegate.flip} onPress={delegate.open} />
+      <Cell title={{key: "Venue.Title"}} accessory="link" tone="normal" detail={dto.pairs} enabled={dto.flag} onPress={delegate.open} />
       <TextInput value={dto.name} placeholder={{key: "Venue.Title"}} onChangeText={delegate.rename} sanitize="username" prefix={{key: "Venue.Title"}} debounce={0.5} onDebounce={delegate.check} />
     </Section>
   </Screen>
@@ -670,9 +671,14 @@ local pack_controller = pack_files["UGVenueController.m"]
 expect_has(pack_controller, "UGStr_Venue_Title((long)content.minAge, UGTableFormatDate((long long)content.stamp, UGStr_Venue_Title()))", "a count and a date argument format in the text")
 expect_has(pack_controller, "#import \"UGTableFormat.h\"", "a date argument imports the format helpers")
 expect_has(pack_controller, "UGTableBarItem *rightBarItem = [UGTableBarItem barItem];\n\trightBarItem.busy = content.busy;", "a bar item with only busy is a spinner")
-expect_has(pack_controller, "withDetail:content.detail] tappedWith:^{ [weakSelf.bridge open]; [weakSelf refreshScreen]; }] enabledWhen:content.flag] wrappingTitleToLines:0]", "a switch Cell takes detail, a tap and enabled, and titleLines 0")
+expect_has(pack_controller, "withDetail:content.pairs] tappedWith:^{ [weakSelf.bridge open]; [weakSelf refreshScreen]; }] enabledWhen:content.flag] wrappingTitleToLines:0]", "a switch Cell takes detail, a tap and enabled, and titleLines 0")
 expect_has(pack_controller, "linkRowWithIdentifier:@\"section1_row2\" title:UGStr_Venue_Title() tone:UGTableRowToneNormal", "a link Cell takes a tone")
 expect_has(pack_controller, "sanitizedWith:UGTableTextSanitizerUsername] prefixedWith:UGStr_Venue_Title()] debouncedWithDelay:0.5 action:", "a text input sanitizes, prefixes and debounces")
+expect_has(pack_controller, "section1.footerPositive = content.on;", "a section footer can be positive")
+expect_has(pack_controller, "screen.searchStatus = content.heading;", "a search bar can show a status text")
+expect_has(pack_controller, "RowWithIdentifier:@\"venue.switch\"", "a row can name its own identifier")
+local id_twice_report, id_twice_emit = check_and_emit(replace(pack_text, '<Cell title={{key: "Venue.Title"}} accessory="link" tone="normal"', '<Cell id="venue.switch" title={{key: "Venue.Title"}} accessory="link" tone="normal"'))
+expect(#id_twice_report.errors == 0 and refused(id_twice_emit), "two rows with one id are refused")
 local bar_title_only_report, bar_title_only_emit = check_and_emit(replace(pack_text, 'rightItem={{busy: dto.busy}}', 'rightItem={{title: {key: "Venue.Title"}}}'))
 expect(#bar_title_only_report.errors == 0 and refused(bar_title_only_emit), "a bar item with a title and no tap is refused by the emitter")
 local date_bad_report, date_bad_emit = check_and_emit(replace(pack_text, ', missing: {key: "Venue.Title"}', ''))
