@@ -1,28 +1,27 @@
 #import "TGSearchCalendarViewController.h"
-#import "TGSearchCalendarScreen.h"
-#import "TGDateUtils.h"
-#import "TGLocalization.h"
+#import "TGSearchCalendarListBridge.h"
 #import "TGStrings.h"
-#import "TGTableRow.h"
+#import "TGAlertView.h"
 #import "TGClient+Search.h"
 #import "TDLib.h"
-#import "TGAlertView.h"
 #import "TGMessageCalendarService.h"
 #import "TGMessageService.h"
 
-@interface TGSearchCalendarViewController () <TGSearchCalendarScreenSource>
+@interface TGSearchCalendarViewController () <TGSearchCalendarListHandler>
+@property (nonatomic, strong) TGSearchCalendarListBridge *list;
+@property (nonatomic, strong) NSArray<TDMessageCalendarDay *> *days;
+@property (nonatomic, strong) NSMutableDictionary *positions;
+@property (nonatomic, assign) NSInteger sparseTotal;
 @end
 
-@implementation TGSearchCalendarViewController {
-	NSArray<TDMessageCalendarDay *> *_days;
-	NSMutableDictionary *_positions;
-	NSInteger _sparseTotal;
-	BOOL _calendarLoaded;
-}
+@implementation TGSearchCalendarViewController
 
-- (instancetype)init {
-	self = [super init];
+- (instancetype)initWithStyle:(UITableViewStyle)style {
+	TGSearchCalendarListBridge *list = [[TGSearchCalendarListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
+		self.list = list;
+		list.handler = self;
 		_days = @[];
 		_positions = [NSMutableDictionary dictionary];
 	}
@@ -41,9 +40,23 @@ static NSInteger TGSearchCalendarDayStart(int32_t date) {
 		cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 }
 
-- (void)viewDidLoad {
-	[super viewDidLoad];
+- (NSArray *)dayModels {
+	NSMutableArray *models = [NSMutableArray arrayWithCapacity:_days.count];
+	for (NSInteger index = 0; index < (NSInteger)_days.count; index++) {
+		TDMessageCalendarDay *day = _days[(NSUInteger)index];
+		NSMutableDictionary *model = [NSMutableDictionary dictionary];
+		model[@"date"] = @(day.message.date);
+		model[@"count"] = @(day.totalCount);
+		model[@"index"] = @(index);
+		NSNumber *position = _positions[@(day.message.identifier)];
+		if (position)
+			model[@"position"] = position;
+		[models addObject:model];
+	}
+	return models;
+}
 
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGMessageCalendarService messageCalendarForChat:_chatId
 										   topic:nil
@@ -53,10 +66,9 @@ static NSInteger TGSearchCalendarDayStart(int32_t date) {
 									   TGSearchCalendarViewController *strongSelf = weakSelf;
 									   if (!strongSelf)
 										   return;
-									   strongSelf->_calendarLoaded = YES;
 									   if (error) {
 										   [strongSelf showCalendarLoadFailure];
-										   [strongSelf refreshScreen];
+										   completion(nil, [NSError errorWithDomain:@"TGSearchCalendarViewController" code:0 userInfo:nil]);
 										   return;
 									   }
 									   NSMutableArray *clean = [NSMutableArray array];
@@ -66,13 +78,13 @@ static NSInteger TGSearchCalendarDayStart(int32_t date) {
 										   [clean addObject:day];
 									   }
 									   strongSelf->_days = clean;
-									   [strongSelf refreshScreen];
+									   completion([strongSelf dayModels], nil);
 								   }];
 
 	[TGMessageService sparseMessagePositionsInChat:_chatId
 								  filter:_positionsFilterName
 						   fromMessageId:0
-								   limit:100
+									limit:100
 							  completion:^(TDMessagePositions *positions, TDError *error) {
 								  TGSearchCalendarViewController *strongSelf = weakSelf;
 								  if (!strongSelf)
@@ -84,8 +96,13 @@ static NSInteger TGSearchCalendarDayStart(int32_t date) {
 								  strongSelf->_sparseTotal = positions.totalCount;
 								  for (TDMessagePosition *entry in positions.positions)
 									  strongSelf->_positions[@(entry.messageId)] = @(entry.position);
+								  strongSelf.list.models = [strongSelf dayModels];
 								  [strongSelf refreshScreen];
 							  }];
+}
+
+- (void)selectModel:(NSDictionary *)model {
+	[self pickDayAtIndex:[model[@"index"] integerValue]];
 }
 
 - (void)refreshScreen {
@@ -93,35 +110,6 @@ static NSInteger TGSearchCalendarDayStart(int32_t date) {
 	self.navigationItem.prompt = _sparseTotal > 0
 		? TGStr_Chat_JumpToDate_MessagesInChatFormat(TGStr_ChatList_Search_Messages(_sparseTotal), (_chatTitle.length ? _chatTitle : TGStr_HashtagSearch_ThisChat()))
 		: nil;
-}
-
-- (BOOL)isLoading {
-	return !_calendarLoaded;
-}
-
-- (NSArray *)dayRows {
-	NSMutableArray *rows = [NSMutableArray array];
-	for (NSInteger index = 0; index < (NSInteger)_days.count; index++) {
-		TDMessageCalendarDay *day = _days[(NSUInteger)index];
-		NSString *title = [TGDateUtils stringForFullDate:(int)day.message.date];
-
-		NSInteger count = day.totalCount;
-		NSString *detail = [NSString stringWithFormat:@"%d", (int)count];
-		NSNumber *position = _positions[@(day.message.identifier)];
-		if (position)
-			detail = [NSString stringWithFormat:@"%@  #%d", detail, (int)[position integerValue] + 1];
-
-		NSString *identifier = [NSString stringWithFormat:@"day_%ld", (long)index];
-		TGTableRow *row = [[TGTableRow valueRowWithIdentifier:identifier title:title detail:detail copyable:NO]
-			styledWithTitleStyle:TGTableTextStyleBold17 detailStyle:TGTableTextStyleDefault detailLines:1 disclosed:NO];
-		__weak typeof(self) weakSelf = self;
-		row.action = ^{
-			TGSearchCalendarViewController *strongSelf = weakSelf;
-			[strongSelf pickDayAtIndex:index];
-		};
-		[rows addObject:row];
-	}
-	return rows;
 }
 
 - (void)pickDayAtIndex:(NSInteger)index {
