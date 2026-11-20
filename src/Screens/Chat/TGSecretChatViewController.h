@@ -1,7 +1,7 @@
 #import <UIKit/UIKit.h>
-#import "TGTableScreenController.h"
+#import "TGSecretChatController.h"
 
-@interface TGSecretChatViewController : TGTableScreenController <UIActionSheetDelegate>
+@interface TGSecretChatViewController : TGSecretChatController <UIActionSheetDelegate>
 @property (nonatomic, assign) int64_t chatId;
 @property (nonatomic, assign) int64_t userId;
 @property (nonatomic, copy) NSString *peerName;
