@@ -14,7 +14,7 @@ export const contract: ScreenContract = {
   list: {items: "speakers", model: "TGGroupCallSpeaker", access: "object", imports: ["TGGroupCallInfo.h", "TGGroupCallFields.h"],
     fields: {
       senderId: {from: "senderId"},
-      name: {from: "name", via: "TGGroupCallName"},
+      name: {from: "self", via: "TGGroupCallName"},
       subtitle: {from: "self", via: "TGGroupCallSubtitle"},
       image: {from: "self", via: "TGGroupCallImage"},
     }},

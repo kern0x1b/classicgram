@@ -14,7 +14,7 @@
 		TGGroupCallListItem *item = [[TGGroupCallListItem alloc] init];
 		item.model = model;
 		item.image = TGGroupCallImage(model);
-		item.name = TGGroupCallName(model.name);
+		item.name = TGGroupCallName(model);
 		item.senderId = model.senderId;
 		item.subtitle = TGGroupCallSubtitle(model);
 		[items addObject:item];
