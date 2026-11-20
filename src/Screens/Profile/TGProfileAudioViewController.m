@@ -1,6 +1,6 @@
-#import "TGDurationText.h"
 #import "TGProfileAudioViewController.h"
-#import "TGProfileAudioScreen.h"
+#import "TGProfileAudioListBridge.h"
+#import "TGProfileAudioFields.h"
 #import "TGProfileAudioPickerController.h"
 #import "TGProfileAudioPickerListBridge.h"
 #import "TGClient+ChatManagement.h"
@@ -15,27 +15,10 @@
 #import "TGAccountDerivation.h"
 #import "TDLib.h"
 #import "TGSnackbar.h"
-#import "TGTableRow.h"
 #import "TGSettingsService.h"
-
-static NSString *TGProfileAudioDuration(NSInteger seconds) {
-	return TGDurationText(seconds);
-}
 
 static TDAudio *TGProfileAudioOfMessage(TDMessage *message) {
 	return [message.content isKindOfClass:TDMessageAudio.class] ? ((TDMessageAudio *)message.content).audio : nil;
-}
-
-static NSString *TGProfileAudioTitle(TDAudio *audio) {
-	return audio.title.length ? audio.title : audio.fileName.length ? audio.fileName : TGStr_Attachment_Audio();
-}
-
-static NSString *TGProfileAudioSubtitle(TDAudio *audio) {
-	NSString *performer = audio.performer.length ? audio.performer : nil;
-	NSInteger duration = audio.duration;
-	return performer.length
-		? [NSString stringWithFormat:@"%@ · %@", performer, TGProfileAudioDuration(duration)]
-		: TGProfileAudioDuration(duration);
 }
 
 @interface TGProfileAudioPickerViewController : TGProfileAudioPickerController
@@ -153,8 +136,9 @@ static NSString *TGProfileAudioSubtitle(TDAudio *audio) {
 
 @end
 
-@interface TGProfileAudioViewController () <TGProfileAudioScreenSource>
+@interface TGProfileAudioViewController () <TGProfileAudioListHandler>
 @property (nonatomic, strong) NSMutableArray<TDAudio *> *audios;
+@property (nonatomic, strong) TGProfileAudioListBridge *list;
 @property (nonatomic, assign) BOOL loaded;
 @property (nonatomic, assign) BOOL loadFailed;
 @property (nonatomic, assign) BOOL adding;
@@ -163,32 +147,49 @@ static NSString *TGProfileAudioSubtitle(TDAudio *audio) {
 @implementation TGProfileAudioViewController
 
 - (instancetype)init {
-	__block __weak TGProfileAudioViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGProfileAudioScreenBuild(source); } style:TGProfileAudioScreenStyle()];
+	TGProfileAudioListBridge *list = [[TGProfileAudioListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
-		source = self;
+		_list = list;
+		list.handler = self;
 		_audios = [NSMutableArray array];
 	}
 	return self;
 }
 
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	[self reload];
-}
-
-- (void)reload {
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGAccountInfoService profileAudiosForCurrentUserWithOffset:0 limit:20 completion:^(TDAudios *audios, TDError *error) {
-		__strong typeof(weakSelf) innerSelf = weakSelf;
-		if (!innerSelf)
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf) {
+			completion(nil, [NSError errorWithDomain:@"TGProfileAudio" code:1 userInfo:nil]);
 			return;
-		innerSelf.loaded = YES;
-		innerSelf.loadFailed = error != nil || audios.audios == nil;
-		if (!innerSelf.loadFailed)
-			innerSelf.audios = [NSMutableArray arrayWithArray:audios.audios];
-		[innerSelf refreshScreen];
+		}
+		strongSelf.loaded = YES;
+		strongSelf.loadFailed = error != nil || audios.audios == nil;
+		if (strongSelf.loadFailed) {
+			completion(nil, [NSError errorWithDomain:@"TGProfileAudio" code:error.code userInfo:nil]);
+			return;
+		}
+		strongSelf.audios = [NSMutableArray arrayWithArray:audios.audios];
+		completion([NSArray arrayWithArray:strongSelf.audios], nil);
 	}];
+}
+
+- (void)reloadAudios {
+	__weak typeof(self) weakSelf = self;
+	[self.bridge loadWithCompletion:^(__unused NSError *error) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		[strongSelf refreshScreen];
+	}];
+}
+
+- (NSString *)songsFooter {
+	if (self.loadFailed)
+		return TGStr_Settings_ProfileMusicLoadFailed();
+	if (self.loaded && self.audios.count == 0)
+		return TGStr_Settings_ProfileMusicEmpty();
+	return TGStr_Settings_ProfileMusicFooter();
 }
 
 - (void)addTapped {
@@ -233,36 +234,18 @@ static NSString *TGProfileAudioSubtitle(TDAudio *audio) {
 			innerSelf.adding = NO;
 			if (!error) {
 				[innerSelf.navigationController popToViewController:innerSelf animated:YES];
-				[innerSelf reload];
+				[innerSelf reloadAudios];
 			}
 		};
 		[TGAccountInfoService addProfileAudioAtPath:path title:title performer:performer duration:duration completion:added];
 	}];
 }
 
-- (NSString *)songsFooter {
-	if (self.loadFailed)
-		return TGStr_Settings_ProfileMusicLoadFailed();
-	if (self.loaded && self.audios.count == 0)
-		return TGStr_Settings_ProfileMusicEmpty();
-	return TGStr_Settings_ProfileMusicFooter();
-}
-
-- (NSArray *)songRows {
-	NSMutableArray *rows = [NSMutableArray array];
-	NSInteger index = 0;
-	for (TDAudio *song in self.audios) {
-		NSString *identifier = [NSString stringWithFormat:@"song_%ld", (long)index];
-		index++;
-		[rows addObject:[TGTableRow subtitleRowWithIdentifier:identifier title:TGProfileAudioTitle(song) subtitle:TGProfileAudioSubtitle(song) action:nil]];
-	}
-	return rows;
-}
-
 - (void)removeSongAt:(NSInteger)index {
 	TDAudio *song = self.audios[(NSUInteger)index];
 	long long fileId = song.audio.identifier;
 	[self.audios removeObjectAtIndex:(NSUInteger)index];
+	self.list.models = [NSArray arrayWithArray:self.audios];
 	__weak typeof(self) weakSelf = self;
 	[TGAccountInfoService removeProfileAudioWithFileId:(int32_t)fileId completion:^(__unused TDOk *ok, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -272,7 +255,7 @@ static NSString *TGProfileAudioSubtitle(TDAudio *audio) {
 						  text:TGStr_Profile_SongCouldNotBeRemoved()
 					   seconds:2
 					  onCommit:nil];
-		[strongSelf reload];
+		[strongSelf reloadAudios];
 	}];
 }
 
@@ -280,6 +263,7 @@ static NSString *TGProfileAudioSubtitle(TDAudio *audio) {
 	TDAudio *song = self.audios[(NSUInteger)from];
 	[self.audios removeObjectAtIndex:(NSUInteger)from];
 	[self.audios insertObject:song atIndex:(NSUInteger)to];
+	self.list.models = [NSArray arrayWithArray:self.audios];
 
 	long long movedFileId = song.audio.identifier;
 	long long afterFileId = to > 0
@@ -294,7 +278,7 @@ static NSString *TGProfileAudioSubtitle(TDAudio *audio) {
 						  text:TGStr_Profile_SongsCouldNotBeReordered()
 					   seconds:2
 					  onCommit:nil];
-		[strongSelf reload];
+		[strongSelf reloadAudios];
 	}];
 }
 
