@@ -1,4 +1,7 @@
-#import "TGTableScreenController.h"
+#import "TGDeviceController.h"
 
-@interface TGDeviceViewController : TGTableScreenController
+@interface TGDeviceViewController : TGDeviceController
+
+- (instancetype)init;
+
 @end
