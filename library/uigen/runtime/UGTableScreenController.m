@@ -1184,7 +1184,7 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 		[titles addObject:option.value == row.choiceCurrent ? [option.title stringByAppendingString:@" ✓"] : option.title];
 	}
 	__weak typeof(self) weakSelf = self;
-	self.tableChoiceSheet = [[UGTableKit environment] presentChoiceWithTitle:row.title titles:titles target:self fromRect:[self.tableView rectForRowAtIndexPath:indexPath] inView:self.tableView selected:^(NSInteger index) {
+	self.tableChoiceSheet = [[UGTableKit environment] presentChoiceWithTitle:row.choiceTitle ?: row.title titles:titles target:self fromRect:[self.tableView rectForRowAtIndexPath:indexPath] inView:self.tableView selected:^(NSInteger index) {
 		UGTableScreenController *strongSelf = weakSelf;
 		if (strongSelf)
 			strongSelf.tableChoiceSheet = nil;

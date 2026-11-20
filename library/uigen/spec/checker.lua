@@ -712,10 +712,10 @@ function check_event_object(value, ctx)
     end
     local entry = value.entries[1]
     if not EVENT_KEYS[entry.key] then
-        complain(report, entry, "an event object has no key '" .. entry.key .. "'; use select, pick, toggle, accessory, longPress, display, endDisplay, change, mark, focus, remove, choose, navigate or alert")
+        complain(report, entry, "an event object has no key '" .. entry.key .. "'; use select, pick, toggle, accessory, longPress, display, endDisplay, change, mark, focus, dismiss, remove, choose, navigate or alert")
         return
     end
-    if entry.key == "select" or entry.key == "pick" or entry.key == "toggle" or entry.key == "accessory" or entry.key == "longPress" or entry.key == "display" or entry.key == "endDisplay" or entry.key == "change" or entry.key == "mark" or entry.key == "focus" or entry.key == "remove" then
+    if entry.key == "select" or entry.key == "pick" or entry.key == "toggle" or entry.key == "accessory" or entry.key == "longPress" or entry.key == "display" or entry.key == "endDisplay" or entry.key == "change" or entry.key == "mark" or entry.key == "focus" or entry.key == "dismiss" or entry.key == "remove" then
         if entry.value.kind ~= "bool" or entry.value.value ~= true then
             complain(report, entry, entry.key .. " takes true")
         elseif not ctx.in_item then

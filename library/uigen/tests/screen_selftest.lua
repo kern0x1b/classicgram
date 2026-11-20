@@ -251,6 +251,12 @@ expect(#badge_report.errors == 0, "an avatar Cell with a badge and a dismiss pas
 local badge_controller = badge_emit()["UGVenueController.m"]
 expect_has(badge_controller, "checkedWhen:item.selected] withUnreadBadge:(NSInteger)item.userId]", "an avatar Cell takes an unread badge count")
 expect_has(badge_controller, "dismissedWith:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }]", "a Cell takes a dismiss cross")
+do
+local dismiss_report, dismiss_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} subtitle={item.key} accessory="avatar" userId={item.userId} value={item.selected} onPress={{select: true}} onDismiss={{dismiss: true}} />'))
+expect(#dismiss_report.errors == 0, "a dismiss that carries the row model passes the checker", table.concat(dismiss_report.errors, "; "))
+local dismiss_files = dismiss_emit()
+expect_has(dismiss_files["UGVenueController.m"], "dismissedWith:^{ [weakSelf.bridge dismissItem:item]; }]", "a dismiss event hands the row to the bridge")
+end
 local gap_report, gap_emit = check_and_emit(replace(list_text, '<Section', '<Section editingHeaderGap={18}'))
 expect(#gap_report.errors == 0, "a Section editing header gap passes the checker", table.concat(gap_report.errors, "; "))
 expect_has(gap_emit()["UGVenueController.m"], "section1.editingHeaderGap = 18;", "a Section can grow its header while editing")
@@ -502,6 +508,13 @@ expect(#check_and_emit(replace(mapped_text, ', title: {from: "title", via: "Acme
 expect(#check_and_emit(replace(mapped_text, 'derived: {noticeShown: {bridge: "noticeShown", args: []}, ', 'derived: {')).errors > 0, "a content field with no source is a checker error")
 expect(#check_and_emit(replace(mapped_text, 'items: "rows"', 'items: "heading"')).errors > 0, "the items name a list field")
 expect(#check_and_emit(replace(mapped_text, 'access: "dictionary"', 'access: "array"')).errors > 0, "the access is dictionary or object")
+do
+local dismissed_report, dismissed_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress', 'accessory="disclosure" onDismiss={{dismiss: true}} onPress'))
+expect(#dismissed_report.errors == 0, "a list Cell with a model dismiss passes the checker", table.concat(dismissed_report.errors, "; "))
+local dismissed_files = dismissed_emit()
+expect_has(dismissed_files["UGVenueListBridge.h"], "- (void)dismissModel:(AcmeRecord *)model;", "the handler is told which model was dismissed")
+expect_has(dismissed_files["UGVenueListBridge.m"], "[self.handler dismissModel:((UGVenueListItem *)item).model];", "the list bridge hands the dismissed model to the handler")
+end
 local chosen_text = replace(mapped_text, 'accessory="disclosure" onPress', 'accessory="checkmark" value={item.selected} onPress')
 local chosen_report, chosen_emit = check_and_emit(chosen_text)
 expect(#chosen_report.errors == 0, "a checkmark Cell with a subtitle passes the checker", table.concat(chosen_report.errors, "; "))
@@ -747,7 +760,7 @@ export default (
   <Screen title={{key: "Venue.Title"}} tableStyle="grouped" fidelity="settings_grouped_reload">
     <Section id="timers" header={{key: "Venue.Title"}}>
       <Cell id="timers.ttl" title={{key: "Venue.Title"}} accessory="choice" current={dto.ttl} options={[{title: {key: "Venue.Title"}, value: 0}, {title: {key: "Venue.Title"}, value: 86400}]} onChoose={delegate.chooseTtl} />
-      <Cell id="timers.loading" title={{key: "Venue.Title"}} accessory="choice" current={dto.ttl} detail={dto.note} enabled={dto.flag} options={[{title: {key: "Venue.Title"}, value: 0}]} onChoose={delegate.chooseTtl} />
+      <Cell id="timers.loading" title={{key: "Venue.Title"}} accessory="choice" current={dto.ttl} detail={dto.note} enabled={dto.flag} sheetTitle={{key: "Venue.Title"}} options={[{title: {key: "Venue.Title"}, value: 0}]} onChoose={delegate.chooseTtl} />
       <Cell title={{key: "Venue.Title"}} accessory="disclosure" enabled={dto.flag} onPress={delegate.open} />
     </Section>
   </Screen>
@@ -757,7 +770,7 @@ local choice_report, choice_emit = check_and_emit(choice_text)
 expect(#choice_report.errors == 0, "a choice Cell passes the checker", table.concat(choice_report.errors, "; "))
 local choice_controller = choice_emit()["UGVenueController.m"] or ""
 expect_has(choice_controller, "choiceRowWithIdentifier:@\"timers.ttl\" title:UGStr_Venue_Title() current:(NSInteger)content.ttl options:@[ [UGTableOption optionWithTitle:UGStr_Venue_Title() value:0], [UGTableOption optionWithTitle:UGStr_Venue_Title() value:86400] ] choose:^(NSInteger value) { [weakSelf.bridge chooseTtl:value]; }]", "a choice Cell is a choice row with its options and handler")
-expect_has(choice_controller, "choose:^(NSInteger value) { [weakSelf.bridge chooseTtl:value]; }] withDetail:content.note] enabledWhen:content.flag]", "a choice Cell takes a detail and can be disabled by a bool field (a loading state)")
+expect_has(choice_controller, "choose:^(NSInteger value) { [weakSelf.bridge chooseTtl:value]; }] withDetail:content.note] withChoiceTitle:UGStr_Venue_Title()] enabledWhen:content.flag]", "a choice Cell takes a detail, its own sheet title and can be disabled by a bool field (a loading state)")
 expect_has(choice_controller, "#import \"UGTableOption.h\"", "a choice Cell imports the option type")
 expect_has(choice_controller, "sectionWithIdentifier:@\"timers\"", "a section can name its identifier")
 expect_has(choice_controller, "disclosureRowWithIdentifier:@\"timers_row3\"", "rows of a named section are numbered under its name")

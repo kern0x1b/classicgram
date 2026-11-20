@@ -91,6 +91,15 @@
 {{/focus_dispatch}}
 }
 {{/focuses}}
+{{#dismissals}}
+
+- (void)dismissItem:(id<{{name}}Item>)item {
+	{{name}}ListItem *listItem = ({{name}}ListItem *)item;
+{{#dismiss_dispatch}}
+{{.}}
+{{/dismiss_dispatch}}
+}
+{{/dismissals}}
 {{#accessories}}
 
 - (void)accessoryItem:(id<{{name}}Item>)item atIndexPath:(NSIndexPath *)indexPath {

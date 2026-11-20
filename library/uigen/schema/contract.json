@@ -21,6 +21,7 @@
     "change": "{ change: boolean }",
     "mark": "{ mark: boolean }",
     "focus": "{ focus: boolean }",
+    "dismiss": "{ dismiss: boolean }",
     "endDisplay": "{ endDisplay: boolean }",
     "remove": "{ remove: boolean }",
     "choose": "{ choose: string }",

@@ -45,7 +45,7 @@ local SECTIONLIST_PROPS = {data = true, keyExtractor = true, sectionExtractor = 
 local KEY_FORMATS = {text = "%@", int = "%lld", int64 = "%lld"}
 local ROW_PROPS = {
     TextInput = {id = true, value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, when = true, secure = true, numeric = true, email = true, exact = true, disabled = true, focus = true, onSubmit = true, sanitize = true, prefix = true, debounce = true, onDebounce = true, removeTitle = true, removable = true, onRemove = true, marked = true, onMark = true, title = true, titleColumn = true, prefill = true, onFocus = true, onPress = true, tone = true, removeControl = true},
-    Cell = {current = true, options = true, onChoose = true, id = true, image = true, title = true, subtitle = true, accessory = true, value = true, detail = true, userId = true, chatId = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, onLongPress = true, tone = true, detailTone = true, trailing = true, removeTitle = true, removable = true, onRemove = true, when = true, badge = true, onDismiss = true, copy = true},
+    Cell = {current = true, options = true, onChoose = true, id = true, image = true, title = true, subtitle = true, accessory = true, value = true, detail = true, userId = true, chatId = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, onLongPress = true, tone = true, detailTone = true, trailing = true, removeTitle = true, removable = true, onRemove = true, when = true, badge = true, onDismiss = true, copy = true, sheetTitle = true},
     Map = {id = true, height = true, latitude = true, longitude = true, onPress = true, when = true},
     Component = {id = true, data = true, height = true, enabled = true, onPress = true, onLongPress = true, onDisplay = true, onEndDisplay = true, onChange = true, removeTitle = true, removable = true, onRemove = true, when = true},
 }
@@ -352,6 +352,13 @@ local function event_block(node, ctx)
         mark(ctx, "selects")
         return "^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }"
     end
+    if node.kind == "object" and entry(node, "dismiss") then
+        if not ctx.item_scope then
+            fail("dismiss is {dismiss: true}, in a list row")
+        end
+        mark(ctx, "dismissals")
+        return "^{ [weakSelf.bridge dismissItem:item]; }"
+    end
     if node.kind == "object" and entry(node, "pick") then
         ctx.picks = true
         return "^{ [weakSelf pickItem:item]; }"
@@ -635,11 +642,14 @@ local function base_cell_row(ctx, id, props)
     if props.detail and not (checkmark or disclosure or plain or switch or link or choice) then
         fail("detail is for a value, disclosure, checkmark, switch, link or choice Cell")
     end
+    if props.sheetTitle and not choice then
+        fail("sheetTitle is the title of a choice Cell's sheet")
+    end
     if props.value and not (switch or checkmark or avatar) then
         fail("value is the state of a switch, checkmark or avatar Cell")
     end
-    if (props.detailStyle or props.detailLines) and not (disclosure or avatar or plain) then
-        fail("detailStyle and detailLines are for a disclosure, avatar or value Cell")
+    if (props.detailStyle or props.detailLines) and not (disclosure or avatar or plain or switch or checkmark) then
+        fail("detailStyle and detailLines are for a disclosure, avatar, value, switch or checkmark Cell")
     end
     if props.enabled and (checkmark or avatar) then
         fail("enabled is for an action, destructive, value, disclosure, switch or link Cell")
@@ -685,6 +695,9 @@ local function base_cell_row(ctx, id, props)
         local choice_row = "[UGTableRow choiceRowWithIdentifier:" .. id .. " title:" .. title .. " current:(NSInteger)" .. expression(current, ctx) .. " options:@[ " .. table.concat(rendered, ", ") .. " ] choose:" .. delegate_block(required(props, "onChoose", "Cell"), ctx) .. "]"
         if props.detail then
             choice_row = chain(choice_row, "withDetail:" .. expression(props.detail, ctx))
+        end
+        if props.sheetTitle then
+            choice_row = chain(choice_row, "withChoiceTitle:" .. text_value(props.sheetTitle, ctx, "Cell sheetTitle"))
         end
         if props.enabled then
             choice_row = chain(choice_row, "enabledWhen:" .. bool_expression(props.enabled, ctx, "enabled"))
@@ -1772,6 +1785,9 @@ local function bridge_members(ctx)
     if ctx.focuses then
         members[#members + 1] = "- (void)focusItem:(id<" .. ctx.name .. "Item>)item;"
     end
+    if ctx.dismissals then
+        members[#members + 1] = "- (void)dismissItem:(id<" .. ctx.name .. "Item>)item;"
+    end
     if ctx.accessories then
         members[#members + 1] = "- (void)accessoryItem:(id<" .. ctx.name .. "Item>)item atIndexPath:(NSIndexPath *)indexPath;"
     end
@@ -1911,6 +1927,9 @@ local function list_files(ctx)
     if ctx.focuses then
         handler_members[#handler_members + 1] = "- (void)focusModel:(" .. list.model .. " *)model;"
     end
+    if ctx.dismissals then
+        handler_members[#handler_members + 1] = "- (void)dismissModel:(" .. list.model .. " *)model;"
+    end
     if ctx.accessories then
         handler_members[#handler_members + 1] = "- (void)accessoryModel:(" .. list.model .. " *)model atIndexPath:(NSIndexPath *)indexPath;"
     end
@@ -1927,7 +1946,7 @@ local function list_files(ctx)
     local forwards = {}
     for _, member in ipairs(bridge_members(ctx)) do
         local first = member:match("^%- %b()([%w_]+)")
-        if first ~= "content" and first ~= ctx.load.name and first ~= "selectItem" and first ~= "toggleItem" and first ~= "changeItem" and first ~= "accessoryItem" and first ~= "longPressItem" and first ~= "displayItem" and first ~= "endDisplayItem" and first ~= "removeItem" and first ~= "markItem" and first ~= "focusItem" then
+        if first ~= "content" and first ~= ctx.load.name and first ~= "selectItem" and first ~= "toggleItem" and first ~= "changeItem" and first ~= "accessoryItem" and first ~= "longPressItem" and first ~= "displayItem" and first ~= "endDisplayItem" and first ~= "removeItem" and first ~= "markItem" and first ~= "focusItem" and first ~= "dismissItem" then
             handler_members[#handler_members + 1] = member
             forwards[#forwards + 1] = member_call(member)
         end
@@ -1951,6 +1970,7 @@ local function list_files(ctx)
         text_changes = ctx.text_changes == true,
         marks = ctx.marks == true,
         focuses = ctx.focuses == true,
+        dismissals = ctx.dismissals == true,
         accessories = ctx.accessories == true,
         long_presses = ctx.long_presses == true,
         displays = ctx.displays == true,
@@ -1975,7 +1995,7 @@ local function lists_files(ctx)
     local model_classes, seen_classes = {}, {}
     local model_properties, model_assignments, content_blocks = {}, {}, {}
     local select_dispatch, toggle_dispatch, accessory_dispatch, long_press_dispatch, remove_dispatch = {}, {}, {}, {}, {}
-    local display_dispatch, end_display_dispatch, change_dispatch, text_change_dispatch, mark_dispatch, focus_dispatch = {}, {}, {}, {}, {}, {}
+    local display_dispatch, end_display_dispatch, change_dispatch, text_change_dispatch, mark_dispatch, focus_dispatch, dismiss_dispatch = {}, {}, {}, {}, {}, {}, {}
     local imports, seen_imports = {}, {}
     local loading, failed = "", ""
     for index, name in ipairs(names) do
@@ -2081,6 +2101,10 @@ local function lists_files(ctx)
             handler_members[#handler_members + 1] = "- (void)focus" .. label .. "Model:(" .. list.model .. " *)model;"
             focus_dispatch[#focus_dispatch + 1] = "\t" .. (#focus_dispatch == 0 and "if" or "else if") .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler focus" .. label .. "Model:(" .. list.model .. " *)listItem.model];"
         end
+        if listed(ctx, "dismissals", name) then
+            handler_members[#handler_members + 1] = "- (void)dismiss" .. label .. "Model:(" .. list.model .. " *)model;"
+            dismiss_dispatch[#dismiss_dispatch + 1] = "\t" .. (#dismiss_dispatch == 0 and "if" or "else if") .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler dismiss" .. label .. "Model:(" .. list.model .. " *)listItem.model];"
+        end
         if listed(ctx, "toggles", name) then
             handler_members[#handler_members + 1] = "- (void)set" .. label .. "Model:(" .. list.model .. " *)model on:(BOOL)on;"
             toggle_dispatch[#toggle_dispatch + 1] = "\t" .. (#toggle_dispatch == 0 and "if" or "else if") .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler set" .. label .. "Model:(" .. list.model .. " *)listItem.model on:on];"
@@ -2089,7 +2113,7 @@ local function lists_files(ctx)
     local forwards = {}
     for _, member in ipairs(bridge_members(ctx)) do
         local first = member:match("^%- %b()([%w_]+)")
-        if first ~= "content" and first ~= ctx.load.name and first ~= "selectItem" and first ~= "toggleItem" and first ~= "changeItem" and first ~= "accessoryItem" and first ~= "longPressItem" and first ~= "displayItem" and first ~= "endDisplayItem" and first ~= "removeItem" and first ~= "markItem" and first ~= "focusItem" then
+        if first ~= "content" and first ~= ctx.load.name and first ~= "selectItem" and first ~= "toggleItem" and first ~= "changeItem" and first ~= "accessoryItem" and first ~= "longPressItem" and first ~= "displayItem" and first ~= "endDisplayItem" and first ~= "removeItem" and first ~= "markItem" and first ~= "focusItem" and first ~= "dismissItem" then
             handler_members[#handler_members + 1] = member
             forwards[#forwards + 1] = member_call(member)
         end
@@ -2118,7 +2142,9 @@ local function lists_files(ctx)
         marks = ctx.marks == true,
         mark_dispatch = mark_dispatch,
         focuses = ctx.focuses == true,
+        dismissals = ctx.dismissals == true,
         focus_dispatch = focus_dispatch,
+        dismiss_dispatch = dismiss_dispatch,
         accessories = ctx.accessories == true,
         accessory_dispatch = accessory_dispatch,
         long_presses = ctx.long_presses == true,

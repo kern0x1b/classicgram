@@ -64,6 +64,7 @@ typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 @property (nonatomic, copy) void (^switchChanged)(BOOL on);
 @property (nonatomic, copy) NSArray *choiceOptions;
 @property (nonatomic, assign) NSInteger choiceCurrent;
+@property (nonatomic, copy) NSString *choiceTitle;
 @property (nonatomic, copy) void (^choose)(NSInteger value);
 @property (nonatomic, assign) int64_t avatarUserId;
 @property (nonatomic, assign) int64_t avatarChatId;
@@ -239,6 +240,7 @@ typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 - (instancetype)dismissedWith:(dispatch_block_t)dismiss;
 - (instancetype)longPressedWith:(dispatch_block_t)longPress;
 - (instancetype)withDetail:(NSString *)detail;
+- (instancetype)withChoiceTitle:(NSString *)title;
 - (instancetype)displayedWith:(dispatch_block_t)display;
 - (instancetype)endDisplayedWith:(dispatch_block_t)endDisplay;
 

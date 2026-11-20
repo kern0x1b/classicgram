@@ -59,6 +59,9 @@ local function old_rows(text)
         local word = body:match("kind = \"(%w+)\"") or body:match("component = \"([%w_]+)\"")
         local inner = body:sub(2)
         local _, titles = body:gsub("title = {key = \"", "")
+        local _, kinds = body:gsub("kind = \"", "")
+        local _, components = body:gsub("component = \"", "")
+        titles = (kinds + components == 1) and titles or 0
         if key and titles == 1 and word and KINDS[word] and not inner:find("{[^{}]*component = ", 1) then
             local flat = body:gsub("%s+", " ")
             if not (flat:match("^{ *id = \"[%w_]+\", *header") and not flat:find("rows = ", 1, true)) then
