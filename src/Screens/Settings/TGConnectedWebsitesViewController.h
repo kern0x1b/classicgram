@@ -1,4 +1,4 @@
-#import "TGTableScreenController.h"
+#import "TGConnectedWebsitesController.h"
 
-@interface TGConnectedWebsitesViewController : TGTableScreenController
+@interface TGConnectedWebsitesViewController : TGConnectedWebsitesController
 @end

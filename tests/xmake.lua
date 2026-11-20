@@ -301,7 +301,7 @@ local host_sources = {
     "../src/Screens/Calls/Items/TGCallsItemBuilder.m",
     "../src/Screens/Settings/Items/TGConnectedWebsitesItem.m",
     "../src/Screens/Settings/Items/TGConnectedWebsitesItemBuilder.m",
-    "../src/Screens/Settings/TGConnectedWebsitesDataSource.m",
+    "../src/Screens/Settings/TGConnectedWebsiteFields.m",
     "../src/Screens/Settings/TGHiddenPosterFields.m",
     "../src/Screens/Settings/TGBlockedUsersFields.m",
     "../src/Views/TGSeenByFields.m",
