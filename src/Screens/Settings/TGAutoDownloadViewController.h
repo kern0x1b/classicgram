@@ -1,6 +1,6 @@
 #import <UIKit/UIKit.h>
-#import "TGAutoDownloadScreenController.h"
+#import "TGAutoDownloadController.h"
 
-@interface TGAutoDownloadViewController : TGAutoDownloadScreenController
+@interface TGAutoDownloadViewController : TGAutoDownloadController
 
 @end
