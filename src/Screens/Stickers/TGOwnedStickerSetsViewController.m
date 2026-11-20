@@ -1,5 +1,5 @@
 #import "TGOwnedStickerSetsViewController.h"
-#import "TGOwnedSetsScreen.h"
+#import "TGOwnedSetsListBridge.h"
 #import "TGOwnedSetPageMerge.h"
 #import "TGStickerCatalogService.h"
 #import "TGStickerDerivation.h"
@@ -8,33 +8,38 @@
 #import "TGStickerSetEditorViewController.h"
 #import "TGStickerThumbnailCache.h"
 #import "TGStringTruncation.h"
-#import "TGTableRow.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TGTableStickerSetRowData.h"
 
 static const CGFloat kCoverSide = 40.0f;
 static const NSInteger kOwnedSetsPageSize = 100;
 
-@interface TGOwnedStickerSetsViewController () <TGOwnedSetsScreenSource>
+@interface TGOwnedStickerSetsViewController () <TGOwnedSetsListHandler>
 
+@property (nonatomic, strong) TGOwnedSetsListBridge *list;
 @property (nonatomic, strong) NSArray *sets;
-@property (nonatomic, assign) BOOL loaded;
+@property (nonatomic, assign) BOOL setsLoaded;
 @property (nonatomic, assign) BOOL loadingMore;
 @property (nonatomic, assign) BOOL exhausted;
 @property (nonatomic, assign) NSInteger generation;
 @property (nonatomic, assign) int64_t userId;
 @property (nonatomic, strong) NSMutableSet *thumbnailsRequested;
 @property (nonatomic, assign) BOOL refreshPending;
+@property (nonatomic, copy) void (^loadCompletion)(NSArray *models, NSError *error);
 
 @end
 
 @implementation TGOwnedStickerSetsViewController
 
 - (instancetype)init {
-	self = [super init];
+	TGOwnedSetsListBridge *list = [[TGOwnedSetsListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (!self)
 		return nil;
+	_list = list;
+	list.handler = self;
 	_thumbnailsRequested = [NSMutableSet set];
 	return self;
 }
@@ -49,7 +54,8 @@ static const NSInteger kOwnedSetsPageSize = 100;
 
 - (void)viewWillAppear:(BOOL)animated {
 	[super viewWillAppear:animated];
-	[self reload];
+	if (self.setsLoaded)
+		[self reload];
 }
 
 - (void)reload {
@@ -65,11 +71,20 @@ static const NSInteger kOwnedSetsPageSize = 100;
 						   __strong typeof(weakSelf) strongSelf = weakSelf;
 						   if (!strongSelf || strongSelf.generation != generation)
 							   return;
-						   strongSelf.loaded = YES;
+						   strongSelf.setsLoaded = YES;
 						   strongSelf.sets = sets;
 						   strongSelf.exhausted = (NSInteger)strongSelf.sets.count < kOwnedSetsPageSize;
-						   [strongSelf refreshScreen];
+						   [strongSelf refreshIfLoaded];
+						   [strongSelf finishLoad];
 					   }];
+}
+
+- (void)finishLoad {
+	void (^completion)(NSArray *, NSError *) = self.loadCompletion;
+	if (!completion)
+		return;
+	self.loadCompletion = nil;
+	completion([self buildModels], nil);
 }
 
 - (void)createTapped {
@@ -95,7 +110,7 @@ static const NSInteger kOwnedSetsPageSize = 100;
 		if (!strongSelf)
 			return;
 		strongSelf.refreshPending = NO;
-		[strongSelf refreshScreen];
+		[strongSelf refreshIfLoaded];
 	});
 }
 
@@ -130,30 +145,25 @@ static const NSInteger kOwnedSetsPageSize = 100;
 	return placeholder;
 }
 
-- (TGTableRow *)rowForSet:(TDStickerSetInfo *)set {
-	__weak typeof(self) weakSelf = self;
-	NSString *identifier = [NSString stringWithFormat:@"set.%lld", set.identifier];
-	NSString *subtitle = TGStr_StickerPack_StickerCount(set.size);
-	return [TGTableRow imageRowWithIdentifier:identifier
-										title:set.title
-									 subtitle:subtitle
-										image:[self coverForSet:set]
-									   action:^{ [weakSelf openSet:set]; }];
+- (TGTableStickerSetRowData *)rowDataForSet:(TDStickerSetInfo *)set {
+	return [TGTableStickerSetRowData dataWithSetId:set.identifier
+										   cover:[self coverForSet:set]
+										   title:set.title
+										   countText:TGStr_StickerPack_StickerCount(set.size)];
 }
 
-- (NSArray *)createRows {
-	__weak typeof(self) weakSelf = self;
-	return @[ [TGTableRow actionRowWithIdentifier:@"create"
-											title:TGStr_ImportStickerPack_CreateNewStickerSet()
-										  enabled:YES
-										   action:^{ [weakSelf createTapped]; }] ];
-}
-
-- (NSArray *)setRows {
-	NSMutableArray *rows = [NSMutableArray array];
+- (NSArray *)buildModels {
+	NSMutableArray *models = [NSMutableArray arrayWithCapacity:self.sets.count];
 	for (TDStickerSetInfo *set in self.sets)
-		[rows addObject:[self rowForSet:set]];
-	return rows;
+		[models addObject:[self rowDataForSet:set]];
+	return models;
+}
+
+- (void)refreshIfLoaded {
+	if (!self.isViewLoaded)
+		return;
+	self.list.models = [self buildModels];
+	[self refreshScreen];
 }
 
 - (NSString *)setsFooter {
@@ -161,7 +171,7 @@ static const NSInteger kOwnedSetsPageSize = 100;
 }
 
 - (BOOL)isLoading {
-	return !self.loaded;
+	return !self.setsLoaded;
 }
 
 - (BOOL)canLoadMore {
@@ -194,8 +204,22 @@ static const NSInteger kOwnedSetsPageSize = 100;
 						   if (!merged)
 							   return;
 						   strongSelf.sets = merged;
-						   [strongSelf refreshScreen];
+						   [strongSelf refreshIfLoaded];
 					   }];
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	self.loadCompletion = completion;
+	[self reload];
+}
+
+- (void)selectModel:(TGTableStickerSetRowData *)model {
+	for (TDStickerSetInfo *set in self.sets) {
+		if (set.identifier == model.setId) {
+			[self openSet:set];
+			return;
+		}
+	}
 }
 
 @end
