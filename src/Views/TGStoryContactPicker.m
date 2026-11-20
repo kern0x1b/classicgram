@@ -73,11 +73,15 @@
 
 - (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
 	__weak TGStoryContactPicker *weakSelf = self;
-	[TGContactsService contactsWithCompletion:^(NSArray *users, __unused TDError *error) {
+	[TGContactsService contactsWithCompletion:^(NSArray *users, TDError *error) {
 		TGStoryContactPicker *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
-		completion([users isKindOfClass:[NSArray class]] ? [users copy] : nil, nil);
+		if (error || ![users isKindOfClass:[NSArray class]]) {
+			completion(nil, [NSError errorWithDomain:@"TGStoryContactPicker" code:error ? error.code : 0 userInfo:nil]);
+			return;
+		}
+		completion([users copy], nil);
 	}];
 }
 
