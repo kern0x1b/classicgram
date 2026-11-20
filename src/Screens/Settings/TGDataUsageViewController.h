@@ -1,6 +1,5 @@
-#import <UIKit/UIKit.h>
-#import "TGDataUsageScreenController.h"
+#import "TGDataUsageController.h"
 
-@interface TGDataUsageViewController : TGDataUsageScreenController
+@interface TGDataUsageViewController : TGDataUsageController
 
 @end

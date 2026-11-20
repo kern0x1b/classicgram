@@ -1,35 +1,49 @@
 #import "TGDataUsageViewController.h"
-#import "TGDataUsageScreen.h"
-#import "TGDateUtils.h"
-#import "TGSettingsService.h"
-#import "TGByteFormat.h"
+#import "TGDataUsageListBridge.h"
 #import "TGNetworkUsage.h"
+#import "TGSettingsService.h"
+#import "TGDateUtils.h"
 #import "TGFriendlyError.h"
-#import "TGTableRow.h"
 #import "TGStrings.h"
 #import "TDError.h"
 
-static TGTableRow *TGDataUsageValueRow(NSString *identifier, NSString *title, NSString *detail) {
-	TGTableRow *row = [TGTableRow valueRowWithIdentifier:identifier title:title detail:detail copyable:NO];
-	return [row styledWithTitleStyle:TGTableTextStyleBold17
-		detailStyle:TGTableTextStyleSystem
-		detailLines:1
-		disclosed:NO];
-}
+@interface TGDataUsageViewController () <TGDataUsageListHandler>
 
-@interface TGDataUsageViewController () <TGDataUsageScreenSource>
-
+@property (nonatomic, strong) TGDataUsageListBridge *list;
 @property (nonatomic, strong) TGNetworkUsage *networkUsage;
 @property (nonatomic, assign) BOOL loadFailed;
 @property (nonatomic, copy) NSString *resetResult;
+
+- (void)loadUsage;
+- (void)reloadScreen;
+- (NSDictionary *)modelsByList;
 
 @end
 
 @implementation TGDataUsageViewController
 
+- (instancetype)init {
+	TGDataUsageListBridge *list = [[TGDataUsageListBridge alloc] init];
+	self = [super initWithBridge:list];
+	if (self) {
+		self.list = list;
+		list.handler = self;
+	}
+	return self;
+}
+
 - (void)viewDidLoad {
 	[super viewDidLoad];
 	[self loadUsage];
+}
+
+- (void)reloadScreen {
+	__weak typeof(self) weakSelf = self;
+	[self.list loadWithCompletion:^(NSError *error) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (strongSelf)
+			[strongSelf refreshScreen];
+	}];
 }
 
 - (void)loadUsage {
@@ -40,13 +54,13 @@ static TGTableRow *TGDataUsageValueRow(NSString *identifier, NSString *title, NS
 			usage = [TGNetworkUsage usageFromStatistics:statistics];
 		weakSelf.networkUsage = usage;
 		weakSelf.loadFailed = usage == nil;
-		[weakSelf refreshScreen];
+		[weakSelf reloadScreen];
 	}];
 }
 
 - (void)retryPressed {
 	self.loadFailed = NO;
-	[self refreshScreen];
+	[self reloadScreen];
 	[self loadUsage];
 }
 
@@ -65,6 +79,26 @@ static TGTableRow *TGDataUsageValueRow(NSString *identifier, NSString *title, NS
 	}];
 }
 
+- (NSDictionary *)modelsByList {
+	TGNetworkUsage *usage = self.networkUsage;
+	NSMutableArray *total = [NSMutableArray array];
+	NSMutableArray *media = [NSMutableArray array];
+	NSMutableArray *calls = [NSMutableArray array];
+	if (usage) {
+		[total addObject:[[TGNetworkUsageBucket alloc] initWithTitle:TGStr_NetworkUsageSettings_BytesSent() bytes:usage.sent]];
+		[total addObject:[[TGNetworkUsageBucket alloc] initWithTitle:TGStr_NetworkUsageSettings_BytesReceived() bytes:usage.received]];
+		[total addObjectsFromArray:usage.networkBuckets];
+		[media addObjectsFromArray:usage.mediaBuckets];
+		[calls addObject:[[TGNetworkUsageBucket alloc] initWithTitle:TGStr_NetworkUsageSettings_BytesSent() bytes:usage.callsSent]];
+		[calls addObject:[[TGNetworkUsageBucket alloc] initWithTitle:TGStr_NetworkUsageSettings_BytesReceived() bytes:usage.callsReceived]];
+	}
+	return @{ @"totalRows": total, @"mediaRows": media, @"callRows": calls };
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+	completion([self modelsByList], nil);
+}
+
 - (NSString *)resetResultText {
 	return self.resetResult;
 }
@@ -75,41 +109,6 @@ static TGTableRow *TGDataUsageValueRow(NSString *identifier, NSString *title, NS
 
 - (BOOL)isUsageLoading {
 	return self.networkUsage == nil && !self.loadFailed;
-}
-
-- (NSArray *)totalRows {
-	TGNetworkUsage *usage = self.networkUsage;
-	if (!usage)
-		return @[];
-	NSMutableArray *rows = [NSMutableArray array];
-	[rows addObject:TGDataUsageValueRow(@"total.sent", TGStr_NetworkUsageSettings_BytesSent(),
-		TGUsageFormatBytes(usage.sent))];
-	[rows addObject:TGDataUsageValueRow(@"total.received", TGStr_NetworkUsageSettings_BytesReceived(),
-		TGUsageFormatBytes(usage.received))];
-	for (TGNetworkUsageBucket *bucket in usage.networkBuckets)
-		[rows addObject:TGDataUsageValueRow([NSString stringWithFormat:@"total.network.%@", bucket.title],
-			bucket.title, TGUsageFormatBytes(bucket.bytes))];
-	return rows;
-}
-
-- (NSArray *)mediaRows {
-	NSMutableArray *rows = [NSMutableArray array];
-	for (TGNetworkUsageBucket *bucket in self.networkUsage.mediaBuckets)
-		[rows addObject:TGDataUsageValueRow([NSString stringWithFormat:@"media.%@", bucket.title],
-			bucket.title, TGUsageFormatBytes(bucket.bytes))];
-	return rows;
-}
-
-- (NSArray *)callRows {
-	TGNetworkUsage *usage = self.networkUsage;
-	if (!usage)
-		return @[];
-	return @[
-		TGDataUsageValueRow(@"calls.sent", TGStr_NetworkUsageSettings_BytesSent(),
-			TGUsageFormatBytes(usage.callsSent)),
-		TGDataUsageValueRow(@"calls.received", TGStr_NetworkUsageSettings_BytesReceived(),
-			TGUsageFormatBytes(usage.callsReceived)),
-	];
 }
 
 - (NSString *)resetFooter {
