@@ -7,12 +7,13 @@
 #import "TGClient+Groups.h"
 #import "TGGroupService.h"
 #import "TGChatManagementDerivation.h"
+#import "TGChatService.h"
 
 @implementation TGTopicsViewController (Rights)
 
 - (void)loadRights {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] myRightsInChat:self.chatId completion:^(TDChatMemberStatus *status, TDError *error) {
+	[TGChatService myRightsInChat:self.chatId completion:^(TDChatMemberStatus *status, TDError *error) {
 		TGTopicsViewController *strongSelf = weakSelf;
 		if (!strongSelf || error)
 			return;

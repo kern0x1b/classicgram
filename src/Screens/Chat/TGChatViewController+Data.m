@@ -425,7 +425,7 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 	__weak typeof(self) weakSelf = self;
 
 	if (self.savedTopicId != 0) {
-		[[TGClient shared] historyForSavedTopic:self.savedTopicId
+		[TGMessageService historyForSavedTopic:self.savedTopicId
 										  limit:kHistoryPageLimit
 									 completion:^(NSArray *messages) {
 										 TGChatViewController *strongSelf = weakSelf;
@@ -801,7 +801,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	}
 
 	for (NSNumber *uid in wanted) {
-		[[TGClient shared] ensureUserName:uid.longLongValue completion:^{
+		[TGContactsService ensureUserName:uid.longLongValue completion:^{
 			[weakSelf tg_invalidateLayoutForSenderNameArrived:uid.longLongValue];
 			[weakSelf setNeedsTableReload];
 		}];
@@ -966,7 +966,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 			continue;
 		[self.reactionChipsRequested addObject:messageId];
 
-		[[TGClient shared] reactionChipsForMessage:messageId.longLongValue
+		[TGMessageService reactionChipsForMessage:messageId.longLongValue
 											inChat:self.chatId
 										completion:^(NSArray *chips) {
 											TGChatViewController *strongSelf = weakSelf;
@@ -1488,7 +1488,7 @@ static const CGFloat kEmptyPlateHeight = 116.0f;
 }
 
 - (BOOL)historyWindowHoldsTheNewest {
-	long long newest = [[TGClient shared] lastMessageIdInChat:self.chatId];
+	long long newest = [TGMessageService lastMessageIdInChat:self.chatId];
 	if (newest == 0 || self.threadId != 0 || self.savedTopicId != 0 ||
 		self.directMessagesTopicId != 0)
 		return YES;

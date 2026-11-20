@@ -19,7 +19,7 @@
 + (NSString *)glyphForIconName:(NSString *)name {
 	if (![name isKindOfClass:[NSString class]] || !name.length)
 		return nil;
-	NSString *symbol = [[TGClient shared] symbolForFolderIconName:name];
+	NSString *symbol = [TGFolderService symbolForFolderIconName:name];
 	return symbol.length ? symbol : nil;
 }
 

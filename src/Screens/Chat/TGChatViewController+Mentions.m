@@ -19,7 +19,7 @@
 
 - (void)loadUnreadMentions {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] searchMessagesInChat:self.chatId
+	[TGMessageService searchMessagesInChat:self.chatId
 									  query:@""
 							   senderUserId:0
 									 filter:@"searchMessagesFilterUnreadMention"
@@ -125,7 +125,7 @@ static UIImage *TGFloatingBadgeDisc(UIColor *fill, UIColor *border) {
 
 - (void)loadUnreadReactions {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] unreadReactionsInChat:self.chatId
+	[TGMessageService unreadReactionsInChat:self.chatId
 									 threadId:self.threadId
 						  directMessagesTopic:self.directMessagesTopicId
 								   savedTopic:self.savedTopicId

@@ -304,7 +304,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 	self.liveLocationMessageId = 0;
 	self.locationMode = nil;
 	[self stopLiveLocationTrackingCleanup];
-	[[TGClient shared] stopLiveLocation:expiredMessageId inChat:self.chatId completion:nil];
+	[TGMessageService stopLiveLocation:expiredMessageId inChat:self.chatId completion:nil];
 	[self refreshLiveLocationTimerState];
 }
 
@@ -422,7 +422,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 - (void)sendVenueWithCachedLocation:(CLLocation *)fix {
 	if (!fix || !self.venueTitle.length)
 		return;
-	[[TGClient shared] sendVenueWithTitle:self.venueTitle
+	[TGMessageService sendVenueWithTitle:self.venueTitle
 								  address:(self.venueAddress ?: @"")
 				 latitude:fix.coordinate.latitude
 								longitude:fix.coordinate.longitude
@@ -452,7 +452,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 		if (fix && self.liveLocationMessageId) {
 			__weak typeof(self) weakSelf = self;
 			int64_t trackedMessageId = self.liveLocationMessageId;
-			[[TGClient shared] updateLiveLocation:trackedMessageId
+			[TGMessageService updateLiveLocation:trackedMessageId
 										   inChat:self.chatId
 										 latitude:fix.coordinate.latitude
 										longitude:fix.coordinate.longitude
@@ -533,7 +533,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 	}
 
 	self.locationMode = nil;
-	[[TGClient shared] sendLocation:fix.coordinate.latitude
+	[TGMessageService sendLocation:fix.coordinate.latitude
 						  longitude:fix.coordinate.longitude
 							 toChat:self.chatId
 							options:[self sendOptionsDictionary]];
@@ -631,7 +631,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 
 	[picker dismissViewControllerAnimated:YES completion:nil];
 	if (phone.length)
-		[[TGClient shared] sendContactFirstName:firstName
+		[TGMessageService sendContactFirstName:firstName
 										lastName:lastName
 										   phone:phone
 										   vcard:vcard
@@ -1049,7 +1049,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 	NSString *sharingText = TGStr_Chat_SharingYourLocationFormat(durationText);
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] sendLiveLocationWithLatitude:latitude
+	[TGMessageService sendLiveLocationWithLatitude:latitude
 										   longitude:longitude
 											 heading:heading
 											accuracy:accuracy

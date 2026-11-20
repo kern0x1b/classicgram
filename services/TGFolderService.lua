@@ -1,5 +1,8 @@
 function facade()
     return {
+        "beginObservingFolderChanges",
+        "folderIconNames",
+        "symbolForFolderIconName:",
         "folderWithId:completion:",
         "chatCountForFolder:completion:",
         "recommendedFoldersWithCompletion:",

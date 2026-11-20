@@ -3,6 +3,7 @@
 #import "TGSimilarBotsContent.h"
 #import "TGStrings.h"
 #import "TGClient+Bots.h"
+#import "TGBotService.h"
 
 @interface TGSimilarBotsRow : NSObject <TGSimilarBotsItem>
 
@@ -57,7 +58,7 @@
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] similarBotsFor:_botUserId completion:^(NSArray *bots, NSInteger total, TDError *error) {
+	[TGBotService similarBotsFor:_botUserId completion:^(NSArray *bots, NSInteger total, TDError *error) {
 		TGSimilarBotsScreenBridge *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

@@ -183,7 +183,7 @@
 
 	TDPhoto *photo = TGMediaPhotoForItem(item);
 	if (photo.sizes.count) {
-		[[TGClient shared] downloadPhoto:photo
+		[TGFileDownloadService downloadPhoto:photo
 								forWidth:self.view.bounds.size.width
 								   scale:[UIScreen mainScreen].scale
 							  completion:handlePath];

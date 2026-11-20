@@ -17,6 +17,8 @@
 #import "TGAlertView.h"
 #import "TGSnackbar.h"
 #import "TGOldChannelsViewController.h"
+#import "TGSettingsService.h"
+#import "TGChatService.h"
 
 @implementation TGChatViewController (Alerts)
 
@@ -119,7 +121,7 @@
 	if (!link.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] openBotStartLink:link completion:^(int64_t openedChatId, TDError *error) {
+	[TGBotService openBotStartLink:link completion:^(int64_t openedChatId, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -194,7 +196,7 @@
 	if (buttonIndex == alertView.cancelButtonIndex || !packId.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] applyLanguagePack:packId completion:^(BOOL success, BOOL packNotFound) {
+	[TGSettingsService applyLanguagePack:packId completion:^(BOOL success, BOOL packNotFound) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -255,7 +257,7 @@
 
 - (void)offerToLeaveAnInactiveChannel {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] inactiveSupergroupChatsWithCompletion:^(NSArray *chats, TDError *error) {
+	[TGChatService inactiveSupergroupChatsWithCompletion:^(NSArray *chats, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

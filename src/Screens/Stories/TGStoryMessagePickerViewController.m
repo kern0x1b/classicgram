@@ -8,6 +8,7 @@
 #import "TGClient+Notifications.h"
 #import "TGStrings.h"
 #import "TGSnackbar.h"
+#import "TGChatService.h"
 
 static const NSInteger kTGStoryMessagePickerHistoryLimit = 100;
 
@@ -35,7 +36,7 @@ static const NSInteger kTGStoryMessagePickerHistoryLimit = 100;
 }
 
 - (void)viewDidLoad {
-	self.source.chatTitle = [[TGClient shared] titleForChatId:self.chatId];
+	self.source.chatTitle = [TGChatService titleForChatId:self.chatId];
 	[super viewDidLoad];
 	[self reload];
 }

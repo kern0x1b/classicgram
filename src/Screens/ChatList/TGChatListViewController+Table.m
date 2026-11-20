@@ -78,7 +78,7 @@
 	BOOL pinned = self.showsArchive
 		? TGChatIsPinnedInArchive(self.actionChat)
 		: TGChatIsPinnedInMain(self.actionChat);
-	BOOL muted = [[TGClient shared] effectiveMutedForChat:self.actionChat];
+	BOOL muted = [TGChatService effectiveMutedForChat:self.actionChat];
 	BOOL unread = markedUnread || [self chatIsUnread:self.actionChat];
 	self.actionChatUnread = unread;
 	int64_t heldChatId = self.actionChat.identifier;
@@ -156,7 +156,7 @@
 	} else if ([kind isEqualToString:@"read"]) {
 		[self setChat:chatId read:unread];
 	} else if ([kind isEqualToString:@"mute"]) {
-		if ([[TGClient shared] effectiveMutedForChat:chat]) {
+		if ([TGChatService effectiveMutedForChat:chat]) {
 			[self setChat:chatId muteForSeconds:0];
 		} else {
 			[self showMuteDurationsForChat:chatId];
@@ -342,7 +342,7 @@
 		return YES;
 	if (chat.isMarkedAsUnread)
 		return YES;
-	return [[TGClient shared] isChatMarkedAsUnread:chat.identifier];
+	return [TGChatService isChatMarkedAsUnread:chat.identifier];
 }
 
 - (void)showNotificationsAlertWithMessage:(NSString *)message {

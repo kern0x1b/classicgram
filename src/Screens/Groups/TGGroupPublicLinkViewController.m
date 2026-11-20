@@ -8,6 +8,7 @@
 #import "TGGroupService.h"
 #import "TGAlertView.h"
 #import "TGGroupMembersViewControllerInternal.h"
+#import "TGChatService.h"
 
 @interface TGGroupPublicLinkViewController () <TGGroupPublicLinkScreenSource> {
 	int64_t _chatId;
@@ -125,7 +126,7 @@
 
 - (void)loadCreatedPublicChats {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] createdPublicChatsWithCompletion:^(NSArray *chats, TDError *error) {
+	[TGChatService createdPublicChatsWithCompletion:^(NSArray *chats, TDError *error) {
 		TGGroupPublicLinkViewController *strongSelf = weakSelf;
 		if (!strongSelf || error)
 			return;

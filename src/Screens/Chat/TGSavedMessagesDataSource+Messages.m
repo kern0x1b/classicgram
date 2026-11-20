@@ -10,6 +10,7 @@
 #import "TGStrings.h"
 #import "RootViewController.h"
 #import "TGSettingsService.h"
+#import "TGMessageService.h"
 
 static NSInteger TGSavedMediaScopeForSavedScope(NSInteger savedScope) {
 	switch (savedScope) {
@@ -44,7 +45,7 @@ static NSInteger TGSavedMediaScopeForSavedScope(NSInteger savedScope) {
 
 	NSUInteger token = ++self.searchToken;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] searchMessagesInChat:chatId
+	[TGMessageService searchMessagesInChat:chatId
 									  query:self.query
 							   senderUserId:0
 									 filter:TGSavedFilterForScope(kSavedScopeChats)
@@ -77,7 +78,7 @@ static NSInteger TGSavedMediaScopeForSavedScope(NSInteger savedScope) {
 	NSUInteger token = self.searchToken;
 	int64_t fromMessageId = self.messagesNextId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] searchMessagesInChat:chatId
+	[TGMessageService searchMessagesInChat:chatId
 									  query:self.query
 							   senderUserId:0
 									 filter:TGSavedFilterForScope(kSavedScopeChats)

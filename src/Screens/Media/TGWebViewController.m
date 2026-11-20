@@ -8,6 +8,7 @@
 #import "TGTheme.h"
 #import "TGClient+AppSettings.h"
 #import "TGURLScheme.h"
+#import "TGWebLinkService.h"
 
 @interface TGWebViewController ()
 @property (nonatomic, copy) NSString *urlString;
@@ -23,7 +24,7 @@
 	NSURL *url = [NSURL URLWithString:urlString];
 	if (!url)
 		return nil;
-	if (!TGURLSchemeIsWeb(url.scheme) || [[TGClient shared] shouldOpenExternallyForUrl:urlString])
+	if (!TGURLSchemeIsWeb(url.scheme) || [TGWebLinkService shouldOpenExternallyForUrl:urlString])
 		return nil;
 	return [[TGWebViewController alloc] initWithURLString:urlString];
 }

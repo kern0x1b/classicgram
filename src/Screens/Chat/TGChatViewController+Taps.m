@@ -41,6 +41,7 @@
 #import "TGSnackbar.h"
 #import "TGTheme.h"
 #import <MobileCoreServices/MobileCoreServices.h>
+#import "TGChatService.h"
 
 @implementation TGChatViewController (Taps)
 
@@ -697,7 +698,7 @@ static NSString *TGChatGiveawayStatusText(int64_t chatId, TDGiveawayInfo *info) 
 		? nil
 		: (senderUserId != 0
 				  ? [TGUserDisplayNameStore nameForUserId:senderUserId]
-				  : [[TGClient shared] titleForChatId:senderChatId]);
+				  : [TGChatService titleForChatId:senderChatId]);
 
 	NSTimeInterval destructAt = m.destructAt;
 	NSTimeInterval remainingDestructSeconds = TGRemainingSecondsUntilDestruct(destructAt,

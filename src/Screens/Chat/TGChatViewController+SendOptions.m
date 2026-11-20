@@ -334,7 +334,7 @@
 
 - (void)loadScheduledMessages {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] scheduledMessagesInChat:self.chatId
+	[TGMessageService scheduledMessagesInChat:self.chatId
 									completion:^(NSArray *messages, BOOL failed) {
 										if (failed)
 											return;

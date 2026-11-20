@@ -4,6 +4,7 @@
 #import "TGFriendlyError.h"
 #import "TGStrings.h"
 #import "TGClient+Forums.h"
+#import "TGForumTopicService.h"
 
 @implementation TGTopicsViewController (Loading)
 
@@ -25,7 +26,7 @@
 	self.reachedEnd = NO;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] forumTopicsForChat:self.chatId
+	[TGForumTopicService forumTopicsForChat:self.chatId
 									query:nil
 							   offsetDate:0
 						  offsetMessageId:0
@@ -70,7 +71,7 @@
 	self.loadingMore = YES;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] forumTopicsForChat:self.chatId
+	[TGForumTopicService forumTopicsForChat:self.chatId
 									query:nil
 							   offsetDate:offset.nextOffsetDate
 						  offsetMessageId:offset.nextOffsetMessageId

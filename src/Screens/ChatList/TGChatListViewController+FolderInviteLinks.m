@@ -682,7 +682,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 				return;
 			if ([strongSelf.listUnreadIsNative containsObject:@(listId)])
 				return;
-			NSInteger total = [[TGClient shared] unreadBadgeCountForChats:(TGReplyArray(reply))
+			NSInteger total = [TGChatService unreadBadgeCountForChats:(TGReplyArray(reply))
 															  countsChats:countChats
 															includesMuted:includeMuted];
 			if ([strongSelf.listUnread[@(listId)] integerValue] == total)

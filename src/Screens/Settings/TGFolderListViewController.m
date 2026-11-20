@@ -17,6 +17,7 @@
 #import "TGAlertView.h"
 #import "TGSnackbar.h"
 #import "TGTableRow.h"
+#import "TGChatService.h"
 
 static const CGFloat kCaptionInset = 20.0f;
 
@@ -113,7 +114,7 @@ static const CGFloat kCaptionInset = 20.0f;
 		if (strongSelf)
 			[strongSelf refreshCounts];
 	}];
-	[[TGClient shared] beginObservingFolderChanges];
+	[TGFolderService beginObservingFolderChanges];
 }
 
 - (void)foldersDidChange {
@@ -171,7 +172,7 @@ static const CGFloat kCaptionInset = 20.0f;
 									 if (!strongSelf || countError)
 										 return;
 									 if (!TGFolderChatCountIsTrustworthy(count,
-											 [[TGClient shared] chatListsAreLoaded]))
+											 [TGChatService chatListsAreLoaded]))
 										 return;
 									 strongSelf.counts[identifier] = @(count);
 									 [strongSelf scheduleRefresh];

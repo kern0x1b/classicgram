@@ -58,6 +58,8 @@
 #import "TGChatListDataSource.h"
 #import "TGChatListRowCell.h"
 #import "TGSettingsService.h"
+#import "TGMessageService.h"
+#import "TGChatService.h"
 
 NSString *const TGChatListFirstLayoutCommittedNotification = @"TGChatListFirstLayoutCommittedNotification";
 
@@ -217,7 +219,7 @@ static void TGMarkFirstLayoutCommit(void) {
 	self.folderObserver = [TGChatFoldersDidChange observeOnMainQueue:^{
 		[weakSelf foldersChanged];
 	}];
-	[[TGClient shared] beginObservingFolderChanges];
+	[TGFolderService beginObservingFolderChanges];
 
 	self.folderLayoutObserver = [TGPreferenceChatListLayoutChanged observeOnMainQueue:^{
 		[weakSelf folderLayoutChanged];
@@ -998,8 +1000,8 @@ static void TGMarkFirstLayoutCommit(void) {
 	if (showArchive)
 		[signature appendFormat:@"|top:%lld:%@:%@:%@:%ld",
 			topArchivedChat.identifier,
-			[[TGClient shared] previewTextForChat:topArchivedChat],
-			[[TGClient shared] chatActionPhraseForChatId:topArchivedChat.identifier],
+			[TGMessageService previewTextForChat:topArchivedChat],
+			[TGChatService chatActionPhraseForChatId:topArchivedChat.identifier],
 			TGChatDraftText(topArchivedChat),
 			(long)topArchivedChat.lastMessage.date];
 

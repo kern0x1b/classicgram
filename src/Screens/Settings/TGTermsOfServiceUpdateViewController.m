@@ -12,6 +12,7 @@
 #import "TGRichText.h"
 #import "TGWebViewController.h"
 #import "TGAlertView.h"
+#import "TGSettingsService.h"
 
 static const NSInteger kDeclineConfirmAlertTag = 1;
 
@@ -36,10 +37,10 @@ static void TGTermsOfServiceComplain(NSString *message) {
 - (instancetype)init {
 	self = [super init];
 	if (self) {
-		self.termsId = [[TGClient shared] pendingTermsOfServiceId];
-		NSString *text = [[TGClient shared] pendingTermsOfServiceText];
-		NSArray *entities = [[TGClient shared] pendingTermsOfServiceEntities];
-		NSInteger minAge = [[TGClient shared] pendingTermsOfServiceMinAge];
+		self.termsId = [TGSettingsService pendingTermsOfServiceId];
+		NSString *text = [TGSettingsService pendingTermsOfServiceText];
+		NSArray *entities = [TGSettingsService pendingTermsOfServiceEntities];
+		NSInteger minAge = [TGSettingsService pendingTermsOfServiceMinAge];
 
 		TGTheme *theme = [TGTheme shared];
 		TGRichTextPalette *palette = [TGRichTextPalette
@@ -98,7 +99,7 @@ static void TGTermsOfServiceComplain(NSString *message) {
 			TGTermsOfServiceComplain(TGStr_Login_UnknownError());
 			return;
 		}
-		[[TGClient shared] clearPendingTermsOfService];
+		[TGSettingsService clearPendingTermsOfService];
 		[strongSelf dismissViewControllerAnimated:YES completion:nil];
 	}];
 }

@@ -1,5 +1,6 @@
 function facade()
     return {
+        "cachedStarBalance",
         {"tdReuseStarSubscriptionWithSubscriptionId:completion:", as = "reuseStarSubscriptionWithSubscriptionId:completion:"},
         {"tdEditStarSubscriptionWithSubscriptionId:isCanceled:completion:", as = "editStarSubscriptionWithSubscriptionId:isCanceled:completion:"},
         {"tdAllowUnpaidMessagesFromUserWithUserId:refundPayments:completion:", as = "allowUnpaidMessagesFromUserWithUserId:refundPayments:completion:"},

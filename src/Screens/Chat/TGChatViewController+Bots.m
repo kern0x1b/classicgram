@@ -32,6 +32,8 @@
 #import "TGChatService.h"
 #import "TGContactsService.h"
 #import "TGSettingsService.h"
+#import "TGGroupService.h"
+#import "TGMessageService.h"
 
 typedef NS_ENUM(NSInteger, TGBotReplyMode) {
 	TGBotReplyModeNone,
@@ -176,7 +178,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 		return;
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] botCommandsInGroup:chatId completion:^(NSArray *bots, TDError *error) {
+	[TGGroupService botCommandsInGroup:chatId completion:^(NSArray *bots, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -202,7 +204,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 	if (!botId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] canBotSendMessages:botId completion:^(TDError *error) {
+	[TGBotService canBotSendMessages:botId completion:^(TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -243,10 +245,10 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 			[strongSelf tgb_presentBotCommandsList:commands];
 		};
 		if ([typed hasPrefix:@"/"] && typed.length > 1)
-			[[TGClient shared] botCommandsForUser:botId matchingPrefix:typed
+			[TGBotService botCommandsForUser:botId matchingPrefix:typed
 									   completion:show];
 		else
-			[[TGClient shared] botCommandsForUser:botId completion:show];
+			[TGBotService botCommandsForUser:botId completion:show];
 		return;
 	}
 
@@ -295,7 +297,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 	}
 
 	if ([chosen isEqualToString:TGStr_Chat_StartBot()]) {
-		[[TGClient shared] startBot:botId inChat:self.chatId parameter:nil
+		[TGBotService startBot:botId inChat:self.chatId parameter:nil
 						 completion:^(TDError *error) {
 							 TGChatViewController *strongSelf = weakSelf;
 							 if (!strongSelf)
@@ -398,7 +400,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 
 - (NSArray *)botButtonsForMessage:(TGMessagePresentation *)m {
 	NSMutableArray *flat = [NSMutableArray array];
-	for (NSArray *row in [[TGClient shared] inlineKeyboardRowsForMessage:m.message])
+	for (NSArray *row in [TGMessageService inlineKeyboardRowsForMessage:m.message])
 		for (NSDictionary *button in row)
 			if ([button isKindOfClass:NSDictionary.class])
 				[flat addObject:button];
@@ -576,7 +578,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 	int64_t chatId = self.chatId;
 	NSString *fallbackUrl = button[@"url"];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] loginUrlInfoForButton:buttonId
+	[TGBotService loginUrlInfoForButton:buttonId
 								   inMessage:messageId
 									  inChat:chatId
 								  completion:^(TDLoginUrlInfo *info, TDError *error) {
@@ -630,7 +632,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 			  TGChatViewController *strongSelf = weakSelf;
 			  if (!strongSelf || !okButtonPressed)
 				  return;
-			  [[TGClient shared] loginUrlForButton:buttonId
+			  [TGBotService loginUrlForButton:buttonId
 										 inMessage:messageId
 											inChat:chatId
 								  allowWriteAccess:allowWrite
@@ -778,13 +780,13 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 	};
 
 	if ([kind isEqualToString:@"requestUsers"]) {
-		[[TGClient shared] shareUsers:@[ @(pickedChatId) ]
+		[TGBotService shareUsers:@[ @(pickedChatId) ]
 						withBotButton:self.sharePickerButtonId
 							   inChat:self.chatId
 							  message:self.sharePickerMessageId
 						   completion:completion];
 	} else {
-		[[TGClient shared] shareChat:pickedChatId
+		[TGBotService shareChat:pickedChatId
 					   withBotButton:self.sharePickerButtonId
 							  inChat:self.chatId
 							 message:self.sharePickerMessageId

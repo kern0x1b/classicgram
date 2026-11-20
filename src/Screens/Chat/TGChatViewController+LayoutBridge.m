@@ -29,6 +29,7 @@
 #import "TGSettingsService.h"
 #import "TGContactsService.h"
 #import "TGChatService.h"
+#import "TGMessageService.h"
 
 @implementation TGChatViewController (LayoutBridge)
 
@@ -235,7 +236,7 @@
 
 	resolved.opensNewDay = [self rowOpensNewDay:row];
 	resolved.carriesUnreadBand = (row == [self unreadDividerRow]);
-	long long readTo = [[TGClient shared] lastReadOutgoingMessageInChat:self.chatId];
+	long long readTo = [TGMessageService lastReadOutgoingMessageInChat:self.chatId];
 	long long thisId = m.message.identifier;
 	resolved.deliveryWasRead = thisId != 0 && readTo >= thisId;
 	resolved.dayText = resolved.opensNewDay ? [self dayStringForMessage:m] : nil;
@@ -459,7 +460,7 @@ UIColor *TGMessageDateColour(void) {
 }
 
 UIColor *TGSenderColour(int64_t userId) {
-	NSInteger rgb = TGSenderNameRgb([[TGClient shared] cachedAccentRgbForSenderId:userId], userId);
+	NSInteger rgb = TGSenderNameRgb([TGContactsService cachedAccentRgbForSenderId:userId], userId);
 	return [UIColor colorWithRed:((rgb >> 16) & 0xff) / 255.0f
 						   green:((rgb >> 8) & 0xff) / 255.0f
 							blue:(rgb & 0xff) / 255.0f

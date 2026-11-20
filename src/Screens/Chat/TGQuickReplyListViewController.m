@@ -100,7 +100,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 		[strongSelf shortcutRenamedIfNeeded];
 	}];
 
-	NSArray *cached = [[TGClient shared] cachedQuickReplyShortcutMessages:self.shortcutId];
+	NSArray *cached = [TGBusinessService cachedQuickReplyShortcutMessages:self.shortcutId];
 	if (cached)
 		[self applyMessages:cached];
 	[TGQuickReplyService loadQuickReplyShortcutMessagesWithShortcutId:self.shortcutId completion:^(__unused TDOk *ok, TDError *error) {
@@ -137,7 +137,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 		return;
 	NSObject *cancelToken = self;
 	[NSObject cancelPreviousPerformRequestsWithTarget:cancelToken selector:@selector(loadTimedOut) object:nil];
-	[self applyMessages:[[TGClient shared] cachedQuickReplyShortcutMessages:self.shortcutId]];
+	[self applyMessages:[TGBusinessService cachedQuickReplyShortcutMessages:self.shortcutId]];
 }
 
 - (void)loadTimedOut {

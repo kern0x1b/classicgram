@@ -301,7 +301,7 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 
 	NSInteger generation = self.generation;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] searchMembersInGroup:self.controller.chatId
+	[TGGroupService searchMembersInGroup:self.controller.chatId
 									  query:text
 									 filter:[self searchFilterForMode:self.mode]
 									  limit:kMemberPageSize
@@ -378,7 +378,7 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] membersInGroup:self.controller.chatId
+	[TGGroupService membersInGroup:self.controller.chatId
 							   filter:[self listFilterForMode:self.mode]
 							   offset:0
 								limit:kMemberPageSize
@@ -409,7 +409,7 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 	NSInteger generation = self.generation;
 	NSInteger offset = (NSInteger)self.members.count;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] membersInGroup:self.controller.chatId
+	[TGGroupService membersInGroup:self.controller.chatId
 							   filter:[self listFilterForMode:self.mode]
 							   offset:offset
 								limit:kMemberPageSize
@@ -537,7 +537,7 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 									   [strongSelf replaceMemberAtIndex:index withMember:nil];
 									   return;
 								   }
-								   NSDictionary *row = [[TGClient shared] memberRowForChatMember:member];
+								   NSDictionary *row = [TGGroupService memberRowForChatMember:member];
 								   NSString *status = TGMembersString(row, @"status");
 								   if (![strongSelf status:status belongsToMode:strongSelf.mode]) {
 									   [strongSelf replaceMemberAtIndex:index withMember:nil];

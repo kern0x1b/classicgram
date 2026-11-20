@@ -1,5 +1,6 @@
 function facade()
     return {
+        "cachedQuickReplyShortcutMessages:",
         "businessSettingsWithCompletion:",
         "setBusinessGreetingMessage:completion:",
         "setBusinessAwayMessage:completion:",

@@ -1,5 +1,16 @@
 function facade()
     return {
+        "addMembers:toGroup:completion:",
+        "administratorRightKeys",
+        "administratorsForChat:completion:",
+        "botCommandsInGroup:completion:",
+        "memberPermissionKeys",
+        "memberRowForChatMember:",
+        "membersInGroup:filter:offset:limit:completion:",
+        "mentionCandidatesInGroup:query:limit:completion:",
+        "promoteMember:inGroup:rights:customTitle:completion:",
+        "reportSpamMessages:inGroup:completion:",
+        "searchMembersInGroup:query:filter:limit:completion:",
         {"tdCheckChatUsernameWithChatId:username:completion:", as = "checkChatUsernameWithChatId:username:completion:"},
         {"tdCanTransferOwnershipWithCompletion:", as = "canTransferOwnershipWithCompletion:"},
         {"tdUpgradeBasicGroupChatToSupergroupChatWithChatId:completion:", as = "upgradeBasicGroupWithChatId:completion:"},

@@ -4,6 +4,7 @@
 #import "TGTableRow.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TGMessageService.h"
 
 static const NSInteger kPublicForwardsPageSize = 50;
 
@@ -64,7 +65,7 @@ static const NSInteger kPublicForwardsPageSize = 50;
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] publicForwardsOfMessage:self.messageId
+	[TGMessageService publicForwardsOfMessage:self.messageId
 										inChat:self.chatId
 										offset:offset
 										 limit:kPublicForwardsPageSize

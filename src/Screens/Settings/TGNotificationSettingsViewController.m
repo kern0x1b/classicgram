@@ -25,6 +25,7 @@
 #import "RootViewController.h"
 #import "TGAccountManager.h"
 #import "TGAlertView.h"
+#import "TGReactionService.h"
 
 static NSString *const TGSettingsContactRegisteredOption =
 	@"disable_contact_registered_notifications";
@@ -92,7 +93,7 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 		return nil;
 	_scopeSettings = [NSMutableDictionary dictionary];
 	_exceptionCounts = [NSMutableDictionary dictionary];
-	_reactionDraft = [[TGClient shared] reactionNotificationSettings];
+	_reactionDraft = [TGReactionService reactionNotificationSettings];
 	return self;
 }
 
@@ -120,7 +121,7 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 
 - (void)loadNotificationsPage {
 	__weak typeof(self) weakSelf = self;
-	self.reactionDraft = [[TGClient shared] reactionNotificationSettings];
+	self.reactionDraft = [TGReactionService reactionNotificationSettings];
 	for (NSString *scope in TGNotificationScopes()) {
 		[TGSettingsService notificationSettingsForScope:scope completion:^(TDScopeNotificationSettings *settings, TDError *error) {
 			(void)error;

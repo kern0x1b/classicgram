@@ -139,7 +139,7 @@ static const NSInteger kItemSheetTag = 71;
 
 - (void)reload {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] scheduledMessagesInChat:self.chatId
+	[TGMessageService scheduledMessagesInChat:self.chatId
 									completion:^(NSArray *found, BOOL failed) {
 										__strong typeof(weakSelf) strongSelf = weakSelf;
 										if (!strongSelf)

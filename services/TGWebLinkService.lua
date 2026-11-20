@@ -1,5 +1,11 @@
 function facade()
     return {
+        "chatFolderInviteLinkFromDeepLink:completion:",
+        "instantViewForUrl:completion:",
+        "recentlyVisitedTMeUrlsWithReferrer:completion:",
+        "resolveBoostLink:completion:",
+        "resolveLink:completion:",
+        "shouldOpenExternallyForUrl:",
         {"tdGetInternalLinkWithType:isHttp:completion:", as = "internalLinkWithType:isHttp:completion:"},
         {"tdGetLinkPreviewWithText:linkPreviewOptions:completion:", as = "linkPreviewWithText:linkPreviewOptions:completion:"},
         {"tdGetExternalLinkInfoWithLink:completion:", as = "externalLinkInfoWithLink:completion:"},

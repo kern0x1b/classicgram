@@ -1,5 +1,6 @@
 function facade()
     return {
+        "reactionNotificationSettings",
         "isPremiumAccount",
         "quickReactionEmoji",
         "setQuickReactionEmoji:",

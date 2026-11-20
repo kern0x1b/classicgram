@@ -76,14 +76,14 @@ static NSString *TGPremiumGiveawayStatusText(TDGiveawayInfo *info, int64_t chatI
 	if ([info isKindOfClass:TDGiveawayInfoOngoing.class]) {
 		TDGiveawayInfoOngoing *running = (TDGiveawayInfoOngoing *)info;
 		TDGiveawayParticipantStatus *status = running.status;
-		NSString *channelTitle = [[TGClient shared] titleForChatId:chatId];
+		NSString *channelTitle = [TGChatService titleForChatId:chatId];
 		NSString *statusText = nil;
 		if ([status isKindOfClass:TDGiveawayParticipantStatusAlreadyWasMember.class]) {
 			int32_t joinedChatDate = ((TDGiveawayParticipantStatusAlreadyWasMember *)status).joinedChatDate;
 			statusText = TGStr_Chat_Giveaway_Info_NotAllowedJoinedEarly(TGPremiumDateText(@(joinedChatDate)));
 		} else if ([status isKindOfClass:TDGiveawayParticipantStatusAdministrator.class]) {
 			int64_t adminChatId = ((TDGiveawayParticipantStatusAdministrator *)status).chatId;
-			NSString *adminChatTitle = adminChatId ? [[TGClient shared] titleForChatId:adminChatId] : channelTitle;
+			NSString *adminChatTitle = adminChatId ? [TGChatService titleForChatId:adminChatId] : channelTitle;
 			statusText = TGStr_Chat_Giveaway_Info_NotAllowedAdmin(adminChatTitle);
 		} else if ([status isKindOfClass:TDGiveawayParticipantStatusDisallowedCountry.class]) {
 			statusText = TGStr_Chat_Giveaway_Info_NotAllowedCountry();
@@ -233,7 +233,7 @@ static NSString *TGPremiumGiveawayStatusText(TDGiveawayInfo *info, int64_t chatI
 			return;
 		[weakSelf.rows removeAllObjects];
 		[messages enumerateObjectsUsingBlock:^(TDMessage *message, NSUInteger index, BOOL *stop) {
-			NSString *title = [[TGClient shared] titleForChatId:message.chatId];
+			NSString *title = [TGChatService titleForChatId:message.chatId];
 			if (!title.length)
 				title = TGStr_Channel_Setup_Title();
 			TDGiveawayInfo *info = infos[index];
@@ -519,7 +519,7 @@ static NSString *TGPremiumGiveawayStatusText(TDGiveawayInfo *info, int64_t chatI
 - (void)showGiveaway:(TDMessage *)entry {
 	int64_t messageId = entry.identifier;
 	int64_t chatId = entry.chatId;
-	NSString *title = [[TGClient shared] titleForChatId:chatId];
+	NSString *title = [TGChatService titleForChatId:chatId];
 	if (!title.length)
 		title = TGStr_Message_Giveaway();
 	[TGPremiumService giveawayInfoWithChatId:chatId messageId:messageId completion:^(TDGiveawayInfo *info, TDError *error) {

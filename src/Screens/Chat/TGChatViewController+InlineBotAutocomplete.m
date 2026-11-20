@@ -14,6 +14,7 @@
 #import "TGInlineQueryResultStrip.h"
 #import "TGInlineResultItem.h"
 #import "TGMentionTrigger.h"
+#import "TGMessageService.h"
 
 static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 
@@ -224,7 +225,7 @@ static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 			}];
 		}
 	}
-	[[TGClient shared] sendInlineResult:result.identifier
+	[TGMessageService sendInlineResult:result.identifier
 								queryId:self.inlineQueryId
 								 toChat:self.chatId
 								 thread:self.threadId

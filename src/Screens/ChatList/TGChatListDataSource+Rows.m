@@ -19,13 +19,15 @@
 #import "TGIcons.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TGChatService.h"
+#import "TGMessageService.h"
 
 static NSString *TGChatListPreviewText(TDChat *chat) {
-	return chat.lastMessage ? ([[TGClient shared] previewTextForChat:chat]) : nil;
+	return chat.lastMessage ? ([TGMessageService previewTextForChat:chat]) : nil;
 }
 
 static void TGChatListApplyPreview(TGChatListRowData *data, TDChat *chat, TGChatListViewController *controller, BOOL plain) {
-	NSString *action = [[TGClient shared] chatActionPhraseForChatId:chat.identifier];
+	NSString *action = [TGChatService chatActionPhraseForChatId:chat.identifier];
 	NSString *draft = TGChatDraftText(chat);
 	NSString *handshake = [controller secretHandshakeTextForChat:chat];
 	TGChatPreviewKind previewKind = TGChatPreviewKindForRow(action.length > 0,

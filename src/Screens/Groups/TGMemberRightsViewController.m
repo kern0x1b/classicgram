@@ -90,7 +90,7 @@
 		return;
 	}
 	if (_defaults) {
-		self.keys = [[TGClient shared] memberPermissionKeys] ?: [NSArray array];
+		self.keys = [TGGroupService memberPermissionKeys] ?: [NSArray array];
 		[TGGroupService defaultPermissionsInGroup:_chatId completion:^(TDChatPermissions *defaultPermissions, TDError *error) {
 			NSDictionary *permissions = [defaultPermissions flagDictionary];
 			TGMemberRightsViewController *strongSelf = weakSelf;
@@ -111,7 +111,7 @@
 		return;
 	}
 	if (_restricting) {
-		self.keys = [[TGClient shared] memberPermissionKeys] ?: [NSArray array];
+		self.keys = [TGGroupService memberPermissionKeys] ?: [NSArray array];
 		void (^apply)(TDChatPermissions *, BOOL, NSInteger, TDError *) = ^(TDChatPermissions *permissionsObject, BOOL isRestricted, NSInteger untilDate, TDError *error) {
 			TGMemberRightsViewController *strongSelf = weakSelf;
 			if (!strongSelf)
@@ -134,7 +134,7 @@
 		return;
 	}
 
-	self.keys = self.basicGroupAdmin ? [NSArray array] : ([[TGClient shared] administratorRightKeys] ?: [NSArray array]);
+	self.keys = self.basicGroupAdmin ? [NSArray array] : ([TGGroupService administratorRightKeys] ?: [NSArray array]);
 	void (^apply)(TDChatMember *, TDError *) =
 		^(TDChatMember *member, TDError *error) {
 			TGMemberRightsViewController *strongSelf = weakSelf;
@@ -398,7 +398,7 @@
 		}];
 		return;
 	}
-	[[TGClient shared] promoteMember:_userId
+	[TGGroupService promoteMember:_userId
 							 inGroup:_chatId
 							  rights:payload
 						 customTitle:_customTitleEdited ? (self.rankTitle ?: @"") : nil

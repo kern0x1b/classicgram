@@ -490,7 +490,7 @@ static NSString *TGChatAvatarDiskKey(int64_t chatId) {
 				UIImage *square = TGImageDrawnAtPointSize(photo,
 					CGSizeMake(kAvatarSide, kAvatarSide));
 				NSString *writeKey = TGSenderAvatarDiskKey(
-					[[TGClient shared] photoKeyForUserId:userId]);
+					[TGContactsService photoKeyForUserId:userId]);
 				if (square && writeKey)
 					[TGDiskCache storeImage:square forKey:writeKey];
 				UIImage *sized = TGImageWithRoundedCorners(square,
@@ -515,14 +515,14 @@ static NSString *TGChatAvatarDiskKey(int64_t chatId) {
 		[TGContactsService userWithUserId:userId completion:^(TDUser *user, TDError *error) {
 			if (error)
 				return;
-			[[TGClient shared] cacheProfilePhoto:user];
+			[TGContactsService cacheProfilePhoto:user];
 			TDFile *small = user.profilePhoto.small;
 			fetch(small.identifier ? @(small.identifier) : nil);
 		}];
 	};
 
 	NSString *diskKey = TGSenderAvatarDiskKey(
-		[[TGClient shared] photoKeyForUserId:userId]);
+		[TGContactsService photoKeyForUserId:userId]);
 	if (!diskKey) {
 		resolveFromNetwork();
 		return placeholder;

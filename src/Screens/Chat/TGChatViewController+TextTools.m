@@ -20,6 +20,7 @@
 #import "TGQuickReplyListViewController.h"
 #import "TGActionSheet.h"
 #import "TGContactsService.h"
+#import "TGMessageService.h"
 
 @implementation TGChatViewController (TextTools)
 
@@ -51,7 +52,7 @@
 	NSString *text = [self composerText];
 	if (!text.length)
 		return;
-	NSArray *styles = [[TGClient shared] cachedTextCompositionStyles];
+	NSArray *styles = [TGTextService cachedTextCompositionStyles];
 	if (!styles.count) {
 		[self showAlertTitle:@""
 					 message:TGStr_Chat_NoAiRewriteStyles()];
@@ -137,7 +138,7 @@
 
 	__weak typeof(self) weakSelf = self;
 	if (index == 1) {
-		[[TGClient shared] parseMarkdown:text completion:^(NSString *plainText, NSArray *entities) {
+		[TGMessageService parseMarkdown:text completion:^(NSString *plainText, NSArray *entities) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -193,7 +194,7 @@
 			return;
 		}
 		void (^performTranslate)(NSString *, NSArray *) = ^(NSString *sourceText, NSArray *sourceEntities) {
-			[[TGClient shared] translateText:sourceText entities:sourceEntities toLanguage:language tone:nil
+			[TGMessageService translateText:sourceText entities:sourceEntities toLanguage:language tone:nil
 								  completion:^(NSString *translated, NSArray *translatedEntities, NSString *errorMessage) {
 									  TGChatViewController *strongSelf = weakSelf;
 									  if (!strongSelf)
@@ -208,7 +209,7 @@
 								  }];
 		};
 		if (self.markdownComposing) {
-			[[TGClient shared] formattedTextFromMarkdown:text
+			[TGMessageService formattedTextFromMarkdown:text
 											   completion:^(NSString *parsedText, NSArray *parsedEntities) {
 												   performTranslate(parsedText.length ? parsedText : text, parsedEntities);
 											   }];

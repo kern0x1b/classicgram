@@ -102,7 +102,7 @@ static const CGFloat kPreviewBar = 2.0f;
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] instantViewForUrl:self.url completion:^(TDWebPageInstantView *view, TDError *error) {
+	[TGWebLinkService instantViewForUrl:self.url completion:^(TDWebPageInstantView *view, TDError *error) {
 		TGInstantViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

@@ -363,7 +363,7 @@
 	__weak typeof(self) weakSelf = self;
 	picker.onPicked = ^(NSArray *chatIds) {
 		for (NSNumber *targetChatId in chatIds)
-			[[TGClient shared] forwardMessages:@[ @(messageId) ]
+			[TGMessageService forwardMessages:@[ @(messageId) ]
 									  fromChat:fromChat
 										toChat:[targetChatId longLongValue]
 										thread:0

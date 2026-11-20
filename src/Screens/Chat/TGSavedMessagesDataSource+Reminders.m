@@ -22,7 +22,7 @@
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] scheduledMessagesInChat:chatId completion:^(NSArray *messages, BOOL failed) {
+	[TGMessageService scheduledMessagesInChat:chatId completion:^(NSArray *messages, BOOL failed) {
 		TGSavedMessagesDataSource *strongSelf = weakSelf;
 		if (!strongSelf || failed)
 			return;

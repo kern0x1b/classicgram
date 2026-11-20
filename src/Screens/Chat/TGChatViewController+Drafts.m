@@ -16,6 +16,7 @@
 #import "TGSendAsPremiumGuard.h"
 #import "TGContactsService.h"
 #import "TGSettingsService.h"
+#import "TGMessageService.h"
 
 @implementation TGChatViewController (Drafts)
 
@@ -36,7 +37,7 @@
 
 - (void)fetchAndApplyDraftIfComposerEmpty {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] draftForChat:self.chatId
+	[TGMessageService draftForChat:self.chatId
 							  thread:self.threadId
 				 directMessagesTopic:self.directMessagesTopicId
 						  savedTopic:self.savedTopicId
@@ -85,7 +86,7 @@
 		[entities addObjectsFromArray:customEmojiEntities];
 	if (mentionEntities.count > 0)
 		[entities addObjectsFromArray:mentionEntities];
-	[[TGClient shared] setDraftText:text
+	[TGMessageService setDraftText:text
 						   entities:entities
 							replyTo:self.replyToId
 						  quoteText:self.replyQuoteText
@@ -303,7 +304,7 @@
 	if (!self.group || !self.chatId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] availableMessageSendersForChat:self.chatId completion:^(NSArray *senders, TDError *error) {
+	[TGMessageService availableMessageSendersForChat:self.chatId completion:^(NSArray *senders, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

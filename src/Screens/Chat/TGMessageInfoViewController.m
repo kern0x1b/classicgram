@@ -487,7 +487,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 		return;
 	_resendInFlight = YES;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] resendMessages:@[ @(self.messageId) ] inChat:self.chatId dropQuote:dropQuote
+	[TGMessageService resendMessages:@[ @(self.messageId) ] inChat:self.chatId dropQuote:dropQuote
 						paidStarCount:self.presentation.requiredPaidMessageStarCount
 						   completion:^(__unused TDMessages *messages, TDError *error) {
 		TGMessageInfoViewController *strongSelf = weakSelf;
@@ -742,7 +742,7 @@ static const NSInteger kPollOptionVotersPageSize = 50;
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] votersForPollOption:self.optionIndex ofMessage:self.messageId
+	[TGMessageService votersForPollOption:self.optionIndex ofMessage:self.messageId
 									 inChat:self.chatId offset:0 limit:kPollOptionVotersPageSize
 								 completion:^(BOOL ok, NSArray *voters, NSInteger total) {
 									 TGPollOptionVotersViewController *strongSelf = weakSelf;
@@ -767,7 +767,7 @@ static const NSInteger kPollOptionVotersPageSize = 50;
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] votersForPollOption:self.optionIndex ofMessage:self.messageId
+	[TGMessageService votersForPollOption:self.optionIndex ofMessage:self.messageId
 									 inChat:self.chatId offset:(NSInteger)self.voters.count
 									  limit:kPollOptionVotersPageSize
 								 completion:^(BOOL ok, NSArray *voters, NSInteger total) {

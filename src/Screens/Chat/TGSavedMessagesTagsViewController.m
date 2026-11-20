@@ -18,6 +18,7 @@
 #import "TGSavedMessagesText.h"
 #import "TGTableRow.h"
 #import "TGSettingsService.h"
+#import "TGMessageService.h"
 
 static const CGFloat kTagsRowHeight = 51.0f;
 
@@ -122,7 +123,7 @@ static NSString *TGTagsCountString(NSInteger count) {
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] savedMessagesTagsForTopic:self.topicId completion:^(NSArray<TDSavedMessagesTag *> *tags) {
+	[TGMessageService savedMessagesTagsForTopic:self.topicId completion:^(NSArray<TDSavedMessagesTag *> *tags) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -342,11 +343,11 @@ static NSString *TGTagsCountString(NSInteger count) {
 	};
 
 	if (customEmojiId)
-		[[TGClient shared] setSavedMessagesTagLabel:newLabel
+		[TGMessageService setSavedMessagesTagLabel:newLabel
 									forCustomEmojiId:[customEmojiId longLongValue]
 										  completion:handleResult];
 	else
-		[[TGClient shared] setSavedMessagesTagLabel:newLabel forEmoji:chosen completion:handleResult];
+		[TGMessageService setSavedMessagesTagLabel:newLabel forEmoji:chosen completion:handleResult];
 }
 
 @end

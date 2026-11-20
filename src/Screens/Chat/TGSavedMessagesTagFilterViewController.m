@@ -12,6 +12,7 @@
 #import "TGMessageModel.h"
 #import "TGTableRow.h"
 #import "TGSettingsService.h"
+#import "TGMessageService.h"
 
 static const NSInteger kTagsMessagePageSize = 50;
 
@@ -143,7 +144,7 @@ static const NSInteger kTagsMessagePageSize = 50;
 	chat.focusMessageId = messageId;
 	if (self.topicId != 0) {
 		chat.savedTopicId = self.topicId;
-		TDSavedMessagesTopic *topic = [[TGClient shared] cachedSavedMessagesTopic:self.topicId];
+		TDSavedMessagesTopic *topic = [TGMessageService cachedSavedMessagesTopic:self.topicId];
 		chat.savedTopicOriginChatId = TGSavedOriginChatId(topic);
 		if (self.tagTitle.length)
 			chat.chatTitle = self.tagTitle;

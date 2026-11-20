@@ -9,6 +9,7 @@
 #import "TGMentionSuggestionStrip.h"
 #import "TGMentionTrigger.h"
 #import "TGSettingsService.h"
+#import "TGGroupService.h"
 
 static const NSInteger kMentionSuggestionLimit = 24;
 static const NSTimeInterval kMentionSuggestionDebounce = 0.35;
@@ -61,7 +62,7 @@ static const NSTimeInterval kMentionSuggestionDebounce = 0.35;
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf || generation != strongSelf.mentionQueryGeneration)
 				return;
-			[[TGClient shared] mentionCandidatesInGroup:chatId
+			[TGGroupService mentionCandidatesInGroup:chatId
 												  query:query
 												  limit:kMentionSuggestionLimit
 											 completion:^(NSArray<TDUser *> *candidates, TDError *error) {

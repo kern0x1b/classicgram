@@ -48,7 +48,7 @@
 	}
 	[self flushChannelViewMetricsExceptForIds:currentlyVisibleChannelPostIds];
 	if (fresh.count) {
-		BOOL chatIsForum = [[TGClient shared] isForumChat:[TGChatService chatInfoForId:self.chatId]];
+		BOOL chatIsForum = [TGChatService isForumChat:[TGChatService chatInfoForId:self.chatId]];
 		[TGMessageService markMessagesReadWithChatId:self.chatId messageIds:fresh
 							 source:TGMessageReadSource(self.threadId != 0, chatIsForum)];
 		[self updateScrollDownButton];

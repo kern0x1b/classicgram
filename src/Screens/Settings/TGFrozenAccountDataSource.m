@@ -3,15 +3,16 @@
 #import "TGClient+Account.h"
 #import "TGTableScreenController.h"
 #import "TGWebViewController.h"
+#import "TGSettingsService.h"
 
 @implementation TGFrozenAccountDataSource
 
 - (long long)deletionDate {
-	return [[TGClient shared] freezeDeletionDate];
+	return [TGSettingsService freezeDeletionDate];
 }
 
 - (BOOL)hasAppealLink {
-	return [[TGClient shared] freezeAppealLink].length > 0;
+	return [TGSettingsService freezeAppealLink].length > 0;
 }
 
 - (NSArray *)violationRows {
@@ -23,7 +24,7 @@
 }
 
 - (void)appealPressed {
-	NSString *link = [[TGClient shared] freezeAppealLink];
+	NSString *link = [TGSettingsService freezeAppealLink];
 	if (link.length)
 		[TGWebViewController openURLString:link fromViewController:self.controller];
 }

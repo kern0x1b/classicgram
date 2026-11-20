@@ -17,6 +17,7 @@
 #import "TGTableRow.h"
 #import "TGTableSection.h"
 #import "TGPopupMenu.h"
+#import "TGMessageService.h"
 
 const CGFloat kSavedRowHeight = 73.0f;
 const CGFloat kSavedAvatar = 56.0f;
@@ -50,7 +51,7 @@ NSString *TGSavedDate(NSTimeInterval unix) {
 }
 
 NSString *TGSavedTopicTitle(TDSavedMessagesTopic *topic) {
-	NSString *title = [[TGClient shared] titleForSavedMessagesTopic:topic];
+	NSString *title = [TGMessageService titleForSavedMessagesTopic:topic];
 	return title.length ? title : TGStr_Settings_SavedMessages();
 }
 
@@ -79,7 +80,7 @@ NSString *TGSavedTopicTitle(TDSavedMessagesTopic *topic) {
 
 - (void)willAppear {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setSavedMessagesTopicsChangedHandler:^{
+	[TGMessageService setSavedMessagesTopicsChangedHandler:^{
 		[weakSelf applyCachedTopics];
 	}];
 	if (self.loadedOnce)
@@ -88,7 +89,7 @@ NSString *TGSavedTopicTitle(TDSavedMessagesTopic *topic) {
 }
 
 - (void)didDisappear {
-	[[TGClient shared] setSavedMessagesTopicsChangedHandler:nil];
+	[TGMessageService setSavedMessagesTopicsChangedHandler:nil];
 	[TGPopupMenu dismiss];
 }
 
@@ -97,7 +98,7 @@ NSString *TGSavedTopicTitle(TDSavedMessagesTopic *topic) {
 	[self.avatarsRequested removeAllObjects];
 	[self.avatarChatIdsRequested removeAllObjects];
 	[self.chatFileIds removeAllObjects];
-	[[TGClient shared] resetSavedMessagesTopicsCache];
+	[TGMessageService resetSavedMessagesTopicsCache];
 }
 
 - (void)redraw {

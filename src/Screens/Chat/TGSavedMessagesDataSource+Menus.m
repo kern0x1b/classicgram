@@ -159,7 +159,7 @@
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] deleteSavedMessagesTopic:topicId
+	[TGMessageService deleteSavedMessagesTopic:topicId
 								   messagesFrom:self.rangeMinDate
 											 to:self.rangeMaxDate
 									 completion:^(BOOL ok) {
@@ -319,7 +319,7 @@
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] deleteSavedMessagesTopic:topicId completion:^(BOOL ok) {
+	[TGMessageService deleteSavedMessagesTopic:topicId completion:^(BOOL ok) {
 		TGSavedMessagesDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

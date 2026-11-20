@@ -1,5 +1,9 @@
 function facade()
     return {
+        "forumTopic:inChat:completion:",
+        "forumTopicIconColors",
+        "forumTopicsForChat:query:offsetDate:offsetMessageId:offsetTopicId:limit:completion:",
+        "searchForumTopicsInChat:query:completion:",
         {"tdToggleForumTopicIsPinnedWithChatId:forumTopicId:isPinned:completion:", as = "toggleForumTopicIsPinnedWithChatId:forumTopicId:isPinned:completion:"},
         {"tdToggleForumTopicIsClosedWithChatId:forumTopicId:isClosed:completion:", as = "toggleForumTopicIsClosedWithChatId:forumTopicId:isClosed:completion:"},
         {"tdToggleGeneralForumTopicIsHiddenWithChatId:isHidden:completion:", as = "toggleGeneralForumTopicIsHiddenWithChatId:isHidden:completion:"},

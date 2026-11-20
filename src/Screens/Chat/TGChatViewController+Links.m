@@ -387,7 +387,7 @@
 		if (!username.length)
 			return NO;
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] publicChatWithUsername:username completion:^(TGChatSummary *chat, TDError *error) {
+		[TGSettingsService publicChatWithUsername:username completion:^(TGChatSummary *chat, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;

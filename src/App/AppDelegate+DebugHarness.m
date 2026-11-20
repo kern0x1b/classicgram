@@ -38,6 +38,8 @@
 #import "TGChatLayoutBridge.h"
 #import "TGDiskCache.h"
 #import "TGImageRender.h"
+#import "TGChatService.h"
+#import "TGSettingsService.h"
 
 @implementation AppDelegate (DebugHarness)
 
@@ -319,9 +321,9 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 
 	if ([host isEqualToString:@"bridgecounts"]) {
 		if ([arg isEqualToString:@"reset"])
-			[[TGClient shared] resetBridgeCounts];
+			[TGSettingsService resetBridgeCounts];
 		else
-			[[TGClient shared] logBridgeCounts];
+			[TGSettingsService logBridgeCounts];
 		return YES;
 	}
 
@@ -350,7 +352,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 		NSCharacterSet *inArg = [NSCharacterSet characterSetWithCharactersInString:arg];
 		NSString *number = [digits isSupersetOfSet:inArg] ? [@"+" stringByAppendingString:arg] : arg;
 		self.currentPhoneNumber = number;
-		[[TGClient shared] sendPhoneNumber:number];
+		[TGLoginService sendPhoneNumber:number];
 		return YES;
 	}
 
@@ -453,7 +455,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 
 	if ([host isEqualToString:@"tdlog"]) {
 		NSInteger level = MAX(0, MIN(10, [arg integerValue]));
-		[[TGClient shared] setTdlibLogVerbosity:level];
+		[TGSettingsService setTdlibLogVerbosity:level];
 		NSLog(@"tdlog verbosity %ld", (long)level);
 		return YES;
 	}
@@ -526,7 +528,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 			UINavigationController *nc = tabs.viewControllers[kTabIndexChats];
 			[nc popToRootViewControllerAnimated:NO];
 
-			if ([[TGClient shared] isForumChat:c]) {
+			if ([TGChatService isForumChat:c]) {
 				TGTopicsViewController *topics = [[TGTopicsViewController alloc] init];
 				topics.chatId = c.identifier;
 				topics.chatTitle = c.title;

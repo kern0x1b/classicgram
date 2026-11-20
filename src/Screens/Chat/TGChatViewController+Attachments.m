@@ -19,6 +19,7 @@
 #import "AppDelegate.h"
 #import "TGContactsService.h"
 #import "TGSettingsService.h"
+#import "TGChatService.h"
 
 @implementation TGChatViewController (Attachments)
 
@@ -448,7 +449,7 @@ const NSInteger kModerationConfirmSheetTag = 131;
 		stars.giftPresetChatId = self.chatId;
 	else {
 		int64_t userId = self.chatId;
-		int64_t secretUserId = [[TGClient shared] secretChatUserIdForChat:self.chatId];
+		int64_t secretUserId = [TGChatService secretChatUserIdForChat:self.chatId];
 		if (secretUserId != 0)
 			userId = secretUserId;
 		stars.giftPresetUserId = userId;

@@ -24,6 +24,9 @@
 #import "TGClient+Translation.h"
 #import "TGAlertView.h"
 #import "TGProxyService.h"
+#import "TGChatService.h"
+#import "TGSettingsService.h"
+#import "TGWebLinkService.h"
 
 const NSInteger kAppLanguagePackAlertTag = 124;
 const NSInteger kAppJoinLinkAlertTag = 125;
@@ -90,7 +93,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 - (void)resolveAndHandleTelegramLinkURL:(NSURL *)url {
 	NSString *link = url.absoluteString;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] resolveLink:link completion:^(TDInternalLinkType *info, TDError *error) {
+	[TGWebLinkService resolveLink:link completion:^(TDInternalLinkType *info, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -137,7 +140,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 
 - (void)openChatInviteLinkURL:(NSString *)link {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] previewInviteLink:link completion:^(TDChatInviteLinkInfo *info, TDError *error) {
+	[TGChatService previewInviteLink:link completion:^(TDChatInviteLinkInfo *info, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -205,7 +208,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 
 - (void)joinChatByInviteLinkURL:(NSString *)link {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] joinChatByInviteLink:link completion:^(int64_t joinedChatId, BOOL requestSent, NSString *errorCode, TDError *error) {
+	[TGChatService joinChatByInviteLink:link completion:^(int64_t joinedChatId, BOOL requestSent, NSString *errorCode, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -242,7 +245,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 			[strongSelf showLinkCouldNotBeOpenedToast];
 			return;
 		}
-		[[TGClient shared] ensureUserName:userId completion:^{
+		[TGContactsService ensureUserName:userId completion:^{
 			AppDelegate *nameSelf = weakSelf;
 			if (!nameSelf)
 				return;
@@ -270,7 +273,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 
 - (void)openChatBoostLinkURL:(NSString *)url {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] resolveBoostLink:url completion:^(NSNumber *chatId, BOOL isPublic, TDError *error) {
+	[TGWebLinkService resolveBoostLink:url completion:^(NSNumber *chatId, BOOL isPublic, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -279,7 +282,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 			return;
 		}
 		int64_t resolvedChatId = [chatId longLongValue];
-		[[TGClient shared] isChannelChat:resolvedChatId completion:^(BOOL isChannel, TDError *channelError) {
+		[TGChatService isChannelChat:resolvedChatId completion:^(BOOL isChannel, TDError *channelError) {
 			AppDelegate *innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
@@ -303,7 +306,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 	}
 	BOOL openProfile = info.openProfile;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] publicChatWithUsername:username completion:^(TGChatSummary *chat, TDError *error) {
+	[TGSettingsService publicChatWithUsername:username completion:^(TGChatSummary *chat, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -341,7 +344,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 - (void)resolveAndHandleStickerSetLinkURL:(NSURL *)url {
 	NSString *link = url.absoluteString;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] resolveLink:link completion:^(TDInternalLinkType *info, TDError *error) {
+	[TGWebLinkService resolveLink:link completion:^(TDInternalLinkType *info, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -389,7 +392,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 - (void)resolveAndHandleLanguagePackLinkURL:(NSURL *)url {
 	NSString *link = url.absoluteString;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] resolveLink:link completion:^(TDInternalLinkType *info, TDError *error) {
+	[TGWebLinkService resolveLink:link completion:^(TDInternalLinkType *info, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -398,7 +401,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 			[strongSelf showLinkCouldNotBeOpenedToast];
 			return;
 		}
-		[[TGClient shared] languagePackInfoForId:packId completion:^(TDLanguagePackInfo *pack) {
+		[TGSettingsService languagePackInfoForId:packId completion:^(TDLanguagePackInfo *pack) {
 			AppDelegate *innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
@@ -430,7 +433,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 	if (buttonIndex == alertView.cancelButtonIndex || !packId.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] applyLanguagePack:packId completion:^(BOOL success, BOOL packNotFound) {
+	[TGSettingsService applyLanguagePack:packId completion:^(BOOL success, BOOL packNotFound) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

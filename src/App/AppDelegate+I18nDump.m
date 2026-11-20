@@ -1,6 +1,7 @@
 #import "AppDelegate+Private.h"
 #import "TGClient+Translation.h"
 #import "TGLocalization.h"
+#import "TGMessageService.h"
 
 static NSString *TGI18nPlaceholderGuard(NSString *text, NSMutableArray *found) {
 	NSMutableString *out = [NSMutableString string];
@@ -109,7 +110,7 @@ static NSString *TGI18nEscaped(NSString *text) {
 	NSString *guarded = TGI18nPlaceholderGuard(english, placeholders);
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] translateText:guarded
+	[TGMessageService translateText:guarded
 							entities:nil
 						  toLanguage:language
 								tone:nil

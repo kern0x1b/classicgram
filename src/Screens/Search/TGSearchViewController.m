@@ -27,6 +27,9 @@
 #import "TGContactsService.h"
 #import "TGProfileService.h"
 #import "TGSettingsService.h"
+#import "TGChatService.h"
+#import "TGMessageService.h"
+#import "TGWebLinkService.h"
 
 NSString *const kSearchRecentsKey = @"TGSearchRecentPeers";
 const NSUInteger kSearchRecentsLimit = 12;
@@ -139,7 +142,7 @@ const NSInteger kSheetSender = 4;
 		[strongSelf runLocalSearch];
 	}];
 
-	[[TGClient shared] recentlyFoundChatsWithQuery:@"" limit:12 completion:^(NSArray<TGChatSummary *> *chats, TDError *error) {
+	[TGChatService recentlyFoundChatsWithQuery:@"" limit:12 completion:^(NSArray<TGChatSummary *> *chats, TDError *error) {
 		TGSearchViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -148,7 +151,7 @@ const NSInteger kSheetSender = 4;
 			[strongSelf rebuildSections];
 	}];
 
-	[[TGClient shared] topChatsWithCompletion:^(NSArray *chats, TDError *error) {
+	[TGChatService topChatsWithCompletion:^(NSArray *chats, TDError *error) {
 		TGSearchViewController *strongSelf = weakSelf;
 		if (!strongSelf || error)
 			return;
@@ -157,7 +160,7 @@ const NSInteger kSheetSender = 4;
 			[strongSelf rebuildSections];
 	}];
 
-	[[TGClient shared] recentlyVisitedTMeUrlsWithReferrer:@"" completion:^(NSArray<TDTMeUrl *> *urls, TDError *error) {
+	[TGWebLinkService recentlyVisitedTMeUrlsWithReferrer:@"" completion:^(NSArray<TDTMeUrl *> *urls, TDError *error) {
 		TGSearchViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -252,7 +255,7 @@ const NSInteger kSheetSender = 4;
 
 - (void)reloadRecentTags {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] searchedForTagsWithPrefix:@"" limit:12 completion:^(NSArray<NSString *> *tags, TDError *error) {
+	[TGMessageService searchedForTagsWithPrefix:@"" limit:12 completion:^(NSArray<NSString *> *tags, TDError *error) {
 		TGSearchViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

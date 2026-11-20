@@ -47,7 +47,7 @@
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] forumTopicsForChat:self.chatId
+	[TGForumTopicService forumTopicsForChat:self.chatId
 									query:nil
 							   offsetDate:0
 						  offsetMessageId:0

@@ -25,6 +25,7 @@
 #import "TGLazyFramework.h"
 #import "TGAssetPicker.h"
 #import "TGReactionService.h"
+#import "TGMessageService.h"
 
 @implementation TGChatViewController (TapReactions)
 
@@ -64,7 +65,7 @@
 		return text;
 	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
 	NSString *placeholder = kind.length
-		? [[TGClient shared] placeholderTextForContentKind:kind]
+		? [TGMessageService placeholderTextForContentKind:kind]
 		: nil;
 	if (placeholder.length)
 		return placeholder;

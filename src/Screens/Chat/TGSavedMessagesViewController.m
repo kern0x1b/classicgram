@@ -6,6 +6,7 @@
 #import "TGSavedMessagesDataSource.h"
 #import "TGSavedMessagesScreen.h"
 #import "TGTheme.h"
+#import "TGMessageService.h"
 
 @interface TGSavedMessagesViewController ()
 
@@ -18,7 +19,7 @@
 - (void)dealloc {
 	if (self.themeChangedObserverToken)
 		[[NSNotificationCenter defaultCenter] removeObserver:self.themeChangedObserverToken];
-	[[TGClient shared] setSavedMessagesTopicsChangedHandler:nil];
+	[TGMessageService setSavedMessagesTopicsChangedHandler:nil];
 }
 
 - (void)viewDidLoad {

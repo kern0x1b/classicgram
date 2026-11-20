@@ -72,6 +72,8 @@
 #import "TGImageRender.h"
 #import "TGChatService.h"
 #import "TGContactsService.h"
+#import "TGWebLinkService.h"
+#import "TGSettingsService.h"
 #include <stdio.h>
 #include <sys/sysctl.h>
 #include <mach/mach.h>
@@ -692,7 +694,7 @@ static void TGWatchForIncomingCalls(void) {
 	TGLaunchScreen launchScreen = TGLaunchScreenForAuthState(knownState, wasSignedIn);
 	TGChatListWillLayOut = launchScreen == TGLaunchScreenMain;	switch (launchScreen) {
 		case TGLaunchScreenMain:
-			[[TGClient shared] loadCachedChats];
+			[TGChatService loadCachedChats];
 			TGMarkLaunchStage(@"snapshot loaded");
 			TGChatListPrefetchFirstAvatars([TGClient shared].chats);
 			TGChatCellWidthsLoad();
@@ -918,7 +920,7 @@ static void TGWatchForIncomingCalls(void) {
 - (void)applicationDidEnterBackground:(UIApplication *)application {
 	[self startTDLibAfterFirstLayout];
 	[[TGPasscodeLock shared] applicationDidEnterBackground];
-	[[TGClient shared] saveCachedChats];
+	[TGChatService saveCachedChats];
 	[TGIcons flush];
 	[[NSURLCache sharedURLCache] removeAllCachedResponses];
 	[[TGNotificationManager shared] applicationDidEnterBackground];
@@ -957,11 +959,11 @@ static void TGWatchForIncomingCalls(void) {
 	[[TGPasscodeLock shared] applicationWillEnterForeground];
 	[[TGBackgroundSession shared] applicationWillEnterForeground:application];
 	TGEndBackgroundTask();
-	[[TGClient shared] resumeFromBackground];
+	[TGSettingsService resumeFromBackground];
 }
 
 - (void)applicationWillTerminate:(UIApplication *)application {
-	[[TGClient shared] setSelfOnline:NO];
+	[TGSettingsService setSelfOnline:NO];
 	TGClearUncleanLaunches();
 	[TGPreferences flush];
 }
@@ -1094,7 +1096,7 @@ static void TGWatchForIncomingCalls(void) {
 	if (!link.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] openBotStartLink:link completion:^(int64_t chatId, TDError *error) {
+	[TGBotService openBotStartLink:link completion:^(int64_t chatId, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -1122,7 +1124,7 @@ static void TGWatchForIncomingCalls(void) {
 - (void)handleChatFolderInviteLinkURL:(NSURL *)url {
 	NSString *urlString = url.absoluteString;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] chatFolderInviteLinkFromDeepLink:urlString completion:^(NSString *inviteLink, TDError *error) {
+	[TGWebLinkService chatFolderInviteLinkFromDeepLink:urlString completion:^(NSString *inviteLink, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf || error || !inviteLink.length)
 			return;
@@ -1188,7 +1190,7 @@ static void TGWatchForIncomingCalls(void) {
 		UINavigationController *nc = tabs.viewControllers[kTabIndexChats];
 		[nc popToRootViewControllerAnimated:NO];
 
-		if ([[TGClient shared] isForumChat:found] && !threadId) {
+		if ([TGChatService isForumChat:found] && !threadId) {
 			TGTopicsViewController *topics = [[TGTopicsViewController alloc] init];
 			topics.chatId = chatId;
 			topics.chatTitle = found.title;
@@ -1328,7 +1330,7 @@ static void TGWatchForIncomingCalls(void) {
 	if (!packId.length)
 		return;
 	[localization rememberSystemLanguagePackAttempt];
-	[[TGClient shared] applyLanguagePack:packId
+	[TGSettingsService applyLanguagePack:packId
 							  completion:^(BOOL success, BOOL packNotFound) {
 								  NSLog(@"language pack %@ for the system language: %@",
 									  packId,
@@ -1497,7 +1499,7 @@ static void TGWatchForIncomingCalls(void) {
 	};
 	coordinator.onPhoneSubmitted = ^(NSString *phoneNumber) {
 		weakSelf.currentPhoneNumber = phoneNumber;
-		[[TGClient shared] sendPhoneNumber:phoneNumber];
+		[TGLoginService sendPhoneNumber:phoneNumber];
 	};
 	coordinator.onCodeSubmitted = ^(NSString *code) {
 		[TGLoginService checkAuthenticationCode:code completion:nil];
@@ -1515,7 +1517,7 @@ static void TGWatchForIncomingCalls(void) {
 	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:@"" message:msg cancelButtonTitle:TGStr_Common_Cancel()
 										  otherButtonTitles:@[ TGStr_Login_ResetLocalData() ] completionBlock:^(bool okButtonPressed) {
 											  if (okButtonPressed)
-												  [[TGClient shared] resetLocalDatabaseAfterRejectedKey];
+												  [TGSettingsService resetLocalDatabaseAfterRejectedKey];
 										  }];
 	[alert show];
 }

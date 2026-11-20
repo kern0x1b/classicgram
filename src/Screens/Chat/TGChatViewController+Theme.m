@@ -7,6 +7,7 @@
 #import "TGTheme.h"
 #import "TGHexColour.h"
 #import "TGAppSettingsBackground.h"
+#import "TGChatService.h"
 
 static NSMutableDictionary *TGChatThemeSettingsCache(void) {
 	static NSMutableDictionary *cache = nil;
@@ -45,7 +46,7 @@ void TGResetActiveChatThemeCachesForAccountSwitch(void) {
 	int64_t chatId = self.chatId;
 	NSUInteger generation = ++self.chatThemeLoadGeneration;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] chatThemeSettingsForChat:chatId
+	[TGChatService chatThemeSettingsForChat:chatId
 									 completion:^(TDThemeSettings *settings, BOOL unresolved, TDError *error) {
 										 __strong typeof(weakSelf) strongSelf = weakSelf;
 										 if (!strongSelf || strongSelf.chatThemeLoadGeneration != generation)

@@ -16,6 +16,7 @@
 #import "TGDateUtils.h"
 #import "TGPremiumDerivation.h"
 #import "TDLib.h"
+#import "TGChatService.h"
 
 @interface TGProfileBoostsController () <TGProfileBoostsScreenSource>
 
@@ -366,7 +367,7 @@ static const NSInteger kBoostersPageLimit = 50;
 
 - (void)confirmReassignFromChatId:(int64_t)fromChatId thenApplyBoostWithSlotId:(NSNumber *)slotId {
 	__weak typeof(self) weakSelf = self;
-	NSString *fromName = fromChatId ? TGProfileText([[TGClient shared] titleForChatId:fromChatId]) : nil;
+	NSString *fromName = fromChatId ? TGProfileText([TGChatService titleForChatId:fromChatId]) : nil;
 	if (!fromName.length)
 		fromName = TGStr_ChannelBoost_AnotherChat();
 	NSString *message = TGStr_ChannelBoost_ReassignConfirmText(fromName);

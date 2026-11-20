@@ -23,6 +23,8 @@
 #import "TGSavedMessagesText.h"
 #import "TGAlertView.h"
 #import "TGSettingsService.h"
+#import "TGMessageService.h"
+#import "TGGroupService.h"
 
 @implementation TGSearchViewController (ScopeBar)
 
@@ -171,7 +173,7 @@
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] membersInGroup:_scopedChatId
+	[TGGroupService membersInGroup:_scopedChatId
 							   filter:@"recent"
 							   offset:0
 								limit:20
@@ -270,7 +272,7 @@
 	if (!chatId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] recentLocationMessagesInChat:chatId
+	[TGMessageService recentLocationMessagesInChat:chatId
 											  limit:10
 										 completion:^(NSArray *messages) {
 											 TGSearchViewController *strongSelf = weakSelf;
@@ -381,7 +383,7 @@
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] savedMessagesTagsForTopic:0 completion:^(NSArray<TDSavedMessagesTag *> *tags) {
+	[TGMessageService savedMessagesTagsForTopic:0 completion:^(NSArray<TDSavedMessagesTag *> *tags) {
 		TGSearchViewController *strongSelf = weakSelf;
 		if (!strongSelf || ![strongSelf scopeIsSavedMessages])
 			return;
@@ -485,7 +487,7 @@
 
 - (void)loadTaggedSavedMessagesPage:(NSString *)query generation:(NSUInteger)generation {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] searchSavedMessagesWithQuery:query
+	[TGMessageService searchSavedMessagesWithQuery:query
 										   tagEmoji:_tagEmoji
 								   tagCustomEmojiId:_tagCustomEmojiId
 											topicId:0

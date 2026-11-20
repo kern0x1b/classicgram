@@ -17,6 +17,8 @@
 #import "TGMusicPlayer.h"
 #import "TGClient+UserStatus.h"
 #import "TGProfileService.h"
+#import "TGChatService.h"
+#import "TGMessageService.h"
 
 @implementation TGChatViewController (SplitLayout)
 
@@ -95,7 +97,7 @@
 
 - (void)viewWillDisappear:(BOOL)animated {
 	[super viewWillDisappear:animated];
-	[[TGClient shared] closeChat:self.chatId];
+	[TGChatService closeChat:self.chatId];
 	[self rememberScrollPosition];
 	[[TGChatHistoryCache shared] persist];
 	[self saveDraft];
@@ -320,7 +322,7 @@
 	NSArray *visible = [self.table indexPathsForVisibleRows];
 	if (!visible.count)
 		return;
-	long long readTo = [[TGClient shared] lastReadOutgoingMessageInChat:self.chatId];
+	long long readTo = [TGMessageService lastReadOutgoingMessageInChat:self.chatId];
 	NSMutableArray *changedPaths = [NSMutableArray array];
 	for (NSIndexPath *path in visible) {
 		TGMessagePresentation *m = [self messageAtRow:path.row];

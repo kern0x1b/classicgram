@@ -13,6 +13,7 @@
 #import "TGGroupMembersViewControllerInternal.h"
 #import "TGGroupInviteLinkOffer.h"
 #import "TGContactsService.h"
+#import "TGGroupService.h"
 
 @interface TGGroupAddMembersViewController () <TGGroupAddMembersScreenSource> {
 	int64_t _chatId;
@@ -144,7 +145,7 @@
 
 	NSArray *ids = [self.picked copy];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] addMembers:ids toGroup:_chatId completion:^(NSArray *failedUserIds, TDError *error) {
+	[TGGroupService addMembers:ids toGroup:_chatId completion:^(NSArray *failedUserIds, TDError *error) {
 		TGGroupAddMembersViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

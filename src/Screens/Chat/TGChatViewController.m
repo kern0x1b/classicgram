@@ -81,6 +81,7 @@
 #import "TGPlateMetrics.h"
 #import "TGImageRender.h"
 #import "TGSettingsService.h"
+#import "TGChatService.h"
 
 const NSTimeInterval kDeferredActionDelay = 1.0;
 const NSTimeInterval kTranscriptFallbackDelay = 30.0;
@@ -607,7 +608,7 @@ NSString *TGFormatByteCount(long long bytes) {
 	[self installPollHandler];
 	[TGAssetPicker warmAvailability];
 	[[TGMusicPlayer shared] chatOpened:self.chatId];
-	[[TGClient shared] openChat:self.chatId];
+	[TGChatService openChat:self.chatId];
 	[self updateBackButtonUnreadBadge];
 	if (TGChatIsPad() && self.masterRevealItem &&
 		self.navigationItem.leftBarButtonItem != self.masterRevealItem)
@@ -798,7 +799,7 @@ NSString *TGFormatByteCount(long long bytes) {
 				int64_t effectId = message.effectId;
 				if (effectId) {
 					__weak typeof(strongSelf) weakMe = strongSelf;
-					[[TGClient shared] messageEffect:effectId completion:^(TDMessageEffect *effect) {
+					[TGMessageService messageEffect:effectId completion:^(TDMessageEffect *effect) {
 						TGChatViewController *inner = weakMe;
 						NSString *emoji = [TGClient emojiOfMessageEffect:effect];
 						if (inner && emoji.length)

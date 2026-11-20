@@ -1,5 +1,6 @@
 function facade()
     return {
+        "downloadPhoto:forWidth:scale:completion:",
         "knownStateOfFile:",
         "downloadFile:completion:",
         "downloadFile:offset:limit:completion:",

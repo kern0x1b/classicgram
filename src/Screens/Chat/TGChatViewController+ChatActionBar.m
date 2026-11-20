@@ -313,7 +313,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 
 - (int64_t)resolvedActionBarUserId {
 	return [TGContactsService isSecretChat:self.chatId]
-		? [[TGClient shared] secretChatUserIdForChat:self.chatId]
+		? [TGChatService secretChatUserIdForChat:self.chatId]
 		: self.chatId;
 }
 

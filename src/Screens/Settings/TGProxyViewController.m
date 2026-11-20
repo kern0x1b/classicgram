@@ -573,7 +573,7 @@ static void TGProxyShowError(TDError *error) {
 #pragma mark - the screen
 
 - (NSString *)statusText {
-	NSString *title = [[TGClient shared] connectionStateTitle];
+	NSString *title = [TGSettingsService connectionStateTitle];
 	if (title.length)
 		return title;
 	return TGStr_SocksProxySetup_ProxyStatusConnected();

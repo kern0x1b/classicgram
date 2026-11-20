@@ -26,7 +26,7 @@ static NSString *TGDMTopicPartnerName(TDDirectMessagesChatTopic *topic) {
 		? ((TDMessageSenderChat *)sender).chatId
 		: 0;
 	if (senderChatId)
-		return [[TGClient shared] titleForChatId:senderChatId];
+		return [TGChatService titleForChatId:senderChatId];
 	int64_t senderUserId = [sender isKindOfClass:TDMessageSenderUser.class]
 		? ((TDMessageSenderUser *)sender).userId
 		: 0;
@@ -67,7 +67,7 @@ static NSString *TGDMTopicPartnerName(TDDirectMessagesChatTopic *topic) {
 		[strongSelf topicsChanged:payload];
 	}];
 
-	NSArray *cached = [[TGClient shared] cachedDirectMessagesTopicsForChat:self.chatId];
+	NSArray *cached = [TGChatService cachedDirectMessagesTopicsForChat:self.chatId];
 	self.loaded = cached.count > 0;
 	[self reloadFromCache];
 	[self performSelector:@selector(loadTimedOut) withObject:nil afterDelay:6.0];
@@ -88,7 +88,7 @@ static NSString *TGDMTopicPartnerName(TDDirectMessagesChatTopic *topic) {
 }
 
 - (void)reloadFromCache {
-	self.topics = [[TGClient shared] cachedDirectMessagesTopicsForChat:self.chatId];
+	self.topics = [TGChatService cachedDirectMessagesTopicsForChat:self.chatId];
 	[self refreshScreen];
 }
 

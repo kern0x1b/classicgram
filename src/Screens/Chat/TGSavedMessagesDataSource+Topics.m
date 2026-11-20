@@ -15,12 +15,13 @@
 #import "TGAlertView.h"
 #import "TGSettingsService.h"
 #import "TGProfileService.h"
+#import "TGMessageService.h"
 
 @implementation TGSavedMessagesDataSource (Topics)
 
 - (BOOL)topicsCanLoadMore {
 	return !self.reordering && !self.loading && !self.query.length
-		&& (NSInteger)self.topics.count < [[TGClient shared] savedMessagesTopicCount];
+		&& (NSInteger)self.topics.count < [TGMessageService savedMessagesTopicCount];
 }
 
 - (void)reloadTopics {
@@ -31,7 +32,7 @@
 		[self redraw];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] loadSavedMessagesTopicsWithLimit:kSavedTopicPage
+	[TGMessageService loadSavedMessagesTopicsWithLimit:kSavedTopicPage
 											 completion:^(NSArray<TDSavedMessagesTopic *> *topics) {
 												 TGSavedMessagesDataSource *strongSelf = weakSelf;
 												 if (!strongSelf)
@@ -43,7 +44,7 @@
 }
 
 - (void)applyCachedTopics {
-	[self applyTopics:[[TGClient shared] cachedSavedMessagesTopics]];
+	[self applyTopics:[TGMessageService cachedSavedMessagesTopics]];
 }
 
 - (void)applyTopics:(NSArray *)topics {
@@ -149,8 +150,8 @@
 }
 
 - (NSString *)previewForTopic:(TDSavedMessagesTopic *)topic {
-	NSString *draft = [[TGClient shared] draftTextForSavedMessagesTopic:topic];
-	NSString *text = [[TGClient shared] previewForSavedMessagesTopic:topic];
+	NSString *draft = [TGMessageService draftTextForSavedMessagesTopic:topic];
+	NSString *text = [TGMessageService previewForSavedMessagesTopic:topic];
 	if (draft.length)
 		return TGSingleLinePreviewText([NSString stringWithFormat:@"%@ %@", TGStr_DialogList_Draft(), draft]);
 	if (text.length)
@@ -214,7 +215,7 @@
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setPinnedSavedMessagesTopics:ids completion:^(BOOL ok) {
+	[TGMessageService setPinnedSavedMessagesTopics:ids completion:^(BOOL ok) {
 		TGSavedMessagesDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -291,7 +292,7 @@
 	if ([key isEqualToString:@"pin"]) {
 		BOOL pin = !topic.isPinned;
 		self.actionTopic = nil;
-		[[TGClient shared] setSavedMessagesTopic:topicId pinned:pin completion:^(BOOL ok) {
+		[TGMessageService setSavedMessagesTopic:topicId pinned:pin completion:^(BOOL ok) {
 			TGSavedMessagesDataSource *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;

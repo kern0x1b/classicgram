@@ -248,7 +248,7 @@
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] chatSummaryForChatId:chatId completion:^(TGChatSummary *chat, TDError *error) {
+	[TGChatService chatSummaryForChatId:chatId completion:^(TGChatSummary *chat, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;

@@ -6,6 +6,7 @@
 #import "TGClient+ChatManagement.h"
 #import "TGClient+Messages.h"
 #import "TGChatService.h"
+#import "TGGroupService.h"
 
 static const NSInteger kTGChatEventsPageSize = 50;
 static const NSTimeInterval kTGChatEventsSearchDelay = 0.4;
@@ -17,7 +18,7 @@ static const NSTimeInterval kTGChatEventsSearchDelay = 0.4;
 	if (chatId == 0)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] administratorsForChat:chatId
+	[TGGroupService administratorsForChat:chatId
 								  completion:^(NSArray *administrators, TDError *error) {
 									  __strong typeof(weakSelf) strongSelf = weakSelf;
 									  if (!strongSelf)
@@ -67,7 +68,7 @@ static const NSTimeInterval kTGChatEventsSearchDelay = 0.4;
 	NSInteger generation = self.loadGeneration;
 	long long from = self.oldestEventId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] eventLogForChat:chatId
+	[TGChatService eventLogForChat:chatId
 								 query:self.searchQuery
 						   fromEventId:from
 								 limit:kTGChatEventsPageSize

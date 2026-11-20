@@ -1,5 +1,11 @@
 function facade()
     return {
+        "cachedAccentRgbForSenderId:",
+        "cachedPresenceForUserId:",
+        "cachedUserForUserId:",
+        "cacheProfilePhoto:",
+        "ensureUserName:completion:",
+        "photoKeyForUserId:",
         "nameForUserId:",
         "usernameForUserId:",
         "me",

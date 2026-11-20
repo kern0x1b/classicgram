@@ -3,6 +3,7 @@
 #import "TGFolderSupport.h"
 #import "TGClient+ChatList.h"
 #import "TGStrings.h"
+#import "TGFolderService.h"
 
 @interface TGFolderIconRow : NSObject <TGFolderIconItem>
 
@@ -25,7 +26,7 @@
 	self = [super init];
 	if (self) {
 		_currentIcon = [currentIcon copy];
-		_iconNames = [[TGClient shared] folderIconNames];
+		_iconNames = [TGFolderService folderIconNames];
 	}
 	return self;
 }

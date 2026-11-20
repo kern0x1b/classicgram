@@ -77,7 +77,7 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 		self.subscriptions = [NSMutableArray array];
 		self.transactionsOffset = @"";
 		self.giftsOffset = @"";
-		self.balance = [[TGClient shared] cachedStarBalance];
+		self.balance = [TGStarsService cachedStarBalance];
 		self.balanceKnown = self.balance != 0;
 		self.source = source;
 		source.controller = self;

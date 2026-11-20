@@ -33,10 +33,11 @@
 #import "TGSnackbar.h"
 #import "TGProfileService.h"
 #import "TGSettingsService.h"
+#import "TGMessageService.h"
 
 static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 	return [TGContactsService isSecretChat:chat.chatId]
-		? [[TGClient shared] secretChatUserIdForChat:chat.chatId]
+		? [TGChatService secretChatUserIdForChat:chat.chatId]
 		: chat.chatId;
 }
 
@@ -128,7 +129,7 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 			me.connectionStatusText = payload.title;
 			[me refreshHeaderRestingSubtitle];
 		}];
-	self.connectionStatusText = [[TGClient shared] connectionStateTitle];
+	self.connectionStatusText = [TGSettingsService connectionStateTitle];
 	[self refreshHeaderRestingSubtitle];
 
 	__weak typeof(self) weakChat = self;
@@ -254,7 +255,7 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 		}];
 	[self loadChatActionBar];
 	__weak typeof(self) weakReadSelf = self;
-	[[TGClient shared] refreshOutgoingReadStateForChat:self.chatId
+	[TGMessageService refreshOutgoingReadStateForChat:self.chatId
 											completion:^(long long lastReadId) {
 												TGChatViewController *me = weakReadSelf;
 												if (!me || lastReadId == 0)
@@ -296,7 +297,7 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 					return;
 				if (payload.userId != TGChatHeaderStatusUserId(strongSelf))
 					return;
-				[strongSelf applyUserStatusInfo:[[TGClient shared] cachedPresenceForUserId:TGChatHeaderStatusUserId(strongSelf)]];
+				[strongSelf applyUserStatusInfo:[TGContactsService cachedPresenceForUserId:TGChatHeaderStatusUserId(strongSelf)]];
 			}];
 		[self refreshHeaderRestingSubtitle];
 		return;
@@ -324,8 +325,8 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 		[self applyHeaderSubtitleText:self.connectionStatusText];
 		return;
 	}
-	int32_t groupCallId = [[TGClient shared] activeVideoChatGroupCallIdForChat:self.chatId];
-	BOOL hasParticipants = [[TGClient shared] videoChatHasParticipantsForChat:self.chatId];
+	int32_t groupCallId = [TGChatService activeVideoChatGroupCallIdForChat:self.chatId];
+	BOOL hasParticipants = [TGChatService videoChatHasParticipantsForChat:self.chatId];
 	NSString *next = (groupCallId > 0 && hasParticipants)
 		? [NSString stringWithFormat:@"\U0001F534 %@", TGStr_VoiceChat_Title()]
 		: self.chatHeaderRestingSubtitle;
@@ -437,7 +438,7 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 		if (chat.identifier != self.chatId)
 			[others addObject:chat];
 	}
-	NSInteger total = [[TGClient shared] unreadBadgeCountForChats:others
+	NSInteger total = [TGChatService unreadBadgeCountForChats:others
 													  countsChats:[TGPreferences badgeCountsUnreadChats]
 													includesMuted:[TGPreferences badgeIncludesMuted]];
 	return total;
@@ -613,7 +614,7 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 
 	int64_t userId = self.group ? 0 : self.chatId;
 	if (!self.group) {
-		int64_t secretUserId = [[TGClient shared] secretChatUserIdForChat:self.chatId];
+		int64_t secretUserId = [TGChatService secretChatUserIdForChat:self.chatId];
 		if (secretUserId != 0)
 			userId = secretUserId;
 	}

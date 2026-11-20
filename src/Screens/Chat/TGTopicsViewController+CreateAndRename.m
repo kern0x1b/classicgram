@@ -18,7 +18,7 @@ static int64_t TGTopicsIconEmojiId(TDSticker *sticker) {
 	if (!self.canCreateTopics)
 		return;
 
-	NSArray *colours = [[TGClient shared] forumTopicIconColors];
+	NSArray *colours = [TGForumTopicService forumTopicIconColors];
 	if (![colours isKindOfClass:[NSArray class]])
 		colours = @[];
 
@@ -165,7 +165,7 @@ static int64_t TGTopicsIconEmojiId(TDSticker *sticker) {
 }
 
 - (NSInteger)iconColourForName:(NSString *)name {
-	NSArray *colours = [[TGClient shared] forumTopicIconColors];
+	NSArray *colours = [TGForumTopicService forumTopicIconColors];
 	if (![colours isKindOfClass:[NSArray class]] || colours.count == 0)
 		return 0;
 	NSInteger index = (NSUInteger)labs((long)name.hash) % colours.count;

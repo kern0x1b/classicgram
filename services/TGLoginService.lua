@@ -1,5 +1,6 @@
 function facade()
     return {
+        "sendPhoneNumber:",
         {"tdLogOutWithCompletion:", as = "logOutWithCompletion:"},
         {"tdCheckAuthenticationCodeWithCode:completion:", as = "checkAuthenticationCode:completion:"},
         {"tdCheckAuthenticationPasswordWithPassword:completion:", as = "checkAuthenticationPassword:completion:"},

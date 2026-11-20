@@ -15,11 +15,11 @@
 @implementation TGAgeVerificationDataSource
 
 - (NSString *)botUsername {
-	return [[TGClient shared] ageVerificationBotUsername];
+	return [TGSettingsService ageVerificationBotUsername];
 }
 
 - (NSInteger)minAge {
-	return [[TGClient shared] ageVerificationMinAge];
+	return [TGSettingsService ageVerificationMinAge];
 }
 
 - (BOOL)hasBotUsername {

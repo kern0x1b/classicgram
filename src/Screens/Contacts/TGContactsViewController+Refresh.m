@@ -2,6 +2,7 @@
 #import "TGContactsViewControllerInternal.h"
 #import "TGNotificationCatalog.h"
 #import "TGClient+UserStatus.h"
+#import "TGContactsService.h"
 
 @implementation TGContactsViewController (Refresh)
 
@@ -28,7 +29,7 @@
 
 - (void)userStatusChanged:(TGUserStatusDidChangePayload *)payload {
 	int64_t userId = payload.userId;
-	TDUser *record = [[TGClient shared] cachedUserForUserId:userId];
+	TDUser *record = [TGContactsService cachedUserForUserId:userId];
 	if (!record)
 		return;
 	NSMutableArray *updated = [self.users mutableCopy];

@@ -69,7 +69,7 @@
 			TGSeenByViewController *seenBy = [[TGSeenByViewController alloc] initWithMessageId:messageId chatId:self.chatId];
 			[self.navigationController pushViewController:seenBy animated:YES];
 		} else if (self.actionsSheet.canGetReadDate) {
-			[[TGClient shared] readDateOfMessage:messageId
+			[TGMessageService readDateOfMessage:messageId
 										   inChat:self.chatId
 									   completion:^(NSString *status, NSTimeInterval when) {
 										   TGChatViewController *strongSelf = weakSelf;
@@ -131,7 +131,7 @@
 		[self beginTextSelectionForMessage:m];
 
 	} else if ([action isEqualToString:TGMessageActionCopyLink]) {
-		[[TGClient shared] linkForMessage:messageId inChat:self.chatId inThread:(self.threadId != 0)
+		[TGMessageService linkForMessage:messageId inChat:self.chatId inThread:(self.threadId != 0)
 							   completion:^(NSString *link, BOOL isPublic) {
 								   TGChatViewController *strongSelf = weakSelf;
 								   if (!strongSelf)
@@ -414,7 +414,7 @@
 
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setFactCheck:text forMessage:messageId inChat:chatId
+	[TGMessageService setFactCheck:text forMessage:messageId inChat:chatId
 						 completion:^(BOOL ok) {
 							 TGChatViewController *strongSelf = weakSelf;
 							 if (!strongSelf)
@@ -624,7 +624,7 @@
 	}
 	if ([action isEqualToString:TGStr_Conversation_ReportSpam()] && self.moderationMessageIds.count) {
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] reportSpamMessages:self.moderationMessageIds inGroup:self.chatId
+		[TGGroupService reportSpamMessages:self.moderationMessageIds inGroup:self.chatId
 									completion:^(TDError *error) {
 										TGChatViewController *strongSelf = weakSelf;
 										if (!strongSelf)
@@ -760,7 +760,7 @@
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] forwardMessages:idChunks[chunkIndex]
+	[TGMessageService forwardMessages:idChunks[chunkIndex]
 							  fromChat:self.chatId
 								toChat:toChatId
 								thread:0
@@ -1013,7 +1013,7 @@
 	NSNumber *generation = @(++self.translationRequestGeneration);
 	self.translationsPending[key] = generation;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] translateMessage:messageId
+	[TGMessageService translateMessage:messageId
 								 inChat:self.chatId
 							 toLanguage:language
 								   tone:nil

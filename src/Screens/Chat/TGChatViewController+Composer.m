@@ -764,12 +764,12 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 		[self.pendingMentionRuns removeAllObjects];
 		if (self.stickerPanel)
 			[self toggleStickerPanel];
-		[[TGClient shared] sendDice:text
+		[TGMessageService sendDice:text
 							 toChat:self.chatId
 							 thread:self.threadId
 				directMessagesTopic:self.directMessagesTopicId
 						 savedTopic:self.savedTopicId];
-		[[TGClient shared] clearDraftInChat:self.chatId thread:self.threadId
+		[TGMessageService clearDraftInChat:self.chatId thread:self.threadId
 			directMessagesTopic:self.directMessagesTopicId savedTopic:self.savedTopicId];
 		[self recomputeComposerState];
 		[self clearComposeState];
@@ -823,14 +823,14 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 								  text:TGStr_Chat_SentAsPlainTextFormattingNeeds()
 							   seconds:3
 							  onCommit:nil];
-			[[TGClient shared] editCaptionOfMessage:self.editingId inChat:self.chatId
+			[TGMessageService editCaptionOfMessage:self.editingId inChat:self.chatId
 											caption:text
 										   entities:combinedEntities
 						  showCaptionAboveMedia:self.editingCaptionAboveMedia
 										 completion:editCompletion];
 		} else {
 			if (self.markdownComposing && combinedEntities.count == 0) {
-				[[TGClient shared] editMessageWithMarkdown:self.editingId inChat:self.chatId
+				[TGMessageService editMessageWithMarkdown:self.editingId inChat:self.chatId
 													   text:text
 										 linkPreviewOptions:self.editingLinkPreviewOptions
 												 completion:editCompletion];
@@ -840,7 +840,7 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 									  text:TGStr_Chat_SentAsPlainTextFormattingNeeds()
 								   seconds:3
 								  onCommit:nil];
-				[[TGClient shared] editMessage:self.editingId inChat:self.chatId text:text
+				[TGMessageService editMessage:self.editingId inChat:self.chatId text:text
 									   entities:combinedEntities
 							 linkPreviewOptions:self.editingLinkPreviewOptions
 									 completion:editCompletion];
@@ -882,7 +882,7 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 						   seconds:3
 						  onCommit:nil];
 
-		[[TGClient shared] sendText:text toChat:self.chatId
+		[TGMessageService sendText:text toChat:self.chatId
 				directMessagesTopic:self.directMessagesTopicId
 							replyTo:self.replyToId
 						  quoteText:self.replyQuoteText
@@ -910,7 +910,7 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 						   seconds:3
 						  onCommit:nil];
 
-		[[TGClient shared] sendText:text toChat:self.chatId
+		[TGMessageService sendText:text toChat:self.chatId
 							 thread:self.threadId
 						 savedTopic:self.savedTopicId
 							replyTo:self.replyToId
@@ -932,7 +932,7 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 			options = nil;
 
 		if (self.markdownComposing && !options) {
-			[[TGClient shared] sendMarkdown:text toChat:self.chatId
+			[TGMessageService sendMarkdown:text toChat:self.chatId
 									 thread:self.threadId
 						directMessagesTopic:self.directMessagesTopicId
 								 savedTopic:self.savedTopicId
@@ -942,21 +942,21 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 							  text:TGStr_Chat_SentAsPlainTextFormattingNeeds()
 						   seconds:3
 						  onCommit:nil];
-			[[TGClient shared] sendText:text toChat:self.chatId
+			[TGMessageService sendText:text toChat:self.chatId
 								 thread:self.threadId
 							 savedTopic:self.savedTopicId
 								replyTo:self.replyToId
 								options:options
 							 completion:sendCompletion];
 		} else if (options)
-			[[TGClient shared] sendText:text toChat:self.chatId
+			[TGMessageService sendText:text toChat:self.chatId
 								 thread:self.threadId
 							 savedTopic:self.savedTopicId
 								replyTo:self.replyToId
 								options:options
 							 completion:sendCompletion];
 		else
-			[[TGClient shared] sendText:text toChat:self.chatId
+			[TGMessageService sendText:text toChat:self.chatId
 								 thread:self.threadId
 							 savedTopic:self.savedTopicId
 								replyTo:self.replyToId];
@@ -972,7 +972,7 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 		[self playEffectBurstWithEmoji:pendingEffectEmojiSnapshot];
 
 	if (self.editingId == 0) {
-		[[TGClient shared] clearDraftInChat:self.chatId thread:self.threadId
+		[TGMessageService clearDraftInChat:self.chatId thread:self.threadId
 			directMessagesTopic:self.directMessagesTopicId savedTopic:self.savedTopicId];
 		[self recomputeComposerState];
 	}

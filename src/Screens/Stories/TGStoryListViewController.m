@@ -18,6 +18,7 @@
 #import "TGStoryHelpers.h"
 #import "TGStoryListScreen.h"
 #import "TGTableRow.h"
+#import "TGChatService.h"
 
 typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
 
@@ -351,7 +352,7 @@ static TDError *TGStoryListMissingFailure(void) {
 	NSString *title = TGStoryString(row, @"title");
 	if (title.length > 0)
 		return title;
-	NSString *resolved = [[TGClient shared] titleForChatId:TGStoryChatId(row, @"chatId")];
+	NSString *resolved = [TGChatService titleForChatId:TGStoryChatId(row, @"chatId")];
 	return resolved.length > 0 ? resolved : TGStr_Contacts_UnknownName();
 }
 

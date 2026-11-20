@@ -136,7 +136,7 @@
 }
 
 - (NSArray *)swipeActionsForChat:(TDChat *)chat {
-	BOOL muted = [[TGClient shared] effectiveMutedForChat:chat];
+	BOOL muted = [TGChatService effectiveMutedForChat:chat];
 	NSArray *kinds = TGChatSwipeActionKinds(chat, muted, self.searchResults != nil,
 		self.multiSelecting, self.showsArchive);
 	if (!kinds.count)
@@ -269,7 +269,7 @@
 		[self openSavedMessages];
 		return;
 	}
-	if ([[TGClient shared] isForumChat:c]) {
+	if ([TGChatService isForumChat:c]) {
 		TGTopicsViewController *topics = [[TGTopicsViewController alloc] init];
 		topics.chatId = chatId;
 		topics.chatTitle = TGChatTitle(c, [TGSettingsService savedMessagesChatId]);
@@ -277,7 +277,7 @@
 		return;
 	}
 
-	if ([[TGClient shared] isAdministeredDirectMessagesChat:c]) {
+	if ([TGChatService isAdministeredDirectMessagesChat:c]) {
 		TGDirectMessagesViewController *topics =
 			[[TGDirectMessagesViewController alloc] init];
 		topics.chatId = chatId;

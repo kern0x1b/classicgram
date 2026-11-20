@@ -38,6 +38,7 @@
 #import "TGSettingsService.h"
 #import "TGProfileService.h"
 #import "TGChatService.h"
+#import "TGMessageService.h"
 
 @implementation TGSearchViewController (Searching)
 
@@ -126,7 +127,7 @@
 		[kept addObject:old];
 	}
 	self.topPeers = kept;
-	[[TGClient shared] removeTopChat:chatId];
+	[TGChatService removeTopChat:chatId];
 	[self rebuildSections];
 }
 
@@ -277,7 +278,7 @@
 
 - (void)searchOwnChatsLocallyForQuery:(NSString *)query generation:(NSUInteger)generation {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] searchOwnChatsWithQuery:query limit:100 completion:^(NSArray<TGChatSummary *> *chats, TDError *error) {
+	[TGChatService searchOwnChatsWithQuery:query limit:100 completion:^(NSArray<TGChatSummary *> *chats, TDError *error) {
 		TGSearchViewController *strongSelf = weakSelf;
 		if (!strongSelf || generation != strongSelf->_generation)
 			return;
@@ -346,7 +347,7 @@
 		[titles addObject:row[@"title"]];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] indexesOfStrings:titles
+	[TGMessageService indexesOfStrings:titles
 						 matchingPrefix:query
 								  limit:6
 							 completion:^(NSArray *indexes) {
@@ -444,7 +445,7 @@ static NSString *TGSearchSenderName(TDMessage *message) {
 		if (text.length < 80)
 			continue;
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] positionOfQuote:_query
+		[TGMessageService positionOfQuote:_query
 									inText:text
 								completion:^(NSInteger position) {
 									TGSearchViewController *strongSelf = weakSelf;
@@ -525,7 +526,7 @@ static NSString *TGSearchSenderName(TDMessage *message) {
 	NSString *chatType = [[self class] chatTypeForIndex:_chatTypeIndex];
 	NSInteger minDate = 0;
 	if (chatType || minDate || self.archiveOnly) {
-		[[TGClient shared] searchMessagesWithQuery:query
+		[TGMessageService searchMessagesWithQuery:query
 											filter:[[self class] filterForScope:_scope]
 										  chatType:chatType
 										   minDate:minDate
@@ -536,7 +537,7 @@ static NSString *TGSearchSenderName(TDMessage *message) {
 										completion:handler];
 		return;
 	}
-	[[TGClient shared] searchMessagesWithQuery:query
+	[TGMessageService searchMessagesWithQuery:query
 										filter:[[self class] filterForScope:_scope]
 										offset:offset
 									completion:handler];
@@ -548,7 +549,7 @@ static NSString *TGSearchSenderName(TDMessage *message) {
 
 	if (query.length && [TGContactsService isSecretChat:chatId]) {
 		NSString *offset = _messagesOffset;
-		[[TGClient shared] searchSecretMessagesInChat:chatId
+		[TGMessageService searchSecretMessagesInChat:chatId
 												query:query
 											   filter:[[self class] filterForScope:_scope]
 											   offset:offset
@@ -571,7 +572,7 @@ static NSString *TGSearchSenderName(TDMessage *message) {
 		return;
 	}
 
-	[[TGClient shared] searchMessagesInChat:chatId
+	[TGMessageService searchMessagesInChat:chatId
 									  query:query
 							   senderUserId:_senderUserId
 									 filter:[[self class] filterForScope:_scope]
@@ -594,7 +595,7 @@ static NSString *TGSearchSenderName(TDMessage *message) {
 - (void)loadTagMessagesPage:(NSString *)tag generation:(NSUInteger)generation {
 	NSString *offset = _messagesOffset;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] searchPublicMessagesWithTag:tag
+	[TGMessageService searchPublicMessagesWithTag:tag
 											offset:offset
 											 limit:40
 										completion:^(NSArray *messages, NSString *nextOffset) {
@@ -613,7 +614,7 @@ static NSString *TGSearchSenderName(TDMessage *message) {
 - (void)loadHashtagSuggestions:(NSString *)tag generation:(NSUInteger)generation {
 	NSString *prefix = [tag substringFromIndex:1];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] searchHashtagsWithPrefix:prefix limit:10 completion:^(NSArray<NSString *> *hashtags, TDError *error) {
+	[TGMessageService searchHashtagsWithPrefix:prefix limit:10 completion:^(NSArray<NSString *> *hashtags, TDError *error) {
 		TGSearchViewController *strongSelf = weakSelf;
 		if (!strongSelf || generation != strongSelf->_generation)
 			return;
@@ -729,7 +730,7 @@ static NSString *TGSearchSenderName(TDMessage *message) {
 
 - (void)searchChatsOnServer:(NSString *)query generation:(NSUInteger)generation {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] searchChatsOnServerWithQuery:query limit:20 completion:^(NSArray<TGChatSummary *> *chats, TDError *error) {
+	[TGChatService searchChatsOnServerWithQuery:query limit:20 completion:^(NSArray<TGChatSummary *> *chats, TDError *error) {
 		TGSearchViewController *strongSelf = weakSelf;
 		if (!strongSelf || generation != strongSelf->_generation)
 			return;

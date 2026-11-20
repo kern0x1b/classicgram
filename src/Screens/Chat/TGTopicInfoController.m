@@ -69,7 +69,7 @@
 
 - (void)loadTopic {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] forumTopic:self.topicId inChat:self.chatId
+	[TGForumTopicService forumTopic:self.topicId inChat:self.chatId
 					   completion:^(TDForumTopic *topic, TDError *error) {
 						   TGTopicInfoController *strongSelf = weakSelf;
 						   if (!strongSelf)
