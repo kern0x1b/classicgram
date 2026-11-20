@@ -248,6 +248,15 @@ extern NSString *const UIKeyboardWillShowNotification;
 @interface UIBarButtonItem : NSObject
 @end
 
+@interface UIViewController : NSObject
+@property (nonatomic, copy) NSString *title;
+- (UIView *)view;
+- (void)viewDidLoad;
+@end
+
+@interface UITableViewController : UIViewController
+@end
+
 @interface UITableView : UIView
 @property (nonatomic, assign) NSInteger tgReloadCount;
 - (void)reloadData;

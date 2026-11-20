@@ -328,6 +328,7 @@ local host_sources = {
 local host_tests = {
     "support/host_shim/MapKit/MapKit.m",
     "support/host_shim/UIKit/UIKit.m",
+    "support/host_shim/TGTableScreenControllerHost.m",
     "support/host_stubs.m",
     "support/tg_table_environment_double.m",
     "support/tg_flatten_message_fixture.m",
@@ -815,7 +816,7 @@ target("host-tests")
         target:add("includedirs", roundtrip)
         local uigen = path.join(os.projectdir(), "build", "generated", "uigen")
         import("library.uigen.generator.copy", {rootdir = os.projectdir()}).copy(path.join(os.projectdir(), "library", "uigen", "runtime"), uigen, "TG")
-        for _, name in ipairs({"TGGroupedMetrics.m", "TGHexColour.m", "TGSegmentedMetrics.m", "TGTableBarItem.m", "TGTableFormat.m", "TGTableKit.m", "TGTableOption.m", "TGTableReloadCoalescer.m", "TGTableRow.m", "TGTableScreen.m", "TGTableScreenController.m", "TGTableScreenLayout.m", "TGTableSection.m"}) do
+        for _, name in ipairs({"TGGroupedMetrics.m", "TGHexColour.m", "TGSegmentedMetrics.m", "TGTableBarItem.m", "TGTableFormat.m", "TGTableKit.m", "TGTableOption.m", "TGTableReloadCoalescer.m", "TGTableRow.m", "TGTableScreen.m", "TGTableScreenLayout.m", "TGTableSection.m"}) do
             target:add("files", path.join(uigen, name))
         end
         target:add("includedirs", uigen)
