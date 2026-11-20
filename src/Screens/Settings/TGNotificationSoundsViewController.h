@@ -1,7 +1,7 @@
 #import <UIKit/UIKit.h>
-#import "TGNotificationSoundsScreenController.h"
+#import "TGNotificationSoundsController.h"
 
-@interface TGNotificationSoundsViewController : TGNotificationSoundsScreenController
+@interface TGNotificationSoundsViewController : TGNotificationSoundsController
 
 - (instancetype)init;
 

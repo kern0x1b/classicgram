@@ -1,34 +1,16 @@
 #import "TGNotificationSoundsViewController.h"
-#import "TGNotificationSoundsScreen.h"
+#import "TGNotificationSoundsListBridge.h"
 #import "TGActionSheet.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGListLoadFailure.h"
 #import "TGSettingsService.h"
 #import "TGSnackbar.h"
-#import "TGTableRow.h"
 #import "TGStrings.h"
 #import "TDLib.h"
 
-static NSString *TGSoundDurationText(double seconds) {
-	long long total = (long long)seconds;
-	if (total <= 0)
-		return TGStr_Settings_DurationNone();
-	if (total < 60)
-		return TGStr_GroupInfo_SlowmodeSeconds((long)total);
-	if (total < 3600)
-		return [NSString stringWithFormat:@"%@ %@",
-			TGStr_GroupInfo_SlowmodeMinutes((long)(total / 60)),
-			TGStr_GroupInfo_SlowmodeSeconds((long)(total % 60))];
-	return [NSString stringWithFormat:@"%@ %@",
-		TGStr_GroupInfo_SlowmodeHours((long)(total / 3600)),
-		TGStr_GroupInfo_SlowmodeMinutes((long)((total % 3600) / 60))];
-}
+@interface TGNotificationSoundsViewController () <TGNotificationSoundsListHandler, UIActionSheetDelegate>
 
-@interface TGNotificationSoundsViewController () <TGNotificationSoundsScreenSource, UIActionSheetDelegate>
-
-@property (nonatomic, strong) NSArray *sounds;
-@property (nonatomic, assign) BOOL soundsLoaded;
-@property (nonatomic, assign) BOOL soundsFailed;
+@property (nonatomic, strong) TGNotificationSoundsListBridge *list;
 @property (nonatomic, strong) TDNotificationSound *pressedSound;
 
 @end
@@ -36,71 +18,52 @@ static NSString *TGSoundDurationText(double seconds) {
 @implementation TGNotificationSoundsViewController
 
 - (instancetype)init {
-	self = [super init];
-	if (!self)
-		return nil;
-	_sounds = @[];
+	TGNotificationSoundsListBridge *list = [[TGNotificationSoundsListBridge alloc] init];
+	self = [super initWithBridge:list];
+	if (self) {
+		self.list = list;
+		list.handler = self;
+	}
 	return self;
 }
 
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	[self loadSounds];
-}
-
-- (void)loadSounds {
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGSettingsService savedNotificationSoundsWithCompletion:^(NSArray *sounds, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		strongSelf.soundsFailed = error != nil;
-		if (!error)
-			strongSelf.sounds = sounds;
-		strongSelf.soundsLoaded = YES;
-		[strongSelf refreshScreen];
+		if (error) {
+			completion(@[], [NSError errorWithDomain:@"TGNotificationSounds" code:error.code userInfo:nil]);
+			return;
+		}
+		completion(sounds, nil);
 	}];
 }
 
 - (BOOL)isLoading {
-	return !self.soundsLoaded && !TGListShowsLoadFailureNotice(self.soundsFailed, self.sounds.count);
+	return !self.list.loaded && ![self loadFailedNotice];
 }
 
 - (BOOL)loadFailedNotice {
-	return TGListShowsLoadFailureNotice(self.soundsFailed, self.sounds.count);
+	return TGListShowsLoadFailureNotice(self.list.loadFailed, self.list.models.count);
 }
 
 - (NSString *)soundsFooter {
-	return self.soundsLoaded && !self.soundsFailed && !self.sounds.count
+	return self.list.loaded && !self.list.loadFailed && !self.list.models.count
 		? TGStr_Notifications_SavedSoundsEmptyFooter()
 		: TGStr_Notifications_SavedSoundsHelpFooter();
 }
 
-- (NSArray *)soundRows {
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
-	for (TDNotificationSound *sound in self.sounds) {
-		NSString *identifier = [NSString stringWithFormat:@"sound.%lld", sound.identifier];
-		TGTableRow *row = [TGTableRow actionRowWithIdentifier:identifier
-			title:sound.title.length ? sound.title : TGStr_GroupInfo_Sound()
-			enabled:YES
-			action:^{
-				[weakSelf presentOptionsForSound:sound identifier:identifier];
-			}];
-		row = [row styledWithTitleStyle:TGTableTextStyleBold17
-			detailStyle:TGTableTextStyleSystem
-			detailLines:1
-			disclosed:NO];
-		row = [row withTrailingText:TGSoundDurationText(sound.duration)];
-		row = [row longPressedWith:^{
-			[weakSelf presentOptionsForSound:sound identifier:identifier];
-		}];
-		[rows addObject:row];
-	}
-	return rows;
+- (void)selectModel:(TDNotificationSound *)model {
+	[self presentOptionsForSound:model];
 }
 
-- (void)presentOptionsForSound:(TDNotificationSound *)sound identifier:(NSString *)identifier {
+- (void)longPressModel:(TDNotificationSound *)model {
+	[self presentOptionsForSound:model];
+}
+
+- (void)presentOptionsForSound:(TDNotificationSound *)sound {
 	self.pressedSound = sound;
 	NSInteger cancelIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
@@ -111,7 +74,7 @@ static NSString *TGSoundDurationText(double seconds) {
 				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
-	CGRect rect = [self rectForRowWithIdentifier:identifier];
+	CGRect rect = [self rectForRowWithIdentifier:[NSString stringWithFormat:@"section1_%lld", sound.identifier]];
 	if (UI_USER_INTERFACE_IDIOM() != UIUserInterfaceIdiomPad) {
 		[sheet tg_showFromRect:rect inView:self.tableView];
 		return;
@@ -143,11 +106,11 @@ static NSString *TGSoundDurationText(double seconds) {
 			return;
 		}
 		NSMutableArray *rest = [NSMutableArray array];
-		for (TDNotificationSound *remaining in strongSelf.sounds) {
+		for (TDNotificationSound *remaining in strongSelf.list.models) {
 			if (remaining.identifier != sound.identifier)
 				[rest addObject:remaining];
 		}
-		strongSelf.sounds = rest;
+		strongSelf.list.models = rest;
 		[strongSelf refreshScreen];
 	}];
 }
