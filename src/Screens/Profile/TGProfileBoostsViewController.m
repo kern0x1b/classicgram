@@ -1,7 +1,7 @@
 #import "TDError.h"
-#import "TGProfileBoostsController.h"
-#import "TGProfileBoostsScreen.h"
-#import "TGTableRow.h"
+#import "TGProfileBoostsViewController.h"
+#import "TGProfileBoostsListBridge.h"
+#import "TGProfileBoostsFields.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Channels.h"
 #import "TGClient+Notifications.h"
@@ -10,6 +10,7 @@
 #import "TGPremiumService.h"
 #import "TGBoosterPageMerge.h"
 #import "TGProfileViewControllerInternal.h"
+#import "TGProfileStyle.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGAlertView.h"
@@ -18,8 +19,11 @@
 #import "TDLib.h"
 #import "TGChatService.h"
 
-@interface TGProfileBoostsController () <TGProfileBoostsScreenSource>
+static const NSInteger kBoostersPageLimit = 50;
 
+@interface TGProfileBoostsViewController () <TGProfileBoostsListHandler>
+
+@property (nonatomic, strong) TGProfileBoostsListBridge *list;
 @property (nonatomic, strong) TDChatBoostStatus *boostStatus;
 @property (nonatomic, strong) NSArray *boosters;
 @property (nonatomic, copy) NSString *boostersOffset;
@@ -32,22 +36,18 @@
 
 @end
 
-static const NSInteger kBoostersPageLimit = 50;
-
-@implementation TGProfileBoostsController
+@implementation TGProfileBoostsViewController
 
 - (instancetype)init {
-	self = [super init];
+	TGProfileBoostsListBridge *list = [[TGProfileBoostsListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (!self)
 		return nil;
+	self.list = list;
+	list.handler = self;
 	_boosters = @[];
 	_featureTable = @[];
 	return self;
-}
-
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	[self reload];
 }
 
 - (void)showLoadError {
@@ -62,7 +62,7 @@ static const NSInteger kBoostersPageLimit = 50;
 			return;
 		}
 		weakSelf.boostStatus = status;
-		[weakSelf refreshScreen];
+		[weakSelf refreshLists];
 		[weakSelf loadNextLevelFeatures];
 	}];
 	[TGPremiumService chatBoostFeaturesWithIsChannel:self.channel completion:^(TDChatBoostFeatures *features, TDError *error) {
@@ -71,23 +71,29 @@ static const NSInteger kBoostersPageLimit = 50;
 			return;
 		}
 		weakSelf.featureTable = features.features;
-		[weakSelf refreshScreen];
+		[weakSelf refreshLists];
 	}];
 	[TGProfileService boostLinkForChat:self.chatId
-							 completion:^(NSString *link, BOOL isPublic, TDError *error) {
-								 if (error) {
-			[weakSelf showLoadError];
-			return;
-		}
-		weakSelf.boostLink = TGProfileText(link);
-								 [weakSelf refreshScreen];
-							 }];
+						 completion:^(NSString *link, BOOL isPublic, TDError *error) {
+							 if (error) {
+								 [weakSelf showLoadError];
+								 return;
+							 }
+							 weakSelf.boostLink = TGProfileText(link);
+							 [weakSelf refreshLists];
+						 }];
 	self.boostersGeneration++;
 	self.boosters = @[];
 	self.boostersOffset = @"";
 	self.boostersExhausted = NO;
 	self.boostersPending = NO;
 	[self loadMoreBoosters];
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+	[self reload];
+	if (completion)
+		completion([self modelsByList], nil);
 }
 
 - (void)loadMoreBoosters {
@@ -105,7 +111,7 @@ static const NSInteger kBoostersPageLimit = 50;
 							   limit:kBoostersPageLimit
 						  completion:^(NSArray *boosts, NSString *nextOffset,
 							  NSInteger totalCount, TDError *error) {
-							  TGProfileBoostsController *strongSelf = weakSelf;
+							  TGProfileBoostsViewController *strongSelf = weakSelf;
 							  if (!strongSelf || strongSelf.boostersGeneration != generation)
 								  return;
 							  strongSelf.boostersPending = NO;
@@ -124,7 +130,7 @@ static const NSInteger kBoostersPageLimit = 50;
 							  }
 							  strongSelf.boostersOffset = next;
 							  strongSelf.boosters = merged;
-							  [strongSelf refreshScreen];
+							  [strongSelf refreshLists];
 						  }];
 }
 
@@ -132,17 +138,17 @@ static const NSInteger kBoostersPageLimit = 50;
 	NSInteger next = self.boostStatus.level + 1;
 	__weak typeof(self) weakSelf = self;
 	[TGProfileService boostLevelFeaturesForChannel:self.channel
-											  level:next
-										 completion:^(TDChatBoostLevelFeatures *features, TDError *error) {
-											 if (error) {
-												 [weakSelf showLoadError];
-												 return;
-											 }
-											 if (!features)
-												 return;
-											 weakSelf.nextLevelFeatures = features;
-											 [weakSelf refreshScreen];
-										 }];
+										  level:next
+									 completion:^(TDChatBoostLevelFeatures *features, TDError *error) {
+										 if (error) {
+											 [weakSelf showLoadError];
+											 return;
+										 }
+										 if (!features)
+											 return;
+										 weakSelf.nextLevelFeatures = features;
+										 [weakSelf refreshLists];
+									 }];
 }
 
 + (NSString *)summaryOfFeatures:(TDChatBoostLevelFeatures *)features {
@@ -167,7 +173,7 @@ static const NSInteger kBoostersPageLimit = 50;
 - (void)openProfileForUserId:(int64_t)userId named:(NSString *)name {
 	__weak typeof(self) weakSelf = self;
 	[TGContactsService privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
-		TGProfileBoostsController *strongSelf = weakSelf;
+		TGProfileBoostsViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		[TGProfileViewController showProfileForChatId:chatId
@@ -177,19 +183,103 @@ static const NSInteger kBoostersPageLimit = 50;
 	}];
 }
 
-- (void)openBoosterAtRow:(NSInteger)row {
-	if (row < 0 || row >= (NSInteger)self.boosters.count)
-		return;
-	id raw = self.boosters[row];
-	if (![raw isKindOfClass:[NSDictionary class]])
-		return;
-	int64_t userId = TGProfileInt64([raw objectForKey:@"user_id"]);
-	if (!userId)
-		return;
-	NSString *name = TGProfileText([raw objectForKey:@"name"])
-		?: TGProfileText([TGContactsService nameForUserId:userId]);
-	[self openProfileForUserId:userId named:name];
+#pragma mark - list models
+
+- (NSArray *)summaryModels {
+	NSMutableArray *rows = [NSMutableArray array];
+	TDChatBoostStatus *status = self.boostStatus;
+	if (!status)
+		return rows;
+	[rows addObject:@{@"identifier": @"summary.level", @"title": TGStr_Stats_Boosts_Level(),
+		@"detail": [NSString stringWithFormat:@"%ld", (long)status.level]}];
+	[rows addObject:@{@"identifier": @"summary.boosts", @"title": TGStr_Stats_Boosts_ExistingBoosts(),
+		@"detail": [NSString stringWithFormat:@"%ld", (long)status.boostCount]}];
+	NSInteger next = status.nextLevelBoostCount;
+	NSInteger current = status.boostCount;
+	if (next > current)
+		[rows addObject:@{@"identifier": @"summary.toNext", @"title": TGStr_Stats_Boosts_BoostsToLevelUp(),
+			@"detail": TGStr_ChannelBoost_MoreToNextLevel((long)(next - current))}];
+	NSInteger premium = status.premiumMemberCount;
+	if (premium > 0)
+		[rows addObject:@{@"identifier": @"summary.premium",
+			@"title": self.channel ? TGStr_Stats_Boosts_PremiumSubscribers() : TGStr_Stats_Boosts_PremiumMembers(),
+			@"detail": TGStr_ChannelBoost_PremiumMembersCountFormat((long)premium, (long)status.premiumMemberPercentage)}];
+	return rows;
 }
+
+- (NSArray *)actionModels {
+	if (!self.boostStatus)
+		return @[];
+	BOOL boosted = self.boostStatus.appliedSlotIds.count > 0;
+	NSMutableArray *rows = [NSMutableArray array];
+	[rows addObject:@{@"identifier": @"actions.boost",
+		@"title": boosted ? TGStr_ChannelBoost_BoostAgain() : TGStr_ChannelBoost_BoostChannel(),
+		@"hasAction": @YES}];
+	if (self.boostLink.length)
+		[rows addObject:@{@"identifier": @"actions.copy", @"title": TGStr_ChannelBoost_CopyLink(), @"hasAction": @YES}];
+	return rows;
+}
+
+- (NSArray *)boosterModels {
+	NSMutableArray *rows = [NSMutableArray array];
+	[self.boosters enumerateObjectsUsingBlock:^(id raw, NSUInteger index, BOOL *stop) {
+		NSDictionary *entry = [raw isKindOfClass:[NSDictionary class]] ? raw : @{};
+		NSString *name = TGProfileText(entry[@"name"]);
+		int64_t userId = TGProfileInt64(entry[@"user_id"]);
+		if (!name && userId)
+			name = TGProfileText([TGContactsService nameForUserId:userId]);
+		NSString *source = TGProfileText(entry[@"source"]);
+		NSInteger count = [entry[@"count"] isKindOfClass:[NSNumber class]]
+			? [entry[@"count"] integerValue]
+			: 0;
+		NSString *title = name ?: ([source isEqualToString:@"giveaway"] ? TGStr_Message_Giveaway() : TGStr_Stats_Boosts_Unclaimed());
+		NSString *detail = count > 1 ? TGStr_Stats_Boosts_Boosts(count) : source;
+		NSMutableDictionary *row = [NSMutableDictionary dictionaryWithDictionary:@{
+			@"identifier": [NSString stringWithFormat:@"booster.%lu", (unsigned long)index],
+			@"title": title,
+			@"hasAction": @(userId != 0),
+			@"userId": @(userId)
+		}];
+		if (detail)
+			row[@"detail"] = detail;
+		[rows addObject:row];
+	}];
+	return rows;
+}
+
+- (NSArray *)featureModels {
+	NSMutableArray *rows = [NSMutableArray array];
+	[self.featureTable enumerateObjectsUsingBlock:^(TDChatBoostLevelFeatures *features, NSUInteger index, BOOL *stop) {
+		NSString *summary = [TGProfileBoostsViewController summaryOfFeatures:features];
+		NSMutableDictionary *row = [NSMutableDictionary dictionaryWithDictionary:@{
+			@"identifier": [NSString stringWithFormat:@"feature.%lu", (unsigned long)index],
+			@"title": TGStr_ChannelBoost_Level([@(features.level) stringValue])
+		}];
+		if (summary.length)
+			row[@"detail"] = summary;
+		[rows addObject:row];
+	}];
+	return rows;
+}
+
+- (NSDictionary *)modelsByList {
+	return @{
+		@"summaryRows": [self summaryModels],
+		@"actionRows": [self actionModels],
+		@"boosterRows": [self boosterModels],
+		@"featureRows": [self featureModels]
+	};
+}
+
+- (void)refreshLists {
+	self.list.summaryRowsModels = [self summaryModels];
+	self.list.actionRowsModels = [self actionModels];
+	self.list.boosterRowsModels = [self boosterModels];
+	self.list.featureRowsModels = [self featureModels];
+	[self refreshScreen];
+}
+
+#pragma mark - screen state
 
 - (BOOL)hasStatus {
 	return self.boostStatus != nil;
@@ -213,49 +303,33 @@ static const NSInteger kBoostersPageLimit = 50;
 	NSString *base = self.channel
 		? TGStr_ChannelBoost_SummaryFooterChannel()
 		: TGStr_ChannelBoost_SummaryFooterGroup();
-	NSString *next = [TGProfileBoostsController
-		summaryOfFeatures:self.nextLevelFeatures];
+	NSString *next = [TGProfileBoostsViewController summaryOfFeatures:self.nextLevelFeatures];
 	if (!next.length)
 		return base;
 	return TGStr_ChannelBoost_SummaryFooterNextLevel(base, (long)(self.boostStatus.level + 1), next);
 }
 
-- (NSArray *)summaryRows {
-	NSMutableArray *rows = [NSMutableArray array];
-	TDChatBoostStatus *status = self.boostStatus;
-	if (!status)
-		return rows;
-	[rows addObject:[TGTableRow valueRowWithIdentifier:@"summary.level" title:TGStr_Stats_Boosts_Level()
-		detail:[NSString stringWithFormat:@"%ld", (long)status.level] copyable:NO]];
-	[rows addObject:[TGTableRow valueRowWithIdentifier:@"summary.boosts" title:TGStr_Stats_Boosts_ExistingBoosts()
-		detail:[NSString stringWithFormat:@"%ld", (long)status.boostCount] copyable:NO]];
-	NSInteger next = status.nextLevelBoostCount;
-	NSInteger current = status.boostCount;
-	if (next > current)
-		[rows addObject:[TGTableRow valueRowWithIdentifier:@"summary.toNext" title:TGStr_Stats_Boosts_BoostsToLevelUp()
-			detail:TGStr_ChannelBoost_MoreToNextLevel((long)(next - current)) copyable:NO]];
-	NSInteger premium = status.premiumMemberCount;
-	if (premium > 0)
-		[rows addObject:[TGTableRow valueRowWithIdentifier:@"summary.premium"
-			title:(self.channel ? TGStr_Stats_Boosts_PremiumSubscribers() : TGStr_Stats_Boosts_PremiumMembers())
-			detail:TGStr_ChannelBoost_PremiumMembersCountFormat((long)premium, (long)status.premiumMemberPercentage)
-			copyable:NO]];
-	return rows;
+#pragma mark - selection
+
+- (void)selectSummaryRowsModel:(NSDictionary *)model {
 }
 
-- (NSArray *)actionRows {
-	if (!self.boostStatus)
-		return @[];
-	__weak typeof(self) weakSelf = self;
-	BOOL boosted = self.boostStatus.appliedSlotIds.count > 0;
-	NSMutableArray *rows = [NSMutableArray array];
-	[rows addObject:[TGTableRow actionRowWithIdentifier:@"actions.boost"
-		title:(boosted ? TGStr_ChannelBoost_BoostAgain() : TGStr_ChannelBoost_BoostChannel())
-		enabled:YES action:^{ [weakSelf boostNow]; }]];
-	if (self.boostLink.length)
-		[rows addObject:[TGTableRow actionRowWithIdentifier:@"actions.copy" title:TGStr_ChannelBoost_CopyLink()
-			enabled:YES action:^{ [weakSelf copyBoostLink]; }]];
-	return rows;
+- (void)selectFeatureRowsModel:(NSDictionary *)model {
+}
+
+- (void)selectActionRowsModel:(NSDictionary *)model {
+	NSString *identifier = TGProfileBoostsIdentifier(model);
+	if ([identifier isEqualToString:@"actions.boost"])
+		[self boostNow];
+	else if ([identifier isEqualToString:@"actions.copy"])
+		[self copyBoostLink];
+}
+
+- (void)selectBoosterRowsModel:(NSDictionary *)model {
+	int64_t userId = TGProfileInt64([model objectForKey:@"userId"]);
+	if (!userId)
+		return;
+	[self openProfileForUserId:userId named:TGProfileBoostsTitle(model)];
 }
 
 - (void)copyBoostLink {
@@ -268,42 +342,7 @@ static const NSInteger kBoostersPageLimit = 50;
 					  otherButtonTitles:nil] show];
 }
 
-- (NSArray *)boosterRows {
-	NSMutableArray *rows = [NSMutableArray array];
-	__weak typeof(self) weakSelf = self;
-	[self.boosters enumerateObjectsUsingBlock:^(id raw, NSUInteger index, BOOL *stop) {
-		NSDictionary *entry = [raw isKindOfClass:[NSDictionary class]] ? raw : @{};
-		NSString *name = TGProfileText(entry[@"name"]);
-		int64_t userId = TGProfileInt64(entry[@"user_id"]);
-		if (!name && userId)
-			name = TGProfileText([TGContactsService nameForUserId:userId]);
-		NSString *source = TGProfileText(entry[@"source"]);
-		NSInteger count = [entry[@"count"] isKindOfClass:[NSNumber class]]
-			? [entry[@"count"] integerValue]
-			: 0;
-		NSString *title = name ?: ([source isEqualToString:@"giveaway"] ? TGStr_Message_Giveaway() : TGStr_Stats_Boosts_Unclaimed());
-		NSString *detail = count > 1 ? TGStr_Stats_Boosts_Boosts(count) : source;
-		NSString *identifier = [NSString stringWithFormat:@"booster.%lu", (unsigned long)index];
-		TGTableRow *row = [TGTableRow valueRowWithIdentifier:identifier title:title detail:detail copyable:NO];
-		if (userId)
-			row = [row tappedWith:^{ [weakSelf openBoosterAtRow:(NSInteger)index]; }];
-		[rows addObject:row];
-	}];
-	return rows;
-}
-
-- (NSArray *)featureRows {
-	NSMutableArray *rows = [NSMutableArray array];
-	[self.featureTable enumerateObjectsUsingBlock:^(TDChatBoostLevelFeatures *features, NSUInteger index, BOOL *stop) {
-		NSInteger number = features.level;
-		NSString *identifier = [NSString stringWithFormat:@"feature.%lu", (unsigned long)index];
-		[rows addObject:[TGTableRow valueRowWithIdentifier:identifier
-			title:TGStr_ChannelBoost_Level([@(number) stringValue])
-			detail:[TGProfileBoostsController summaryOfFeatures:features]
-			copyable:NO]];
-	}];
-	return rows;
-}
+#pragma mark - boosting
 
 - (void)boostNow {
 	__weak typeof(self) weakSelf = self;
