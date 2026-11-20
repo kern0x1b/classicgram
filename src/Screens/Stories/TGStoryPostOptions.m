@@ -185,11 +185,11 @@ static NSString *TGStoryPrivacyTitle(NSString *privacy) {
 		self.onPost();
 }
 
-- (void)setCaption:(NSString *)value {
+- (void)changeCaption:(NSString *)value {
 	self.caption = value;
 }
 
-- (void)setToProfile:(BOOL)value {
+- (void)changeToProfile:(BOOL)value {
 	self.toProfile = value;
 }
 

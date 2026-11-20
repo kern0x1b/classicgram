@@ -14,7 +14,7 @@ export default (
     leftItem={{title: {key: "Common.Cancel"}, onPress: delegate.cancelPressed}}
     rightItem={{title: {key: "Stars.Transaction.Reaction.Post"}, onPress: delegate.postPressed, bold: false}}>
     <Section headerSlot={{type: "TGTableStoryPreviewData", factory: "dataWithPreview:", args: [dto.previewImage], height: 148}}>
-      <TextInput value={dto.caption} placeholder={{key: "MediaPicker.AddCaption"}} onChangeText={delegate.setCaption} />
+      <TextInput value={dto.caption} placeholder={{key: "MediaPicker.AddCaption"}} onChangeText={delegate.changeCaption} />
     </Section>
     <Section when={dto.showsChat}>
       <Cell title={{key: "Story.Privacy.PostStoryAs"}} detail={dto.chatTitle} accessory="disclosure" onPress={delegate.changeChat} />
@@ -30,7 +30,7 @@ export default (
       <Cell title={{key: "Story.Areas.Title"}} detail={dto.areasDetail} accessory="disclosure" onPress={delegate.editAreas} />
     </Section>
     <Section footer={dto.pageFooter}>
-      <Cell title={{key: "Story.Privacy.KeepOnMyPage"}} accessory="switch" value={dto.toProfile} onValueChange={delegate.setToProfile} />
+      <Cell title={{key: "Story.Privacy.KeepOnMyPage"}} accessory="switch" value={dto.toProfile} onValueChange={delegate.changeToProfile} />
     </Section>
   </Screen>
 );

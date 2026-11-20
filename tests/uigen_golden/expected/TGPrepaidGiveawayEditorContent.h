@@ -2,5 +2,4 @@
 
 @interface TGPrepaidGiveawayEditorContent : NSObject
 
-
 @end

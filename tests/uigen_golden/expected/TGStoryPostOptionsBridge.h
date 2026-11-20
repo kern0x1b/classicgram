@@ -6,13 +6,13 @@
 - (TGStoryPostOptionsContent *)content;
 - (void)loadWithCompletion:(void (^)(NSError *error))completion;
 - (void)cancelPressed;
+- (void)changeCaption:(NSString *)value;
 - (void)changeChat;
 - (void)changePeriod;
 - (void)changePrivacy;
 - (void)changePrivacyExceptions;
+- (void)changeToProfile:(BOOL)value;
 - (void)editAreas;
 - (void)postPressed;
-- (void)setCaption:(NSString *)value;
-- (void)setToProfile:(BOOL)value;
 
 @end

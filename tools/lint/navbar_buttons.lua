@@ -16,6 +16,7 @@ local PICKER_TOOLBARS = {
     ["src/Screens/Contacts/TGInviteLinksViewController+Editing.m"] = PICKER_TOOLBAR .. " (expiry picker)",
     ["src/Screens/Business/TGBusinessMessageViewController.m"] = PICKER_TOOLBAR .. " (date picker)",
     ["src/Screens/Stars/TGPrepaidGiveawayViewController.m"] = PICKER_TOOLBAR .. " (date picker)",
+    ["src/Screens/Stars/TGPrepaidGiveawayEditorViewController.m"] = PICKER_TOOLBAR .. " (date picker)",
 }
 
 local function key_of(file)

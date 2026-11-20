@@ -2,5 +2,4 @@
 
 @interface TGCollectibleInfoContent : NSObject
 
-
 @end

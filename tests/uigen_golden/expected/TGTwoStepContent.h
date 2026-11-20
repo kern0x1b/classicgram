@@ -2,5 +2,4 @@
 
 @interface TGTwoStepContent : NSObject
 
-
 @end

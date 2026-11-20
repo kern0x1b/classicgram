@@ -2,5 +2,4 @@
 
 @interface TGFrozenAccountContent : NSObject
 
-
 @end

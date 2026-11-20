@@ -26,7 +26,7 @@ export const contract: ScreenContract = {
   },
   lists: {
     currentRows: {
-      model: "TDSession", access: "object", imports: ["TGSessionFields.h"],
+      model: "TDSession", access: "object", imports: ["TDSession.h", "TGSessionFields.h"],
       fields: {
         identifier: {from: "identifier"},
         title: {from: "self", via: "TGSessionTitle"},
@@ -36,7 +36,7 @@ export const contract: ScreenContract = {
       },
     },
     otherRows: {
-      model: "TDSession", access: "object", imports: ["TGSessionFields.h"],
+      model: "TDSession", access: "object", imports: ["TDSession.h", "TGSessionFields.h"],
       fields: {
         identifier: {from: "identifier"},
         title: {from: "self", via: "TGSessionTitle"},

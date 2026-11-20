@@ -82,7 +82,7 @@
 	TGTableSection *section1 = [TGTableSection sectionWithIdentifier:@"section1" header:nil footer:nil];
 	section1.headerSlotData = [TGTableStoryPreviewData dataWithPreview:content.previewImage];
 	section1.headerSlotHeight = 148;
-	[section1 addRow:[TGTableRow textRowWithIdentifier:@"section1_row1" title:nil text:content.caption placeholder:TGStr_MediaPicker_AddCaption() numeric:NO secure:NO changed:^(NSString *text) { [weakSelf.bridge setCaption:text]; }]];
+	[section1 addRow:[TGTableRow textRowWithIdentifier:@"section1_row1" title:nil text:content.caption placeholder:TGStr_MediaPicker_AddCaption() numeric:NO secure:NO changed:^(NSString *text) { [weakSelf.bridge changeCaption:text]; }]];
 	[screen addSection:section1];
 	TGTableSection *section2 = [TGTableSection sectionWithIdentifier:@"section2" header:nil footer:nil];
 	[section2 addRow:[TGTableRow disclosureRowWithIdentifier:@"section2_row1" title:TGStr_Story_Privacy_PostStoryAs() detail:content.chatTitle action:^{ [weakSelf.bridge changeChat]; [weakSelf refreshScreen]; }]];
@@ -98,7 +98,7 @@
 	[section5 addRow:[TGTableRow disclosureRowWithIdentifier:@"section5_row1" title:TGStr_Story_Areas_Title() detail:content.areasDetail action:^{ [weakSelf.bridge editAreas]; [weakSelf refreshScreen]; }]];
 	[screen addSection:section5];
 	TGTableSection *section6 = [TGTableSection sectionWithIdentifier:@"section6" header:nil footer:content.pageFooter];
-	[section6 addRow:[TGTableRow switchRowWithIdentifier:@"section6_row1" title:TGStr_Story_Privacy_KeepOnMyPage() on:content.toProfile changed:^(BOOL on) { [weakSelf.bridge setToProfile:on]; }]];
+	[section6 addRow:[TGTableRow switchRowWithIdentifier:@"section6_row1" title:TGStr_Story_Privacy_KeepOnMyPage() on:content.toProfile changed:^(BOOL on) { [weakSelf.bridge changeToProfile:on]; }]];
 	[screen addSection:section6];
 	return screen;
 }

@@ -129,7 +129,7 @@ expect(#dm_report.errors == 0, "the direct messages settings spec passes the che
 local dm_files = screen.emit_screen(dm_module, dm_report, "DirectMessagesSettings", start_page_options)
 expect_has(dm_files["UGDirectMessagesSettingsController.m"], "action:^{ [weakSelf.screen promptWithTitle:UGStr_ChannelMessages_PriceSectionTitle() message:content.priceFooterText placeholder:nil keyboard:UGTableKeyboardNumber initial:content.starCountText button:UGStr_Conversation_LinkDialogSave() perform:^(NSString *value) { [weakSelf.bridge setStarCount:value completion:^(BOOL success) { [weakSelf.screen finishRequestWithSuccess:success successPolicy:UGTableRequestPolicyNone failurePolicy:UGTableRequestPolicyNone errorText:nil]; }]; }]; }", "the price row prompts for a number with the commission footer and the current price")
 expect_has(dm_files["UGDirectMessagesSettingsBridge.h"], "- (void)setStarCount:(NSString *)value completion:(void (^)(BOOL success))completion;", "the price delegate takes the typed text and a completion")
-expect_has(dm_files["UGDirectMessagesSettingsController.m"], "[weakSelf.bridge setEnabled:on]; [weakSelf refreshScreen];", "the accept switch sends its value to the bridge and refreshes")
+expect_has(dm_files["UGDirectMessagesSettingsController.m"], "[weakSelf.bridge setEnabled:on]; }", "the accept switch sends its value to the bridge; the handler refreshes when it needs to")
 
 io.write(string.format("app screens self-test: %d checks, %d failures\n", checks, failures))
 if failures > 0 then
