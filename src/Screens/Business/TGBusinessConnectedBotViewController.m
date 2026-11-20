@@ -1,6 +1,6 @@
 #import "TGBusinessConnectedBotViewController.h"
-#import "TGBusinessConnectedBotScreen.h"
-#import "TGTableRow.h"
+#import "TGBusinessConnectedBotListBridge.h"
+#import "TGBusinessBotToggleModel.h"
 #import "TDError.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -11,8 +11,9 @@
 #import "TGSnackbar.h"
 #import "TDLib.h"
 
-@interface TGBusinessConnectedBotViewController () <TGBusinessConnectedBotScreenSource>
+@interface TGBusinessConnectedBotViewController () <TGBusinessConnectedBotListHandler>
 
+@property (nonatomic, strong) TGBusinessConnectedBotListBridge *list;
 @property (nonatomic, assign) int64_t botUserId;
 @property (nonatomic, copy) NSString *botName;
 @property (nonatomic, assign) BOOL recipientExistingChats;
@@ -36,11 +37,79 @@ static NSDictionary *TGBusinessBotNoRightFlags(void) {
 @implementation TGBusinessConnectedBotViewController
 
 - (instancetype)init {
-	self = [super init];
+	TGBusinessConnectedBotListBridge *list = [[TGBusinessConnectedBotListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
+		_list = list;
+		list.handler = self;
 		_rights = [TDBusinessBotRights objectWithFlags:TGBusinessBotNoRightFlags()];
 	}
 	return self;
+}
+
+- (NSArray *)recipientModels {
+	return @[
+		[TGBusinessBotToggleModel modelWithIdentifier:@"recipient_existing_chats"
+			title:TGStr_BusinessMessageSetup_Recipients_CategoryExistingChats()],
+		[TGBusinessBotToggleModel modelWithIdentifier:@"recipient_new_chats"
+			title:TGStr_BusinessMessageSetup_Recipients_CategoryNewChats()],
+		[TGBusinessBotToggleModel modelWithIdentifier:@"recipient_contacts"
+			title:TGStr_BusinessMessageSetup_Recipients_CategoryContacts()],
+		[TGBusinessBotToggleModel modelWithIdentifier:@"recipient_non_contacts"
+			title:TGStr_BusinessMessageSetup_Recipients_CategoryNonContacts()],
+	];
+}
+
+- (NSArray *)rightModels {
+	NSMutableArray *models = [NSMutableArray array];
+	for (NSArray *pair in [self rightsList])
+		[models addObject:[TGBusinessBotToggleModel modelWithIdentifier:pair[0] title:pair[1]]];
+	return models;
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+	completion(@{@"recipients": [self recipientModels], @"rights": [self rightModels]}, nil);
+}
+
+- (void)refreshModels {
+	self.list.recipientsModels = [self recipientModels];
+	self.list.rightsModels = [self rightModels];
+	[self refreshScreen];
+}
+
+- (BOOL)isSelectedRecipientsModel:(TGBusinessBotToggleModel *)model {
+	NSString *key = model.identifier;
+	if ([key isEqualToString:@"recipient_existing_chats"])
+		return self.recipientExistingChats;
+	if ([key isEqualToString:@"recipient_new_chats"])
+		return self.recipientNewChats;
+	if ([key isEqualToString:@"recipient_contacts"])
+		return self.recipientContacts;
+	if ([key isEqualToString:@"recipient_non_contacts"])
+		return self.recipientNonContacts;
+	return NO;
+}
+
+- (void)setRecipientsModel:(TGBusinessBotToggleModel *)model on:(BOOL)on {
+	NSString *key = model.identifier;
+	if ([key isEqualToString:@"recipient_existing_chats"])
+		self.recipientExistingChats = on;
+	else if ([key isEqualToString:@"recipient_new_chats"])
+		self.recipientNewChats = on;
+	else if ([key isEqualToString:@"recipient_contacts"])
+		self.recipientContacts = on;
+	else if ([key isEqualToString:@"recipient_non_contacts"])
+		self.recipientNonContacts = on;
+}
+
+- (BOOL)isSelectedRightsModel:(TGBusinessBotToggleModel *)model {
+	return [self.rights.flagDictionary[model.identifier] boolValue];
+}
+
+- (void)setRightsModel:(TGBusinessBotToggleModel *)model on:(BOOL)on {
+	NSMutableDictionary *flags = [self.rights.flagDictionary mutableCopy];
+	flags[model.identifier] = @(on);
+	self.rights = [TDBusinessBotRights objectWithFlags:flags];
 }
 
 - (void)viewDidLoad {
@@ -84,7 +153,7 @@ static NSDictionary *TGBusinessBotNoRightFlags(void) {
 		strongSelf.botName = strongSelf.botUserId ? [TGUserDisplayNameStore nameForUserId:strongSelf.botUserId] : nil;
 		[strongSelf applyRecipients:bot.recipients];
 		strongSelf.rights = bot.rights ?: [TDBusinessBotRights objectWithFlags:TGBusinessBotNoRightFlags()];
-		[strongSelf refreshScreen];
+		[strongSelf refreshModels];
 	}];
 }
 
@@ -120,46 +189,6 @@ static NSDictionary *TGBusinessBotNoRightFlags(void) {
 	return self.botUserId != 0;
 }
 
-- (NSArray *)recipientRows {
-	__weak typeof(self) weakSelf = self;
-	return @[
-		[TGTableRow switchRowWithIdentifier:@"recipient_existing_chats"
-			title:TGStr_BusinessMessageSetup_Recipients_CategoryExistingChats()
-			on:self.recipientExistingChats
-			changed:^(BOOL on) { weakSelf.recipientExistingChats = on; }],
-		[TGTableRow switchRowWithIdentifier:@"recipient_new_chats"
-			title:TGStr_BusinessMessageSetup_Recipients_CategoryNewChats()
-			on:self.recipientNewChats
-			changed:^(BOOL on) { weakSelf.recipientNewChats = on; }],
-		[TGTableRow switchRowWithIdentifier:@"recipient_contacts"
-			title:TGStr_BusinessMessageSetup_Recipients_CategoryContacts()
-			on:self.recipientContacts
-			changed:^(BOOL on) { weakSelf.recipientContacts = on; }],
-		[TGTableRow switchRowWithIdentifier:@"recipient_non_contacts"
-			title:TGStr_BusinessMessageSetup_Recipients_CategoryNonContacts()
-			on:self.recipientNonContacts
-			changed:^(BOOL on) { weakSelf.recipientNonContacts = on; }],
-	];
-}
-
-- (NSArray *)rightRows {
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
-	for (NSArray *pair in [self rightsList]) {
-		NSString *key = pair[0];
-		TGTableRow *row = [TGTableRow switchRowWithIdentifier:key
-														title:pair[1]
-														   on:[self.rights.flagDictionary[key] boolValue]
-													  changed:^(BOOL on) {
-															NSMutableDictionary *flags = [weakSelf.rights.flagDictionary mutableCopy];
-															flags[key] = @(on);
-															weakSelf.rights = [TDBusinessBotRights objectWithFlags:flags];
-														}];
-		[rows addObject:[row wrappingTitleToLines:0]];
-	}
-	return rows;
-}
-
 - (void)askForBotUsername {
 	TGBusinessBotSearchViewController *search = [[TGBusinessBotSearchViewController alloc] init];
 	__weak typeof(self) weakSelf = self;
@@ -169,7 +198,7 @@ static NSDictionary *TGBusinessBotNoRightFlags(void) {
 			return;
 		strongSelf.botUserId = userId;
 		strongSelf.botName = name;
-		[strongSelf refreshScreen];
+		[strongSelf refreshModels];
 	};
 	[self.navigationController pushViewController:search animated:YES];
 }
