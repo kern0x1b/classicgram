@@ -300,7 +300,7 @@
 	self.requests = remaining;
 	if (self.requestTotal > 0)
 		self.requestTotal -= 1;
-	[self refreshScreen];
+	[self refreshModels];
 
 	__weak typeof(self) weakSelf = self;
 	void (^processed)(TDError *) = ^(TDError *error) {
