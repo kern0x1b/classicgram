@@ -1,6 +1,6 @@
-#import "TGInviteFriendsScreenController.h"
+#import "TGInviteFriendsController.h"
 
-@interface TGInviteFriendsViewController : TGInviteFriendsScreenController
+@interface TGInviteFriendsViewController : TGInviteFriendsController
 @property (nonatomic, strong) NSArray *entries;
 @property (nonatomic, copy) NSString *inviteText;
 @end
