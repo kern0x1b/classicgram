@@ -3,12 +3,12 @@
 #import "TGFriendlyError.h"
 #import "TGDataViewController.h"
 #import "TGNetworkDerivation.h"
-#import "TGDataScreen.h"
+#import "TGDataListBridge.h"
+#import "TGDataRowModel.h"
 #import "TGAutoDownloadPresets.h"
 #import "TGAutoDownloadSettings.h"
 #import "TGAutoDownloadViewController.h"
 #import "TGAutosaveViewController.h"
-#import "TGByteFormat.h"
 #import "TGStorageClearing.h"
 #import "TGContactsService.h"
 #import "TGDataUsageViewController.h"
@@ -21,11 +21,15 @@
 #import "TGSnackbar.h"
 #import "TGStorageViewController.h"
 #import "TGStrings.h"
-#import "TGTableRow.h"
 #import "TGWebBrowserSettingsViewController.h"
 #import "TGAlertView.h"
 
 static NSString *const TGSettingsTopChatsOption = @"disable_top_chats";
+
+static NSString *const TGDataPrivacySyncContacts = @"privacy.sync_contacts";
+static NSString *const TGDataPrivacyTopPeers = @"privacy.top_peers";
+static NSString *const TGDataPrivacyLinkPreviews = @"privacy.secret_link_previews";
+static NSString *const TGDataPrivacyResetContacts = @"privacy.reset_contacts";
 
 typedef NS_ENUM(NSInteger, TGDataSaverRestore) {
 	TGDataSaverRestoreCustomSettings,
@@ -53,8 +57,9 @@ static NSArray *TGDataArchiveTitles(void) {
 		TGStr_ArchiveSettings_KeepFolders() ];
 }
 
-@interface TGDataViewController () <TGDataScreenSource, UIAlertViewDelegate>
+@interface TGDataViewController () <TGDataListHandler>
 
+@property (nonatomic, strong) TGDataListBridge *list;
 @property (nonatomic, strong) NSMutableDictionary *archive;
 @property (nonatomic, assign) BOOL topChatsDisabled;
 @property (nonatomic, assign) BOOL topChatsLoaded;
@@ -64,9 +69,12 @@ static NSArray *TGDataArchiveTitles(void) {
 @implementation TGDataViewController
 
 - (instancetype)init {
-	self = [super init];
+	TGDataListBridge *list = [[TGDataListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (!self)
 		return nil;
+	self.list = list;
+	list.handler = self;
 	_archive = [NSMutableDictionary dictionary];
 	return self;
 }
@@ -81,7 +89,7 @@ static NSArray *TGDataArchiveTitles(void) {
 	[TGSettingsService archiveSettingsWithCompletion:^(NSDictionary *settings, TDError *error) {
 		if (!error && [settings isKindOfClass:[NSDictionary class]])
 			[weakSelf.archive addEntriesFromDictionary:settings];
-		[weakSelf refreshScreen];
+		[weakSelf reloadModelsAndRefresh];
 	}];
 
 	[TGSettingsService optionNamed:TGSettingsTopChatsOption completion:^(TDOptionValue *value, TDError *error) {
@@ -89,7 +97,7 @@ static NSArray *TGDataArchiveTitles(void) {
 			return;
 		weakSelf.topChatsDisabled = [TGNetworkOptionNumber(value) boolValue];
 		weakSelf.topChatsLoaded = YES;
-		[weakSelf refreshScreen];
+		[weakSelf reloadModelsAndRefresh];
 	}];
 }
 
@@ -175,7 +183,7 @@ static NSArray *TGDataArchiveTitles(void) {
 			[TGAutoDownloadPresets rememberPreset:@"low" forNetwork:kind];
 		[TGSettingsService applyAutoDownloadPresetNamed:@"low"
 										 toNetworks:[TGAutoDownloadPresets networkTypes]
-											 completion:^(TDError *error) {
+										 completion:^(TDError *error) {
 			if (error)
 				reportFailure();
 		}];
@@ -229,78 +237,85 @@ static NSArray *TGDataArchiveTitles(void) {
 	}
 }
 
-- (NSArray *)privacyRows {
-	__weak typeof(self) weakSelf = self;
-	TGTableRow *syncContacts = [TGTableRow switchRowWithIdentifier:@"privacy.sync_contacts"
-		title:TGStr_Privacy_ContactsSync()
-		on:[TGPreferences syncContactsEnabled]
-		changed:^(BOOL on) {
-			[TGPreferences setSyncContactsEnabled:on];
-		}];
-	TGTableRow *topPeers = [TGTableRow switchRowWithIdentifier:@"privacy.top_peers"
-		title:TGStr_Privacy_TopPeers()
-		on:!self.topChatsDisabled
-		changed:^(BOOL on) {
-			[TGSettingsService setOptionNamed:TGSettingsTopChatsOption
-									   value:TGNetworkOptionBoolean(!on)
-								  completion:^(__unused TDOk *ok, TDError *error) {
-									  TGDataViewController *strongSelf = weakSelf;
-									  if (error) {
-										  TGPrivacyComplain(TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()));
-										  [strongSelf refreshScreen];
-										  return;
-									  }
-									  strongSelf.topChatsDisabled = !on;
-								  }];
-		}];
-	TGTableRow *linkPreviews = [TGTableRow switchRowWithIdentifier:@"privacy.secret_link_previews"
-		title:TGStr_Privacy_SecretChatsLinkPreviews()
-		on:[TGPreferences secretChatLinkPreviewsEnabled]
-		changed:^(BOOL on) {
-			[TGPreferences setSecretChatLinkPreviewsEnabled:on];
-		}];
-	TGTableRow *resetContacts = [TGTableRow destructiveRowWithIdentifier:@"privacy.reset_contacts"
-		title:TGStr_Privacy_ContactsReset()
-		enabled:YES
-		action:^{
-			[weakSelf confirmDeleteSyncedContacts];
-		}];
-	return @[
-		[syncContacts styledWithTitleStyle:TGTableTextStyleBold17
-			detailStyle:TGTableTextStyleSystem
-			detailLines:1
-			disclosed:NO],
-		[[topPeers styledWithTitleStyle:TGTableTextStyleBold17
-			detailStyle:TGTableTextStyleSystem
-			detailLines:1
-			disclosed:NO] disabledWhen:!self.topChatsLoaded],
-		[linkPreviews styledWithTitleStyle:TGTableTextStyleBold17
-			detailStyle:TGTableTextStyleSystem
-			detailLines:1
-			disclosed:NO],
-		resetContacts
-	];
+- (TGDataRowModel *)rowWithIdentifier:(NSString *)identifier title:(NSString *)title on:(BOOL)on {
+	TGDataRowModel *row = [[TGDataRowModel alloc] init];
+	row.identifier = identifier;
+	row.title = title;
+	row.on = on;
+	return row;
 }
 
-- (NSArray *)archiveRows {
+- (NSArray *)privacyModels {
+	TGDataRowModel *syncContacts = [self rowWithIdentifier:TGDataPrivacySyncContacts
+		title:TGStr_Privacy_ContactsSync()
+		on:[TGPreferences syncContactsEnabled]];
+	syncContacts.isSwitch = YES;
+	TGDataRowModel *topPeers = [self rowWithIdentifier:TGDataPrivacyTopPeers
+		title:TGStr_Privacy_TopPeers()
+		on:!self.topChatsDisabled];
+	topPeers.isTopPeers = YES;
+	TGDataRowModel *linkPreviews = [self rowWithIdentifier:TGDataPrivacyLinkPreviews
+		title:TGStr_Privacy_SecretChatsLinkPreviews()
+		on:[TGPreferences secretChatLinkPreviewsEnabled]];
+	linkPreviews.isSwitch = YES;
+	TGDataRowModel *resetContacts = [self rowWithIdentifier:TGDataPrivacyResetContacts
+		title:TGStr_Privacy_ContactsReset()
+		on:NO];
+	resetContacts.isReset = YES;
+	return @[ syncContacts, topPeers, linkPreviews, resetContacts ];
+}
+
+- (NSArray *)archiveModels {
 	NSArray *keys = TGDataArchiveKeys();
 	NSArray *titles = TGDataArchiveTitles();
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
-	for (NSUInteger i = 0; i < keys.count; i++) {
-		NSString *key = keys[i];
-		TGTableRow *row = [TGTableRow switchRowWithIdentifier:[@"archive." stringByAppendingString:key]
-			title:titles[i]
-			on:[self.archive[key] boolValue]
-			changed:^(BOOL on) {
-				[weakSelf changeArchiveValue:on forKey:key];
-			}];
-		[rows addObject:[row styledWithTitleStyle:TGTableTextStyleBold17
-			detailStyle:TGTableTextStyleSystem
-			detailLines:1
-			disclosed:NO]];
-	}
+	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:keys.count];
+	for (NSUInteger i = 0; i < keys.count; i++)
+		[rows addObject:[self rowWithIdentifier:keys[i] title:titles[i] on:[self.archive[keys[i]] boolValue]]];
 	return rows;
+}
+
+- (void)reloadModelsAndRefresh {
+	self.list.privacyRowsModels = [self privacyModels];
+	self.list.archiveRowsModels = [self archiveModels];
+	[self refreshScreen];
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+	completion(@{ @"privacyRows": [self privacyModels], @"archiveRows": [self archiveModels] }, nil);
+}
+
+- (void)setPrivacyRowsModel:(TGDataRowModel *)model on:(BOOL)on {
+	NSString *identifier = model.identifier;
+	if ([identifier isEqualToString:TGDataPrivacySyncContacts]) {
+		[TGPreferences setSyncContactsEnabled:on];
+		[self reloadModelsAndRefresh];
+		return;
+	}
+	if ([identifier isEqualToString:TGDataPrivacyLinkPreviews]) {
+		[TGPreferences setSecretChatLinkPreviewsEnabled:on];
+		[self reloadModelsAndRefresh];
+		return;
+	}
+	if (![identifier isEqualToString:TGDataPrivacyTopPeers])
+		return;
+	__weak typeof(self) weakSelf = self;
+	[TGSettingsService setOptionNamed:TGSettingsTopChatsOption
+							   value:TGNetworkOptionBoolean(!on)
+						  completion:^(__unused TDOk *ok, TDError *error) {
+		TGDataViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error) {
+			TGPrivacyComplain(TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()));
+			[strongSelf reloadModelsAndRefresh];
+			return;
+		}
+		strongSelf.topChatsDisabled = !on;
+	}];
+}
+
+- (void)setArchiveRowsModel:(TGDataRowModel *)model on:(BOOL)on {
+	[self changeArchiveValue:on forKey:model.identifier];
 }
 
 - (void)changeArchiveValue:(BOOL)on forKey:(NSString *)key {
@@ -324,44 +339,20 @@ static NSArray *TGDataArchiveTitles(void) {
 		if (!strongSelf)
 			return;
 		strongSelf.archive[key] = @(previous);
-		[strongSelf refreshScreen];
+		[strongSelf reloadModelsAndRefresh];
 	};
 	[TGSettingsService setArchiveChatListFlag:(TGArchiveChatListFlag)flag.integerValue on:on completion:revert];
 }
 
-- (void)confirmClearDatabase {
-	TGAlertView *confirm = [[TGAlertView alloc]
-			initWithTitle:TGStr_Cache_ClearCache()
-				  message:TGStr_ClearCache_Description()
-				 delegate:self
-		cancelButtonTitle:TGStr_Common_Cancel()
-		otherButtonTitles:TGStr_WebSearch_RecentSectionClear(), nil];
-	confirm.tag = 402;
-	[confirm show];
-}
-
-- (void)confirmDeleteSyncedContacts {
-	TGAlertView *confirm = [[TGAlertView alloc]
-			initWithTitle:nil
-				  message:TGStr_Privacy_ContactsResetConfirmation()
-				 delegate:self
-		cancelButtonTitle:TGStr_Common_Cancel()
-		otherButtonTitles:TGStr_Privacy_ContactsReset(), nil];
-	confirm.tag = 408;
-	[confirm show];
-}
-
-- (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
-	if (buttonIndex == alertView.cancelButtonIndex)
-		return;
-	if (alertView.tag == 402)
-		[self confirmedClearLocalDatabase];
-	else if (alertView.tag == 408)
-		[self confirmedDeleteSyncedContacts];
-}
-
-- (void)confirmedClearLocalDatabase {
+- (void)clearDatabaseWithCompletion:(void (^)(BOOL success))completion {
+	__weak typeof(self) weakSelf = self;
 	[TGSettingsService clearLocalDatabaseWithCompletion:^(long long freed, TDError *error) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf) {
+			if (completion)
+				completion(error == nil);
+			return;
+		}
 		NSString *message = TGStorageClearResultText(freed, error);
 		TGAlertView *alert = [[TGAlertView alloc]
 				initWithTitle:TGStr_Cache_Title()
@@ -370,10 +361,12 @@ static NSArray *TGDataArchiveTitles(void) {
 			cancelButtonTitle:TGStr_Common_OK()
 			otherButtonTitles:nil];
 		[alert show];
+		if (completion)
+			completion(error == nil);
 	}];
 }
 
-- (void)confirmedDeleteSyncedContacts {
+- (void)deleteSyncedContactsWithCompletion:(void (^)(BOOL success))completion {
 	[TGContactsService contactsWithCompletion:^(NSArray *users, TDError *error) {
 		NSMutableArray *userIds = [NSMutableArray array];
 		for (TDUser *user in users) {
@@ -383,6 +376,8 @@ static NSArray *TGDataArchiveTitles(void) {
 		[TGContactsService removeContacts:userIds completion:^(TDError *error) {
 			[TGContactsService clearImportedContactsWithCompletion:nil];
 		}];
+		if (completion)
+			completion(error == nil);
 	}];
 }
 
