@@ -47,3 +47,4 @@ stories/story_post_options
 groups/group_public_link
 stickers/emoji_keywords
 settings/account_settings
+stickers/emoji_status_picker
