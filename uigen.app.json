@@ -39,6 +39,9 @@
     "gift_value_info": {"$ref": "screens/stars/gift_value_info.tsx"},
     "story_contact_picker": {"$ref": "screens/stories/story_contact_picker.tsx"},
     "search_calendar": {"$ref": "screens/search/search_calendar.tsx"},
-    "scheduled_messages": {"$ref": "screens/chat/scheduled_messages.tsx"}
+    "scheduled_messages": {"$ref": "screens/chat/scheduled_messages.tsx"},
+    "blocked_users": {"$ref": "screens/settings/blocked_users.tsx"},
+    "invite_friends": {"$ref": "screens/contacts/invite_friends.tsx"},
+    "profile_audio_picker": {"$ref": "screens/profile/profile_audio_picker.tsx"}
   }
 }
