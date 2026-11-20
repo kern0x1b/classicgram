@@ -1,5 +1,6 @@
 #import "TGPublicPostSearchViewController.h"
-#import "TGPublicPostSearchScreen.h"
+#import "TGPublicPostSearchListBridge.h"
+#import "TGPublicPostRowModel.h"
 #import "TGStrings.h"
 
 #import "TGClient+Search.h"
@@ -10,14 +11,14 @@
 #import "TGChatViewController.h"
 #import "TGDateUtils.h"
 #import "TGAlertView.h"
-#import "TGTableRow.h"
 #import "TGMessagePresentation.h"
 #import "TGSearchDerivation.h"
 #import "TDLib.h"
 #import "TGClient+ChatStore.h"
 #import "TGChatService.h"
 
-@interface TGPublicPostSearchViewController () <TGPublicPostSearchScreenSource>
+@interface TGPublicPostSearchViewController () <TGPublicPostSearchListHandler>
+@property (nonatomic, strong) TGPublicPostSearchListBridge *list;
 @property (nonatomic, strong) NSMutableArray *posts;
 @property (nonatomic, copy) NSString *typedQuery;
 @property (nonatomic, copy) NSString *query;
@@ -34,8 +35,11 @@
 @implementation TGPublicPostSearchViewController
 
 - (instancetype)init {
-	self = [super init];
+	TGPublicPostSearchListBridge *list = [[TGPublicPostSearchListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
+		self.list = list;
+		list.handler = self;
 		self.posts = [NSMutableArray array];
 		self.typedQuery = @"";
 		self.query = @"";
@@ -45,9 +49,29 @@
 	return self;
 }
 
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	completion(@[], nil);
+}
+
+- (NSArray *)builtModels {
+	NSMutableArray *models = [NSMutableArray arrayWithCapacity:self.posts.count];
+	for (TGMessagePresentation *presentation in self.posts)
+		[models addObject:[TGPublicPostRowModel modelWithPresentation:presentation]];
+	return models;
+}
+
+- (void)refreshModels {
+	self.list.models = [self builtModels];
+	[self refreshScreen];
+}
+
+- (void)selectModel:(TGPublicPostRowModel *)model {
+	[self openPost:model.presentation.message];
+}
+
 - (void)setStatusText:(NSString *)text {
 	self.statusMessage = text;
-	[self refreshScreen];
+	[self refreshModels];
 }
 
 - (NSString *)statusText {
@@ -114,14 +138,14 @@
 		return;
 	}
 	self.pendingPaidStarCount = stars;
-	[self refreshScreen];
+	[self refreshModels];
 }
 
 - (void)hidePaidSearch {
 	if (self.pendingPaidStarCount <= 0)
 		return;
 	self.pendingPaidStarCount = 0;
-	[self refreshScreen];
+	[self refreshModels];
 }
 
 - (BOOL)showsPaidSearch {
@@ -161,7 +185,7 @@
 
 - (void)performSearchAtOffset:(NSString *)offset starCount:(NSInteger)starCount {
 	self.loading = YES;
-	[self refreshScreen];
+	[self refreshModels];
 
 	NSUInteger generation = self.searchGeneration;
 	__weak typeof(self) weakSelf = self;
@@ -183,7 +207,7 @@
 			strongSelf.limitsExceeded = result.areLimitsExceeded;
 			strongSelf.nextOffset = result.areLimitsExceeded ? offset : result.nextOffset;
 			[strongSelf.posts addObjectsFromArray:[TGClient presentationsOfMessages:result.messages]];
-			[strongSelf refreshScreen];
+			[strongSelf refreshModels];
 			[strongSelf updateStatusAfterSearch];
 		}];
 }
@@ -215,31 +239,6 @@
 }
 
 #pragma mark - results
-
-- (NSArray *)postRows {
-	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:self.posts.count];
-	__weak typeof(self) weakSelf = self;
-	[self.posts enumerateObjectsUsingBlock:^(TGMessagePresentation *presentation, NSUInteger index, BOOL *stop) {
-		TDMessage *post = presentation.message;
-		NSString *chatTitle = [TGChatService chatForId:post.chatId].title;
-		NSString *text = TGSearchTextForContent(post.content);
-		NSInteger date = post.date;
-		NSString *snippet = text.length ? text : TGStr_Business_Links_ItemNoText();
-		NSString *detail = date > 0
-			? [NSString stringWithFormat:@"%@ · %@", [TGDateUtils stringForMessageListDate:(int)date], snippet]
-			: snippet;
-		NSString *identifier = [NSString stringWithFormat:@"post_%lu", (unsigned long)index];
-		TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:identifier
-														  title:chatTitle.length ? chatTitle : TGStr_ChatList_UnnamedChat()
-													   subtitle:detail
-														 action:^{
-															 [weakSelf openPost:post];
-														 }];
-		row.detailLines = 2;
-		[rows addObject:row];
-	}];
-	return rows;
-}
 
 - (void)openPost:(TDMessage *)post {
 	int64_t chatId = post.chatId;
