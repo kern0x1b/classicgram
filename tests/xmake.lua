@@ -2,6 +2,7 @@ local host_sources = {
     "../src/Screens/ChatList/TGAvatarArrivalCoalescer.m",
     "../src/Screens/ChatList/Cells/TGChatRowFontCache.m",
     "../src/Screens/Chat/TGBotCommandFields.m",
+    "../src/Screens/Contacts/TGInviteFriendFields.m",
     "../src/Screens/Chat/TGChatOpenAnchor.m",
     "../src/Model/TGChatComposerState.m",
     "../src/Layout/TGChatMessageLayout.m",
