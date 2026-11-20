@@ -43,6 +43,11 @@
     "blocked_users": {"$ref": "screens/settings/blocked_users.tsx"},
     "invite_friends": {"$ref": "screens/contacts/invite_friends.tsx"},
     "profile_audio_picker": {"$ref": "screens/profile/profile_audio_picker.tsx"},
-    "country_picker": {"$ref": "screens/login/country_picker.tsx"}
+    "country_picker": {"$ref": "screens/login/country_picker.tsx"},
+    "chat_theme": {"$ref": "screens/chat/chat_theme.tsx"},
+    "direct_messages": {"$ref": "screens/chat/direct_messages.tsx"},
+    "folder_chat_picker": {"$ref": "screens/settings/folder_chat_picker.tsx"},
+    "story_message_picker": {"$ref": "screens/stories/story_message_picker.tsx"},
+    "privacy_contact_picker": {"$ref": "screens/settings/privacy_contact_picker.tsx"}
   }
 }
