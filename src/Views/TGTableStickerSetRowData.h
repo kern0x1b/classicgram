@@ -12,4 +12,6 @@
 @property (nonatomic, assign) BOOL buttonWide;
 @property (nonatomic, copy) dispatch_block_t buttonAction;
 
++ (instancetype)dataWithSetId:(int64_t)setId cover:(UIImage *)cover title:(NSString *)title countText:(NSString *)countText;
+
 @end
