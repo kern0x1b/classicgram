@@ -7,7 +7,7 @@
 #import "TGSettingValueText.h"
 #import "TGFriendlyError.h"
 #import "TGAccountSettingsViewController.h"
-#import "TGAccountSettingsScreen.h"
+#import "TGAccountSettingsContent.h"
 #import "TGAccountUsernamesViewController.h"
 #import "TGImageDecode.h"
 #import "TGLocalization.h"
@@ -50,7 +50,7 @@
 #import "TGResendCountdown.h"
 #import "TGImageRender.h"
 
-@interface TGAccountSettingsViewController () <TGAccountSettingsScreenSource, UIActionSheetDelegate, UIAlertViewDelegate,
+@interface TGAccountSettingsViewController () <TGAccountSettingsBridge, UIActionSheetDelegate, UIAlertViewDelegate,
 												 UIImagePickerControllerDelegate, UINavigationControllerDelegate>
 @property (nonatomic, strong) TDUser *account;
 @property (nonatomic, strong) NSString *phoneDetail;
@@ -78,6 +78,31 @@
 @end
 
 @implementation TGAccountSettingsViewController
+
+- (instancetype)init {
+	self = [super init];
+	if (self)
+		self.bridge = self;
+	return self;
+}
+
+- (void)loadWithCompletion:(void (^)(NSError *error))completion {
+	completion(nil);
+}
+
+- (TGAccountSettingsContent *)content {
+	TGAccountSettingsContent *content = [[TGAccountSettingsContent alloc] init];
+	content.nameText = [self nameText];
+	content.phoneText = [self phoneText];
+	content.usernameText = [self usernameText];
+	content.publicLinkText = [self publicLinkText];
+	content.photosText = [self photosText];
+	content.birthdayText = [self birthdayText];
+	content.personalChannelText = [self personalChannelText];
+	content.colourText = [self colourText];
+	content.emojiStatusText = [self emojiStatusText];
+	return content;
+}
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
