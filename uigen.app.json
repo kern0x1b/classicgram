@@ -78,6 +78,7 @@
     "colour": {"$ref": "screens/misc/colour.tsx"},
     "owned_sets": {"$ref": "screens/stickers/owned_sets.tsx"},
     "story_menu": {"$ref": "screens/stories/story_menu.tsx"},
-    "upgraded_gift_info": {"$ref": "screens/stars/upgraded_gift_info.tsx"}
+    "upgraded_gift_info": {"$ref": "screens/stars/upgraded_gift_info.tsx"},
+    "saved_messages": {"$ref": "screens/chat/saved_messages.tsx"}
   }
 }

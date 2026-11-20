@@ -8,6 +8,10 @@ static BOOL TGTableMessageRowTextEqual(NSString *left, NSString *right) {
 
 @implementation TGTableMessageRowData
 
++ (instancetype)dataWithRow:(TGTableMessageRowData *)row {
+	return row;
+}
+
 - (Class)slotCellClass {
 	return [TGTableMessageRowCell class];
 }

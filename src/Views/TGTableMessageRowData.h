@@ -7,4 +7,6 @@
 @property (nonatomic, copy) NSString *title;
 @property (nonatomic, copy) NSString *text;
 
++ (instancetype)dataWithRow:(TGTableMessageRowData *)row;
+
 @end

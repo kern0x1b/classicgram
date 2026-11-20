@@ -14,12 +14,10 @@
 #import "TGStringTruncation.h"
 #import "TGTableChatRowData.h"
 #import "TGTableMessageRowData.h"
-#import "TGTableRow.h"
-#import "TGTableSection.h"
+#import "TGSavedRow.h"
 #import "TGPopupMenu.h"
 #import "TGMessageService.h"
 
-const CGFloat kSavedRowHeight = 73.0f;
 const CGFloat kSavedAvatar = 56.0f;
 const NSInteger kSavedTopicPage = 40;
 const NSInteger kSavedMessagePage = 60;
@@ -102,8 +100,14 @@ NSString *TGSavedTopicTitle(TDSavedMessagesTopic *topic) {
 }
 
 - (void)redraw {
-	if (self.controller.isViewLoaded)
-		[self.controller refreshScreen];
+	if (!self.controller.isViewLoaded)
+		return;
+	NSDictionary *models = [self modelsByList];
+	self.list.topicsModels = models[@"topics"];
+	self.list.topicHitsModels = models[@"topicHits"];
+	self.list.messageHitsModels = models[@"messageHits"];
+	self.list.statusRowsModels = models[@"statusRows"];
+	[self.controller refreshScreen];
 }
 
 - (NSString *)screenTitle {
@@ -151,22 +155,6 @@ NSString *TGSavedTopicTitle(TDSavedMessagesTopic *topic) {
 	[self reloadMessages];
 }
 
-- (NSArray *)sections {
-	NSMutableArray *sections = [NSMutableArray array];
-	if (self.reminders.count && !self.query.length)
-		[sections addObject:[self reminderSection]];
-	[sections addObject:[self topicSection]];
-	if (self.query.length)
-		[sections addObject:[self messageSection]];
-	if ([self statusLoading] || [self statusEmpty])
-		[sections addObject:[self statusSection]];
-	return sections;
-}
-
-- (NSArray *)topicRows {
-	return self.query.length ? self.topicHits : self.topics;
-}
-
 - (BOOL)statusLoading {
 	return self.query.length
 		? (self.messagesLoading && !self.messagesLoadedOnce)
@@ -179,88 +167,123 @@ NSString *TGSavedTopicTitle(TDSavedMessagesTopic *topic) {
 	return self.topics.count == 0 && self.loadedOnce;
 }
 
-- (TGTableSection *)reminderSection {
-	TGTableSection *section = [TGTableSection sectionWithIdentifier:@"reminders" header:nil footer:nil];
-	NSString *title = TGStr_ScheduledMessages_RemindersCount((NSInteger)self.reminders.count);
-	[section addRow:[TGTableRow actionRowWithIdentifier:@"reminders" title:title enabled:YES action:^{
-		[self showReminders];
-	}]];
-	return section;
+- (BOOL)showsReminders {
+	return self.reminders.count && !self.query.length;
 }
 
-- (TGTableSection *)topicSection {
-	NSArray *rows = [self topicRows];
-	NSString *header = (self.query.length && rows.count) ? TGStr_DialogList_TabTitle() : nil;
-	TGTableSection *section = [TGTableSection sectionWithIdentifier:@"topics" header:header footer:nil];
-	for (TDSavedMessagesTopic *topic in rows)
-		[section addRow:[self rowForTopic:topic]];
-	section.hasMore = [self topicsCanLoadMore];
-	section.loadMoreAction = ^{
-		[self reloadTopics];
+- (NSInteger)reminderCount {
+	return (NSInteger)self.reminders.count;
+}
+
+- (BOOL)showsTopics {
+	return !self.query.length;
+}
+
+- (BOOL)showsTopicHits {
+	return self.query.length && self.topicHits.count;
+}
+
+- (BOOL)showsMessageHits {
+	return self.query.length && self.messageHits.count;
+}
+
+- (BOOL)showsMessageTail {
+	return self.query.length && !self.messageHits.count;
+}
+
+- (BOOL)canLoadMoreTopics {
+	return [self topicsCanLoadMore];
+}
+
+- (BOOL)canLoadMoreMessages {
+	return self.messagesCanLoadMore;
+}
+
+- (BOOL)showsStatus {
+	return [self statusLoading] || [self statusEmpty];
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+	completion([self modelsByList], nil);
+}
+
+- (NSDictionary *)modelsByList {
+	return @{
+		@"topics" : self.query.length ? @[] : [self rowsForTopics:self.topics],
+		@"topicHits" : self.query.length ? [self rowsForTopics:self.topicHits] : @[],
+		@"messageHits" : self.query.length ? [self rowsForMessages:self.messageHits] : @[],
+		@"statusRows" : [self showsStatus] ? @[ [self statusRow] ] : @[],
 	};
-	if (!self.query.length)
-		section.reorderAction = ^(NSInteger from, NSInteger to) {
-			[self moveTopicFrom:from to:to];
-		};
-	return section;
 }
 
-- (TGTableSection *)messageSection {
-	NSString *header = self.messageHits.count ? TGStr_DialogList_SearchSectionMessages() : nil;
-	TGTableSection *section = [TGTableSection sectionWithIdentifier:@"messages" header:header footer:nil];
-	for (TGMessagePresentation *presentation in self.messageHits)
-		[section addRow:[self rowForMessage:presentation]];
-	section.hasMore = self.messagesCanLoadMore;
-	section.loadMoreAction = ^{
-		[self loadMoreMessages];
-	};
-	return section;
+- (void)selectTopicsModel:(TGSavedRow *)model {
+	[self openTopic:model.topic];
 }
 
-- (TGTableSection *)statusSection {
-	TGTableSection *section = [TGTableSection sectionWithIdentifier:@"status" header:nil footer:nil];
-	if ([self statusLoading]) {
-		[section addRow:[self messageRowWithIdentifier:@"status"
-												 title:TGStr_Channel_NotificationLoading()
-												  text:@""
-												 image:nil]];
-		return section;
-	}
-
-	UIImage *icon = [self specialImageForKey:@"empty"];
-	if (self.query.length) {
-		[section addRow:[self messageRowWithIdentifier:@"status"
-												 title:TGStr_SharedMedia_SearchNoResults()
-												  text:TGStr_SharedMedia_SearchNoResultsDescription(self.query)
-												 image:icon]];
-	} else {
-		[section addRow:[self messageRowWithIdentifier:@"status"
-												 title:TGSavedEmptyTitleForScope(kSavedScopeChats)
-												  text:TGSavedEmptyTextForScope(kSavedScopeChats)
-												 image:icon]];
-	}
-	return section;
+- (void)selectTopicHitsModel:(TGSavedRow *)model {
+	[self openTopic:model.topic];
 }
 
-- (TGTableRow *)messageRowWithIdentifier:(NSString *)identifier
-								   title:(NSString *)title
-									text:(NSString *)text
-								   image:(UIImage *)image {
+- (void)longPressTopicsModel:(TGSavedRow *)model {
+	[self showTopicMenuForTopic:model.topic identifier:[@"section2_" stringByAppendingString:model.identifier]];
+}
+
+- (void)longPressTopicHitsModel:(TGSavedRow *)model {
+	[self showTopicMenuForTopic:model.topic identifier:[@"section3_" stringByAppendingString:model.identifier]];
+}
+
+- (void)selectMessageHitsModel:(TGSavedRow *)model {
+	[self openMessageWithId:model.messageId];
+}
+
+- (void)longPressMessageHitsModel:(TGSavedRow *)model {
+}
+
+- (void)selectStatusRowsModel:(TGSavedRow *)model {
+}
+
+- (void)longPressStatusRowsModel:(TGSavedRow *)model {
+}
+
+- (NSArray *)rowsForTopics:(NSArray *)topics {
+	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:topics.count];
+	for (TDSavedMessagesTopic *topic in topics)
+		[rows addObject:[self rowForTopic:topic]];
+	return rows;
+}
+
+- (NSArray *)rowsForMessages:(NSArray *)presentations {
+	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:presentations.count];
+	for (TGMessagePresentation *presentation in presentations)
+		[rows addObject:[self rowForMessage:presentation]];
+	return rows;
+}
+
+- (TGSavedRow *)statusRow {
 	TGTableMessageRowData *data = [[TGTableMessageRowData alloc] init];
-	data.image = image;
-	data.title = title;
-	data.text = text;
+	if ([self statusLoading]) {
+		data.title = TGStr_Channel_NotificationLoading();
+		data.text = @"";
+	} else if (self.query.length) {
+		data.image = [self specialImageForKey:@"empty"];
+		data.title = TGStr_SharedMedia_SearchNoResults();
+		data.text = TGStr_SharedMedia_SearchNoResultsDescription(self.query);
+	} else {
+		data.image = [self specialImageForKey:@"empty"];
+		data.title = TGSavedEmptyTitleForScope(kSavedScopeChats);
+		data.text = TGSavedEmptyTextForScope(kSavedScopeChats);
+	}
 	CGFloat available = self.controller.isViewLoaded
 		? self.controller.tableView.bounds.size.height - kSavedEmptyInset
 		: 0;
-	NSInteger height = (NSInteger)MAX(kSavedEmptyMinimumHeight, available);
-	return [TGTableRow componentRowWithIdentifier:identifier height:height data:data];
+	TGSavedRow *row = [[TGSavedRow alloc] init];
+	row.identifier = @"status";
+	row.rowData = data;
+	row.height = (NSInteger)MAX(kSavedEmptyMinimumHeight, available);
+	return row;
 }
 
-- (TGTableRow *)rowForTopic:(TDSavedMessagesTopic *)topic {
-	int64_t topicId = topic.identifier;
-	NSString *identifier = [NSString stringWithFormat:@"topic.%lld", topicId];
-
+- (TGSavedRow *)rowForTopic:(TDSavedMessagesTopic *)topic {
 	TGTableChatRowData *data = [[TGTableChatRowData alloc] init];
 	data.title = TGSavedTopicTitle(topic);
 	data.initials = data.title.length ? TGSafeFirstCharacter(data.title).uppercaseString : @"?";
@@ -271,20 +294,15 @@ NSString *TGSavedTopicTitle(TDSavedMessagesTopic *topic) {
 	data.pinned = topic.isPinned;
 	data.disclosed = YES;
 
-	TGTableRow *row = [TGTableRow componentRowWithIdentifier:identifier
-													  height:(NSInteger)kSavedRowHeight
-														data:data];
-	return [[row tappedWith:^{
-		[self openTopic:topic];
-	}] longPressedWith:^{
-		[self showTopicMenuForTopic:topic identifier:identifier];
-	}];
+	TGSavedRow *row = [[TGSavedRow alloc] init];
+	row.identifier = [NSString stringWithFormat:@"topic.%lld", topic.identifier];
+	row.rowData = data;
+	row.topic = topic;
+	return row;
 }
 
-- (TGTableRow *)rowForMessage:(TGMessagePresentation *)presentation {
+- (TGSavedRow *)rowForMessage:(TGMessagePresentation *)presentation {
 	TDMessage *message = presentation.message;
-	int64_t messageId = message.identifier;
-	NSString *identifier = [NSString stringWithFormat:@"message.%lld", messageId];
 
 	NSString *text = TGSearchTextForContent(message.content);
 	NSString *kindLabel = TGSavedKindLabel(message.content.typeName);
@@ -295,13 +313,15 @@ NSString *TGSavedTopicTitle(TDSavedMessagesTopic *topic) {
 
 	NSString *stamp = TGSavedDate(message.date);
 	NSString *detail = (kindLabel.length && ![kindLabel isEqualToString:title]) ? kindLabel : nil;
-	NSString *subtitle = (detail.length && stamp.length)
+
+	TGSavedRow *row = [[TGSavedRow alloc] init];
+	row.identifier = [NSString stringWithFormat:@"message.%lld", message.identifier];
+	row.title = title;
+	row.subtitle = (detail.length && stamp.length)
 		? [NSString stringWithFormat:@"%@  %@", detail, stamp]
 		: (detail.length ? detail : stamp);
-
-	return [TGTableRow subtitleRowWithIdentifier:identifier title:title subtitle:subtitle action:^{
-		[self openMessageWithId:messageId];
-	}];
+	row.messageId = message.identifier;
+	return row;
 }
 
 - (UIImage *)specialImageForKey:(NSString *)key {

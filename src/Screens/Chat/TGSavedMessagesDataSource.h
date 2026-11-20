@@ -1,11 +1,12 @@
 #import <UIKit/UIKit.h>
-#import "TGSavedMessagesScreen.h"
+#import "TGSavedMessagesListBridge.h"
 
 @class TGSavedMessagesViewController;
 
-@interface TGSavedMessagesDataSource : NSObject <TGSavedMessagesScreenSource>
+@interface TGSavedMessagesDataSource : NSObject <TGSavedMessagesListHandler>
 
 @property (nonatomic, weak) TGSavedMessagesViewController *controller;
+@property (nonatomic, weak) TGSavedMessagesListBridge *list;
 
 - (void)start;
 - (void)willAppear;
