@@ -4,6 +4,7 @@ business/business_message
 business/business_opening_hours
 calls/call_detail
 calls/group_call
+chat/chat_background
 chat/chat_events_filter
 chat/poll_vote_statistics
 chat/saved_messages
