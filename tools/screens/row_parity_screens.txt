@@ -51,3 +51,4 @@ stickers/emoji_keywords
 settings/account_settings
 stickers/emoji_status_picker
 settings/proxy_edit
+settings/privacy
