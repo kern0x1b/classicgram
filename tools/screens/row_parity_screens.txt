@@ -36,3 +36,4 @@ stars/stars_detail
 stickers/sticker_set_editor
 storage/file_details
 stories/story_post_options
+stickers/emoji_status_picker
