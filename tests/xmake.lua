@@ -320,7 +320,8 @@ local host_sources = {
     "../src/Screens/Stories/TGStoryMessageFields.m",
     "../src/Screens/Settings/TGPrivacyContactFields.m",
     "../src/Screens/Storage/TGStorageDownloadsText.m",
-    "../src/Screens/Settings/TGAccountUsernameFields.m"
+    "../src/Screens/Settings/TGAccountUsernameFields.m",
+    "../src/Screens/Stars/TGCollectibleInfoFields.m"
 }
 
 local host_tests = {
