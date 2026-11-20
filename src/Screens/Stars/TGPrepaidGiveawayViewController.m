@@ -1,5 +1,6 @@
 #import "TGPrepaidGiveawayViewController.h"
-#import "TGPrepaidGiveawaysScreen.h"
+#import "TGPrepaidGiveawaysListBridge.h"
+#import "TGPrepaidGiveawayFields.h"
 #import "TGPrepaidGiveawayEditorScreen.h"
 #import "TGTableRow.h"
 #import "TGFriendlyError.h"
@@ -12,20 +13,11 @@
 #import "TGSnackbar.h"
 
 static NSString *TGPGTitleText(TDPrepaidGiveaway *giveaway) {
-	NSInteger months = TGPremiumPrizeMonths(giveaway.prize);
-	long long stars = TGPremiumPrizeStars(giveaway.prize);
-	NSInteger winners = giveaway.winnerCount;
-	if (months > 0)
-		return TGStr_Stats_Boosts_PrepaidGiveawayCount(winners);
-	return TGStr_BoostGift_PrepaidGiveaway_StarsCount((NSInteger)stars);
+	return TGPrepaidGiveawayTitle(giveaway.prize, giveaway.winnerCount);
 }
 
 static NSString *TGPGDetailText(TDPrepaidGiveaway *giveaway) {
-	NSInteger months = TGPremiumPrizeMonths(giveaway.prize);
-	NSInteger winners = giveaway.winnerCount;
-	if (months > 0)
-		return TGStr_Stats_Boosts_PrepaidGiveawayMonths([@(months) stringValue]);
-	return TGStr_BoostGift_PrepaidGiveaway_StarsWinners(winners);
+	return TGPrepaidGiveawayDetail(giveaway.prize, giveaway.winnerCount);
 }
 
 @interface TGPrepaidGiveawayEditorViewController : TGTableScreenController <TGPrepaidGiveawayEditorScreenSource>
@@ -41,7 +33,8 @@ static NSString *TGPGDetailText(TDPrepaidGiveaway *giveaway) {
 
 @end
 
-@interface TGPrepaidGiveawayViewController () <TGPrepaidGiveawaysScreenSource>
+@interface TGPrepaidGiveawayViewController () <TGPrepaidGiveawaysListHandler>
+@property (nonatomic, strong) TGPrepaidGiveawaysListBridge *list;
 - (void)removeGiveawayWithId:(long long)giveawayId;
 @end
 
@@ -51,31 +44,26 @@ static NSString *TGPGDetailText(TDPrepaidGiveaway *giveaway) {
 }
 
 - (instancetype)initWithChatId:(int64_t)chatId giveaways:(NSArray<TDPrepaidGiveaway *> *)giveaways {
-	self = [super init];
+	TGPrepaidGiveawaysListBridge *list = [[TGPrepaidGiveawaysListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (!self)
 		return nil;
+	_list = list;
+	list.handler = self;
 	_chatId = chatId;
 	_giveaways = giveaways;
 	return self;
 }
 
-- (NSArray *)giveawayRows {
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
-	[_giveaways enumerateObjectsUsingBlock:^(TDPrepaidGiveaway *giveaway, NSUInteger index, BOOL *stop) {
-		NSString *identifier = [NSString stringWithFormat:@"giveaway.%lu", (unsigned long)index];
-		[rows addObject:[TGTableRow disclosureRowWithIdentifier:identifier
-														  title:TGPGTitleText(giveaway)
-														 detail:TGPGDetailText(giveaway)
-														 action:^{
-			[weakSelf openGiveawayAtIndex:(NSInteger)index];
-		}]];
-	}];
-	return rows;
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	completion(_giveaways, nil);
 }
 
-- (void)openGiveawayAtIndex:(NSInteger)index {
-	TDPrepaidGiveaway *giveaway = _giveaways[(NSUInteger)index];
+- (void)selectModel:(TDPrepaidGiveaway *)giveaway {
+	[self openGiveaway:giveaway];
+}
+
+- (void)openGiveaway:(TDPrepaidGiveaway *)giveaway {
 	TGPrepaidGiveawayEditorViewController *editor = [[TGPrepaidGiveawayEditorViewController alloc] init];
 	editor.chatId = _chatId;
 	editor.giveaway = giveaway;
@@ -93,6 +81,7 @@ static NSString *TGPGDetailText(TDPrepaidGiveaway *giveaway) {
 			[remaining addObject:giveaway];
 	}
 	_giveaways = remaining;
+	self.list.models = remaining;
 	[self refreshScreen];
 }
 

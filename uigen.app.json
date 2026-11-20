@@ -32,6 +32,7 @@
     "old_channels": {"$ref": "screens/chat/old_channels.tsx"},
     "seen_by": {"$ref": "screens/chat/seen_by.tsx"},
     "group_permissions": {"$ref": "screens/profile/group_permissions.tsx"},
-    "hidden_stories": {"$ref": "screens/settings/hidden_stories.tsx"}
+    "hidden_stories": {"$ref": "screens/settings/hidden_stories.tsx"},
+    "prepaid_giveaways": {"$ref": "screens/stars/prepaid_giveaways.tsx"}
   }
 }
