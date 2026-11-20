@@ -1,6 +1,6 @@
-#import "TGGiftPremiumScreenController.h"
+#import "TGGiftPremiumController.h"
 
-@interface TGGiftPremiumViewController : TGGiftPremiumScreenController
+@interface TGGiftPremiumViewController : TGGiftPremiumController
 
 - (instancetype)initWithUserId:(int64_t)userId name:(NSString *)name;
 
