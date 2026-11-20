@@ -1,6 +1,6 @@
-#import "TGTableScreenController.h"
+#import "TGStoryContactPickerController.h"
 
-@interface TGStoryContactPicker : TGTableScreenController
+@interface TGStoryContactPicker : TGStoryContactPickerController
 @property (nonatomic, copy) void (^onPicked)(NSArray *userIds);
 @property (nonatomic, copy) NSArray *preselected;
 + (void)presentFrom:(UIViewController *)host
