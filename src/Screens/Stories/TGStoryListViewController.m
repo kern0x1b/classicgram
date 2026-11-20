@@ -16,8 +16,8 @@
 #import "TGTheme.h"
 #import "RootViewController.h"
 #import "TGStoryHelpers.h"
-#import "TGStoryListScreen.h"
-#import "TGTableRow.h"
+#import "TGStoryListListBridge.h"
+#import "TGStoryListRowModel.h"
 #import "TGChatService.h"
 
 typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
@@ -25,6 +25,10 @@ typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
 static TDError *TGStoryListMissingFailure(void) {
 	return [[TDError alloc] initWithCode:400 message:TGStr_Stories_ListLoadFailed()];
 }
+
+@interface TGStoryListViewController () <TGStoryListListHandler>
+@property (nonatomic, strong) TGStoryListListBridge *list;
+@end
 
 @implementation TGStoryListViewController {
 	NSMutableArray *_rows;
@@ -35,6 +39,7 @@ static TDError *TGStoryListMissingFailure(void) {
 	BOOL _loadFailed;
 	BOOL _exhausted;
 	NSUInteger _loadGeneration;
+	void (^_firstLoadCompletion)(NSArray *, NSError *);
 }
 
 + (void)pushMode:(TGStoryListMode)mode
@@ -59,8 +64,13 @@ static TDError *TGStoryListMissingFailure(void) {
 }
 
 - (instancetype)init {
-	self = [super init];
+	TGStoryListListBridge *list = [[TGStoryListListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
+		self.list = list;
+		list.handler = self;
+		_rows = [[NSMutableArray alloc] init];
+		_pinned = [[NSMutableArray alloc] init];
 		_locationState = @"";
 		_locationCity = @"";
 		_locationStreet = @"";
@@ -68,16 +78,15 @@ static TDError *TGStoryListMissingFailure(void) {
 	return self;
 }
 
-- (void)viewDidLoad {
-	[super viewDidLoad];
-
-	_rows = [[NSMutableArray alloc] init];
-	_pinned = [[NSMutableArray alloc] init];
-
-	[self reload];
+- (void)reload {
+	__weak TGStoryListViewController *weakSelf = self;
+	[self.list loadWithCompletion:^(__unused NSError *error) {
+		[weakSelf refreshScreen];
+	}];
 }
 
-- (void)reload {
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	_firstLoadCompletion = [completion copy];
 	_loadGeneration++;
 	[_rows removeAllObjects];
 	[_pinned removeAllObjects];
@@ -86,8 +95,66 @@ static TDError *TGStoryListMissingFailure(void) {
 	_loading = NO;
 	_loadFailed = NO;
 	_exhausted = NO;
-	[self refreshScreen];
 	[self loadMore];
+}
+
+- (NSArray *)builtModels {
+	NSMutableArray *models = [NSMutableArray arrayWithCapacity:_rows.count];
+	for (NSUInteger index = 0; index < _rows.count; index++)
+		[models addObject:[self rowModelForRow:[_rows objectAtIndex:index] index:(NSInteger)index]];
+	return models;
+}
+
+- (TGStoryListRowModel *)rowModelForRow:(NSDictionary *)row index:(NSInteger)index {
+	NSInteger storyId = TGStoryNumber(row, @"id");
+	BOOL disclosure = NO;
+	NSString *title = nil;
+	NSString *detail = nil;
+	if (self.mode == TGStoryListAlbums) {
+		title = TGStoryString(row, @"name");
+		detail = @"";
+		disclosure = YES;
+	} else if (self.mode == TGStoryListHidden || self.mode == TGStoryListExceptions) {
+		title = TGStoryString(row, @"name");
+		if (title.length == 0)
+			title = TGStoryString(row, @"title");
+		detail = @"";
+	} else if (self.mode == TGStoryListForwards) {
+		detail = TGStoryAgeText((int)TGStoryNumber(row, @"date"));
+		title = [self forwardTitleForRow:row];
+		disclosure = TGStoryFlag(row, @"isStory");
+	} else {
+		NSString *age = TGStoryAgeText((int)TGStoryNumber(row, @"date"));
+		BOOL isPinned = [_pinned containsObject:[NSNumber numberWithInteger:storyId]];
+		detail = isPinned ? TGStr_Message_PinnedTextMessage(age) : age;
+		title = [self storySummary:row];
+	}
+	BOOL longPress = [self isStoryList] || self.mode == TGStoryListAlbums;
+	return [TGStoryListRowModel modelWithIdentifier:[NSString stringWithFormat:@"row.%ld", (long)index]
+		title:title
+		detail:detail
+		disclosureWithLongPress:(disclosure && longPress)
+		disclosureOnly:(disclosure && !longPress)
+		plainWithLongPress:(!disclosure && longPress)
+		plainOnly:(!disclosure && !longPress)
+		index:index
+		storyId:storyId
+		chatId:TGStoryChatId(row, @"chatId")];
+}
+
+- (void)refreshModels {
+	self.list.models = [self builtModels];
+	[self refreshScreen];
+}
+
+- (void)finishLoad {
+	if (_firstLoadCompletion != nil) {
+		void (^completion)(NSArray *, NSError *) = _firstLoadCompletion;
+		_firstLoadCompletion = nil;
+		completion([self builtModels], nil);
+		return;
+	}
+	[self refreshModels];
 }
 
 - (NSString *)pageTitle {
@@ -123,7 +190,7 @@ static TDError *TGStoryListMissingFailure(void) {
 		if (error != nil) {
 			strongSelf->_loadFailed = YES;
 			[strongSelf showMessage:failure];
-			[strongSelf refreshScreen];
+			[strongSelf finishLoad];
 			return;
 		}
 		if (stories.count > 0) {
@@ -134,7 +201,7 @@ static TDError *TGStoryListMissingFailure(void) {
 			more = NO;
 		}
 		strongSelf->_exhausted = !more;
-		[strongSelf refreshScreen];
+		[strongSelf finishLoad];
 	};
 }
 
@@ -369,50 +436,18 @@ static TDError *TGStoryListMissingFailure(void) {
 }
 
 - (NSString *)identifierForRowAtIndex:(NSInteger)index {
-	return [NSString stringWithFormat:@"row.%ld", (long)index];
-}
-
-- (NSArray *)storyRows {
-	NSMutableArray *rows = [[NSMutableArray alloc] initWithCapacity:_rows.count];
-	for (NSUInteger index = 0; index < _rows.count; index++)
-		[rows addObject:[self storyRowAtIndex:(NSInteger)index story:[_rows objectAtIndex:index]]];
-	return rows;
-}
-
-- (TGTableRow *)storyRowAtIndex:(NSInteger)index story:(NSDictionary *)row {
-	__weak TGStoryListViewController *weakSelf = self;
-	NSString *identifier = [self identifierForRowAtIndex:index];
-	dispatch_block_t tapped = ^{
-		[weakSelf openRowAtIndex:index];
-	};
-	TGTableRow *tableRow = nil;
-	if (self.mode == TGStoryListAlbums) {
-		tableRow = [TGTableRow subtitleRowWithIdentifier:identifier title:TGStoryString(row, @"name") subtitle:@"" action:tapped];
-		tableRow.disclosed = YES;
-	} else if (self.mode == TGStoryListHidden || self.mode == TGStoryListExceptions) {
-		NSString *name = TGStoryString(row, @"name");
-		if (name.length == 0)
-			name = TGStoryString(row, @"title");
-		tableRow = [TGTableRow subtitleRowWithIdentifier:identifier title:name subtitle:@"" action:tapped];
-	} else if (self.mode == TGStoryListForwards) {
-		NSString *age = TGStoryAgeText((int)TGStoryNumber(row, @"date"));
-		tableRow = [TGTableRow subtitleRowWithIdentifier:identifier title:[self forwardTitleForRow:row] subtitle:age action:tapped];
-		tableRow.disclosed = TGStoryFlag(row, @"isStory");
-	} else {
-		NSString *age = TGStoryAgeText((int)TGStoryNumber(row, @"date"));
-		BOOL isPinned = [_pinned containsObject:[NSNumber numberWithInteger:TGStoryNumber(row, @"id")]];
-		NSString *subtitle = isPinned ? TGStr_Message_PinnedTextMessage(age) : age;
-		tableRow = [TGTableRow subtitleRowWithIdentifier:identifier title:[self storySummary:row] subtitle:subtitle action:tapped];
-	}
-	if ([self isStoryList] || self.mode == TGStoryListAlbums) {
-		tableRow = [tableRow longPressedWith:^{
-			[weakSelf presentHeldActionsAtIndex:index];
-		}];
-	}
-	return tableRow;
+	return [NSString stringWithFormat:@"section1_row.%ld", (long)index];
 }
 
 #pragma mark - selection
+
+- (void)selectModel:(TGStoryListRowModel *)model {
+	[self openRowAtIndex:model.index];
+}
+
+- (void)longPressModel:(TGStoryListRowModel *)model {
+	[self presentHeldActionsAtIndex:model.index];
+}
 
 - (void)openRowAtIndex:(NSInteger)index {
 	if (index >= (NSInteger)_rows.count)
@@ -638,7 +673,7 @@ static TDError *TGStoryListMissingFailure(void) {
 		}
 		[strongSelf->_rows removeAllObjects];
 		[strongSelf->_rows addObjectsFromArray:ordered];
-		[strongSelf refreshScreen];
+		[strongSelf refreshModels];
 	}];
 }
 
@@ -669,7 +704,7 @@ static TDError *TGStoryListMissingFailure(void) {
 							   }
 							   [strongSelf->_rows removeAllObjects];
 							   [strongSelf->_rows addObjectsFromArray:ordered];
-							   [strongSelf refreshScreen];
+							   [strongSelf refreshModels];
 						   }];
 }
 
@@ -775,7 +810,7 @@ static TDError *TGStoryListMissingFailure(void) {
 			return;
 		[strongSelf->_pinned removeAllObjects];
 		[strongSelf->_pinned addObjectsFromArray:ids];
-		[strongSelf refreshScreen];
+		[strongSelf refreshModels];
 	}];
 }
 

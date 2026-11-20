@@ -1,4 +1,4 @@
-#import "TGStoryListScreenController.h"
+#import "TGStoryListController.h"
 
 typedef enum {
 	TGStoryListArchive = 0,
@@ -13,7 +13,7 @@ typedef enum {
 	TGStoryListExceptions
 } TGStoryListMode;
 
-@interface TGStoryListViewController : TGStoryListScreenController
+@interface TGStoryListViewController : TGStoryListController
 
 @property (nonatomic, assign) TGStoryListMode mode;
 @property (nonatomic, assign) int64_t chatId;
