@@ -1,10 +1,10 @@
 #import <Foundation/Foundation.h>
-#import "TGAgeVerificationScreen.h"
+#import "TGAgeVerificationBridge.h"
 
-@class TGTableScreenController;
+@interface TGAgeVerificationDataSource : NSObject <TGAgeVerificationBridge>
 
-@interface TGAgeVerificationDataSource : NSObject <TGAgeVerificationScreenSource>
-
-@property (nonatomic, weak) TGTableScreenController *controller;
+@property (nonatomic, copy) NSString *botUsername;
+@property (nonatomic, assign) NSInteger minAge;
+@property (nonatomic, copy) void (^onVerify)(NSString *username);
 
 @end

@@ -307,6 +307,7 @@ local host_sources = {
     "../src/Screens/Settings/TGHiddenPosterFields.m",
     "../src/Screens/Settings/TGBlockedUsersFields.m",
     "../src/Screens/Settings/TGNotificationExceptionFields.m",
+    "../src/Screens/Settings/TGAgeVerificationDataSource.m",
     "../src/Views/TGSeenByFields.m",
     "../src/Views/TGSeenByStatusText.m",
     "../src/Screens/Profile/TGLinkJoinHeader.m",
@@ -740,6 +741,7 @@ target("host-tests")
         target:add("files", path.join(uigen_screens, "TGChatLinksContent.m"))
         target:add("files", path.join(uigen_screens, "TGBotSearchContent.m"))
         target:add("files", path.join(uigen_screens, "TGDirectMessagesSettingsContent.m"))
+        target:add("files", path.join(uigen_screens, "TGAgeVerificationContent.m"))
         target:add("includedirs", uigen_screens)
         target:add("includedirs", path.join(os.projectdir(), "src", "Screens", "Settings"))
         target:add("includedirs", path.join(os.projectdir(), "src", "Services"))
