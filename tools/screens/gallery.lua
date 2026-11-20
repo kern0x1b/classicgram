@@ -95,8 +95,8 @@ local function invocation(name, component, choice, serial)
     for _, param in ipairs(sorted_params(component)) do
         local kind = component.params[param]
         if kind == "rows" then
-            node[param] = {{component = "switch_row", id = "gallery_inner_" .. serial, title = SAMPLE_TEXT,
-                on = SAMPLE_GETTER.on, action = "gallerySetFlag:"}}
+            node[param] = {{component = "value_row", id = "gallery_inner_" .. serial, title = SAMPLE_TEXT,
+                value = SAMPLE_GETTER.value, copy = false}}
         elseif optional[param] then
             if choice[param] then
                 node[param] = sample(component, param, kind, choice, serial)
@@ -241,6 +241,7 @@ end
 
 function outputs(root)
     local lib = library.load_library(root)
+    library.add_fixtures(lib, root)
     local english = describe.english_table(io.readfile(path.join(root, "src", "Resources", "Localization", "en.lproj", "Localizable.strings")))
     local presets = describe.fidelity_presets(lib.tokens.fidelity)
     local source = library.expand(description(lib), lib, "gallery")
