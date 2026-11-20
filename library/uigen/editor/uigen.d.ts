@@ -70,6 +70,7 @@ declare module "uigen" {
     onPress?: EventValue;
   }
   export interface ScreenProps extends CommonProps {
+    bottomButton?: Record<string, unknown>;
     fidelity?: TextValue;
     indexTitles?: unknown;
     leftItem?: Record<string, unknown>;
@@ -86,6 +87,7 @@ declare module "uigen" {
   }
   export interface SearchBarProps extends CommonProps {
     onChangeText: EventValue;
+    onSubmit?: EventValue;
     placeholder?: TextValue;
   }
   export interface SectionProps extends CommonProps {

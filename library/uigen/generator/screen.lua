@@ -14,12 +14,13 @@ local FIDELITY_WORDS = {
     link_highlight = {system = true, white = true},
     appear = {keep = true, reload = true},
 }
-local SCREEN_PROPS = {title = true, fidelity = true, tableStyle = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true, indexTitles = true, onRefresh = true, tableHeader = true}
+local SCREEN_PROPS = {title = true, fidelity = true, tableStyle = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true, indexTitles = true, onRefresh = true, tableHeader = true, bottomButton = true}
 local SECTION_PROPS = {headerSlot = true, header = true, footer = true, status = true, when = true, untitledHeader = true, untitledFooter = true,
     hasMore = true, onLoadMore = true, removeTitle = true, onRemove = true}
 local STATUS_FOOTERS = {loading = "loadingFooter", failed = "loadFailedFooter", empty = "emptyFooter"}
 local STATUS_FLAGS = {loadingWhen = true, failedWhen = true}
-local SEARCH_PROPS = {placeholder = true, onChangeText = true}
+local SEARCH_PROPS = {placeholder = true, onChangeText = true, onSubmit = true}
+local BOTTOM_BUTTON_PROPS = {title = true, onPress = true, enabled = true, visible = true, destructive = true, positive = true}
 local SEGMENTED_PROPS = {items = true, selected = true, onChange = true, placement = true, style = true, touch = true, background = true, inset = true, shownAbove = true, divided = true}
 local SEGMENTED_BACKGROUNDS = {plate = "UGSegmentedBarBackgroundPlate", list = "UGSegmentedBarBackgroundList", scope = "UGSegmentedBarBackgroundScope"}
 local SEGMENTED_STYLES = {buttonGroup = "UGSegmentedStyleButtonGroup", scopePlates = "UGSegmentedStyleScopePlates", pillTabs = "UGSegmentedStylePillTabs"}
@@ -956,6 +957,38 @@ local function search_lines(ctx, node, body)
         body[#body + 1] = "screen.searchPlaceholder = " .. text_value(props.placeholder, ctx, "SearchBar placeholder") .. ";"
     end
     body[#body + 1] = "screen.searchChanged = " .. delegate_block(required(props, "onChangeText", "SearchBar"), ctx) .. ";"
+    if props.onSubmit then
+        body[#body + 1] = "screen.searchSubmitted = " .. delegate_block(props.onSubmit, ctx) .. ";"
+    end
+end
+
+local function bottom_button_lines(ctx, node, body)
+    if node.kind ~= "object" then
+        fail("bottomButton takes an object")
+    end
+    local values = {}
+    for _, item in ipairs(node.entries) do
+        if not BOTTOM_BUTTON_PROPS[item.key] then
+            fail("bottomButton takes no " .. item.key)
+        end
+        values[item.key] = item.value
+    end
+    local title = values.title or fail("bottomButton needs title")
+    local action = values.onPress or fail("bottomButton needs onPress")
+    body[#body + 1] = "screen.bottomButtonTitle = " .. (title.kind == "path" and expression(title, ctx) or localized(title, "bottomButton title", ctx)) .. ";"
+    body[#body + 1] = "screen.bottomButtonAction = " .. bar_action_block(action, ctx) .. ";"
+    if values.enabled then
+        body[#body + 1] = "screen.bottomButtonEnabled = " .. bool_expression(values.enabled, ctx, "bottomButton enabled") .. ";"
+    end
+    if values.visible then
+        body[#body + 1] = "screen.bottomButtonHidden = !" .. bool_expression(values.visible, ctx, "bottomButton visible") .. ";"
+    end
+    if values.destructive then
+        body[#body + 1] = "screen.bottomButtonDestructive = " .. bool_expression(values.destructive, ctx, "bottomButton destructive") .. ";"
+    end
+    if values.positive then
+        body[#body + 1] = "screen.bottomButtonPositive = " .. bool_expression(values.positive, ctx, "bottomButton positive") .. ";"
+    end
 end
 
 local function segmented_lines(ctx, node, body)
@@ -1034,6 +1067,9 @@ local function build_method(ctx)
     if props.tableHeader then
         body[#body + 1] = "screen.tableHeaderSlotData = " .. slot_call(ctx, props.tableHeader, "tableHeader", "height") .. ";"
         body[#body + 1] = "screen.tableHeaderSlotHeight = " .. slot_height(props.tableHeader, "tableHeader") .. ";"
+    end
+    if props.bottomButton then
+        bottom_button_lines(ctx, props.bottomButton, body)
     end
     if props.onRefresh then
         body[#body + 1] = "screen.refreshAction = " .. delegate_block(props.onRefresh, ctx) .. ";"

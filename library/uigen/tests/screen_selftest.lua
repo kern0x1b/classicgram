@@ -552,6 +552,21 @@ local slot_bad_report, slot_bad_emit = check_and_emit(replace(slot_text, ', heig
 expect(#slot_bad_report.errors == 0 and refused(slot_bad_emit), "a header slot without a height is refused by the emitter")
 end
 do
+local button_text = replace(mapped_text, 'fidelity="settings_grouped_reload">', 'fidelity="settings_grouped_reload" bottomButton={{title: {key: "Venue.Title"}, onPress: delegate.finish, enabled: dto.noticeShown, visible: dto.isLoading, destructive: true}}>')
+local button_report, button_emit = check_and_emit(button_text)
+expect(#button_report.errors == 0, "a bottom button passes the checker", table.concat(button_report.errors, "; "))
+local button_controller = button_emit()["UGVenueController.m"]
+expect_has(button_controller, "screen.bottomButtonAction = ^{ [weakSelf.bridge finish]; [weakSelf refreshScreen]; };", "the bottom button action goes to the bridge")
+expect_has(button_controller, "screen.bottomButtonEnabled = noticeShown;", "the bottom button is enabled by its field")
+expect_has(button_controller, "screen.bottomButtonHidden = !content.isLoading;", "the bottom button is hidden when its visible field is false")
+expect_has(button_controller, "screen.bottomButtonDestructive = YES;", "a destructive bottom button is marked")
+local button_bad_report, button_bad_emit = check_and_emit(replace(button_text, ', destructive: true', ', tint: true'))
+expect(#button_bad_report.errors == 0 and refused(button_bad_emit), "a bottom button with an unknown key is refused by the emitter")
+local submit_report, submit_emit = check_and_emit(replace(mapped_text, '    <Section status=', '    <SearchBar onChangeText={delegate.query} onSubmit={delegate.submitQuery} />\n    <Section status='))
+expect(#submit_report.errors == 0, "a search with onSubmit passes the checker", table.concat(submit_report.errors, "; "))
+expect_has(submit_emit()["UGVenueController.m"], "screen.searchSubmitted = ^{ [weakSelf.bridge submitQuery]; [weakSelf refreshScreen]; };", "the search submit goes to the bridge")
+end
+do
 local refresh_report, refresh_emit = check_and_emit(replace(mapped_text, 'fidelity="settings_grouped_reload">', 'fidelity="settings_grouped_reload" onRefresh={delegate.reloadAll}>'))
 expect(#refresh_report.errors == 0, "a Screen with onRefresh passes the checker", table.concat(refresh_report.errors, "; "))
 local refresh_files = refresh_emit()

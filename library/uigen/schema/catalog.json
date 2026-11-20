@@ -7,7 +7,7 @@
     "Screen": {
       "children": "elements",
       "required": ["title"],
-      "props": {"title": "text", "rightItem": "object", "rightItems": "objects", "leftItem": "object", "leftItems": "objects", "fidelity": "text", "tableStyle": "enum:grouped|plain", "revealsChecked": "bool", "indexTitles": "binding", "onRefresh": "event:none", "tableHeader": "object"}
+      "props": {"title": "text", "rightItem": "object", "rightItems": "objects", "leftItem": "object", "leftItems": "objects", "fidelity": "text", "tableStyle": "enum:grouped|plain", "revealsChecked": "bool", "indexTitles": "binding", "onRefresh": "event:none", "tableHeader": "object", "bottomButton": "object"}
     },
     "Section": {
       "children": "elements",
@@ -27,7 +27,7 @@
     "SearchBar": {
       "children": "none",
       "required": ["onChangeText"],
-      "props": {"placeholder": "text", "onChangeText": "event:string"}
+      "props": {"placeholder": "text", "onChangeText": "event:string", "onSubmit": "event:none"}
     },
     "Segmented": {
       "children": "none",
