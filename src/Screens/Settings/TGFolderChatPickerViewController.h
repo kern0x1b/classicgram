@@ -1,6 +1,6 @@
-#import "TGFolderChatPickerScreenController.h"
+#import "TGFolderChatPickerController.h"
 
-@interface TGFolderChatPickerViewController : TGFolderChatPickerScreenController
+@interface TGFolderChatPickerViewController : TGFolderChatPickerController
 
 - (instancetype)initWithTitle:(NSString *)title
 					selection:(NSArray *)selectedChatIds
