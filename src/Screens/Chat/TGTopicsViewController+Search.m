@@ -39,9 +39,8 @@
 											[strongSelf showError:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 										else
 											strongSelf.searchResults = topics;
-										[strongSelf rebuildTopicRows];
+										[strongSelf refreshModels];
 										[strongSelf updateEmptyState];
-										[strongSelf refreshScreen];
 									}];
 }
 
@@ -51,9 +50,8 @@
 	self.searchResults = nil;
 	self.searching = NO;
 	[self.spinner stopAnimating];
-	[self rebuildTopicRows];
+	[self refreshModels];
 	[self updateEmptyState];
-	[self refreshScreen];
 }
 
 @end
