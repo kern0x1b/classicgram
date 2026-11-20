@@ -1,6 +1,6 @@
 #import "TGPremiumViewController.h"
 #import "TGNotificationCatalog.h"
-#import "TGPremiumListBridge.h"
+#import "TGPremiumOverviewListBridge.h"
 #import "TGPremiumRow.h"
 #import "TGPremiumViewControllerInternal.h"
 #import "TDError.h"
@@ -31,7 +31,7 @@ NSString *TGPremiumDateText(id value) {
 	return [TGDateUtils stringForFullDate:(int)[value doubleValue]];
 }
 
-@interface TGPremiumViewController () <TGPremiumListHandler>
+@interface TGPremiumViewController () <TGPremiumOverviewListHandler>
 @property (nonatomic, strong) TDPremiumState *premiumState;
 @property (nonatomic, strong) TDOptionValueInteger *uploadLimit;
 @property (nonatomic, strong) TDOptionValueInteger *starCount;
@@ -49,13 +49,13 @@ NSString *TGPremiumDateText(id value) {
 @property (nonatomic, strong) UILabel *headerStatusLabel;
 @property (nonatomic, strong) UIImageView *headerBadgeView;
 @property (nonatomic, assign) BOOL stickerShown;
-@property (nonatomic, strong) TGPremiumListBridge *list;
+@property (nonatomic, strong) TGPremiumOverviewListBridge *list;
 @end
 
 @implementation TGPremiumViewController
 
 - (instancetype)init {
-	TGPremiumListBridge *list = [[TGPremiumListBridge alloc] init];
+	TGPremiumOverviewListBridge *list = [[TGPremiumOverviewListBridge alloc] init];
 	self = [super initWithBridge:list];
 	if (!self)
 		return nil;
