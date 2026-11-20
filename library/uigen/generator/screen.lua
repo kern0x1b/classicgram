@@ -1285,6 +1285,127 @@ local function list_files(ctx)
     return render.file("list_bridge.h", data), render.file("list_bridge.m", data)
 end
 
+local function lists_files(ctx)
+    local lists = ctx.contract.lists
+    local names = sorted_keys(lists)
+    local item_properties = {}
+    if ctx.item_selected then
+        item_properties[#item_properties + 1] = {attribute = "assign", declaration = "BOOL selected"}
+    end
+    for _, field in ipairs(sorted_keys(ctx.report.item)) do
+        local ctype = ctx.report.item[field]
+        item_properties[#item_properties + 1] = {attribute = attribute_of(ctype), declaration = declaration(ctype, field)}
+    end
+    local handler_members = {"- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion;"}
+    local model_classes, seen_classes = {}, {}
+    local model_properties, model_assignments, content_blocks = {}, {}, {}
+    local select_dispatch, toggle_dispatch = {}, {}
+    local imports, seen_imports = {}, {}
+    local loading, failed = "", ""
+    for index, name in ipairs(names) do
+        local list = lists[name]
+        local label = cap(name)
+        if not seen_classes[list.model] then
+            seen_classes[list.model] = true
+            model_classes[#model_classes + 1] = list.model
+        end
+        for _, header in ipairs(list.imports or {}) do
+            if not seen_imports[header] then
+                seen_imports[header] = true
+                imports[#imports + 1] = header
+            end
+        end
+        loading = list.loading or loading
+        failed = list.failed or failed
+        model_properties[#model_properties + 1] = "@property (nonatomic, copy) NSArray *" .. name .. "Models;"
+        model_assignments[#model_assignments + 1] = "strongSelf." .. name .. "Models = error ? nil : modelsByList[@\"" .. name .. "\"];"
+        local has_position = false
+        local assignments = {}
+        if ctx.item_selected then
+            assignments[#assignments + 1] = "item.selected = [self.handler isSelected" .. label .. "Model:model];"
+        end
+        for _, field in ipairs(sorted_keys(ctx.report.item)) do
+            local ctype = ctx.report.item[field]
+            local source = list.fields[field]
+            if source.position then
+                has_position = true
+                assignments[#assignments + 1] = "item." .. field .. " = (" .. type_of(ctype) .. ")position;"
+            else
+                local from = type(source.from) == "string" and {source.from} or source.from
+                local arguments = {}
+                for _, key in ipairs(from) do
+                    if key == "self" then
+                        arguments[#arguments + 1] = "model"
+                    else
+                        arguments[#arguments + 1] = list.access == "dictionary" and ('model[@"' .. key .. '"]') or ("model." .. key)
+                    end
+                end
+                local expression = source.via and (source.via .. "(" .. table.concat(arguments, ", ") .. ")") or arguments[1]
+                assignments[#assignments + 1] = "item." .. field .. " = " .. expression .. ";"
+            end
+        end
+        local block = {"\t{", "\t\tNSMutableArray *items = [NSMutableArray arrayWithCapacity:self." .. name .. "Models.count];"}
+        if has_position then
+            block[#block + 1] = "\t\tNSUInteger position = 0;"
+        end
+        block[#block + 1] = "\t\tfor (" .. list.model .. " *model in self." .. name .. "Models) {"
+        block[#block + 1] = "\t\t\t" .. ctx.name .. "ListItem *item = [[" .. ctx.name .. "ListItem alloc] init];"
+        block[#block + 1] = "\t\t\titem.model = model;"
+        block[#block + 1] = "\t\t\titem.listIndex = " .. (index - 1) .. ";"
+        for _, assignment in ipairs(assignments) do
+            block[#block + 1] = "\t\t\t" .. assignment
+        end
+        block[#block + 1] = "\t\t\t[items addObject:item];"
+        if has_position then
+            block[#block + 1] = "\t\t\tposition++;"
+        end
+        block[#block + 1] = "\t\t}"
+        block[#block + 1] = "\t\tcontent." .. name .. " = items;"
+        block[#block + 1] = "\t}"
+        content_blocks[#content_blocks + 1] = table.concat(block, "\n")
+        local branch = index == 1 and "if" or "else if"
+        if ctx.selects then
+            handler_members[#handler_members + 1] = "- (void)select" .. label .. "Model:(" .. list.model .. " *)model;"
+            select_dispatch[#select_dispatch + 1] = "\t" .. branch .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler select" .. label .. "Model:(" .. list.model .. " *)listItem.model];"
+        end
+        if ctx.item_selected then
+            handler_members[#handler_members + 1] = "- (BOOL)isSelected" .. label .. "Model:(" .. list.model .. " *)model;"
+        end
+        if ctx.toggles then
+            handler_members[#handler_members + 1] = "- (void)set" .. label .. "Model:(" .. list.model .. " *)model on:(BOOL)on;"
+            toggle_dispatch[#toggle_dispatch + 1] = "\t" .. branch .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler set" .. label .. "Model:(" .. list.model .. " *)listItem.model on:on];"
+        end
+    end
+    local forwards = {}
+    for _, member in ipairs(bridge_members(ctx)) do
+        local first = member:match("^%- %b()([%w_]+)")
+        if first ~= "content" and first ~= ctx.load.name and first ~= "selectItem" and first ~= "toggleItem" then
+            handler_members[#handler_members + 1] = member
+            forwards[#forwards + 1] = member_call(member)
+        end
+    end
+    local data = {
+        name = ctx.name,
+        model_classes = model_classes,
+        handler_members = handler_members,
+        item_properties = item_properties,
+        model_properties = model_properties,
+        model_assignments = model_assignments,
+        content_blocks = content_blocks,
+        imports = imports,
+        has_loading = loading ~= "",
+        loading = loading,
+        has_failed = failed ~= "",
+        failed = failed,
+        selects = ctx.selects == true,
+        select_dispatch = select_dispatch,
+        toggles = ctx.toggles == true,
+        toggle_dispatch = toggle_dispatch,
+        forwards = forwards,
+    }
+    return render.file("list_multi_bridge.h", data), render.file("list_multi_bridge.m", data)
+end
+
 function emit_screen(module, report, name, options)
     if #report.errors > 0 then
         fail("the spec has checker errors: " .. table.concat(report.errors, "; "))
@@ -1347,6 +1468,8 @@ function emit_screen(module, report, name, options)
     files[ctx.name .. "Controller.m"] = controller_source(ctx)
     if ctx.contract.list then
         files[ctx.name .. "ListBridge.h"], files[ctx.name .. "ListBridge.m"] = list_files(ctx)
+    elseif ctx.contract.lists then
+        files[ctx.name .. "ListBridge.h"], files[ctx.name .. "ListBridge.m"] = lists_files(ctx)
     end
     return files
 end

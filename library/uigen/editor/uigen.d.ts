@@ -15,7 +15,8 @@ declare module "uigen" {
     load?: { bridge: string; failed?: unknown };
     save?: { args?: string[]; bridge: string; failure?: unknown; guard?: unknown; success?: unknown };
     derived?: Record<string, { args?: string[]; bridge: string }>;
-    list?: { access: "dictionary" | "object"; failed?: string; fields: Record<string, { from: string | string[]; via?: string } | { position: true }>; imports?: string[]; items: string; loading?: string; model: string };
+    list?: { access: "dictionary" | "object"; failed?: string; fields: Record<string, { from: string | string[]; via?: string } | { position: true }>; imports?: string[]; items?: string; loading?: string; model: string };
+    lists?: Record<string, { access: "dictionary" | "object"; failed?: string; fields: Record<string, { from: string | string[]; via?: string } | { position: true }>; imports?: string[]; items?: string; loading?: string; model: string }>;
     choices?: Record<string, unknown>;
     targets?: Record<string, { class: string; init: string[]; params: string[]; result: { selector: string; args: string[] } }>;
   }

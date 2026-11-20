@@ -1,5 +1,5 @@
 {
-  "keys": ["content", "item", "load", "save", "derived", "list", "choices", "targets"],
+  "keys": ["content", "item", "load", "save", "derived", "list", "lists", "choices", "targets"],
   "pending": ["input", "select", "observe", "navigate"],
   "content": {
     "text": "string",
@@ -37,7 +37,7 @@
       "args": {"type": "string[]"}
     },
     "list": {
-      "items": {"type": "string", "required": true},
+      "items": {"type": "string"},
       "model": {"type": "string", "required": true},
       "access": {"type": "\"dictionary\" | \"object\"", "required": true},
       "loading": {"type": "string"},

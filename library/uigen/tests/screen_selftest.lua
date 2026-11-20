@@ -418,6 +418,7 @@ local DATE_ARGUMENT_TITLE = '<Cell title={{key: "VenueSetup.DeleteLocation", arg
 local date_argument_report = check_and_emit(replace(source, CLEAR_ROW, DATE_ARGUMENT_TITLE))
 expect(#date_argument_report.errors > 0, "a date argument is a checker error")
 
+do
 local mapped_text = [[
 import type { ScreenContract } from "uigen";
 import { Screen, Section, Cell, FlatList } from "uigen";
@@ -505,6 +506,61 @@ expect_has(link_files["UGVenueListBridge.m"], "item.title = AcmeWhole(model);", 
 expect(#check_and_emit(replace(link_text, 'from: "self", via: "AcmeWhole"', 'from: "self"')).errors > 0, "a self field needs a converter")
 local object_report = check_and_emit(replace(replace(mapped_text, 'access: "dictionary"', 'access: "object"'), 'from: "id", via: "AcmeInt64"', 'from: "identifier"'))
 expect(#object_report.errors == 0, "an object field reads a property directly", table.concat(object_report.errors, "; "))
+
+end
+
+do
+local multi_text = [[
+import type { ScreenContract } from "uigen";
+import { Screen, Section, Cell, FlatList } from "uigen";
+
+export const contract: ScreenContract = {
+  content: {first: {list: "item"}, second: {list: "item"}, isLoading: "bool"},
+  item: {userId: "int64", title: "text"},
+  load: {bridge: "loadWithCompletion"},
+  lists: {
+    first: {model: "AcmeRecord", access: "dictionary", loading: "isLoading", imports: ["AcmeConverters.h"],
+      fields: {userId: {from: "id", via: "AcmeInt64"}, title: {from: "title", via: "AcmeText"}}},
+    second: {model: "AcmeOther", access: "object", imports: ["AcmeOther.h"],
+      fields: {userId: {from: "identifier"}, title: {from: "name", via: "AcmeText"}}},
+  },
+};
+
+export default (
+  <Screen title={{key: "Venue.Title"}} tableStyle="plain" fidelity="settings_grouped_reload">
+    <Section header={{key: "Venue.Title"}} status={{loading: {key: "Venue.Title"}}}>
+      <FlatList data={dto.first} keyExtractor="userId">
+        <Cell title={item.title} accessory="disclosure" onPress={{select: true}} />
+      </FlatList>
+    </Section>
+    <Section>
+      <FlatList data={dto.second} keyExtractor="userId">
+        <Cell title={item.title} accessory="disclosure" onPress={{select: true}} />
+      </FlatList>
+    </Section>
+  </Screen>
+);
+]]
+local multi_report, multi_emit = check_and_emit(multi_text)
+expect(#multi_report.errors == 0, "a screen with two lists passes the checker", table.concat(multi_report.errors, "; "))
+local multi_files = multi_emit()
+local multi_h = multi_files["UGVenueListBridge.h"]
+local multi_m = multi_files["UGVenueListBridge.m"]
+expect(multi_h ~= nil and multi_m ~= nil, "a screen with two lists gets a list bridge")
+expect_has(multi_h, "- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion;", "the handler loads every list in one call")
+expect_has(multi_h, "- (void)selectFirstModel:(AcmeRecord *)model;", "the handler selects a model of the first list")
+expect_has(multi_h, "- (void)selectSecondModel:(AcmeOther *)model;", "the handler selects a model of the second list")
+expect_has(multi_h, "@property (nonatomic, copy) NSArray *firstModels;", "the bridge holds the models of each list")
+expect_has(multi_h, "@property (nonatomic, assign) NSUInteger listIndex;", "an item knows its list")
+expect_has(multi_m, "item.userId = AcmeInt64(model[@\"id\"]);", "the first list reads a dictionary")
+expect_has(multi_m, "item.userId = model.identifier;", "the second list reads an object")
+expect_has(multi_m, "content.isLoading = !self.loaded;", "the loading flag is shared")
+expect_has(multi_m, "strongSelf.secondModels = error ? nil : modelsByList[@\"second\"];", "each list takes its models from the load result")
+expect_has(multi_m, "[self.handler selectSecondModel:(AcmeOther *)listItem.model];", "a selection goes to its list's handler method")
+expect(#check_and_emit(replace(multi_text, "lists: {", "list: {items: \"first\", model: \"AcmeRecord\", access: \"dictionary\", fields: {}},\n  lists: {")).errors > 0, "list and lists are not both used")
+expect(#check_and_emit(replace(multi_text, 'title: {from: "name", via: "AcmeText"}', 'title: {from: "name"}')).errors == 0, "an object field reads a property directly")
+expect(#check_and_emit(replace(multi_text, 'loading: "isLoading", ', '')).errors > 0, "a content field with no source is a checker error in lists")
+end
 
 io.write(string.format("screen self-test: %d checks, %d failures\n", checks, failures))
 if failures > 0 then

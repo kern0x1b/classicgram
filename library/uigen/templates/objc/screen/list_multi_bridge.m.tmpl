@@ -1,0 +1,63 @@
+#import "{{name}}ListBridge.h"
+{{#imports}}
+#import "{{.}}"
+{{/imports}}
+
+@implementation {{name}}ListItem
+
+@end
+
+@implementation {{name}}ListBridge
+
+- ({{name}}Content *)content {
+	{{name}}Content *content = [[{{name}}Content alloc] init];
+{{#content_blocks}}
+{{.}}
+{{/content_blocks}}
+{{#has_loading}}
+	content.{{loading}} = !self.loaded;
+{{/has_loading}}
+{{#has_failed}}
+	content.{{failed}} = self.loadFailed;
+{{/has_failed}}
+	return content;
+}
+
+- (void)loadWithCompletion:(void (^)(NSError *error))completion {
+	__weak typeof(self) weakSelf = self;
+	[self.handler loadModelsWithCompletion:^(NSDictionary *modelsByList, NSError *error) {
+		{{name}}ListBridge *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		strongSelf.loaded = YES;
+		strongSelf.loadFailed = error != nil;
+{{#model_assignments}}
+		{{.}}
+{{/model_assignments}}
+		completion(error);
+	}];
+}
+{{#selects}}
+
+- (void)selectItem:(id<{{name}}Item>)item {
+	{{name}}ListItem *listItem = ({{name}}ListItem *)item;
+{{#select_dispatch}}
+{{.}}
+{{/select_dispatch}}
+}
+{{/selects}}
+{{#toggles}}
+
+- (void)toggleItem:(id<{{name}}Item>)item on:(BOOL)on {
+	{{name}}ListItem *listItem = ({{name}}ListItem *)item;
+{{#toggle_dispatch}}
+{{.}}
+{{/toggle_dispatch}}
+}
+{{/toggles}}
+{{#forwards}}
+
+{{.}}
+{{/forwards}}
+
+@end

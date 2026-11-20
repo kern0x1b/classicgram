@@ -191,7 +191,7 @@ end
 
 local IDENTIFIER = "^[%a_][%w_]*$"
 
-function check_list(entry, contract, report)
+function check_list(entry, contract, report, forced_items)
     local object = object_of(entry, report)
     if not object then
         return
@@ -218,9 +218,19 @@ function check_list(entry, contract, report)
         end
         return field
     end
-    local items = name_of("items", "list")
-    if not items then
-        if value.items == nil then
+    local items = nil
+    if forced_items then
+        if value.items ~= nil then
+            complain(report, entry, "a list in lists is named by its key, so it has no items")
+        end
+        if type(contract.content[forced_items]) ~= "table" then
+            complain(report, entry, "lists." .. forced_items .. " names the list field, and " .. forced_items .. " is not a list")
+        else
+            items = forced_items
+        end
+    else
+        items = name_of("items", "list")
+        if not items and value.items == nil then
             complain(report, entry, "list needs items: the content list field")
         end
     end
@@ -244,17 +254,6 @@ function check_list(entry, contract, report)
                     complain(report, entry, "list.imports names headers, and " .. tostring(header) .. " is not one")
                 end
             end
-        end
-    end
-    local derived = {}
-    for _, bridge in ipairs(report.bridges) do
-        if bridge.kind == "derived" then
-            derived[bridge.field] = true
-        end
-    end
-    for _, field in ipairs(sorted_keys(contract.content)) do
-        if field ~= items and field ~= loading and field ~= failed and not derived[field] then
-            complain(report, entry, "content field '" .. field .. "' has no source: a list maps only its items, loading and failed fields, and the rest are derived")
         end
     end
     local mapped = type(value.fields) == "table" and value.fields or nil
@@ -313,9 +312,54 @@ function check_list(entry, contract, report)
             end
         end
     end
+    return items, loading, failed
+end
+
+local function check_lists(map, contract, report)
+    if map.list and map.lists then
+        complain(report, map.lists, "a contract has list or lists, not both")
+        return
+    end
+    local claimed = {}
+    local function claim(entry, items, loading, failed)
+        for _, name in ipairs({items or "", loading or "", failed or ""}) do
+            if name ~= "" then
+                if claimed[name] then
+                    complain(report, entry, "content field '" .. name .. "' is named by two list entries")
+                end
+                claimed[name] = true
+            end
+        end
+    end
+    if map.list then
+        claim(map.list, check_list(map.list, contract, report))
+    end
+    if map.lists then
+        local lists = object_of(map.lists, report)
+        if not lists then
+            return
+        end
+        if #lists.entries < 2 then
+            complain(report, map.lists, "lists names two lists or more; one list is written as list")
+        end
+        for _, entry in ipairs(lists.entries) do
+            claim(entry, check_list(entry, contract, report, entry.key))
+        end
+    end
+    local derived = {}
+    for _, bridge in ipairs(report.bridges) do
+        if bridge.kind == "derived" then
+            derived[bridge.field] = true
+        end
+    end
+    for _, field in ipairs(sorted_keys(contract.content)) do
+        if not claimed[field] and not derived[field] then
+            complain(report, map.list or map.lists, "content field '" .. field .. "' has no source: a list maps only its items, loading and failed fields, and the rest are derived")
+        end
+    end
     for _, bridge in ipairs(report.bridges) do
         if bridge.kind == "load" and bridge.name ~= "loadWithCompletion" then
-            complain(report, entry, "a list screen loads through loadWithCompletion, and its load bridge is " .. bridge.name)
+            complain(report, map.list or map.lists, "a list screen loads through loadWithCompletion, and its load bridge is " .. bridge.name)
         end
     end
 end
@@ -394,8 +438,8 @@ function check_contract(node, report)
             end
         end
     end
-    if map.list then
-        check_list(map.list, contract, report)
+    if map.list or map.lists then
+        check_lists(map, contract, report)
     end
     if map.choices then
         local choices = object_of(map.choices, report)
