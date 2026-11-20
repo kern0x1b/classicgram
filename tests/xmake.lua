@@ -660,6 +660,7 @@ local host_includes = {
     "../src/Screens/Chat/Cells",
     "../src/Screens/Chat",
     "../src/Screens/Contacts",
+    "../src/Screens/Login",
     "../src/TDLibClient",
     "../src/Resources/Config",
     "../src/Calls",
