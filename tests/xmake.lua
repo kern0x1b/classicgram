@@ -48,6 +48,7 @@ local host_sources = {
     "../src/App/TGLaunchScreenChoice.m",
     "../src/Screens/Chat/TGChatHistoryMerge.m",
     "../src/Screens/Profile/TGBoosterPageMerge.m",
+    "../src/Screens/Profile/TGProfileBoostsFields.m",
     "../src/Screens/Profile/TGJoinedMemberPageMerge.m",
     "../src/Screens/Stickers/TGOwnedSetPageMerge.m",
     "../src/Utilities/TGPlainEmojiText.m",

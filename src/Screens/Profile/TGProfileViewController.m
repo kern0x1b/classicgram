@@ -3,7 +3,7 @@
 #import "TGProfileDataSource.h"
 #import "TGProfilePermissionsController.h"
 #import "TGProfileStatisticsController.h"
-#import "TGProfileBoostsController.h"
+#import "TGProfileBoostsViewController.h"
 #import "TGProfileCommonGroupsController.h"
 #import "TGProfileLinkJoinsController.h"
 #import "TGLocalization.h"

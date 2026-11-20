@@ -40,7 +40,7 @@
 #import "TGUpgradedGiftInfoViewController.h"
 #import "TGPremiumViewController.h"
 #import "TGClient+Channels.h"
-#import "TGProfileBoostsController.h"
+#import "TGProfileBoostsViewController.h"
 #import "TGStarsViewController.h"
 #import "TGAlertView.h"
 #import "TGWebViewController.h"
@@ -568,7 +568,7 @@
 									  message:TGFriendlyErrorText(chatError.message, TGStr_Resolve_ChannelErrorNotFound())];
 					return;
 				}
-				TGProfileBoostsController *boosts = [[TGProfileBoostsController alloc] init];
+				TGProfileBoostsViewController *boosts = [[TGProfileBoostsViewController alloc] init];
 				boosts.chatId = resolvedChatId;
 				boosts.channel = TGChatIsChannel(chat);
 				[innerSelf.navigationController pushViewController:boosts animated:YES];

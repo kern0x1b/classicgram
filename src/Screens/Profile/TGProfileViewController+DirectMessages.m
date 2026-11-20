@@ -8,7 +8,7 @@
 #import "TGProfileButtonsCell.h"
 #import "TGProfilePermissionsController.h"
 #import "TGProfileStatisticsController.h"
-#import "TGProfileBoostsController.h"
+#import "TGProfileBoostsViewController.h"
 #import "TGProfileCommonGroupsController.h"
 #import "TGProfileLinkJoinsController.h"
 #import "TGSupergroupUsernamesViewController.h"
@@ -249,8 +249,7 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 }
 
 - (void)pushBoostsInto:(UINavigationController *)navigation {
-	TGProfileBoostsController *boosts =
-		[[TGProfileBoostsController alloc] initWithStyle:UITableViewStyleGrouped];
+	TGProfileBoostsViewController *boosts = [[TGProfileBoostsViewController alloc] init];
 	boosts.chatId = self.chatId;
 	boosts.channel = self.channelChat;
 	[navigation pushViewController:boosts animated:YES];

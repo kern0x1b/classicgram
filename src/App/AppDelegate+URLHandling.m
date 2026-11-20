@@ -20,7 +20,7 @@
 #import "TGStickersViewController.h"
 #import "TGProxyViewController.h"
 #import "TGProfileViewController.h"
-#import "TGProfileBoostsController.h"
+#import "TGProfileBoostsViewController.h"
 #import "TGClient+Translation.h"
 #import "TGAlertView.h"
 #import "TGProxyService.h"
@@ -290,7 +290,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 				[innerSelf showLinkCouldNotBeOpenedToast];
 				return;
 			}
-			TGProfileBoostsController *boosts = [[TGProfileBoostsController alloc] init];
+			TGProfileBoostsViewController *boosts = [[TGProfileBoostsViewController alloc] init];
 			boosts.chatId = resolvedChatId;
 			boosts.channel = isChannel;
 			[[innerSelf navigationControllerForPush] pushViewController:boosts animated:YES];
