@@ -9,4 +9,6 @@
 @property (nonatomic, copy) NSString *uniqueId;
 @property (nonatomic, assign) long long thumbFileId;
 
++ (instancetype)dataWithEmoji:(NSString *)emoji pending:(BOOL)pending path:(NSString *)path uniqueId:(NSString *)uniqueId thumbFileId:(long long)thumbFileId;
+
 @end
