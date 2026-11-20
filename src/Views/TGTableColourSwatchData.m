@@ -14,6 +14,12 @@
 	return data;
 }
 
++ (instancetype)dataWithSelectedColourId:(NSInteger)selectedColourId
+								  colours:(NSArray *)colours
+								  changed:(void (^)(NSInteger colourId))changed {
+	return [self dataWithSelectedColourId:selectedColourId colours:colours choose:changed];
+}
+
 - (Class)slotCellClass {
 	return [TGTableColourSwatchCell class];
 }

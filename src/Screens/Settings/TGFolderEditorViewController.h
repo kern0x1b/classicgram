@@ -1,6 +1,6 @@
-#import "TGFolderEditorScreenController.h"
+#import "TGFolderEditorController.h"
 
-@interface TGFolderEditorViewController : TGFolderEditorScreenController
+@interface TGFolderEditorViewController : TGFolderEditorController
 
 - (instancetype)initWithFolderId:(NSInteger)folderId;
 

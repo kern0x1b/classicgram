@@ -167,47 +167,6 @@
 	return NO;
 }
 
-- (NSArray *)sectionRowsIncluding:(BOOL)included {
-	__weak typeof(self) weakSelf = self;
-	NSString *prefix = included ? @"include" : @"exclude";
-	TGChatFolderChatIdsKey key = included ? TGChatFolderChatIdsIncluded : TGChatFolderChatIdsExcluded;
-	NSArray *flags = included ? [self includeKeys] : [self excludeKeys];
-	NSArray *titles = included ? [self includeTitles] : [self excludeTitles];
-	NSMutableArray *rows = [NSMutableArray array];
-
-	for (NSUInteger index = 0; index < flags.count; index++) {
-		TGChatFolderFlagKey flag = [flags[index] integerValue];
-		[rows addObject:[TGTableRow switchRowWithIdentifier:[NSString stringWithFormat:@"%@.%ld", prefix, (long)flag]
-													  title:titles[index]
-														 on:TGChatFolderFlag(self.draft, flag)
-													changed:^(BOOL on) {
-														[weakSelf setFlag:flag on:on];
-													}]];
-	}
-
-	NSArray *chatIds = TGChatFolderChatIds(self.draft, key);
-	for (NSNumber *chatId in chatIds) {
-		TGTableRow *row = [TGTableRow chatAvatarRowWithIdentifier:[NSString stringWithFormat:@"%@.chat.%@", prefix, chatId]
-															title:[self titleForChatId:chatId]
-														 subtitle:nil
-														   chatId:chatId.longLongValue
-														   action:nil];
-		row.removeTitle = TGStr_ChatList_RemoveFolderAction();
-		row.removeAction = ^{
-			[weakSelf removeChatId:chatId fromKey:key];
-		};
-		[rows addObject:row];
-	}
-
-	[rows addObject:[TGTableRow actionRowWithIdentifier:[NSString stringWithFormat:@"%@.add", prefix]
-												  title:(included ? TGStr_ChatList_AddChatsToFolder() : TGStr_ChatListFolder_ExcludeChatsTitle())
-												enabled:YES
-												 action:^{
-													 [weakSelf addChatsToKey:key included:included];
-												 }]];
-	return rows;
-}
-
 - (void)setFlag:(TGChatFolderFlagKey)flag on:(BOOL)on {
 	if (on && self.draft.isShareable) {
 		[self showInviteLinkFiltersUnsupportedAlert];
