@@ -143,7 +143,6 @@ chat/chat_theme: REFUSED — section 'themes': rows come from the data source ge
 chat/direct_messages: REFUSED — section 'topics': rows come from the data source getter 'topicRows'; an authored row template is needed
 chat/forward_picker: REFUSED — screen forward_picker: a section_list is not converted yet
 chat/message_info: REFUSED — screen message_info: a section_list is not converted yet
-chat/old_channels: REFUSED — section 'channels': rows come from the data source getter 'chatRows'; an authored row template is needed
 chat/poll_composer: REFUSED — section 'question' row 'question_text': limit is not converted yet; section 'question' row 'question_text': returns_next is not converted yet; section 'options': rows come from the data source getter 'optionRows'; an authored row template is needed; section 'explanation' row 'explanation_text': limit is not converted yet; section 'explanation' row 'explanation_text': returns_next is not converted yet
 chat/poll_option_voters: REFUSED — screen poll_option_voters: pull to refresh is not converted yet; section 'voters': rows come from the data source getter 'voterRows'; an authored row template is needed
 chat/poll_vote_statistics: REFUSED — section 'votes' row 'votes_chart': row kind component is not converted yet

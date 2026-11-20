@@ -1,6 +1,7 @@
 #import "TGListBackground.h"
 #import "TGOldChannelsViewController.h"
-#import "TGOldChannelsScreen.h"
+#import "TGOldChannelsListBridge.h"
+#import "TGOldChannelFields.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
@@ -10,16 +11,20 @@
 #import "TGTableRow.h"
 #import "TGAlertView.h"
 
-@interface TGOldChannelsViewController () <UIAlertViewDelegate, TGOldChannelsScreenSource>
+@interface TGOldChannelsViewController () <UIAlertViewDelegate, TGOldChannelsListHandler>
 @property (nonatomic, strong) NSMutableSet *chosen;
 @property (nonatomic, assign) BOOL leaving;
+@property (nonatomic, strong) TGOldChannelsListBridge *list;
 @end
 
 @implementation TGOldChannelsViewController
 
 - (instancetype)init {
-	self = [super init];
+	TGOldChannelsListBridge *list = [[TGOldChannelsListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
+		_list = list;
+		list.handler = self;
 		_chosen = [NSMutableSet set];
 	}
 	return self;
@@ -57,68 +62,22 @@
 		[[UIBarButtonItem alloc] initWithCustomView:leave];
 }
 
-- (NSString *)inactivityTextForDate:(NSTimeInterval)date {
-	if (date <= 0)
-		return @"";
-	NSCalendar *calendar = [NSCalendar currentCalendar];
-	NSDate *then = [NSDate dateWithTimeIntervalSince1970:date];
-	NSDateComponents *thenParts = [calendar components:
-			(NSYearCalendarUnit | NSMonthCalendarUnit | NSDayCalendarUnit)
-											  fromDate:then];
-	NSDateComponents *nowParts = [calendar components:
-			(NSYearCalendarUnit | NSMonthCalendarUnit | NSDayCalendarUnit)
-											 fromDate:[NSDate date]];
-
-	if (nowParts.year == thenParts.year && nowParts.month == thenParts.month) {
-		NSInteger weeks = (NSInteger)round((nowParts.day - thenParts.day) / 7.0f);
-		return TGStr_OldChannels_InactiveWeek(weeks);
-	}
-	if (nowParts.year == thenParts.year) {
-		NSInteger months = nowParts.month - thenParts.month;
-		return TGStr_OldChannels_InactiveMonth(months);
-	}
-	NSInteger years = nowParts.year - thenParts.year;
-	if (nowParts.month - thenParts.month > 6)
-		years += 1;
-	return TGStr_OldChannels_InactiveYear(years);
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	completion(self.chats, nil);
 }
 
-- (NSString *)subtitleForChat:(NSDictionary *)chat {
-	NSString *inactivity = [self inactivityTextForDate:
-			[chat[@"lastActivityDate"] doubleValue]];
-	if ([chat[@"isChannel"] boolValue])
-		return [TGStr_OldChannels_ChannelFormat() stringByAppendingString:inactivity];
-
-	NSInteger members = [chat[@"memberCount"] integerValue];
-	if (members <= 0)
-		return [TGStr_OldChannels_GroupEmptyFormat() stringByAppendingString:inactivity];
-
-	NSString *count = TGStr_OldChannels_GroupFormat(members);
-	return [NSString stringWithFormat:@"%@, %@", count, inactivity];
+- (BOOL)isSelectedModel:(NSDictionary *)model {
+	return [self.chosen containsObject:@(TGOldChannelId(model[@"id"]))];
 }
 
-- (NSArray *)chatRows {
-	NSMutableArray *rows = [NSMutableArray array];
-	NSInteger index = 0;
-	for (NSDictionary *chat in self.chats) {
-		NSString *identifier = [NSString stringWithFormat:@"chat_%ld", (long)index];
-		index++;
-		NSString *title = [chat[@"title"] isKindOfClass:NSString.class] ? chat[@"title"] : TGStr_ChatList_UnnamedChat();
-		NSNumber *chatId = [chat[@"id"] isKindOfClass:NSNumber.class] ? chat[@"id"] : nil;
-		BOOL checked = chatId && [self.chosen containsObject:chatId];
-		__weak typeof(self) weakSelf = self;
-		TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:identifier title:title subtitle:[self subtitleForChat:chat] action:^{
-			TGOldChannelsViewController *strongSelf = weakSelf;
-			[strongSelf toggleChatId:chatId];
-		}];
-		[rows addObject:[row checkedWhen:checked]];
-	}
-	return rows;
+- (void)selectModel:(NSDictionary *)model {
+	long long identifier = TGOldChannelId(model[@"id"]);
+	if (!identifier)
+		return;
+	[self toggleChatId:@(identifier)];
 }
 
 - (void)toggleChatId:(NSNumber *)chatId {
-	if (!chatId)
-		return;
 	if ([self.chosen containsObject:chatId])
 		[self.chosen removeObject:chatId];
 	else

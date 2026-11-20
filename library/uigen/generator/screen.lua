@@ -485,8 +485,8 @@ local function cell_row(ctx, id, props)
     if not avatar and (props.userId or props.chatId) then
         fail("userId and chatId are for an avatar Cell")
     end
-    if props.subtitle and not avatar and not (plain or disclosure) then
-        fail("a subtitle Cell is plain or an accessory disclosure")
+    if props.subtitle and not avatar and not (plain or disclosure or checkmark) then
+        fail("a subtitle Cell is plain, an accessory disclosure or a checkmark")
     end
     if props.disclosed and not avatar then
         fail("disclosed is for an avatar Cell")
@@ -516,12 +516,16 @@ local function cell_row(ctx, id, props)
         return "[UGTableRow destructiveRowWithIdentifier:" .. id .. " title:" .. title .. " enabled:" .. enabled .. " action:" .. event_block(required(props, "onPress", "Cell"), ctx) .. "]"
     end
     if props.subtitle and not avatar then
-        reject_props(props, {"detail", "busy", "enabled", "value"}, "a subtitle Cell")
+        reject_props(props, checkmark and {"detail", "busy", "enabled"} or {"detail", "busy", "enabled", "value"}, "a subtitle Cell")
         local subtitle = text_value(props.subtitle, ctx, "Cell subtitle")
         local action = event_block(required(props, "onPress", "Cell"), ctx)
         local disclosed = disclosure and {kind = "bool", value = true} or nil
-        return styled_row("[UGTableRow subtitleRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:" .. subtitle .. " action:" .. action .. "]",
+        local row = styled_row("[UGTableRow subtitleRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:" .. subtitle .. " action:" .. action .. "]",
             {titleStyle = props.titleStyle, detailStyle = props.detailStyle, detailLines = props.detailLines, disclosed = disclosed}, ctx)
+        if checkmark then
+            return chain(row, "checkedWhen:" .. expression(required(props, "value", "Cell"), ctx))
+        end
+        return row
     end
     if disclosure then
         reject_props(props, {"busy", "disclosed"}, "a disclosure Cell")
@@ -1194,11 +1198,12 @@ end
 
 local function list_files(ctx)
     local list = ctx.contract.list
-    if ctx.item_selected then
-        fail("a list screen does not map item.selected yet")
-    end
     local item_properties = {}
     local assignments = {}
+    if ctx.item_selected then
+        item_properties[#item_properties + 1] = {attribute = "assign", declaration = "BOOL selected"}
+        assignments[#assignments + 1] = "item.selected = [self.handler isSelectedModel:model];"
+    end
     for _, field in ipairs(sorted_keys(ctx.report.item)) do
         local ctype = ctx.report.item[field]
         item_properties[#item_properties + 1] = {attribute = attribute_of(ctype), declaration = declaration(ctype, field)}
@@ -1214,6 +1219,9 @@ local function list_files(ctx)
     local handler_members = {"- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion;"}
     if ctx.selects then
         handler_members[#handler_members + 1] = "- (void)selectModel:(" .. list.model .. " *)model;"
+    end
+    if ctx.item_selected then
+        handler_members[#handler_members + 1] = "- (BOOL)isSelectedModel:(" .. list.model .. " *)model;"
     end
     local forwards = {}
     for _, member in ipairs(bridge_members(ctx)) do
