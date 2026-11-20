@@ -32,6 +32,7 @@ local ROW_PROPS = {
     TextInput = {value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, when = true, secure = true, numeric = true, email = true, exact = true, disabled = true, focus = true, onSubmit = true},
     Cell = {title = true, subtitle = true, accessory = true, value = true, detail = true, userId = true, chatId = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, when = true},
     Map = {height = true, latitude = true, longitude = true, onPress = true, when = true},
+    Component = {data = true, height = true, onPress = true, when = true},
 }
 local COMPLETION = {label = "completion", type = "void (^)(NSError *error)", name = "completion"}
 local REQUEST_COMPLETION = {label = "completion", type = "void (^)(BOOL success)", name = "completion"}
@@ -643,6 +644,40 @@ local function map_row(ctx, id, props)
     return chain(row, "tappedWith:" .. navigate_block(required(props, "onPress", "Map"), ctx))
 end
 
+local function component_row(ctx, id, props)
+    local data = required(props, "data", "Component")
+    if data.kind ~= "object" then
+        fail("Component data is {type: \"Class\", factory: \"selector:\", args: [...]}")
+    end
+    local class, factory, args = entry(data, "type"), entry(data, "factory"), entry(data, "args")
+    if not class or class.kind ~= "string" or not factory or factory.kind ~= "string" or not args or args.kind ~= "array" or #data.entries ~= 3 then
+        fail("Component data is {type: \"Class\", factory: \"selector:\", args: [...]}")
+    end
+    local labels = {}
+    for label in factory.value:gmatch("([%w_]+):") do
+        labels[#labels + 1] = label
+    end
+    if #labels == 0 or factory.value:gsub("[%w_]+:", "") ~= "" or #labels ~= #args.items then
+        fail("Component factory is a class method selector with one argument for each of its parts")
+    end
+    local call = "[" .. class.value
+    for index, label in ipairs(labels) do
+        local node = args.items[index]
+        if node.kind ~= "path" and node.kind ~= "bool" and node.kind ~= "number" then
+            fail("Component args are item or dto bindings, true, false or numbers")
+        end
+        call = call .. " " .. label .. ":" .. expression(node, ctx)
+    end
+    call = call .. "]"
+    ctx.component_classes = ctx.component_classes or {}
+    ctx.component_classes[class.value] = true
+    local row = "[UGTableRow componentRowWithIdentifier:" .. id .. " height:" .. number_expression(required(props, "height", "Component"), "Component height") .. " data:" .. call .. "]"
+    if props.onPress then
+        row = chain(row, "tappedWith:" .. event_block(props.onPress, ctx))
+    end
+    return row
+end
+
 local function row_statement(ctx, section, id, child)
     local allowed = ROW_PROPS[child.name]
     if not allowed then
@@ -654,6 +689,8 @@ local function row_statement(ctx, section, id, child)
         row = text_row(ctx, id, props)
     elseif child.name == "Cell" then
         row = cell_row(ctx, id, props)
+    elseif child.name == "Component" then
+        row = component_row(ctx, id, props)
     else
         row = map_row(ctx, id, props)
     end
@@ -1217,6 +1254,9 @@ local function controller_source(ctx)
     for _, name in ipairs(names) do
         classes[#classes + 1] = ctx.contract.targets[name].class
         open_names[#open_names + 1] = cap(name)
+    end
+    for _, class in ipairs(sorted_keys(ctx.component_classes or {})) do
+        classes[#classes + 1] = class
     end
     local methods = {load_method(ctx)}
     if ctx.save then

@@ -46,6 +46,11 @@ declare module "uigen" {
   export interface CheckmarkProps extends CommonProps {
     checked?: boolean;
   }
+  export interface ComponentProps extends CommonProps {
+    data: Record<string, unknown>;
+    height: number;
+    onPress?: EventValue;
+  }
   export interface FlatListProps extends CommonProps {
     data: ReadonlyArray<unknown>;
     keyExtractor?: string;
@@ -130,6 +135,7 @@ declare module "uigen" {
   export const ActivityIndicator: (props: ActivityIndicatorProps) => JSX.Element;
   export const Cell: (props: CellProps) => JSX.Element;
   export const Checkmark: (props: CheckmarkProps) => JSX.Element;
+  export const Component: (props: ComponentProps) => JSX.Element;
   export const FlatList: (props: FlatListProps) => JSX.Element;
   export const Image: (props: ImageProps) => JSX.Element;
   export const Map: (props: MapProps) => JSX.Element;
@@ -150,6 +156,7 @@ declare module "uigen" {
       ActivityIndicator: ActivityIndicatorProps;
       Cell: CellProps;
       Checkmark: CheckmarkProps;
+      Component: ComponentProps;
       FlatList: FlatListProps;
       Image: ImageProps;
       Map: MapProps;

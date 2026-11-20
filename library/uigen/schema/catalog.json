@@ -121,6 +121,15 @@
         "onPress": "event:none"
       }
     },
+    "Component": {
+      "children": "none",
+      "required": ["data", "height"],
+      "props": {
+        "data": "object",
+        "height": "number",
+        "onPress": "event:none"
+      }
+    },
     "ActivityIndicator": {
       "children": "none",
       "props": {"animating": "bool"}
