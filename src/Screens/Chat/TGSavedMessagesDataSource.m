@@ -236,15 +236,6 @@ NSString *TGSavedTopicTitle(TDSavedMessagesTopic *topic) {
 	[self openMessageWithId:model.messageId];
 }
 
-- (void)longPressMessageHitsModel:(TGSavedRow *)model {
-}
-
-- (void)selectStatusRowsModel:(TGSavedRow *)model {
-}
-
-- (void)longPressStatusRowsModel:(TGSavedRow *)model {
-}
-
 - (NSArray *)rowsForTopics:(NSArray *)topics {
 	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:topics.count];
 	for (TDSavedMessagesTopic *topic in topics)
