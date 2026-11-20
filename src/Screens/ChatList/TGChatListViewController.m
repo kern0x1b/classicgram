@@ -305,7 +305,7 @@ static void TGMarkFirstLayoutCommit(void) {
 		if (chat.identifier == chatId)
 			return chat.title;
 	}
-	NSString *name = chatId > 0 ? [[TGClient shared] nameForUserId:chatId] : nil;
+	NSString *name = chatId > 0 ? [TGContactsService nameForUserId:chatId] : nil;
 	return name.length ? name : @"Story";
 }
 
@@ -1478,7 +1478,7 @@ static void TGMarkFirstLayoutCommit(void) {
 	BOOL single = (count == 1);
 	if (single) {
 		int64_t userId = [[users.firstObject objectForKey:@"userId"] longLongValue];
-		NSString *name = [[TGClient shared] nameForUserId:userId];
+		NSString *name = [TGContactsService nameForUserId:userId];
 		title.text = TGStr_ChatList_BirthdaySingleTitle(name);
 	} else {
 		title.text = TGStr_ChatList_BirthdayMultipleTitle((NSInteger)count);
@@ -1541,7 +1541,7 @@ static void TGMarkFirstLayoutCommit(void) {
 			return;
 		TGChatViewController *vc = [[TGChatViewController alloc] init];
 		vc.chatId = chatId;
-		vc.chatTitle = [[TGClient shared] nameForUserId:userId]
+		vc.chatTitle = [TGContactsService nameForUserId:userId]
 			?: TGStr_ChatList_UnnamedChat();
 		vc.group = NO;
 		[strongSelf presentChatController:vc];

@@ -186,7 +186,7 @@ static const NSInteger kBoostersPageLimit = 50;
 	if (!userId)
 		return;
 	NSString *name = TGProfileText([raw objectForKey:@"name"])
-		?: TGProfileText([[TGClient shared] nameForUserId:userId]);
+		?: TGProfileText([TGContactsService nameForUserId:userId]);
 	[self openProfileForUserId:userId named:name];
 }
 
@@ -275,7 +275,7 @@ static const NSInteger kBoostersPageLimit = 50;
 		NSString *name = TGProfileText(entry[@"name"]);
 		int64_t userId = TGProfileInt64(entry[@"user_id"]);
 		if (!name && userId)
-			name = TGProfileText([[TGClient shared] nameForUserId:userId]);
+			name = TGProfileText([TGContactsService nameForUserId:userId]);
 		NSString *source = TGProfileText(entry[@"source"]);
 		NSInteger count = [entry[@"count"] isKindOfClass:[NSNumber class]]
 			? [entry[@"count"] integerValue]

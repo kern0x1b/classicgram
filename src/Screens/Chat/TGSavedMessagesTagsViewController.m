@@ -17,6 +17,7 @@
 #import "TDLib.h"
 #import "TGSavedMessagesText.h"
 #import "TGTableRow.h"
+#import "TGSettingsService.h"
 
 static const CGFloat kTagsRowHeight = 51.0f;
 
@@ -257,7 +258,7 @@ static NSString *TGTagsCountString(NSInteger count) {
 }
 
 - (void)askRenameForTagKey:(NSString *)key {
-	if (![[TGClient shared] isPremiumAccount]) {
+	if (![TGSettingsService isPremiumAccount]) {
 		UIAlertView *premiumAlert = [TGAlertView alloc];
 		premiumAlert = [premiumAlert initWithTitle:nil
 											message:TGStr_Chat_RenameTagRequiresPremium()

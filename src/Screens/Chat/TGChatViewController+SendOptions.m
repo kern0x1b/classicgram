@@ -21,6 +21,7 @@
 #import "TGScheduledMessagesViewController.h"
 #import "TGActionSheet.h"
 #import "TGContactsService.h"
+#import "TGSettingsService.h"
 
 @implementation TGChatViewController (SendOptions)
 
@@ -67,7 +68,7 @@
 		return;
 	}
 	TDMessageEffect *effect = self.effectChoices[index];
-	if (effect.isPremium && ![[TGClient shared] isPremiumAccount]) {
+	if (effect.isPremium && ![TGSettingsService isPremiumAccount]) {
 		[self showAlertTitle:@"" message:TGStr_Chat_MessageEffectRequiresPremium()];
 		return;
 	}

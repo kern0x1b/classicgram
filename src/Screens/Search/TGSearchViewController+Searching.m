@@ -37,6 +37,7 @@
 #import "TGContactsService.h"
 #import "TGSettingsService.h"
 #import "TGProfileService.h"
+#import "TGChatService.h"
 
 @implementation TGSearchViewController (Searching)
 
@@ -380,12 +381,12 @@ static NSString *TGSearchSenderName(TDMessage *message) {
 	TDMessageSender *sender = message.senderId;
 	if ([sender isKindOfClass:TDMessageSenderUser.class]) {
 		int64_t userId = ((TDMessageSenderUser *)sender).userId;
-		return userId ? [[TGClient shared] nameForUserId:userId] : nil;
+		return userId ? [TGContactsService nameForUserId:userId] : nil;
 	}
 	if ([sender isKindOfClass:TDMessageSenderChat.class]) {
 		int64_t senderChatId = ((TDMessageSenderChat *)sender).chatId;
 		if (senderChatId && senderChatId != message.chatId)
-			return [[TGClient shared] chatForId:senderChatId].title;
+			return [TGChatService chatForId:senderChatId].title;
 	}
 	return nil;
 }
@@ -397,7 +398,7 @@ static NSString *TGSearchSenderName(TDMessage *message) {
 		int64_t chatId = saved ? (m.chatId ?: _scopedChatId) : m.chatId;
 		if (!chatId)
 			continue;
-		NSString *chatTitle = saved ? (_scopedChatTitle) : ([[TGClient shared] chatForId:chatId].title);
+		NSString *chatTitle = saved ? (_scopedChatTitle) : ([TGChatService chatForId:chatId].title);
 		NSString *sender = saved ? @"" : (TGSearchSenderName(m));
 		NSString *text = saved ? TGSavedPreview(m) : TGSearchTextForContent(m.content);
 		BOOL outgoing = !saved && m.isOutgoing;

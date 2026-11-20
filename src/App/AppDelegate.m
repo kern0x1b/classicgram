@@ -70,6 +70,8 @@
 #import <QuartzCore/QuartzCore.h>
 #import <CoreText/CoreText.h>
 #import "TGImageRender.h"
+#import "TGChatService.h"
+#import "TGContactsService.h"
 #include <stdio.h>
 #include <sys/sysctl.h>
 #include <mach/mach.h>
@@ -397,7 +399,7 @@ void TGMarkOpenStage(NSString *stage) {
 		return;
 	int64_t userId = [TGCall shared].peerUserId;
 	[TGCallViewController presentForUserId:userId
-									  name:[[TGClient shared] nameForUserId:userId]
+									  name:[TGContactsService nameForUserId:userId]
 								  outgoing:NO
 									 video:NO];
 }
@@ -1180,7 +1182,7 @@ static void TGWatchForIncomingCalls(void) {
 			return;
 		}
 
-		TDChat *found = [[TGClient shared] chatInfoForId:chatId];
+		TDChat *found = [TGChatService chatInfoForId:chatId];
 
 		tabs.selectedIndex = kTabIndexChats;
 		UINavigationController *nc = tabs.viewControllers[kTabIndexChats];

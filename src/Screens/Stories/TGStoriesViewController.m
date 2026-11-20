@@ -69,7 +69,7 @@
 }
 
 + (UIViewController *)myStoriesController {
-	NSDictionary *me = [[TGClient shared] me];
+	NSDictionary *me = [TGSettingsService me];
 	if (me == nil)
 		return nil;
 	TGStoryMenuViewController *menu = [[TGStoryMenuViewController alloc] init];
@@ -141,7 +141,7 @@
 }
 
 - (BOOL)isOwnStory {
-	NSDictionary *me = [[TGClient shared] me];
+	NSDictionary *me = [TGSettingsService me];
 	if (me == nil)
 		return NO;
 	return TGStoryChatId(me, @"id") == _chatId;

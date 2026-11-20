@@ -166,7 +166,7 @@ static UIImage *TGCBFillSwatch(int32_t top) {
 
 	self.pendingRow = self.backgrounds[index];
 
-	if (![[TGClient shared] isPremiumAccount]) {
+	if (![TGSettingsService isPremiumAccount]) {
 		[self applyPendingRowOnlyForSelf:YES];
 		return;
 	}
@@ -282,7 +282,7 @@ static UIImage *TGCBFillSwatch(int32_t top) {
 	}
 
 	self.pendingCustomPhotoPath = path;
-	if (![[TGClient shared] isPremiumAccount]) {
+	if (![TGSettingsService isPremiumAccount]) {
 		[self applyPendingRowOnlyForSelf:YES];
 		return;
 	}

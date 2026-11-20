@@ -489,7 +489,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	if (payload.chatId != self.chatId)
 		return;
 	int64_t affectedUserId = payload.userId;
-	int64_t myId = [[[TGClient shared] me][@"id"] longLongValue];
+	int64_t myId = [[TGSettingsService me][@"id"] longLongValue];
 	if (!affectedUserId || !myId || affectedUserId != myId)
 		return;
 	[self recomputeComposerState];

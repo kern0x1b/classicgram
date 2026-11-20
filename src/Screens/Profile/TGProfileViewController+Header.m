@@ -311,7 +311,7 @@
 	self.badgeView.hidden = YES;
 	[self layoutNameBadge];
 
-	NSString *botName = [[TGClient shared] nameForUserId:verification.botUserId];
+	NSString *botName = [TGContactsService nameForUserId:verification.botUserId];
 	NSString *description = verification.customDescription.text;
 	NSString *value = botName.length
 		? TGStr_Profile_VerifiedByBot(botName)

@@ -13,6 +13,7 @@
 #import "TGActionSheet.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
+#import "TGChatService.h"
 static NSString *TGStarsCanSendGiftBlockMessage(TDCanSendGiftResult *result, TDError *error) {
 	if (error != nil)
 		return TGFriendlyErrorText(error.message, TGStr_Login_UnknownError());
@@ -230,7 +231,7 @@ static NSString *TGStarsCanSendGiftBlockMessage(TDCanSendGiftResult *result, TDE
 	long long giftId = gift.gift.identifier;
 	long long price = gift.gift.starCount;
 	NSString *title = gift.title;
-	NSString *chatTitle = [[TGClient shared] cachedTitleForChatId:chatId];
+	NSString *chatTitle = [TGChatService cachedTitleForChatId:chatId];
 	__weak typeof(self) weakSelf = self;
 	[self proceedIfEnoughStarsForPrice:price then:^{
 		typeof(self) proceedSelf = weakSelf;

@@ -574,7 +574,7 @@ static NSArray<NSNumber *> *TGStatsUserIds(TDChatStatistics *stats) {
 				name = TGProfileText(entry[@"name"]);
 				if (!name) {
 					int64_t userId = TGProfileInt64(entry[@"user_id"]);
-					name = userId ? TGProfileText([[TGClient shared] nameForUserId:userId]) : nil;
+					name = userId ? TGProfileText([TGContactsService nameForUserId:userId]) : nil;
 				}
 			}
 			NSString *source = TGProfileText(entry[@"source"]);

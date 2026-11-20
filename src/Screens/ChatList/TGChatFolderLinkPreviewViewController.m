@@ -11,6 +11,7 @@
 #import "TGSnackbar.h"
 #import "TGTableRow.h"
 #import "TGAlertView.h"
+#import "TGChatService.h"
 
 @interface TGChatFolderLinkPreviewViewController () <TGChatFolderLinkPreviewScreenSource>
 @property (nonatomic, strong) NSMutableSet *selectedChatIds;
@@ -103,7 +104,7 @@
 	for (NSNumber *chatId in self.missingChatIds) {
 		NSString *title = self.titlesByChatId[chatId];
 		if (![title isKindOfClass:NSString.class] || !title.length)
-			title = [[TGClient shared] cachedTitleForChatId:chatId.longLongValue];
+			title = [TGChatService cachedTitleForChatId:chatId.longLongValue];
 		NSString *shownTitle = title.length ? title : TGStr_ChatList_UnnamedChat();
 		NSString *identifier = [NSString stringWithFormat:@"chat_%lld", chatId.longLongValue];
 		TGTableRow *row = [TGTableRow chatAvatarRowWithIdentifier:identifier title:shownTitle subtitle:nil

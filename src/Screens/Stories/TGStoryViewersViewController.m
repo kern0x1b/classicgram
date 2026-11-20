@@ -11,6 +11,7 @@
 #import "TGStrings.h"
 #import "TGProfileViewController.h"
 #import "TGTableRow.h"
+#import "TGSettingsService.h"
 
 @interface TGStoryViewersViewController () <TGStoryViewersScreenSource>
 @property (nonatomic, strong) NSMutableArray *viewers;
@@ -40,8 +41,8 @@
 }
 
 - (BOOL)isChannelInteractions {
-	return self.chatId != 0 && [[TGClient shared] me] != nil &&
-		self.chatId != TGStoryChatId([[TGClient shared] me], @"id");
+	return self.chatId != 0 && [TGSettingsService me] != nil &&
+		self.chatId != TGStoryChatId([TGSettingsService me], @"id");
 }
 
 - (NSString *)footerText {

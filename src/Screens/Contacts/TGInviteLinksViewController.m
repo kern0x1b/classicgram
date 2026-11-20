@@ -11,6 +11,7 @@
 #import "TGStringTruncation.h"
 #import "TDLib.h"
 #import "TGNotificationCatalog.h"
+#import "TGContactsService.h"
 
 @interface TGInviteLinksViewController () <TGInviteLinksScreenSource>
 @end
@@ -130,7 +131,7 @@
 	BOOL canManage = self.canManage;
 	NSMutableArray *rows = [NSMutableArray array];
 	[self.requests enumerateObjectsUsingBlock:^(TDChatJoinRequest *request, NSUInteger index, BOOL *stop) {
-		NSString *name = [[TGClient shared] nameForUserId:request.userId];
+		NSString *name = [TGContactsService nameForUserId:request.userId];
 		if (!name.length)
 			name = TGStr_Contacts_UnknownName();
 		UIImage *avatar = [TGIcons avatarWithInitials:[weakSelf initialsForName:name]

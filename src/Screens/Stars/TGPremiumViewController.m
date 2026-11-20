@@ -21,6 +21,7 @@
 #import "TGPremiumDerivation.h"
 #import "TDLib.h"
 #import "TGAlertView.h"
+#import "TGSettingsService.h"
 
 static const CGFloat kPremiumHeaderHeight = 86.0f;
 
@@ -120,7 +121,7 @@ NSString *TGPremiumDateText(id value) {
 	if (!self.headerStatusLabel)
 		return;
 
-	BOOL active = [[TGClient shared] isPremiumAccount];
+	BOOL active = [TGSettingsService isPremiumAccount];
 	NSString *line = nil;
 
 	if (self.premiumState) {
@@ -261,7 +262,7 @@ NSString *TGPremiumDateText(id value) {
 }
 
 - (NSString *)transcriptionTrialText {
-	if ([[TGClient shared] isPremiumAccount])
+	if ([TGSettingsService isPremiumAccount])
 		return TGStr_PeerInfo_Gifts_Unlimited();
 
 	NSInteger left = self.trialRemaining < 0 ? 0 : self.trialRemaining;
@@ -328,7 +329,7 @@ NSString *TGPremiumDateText(id value) {
 - (NSArray *)accountRows {
 	if (!self.optionsLoaded)
 		return [self loadingRows];
-	NSString *state = [[TGClient shared] isPremiumAccount]
+	NSString *state = [TGSettingsService isPremiumAccount]
 		? TGStr_Stars_Subscription_Active()
 		: TGStr_PrivacySettings_PasscodeOff();
 	NSMutableArray *rows = [NSMutableArray array];
@@ -503,7 +504,7 @@ NSString *TGPremiumDateText(id value) {
 		title = type;
 	if (!type.length)
 		return;
-	BOOL premium = [[TGClient shared] isPremiumAccount];
+	BOOL premium = [TGSettingsService isPremiumAccount];
 	[TGPremiumService premiumLimitWithLimitType:limit.type completion:^(TDPremiumLimit *fresh, TDError *error) {
 		TDPremiumLimit *shown = error == nil ? fresh : limit;
 		NSString *message = TGStr_Premium_WithoutPremiumWithPremiumThisAccount((int)shown.defaultValue, (int)shown.premiumValue, (int)(premium ? shown.premiumValue : shown.defaultValue));

@@ -18,6 +18,7 @@
 #import "TGGifPickerViewController.h"
 #import "TGQuickReplyListViewController.h"
 #import "TGSnackbar.h"
+#import "TGSettingsService.h"
 
 @implementation TGChatViewController (Stickers)
 
@@ -48,7 +49,7 @@
 		if (!strongSelf)
 			return;
 		if (TGStickerCustomEmojiId(sticker) != 0) {
-			if (![[TGClient shared] isPremiumAccount]) {
+			if (![TGSettingsService isPremiumAccount]) {
 				[strongSelf showAlertTitle:@""
 									message:TGStr_EmojiInput_PremiumEmojiToast_Text()];
 				return;

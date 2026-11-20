@@ -246,7 +246,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 			AppDelegate *nameSelf = weakSelf;
 			if (!nameSelf)
 				return;
-			NSString *name = [[TGClient shared] nameForUserId:userId];
+			NSString *name = [TGContactsService nameForUserId:userId];
 			if (!name) {
 				[nameSelf showLinkCouldNotBeOpenedToast];
 				return;

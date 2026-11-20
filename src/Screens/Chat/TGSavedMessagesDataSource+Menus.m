@@ -217,7 +217,7 @@
 	vc.chatTitle = TGStr_Settings_SavedMessages();
 	[self presentSavedChat:vc];
 
-	[[TGClient shared] messageWithId:messageId inChat:chatId completion:^(TGMessagePresentation *presented) {
+	[TGMessageService messageWithId:messageId inChat:chatId completion:^(TGMessagePresentation *presented) {
 		NSDictionary *full = presented.flat;
 		if (!full)
 			return;

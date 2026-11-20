@@ -21,6 +21,7 @@
 #import "TGTableFingerprintData.h"
 #import "TGAlertView.h"
 #import "TGImageRender.h"
+#import "TGContactsService.h"
 
 static const NSInteger kSecretChatFingerprintRowHeight = 210;
 
@@ -133,7 +134,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 		strongSelf.stateText = [strongSelf wordingForState:secret.state.kind];
 		strongSelf.sendText = strongSelf.secretChatReady ? @"" : TGStr_SecretChat_CannotSendYet();
 		if (!strongSelf.peerName.length) {
-			NSString *name = [[TGClient shared] nameForUserId:secret.userId];
+			NSString *name = [TGContactsService nameForUserId:secret.userId];
 			if (name.length)
 				strongSelf.peerName = name;
 		}

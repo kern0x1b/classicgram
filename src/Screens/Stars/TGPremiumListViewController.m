@@ -28,6 +28,7 @@
 #import "TGBusinessConnectedBotViewController.h"
 #import "TGPrepaidGiveawayViewController.h"
 #import "TGQuickReplyListViewController.h"
+#import "TGContactsService.h"
 
 enum {
 	TGPremiumRowPlain = 0,
@@ -344,7 +345,7 @@ static NSString *TGPremiumGiveawayStatusText(TDGiveawayInfo *info, int64_t chatI
 			[weakSelf.rows removeLastObject];
 		for (TDChatBoost *boost in page.boosts) {
 			int64_t userId = TGPremiumBoostSourceUserId(boost.source);
-			NSString *name = userId ? [[TGClient shared] nameForUserId:userId] : nil;
+			NSString *name = userId ? [TGContactsService nameForUserId:userId] : nil;
 			BOOL unclaimed = [boost.source isKindOfClass:TDChatBoostSourceGiveaway.class] && ((TDChatBoostSourceGiveaway *)boost.source).isUnclaimed;
 			if (!name.length)
 				name = unclaimed ? TGStr_Notification_PremiumPrize_Unclaimed() : TGStr_Premium_Booster();

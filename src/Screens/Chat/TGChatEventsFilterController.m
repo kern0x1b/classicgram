@@ -8,6 +8,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTableRow.h"
+#import "TGContactsService.h"
 
 static NSArray *TGEventsAllFilters(void) {
 	static NSArray *filters = nil;
@@ -160,7 +161,7 @@ static NSArray *TGEventsOtherCategories(void) {
 
 - (NSString *)adminNameAtIndex:(NSInteger)index {
 	TDChatAdministrator *admin = [self adminAtIndex:index];
-	NSString *name = admin ? [[TGClient shared] nameForUserId:admin.userId] : nil;
+	NSString *name = admin ? [TGContactsService nameForUserId:admin.userId] : nil;
 	return name.length ? name : TGStr_ChatEvents_UnknownAdminName();
 }
 

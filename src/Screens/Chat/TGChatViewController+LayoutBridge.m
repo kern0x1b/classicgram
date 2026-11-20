@@ -27,6 +27,8 @@
 #import "TGMessageRowCell.h"
 #import "TGAnimatedStickerFormat.h"
 #import "TGSettingsService.h"
+#import "TGContactsService.h"
+#import "TGChatService.h"
 
 @implementation TGChatViewController (LayoutBridge)
 
@@ -85,8 +87,8 @@
 
 	if (self.group && !mine) {
 		resolved.senderDisplayName = (senderChatId != 0 && !isChannelPost)
-			? [[TGClient shared] cachedTitleForChatId:senderChatId]
-			: [[TGClient shared] nameForUserId:senderId];
+			? [TGChatService cachedTitleForChatId:senderChatId]
+			: [TGContactsService nameForUserId:senderId];
 	} else {
 		resolved.senderDisplayName = nil;
 	}
@@ -94,7 +96,7 @@
 	NSString *forwardFrom = m.forwardFrom;
 	if (forwardFrom.length) {
 		int64_t originChat = m.forwardChatId;
-		NSString *originTitle = originChat ? [[TGClient shared] cachedTitleForChatId:originChat] : nil;
+		NSString *originTitle = originChat ? [TGChatService cachedTitleForChatId:originChat] : nil;
 		NSString *from = originTitle.length ? originTitle : forwardFrom;
 		resolved.forwardDisplayName = from;
 
@@ -107,7 +109,7 @@
 
 	int64_t viaBotId = typed.viaBotUserId;
 	if (viaBotId != 0) {
-		NSString *viaBotUsername = [[TGClient shared] usernameForUserId:viaBotId];
+		NSString *viaBotUsername = [TGContactsService usernameForUserId:viaBotId];
 		resolved.viaBotDisplayName = viaBotUsername.length
 			? [@"@" stringByAppendingString:viaBotUsername]
 			: nil;
@@ -356,7 +358,7 @@
 
 	int64_t replyChatId = m.replyChatId;
 	if (replyChatId && replyChatId != self.chatId) {
-		NSString *cachedTitle = [[TGClient shared] cachedTitleForChatId:replyChatId];
+		NSString *cachedTitle = [TGChatService cachedTitleForChatId:replyChatId];
 		NSString *title = cachedTitle.length ? cachedTitle : m.replyAuthor;
 		[self openForwardOriginChat:replyChatId title:title message:replyTo.longLongValue];
 		return;

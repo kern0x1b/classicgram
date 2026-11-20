@@ -340,7 +340,7 @@
 		NSString *displayTitle = title;
 		if (current)
 			displayTitle = TGStr_Chat_Current(title);
-		else if (TGSendAsSenderRequiresPremiumUpgrade(sender, [[TGClient shared] isPremiumAccount]))
+		else if (TGSendAsSenderRequiresPremiumUpgrade(sender, [TGSettingsService isPremiumAccount]))
 			displayTitle = TGStr_Chat_RequiresPremiumSuffix(title);
 		[sheet addButtonWithTitle:displayTitle];
 	}
@@ -357,7 +357,7 @@
 	BOOL isChat = [sender[@"isChat"] boolValue];
 	if (senderId == self.currentSenderId && isChat == self.currentSenderIsChat)
 		return;
-	if (TGSendAsSenderRequiresPremiumUpgrade(sender, [[TGClient shared] isPremiumAccount])) {
+	if (TGSendAsSenderRequiresPremiumUpgrade(sender, [TGSettingsService isPremiumAccount])) {
 		[self showAlertTitle:@""
 					  message:TGStr_Chat_SendAsNeedsPremium()];
 		return;

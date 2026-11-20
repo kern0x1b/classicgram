@@ -15,6 +15,7 @@
 #import "TGSearchDerivation.h"
 #import "TDLib.h"
 #import "TGClient+ChatStore.h"
+#import "TGChatService.h"
 
 @interface TGPublicPostSearchViewController () <TGPublicPostSearchScreenSource>
 @property (nonatomic, strong) NSMutableArray *posts;
@@ -220,7 +221,7 @@
 	__weak typeof(self) weakSelf = self;
 	[self.posts enumerateObjectsUsingBlock:^(TGMessagePresentation *presentation, NSUInteger index, BOOL *stop) {
 		TDMessage *post = presentation.message;
-		NSString *chatTitle = [[TGClient shared] chatForId:post.chatId].title;
+		NSString *chatTitle = [TGChatService chatForId:post.chatId].title;
 		NSString *text = TGSearchTextForContent(post.content);
 		NSInteger date = post.date;
 		NSString *snippet = text.length ? text : TGStr_Business_Links_ItemNoText();

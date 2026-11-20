@@ -451,7 +451,7 @@ static CGFloat TGSenderAvatarScale(void) {
 }
 
 static NSString *TGChatAvatarDiskKey(int64_t chatId) {
-	NSString *photoKey = TGChatPhotoKey([[TGClient shared] chatInfoForId:chatId]);
+	NSString *photoKey = TGChatPhotoKey([TGChatService chatInfoForId:chatId]);
 	if (![photoKey isKindOfClass:[NSString class]] || !photoKey.length)
 		return nil;
 	return TGSenderAvatarDiskKey(photoKey);

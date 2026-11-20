@@ -29,6 +29,8 @@
 #import "TGIcons.h"
 #import "TGPlainEmojiText.h"
 #import "TGHexColour.h"
+#import "TGContactsService.h"
+#import "TGChatService.h"
 
 const NSInteger kStarsPageSize = 25;
 const NSInteger kStarsGiftPageSize = 20;
@@ -291,9 +293,9 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 		return title;
 	TDMessageSender *partner = TGStarsTransactionPartner(transaction);
 	if ([partner isKindOfClass:TDMessageSenderChat.class])
-		title = [[TGClient shared] cachedTitleForChatId:((TDMessageSenderChat *)partner).chatId];
+		title = [TGChatService cachedTitleForChatId:((TDMessageSenderChat *)partner).chatId];
 	else if ([partner isKindOfClass:TDMessageSenderUser.class])
-		title = [[TGClient shared] nameForUserId:((TDMessageSenderUser *)partner).userId];
+		title = [TGContactsService nameForUserId:((TDMessageSenderUser *)partner).userId];
 	if (title.length)
 		return title;
 	title = TGPayHumanType(TGStarsTransactionTypeName(transaction));
@@ -317,9 +319,9 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 	NSString *sender = nil;
 	TDMessageSender *senderId = gift.senderId;
 	if ([senderId isKindOfClass:TDMessageSenderChat.class])
-		sender = [[TGClient shared] cachedTitleForChatId:((TDMessageSenderChat *)senderId).chatId];
+		sender = [TGChatService cachedTitleForChatId:((TDMessageSenderChat *)senderId).chatId];
 	else if ([senderId isKindOfClass:TDMessageSenderUser.class])
-		sender = [[TGClient shared] nameForUserId:((TDMessageSenderUser *)senderId).userId];
+		sender = [TGContactsService nameForUserId:((TDMessageSenderUser *)senderId).userId];
 	if (!sender.length)
 		return nil;
 	return sender;
@@ -349,7 +351,7 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 		return title;
 	int64_t chatId = subscription.chatId;
 	if (chatId) {
-		NSString *chatTitle = [[TGClient shared] cachedTitleForChatId:chatId];
+		NSString *chatTitle = [TGChatService cachedTitleForChatId:chatId];
 		if (chatTitle.length)
 			return chatTitle;
 	}

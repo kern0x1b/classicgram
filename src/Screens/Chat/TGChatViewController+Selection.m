@@ -551,7 +551,7 @@
 	if (!fileId)
 		return;
 
-	long long knownSize = [[TGClient shared] knownStateOfFile:fileId.longLongValue].size;
+	long long knownSize = [TGFileDownloadService knownStateOfFile:fileId.longLongValue].size;
 	TDAutosaveSettingsScopeKind scope = [[TGClient shared] autosaveScopeForChat:self.chatId];
 	TDScopeAutosaveSettings *scopeSettings = [[TGClient shared] autosaveSettingsForScope:scope];
 	TDScopeAutosaveSettings *exception = [[TGClient shared] autosaveExceptionForChat:self.chatId];

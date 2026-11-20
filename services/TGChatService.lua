@@ -1,5 +1,8 @@
 function facade()
     return {
+        "cachedTitleForChatId:",
+        "chatForId:",
+        "chatInfoForId:",
         {"tdGetChatWithChatId:completion:", as = "chatWithChatId:completion:"},
         {"tdLeaveChatWithChatId:completion:", as = "leaveChatWithChatId:completion:"},
         {"tdSetChatThemeWithChatId:theme:completion:", as = "setChatThemeWithChatId:theme:completion:"},

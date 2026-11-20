@@ -18,6 +18,7 @@
 #import "TGStarsViewController.h"
 #import "AppDelegate.h"
 #import "TGContactsService.h"
+#import "TGSettingsService.h"
 
 @implementation TGChatViewController (Attachments)
 
@@ -467,7 +468,7 @@ const NSInteger kModerationConfirmSheetTag = 131;
 		[titles addObject:TGStr_Message_Animation()];
 	if (canSendPolls)
 		[titles addObject:TGStr_AttachmentMenu_Poll()];
-	BOOL canUseQuickReplies = [[TGClient shared] isPremiumAccount]
+	BOOL canUseQuickReplies = [TGSettingsService isPremiumAccount]
 		&& !self.group
 		&& !self.chatIsWithBot
 		&& ![self isRemindersChat]

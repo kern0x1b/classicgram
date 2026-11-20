@@ -36,6 +36,7 @@
 #import "TGStoryStatisticsViewController.h"
 #import "TGStoriesViewControllerInternal.h"
 #import "TGImageRender.h"
+#import "TGSettingsService.h"
 
 @implementation TGStoriesViewController (Actions)
 
@@ -200,7 +201,7 @@
 	if (storyId == 0)
 		return;
 
-	NSDictionary *me = [[TGClient shared] me];
+	NSDictionary *me = [TGSettingsService me];
 	if (me == nil)
 		return;
 	int64_t myId = TGStoryChatId(me, @"id");
@@ -291,7 +292,7 @@
 											   action:@"statistics"]];
 	}
 
-	if ([[TGClient shared] me] != nil) {
+	if ([TGSettingsService me] != nil) {
 		TGActionSheetAction *myStoryAction = [TGActionSheetAction alloc];
 		[actions addObject:[myStoryAction initWithTitle:TGStr_Settings_MyStories()
 												 action:@"mystories"]];
@@ -746,7 +747,7 @@
 }
 
 - (void)openMyStories {
-	NSDictionary *me = [[TGClient shared] me];
+	NSDictionary *me = [TGSettingsService me];
 	if (me == nil)
 		return;
 	[TGStoryMenuViewController pushMenuForChatId:TGStoryChatId(me, @"id")

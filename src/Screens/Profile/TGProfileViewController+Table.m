@@ -252,7 +252,7 @@
 	UINavigationController *navigation = self.navigationController;
 	if (!navigation)
 		return;
-	NSString *name = [[TGClient shared] nameForUserId:userId];
+	NSString *name = [TGContactsService nameForUserId:userId];
 	[TGContactsService privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
 		if (!chatId)
 			return;

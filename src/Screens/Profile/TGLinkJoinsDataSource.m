@@ -4,6 +4,7 @@
 #import "TGDateUtils.h"
 #import "TDLib.h"
 #import "TGClient+ChatState.h"
+#import "TGContactsService.h"
 
 static NSString *TGLinkJoinDateText(int32_t seconds) {
 	if (seconds <= 0)
@@ -36,7 +37,7 @@ static NSString *TGLinkJoinDateText(int32_t seconds) {
 	NSMutableArray *rows = [NSMutableArray array];
 	__weak typeof(self) weakSelf = self;
 	for (TDChatInviteLinkMember *member in self.members) {
-		NSString *name = [[TGClient shared] nameForUserId:member.userId];
+		NSString *name = [TGContactsService nameForUserId:member.userId];
 		NSString *identifier = [NSString stringWithFormat:@"join.%lld", member.userId];
 		NSString *when = TGLinkJoinDateText(member.joinedChatDate);
 		[rows addObject:[TGTableRow avatarRowWithIdentifier:identifier

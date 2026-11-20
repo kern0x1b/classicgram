@@ -729,7 +729,7 @@ static const CGFloat kPreviewBar = 2.0f;
 	UINavigationController *navigation = self.navigationController;
 	if (!navigation)
 		return;
-	NSString *name = [[TGClient shared] nameForUserId:userId];
+	NSString *name = [TGContactsService nameForUserId:userId];
 	__weak typeof(self) weakSelf = self;
 	[TGContactsService privateChatWithUserId:userId completion:^(TDChat *chat, TDError *error) {
 		TGInstantViewController *strongSelf = weakSelf;

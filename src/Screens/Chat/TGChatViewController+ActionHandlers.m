@@ -48,6 +48,7 @@
 #import "TGForwardChunking.h"
 #import "TGContactsService.h"
 #import "TGProfileService.h"
+#import "TGChatService.h"
 
 @implementation TGChatViewController (ActionHandlers)
 
@@ -235,7 +236,7 @@
 								   existing:m.factCheckText];
 
 	} else if ([action isEqualToString:TGMessageActionApprovePost]) {
-		NSString *senderName = [[TGClient shared] nameForUserId:TGMessageSenderUserId(m)];
+		NSString *senderName = [TGContactsService nameForUserId:TGMessageSenderUserId(m)];
 		[self confirmApproveSuggestedPost:messageId price:TGMessageSuggestedPostPrice(m) senderName:senderName];
 
 	} else if ([action isEqualToString:TGMessageActionDeclinePost]) {
@@ -790,7 +791,7 @@
 		NSDictionary *info = problemTargets.firstObject;
 		int64_t chatId = [info[@"chatId"] longLongValue];
 		NSUInteger forwarded = [info[@"forwarded"] unsignedIntegerValue];
-		NSString *name = [[TGClient shared] cachedTitleForChatId:chatId];
+		NSString *name = [TGChatService cachedTitleForChatId:chatId];
 		if (!forwarded) {
 			NSString *message = name.length
 				? TGStr_Toast_CouldNotForwardToChatFormat(name)
@@ -814,7 +815,7 @@
 		totalForwarded += forwarded;
 		if (forwarded > 0)
 			anyPartial = YES;
-		NSString *name = [[TGClient shared] cachedTitleForChatId:[info[@"chatId"] longLongValue]];
+		NSString *name = [TGChatService cachedTitleForChatId:[info[@"chatId"] longLongValue]];
 		if (name.length)
 			[failedNames addObject:name];
 		else
@@ -851,7 +852,7 @@
 	int64_t messageId = m.message.identifier;
 	NSString *author = m.message.isOutgoing
 		? TGStr_DialogList_You()
-		: [[TGClient shared] nameForUserId:TGMessageSenderUserId(m)];
+		: [TGContactsService nameForUserId:TGMessageSenderUserId(m)];
 
 	TGQuotePickerViewController *picker =
 		[[TGQuotePickerViewController alloc] initWithText:whole entities:entities author:author];

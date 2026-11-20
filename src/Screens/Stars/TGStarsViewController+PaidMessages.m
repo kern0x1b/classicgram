@@ -13,6 +13,7 @@
 #import "TGActionSheet.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
+#import "TGContactsService.h"
 @implementation TGStarsViewController (PaidMessages)
 
 - (void)editPaidMessagePrice {
@@ -193,7 +194,7 @@
 }
 
 - (NSString *)affiliateBotName:(int64_t)botUserId {
-	NSString *name = [[TGClient shared] nameForUserId:botUserId];
+	NSString *name = [TGContactsService nameForUserId:botUserId];
 	return name.length ? name : TGStr_Stars_Transaction_Subscription_Bot();
 }
 

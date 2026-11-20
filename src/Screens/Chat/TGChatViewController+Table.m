@@ -20,6 +20,7 @@
 #import "TGWallpaperRevertEligibility.h"
 #import "TGChatRowText.h"
 #import "TGAnimatedStickerFormat.h"
+#import "TGFileDownloadService.h"
 
 extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 
@@ -94,7 +95,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	BOOL active = media.isDownloading;
 	NSString *path = media.localPath;
 
-	TGFileState *live = docId ? [[TGClient shared] knownStateOfFile:[docId longLongValue]]
+	TGFileState *live = docId ? [TGFileDownloadService knownStateOfFile:[docId longLongValue]]
 							   : nil;
 	if (live) {
 		if (live.size > 0)

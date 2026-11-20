@@ -66,8 +66,8 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 			return TGStr_DialogList_You();
 		int64_t senderChatId = TGMessageSenderChatId(original);
 		NSString *known = senderChatId != 0
-			? [[TGClient shared] cachedTitleForChatId:senderChatId]
-			: [[TGClient shared] nameForUserId:TGMessageSenderUserId(original)];
+			? [TGChatService cachedTitleForChatId:senderChatId]
+			: [TGContactsService nameForUserId:TGMessageSenderUserId(original)];
 		if (known.length)
 			return known;
 	}
@@ -387,8 +387,8 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 		int64_t senderChatId = TGMessageSenderChatId(m);
 		BOOL isChannelPost = m.message.isChannelPost;
 		NSString *senderName = (senderChatId != 0 && !isChannelPost)
-			? [[TGClient shared] cachedTitleForChatId:senderChatId]
-			: [[TGClient shared] nameForUserId:TGMessageSenderUserId(m)];
+			? [TGChatService cachedTitleForChatId:senderChatId]
+			: [TGContactsService nameForUserId:TGMessageSenderUserId(m)];
 		if (senderName.length)
 			w -= kBubbleAvatarTrim;
 	} else if ([self rowCarriesForwardAvatar:m]) {
@@ -413,7 +413,7 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 	UINavigationController *navigation = self.navigationController;
 	if (!navigation)
 		return;
-	NSString *name = [[TGClient shared] nameForUserId:userId];
+	NSString *name = [TGContactsService nameForUserId:userId];
 	__weak typeof(self) weakSelf = self;
 	[TGContactsService privateChatWithUserId:userId completion:^(TDChat *chat, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
@@ -504,7 +504,7 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 	int64_t forwardMessageId = m.forwardMessageId;
 	int64_t forwardUserId = m.forwardUserId;
 	NSString *originTitle = forwardChatId
-		? [[TGClient shared] cachedTitleForChatId:forwardChatId]
+		? [TGChatService cachedTitleForChatId:forwardChatId]
 		: nil;
 	NSString *title = originTitle.length ? originTitle : m.forwardFrom;
 

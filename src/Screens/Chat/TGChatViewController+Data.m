@@ -37,6 +37,7 @@
 #import "TGImageRender.h"
 #import "TGContactsService.h"
 #import "TGMessageService.h"
+#import "TGChatService.h"
 
 @implementation TGChatViewController (Data)
 
@@ -791,11 +792,11 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	NSMutableSet *wanted = [NSMutableSet set];
 	for (TGMessagePresentation *m in self.messages) {
 		int64_t sender = TGMessageSenderUserId(m);
-		if (sender != 0 && ![[TGClient shared] nameForUserId:sender])
+		if (sender != 0 && ![TGContactsService nameForUserId:sender])
 			[wanted addObject:@(sender)];
 
 		int64_t viaBotId = m.message.viaBotUserId;
-		if (viaBotId != 0 && ![[TGClient shared] usernameForUserId:viaBotId])
+		if (viaBotId != 0 && ![TGContactsService usernameForUserId:viaBotId])
 			[wanted addObject:@(viaBotId)];
 	}
 
@@ -812,7 +813,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	NSMutableSet *wanted = [NSMutableSet set];
 	for (TGMessagePresentation *m in self.messages) {
 		int64_t forwardChatId = m.forwardChatId;
-		if (forwardChatId != 0 && ![[TGClient shared] cachedTitleForChatId:forwardChatId].length)
+		if (forwardChatId != 0 && ![TGChatService cachedTitleForChatId:forwardChatId].length)
 			[wanted addObject:@(forwardChatId)];
 	}
 
@@ -845,7 +846,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 			if (!replyChatId)
 				replyChatId = self.chatId;
 
-			[[TGClient shared] messageWithId:replyId.longLongValue
+			[TGMessageService messageWithId:replyId.longLongValue
 									  inChat:replyChatId
 								  completion:^(TGMessagePresentation *presented) {
 									  NSDictionary *original = presented.flat;
@@ -871,7 +872,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 			continue;
 		[self.quotesRequested addObject:pinnedId];
 
-		[[TGClient shared] messageWithId:pinnedId.longLongValue
+		[TGMessageService messageWithId:pinnedId.longLongValue
 								  inChat:self.chatId
 							  completion:^(TGMessagePresentation *presented) {
 								  NSDictionary *original = presented.flat;

@@ -505,7 +505,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 		NSString *target = button[@"target"];
 		TGMessagePresentation *sourceMessage = [self messageAtRow:self.botButtonsRow];
 		int64_t botUserId = [self tgb_botUserIdForMessage:sourceMessage];
-		NSString *botUsername = botUserId ? [[TGClient shared] usernameForUserId:botUserId] : nil;
+		NSString *botUsername = botUserId ? [TGContactsService usernameForUserId:botUserId] : nil;
 		NSString *composedText = botUsername.length
 			? [NSString stringWithFormat:@"@%@ %@", botUsername, query]
 			: query;
@@ -615,7 +615,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 	}
 	if (!domain.length)
 		domain = fallbackUrl;
-	NSString *botName = [[TGClient shared] nameForUserId:botUserId] ?: TGStr_Attachment_Bot();
+	NSString *botName = [TGContactsService nameForUserId:botUserId] ?: TGStr_Attachment_Bot();
 	NSMutableString *message = [NSMutableString stringWithString:TGStr_Conversation_OpenBotLinkLogin(domain, botName)];
 	if (allowWrite)
 		[message appendFormat:@"\n\n%@", TGStr_WebApp_AllowWriteConfirmation(botName)];

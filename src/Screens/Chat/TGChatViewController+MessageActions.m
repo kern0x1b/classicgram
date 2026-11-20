@@ -21,6 +21,7 @@
 #import "TGFriendlyError.h"
 #import "TGMessageService.h"
 #import "TGLazyFramework.h"
+#import "TGSettingsService.h"
 
 @implementation TGChatViewController (MessageActions)
 
@@ -352,7 +353,7 @@ static NSString *TGFormattedTimecode(NSTimeInterval seconds) {
 }
 
 - (void)setReminderAtUnixTime:(NSTimeInterval)unixTime title:(NSString *)title {
-	NSDictionary *me = [[TGClient shared] me];
+	NSDictionary *me = [TGSettingsService me];
 	int64_t savedMessagesChatId = [me[@"id"] longLongValue];
 	if (!savedMessagesChatId) {
 		[self showAlertTitle:@"" message:TGStr_Chat_RemindersAreNotAvailable()];

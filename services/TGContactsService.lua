@@ -1,5 +1,7 @@
 function facade()
     return {
+        "nameForUserId:",
+        "usernameForUserId:",
         "me",
         "contactsWithCompletion:",
         "searchContacts:limit:completion:",

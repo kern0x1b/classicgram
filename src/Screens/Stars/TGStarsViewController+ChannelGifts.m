@@ -13,10 +13,11 @@
 #import "TGActionSheet.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
+#import "TGChatService.h"
 @implementation TGStarsViewController (ChannelGifts)
 
 - (void)pushGiftsOfChat:(int64_t)chatId {
-	NSString *chatTitle = [[TGClient shared] cachedTitleForChatId:chatId];
+	NSString *chatTitle = [TGChatService cachedTitleForChatId:chatId];
 	TGStarsListViewController *list = [[TGStarsListViewController alloc]
 		initWithTitle:chatTitle.length ? chatTitle : TGStr_PeerInfo_PaneGifts()];
 	list.loading = YES;

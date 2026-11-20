@@ -220,7 +220,7 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 			continue;
 		NSString *kind = kinds[fileId];
 		NSString *category = TGAutoDownloadCategoryForKind(kind);
-		long long knownSize = [[TGClient shared] knownStateOfFile:[fileId longLongValue]].size;
+		long long knownSize = [TGFileDownloadService knownStateOfFile:[fileId longLongValue]].size;
 		if (!TGShouldAutoDownloadFile(autoDownloadSettings, category, knownSize)) {
 			if ([kind isEqualToString:@"messagePhoto"]) {
 				[self.photoFilesFailed addObject:fileId];

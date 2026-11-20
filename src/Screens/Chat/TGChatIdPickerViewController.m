@@ -8,6 +8,7 @@
 #import "TGClient+ChatList.h"
 #import "TGChatListHelpers.h"
 #import "TGStorageService.h"
+#import "TGChatService.h"
 
 @interface TGChatIdPickerViewController () <TGChatIdPickerScreenSource> {
 	NSMutableSet *_selected;
@@ -70,7 +71,7 @@
 		int64_t chatId = [key longLongValue];
 		NSString *title = TGReplyString(self.titles[key]);
 		if (!title.length)
-			title = [[TGClient shared] cachedTitleForChatId:chatId];
+			title = [TGChatService cachedTitleForChatId:chatId];
 		NSString *shownTitle = title.length ? title : TGStr_ChatList_UnnamedChat();
 		TGTableRow *row = [TGTableRow chatAvatarRowWithIdentifier:[NSString stringWithFormat:@"chat.%lld", chatId]
 															title:shownTitle

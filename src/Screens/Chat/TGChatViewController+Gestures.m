@@ -80,7 +80,7 @@ static UIImage *TGReplySwipeArrowImage(void) {
 	if (userId <= 0 || self.selecting)
 		return;
 	self.peerMenuUserId = userId;
-	self.peerMenuName = [[TGClient shared] nameForUserId:userId];
+	self.peerMenuName = [TGContactsService nameForUserId:userId];
 	UIActionSheet *sheet =
 		[[TGActionSheet alloc] initWithTitle:(self.peerMenuName.length ? self.peerMenuName : nil)
 									delegate:self

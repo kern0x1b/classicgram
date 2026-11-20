@@ -390,7 +390,7 @@
 - (void)emojiStatusTapped {
 	if (!self.navigationController)
 		return;
-	UIViewController *destination = [[TGClient shared] isPremiumAccount]
+	UIViewController *destination = [TGSettingsService isPremiumAccount]
 		? (UIViewController *)[[TGEmojiStatusPickerViewController alloc] init]
 		: (UIViewController *)[[TGPremiumViewController alloc] init];
 	[self.navigationController pushViewController:destination animated:YES];

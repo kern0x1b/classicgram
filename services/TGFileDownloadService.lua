@@ -1,5 +1,6 @@
 function facade()
     return {
+        "knownStateOfFile:",
         "downloadFile:completion:",
         "downloadFile:offset:limit:completion:",
         "cancelDownloadOfFile:onlyIfPending:",

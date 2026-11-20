@@ -16,9 +16,10 @@
 #import "TGIcons.h"
 #import "TGPaymentWebViewController.h"
 #import "TGPaymentsDerivation.h"
+#import "TGContactsService.h"
 
 static NSArray *TGStarsSellerPair(int64_t sellerId) {
-	NSString *seller = sellerId ? [[TGClient shared] nameForUserId:sellerId] : nil;
+	NSString *seller = sellerId ? [TGContactsService nameForUserId:sellerId] : nil;
 	return seller.length ? @[ TGStr_Stars_Invoice_Seller(), seller ] : nil;
 }
 
@@ -60,7 +61,7 @@ static NSMutableArray *TGStarsInvoicePricePairs(TGStarsViewController *controlle
 			if (!strongSelf || !strongController)
 				return;
 			NSString *itemTitle = form.productInfo.title;
-			NSString *sellerName = [[TGClient shared] nameForUserId:form.sellerBotUserId];
+			NSString *sellerName = [TGContactsService nameForUserId:form.sellerBotUserId];
 			NSString *message = (itemTitle.length && sellerName.length)
 				? TGStr_Stars_Transfer_Info(itemTitle, sellerName, [strongSelf starsText:price signed:NO])
 				: TGStr_Stars_WillBeTakenFromYourBalance([strongSelf starsText:price signed:NO]);
