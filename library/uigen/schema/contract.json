@@ -18,6 +18,7 @@
     "accessory": "{ accessory: boolean }",
     "longPress": "{ longPress: boolean }",
     "display": "{ display: boolean }",
+    "change": "{ change: boolean }",
     "endDisplay": "{ endDisplay: boolean }",
     "remove": "{ remove: boolean }",
     "choose": "{ choose: string }",

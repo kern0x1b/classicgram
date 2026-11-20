@@ -3,7 +3,7 @@ declare module "uigen" {
   export type StyleValue = unknown;
   export interface ActionRef { readonly action: string }
   export type EventHandler = (payload: any) => void;
-  export type EventObject = { accessory: boolean } | { alert: Record<string, unknown> } | { choose: string } | { display: boolean } | { endDisplay: boolean } | { longPress: boolean } | { navigate: { to: string; params?: Record<string, unknown>; onResult?: EventHandler }; off?: EventHandler } | { pick: boolean } | { remove: boolean } | { request: { call: EventHandler; onSuccess?: Array<'reload' | 'pop' | 'alert'>; onFailure?: Array<'reload' | 'pop' | 'alert'>; alert?: TextValue; confirm?: { title?: TextValue; message?: TextValue; button: TextValue }; prompt?: { title?: TextValue; message: TextValue; placeholder?: TextValue; button: TextValue; keyboard?: 'text' | 'number'; initial?: string } } } | { select: boolean } | { toggle: boolean };
+  export type EventObject = { accessory: boolean } | { alert: Record<string, unknown> } | { change: boolean } | { choose: string } | { display: boolean } | { endDisplay: boolean } | { longPress: boolean } | { navigate: { to: string; params?: Record<string, unknown>; onResult?: EventHandler }; off?: EventHandler } | { pick: boolean } | { remove: boolean } | { request: { call: EventHandler; onSuccess?: Array<'reload' | 'pop' | 'alert'>; onFailure?: Array<'reload' | 'pop' | 'alert'>; alert?: TextValue; confirm?: { title?: TextValue; message?: TextValue; button: TextValue }; prompt?: { title?: TextValue; message: TextValue; placeholder?: TextValue; button: TextValue; keyboard?: 'text' | 'number'; initial?: string } } } | { select: boolean } | { toggle: boolean };
   export type EventValue = EventHandler | ActionRef | EventObject;
   export type LoadResult<T> = { ok: true; value: T } | { ok: false; error: string };
   export type SaveResult = { ok: true } | { ok: false; error: string };
@@ -34,6 +34,7 @@ declare module "uigen" {
     detailTone?: "normal" | "primary" | "muted" | "accent" | "info" | "destructive" | "disabled";
     disclosed?: boolean;
     enabled?: boolean;
+    image?: unknown;
     onAccessoryPress?: EventValue;
     onLongPress?: EventValue;
     onPress?: EventValue;
@@ -56,10 +57,14 @@ declare module "uigen" {
   export interface ComponentProps extends CommonProps {
     data: Record<string, unknown>;
     height: number;
+    onChange?: EventValue;
     onDisplay?: EventValue;
     onEndDisplay?: EventValue;
     onLongPress?: EventValue;
     onPress?: EventValue;
+    onRemove?: EventValue;
+    removable?: boolean;
+    removeTitle?: TextValue;
   }
   export interface FlatListProps extends CommonProps {
     data: ReadonlyArray<unknown>;
@@ -108,10 +113,12 @@ declare module "uigen" {
     hasMore?: boolean;
     header?: TextValue;
     headerSlot?: Record<string, unknown>;
+    onFooterLink?: EventValue;
     onLoadMore?: EventValue;
     onRemove?: EventValue;
     onReorder?: EventValue;
     removeTitle?: TextValue;
+    richFooter?: unknown;
     status?: { loading?: TextValue; failed?: TextValue; empty?: TextValue; loadingWhen?: boolean; failedWhen?: boolean };
     untitledFooter?: number;
     untitledHeader?: number;
@@ -145,6 +152,7 @@ declare module "uigen" {
     numberOfLines?: number;
   }
   export interface TextInputProps extends CommonProps {
+    debounce?: number;
     disabled?: boolean;
     email?: boolean;
     exact?: boolean;
@@ -154,9 +162,12 @@ declare module "uigen" {
     multiline?: boolean;
     numeric?: boolean;
     onChangeText?: EventValue;
+    onDebounce?: EventValue;
     onSubmit?: EventValue;
     placeholder?: TextValue;
+    prefix?: TextValue;
     returns?: "next" | "done";
+    sanitize?: "username" | "phone";
     secure?: boolean;
     value?: TextValue;
   }

@@ -1,13 +1,11 @@
 #import "TGColourViewController.h"
-#import "TGColourScreen.h"
-#import "TGTableRow.h"
+#import "TGColourListBridge.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGSettingsService.h"
 #import "TGNotificationCatalog.h"
 #import "TDLib.h"
 #import "TGAlertView.h"
-#import "TGImageRender.h"
 
 static void TGColourComplain(NSString *message) {
 	UIAlertView *alert =
@@ -19,39 +17,8 @@ static void TGColourComplain(NSString *message) {
 	[alert show];
 }
 
-static NSString *TGColourName(NSInteger colorId) {
-	if (colorId < 0)
-		colorId = 0;
-	switch (colorId) {
-		case 0: return TGStr_Misc_ColourNameRed();
-		case 1: return TGStr_Misc_ColourNameOrange();
-		case 2: return TGStr_Misc_ColourNameViolet();
-		case 3: return TGStr_Misc_ColourNameGreen();
-		case 4: return TGStr_Misc_ColourNameCyan();
-		case 5: return TGStr_Misc_ColourNameBlue();
-		case 6: return TGStr_Misc_ColourNamePink();
-		default: return TGStr_Misc_ColourNumbered((long)(colorId + 1));
-	}
-}
-
-static UIImage *TGColourSwatch(UIColor *colour) {
-	CGRect rect = CGRectMake(0, 0, 28, 28);
-	UIImage *image = TGRenderImage(rect.size, NO, 0.0f, ^{
-		UIBezierPath *path = [UIBezierPath bezierPathWithOvalInRect:rect];
-		[colour setFill];
-		[path fill];
-	});
-	return image;
-}
-
-static UIColor *TGColourFromRGBInteger(NSInteger rgb) {
-	return [UIColor colorWithRed:((rgb >> 16) & 0xFF) / 255.0f
-						   green:((rgb >> 8) & 0xFF) / 255.0f
-							blue:(rgb & 0xFF) / 255.0f
-						   alpha:1.0f];
-}
-
-@interface TGColourViewController () <TGColourScreenSource>
+@interface TGColourViewController () <TGColourListHandler>
+@property (nonatomic, strong) TGColourListBridge *list;
 @property (nonatomic, assign) NSInteger accentColorId;
 @property (nonatomic, assign) NSInteger profileColorId;
 @property (nonatomic, assign) BOOL loaded;
@@ -63,11 +30,14 @@ static UIColor *TGColourFromRGBInteger(NSInteger rgb) {
 @implementation TGColourViewController
 
 - (instancetype)init {
-	self = [super init];
-	if (!self)
-		return nil;
-	_accentColorId = -1;
-	_profileColorId = -1;
+	TGColourListBridge *list = [[TGColourListBridge alloc] init];
+	self = [super initWithBridge:list];
+	if (self) {
+		_list = list;
+		list.handler = self;
+		_accentColorId = -1;
+		_profileColorId = -1;
+	}
 	return self;
 }
 
@@ -85,9 +55,8 @@ static UIColor *TGColourFromRGBInteger(NSInteger rgb) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		[strongSelf refreshScreen];
+		[strongSelf refreshListModels];
 	}];
-	[self reload];
 }
 
 - (void)dealloc {
@@ -95,7 +64,47 @@ static UIColor *TGColourFromRGBInteger(NSInteger rgb) {
 		[[NSNotificationCenter defaultCenter] removeObserver:self.catalogObserverToken];
 }
 
-- (void)reload {
+- (NSArray *)accentModels {
+	NSMutableArray *models = [NSMutableArray array];
+	for (NSNumber *value in [TGSettingsService pickableAccentColorIds]) {
+		NSInteger colorId = [value integerValue];
+		NSInteger rgb = [[TGSettingsService rgbForAccentColorId:colorId] integerValue];
+		[models addObject:@{
+			@"identifier": [NSString stringWithFormat:@"accent.%ld", (long)colorId],
+			@"colorId": @(colorId),
+			@"rgb": @(rgb),
+		}];
+	}
+	return models;
+}
+
+- (NSArray *)profileModels {
+	NSMutableArray *models = [NSMutableArray array];
+	[models addObject:@{
+		@"identifier": @"profile.none",
+		@"colorId": @(-1),
+		@"rgb": @(-1),
+	}];
+	for (NSNumber *value in [TGSettingsService pickableProfileAccentColorIds]) {
+		NSInteger colorId = [value integerValue];
+		NSArray *gradient = [TGSettingsService profileGradientForColorId:colorId];
+		NSInteger rgb = [gradient.firstObject integerValue];
+		[models addObject:@{
+			@"identifier": [NSString stringWithFormat:@"profile.%ld", (long)colorId],
+			@"colorId": @(colorId),
+			@"rgb": @(rgb),
+		}];
+	}
+	return models;
+}
+
+- (void)refreshListModels {
+	self.list.accentRowsModels = [self accentModels];
+	self.list.profileRowsModels = [self profileModels];
+	[self refreshScreen];
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	void (^apply)(BOOL, NSInteger, NSInteger) = ^(BOOL known, NSInteger colorId, NSInteger profileColorId) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -106,7 +115,7 @@ static UIColor *TGColourFromRGBInteger(NSInteger rgb) {
 			strongSelf.accentColorId = colorId;
 			strongSelf.profileColorId = profileColorId;
 		}
-		[strongSelf refreshScreen];
+		completion(@{@"accentRows": [strongSelf accentModels], @"profileRows": [strongSelf profileModels]}, nil);
 	};
 	if (self.chatId)
 		[TGSettingsService accentColorsForChat:self.chatId completion:^(TDChat *chat) {
@@ -126,47 +135,21 @@ static UIColor *TGColourFromRGBInteger(NSInteger rgb) {
 	return self.chatId ? TGStr_Misc_ChatColourFooterBoosts() : TGStr_Misc_MyColourFooterPremium();
 }
 
-- (NSArray *)accentRows {
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
-	for (NSNumber *colorIdValue in [TGSettingsService pickableAccentColorIds]) {
-		NSInteger colorId = [colorIdValue integerValue];
-		NSInteger rgb = [[TGSettingsService rgbForAccentColorId:colorId] integerValue];
-		TGTableRow *row = [TGTableRow imageRowWithIdentifier:[NSString stringWithFormat:@"accent.%ld", (long)colorId]
-													   title:TGColourName(colorId)
-													subtitle:nil
-													   image:TGColourSwatch(TGColourFromRGBInteger(rgb))
-													  action:nil];
-		row = [row styledWithTitleStyle:TGTableTextStyleSystem detailStyle:TGTableTextStyleDefault detailLines:1 disclosed:NO];
-		[rows addObject:[[row tappedWith:^{ [weakSelf selectAccentColorId:colorId]; }]
-			checkedWhen:colorId == self.accentColorId]];
-	}
-	return rows;
+- (BOOL)isSelectedAccentRowsModel:(NSDictionary *)model {
+	return [model[@"colorId"] integerValue] == self.accentColorId;
 }
 
-- (NSArray *)profileRows {
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
-	TGTableRow *none = [TGTableRow valueRowWithIdentifier:@"profile.none"
-													title:TGStr_Stickers_SuggestNone()
-												   detail:nil
-												 copyable:NO];
-	[rows addObject:[[none tappedWith:^{ [weakSelf selectProfileColorId:-1]; }]
-		checkedWhen:self.profileColorId < 0]];
-	for (NSNumber *colorIdValue in [TGSettingsService pickableProfileAccentColorIds]) {
-		NSInteger colorId = [colorIdValue integerValue];
-		NSArray *gradient = [TGSettingsService profileGradientForColorId:colorId];
-		NSInteger rgb = [gradient.firstObject integerValue];
-		TGTableRow *row = [TGTableRow imageRowWithIdentifier:[NSString stringWithFormat:@"profile.%ld", (long)colorId]
-													   title:TGColourName(colorId)
-													subtitle:nil
-													   image:TGColourSwatch(TGColourFromRGBInteger(rgb))
-													  action:nil];
-		row = [row styledWithTitleStyle:TGTableTextStyleSystem detailStyle:TGTableTextStyleDefault detailLines:1 disclosed:NO];
-		[rows addObject:[[row tappedWith:^{ [weakSelf selectProfileColorId:colorId]; }]
-			checkedWhen:colorId == self.profileColorId]];
-	}
-	return rows;
+- (BOOL)isSelectedProfileRowsModel:(NSDictionary *)model {
+	NSInteger colorId = [model[@"colorId"] integerValue];
+	return colorId < 0 ? self.profileColorId < 0 : colorId == self.profileColorId;
+}
+
+- (void)selectAccentRowsModel:(NSDictionary *)model {
+	[self selectAccentColorId:[model[@"colorId"] integerValue]];
+}
+
+- (void)selectProfileRowsModel:(NSDictionary *)model {
+	[self selectProfileColorId:[model[@"colorId"] integerValue]];
 }
 
 - (void)selectAccentColorId:(NSInteger)colorId {

@@ -6,7 +6,7 @@ export const contract: ScreenContract = {
   item: {soundId: "int64", title: "text", trailing: "text"},
   load: {bridge: "loadWithCompletion"},
   derived: {soundsFooter: {bridge: "soundsFooter", args: []}, isLoading: {bridge: "isLoading", args: []}, loadFailedNotice: {bridge: "loadFailedNotice", args: []}},
-  list: {items: "sounds", model: "TDNotificationSound", access: "object", imports: ["TGSoundFields.h"],
+  list: {items: "sounds", model: "TDNotificationSound", access: "object", imports: ["TDNotificationSound.h", "TGSoundFields.h"],
     fields: {soundId: {from: "identifier"}, title: {from: "self", via: "TGSoundTitle"}, trailing: {from: "self", via: "TGSoundDuration"}}},
 };
 

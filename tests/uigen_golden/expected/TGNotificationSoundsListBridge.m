@@ -1,4 +1,5 @@
 #import "TGNotificationSoundsListBridge.h"
+#import "TDNotificationSound.h"
 #import "TGSoundFields.h"
 
 @implementation TGNotificationSoundsListItem

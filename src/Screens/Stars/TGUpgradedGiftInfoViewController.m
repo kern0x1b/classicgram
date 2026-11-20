@@ -1,5 +1,6 @@
 #import "TGUpgradedGiftInfoViewController.h"
-#import "TGUpgradedGiftInfoScreen.h"
+#import "TGUpgradedGiftInfoListBridge.h"
+#import "TGUpgradedGiftInfoFields.h"
 #import "TGGiftValueInfoViewController.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -9,11 +10,11 @@
 #import "TGFriendlyError.h"
 #import "TGSnackbar.h"
 #import "TDError.h"
-#import "TGTableRow.h"
 
 static NSString *const kTGGiftValueRowKind = @"value";
 
-@interface TGUpgradedGiftInfoViewController () <TGUpgradedGiftInfoScreenSource>
+@interface TGUpgradedGiftInfoViewController () <TGUpgradedGiftInfoListHandler>
+@property (nonatomic, strong) TGUpgradedGiftInfoListBridge *list;
 @property (nonatomic, copy) NSString *requestedTitle;
 @property (nonatomic, copy) NSArray *infoPairs;
 @property (nonatomic, copy) NSArray *valuePairs;
@@ -27,8 +28,11 @@ static NSString *const kTGGiftValueRowKind = @"value";
 @implementation TGUpgradedGiftInfoViewController
 
 - (instancetype)initWithGiftName:(NSString *)name title:(NSString *)title {
-	self = [super init];
+	TGUpgradedGiftInfoListBridge *list = [[TGUpgradedGiftInfoListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
+		_list = list;
+		list.handler = self;
 		_giftName = [name copy];
 		_requestedTitle = [title copy];
 		_infoPairs = @[];
@@ -37,12 +41,7 @@ static NSString *const kTGGiftValueRowKind = @"value";
 	return self;
 }
 
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	[self load];
-}
-
-- (NSString *)giftScreenTitle {
+- (NSString *)screenTitle {
 	return self.requestedTitle.length ? self.requestedTitle : TGStr_Gift_View_Title();
 }
 
@@ -61,34 +60,40 @@ static NSString *const kTGGiftValueRowKind = @"value";
 										  timeStyle:NSDateFormatterNoStyle];
 }
 
-- (void)load {
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
 	if (!self.giftName.length) {
 		[self applyResults];
+		completion([self giftModels], nil);
 		return;
 	}
 	self.pendingRequests = 2;
 	__weak typeof(self) weakSelf = self;
+	void (^received)(void) = ^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf || --strongSelf.pendingRequests > 0)
+			return;
+		[strongSelf applyResults];
+		completion([strongSelf giftModels], nil);
+	};
 
 	[TGStarGiftService upgradedGiftInfoWithName:self.giftName completion:^(TDUpgradedGift *gift, TDError *error) {
-		TGUpgradedGiftInfoViewController *strongSelf = weakSelf;
+		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (error != nil)
 			[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Gift_View_LoadFailed()) seconds:2 onCommit:nil];
 		strongSelf.giftInfo = gift;
-		if (--strongSelf.pendingRequests <= 0)
-			[strongSelf applyResults];
+		received();
 	}];
 
 	[TGStarGiftService upgradedGiftValueInfoWithName:self.giftName completion:^(TDUpgradedGiftValueInfo *valueInfo, TDError *error) {
-		TGUpgradedGiftInfoViewController *strongSelf = weakSelf;
+		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (error != nil)
 			[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Gift_View_LoadFailed()) seconds:2 onCommit:nil];
 		strongSelf.valueInfo = valueInfo;
-		if (--strongSelf.pendingRequests <= 0)
-			[strongSelf applyResults];
+		received();
 	}];
 }
 
@@ -100,7 +105,6 @@ static NSString *const kTGGiftValueRowKind = @"value";
 	if (!self.giftInfo && !self.valueInfo) {
 		self.infoPairs = rows;
 		self.valuePairs = valueRows;
-		[self refreshScreen];
 		return;
 	}
 
@@ -154,9 +158,8 @@ static NSString *const kTGGiftValueRowKind = @"value";
 
 	NSString *lastSalePrice = [self formattedAmount:valueInfo.lastSalePrice
 										   currency:valueInfo.currency];
-	if (lastSalePrice.length) {
+	if (lastSalePrice.length)
 		[valueRows addObject:@[ TGStr_Gift_Value_LastPrice(), lastSalePrice ]];
-	}
 
 	NSString *averagePrice = [self formattedAmount:valueInfo.averageSalePrice
 										  currency:valueInfo.currency];
@@ -179,34 +182,21 @@ static NSString *const kTGGiftValueRowKind = @"value";
 
 	self.infoPairs = rows;
 	self.valuePairs = valueRows;
-	[self refreshScreen];
 }
 
-- (NSArray *)giftRows {
+- (NSArray *)giftModels {
 	BOOL hasValueRows = self.valuePairs.count > 0;
-	NSMutableArray *result = [NSMutableArray array];
-	NSInteger index = 0;
+	NSMutableArray *models = [NSMutableArray arrayWithCapacity:self.infoPairs.count];
 	for (NSArray *pair in self.infoPairs) {
-		NSString *identifier = [NSString stringWithFormat:@"gift_%ld", (long)index];
-		index++;
-		NSString *title = pair.firstObject;
-		NSString *detail = pair.count > 1 ? pair[1] : nil;
-		BOOL isValueRow = pair.count > 2 && [pair[2] isEqualToString:kTGGiftValueRowKind];
-		if (isValueRow && hasValueRows) {
-			__weak typeof(self) weakSelf = self;
-			[result addObject:[TGTableRow disclosureRowWithIdentifier:identifier title:title detail:detail action:^{
-				TGUpgradedGiftInfoViewController *strongSelf = weakSelf;
-				if (strongSelf)
-					[strongSelf openValueInfo];
-			}]];
-			continue;
-		}
-		[result addObject:[TGTableRow valueRowWithIdentifier:identifier title:title detail:detail copyable:NO]];
+		BOOL isDisclosure = pair.count > 2 && [pair[2] isEqualToString:kTGGiftValueRowKind] && hasValueRows;
+		[models addObject:@[pair[0], pair[1], @(isDisclosure)]];
 	}
-	return result;
+	return models;
 }
 
-- (void)openValueInfo {
+- (void)selectModel:(NSArray *)model {
+	if (!TGUpgradedGiftInfoIsDisclosure(model))
+		return;
 	TGGiftValueInfoViewController *info = [[TGGiftValueInfoViewController alloc]
 		initWithRows:self.valuePairs fragmentUrl:self.fragmentUrl];
 	[self.navigationController pushViewController:info animated:YES];
