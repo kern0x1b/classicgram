@@ -81,7 +81,6 @@
     "upgraded_gift_info": {"$ref": "screens/stars/upgraded_gift_info.tsx"},
     "saved_messages": {"$ref": "screens/chat/saved_messages.tsx"},
     "business_connected_bot": {"$ref": "screens/business/business_connected_bot.tsx"},
-    "business_message": {"$ref": "screens/business/business_message.tsx"},
     "business_opening_hours": {"$ref": "screens/business/business_opening_hours.tsx"},
     "call_detail": {"$ref": "screens/calls/call_detail.tsx"},
     "group_call": {"$ref": "screens/calls/group_call.tsx"},

@@ -7,7 +7,7 @@ local reader = import("spec.reader", {rootdir = path.join(ROOT, "library", "uige
 local checker = import("spec.checker", {rootdir = path.join(ROOT, "library", "uigen")})
 
 local ENGLISH = path.join("src", "Resources", "Localization", "en.lproj", "Localizable.strings")
-local WAVE1 = {"business/bot_search", "business/business_connected_bot", "business/business_message", "business/business_opening_hours",
+local WAVE1 = {"business/bot_search", "business/business_connected_bot", "business/business_opening_hours",
     "business/chat_links", "storage/file_details", "storage/storage", "storage/storage_chat", "storage/storage_downloads",
     "calls/call_detail", "calls/calls", "calls/group_call", "misc/colour"}
 

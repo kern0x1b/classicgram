@@ -1,11 +1,11 @@
-#import "TGBusinessMessageController.h"
+#import "TGBusinessMessageScreenController.h"
 
 typedef NS_ENUM(NSInteger, TGBusinessMessageKind) {
 	TGBusinessMessageGreeting = 0,
 	TGBusinessMessageAway = 1,
 };
 
-@interface TGBusinessMessageViewController : TGBusinessMessageController
+@interface TGBusinessMessageViewController : TGBusinessMessageScreenController
 
 - (instancetype)initWithKind:(TGBusinessMessageKind)kind;
 
