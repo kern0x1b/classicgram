@@ -1,9 +1,8 @@
 #import "TDUser.h"
-#import "TDUsernames.h"
 #import "TDError.h"
 #import "TGGroupAddMembersViewController.h"
-#import "TGGroupAddMembersScreen.h"
-#import "TGTableRow.h"
+#import "TGGroupAddMembersListBridge.h"
+#import "TGGroupAddMembersFields.h"
 #import "TGMemberPickerStatusText.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -15,11 +14,11 @@
 #import "TGContactsService.h"
 #import "TGGroupService.h"
 
-@interface TGGroupAddMembersViewController () <TGGroupAddMembersScreenSource> {
+@interface TGGroupAddMembersViewController () <TGGroupAddMembersListHandler> {
 	int64_t _chatId;
 }
 
-@property (nonatomic, strong) NSArray *users;
+@property (nonatomic, strong) TGGroupAddMembersListBridge *list;
 @property (nonatomic, strong) NSMutableArray *picked;
 @property (nonatomic, strong) NSMutableDictionary *pickedNames;
 @property (nonatomic, copy) NSString *searchText;
@@ -33,20 +32,49 @@
 @implementation TGGroupAddMembersViewController
 
 - (id)initWithChatId:(int64_t)chatId {
-	self = [super init];
+	TGGroupAddMembersListBridge *list = [[TGGroupAddMembersListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (!self)
 		return nil;
 	_chatId = chatId;
+	self.list = list;
+	list.handler = self;
 	self.picked = [NSMutableArray array];
 	self.pickedNames = [NSMutableDictionary dictionary];
-	self.users = [NSArray array];
 	self.searchText = @"";
 	return self;
 }
 
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	[self runSearchWithQuery:@""];
+- (void)reload {
+	__weak typeof(self) weakSelf = self;
+	[self.list loadWithCompletion:^(NSError *error) {
+		TGGroupAddMembersViewController *strongSelf = weakSelf;
+		if (strongSelf)
+			[strongSelf refreshScreen];
+	}];
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	self.generation++;
+	NSInteger generation = self.generation;
+	self.searching = YES;
+	[self refreshScreen];
+	NSString *query = self.searchText;
+	__weak typeof(self) weakSelf = self;
+	[TGContactsService searchContacts:query limit:kMemberPageSize
+						   completion:^(NSArray *users, TDError *error) {
+							   TGGroupAddMembersViewController *strongSelf = weakSelf;
+							   if (!strongSelf)
+								   return;
+							   if (strongSelf.generation != generation) {
+								   completion(strongSelf.list.models ?: [NSArray array], nil);
+								   return;
+							   }
+							   strongSelf.searching = NO;
+							   NSArray *result = [users isKindOfClass:NSArray.class] ? users : [NSArray array];
+							   strongSelf.searchFailed = error != nil;
+							   completion(result, nil);
+						   }];
 }
 
 - (BOOL)isSearching {
@@ -58,7 +86,7 @@
 }
 
 - (NSString *)statusText {
-	NSString *text = TGMemberPickerStatusText(self.searchFailed, (NSUInteger)self.users.count);
+	NSString *text = TGMemberPickerStatusText(self.searchFailed, (NSUInteger)self.list.models.count);
 	return text.length ? text : nil;
 }
 
@@ -69,60 +97,18 @@
 }
 
 - (void)runDelayedSearch {
-	[self runSearchWithQuery:self.searchText];
+	[self reload];
 }
 
-- (void)runSearchWithQuery:(NSString *)query {
-	self.generation++;
-	NSInteger generation = self.generation;
-	self.searching = YES;
-	[self refreshScreen];
-	__weak typeof(self) weakSelf = self;
-	[TGContactsService searchContacts:query limit:kMemberPageSize
-						   completion:^(NSArray *users, TDError *error) {
-							   TGGroupAddMembersViewController *strongSelf = weakSelf;
-							   if (!strongSelf || strongSelf.generation != generation)
-								   return;
-							   strongSelf.searching = NO;
-							   strongSelf.users = [users isKindOfClass:NSArray.class] ? users : [NSArray array];
-							   strongSelf.searchFailed = error != nil;
-							   [strongSelf refreshScreen];
-						   }];
+- (BOOL)isSelectedModel:(TDUser *)model {
+	int64_t userId = model.identifier;
+	if (userId == 0)
+		return NO;
+	return [self.picked containsObject:[NSNumber numberWithLongLong:userId]];
 }
 
-- (NSString *)nameOfUser:(TDUser *)user {
-	NSString *first = user.firstName;
-	NSString *last = user.lastName;
-	NSString *name = last.length
-		? (first.length ? [NSString stringWithFormat:@"%@ %@", first, last] : last)
-		: first;
-	if (!name.length)
-		name = user.usernames.activeUsernames.firstObject;
-	return name.length ? name : TGStr_Contacts_UnknownName();
-}
-
-- (NSArray *)userRows {
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
-	[self.users enumerateObjectsUsingBlock:^(TDUser *user, NSUInteger index, BOOL *stop) {
-		int64_t userId = user.identifier;
-		NSString *username = user.usernames.activeUsernames.firstObject;
-		NSString *subtitle = username.length ? [NSString stringWithFormat:@"@%@", username] : nil;
-		TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:[NSString stringWithFormat:@"user.%lu", (unsigned long)index]
-														  title:[self nameOfUser:user]
-													   subtitle:subtitle
-														 action:nil];
-		if (userId != 0) {
-			NSNumber *key = [NSNumber numberWithLongLong:userId];
-			row = [[row tappedWith:^{ [weakSelf toggleUser:user]; }] checkedWhen:[self.picked containsObject:key]];
-		}
-		[rows addObject:row];
-	}];
-	return rows;
-}
-
-- (void)toggleUser:(TDUser *)user {
-	int64_t userId = user.identifier;
+- (void)selectModel:(TDUser *)model {
+	int64_t userId = model.identifier;
 	if (userId == 0)
 		return;
 	NSNumber *key = [NSNumber numberWithLongLong:userId];
@@ -131,7 +117,7 @@
 		[self.pickedNames removeObjectForKey:key];
 	} else {
 		[self.picked addObject:key];
-		[self.pickedNames setObject:[self nameOfUser:user] forKey:key];
+		[self.pickedNames setObject:TGGroupAddMembersName(model) forKey:key];
 	}
 	[self refreshScreen];
 }
