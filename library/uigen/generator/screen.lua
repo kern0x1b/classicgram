@@ -24,12 +24,13 @@ local SEGMENTED_PROPS = {items = true, selected = true, onChange = true, placeme
 local SEGMENTED_STYLES = {buttonGroup = "UGSegmentedStyleButtonGroup", scopePlates = "UGSegmentedStyleScopePlates", pillTabs = "UGSegmentedStylePillTabs"}
 local TITLE_STYLES = {default = "Default", system = "System", bold17 = "Bold17", regular15 = "Regular15", regular12 = "Regular12", regular16 = "Regular16", regular24 = "Regular24"}
 local MAX_DETAIL_LINES = 3
+local MAX_TITLE_LINES = 3
 local BAR_PROPS = {title = true, onPress = true, enabled = true, busy = true, visible = true, bold = true}
 local FLATLIST_PROPS = {data = true, keyExtractor = true}
 local KEY_FORMATS = {text = "%@", int = "%lld", int64 = "%lld"}
 local ROW_PROPS = {
     TextInput = {value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, when = true, secure = true, numeric = true, email = true, exact = true, disabled = true, focus = true, onSubmit = true},
-    Cell = {title = true, subtitle = true, accessory = true, value = true, detail = true, userId = true, chatId = true, titleStyle = true, detailStyle = true, detailLines = true, disclosed = true, enabled = true, busy = true, onValueChange = true, destructive = true, onPress = true, when = true},
+    Cell = {title = true, subtitle = true, accessory = true, value = true, detail = true, userId = true, chatId = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, onValueChange = true, destructive = true, onPress = true, when = true},
     Map = {height = true, latitude = true, longitude = true, onPress = true, when = true},
 }
 local COMPLETION = {label = "completion", type = "void (^)(NSError *error)", name = "completion"}
@@ -479,6 +480,17 @@ local function styled_row(row, props, ctx)
         title, detail, lines, disclosed))
 end
 
+local function wrapped_row(row, props)
+    if not props.titleLines then
+        return row
+    end
+    local lines = props.titleLines.kind == "number" and props.titleLines.value
+    if not lines or lines ~= math.floor(lines) or lines < 1 or lines > MAX_TITLE_LINES then
+        fail("titleLines is a whole number from 1 to " .. MAX_TITLE_LINES)
+    end
+    return chain(row, "wrappingTitleToLines:" .. lines)
+end
+
 local function cell_row(ctx, id, props)
     local accessory = props.accessory and props.accessory.value
     local avatar = accessory == "avatar"
@@ -499,6 +511,9 @@ local function cell_row(ctx, id, props)
     if props.detail and not (checkmark or disclosure or plain) then
         fail("detail is for a value, disclosure or checkmark Cell")
     end
+    if props.titleLines and not ((props.subtitle and not avatar) or (plain and not props.onPress and not props.detail and props.titleStyle)) then
+        fail("titleLines is for a subtitle or title-only Cell")
+    end
     if (props.detailStyle or props.detailLines) and not (disclosure or avatar or plain) then
         fail("detailStyle and detailLines are for a disclosure, avatar or value Cell")
     end
@@ -507,7 +522,7 @@ local function cell_row(ctx, id, props)
     end
     local title = text_value(required(props, "title", "Cell"), ctx, "Cell title")
     if switch then
-        reject_props(props, {"detail", "titleStyle", "detailStyle", "detailLines", "busy"}, "a switch Cell")
+        reject_props(props, {"detail", "titleStyle", "detailStyle", "detailLines", "titleLines", "busy"}, "a switch Cell")
         local value = required(props, "value", "Cell")
         local changed = switch_block(required(props, "onValueChange", "Cell"), ctx)
         return "[UGTableRow switchRowWithIdentifier:" .. id .. " title:" .. title .. " on:" .. expression(value, ctx) .. " changed:" .. changed .. "]"
@@ -529,8 +544,8 @@ local function cell_row(ctx, id, props)
             fail("a checkmark or disclosure subtitle Cell needs onPress")
         end
         local disclosed = disclosure and {kind = "bool", value = true} or nil
-        local row = styled_row("[UGTableRow subtitleRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:" .. subtitle .. " action:" .. action .. "]",
-            {titleStyle = props.titleStyle, detailStyle = props.detailStyle, detailLines = props.detailLines, disclosed = disclosed}, ctx)
+        local row = wrapped_row(styled_row("[UGTableRow subtitleRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:" .. subtitle .. " action:" .. action .. "]",
+            {titleStyle = props.titleStyle, detailStyle = props.detailStyle, detailLines = props.detailLines, disclosed = disclosed}, ctx), props)
         if checkmark then
             return chain(row, "checkedWhen:" .. expression(required(props, "value", "Cell"), ctx))
         end
@@ -571,7 +586,7 @@ local function cell_row(ctx, id, props)
         end
         if not props.onPress and not props.detail and props.titleStyle then
             reject_props(props, {"busy", "enabled", "detailStyle", "detailLines", "disclosed"}, "a title-only Cell")
-            return styled_row("[UGTableRow subtitleRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:nil action:nil]", {titleStyle = props.titleStyle}, ctx)
+            return wrapped_row(styled_row("[UGTableRow subtitleRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:nil action:nil]", {titleStyle = props.titleStyle}, ctx), props)
         end
         if not props.onPress and not props.detail then
             fail("a plain Cell needs onPress, an action row, or detail, a value row; a title-only Cell has a titleStyle")

@@ -476,6 +476,13 @@ expect_has(chosen_files["UGVenueListBridge.h"], "- (BOOL)isSelectedModel:(AcmeRe
 expect_has(chosen_files["UGVenueListBridge.h"], "@property (nonatomic, assign) BOOL selected;", "the list item holds the selected flag")
 expect_has(chosen_files["UGVenueListBridge.m"], "item.selected = [self.handler isSelectedModel:model];", "the selected flag comes from the handler")
 expect_has(chosen_files["UGVenueController.m"], "action:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }] checkedWhen:item.selected]];", "a subtitle row is checked by the item's selected flag")
+do
+local wrapped_report, wrapped_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress', 'accessory="disclosure" titleLines={2} onPress'))
+expect(#wrapped_report.errors == 0, "a subtitle Cell with titleLines passes the checker", table.concat(wrapped_report.errors, "; "))
+expect_has(wrapped_emit()["UGVenueController.m"], "disclosed:YES] wrappingTitleToLines:2]", "a subtitle row wraps its title to the given lines")
+local wrapped_bad_report, wrapped_bad_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress', 'accessory="disclosure" titleLines={4} onPress'))
+expect(#wrapped_bad_report.errors == 0 and refused(wrapped_bad_emit), "titleLines above the limit is refused by the emitter")
+end
 local toggle_text = replace(replace(mapped_text, 'load: {bridge: "loadWithCompletion"},', 'load: {bridge: "loadWithCompletion"},\n  save: {bridge: "commit", args: [], success: {pop: true}, failure: {toast: {key: "Venue.Title"}}},'), 'subtitle={item.subtitle} accessory="disclosure" onPress={{select: true}}', 'accessory="switch" value={item.selected} onValueChange={{toggle: true}}')
 local toggle_report, toggle_emit = check_and_emit(toggle_text)
 expect(#toggle_report.errors == 0, "a switch Cell toggles its item", table.concat(toggle_report.errors, "; "))

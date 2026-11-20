@@ -37,6 +37,7 @@ declare module "uigen" {
     onValueChange?: EventValue;
     subtitle?: TextValue;
     title: TextValue;
+    titleLines?: number;
     titleStyle?: "default" | "system" | "bold17" | "regular15" | "regular12" | "regular16" | "regular24";
     userId?: number;
     value?: boolean;

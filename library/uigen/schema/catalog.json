@@ -60,6 +60,7 @@
         "titleStyle": "enum:default|system|bold17|regular15|regular12|regular16|regular24",
         "detailStyle": "enum:default|system|bold17|regular15|regular12|regular16|regular24",
         "detailLines": "number",
+        "titleLines": "number",
         "subtitle": "text",
         "detail": "text",
         "userId": "number",
