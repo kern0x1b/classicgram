@@ -228,7 +228,6 @@ local host_sources = {
     "../src/Screens/Settings/TGWebBrowserExceptionURL.m",
     "../src/Screens/Settings/TGWebBrowserExceptionRows.m",
     "../src/Screens/Settings/TGWebBrowserSettingsFields.m",
-    "../src/Screens/Settings/TGDeviceFields.m",
     "../src/Screens/Settings/TGPasscodeText.m",
     "../src/Wire/Types/*.m",
     "../src/Wire/TD/*.m",
@@ -750,13 +749,6 @@ target("host-tests")
         target:add("files", path.join(uigen_screens, "TGBotSearchContent.m"))
         target:add("files", path.join(uigen_screens, "TGDirectMessagesSettingsContent.m"))
         target:add("files", path.join(uigen_screens, "TGAgeVerificationContent.m"))
-        target:add("files", path.join(uigen_screens, "TGWebBrowserSettingsContent.m"))
-        target:add("files", path.join(uigen_screens, "TGWebBrowserSettingsController.m"))
-        target:add("files", path.join(uigen_screens, "TGDeviceContent.m"))
-        target:add("files", path.join(uigen_screens, "TGDeviceController.m"))
-        target:add("files", path.join(uigen_screens, "TGDeviceListBridge.m"))
-        target:add("files", path.join(uigen_screens, "TGFrozenAccountContent.m"))
-        target:add("files", path.join(uigen_screens, "TGFrozenAccountController.m"))
         target:add("includedirs", uigen_screens)
         target:add("includedirs", path.join(os.projectdir(), "src", "Screens", "Settings"))
         target:add("includedirs", path.join(os.projectdir(), "src", "Screens", "Stars"))
@@ -821,7 +813,7 @@ target("host-tests")
         target:add("includedirs", roundtrip)
         local uigen = path.join(os.projectdir(), "build", "generated", "uigen")
         import("library.uigen.generator.copy", {rootdir = os.projectdir()}).copy(path.join(os.projectdir(), "library", "uigen", "runtime"), uigen, "TG")
-        for _, name in ipairs({"TGGroupedMetrics.m", "TGHexColour.m", "TGSegmentedMetrics.m", "TGSegmentedSwitch.m", "TGTableBarItem.m", "TGTableFormat.m", "TGTableKit.m", "TGTableOption.m", "TGTableReloadCoalescer.m", "TGTableRow.m", "TGTableScreen.m", "TGTableScreenController.m", "TGTableScreenLayout.m", "TGTableSection.m", "TGTableSlot.m"}) do
+        for _, name in ipairs({"TGGroupedMetrics.m", "TGHexColour.m", "TGSegmentedMetrics.m", "TGTableBarItem.m", "TGTableFormat.m", "TGTableKit.m", "TGTableOption.m", "TGTableReloadCoalescer.m", "TGTableRow.m", "TGTableScreen.m", "TGTableScreenLayout.m", "TGTableSection.m"}) do
             target:add("files", path.join(uigen, name))
         end
         target:add("includedirs", uigen)
