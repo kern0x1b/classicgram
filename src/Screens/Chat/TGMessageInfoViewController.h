@@ -1,5 +1,6 @@
 #import <UIKit/UIKit.h>
 #import "TGTableScreenController.h"
+#import "TGPollOptionVotersController.h"
 
 @class TGMessagePresentation;
 
@@ -8,7 +9,7 @@
 @property (nonatomic, assign) int64_t messageId;
 @end
 
-@interface TGPollOptionVotersViewController : TGTableScreenController
+@interface TGPollOptionVotersViewController : TGPollOptionVotersController
 @property (nonatomic, assign) int64_t chatId;
 @property (nonatomic, assign) int64_t messageId;
 @property (nonatomic, assign) NSInteger optionIndex;
