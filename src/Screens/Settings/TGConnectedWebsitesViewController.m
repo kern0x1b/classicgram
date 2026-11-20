@@ -4,6 +4,7 @@
 #import "TGConnectedWebsitesItem.h"
 #import "TGConnectedWebsitesItemBuilder.h"
 #import "TGSessionsService.h"
+#import "TGStrings.h"
 #import "TGPrivacyViewControllerInternal.h"
 #import "TDLib.h"
 #import "TGUserDisplayNameStore.h"
@@ -75,7 +76,7 @@
 	__weak typeof(self) weakSelf = self;
 	[TGSessionsService disconnectWebsiteWithWebsiteId:item.siteId completion:^(TDOk *result, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!error)
+		if (error)
 			TGPrivacyComplain(TGStr_AuthSessions_WebsiteDisconnectFailed());
 		[strongSelf reload];
 	}];
