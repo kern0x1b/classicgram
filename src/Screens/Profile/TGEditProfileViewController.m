@@ -2,8 +2,7 @@
 #import "TGClient+Network.h"
 #import "TGNetworkDerivation.h"
 #import "TGEditProfileViewController.h"
-#import "TGEditProfileScreen.h"
-#import "TGEditProfileHintData.h"
+#import "TGEditProfileContent.h"
 #import "TGTableRow.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -18,17 +17,16 @@
 #import "TGFriendlyError.h"
 #import "TGSettingsService.h"
 
-static const CGFloat kUsernameHintRowHeight = 26.0f;
 static const NSTimeInterval kUsernameCheckDelay = 0.5;
 
-@interface TGEditProfileViewController () <TGEditProfileScreenSource>
+@interface TGEditProfileViewController () <TGEditProfileBridge>
 @property (nonatomic, copy) NSString *firstName;
 @property (nonatomic, copy) NSString *lastName;
 @property (nonatomic, copy) NSString *username;
 @property (nonatomic, copy) NSString *bio;
 @property (nonatomic, copy) NSString *loadedBio;
 @property (nonatomic, assign) BOOL bioEdited;
-@property (nonatomic, assign) BOOL saving;
+@property (nonatomic, assign) BOOL savingProfile;
 @property (nonatomic, copy) NSString *usernameHintText;
 @property (nonatomic, assign) BOOL usernameHintAvailable;
 @property (nonatomic, assign) BOOL checkingUsername;
@@ -45,42 +43,15 @@ static const NSTimeInterval kUsernameCheckDelay = 0.5;
 	NSDictionary *me = [TGSettingsService me];
 	if (![me isKindOfClass:NSDictionary.class])
 		me = @{};
-	self.firstName = [self stringValue:me[@"first_name"]];
-	self.lastName = [self stringValue:me[@"last_name"]];
-	self.username = [self stringValue:me[@"username"]];
-	self.bio = @"";
-	self.loadedBio = @"";
-	self.usernameHintText = @"";
-	self.bioLengthMax = 70;
+	_firstName = [self stringValue:me[@"first_name"]];
+	_lastName = [self stringValue:me[@"last_name"]];
+	_username = [self stringValue:me[@"username"]];
+	_bio = @"";
+	_loadedBio = @"";
+	_usernameHintText = @"";
+	_bioLengthMax = 70;
+	self.bridge = self;
 	return self;
-}
-
-- (void)viewDidLoad {
-	[super viewDidLoad];
-
-	__weak typeof(self) weakSelf = self;
-	[TGAccountInfoService bioForCurrentUserWithCompletion:^(TDFormattedText *formattedBio, TDError *error) {
-		TGEditProfileViewController *strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		if (error != nil) {
-			[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) title:TGStr_EditProfile_BioAlertTitle()];
-			return;
-		}
-		NSString *bio = formattedBio.text;
-		strongSelf.loadedBio = bio;
-		if (!strongSelf.bioEdited)
-			strongSelf.bio = bio;
-		[strongSelf refreshScreen];
-	}];
-	[TGPremiumService optionWithName:@"bio_length_max" completion:^(TDOptionValue *value, TDError *error) {
-		TGEditProfileViewController *strongSelf = weakSelf;
-		NSNumber *lengthMax = error ? nil : TGNetworkOptionNumber(value);
-		if (!strongSelf || lengthMax.integerValue <= 0)
-			return;
-		strongSelf.bioLengthMax = lengthMax.integerValue;
-		[strongSelf refreshScreen];
-	}];
 }
 
 - (void)dealloc {
@@ -111,79 +82,74 @@ static const NSTimeInterval kUsernameCheckDelay = 0.5;
 	return [me[@"username"] isKindOfClass:NSString.class] ? me[@"username"] : nil;
 }
 
-#pragma mark - screen source
+#pragma mark - bridge
+
+- (TGEditProfileContent *)content {
+	TGEditProfileContent *content = [[TGEditProfileContent alloc] init];
+	content.firstName = self.firstName;
+	content.lastName = self.lastName;
+	content.username = self.username;
+	content.bio = self.bio;
+	content.bioLengthMax = self.bioLengthMax;
+	content.usernameHintText = self.usernameHintText;
+	content.usernameHintColour = [self usernameHintColour];
+	return content;
+}
+
+- (void)loadWithCompletion:(void (^)(NSError *error))completion {
+	__weak typeof(self) weakSelf = self;
+	[TGAccountInfoService bioForCurrentUserWithCompletion:^(TDFormattedText *formattedBio, TDError *error) {
+		TGEditProfileViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error != nil) {
+			[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) title:TGStr_EditProfile_BioAlertTitle()];
+			completion(nil);
+			return;
+		}
+		NSString *bio = formattedBio.text;
+		strongSelf->_loadedBio = bio;
+		if (!strongSelf.bioEdited)
+			strongSelf->_bio = bio;
+		completion(nil);
+	}];
+	[TGPremiumService optionWithName:@"bio_length_max" completion:^(TDOptionValue *value, TDError *error) {
+		TGEditProfileViewController *strongSelf = weakSelf;
+		NSNumber *lengthMax = error ? nil : TGNetworkOptionNumber(value);
+		if (!strongSelf || lengthMax.integerValue <= 0)
+			return;
+		strongSelf.bioLengthMax = lengthMax.integerValue;
+		[strongSelf refreshScreen];
+	}];
+}
+
+- (void)setFirstName:(NSString *)value {
+	_firstName = [value copy];
+	[self refreshScreen];
+}
+
+- (void)setLastName:(NSString *)value {
+	_lastName = [value copy];
+	[self refreshScreen];
+}
+
+- (void)setUsername:(NSString *)value {
+	_username = [[TGTableRow sanitizedText:value ?: @"" sanitizer:TGTableTextSanitizerUsername] copy];
+	[self usernameTyped];
+}
+
+- (void)setBio:(NSString *)value {
+	_bio = [value copy];
+	self.bioEdited = YES;
+	[self refreshScreen];
+}
 
 - (BOOL)canSave {
-	return !self.saving && [self trimmed:self.firstName].length > 0;
-}
-
-- (NSArray *)nameRows {
-	__weak typeof(self) weakSelf = self;
-	TGTableRow *first = [[[TGTableRow textRowWithIdentifier:@"first"
-													  title:@""
-													   text:self.firstName
-												placeholder:TGStr_Login_InfoFirstNamePlaceholder()
-													numeric:NO
-													 secure:NO
-													changed:^(NSString *text) {
-														TGEditProfileViewController *strongSelf = weakSelf;
-														strongSelf.firstName = text;
-														[strongSelf refreshScreen];
-													}] limitedToLength:64] returningToNext];
-	TGTableRow *last = [[[TGTableRow textRowWithIdentifier:@"last"
-													 title:@""
-													  text:self.lastName
-											   placeholder:TGStr_Login_InfoLastNamePlaceholder()
-												   numeric:NO
-													secure:NO
-												   changed:^(NSString *text) {
-													   TGEditProfileViewController *strongSelf = weakSelf;
-													   strongSelf.lastName = text;
-													   [strongSelf refreshScreen];
-												   }] limitedToLength:64] returningToNext];
-	return @[first, last];
-}
-
-- (NSArray *)usernameRows {
-	__weak typeof(self) weakSelf = self;
-	TGTableRow *field = [[[[TGTableRow textRowWithIdentifier:@"username"
-													   title:@""
-														text:self.username
-												 placeholder:@"username"
-													 numeric:NO
-													  secure:NO
-													 changed:^(NSString *text) {
-														 TGEditProfileViewController *strongSelf = weakSelf;
-														 strongSelf.username = text;
-														 [strongSelf usernameTyped];
-													 }] sanitizedWith:TGTableTextSanitizerUsername] limitedToLength:32] returningToNext];
-	TGEditProfileHintData *hint = [TGEditProfileHintData dataWithText:self.usernameHintText
-															   colour:[self usernameHintColour]];
-	TGTableRow *hintRow = [TGTableRow componentRowWithIdentifier:@"username.hint"
-														  height:(NSInteger)kUsernameHintRowHeight
-															data:hint];
-	return @[field, hintRow];
-}
-
-- (NSArray *)bioRows {
-	__weak typeof(self) weakSelf = self;
-	TGTableRow *bio = [[TGTableRow textRowWithIdentifier:@"bio"
-												   title:@""
-													text:self.bio
-											 placeholder:TGStr_Settings_About_PrivacyHelpEmpty()
-												 numeric:NO
-												  secure:NO
-												 changed:^(NSString *text) {
-													 TGEditProfileViewController *strongSelf = weakSelf;
-													 strongSelf.bio = text;
-													 strongSelf.bioEdited = YES;
-													 [strongSelf refreshScreen];
-												 }] limitedToLength:self.bioLengthMax];
-	return @[bio];
+	return !self.savingProfile && [self trimmed:self.firstName].length > 0;
 }
 
 - (void)save {
-	if (self.saving)
+	if (self.savingProfile)
 		return;
 	[self.view endEditing:YES];
 
@@ -217,7 +183,7 @@ static const NSTimeInterval kUsernameCheckDelay = 0.5;
 	NSString *bio = [self trimmed:self.bio];
 	BOOL bioChanged = ![bio isEqualToString:self.loadedBio];
 
-	self.saving = YES;
+	self.savingProfile = YES;
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
@@ -232,7 +198,7 @@ static const NSTimeInterval kUsernameCheckDelay = 0.5;
 		if (pending > 0)
 			return;
 		if (!nameOk || !bioOk) {
-			strongSelf.saving = NO;
+			strongSelf.savingProfile = NO;
 			[strongSelf refreshScreen];
 			if (!nameOk)
 				[strongSelf showMessage:TGStr_Settings_TelegramWouldNotTakeThatName()
@@ -246,7 +212,7 @@ static const NSTimeInterval kUsernameCheckDelay = 0.5;
 			strongSelf.loadedBio = bio;
 
 		if (!usernameChanged) {
-			strongSelf.saving = NO;
+			strongSelf.savingProfile = NO;
 			[strongSelf refreshScreen];
 			[strongSelf.navigationController popViewControllerAnimated:YES];
 			return;
@@ -256,7 +222,7 @@ static const NSTimeInterval kUsernameCheckDelay = 0.5;
 			typeof(self) innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
-			innerSelf.saving = NO;
+			innerSelf.savingProfile = NO;
 			[innerSelf refreshScreen];
 			if (!error) {
 				[innerSelf.navigationController popViewControllerAnimated:YES];
