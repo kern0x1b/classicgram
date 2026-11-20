@@ -186,6 +186,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "screen_schema/tg_screen_schema_connected_websites_tests.h"
 #import "screen_schema/tg_screen_schema_hidden_stories_tests.h"
 #import "screen_schema/tg_screen_schema_blocked_users_tests.h"
+#import "screen_schema/tg_screen_schema_notification_exceptions_tests.h"
 #import "screen_schema/tg_screen_schema_migrated_screens_tests.h"
 #import "screen_schema/tg_screen_schema_web_browser_tests.h"
 #import "screen_schema/tg_screen_schema_fidelity_tests.h"
@@ -3588,6 +3589,8 @@ int main(void) {
 				TGScreenSchemaConnectedWebsitesTestRows},
 			{"screen_schema_hidden_stories_names",
 				TGScreenSchemaHiddenStoriesTestNames},
+			{"screen_schema_notification_exceptions_fields",
+				TGScreenSchemaNotificationExceptionsTestFields},
 			{"screen_schema_country_picker_sectioned",
 				TGScreenSchemaCountryPickerTestSectioned},
 			{"screen_schema_country_picker_filtered",
