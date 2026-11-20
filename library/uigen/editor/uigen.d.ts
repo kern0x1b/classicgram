@@ -60,6 +60,7 @@ declare module "uigen" {
   }
   export interface ComponentProps extends CommonProps {
     data: Record<string, unknown>;
+    enabled?: boolean;
     height: number;
     id?: string;
     onChange?: EventValue;
