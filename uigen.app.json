@@ -132,6 +132,7 @@
     "emoji_status_picker": {"$ref": "screens/stickers/emoji_status_picker.tsx"},
     "proxy_edit": {"$ref": "screens/settings/proxy_edit.tsx"},
     "chat_background": {"$ref": "screens/chat/chat_background.tsx"},
-    "notifications": {"$ref": "screens/settings/notifications.tsx"}
+    "notifications": {"$ref": "screens/settings/notifications.tsx"},
+    "privacy": {"$ref": "screens/settings/privacy.tsx"}
   }
 }
