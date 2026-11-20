@@ -178,7 +178,6 @@ profile/profile_statistics: REFUSED — screen profile_statistics: a segmented c
 reactions/reaction_list: REFUSED — screen reaction_list: a segmented control is not converted yet; section 'reactors': rows come from the data source getter 'reactorRows'; an authored row template is needed
 search/public_post_search: REFUSED — screen public_post_search: a bottom button is not converted yet; screen public_post_search: a search status is not converted yet; screen public_post_search: a search submit action is not converted yet; section 'posts': rows come from the data source getter 'postRows'; an authored row template is needed
 search/search: REFUSED — screen search: a search status is not converted yet; screen search: a segmented control is not converted yet; screen search: a section_list is not converted yet
-search/search_calendar: REFUSED — section 'days': rows come from the data source getter 'dayRows'; an authored row template is needed
 settings/account_settings: CONVERTS
 settings/account_usernames: REFUSED — section 'active': rows come from the data source getter 'activeRows'; an authored row template is needed; section 'disabled': rows come from the data source getter 'disabledRows'; an authored row template is needed
 settings/age_verification: REFUSED — screen age_verification: done (a close button) is not converted yet; section 'verify' footer: a count argument is not converted yet
