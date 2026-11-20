@@ -14,13 +14,14 @@ local FIDELITY_WORDS = {
     link_highlight = {system = true, white = true},
     appear = {keep = true, reload = true},
 }
-local SCREEN_PROPS = {title = true, fidelity = true, tableStyle = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true, indexTitles = true, onRefresh = true}
-local SECTION_PROPS = {header = true, footer = true, status = true, when = true, untitledHeader = true, untitledFooter = true,
+local SCREEN_PROPS = {title = true, fidelity = true, tableStyle = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true, indexTitles = true, onRefresh = true, tableHeader = true}
+local SECTION_PROPS = {headerSlot = true, header = true, footer = true, status = true, when = true, untitledHeader = true, untitledFooter = true,
     hasMore = true, onLoadMore = true, removeTitle = true, onRemove = true}
 local STATUS_FOOTERS = {loading = "loadingFooter", failed = "loadFailedFooter", empty = "emptyFooter"}
 local STATUS_FLAGS = {loadingWhen = true, failedWhen = true}
 local SEARCH_PROPS = {placeholder = true, onChangeText = true}
-local SEGMENTED_PROPS = {items = true, selected = true, onChange = true, placement = true, style = true, touch = true}
+local SEGMENTED_PROPS = {items = true, selected = true, onChange = true, placement = true, style = true, touch = true, background = true, inset = true, shownAbove = true, divided = true}
+local SEGMENTED_BACKGROUNDS = {plate = "UGSegmentedBarBackgroundPlate", list = "UGSegmentedBarBackgroundList", scope = "UGSegmentedBarBackgroundScope"}
 local SEGMENTED_STYLES = {buttonGroup = "UGSegmentedStyleButtonGroup", scopePlates = "UGSegmentedStyleScopePlates", pillTabs = "UGSegmentedStylePillTabs"}
 local TITLE_STYLES = {default = "Default", system = "System", bold17 = "Bold17", regular15 = "Regular15", regular12 = "Regular12", regular16 = "Regular16", regular24 = "Regular24"}
 local MAX_DETAIL_LINES = 3
@@ -645,14 +646,17 @@ local function map_row(ctx, id, props)
     return chain(row, "tappedWith:" .. navigate_block(required(props, "onPress", "Map"), ctx))
 end
 
-local function component_row(ctx, id, props)
-    local data = required(props, "data", "Component")
+local function slot_call(ctx, data, what, extra)
+    local shape = what .. " is {type: \"Class\", factory: \"selector:\", args: [...]" .. (extra and (", " .. extra .. ": number") or "") .. "}"
     if data.kind ~= "object" then
-        fail("Component data is {type: \"Class\", factory: \"selector:\", args: [...]}")
+        fail(shape)
     end
     local class, factory, args = entry(data, "type"), entry(data, "factory"), entry(data, "args")
-    if not class or class.kind ~= "string" or not factory or factory.kind ~= "string" or not args or args.kind ~= "array" or #data.entries ~= 3 then
-        fail("Component data is {type: \"Class\", factory: \"selector:\", args: [...]}")
+    if not class or class.kind ~= "string" or not factory or factory.kind ~= "string" or not args or args.kind ~= "array" or #data.entries ~= (extra and 4 or 3) then
+        fail(shape)
+    end
+    if extra and not entry(data, extra) then
+        fail(shape)
     end
     local labels = {}
     for label in factory.value:gmatch("([%w_]+):") do
@@ -672,6 +676,19 @@ local function component_row(ctx, id, props)
     call = call .. "]"
     ctx.component_classes = ctx.component_classes or {}
     ctx.component_classes[class.value] = true
+    return call
+end
+
+local function slot_height(data, what)
+    local height = entry(data, "height")
+    if height.kind ~= "number" or height.value <= 0 or height.value ~= math.floor(height.value) then
+        fail(what .. " height is a whole number of points")
+    end
+    return string.format("%d", height.value)
+end
+
+local function component_row(ctx, id, props)
+    local call = slot_call(ctx, required(props, "data", "Component"), "Component data")
     local row = "[UGTableRow componentRowWithIdentifier:" .. id .. " height:" .. number_expression(required(props, "height", "Component"), "Component height") .. " data:" .. call .. "]"
     if props.onPress then
         row = chain(row, "tappedWith:" .. event_block(props.onPress, ctx))
@@ -818,6 +835,10 @@ local function section_lines(ctx, node, index, body)
     if props.untitledFooter then
         body[#body + 1] = "[" .. var .. " overrideUntitledFooterHeight:" .. number_expression(props.untitledFooter, "untitledFooter") .. "];"
     end
+    if props.headerSlot then
+        body[#body + 1] = var .. ".headerSlotData = " .. slot_call(ctx, props.headerSlot, "headerSlot", "height") .. ";"
+        body[#body + 1] = var .. ".headerSlotHeight = " .. slot_height(props.headerSlot, "headerSlot") .. ";"
+    end
     if props.status then
         status_lines(ctx, var, props.status, body)
     end
@@ -954,10 +975,39 @@ local function segmented_lines(ctx, node, body)
     body[#body + 1] = "screen.segmentedTitles = " .. expression(items, ctx) .. ";"
     body[#body + 1] = "screen.segmentedSelected = " .. expression(selected, ctx) .. ";"
     body[#body + 1] = "screen.segmentedAction = " .. delegate_block(required(props, "onChange", "Segmented"), ctx) .. ";"
-    if required(props, "placement", "Segmented").value == "top" then
+    local placement = required(props, "placement", "Segmented").value
+    if placement == "bar" then
+        local background = required(props, "background", "Segmented")
+        if background.kind ~= "string" or not SEGMENTED_BACKGROUNDS[background.value] then
+            fail("a bar Segmented background is plate, list or scope")
+        end
+        local inset = required(props, "inset", "Segmented")
+        if inset.kind ~= "number" or inset.value < 0 then
+            fail("a bar Segmented inset is zero points or more")
+        end
+        body[#body + 1] = "screen.segmentedInBar = YES;"
+        body[#body + 1] = "screen.segmentedBarBackground = " .. SEGMENTED_BACKGROUNDS[background.value] .. ";"
+        body[#body + 1] = "screen.segmentedBarInset = " .. string.format("%.10g", inset.value) .. ";"
+        if props.shownAbove then
+            local above = props.shownAbove
+            if above.kind ~= "number" or above.value < 0 or above.value ~= math.floor(above.value) then
+                fail("shownAbove is a whole number of segments, zero or more")
+            end
+            body[#body + 1] = "screen.segmentedShownAbove = " .. string.format("%d", above.value) .. ";"
+        end
+    elseif props.background or props.inset or props.shownAbove then
+        fail("background, inset and shownAbove are for a bar Segmented")
+    end
+    if placement == "top" then
         body[#body + 1] = "screen.segmentedInTop = YES;"
     end
     body[#body + 1] = "screen.segmentedStyle = " .. SEGMENTED_STYLES[required(props, "style", "Segmented").value] .. ";"
+    if props.divided then
+        if props.divided.kind ~= "bool" or props.divided.value ~= true or required(props, "style", "Segmented").value ~= "scopePlates" then
+            fail("divided is true, on scopePlates only")
+        end
+        body[#body + 1] = "screen.segmentedDivided = YES;"
+    end
     if required(props, "touch", "Segmented").value == "down" then
         body[#body + 1] = "screen.segmentedTouchDown = YES;"
     end
@@ -981,6 +1031,10 @@ local function build_method(ctx)
     end
     bar_side_lines(ctx, props, BAR_SIDES.left, body)
     bar_side_lines(ctx, props, BAR_SIDES.right, body)
+    if props.tableHeader then
+        body[#body + 1] = "screen.tableHeaderSlotData = " .. slot_call(ctx, props.tableHeader, "tableHeader", "height") .. ";"
+        body[#body + 1] = "screen.tableHeaderSlotHeight = " .. slot_height(props.tableHeader, "tableHeader") .. ";"
+    end
     if props.onRefresh then
         body[#body + 1] = "screen.refreshAction = " .. delegate_block(props.onRefresh, ctx) .. ";"
     end

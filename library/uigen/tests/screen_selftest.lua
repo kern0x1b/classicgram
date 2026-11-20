@@ -385,6 +385,15 @@ local segmented_top_controller = segmented_top_emit()["UGVenueController.m"]
 expect_has(segmented_top_controller, "screen.segmentedInTop = YES;", "a top segmented control is in the top bar")
 expect_has(segmented_top_controller, "screen.segmentedStyle = UGSegmentedStyleButtonGroup;", "the button group style is set")
 expect(not has(segmented_top_controller, "segmentedTouchDown"), "an up touch leaves the touch down flag off")
+do
+local segmented_bar_report, segmented_bar_emit = check_and_emit(with_top(replace(SEGMENTED, 'placement="header" style="pillTabs" touch="down"', 'placement="bar" background="scope" inset={6} shownAbove={2} divided={true} style="scopePlates" touch="down"'), "object", "int"))
+expect(#segmented_bar_report.errors == 0, "a bar segmented control passes the checker", table.concat(segmented_bar_report.errors, "; "))
+local segmented_bar_controller = segmented_bar_emit()["UGVenueController.m"]
+expect_has(segmented_bar_controller, "screen.segmentedInBar = YES;\n\tscreen.segmentedBarBackground = UGSegmentedBarBackgroundScope;\n\tscreen.segmentedBarInset = 6;\n\tscreen.segmentedShownAbove = 2;", "a bar segmented control sets its background, inset and count above")
+expect_has(segmented_bar_controller, "screen.segmentedDivided = YES;", "a divided scope plates control is divided")
+local segmented_bar_bad_report, segmented_bar_bad_emit = check_and_emit(with_top(replace(SEGMENTED, 'placement="header" style="pillTabs" touch="down"', 'placement="bar" style="scopePlates" touch="down"'), "object", "int"))
+expect(#segmented_bar_bad_report.errors == 0 and refused(segmented_bar_bad_emit), "a bar segmented control without a background is refused by the emitter")
+end
 local segmented_text_report, segmented_text_emit = check_and_emit(with_top(SEGMENTED, "text", "int"))
 expect(#segmented_text_report.errors == 0 and refused(segmented_text_emit), "a segmented control bound to a text field is refused by the emitter")
 local segmented_selected_report = check_and_emit(with_top(SEGMENTED, "object", "text"))
@@ -529,6 +538,18 @@ sectioned_text = replace(sectioned_text, [[<Screen title={dto.heading} tableStyl
     expect_has(sectioned_files["UGVenueBridge.h"], "- (NSArray *)letters;", "a derived texts field is an array from the bridge")
     local bad_extractor_report = check_and_emit(replace(sectioned_text, 'sectionExtractor="initial"', 'sectionExtractor="userId"'))
     expect(#bad_extractor_report.errors > 0, "a section extractor that is not a text item field is a checker error")
+end
+do
+local slot_text = replace(replace(mapped_text, 'fidelity="settings_grouped_reload">', 'fidelity="settings_grouped_reload" tableHeader={{type: "AcmeHeaderData", factory: "dataWithTitle:", args: [dto.heading], height: 76}}>'),
+    '<Section status=', '<Section headerSlot={{type: "AcmeSectionData", factory: "dataWithCount:flag:", args: [3, true], height: 40}} status=')
+local slot_report, slot_emit = check_and_emit(slot_text)
+expect(#slot_report.errors == 0, "header slots pass the checker", table.concat(slot_report.errors, "; "))
+local slot_controller = slot_emit()["UGVenueController.m"]
+expect_has(slot_controller, "screen.tableHeaderSlotData = [AcmeHeaderData dataWithTitle:heading];\n\tscreen.tableHeaderSlotHeight = 76;", "a table header is slot data with a height")
+expect_has(slot_controller, "section1.headerSlotData = [AcmeSectionData dataWithCount:3 flag:YES];\n\tsection1.headerSlotHeight = 40;", "a section header slot is slot data with a height")
+expect_has(slot_controller, "#import \"AcmeHeaderData.h\"", "the slot data class is imported")
+local slot_bad_report, slot_bad_emit = check_and_emit(replace(slot_text, ', height: 76', ''))
+expect(#slot_bad_report.errors == 0 and refused(slot_bad_emit), "a header slot without a height is refused by the emitter")
 end
 do
 local refresh_report, refresh_emit = check_and_emit(replace(mapped_text, 'fidelity="settings_grouped_reload">', 'fidelity="settings_grouped_reload" onRefresh={delegate.reloadAll}>'))

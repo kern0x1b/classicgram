@@ -78,6 +78,7 @@ declare module "uigen" {
     revealsChecked?: boolean;
     rightItem?: Record<string, unknown>;
     rightItems?: ReadonlyArray<Record<string, unknown>>;
+    tableHeader?: Record<string, unknown>;
     tableStyle?: "grouped" | "plain";
     title: TextValue;
   }
@@ -91,6 +92,7 @@ declare module "uigen" {
     footer?: TextValue;
     hasMore?: boolean;
     header?: TextValue;
+    headerSlot?: Record<string, unknown>;
     onLoadMore?: EventValue;
     onRemove?: EventValue;
     removeTitle?: TextValue;
@@ -104,10 +106,14 @@ declare module "uigen" {
     sectionExtractor: string;
   }
   export interface SegmentedProps extends CommonProps {
+    background?: "plate" | "list" | "scope";
+    divided?: boolean;
+    inset?: number;
     items: unknown;
     onChange: EventValue;
-    placement: "top" | "header";
+    placement: "top" | "header" | "bar";
     selected: number;
+    shownAbove?: number;
     style: "buttonGroup" | "scopePlates" | "pillTabs";
     touch: "up" | "down";
   }

@@ -7,7 +7,7 @@
     "Screen": {
       "children": "elements",
       "required": ["title"],
-      "props": {"title": "text", "rightItem": "object", "rightItems": "objects", "leftItem": "object", "leftItems": "objects", "fidelity": "text", "tableStyle": "enum:grouped|plain", "revealsChecked": "bool", "indexTitles": "binding", "onRefresh": "event:none"}
+      "props": {"title": "text", "rightItem": "object", "rightItems": "objects", "leftItem": "object", "leftItems": "objects", "fidelity": "text", "tableStyle": "enum:grouped|plain", "revealsChecked": "bool", "indexTitles": "binding", "onRefresh": "event:none", "tableHeader": "object"}
     },
     "Section": {
       "children": "elements",
@@ -17,6 +17,7 @@
         "status": "status",
         "untitledHeader": "number",
         "untitledFooter": "number",
+        "headerSlot": "object",
         "hasMore": "bool",
         "onLoadMore": "event:none",
         "removeTitle": "text",
@@ -35,9 +36,13 @@
         "items": "binding",
         "selected": "number",
         "onChange": "event:number",
-        "placement": "enum:top|header",
+        "placement": "enum:top|header|bar",
         "style": "enum:buttonGroup|scopePlates|pillTabs",
-        "touch": "enum:up|down"
+        "touch": "enum:up|down",
+        "background": "enum:plate|list|scope",
+        "inset": "number",
+        "shownAbove": "number",
+        "divided": "bool"
       }
     },
     "View": {
