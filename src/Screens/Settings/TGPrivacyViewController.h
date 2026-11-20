@@ -2,6 +2,7 @@
 #import "TGPrivacyScreenController.h"
 #import "TGBlockedUsersController.h"
 #import "TGPrivacyRuleController.h"
+#import "TGTwoStepViewController.h"
 
 @interface TGPrivacyViewController : TGPrivacyScreenController
 @end
@@ -14,7 +15,4 @@
 @end
 
 @interface TGPasscodeViewController : TGTableScreenController
-@end
-
-@interface TGTwoStepViewController : TGTableScreenController
 @end

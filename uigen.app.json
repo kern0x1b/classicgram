@@ -111,7 +111,6 @@
     "two_step": {"$ref": "screens/settings/two_step.tsx"},
     "web_browser_settings": {"$ref": "screens/settings/web_browser_settings.tsx"},
     "collectible_info": {"$ref": "screens/stars/collectible_info.tsx"},
-    "gift_premium": {"$ref": "screens/stars/gift_premium.tsx"},
     "premium_overview": {"$ref": "screens/stars/premium_overview.tsx"},
     "prepaid_giveaway_editor": {"$ref": "screens/stars/prepaid_giveaway_editor.tsx"},
     "stars_detail": {"$ref": "screens/stars/stars_detail.tsx"},

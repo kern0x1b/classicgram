@@ -6,6 +6,7 @@
 #import "TGClient+AppSettings.h"
 #import "TGSettingsService.h"
 #import "TDError.h"
+#import "TDWebBrowserSettings.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGLocalization.h"

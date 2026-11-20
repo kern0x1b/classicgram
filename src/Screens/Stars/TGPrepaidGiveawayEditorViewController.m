@@ -56,22 +56,6 @@
 	return [NSDateFormatter localizedStringFromDate:date dateStyle:NSDateFormatterMediumStyle timeStyle:NSDateFormatterShortStyle];
 }
 
-- (BOOL)onlyNewMembers {
-	return _onlyNewMembers;
-}
-
-- (BOOL)publicWinners {
-	return _publicWinners;
-}
-
-- (void)setOnlyNewMembers:(BOOL)value {
-	_onlyNewMembers = value;
-}
-
-- (void)setPublicWinners:(BOOL)value {
-	_publicWinners = value;
-}
-
 #pragma mark - date picker
 
 - (void)openDatePicker {

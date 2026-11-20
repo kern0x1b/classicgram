@@ -1,6 +1,7 @@
 #import "TGPrepaidGiveawayViewController.h"
 #import "TGPrepaidGiveawayEditorViewController.h"
 #import "TGPrepaidGiveawaysListBridge.h"
+#import "TDLib.h"
 
 @interface TGPrepaidGiveawayViewController () <TGPrepaidGiveawaysListHandler>
 @property (nonatomic, strong) TGPrepaidGiveawaysListBridge *list;

@@ -93,7 +93,7 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 		strongSelf.shortcutsLoaded = YES;
 		[strongSelf resolveShortcutName];
 	}];
-	[self reload];
+	[self reloadModels];
 }
 
 #pragma mark - TGBusinessMessageListHandler
@@ -106,12 +106,12 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 			return;
 		if (error != nil) {
 			strongSelf.loadFailed = YES;
-			[strongSelf.listBridge reloadData];
+			[strongSelf reloadModels];
 			[TGSnackbar showInView:strongSelf.navigationController.view
 							  text:TGStr_Toast_CouldNotLoadBusinessSettings()
 						   seconds:2
 						  onCommit:nil];
-			completion(nil, error);
+			completion(nil, [NSError errorWithDomain:@"TGBusinessMessage" code:error.code userInfo:nil]);
 			return;
 		}
 		strongSelf.loadFailed = NO;
@@ -144,6 +144,14 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 			@"schedule": [strongSelf scheduleModels],
 		}, nil);
 	}];
+}
+
+- (void)reloadModels {
+	self.listBridge.enabledModels = [self enabledModels];
+	self.listBridge.messageModels = [self messageModels];
+	self.listBridge.recipientsModels = [self recipientModels];
+	self.listBridge.scheduleModels = [self scheduleModels];
+	[self refreshScreen];
 }
 
 - (NSArray *)enabledModels {
@@ -291,7 +299,7 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 
 - (void)setEnabledModel:(id)model on:(BOOL)on {
 	self.enabled = on;
-	[self.listBridge reloadData];
+	[self reloadModels];
 }
 
 - (void)selectMessageModel:(id)model {
@@ -321,7 +329,7 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 	} else if ([identifier isEqualToString:@"recipients.non_contacts"]) {
 		self.recipientNonContacts = on;
 	}
-	[self.listBridge reloadData];
+	[self reloadModels];
 }
 
 - (void)selectScheduleModel:(id)model {
@@ -341,7 +349,7 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 	NSString *identifier = model[@"identifier"];
 	if ([identifier isEqualToString:@"offline"]) {
 		self.offlineOnly = on;
-		[self.listBridge reloadData];
+		[self reloadModels];
 	}
 }
 
@@ -500,7 +508,7 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 	self.shortcutName = name;
 	self.shortcutPreview = preview.length ? preview : nil;
 	self.loaded = YES;
-	[self.listBridge reloadData];
+	[self reloadModels];
 }
 
 - (NSString *)dateText:(NSTimeInterval)stamp {
@@ -556,7 +564,7 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 					 if (!strongSelf || [action isEqualToString:@"cancel"])
 						 return;
 					 strongSelf.inactivityDays = [action integerValue];
-					 [strongSelf.listBridge reloadData];
+					 [strongSelf reloadModels];
 				 }
 					  target:self];
 	[sheet tg_showFromRect:[self anchorRectForRowWithIdentifier:@"inactivity"] inView:self.tableView];
@@ -582,7 +590,7 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 					 if (!strongSelf || [action isEqualToString:@"cancel"])
 						 return;
 					 strongSelf.schedule = (TDBusinessAwayMessageScheduleKind)action.integerValue;
-					 [strongSelf.listBridge reloadData];
+					 [strongSelf reloadModels];
 				 }
 					  target:self];
 	[sheet tg_showFromRect:[self anchorRectForRowWithIdentifier:@"schedule"] inView:self.tableView];
@@ -658,7 +666,7 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 		self.startDate = [when timeIntervalSince1970];
 	else
 		self.endDate = [when timeIntervalSince1970];
-	[self.listBridge reloadData];
+	[self reloadModels];
 }
 
 @end

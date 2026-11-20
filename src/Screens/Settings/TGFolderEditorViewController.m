@@ -97,7 +97,7 @@ static const unsigned int kFolderTagColours[7] = {
 
 #pragma mark - list models
 
-- (NSDictionary *)modelWithIdentifier:(NSString *)identifier title:(NSString *)title detail:(NSString *)detail {
+- (NSMutableDictionary *)modelWithIdentifier:(NSString *)identifier title:(NSString *)title detail:(NSString *)detail {
 	NSMutableDictionary *model = [NSMutableDictionary dictionaryWithDictionary:@{
 		@"identifier": identifier,
 		@"title": title ?: @""
