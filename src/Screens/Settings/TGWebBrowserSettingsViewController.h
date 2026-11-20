@@ -1,6 +1,8 @@
 #import <UIKit/UIKit.h>
-#import "TGWebBrowserSettingsScreenController.h"
+#import "TGWebBrowserSettingsController.h"
 
-@interface TGWebBrowserSettingsViewController : TGWebBrowserSettingsScreenController
+@interface TGWebBrowserSettingsViewController : TGWebBrowserSettingsController
+
+@property (nonatomic, strong) id settingsChangedObserverToken;
 
 @end
