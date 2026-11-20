@@ -1,5 +1,6 @@
 da88954b
 business/business_connected_bot
+business/business_message
 business/business_opening_hours
 calls/call_detail
 calls/group_call
