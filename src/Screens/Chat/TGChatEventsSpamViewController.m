@@ -1,82 +1,63 @@
-#import "TGChatEventsSpamController.h"
-#import "TGChatEventsSpamScreen.h"
-#import "TGTableRow.h"
+#import "TGChatEventsSpamViewController.h"
+#import "TGChatEventsSpamListBridge.h"
 #import "TGChatEventsFields.h"
+#import "TGAlertView.h"
+#import "TGGroupService.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGClient.h"
-#import "TGClient+ChatManagement.h"
-#import "TGClient+Messages.h"
-#import "TGAlertView.h"
-#import "TGDateUtils.h"
-#import "TGGroupService.h"
 
-@interface TGChatEventsSpamController () <TGChatEventsSpamScreenSource>
+@interface TGChatEventsSpamViewController () <TGChatEventsSpamListHandler>
 
 @property (nonatomic, assign) int64_t chatId;
 @property (nonatomic, strong) NSArray *entries;
 @property (nonatomic, strong) NSMutableArray *selection;
 @property (nonatomic, assign) BOOL reporting;
+@property (nonatomic, strong) TGChatEventsSpamListBridge *list;
 
 @end
 
-@implementation TGChatEventsSpamController
+@implementation TGChatEventsSpamViewController
 
 - (instancetype)initWithEntries:(NSArray *)entries chatId:(int64_t)chatId {
-	self = [super init];
+	TGChatEventsSpamListBridge *list = [[TGChatEventsSpamListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (!self)
 		return nil;
+	self.list = list;
+	list.handler = self;
 	_chatId = chatId;
 	_entries = entries;
 	_selection = [NSMutableArray array];
 	return self;
 }
 
-- (BOOL)canReport {
-	return self.selection.count != 0 && !self.reporting;
-}
-
-- (NSDictionary *)entryAtRow:(NSInteger)row {
-	if (row < 0 || row >= (NSInteger)self.entries.count)
-		return nil;
-	NSDictionary *entry = self.entries[row];
-	return entry;
-}
-
-- (NSNumber *)messageIdAtRow:(NSInteger)row {
-	NSNumber *messageId = TGEventsNumber([self entryAtRow:row], @"messageId");
+- (NSNumber *)messageIdFromModel:(NSDictionary *)model {
+	NSNumber *messageId = TGEventsNumber(model, @"messageId");
 	return [messageId longLongValue] != 0 ? messageId : nil;
 }
 
-- (NSArray *)entryRows {
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
-	for (NSInteger index = 0; index < (NSInteger)self.entries.count; index++) {
-		NSDictionary *entry = [self entryAtRow:index];
-		NSString *name = TGEventsText(entry, @"name");
-		NSString *summary = TGEventsText(entry, @"text");
-		NSString *subtitle = [NSString stringWithFormat:@"%@ · %@",
-			[TGDateUtils stringForShortTime:TGEventsInt(entry, @"date")],
-			summary.length ? summary : TGStr_ChatEvents_MessageRemoved()];
-		TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:[NSString stringWithFormat:@"entry.%ld", (long)index]
-														  title:name.length ? name : TGStr_Premium_GiftedTitle_Someone()
-													   subtitle:subtitle
-														 action:nil];
-		NSNumber *messageId = [self messageIdAtRow:index];
-		if (messageId) {
-			row = [[row tappedWith:^{ [weakSelf toggleMessage:messageId]; }] checkedWhen:[self.selection containsObject:messageId]];
-		}
-		[rows addObject:row];
-	}
-	return rows;
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	completion(self.entries, nil);
 }
 
-- (void)toggleMessage:(NSNumber *)messageId {
+- (BOOL)isSelectedModel:(NSDictionary *)model {
+	NSNumber *messageId = [self messageIdFromModel:model];
+	return messageId && [self.selection containsObject:messageId];
+}
+
+- (void)selectModel:(NSDictionary *)model {
+	NSNumber *messageId = [self messageIdFromModel:model];
+	if (!messageId)
+		return;
 	if ([self.selection containsObject:messageId])
 		[self.selection removeObject:messageId];
 	else
 		[self.selection addObject:messageId];
 	[self refreshScreen];
+}
+
+- (BOOL)canReport {
+	return self.selection.count != 0 && !self.reporting;
 }
 
 - (void)showAlertWithMessage:(NSString *)message {
