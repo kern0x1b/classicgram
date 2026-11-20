@@ -51,7 +51,7 @@ TGTestOutcome TGScreenSchemaAgeVerificationTestVerifyRouting(void) {
 	};
 	[source verifyPressed];
 	[source verifyPressed];
-	TGTestExpectTrue(&outcome, [calls isEqualToArray:@[ @"age_verification_bot", @"age_verification_bot" ]],
+	TGTestExpectTrue(&outcome, ([calls isEqualToArray:@[ @"age_verification_bot", @"age_verification_bot" ]]),
 		"each press of the verify row asks the source to verify");
 
 	TGAgeVerificationDataSource *noBot = TGScreenSchemaAgeVerificationSource(NO);
