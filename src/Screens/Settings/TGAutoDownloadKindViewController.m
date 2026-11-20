@@ -1,5 +1,5 @@
 #import "TGAutoDownloadKindViewController.h"
-#import "TGAutoDownloadKindScreen.h"
+#import "TGAutoDownloadKindListBridge.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGActionSheet.h"
 #import "TGAutoDownloadDraft.h"
@@ -9,7 +9,6 @@
 #import "TGByteFormat.h"
 #import "TGSnackbar.h"
 #import "TGStrings.h"
-#import "TGTableRow.h"
 
 static NSArray *TGAutoDownloadKindKeys(void) {
 	return @[ @"maxPhotoSize", @"maxVideoSize", @"maxOtherSize" ];
@@ -75,8 +74,9 @@ static void TGAutoDownloadDraftSetPreload(TGAutoDownloadDraft *draft, NSInteger 
 		draft.preloadNextAudio = on;
 }
 
-@interface TGAutoDownloadKindViewController () <TGAutoDownloadKindScreenSource, UIActionSheetDelegate>
+@interface TGAutoDownloadKindViewController () <TGAutoDownloadKindListHandler, UIActionSheetDelegate>
 
+@property (nonatomic, strong) TGAutoDownloadKindListBridge *list;
 @property (nonatomic, copy) NSString *networkKind;
 @property (nonatomic, strong) TGAutoDownloadDraft *draft;
 
@@ -85,23 +85,43 @@ static void TGAutoDownloadDraftSetPreload(TGAutoDownloadDraft *draft, NSInteger 
 @implementation TGAutoDownloadKindViewController
 
 - (instancetype)initWithNetworkKind:(NSString *)kind {
-	self = [super init];
+	TGAutoDownloadKindListBridge *list = [[TGAutoDownloadKindListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (!self)
 		return nil;
+	self.list = list;
+	list.handler = self;
 	_networkKind = [kind copy];
 	return self;
 }
 
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	[self loadAutoDownloadValues];
+- (NSDictionary *)modelsFromDraft {
+	if (!self.draft)
+		return @{};
+	NSMutableArray *media = [NSMutableArray array];
+	NSArray *keys = TGAutoDownloadKindKeys();
+	NSArray *titles = TGAutoDownloadKindTitles();
+	for (NSUInteger i = 0; i < keys.count; i++) {
+		NSInteger index = (NSInteger)i;
+		[media addObject:@{@"index": @(index), @"title": titles[i],
+			@"detail": TGAutoDownloadLimitTitle(TGAutoDownloadDraftLimit(self.draft, index)), @"value": @NO}];
+	}
+	NSMutableArray *loading = [NSMutableArray array];
+	NSArray *preloadKeys = TGAutoDownloadPreloadKeys();
+	NSArray *preloadTitles = TGAutoDownloadPreloadTitles();
+	for (NSUInteger i = 0; i < preloadKeys.count; i++) {
+		NSInteger index = (NSInteger)i;
+		[loading addObject:@{@"index": @(index), @"title": preloadTitles[i], @"detail": @"",
+			@"value": @(TGAutoDownloadDraftPreload(self.draft, index))}];
+	}
+	return @{@"mediaRows": media, @"loadingRows": loading};
 }
 
-- (void)loadAutoDownloadValues {
+- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
 	TDAutoDownloadSettings *stored = [TGSettingsService autoDownloadSettingsForNetwork:TGAutoDownloadNetworkTypeNamed(self.networkKind)];
 	if (stored) {
 		self.draft = [TGAutoDownloadDraft draftFromSettings:stored];
-		[self refreshScreen];
+		completion([self modelsFromDraft], nil);
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
@@ -111,7 +131,7 @@ static void TGAutoDownloadDraftSetPreload(TGAutoDownloadDraft *draft, NSInteger 
 		if (!strongSelf)
 			return;
 		strongSelf.draft = [TGAutoDownloadDraft draftFromSettings:preset];
-		[strongSelf refreshScreen];
+		completion([strongSelf modelsFromDraft], nil);
 	}];
 }
 
@@ -128,59 +148,20 @@ static void TGAutoDownloadDraftSetPreload(TGAutoDownloadDraft *draft, NSInteger 
 	return self.draft.isAutoDownloadEnabled;
 }
 
-- (void)setAutoDownloadEnabled:(BOOL)on {
+- (void)setAutoDownloadEnabled:(BOOL)value {
 	[self editDraft:^(TGAutoDownloadDraft *draft) {
-		draft.isAutoDownloadEnabled = on;
+		draft.isAutoDownloadEnabled = value;
 	}];
 }
 
-- (NSArray *)mediaRows {
-	if (!self.draft)
-		return @[];
-	BOOL enabled = [self autoDownloadEnabled];
-	NSArray *keys = TGAutoDownloadKindKeys();
-	NSArray *titles = TGAutoDownloadKindTitles();
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
-	for (NSUInteger i = 0; i < keys.count; i++) {
-		NSInteger index = (NSInteger)i;
-		NSString *identifier = [@"limit." stringByAppendingString:keys[i]];
-		TGTableRow *row = [TGTableRow disclosureRowWithIdentifier:identifier
-			title:titles[i]
-			detail:TGAutoDownloadLimitTitle(TGAutoDownloadDraftLimit(self.draft, index))
-			action:^{
-				[weakSelf chooseLimitAtIndex:index identifier:identifier];
-			}];
-		[rows addObject:[[row styledWithTitleStyle:TGTableTextStyleBold17
-			detailStyle:TGTableTextStyleSystem
-			detailLines:1
-			disclosed:YES] disabledWhen:!enabled]];
-	}
-	return rows;
+- (void)selectMediaRowsModel:(NSDictionary *)model {
+	NSInteger index = [model[@"index"] integerValue];
+	[self chooseLimitAtIndex:index identifier:[NSString stringWithFormat:@"section2_%ld", (long)index]];
 }
 
-- (NSArray *)loadingRows {
-	if (!self.draft)
-		return @[];
-	BOOL enabled = [self autoDownloadEnabled];
-	NSArray *keys = TGAutoDownloadPreloadKeys();
-	NSArray *titles = TGAutoDownloadPreloadTitles();
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
-	for (NSUInteger i = 0; i < keys.count; i++) {
-		NSInteger index = (NSInteger)i;
-		TGTableRow *row = [TGTableRow switchRowWithIdentifier:[@"preload." stringByAppendingString:keys[i]]
-			title:titles[i]
-			on:TGAutoDownloadDraftPreload(self.draft, index)
-			changed:^(BOOL on) {
-				[weakSelf setPreload:on atIndex:index];
-			}];
-		[rows addObject:[[row styledWithTitleStyle:TGTableTextStyleBold17
-			detailStyle:TGTableTextStyleSystem
-			detailLines:1
-			disclosed:NO] disabledWhen:!enabled]];
-	}
-	return rows;
+- (void)setLoadingRowsModel:(NSDictionary *)model on:(BOOL)on {
+	NSInteger index = [model[@"index"] integerValue];
+	[self setPreload:on atIndex:index];
 }
 
 - (void)setPreload:(BOOL)on atIndex:(NSInteger)index {
@@ -251,7 +232,7 @@ static void TGAutoDownloadDraftSetPreload(TGAutoDownloadDraft *draft, NSInteger 
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 179;
-	[self showSheet:sheet forRowWithIdentifier:@"preset"];
+	[self showSheet:sheet forRowWithIdentifier:@"section4_row1"];
 }
 
 - (void)showSheet:(UIActionSheet *)sheet forRowWithIdentifier:(NSString *)identifier {
