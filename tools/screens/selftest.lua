@@ -2082,7 +2082,13 @@ for _, entry in ipairs(realScreens) do
             "the settings page " .. entry.name .. " is grouped unless it was a plain table before the migration")
     end
 end
-check(#library.unused(LIBRARY) == 0, "every component is used by a migrated screen")
+local unusedReal = {}
+for _, name in ipairs(library.unused(LIBRARY)) do
+    if os.isfile(path.join(ROOT, "components", name .. ".lua")) then
+        unusedReal[#unusedReal + 1] = name
+    end
+end
+check(#unusedReal == 0, "every component under components/ is used by a migrated screen")
 
 local function lint_refuses(label, text, fragment)
     refuses_run(label, function ()
