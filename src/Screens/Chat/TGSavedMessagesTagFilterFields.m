@@ -1,11 +1,12 @@
 #import "TGSavedMessagesTagFilterFields.h"
 #import "TGMessageModel.h"
 #import "TGDateUtils.h"
+#import "TGStrings.h"
 
 NSString *TGSavedTagFilterTitle(TDMessage *message) {
 	NSString *text = TGSavedPreview(message);
 	if (![text isKindOfClass:[NSString class]] || !text.length)
-		text = @"Media";
+		text = TGStr_SharedMedia_CategoryMedia();
 	return text;
 }
 
