@@ -38,6 +38,7 @@
     "paid_reactors": {"$ref": "screens/reactions/paid_reactors.tsx"},
     "gift_value_info": {"$ref": "screens/stars/gift_value_info.tsx"},
     "story_contact_picker": {"$ref": "screens/stories/story_contact_picker.tsx"},
-    "search_calendar": {"$ref": "screens/search/search_calendar.tsx"}
+    "search_calendar": {"$ref": "screens/search/search_calendar.tsx"},
+    "scheduled_messages": {"$ref": "screens/chat/scheduled_messages.tsx"}
   }
 }
