@@ -1,9 +1,12 @@
 #import "TGBusinessMessageViewController.h"
+#import "TGBusinessMessageListBridge.h"
+#import "TGBusinessMessageEnabledFields.h"
+#import "TGBusinessMessageMessageFields.h"
+#import "TGBusinessMessageRecipientsFields.h"
+#import "TGBusinessMessageScheduleFields.h"
 #import "TGNotificationCatalog.h"
-#import "TGBusinessMessageScreen.h"
 #import "TGFormSaveState.h"
 #import "TDError.h"
-#import "TGTableRow.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGBusinessService.h"
@@ -30,7 +33,7 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 	return [NSString stringWithFormat:@"%ld", (long)schedule];
 }
 
-@interface TGBusinessMessageViewController () <TGBusinessMessageScreenSource, UIActionSheetDelegate>
+@interface TGBusinessMessageViewController () <TGBusinessMessageListHandler>
 
 @property (nonatomic, assign) TGBusinessMessageKind kind;
 @property (nonatomic, assign) BOOL loaded;
@@ -56,15 +59,19 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 @property (nonatomic, strong) UIDatePicker *datePicker;
 @property (nonatomic, assign) BOOL shortcutsLoaded;
 @property (nonatomic, strong) id shortcutsChangedObserverToken;
+@property (nonatomic, strong) TGBusinessMessageListBridge *listBridge;
 
 @end
 
 @implementation TGBusinessMessageViewController
 
 - (instancetype)initWithKind:(TGBusinessMessageKind)kind {
-	self = [super init];
+	TGBusinessMessageListBridge *listBridge = [[TGBusinessMessageListBridge alloc] init];
+	self = [super initWithBridge:listBridge];
 	if (!self)
 		return nil;
+	_listBridge = listBridge;
+	listBridge.handler = self;
 	_kind = kind;
 	_inactivityDays = 7;
 	_schedule = TDBusinessAwayMessageScheduleKindBusinessAwayMessageScheduleAlways;
@@ -89,17 +96,9 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 	[self reload];
 }
 
-- (NSString *)screenTitle {
-	return self.kind == TGBusinessMessageGreeting
-		? TGStr_QuickReply_TitleGreetingMessage()
-		: TGStr_QuickReply_TitleAwayMessage();
-}
+#pragma mark - TGBusinessMessageListHandler
 
-- (BOOL)canSave {
-	return TGFormCanSave(self.loaded, self.loadFailed, NO);
-}
-
-- (void)reload {
+- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGBusinessService businessSettingsWithCompletion:^(TDBusinessInfo *info, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -107,11 +106,12 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 			return;
 		if (error != nil) {
 			strongSelf.loadFailed = YES;
-			[strongSelf refreshScreen];
+			[strongSelf.listBridge reloadData];
 			[TGSnackbar showInView:strongSelf.navigationController.view
 							  text:TGStr_Toast_CouldNotLoadBusinessSettings()
 						   seconds:2
 						  onCommit:nil];
+			completion(nil, error);
 			return;
 		}
 		strongSelf.loadFailed = NO;
@@ -137,27 +137,253 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 		}
 		[TGBusinessService loadQuickReplyShortcuts];
 		[strongSelf resolveShortcutName];
+		completion(@{
+			@"enabled": [strongSelf enabledModels],
+			@"message": [strongSelf messageModels],
+			@"recipients": [strongSelf recipientModels],
+			@"schedule": [strongSelf scheduleModels],
+		}, nil);
 	}];
 }
 
-- (void)resolveShortcutName {
-	NSArray *shortcuts = [TGBusinessService quickReplyShortcuts];
-	NSString *name = nil;
-	NSString *preview = nil;
-	for (TDQuickReplyShortcut *shortcut in shortcuts) {
-		if (shortcut.identifier == self.shortcutId) {
-			name = shortcut.name;
-			preview = TGQuickReplyPreview(shortcut.firstMessage);
-			break;
-		}
-	}
-	self.shortcutName = name;
-	self.shortcutPreview = preview.length ? preview : nil;
-	self.loaded = YES;
-	[self refreshScreen];
+- (NSArray *)enabledModels {
+	NSString *title = self.kind == TGBusinessMessageGreeting
+		? TGStr_BusinessMessageSetup_ToggleGreetingMessage()
+		: TGStr_BusinessMessageSetup_ToggleAwayMessage();
+	return @[@{
+		@"identifier": @"enabled",
+		@"isSwitch": @YES,
+		@"isDisclosure": @NO,
+		@"isValue": @NO,
+		@"title": title,
+		@"detail": @"",
+		@"on": @(self.enabled),
+	}];
 }
 
-#pragma mark - save
+- (NSArray *)messageModels {
+	NSString *detail = self.shortcutName.length
+		? [NSString stringWithFormat:@"/%@", self.shortcutName]
+		: TGStr_GroupInfo_SharedMediaNone();
+	NSMutableArray *models = [NSMutableArray array];
+	[models addObject:@{
+		@"identifier": @"message",
+		@"isSwitch": @NO,
+		@"isDisclosure": @YES,
+		@"isValue": @NO,
+		@"title": TGStr_Conversation_InputTextPlaceholder(),
+		@"detail": detail,
+		@"on": @NO,
+	}];
+	if (self.shortcutPreview.length) {
+		[models addObject:@{
+			@"identifier": @"message.preview",
+			@"isSwitch": @NO,
+			@"isDisclosure": @NO,
+			@"isValue": @YES,
+			@"title": self.shortcutPreview,
+			@"detail": @"",
+			@"on": @NO,
+		}];
+	}
+	return models;
+}
+
+- (NSArray *)recipientModels {
+	return @[
+		@{
+			@"identifier": @"recipients.existing",
+			@"isSwitch": @YES,
+			@"isDisclosure": @NO,
+			@"isValue": @NO,
+			@"title": TGStr_BusinessMessageSetup_Recipients_CategoryExistingChats(),
+			@"detail": @"",
+			@"on": @(self.recipientExistingChats),
+		},
+		@{
+			@"identifier": @"recipients.new",
+			@"isSwitch": @YES,
+			@"isDisclosure": @NO,
+			@"isValue": @NO,
+			@"title": TGStr_BusinessMessageSetup_Recipients_CategoryNewChats(),
+			@"detail": @"",
+			@"on": @(self.recipientNewChats),
+		},
+		@{
+			@"identifier": @"recipients.contacts",
+			@"isSwitch": @YES,
+			@"isDisclosure": @NO,
+			@"isValue": @NO,
+			@"title": TGStr_BusinessMessageSetup_Recipients_CategoryContacts(),
+			@"detail": @"",
+			@"on": @(self.recipientContacts),
+		},
+		@{
+			@"identifier": @"recipients.non_contacts",
+			@"isSwitch": @YES,
+			@"isDisclosure": @NO,
+			@"isValue": @NO,
+			@"title": TGStr_BusinessMessageSetup_Recipients_CategoryNonContacts(),
+			@"detail": @"",
+			@"on": @(self.recipientNonContacts),
+		},
+	];
+}
+
+- (NSArray *)scheduleModels {
+	NSMutableArray *models = [NSMutableArray array];
+	if (self.kind == TGBusinessMessageGreeting) {
+		[models addObject:@{
+			@"identifier": @"inactivity",
+			@"isSwitch": @NO,
+			@"isDisclosure": @YES,
+			@"isValue": @NO,
+			@"title": TGStr_Business_InactiveFor(),
+			@"detail": TGBMDayText(self.inactivityDays),
+			@"on": @NO,
+		}];
+	} else {
+		[models addObject:@{
+			@"identifier": @"schedule",
+			@"isSwitch": @NO,
+			@"isDisclosure": @YES,
+			@"isValue": @NO,
+			@"title": TGStr_BusinessMessageSetup_ScheduleSectionHeader(),
+			@"detail": TGBMScheduleText(self.schedule),
+			@"on": @NO,
+		}];
+		if (self.schedule == TDBusinessAwayMessageScheduleKindBusinessAwayMessageScheduleCustom) {
+			[models addObject:@{
+				@"identifier": @"start",
+				@"isSwitch": @NO,
+				@"isDisclosure": @YES,
+				@"isValue": @NO,
+				@"title": TGStr_BusinessMessageSetup_ScheduleStartTime(),
+				@"detail": [self dateText:self.startDate],
+				@"on": @NO,
+			}];
+			[models addObject:@{
+				@"identifier": @"end",
+				@"isSwitch": @NO,
+				@"isDisclosure": @YES,
+				@"isValue": @NO,
+				@"title": TGStr_BoostGift_DateEnds(),
+				@"detail": [self dateText:self.endDate],
+				@"on": @NO,
+			}];
+		}
+		[models addObject:@{
+			@"identifier": @"offline",
+			@"isSwitch": @YES,
+			@"isDisclosure": @NO,
+			@"isValue": @NO,
+			@"title": TGStr_BusinessMessageSetup_SendWhenOffline(),
+			@"detail": @"",
+			@"on": @(self.offlineOnly),
+		}];
+	}
+	return models;
+}
+
+- (void)selectEnabledModel:(id)model {
+	// No action needed for enabled switch selection
+}
+
+- (void)setEnabledModel:(id)model on:(BOOL)on {
+	self.enabled = on;
+	[self.listBridge reloadData];
+}
+
+- (void)selectMessageModel:(id)model {
+	NSString *identifier = model[@"identifier"];
+	if ([identifier isEqualToString:@"message"]) {
+		[self openMessagePicker];
+	}
+	// message.preview is a value row, no selection action
+}
+
+- (void)setMessageModel:(id)model on:(BOOL)on {
+	// No switches in message list
+}
+
+- (void)selectRecipientsModel:(id)model {
+	// Switches don't trigger selection
+}
+
+- (void)setRecipientsModel:(id)model on:(BOOL)on {
+	NSString *identifier = model[@"identifier"];
+	if ([identifier isEqualToString:@"recipients.existing"]) {
+		self.recipientExistingChats = on;
+	} else if ([identifier isEqualToString:@"recipients.new"]) {
+		self.recipientNewChats = on;
+	} else if ([identifier isEqualToString:@"recipients.contacts"]) {
+		self.recipientContacts = on;
+	} else if ([identifier isEqualToString:@"recipients.non_contacts"]) {
+		self.recipientNonContacts = on;
+	}
+	[self.listBridge reloadData];
+}
+
+- (void)selectScheduleModel:(id)model {
+	NSString *identifier = model[@"identifier"];
+	if ([identifier isEqualToString:@"inactivity"]) {
+		[self openInactivityPicker];
+	} else if ([identifier isEqualToString:@"schedule"]) {
+		[self openSchedulePicker];
+	} else if ([identifier isEqualToString:@"start"]) {
+		[self openDatePickerForField:0 current:self.startDate];
+	} else if ([identifier isEqualToString:@"end"]) {
+		[self openDatePickerForField:1 current:self.endDate];
+	}
+}
+
+- (void)setScheduleModel:(id)model on:(BOOL)on {
+	NSString *identifier = model[@"identifier"];
+	if ([identifier isEqualToString:@"offline"]) {
+		self.offlineOnly = on;
+		[self.listBridge reloadData];
+	}
+}
+
+- (NSString *)screenTitle {
+	return self.kind == TGBusinessMessageGreeting
+		? TGStr_QuickReply_TitleGreetingMessage()
+		: TGStr_QuickReply_TitleAwayMessage();
+}
+
+- (NSInteger)kind {
+	return self.kind;
+}
+
+- (BOOL)canSave {
+	return TGFormCanSave(self.loaded, self.loadFailed, NO);
+}
+
+- (BOOL)loaded {
+	return self.loaded;
+}
+
+- (BOOL)loadFailed {
+	return self.loadFailed;
+}
+
+- (NSString *)enabledFooter {
+	return self.kind == TGBusinessMessageGreeting
+		? TGStr_BusinessMessageSetup_TextGreetingMessage()
+		: TGStr_BusinessMessageSetup_TextAwayMessage();
+}
+
+- (NSString *)messageHeader {
+	return self.kind == TGBusinessMessageGreeting
+		? TGStr_BusinessMessageSetup_GreetingMessageSectionHeader()
+		: TGStr_BusinessMessageSetup_AwayMessageSectionHeader();
+}
+
+- (NSString *)scheduleHeader {
+	return self.kind == TGBusinessMessageGreeting
+		? TGStr_BusinessMessageSetup_InactivitySectionHeader()
+		: TGStr_BusinessMessageSetup_ScheduleSectionHeader();
+}
 
 - (void)save {
 	if (!self.enabled) {
@@ -195,6 +421,8 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 																						offlineOnly:self.offlineOnly];
 	[TGBusinessService setBusinessAwayMessage:away completion:[self saveCompletion]];
 }
+
+#pragma mark - helpers
 
 - (void)applyRecipients:(TDBusinessRecipients *)recipients {
 	self.recipientExistingChats = recipients.selectExistingChats;
@@ -258,105 +486,21 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 	[alert show];
 }
 
-#pragma mark - rows
-
-- (NSString *)enabledFooter {
-	return self.kind == TGBusinessMessageGreeting
-		? TGStr_BusinessMessageSetup_TextGreetingMessage()
-		: TGStr_BusinessMessageSetup_TextAwayMessage();
-}
-
-- (NSString *)messageHeader {
-	return self.kind == TGBusinessMessageGreeting
-		? TGStr_BusinessMessageSetup_GreetingMessageSectionHeader()
-		: TGStr_BusinessMessageSetup_AwayMessageSectionHeader();
-}
-
-- (NSString *)scheduleHeader {
-	return self.kind == TGBusinessMessageGreeting
-		? TGStr_BusinessMessageSetup_InactivitySectionHeader()
-		: TGStr_BusinessMessageSetup_ScheduleSectionHeader();
-}
-
-- (NSArray *)enabledRows {
-	__weak typeof(self) weakSelf = self;
-	NSString *title = self.kind == TGBusinessMessageGreeting
-		? TGStr_BusinessMessageSetup_ToggleGreetingMessage()
-		: TGStr_BusinessMessageSetup_ToggleAwayMessage();
-	return @[ [TGTableRow switchRowWithIdentifier:@"enabled"
-											title:title
-											   on:self.enabled
-										  changed:^(BOOL on) { weakSelf.enabled = on; }] ];
-}
-
-- (NSArray *)messageRows {
-	__weak typeof(self) weakSelf = self;
-	NSString *detail = self.shortcutName.length
-		? [NSString stringWithFormat:@"/%@", self.shortcutName]
-		: TGStr_GroupInfo_SharedMediaNone();
-	NSMutableArray *rows = [NSMutableArray array];
-	[rows addObject:[TGTableRow disclosureRowWithIdentifier:@"message"
-													  title:TGStr_Conversation_InputTextPlaceholder()
-													 detail:detail
-													 action:^{ [weakSelf openMessagePicker]; }]];
-	if (self.shortcutPreview.length)
-		[rows addObject:[TGTableRow valueRowWithIdentifier:@"message.preview"
-													 title:self.shortcutPreview
-													detail:@""
-												  copyable:NO]];
-	return rows;
-}
-
-- (NSArray *)recipientRows {
-	__weak typeof(self) weakSelf = self;
-	return @[
-		[TGTableRow switchRowWithIdentifier:@"recipients.existing"
-									  title:TGStr_BusinessMessageSetup_Recipients_CategoryExistingChats()
-										 on:self.recipientExistingChats
-									changed:^(BOOL on) { weakSelf.recipientExistingChats = on; }],
-		[TGTableRow switchRowWithIdentifier:@"recipients.new"
-									  title:TGStr_BusinessMessageSetup_Recipients_CategoryNewChats()
-										 on:self.recipientNewChats
-									changed:^(BOOL on) { weakSelf.recipientNewChats = on; }],
-		[TGTableRow switchRowWithIdentifier:@"recipients.contacts"
-									  title:TGStr_BusinessMessageSetup_Recipients_CategoryContacts()
-										 on:self.recipientContacts
-									changed:^(BOOL on) { weakSelf.recipientContacts = on; }],
-		[TGTableRow switchRowWithIdentifier:@"recipients.non_contacts"
-									  title:TGStr_BusinessMessageSetup_Recipients_CategoryNonContacts()
-										 on:self.recipientNonContacts
-									changed:^(BOOL on) { weakSelf.recipientNonContacts = on; }],
-	];
-}
-
-- (NSArray *)scheduleRows {
-	__weak typeof(self) weakSelf = self;
-	if (self.kind == TGBusinessMessageGreeting) {
-		return @[ [TGTableRow disclosureRowWithIdentifier:@"inactivity"
-													title:TGStr_Business_InactiveFor()
-												   detail:TGBMDayText(self.inactivityDays)
-												   action:^{ [weakSelf openInactivityPicker]; }] ];
+- (void)resolveShortcutName {
+	NSArray *shortcuts = [TGBusinessService quickReplyShortcuts];
+	NSString *name = nil;
+	NSString *preview = nil;
+	for (TDQuickReplyShortcut *shortcut in shortcuts) {
+		if (shortcut.identifier == self.shortcutId) {
+			name = shortcut.name;
+			preview = TGQuickReplyPreview(shortcut.firstMessage);
+			break;
+		}
 	}
-	NSMutableArray *rows = [NSMutableArray array];
-	[rows addObject:[TGTableRow disclosureRowWithIdentifier:@"schedule"
-													  title:TGStr_BusinessMessageSetup_ScheduleSectionHeader()
-													 detail:TGBMScheduleText(self.schedule)
-													 action:^{ [weakSelf openSchedulePicker]; }]];
-	if (self.schedule == TDBusinessAwayMessageScheduleKindBusinessAwayMessageScheduleCustom) {
-		[rows addObject:[TGTableRow disclosureRowWithIdentifier:@"start"
-														  title:TGStr_BusinessMessageSetup_ScheduleStartTime()
-														 detail:[self dateText:self.startDate]
-														 action:^{ [weakSelf openDatePickerForField:0 current:weakSelf.startDate]; }]];
-		[rows addObject:[TGTableRow disclosureRowWithIdentifier:@"end"
-														  title:TGStr_BoostGift_DateEnds()
-														 detail:[self dateText:self.endDate]
-														 action:^{ [weakSelf openDatePickerForField:1 current:weakSelf.endDate]; }]];
-	}
-	[rows addObject:[TGTableRow switchRowWithIdentifier:@"offline"
-												  title:TGStr_BusinessMessageSetup_SendWhenOffline()
-													 on:self.offlineOnly
-												changed:^(BOOL on) { weakSelf.offlineOnly = on; }]];
-	return rows;
+	self.shortcutName = name;
+	self.shortcutPreview = preview.length ? preview : nil;
+	self.loaded = YES;
+	[self.listBridge reloadData];
 }
 
 - (NSString *)dateText:(NSTimeInterval)stamp {
@@ -401,20 +545,20 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 	}
 	TGActionSheetAction *cancel = [TGActionSheetAction alloc];
 	cancel = [cancel initWithTitle:TGStr_Common_Cancel()
-							action:@"cancel"
-							  type:TGActionSheetActionTypeCancel];
+						action:@"cancel"
+						  type:TGActionSheetActionTypeCancel];
 	[actions addObject:cancel];
 	__weak typeof(self) weakSelf = self;
 	TGActionSheet *sheet = [TGActionSheet alloc];
 	sheet = [sheet initWithTitle:nil actions:actions
-					 actionBlock:^(id target, NSString *action) {
-						 __strong typeof(weakSelf) strongSelf = weakSelf;
-						 if (!strongSelf || [action isEqualToString:@"cancel"])
-							 return;
-						 strongSelf.inactivityDays = [action integerValue];
-						 [strongSelf refreshScreen];
-					 }
-						  target:self];
+				 actionBlock:^(id target, NSString *action) {
+					 __strong typeof(weakSelf) strongSelf = weakSelf;
+					 if (!strongSelf || [action isEqualToString:@"cancel"])
+						 return;
+					 strongSelf.inactivityDays = [action integerValue];
+					 [strongSelf.listBridge reloadData];
+				 }
+					  target:self];
 	[sheet tg_showFromRect:[self anchorRectForRowWithIdentifier:@"inactivity"] inView:self.tableView];
 }
 
@@ -433,14 +577,14 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 	__weak typeof(self) weakSelf = self;
 	TGActionSheet *sheet = [TGActionSheet alloc];
 	sheet = [sheet initWithTitle:nil actions:actions
-					 actionBlock:^(id target, NSString *action) {
-						 __strong typeof(weakSelf) strongSelf = weakSelf;
-						 if (!strongSelf || [action isEqualToString:@"cancel"])
-							 return;
-						 strongSelf.schedule = (TDBusinessAwayMessageScheduleKind)action.integerValue;
-						 [strongSelf refreshScreen];
-					 }
-						  target:self];
+				 actionBlock:^(id target, NSString *action) {
+					 __strong typeof(weakSelf) strongSelf = weakSelf;
+					 if (!strongSelf || [action isEqualToString:@"cancel"])
+						 return;
+					 strongSelf.schedule = (TDBusinessAwayMessageScheduleKind)action.integerValue;
+					 [strongSelf.listBridge reloadData];
+				 }
+					  target:self];
 	[sheet tg_showFromRect:[self anchorRectForRowWithIdentifier:@"schedule"] inView:self.tableView];
 }
 
@@ -514,7 +658,7 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 		self.startDate = [when timeIntervalSince1970];
 	else
 		self.endDate = [when timeIntervalSince1970];
-	[self refreshScreen];
+	[self.listBridge reloadData];
 }
 
 @end
