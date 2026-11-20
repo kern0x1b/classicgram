@@ -5,7 +5,7 @@
 #import "TGMessageInfoViewController.h"
 #import "TGMessageInfoScreen.h"
 #import "TGPollOptionVotersListBridge.h"
-#import "TGPollVoteStatisticsScreen.h"
+#import "TGPollVoteStatisticsController.h"
 #import "TGPublicForwardsViewController.h"
 #import "TGMessageInfoRatingData.h"
 #import "TGMessageModel.h"
@@ -569,7 +569,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 
 @end
 
-@interface TGPollVoteStatisticsViewController () <TGPollVoteStatisticsScreenSource>
+@interface TGPollVoteStatisticsViewController () <TGPollVoteStatisticsBridge>
 @property (nonatomic, assign) BOOL loading;
 @property (nonatomic, strong) NSArray *chartPoints;
 @property (nonatomic, copy) NSString *leftDateText;
@@ -579,26 +579,33 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 @implementation TGPollVoteStatisticsViewController
 
 - (instancetype)init {
-	__block __weak TGPollVoteStatisticsViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGPollVoteStatisticsScreenBuild(source); } style:TGPollVoteStatisticsScreenStyle()];
+	self = [super init];
 	if (self) {
-		source = self;
+		self.bridge = self;
 		_loading = YES;
 		_chartPoints = @[];
 	}
 	return self;
 }
 
-- (void)viewDidLoad {
-	[super viewDidLoad];
+- (TGPollVoteStatisticsContent *)content {
+	TGPollVoteStatisticsContent *content = [[TGPollVoteStatisticsContent alloc] init];
+	content.isLoading = self.loading;
+	content.hasChart = self.chartPoints.count >= 2;
+	content.chartPoints = self.chartPoints;
+	content.leftDateText = self.leftDateText;
+	content.rightDateText = self.rightDateText;
+	return content;
+}
 
+- (void)loadWithCompletion:(void (^)(NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGMessageService pollVoteStatisticsWithChatId:self.chatId messageId:self.messageId isDark:NO completion:^(TDPollVoteStatistics *result, TDError *error) {
 		TGPollVoteStatisticsViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showLoadFailure];
+			[strongSelf showLoadFailureWithCompletion:completion];
 			return;
 		}
 		TDStatisticalGraph *graph = TGChannelsGraphJson(result.voteGraph) ? result.voteGraph : nil;
@@ -606,27 +613,19 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 		if (!TGChannelsGraphJson(graph) && token.length) {
 			[TGMessageService statisticalGraphWithChatId:strongSelf.chatId token:token zoomAtX:0 completion:^(TDStatisticalGraph *loaded, TDError *loadError) {
 				if (loadError) {
-					[strongSelf showLoadFailure];
+					[strongSelf showLoadFailureWithCompletion:completion];
 					return;
 				}
-				[strongSelf applyGraph:loaded];
+				[strongSelf applyGraph:loaded completion:completion];
 			}];
 			return;
 		}
-		[strongSelf applyGraph:graph];
+		[strongSelf applyGraph:graph completion:completion];
 	}];
 }
 
-- (BOOL)isLoading {
-	return self.loading;
-}
-
-- (BOOL)hasChart {
-	return self.chartPoints.count >= 2;
-}
-
-- (void)showLoadFailure {
-	[self applyGraph:nil];
+- (void)showLoadFailureWithCompletion:(void (^)(NSError *error))completion {
+	[self applyGraph:nil completion:completion];
 	[[[TGAlertView alloc] initWithTitle:@""
 								message:TGStr_Login_UnknownError()
 							   delegate:nil
@@ -634,7 +633,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 					  otherButtonTitles:nil] show];
 }
 
-- (void)applyGraph:(TDStatisticalGraph *)graph {
+- (void)applyGraph:(TDStatisticalGraph *)graph completion:(void (^)(NSError *error))completion {
 	NSString *json = TGChannelsGraphJson(graph);
 	NSArray *points = nil;
 	NSString *left = nil, *right = nil;
@@ -675,7 +674,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 	self.chartPoints = points;
 	self.leftDateText = left;
 	self.rightDateText = right;
-	[self refreshScreen];
+	completion(nil);
 }
 
 @end
