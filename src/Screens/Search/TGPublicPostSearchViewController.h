@@ -1,4 +1,4 @@
-#import "TGPublicPostSearchScreenController.h"
+#import "TGPublicPostSearchController.h"
 
-@interface TGPublicPostSearchViewController : TGPublicPostSearchScreenController
+@interface TGPublicPostSearchViewController : TGPublicPostSearchController
 @end
