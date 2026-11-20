@@ -1,25 +1,23 @@
 #import "TGGroupCallViewController.h"
-
-#import "TGGroupCallScreen.h"
-#import "TGCallService.h"
+#import "TGGroupCallListBridge.h"
 #import "TGGroupCallInfo.h"
-#import "TGIcons.h"
-#import "TGLocalization.h"
-#import "TGStringTruncation.h"
-#import "TGStrings.h"
-#import "TGTableRow.h"
+#import "TGCallService.h"
 #import "TGNotificationCatalog.h"
+#import "TDError.h"
+#import "TGStrings.h"
 
 static NSString *TGGroupCallParticipantCountText(NSInteger participantCount) {
 	return TGStr_VoiceChat_ParticipantsCount(participantCount);
 }
 
-@interface TGGroupCallViewController () <TGGroupCallScreenSource>
+@interface TGGroupCallViewController () <TGGroupCallListHandler>
 
+@property (nonatomic, strong) TGGroupCallListBridge *list;
 @property (nonatomic, strong) TGGroupCallInfo *callInfo;
 @property (nonatomic, assign) BOOL loaded;
 @property (nonatomic, assign) BOOL loadFailed;
 @property (nonatomic, strong) id groupCallObserverToken;
+@property (nonatomic, copy) void (^pendingLoadCompletion)(NSArray *models, NSError *error);
 
 @end
 
@@ -28,19 +26,20 @@ static NSString *TGGroupCallParticipantCountText(NSInteger participantCount) {
 - (instancetype)initWithChatId:(int64_t)chatId
 				   groupCallId:(int32_t)groupCallId
 						 title:(NSString *)title {
-	self = [super init];
-	if (!self)
-		return nil;
-	_chatId = chatId;
-	_groupCallId = groupCallId;
-	_fallbackTitle = title.length ? title : TGStr_VoiceChat_Title();
+	TGGroupCallListBridge *list = [[TGGroupCallListBridge alloc] init];
+	self = [super initWithBridge:list];
+	if (self) {
+		self.list = list;
+		list.handler = self;
+		_chatId = chatId;
+		_groupCallId = groupCallId;
+		_fallbackTitle = title.length ? title : TGStr_VoiceChat_Title();
+	}
 	return self;
 }
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	[self loadCallInfo];
-
 	__weak typeof(self) weakSelf = self;
 	self.groupCallObserverToken = [TGGroupCallDidChange observeOnMainQueue:^(TGGroupCallDidChangePayload *payload) {
 		TGGroupCallViewController *strongSelf = weakSelf;
@@ -57,6 +56,13 @@ static NSString *TGGroupCallParticipantCountText(NSInteger participantCount) {
 		[[NSNotificationCenter defaultCenter] removeObserver:_groupCallObserverToken];
 }
 
+#pragma mark - list bridge
+
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	self.pendingLoadCompletion = completion;
+	[self loadCallInfo];
+}
+
 - (void)loadCallInfo {
 	__weak typeof(self) weakSelf = self;
 	[TGCallService groupCallInfo:self.groupCallId completion:^(TGGroupCallInfo *info, TDError *error) {
@@ -66,9 +72,19 @@ static NSString *TGGroupCallParticipantCountText(NSInteger participantCount) {
 		strongSelf.loaded = YES;
 		strongSelf.loadFailed = error != nil;
 		strongSelf.callInfo = info;
+		NSArray *models = info.recentSpeakers ?: @[];
+		if (strongSelf.pendingLoadCompletion) {
+			void (^completion)(NSArray *, NSError *) = strongSelf.pendingLoadCompletion;
+			strongSelf.pendingLoadCompletion = nil;
+			completion(models, nil);
+			return;
+		}
+		strongSelf.list.models = models;
 		[strongSelf refreshScreen];
 	}];
 }
+
+#pragma mark - derived content
 
 - (NSArray *)recentSpeakers {
 	if (!self.callInfo)
@@ -103,24 +119,6 @@ static NSString *TGGroupCallParticipantCountText(NSInteger participantCount) {
 	if (![self recentSpeakers].count)
 		return TGStr_VoiceChat_NoParticipantsFooter();
 	return TGStr_VoiceChat_RecentSpeakersFooter();
-}
-
-- (NSArray *)speakerRows {
-	NSMutableArray *rows = [NSMutableArray array];
-	for (TGGroupCallSpeaker *speaker in [self recentSpeakers]) {
-		NSString *name = speaker.name.length ? speaker.name : TGStr_Contacts_UnknownName();
-		NSString *initial = TGSafeFirstCharacter(name).uppercaseString;
-		UIImage *image = [TGIcons avatarWithInitials:initial size:36
-											colourId:speaker.senderId];
-		NSString *subtitle = speaker.isSpeaking ? TGStr_VoiceChat_StatusSpeaking() : @"";
-		TGTableRow *row = [TGTableRow imageRowWithIdentifier:[NSString stringWithFormat:@"speaker.%lld", speaker.senderId]
-			title:name
-			subtitle:subtitle
-			image:image
-			action:nil];
-		[rows addObject:row];
-	}
-	return rows;
 }
 
 @end
