@@ -8,6 +8,7 @@
 #import "TDLib.h"
 #import "TGActionSheet.h"
 #import "TGDirectMessagesFields.h"
+#import "TGDirectMessagesListBridge.h"
 
 @interface TGDirectMessagesViewController () <TGDirectMessagesListHandler>
 @property (nonatomic, strong) TGDirectMessagesListBridge *list;
