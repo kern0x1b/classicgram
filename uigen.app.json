@@ -117,6 +117,7 @@
     "stars_detail": {"$ref": "screens/stars/stars_detail.tsx"},
     "sticker_set_editor": {"$ref": "screens/stickers/sticker_set_editor.tsx"},
     "file_details": {"$ref": "screens/storage/file_details.tsx"},
-    "story_post_options": {"$ref": "screens/stories/story_post_options.tsx"}
+    "story_post_options": {"$ref": "screens/stories/story_post_options.tsx"},
+    "data_usage": {"$ref": "screens/settings/data_usage.tsx"}
   }
 }
