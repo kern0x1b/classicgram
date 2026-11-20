@@ -1,136 +1,110 @@
 #import "TGAppLanguageViewController.h"
+#import "TGAppLanguageListBridge.h"
+#import "TGLanguagePackRowModel.h"
 #import "TDLib.h"
-#import "TGAppLanguageScreen.h"
 #import "TGPreferences.h"
-#import "TGListLoadFailure.h"
 #import "TGLocalization.h"
 #import "TGLanguagePackDerivation.h"
 #import "TGSettingsService.h"
-#import "TGTableRow.h"
-#import "TGTheme.h"
 #import "TGStrings.h"
 #import "TGAlertView.h"
 
-@interface TGAppLanguageViewController () <TGAppLanguageScreenSource>
-
+@interface TGAppLanguageViewController () <TGAppLanguageListHandler>
+@property (nonatomic, strong) TGAppLanguageListBridge *list;
 @property (nonatomic, strong) NSArray<TDLanguagePackInfo *> *languages;
 @property (nonatomic, strong) NSString *currentLanguage;
-@property (nonatomic, assign) BOOL languagesLoaded;
-@property (nonatomic, assign) BOOL languagesFailed;
 @property (nonatomic, strong) NSString *suggestedLanguage;
-
 @end
 
 @implementation TGAppLanguageViewController
 
 - (instancetype)init {
-	self = [super init];
-	if (!self)
-		return nil;
-	_languages = @[];
+	TGAppLanguageListBridge *list = [[TGAppLanguageListBridge alloc] init];
+	self = [super initWithBridge:list];
+	if (self) {
+		_list = list;
+		list.handler = self;
+		_languages = @[];
+	}
 	return self;
 }
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	[self loadLanguages];
+	[self loadSuggestedLanguage];
 }
 
-- (void)loadLanguages {
+- (void)loadSuggestedLanguage {
 	__weak typeof(self) weakSelf = self;
-	[TGSettingsService languagePacksWithCompletion:^(NSArray *packs,
-		NSString *current,
-		BOOL failed) {
-		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		strongSelf.languagesFailed = failed;
-		if (!failed)
-			strongSelf.languages = [packs isKindOfClass:[NSArray class]] ? packs : @[];
-		strongSelf.currentLanguage = current;
-		strongSelf.languagesLoaded = YES;
-		[strongSelf refreshScreen];
-	}];
 	[TGSettingsService suggestedLanguageWithCompletion:^(TDText *languageText, TDError *languageError) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		strongSelf.suggestedLanguage = languageError ? nil : languageText.text;
-		[strongSelf refreshScreen];
+		if (strongSelf.list.loaded)
+			[strongSelf rebuildRows];
 	}];
 }
 
-- (BOOL)isLoading {
-	return !self.languagesLoaded && !TGListShowsLoadFailureNotice(self.languagesFailed, self.languages.count);
+- (NSArray *)rowModels {
+	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:self.languages.count];
+	for (TDLanguagePackInfo *language in self.languages)
+		[rows addObject:[TGLanguagePackRowModel modelWithPack:language current:self.currentLanguage suggested:self.suggestedLanguage]];
+	return rows;
 }
 
-- (BOOL)loadFailedNotice {
-	return TGListShowsLoadFailureNotice(self.languagesFailed, self.languages.count);
+- (void)rebuildRows {
+	self.list.models = [self rowModels];
+	[self refreshScreen];
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	__weak typeof(self) weakSelf = self;
+	[TGSettingsService languagePacksWithCompletion:^(NSArray *packs, NSString *current, BOOL failed) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (!failed)
+			strongSelf.languages = [packs isKindOfClass:[NSArray class]] ? packs : @[];
+		strongSelf.currentLanguage = current;
+		if (failed && !strongSelf.languages.count) {
+			completion(@[], [NSError errorWithDomain:@"TGAppLanguage" code:0 userInfo:nil]);
+			return;
+		}
+		completion([strongSelf rowModels], nil);
+	}];
 }
 
 - (BOOL)showsTranslateButton {
 	return [TGPreferences showsTranslateButton];
 }
 
-- (void)setShowsTranslateButton:(BOOL)on {
-	[TGPreferences setShowsTranslateButton:on];
+- (void)setShowsTranslateButton:(BOOL)value {
+	[TGPreferences setShowsTranslateButton:value];
 }
 
-- (NSArray *)languageRows {
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
-	for (TDLanguagePackInfo *language in self.languages) {
-		NSString *packId = language.identifier;
-		NSString *nativeName = language.nativeName;
-		NSString *englishName = language.name;
-		if (!nativeName.length)
-			NSLog(@"language pack %@ has no native name", packId);
-		NSString *languageName = nativeName;
-
-		NSMutableArray *parts = [NSMutableArray array];
-		if (englishName.length && ![englishName isEqualToString:languageName])
-			[parts addObject:englishName];
-		if (language.isInstalled)
-			[parts addObject:TGStr_Localization_Downloaded()];
-		if (self.suggestedLanguage.length && [self.suggestedLanguage isEqualToString:packId])
-			[parts addObject:TGStr_Localization_SuggestedHere()];
-
-		TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:[NSString stringWithFormat:@"language.%@", packId]
-			title:languageName.length ? languageName : TGStr_Settings_AppLanguage()
-			subtitle:[parts componentsJoinedByString:@" - "]
-			action:^{
-				[weakSelf tapLanguage:language];
-			}];
-		row = [row styledWithTitleStyle:TGTableTextStyleBold17
-			detailStyle:TGTableTextStyleSystem
-			detailLines:1
-			disclosed:NO];
-		row = [row checkedWhen:[packId isEqualToString:self.currentLanguage]];
-		if ([self canDeleteLanguagePack:language]) {
-			row.removeTitle = TGStr_Common_Delete();
-			row.removeAction = ^{
-				[weakSelf deleteLanguagePackWithId:packId];
-			};
-		}
-		[rows addObject:row];
-	}
-	return rows;
+- (void)selectModel:(TGLanguagePackRowModel *)model {
+	[self tapLanguage:model.language];
 }
 
-- (BOOL)canDeleteLanguagePack:(TDLanguagePackInfo *)language {
-	if (!language.isInstalled)
-		return NO;
-	NSString *packId = language.identifier;
-	if ([packId isEqualToString:@"en"])
-		return NO;
-	return ![packId isEqualToString:self.currentLanguage];
+- (void)removeModel:(TGLanguagePackRowModel *)model {
+	[self deleteLanguagePackWithId:model.language.identifier];
 }
 
 - (void)deleteLanguagePackWithId:(NSString *)packId {
 	__weak typeof(self) weakSelf = self;
 	[TGSettingsService deleteLanguagePack:packId completion:^(BOOL deleted) {
 		(void)deleted;
-		[weakSelf loadLanguages];
+		[weakSelf reloadLanguages];
+	}];
+}
+
+- (void)reloadLanguages {
+	__weak typeof(self) weakSelf = self;
+	[self.list loadWithCompletion:^(NSError *error) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (strongSelf)
+			[strongSelf refreshScreen];
 	}];
 }
 
@@ -145,7 +119,7 @@
 	[TGSettingsService setLanguage:packId];
 	[TGSettingsService synchronizeLanguagePack:packId];
 	self.currentLanguage = packId;
-	[self refreshScreen];
+	[self rebuildRows];
 
 	if ([packId isEqualToString:@"en"]) {
 		[[TGLocalization shared] clearInstalledPack];
@@ -162,7 +136,7 @@
 		if (error != nil) {
 			[TGSettingsService setLanguage:previousLanguage];
 			strongSelf.currentLanguage = previousLanguage;
-			[strongSelf refreshScreen];
+			[strongSelf rebuildRows];
 			[strongSelf showLanguageUnavailableAlert];
 			return;
 		}

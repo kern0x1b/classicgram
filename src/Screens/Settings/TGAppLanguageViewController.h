@@ -1,7 +1,7 @@
 #import <UIKit/UIKit.h>
-#import "TGAppLanguageScreenController.h"
+#import "TGAppLanguageController.h"
 
-@interface TGAppLanguageViewController : TGAppLanguageScreenController
+@interface TGAppLanguageViewController : TGAppLanguageController
 
 - (instancetype)init;
 
