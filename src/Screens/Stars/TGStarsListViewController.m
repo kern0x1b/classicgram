@@ -88,10 +88,6 @@
 	return self.title;
 }
 
-- (NSArray *)tabTitles {
-	return _tabTitles;
-}
-
 - (NSInteger)selectedTab {
 	return self.selectedTabIndex;
 }
