@@ -1,5 +1,6 @@
 #import "TGGiftPremiumViewController.h"
-#import "TGGiftPremiumScreen.h"
+#import "TGGiftPremiumListBridge.h"
+#import "TGGiftPremiumFields.h"
 #import "TGTableRow.h"
 #import "TDError.h"
 #import "TGStrings.h"
@@ -12,9 +13,7 @@
 #import "TGSnackbar.h"
 #import "TGStarsViewController.h"
 
-@interface TGGiftPremiumViewController () <TGGiftPremiumScreenSource> {
-	int64_t _userId;
-}
+@interface TGGiftPremiumViewController () <TGGiftPremiumListHandler>
 
 @property (nonatomic, copy) NSString *name;
 @property (nonatomic, strong) NSArray<TDPremiumGiftPaymentOption *> *options;
@@ -22,15 +21,19 @@
 @property (nonatomic, copy) NSString *messageText;
 @property (nonatomic, assign) BOOL loading;
 @property (nonatomic, assign) BOOL sending;
+@property (nonatomic, strong) TGGiftPremiumListBridge *listBridge;
 
 @end
 
 @implementation TGGiftPremiumViewController
 
 - (instancetype)initWithUserId:(int64_t)userId name:(NSString *)name {
-	self = [super init];
+	TGGiftPremiumListBridge *listBridge = [[TGGiftPremiumListBridge alloc] init];
+	self = [super initWithBridge:listBridge];
 	if (!self)
 		return nil;
+	_listBridge = listBridge;
+	listBridge.handler = self;
 	_userId = userId;
 	_name = name.length ? name : TGStr_Stars_GiftCatalogue_ThisContactLowercase();
 	_options = [NSArray array];
@@ -67,8 +70,41 @@
 						  onCommit:nil];
 		if (strongSelf.options.count)
 			strongSelf.selectedIndex = 0;
-		[strongSelf refreshScreen];
+		[strongSelf.listBridge reloadData];
 	}];
+}
+
+#pragma mark - TGGiftPremiumListHandler
+
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	NSMutableArray *models = [NSMutableArray array];
+	[self.options enumerateObjectsUsingBlock:^(TDPremiumGiftPaymentOption *option, NSUInteger index, BOOL *stop) {
+		NSInteger months = option.monthCount;
+		long long stars = option.starCount;
+		[models addObject:@{
+			@"identifier": [NSString stringWithFormat:@"tier.%lu", (unsigned long)index],
+			@"title": TGStr_Premium_Gift_Months(months),
+			@"detail": TGStr_Premium_Gift_Stars((NSInteger)stars),
+			@"isSelected": @(index == (NSUInteger)self.selectedIndex),
+		}];
+	}];
+	completion(models, nil);
+}
+
+- (void)selectModel:(NSDictionary *)model {
+	NSNumber *indexNum = model[@"identifier"];
+	if (!indexNum)
+		return;
+	NSString *indexStr = [indexNum stringValue];
+	if (![indexStr hasPrefix:@"tier."])
+		return;
+	NSInteger index = [indexStr substringFromIndex:5].integerValue;
+	self.selectedIndex = index;
+	[self.listBridge reloadData];
+}
+
+- (NSString *)tierHeader {
+	return self.options.count ? TGStr_Premium_GiftDurationFor(self.name) : nil;
 }
 
 - (BOOL)isLoading {
@@ -83,29 +119,8 @@
 	return !self.sending;
 }
 
-- (NSString *)tierHeader {
-	return self.options.count ? TGStr_Premium_GiftDurationFor(self.name) : nil;
-}
-
-- (NSArray *)tierRows {
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
-	[self.options enumerateObjectsUsingBlock:^(TDPremiumGiftPaymentOption *option, NSUInteger index, BOOL *stop) {
-		NSInteger months = option.monthCount;
-		long long stars = option.starCount;
-		TGTableRow *row = [TGTableRow valueRowWithIdentifier:[NSString stringWithFormat:@"tier.%lu", (unsigned long)index]
-													   title:TGStr_Premium_Gift_Months(months)
-													  detail:TGStr_Premium_Gift_Stars((NSInteger)stars)
-													copyable:NO];
-		[rows addObject:[[row tappedWith:^{ [weakSelf selectTier:(NSInteger)index]; }]
-			checkedWhen:(NSInteger)index == self.selectedIndex]];
-	}];
-	return rows;
-}
-
-- (void)selectTier:(NSInteger)index {
-	self.selectedIndex = index;
-	[self refreshScreen];
+- (NSString *)messageText {
+	return self.messageText;
 }
 
 - (void)send {
@@ -120,7 +135,7 @@
 	NSString *text = TGStr_Gift_Send_Premium_Confirmation_Text(self.name, priceText);
 
 	self.sending = YES;
-	[self refreshScreen];
+	[self.listBridge reloadData];
 
 	__weak typeof(self) weakSelf = self;
 	[TGStarsService starBalanceWithCompletion:^(long long balance, TDError *error) {
@@ -129,7 +144,7 @@
 			return;
 		if (error != nil) {
 			strongSelf.sending = NO;
-			[strongSelf refreshScreen];
+			[strongSelf.listBridge reloadData];
 			[TGSnackbar showInView:strongSelf.navigationController.view
 							  text:TGFriendlyErrorText(error.message, TGStr_Stars_BalanceLoadFailed())
 						   seconds:2
@@ -138,7 +153,7 @@
 		}
 		if (balance < stars) {
 			strongSelf.sending = NO;
-			[strongSelf refreshScreen];
+			[strongSelf.listBridge reloadData];
 			[TGStarsViewController presentNotEnoughStarsAlertFromViewController:strongSelf];
 			return;
 		}
@@ -148,7 +163,7 @@
 				return;
 			if (!okButtonPressed) {
 				innerSelf.sending = NO;
-				[innerSelf refreshScreen];
+				[innerSelf.listBridge reloadData];
 				return;
 			}
 			[innerSelf commitGiftWithMonths:months stars:stars];
@@ -171,7 +186,7 @@
 			return;
 		if (error != nil) {
 			strongSelf.sending = NO;
-			[strongSelf refreshScreen];
+			[strongSelf.listBridge reloadData];
 			NSString *failText = TGFriendlyErrorText(error.message, TGStr_Premium_GiftCouldNotBeSent());
 			TGAlertView *fail = [TGAlertView alloc];
 			fail = [fail initWithTitle:nil
