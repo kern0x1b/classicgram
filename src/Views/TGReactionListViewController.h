@@ -1,7 +1,7 @@
-#import "TGTableScreenController.h"
+#import "TGReactionListController.h"
 #import "TGReactionPickerView.h"
 
-@interface TGReactionListViewController : TGTableScreenController
+@interface TGReactionListViewController : TGReactionListController
 
 @property (nonatomic, copy) TGReactionOpenProfileBlock onOpenProfile;
 
