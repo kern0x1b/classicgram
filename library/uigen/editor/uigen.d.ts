@@ -30,14 +30,14 @@ declare module "uigen" {
     destructive?: boolean;
     detail?: TextValue;
     detailLines?: number;
-    detailStyle?: "default" | "system" | "bold17" | "regular15" | "regular12" | "regular16";
+    detailStyle?: "default" | "system" | "bold17" | "regular15" | "regular12" | "regular16" | "regular24";
     disclosed?: boolean;
     enabled?: boolean;
     onPress?: EventValue;
     onValueChange?: EventValue;
     subtitle?: TextValue;
     title: TextValue;
-    titleStyle?: "default" | "system" | "bold17" | "regular15" | "regular12" | "regular16";
+    titleStyle?: "default" | "system" | "bold17" | "regular15" | "regular12" | "regular16" | "regular24";
     userId?: number;
     value?: boolean;
   }

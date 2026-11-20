@@ -57,8 +57,8 @@
       "required": ["title"],
       "props": {
         "title": "text",
-        "titleStyle": "enum:default|system|bold17|regular15|regular12|regular16",
-        "detailStyle": "enum:default|system|bold17|regular15|regular12|regular16",
+        "titleStyle": "enum:default|system|bold17|regular15|regular12|regular16|regular24",
+        "detailStyle": "enum:default|system|bold17|regular15|regular12|regular16|regular24",
         "detailLines": "number",
         "subtitle": "text",
         "detail": "text",

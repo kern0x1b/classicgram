@@ -22,7 +22,7 @@ local STATUS_FLAGS = {loadingWhen = true, failedWhen = true}
 local SEARCH_PROPS = {placeholder = true, onChangeText = true}
 local SEGMENTED_PROPS = {items = true, selected = true, onChange = true, placement = true, style = true, touch = true}
 local SEGMENTED_STYLES = {buttonGroup = "UGSegmentedStyleButtonGroup", scopePlates = "UGSegmentedStyleScopePlates", pillTabs = "UGSegmentedStylePillTabs"}
-local TITLE_STYLES = {default = "Default", system = "System", bold17 = "Bold17", regular15 = "Regular15", regular12 = "Regular12", regular16 = "Regular16"}
+local TITLE_STYLES = {default = "Default", system = "System", bold17 = "Bold17", regular15 = "Regular15", regular12 = "Regular12", regular16 = "Regular16", regular24 = "Regular24"}
 local MAX_DETAIL_LINES = 3
 local BAR_PROPS = {title = true, onPress = true, enabled = true, busy = true, visible = true, bold = true}
 local FLATLIST_PROPS = {data = true, keyExtractor = true}
@@ -450,7 +450,7 @@ end
 local function title_style_word(node, name)
     local word = node.kind == "string" and TITLE_STYLES[node.value]
     if not word then
-        fail(name .. " is default, system, bold17, regular15, regular12 or regular16")
+        fail(name .. " is default, system, bold17, regular15, regular12, regular16 or regular24")
     end
     return word
 end
@@ -498,9 +498,6 @@ local function cell_row(ctx, id, props)
     end
     if props.detail and not (checkmark or disclosure or plain) then
         fail("detail is for a value, disclosure or checkmark Cell")
-    end
-    if props.titleStyle and checkmark and props.titleStyle.value ~= "bold17" then
-        fail("a checkmark Cell's titleStyle is bold17")
     end
     if (props.detailStyle or props.detailLines) and not (disclosure or avatar or plain) then
         fail("detailStyle and detailLines are for a disclosure, avatar or value Cell")
@@ -564,7 +561,7 @@ local function cell_row(ctx, id, props)
         local action = event_block(required(props, "onPress", "Cell"), ctx)
         local row = chain("[UGTableRow valueRowWithIdentifier:" .. id .. " title:" .. title .. " detail:" .. detail .. " copyable:NO]", "tappedWith:" .. action)
         if props.titleStyle then
-            row = chain(row, "styledWithTitleStyle:UGTableTextStyleBold17 detailStyle:UGTableTextStyleSystem detailLines:1 disclosed:NO")
+            row = chain(row, "styledWithTitleStyle:UGTableTextStyle" .. title_style_word(props.titleStyle, "titleStyle") .. " detailStyle:UGTableTextStyleSystem detailLines:1 disclosed:NO")
         end
         return chain(row, "checkedWhen:" .. checked)
     end
