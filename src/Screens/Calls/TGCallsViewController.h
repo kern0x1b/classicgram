@@ -1,7 +1,7 @@
 #import <UIKit/UIKit.h>
-#import "TGTableScreenController.h"
+#import "TGCallsController.h"
 
-@interface TGCallsViewController : TGTableScreenController
+@interface TGCallsViewController : TGCallsController
 @property (nonatomic, assign) BOOL pushedStandalone;
 
 @end

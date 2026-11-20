@@ -1,11 +1,17 @@
 #import "TGCallsItem.h"
 #import "TGCallListCell.h"
+#import "TGCallsItemBuilder.h"
+#import "TGCallHistoryGroup.h"
 
 static BOOL TGCallsItemValuesEqual(id first, id second) {
 	return first == second || [first isEqual:second];
 }
 
 @implementation TGCallsItem
+
++ (instancetype)itemWithGroup:(TGCallHistoryGroup *)group photo:(UIImage *)photo {
+	return [TGCallsItemBuilder itemFromGroup:group photo:photo];
+}
 
 - (instancetype)initWithNameText:(NSString *)nameText
 					  nameColour:(UIColor *)nameColour
