@@ -1,148 +1,73 @@
 #import "TGActionSheet.h"
 #import "TGWallpaperViewController.h"
 #import "TGWallpaperGradientViewController.h"
-#import "TGWallpaperGradientScreen.h"
-#import "TGTableRow.h"
+#import "TGWallpaperGradientListBridge.h"
+#import "TGWallpaperGradientHeaderCell.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGTheme.h"
 #import "TGSettingsService.h"
 #import "TGActionSheetIndexBuilder.h"
-#import <QuartzCore/QuartzCore.h>
-#import "TGHexColour.h"
 #import "TDError.h"
-#import "TGImageRender.h"
 
 static const NSInteger kWallpaperGradientTopSheetTag = 8301;
 static const NSInteger kWallpaperGradientBottomSheetTag = 8302;
 
-static UIImage *TGWallpaperGradientSwatch(NSInteger topColor, NSInteger bottomColor, CGSize size, CGFloat cornerRadius) {
-	UIImage *image = TGRenderImage(size, NO, 0.0f, ^{
-		CGContextRef context = UIGraphicsGetCurrentContext();
-		UIBezierPath *clip = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(0, 0, size.width, size.height)
-														 cornerRadius:cornerRadius];
-		[clip addClip];
-		NSArray *colours = @[ (id)TGColourFromHex((unsigned int)topColor).CGColor,
-			(id)TGColourFromHex((unsigned int)bottomColor).CGColor ];
-		CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
-		CGGradientRef gradient = CGGradientCreateWithColors(space, (__bridge CFArrayRef)colours, NULL);
-		if (gradient) {
-			CGContextDrawLinearGradient(context, gradient, CGPointZero, CGPointMake(0, size.height), 0);
-			CGGradientRelease(gradient);
-		}
-		CGColorSpaceRelease(space);
-	});
-	return image;
-}
-
-static UIImage *TGWallpaperGradientSwatchCircle(NSInteger colour, CGFloat diameter) {
-	CGRect rect = CGRectMake(0, 0, diameter, diameter);
-	UIImage *image = TGRenderImage(rect.size, NO, 0.0f, ^{
-		UIBezierPath *path = [UIBezierPath bezierPathWithOvalInRect:CGRectInset(rect, 1, 1)];
-		[TGColourFromHex((unsigned int)colour) setFill];
-		[path fill];
-		path.lineWidth = 2.0f;
-		[[UIColor colorWithWhite:1.0f alpha:0.85f] setStroke];
-		[path stroke];
-	});
-	return image;
-}
-
-@interface TGWallpaperGradientViewController () <UIActionSheetDelegate, TGWallpaperGradientScreenSource>
-@property (nonatomic, strong) UIView *previewView;
-@property (nonatomic, strong) CAGradientLayer *previewGradientLayer;
-@property (nonatomic, strong) UIButton *topSwatchButton;
-@property (nonatomic, strong) UIButton *bottomSwatchButton;
+@interface TGWallpaperGradientViewController () <UIActionSheetDelegate, TGWallpaperGradientListHandler, TGWallpaperGradientHeaderDelegate>
+@property (nonatomic, strong) TGWallpaperGradientListBridge *list;
 @property (nonatomic, assign) BOOL applyingGradient;
 @end
 
 @implementation TGWallpaperGradientViewController
 
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	self.tableView.tableHeaderView = [self buildHeaderView];
+- (instancetype)init {
+	TGWallpaperGradientListBridge *list = [[TGWallpaperGradientListBridge alloc] init];
+	self = [super initWithBridge:list];
+	if (self) {
+		_list = list;
+		list.handler = self;
+	}
+	return self;
 }
 
-- (void)viewDidLayoutSubviews {
-	[super viewDidLayoutSubviews];
-	self.previewGradientLayer.frame = self.previewView.bounds;
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	NSArray *names = [TGWallpaperViewController wallpaperGradientNames];
+	NSArray *values = [TGWallpaperViewController wallpaperGradientValues];
+	NSUInteger count = MIN(names.count, values.count);
+	NSMutableArray *models = [NSMutableArray arrayWithCapacity:count];
+	for (NSUInteger index = 0; index < count; index++) {
+		NSArray *pair = values[index];
+		[models addObject:@{
+			@"identifier": [NSString stringWithFormat:@"preset.%lu", (unsigned long)index],
+			@"title": names[index],
+			@"topColor": pair[0],
+			@"bottomColor": pair[1],
+		}];
+	}
+	completion(models, nil);
 }
 
-- (UIView *)buildHeaderView {
-	CGFloat width = self.view.bounds.size.width ?: [UIScreen mainScreen].bounds.size.width;
-	CGFloat previewHeight = 160;
-	CGFloat margin = 16;
-
-	UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, previewHeight + margin * 2)];
-	header.backgroundColor = [[TGTheme shared] listBackgroundColour];
-	header.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-
-	UIView *preview = [[UIView alloc] initWithFrame:CGRectMake(margin, margin, width - margin * 2, previewHeight)];
-	preview.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	preview.clipsToBounds = YES;
-	preview.layer.cornerRadius = [[TGTheme shared] mediaCornerRadius];
-	self.previewView = preview;
-
-	CAGradientLayer *gradientLayer = [CAGradientLayer layer];
-	gradientLayer.frame = preview.bounds;
-	[preview.layer addSublayer:gradientLayer];
-	self.previewGradientLayer = gradientLayer;
-
-	UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc]
-		initWithTarget:self action:@selector(previewTapped)];
-	[preview addGestureRecognizer:tap];
-	[header addSubview:preview];
-
-	CGFloat swatchDiameter = 40;
-	UIButton *topButton = [UIButton buttonWithType:UIButtonTypeCustom];
-	topButton.frame = CGRectMake(CGRectGetMinX(preview.frame) + 12,
-		CGRectGetMaxY(preview.frame) - swatchDiameter / 2, swatchDiameter, swatchDiameter);
-	topButton.autoresizingMask = UIViewAutoresizingFlexibleRightMargin;
-	[topButton addTarget:self action:@selector(topSwatchTapped:) forControlEvents:UIControlEventTouchUpInside];
-	[header addSubview:topButton];
-	self.topSwatchButton = topButton;
-
-	UIButton *bottomButton = [UIButton buttonWithType:UIButtonTypeCustom];
-	bottomButton.frame = CGRectMake(CGRectGetMaxX(preview.frame) - 12 - swatchDiameter,
-		CGRectGetMaxY(preview.frame) - swatchDiameter / 2, swatchDiameter, swatchDiameter);
-	bottomButton.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin;
-	[bottomButton addTarget:self action:@selector(bottomSwatchTapped:) forControlEvents:UIControlEventTouchUpInside];
-	[header addSubview:bottomButton];
-	self.bottomSwatchButton = bottomButton;
-
-	[self updatePreview];
-	return header;
+- (BOOL)isSelectedModel:(NSDictionary *)model {
+	return [model[@"topColor"] integerValue] == self.topColor && [model[@"bottomColor"] integerValue] == self.bottomColor;
 }
 
-- (void)updatePreview {
-	self.previewGradientLayer.frame = self.previewView.bounds;
-	self.previewGradientLayer.colors = @[ (id)TGColourFromHex((unsigned int)self.topColor).CGColor,
-		(id)TGColourFromHex((unsigned int)self.bottomColor).CGColor ];
+- (void)selectModel:(NSDictionary *)model {
+	[self selectPresetTop:[model[@"topColor"] integerValue] bottom:[model[@"bottomColor"] integerValue]];
+}
 
-	CGFloat radians = (CGFloat)((double)self.rotation * M_PI / 180.0);
-	CGFloat dx = (CGFloat)sin(radians);
-	CGFloat dy = (CGFloat)cos(radians);
-	self.previewGradientLayer.startPoint = CGPointMake(0.5f - dx / 2.0f, 0.5f - dy / 2.0f);
-	self.previewGradientLayer.endPoint = CGPointMake(0.5f + dx / 2.0f, 0.5f + dy / 2.0f);
+- (void)wallpaperGradientHeaderDidTapPreview {
+	[self previewTapped];
+}
 
-	[self.topSwatchButton setImage:TGWallpaperGradientSwatchCircle(self.topColor, 40) forState:UIControlStateNormal];
-	[self.bottomSwatchButton setImage:TGWallpaperGradientSwatchCircle(self.bottomColor, 40) forState:UIControlStateNormal];
+- (void)wallpaperGradientHeaderDidTapSwatchForTop:(BOOL)isTop fromView:(UIView *)view {
+	[self presentColourSheetForTop:isTop fromView:view];
 }
 
 - (void)previewTapped {
 	if (self.applyingGradient)
 		return;
 	self.rotation = (self.rotation + 45) % 360;
-	[self updatePreview];
+	[self refreshScreen];
 	[self persist];
-}
-
-- (void)topSwatchTapped:(UIButton *)sender {
-	[self presentColourSheetForTop:YES fromView:sender];
-}
-
-- (void)bottomSwatchTapped:(UIButton *)sender {
-	[self presentColourSheetForTop:NO fromView:sender];
 }
 
 - (void)presentColourSheetForTop:(BOOL)isTop fromView:(UIView *)view {
@@ -177,7 +102,6 @@ static UIImage *TGWallpaperGradientSwatchCircle(NSInteger colour, CGFloat diamet
 	else
 		self.bottomColor = colour;
 
-	[self updatePreview];
 	[self refreshScreen];
 	[self persist];
 }
@@ -201,36 +125,12 @@ static UIImage *TGWallpaperGradientSwatchCircle(NSInteger colour, CGFloat diamet
 											}];
 }
 
-- (NSArray *)presetRows {
-	__weak typeof(self) weakSelf = self;
-	NSArray *names = [TGWallpaperViewController wallpaperGradientNames];
-	NSArray *values = [TGWallpaperViewController wallpaperGradientValues];
-	NSMutableArray *rows = [NSMutableArray array];
-	NSUInteger count = MIN(names.count, values.count);
-	for (NSUInteger index = 0; index < count; index++) {
-		NSArray *pair = values[index];
-		NSInteger presetTop = [pair[0] integerValue];
-		NSInteger presetBottom = [pair[1] integerValue];
-		UIImage *swatch = TGWallpaperGradientSwatch(presetTop, presetBottom, CGSizeMake(30, 30), 6);
-		TGTableRow *row = [TGTableRow imageRowWithIdentifier:[NSString stringWithFormat:@"preset.%lu", (unsigned long)index]
-													   title:names[index]
-													subtitle:nil
-													   image:swatch
-													  action:nil];
-		row = [row styledWithTitleStyle:TGTableTextStyleSystem detailStyle:TGTableTextStyleDefault detailLines:1 disclosed:NO];
-		[rows addObject:[[row tappedWith:^{ [weakSelf selectPresetTop:presetTop bottom:presetBottom]; }]
-			checkedWhen:presetTop == self.topColor && presetBottom == self.bottomColor]];
-	}
-	return rows;
-}
-
 - (void)selectPresetTop:(NSInteger)top bottom:(NSInteger)bottom {
 	if (self.applyingGradient)
 		return;
 	self.topColor = top;
 	self.bottomColor = bottom;
 	self.rotation = 45;
-	[self updatePreview];
 	[self refreshScreen];
 	[self persist];
 }
