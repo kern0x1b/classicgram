@@ -1,6 +1,6 @@
-#import "TGSavedMessagesTagsScreenController.h"
+#import "TGSavedMessagesTagsController.h"
 
-@interface TGSavedMessagesTagsViewController : TGSavedMessagesTagsScreenController
+@interface TGSavedMessagesTagsViewController : TGSavedMessagesTagsController
 
 @property (nonatomic, assign) int64_t topicId;
 
