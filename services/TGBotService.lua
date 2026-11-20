@@ -1,5 +1,6 @@
 function facade()
     return {
+        "recentInlineBotsWithCompletion:",
         "botCommandsForUser:completion:",
         "botCommandsForUser:matchingPrefix:completion:",
         "canBotSendMessages:completion:",

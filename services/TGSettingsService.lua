@@ -1,5 +1,6 @@
 function facade()
     return {
+        "suspendForBackgroundWithCompletion:",
         "ageVerificationBotUsername",
         "ageVerificationMinAge",
         "applyLanguagePack:completion:",

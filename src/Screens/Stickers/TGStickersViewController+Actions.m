@@ -19,6 +19,7 @@
 #import "TGStickerDerivation.h"
 #import "TDError.h"
 #import "TDLib.h"
+#import "TGSettingsService.h"
 
 static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	NSInteger index = 0;
@@ -485,7 +486,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	if (!self.set)
 		return;
 	TGStickerSetEditorViewController *editor = [[TGStickerSetEditorViewController alloc] init];
-	editor.userId = [[TGClient shared].me[@"id"] longLongValue];
+	editor.userId = [[TGSettingsService me][@"id"] longLongValue];
 	editor.set = self.set;
 	[self.navigationController pushViewController:editor animated:YES];
 }

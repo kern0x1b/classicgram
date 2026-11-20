@@ -818,7 +818,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	}
 
 	for (NSNumber *originChatId in wanted) {
-		[[TGClient shared] titleForChatId:originChatId.longLongValue completion:^(NSString *title, TDError *error) {
+		[TGChatService titleForChatId:originChatId.longLongValue completion:^(NSString *title, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf || !title.length)
 				return;

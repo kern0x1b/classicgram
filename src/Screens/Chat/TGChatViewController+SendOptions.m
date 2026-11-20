@@ -32,7 +32,7 @@
 
 - (void)showEffectPicker {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] availableMessageEffectsWithCompletion:^(NSArray *effects) {
+	[TGMessageService availableMessageEffectsWithCompletion:^(NSArray *effects) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

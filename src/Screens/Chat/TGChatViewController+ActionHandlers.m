@@ -479,9 +479,10 @@
 				   seconds:5
 					  kind:TGSnackbarKindDestructiveUndo
 				  onCommit:^{
-					  [[TGClient shared] deleteMessages:@[ @(messageId) ] inChat:chatId
-											forEveryone:forEveryone
-											 completion:^(TDError *error) {
+					  [TGMessageService deleteMessagesWithChatId:chatId
+													messageIds:@[ @(messageId) ]
+														revoke:forEveryone
+													completion:^(__unused TDOk *ok, TDError *error) {
 												 TGChatViewController *strongSelf = weakSelf;
 												 if (!strongSelf)
 													 return;

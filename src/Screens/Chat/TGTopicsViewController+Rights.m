@@ -8,6 +8,7 @@
 #import "TGGroupService.h"
 #import "TGChatManagementDerivation.h"
 #import "TGChatService.h"
+#import "TGSettingsService.h"
 
 @implementation TGTopicsViewController (Rights)
 
@@ -32,7 +33,7 @@
 			return;
 		}
 
-		int64_t myId = [[TGClient shared].me[@"id"] longLongValue];
+		int64_t myId = [[TGSettingsService me][@"id"] longLongValue];
 		[TGGroupService permissionsOfUser:myId
 									 inGroup:strongSelf.chatId
 								  completion:^(TDChatPermissions *permissions, BOOL isRestricted, NSInteger untilDate, TDError *error) {

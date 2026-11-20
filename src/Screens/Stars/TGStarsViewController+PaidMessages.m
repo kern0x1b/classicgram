@@ -14,10 +14,11 @@
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGContactsService.h"
+#import "TGSettingsService.h"
 @implementation TGStarsViewController (PaidMessages)
 
 - (void)editPaidMessagePrice {
-	int64_t myId = [[TGClient shared].me[@"id"] longLongValue];
+	int64_t myId = [[TGSettingsService me][@"id"] longLongValue];
 	if (!myId) {
 		[self showMessage:TGStr_Stars_ThisAccountIsNotReadyYet()];
 		return;

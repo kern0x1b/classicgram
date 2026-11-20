@@ -34,6 +34,7 @@
 #import "TGProfileService.h"
 #import "TGSettingsService.h"
 #import "TGMessageService.h"
+#import "TGFileDownloadService.h"
 
 static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 	return [TGContactsService isSecretChat:chat.chatId]
@@ -547,7 +548,7 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 }
 
 - (void)applyAvatarFileId:(NSNumber *)fileId toButton:(UIButton *)button pixels:(CGFloat)avatarPixels {
-	[[TGClient shared] downloadFile:fileId.longLongValue completion:^(NSString *path) {
+	[TGFileDownloadService downloadFile:fileId.longLongValue completion:^(NSString *path) {
 		if (!path.length)
 			return;
 		dispatch_async(TGImageDecodeQueue(), ^{

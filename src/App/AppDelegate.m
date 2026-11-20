@@ -551,7 +551,7 @@ static const NSTimeInterval kBackgroundSuspendMaxLead = 4.0 * 60.0 * 60.0;
 
 static void TGSuspendTDLibForBackground(void) {
 	[[TGBackgroundSession shared] releasePrimarySocket];
-	[[TGClient shared] suspendForBackgroundWithCompletion:^{
+	[TGSettingsService suspendForBackgroundWithCompletion:^{
 		TGEndBackgroundTask();
 	}];
 }
@@ -930,7 +930,7 @@ static void TGWatchForIncomingCalls(void) {
 
 	if (![application respondsToSelector:@selector(beginBackgroundTaskWithExpirationHandler:)]) {
 		[[TGBackgroundSession shared] releasePrimarySocket];
-		[[TGClient shared] suspendForBackgroundWithCompletion:nil];
+		[TGSettingsService suspendForBackgroundWithCompletion:nil];
 		return;
 	}
 	if (TGBackgroundTaskActive)

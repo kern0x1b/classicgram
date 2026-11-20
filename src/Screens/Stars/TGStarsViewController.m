@@ -31,6 +31,7 @@
 #import "TGHexColour.h"
 #import "TGContactsService.h"
 #import "TGChatService.h"
+#import "TGSettingsService.h"
 
 const NSInteger kStarsPageSize = 25;
 const NSInteger kStarsGiftPageSize = 20;
@@ -205,7 +206,7 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 - (void)loadMoreGifts {
 	if (self.giftsLoading)
 		return;
-	int64_t userId = [[TGClient shared].me[@"id"] longLongValue];
+	int64_t userId = [[TGSettingsService me][@"id"] longLongValue];
 	if (!userId) {
 		self.giftsLoaded = YES;
 		[self refreshScreen];

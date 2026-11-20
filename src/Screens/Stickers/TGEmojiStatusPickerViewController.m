@@ -17,6 +17,7 @@
 #import "TGAlertView.h"
 #import "TGStickerDerivation.h"
 #import "TGUserStatusDerivation.h"
+#import "TGSettingsService.h"
 
 static const CGFloat kThumbSide = 28.0f;
 
@@ -73,7 +74,7 @@ static void TGEmojiStatusComplain(NSString *message) {
 		TGEmojiStatusPickerViewController *strongSelf = weakSelf;
 		if (!strongSelf || strongSelf.chatId)
 			return;
-		int64_t myUserId = [[TGClient shared].me[@"id"] longLongValue];
+		int64_t myUserId = [[TGSettingsService me][@"id"] longLongValue];
 		if (!myUserId || payload.userId != myUserId)
 			return;
 		[strongSelf reload];

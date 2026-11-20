@@ -7,6 +7,7 @@
 #import "TGIcons.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TGSettingsService.h"
 
 @implementation TGFrozenAccountViewController
 
@@ -32,7 +33,7 @@
 }
 
 - (void)frozenStateChanged {
-	if (![[TGClient shared] frozen]) {
+	if (![TGSettingsService isFrozen]) {
 		[self dismissViewControllerAnimated:YES completion:nil];
 		return;
 	}

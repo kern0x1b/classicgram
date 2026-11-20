@@ -53,7 +53,7 @@
 	[_posterList addObject:[self posterEntryForCurrentChat]];
 	_posterIndex = 0;
 
-	NSArray *chats = [[TGClient shared] chats];
+	NSArray *chats = [TGSettingsService chats];
 	if (![chats isKindOfClass:[NSArray class]] || chats.count == 0)
 		return;
 	if (chats.count > 25)

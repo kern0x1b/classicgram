@@ -1,5 +1,6 @@
 function facade()
     return {
+        "availableMessageEffectsWithCompletion:",
         "availableMessageSendersForChat:completion:",
         "cachedSavedMessagesTopic:",
         "cachedSavedMessagesTopics",

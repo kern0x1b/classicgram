@@ -31,6 +31,7 @@
 #import "TGSettingsService.h"
 #import "TGContactsService.h"
 #import "TGProfileService.h"
+#import "TGFileDownloadService.h"
 
 @implementation TGSearchViewController (Table)
 
@@ -295,7 +296,7 @@
 	if (cacheKey && ![self.avatarsRequested containsObject:cacheKey]) {
 		[self.avatarsRequested addObject:cacheKey];
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] downloadFile:fileId.longLongValue completion:^(NSString *path) {
+		[TGFileDownloadService downloadFile:fileId.longLongValue completion:^(NSString *path) {
 			if (!path.length)
 				return;
 			dispatch_async(TGImageDecodeQueue(), ^{

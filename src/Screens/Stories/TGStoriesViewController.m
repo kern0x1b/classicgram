@@ -133,7 +133,7 @@
 - (NSString *)resolvedPosterName {
 	if (self.posterName.length > 0)
 		return self.posterName;
-	for (TDChat *chat in [[TGClient shared] chats]) {
+	for (TDChat *chat in [TGSettingsService chats]) {
 		if (chat.identifier == _chatId)
 			return TGChatTitle(chat, [TGSettingsService savedMessagesChatId]);
 	}

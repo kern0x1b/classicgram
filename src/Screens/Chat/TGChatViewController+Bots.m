@@ -191,7 +191,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 	if (self.recentInlineBotList)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] recentInlineBotsWithCompletion:^(NSArray *bots, TDError *error) {
+	[TGBotService recentInlineBotsWithCompletion:^(NSArray *bots, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf || strongSelf.recentInlineBotList || error)
 			return;
