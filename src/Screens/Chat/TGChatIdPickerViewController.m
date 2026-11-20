@@ -1,28 +1,28 @@
 #import "TGChatIdPickerViewController.h"
+#import "TGChatIdPickerListBridge.h"
 #import "TDError.h"
-#import "TGChatIdPickerScreen.h"
-#import "TGTableRow.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGClient.h"
-#import "TGClient+ChatList.h"
 #import "TGChatListHelpers.h"
 #import "TGStorageService.h"
 #import "TGChatService.h"
 
-@interface TGChatIdPickerViewController () <TGChatIdPickerScreenSource> {
+@interface TGChatIdPickerViewController () <TGChatIdPickerListHandler> {
 	NSMutableSet *_selected;
 	BOOL _confirmed;
 }
-
+@property (nonatomic, strong) TGChatIdPickerListBridge *list;
 @end
 
 @implementation TGChatIdPickerViewController
 
-- (id)init {
-	self = [super init];
-	if (self == nil)
+- (instancetype)init {
+	TGChatIdPickerListBridge *list = [[TGChatIdPickerListBridge alloc] init];
+	self = [super initWithBridge:list];
+	if (!self)
 		return nil;
+	self.list = list;
+	list.handler = self;
 	return self;
 }
 
@@ -31,7 +31,22 @@
 		? [NSMutableSet set]
 		: [NSMutableSet setWithArray:self.chatIds];
 	[super viewDidLoad];
+}
 
+- (NSArray *)pickerModels {
+	NSMutableArray *models = [NSMutableArray arrayWithCapacity:self.chatIds.count];
+	for (NSNumber *key in self.chatIds) {
+		int64_t chatId = [key longLongValue];
+		NSString *title = TGReplyString(self.titles[key]);
+		if (!title.length)
+			title = [TGChatService cachedTitleForChatId:chatId];
+		[models addObject:@{@"id" : key, @"title" : title ?: @""}];
+	}
+	return models;
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	completion([self pickerModels], nil);
 	if (!self.titles.count && self.chatIds.count) {
 		__weak typeof(self) weakSelf = self;
 		[TGStorageService titlesForChatIds:self.chatIds completion:^(NSDictionary *reply, TDError *error) {
@@ -39,9 +54,32 @@
 			if (!strongSelf || error)
 				return;
 			strongSelf.titles = TGReplyDictionary(reply);
+			strongSelf.list.models = [strongSelf pickerModels];
 			[strongSelf refreshScreen];
 		}];
 	}
+}
+
+- (BOOL)isSelectedModel:(NSDictionary *)model {
+	NSNumber *key = model[@"id"];
+	return [key isKindOfClass:[NSNumber class]] && [_selected containsObject:key];
+}
+
+- (void)selectModel:(NSDictionary *)model {
+	NSNumber *key = model[@"id"];
+	if (![key isKindOfClass:[NSNumber class]])
+		return;
+	if (self.singleSelection) {
+		[_selected removeAllObjects];
+		[_selected addObject:key];
+		[self confirm];
+		return;
+	}
+	if ([_selected containsObject:key])
+		[_selected removeObject:key];
+	else
+		[_selected addObject:key];
+	[self refreshScreen];
 }
 
 - (NSString *)pickerTitle {
@@ -64,46 +102,13 @@
 	return !_confirmed;
 }
 
-- (NSArray *)chatRows {
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
-	for (NSNumber *key in self.chatIds) {
-		int64_t chatId = [key longLongValue];
-		NSString *title = TGReplyString(self.titles[key]);
-		if (!title.length)
-			title = [TGChatService cachedTitleForChatId:chatId];
-		NSString *shownTitle = title.length ? title : TGStr_ChatList_UnnamedChat();
-		TGTableRow *row = [TGTableRow chatAvatarRowWithIdentifier:[NSString stringWithFormat:@"chat.%lld", chatId]
-															title:shownTitle
-														 subtitle:nil
-														   chatId:chatId
-														   action:^{ [weakSelf pickChat:key]; }];
-		[rows addObject:[row checkedWhen:[_selected containsObject:key]]];
-	}
-	return rows;
-}
-
-- (void)pickChat:(NSNumber *)key {
-	if (self.singleSelection) {
-		[_selected removeAllObjects];
-		[_selected addObject:key];
-		[self confirm];
-		return;
-	}
-	if ([_selected containsObject:key])
-		[_selected removeObject:key];
-	else
-		[_selected addObject:key];
-	[self refreshScreen];
-}
-
 - (void)confirm {
 	if (_confirmed)
 		return;
 	_confirmed = YES;
 	[self refreshScreen];
 
-	NSMutableArray *picked = [NSMutableArray array];
+	NSMutableArray *picked = [NSMutableArray arrayWithCapacity:self.chatIds.count];
 	for (NSNumber *key in self.chatIds)
 		if ([_selected containsObject:key])
 			[picked addObject:key];
