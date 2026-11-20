@@ -1,5 +1,6 @@
 #import "TGCallsViewController.h"
 #import "TGCallsListBridge.h"
+#import "TDError.h"
 #import "TGCallsRowModel.h"
 #import "TGCallsEmptyText.h"
 #import "TGCallsRowText.h"
