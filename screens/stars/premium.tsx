@@ -57,7 +57,7 @@ export default (
     <Section header={{key: "Premium.SectionFeatures"}} footer={dto.featuresFooter}>
       <FlatList data={dto.featureRows} keyExtractor="rowId">
         <Cell when={item.isLoading} title={item.title} detail={item.detail} />
-        <Cell when={item.isDisabledSubtitle} title={item.title} subtitle={item.detail} tone="disabled" />
+        <Cell when={item.isDisabledSubtitle} title={item.title} subtitle={item.detail} />
         <Cell when={item.isActionSubtitle} title={item.title} subtitle={item.detail} onPress={{select: true}} />
         <Cell when={item.isDisclosure} title={item.title} detail={item.detail} accessory="disclosure" onPress={{select: true}} />
       </FlatList>
