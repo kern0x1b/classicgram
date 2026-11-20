@@ -188,6 +188,7 @@ local host_sources = {
     "../src/Utilities/TGClockMarker.m",
     "../src/Wire/Flatten/TGPollUpdateMerge.m",
     "../src/Screens/Stories/TGStoryViewersFooter.m",
+    "../src/Screens/Stories/TGStoryViewersFields.m",
     "../src/Screens/Calls/TGCallsEmptyText.m",
     "../src/Stores/TGChatHistoryCacheFileName.m",
     "../src/Utilities/TGDayWindow.m",
