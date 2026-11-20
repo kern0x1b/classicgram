@@ -1,5 +1,6 @@
 #import "TGFileDetailsViewController.h"
-#import "TGFileDetailsScreen.h"
+#import "TGFileDetailsListBridge.h"
+#import "TGFileDetailsFields.h"
 #import "TGActionSheet.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGByteFormat.h"
@@ -9,31 +10,27 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGChatViewController.h"
-#import "TGTableRow.h"
 #import "TGAlertView.h"
 
 static const long long TGMediaExportChunk = 256 * 1024;
 static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 
-@interface TGFileDetailsViewController () <TGFileDetailsScreenSource>
+@interface TGFileDetailsViewController () <TGFileDetailsListHandler>
+@property (nonatomic, strong) TGFileDetailsListBridge *list;
 @end
 
 @implementation TGFileDetailsViewController
 
-- (id)init {
-	__block __weak TGFileDetailsViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGFileDetailsScreenBuild(source); } style:TGFileDetailsScreenStyle()];
+- (instancetype)init {
+	TGFileDetailsListBridge *list = [[TGFileDetailsListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
-		source = self;
+		_list = list;
+		list.handler = self;
 		_infoRows = [[NSMutableArray alloc] init];
 		_prefixSize = -1;
 	}
 	return self;
-}
-
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	[self reloadFile];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -43,6 +40,10 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 
 - (NSString *)fileTitle {
 	return self.fileName.length ? self.fileName : TGStr_Attachment_File();
+}
+
+- (BOOL)isBusy {
+	return self.busy;
 }
 
 - (void)setBusy:(BOOL)busy {
@@ -60,9 +61,12 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 	[alert show];
 }
 
-- (void)reloadFile {
+#pragma mark - loading
+
+- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
 	if (self.fileId <= 0) {
 		[self rebuildInfoRows];
+		completion([self modelsByList], nil);
 		return;
 	}
 
@@ -76,13 +80,51 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 		if (!file) {
 			[strongSelf rebuildInfoRows];
 			[strongSelf showAlert:TGStr_Media_FileNoLongerAvailable()];
+			completion([strongSelf modelsByList], nil);
 			return;
 		}
 		strongSelf.file = file;
 		[strongSelf rebuildInfoRows];
 		[strongSelf loadPrefixSize];
 		[strongSelf loadExtension];
+		completion([strongSelf modelsByList], nil);
 	}];
+}
+
+- (NSDictionary *)modelsByList {
+	return @{@"infoRows": [self infoModels], @"actionRows": [self actionModels]};
+}
+
+- (NSArray *)infoModels {
+	NSMutableArray *models = [NSMutableArray arrayWithCapacity:self.infoRows.count];
+	NSInteger index = 0;
+	for (NSDictionary *row in self.infoRows) {
+		[models addObject:@{@"identifier": [NSString stringWithFormat:@"info_%ld", (long)index],
+			@"title": row[@"title"],
+			@"detail": row[@"value"],
+			@"link": @NO,
+			@"disclosure": @NO}];
+		index++;
+	}
+	return models;
+}
+
+- (NSDictionary *)actionModelWithIdentifier:(NSString *)identifier title:(NSString *)title link:(BOOL)link {
+	return @{@"identifier": identifier,
+		@"title": title,
+		@"detail": @"",
+		@"link": [NSNumber numberWithBool:link],
+		@"disclosure": [NSNumber numberWithBool:!link]};
+}
+
+- (NSArray *)actionModels {
+	NSMutableArray *models = [NSMutableArray array];
+	[models addObject:[self actionModelWithIdentifier:@"action_copy" title:TGStr_Media_OpenACopy() link:YES]];
+	[models addObject:[self actionModelWithIdentifier:@"action_priority" title:TGStr_Media_DownloadPriority() link:NO]];
+	[models addObject:[self actionModelWithIdentifier:@"action_fetch" title:TGStr_Media_FetchAgain() link:YES]];
+	if ([self canShowInChat])
+		[models addObject:[self actionModelWithIdentifier:@"action_chat" title:TGStr_MediaPlayer_ContextMenu_ShowInChat() link:NO]];
+	return models;
 }
 
 - (void)loadPrefixSize {
@@ -154,50 +196,39 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 		[self addInfoRow:TGStr_Media_PlayableFromStart()
 				   value:TGMediaFormatBytes(self.prefixSize)];
 
+	[self refreshListModels];
+}
+
+- (void)refreshListModels {
+	self.list.infoRowsModels = [self infoModels];
+	self.list.actionRowsModels = [self actionModels];
 	[self refreshScreen];
 }
 
-- (NSArray *)infoTableRows {
-	NSMutableArray *rows = [NSMutableArray array];
-	NSInteger index = 0;
-	for (NSDictionary *row in self.infoRows) {
-		NSString *identifier = [NSString stringWithFormat:@"info_%ld", (long)index];
-		index++;
-		[rows addObject:[TGTableRow valueRowWithIdentifier:identifier title:row[@"title"] detail:row[@"value"] copyable:NO]];
-	}
-	return rows;
-}
+#pragma mark - selection
 
 - (BOOL)canShowInChat {
 	return self.chatId != 0 && self.messageId != 0;
 }
 
-- (NSArray *)actionRows {
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
-	[rows addObject:[TGTableRow linkRowWithIdentifier:@"action_copy" title:TGStr_Media_OpenACopy() tone:TGTableRowToneNormal action:^{
-		TGFileDetailsViewController *strongSelf = weakSelf;
-		if (strongSelf.fileId > 0 && !strongSelf.busy)
-			[strongSelf exportCopy];
-	}]];
-	[rows addObject:[TGTableRow disclosureRowWithIdentifier:@"action_priority" title:TGStr_Media_DownloadPriority() detail:nil action:^{
-		TGFileDetailsViewController *strongSelf = weakSelf;
-		if (strongSelf.fileId > 0 && !strongSelf.busy)
-			[strongSelf askPriority];
-	}]];
-	[rows addObject:[TGTableRow linkRowWithIdentifier:@"action_fetch" title:TGStr_Media_FetchAgain() tone:TGTableRowToneNormal action:^{
-		TGFileDetailsViewController *strongSelf = weakSelf;
-		if (strongSelf.fileId > 0 && !strongSelf.busy)
-			[strongSelf fetchAgain];
-	}]];
-	if ([self canShowInChat]) {
-		[rows addObject:[TGTableRow disclosureRowWithIdentifier:@"action_chat" title:TGStr_MediaPlayer_ContextMenu_ShowInChat() detail:nil action:^{
-			TGFileDetailsViewController *strongSelf = weakSelf;
-			if (!strongSelf.busy)
-				[strongSelf showInChat];
-		}]];
+- (void)selectInfoRowsModel:(NSDictionary *)model {
+}
+
+- (void)selectActionRowsModel:(NSDictionary *)model {
+	NSString *identifier = TGFileDetailsIdentifier(model[@"identifier"]);
+	if ([identifier isEqualToString:@"action_copy"]) {
+		if (self.fileId > 0 && !self.busy)
+			[self exportCopy];
+	} else if ([identifier isEqualToString:@"action_priority"]) {
+		if (self.fileId > 0 && !self.busy)
+			[self askPriority];
+	} else if ([identifier isEqualToString:@"action_fetch"]) {
+		if (self.fileId > 0 && !self.busy)
+			[self fetchAgain];
+	} else if ([identifier isEqualToString:@"action_chat"]) {
+		if (!self.busy)
+			[self showInChat];
 	}
-	return rows;
 }
 
 #pragma mark - show in chat
