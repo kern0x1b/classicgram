@@ -132,7 +132,6 @@ business/business_opening_hours: REFUSED — section 'zone': rows come from the 
 calls/call_detail: REFUSED — section 'person' row 'peer': row kind avatar is not converted yet; section 'calls': rows come from the data source getter 'callRows'; an authored row template is needed
 calls/calls: REFUSED — screen calls: a segmented control is not converted yet; section 'calls': rows come from the data source getter 'callRows'; an authored row template is needed
 calls/group_call: REFUSED — section 'speakers': header_slot is not converted yet; section 'speakers': rows come from the data source getter 'speakerRows'; an authored row template is needed
-chat/bot_commands: REFUSED — section 'commands': rows come from the data source getter 'commandRows'; an authored row template is needed
 chat/chat_background: REFUSED — section 'backgrounds': rows come from the data source getter 'backgroundRows'; an authored row template is needed
 chat/chat_events: REFUSED — screen chat_events: a search submit action is not converted yet; screen chat_events: a section_list is not converted yet
 chat/chat_events_filter: REFUSED — section 'all': rows come from the data source getter 'allRows'; an authored row template is needed; section 'categories': rows come from the data source getter 'categoryRows'; an authored row template is needed; section 'admins': rows come from the data source getter 'adminRows'; an authored row template is needed

@@ -33,6 +33,7 @@
     "seen_by": {"$ref": "screens/chat/seen_by.tsx"},
     "group_permissions": {"$ref": "screens/profile/group_permissions.tsx"},
     "hidden_stories": {"$ref": "screens/settings/hidden_stories.tsx"},
-    "prepaid_giveaways": {"$ref": "screens/stars/prepaid_giveaways.tsx"}
+    "prepaid_giveaways": {"$ref": "screens/stars/prepaid_giveaways.tsx"},
+    "bot_commands": {"$ref": "screens/chat/bot_commands.tsx"}
   }
 }
