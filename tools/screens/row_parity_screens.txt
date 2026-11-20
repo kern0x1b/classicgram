@@ -33,6 +33,7 @@ settings/web_browser_settings
 stars/collectible_info
 stars/prepaid_giveaway_editor
 stars/stars_detail
+stars/stars
 stickers/sticker_set_editor
 storage/file_details
 stories/story_post_options

@@ -3,6 +3,7 @@
 #import "TGListBackground.h"
 #import "TGClient+ChatState.h"
 #import "TGStringTruncation.h"
+#import "TGPlainEmojiText.h"
 #import "TGDateUtils.h"
 #import "TGStarsViewController.h"
 #import "TGStarsViewControllerInternal.h"
@@ -13,8 +14,9 @@
 #import "TGSnackbar.h"
 #import "TGFriendlyError.h"
 #import "TDLib.h"
-#import "TGStarsDataSource.h"
-#import "TGStarsScreen.h"
+#import "TGStarsListBridge.h"
+#import "TGStarsRowData.h"
+#import "TGStarsRowModel.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Premium.h"
@@ -36,6 +38,9 @@
 const NSInteger kStarsPageSize = 25;
 const NSInteger kStarsGiftPageSize = 20;
 const NSInteger kStarsGiftCollectionNameMaxLength = 12;
+
+static const NSInteger kStarsItemRowHeight = 51;
+static const NSInteger kStarsLineRowHeight = 44;
 
 NSDictionary *TGStarsRow(NSString *title,
 	NSString *subtitle,
@@ -67,12 +72,19 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 	return row;
 }
 
+@interface TGStarsViewController () <TGStarsListHandler>
+@property (nonatomic, strong) TGStarsListBridge *list;
+- (void)refreshFromList;
+@end
+
 @implementation TGStarsViewController
 
 - (id)init {
-	TGStarsDataSource *source = [[TGStarsDataSource alloc] init];
-	self = [super initWithBuilder:^{ return TGStarsScreenBuild(source); } style:TGStarsScreenStyle()];
+	TGStarsListBridge *list = [[TGStarsListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
+		self.list = list;
+		list.handler = self;
 		self.transactions = [NSMutableArray array];
 		self.gifts = [NSMutableArray array];
 		self.subscriptions = [NSMutableArray array];
@@ -80,8 +92,6 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 		self.giftsOffset = @"";
 		self.balance = [TGStarsService cachedStarBalance];
 		self.balanceKnown = self.balance != 0;
-		self.source = source;
-		source.controller = self;
 	}
 	return self;
 }
@@ -369,6 +379,285 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 							: TGStr_Stars_Subscription_Expiring();
 	return date.length ? TGStr_Stars_Intro_Subscriptions_Renews(date)
 						: TGStr_Stars_Subscription_Active();
+}
+
+- (void)refreshScreen {
+	__weak typeof(self) weakSelf = self;
+	[self.list loadWithCompletion:^(NSError *error) {
+		TGStarsViewController *strongSelf = weakSelf;
+		if (strongSelf)
+			[strongSelf refreshFromList];
+	}];
+}
+
+- (void)refreshFromList {
+	[super refreshScreen];
+}
+
+- (NSString *)screenTitle {
+	return TGStr_Stars_Intro_Title();
+}
+
+- (NSString *)reloadTitle {
+	return TGStr_WebBrowser_Reload();
+}
+
+- (NSString *)balanceFooter {
+	return TGStr_Stars_Sections_BalanceFooter();
+}
+
+- (NSString *)transactionsHeader {
+	return TGStr_Stars_Sections_Transactions();
+}
+
+- (NSString *)transactionsFooter {
+	if (self.transactionsFailed)
+		return TGStr_Stars_Sections_TransactionsFailedFooter();
+	if (self.transactionsLoaded && !self.transactions.count)
+		return TGStr_Stars_Sections_TransactionsEmptyFooter();
+	return nil;
+}
+
+- (NSString *)subscriptionsHeader {
+	return self.subscriptions.count ? TGStr_Stars_Intro_Subscriptions_Title() : nil;
+}
+
+- (NSString *)subscriptionsFooter {
+	return self.subscriptions.count ? TGStr_Stars_Sections_SubscriptionsFooter() : nil;
+}
+
+- (NSString *)giftsHeader {
+	return self.giftTotal > 0
+		? TGStr_Stars_Sections_GiftsReceivedCount((int)self.giftTotal)
+		: TGStr_Stars_Sections_GiftsReceived();
+}
+
+- (NSString *)giftsFooter {
+	return self.giftsLoaded && !self.gifts.count ? TGStr_Stars_Sections_GiftsEmptyFooter() : nil;
+}
+
+- (NSString *)giftToolsHeader {
+	return TGStr_Privacy_Gifts();
+}
+
+- (NSString *)giftToolsFooter {
+	return TGStr_Stars_Sections_GiftToolsFooter();
+}
+
+- (NSString *)moreHeader {
+	return TGStr_Common_More();
+}
+
+- (NSString *)moreFooter {
+	return TGStr_Stars_Sections_MoreFooter();
+}
+
+- (TGStarsRowData *)statusSlotWithText:(NSString *)text {
+	TGStarsRowData *data = [[TGStarsRowData alloc] init];
+	data.style = TGStarsRowStyleStatus;
+	data.title = text;
+	data.titleColour = [[TGTheme shared] emptyStateColour];
+	return data;
+}
+
+- (TGStarsRowData *)moreSlotWithLoading:(BOOL)loading {
+	TGTheme *theme = [TGTheme shared];
+	TGStarsRowData *data = [[TGStarsRowData alloc] init];
+	data.style = TGStarsRowStyleAction;
+	data.title = loading ? TGStr_Channel_NotificationLoading() : TGStr_Chat_RichText_ShowMore();
+	data.titleColour = loading ? [theme secondaryTextColour] : [theme groupedActionColour];
+	data.selectable = !loading;
+	return data;
+}
+
+- (TGStarsRowData *)balanceSlot {
+	TGTheme *theme = [TGTheme shared];
+	TGStarsRowData *data = [[TGStarsRowData alloc] init];
+	data.style = TGStarsRowStyleBalance;
+	data.title = TGStr_Stars_Intro_Balance();
+	if (self.balanceKnown) {
+		data.detail = [self starsText:self.balance nanos:self.balanceNanos signed:NO];
+		data.detailColour = [theme cellDetailColour];
+	} else if (self.transactionsFailed) {
+		data.detail = TGStr_SocksProxySetup_ProxyStatusUnavailable();
+		data.detailColour = [theme secondaryTextColour];
+	} else {
+		data.detail = TGStr_SocksProxySetup_ProxyStatusChecking();
+		data.detailColour = [theme secondaryTextColour];
+	}
+	return data;
+}
+
+- (TGStarsRowData *)transactionSlotWithTransaction:(TDStarTransaction *)transaction {
+	NSString *name = [self counterpartyForTransaction:transaction];
+	int64_t colourId = (int64_t)[TGStarsTransactionTypeName(transaction) hash];
+	if (colourId < 0)
+		colourId = -colourId;
+	long long stars = transaction.starAmount.starCount;
+	long long nanos = transaction.starAmount.nanostarCount;
+	BOOL isNegative = stars < 0 || (stars == 0 && nanos < 0);
+	TGStarsRowData *data = [[TGStarsRowData alloc] init];
+	data.style = TGStarsRowStyleItem;
+	data.title = name;
+	data.detail = [self subtitleForTransaction:transaction];
+	data.detailColour = [[TGTheme shared] secondaryTextColour];
+	data.avatar = [TGIcons avatarWithInitials:[self initialsForName:name] size:40 colourId:colourId];
+	data.accessoryText = [self starsText:stars nanos:nanos signed:YES];
+	data.accessoryColour = isNegative ? TGColourFromHex(0xee4928) : TGColourFromHex(0x41a903);
+	data.selectable = YES;
+	return data;
+}
+
+- (TGStarsRowData *)giftSlotWithGift:(TDReceivedGift *)gift {
+	TGTheme *theme = [TGTheme shared];
+	TDUpgradedGift *unique = TGStarsReceivedUpgradedGift(gift);
+	TDGift *regular = TGStarsReceivedRegularGift(gift);
+	NSString *title = unique.title.length ? unique.title : TGStr_Gift_View_Title();
+	NSString *sender = TGTextWithoutInvisibleEmojiModifiers([self senderNameForGift:gift]);
+	if (!sender.length)
+		sender = TGStr_SendStarReactions_UserLabelAnonymous();
+	NSString *date = [self dayTextFromValue:@(gift.date)];
+	TGStarsRowData *data = [[TGStarsRowData alloc] init];
+	data.style = TGStarsRowStyleItem;
+	data.title = title;
+	data.detail = date.length ? TGStr_Stars_From(sender, date) : TGStr_Stars_ChannelGifts_FromSender(sender);
+	data.detailColour = [theme secondaryTextColour];
+	data.avatar = [TGIcons avatarWithInitials:@"★" size:40 colourId:unique ? 4 : 2];
+	if (unique) {
+		NSString *currency = unique.valueCurrency;
+		long long value = unique.valueAmount;
+		if (currency.length && value > 0) {
+			data.accessoryText = [NSString stringWithFormat:@"%.2f %@", value / 100.0, currency];
+			data.accessoryColour = [theme emptyStateColour];
+		}
+	} else {
+		long long stars = regular.starCount;
+		if (stars > 0) {
+			data.accessoryText = [self starsText:stars nanos:0 signed:YES];
+			data.accessoryColour = TGColourFromHex(0x41a903);
+		}
+	}
+	data.selectable = YES;
+	return data;
+}
+
+- (TGStarsRowData *)subscriptionSlotWithSubscription:(TDStarSubscription *)subscription {
+	TGTheme *theme = [TGTheme shared];
+	NSString *title = [self titleForSubscription:subscription];
+	BOOL inactive = subscription.isCanceled || subscription.isExpiring;
+	int64_t chatId = subscription.chatId;
+	if (chatId < 0)
+		chatId = -chatId;
+	long long stars = subscription.pricing.starCount;
+	TGStarsRowData *data = [[TGStarsRowData alloc] init];
+	data.style = TGStarsRowStyleItem;
+	data.title = title;
+	data.detail = [self subtitleForSubscription:subscription];
+	data.detailColour = inactive ? [theme groupedDestructiveColour] : [theme secondaryTextColour];
+	data.avatar = [TGIcons avatarWithInitials:[self initialsForName:title] size:40 colourId:chatId];
+	if (stars > 0) {
+		data.accessoryText = [self starsText:stars signed:NO];
+		data.accessoryColour = [theme secondaryTextColour];
+	}
+	data.selectable = YES;
+	return data;
+}
+
+- (NSDictionary *)modelsByList {
+	NSMutableArray *balance = [NSMutableArray array];
+	[balance addObject:[TGStarsRowModel modelWithSlot:[self balanceSlot] height:kStarsLineRowHeight index:0 enabled:NO]];
+
+	NSMutableArray *transactions = [NSMutableArray array];
+	if (!self.transactions.count) {
+		NSString *text = !self.transactionsLoaded ? TGStr_Stars_LoadingTransactions()
+			: self.transactionsFailed ? TGStr_Stars_HistoryUnavailable()
+			: TGStr_Stars_NoTransactionsYet();
+		[transactions addObject:[TGStarsRowModel modelWithSlot:[self statusSlotWithText:text] height:kStarsLineRowHeight index:0 enabled:NO]];
+	} else {
+		NSUInteger index = 0;
+		for (TDStarTransaction *transaction in self.transactions) {
+			[transactions addObject:[TGStarsRowModel modelWithSlot:[self transactionSlotWithTransaction:transaction] height:kStarsItemRowHeight index:(NSInteger)index enabled:YES]];
+			index++;
+		}
+		if ([self hasMoreTransactions]) {
+			NSInteger more = (NSInteger)self.transactions.count;
+			[transactions addObject:[TGStarsRowModel modelWithSlot:[self moreSlotWithLoading:self.transactionsLoading] height:kStarsLineRowHeight index:more enabled:!self.transactionsLoading]];
+		}
+	}
+
+	NSMutableArray *subscriptions = [NSMutableArray array];
+	NSUInteger subscriptionIndex = 0;
+	for (TDStarSubscription *subscription in self.subscriptions) {
+		[subscriptions addObject:[TGStarsRowModel modelWithSlot:[self subscriptionSlotWithSubscription:subscription] height:kStarsItemRowHeight index:(NSInteger)subscriptionIndex enabled:YES]];
+		subscriptionIndex++;
+	}
+
+	NSMutableArray *gifts = [NSMutableArray array];
+	if (!self.gifts.count) {
+		NSString *text = self.giftsLoaded ? TGStr_Stars_NoGiftsYet() : TGStr_Stars_LoadingGifts();
+		[gifts addObject:[TGStarsRowModel modelWithSlot:[self statusSlotWithText:text] height:kStarsLineRowHeight index:0 enabled:NO]];
+	} else {
+		NSUInteger index = 0;
+		for (TDReceivedGift *gift in self.gifts) {
+			[gifts addObject:[TGStarsRowModel modelWithSlot:[self giftSlotWithGift:gift] height:kStarsItemRowHeight index:(NSInteger)index enabled:YES]];
+			index++;
+		}
+		if ([self hasMoreGifts]) {
+			NSInteger more = (NSInteger)self.gifts.count;
+			[gifts addObject:[TGStarsRowModel modelWithSlot:[self moreSlotWithLoading:self.giftsLoading] height:kStarsLineRowHeight index:more enabled:!self.giftsLoading]];
+		}
+	}
+
+	NSMutableArray *giftTools = [NSMutableArray array];
+	NSArray *giftToolTitles = @[
+		TGStr_Gift_Options_Gift_Title(),
+		TGStr_Stars_MyCollections(),
+		TGStr_Stars_WhoCanGiftMe(),
+		TGStr_Stars_GiftsOnAChannel(),
+	];
+	for (NSInteger index = 0; index < (NSInteger)giftToolTitles.count; index++)
+		[giftTools addObject:[TGStarsRowModel modelWithTitle:giftToolTitles[index] index:index destructive:NO]];
+
+	NSMutableArray *more = [NSMutableArray array];
+	NSArray *moreTitles = @[
+		TGStr_Stars_MenuStarPacks(),
+		TGStr_Stars_Intro_Incoming(),
+		TGStr_Stars_Intro_Outgoing(),
+		TGStr_GroupInfo_Permissions_ChargeForMessages(),
+		TGStr_AffiliateSetup_TitleJoin(),
+	];
+	for (NSInteger index = 0; index < (NSInteger)moreTitles.count; index++)
+		[more addObject:[TGStarsRowModel modelWithTitle:moreTitles[index] index:index destructive:NO]];
+	[more addObject:[TGStarsRowModel modelWithTitle:TGStr_Privacy_PaymentsClearInfo() index:TGStarsMoreClearPaymentInfo destructive:YES]];
+
+	return @{ @"balanceRows": balance, @"transactionRows": transactions, @"subscriptionRows": subscriptions,
+		@"giftRows": gifts, @"giftToolRows": giftTools, @"moreRows": more };
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+	completion([self modelsByList], nil);
+}
+
+- (void)selectTransactionRowsModel:(TGStarsRowModel *)model {
+	[self handleTransactionsTapAtRow:(NSInteger)model.index];
+}
+
+- (void)selectGiftRowsModel:(TGStarsRowModel *)model {
+	[self handleGiftsTapAtRow:(NSInteger)model.index];
+}
+
+- (void)selectSubscriptionRowsModel:(TGStarsRowModel *)model {
+	if (model.index < 0 || (NSUInteger)model.index >= self.subscriptions.count)
+		return;
+	[self pushSubscriptionDetails:self.subscriptions[(NSUInteger)model.index]];
+}
+
+- (void)selectGiftToolRowsModel:(TGStarsRowModel *)model {
+	[self handleGiftToolsTapAtRow:(NSInteger)model.index];
+}
+
+- (void)selectMoreRowsModel:(TGStarsRowModel *)model {
+	[self handleMoreTapAtRow:(NSInteger)model.index];
 }
 
 @end

@@ -10,7 +10,6 @@
 @class TDStarPaymentOption;
 @class TDStarPaymentOptions;
 
-@class TGStarsDataSource;
 @class TDAvailableGift;
 @class TDGiftCollection;
 @class TDReceivedGift;
@@ -61,7 +60,6 @@ enum {
 @property (nonatomic, assign) BOOL cataloguePushed;
 @property (nonatomic, assign) BOOL starPacksPushed;
 @property (nonatomic, weak) UINavigationController *explicitNavigationController;
-@property (nonatomic, strong) TGStarsDataSource *source;
 @end
 
 extern const NSInteger kStarsPageSize;

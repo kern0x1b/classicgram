@@ -10,6 +10,8 @@ typedef NS_ENUM(NSInteger, TGStarsRowStyle) {
 
 @interface TGStarsRowData : NSObject <TGTableSlotData>
 
++ (instancetype)dataWithSlot:(TGStarsRowData *)slot;
+
 @property (nonatomic, assign) TGStarsRowStyle style;
 @property (nonatomic, copy) NSString *title;
 @property (nonatomic, strong) UIColor *titleColour;

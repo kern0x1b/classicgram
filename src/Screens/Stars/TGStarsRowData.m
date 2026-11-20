@@ -7,6 +7,10 @@ static BOOL TGStarsRowValueIsEqual(id first, id second) {
 
 @implementation TGStarsRowData
 
++ (instancetype)dataWithSlot:(TGStarsRowData *)slot {
+	return slot;
+}
+
 - (Class)slotCellClass {
 	return [TGStarsRowCell class];
 }
