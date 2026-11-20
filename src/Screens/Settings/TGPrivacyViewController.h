@@ -1,10 +1,10 @@
 #import <UIKit/UIKit.h>
-#import "TGPrivacyScreenController.h"
+#import "TGPrivacyController.h"
 #import "TGBlockedUsersController.h"
 #import "TGPrivacyRuleController.h"
 #import "TGTwoStepViewController.h"
 
-@interface TGPrivacyViewController : TGPrivacyScreenController
+@interface TGPrivacyViewController : TGPrivacyController
 @end
 
 @interface TGBlockedUsersViewController : TGBlockedUsersController

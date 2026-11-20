@@ -23,6 +23,7 @@ settings/device
 settings/folder_editor
 settings/folder_list
 settings/frozen_account
+settings/privacy
 settings/privacy_rule
 settings/proxy
 settings/session_detail
