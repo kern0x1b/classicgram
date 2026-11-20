@@ -1,7 +1,6 @@
-#import <UIKit/UIKit.h>
-#import "TGAutosaveScreenController.h"
+#import "TGAutosaveController.h"
 
-@interface TGAutosaveViewController : TGAutosaveScreenController
+@interface TGAutosaveViewController : TGAutosaveController
 
 - (instancetype)init;
 
