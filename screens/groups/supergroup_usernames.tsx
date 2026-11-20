@@ -26,12 +26,12 @@ export const contract: ScreenContract = {
 
 export default (
   <Screen title={{key: "Username.Title"}} tableStyle="grouped" fidelity="settings_grouped">
-    <Section header={dto.activeHeader} footer={{key: "Username.SupergroupActiveFooter"}}>
+    <Section id="active" header={dto.activeHeader} footer={{key: "Username.SupergroupActiveFooter"}}>
       <FlatList data={dto.active} keyExtractor="position">
         <Cell title={item.title} accessory="link" tone="normal" detail={item.detail} onPress={{select: true}} />
       </FlatList>
     </Section>
-    <Section when={dto.hasDisabled} header={dto.disabledHeader} footer={{key: "Username.SectionDisabledFooter"}}>
+    <Section id="disabled" when={dto.hasDisabled} header={dto.disabledHeader} footer={{key: "Username.SectionDisabledFooter"}}>
       <FlatList data={dto.disabled} keyExtractor="position">
         <Cell title={item.title} accessory="link" tone="normal" detail={item.detail} onPress={{select: true}} />
       </FlatList>
