@@ -1,7 +1,6 @@
 #import "TGChatFolderLinkPreviewViewController.h"
 #import "TDError.h"
 #import "TDLib.h"
-#import "TGChatFolderLinkPreviewScreen.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient.h"
@@ -9,11 +8,13 @@
 #import "TGFolderService.h"
 #import "TGStorageService.h"
 #import "TGSnackbar.h"
-#import "TGTableRow.h"
 #import "TGAlertView.h"
 #import "TGChatService.h"
+#import "TGChatFolderLinkPreviewListBridge.h"
+#import "TGChatFolderLinkPreviewFields.h"
 
-@interface TGChatFolderLinkPreviewViewController () <TGChatFolderLinkPreviewScreenSource>
+@interface TGChatFolderLinkPreviewViewController () <TGChatFolderLinkPreviewListHandler>
+@property (nonatomic, strong) TGChatFolderLinkPreviewListBridge *list;
 @property (nonatomic, strong) NSMutableSet *selectedChatIds;
 @property (nonatomic, strong) NSDictionary *titlesByChatId;
 @property (nonatomic, assign) BOOL joining;
@@ -50,8 +51,11 @@
 }
 
 - (instancetype)init {
-	self = [super init];
+	TGChatFolderLinkPreviewListBridge *list = [[TGChatFolderLinkPreviewListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
+		self.list = list;
+		list.handler = self;
 	}
 	return self;
 }
@@ -67,9 +71,38 @@
 			if (!strongSelf || error)
 				return;
 			strongSelf.titlesByChatId = [reply isKindOfClass:NSDictionary.class] ? reply : @{};
+			strongSelf.list.models = [strongSelf chatModels];
 			[strongSelf refreshScreen];
 		}];
 	}
+}
+
+- (NSArray *)chatModels {
+	NSMutableArray *models = [NSMutableArray arrayWithCapacity:self.missingChatIds.count];
+	for (NSNumber *chatId in self.missingChatIds) {
+		NSString *title = self.titlesByChatId[chatId];
+		if (![title isKindOfClass:NSString.class] || !title.length)
+			title = [TGChatService cachedTitleForChatId:chatId.longLongValue];
+		NSString *shownTitle = title.length ? title : TGStr_ChatList_UnnamedChat();
+		[models addObject:@{@"id" : chatId, @"title" : shownTitle}];
+	}
+	return models;
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	completion([self chatModels], nil);
+}
+
+- (BOOL)isSelectedModel:(NSDictionary *)model {
+	NSNumber *chatId = model[@"id"];
+	return [chatId isKindOfClass:NSNumber.class] && [self.selectedChatIds containsObject:chatId];
+}
+
+- (void)selectModel:(NSDictionary *)model {
+	NSNumber *chatId = model[@"id"];
+	if (![chatId isKindOfClass:NSNumber.class])
+		return;
+	[self toggleChatId:chatId];
 }
 
 - (NSString *)screenTitle {
@@ -96,24 +129,6 @@
 
 - (NSString *)addedText {
 	return self.needsJoinAction ? nil : TGStr_FolderLinkPreview_TextAllAdded();
-}
-
-- (NSArray *)chatRows {
-	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:self.missingChatIds.count];
-	__weak typeof(self) weakSelf = self;
-	for (NSNumber *chatId in self.missingChatIds) {
-		NSString *title = self.titlesByChatId[chatId];
-		if (![title isKindOfClass:NSString.class] || !title.length)
-			title = [TGChatService cachedTitleForChatId:chatId.longLongValue];
-		NSString *shownTitle = title.length ? title : TGStr_ChatList_UnnamedChat();
-		NSString *identifier = [NSString stringWithFormat:@"chat_%lld", chatId.longLongValue];
-		TGTableRow *row = [TGTableRow chatAvatarRowWithIdentifier:identifier title:shownTitle subtitle:nil
-			chatId:chatId.longLongValue action:^{
-				[weakSelf toggleChatId:chatId];
-			}];
-		[rows addObject:[row checkedWhen:[self.selectedChatIds containsObject:chatId]]];
-	}
-	return rows;
 }
 
 - (void)toggleChatId:(NSNumber *)chatId {
