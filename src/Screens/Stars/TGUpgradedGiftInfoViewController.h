@@ -1,6 +1,6 @@
-#import "TGUpgradedGiftInfoScreenController.h"
+#import "TGUpgradedGiftInfoController.h"
 
-@interface TGUpgradedGiftInfoViewController : TGUpgradedGiftInfoScreenController
+@interface TGUpgradedGiftInfoViewController : TGUpgradedGiftInfoController
 
 - (instancetype)initWithGiftName:(NSString *)name title:(NSString *)title;
 

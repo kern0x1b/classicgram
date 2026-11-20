@@ -12,6 +12,7 @@
 #import "TGDateUtils.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TGNotificationCatalog.h"
 #import "TGTableRow.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Groups.h"

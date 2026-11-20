@@ -1,6 +1,6 @@
 #import <UIKit/UIKit.h>
-#import "TGAppearanceScreenController.h"
+#import "TGAppearanceController.h"
 
-@interface TGAppearanceViewController : TGAppearanceScreenController
+@interface TGAppearanceViewController : TGAppearanceController
 
 @end

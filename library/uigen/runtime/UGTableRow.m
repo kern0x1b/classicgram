@@ -287,6 +287,11 @@
 	return self;
 }
 
+- (instancetype)withDetail:(NSString *)detail {
+	self.detail = detail;
+	return self;
+}
+
 - (instancetype)displayedWith:(dispatch_block_t)display {
 	self.displayAction = display;
 	return self;

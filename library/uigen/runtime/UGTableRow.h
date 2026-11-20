@@ -236,6 +236,7 @@ typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 - (instancetype)withUnreadBadge:(NSInteger)count;
 - (instancetype)dismissedWith:(dispatch_block_t)dismiss;
 - (instancetype)longPressedWith:(dispatch_block_t)longPress;
+- (instancetype)withDetail:(NSString *)detail;
 - (instancetype)displayedWith:(dispatch_block_t)display;
 - (instancetype)endDisplayedWith:(dispatch_block_t)endDisplay;
 

@@ -4,6 +4,15 @@
 
 @implementation TGTableStickerSetRowData
 
++ (instancetype)dataWithSetId:(int64_t)setId cover:(UIImage *)cover title:(NSString *)title countText:(NSString *)countText {
+	TGTableStickerSetRowData *data = [[self alloc] init];
+	data.setId = setId;
+	data.cover = cover;
+	data.title = title;
+	data.countText = countText;
+	return data;
+}
+
 - (Class)slotCellClass {
 	return [TGTableStickerSetRowCell class];
 }
