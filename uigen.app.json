@@ -36,6 +36,7 @@
     "prepaid_giveaways": {"$ref": "screens/stars/prepaid_giveaways.tsx"},
     "bot_commands": {"$ref": "screens/chat/bot_commands.tsx"},
     "paid_reactors": {"$ref": "screens/reactions/paid_reactors.tsx"},
-    "gift_value_info": {"$ref": "screens/stars/gift_value_info.tsx"}
+    "gift_value_info": {"$ref": "screens/stars/gift_value_info.tsx"},
+    "story_contact_picker": {"$ref": "screens/stories/story_contact_picker.tsx"}
   }
 }
