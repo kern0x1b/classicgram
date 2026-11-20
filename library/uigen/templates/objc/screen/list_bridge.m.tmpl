@@ -1,0 +1,56 @@
+#import "{{name}}ListBridge.h"
+{{#imports}}
+#import "{{.}}"
+{{/imports}}
+
+@implementation {{name}}ListItem
+
+@end
+
+@implementation {{name}}ListBridge
+
+- ({{name}}Content *)content {
+	NSMutableArray *items = [NSMutableArray arrayWithCapacity:self.models.count];
+	for ({{model}} *model in self.models) {
+		{{name}}ListItem *item = [[{{name}}ListItem alloc] init];
+		item.model = model;
+{{#assignments}}
+		{{.}}
+{{/assignments}}
+		[items addObject:item];
+	}
+	{{name}}Content *content = [[{{name}}Content alloc] init];
+	content.{{items}} = items;
+{{#has_loading}}
+	content.{{loading}} = !self.loaded;
+{{/has_loading}}
+{{#has_failed}}
+	content.{{failed}} = self.loadFailed;
+{{/has_failed}}
+	return content;
+}
+
+- (void)loadWithCompletion:(void (^)(NSError *error))completion {
+	__weak typeof(self) weakSelf = self;
+	[self.handler loadModelsWithCompletion:^(NSArray *models, NSError *error) {
+		{{name}}ListBridge *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		strongSelf.loaded = YES;
+		strongSelf.loadFailed = error != nil;
+		strongSelf.models = error ? nil : models;
+		completion(error);
+	}];
+}
+{{#selects}}
+
+- (void)selectItem:(id<{{name}}Item>)item {
+	[self.handler selectModel:(({{name}}ListItem *)item).model];
+}
+{{/selects}}
+{{#forwards}}
+
+{{.}}
+{{/forwards}}
+
+@end

@@ -31,6 +31,7 @@ local PENDING_KEYS = set_of(GRAMMAR.pending)
 local LOAD_KEYS = keys_of(GRAMMAR.sections.load)
 local SAVE_KEYS = keys_of(GRAMMAR.sections.save)
 local DERIVED_KEYS = keys_of(GRAMMAR.sections.derived)
+local LIST_KEYS = keys_of(GRAMMAR.sections.list)
 local GENERATED = GRAMMAR.generated
 local PAYLOADS = {none = true, string = true, bool = true, number = true}
 local CHILDREN = {none = true, elements = true, text = true, template = true}
@@ -188,6 +189,126 @@ function read_args(object, contract, report, what)
     return args
 end
 
+local IDENTIFIER = "^[%a_][%w_]*$"
+
+function check_list(entry, contract, report)
+    local object = object_of(entry, report)
+    if not object then
+        return
+    end
+    check_keys(object, LIST_KEYS, report, "list")
+    local value = plain(object)
+    local function name_of(key, wanted)
+        local field = value[key]
+        if field == nil then
+            return nil
+        end
+        local ftype = type(field) == "string" and contract.content[field]
+        if not ftype then
+            complain(report, entry, "list." .. key .. " names a content field, and " .. tostring(field) .. " is not one")
+            return nil
+        end
+        if wanted == "list" and type(ftype) ~= "table" then
+            complain(report, entry, "list." .. key .. " names the list field, and " .. field .. " is not a list")
+            return nil
+        end
+        if wanted == "bool" and ftype ~= "bool" then
+            complain(report, entry, "list." .. key .. " names a bool content field, and " .. field .. " is not one")
+            return nil
+        end
+        return field
+    end
+    local items = name_of("items", "list")
+    if not items then
+        if value.items == nil then
+            complain(report, entry, "list needs items: the content list field")
+        end
+    end
+    local loading = name_of("loading", "bool")
+    local failed = name_of("failed", "bool")
+    if loading and loading == failed then
+        complain(report, entry, "list.loading and list.failed name the same content field " .. loading)
+    end
+    if type(value.model) ~= "string" or not value.model:match(IDENTIFIER) then
+        complain(report, entry, "list.model names a model class, written as a string")
+    end
+    if value.access ~= "dictionary" and value.access ~= "object" then
+        complain(report, entry, "list.access is dictionary or object")
+    end
+    if value.imports ~= nil then
+        if type(value.imports) ~= "table" then
+            complain(report, entry, "list.imports takes an array of header names")
+        else
+            for _, header in ipairs(value.imports) do
+                if type(header) ~= "string" or not header:match("^[%w_%+%-]+%.h$") then
+                    complain(report, entry, "list.imports names headers, and " .. tostring(header) .. " is not one")
+                end
+            end
+        end
+    end
+    local derived = {}
+    for _, bridge in ipairs(report.bridges) do
+        if bridge.kind == "derived" then
+            derived[bridge.field] = true
+        end
+    end
+    for _, field in ipairs(sorted_keys(contract.content)) do
+        if field ~= items and field ~= loading and field ~= failed and not derived[field] then
+            complain(report, entry, "content field '" .. field .. "' has no source: a list maps only its items, loading and failed fields, and the rest are derived")
+        end
+    end
+    local mapped = type(value.fields) == "table" and value.fields or nil
+    if not mapped then
+        complain(report, entry, "list needs fields: how each item field is read from a model")
+        return
+    end
+    for _, field in ipairs(sorted_keys(contract.item)) do
+        if not mapped[field] then
+            complain(report, entry, "item field '" .. field .. "' is not mapped in list.fields")
+        end
+    end
+    for _, field in ipairs(sorted_keys(mapped)) do
+        local source = mapped[field]
+        if not contract.item[field] then
+            complain(report, entry, "list.fields maps '" .. field .. "', which is not an item field")
+        elseif type(source) ~= "table" then
+            complain(report, entry, "list.fields." .. field .. " takes an object with from and via")
+        else
+            local from = type(source.from) == "string" and {source.from} or source.from
+            if type(from) ~= "table" or #from == 0 then
+                complain(report, entry, "list.fields." .. field .. ".from names one model key or an array of them")
+                from = {}
+            end
+            for _, key in ipairs(from) do
+                local good = type(key) == "string" and (value.access == "dictionary" and key:match("^[%w_%.%-]+$") or value.access ~= "dictionary" and key:match(IDENTIFIER))
+                if not good then
+                    complain(report, entry, "list.fields." .. field .. ".from names model keys, and " .. tostring(key) .. " is not one")
+                end
+            end
+            if source.via ~= nil and (type(source.via) ~= "string" or not source.via:match(IDENTIFIER)) then
+                complain(report, entry, "list.fields." .. field .. ".via names a converter function")
+            end
+            if source.via == nil and value.access == "dictionary" then
+                complain(report, entry, "list.fields." .. field .. " reads a dictionary, so it names the converter that decides what a missing value becomes")
+            elseif source.via == nil and #from ~= 1 then
+                complain(report, entry, "list.fields." .. field .. " takes several keys, so it names the converter that joins them")
+            end
+            for _, key in ipairs(sorted_keys(source)) do
+                if key ~= "from" and key ~= "via" then
+                    complain(report, entry, "list.fields." .. field .. " has no key '" .. key .. "'")
+                end
+            end
+        end
+    end
+    for _, bridge in ipairs(report.bridges) do
+        if bridge.kind == "load" and bridge.name ~= "loadWithCompletion" then
+            complain(report, entry, "a list screen loads through loadWithCompletion, and its load bridge is " .. bridge.name)
+        elseif bridge.kind == "save" then
+            complain(report, entry, "a list screen has no save yet")
+        end
+    end
+end
+
 function check_contract(node, report)
     local contract = {content = {}, item = {}, actions = {}}
     for _, entry in ipairs(node.entries) do
@@ -261,6 +382,9 @@ function check_contract(node, report)
                 end
             end
         end
+    end
+    if map.list then
+        check_list(map.list, contract, report)
     end
     if map.choices then
         local choices = object_of(map.choices, report)

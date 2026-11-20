@@ -3,7 +3,7 @@ local reader = import("reader", {rootdir = os.scriptdir()})
 local sorted_keys = reader.sorted_keys
 
 local CONTRACT = json.decode(io.readfile(path.join(os.scriptdir(), "..", "schema", "contract.json")))
-local SECTION_OF = {load = "load", save = "save", derived = "derived", targets = "target"}
+local SECTION_OF = {load = "load", save = "save", derived = "derived", list = "list", targets = "target"}
 local MAP_KEYS = {derived = true, targets = true}
 local SHAPES = {content = "Record<string, ContentType | { list: \"item\" }>", item = "Record<string, ContentType>", choices = "Record<string, unknown>"}
 

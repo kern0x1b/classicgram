@@ -466,6 +466,9 @@ function emit_swift_screen(module, report, name, options)
         used_derived = {},
         scope = "build",
     }
+    if ctx.contract.list then
+        fail("the Swift emitter does not generate the list bridge yet")
+    end
     for _, bridge in ipairs(report.bridges) do
         if bridge.kind == "load" then
             ctx.load = bridge

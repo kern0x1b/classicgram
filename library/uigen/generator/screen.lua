@@ -1180,6 +1180,67 @@ local function controller_source(ctx)
     })
 end
 
+local function member_call(member)
+    local returns, rest = member:match("^%- (%b())(.-);$")
+    local parts = {}
+    for label, name in rest:gmatch("([%w_]+):%b()([%w_]+)") do
+        parts[#parts + 1] = label .. ":" .. name
+    end
+    local call = #parts > 0 and table.concat(parts, " ") or rest
+    local head = member:sub(1, -2)
+    local body = (returns == "(void)" and "" or "return ") .. "[self.handler " .. call .. "];"
+    return head .. " {\n\t" .. body .. "\n}"
+end
+
+local function list_files(ctx)
+    local list = ctx.contract.list
+    if ctx.item_selected then
+        fail("a list screen does not map item.selected yet")
+    end
+    local item_properties = {}
+    local assignments = {}
+    for _, field in ipairs(sorted_keys(ctx.report.item)) do
+        local ctype = ctx.report.item[field]
+        item_properties[#item_properties + 1] = {attribute = attribute_of(ctype), declaration = declaration(ctype, field)}
+        local source = list.fields[field]
+        local from = type(source.from) == "string" and {source.from} or source.from
+        local arguments = {}
+        for _, key in ipairs(from) do
+            arguments[#arguments + 1] = list.access == "dictionary" and ('model[@"' .. key .. '"]') or ("model." .. key)
+        end
+        local expression = source.via and (source.via .. "(" .. table.concat(arguments, ", ") .. ")") or arguments[1]
+        assignments[#assignments + 1] = "item." .. field .. " = " .. expression .. ";"
+    end
+    local handler_members = {"- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion;"}
+    if ctx.selects then
+        handler_members[#handler_members + 1] = "- (void)selectModel:(" .. list.model .. " *)model;"
+    end
+    local forwards = {}
+    for _, member in ipairs(bridge_members(ctx)) do
+        local first = member:match("^%- %b()([%w_]+)")
+        if first ~= "content" and first ~= ctx.load.name and first ~= "selectItem" then
+            handler_members[#handler_members + 1] = member
+            forwards[#forwards + 1] = member_call(member)
+        end
+    end
+    local data = {
+        name = ctx.name,
+        model = list.model,
+        item_properties = item_properties,
+        handler_members = handler_members,
+        imports = list.imports or {},
+        assignments = assignments,
+        items = list.items,
+        has_loading = list.loading ~= nil,
+        loading = list.loading or "",
+        has_failed = list.failed ~= nil,
+        failed = list.failed or "",
+        selects = ctx.selects == true,
+        forwards = forwards,
+    }
+    return render.file("list_bridge.h", data), render.file("list_bridge.m", data)
+end
+
 function emit_screen(module, report, name, options)
     if #report.errors > 0 then
         fail("the spec has checker errors: " .. table.concat(report.errors, "; "))
@@ -1240,6 +1301,9 @@ function emit_screen(module, report, name, options)
     files[ctx.name .. "Bridge.h"] = bridge_file(ctx)
     files[ctx.name .. "Controller.h"] = controller_header(ctx)
     files[ctx.name .. "Controller.m"] = controller_source(ctx)
+    if ctx.contract.list then
+        files[ctx.name .. "ListBridge.h"], files[ctx.name .. "ListBridge.m"] = list_files(ctx)
+    end
     return files
 end
 

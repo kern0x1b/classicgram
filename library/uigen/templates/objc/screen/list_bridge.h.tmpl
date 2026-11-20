@@ -1,0 +1,28 @@
+#import <Foundation/Foundation.h>
+#import "{{name}}Bridge.h"
+
+@protocol {{name}}ListHandler <NSObject>
+
+{{#handler_members}}
+{{.}}
+{{/handler_members}}
+
+@end
+
+@interface {{name}}ListItem : NSObject <{{name}}Item>
+
+{{#item_properties}}
+@property (nonatomic, {{attribute}}) {{declaration}};
+{{/item_properties}}
+@property (nonatomic, strong) {{model}} *model;
+
+@end
+
+@interface {{name}}ListBridge : NSObject <{{name}}Bridge>
+
+@property (nonatomic, weak) id<{{name}}ListHandler> handler;
+@property (nonatomic, copy) NSArray *models;
+@property (nonatomic, assign) BOOL loaded;
+@property (nonatomic, assign) BOOL loadFailed;
+
+@end

@@ -416,6 +416,56 @@ local DATE_ARGUMENT_TITLE = '<Cell title={{key: "VenueSetup.DeleteLocation", arg
 local date_argument_report = check_and_emit(replace(source, CLEAR_ROW, DATE_ARGUMENT_TITLE))
 expect(#date_argument_report.errors > 0, "a date argument is a checker error")
 
+local mapped_text = [[
+import type { ScreenContract } from "uigen";
+import { Screen, Section, Cell, FlatList } from "uigen";
+
+export const contract: ScreenContract = {
+  content: {rows: {list: "item"}, isLoading: "bool", noticeShown: "bool", heading: "text"},
+  item: {userId: "int64", title: "text", subtitle: "text"},
+  load: {bridge: "loadWithCompletion"},
+  derived: {noticeShown: {bridge: "noticeShown", args: []}, heading: {bridge: "heading", args: []}},
+  list: {items: "rows", model: "AcmeRecord", access: "dictionary", loading: "isLoading", imports: ["AcmeConverters.h"],
+    fields: {userId: {from: "id", via: "AcmeInt64"}, title: {from: "title", via: "AcmeText"}, subtitle: {from: ["first", "second"], via: "AcmeJoin"}}},
+};
+
+export default (
+  <Screen title={dto.heading} tableStyle="plain" fidelity="settings_grouped_reload">
+    <Section status={{loading: {key: "Venue.Title"}, loadingWhen: dto.isLoading, failed: {key: "Venue.Title"}, failedWhen: dto.noticeShown}}>
+      <FlatList data={dto.rows} keyExtractor="userId">
+        <Cell title={item.title} subtitle={item.subtitle} accessory="disclosure" onPress={{select: true}} />
+      </FlatList>
+    </Section>
+  </Screen>
+);
+]]
+local mapped_report, mapped_emit = check_and_emit(mapped_text)
+expect(#mapped_report.errors == 0, "a list screen passes the checker", table.concat(mapped_report.errors, "; "))
+local mapped_files = mapped_emit()
+local mapped_h = mapped_files["UGVenueListBridge.h"]
+local mapped_m = mapped_files["UGVenueListBridge.m"]
+expect(mapped_h ~= nil and mapped_m ~= nil, "a list screen gets a list bridge")
+expect_has(mapped_h, "@protocol UGVenueListHandler <NSObject>", "the list bridge declares what the app supplies")
+expect_has(mapped_h, "- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion;", "the handler loads the models")
+expect_has(mapped_h, "- (void)selectModel:(AcmeRecord *)model;", "the handler receives the selected model")
+expect_has(mapped_h, "- (BOOL)noticeShown;", "a derived getter is the handler's")
+expect_has(mapped_h, "@interface UGVenueListBridge : NSObject <UGVenueBridge>", "the list bridge is the screen's bridge")
+expect_has(mapped_h, "@property (nonatomic, assign) long long userId;", "the item class holds each mapped field")
+expect_has(mapped_m, '#import "AcmeConverters.h"', "the list bridge imports its converters")
+expect_has(mapped_m, 'item.userId = AcmeInt64(model[@"id"]);', "a dictionary field goes through its converter")
+expect_has(mapped_m, 'item.subtitle = AcmeJoin(model[@"first"], model[@"second"]);', "a field can join several keys")
+expect_has(mapped_m, "content.isLoading = !self.loaded;", "the loading field follows the loaded flag")
+expect_has(mapped_m, "- (BOOL)noticeShown {\n\treturn [self.handler noticeShown];\n}", "a derived getter is forwarded to the handler")
+expect_has(mapped_m, "[self.handler selectModel:((UGVenueListItem *)item).model];", "a selection reaches the handler with the model")
+expect(not has(mapped_m, "content.loadFailed"), "a list without a failed field sets none")
+expect(#check_and_emit(replace(mapped_text, 'from: "id", via: "AcmeInt64"', 'from: "id"')).errors > 0, "a dictionary field without a converter is a checker error")
+expect(#check_and_emit(replace(mapped_text, ', title: {from: "title", via: "AcmeText"}', '')).errors > 0, "an item field the list does not map is a checker error")
+expect(#check_and_emit(replace(mapped_text, 'derived: {noticeShown: {bridge: "noticeShown", args: []}, ', 'derived: {')).errors > 0, "a content field with no source is a checker error")
+expect(#check_and_emit(replace(mapped_text, 'items: "rows"', 'items: "heading"')).errors > 0, "the items name a list field")
+expect(#check_and_emit(replace(mapped_text, 'access: "dictionary"', 'access: "array"')).errors > 0, "the access is dictionary or object")
+local object_report = check_and_emit(replace(replace(mapped_text, 'access: "dictionary"', 'access: "object"'), 'from: "id", via: "AcmeInt64"', 'from: "identifier"'))
+expect(#object_report.errors == 0, "an object field reads a property directly", table.concat(object_report.errors, "; "))
+
 io.write(string.format("screen self-test: %d checks, %d failures\n", checks, failures))
 if failures > 0 then
     raise("screen self-test failed")
