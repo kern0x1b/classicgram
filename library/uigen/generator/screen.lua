@@ -33,10 +33,10 @@ local FLATLIST_PROPS = {data = true, keyExtractor = true}
 local SECTIONLIST_PROPS = {data = true, keyExtractor = true, sectionExtractor = true, headerSlot = true}
 local KEY_FORMATS = {text = "%@", int = "%lld", int64 = "%lld"}
 local ROW_PROPS = {
-    TextInput = {value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, when = true, secure = true, numeric = true, email = true, exact = true, disabled = true, focus = true, onSubmit = true},
-    Cell = {title = true, subtitle = true, accessory = true, value = true, detail = true, userId = true, chatId = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, onLongPress = true, tone = true, detailTone = true, trailing = true, removeTitle = true, removable = true, onRemove = true, when = true},
+    TextInput = {value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, when = true, secure = true, numeric = true, email = true, exact = true, disabled = true, focus = true, onSubmit = true, sanitize = true, prefix = true, debounce = true, onDebounce = true},
+    Cell = {image = true, title = true, subtitle = true, accessory = true, value = true, detail = true, userId = true, chatId = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, onLongPress = true, tone = true, detailTone = true, trailing = true, removeTitle = true, removable = true, onRemove = true, when = true},
     Map = {height = true, latitude = true, longitude = true, onPress = true, when = true},
-    Component = {data = true, height = true, onPress = true, onLongPress = true, onDisplay = true, onEndDisplay = true, removeTitle = true, removable = true, onRemove = true, when = true},
+    Component = {data = true, height = true, onPress = true, onLongPress = true, onDisplay = true, onEndDisplay = true, onChange = true, removeTitle = true, removable = true, onRemove = true, when = true},
 }
 local COMPLETION = {label = "completion", type = "void (^)(NSError *error)", name = "completion"}
 local REQUEST_COMPLETION = {label = "completion", type = "void (^)(BOOL success)", name = "completion"}
@@ -158,13 +158,28 @@ local function expression(node, ctx)
     fail("this value is not in this slice of the emitter")
 end
 
+local TEXT_FORMAT_FUNCTIONS = {date = "UGTableFormatDate", relative = "UGTableFormatRelative"}
+
 local function argument_expression(node, ctx, what)
     local format = node.kind == "object" and entry(node, "format")
     local source = node.kind == "object" and entry(node, "source")
-    if not format or format.kind ~= "string" or format.value ~= "text" or not source or source.kind ~= "path" then
-        fail(what .. " argument takes {format: \"text\", source: dto.<field>}")
+    local word = format and format.kind == "string" and format.value
+    if not word or (word ~= "text" and word ~= "count" and not TEXT_FORMAT_FUNCTIONS[word]) or not source or source.kind ~= "path" then
+        fail(what .. " argument takes {format: \"text\", \"count\", \"date\" or \"relative\", source: dto.<field>}")
     end
-    return expression(source, ctx)
+    local value = expression(source, ctx)
+    if word == "count" then
+        return "(long)" .. value
+    elseif TEXT_FORMAT_FUNCTIONS[word] then
+        ctx.uses_format = true
+        local missing = entry(node, "missing")
+        local key = missing and missing.kind == "object" and entry(missing, "key")
+        if not key or key.kind ~= "string" then
+            fail(what .. " " .. word .. " argument needs missing: {key: \"...\"}")
+        end
+        return TEXT_FORMAT_FUNCTIONS[word] .. "((long long)" .. value .. ", " .. "UGStr_" .. (key.value:gsub("%.", "_")) .. "())"
+    end
+    return value
 end
 
 local function localized(node, what, ctx)
@@ -437,6 +452,26 @@ local function text_row(ctx, id, props)
     if props.onSubmit then
         row = chain(row, "submittingWith:" .. event_block(props.onSubmit, ctx))
     end
+    if props.sanitize then
+        local words = {username = "Username", phone = "Phone"}
+        local word = props.sanitize.kind == "string" and words[props.sanitize.value]
+        if not word then
+            fail("sanitize is username or phone")
+        end
+        row = chain(row, "sanitizedWith:UGTableTextSanitizer" .. word)
+    end
+    if props.prefix then
+        row = chain(row, "prefixedWith:" .. text_value(props.prefix, ctx, "prefix"))
+    end
+    if props.debounce or props.onDebounce then
+        if not (props.debounce and props.onDebounce) then
+            fail("debounce and onDebounce go together")
+        end
+        if props.debounce.kind ~= "number" or props.debounce.value <= 0 then
+            fail("debounce is the delay in seconds, a number above zero")
+        end
+        row = chain(row, "debouncedWithDelay:" .. string.format("%.10g", props.debounce.value) .. " action:" .. delegate_block(props.onDebounce, ctx))
+    end
     if props.returns then
         if props.returns.kind ~= "string" or (props.returns.value ~= "next" and props.returns.value ~= "done") then
             fail("returns is next or done")
@@ -492,8 +527,8 @@ local function wrapped_row(row, props)
         return row
     end
     local lines = props.titleLines.kind == "number" and props.titleLines.value
-    if not lines or lines ~= math.floor(lines) or lines < 1 or lines > MAX_TITLE_LINES then
-        fail("titleLines is a whole number from 1 to " .. MAX_TITLE_LINES)
+    if not lines or lines ~= math.floor(lines) or lines < 0 or lines > MAX_TITLE_LINES then
+        fail("titleLines is a whole number from 0, no limit, to " .. MAX_TITLE_LINES)
     end
     return chain(row, "wrappingTitleToLines:" .. lines)
 end
@@ -515,31 +550,64 @@ local function base_cell_row(ctx, id, props)
     if props.disclosed and not avatar then
         fail("disclosed is for an avatar Cell")
     end
-    if props.detail and not (checkmark or disclosure or plain) then
-        fail("detail is for a value, disclosure or checkmark Cell")
+    if props.detail and not (checkmark or disclosure or plain or switch or link) then
+        fail("detail is for a value, disclosure, checkmark, switch or link Cell")
     end
     if props.value and not (switch or checkmark or avatar) then
         fail("value is the state of a switch, checkmark or avatar Cell")
     end
-    if props.titleLines and not ((props.subtitle and not avatar) or (plain and not props.onPress and not props.detail and props.titleStyle)) then
-        fail("titleLines is for a subtitle or title-only Cell")
-    end
     if (props.detailStyle or props.detailLines) and not (disclosure or avatar or plain) then
         fail("detailStyle and detailLines are for a disclosure, avatar or value Cell")
     end
-    if props.enabled and (switch or checkmark or disclosure or avatar) then
-        fail("enabled is for an action, destructive or value Cell")
+    if props.enabled and (checkmark or disclosure or avatar) then
+        fail("enabled is for an action, destructive, value, switch or link Cell")
     end
     local title = text_value(required(props, "title", "Cell"), ctx, "Cell title")
+    if props.image then
+        if not plain then
+            fail("image is for a plain Cell with a title and a subtitle")
+        end
+        reject_props(props, {"detail", "busy", "enabled", "value", "titleStyle", "detailStyle", "detailLines"}, "an image Cell")
+        local subtitle = props.subtitle and text_value(props.subtitle, ctx, "Cell subtitle") or "nil"
+        local action = props.onPress and event_block(props.onPress, ctx) or "nil"
+        if props.image.kind ~= "path" or props.image.parts[1] ~= "item" then
+            fail("image is an object field of the item, item.<field>, that holds a UIImage")
+        end
+        return "[UGTableRow imageRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:" .. subtitle .. " image:" .. expression(props.image, ctx) .. " action:" .. action .. "]"
+    end
     if switch then
-        reject_props(props, {"detail", "titleStyle", "detailStyle", "detailLines", "titleLines", "busy"}, "a switch Cell")
+        reject_props(props, {"titleStyle", "detailStyle", "detailLines", "busy"}, "a switch Cell")
         local value = required(props, "value", "Cell")
         local changed = switch_block(required(props, "onValueChange", "Cell"), ctx)
-        return "[UGTableRow switchRowWithIdentifier:" .. id .. " title:" .. title .. " on:" .. expression(value, ctx) .. " changed:" .. changed .. "]"
+        local row = "[UGTableRow switchRowWithIdentifier:" .. id .. " title:" .. title .. " on:" .. expression(value, ctx) .. " changed:" .. changed .. "]"
+        if props.detail then
+            row = chain(row, "withDetail:" .. expression(props.detail, ctx))
+        end
+        if props.onPress then
+            row = chain(row, "tappedWith:" .. event_block(props.onPress, ctx))
+        end
+        if props.enabled then
+            row = chain(row, "enabledWhen:" .. bool_expression(props.enabled, ctx, "enabled"))
+        end
+        return row
     end
     if link then
-        reject_props(props, {"detail", "titleStyle", "detailStyle", "detailLines", "busy", "disclosed", "subtitle", "value", "enabled", "destructive"}, "a link Cell")
-        return "[UGTableRow linkRowWithIdentifier:" .. id .. " title:" .. title .. " tone:UGTableRowToneAccent action:" .. event_block(required(props, "onPress", "Cell"), ctx) .. "]"
+        reject_props(props, {"titleStyle", "detailStyle", "detailLines", "busy", "disclosed", "subtitle", "value", "destructive"}, "a link Cell")
+        local tone = "Accent"
+        if props.tone then
+            tone = props.tone.kind == "string" and ROW_TONES[props.tone.value]
+            if not tone then
+                fail("tone is normal, primary, muted, accent, info, destructive or disabled")
+            end
+        end
+        local row = "[UGTableRow linkRowWithIdentifier:" .. id .. " title:" .. title .. " tone:UGTableRowTone" .. tone .. " action:" .. event_block(required(props, "onPress", "Cell"), ctx) .. "]"
+        if props.detail then
+            row = chain(row, "withDetail:" .. expression(props.detail, ctx))
+        end
+        if props.enabled then
+            row = chain(row, "enabledWhen:" .. bool_expression(props.enabled, ctx, "enabled"))
+        end
+        return row
     end
     if props.destructive and props.destructive.kind == "bool" and props.destructive.value == true then
         reject_props(props, {"detail", "titleStyle", "detailStyle", "detailLines", "busy", "disclosed", "subtitle"}, "a destructive Cell")
@@ -554,8 +622,8 @@ local function base_cell_row(ctx, id, props)
             fail("a checkmark or disclosure subtitle Cell needs onPress")
         end
         local disclosed = disclosure and {kind = "bool", value = true} or nil
-        local row = wrapped_row(styled_row("[UGTableRow subtitleRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:" .. subtitle .. " action:" .. action .. "]",
-            {titleStyle = props.titleStyle, detailStyle = props.detailStyle, detailLines = props.detailLines, disclosed = disclosed}, ctx), props)
+        local row = styled_row("[UGTableRow subtitleRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:" .. subtitle .. " action:" .. action .. "]",
+            {titleStyle = props.titleStyle, detailStyle = props.detailStyle, detailLines = props.detailLines, disclosed = disclosed}, ctx)
         if checkmark then
             return chain(row, "checkedWhen:" .. expression(required(props, "value", "Cell"), ctx))
         end
@@ -601,7 +669,7 @@ local function base_cell_row(ctx, id, props)
         end
         if not props.onPress and not props.detail and props.titleStyle then
             reject_props(props, {"busy", "enabled", "detailStyle", "detailLines", "disclosed"}, "a title-only Cell")
-            return wrapped_row(styled_row("[UGTableRow subtitleRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:nil action:nil]", {titleStyle = props.titleStyle}, ctx), props)
+            return styled_row("[UGTableRow subtitleRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:nil action:nil]", {titleStyle = props.titleStyle}, ctx)
         end
         if not props.onPress and not props.detail then
             fail("a plain Cell needs onPress, an action row, or detail, a value row; a title-only Cell has a titleStyle")
@@ -658,20 +726,21 @@ local function removable_row(ctx, row, props)
 end
 
 local function cell_row(ctx, id, props)
-    local row = base_cell_row(ctx, id, props)
-    local fixed = props.accessory and (props.accessory.value == "switch" or props.accessory.value == "link")
+    local row = wrapped_row(base_cell_row(ctx, id, props), props)
+    local accessory_word = props.accessory and props.accessory.value
+    local fixed = accessory_word == "switch" or accessory_word == "link"
         or (props.destructive and props.destructive.kind == "bool" and props.destructive.value == true)
-    if fixed and (props.tone or props.detailTone or props.trailing or props.onRemove or props.removeTitle or props.removable or props.onLongPress) then
-        fail("tone, detailTone, trailing, removal and long press are not for a switch, link or destructive Cell")
+    if fixed and (props.detailTone or props.trailing or props.onRemove or props.removeTitle or props.removable or props.onLongPress) then
+        fail("detailTone, trailing, removal and long press are not for a switch, link or destructive Cell")
     end
-    if props.tone then
+    if props.tone and accessory_word ~= "link" then
         local word = props.tone.kind == "string" and ROW_TONES[props.tone.value]
         if not word then
             fail("tone is normal, primary, muted, accent, info, destructive or disabled")
         end
         local accessory = props.accessory and props.accessory.value
-        if accessory == "switch" or accessory == "link" or (props.destructive and props.destructive.kind == "bool" and props.destructive.value == true) then
-            fail("tone is not for a switch, link or destructive Cell")
+        if accessory == "switch" or (props.destructive and props.destructive.kind == "bool" and props.destructive.value == true) then
+            fail("tone is not for a switch or destructive Cell")
         end
         row = chain(row, "withTitleTone:UGTableRowTone" .. word)
     end
@@ -705,7 +774,7 @@ local function map_row(ctx, id, props)
     return chain(row, "tappedWith:" .. navigate_block(required(props, "onPress", "Map"), ctx))
 end
 
-local function slot_call(ctx, data, what, extra)
+local function slot_call(ctx, data, what, extra, block)
     local shape = what .. " is {type: \"Class\", factory: \"selector:\", args: [...]" .. (extra and (", " .. extra .. ": number") or "") .. "}"
     if data.kind ~= "object" then
         fail(shape)
@@ -720,6 +789,11 @@ local function slot_call(ctx, data, what, extra)
     local labels = {}
     for label in factory.value:gmatch("([%w_]+):") do
         labels[#labels + 1] = label
+    end
+    if block and labels[#labels] == "changed" then
+        table.remove(labels)
+    elseif block then
+        fail("a Component with onChange has a factory whose last part is changed:")
     end
     local bare = #labels == 0 and #args.items == 0 and factory.value:match("^[%a_][%w_]*$") ~= nil
     if not bare and (#labels == 0 or factory.value:gsub("[%w_]+:", "") ~= "" or #labels ~= #args.items) then
@@ -736,6 +810,9 @@ local function slot_call(ctx, data, what, extra)
         end
         call = call .. " " .. label .. ":" .. expression(node, ctx)
     end
+    if block then
+        call = call .. " changed:" .. block
+    end
     call = call .. "]"
     ctx.component_classes = ctx.component_classes or {}
     ctx.component_classes[class.value] = true
@@ -751,7 +828,16 @@ local function slot_height(data, what)
 end
 
 local function component_row(ctx, id, props)
-    local call = slot_call(ctx, required(props, "data", "Component"), "Component data")
+    local block = nil
+    if props.onChange then
+        local event = props.onChange
+        if event.kind ~= "object" or not entry(event, "change") then
+            fail("onChange is {change: true}")
+        end
+        ctx.changes = true
+        block = "^(NSInteger value) { [weakSelf.bridge changeItem:item value:value]; }"
+    end
+    local call = slot_call(ctx, required(props, "data", "Component"), "Component data", nil, block)
     local row = "[UGTableRow componentRowWithIdentifier:" .. id .. " height:" .. number_expression(required(props, "height", "Component"), "Component height") .. " data:" .. call .. "]"
     if props.onPress then
         row = chain(row, "tappedWith:" .. event_block(props.onPress, ctx))
@@ -1001,6 +1087,17 @@ local function bar_item_lines(ctx, node, prop, default_bold, variable, body)
             fail(prop .. " takes no " .. item.key)
         end
         values[item.key] = item.value
+    end
+    if not values.title and not values.onPress then
+        if not values.busy or values.enabled or values.bold then
+            fail(prop .. " needs title and onPress, or only busy, a spinner")
+        end
+        body[#body + 1] = "UGTableBarItem *" .. variable .. " = [UGTableBarItem barItem];"
+        body[#body + 1] = variable .. ".busy = " .. bool_expression(values.busy, ctx, prop .. " busy") .. ";"
+        if values.visible then
+            body[#body + 1] = variable .. ".hidden = !(" .. bool_expression(values.visible, ctx, prop .. " visible") .. ");"
+        end
+        return
     end
     local title = values.title or fail(prop .. " needs title")
     local action = values.onPress or fail(prop .. " needs onPress")
@@ -1475,6 +1572,9 @@ local function bridge_members(ctx)
     if ctx.toggles then
         members[#members + 1] = "- (void)toggleItem:(id<" .. ctx.name .. "Item>)item on:(BOOL)on;"
     end
+    if ctx.changes then
+        members[#members + 1] = "- (void)changeItem:(id<" .. ctx.name .. "Item>)item value:(NSInteger)value;"
+    end
     if ctx.accessories then
         members[#members + 1] = "- (void)accessoryItem:(id<" .. ctx.name .. "Item>)item atIndexPath:(NSIndexPath *)indexPath;"
     end
@@ -1539,6 +1639,7 @@ local function controller_source(ctx)
     return render.file("controller.m", {
         name = ctx.name,
         has_map = ctx.uses_map == true,
+        has_format = ctx.uses_format == true,
         navigation_classes = classes,
         has_save = ctx.save ~= nil,
         open_names = open_names,
@@ -1600,6 +1701,9 @@ local function list_files(ctx)
     if ctx.toggles then
         handler_members[#handler_members + 1] = "- (void)setModel:(" .. list.model .. " *)model on:(BOOL)on;"
     end
+    if ctx.changes then
+        handler_members[#handler_members + 1] = "- (void)changeModel:(" .. list.model .. " *)model value:(NSInteger)value;"
+    end
     if ctx.accessories then
         handler_members[#handler_members + 1] = "- (void)accessoryModel:(" .. list.model .. " *)model atIndexPath:(NSIndexPath *)indexPath;"
     end
@@ -1616,7 +1720,7 @@ local function list_files(ctx)
     local forwards = {}
     for _, member in ipairs(bridge_members(ctx)) do
         local first = member:match("^%- %b()([%w_]+)")
-        if first ~= "content" and first ~= ctx.load.name and first ~= "selectItem" and first ~= "toggleItem" and first ~= "accessoryItem" and first ~= "longPressItem" and first ~= "displayItem" and first ~= "endDisplayItem" and first ~= "removeItem" then
+        if first ~= "content" and first ~= ctx.load.name and first ~= "selectItem" and first ~= "toggleItem" and first ~= "changeItem" and first ~= "accessoryItem" and first ~= "longPressItem" and first ~= "displayItem" and first ~= "endDisplayItem" and first ~= "removeItem" then
             handler_members[#handler_members + 1] = member
             forwards[#forwards + 1] = member_call(member)
         end
@@ -1636,6 +1740,7 @@ local function list_files(ctx)
         has_position = has_position,
         selects = ctx.selects == true,
         toggles = ctx.toggles == true,
+        changes = ctx.changes == true,
         accessories = ctx.accessories == true,
         long_presses = ctx.long_presses == true,
         displays = ctx.displays == true,
@@ -1660,7 +1765,7 @@ local function lists_files(ctx)
     local model_classes, seen_classes = {}, {}
     local model_properties, model_assignments, content_blocks = {}, {}, {}
     local select_dispatch, toggle_dispatch, accessory_dispatch, long_press_dispatch, remove_dispatch = {}, {}, {}, {}, {}
-    local display_dispatch, end_display_dispatch = {}, {}
+    local display_dispatch, end_display_dispatch, change_dispatch = {}, {}, {}
     local imports, seen_imports = {}, {}
     local loading, failed = "", ""
     for index, name in ipairs(names) do
@@ -1750,6 +1855,10 @@ local function lists_files(ctx)
             handler_members[#handler_members + 1] = "- (void)accessory" .. label .. "Model:(" .. list.model .. " *)model atIndexPath:(NSIndexPath *)indexPath;"
             accessory_dispatch[#accessory_dispatch + 1] = "\t" .. branch .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler accessory" .. label .. "Model:(" .. list.model .. " *)listItem.model atIndexPath:indexPath];"
         end
+        if ctx.changes then
+            handler_members[#handler_members + 1] = "- (void)change" .. label .. "Model:(" .. list.model .. " *)model value:(NSInteger)value;"
+            change_dispatch[#change_dispatch + 1] = "\t" .. branch .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler change" .. label .. "Model:(" .. list.model .. " *)listItem.model value:value];"
+        end
         if ctx.toggles then
             handler_members[#handler_members + 1] = "- (void)set" .. label .. "Model:(" .. list.model .. " *)model on:(BOOL)on;"
             toggle_dispatch[#toggle_dispatch + 1] = "\t" .. branch .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler set" .. label .. "Model:(" .. list.model .. " *)listItem.model on:on];"
@@ -1780,6 +1889,8 @@ local function lists_files(ctx)
         select_dispatch = select_dispatch,
         toggles = ctx.toggles == true,
         toggle_dispatch = toggle_dispatch,
+        changes = ctx.changes == true,
+        change_dispatch = change_dispatch,
         accessories = ctx.accessories == true,
         accessory_dispatch = accessory_dispatch,
         long_presses = ctx.long_presses == true,

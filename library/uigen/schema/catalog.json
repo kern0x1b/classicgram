@@ -64,6 +64,7 @@
       "children": "none",
       "required": ["title"],
       "props": {
+        "image": "binding",
         "title": "text",
         "titleStyle": "enum:default|system|bold17|bold14|regular15|regular12|regular16|regular24|regular28",
         "detailStyle": "enum:default|system|bold17|bold14|regular15|regular12|regular16|regular24|regular28",
@@ -111,7 +112,11 @@
         "exact": "bool",
         "disabled": "bool",
         "focus": "bool",
-        "onSubmit": "event:none"
+        "onSubmit": "event:none",
+        "sanitize": "enum:username|phone",
+        "prefix": "text",
+        "debounce": "number",
+        "onDebounce": "event:none"
       }
     },
     "Switch": {
@@ -151,6 +156,7 @@
         "onLongPress": "event:none",
         "onDisplay": "event:none",
         "onEndDisplay": "event:none",
+        "onChange": "event:none",
         "removeTitle": "text",
         "removable": "bool",
         "onRemove": "event:none"
