@@ -612,7 +612,37 @@ expect_has(remove_component_files["UGVenueListBridge.h"], "- (void)removeModel:(
 local bare_report, bare_emit = check_and_emit(replace(chosen_text, '<Cell title={item.title} subtitle={item.subtitle} accessory="checkmark" value={item.selected} onPress={{select: true}} />', '<Component data={{type: "AcmeRowData", factory: "plainData", args: []}} height={44} />'))
 expect(#bare_report.errors == 0, "a Component with a factory that takes nothing passes the checker", table.concat(bare_report.errors, "; "))
 expect_has(bare_emit()["UGVenueController.m"], "data:[AcmeRowData plainData]]", "a factory with no arguments is called bare")
-local display_bad_report, display_bad_emit =check_and_emit(replace(chosen_text, '<Cell title={item.title} subtitle={item.subtitle} accessory="checkmark" value={item.selected} onPress={{select: true}} />', '<Component data={{type: "AcmeRowData", factory: "dataWithTitle:", args: [item.title]}} height={52} onDisplay={delegate.shown} />'))
+end
+do
+local rich_text = [[
+import type { ScreenContract } from "uigen";
+import { Screen, Section, Cell } from "uigen";
+
+export const contract: ScreenContract = {
+  content: {body: "object", heading: "text"},
+  load: {bridge: "loadWithCompletion"},
+};
+
+export default (
+  <Screen title={dto.heading} tableStyle="grouped" fidelity="settings_grouped_reload">
+    <Section richFooter={dto.body} onFooterLink={delegate.openLink}>
+      <Cell title={{key: "Venue.Title"}} onPress={delegate.decline} />
+    </Section>
+  </Screen>
+);
+]]
+local rich_report, rich_emit = check_and_emit(rich_text)
+expect(#rich_report.errors == 0, "a section with a rich footer passes the checker", table.concat(rich_report.errors, "; "))
+local rich_files = rich_emit()
+expect_has(rich_files["UGVenueController.m"], "section1.richFooter = content.body;\n\tsection1.richFooterLink = ^(NSDictionary *link) { [weakSelf.bridge openLink:link]; };", "a rich footer sets the attributed text and the link handler")
+expect_has(rich_files["UGVenueBridge.h"], "- (void)openLink:(NSDictionary *)value;", "the link delegate takes the link dictionary")
+local rich_alone_report, rich_alone_emit = check_and_emit(replace(rich_text, ' onFooterLink={delegate.openLink}', ''))
+expect(#rich_alone_report.errors == 0 and refused(rich_alone_emit), "a rich footer without onFooterLink is refused by the emitter")
+local rich_both_report, rich_both_emit = check_and_emit(replace(rich_text, '<Section richFooter', '<Section footer={dto.heading} richFooter'))
+expect(#rich_both_report.errors == 0 and refused(rich_both_emit), "a footer and a rich footer together are refused by the emitter")
+local rich_text_report, rich_text_emit = check_and_emit(replace(rich_text, 'body: "object"', 'body: "text"'))
+expect(#rich_text_report.errors == 0 and refused(rich_text_emit), "a rich footer bound to a text field is refused by the emitter")
+local display_bad_report, display_bad_emit = check_and_emit(replace(chosen_text, '<Cell title={item.title} subtitle={item.subtitle} accessory="checkmark" value={item.selected} onPress={{select: true}} />', '<Component data={{type: "AcmeRowData", factory: "dataWithTitle:", args: [item.title]}} height={52} onDisplay={delegate.shown} />'))
 expect(#display_bad_report.errors == 0 and refused(display_bad_emit), "a display that is not the display event is refused by the emitter")
 end
 local press_bad_report, press_bad_emit =check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress', 'accessory="disclosure" onLongPress={delegate.hold} onPress'))
