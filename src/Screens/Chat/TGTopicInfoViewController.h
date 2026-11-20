@@ -1,6 +1,6 @@
-#import "TGTableScreenController.h"
+#import "TGTopicInfoController.h"
 
-@interface TGTopicInfoController : TGTableScreenController
+@interface TGTopicInfoViewController : TGTopicInfoController
 
 @property (nonatomic, assign) int64_t chatId;
 @property (nonatomic, assign) int32_t topicId;
