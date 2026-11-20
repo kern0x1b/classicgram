@@ -31,6 +31,7 @@ settings/frozen_account
 settings/passcode
 settings/privacy_rule
 settings/proxy
+settings/notifications
 settings/session_detail
 settings/wallpaper
 settings/sessions

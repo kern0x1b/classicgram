@@ -1,7 +1,6 @@
-#import <UIKit/UIKit.h>
-#import "TGNotificationsScreenController.h"
+#import "TGNotificationsController.h"
 
-@interface TGNotificationSettingsViewController : TGNotificationsScreenController
+@interface TGNotificationSettingsViewController : TGNotificationsController
 
 - (instancetype)init;
 
