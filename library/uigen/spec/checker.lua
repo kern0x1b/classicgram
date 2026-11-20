@@ -711,10 +711,10 @@ function check_event_object(value, ctx)
     end
     local entry = value.entries[1]
     if not EVENT_KEYS[entry.key] then
-        complain(report, entry, "an event object has no key '" .. entry.key .. "'; use select, pick, toggle, choose, navigate or alert")
+        complain(report, entry, "an event object has no key '" .. entry.key .. "'; use select, pick, toggle, accessory, choose, navigate or alert")
         return
     end
-    if entry.key == "select" or entry.key == "pick" or entry.key == "toggle" then
+    if entry.key == "select" or entry.key == "pick" or entry.key == "toggle" or entry.key == "accessory" then
         if entry.value.kind ~= "bool" or entry.value.value ~= true then
             complain(report, entry, entry.key .. " takes true")
         elseif not ctx.in_item then

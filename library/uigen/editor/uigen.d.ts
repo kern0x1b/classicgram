@@ -3,7 +3,7 @@ declare module "uigen" {
   export type StyleValue = unknown;
   export interface ActionRef { readonly action: string }
   export type EventHandler = (payload: any) => void;
-  export type EventObject = { alert: Record<string, unknown> } | { choose: string } | { navigate: { to: string; params?: Record<string, unknown>; onResult?: EventHandler }; off?: EventHandler } | { pick: boolean } | { request: { call: EventHandler; onSuccess?: Array<'reload' | 'pop' | 'alert'>; onFailure?: Array<'reload' | 'pop' | 'alert'>; alert?: TextValue; confirm?: { title?: TextValue; message?: TextValue; button: TextValue }; prompt?: { title?: TextValue; message: TextValue; placeholder?: TextValue; button: TextValue; keyboard?: 'text' | 'number'; initial?: string } } } | { select: boolean } | { toggle: boolean };
+  export type EventObject = { accessory: boolean } | { alert: Record<string, unknown> } | { choose: string } | { navigate: { to: string; params?: Record<string, unknown>; onResult?: EventHandler }; off?: EventHandler } | { pick: boolean } | { request: { call: EventHandler; onSuccess?: Array<'reload' | 'pop' | 'alert'>; onFailure?: Array<'reload' | 'pop' | 'alert'>; alert?: TextValue; confirm?: { title?: TextValue; message?: TextValue; button: TextValue }; prompt?: { title?: TextValue; message: TextValue; placeholder?: TextValue; button: TextValue; keyboard?: 'text' | 'number'; initial?: string } } } | { select: boolean } | { toggle: boolean };
   export type EventValue = EventHandler | ActionRef | EventObject;
   export type LoadResult<T> = { ok: true; value: T } | { ok: false; error: string };
   export type SaveResult = { ok: true } | { ok: false; error: string };
@@ -33,6 +33,7 @@ declare module "uigen" {
     detailStyle?: "default" | "system" | "bold17" | "regular15" | "regular12" | "regular16" | "regular24";
     disclosed?: boolean;
     enabled?: boolean;
+    onAccessoryPress?: EventValue;
     onPress?: EventValue;
     onValueChange?: EventValue;
     subtitle?: TextValue;

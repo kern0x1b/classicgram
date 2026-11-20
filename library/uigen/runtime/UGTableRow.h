@@ -183,6 +183,8 @@ typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 
 - (instancetype)checkedWhen:(BOOL)checked;
 
+- (instancetype)accessoryTappedWith:(void (^)(NSIndexPath *indexPath))tap;
+
 - (instancetype)markedWhen:(BOOL)marked tappedWith:(dispatch_block_t)tap;
 
 - (instancetype)destructiveTitleWhen:(BOOL)destructive;

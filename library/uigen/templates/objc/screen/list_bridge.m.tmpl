@@ -60,6 +60,12 @@
 	[self.handler setModel:(({{name}}ListItem *)item).model on:on];
 }
 {{/toggles}}
+{{#accessories}}
+
+- (void)accessoryItem:(id<{{name}}Item>)item atIndexPath:(NSIndexPath *)indexPath {
+	[self.handler accessoryModel:(({{name}}ListItem *)item).model atIndexPath:indexPath];
+}
+{{/accessories}}
 {{#forwards}}
 
 {{.}}

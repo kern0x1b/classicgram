@@ -193,6 +193,11 @@
 	return self;
 }
 
+- (instancetype)accessoryTappedWith:(void (^)(NSIndexPath *indexPath))tap {
+	self.accessoryAction = tap;
+	return self;
+}
+
 - (instancetype)tappedWith:(dispatch_block_t)tap {
 	self.action = tap;
 	return self;

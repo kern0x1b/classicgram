@@ -30,7 +30,7 @@ local FLATLIST_PROPS = {data = true, keyExtractor = true}
 local KEY_FORMATS = {text = "%@", int = "%lld", int64 = "%lld"}
 local ROW_PROPS = {
     TextInput = {value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, when = true, secure = true, numeric = true, email = true, exact = true, disabled = true, focus = true, onSubmit = true},
-    Cell = {title = true, subtitle = true, accessory = true, value = true, detail = true, userId = true, chatId = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, onValueChange = true, destructive = true, onPress = true, when = true},
+    Cell = {title = true, subtitle = true, accessory = true, value = true, detail = true, userId = true, chatId = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, when = true},
     Map = {height = true, latitude = true, longitude = true, onPress = true, when = true},
 }
 local COMPLETION = {label = "completion", type = "void (^)(NSError *error)", name = "completion"}
@@ -491,7 +491,7 @@ local function wrapped_row(row, props)
     return chain(row, "wrappingTitleToLines:" .. lines)
 end
 
-local function cell_row(ctx, id, props)
+local function base_cell_row(ctx, id, props)
     local accessory = props.accessory and props.accessory.value
     local avatar = accessory == "avatar"
     local checkmark = accessory == "checkmark"
@@ -620,6 +620,19 @@ local function cell_row(ctx, id, props)
         return styled_row(row, props, ctx)
     end
     fail("this Cell form is not in this slice of the emitter")
+end
+
+local function cell_row(ctx, id, props)
+    local row = base_cell_row(ctx, id, props)
+    if not props.onAccessoryPress then
+        return row
+    end
+    local event = props.onAccessoryPress
+    if event.kind ~= "object" or not entry(event, "accessory") then
+        fail("onAccessoryPress is {accessory: true}")
+    end
+    ctx.accessories = true
+    return chain(row, "accessoryTappedWith:^(NSIndexPath *indexPath) { [weakSelf.bridge accessoryItem:item atIndexPath:indexPath]; }")
 end
 
 local function map_row(ctx, id, props)
@@ -1168,6 +1181,9 @@ local function bridge_members(ctx)
     if ctx.toggles then
         members[#members + 1] = "- (void)toggleItem:(id<" .. ctx.name .. "Item>)item on:(BOOL)on;"
     end
+    if ctx.accessories then
+        members[#members + 1] = "- (void)accessoryItem:(id<" .. ctx.name .. "Item>)item atIndexPath:(NSIndexPath *)indexPath;"
+    end
     return members
 end
 
@@ -1277,10 +1293,13 @@ local function list_files(ctx)
     if ctx.toggles then
         handler_members[#handler_members + 1] = "- (void)setModel:(" .. list.model .. " *)model on:(BOOL)on;"
     end
+    if ctx.accessories then
+        handler_members[#handler_members + 1] = "- (void)accessoryModel:(" .. list.model .. " *)model atIndexPath:(NSIndexPath *)indexPath;"
+    end
     local forwards = {}
     for _, member in ipairs(bridge_members(ctx)) do
         local first = member:match("^%- %b()([%w_]+)")
-        if first ~= "content" and first ~= ctx.load.name and first ~= "selectItem" and first ~= "toggleItem" then
+        if first ~= "content" and first ~= ctx.load.name and first ~= "selectItem" and first ~= "toggleItem" and first ~= "accessoryItem" then
             handler_members[#handler_members + 1] = member
             forwards[#forwards + 1] = member_call(member)
         end
@@ -1300,6 +1319,7 @@ local function list_files(ctx)
         has_position = has_position,
         selects = ctx.selects == true,
         toggles = ctx.toggles == true,
+        accessories = ctx.accessories == true,
         forwards = forwards,
     }
     return render.file("list_bridge.h", data), render.file("list_bridge.m", data)
@@ -1319,7 +1339,7 @@ local function lists_files(ctx)
     local handler_members = {"- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion;"}
     local model_classes, seen_classes = {}, {}
     local model_properties, model_assignments, content_blocks = {}, {}, {}
-    local select_dispatch, toggle_dispatch = {}, {}
+    local select_dispatch, toggle_dispatch, accessory_dispatch = {}, {}, {}
     local imports, seen_imports = {}, {}
     local loading, failed = "", ""
     for index, name in ipairs(names) do
@@ -1391,6 +1411,10 @@ local function lists_files(ctx)
         if ctx.item_selected then
             handler_members[#handler_members + 1] = "- (BOOL)isSelected" .. label .. "Model:(" .. list.model .. " *)model;"
         end
+        if ctx.accessories then
+            handler_members[#handler_members + 1] = "- (void)accessory" .. label .. "Model:(" .. list.model .. " *)model atIndexPath:(NSIndexPath *)indexPath;"
+            accessory_dispatch[#accessory_dispatch + 1] = "\t" .. branch .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler accessory" .. label .. "Model:(" .. list.model .. " *)listItem.model atIndexPath:indexPath];"
+        end
         if ctx.toggles then
             handler_members[#handler_members + 1] = "- (void)set" .. label .. "Model:(" .. list.model .. " *)model on:(BOOL)on;"
             toggle_dispatch[#toggle_dispatch + 1] = "\t" .. branch .. " (listItem.listIndex == " .. (index - 1) .. ")\n\t\t[self.handler set" .. label .. "Model:(" .. list.model .. " *)listItem.model on:on];"
@@ -1399,7 +1423,7 @@ local function lists_files(ctx)
     local forwards = {}
     for _, member in ipairs(bridge_members(ctx)) do
         local first = member:match("^%- %b()([%w_]+)")
-        if first ~= "content" and first ~= ctx.load.name and first ~= "selectItem" and first ~= "toggleItem" then
+        if first ~= "content" and first ~= ctx.load.name and first ~= "selectItem" and first ~= "toggleItem" and first ~= "accessoryItem" then
             handler_members[#handler_members + 1] = member
             forwards[#forwards + 1] = member_call(member)
         end
@@ -1421,6 +1445,8 @@ local function lists_files(ctx)
         select_dispatch = select_dispatch,
         toggles = ctx.toggles == true,
         toggle_dispatch = toggle_dispatch,
+        accessories = ctx.accessories == true,
+        accessory_dispatch = accessory_dispatch,
         forwards = forwards,
     }
     return render.file("list_multi_bridge.h", data), render.file("list_multi_bridge.m", data)
