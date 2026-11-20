@@ -72,14 +72,14 @@
 	BOOL hasDisabled = [self.bridge hasDisabled];
 	__weak TGSupergroupUsernamesController *weakSelf = self;
 	TGTableScreen *screen = [TGTableScreen screenWithTitle:TGStr_Username_Title() copiedText:nil fidelity:TGTableFidelityMake(TGTableSeparatorSystem, TGTableAlignmentSystem, TGTableLinkHighlightSystem, TGTableAppearKeep, 8, 1, 44)];
-	TGTableSection *section1 = [TGTableSection sectionWithIdentifier:@"section1" header:activeHeader footer:TGStr_Username_SupergroupActiveFooter()];
+	TGTableSection *section1 = [TGTableSection sectionWithIdentifier:@"active" header:activeHeader footer:TGStr_Username_SupergroupActiveFooter()];
 	for (id<TGSupergroupUsernamesItem> item in content.active) {
-	    [section1 addRow:[[TGTableRow linkRowWithIdentifier:[NSString stringWithFormat:@"section1_%lld", (long long)item.position] title:item.title tone:TGTableRowToneNormal action:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }] withDetail:item.detail]];
+	    [section1 addRow:[[TGTableRow linkRowWithIdentifier:[NSString stringWithFormat:@"active_%lld", (long long)item.position] title:item.title tone:TGTableRowToneNormal action:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }] withDetail:item.detail]];
 	}
 	[screen addSection:section1];
-	TGTableSection *section2 = [TGTableSection sectionWithIdentifier:@"section2" header:disabledHeader footer:TGStr_Username_SectionDisabledFooter()];
+	TGTableSection *section2 = [TGTableSection sectionWithIdentifier:@"disabled" header:disabledHeader footer:TGStr_Username_SectionDisabledFooter()];
 	for (id<TGSupergroupUsernamesItem> item in content.disabled) {
-	    [section2 addRow:[[TGTableRow linkRowWithIdentifier:[NSString stringWithFormat:@"section2_%lld", (long long)item.position] title:item.title tone:TGTableRowToneNormal action:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }] withDetail:item.detail]];
+	    [section2 addRow:[[TGTableRow linkRowWithIdentifier:[NSString stringWithFormat:@"disabled_%lld", (long long)item.position] title:item.title tone:TGTableRowToneNormal action:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }] withDetail:item.detail]];
 	}
 	if (hasDisabled) [screen addSection:section2];
 	return screen;

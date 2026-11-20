@@ -1,6 +1,6 @@
-#import "TGStarsController.h"
+#import "TGStarsOverviewController.h"
 
-@interface TGStarsViewController : TGStarsController
+@interface TGStarsViewController : TGStarsOverviewController
 
 @property (nonatomic, assign) BOOL opensGiftCatalogue;
 @property (nonatomic, assign) BOOL opensStarPacks;

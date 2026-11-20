@@ -41,7 +41,7 @@ stars/collectible_info
 stars/prepaid_giveaway_editor
 stars/gift_premium
 stars/stars_detail
-stars/stars
+stars/stars_overview@stars
 stickers/sticker_set_editor
 storage/file_details
 stories/story_post_options

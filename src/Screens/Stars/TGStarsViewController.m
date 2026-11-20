@@ -14,7 +14,7 @@
 #import "TGSnackbar.h"
 #import "TGFriendlyError.h"
 #import "TDLib.h"
-#import "TGStarsListBridge.h"
+#import "TGStarsOverviewListBridge.h"
 #import "TGStarsRowData.h"
 #import "TGStarsRowModel.h"
 #import "TGLocalization.h"
@@ -72,15 +72,15 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 	return row;
 }
 
-@interface TGStarsViewController () <TGStarsListHandler>
-@property (nonatomic, strong) TGStarsListBridge *list;
+@interface TGStarsViewController () <TGStarsOverviewListHandler>
+@property (nonatomic, strong) TGStarsOverviewListBridge *list;
 - (void)refreshFromList;
 @end
 
 @implementation TGStarsViewController
 
 - (id)init {
-	TGStarsListBridge *list = [[TGStarsListBridge alloc] init];
+	TGStarsOverviewListBridge *list = [[TGStarsOverviewListBridge alloc] init];
 	self = [super initWithBridge:list];
 	if (self) {
 		self.list = list;

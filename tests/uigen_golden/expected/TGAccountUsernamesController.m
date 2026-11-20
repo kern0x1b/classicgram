@@ -74,12 +74,12 @@
 	TGTableScreen *screen = [TGTableScreen screenWithTitle:TGStr_Username_Title() copiedText:nil fidelity:TGTableFidelityMake(TGTableSeparatorSystem, TGTableAlignmentSystem, TGTableLinkHighlightSystem, TGTableAppearKeep, 8, 1, 44)];
 	TGTableSection *section1 = [TGTableSection sectionWithIdentifier:@"section1" header:activeHeader footer:TGStr_Username_SectionActiveFooter()];
 	for (id<TGAccountUsernamesItem> item in content.active) {
-	    [section1 addRow:[TGTableRow linkRowWithIdentifier:[NSString stringWithFormat:@"section1_%@", item.username] title:item.title tone:TGTableRowToneNormal action:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }]];
+	    [section1 addRow:[TGTableRow linkRowWithIdentifier:[NSString stringWithFormat:@"section1_%@", item.username] title:item.title tone:TGTableRowToneAccent action:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }]];
 	}
 	[screen addSection:section1];
 	TGTableSection *section2 = [TGTableSection sectionWithIdentifier:@"section2" header:disabledHeader footer:TGStr_Username_SectionDisabledFooter()];
 	for (id<TGAccountUsernamesItem> item in content.disabled) {
-	    [section2 addRow:[TGTableRow linkRowWithIdentifier:[NSString stringWithFormat:@"section2_%@", item.username] title:item.title tone:TGTableRowToneNormal action:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }]];
+	    [section2 addRow:[TGTableRow linkRowWithIdentifier:[NSString stringWithFormat:@"section2_%@", item.username] title:item.title tone:TGTableRowToneAccent action:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }]];
 	}
 	if (hasDisabled) [screen addSection:section2];
 	return screen;

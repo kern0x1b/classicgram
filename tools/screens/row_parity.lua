@@ -102,9 +102,9 @@ local function run(ref, names)
     local root = os.curdir()
     local problems, checked = {}, 0
     for _, area_name in ipairs(names) do
-        local area, name = area_name:match("^(%w+)/([%w_]+)$")
+        local area, name, old_name = area_name:match("^(%w+)/([%w_]+)@?([%w_]*)$")
         local class = "TG" .. name:gsub("^%l", string.upper):gsub("_(%l)", string.upper)
-        local old_text = os.iorunv("git", {"show", ref .. ":screens/" .. area .. "/" .. name .. ".lua"})
+        local old_text = os.iorunv("git", {"show", ref .. ":screens/" .. area .. "/" .. (old_name ~= "" and old_name or name) .. ".lua"})
         local new_text = io.readfile(path.join(root, "tests", "uigen_golden", "expected", class .. "Controller.m"))
         local olds = old_rows(old_text)
         local news = new_rows(new_text)

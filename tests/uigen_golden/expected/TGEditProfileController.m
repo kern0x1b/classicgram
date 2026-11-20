@@ -76,16 +76,16 @@
 	rightBarItem.enabled = [self canSave];
 	rightBarItem.bold = YES;
 	screen.rightBarItems = @[ rightBarItem ];
-	TGTableSection *section1 = [TGTableSection sectionWithIdentifier:@"section1" header:nil footer:nil];
-	[section1 addRow:[[[[TGTableRow textRowWithIdentifier:@"section1_row1" title:nil text:content.firstName placeholder:TGStr_Login_InfoFirstNamePlaceholder() numeric:NO secure:NO changed:^(NSString *text) { [weakSelf.bridge setFirstName:text]; }] limitedToLength:64] fillingRow] returningToNext]];
-	[section1 addRow:[[[[TGTableRow textRowWithIdentifier:@"section1_row2" title:nil text:content.lastName placeholder:TGStr_Login_InfoLastNamePlaceholder() numeric:NO secure:NO changed:^(NSString *text) { [weakSelf.bridge setLastName:text]; }] limitedToLength:64] fillingRow] returningToNext]];
+	TGTableSection *section1 = [TGTableSection sectionWithIdentifier:@"name" header:nil footer:nil];
+	[section1 addRow:[[[TGTableRow textRowWithIdentifier:@"first" title:nil text:content.firstName placeholder:TGStr_Login_InfoFirstNamePlaceholder() numeric:NO secure:NO changed:^(NSString *text) { [weakSelf.bridge setFirstName:text]; }] limitedToLength:64] returningToNext]];
+	[section1 addRow:[[[TGTableRow textRowWithIdentifier:@"last" title:nil text:content.lastName placeholder:TGStr_Login_InfoLastNamePlaceholder() numeric:NO secure:NO changed:^(NSString *text) { [weakSelf.bridge setLastName:text]; }] limitedToLength:64] returningToNext]];
 	[screen addSection:section1];
-	TGTableSection *section2 = [TGTableSection sectionWithIdentifier:@"section2" header:nil footer:TGStr_EditProfile_UsernameFooter()];
-	[section2 addRow:[[[[[[TGTableRow textRowWithIdentifier:@"section2_row1" title:nil text:content.username placeholder:TGStr_Profile_LabelUsername() numeric:NO secure:NO changed:^(NSString *text) { [weakSelf.bridge setUsername:text]; }] limitedToLength:32] fillingRow] sanitizedWith:TGTableTextSanitizerUsername] debouncedWithDelay:0.5 action:^{ [weakSelf.bridge checkTypedUsername]; [weakSelf refreshScreen]; }] returningToNext]];
-	[section2 addRow:[TGTableRow componentRowWithIdentifier:@"section2_row2" height:26 data:[TGEditProfileHintData dataWithText:content.usernameHintText colour:content.usernameHintColour]]];
+	TGTableSection *section2 = [TGTableSection sectionWithIdentifier:@"username" header:nil footer:TGStr_EditProfile_UsernameFooter()];
+	[section2 addRow:[[[[[TGTableRow textRowWithIdentifier:@"username" title:nil text:content.username placeholder:TGStr_Profile_LabelUsername() numeric:NO secure:NO changed:^(NSString *text) { [weakSelf.bridge setUsername:text]; }] limitedToLength:32] sanitizedWith:TGTableTextSanitizerUsername] debouncedWithDelay:0.5 action:^{ [weakSelf.bridge checkTypedUsername]; [weakSelf refreshScreen]; }] returningToNext]];
+	[section2 addRow:[TGTableRow componentRowWithIdentifier:@"username.hint" height:26 data:[TGEditProfileHintData dataWithText:content.usernameHintText colour:content.usernameHintColour]]];
 	[screen addSection:section2];
-	TGTableSection *section3 = [TGTableSection sectionWithIdentifier:@"section3" header:nil footer:TGStr_EditProfile_BioFooter()];
-	[section3 addRow:[[[TGTableRow textRowWithIdentifier:@"section3_row1" title:nil text:content.bio placeholder:TGStr_Settings_About_PrivacyHelpEmpty() numeric:NO secure:NO changed:^(NSString *text) { [weakSelf.bridge setBio:text]; }] limitedToLength:content.bioLengthMax] fillingRow]];
+	TGTableSection *section3 = [TGTableSection sectionWithIdentifier:@"bio" header:nil footer:TGStr_EditProfile_BioFooter()];
+	[section3 addRow:[[TGTableRow textRowWithIdentifier:@"bio" title:nil text:content.bio placeholder:TGStr_Settings_About_PrivacyHelpEmpty() numeric:NO secure:NO changed:^(NSString *text) { [weakSelf.bridge setBio:text]; }] limitedToLength:content.bioLengthMax]];
 	[screen addSection:section3];
 	return screen;
 }

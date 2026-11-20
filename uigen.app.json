@@ -126,7 +126,7 @@
     "auto_download_kind": {"$ref": "screens/settings/auto_download_kind.tsx"},
     "data": {"$ref": "screens/settings/data.tsx"},
     "wallpaper": {"$ref": "screens/settings/wallpaper.tsx"},
-    "stars": {"$ref": "screens/stars/stars.tsx"},
+    "stars_overview": {"$ref": "screens/stars/stars_overview.tsx"},
     "passcode": {"$ref": "screens/settings/passcode.tsx"},
     "business_message": {"$ref": "screens/business/business_message.tsx"},
     "emoji_status_picker": {"$ref": "screens/stickers/emoji_status_picker.tsx"},
