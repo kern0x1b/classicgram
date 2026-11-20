@@ -58,12 +58,13 @@ local function old_rows(text)
         local key = body:match("title = {key = \"([%w%._]+)\"")
         local word = body:match("kind = \"(%w+)\"") or body:match("component = \"([%w_]+)\"")
         local inner = body:sub(2)
-        if key and word and KINDS[word] and not inner:find("{[^{}]*component = ", 1) then
+        local _, titles = body:gsub("title = {key = \"", "")
+        if key and titles == 1 and word and KINDS[word] and not inner:find("{[^{}]*component = ", 1) then
             local flat = body:gsub("%s+", " ")
             if not (flat:match("^{ *id = \"[%w_]+\", *header") and not flat:find("rows = ", 1, true)) then
                 rows[#rows + 1] = {
                     key = key,
-                    ctor = KINDS[word],
+                    ctor = (KINDS[word] == "valueRow" and body:find("disclosure = true", 1, true)) and "disclosureRow" or KINDS[word],
                     copy = body:find("copy = true", 1, true) ~= nil,
                     tone = body:match("tone = \"(%w+)\""),
                     id = body:match("id = \"([%w_%.]+)\""),
@@ -79,14 +80,14 @@ local TONES = {normal = "Normal", primary = "Primary", muted = "Muted", accent =
 local function new_rows(text)
     local rows = {}
     for line in text:gmatch("[^\n]+") do
-        local ctor = line:match("%[UGTableRow (%w+)Row%f[%u]") or line:match("%[UGTableRow (%w+)RowWithIdentifier")
-        local key = line:match("title:UGStr_([%w_]+)%(")
+        local ctor = line:match("%[%u+TableRow (%w+)Row%f[%u]") or line:match("%[%u+TableRow (%w+)RowWithIdentifier")
+        local key = line:match("title:%u+Str_([%w_]+)%(")
         if ctor and key then
             rows[#rows + 1] = {
                 key = key,
                 ctor = ctor .. "Row",
                 copy = line:find("copyable:YES", 1, true) ~= nil,
-                tone = line:match("tone:UGTableRowTone(%w+)") or line:match("withTitleTone:UGTableRowTone(%w+)"),
+                tone = line:match("withTitleTone:%u+TableRowTone(%w+)") or line:match("tone:%u+TableRowTone(%w+)"),
                 line = line,
             }
         end
@@ -94,13 +95,13 @@ local function new_rows(text)
     return rows
 end
 
-function main(ref, ...)
+local function run(ref, names)
     local root = os.curdir()
     local problems, checked = {}, 0
-    for _, area_name in ipairs({...}) do
+    for _, area_name in ipairs(names) do
         local area, name = area_name:match("^(%w+)/([%w_]+)$")
         local class = "TG" .. name:gsub("^%l", string.upper):gsub("_(%l)", string.upper)
-        local old_text = os.iorun("git", {"show", ref .. ":screens/" .. area .. "/" .. name .. ".lua"})
+        local old_text = os.iorunv("git", {"show", ref .. ":screens/" .. area .. "/" .. name .. ".lua"})
         local new_text = io.readfile(path.join(root, "tests", "uigen_golden", "expected", class .. "Controller.m"))
         local olds = old_rows(old_text)
         local news = new_rows(new_text)
@@ -140,4 +141,23 @@ function main(ref, ...)
         print(problem)
     end
     print("row parity: " .. checked .. " static row(s) compared, " .. #problems .. " difference(s)")
+    return #problems
+end
+
+function main(...)
+    local args = {...}
+    local names, ref = {}, nil
+    if args[1] == "--check" then
+        for line in io.readfile(path.join(os.curdir(), "tools", "screens", "row_parity_screens.txt")):gmatch("[^\n]+") do
+            if not ref then ref = line else names[#names + 1] = line end
+        end
+        if os.iorunv("git", {"cat-file", "-t", ref}) == nil then
+            print("row parity: reference " .. ref .. " is not in this clone; skipped")
+            return 0
+        end
+        return run(ref, names) == 0 and 0 or 1
+    end
+    ref = args[1]
+    for index = 2, #args do names[#names + 1] = args[index] end
+    run(ref, names)
 end
