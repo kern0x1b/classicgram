@@ -16,7 +16,7 @@ local FIDELITY_WORDS = {
 }
 local SCREEN_PROPS = {title = true, fidelity = true, tableStyle = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true, indexTitles = true, onRefresh = true, tableHeader = true, bottomButton = true, editable = true, editableLeft = true, closesWithDone = true}
 local SECTION_PROPS = {headerSlot = true, header = true, footer = true, status = true, when = true, untitledHeader = true, untitledFooter = true,
-    hasMore = true, onLoadMore = true, removeTitle = true, onRemove = true, onReorder = true}
+    hasMore = true, onLoadMore = true, removeTitle = true, onRemove = true, onReorder = true, richFooter = true, onFooterLink = true}
 local STATUS_FOOTERS = {loading = "loadingFooter", failed = "loadFailedFooter", empty = "emptyFooter"}
 local STATUS_FLAGS = {loadingWhen = true, failedWhen = true}
 local SEARCH_PROPS = {placeholder = true, onChangeText = true, onSubmit = true}
@@ -921,6 +921,24 @@ local function section_lines(ctx, node, index, body)
         body[#body + 1] = var .. ".headerSlotData = " .. slot_call(ctx, props.headerSlot, "headerSlot", "height") .. ";"
         body[#body + 1] = var .. ".headerSlotHeight = " .. slot_height(props.headerSlot, "headerSlot") .. ";"
     end
+    if props.richFooter or props.onFooterLink then
+        if not (props.richFooter and props.onFooterLink) then
+            fail("a section's richFooter and onFooterLink go together")
+        end
+        if props.footer then
+            fail("a section has a footer or a richFooter, not both")
+        end
+        local source = props.richFooter
+        if source.kind ~= "path" or source.parts[1] ~= "dto" or #source.parts ~= 2 or ctx.content[source.parts[2]] ~= "object" then
+            fail("richFooter is an object field of the contract that holds the attributed text, dto.<field>")
+        end
+        local name, payload = delegate_info(props.onFooterLink, ctx)
+        if payload ~= "link" then
+            fail("onFooterLink names a bridge method that takes the tapped link")
+        end
+        body[#body + 1] = var .. ".richFooter = " .. expression(source, ctx) .. ";"
+        body[#body + 1] = var .. ".richFooterLink = ^(NSDictionary *link) { [weakSelf.bridge " .. name .. ":link]; };"
+    end
     if props.status then
         status_lines(ctx, var, props.status, body)
     end
@@ -1441,6 +1459,8 @@ local function bridge_members(ctx)
             members[#members + 1] = "- (void)" .. selector({{label = name, type = ptype, name = "value"}}) .. ";"
         elseif payload == "number" then
             members[#members + 1] = "- (void)" .. selector({{label = name, type = "NSInteger", name = "value"}}) .. ";"
+        elseif payload == "link" then
+            members[#members + 1] = "- (void)" .. selector({{label = name, type = "NSDictionary *", name = "value"}}) .. ";"
         elseif payload == "move" then
             members[#members + 1] = "- (void)" .. selector({{label = name, type = "NSInteger", name = "from"}, {label = "to", type = "NSInteger", name = "to"}}) .. ";"
         elseif payload == "result" then

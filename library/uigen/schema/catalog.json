@@ -14,6 +14,8 @@
       "props": {
         "header": "text",
         "footer": "text",
+        "richFooter": "binding",
+        "onFooterLink": "event:link",
         "status": "status",
         "untitledHeader": "number",
         "untitledFooter": "number",

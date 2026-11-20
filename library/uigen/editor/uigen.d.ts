@@ -60,6 +60,9 @@ declare module "uigen" {
     onEndDisplay?: EventValue;
     onLongPress?: EventValue;
     onPress?: EventValue;
+    onRemove?: EventValue;
+    removable?: boolean;
+    removeTitle?: TextValue;
   }
   export interface FlatListProps extends CommonProps {
     data: ReadonlyArray<unknown>;
@@ -108,10 +111,12 @@ declare module "uigen" {
     hasMore?: boolean;
     header?: TextValue;
     headerSlot?: Record<string, unknown>;
+    onFooterLink?: EventValue;
     onLoadMore?: EventValue;
     onRemove?: EventValue;
     onReorder?: EventValue;
     removeTitle?: TextValue;
+    richFooter?: unknown;
     status?: { loading?: TextValue; failed?: TextValue; empty?: TextValue; loadingWhen?: boolean; failedWhen?: boolean };
     untitledFooter?: number;
     untitledHeader?: number;
