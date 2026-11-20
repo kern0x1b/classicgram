@@ -443,8 +443,9 @@ for _, key in ipairs(WAVE1) do
         end
     end
 end
-local dynamic_refusals = 0
+local dynamic_refusals, refused_screens = 0, 0
 for _, list in pairs(reasons) do
+    refused_screens = refused_screens + 1
     for _, reason in ipairs(list) do
         if reason:find("authored row template", 1, true) then
             dynamic_refusals = dynamic_refusals + 1
@@ -452,7 +453,7 @@ for _, list in pairs(reasons) do
         end
     end
 end
-expect(dynamic_refusals >= 90, "most refusals are dynamic sections", tostring(dynamic_refusals))
+expect(dynamic_refusals * 2 > refused_screens, "most refusals are dynamic sections", dynamic_refusals .. " of " .. refused_screens)
 
 io.write(string.format("convert coverage: %d of %d legacy Lua specs convert, %d are refused\n", converted, converted + refused, refused))
 io.write(string.format("convert equivalence: %d of %d converted specs match their legacy model\n", equal_count, converted))
