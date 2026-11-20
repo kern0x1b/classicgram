@@ -42,6 +42,7 @@
     "scheduled_messages": {"$ref": "screens/chat/scheduled_messages.tsx"},
     "blocked_users": {"$ref": "screens/settings/blocked_users.tsx"},
     "invite_friends": {"$ref": "screens/contacts/invite_friends.tsx"},
-    "profile_audio_picker": {"$ref": "screens/profile/profile_audio_picker.tsx"}
+    "profile_audio_picker": {"$ref": "screens/profile/profile_audio_picker.tsx"},
+    "country_picker": {"$ref": "screens/login/country_picker.tsx"}
   }
 }

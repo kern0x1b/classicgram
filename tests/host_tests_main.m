@@ -167,6 +167,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "screen_schema/tg_screen_schema_row_accessory_tests.h"
 #import "screen_schema/tg_screen_schema_bot_commands_tests.h"
 #import "screen_schema/tg_screen_schema_invite_friends_tests.h"
+#import "screen_schema/tg_screen_schema_country_picker_tests.h"
 #import "screen_schema/tg_screen_schema_avatar_tests.h"
 #import "screen_schema/tg_screen_schema_image_tests.h"
 #import "screen_schema/tg_screen_schema_styled_tests.h"
@@ -3589,6 +3590,10 @@ int main(void) {
 				TGScreenSchemaConnectedWebsitesTestHooks},
 			{"screen_schema_hidden_stories_names",
 				TGScreenSchemaHiddenStoriesTestNames},
+			{"screen_schema_country_picker_sectioned",
+				TGScreenSchemaCountryPickerTestSectioned},
+			{"screen_schema_country_picker_filtered",
+				TGScreenSchemaCountryPickerTestFiltered},
 			{"screen_schema_blocked_users_screen",
 				TGScreenSchemaBlockedUsersTestScreen},
 			{"screen_schema_blocked_users_names",

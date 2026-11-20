@@ -2,6 +2,7 @@ local host_sources = {
     "../src/Screens/ChatList/TGAvatarArrivalCoalescer.m",
     "../src/Screens/ChatList/Cells/TGChatRowFontCache.m",
     "../src/Screens/Chat/TGBotCommandFields.m",
+    "../src/Screens/Login/TGCountryRowModel.m",
     "../src/Screens/Contacts/TGInviteFriendFields.m",
     "../src/Screens/Chat/TGChatOpenAnchor.m",
     "../src/Model/TGChatComposerState.m",
@@ -633,6 +634,7 @@ local host_tests = {
     "screen_schema/tg_screen_schema_hidden_stories_tests.m",
     "screen_schema/tg_screen_schema_blocked_users_tests.m",
     "screen_schema/tg_screen_schema_invite_friends_tests.m",
+    "screen_schema/tg_screen_schema_country_picker_tests.m",
     "screen_schema/tg_screen_schema_migrated_screens_tests.m",
     "screen_schema/tg_screen_schema_gallery_tests.m",
     "host_tests_main.m"
