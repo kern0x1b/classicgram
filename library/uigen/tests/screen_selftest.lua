@@ -515,9 +515,9 @@ end
 do
 local sectioned_text = replace(replace(replace(replace(mapped_text,
     'content: {rows: {list: "item"}, isLoading: "bool", noticeShown: "bool", heading: "text"},', 'content: {rows: {list: "item"}, isLoading: "bool", noticeShown: "bool", heading: "text", letters: "texts"},'),
-    'item: {userId: "int64", title: "text", subtitle: "text"},', 'item: {userId: "int64", title: "text", subtitle: "text", initial: "text"},'),
+    'item: {userId: "int64", title: "text", subtitle: "text"},', 'item: {userId: "int64", title: "text", subtitle: "text", initial: "text", isFirst: "bool"},'),
     'heading: {bridge: "heading", args: []}},', 'heading: {bridge: "heading", args: []}, letters: {bridge: "letters", args: []}},'),
-    'subtitle: {from: ["first", "second"], via: "AcmeJoin"}}},', 'subtitle: {from: ["first", "second"], via: "AcmeJoin"}, initial: {from: "title", via: "AcmeText"}}},')
+    'subtitle: {from: ["first", "second"], via: "AcmeJoin"}}},', 'subtitle: {from: ["first", "second"], via: "AcmeJoin"}, initial: {from: "title", via: "AcmeText"}, isFirst: {from: "first", via: "AcmeBool"}}},')
 sectioned_text = replace(sectioned_text, [[<Screen title={dto.heading} tableStyle="plain" fidelity="settings_grouped_reload">
     <Section status={{loading: {key: "Venue.Title"}, loadingWhen: dto.isLoading, failed: {key: "Venue.Title"}, failedWhen: dto.noticeShown}}>
       <FlatList data={dto.rows} keyExtractor="userId">
@@ -536,6 +536,10 @@ sectioned_text = replace(sectioned_text, [[<Screen title={dto.heading} tableStyl
     expect_has(sectioned_files["UGVenueController.m"], "listSection = [UGTableSection sectionWithIdentifier:listTitle header:(listTitle.length > 0 ? listTitle : nil) footer:nil];", "a section list titles its sections by the section field")
     expect_has(sectioned_files["UGVenueController.m"], "screen.sectionIndexTitles = letters;", "the index titles come from the derived texts field")
     expect_has(sectioned_files["UGVenueBridge.h"], "- (NSArray *)letters;", "a derived texts field is an array from the bridge")
+    local slotted_report, slotted_emit = check_and_emit(replace(sectioned_text, 'sectionExtractor="initial">', 'sectionExtractor="initial" headerSlot={{type: "AcmeDividerData", factory: "dataWithTitle:first:", args: [item.initial, item.isFirst], height: 28}}>'))
+    expect(#slotted_report.errors == 0, "a section list header slot passes the checker", table.concat(slotted_report.errors, "; "))
+    local slotted_controller = slotted_emit()["UGVenueController.m"]
+    expect_has(slotted_controller, "listSection = [UGTableSection sectionWithIdentifier:listTitle header:nil footer:nil];\n\t        if (listTitle.length > 0) {\n\t            listSection.headerSlotData = [AcmeDividerData dataWithTitle:item.initial first:item.isFirst];\n\t            listSection.headerSlotHeight = 28;\n\t        }", "a section list builds a header slot from the first item of each section")
     local bad_extractor_report = check_and_emit(replace(sectioned_text, 'sectionExtractor="initial"', 'sectionExtractor="userId"'))
     expect(#bad_extractor_report.errors > 0, "a section extractor that is not a text item field is a checker error")
 end

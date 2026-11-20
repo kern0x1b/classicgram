@@ -1105,7 +1105,11 @@ function check_element(element, ctx)
         if not ptype then
             complain(report, attribute, "<" .. element.name .. "> has no prop '" .. attribute.name .. "'")
         else
-            check_prop(attribute.value, ptype, ctx, attribute)
+            local scope = ctx
+            if element.name == "SectionList" and attribute.name == "headerSlot" then
+                scope = {report = ctx.report, catalog = ctx.catalog, contract = ctx.contract, in_item = true}
+            end
+            check_prop(attribute.value, ptype, scope, attribute)
         end
     end
     for _, name in ipairs(kind.required or {}) do
