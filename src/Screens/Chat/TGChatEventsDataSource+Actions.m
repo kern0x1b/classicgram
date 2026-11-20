@@ -3,7 +3,7 @@
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGChatEventsFields.h"
-#import "TGChatEventsFilterController.h"
+#import "TGChatEventsFilterViewController.h"
 #import "TGChatEventsSpamViewController.h"
 #import "TGChatEventsViewController.h"
 #import "TGChatViewController.h"
@@ -172,7 +172,7 @@
 }
 
 - (void)presentFilter {
-	TGChatEventsFilterController *controller = [[TGChatEventsFilterController alloc]
+	TGChatEventsFilterViewController *controller = [[TGChatEventsFilterViewController alloc]
 		initWithFilters:self.filters
 		 administrators:self.administrators
 				userIds:self.userIds];

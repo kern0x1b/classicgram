@@ -1,6 +1,6 @@
-#import "TGTableScreenController.h"
+#import "TGChatEventsFilterController.h"
 
-@interface TGChatEventsFilterController : TGTableScreenController
+@interface TGChatEventsFilterViewController : TGChatEventsFilterController
 
 @property (nonatomic, copy) void (^completion)(NSArray *filters, NSArray *userIds);
 
