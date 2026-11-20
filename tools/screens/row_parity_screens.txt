@@ -25,6 +25,7 @@ settings/folder_list
 settings/frozen_account
 settings/privacy_rule
 settings/proxy
+settings/notifications
 settings/session_detail
 settings/sessions
 settings/terms_of_service
