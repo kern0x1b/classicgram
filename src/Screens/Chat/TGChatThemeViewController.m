@@ -1,6 +1,6 @@
 #import "TGChatThemeViewController.h"
-#import "TGChatThemeScreen.h"
-#import "TGTableRow.h"
+#import "TGChatThemeListBridge.h"
+#import "TGChatThemeFields.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient.h"
@@ -23,7 +23,7 @@ static void TGCTComplain(NSString *message) {
 	[alert show];
 }
 
-@interface TGChatThemeViewController () <TGChatThemeScreenSource> {
+@interface TGChatThemeViewController () <TGChatThemeListHandler> {
 	int64_t _chatId;
 	id _catalogObserverToken;
 }
@@ -31,17 +31,21 @@ static void TGCTComplain(NSString *message) {
 @property (nonatomic, copy) NSString *peerTitle;
 @property (nonatomic, copy) NSString *currentThemeName;
 @property (nonatomic, assign) BOOL currentLoaded;
+@property (nonatomic, strong) TGChatThemeListBridge *list;
 
 @end
 
 @implementation TGChatThemeViewController
 
 - (instancetype)initWithChatId:(int64_t)chatId title:(NSString *)title {
-	self = [super init];
+	TGChatThemeListBridge *list = [[TGChatThemeListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (!self)
 		return nil;
 	_chatId = chatId;
 	_peerTitle = [title copy];
+	_list = list;
+	list.handler = self;
 	return self;
 }
 
@@ -81,9 +85,9 @@ static void TGCTComplain(NSString *message) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
+		strongSelf.list.models = [strongSelf themeModels];
 		[strongSelf refreshScreen];
 	}];
-	[self loadCurrentTheme];
 }
 
 - (void)dealloc {
@@ -91,46 +95,43 @@ static void TGCTComplain(NSString *message) {
 		[[NSNotificationCenter defaultCenter] removeObserver:_catalogObserverToken];
 }
 
-- (void)loadCurrentTheme {
+- (NSArray *)themeModels {
+	NSMutableArray *models = [NSMutableArray array];
+	[models addObject:@{@"name": @""}];
+	for (NSString *name in [TGChatService emojiChatThemeNames])
+		[models addObject:@{@"name": name}];
+	return models;
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGChatService chatWithChatId:_chatId completion:^(TDChat *chat, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!strongSelf)
+		if (!strongSelf) {
+			completion(nil, [NSError errorWithDomain:@"TGChatTheme" code:1 userInfo:nil]);
 			return;
+		}
 		if (error) {
 			TGCTComplain(TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()));
+			completion(nil, [NSError errorWithDomain:@"TGChatTheme" code:error.code userInfo:nil]);
 			return;
 		}
 		NSString *name = chat.theme.kind == TDChatThemeKindChatThemeEmoji ? ((TDChatThemeEmoji *)chat.theme).name : nil;
 		strongSelf.currentThemeName = name.length ? name : nil;
 		strongSelf.currentLoaded = YES;
-		[strongSelf refreshScreen];
+		completion([strongSelf themeModels], nil);
 	}];
 }
 
-- (NSArray *)themeRows {
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
+- (BOOL)isSelectedModel:(NSDictionary *)model {
+	if (!self.currentLoaded)
+		return NO;
+	NSString *name = model[@"name"];
+	return name.length ? [name isEqualToString:self.currentThemeName] : !self.currentThemeName.length;
+}
 
-	TGTableRow *none = [[TGTableRow subtitleRowWithIdentifier:@"theme.none"
-														title:TGStr_Conversation_Theme_NoTheme()
-													 subtitle:nil
-													   action:nil]
-		styledWithTitleStyle:TGTableTextStyleBold17 detailStyle:TGTableTextStyleDefault detailLines:1 disclosed:NO];
-	[rows addObject:[[none tappedWith:^{ [weakSelf applyTheme:@""]; }]
-		checkedWhen:self.currentLoaded && !self.currentThemeName.length]];
-
-	NSArray<NSString *> *names = [TGChatService emojiChatThemeNames];
-	[names enumerateObjectsUsingBlock:^(NSString *name, NSUInteger index, BOOL *stop) {
-		TGTableRow *row = [[TGTableRow subtitleRowWithIdentifier:[NSString stringWithFormat:@"theme.%lu", (unsigned long)index]
-														   title:name
-														subtitle:nil
-														  action:nil]
-			styledWithTitleStyle:TGTableTextStyleRegular24 detailStyle:TGTableTextStyleDefault detailLines:1 disclosed:NO];
-		[rows addObject:[[row tappedWith:^{ [weakSelf applyTheme:name]; }]
-			checkedWhen:self.currentLoaded && [self.currentThemeName isEqualToString:name]]];
-	}];
-	return rows;
+- (void)selectModel:(NSDictionary *)model {
+	[self applyTheme:model[@"name"]];
 }
 
 - (void)applyTheme:(NSString *)name {
