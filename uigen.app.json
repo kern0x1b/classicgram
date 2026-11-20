@@ -30,6 +30,7 @@
     "common_groups": {"$ref": "screens/profile/common_groups.tsx"},
     "link_joins": {"$ref": "screens/profile/link_joins.tsx"},
     "old_channels": {"$ref": "screens/chat/old_channels.tsx"},
-    "seen_by": {"$ref": "screens/chat/seen_by.tsx"}
+    "seen_by": {"$ref": "screens/chat/seen_by.tsx"},
+    "group_permissions": {"$ref": "screens/profile/group_permissions.tsx"}
   }
 }

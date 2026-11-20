@@ -329,6 +329,10 @@ local function switch_block(node, ctx)
     if node.kind == "object" and entry(node, "request") then
         return request_block(request_of(node), ctx)
     end
+    if node.kind == "object" and entry(node, "toggle") then
+        ctx.toggles = true
+        return "^(BOOL on) { [weakSelf.bridge toggleItem:item on:on]; }"
+    end
     if node.kind ~= "object" or not entry(node, "off") then
         return delegate_block(node, ctx)
     end
@@ -1127,6 +1131,9 @@ local function bridge_members(ctx)
     if ctx.selects then
         members[#members + 1] = "- (void)" .. selector({{label = "selectItem", type = "id<" .. ctx.name .. "Item>", name = "item"}}) .. ";"
     end
+    if ctx.toggles then
+        members[#members + 1] = "- (void)toggleItem:(id<" .. ctx.name .. "Item>)item on:(BOOL)on;"
+    end
     return members
 end
 
@@ -1223,10 +1230,13 @@ local function list_files(ctx)
     if ctx.item_selected then
         handler_members[#handler_members + 1] = "- (BOOL)isSelectedModel:(" .. list.model .. " *)model;"
     end
+    if ctx.toggles then
+        handler_members[#handler_members + 1] = "- (void)setModel:(" .. list.model .. " *)model on:(BOOL)on;"
+    end
     local forwards = {}
     for _, member in ipairs(bridge_members(ctx)) do
         local first = member:match("^%- %b()([%w_]+)")
-        if first ~= "content" and first ~= ctx.load.name and first ~= "selectItem" then
+        if first ~= "content" and first ~= ctx.load.name and first ~= "selectItem" and first ~= "toggleItem" then
             handler_members[#handler_members + 1] = member
             forwards[#forwards + 1] = member_call(member)
         end
@@ -1244,6 +1254,7 @@ local function list_files(ctx)
         has_failed = list.failed ~= nil,
         failed = list.failed or "",
         selects = ctx.selects == true,
+        toggles = ctx.toggles == true,
         forwards = forwards,
     }
     return render.file("list_bridge.h", data), render.file("list_bridge.m", data)

@@ -13,6 +13,7 @@
   "events": {
     "select": "{ select: boolean }",
     "pick": "{ pick: boolean }",
+    "toggle": "{ toggle: boolean }",
     "choose": "{ choose: string }",
     "navigate": "{ navigate: { to: string; params?: Record<string, unknown>; onResult?: EventHandler }; off?: EventHandler }",
     "alert": "{ alert: Record<string, unknown> }",

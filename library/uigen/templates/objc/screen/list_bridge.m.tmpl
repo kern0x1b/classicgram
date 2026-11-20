@@ -48,6 +48,12 @@
 	[self.handler selectModel:(({{name}}ListItem *)item).model];
 }
 {{/selects}}
+{{#toggles}}
+
+- (void)toggleItem:(id<{{name}}Item>)item on:(BOOL)on {
+	[self.handler setModel:(({{name}}ListItem *)item).model on:on];
+}
+{{/toggles}}
 {{#forwards}}
 
 {{.}}

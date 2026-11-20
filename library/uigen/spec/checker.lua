@@ -303,8 +303,6 @@ function check_list(entry, contract, report)
     for _, bridge in ipairs(report.bridges) do
         if bridge.kind == "load" and bridge.name ~= "loadWithCompletion" then
             complain(report, entry, "a list screen loads through loadWithCompletion, and its load bridge is " .. bridge.name)
-        elseif bridge.kind == "save" then
-            complain(report, entry, "a list screen has no save yet")
         end
     end
 end
@@ -656,10 +654,10 @@ function check_event_object(value, ctx)
     end
     local entry = value.entries[1]
     if not EVENT_KEYS[entry.key] then
-        complain(report, entry, "an event object has no key '" .. entry.key .. "'; use select, pick, choose, navigate or alert")
+        complain(report, entry, "an event object has no key '" .. entry.key .. "'; use select, pick, toggle, choose, navigate or alert")
         return
     end
-    if entry.key == "select" or entry.key == "pick" then
+    if entry.key == "select" or entry.key == "pick" or entry.key == "toggle" then
         if entry.value.kind ~= "bool" or entry.value.value ~= true then
             complain(report, entry, entry.key .. " takes true")
         elseif not ctx.in_item then
