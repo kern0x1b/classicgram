@@ -47,7 +47,7 @@ local ROW_PROPS = {
     TextInput = {id = true, value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, when = true, secure = true, numeric = true, email = true, exact = true, disabled = true, focus = true, onSubmit = true, sanitize = true, prefix = true, debounce = true, onDebounce = true},
     Cell = {current = true, options = true, onChoose = true, id = true, image = true, title = true, subtitle = true, accessory = true, value = true, detail = true, userId = true, chatId = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, onLongPress = true, tone = true, detailTone = true, trailing = true, removeTitle = true, removable = true, onRemove = true, when = true},
     Map = {id = true, height = true, latitude = true, longitude = true, onPress = true, when = true},
-    Component = {id = true, data = true, height = true, onPress = true, onLongPress = true, onDisplay = true, onEndDisplay = true, onChange = true, removeTitle = true, removable = true, onRemove = true, when = true},
+    Component = {id = true, data = true, height = true, enabled = true, onPress = true, onLongPress = true, onDisplay = true, onEndDisplay = true, onChange = true, removeTitle = true, removable = true, onRemove = true, when = true},
 }
 local COMPLETION = {label = "completion", type = "void (^)(NSError *error)", name = "completion"}
 local REQUEST_COMPLETION = {label = "completion", type = "void (^)(BOOL success)", name = "completion"}
@@ -430,7 +430,7 @@ local function bool_expression(node, ctx, what)
     if node.kind == "path" and node.parts[1] == "dto" and #node.parts == 2 and (ctx.content[node.parts[2]] == "bool" or node.parts[2] == "canSave") then
         return expression(node, ctx)
     end
-    if node.kind == "path" and node.parts[1] == "item" and #node.parts == 2 and ctx.item_scope and ctx.report.item[node.parts[2]] == "bool" then
+    if node.kind == "path" and node.parts[1] == "item" and #node.parts == 2 and ctx.item_scope and (ctx.report.item[node.parts[2]] == "bool" or node.parts[2] == "selected") then
         return expression(node, ctx)
     end
     fail(what .. " is true, false or a bool field of the contract, dto.<field> or, in a list row, item.<field>")
@@ -897,6 +897,9 @@ local function component_row(ctx, id, props)
     local row = "[UGTableRow componentRowWithIdentifier:" .. id .. " height:" .. height_text .. " data:" .. call .. "]"
     if props.onPress then
         row = chain(row, "tappedWith:" .. event_block(props.onPress, ctx))
+    end
+    if props.enabled then
+        row = chain(row, "enabledWhen:" .. bool_expression(props.enabled, ctx, "enabled"))
     end
     for _, kind in ipairs({{prop = "onDisplay", key = "display", method = "displayedWith:", bridge = "displayItem"}, {prop = "onEndDisplay", key = "endDisplay", method = "endDisplayedWith:", bridge = "endDisplayItem"}}) do
         local event = props[kind.prop]

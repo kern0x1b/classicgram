@@ -598,6 +598,9 @@ local component_press_report, component_press_emit = check_and_emit(replace(chos
 expect(#component_press_report.errors == 0, "a Component long press passes the checker", table.concat(component_press_report.errors, "; "))
 expect_has(component_press_emit()["UGVenueController.m"], "tappedWith:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }] longPressedWith:^{ [weakSelf.bridge longPressItem:item]; }]", "a Component row takes a long press after its tap")
 do
+local comp_enabled_report, comp_enabled_emit = check_and_emit(replace(chosen_text, '<Cell title={item.title} subtitle={item.subtitle} accessory="checkmark" value={item.selected} onPress={{select: true}} />', '<Component data={{type: "AcmeRowData", factory: "dataWithTitle:", args: [item.title]}} height={52} enabled={item.selected} onPress={{select: true}} />'))
+expect(#comp_enabled_report.errors == 0, "a Component enabled by an item bool passes the checker", table.concat(comp_enabled_report.errors, "; "))
+expect_has(comp_enabled_emit()["UGVenueController.m"], "tappedWith:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }] enabledWhen:item.selected]", "a Component row can be disabled by an item bool")
 local display_report, display_emit = check_and_emit(replace(chosen_text, '<Cell title={item.title} subtitle={item.subtitle} accessory="checkmark" value={item.selected} onPress={{select: true}} />', '<Component data={{type: "AcmeRowData", factory: "dataWithTitle:", args: [item.title]}} height={52} onDisplay={{display: true}} onEndDisplay={{endDisplay: true}} />'))
 expect(#display_report.errors == 0, "a Component display and end display pass the checker", table.concat(display_report.errors, "; "))
 local display_files = display_emit()

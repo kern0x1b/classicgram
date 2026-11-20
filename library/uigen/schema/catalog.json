@@ -160,6 +160,7 @@
         "id": "string",
         "data": "object",
         "height": "number",
+        "enabled": "bool",
         "onPress": "event:none",
         "onLongPress": "event:none",
         "onDisplay": "event:none",
