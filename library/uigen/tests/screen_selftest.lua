@@ -552,6 +552,20 @@ local slot_bad_report, slot_bad_emit = check_and_emit(replace(slot_text, ', heig
 expect(#slot_bad_report.errors == 0 and refused(slot_bad_emit), "a header slot without a height is refused by the emitter")
 end
 do
+local reorder_text = replace(replace(mapped_text, 'fidelity="settings_grouped_reload">', 'fidelity="settings_grouped_reload" editable={true} editableLeft={true} closesWithDone={true}>'), '<Section status=', '<Section onReorder={delegate.moveRow} status=')
+local reorder_report, reorder_emit = check_and_emit(reorder_text)
+expect(#reorder_report.errors == 0, "a reorderable section passes the checker", table.concat(reorder_report.errors, "; "))
+local reorder_files = reorder_emit()
+expect_has(reorder_files["UGVenueController.m"], "section1.reorderAction = ^(NSInteger from, NSInteger to) { [weakSelf.bridge moveRow:from to:to]; };", "a reorder goes to the bridge with both indexes")
+expect_has(reorder_files["UGVenueController.m"], "screen.editable = YES;", "the screen is editable")
+expect_has(reorder_files["UGVenueController.m"], "screen.editableLeft = YES;", "the screen is editable on the left")
+expect_has(reorder_files["UGVenueController.m"], "screen.closesWithDone = YES;", "the screen closes with done")
+expect_has(reorder_files["UGVenueBridge.h"], "- (void)moveRow:(NSInteger)from to:(NSInteger)to;", "the bridge protocol has the move")
+expect_has(reorder_files["UGVenueListBridge.m"], "[self.handler moveRow:from to:to];", "the list bridge forwards the move to the handler")
+local reorder_bad_report, reorder_bad_emit = check_and_emit(replace(reorder_text, 'editable={true}', 'editable={false}'))
+expect(#reorder_bad_report.errors == 0 and refused(reorder_bad_emit), "editable false is refused by the emitter")
+end
+do
 local button_text = replace(mapped_text, 'fidelity="settings_grouped_reload">', 'fidelity="settings_grouped_reload" bottomButton={{title: {key: "Venue.Title"}, onPress: delegate.finish, enabled: dto.noticeShown, visible: dto.isLoading, destructive: true}}>')
 local button_report, button_emit = check_and_emit(button_text)
 expect(#button_report.errors == 0, "a bottom button passes the checker", table.concat(button_report.errors, "; "))

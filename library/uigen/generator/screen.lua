@@ -14,9 +14,9 @@ local FIDELITY_WORDS = {
     link_highlight = {system = true, white = true},
     appear = {keep = true, reload = true},
 }
-local SCREEN_PROPS = {title = true, fidelity = true, tableStyle = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true, indexTitles = true, onRefresh = true, tableHeader = true, bottomButton = true}
+local SCREEN_PROPS = {title = true, fidelity = true, tableStyle = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true, indexTitles = true, onRefresh = true, tableHeader = true, bottomButton = true, editable = true, editableLeft = true, closesWithDone = true}
 local SECTION_PROPS = {headerSlot = true, header = true, footer = true, status = true, when = true, untitledHeader = true, untitledFooter = true,
-    hasMore = true, onLoadMore = true, removeTitle = true, onRemove = true}
+    hasMore = true, onLoadMore = true, removeTitle = true, onRemove = true, onReorder = true}
 local STATUS_FOOTERS = {loading = "loadingFooter", failed = "loadFailedFooter", empty = "emptyFooter"}
 local STATUS_FLAGS = {loadingWhen = true, failedWhen = true}
 local SEARCH_PROPS = {placeholder = true, onChangeText = true, onSubmit = true}
@@ -214,6 +214,8 @@ local function delegate_block(node, ctx)
         return "^{ " .. call .. "]; [weakSelf refreshScreen]; }"
     elseif payload == "number" then
         return "^(NSInteger value) { " .. call .. ":value]; }"
+    elseif payload == "move" then
+        return "^(NSInteger from, NSInteger to) { " .. call .. ":from to:to]; }"
     end
     fail("delegate." .. name .. " takes an " .. payload .. " payload, which no row in this slice sends")
 end
@@ -849,6 +851,13 @@ local function section_lines(ctx, node, index, body)
     if props.removeTitle or props.onRemove then
         remove_lines(ctx, var, props, body)
     end
+    if props.onReorder then
+        local _, payload = delegate_info(props.onReorder, ctx)
+        if payload ~= "move" then
+            fail("onReorder names a bridge method that takes the old and the new row index")
+        end
+        body[#body + 1] = var .. ".reorderAction = " .. delegate_block(props.onReorder, ctx) .. ";"
+    end
     for rowIndex, child in ipairs(node.children) do
         if child.name == "FlatList" then
             flatlist_lines(ctx, var, child, body)
@@ -1067,6 +1076,14 @@ local function build_method(ctx)
     if props.tableHeader then
         body[#body + 1] = "screen.tableHeaderSlotData = " .. slot_call(ctx, props.tableHeader, "tableHeader", "height") .. ";"
         body[#body + 1] = "screen.tableHeaderSlotHeight = " .. slot_height(props.tableHeader, "tableHeader") .. ";"
+    end
+    for _, flag in ipairs({"editable", "editableLeft", "closesWithDone"}) do
+        if props[flag] then
+            if props[flag].kind ~= "bool" or props[flag].value ~= true then
+                fail(flag .. " is true or not given")
+            end
+            body[#body + 1] = "screen." .. flag .. " = YES;"
+        end
     end
     if props.bottomButton then
         bottom_button_lines(ctx, props.bottomButton, body)
@@ -1345,6 +1362,8 @@ local function bridge_members(ctx)
             members[#members + 1] = "- (void)" .. selector({{label = name, type = ptype, name = "value"}}) .. ";"
         elseif payload == "number" then
             members[#members + 1] = "- (void)" .. selector({{label = name, type = "NSInteger", name = "value"}}) .. ";"
+        elseif payload == "move" then
+            members[#members + 1] = "- (void)" .. selector({{label = name, type = "NSInteger", name = "from"}, {label = "to", type = "NSInteger", name = "to"}}) .. ";"
         elseif payload == "result" then
             members[#members + 1] = "- (void)" .. selector(result_parts(ctx, name, delegate.args)) .. ";"
         else

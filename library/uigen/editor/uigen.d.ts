@@ -71,6 +71,9 @@ declare module "uigen" {
   }
   export interface ScreenProps extends CommonProps {
     bottomButton?: Record<string, unknown>;
+    closesWithDone?: boolean;
+    editable?: boolean;
+    editableLeft?: boolean;
     fidelity?: TextValue;
     indexTitles?: unknown;
     leftItem?: Record<string, unknown>;
@@ -97,6 +100,7 @@ declare module "uigen" {
     headerSlot?: Record<string, unknown>;
     onLoadMore?: EventValue;
     onRemove?: EventValue;
+    onReorder?: EventValue;
     removeTitle?: TextValue;
     status?: { loading?: TextValue; failed?: TextValue; empty?: TextValue; loadingWhen?: boolean; failedWhen?: boolean };
     untitledFooter?: number;
