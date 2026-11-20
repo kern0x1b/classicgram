@@ -4,7 +4,7 @@
 #import "TGAlertView.h"
 #import "TGChatEventsFields.h"
 #import "TGChatEventsFilterController.h"
-#import "TGChatEventsSpamController.h"
+#import "TGChatEventsSpamViewController.h"
 #import "TGChatEventsViewController.h"
 #import "TGChatViewController.h"
 #import "TGClient.h"
@@ -143,7 +143,7 @@
 	if (!reportable.count)
 		return;
 
-	TGChatEventsSpamController *controller = [[TGChatEventsSpamController alloc]
+	TGChatEventsSpamViewController *controller = [[TGChatEventsSpamViewController alloc]
 		initWithEntries:reportable
 				 chatId:self.controller.chatId];
 	__weak typeof(self) weakSelf = self;

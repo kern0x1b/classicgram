@@ -1,6 +1,6 @@
-#import "TGChatEventsSpamScreenController.h"
+#import "TGChatEventsSpamController.h"
 
-@interface TGChatEventsSpamController : TGChatEventsSpamScreenController
+@interface TGChatEventsSpamViewController : TGChatEventsSpamController
 
 @property (nonatomic, copy) void (^completion)(NSArray *reportedMessageIds);
 
