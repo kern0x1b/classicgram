@@ -25,6 +25,7 @@
 		&& (self.photoFileId == other.photoFileId || [self.photoFileId isEqual:other.photoFileId]);
 }
 
+
 + (instancetype)dataWithRow:(TGContactRowData *)row {
 	return row;
 }
