@@ -748,6 +748,8 @@ target("host-tests")
         target:add("files", path.join(uigen_screens, "TGBotSearchContent.m"))
         target:add("files", path.join(uigen_screens, "TGDirectMessagesSettingsContent.m"))
         target:add("files", path.join(uigen_screens, "TGAgeVerificationContent.m"))
+        target:add("files", path.join(uigen_screens, "TGPasscodeContent.m"))
+        target:add("files", path.join(uigen_screens, "TGPasscodeController.m"))
         target:add("includedirs", uigen_screens)
         target:add("includedirs", path.join(os.projectdir(), "src", "Screens", "Settings"))
         target:add("includedirs", path.join(os.projectdir(), "src", "Screens", "Stars"))
@@ -812,7 +814,7 @@ target("host-tests")
         target:add("includedirs", roundtrip)
         local uigen = path.join(os.projectdir(), "build", "generated", "uigen")
         import("library.uigen.generator.copy", {rootdir = os.projectdir()}).copy(path.join(os.projectdir(), "library", "uigen", "runtime"), uigen, "TG")
-        for _, name in ipairs({"TGGroupedMetrics.m", "TGHexColour.m", "TGSegmentedMetrics.m", "TGTableBarItem.m", "TGTableFormat.m", "TGTableKit.m", "TGTableOption.m", "TGTableReloadCoalescer.m", "TGTableRow.m", "TGTableScreen.m", "TGTableScreenLayout.m", "TGTableSection.m"}) do
+        for _, name in ipairs({"TGGroupedMetrics.m", "TGHexColour.m", "TGSegmentedMetrics.m", "TGTableBarItem.m", "TGTableFormat.m", "TGTableKit.m", "TGTableOption.m", "TGTableReloadCoalescer.m", "TGTableRow.m", "TGTableScreen.m", "TGTableScreenController.m", "TGTableScreenLayout.m", "TGTableSection.m"}) do
             target:add("files", path.join(uigen, name))
         end
         target:add("includedirs", uigen)

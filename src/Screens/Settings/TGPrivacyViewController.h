@@ -3,6 +3,7 @@
 #import "TGBlockedUsersController.h"
 #import "TGPrivacyRuleController.h"
 #import "TGTwoStepViewController.h"
+#import "TGPasscodeController.h"
 
 @interface TGPrivacyViewController : TGPrivacyScreenController
 @end
@@ -14,5 +15,5 @@
 - (instancetype)initWithSetting:(NSString *)setting;
 @end
 
-@interface TGPasscodeViewController : TGTableScreenController
+@interface TGPasscodeViewController : TGPasscodeController
 @end
