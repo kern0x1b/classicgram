@@ -307,7 +307,7 @@ local host_sources = {
     "../src/Views/TGSeenByStatusText.m",
     "../src/Screens/Profile/TGLinkJoinHeader.m",
     "../src/Screens/Profile/TGGroupPermissionTitle.m",
-    "../src/Screens/Stories/TGStoryMessagePickerDataSource.m",
+    "../src/Screens/Stories/TGStoryMessageFields.m",
     "../src/Screens/Settings/TGPrivacyContactPickerData.m",
     "../src/Screens/Storage/TGStorageDownloadsText.m"
 }
