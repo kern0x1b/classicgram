@@ -6,7 +6,8 @@
 #import "TGCallsRowText.h"
 #import "TGCallsReloadPolicy.h"
 #import "TGCallListCell.h"
-#import "TGCallDetailScreen.h"
+#import "TGCallDetailController.h"
+#import "TGCallDetailListBridge.h"
 #import "TGTableScreenController.h"
 #import "TGCallHistoryGroup.h"
 #import "TGCallHistoryItem.h"
@@ -20,8 +21,6 @@
 #import "TGContactsViewController.h"
 #import "TGProfileViewController.h"
 #import "TGActionSheet.h"
-#import "TGDateUtils.h"
-#import "TGIcons.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -39,7 +38,7 @@ static BOOL TGCallsTabletLayout(void) {
 
 #pragma mark - detail screen
 
-@interface TGCallDetailViewController : TGTableScreenController
+@interface TGCallDetailViewController : TGCallDetailController
 - (instancetype)initWithGroup:(TGCallHistoryGroup *)group;
 @end
 
@@ -490,7 +489,8 @@ static BOOL TGCallsTabletLayout(void) {
 
 #pragma mark - detail screen
 
-@interface TGCallDetailViewController () <TGCallDetailScreenSource>
+@interface TGCallDetailViewController () <TGCallDetailListHandler>
+@property (nonatomic, strong) TGCallDetailListBridge *list;
 @property (nonatomic, strong) TGCallHistoryGroup *group;
 @property (nonatomic, strong) TGActionSheet *currentActionSheet;
 @end
@@ -498,13 +498,18 @@ static BOOL TGCallsTabletLayout(void) {
 @implementation TGCallDetailViewController
 
 - (instancetype)initWithGroup:(TGCallHistoryGroup *)group {
-	__block __weak TGCallDetailViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGCallDetailScreenBuild(source); } style:TGCallDetailScreenStyle()];
+	TGCallDetailListBridge *list = [[TGCallDetailListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
-		source = self;
+		self.list = list;
+		list.handler = self;
 		self.group = group;
 	}
 	return self;
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	completion(self.group.calls, nil);
 }
 
 - (int64_t)userId {
@@ -523,22 +528,6 @@ static BOOL TGCallsTabletLayout(void) {
 
 - (NSString *)callsHeader {
 	return self.group.calls.count > 1 ? TGStr_CallSettings_RecentCalls() : TGStr_Conversation_Call();
-}
-
-- (NSArray *)callRows {
-	NSArray<TGCallHistoryItem *> *calls = self.group.calls;
-	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:calls.count];
-	[calls enumerateObjectsUsingBlock:^(TGCallHistoryItem *call, NSUInteger index, BOOL *stop) {
-		NSString *identifier = [NSString stringWithFormat:@"call_%lu", (unsigned long)index];
-		TGTableRow *row = [[TGTableRow imageRowWithIdentifier:identifier
-														title:TGCallsSubtitleText(call)
-													 subtitle:[TGDateUtils stringForMessageListDate:call.date]
-														image:[TGIcons callArrowOutgoing:call.outgoing missed:call.wasMissedByMe]
-													   action:nil]
-			destructiveTitleWhen:call.wasMissedByMe];
-		[rows addObject:row];
-	}];
-	return rows;
 }
 
 - (void)openTarget:(UIViewController *)target {
@@ -591,7 +580,7 @@ static BOOL TGCallsTabletLayout(void) {
 			  [TGCallViewController presentForUserId:userId name:name outgoing:YES video:NO];
 		  }
 			   target:self];
-	[self.currentActionSheet tg_showFromRect:[self rectForRowWithIdentifier:@"call"] inView:self.tableView];
+	[self.currentActionSheet tg_showFromRect:[self rectForRowWithIdentifier:@"section3_row1"] inView:self.tableView];
 }
 
 - (void)viewWillDisappear:(BOOL)animated {
