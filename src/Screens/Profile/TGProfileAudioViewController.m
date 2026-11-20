@@ -1,7 +1,8 @@
 #import "TGDurationText.h"
 #import "TGProfileAudioViewController.h"
 #import "TGProfileAudioScreen.h"
-#import "TGProfileAudioPickerScreen.h"
+#import "TGProfileAudioPickerController.h"
+#import "TGProfileAudioPickerListBridge.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+Search.h"
 #import "TGFileDownloadService.h"
@@ -37,11 +38,12 @@ static NSString *TGProfileAudioSubtitle(TDAudio *audio) {
 		: TGProfileAudioDuration(duration);
 }
 
-@interface TGProfileAudioPickerViewController : TGTableScreenController
+@interface TGProfileAudioPickerViewController : TGProfileAudioPickerController
 @property (nonatomic, copy) void (^onPicked)(TDMessage *message);
 @end
 
-@interface TGProfileAudioPickerViewController () <TGProfileAudioPickerScreenSource>
+@interface TGProfileAudioPickerViewController () <TGProfileAudioPickerListHandler>
+@property (nonatomic, strong) TGProfileAudioPickerListBridge *list;
 @property (nonatomic, strong) NSMutableArray<TDMessage *> *candidates;
 @property (nonatomic, assign) BOOL loaded;
 @property (nonatomic, assign) BOOL loadFailed;
@@ -52,18 +54,33 @@ static NSString *TGProfileAudioSubtitle(TDAudio *audio) {
 @implementation TGProfileAudioPickerViewController
 
 - (instancetype)init {
-	__block __weak TGProfileAudioPickerViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGProfileAudioPickerScreenBuild(source); } style:TGProfileAudioPickerScreenStyle()];
+	TGProfileAudioPickerListBridge *list = [[TGProfileAudioPickerListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
-		source = self;
+		self.list = list;
+		list.handler = self;
 		_candidates = [NSMutableArray array];
 		_downloadingIndex = -1;
 	}
 	return self;
 }
 
-- (void)viewDidLoad {
-	[super viewDidLoad];
+- (NSArray *)pickerModels {
+	NSMutableArray *models = [NSMutableArray arrayWithCapacity:self.candidates.count];
+	for (NSInteger index = 0; index < (NSInteger)self.candidates.count; index++) {
+		TDMessage *message = self.candidates[(NSUInteger)index];
+		[models addObject:@{
+			@"title": TGProfileAudioTitle([self audioAt:index]),
+			@"subtitle": TGProfileAudioSubtitle([self audioAt:index]),
+			@"downloading": @(self.downloading && index == self.downloadingIndex),
+			@"index": @(index),
+			@"message": message,
+		}];
+	}
+	return models;
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
 	int64_t savedId = [TGSettingsService savedMessagesChatId];
 	__weak typeof(self) weakSelf = self;
 	[TGMessageService sharedMessagesInChat:savedId
@@ -79,9 +96,12 @@ static NSString *TGProfileAudioSubtitle(TDAudio *audio) {
 										 return;
 									 strongSelf.loaded = YES;
 									 strongSelf.loadFailed = error != nil || messages == nil;
-									 if (!strongSelf.loadFailed)
-									 	[strongSelf.candidates addObjectsFromArray:messages];
-									 [strongSelf refreshScreen];
+									 if (strongSelf.loadFailed) {
+									 	completion(nil, [NSError errorWithDomain:@"TGProfileAudioPicker" code:error.code userInfo:nil]);
+									 	return;
+									 }
+									 [strongSelf.candidates addObjectsFromArray:messages];
+									 completion([strongSelf pickerModels], nil);
 								 }];
 }
 
@@ -97,35 +117,21 @@ static NSString *TGProfileAudioSubtitle(TDAudio *audio) {
 	return nil;
 }
 
-- (NSArray *)audioRows {
-	NSMutableArray *rows = [NSMutableArray array];
-	for (NSInteger index = 0; index < (NSInteger)self.candidates.count; index++) {
-		TDAudio *audio = [self audioAt:index];
-		NSString *identifier = [NSString stringWithFormat:@"audio_%ld", (long)index];
-		NSString *subtitle = (self.downloading && index == self.downloadingIndex)
-			? TGStr_DownloadList_DownloadingHeader()
-			: TGProfileAudioSubtitle(audio);
-		__weak typeof(self) weakSelf = self;
-		[rows addObject:[TGTableRow subtitleRowWithIdentifier:identifier title:TGProfileAudioTitle(audio) subtitle:subtitle action:^{
-			TGProfileAudioPickerViewController *strongSelf = weakSelf;
-			[strongSelf pickAudioAtIndex:index];
-		}]];
-	}
-	return rows;
-}
-
-- (void)pickAudioAtIndex:(NSInteger)index {
+- (void)selectModel:(NSDictionary *)model {
 	if (self.downloading)
 		return;
 
-	TDMessage *message = self.candidates[(NSUInteger)index];
+	NSInteger index = [model[@"index"] integerValue];
+	if (index < 0 || (NSUInteger)index >= self.candidates.count)
+		return;
+	TDMessage *message = model[@"message"];
 	long long fileId = [self audioAt:index].audio.identifier;
 	if (fileId <= 0)
 		return;
 
 	self.downloading = YES;
 	self.downloadingIndex = index;
-	[self refreshScreen];
+	self.list.models = [self pickerModels];
 
 	__weak typeof(self) weakSelf = self;
 	[TGFileDownloadService downloadFile:fileId completion:^(NSString *path) {
@@ -136,6 +142,7 @@ static NSString *TGProfileAudioSubtitle(TDAudio *audio) {
 		strongSelf.downloadingIndex = -1;
 		if (!path.length) {
 			[TGSnackbar showInView:strongSelf.view text:TGStr_Media_CouldNotStartDownload() seconds:2 onCommit:nil];
+			strongSelf.list.models = [strongSelf pickerModels];
 			[strongSelf refreshScreen];
 			return;
 		}
