@@ -1780,7 +1780,7 @@ if valueRow then
 end
 
 accepts_run("a row component may leave its optional visibility out", function ()
-    local source = component_screen({component = "action_row", id = "go", title = {key = "Device.Tier"}, action = "go"})
+    local source = component_screen({component = "destructive_row", id = "go", title = {key = "Device.Tier"}, action = "go"})
     source.copied = nil
     return describe.screen("device", expanded(source), ENGLISH, PRESETS)
 end)
@@ -1828,11 +1828,11 @@ refuses_run("a row component cannot be used as a section", function ()
     return expanded(source)
 end, {"component 'value_row' is a row and cannot be used as a section"})
 
-local lone = library.new({}, {value_row = LIBRARY.components.value_row, action_row = LIBRARY.components.action_row})
+local lone = library.new({}, {value_row = LIBRARY.components.value_row, destructive_row = LIBRARY.components.destructive_row})
 library.expand({rows = {{component = "value_row", id = "model", title = {key = "Device.Model"}, value = "modelName", copy = false}}},
     lone, "screen 'device'")
 local unusedNames = library.unused(lone)
-check(#unusedNames == 1 and unusedNames[1] == "action_row", "a component no screen invokes is reported as unused")
+check(#unusedNames == 1 and unusedNames[1] == "destructive_row", "a component no screen invokes is reported as unused")
 
 refuses_run("a component with an unknown parameter type is refused", function ()
     return library.parse_component("c", scratch('function component() return {kind = "row", params = {a = "colour"}, template = {id = "$a"}} end'))
