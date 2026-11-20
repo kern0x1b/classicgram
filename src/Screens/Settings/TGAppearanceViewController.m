@@ -1,108 +1,96 @@
 #import "TGAppearanceViewController.h"
-#import "TGAppearanceScreen.h"
+#import "TGAppearanceListBridge.h"
+#import "TGAppearanceRowFields.h"
 #import "TGChatListLayoutController.h"
 #import "TGChatListLayoutScreenBridge.h"
 #import "TGPreferenceFlags.h"
 #import "TGPreferences.h"
 #import "TGStickersViewController.h"
-#import "TGStrings.h"
 #import "TGTabBar.h"
-#import "TGTableRow.h"
 #import "TGTextSizeViewController.h"
-#import "TGTheme.h"
 #import "TGWallpaperViewController.h"
 
-@interface TGAppearanceViewController () <TGAppearanceScreenSource>
-
+@interface TGAppearanceViewController () <TGAppearanceListHandler>
+@property (nonatomic, strong) TGAppearanceListBridge *list;
 @end
 
 @implementation TGAppearanceViewController
 
-- (NSArray *)backgroundRows {
-	__weak typeof(self) weakSelf = self;
-	TGTableRow *row = [TGTableRow disclosureRowWithIdentifier:@"background.wallpaper"
-		title:TGStr_Settings_ChatBackground()
-		detail:[TGTheme shared].wallpaper ? TGStr_Wallpaper_Set() : TGStr_Stickers_SuggestNone()
-		action:^{
-			[weakSelf.navigationController pushViewController:[[TGWallpaperViewController alloc] init] animated:YES];
-		}];
-	return @[ [row styledWithTitleStyle:TGTableTextStyleBold17
-		detailStyle:TGTableTextStyleSystem
-		detailLines:1
-		disclosed:YES] ];
+- (instancetype)init {
+	TGAppearanceListBridge *list = [[TGAppearanceListBridge alloc] init];
+	self = [super initWithBridge:list];
+	if (self) {
+		self.list = list;
+		list.handler = self;
+	}
+	return self;
 }
 
-- (NSArray *)messageRows {
-	__weak typeof(self) weakSelf = self;
-	TGTableRow *textSize = [TGTableRow disclosureRowWithIdentifier:@"message.text_size"
-		title:TGStr_ChatSettings_TextSize()
-		detail:[NSString stringWithFormat:@"%.0f %@", [TGTheme shared].messageFontSize,
-			TGStr_ChatSettings_TextSizeUnits()]
-		action:^{
-			[weakSelf.navigationController pushViewController:[[TGTextSizeViewController alloc] init] animated:YES];
-		}];
-	TGTableRow *stickers = [TGTableRow disclosureRowWithIdentifier:@"message.stickers"
-		title:TGStr_ChatSettings_StickersAndReactions()
-		detail:nil
-		action:^{
-			[weakSelf.navigationController pushViewController:[[TGStickersViewController alloc] initWithPage:TGStickersPageRoot] animated:YES];
-		}];
-	return @[
-		[textSize styledWithTitleStyle:TGTableTextStyleBold17
-			detailStyle:TGTableTextStyleSystem
-			detailLines:1
-			disclosed:YES],
-		[stickers styledWithTitleStyle:TGTableTextStyleBold17
-			detailStyle:TGTableTextStyleSystem
-			detailLines:1
-			disclosed:YES]
-	];
+- (NSDictionary *)rowWithIdentifier:(NSString *)identifier value:(BOOL)value {
+	return @{@"identifier": identifier, @"value": @(value)};
 }
 
-- (NSArray *)chatRows {
-	__weak typeof(self) weakSelf = self;
-	TGTableRow *layout = [TGTableRow disclosureRowWithIdentifier:@"chats.layout"
-		title:TGStr_Settings_ChatList()
-		detail:[TGPreferenceFlags chatListLayoutTitle]
-		action:^{
-			[weakSelf.navigationController pushViewController:[[TGChatListLayoutController alloc] initWithBridge:[[TGChatListLayoutScreenBridge alloc] init]] animated:YES];
-		}];
-	TGTableRow *stories = [TGTableRow switchRowWithIdentifier:@"chats.stories"
-		title:TGStr_Settings_ShowStories()
-		on:[TGPreferenceFlags storiesEnabled]
-		changed:^(BOOL on) {
-			[TGPreferenceFlags setStoriesEnabled:on];
-		}];
-	TGTableRow *savedList = [TGTableRow switchRowWithIdentifier:@"chats.saved_list"
-		title:TGStr_Settings_SavedMessagesAsList()
-		on:[TGPreferences savedMessagesShowsTopics]
-		changed:^(BOOL on) {
-			[TGPreferences setSavedMessagesShowsTopics:on];
-		}];
-	TGTableRow *callsTab = [TGTableRow switchRowWithIdentifier:@"chats.calls_tab"
-		title:TGStr_CallSettings_TabIcon()
-		on:[TGTabBar callsTabEnabled]
-		changed:^(BOOL on) {
-			[TGTabBar setCallsTabEnabled:on];
-		}];
-	return @[
-		[layout styledWithTitleStyle:TGTableTextStyleBold17
-			detailStyle:TGTableTextStyleSystem
-			detailLines:1
-			disclosed:YES],
-		[stories styledWithTitleStyle:TGTableTextStyleBold17
-			detailStyle:TGTableTextStyleSystem
-			detailLines:1
-			disclosed:NO],
-		[savedList styledWithTitleStyle:TGTableTextStyleBold17
-			detailStyle:TGTableTextStyleSystem
-			detailLines:1
-			disclosed:NO],
-		[callsTab styledWithTitleStyle:TGTableTextStyleBold17
-			detailStyle:TGTableTextStyleSystem
-			detailLines:1
-			disclosed:NO]
-	];
+- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+	NSDictionary *models = @{
+		@"backgroundRows": @[
+			[self rowWithIdentifier:@"background.wallpaper" value:NO],
+		],
+		@"messageRows": @[
+			[self rowWithIdentifier:@"message.text_size" value:NO],
+			[self rowWithIdentifier:@"message.stickers" value:NO],
+		],
+		@"chatRows": @[
+			[self rowWithIdentifier:@"chats.layout" value:NO],
+			[self rowWithIdentifier:@"chats.stories" value:[TGPreferenceFlags storiesEnabled]],
+			[self rowWithIdentifier:@"chats.saved_list" value:[TGPreferences savedMessagesShowsTopics]],
+			[self rowWithIdentifier:@"chats.calls_tab" value:[TGTabBar callsTabEnabled]],
+		],
+	};
+	completion(models, nil);
+}
+
+- (void)selectBackgroundRowsModel:(NSDictionary *)model {
+	[self openRow:model];
+}
+
+- (void)selectMessageRowsModel:(NSDictionary *)model {
+	[self openRow:model];
+}
+
+- (void)selectChatRowsModel:(NSDictionary *)model {
+	NSString *identifier = TGAppearanceRowIdentifier(model);
+	if ([identifier isEqualToString:@"chats.layout"]) {
+		TGChatListLayoutController *controller = [[TGChatListLayoutController alloc] initWithBridge:[[TGChatListLayoutScreenBridge alloc] init]];
+		[self.navigationController pushViewController:controller animated:YES];
+	}
+}
+
+- (void)openRow:(NSDictionary *)model {
+	NSString *identifier = TGAppearanceRowIdentifier(model);
+	if ([identifier isEqualToString:@"background.wallpaper"]) {
+		[self.navigationController pushViewController:[[TGWallpaperViewController alloc] init] animated:YES];
+	} else if ([identifier isEqualToString:@"message.text_size"]) {
+		[self.navigationController pushViewController:[[TGTextSizeViewController alloc] init] animated:YES];
+	} else if ([identifier isEqualToString:@"message.stickers"]) {
+		[self.navigationController pushViewController:[[TGStickersViewController alloc] initWithPage:TGStickersPageRoot] animated:YES];
+	}
+}
+
+- (void)setBackgroundRowsModel:(NSDictionary *)model on:(BOOL)on {
+}
+
+- (void)setMessageRowsModel:(NSDictionary *)model on:(BOOL)on {
+}
+
+- (void)setChatRowsModel:(NSDictionary *)model on:(BOOL)on {
+	NSString *identifier = TGAppearanceRowIdentifier(model);
+	if ([identifier isEqualToString:@"chats.stories"]) {
+		[TGPreferenceFlags setStoriesEnabled:on];
+	} else if ([identifier isEqualToString:@"chats.saved_list"]) {
+		[TGPreferences setSavedMessagesShowsTopics:on];
+	} else if ([identifier isEqualToString:@"chats.calls_tab"]) {
+		[TGTabBar setCallsTabEnabled:on];
+	}
 }
 
 @end
