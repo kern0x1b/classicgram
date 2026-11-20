@@ -379,6 +379,13 @@ expect_has(segmented_controller, "screen.segmentedStyle = UGSegmentedStylePillTa
 expect_has(segmented_controller, "screen.segmentedTouchDown = YES;", "a down touch is set")
 expect_has(segmented_files["UGVenueBridge.h"], "- (void)pickTab:(NSInteger)value;", "the segmented delegate takes an integer")
 expect(not has(segmented_controller, "segmentedInTop"), "a header segmented control is not in the top bar")
+do
+local segmented_texts_report, segmented_texts_emit = check_and_emit(with_top(SEGMENTED, "texts", "int"))
+expect(#segmented_texts_report.errors == 0, "a segmented control bound to a texts field passes the checker", table.concat(segmented_texts_report.errors, "; "))
+expect_has(segmented_texts_emit()["UGVenueController.m"], "screen.segmentedTitles = content.tabs;", "the segmented titles are the bound texts")
+local segmented_text_bad_report, segmented_text_bad_emit = check_and_emit(with_top(SEGMENTED, "text", "int"))
+expect(#segmented_text_bad_report.errors == 0 and refused(segmented_text_bad_emit), "a segmented control bound to a text field is refused by the emitter")
+end
 local segmented_top_report, segmented_top_emit = check_and_emit(with_top(replace(SEGMENTED, 'placement="header" style="pillTabs" touch="down"', 'placement="top" style="buttonGroup" touch="up"'), "object", "int"))
 expect(#segmented_top_report.errors == 0, "a top segmented control passes the checker", table.concat(segmented_top_report.errors, "; "))
 local segmented_top_controller = segmented_top_emit()["UGVenueController.m"]

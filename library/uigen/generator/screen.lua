@@ -1066,8 +1066,8 @@ local function segmented_lines(ctx, node, body)
     ctx.segmented_seen = true
     local props = props_of(node, SEGMENTED_PROPS)
     local items = required(props, "items", "Segmented")
-    if items.kind ~= "path" or items.parts[1] ~= "dto" or #items.parts ~= 2 or ctx.content[items.parts[2]] ~= "object" then
-        fail("Segmented items is an object field of the contract, dto.<field>")
+    if items.kind ~= "path" or items.parts[1] ~= "dto" or #items.parts ~= 2 or (ctx.content[items.parts[2]] ~= "object" and ctx.content[items.parts[2]] ~= "texts") then
+        fail("Segmented items is an object or texts field of the contract, dto.<field>")
     end
     local selected = required(props, "selected", "Segmented")
     if selected.kind ~= "path" or selected.parts[1] ~= "dto" or #selected.parts ~= 2 or ctx.content[selected.parts[2]] ~= "int" then

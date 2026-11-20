@@ -68,21 +68,28 @@
 
 - (TGTableScreen *)buildScreen {
 	TGStarsListContent *content = [self.bridge content];
+	NSString *commentText = [self.bridge commentText];
+	NSString *emptyText = [self.bridge emptyText];
+	BOOL hasMoreRows = [self.bridge hasMoreRows];
+	BOOL isLoading = [self.bridge isLoading];
+	NSString *screenTitle = [self.bridge screenTitle];
+	NSInteger selectedTab = [self.bridge selectedTab];
+	NSArray *tabTitles = [self.bridge tabTitles];
 	__weak TGStarsListController *weakSelf = self;
-	TGTableScreen *screen = [TGTableScreen screenWithTitle:content.screenTitle copiedText:nil fidelity:TGTableFidelityMake(TGTableSeparatorSystem, TGTableAlignmentSystem, TGTableLinkHighlightSystem, TGTableAppearKeep, 8, 1, 44)];
-	screen.segmentedTitles = content.tabTitles;
-	screen.segmentedSelected = content.selectedTab;
+	TGTableScreen *screen = [TGTableScreen screenWithTitle:screenTitle copiedText:nil fidelity:TGTableFidelityMake(TGTableSeparatorSystem, TGTableAlignmentSystem, TGTableLinkHighlightSystem, TGTableAppearKeep, 8, 1, 44)];
+	screen.segmentedTitles = tabTitles;
+	screen.segmentedSelected = selectedTab;
 	screen.segmentedAction = ^(NSInteger value) { [weakSelf.bridge selectTab:value]; };
 	screen.segmentedInBar = YES;
 	screen.segmentedBarBackground = TGSegmentedBarBackgroundList;
 	screen.segmentedBarInset = 6;
 	screen.segmentedStyle = TGSegmentedStylePillTabs;
-	TGTableSection *section1 = [TGTableSection sectionWithIdentifier:@"section1" header:nil footer:content.commentText];
-	section1.loading = content.isLoading;
+	TGTableSection *section1 = [TGTableSection sectionWithIdentifier:@"section1" header:nil footer:commentText];
+	section1.loading = isLoading;
 	section1.loadFailed = self.loadFailed;
 	section1.loadingFooter = TGStr_Channel_NotificationLoading();
-	section1.emptyFooter = content.emptyText;
-	section1.hasMore = content.hasMoreRows;
+	section1.emptyFooter = emptyText;
+	section1.hasMore = hasMoreRows;
 	section1.loadMoreAction = ^{ [weakSelf.bridge loadMoreRows]; };
 	for (id<TGStarsListItem> item in content.rows) {
 	    if (item.isBadge) [section1 addRow:[[TGTableRow componentRowWithIdentifier:[NSString stringWithFormat:@"section1_%lld", (long long)item.position] height:51 data:[TGTableBadgeRowData dataWithTitle:item.title badge:item.badge detail:item.subtitle destructive:item.destructive]] tappedWith:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }]];

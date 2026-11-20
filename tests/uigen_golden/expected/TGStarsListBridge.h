@@ -21,6 +21,13 @@
 
 - (TGStarsListContent *)content;
 - (void)loadWithCompletion:(void (^)(NSError *error))completion;
+- (NSString *)screenTitle;
+- (NSArray *)tabTitles;
+- (NSInteger)selectedTab;
+- (NSString *)commentText;
+- (NSString *)emptyText;
+- (BOOL)isLoading;
+- (BOOL)hasMoreRows;
 - (void)loadMoreRows;
 - (void)selectTab:(NSInteger)value;
 - (void)selectItem:(id<TGStarsListItem>)item;
