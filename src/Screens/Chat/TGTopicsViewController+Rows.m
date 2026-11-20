@@ -1,4 +1,5 @@
 #import "TGTopicsViewControllerInternal.h"
+#import "TGTopicRowModel.h"
 #import "TDLib.h"
 #import "TGStrings.h"
 #import "TGForumTopicService.h"
@@ -6,47 +7,28 @@
 
 @implementation TGTopicsViewController (Rows)
 
-- (void)rebuildTopicRows {
+- (void)rebuildTopicModels {
 	NSMutableArray *pinned = [NSMutableArray array];
 	NSMutableArray *rest = [NSMutableArray array];
 	if (self.searchResults) {
-		for (TDForumTopic *topic in self.searchResults)
-			[rest addObject:[self rowForTopic:topic]];
+		for (TDForumTopic *topic in self.searchResults) {
+			BOOL canDelete = !self.reordering && !topic.info.isGeneral && [self canDeleteTopic:topic];
+			[rest addObject:[TGTopicRowModel modelWithTopic:topic avatar:[self avatarForTopic:topic] canDelete:canDelete]];
+		}
 	} else {
 		NSInteger pinnedCount = [self pinnedCount];
 		for (NSInteger index = 0; index < (NSInteger)self.topics.count; index++) {
-			TGTableRow *row = [self rowForTopic:self.topics[index]];
+			TDForumTopic *topic = self.topics[index];
+			BOOL canDelete = !self.reordering && !topic.info.isGeneral && [self canDeleteTopic:topic];
+			TGTopicRowModel *model = [TGTopicRowModel modelWithTopic:topic avatar:[self avatarForTopic:topic] canDelete:canDelete];
 			if (index < pinnedCount)
-				[pinned addObject:row];
+				[pinned addObject:model];
 			else
-				[rest addObject:row];
+				[rest addObject:model];
 		}
 	}
 	self.pinnedRowList = pinned;
 	self.topicRowList = rest;
-}
-
-- (TGTableRow *)rowForTopic:(TDForumTopic *)topic {
-	int32_t topicId = [self topicIdOf:topic];
-	TGTopicRowData *data = [TGTopicRowData dataForTopic:topic avatar:[self avatarForTopic:topic]];
-	TGTableRow *row = [TGTableRow componentRowWithIdentifier:[NSString stringWithFormat:@"topic.%d", topicId]
-													  height:kTopicRowHeight
-														data:data];
-	__weak typeof(self) weakSelf = self;
-	if (topic.info.forumTopicId != 0)
-		row.action = ^{
-			[weakSelf openTopic:topic];
-		};
-	row.longPressAction = ^{
-		[weakSelf showMenuForTopic:topic topicId:topicId];
-	};
-	if (!self.reordering && !topic.info.isGeneral && [self canDeleteTopic:topic]) {
-		row.removeTitle = TGStr_Common_Delete();
-		row.removeAction = ^{
-			[weakSelf confirmDeleteTopic:topic];
-		};
-	}
-	return row;
 }
 
 - (UIImage *)avatarForTopic:(TDForumTopic *)topic {

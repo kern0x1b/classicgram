@@ -84,8 +84,8 @@
 
 @interface TGTopicsViewController (Rows)
 
-- (void)rebuildTopicRows;
-- (TGTableRow *)rowForTopic:(TDForumTopic *)topic;
+- (void)rebuildTopicModels;
+- (void)refreshModels;
 - (UIImage *)avatarForTopic:(TDForumTopic *)topic;
 - (void)openTopic:(TDForumTopic *)topic;
 

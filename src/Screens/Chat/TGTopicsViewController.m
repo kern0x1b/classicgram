@@ -4,23 +4,27 @@
 #import "TDLib.h"
 #import "TGFriendlyError.h"
 #import "TGForumTopicService.h"
-#import "TGTopicsScreen.h"
+#import "TGTopicsListBridge.h"
+#import "TGTopicRowModel.h"
 #import "TGStrings.h"
 #import "TGClient.h"
 #import "TGClient+Forums.h"
 #import "TGCustomEmojiCache.h"
 #import "TGHexColour.h"
 
-@interface TGTopicsViewController () <TGTopicsScreenSource>
-
+@interface TGTopicsViewController () <TGTopicsListHandler>
+@property (nonatomic, strong) TGTopicsListBridge *list;
 @end
 
 @implementation TGTopicsViewController
 
 - (instancetype)init {
-	self = [super init];
+	TGTopicsListBridge *list = [[TGTopicsListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (!self)
 		return nil;
+	_list = list;
+	list.handler = self;
 	_topics = @[];
 	_pinnedRowList = @[];
 	_topicRowList = @[];
@@ -28,6 +32,41 @@
 	_canManageTopics = YES;
 	_canDeleteTopics = YES;
 	return self;
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+	completion(@{@"pinned": self.pinnedRowList ?: @[], @"topics": self.topicRowList ?: @[]}, nil);
+}
+
+- (void)refreshModels {
+	[self rebuildTopicModels];
+	self.list.pinnedModels = self.pinnedRowList;
+	self.list.topicsModels = self.topicRowList;
+	[self refreshScreen];
+}
+
+- (void)selectPinnedModel:(TGTopicRowModel *)model {
+	[self openTopic:model.topic];
+}
+
+- (void)selectTopicsModel:(TGTopicRowModel *)model {
+	[self openTopic:model.topic];
+}
+
+- (void)removePinnedModel:(TGTopicRowModel *)model {
+	[self confirmDeleteTopic:model.topic];
+}
+
+- (void)removeTopicsModel:(TGTopicRowModel *)model {
+	[self confirmDeleteTopic:model.topic];
+}
+
+- (void)longPressPinnedModel:(TGTopicRowModel *)model {
+	[self showMenuForTopic:model.topic topicId:model.topic.info.forumTopicId];
+}
+
+- (void)longPressTopicsModel:(TGTopicRowModel *)model {
+	[self showMenuForTopic:model.topic topicId:model.topic.info.forumTopicId];
 }
 
 - (void)dealloc {
@@ -116,14 +155,6 @@
 
 - (BOOL)showsPinnedSection {
 	return self.searchResults == nil && self.pinnedRowList.count > 0;
-}
-
-- (NSArray *)pinnedRows {
-	return self.pinnedRowList;
-}
-
-- (NSArray *)topicRows {
-	return self.topicRowList;
 }
 
 - (BOOL)hasMoreTopics {
@@ -288,8 +319,7 @@
 }
 
 - (void)customEmojiChanged {
-	[self rebuildTopicRows];
-	[self refreshScreen];
+	[self refreshModels];
 }
 
 @end

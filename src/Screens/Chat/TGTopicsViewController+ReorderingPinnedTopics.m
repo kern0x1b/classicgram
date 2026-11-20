@@ -15,16 +15,14 @@
 	self.actionTopic = nil;
 	self.reordering = YES;
 	self.orderDirty = NO;
-	[self rebuildTopicRows];
-	[self refreshScreen];
+	[self refreshModels];
 	[self.tableView setEditing:YES animated:YES];
 }
 
 - (void)endReordering {
 	self.reordering = NO;
 	[self.tableView setEditing:NO animated:YES];
-	[self rebuildTopicRows];
-	[self refreshScreen];
+	[self refreshModels];
 
 	BOOL remoteChangeWhileReordering = self.reloadPendingAfterReorder;
 	self.reloadPendingAfterReorder = NO;
@@ -84,7 +82,7 @@
 	[ordered insertObject:topic atIndex:target];
 	self.topics = ordered;
 	self.orderDirty = YES;
-	[self rebuildTopicRows];
+	[self rebuildTopicModels];
 }
 
 - (void)sendPinnedTopicOrder:(NSArray *)ids {

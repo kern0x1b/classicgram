@@ -51,8 +51,7 @@
 								   strongSelf.reachedEnd = (topics.count == 0 || page == nil);
 								   strongSelf.topics = [strongSelf orderedTopics:topics];
 
-								   [strongSelf rebuildTopicRows];
-								   [strongSelf refreshScreen];
+								   [strongSelf refreshModels];
 								   [strongSelf updateEmptyState];
 								   [strongSelf updateSubtitle];
 							   }];
@@ -109,8 +108,7 @@
 									   strongSelf.topics = [strongSelf orderedTopics:combined];
 								   }
 
-								   [strongSelf rebuildTopicRows];
-								   [strongSelf refreshScreen];
+								   [strongSelf refreshModels];
 								   [strongSelf updateEmptyState];
 								   [strongSelf updateSubtitle];
 							   }];
