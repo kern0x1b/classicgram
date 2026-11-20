@@ -1,6 +1,6 @@
-#import "TGStoryViewersScreenController.h"
+#import "TGStoryViewersController.h"
 
-@interface TGStoryViewersViewController : TGStoryViewersScreenController
+@interface TGStoryViewersViewController : TGStoryViewersController
 @property (nonatomic, assign) NSInteger storyId;
 @property (nonatomic, assign) int64_t chatId;
 @end
