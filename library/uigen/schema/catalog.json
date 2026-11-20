@@ -116,7 +116,7 @@
     "SectionList": {
       "children": "template",
       "required": ["data", "sectionExtractor"],
-      "props": {"data": "list", "keyExtractor": "string", "sectionExtractor": "string"}
+      "props": {"data": "list", "keyExtractor": "string", "sectionExtractor": "string", "headerSlot": "object"}
     },
     "FlatList": {
       "children": "template",

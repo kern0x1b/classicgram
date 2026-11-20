@@ -29,7 +29,7 @@ local MAX_DETAIL_LINES = 3
 local MAX_TITLE_LINES = 3
 local BAR_PROPS = {title = true, onPress = true, enabled = true, busy = true, visible = true, bold = true}
 local FLATLIST_PROPS = {data = true, keyExtractor = true}
-local SECTIONLIST_PROPS = {data = true, keyExtractor = true, sectionExtractor = true}
+local SECTIONLIST_PROPS = {data = true, keyExtractor = true, sectionExtractor = true, headerSlot = true}
 local KEY_FORMATS = {text = "%@", int = "%lld", int64 = "%lld"}
 local ROW_PROPS = {
     TextInput = {value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, when = true, secure = true, numeric = true, email = true, exact = true, disabled = true, focus = true, onSubmit = true},
@@ -767,10 +767,18 @@ local function sectionlist_lines(ctx, node, body)
     body[#body + 1] = "for (id<" .. ctx.name .. "Item> item in content." .. data.parts[2] .. ") {"
     body[#body + 1] = "    if (listSection == nil || ![" .. title .. " isEqualToString:listTitle]) {"
     body[#body + 1] = "        listTitle = " .. title .. ";"
-    body[#body + 1] = "        listSection = [UGTableSection sectionWithIdentifier:listTitle header:(listTitle.length > 0 ? listTitle : nil) footer:nil];"
+    ctx.item_scope = true
+    if props.headerSlot then
+        body[#body + 1] = "        listSection = [UGTableSection sectionWithIdentifier:listTitle header:nil footer:nil];"
+        body[#body + 1] = "        if (listTitle.length > 0) {"
+        body[#body + 1] = "            listSection.headerSlotData = " .. slot_call(ctx, props.headerSlot, "headerSlot", "height") .. ";"
+        body[#body + 1] = "            listSection.headerSlotHeight = " .. slot_height(props.headerSlot, "headerSlot") .. ";"
+        body[#body + 1] = "        }"
+    else
+        body[#body + 1] = "        listSection = [UGTableSection sectionWithIdentifier:listTitle header:(listTitle.length > 0 ? listTitle : nil) footer:nil];"
+    end
     body[#body + 1] = "        [screen addSection:listSection];"
     body[#body + 1] = "    }"
-    ctx.item_scope = true
     for _, child in ipairs(node.children) do
         body[#body + 1] = "    " .. row_statement(ctx, "listSection", identifier, child)
     end
