@@ -10,6 +10,7 @@ chat/secret_chat
 chat/topic_info
 chat/topics
 contacts/invite_links
+groups/member_rights
 groups/supergroup_usernames
 profile/edit_profile
 profile/profile_audio
