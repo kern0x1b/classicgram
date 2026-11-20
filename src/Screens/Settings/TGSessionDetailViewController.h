@@ -1,4 +1,4 @@
-#import "TGTableScreenController.h"
+#import "TGSessionDetailController.h"
 
 @class TDSession;
 @class TGSessionDetailViewController;
@@ -8,7 +8,7 @@
 - (void)sessionDetail:(TGSessionDetailViewController *)controller didTerminateSession:(TDSession *)session;
 @end
 
-@interface TGSessionDetailViewController : TGTableScreenController
+@interface TGSessionDetailViewController : TGSessionDetailController
 
 @property (nonatomic, weak) id<TGSessionDetailDelegate> detailDelegate;
 

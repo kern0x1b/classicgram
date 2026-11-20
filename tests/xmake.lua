@@ -110,6 +110,7 @@ local host_sources = {
     "../src/Services/TGSecretChatService.m",
     "../src/Services/TGStoryService.m",
     "../src/Screens/Settings/TGSessionText.m",
+    "../src/Screens/Settings/TGSessionDetailFields.m",
     "../src/Utilities/TGFormSaveState.m",
     "../src/Utilities/TGListStateText.m",
     "../src/Screens/Settings/TGPasswordCheckOutcome.m",
