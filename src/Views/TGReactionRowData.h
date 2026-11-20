@@ -9,4 +9,6 @@
 @property (nonatomic, assign) int64_t senderId;
 @property (nonatomic, strong) UIImage *photo;
 
++ (instancetype)dataWithName:(NSString *)name emoji:(NSString *)emoji senderId:(int64_t)senderId photo:(UIImage *)photo;
+
 @end
