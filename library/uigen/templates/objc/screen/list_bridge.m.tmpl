@@ -60,6 +60,12 @@
 	[self.handler setModel:(({{name}}ListItem *)item).model on:on];
 }
 {{/toggles}}
+{{#changes}}
+
+- (void)changeItem:(id<{{name}}Item>)item value:(NSInteger)value {
+	[self.handler changeModel:(({{name}}ListItem *)item).model value:value];
+}
+{{/changes}}
 {{#accessories}}
 
 - (void)accessoryItem:(id<{{name}}Item>)item atIndexPath:(NSIndexPath *)indexPath {
