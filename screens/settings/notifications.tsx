@@ -91,11 +91,13 @@ export default (
     <Section id="reactions" header={{key: "Notifications.Reactions.Title"}} footer={{key: "Notifications.ReactionsSectionFooter"}}>
       <FlatList data={dto.reactionRows} keyExtractor="rowId">
         <Cell when={item.isSource} title={item.title} accessory="choice" current={item.choiceCurrent}
+          sheetTitle={{key: "Notifications.Reactions.SheetTitleMessages"}}
           options={[{title: {key: "PrivacySettings.LastSeenEverybody"}, value: 0},
             {title: {key: "PrivacySettings.LastSeenContacts"}, value: 1},
             {title: {key: "PrivacySettings.LastSeenNobody"}, value: 2}]}
           onChoose={delegate.setReactionSource} />
         <Cell when={item.isPoll} title={item.title} accessory="choice" current={item.choiceCurrent}
+          sheetTitle={{key: "Settings.NotifyAboutPollVotesFrom"}}
           options={[{title: {key: "PrivacySettings.LastSeenEverybody"}, value: 0},
             {title: {key: "PrivacySettings.LastSeenContacts"}, value: 1},
             {title: {key: "PrivacySettings.LastSeenNobody"}, value: 2}]}
