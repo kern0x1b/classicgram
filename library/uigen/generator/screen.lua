@@ -1893,7 +1893,14 @@ local function lists_files(ctx)
             seen_classes[list.model] = true
             model_classes[#model_classes + 1] = list.model
         end
+        local headers = {}
+        if list.model:match("^TD%u") then
+            headers[1] = list.model .. ".h"
+        end
         for _, header in ipairs(list.imports or {}) do
+            headers[#headers + 1] = header
+        end
+        for _, header in ipairs(headers) do
             if not seen_imports[header] then
                 seen_imports[header] = true
                 imports[#imports + 1] = header

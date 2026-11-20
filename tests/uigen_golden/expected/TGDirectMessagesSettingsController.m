@@ -70,7 +70,7 @@
 	__weak TGDirectMessagesSettingsController *weakSelf = self;
 	TGTableScreen *screen = [TGTableScreen screenWithTitle:content.screenTitle copiedText:nil fidelity:TGTableFidelityMake(TGTableSeparatorGrouped, TGTableAlignmentLeading, TGTableLinkHighlightSystem, TGTableAppearKeep, 8, 1, 44)];
 	TGTableSection *section1 = [TGTableSection sectionWithIdentifier:@"section1" header:nil footer:nil];
-	[section1 addRow:[TGTableRow switchRowWithIdentifier:@"section1_row1" title:TGStr_DirectMessages_Accept() on:content.isEnabled changed:^(BOOL on) { [weakSelf.bridge setEnabled:on]; [weakSelf refreshScreen]; }]];
+	[section1 addRow:[TGTableRow switchRowWithIdentifier:@"section1_row1" title:TGStr_DirectMessages_Accept() on:content.isEnabled changed:^(BOOL on) { [weakSelf.bridge setEnabled:on]; }]];
 	[screen addSection:section1];
 	TGTableSection *section2 = [TGTableSection sectionWithIdentifier:@"section2" header:nil footer:content.priceFooterText];
 	[section2 addRow:[TGTableRow disclosureRowWithIdentifier:@"section2_row1" title:TGStr_GroupInfo_Permissions_ChargeForMessages() detail:content.priceRowDetailText action:^{ [weakSelf.screen promptWithTitle:TGStr_ChannelMessages_PriceSectionTitle() message:content.priceFooterText placeholder:nil keyboard:TGTableKeyboardNumber initial:content.starCountText button:TGStr_Conversation_LinkDialogSave() perform:^(NSString *value) { [weakSelf.bridge setStarCount:value completion:^(BOOL success) { [weakSelf.screen finishRequestWithSuccess:success successPolicy:TGTableRequestPolicyNone failurePolicy:TGTableRequestPolicyNone errorText:nil]; }]; }]; }]];

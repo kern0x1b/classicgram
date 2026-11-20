@@ -93,12 +93,8 @@
 
 - (void)toggleItem:(id<TGAppearanceItem>)item on:(BOOL)on {
 	TGAppearanceListItem *listItem = (TGAppearanceListItem *)item;
-	if (listItem.listIndex == 0)
-		[self.handler setBackgroundRowsModel:(NSDictionary *)listItem.model on:on];
-	else if (listItem.listIndex == 1)
+	if (listItem.listIndex == 1)
 		[self.handler setChatRowsModel:(NSDictionary *)listItem.model on:on];
-	else if (listItem.listIndex == 2)
-		[self.handler setMessageRowsModel:(NSDictionary *)listItem.model on:on];
 }
 
 @end

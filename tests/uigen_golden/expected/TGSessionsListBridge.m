@@ -1,4 +1,5 @@
 #import "TGSessionsListBridge.h"
+#import "TDSession.h"
 #import "TGSessionFields.h"
 
 @implementation TGSessionsListItem

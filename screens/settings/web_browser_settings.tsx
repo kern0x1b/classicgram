@@ -11,11 +11,11 @@ export const contract: ScreenContract = {
     externalHeader: {bridge: "externalHeader", args: []}, hasExceptions: {bridge: "hasExceptions", args: []}},
   lists: {
     inAppRows: {model: "TDWebDomainException", access: "object",
-      imports: ["TDWebDomainException.h", "TDWebBrowserSettings.h", "TGWebBrowserSettingsFields.h", "TGWebBrowserExceptionRows.h"],
+      imports: ["TDWebBrowserSettings.h", "TGWebBrowserSettingsFields.h", "TGWebBrowserExceptionRows.h"],
       fields: {rowId: {position: true}, title: {from: "domain"}, detail: {from: "self", via: "TGWebBrowserExceptionDetail"},
         url: {from: "self", via: "TGWebBrowserExceptionRemovalURL"}}},
     externalRows: {model: "TDWebDomainException", access: "object",
-      imports: ["TDWebDomainException.h", "TDWebBrowserSettings.h", "TGWebBrowserSettingsFields.h", "TGWebBrowserExceptionRows.h"],
+      imports: ["TDWebBrowserSettings.h", "TGWebBrowserSettingsFields.h", "TGWebBrowserExceptionRows.h"],
       fields: {rowId: {position: true}, title: {from: "domain"}, detail: {from: "self", via: "TGWebBrowserExceptionDetail"},
         url: {from: "self", via: "TGWebBrowserExceptionRemovalURL"}}},
   },
