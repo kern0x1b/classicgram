@@ -477,6 +477,11 @@ expect_has(chosen_files["UGVenueListBridge.h"], "@property (nonatomic, assign) B
 expect_has(chosen_files["UGVenueListBridge.m"], "item.selected = [self.handler isSelectedModel:model];", "the selected flag comes from the handler")
 expect_has(chosen_files["UGVenueController.m"], "action:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }] checkedWhen:item.selected]];", "a subtitle row is checked by the item's selected flag")
 do
+local checked_chat_report, checked_chat_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} accessory="avatar" chatId={item.userId} value={item.selected} onPress={{select: true}} />'))
+expect(#checked_chat_report.errors == 0, "an avatar Cell with value passes the checker", table.concat(checked_chat_report.errors, "; "))
+expect_has(checked_chat_emit()["UGVenueController.m"], "action:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }] checkedWhen:item.selected]", "an avatar Cell's value is its checked state")
+local stray_value_report, stray_value_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} detail={item.key} value={item.selected} accessory="disclosure" onPress={{select: true}} />'))
+expect(#stray_value_report.errors == 0 and refused(stray_value_emit), "a value on a disclosure Cell is refused by the emitter")
 local wrapped_report, wrapped_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress', 'accessory="disclosure" titleLines={2} onPress'))
 expect(#wrapped_report.errors == 0, "a subtitle Cell with titleLines passes the checker", table.concat(wrapped_report.errors, "; "))
 expect_has(wrapped_emit()["UGVenueController.m"], "disclosed:YES] wrappingTitleToLines:2]", "a subtitle row wraps its title to the given lines")

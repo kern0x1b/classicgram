@@ -511,6 +511,9 @@ local function cell_row(ctx, id, props)
     if props.detail and not (checkmark or disclosure or plain) then
         fail("detail is for a value, disclosure or checkmark Cell")
     end
+    if props.value and not (switch or checkmark or avatar) then
+        fail("value is the state of a switch, checkmark or avatar Cell")
+    end
     if props.titleLines and not ((props.subtitle and not avatar) or (plain and not props.onPress and not props.detail and props.titleStyle)) then
         fail("titleLines is for a subtitle or title-only Cell")
     end
@@ -561,13 +564,18 @@ local function cell_row(ctx, id, props)
         reject_props(props, {"busy", "detail"}, "an avatar Cell")
         local subtitle = props.subtitle and text_value(props.subtitle, ctx, "Cell subtitle") or "nil"
         local action = props.onPress and event_block(props.onPress, ctx) or "nil"
+        local row
         if props.userId and not props.chatId then
-            return styled_row("[UGTableRow avatarRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:" .. subtitle .. " userId:" .. expression(props.userId, ctx) .. " action:" .. action .. "]", props, ctx)
+            row = styled_row("[UGTableRow avatarRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:" .. subtitle .. " userId:" .. expression(props.userId, ctx) .. " action:" .. action .. "]", props, ctx)
+        elseif props.chatId and not props.userId then
+            row = styled_row("[UGTableRow chatAvatarRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:" .. subtitle .. " chatId:" .. expression(props.chatId, ctx) .. " action:" .. action .. "]", props, ctx)
+        else
+            fail("an avatar Cell takes exactly one of userId and chatId")
         end
-        if props.chatId and not props.userId then
-            return styled_row("[UGTableRow chatAvatarRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:" .. subtitle .. " chatId:" .. expression(props.chatId, ctx) .. " action:" .. action .. "]", props, ctx)
+        if props.value then
+            row = chain(row, "checkedWhen:" .. expression(props.value, ctx))
         end
-        fail("an avatar Cell takes exactly one of userId and chatId")
+        return row
     end
     if checkmark then
         reject_props(props, {"detailStyle", "detailLines", "busy"}, "a checkmark Cell")
