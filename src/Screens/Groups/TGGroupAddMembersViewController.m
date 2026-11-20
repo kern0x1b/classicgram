@@ -12,6 +12,7 @@
 #import "TGAlertView.h"
 #import "TGGroupMembersViewControllerInternal.h"
 #import "TGGroupInviteLinkOffer.h"
+#import "TGContactsService.h"
 
 @interface TGGroupAddMembersViewController () <TGGroupAddMembersScreenSource> {
 	int64_t _chatId;
@@ -76,7 +77,7 @@
 	self.searching = YES;
 	[self refreshScreen];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] searchContacts:query limit:kMemberPageSize
+	[TGContactsService searchContacts:query limit:kMemberPageSize
 						   completion:^(NSArray *users, TDError *error) {
 							   TGGroupAddMembersViewController *strongSelf = weakSelf;
 							   if (!strongSelf || strongSelf.generation != generation)

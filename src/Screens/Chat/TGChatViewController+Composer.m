@@ -13,6 +13,7 @@
 #import "TGClient+Messages.h"
 #import "TGClient+DirectMessages.h"
 #import "TGClient+MessageContent.h"
+#import "TGMessageService.h"
 #import "TGSnackbar.h"
 #import "TGPendingRunShift.h"
 #import "TGDiceEmoji.h"
@@ -779,7 +780,7 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 		return;
 	}
 
-	[[TGClient shared] sendChatAction:@"cancel" toChat:self.chatId thread:self.threadId];
+	[TGMessageService sendChatAction:@"cancel" toChat:self.chatId thread:self.threadId];
 	self.lastTypingSent = nil;
 
 	NSArray *customEmojiEntities = [self customEmojiEntitiesForOriginalText:original sentAsText:text];

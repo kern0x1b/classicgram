@@ -11,6 +11,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTableRow.h"
+#import "TGSettingsService.h"
 
 @interface TGFolderChatPickerViewController () <TGFolderChatPickerScreenSource>
 @property (nonatomic, copy) NSString *pickerTitle;
@@ -101,7 +102,7 @@
 			continue;
 		[seen addObject:identifier];
 		[self.pickerChats addObject:@{@"id" : identifier,
-			@"title" : TGChatTitle(chat, [[TGClient shared] savedMessagesChatId]) ?: @""}];
+			@"title" : TGChatTitle(chat, [TGSettingsService savedMessagesChatId]) ?: @""}];
 	}
 }
 

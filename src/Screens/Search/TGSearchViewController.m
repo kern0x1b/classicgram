@@ -24,6 +24,9 @@
 #import "TGStrings.h"
 #import <QuartzCore/QuartzCore.h>
 #import "UIView+SafeTint.h"
+#import "TGContactsService.h"
+#import "TGProfileService.h"
+#import "TGSettingsService.h"
 
 NSString *const kSearchRecentsKey = @"TGSearchRecentPeers";
 const NSUInteger kSearchRecentsLimit = 12;
@@ -128,7 +131,7 @@ const NSInteger kSheetSender = 4;
 	self.navigationItem.hidesBackButton = YES;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] contactsWithCompletion:^(NSArray *users, TDError *error) {
+	[TGContactsService contactsWithCompletion:^(NSArray *users, TDError *error) {
 		TGSearchViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -281,8 +284,8 @@ const NSInteger kSheetSender = 4;
 			@"chatId" : @(chatId),
 			@"isGroup" : @(TGChatIsGroup(chat)),
 			@"isTopPeer" : @YES,
-			@"fileId" : (TGChatPhotoFileId(chat, [[TGClient shared] savedMessagesChatId])
-					?: [[TGClient shared] photoFileIdForChat:chatId]
+			@"fileId" : (TGChatPhotoFileId(chat, [TGSettingsService savedMessagesChatId])
+					?: [TGProfileService photoFileIdForChat:chatId]
 					?
 					: [NSNull null])}];
 		if (rows.count >= 10)

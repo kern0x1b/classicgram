@@ -21,6 +21,8 @@
 #import "TGFileBubbleCell.h"
 #import "TGDiskCache.h"
 #import "TGImageRender.h"
+#import "TGProfileService.h"
+#import "TGSettingsService.h"
 
 static const NSInteger kChatSearchPageSize = 50;
 static const NSTimeInterval kChatSearchDebounce = 0.35;
@@ -134,7 +136,7 @@ static const NSTimeInterval kChatSearchDebounce = 0.35;
 	self.chatSearchGeneration += 1;
 	NSInteger generation = self.chatSearchGeneration;
 
-	if ([[TGClient shared] isSecretChat:self.chatId]) {
+	if ([TGContactsService isSecretChat:self.chatId]) {
 		NSString *offset = append ? self.chatSearchNextOffset : nil;
 		if (append && !offset)
 			return;
@@ -505,7 +507,7 @@ static NSString *TGChatAvatarDiskKey(int64_t chatId) {
 	};
 
 	void (^resolveFromNetwork)(void) = ^{
-		NSNumber *cachedFile = [[TGClient shared] photoFileIdForUserId:userId];
+		NSNumber *cachedFile = [TGSettingsService photoFileIdForUserId:userId];
 		if (cachedFile) {
 			fetch(cachedFile);
 			return;
@@ -616,7 +618,7 @@ static NSString *TGChatAvatarDiskKey(int64_t chatId) {
 	};
 
 	void (^resolveFromNetwork)(void) = ^{
-		NSNumber *cachedFile = [[TGClient shared] photoFileIdForChat:chatId];
+		NSNumber *cachedFile = [TGProfileService photoFileIdForChat:chatId];
 		if (cachedFile && cachedFile.integerValue > 0) {
 			fetch(cachedFile);
 			return;

@@ -35,6 +35,8 @@
 #import "TGChatUpgradeMarkerFilter.h"
 #import "TGAnimatedStickerFormat.h"
 #import "TGImageRender.h"
+#import "TGContactsService.h"
+#import "TGMessageService.h"
 
 @implementation TGChatViewController (Data)
 
@@ -383,7 +385,7 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 		[strongSelf schedulePartialHistory:messages];
 	};
 
-	[[TGClient shared] historyForChat:self.chatId
+	[TGMessageService historyForChat:self.chatId
 							   thread:self.threadId
 						aroundMessage:self.openAnchorFetchId
 								newer:self.openAnchorNewerWanted
@@ -457,7 +459,7 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 		return;
 	}
 
-	[[TGClient shared] historyForChat:self.chatId
+	[TGMessageService historyForChat:self.chatId
 							   thread:self.threadId
 						aroundMessage:self.openAnchorFetchId
 								newer:self.openAnchorNewerWanted
@@ -543,7 +545,7 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 		}
 		[self refreshLiveLocationTimerState];
 	}
-	if (final && messages.count && ![[TGClient shared] isSecretChat:self.chatId])
+	if (final && messages.count && ![TGContactsService isSecretChat:self.chatId])
 		[[TGChatHistoryCache shared] setMessages:messages
 										 forChat:self.chatId
 										  thread:self.threadId];
@@ -995,7 +997,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 
 - (void)fetchMissingLinkPreviews {
 	if (![TGPreferences secretChatLinkPreviewsEnabled] &&
-		[[TGClient shared] isSecretChat:self.chatId])
+		[TGContactsService isSecretChat:self.chatId])
 		return;
 	__weak typeof(self) weakSelf = self;
 	for (TGMessagePresentation *m in self.messages) {
@@ -1513,7 +1515,7 @@ static const CGFloat kEmptyPlateHeight = 116.0f;
 	self.deeperHistoryPending = YES;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] historyForChat:self.chatId
+	[TGMessageService historyForChat:self.chatId
 							   thread:self.threadId
 								limit:kHistoryPageLimit
 							onlyLocal:NO
@@ -1560,7 +1562,7 @@ static const CGFloat kEmptyPlateHeight = 116.0f;
 	long long anchorId = anchor.longLongValue;
 	int64_t requestedChatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] historyForChat:self.chatId
+	[TGMessageService historyForChat:self.chatId
 							   thread:self.threadId
 						aroundMessage:anchorId
 								newer:0

@@ -80,6 +80,7 @@
 #import "TGDayCalendarView.h"
 #import "TGPlateMetrics.h"
 #import "TGImageRender.h"
+#import "TGSettingsService.h"
 
 const NSTimeInterval kDeferredActionDelay = 1.0;
 const NSTimeInterval kTranscriptFallbackDelay = 30.0;
@@ -309,7 +310,7 @@ NSString *TGFormatByteCount(long long bytes) {
 	[self resolveOpenAnchor];
 
 	if (self.chatId != 0 && self.savedTopicId == 0 &&
-		self.chatId == [[TGClient shared] savedMessagesChatId])
+		self.chatId == [TGSettingsService savedMessagesChatId])
 		self.chatTitle = TGSavedMessagesTitle();
 
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
@@ -557,7 +558,7 @@ NSString *TGFormatByteCount(long long bytes) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			if (strongSelf.chatId != [[TGClient shared] savedMessagesChatId])
+			if (strongSelf.chatId != [TGSettingsService savedMessagesChatId])
 				return;
 			if (payload.topicId != 0 && strongSelf.savedTopicId != 0 &&
 				payload.topicId != strongSelf.savedTopicId)

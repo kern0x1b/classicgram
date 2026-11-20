@@ -26,6 +26,7 @@
 #import "TGClient+Reactions.h"
 #import "TGMessageRowCell.h"
 #import "TGAnimatedStickerFormat.h"
+#import "TGSettingsService.h"
 
 @implementation TGChatViewController (LayoutBridge)
 
@@ -97,7 +98,7 @@
 		NSString *from = originTitle.length ? originTitle : forwardFrom;
 		resolved.forwardDisplayName = from;
 
-		if (self.chatId == [[TGClient shared] savedMessagesChatId]) {
+		if (self.chatId == [TGSettingsService savedMessagesChatId]) {
 			resolved.forwardAvatarUserId = m.forwardUserId;
 			resolved.forwardAvatarChatId = m.forwardChatId;
 		}

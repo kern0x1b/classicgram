@@ -24,6 +24,7 @@
 #import <MediaPlayer/MediaPlayer.h>
 #import "TGLazyFramework.h"
 #import "TGAssetPicker.h"
+#import "TGReactionService.h"
 
 @implementation TGChatViewController (TapReactions)
 
@@ -307,7 +308,7 @@
 							   onCommit:nil];
 			return;
 		}
-		NSString *emoji = [[TGClient shared] quickReactionEmoji];
+		NSString *emoji = [TGReactionService quickReactionEmoji];
 		if (allowed.count && ![allowed containsObject:emoji])
 			emoji = [allowed objectAtIndex:0];
 		if (!emoji.length) {

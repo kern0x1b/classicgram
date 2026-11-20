@@ -14,6 +14,8 @@
 #import "TGClient+MessageContent.h"
 #import "TGClient+Premium.h"
 #import "TGSendAsPremiumGuard.h"
+#import "TGContactsService.h"
+#import "TGSettingsService.h"
 
 @implementation TGChatViewController (Drafts)
 
@@ -123,9 +125,9 @@
 								  : TGStr_Chat_MessageEffectPlaceholder())];
 	if (self.availableSenders.count > 1)
 		[titles addObject:TGStr_Conversation_SendMessageAs()];
-	if (![[TGClient shared] isSecretChat:self.chatId])
+	if (![TGContactsService isSecretChat:self.chatId])
 		[titles addObject:TGStr_Chat_TextTools()];
-	if (hasText && self.directMessagesTopicId == 0 && ![[TGClient shared] isSecretChat:self.chatId]) {
+	if (hasText && self.directMessagesTopicId == 0 && ![TGContactsService isSecretChat:self.chatId]) {
 		[titles addObject:(reminders ? TGStr_Conversation_SetReminder_Title() : TGStr_Conversation_SendMessage_ScheduleMessage())];
 		if (!self.group && !reminders && !self.chatIsWithBot)
 			[titles addObject:TGStr_Conversation_SendMessage_SendWhenOnline()];
@@ -242,12 +244,12 @@
 }
 
 - (BOOL)isRemindersChat {
-	return (self.chatId == [[TGClient shared] savedMessagesChatId]);
+	return (self.chatId == [TGSettingsService savedMessagesChatId]);
 }
 
 - (BOOL)allowsViewOnceMedia {
 	return !self.group && ![self isRemindersChat] &&
-		![[TGClient shared] isSecretChat:self.chatId];
+		![TGContactsService isSecretChat:self.chatId];
 }
 
 - (void)loadAvailableSenders {

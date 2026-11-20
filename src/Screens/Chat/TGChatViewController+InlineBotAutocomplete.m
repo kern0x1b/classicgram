@@ -94,7 +94,7 @@ static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 			return;
 		}
 
-		[[TGClient shared] businessBotEligibilityForUserId:userId
+		[TGContactsService businessBotEligibilityForUserId:userId
 												  completion:^(BOOL isBot, BOOL canConnectToBusiness, TDError *error) {
 			TGChatViewController *innerSelf = weakSelf;
 			if (!innerSelf)

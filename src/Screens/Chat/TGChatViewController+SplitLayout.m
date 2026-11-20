@@ -16,6 +16,7 @@
 #import "TGReactionPickerView.h"
 #import "TGMusicPlayer.h"
 #import "TGClient+UserStatus.h"
+#import "TGProfileService.h"
 
 @implementation TGChatViewController (SplitLayout)
 
@@ -300,7 +301,7 @@
 	if (payload.chatId != self.chatId)
 		return;
 	dispatch_async(dispatch_get_main_queue(), ^{
-		if ([[TGClient shared] isChatTranslatable:self.chatId])
+		if ([TGProfileService isChatTranslatable:self.chatId])
 			[self autoTranslateMessagesIfNeeded:self.messages];
 		else
 			[self revertAutoTranslatedMessages];

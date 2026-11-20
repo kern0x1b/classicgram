@@ -19,6 +19,7 @@
 #import "TGAlertView.h"
 #import "TGQuickReplyListViewController.h"
 #import "TGActionSheet.h"
+#import "TGContactsService.h"
 
 @implementation TGChatViewController (TextTools)
 
@@ -181,7 +182,7 @@
 	}
 
 	if (index == 3) {
-		if ([[TGClient shared] isSecretChat:self.chatId]) {
+		if ([TGContactsService isSecretChat:self.chatId]) {
 			[self showAlertTitle:@"" message:TGStr_Chat_TranslateUnavailableSecretChat()];
 			return;
 		}

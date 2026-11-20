@@ -34,6 +34,9 @@
 #import "UIView+SafeTint.h"
 #import "TGStringTruncation.h"
 #import "TGAccountManager.h"
+#import "TGContactsService.h"
+#import "TGSettingsService.h"
+#import "TGProfileService.h"
 
 @implementation TGSearchViewController (Searching)
 
@@ -260,7 +263,7 @@
 			@"userId" : u[@"userId"],
 			@"chatId" : @0,
 			@"isGroup" : @NO,
-			@"fileId" : ([[TGClient shared] photoFileIdForUserId:userId] ?: [NSNull null])}];
+			@"fileId" : ([TGSettingsService photoFileIdForUserId:userId] ?: [NSNull null])}];
 	}
 	self.contactHits = people;
 	if (startedAt > 0)
@@ -309,7 +312,7 @@
 			@"subtitle" : @"",
 			@"chatId" : @(chatId),
 			@"isGroup" : @([r[@"isGroup"] boolValue]),
-			@"fileId" : ([[TGClient shared] photoFileIdForChat:chatId]
+			@"fileId" : ([TGProfileService photoFileIdForChat:chatId]
 					?: [NSNull null])}];
 	}
 	for (TGChatSummary *r in self.remoteRecents) {
@@ -412,7 +415,7 @@ static NSString *TGSearchSenderName(TDMessage *message) {
 			@"messageId" : @(m.identifier),
 			@"isGroup" : @NO,
 			@"unknownType" : @YES,
-			@"fileId" : ([[TGClient shared] photoFileIdForChat:chatId] ?: [NSNull null])}];
+			@"fileId" : ([TGProfileService photoFileIdForChat:chatId] ?: [NSNull null])}];
 	}
 	return rows;
 }
@@ -542,7 +545,7 @@ static NSString *TGSearchSenderName(TDMessage *message) {
 	int64_t chatId = _scopedChatId;
 	__weak typeof(self) weakSelf = self;
 
-	if (query.length && [[TGClient shared] isSecretChat:chatId]) {
+	if (query.length && [TGContactsService isSecretChat:chatId]) {
 		NSString *offset = _messagesOffset;
 		[[TGClient shared] searchSecretMessagesInChat:chatId
 												query:query

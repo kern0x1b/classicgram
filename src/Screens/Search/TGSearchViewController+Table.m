@@ -29,6 +29,8 @@
 #import "TGFriendlyError.h"
 #import "TGSearchService.h"
 #import "TGSettingsService.h"
+#import "TGContactsService.h"
+#import "TGProfileService.h"
 
 @implementation TGSearchViewController (Table)
 
@@ -76,7 +78,7 @@
 				@"subtitle" : @"",
 				@"chatId" : (r[@"chatId"] ?: @0),
 				@"isGroup" : @([r[@"isGroup"] boolValue]),
-				@"fileId" : ([[TGClient shared] photoFileIdForChat:chatId]
+				@"fileId" : ([TGProfileService photoFileIdForChat:chatId]
 						?: [NSNull null])}];
 		}
 		for (TGChatSummary *r in self.remoteRecents) {
@@ -347,7 +349,7 @@
 	}
 
 	if (userId) {
-		[[TGClient shared] privateChatWithUser:userId completion:^(int64_t createdChatId, TDError *error) {
+		[TGContactsService privateChatWithUser:userId completion:^(int64_t createdChatId, TDError *error) {
 			TGSearchViewController *strongSelf = weakSelf;
 			if (!strongSelf || !createdChatId)
 				return;
@@ -438,7 +440,7 @@
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t createdChatId, TDError *error) {
+	[TGContactsService privateChatWithUser:userId completion:^(int64_t createdChatId, TDError *error) {
 		TGSearchViewController *strongSelf = weakSelf;
 		if (!strongSelf || !createdChatId)
 			return;

@@ -31,9 +31,11 @@
 #import "TGEditProfileViewController.h"
 #import "TGClient+SecretChats.h"
 #import "TGSnackbar.h"
+#import "TGProfileService.h"
+#import "TGSettingsService.h"
 
 static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
-	return [[TGClient shared] isSecretChat:chat.chatId]
+	return [TGContactsService isSecretChat:chat.chatId]
 		? [[TGClient shared] secretChatUserIdForChat:chat.chatId]
 		: chat.chatId;
 }
@@ -262,7 +264,7 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 	[self applyPostingRights];
 	[self loadAvailableSenders];
 
-	if (self.chatId == [[TGClient shared] savedMessagesChatId]) {
+	if (self.chatId == [TGSettingsService savedMessagesChatId]) {
 		subtitle.hidden = YES;
 		return;
 	}
@@ -300,7 +302,7 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 		return;
 	}
 
-	[[TGClient shared] memberCountForChat:self.chatId completion:^(NSInteger count) {
+	[TGProfileService memberCountForChat:self.chatId completion:^(NSInteger count) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf || count <= 0)
 			return;
@@ -515,7 +517,7 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 	CGSize premiumSize = hasPremium ? self.titlePremiumIcon.image.size : CGSizeZero;
 	CGFloat premiumRoom = hasPremium ? TGChatTitlePremiumRoom(premiumSize.width) : 0.0f;
 
-	BOOL muted = self.chatId != 0 && [[TGClient shared] isChatMuted:self.chatId];
+	BOOL muted = self.chatId != 0 && [TGProfileService isChatMuted:self.chatId];
 	CGSize muteSize = self.titleMuteIcon.image ? self.titleMuteIcon.image.size : CGSizeZero;
 	CGFloat muteRoom = muted ? muteSize.width + kTGChatTitleMuteIconGap : 0.0f;
 	if (muted || markRoom > 0.0f || premiumRoom > 0.0f)
@@ -568,7 +570,7 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 		forControlEvents:UIControlEventTouchUpInside];
 
 	NSString *title = self.chatTitle ?: TGStr_ChatList_UnnamedChat();
-	BOOL isSaved = (self.chatId == [[TGClient shared] savedMessagesChatId]);
+	BOOL isSaved = (self.chatId == [TGSettingsService savedMessagesChatId]);
 	BOOL showsSavedIcon = isSaved && self.savedTopicOriginChatId == 0;
 	int64_t avatarChatId = (isSaved && self.savedTopicOriginChatId != 0)
 		? self.savedTopicOriginChatId
@@ -587,14 +589,14 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 		return;
 
 	CGFloat avatarPixels = side * [UIScreen mainScreen].scale;
-	NSNumber *fileId = [[TGClient shared] photoFileIdForChat:avatarChatId];
+	NSNumber *fileId = [TGProfileService photoFileIdForChat:avatarChatId];
 	if (fileId && fileId.longLongValue > 0) {
 		[self applyAvatarFileId:fileId toButton:button pixels:avatarPixels];
 		return;
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] photoFileIdForChat:avatarChatId completion:^(NSNumber *fetchedFileId) {
+	[TGProfileService photoFileIdForChat:avatarChatId completion:^(NSNumber *fetchedFileId) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf || !fetchedFileId)
 			return;
@@ -603,7 +605,7 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 }
 
 - (void)openProfile {
-	if (self.chatId == [[TGClient shared] savedMessagesChatId]) {
+	if (self.chatId == [TGSettingsService savedMessagesChatId]) {
 		[self.navigationController pushViewController:[[TGEditProfileViewController alloc] init]
 											 animated:YES];
 		return;

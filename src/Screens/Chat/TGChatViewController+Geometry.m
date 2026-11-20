@@ -40,6 +40,8 @@
 #import "TGLiveLocationExpiry.h"
 #import "TGBurnLabelLine.h"
 #import "TGImageRender.h"
+#import "TGFileDownloadService.h"
+#import "TGSettingsService.h"
 
 extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 
@@ -372,7 +374,7 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 - (BOOL)rowCarriesForwardAvatar:(TGMessagePresentation *)m {
 	if (!m.forwardFrom.length)
 		return NO;
-	if (self.chatId != [[TGClient shared] savedMessagesChatId])
+	if (self.chatId != [TGSettingsService savedMessagesChatId])
 		return NO;
 	return m.forwardUserId != 0 || m.forwardChatId != 0;
 }
@@ -1081,7 +1083,7 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 			id raw = entry[1];
 			NSData *data = [raw isKindOfClass:NSData.class]
 				? raw
-				: [[TGClient shared] minithumbnailData:raw];
+				: [TGFileDownloadService minithumbnailData:raw];
 			UIImage *image = data.length ? [UIImage imageWithData:data] : nil;
 			if (image)
 				self.minithumbnails[entry[0]] = image;
@@ -1097,7 +1099,7 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 				id raw = entry[1];
 				NSData *data = [raw isKindOfClass:NSData.class]
 					? raw
-					: [[TGClient shared] minithumbnailData:raw];
+					: [TGFileDownloadService minithumbnailData:raw];
 				UIImage *image = data.length ? [UIImage imageWithData:data] : nil;
 				if (image)
 					decoded[entry[0]] = image;

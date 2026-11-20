@@ -22,6 +22,7 @@
 #import "TDLib.h"
 #import "TGSavedMessagesText.h"
 #import "TGAlertView.h"
+#import "TGSettingsService.h"
 
 @implementation TGSearchViewController (ScopeBar)
 
@@ -369,7 +370,7 @@
 #pragma mark - saved messages tags
 
 - (BOOL)scopeIsSavedMessages {
-	int64_t saved = [[TGClient shared] savedMessagesChatId];
+	int64_t saved = [TGSettingsService savedMessagesChatId];
 	return saved != 0 && _scopedChatId == saved;
 }
 

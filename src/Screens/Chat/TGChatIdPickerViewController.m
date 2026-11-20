@@ -7,6 +7,7 @@
 #import "TGClient.h"
 #import "TGClient+ChatList.h"
 #import "TGChatListHelpers.h"
+#import "TGStorageService.h"
 
 @interface TGChatIdPickerViewController () <TGChatIdPickerScreenSource> {
 	NSMutableSet *_selected;
@@ -32,7 +33,7 @@
 
 	if (!self.titles.count && self.chatIds.count) {
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] titlesForChatIds:self.chatIds completion:^(NSDictionary *reply, TDError *error) {
+		[TGStorageService titlesForChatIds:self.chatIds completion:^(NSDictionary *reply, TDError *error) {
 			TGChatIdPickerViewController *strongSelf = weakSelf;
 			if (!strongSelf || error)
 				return;

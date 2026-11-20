@@ -7,6 +7,7 @@
 #import "TGClient+Search.h"
 #import "TDLib.h"
 #import "TGAlertView.h"
+#import "TGMessageCalendarService.h"
 
 @interface TGSearchCalendarViewController () <TGSearchCalendarScreenSource>
 @end
@@ -43,7 +44,7 @@ static NSInteger TGSearchCalendarDayStart(int32_t date) {
 	[super viewDidLoad];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] messageCalendarForChat:_chatId
+	[TGMessageCalendarService messageCalendarForChat:_chatId
 										   topic:nil
 									   filter:_calendarFilterName
 								fromMessageId:0

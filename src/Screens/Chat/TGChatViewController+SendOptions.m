@@ -20,12 +20,13 @@
 #import "TGClient+SecretChats.h"
 #import "TGScheduledMessagesViewController.h"
 #import "TGActionSheet.h"
+#import "TGContactsService.h"
 
 @implementation TGChatViewController (SendOptions)
 
 - (BOOL)allowsMessageEffects {
 	return !self.group && self.chatId > 0 && ![self isRemindersChat] &&
-		![[TGClient shared] isSecretChat:self.chatId];
+		![TGContactsService isSecretChat:self.chatId];
 }
 
 - (void)showEffectPicker {
@@ -160,7 +161,7 @@
 	self.scheduleDoneButton = done;
 	if (!self.group && ![self isRemindersChat] &&
 		!self.reschedulingMessageId && !self.suggestPostMessageIdForSchedule &&
-		![[TGClient shared] isSecretChat:self.chatId]) {
+		![TGContactsService isSecretChat:self.chatId]) {
 		UIBarButtonItem *whenOnline = [[UIBarButtonItem alloc]
 			initWithTitle:TGStr_Conversation_SendMessage_SendWhenOnline()
 					style:UIBarButtonItemStylePlain

@@ -13,6 +13,8 @@
 #import "TGSingleLinePreview.h"
 #import "TGStrings.h"
 #import "TGAlertView.h"
+#import "TGSettingsService.h"
+#import "TGProfileService.h"
 
 @implementation TGSavedMessagesDataSource (Topics)
 
@@ -112,7 +114,7 @@
 			continue;
 
 		NSNumber *chatKey = @(chatId);
-		NSNumber *fileId = self.chatFileIds[chatKey] ?: [[TGClient shared] photoFileIdForChat:chatId];
+		NSNumber *fileId = self.chatFileIds[chatKey] ?: [TGProfileService photoFileIdForChat:chatId];
 		if (fileId && fileId.longLongValue > 0) {
 			self.chatFileIds[chatKey] = fileId;
 			[self downloadTopicAvatarFileId:fileId];
@@ -123,7 +125,7 @@
 			continue;
 		[self.avatarChatIdsRequested addObject:chatKey];
 
-		[[TGClient shared] photoFileIdForChat:chatId completion:^(NSNumber *fetchedFileId) {
+		[TGProfileService photoFileIdForChat:chatId completion:^(NSNumber *fetchedFileId) {
 			TGSavedMessagesDataSource *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -142,7 +144,7 @@
 	int64_t chatId = TGSavedOriginChatId(topic);
 	if (!chatId)
 		return nil;
-	NSNumber *fileId = self.chatFileIds[@(chatId)] ?: [[TGClient shared] photoFileIdForChat:chatId];
+	NSNumber *fileId = self.chatFileIds[@(chatId)] ?: [TGProfileService photoFileIdForChat:chatId];
 	return fileId ? self.avatars[fileId] : nil;
 }
 
@@ -331,7 +333,7 @@
 		return;
 
 	int64_t topicId = topic.identifier;
-	int64_t chatId = [[TGClient shared] savedMessagesChatId];
+	int64_t chatId = [TGSettingsService savedMessagesChatId];
 	if (!topicId || !chatId)
 		return;
 

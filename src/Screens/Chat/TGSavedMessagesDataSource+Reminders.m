@@ -12,11 +12,12 @@
 #import "TGSavedMessagesText.h"
 #import "TGSnackbar.h"
 #import "TGStrings.h"
+#import "TGSettingsService.h"
 
 @implementation TGSavedMessagesDataSource (Reminders)
 
 - (void)reloadReminders {
-	int64_t chatId = [[TGClient shared] savedMessagesChatId];
+	int64_t chatId = [TGSettingsService savedMessagesChatId];
 	if (!chatId)
 		return;
 
@@ -75,7 +76,7 @@
 
 - (void)deleteReminder:(NSDictionary *)reminder {
 	int64_t messageId = TGMessageModel(reminder).identifier;
-	int64_t chatId = [[TGClient shared] savedMessagesChatId];
+	int64_t chatId = [TGSettingsService savedMessagesChatId];
 	if (!messageId || !chatId)
 		return;
 

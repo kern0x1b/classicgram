@@ -43,6 +43,7 @@
 #import "TGDateUtils.h"
 #import "TGAlertView.h"
 #import "TGActionSheetIndexBuilder.h"
+#import "TGSettingsService.h"
 
 @implementation TGProfileViewController (Actions)
 
@@ -462,7 +463,7 @@
 - (void)confirmClearHistory {
 	BOOL isPrivate = self.chatId && [TGProfileService isChatPrivate:self.chatId];
 	BOOL isSecret = self.chatId && [TGContactsService isSecretChat:self.chatId];
-	int64_t savedMessagesChatId = [[TGClient shared] savedMessagesChatId];
+	int64_t savedMessagesChatId = [TGSettingsService savedMessagesChatId];
 	BOOL isSelfChat = self.chatId && savedMessagesChatId && self.chatId == savedMessagesChatId;
 	BOOL offersRevokeChoice = isPrivate && !self.isBot && !isSelfChat;
 

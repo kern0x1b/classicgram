@@ -57,6 +57,7 @@
 #import "TGChatListViewControllerInternal.h"
 #import "TGChatListDataSource.h"
 #import "TGChatListRowCell.h"
+#import "TGSettingsService.h"
 
 NSString *const TGChatListFirstLayoutCommittedNotification = @"TGChatListFirstLayoutCommittedNotification";
 
@@ -312,7 +313,7 @@ static void TGMarkFirstLayoutCommit(void) {
 	for (TDChat *chat in self.chats) {
 		if (chat.identifier != chatId)
 			continue;
-		id fileId = TGChatPhotoFileId(chat, [[TGClient shared] savedMessagesChatId]);
+		id fileId = TGChatPhotoFileId(chat, [TGSettingsService savedMessagesChatId]);
 		return [fileId isKindOfClass:[NSNumber class]] ? fileId : nil;
 	}
 	return nil;

@@ -29,6 +29,9 @@
 #import "TGSimilarBotsController.h"
 #import "TGSimilarBotsScreenBridge.h"
 #import "TGStarsViewController.h"
+#import "TGChatService.h"
+#import "TGContactsService.h"
+#import "TGSettingsService.h"
 
 typedef NS_ENUM(NSInteger, TGBotReplyMode) {
 	TGBotReplyModeNone,
@@ -136,7 +139,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 
 - (int64_t)botChatUserId {
 	return (!self.group && self.chatId > 0 &&
-			   self.chatId != [[TGClient shared] savedMessagesChatId])
+			   self.chatId != [TGSettingsService savedMessagesChatId])
 		? self.chatId
 		: 0;
 }
@@ -161,7 +164,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 	if (!self.group)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] canSendInChat:self.chatId completion:^(BOOL canSend, BOOL isChannel, TDChatPermissions *permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *error) {
+	[TGChatService canSendInChat:self.chatId completion:^(BOOL canSend, BOOL isChannel, TDChatPermissions *permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (strongSelf && !error)
 			strongSelf.chatCanReceiveGift = isChannel;
@@ -336,7 +339,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 	if (sourceBotId)
 		[TGBotService openSimilarBotWithBotUserId:userId openedBotUserId:sourceBotId completion:nil];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t openedChatId, TDError *error) {
+	[TGContactsService privateChatWithUser:userId completion:^(int64_t openedChatId, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

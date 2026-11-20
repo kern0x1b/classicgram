@@ -5,6 +5,7 @@
 #import "TGClient.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+Messages.h"
+#import "TGChatService.h"
 
 static const NSInteger kTGChatEventsPageSize = 50;
 static const NSTimeInterval kTGChatEventsSearchDelay = 0.4;
@@ -30,7 +31,7 @@ static const NSTimeInterval kTGChatEventsSearchDelay = 0.4;
 	if (chatId == 0)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] canSendInChat:chatId
+	[TGChatService canSendInChat:chatId
 						  completion:^(BOOL canSend, BOOL isChannel, TDChatPermissions *permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *error) {
 							  __strong typeof(weakSelf) strongSelf = weakSelf;
 							  if (!strongSelf || error)

@@ -38,6 +38,7 @@
 #import "TGAccountManager.h"
 #import "TGTableSection.h"
 #import "TGTableRow.h"
+#import "TGSettingsService.h"
 
 @implementation TGChatListViewController (Search)
 
@@ -61,7 +62,7 @@
 		return self.searchResults;
 
 	BOOL hideSaved = [[self headerRows] containsObject:@"saved"];
-	int64_t saved = hideSaved ? [[TGClient shared] savedMessagesChatId] : 0;
+	int64_t saved = hideSaved ? [TGSettingsService savedMessagesChatId] : 0;
 	if (!hideSaved && !self.chatsPendingDeletion.count)
 		return self.chats;
 
@@ -264,14 +265,14 @@
 	int64_t chatId = c.identifier;
 	if (!chatId)
 		return;
-	if (chatId == [[TGClient shared] savedMessagesChatId] && [TGPreferences savedMessagesShowsTopics]) {
+	if (chatId == [TGSettingsService savedMessagesChatId] && [TGPreferences savedMessagesShowsTopics]) {
 		[self openSavedMessages];
 		return;
 	}
 	if ([[TGClient shared] isForumChat:c]) {
 		TGTopicsViewController *topics = [[TGTopicsViewController alloc] init];
 		topics.chatId = chatId;
-		topics.chatTitle = TGChatTitle(c, [[TGClient shared] savedMessagesChatId]);
+		topics.chatTitle = TGChatTitle(c, [TGSettingsService savedMessagesChatId]);
 		[self presentChatController:topics];
 		return;
 	}
@@ -280,7 +281,7 @@
 		TGDirectMessagesViewController *topics =
 			[[TGDirectMessagesViewController alloc] init];
 		topics.chatId = chatId;
-		topics.chatTitle = TGChatTitle(c, [[TGClient shared] savedMessagesChatId]);
+		topics.chatTitle = TGChatTitle(c, [TGSettingsService savedMessagesChatId]);
 		[self presentChatController:topics];
 		return;
 	}
@@ -289,7 +290,7 @@
 
 	TGChatViewController *vc = [[TGChatViewController alloc] init];
 	vc.chatId = chatId;
-	vc.chatTitle = TGChatTitle(c, [[TGClient shared] savedMessagesChatId]);
+	vc.chatTitle = TGChatTitle(c, [TGSettingsService savedMessagesChatId]);
 	vc.group = TGChatIsGroup(c);
 	[self presentChatController:vc];
 }

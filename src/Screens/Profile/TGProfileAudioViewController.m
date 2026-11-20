@@ -15,6 +15,7 @@
 #import "TDLib.h"
 #import "TGSnackbar.h"
 #import "TGTableRow.h"
+#import "TGSettingsService.h"
 
 static NSString *TGProfileAudioDuration(NSInteger seconds) {
 	return TGDurationText(seconds);
@@ -63,7 +64,7 @@ static NSString *TGProfileAudioSubtitle(TDAudio *audio) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	int64_t savedId = [[TGClient shared] savedMessagesChatId];
+	int64_t savedId = [TGSettingsService savedMessagesChatId];
 	__weak typeof(self) weakSelf = self;
 	[TGMessageService sharedMessagesInChat:savedId
 									topicId:0

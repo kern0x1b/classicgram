@@ -8,6 +8,7 @@
 #import "TGClient+Groups.h"
 #import "TGMentionSuggestionStrip.h"
 #import "TGMentionTrigger.h"
+#import "TGSettingsService.h"
 
 static const NSInteger kMentionSuggestionLimit = 24;
 static const NSTimeInterval kMentionSuggestionDebounce = 0.35;
@@ -16,7 +17,7 @@ static const NSTimeInterval kMentionSuggestionDebounce = 0.35;
 
 - (BOOL)mentionAutocompleteEligible {
 	return self.group && self.chatId != 0 &&
-		self.chatId != [[TGClient shared] savedMessagesChatId];
+		self.chatId != [TGSettingsService savedMessagesChatId];
 }
 
 - (void)textViewDidChangeSelection:(UITextView *)textView {

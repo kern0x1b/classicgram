@@ -29,7 +29,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 #pragma mark - chat action bar (stranger strip)
 
 - (void)loadChatActionBar {
-	if (!self.chatId || self.chatId == [[TGClient shared] savedMessagesChatId])
+	if (!self.chatId || self.chatId == [TGSettingsService savedMessagesChatId])
 		return;
 	__weak typeof(self) weakSelf = self;
 	[TGChatService chatWithChatId:self.chatId completion:^(TDChat *chat, TDError *error) {
@@ -312,7 +312,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 }
 
 - (int64_t)resolvedActionBarUserId {
-	return [[TGClient shared] isSecretChat:self.chatId]
+	return [TGContactsService isSecretChat:self.chatId]
 		? [[TGClient shared] secretChatUserIdForChat:self.chatId]
 		: self.chatId;
 }
@@ -496,8 +496,8 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 }
 
 - (void)secretChatStateNotificationReceived:(TGSecretChatStateDidChangePayload *)payload {
-	if (![[TGClient shared] isSecretChat:self.chatId] ||
-		payload.secretChatId != [[TGClient shared] secretChatIdForChat:self.chatId])
+	if (![TGContactsService isSecretChat:self.chatId] ||
+		payload.secretChatId != [TGContactsService secretChatIdForChat:self.chatId])
 		return;
 	[self recomputeComposerState];
 }
@@ -555,7 +555,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	action.titleLabel.font = [UIFont systemFontOfSize:17];
 	BOOL frozenAccount = [TGSettingsService isFrozen];
 	BOOL topicClosed = self.composerState.topicClosed;
-	BOOL secretChatBlocked = [[TGClient shared] isSecretChat:self.chatId];
+	BOOL secretChatBlocked = [TGContactsService isSecretChat:self.chatId];
 	BOOL blockedPrivateChat = !self.group && !secretChatBlocked;
 	BOOL notMember = !self.composerState.isMember;
 	if (!frozenAccount && (topicClosed || secretChatBlocked)) {
@@ -600,7 +600,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 		[self.channelActionButton setTitle:TGStr_Conversation_UnblockUser()
 								  forState:UIControlStateNormal];
 	} else {
-		self.channelMuted = [[TGClient shared] isChatMuted:self.chatId];
+		self.channelMuted = [TGProfileService isChatMuted:self.chatId];
 		[self updateChannelActionTitle];
 	}
 
@@ -665,7 +665,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 		if (!strongSelf || strongSelf.chatId != chatId || error != nil || !status.length)
 			return;
 		strongSelf.secretChatBlockedStatusText = status;
-		if (strongSelf.postingBlocked && [[TGClient shared] isSecretChat:chatId])
+		if (strongSelf.postingBlocked && [TGContactsService isSecretChat:chatId])
 			[strongSelf.channelActionButton setTitle:status forState:UIControlStateNormal];
 	}];
 }
@@ -684,13 +684,13 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 
 	BOOL frozenAccount = [TGSettingsService isFrozen];
 	BOOL topicClosed = self.composerState.topicClosed;
-	BOOL secretChatBlocked = [[TGClient shared] isSecretChat:self.chatId];
+	BOOL secretChatBlocked = [TGContactsService isSecretChat:self.chatId];
 	BOOL blockedPrivateChat = !self.group && !secretChatBlocked;
 	BOOL notMember = !self.composerState.isMember;
 	if (frozenAccount || topicClosed || secretChatBlocked || notMember || blockedPrivateChat)
 		return;
 
-	self.channelMuted = [[TGClient shared] isChatMuted:self.chatId];
+	self.channelMuted = [TGProfileService isChatMuted:self.chatId];
 	[self updateChannelActionTitle];
 }
 

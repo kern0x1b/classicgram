@@ -33,6 +33,7 @@
 #import "TGStoryComposer.h"
 #import "TGStoryStatisticsViewController.h"
 #import "TGStoriesViewControllerInternal.h"
+#import "TGSettingsService.h"
 
 @implementation TGStoriesViewController
 
@@ -134,7 +135,7 @@
 		return self.posterName;
 	for (TDChat *chat in [[TGClient shared] chats]) {
 		if (chat.identifier == _chatId)
-			return TGChatTitle(chat, [[TGClient shared] savedMessagesChatId]);
+			return TGChatTitle(chat, [TGSettingsService savedMessagesChatId]);
 	}
 	return TGStr_Message_Story();
 }

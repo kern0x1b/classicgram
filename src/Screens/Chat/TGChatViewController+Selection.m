@@ -30,6 +30,7 @@
 #import "TGMessageRowCell.h"
 #import "TGAutosaveDecision.h"
 #import "TGImageRender.h"
+#import "TGContactsService.h"
 
 @implementation TGChatViewController (Selection)
 
@@ -148,7 +149,7 @@
 	NSArray *titles;
 	if (self.reportSelectionOptionId.length)
 		titles = @[ TGStr_ReportPeer_Report() ];
-	else if ([[TGClient shared] isSecretChat:self.chatId])
+	else if ([TGContactsService isSecretChat:self.chatId])
 		titles = @[ TGStr_Common_More(), TGStr_Common_Delete() ];
 	else
 		titles = @[ TGStr_Conversation_ContextMenuForward(),
@@ -595,7 +596,7 @@
 }
 
 - (void)confirmDeleteSelected {
-	BOOL secret = [[TGClient shared] isSecretChat:self.chatId];
+	BOOL secret = [TGContactsService isSecretChat:self.chatId];
 	BOOL allDeletableForEveryone = YES;
 	for (NSNumber *messageId in self.selectedIds) {
 		if ([self.nonDeletableForEveryoneMessageIds containsObject:messageId]) {

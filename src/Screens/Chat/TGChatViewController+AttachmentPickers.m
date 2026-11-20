@@ -147,7 +147,7 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 	NSString *path = [self stageImageForSending:image];
 	if (!path)
 		return;
-	[[TGClient shared] sendChatAction:@"uploadingPhoto" toChat:self.chatId thread:self.threadId];
+	[TGMessageService sendChatAction:@"uploadingPhoto" toChat:self.chatId thread:self.threadId];
 	[TGMessageService sendPhotoAtPath:path
 							   toChat:self.chatId
 							   thread:self.threadId
@@ -162,7 +162,7 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 	[self clearComposeState];
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDeferredActionDelay * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{
-			[[TGClient shared] sendChatAction:@"cancel" toChat:self.chatId thread:self.threadId];
+			[TGMessageService sendChatAction:@"cancel" toChat:self.chatId thread:self.threadId];
 			[self reload];
 		});
 }
@@ -712,7 +712,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 		if (sendOptions.count == 0)
 			sendOptions = nil;
 		if (videoPath.length) {
-			[[TGClient shared] sendChatAction:@"uploadingVideo" toChat:strongSelf.chatId thread:strongSelf.threadId];
+			[TGMessageService sendChatAction:@"uploadingVideo" toChat:strongSelf.chatId thread:strongSelf.threadId];
 			[TGMessageService sendVideoAtPath:videoPath
 									   toChat:strongSelf.chatId
 									   thread:strongSelf.threadId
@@ -729,14 +729,14 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 			[strongSelf clearComposeState];
 			dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDeferredActionDelay * NSEC_PER_SEC)),
 				dispatch_get_main_queue(), ^{
-					[[TGClient shared] sendChatAction:@"cancel" toChat:strongSelf.chatId thread:strongSelf.threadId];
+					[TGMessageService sendChatAction:@"cancel" toChat:strongSelf.chatId thread:strongSelf.threadId];
 				});
 			return;
 		}
 		NSString *path = [strongSelf stageImageForSending:image];
 		if (!path)
 			return;
-		[[TGClient shared] sendChatAction:@"uploadingPhoto" toChat:strongSelf.chatId thread:strongSelf.threadId];
+		[TGMessageService sendChatAction:@"uploadingPhoto" toChat:strongSelf.chatId thread:strongSelf.threadId];
 		[TGMessageService sendPhotoAtPath:path
 								   toChat:strongSelf.chatId
 								   thread:strongSelf.threadId
@@ -750,7 +750,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 		[strongSelf clearComposeState];
 		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDeferredActionDelay * NSEC_PER_SEC)),
 			dispatch_get_main_queue(), ^{
-				[[TGClient shared] sendChatAction:@"cancel" toChat:strongSelf.chatId thread:strongSelf.threadId];
+				[TGMessageService sendChatAction:@"cancel" toChat:strongSelf.chatId thread:strongSelf.threadId];
 				[strongSelf reload];
 			});
 	};
@@ -770,7 +770,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 - (void)finishSendingDocumentAtPath:(NSString *)path {
 	if ([self blockSendForSlowMode])
 		return;
-	[[TGClient shared] sendChatAction:@"uploadingDocument" toChat:self.chatId thread:self.threadId];
+	[TGMessageService sendChatAction:@"uploadingDocument" toChat:self.chatId thread:self.threadId];
 	[TGMessageService sendDocumentAtPath:path
 								  toChat:self.chatId
 								  thread:self.threadId
@@ -782,7 +782,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 	[self clearComposeState];
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDeferredActionDelay * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{
-			[[TGClient shared] sendChatAction:@"cancel" toChat:self.chatId thread:self.threadId];
+			[TGMessageService sendChatAction:@"cancel" toChat:self.chatId thread:self.threadId];
 			[self reload];
 		});
 }
@@ -930,7 +930,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 	[self clearComposeState];
 
 	if (paths.count == 1) {
-		[[TGClient shared] sendChatAction:@"uploadingPhoto" toChat:self.chatId thread:self.threadId];
+		[TGMessageService sendChatAction:@"uploadingPhoto" toChat:self.chatId thread:self.threadId];
 		[TGMessageService sendPhotoAtPath:[paths objectAtIndex:0]
 								   toChat:self.chatId
 								   thread:self.threadId
@@ -944,7 +944,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 		[self clearMediaSelfDestruct];
 		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDeferredActionDelay * NSEC_PER_SEC)),
 			dispatch_get_main_queue(), ^{
-				[[TGClient shared] sendChatAction:@"cancel" toChat:self.chatId thread:self.threadId];
+				[TGMessageService sendChatAction:@"cancel" toChat:self.chatId thread:self.threadId];
 				[self reload];
 			});
 		return;
@@ -965,7 +965,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 	NSArray *rest = [paths subarrayWithRange:NSMakeRange(take, paths.count - take)];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] sendChatAction:@"uploadingPhoto" toChat:self.chatId thread:self.threadId];
+	[TGMessageService sendChatAction:@"uploadingPhoto" toChat:self.chatId thread:self.threadId];
 	[TGMessageService sendPhotoAlbumAtPaths:batch
 									 toChat:self.chatId
 									 thread:self.threadId
@@ -980,7 +980,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 									 if (!strongSelf)
 										 return;
 									 if (error) {
-										 [[TGClient shared] sendChatAction:@"cancel" toChat:strongSelf.chatId thread:strongSelf.threadId];
+										 [TGMessageService sendChatAction:@"cancel" toChat:strongSelf.chatId thread:strongSelf.threadId];
 										 [TGSnackbar showInView:strongSelf.view
 														   text:TGStr_Toast_CouldNotSendPhotos()
 														seconds:3
@@ -995,7 +995,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 															options:options];
 										 return;
 									 }
-									 [[TGClient shared] sendChatAction:@"cancel" toChat:strongSelf.chatId thread:strongSelf.threadId];
+									 [TGMessageService sendChatAction:@"cancel" toChat:strongSelf.chatId thread:strongSelf.threadId];
 									 [strongSelf reload];
 								 }];
 }

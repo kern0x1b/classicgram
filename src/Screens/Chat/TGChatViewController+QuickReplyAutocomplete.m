@@ -31,7 +31,7 @@
 		return NO;
 	}
 
-	NSArray<TDQuickReplyShortcut *> *shortcuts = [[TGClient shared] quickReplyShortcuts];
+	NSArray<TDQuickReplyShortcut *> *shortcuts = [TGBusinessService quickReplyShortcuts];
 	if (!shortcuts.count) {
 		[TGBusinessService loadQuickReplyShortcuts];
 		return NO;

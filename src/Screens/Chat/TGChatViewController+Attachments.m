@@ -17,6 +17,7 @@
 #import "TGVideoCaptureViewController.h"
 #import "TGStarsViewController.h"
 #import "AppDelegate.h"
+#import "TGContactsService.h"
 
 @implementation TGChatViewController (Attachments)
 
@@ -228,7 +229,7 @@ const NSInteger kModerationConfirmSheetTag = 131;
 	NSInteger side = (NSInteger)MIN(dimensions.width, dimensions.height);
 
 	NSDictionary *sendOptions = [self sendOptionsDictionary];
-	[[TGClient shared] sendChatAction:@"uploadingVideoNote" toChat:self.chatId thread:self.threadId];
+	[TGMessageService sendChatAction:@"uploadingVideoNote" toChat:self.chatId thread:self.threadId];
 	[TGMessageService sendVideoNoteAtPath:path
 								   toChat:self.chatId
 								   thread:self.threadId
@@ -242,7 +243,7 @@ const NSInteger kModerationConfirmSheetTag = 131;
 	[self clearComposeState];
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{
-			[[TGClient shared] sendChatAction:@"cancel" toChat:self.chatId thread:self.threadId];
+			[TGMessageService sendChatAction:@"cancel" toChat:self.chatId thread:self.threadId];
 			[self reload];
 		});
 }
@@ -470,7 +471,7 @@ const NSInteger kModerationConfirmSheetTag = 131;
 		&& !self.group
 		&& !self.chatIsWithBot
 		&& ![self isRemindersChat]
-		&& ![[TGClient shared] isSecretChat:self.chatId];
+		&& ![TGContactsService isSecretChat:self.chatId];
 	if (canUseQuickReplies)
 		[titles addObject:TGStr_Premium_Business_Replies_Title()];
 	if (self.chatIsWithBot || self.groupBotCommandGroups.count)

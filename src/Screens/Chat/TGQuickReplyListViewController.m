@@ -18,6 +18,7 @@
 #import "TGChatViewControllerInternal.h"
 #import "TGQuickReplyListScreen.h"
 #import "TGTableRow.h"
+#import "TGBusinessService.h"
 
 static const NSInteger kRenameAlertTag = 1;
 static const NSInteger kCreateAlertTag = 2;
@@ -148,7 +149,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 
 - (void)shortcutRenamedIfNeeded {
 	NSInteger shortcutId = self.shortcutId;
-	for (TDQuickReplyShortcut *shortcut in [[TGClient shared] quickReplyShortcuts]) {
+	for (TDQuickReplyShortcut *shortcut in [TGBusinessService quickReplyShortcuts]) {
 		if (shortcut.identifier != shortcutId)
 			continue;
 		NSString *name = shortcut.name;
@@ -162,7 +163,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 
 - (BOOL)shortcutStillExists {
 	NSInteger shortcutId = self.shortcutId;
-	for (TDQuickReplyShortcut *shortcut in [[TGClient shared] quickReplyShortcuts])
+	for (TDQuickReplyShortcut *shortcut in [TGBusinessService quickReplyShortcuts])
 		if (shortcut.identifier == shortcutId)
 			return YES;
 	return NO;
@@ -478,7 +479,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 }
 
 - (void)reload {
-	self.shortcuts = [[TGClient shared] quickReplyShortcuts];
+	self.shortcuts = [TGBusinessService quickReplyShortcuts];
 	[self refreshScreen];
 }
 

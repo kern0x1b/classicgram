@@ -46,6 +46,8 @@
 #import "TGClient+ChatList.h"
 #import "TGClient+TDSenders.h"
 #import "TGForwardChunking.h"
+#import "TGContactsService.h"
+#import "TGProfileService.h"
 
 @implementation TGChatViewController (ActionHandlers)
 
@@ -223,7 +225,7 @@
 		[self reportMessages:@[ @(messageId) ] optionId:[NSData data]];
 
 	} else if ([action isEqualToString:TGMessageActionDeleteForMe]) {
-		[self deleteMessage:m forEveryone:[[TGClient shared] isSecretChat:self.chatId]];
+		[self deleteMessage:m forEveryone:[TGContactsService isSecretChat:self.chatId]];
 
 	} else if ([action isEqualToString:TGMessageActionDeleteForEveryone]) {
 		[self deleteMessage:m forEveryone:YES];
@@ -1038,7 +1040,7 @@
 }
 
 - (void)autoTranslateMessagesIfNeeded:(NSArray *)messages {
-	if (!self.chatId || ![[TGClient shared] isChatTranslatable:self.chatId])
+	if (!self.chatId || ![TGProfileService isChatTranslatable:self.chatId])
 		return;
 
 	for (TGMessagePresentation *m in messages) {

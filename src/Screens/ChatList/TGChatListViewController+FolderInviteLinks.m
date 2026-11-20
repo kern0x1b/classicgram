@@ -52,6 +52,7 @@
 #import "TGChatCell.h"
 #import "TGStoriesViewController.h"
 #import "TGImageRender.h"
+#import "TGContactsService.h"
 
 static NSString *TGAvatarKeyForPoster(NSDictionary *poster);
 
@@ -508,7 +509,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 }
 
 - (void)openSavedMessages {
-	int64_t chatId = [[TGClient shared] savedMessagesChatId];
+	int64_t chatId = [TGSettingsService savedMessagesChatId];
 	if (!chatId)
 		return;
 	if ([TGPreferences savedMessagesShowsTopics]) {
@@ -1113,7 +1114,7 @@ static UIImage *TGRoundedMiniAvatarImage(UIImage *source) {
 
 - (void)applyArrivedAvatars:(NSSet *)avatarKeys {
 	BOOL shownInRows = NO;
-	int64_t savedId = [[TGClient shared] savedMessagesChatId];
+	int64_t savedId = [TGSettingsService savedMessagesChatId];
 	for (TDChat *c in [self visibleChats]) {
 		if ([avatarKeys containsObject:(TGAvatarKeyForChat(c))] &&
 			!TGChatIsSavedMessages(c, savedId)) {
@@ -1175,7 +1176,7 @@ NSString *TGAvatarKeyForChat(TDChat *chat) {
 	NSString *stable = TGChatPhotoKey(chat);
 	if (stable.length)
 		return stable;
-	NSNumber *fileId = TGChatPhotoFileId(chat, [[TGClient shared] savedMessagesChatId]);
+	NSNumber *fileId = TGChatPhotoFileId(chat, [TGSettingsService savedMessagesChatId]);
 	if (fileId)
 		return [NSString stringWithFormat:@"session%@", fileId];
 	return nil;
@@ -1319,7 +1320,7 @@ static void TGFirstAvatarWhenPrefetched(dispatch_block_t block) {
 }
 
 - (NSNumber *)avatarFileIdForKey:(NSString *)avatarKey {
-	int64_t savedId = [[TGClient shared] savedMessagesChatId];
+	int64_t savedId = [TGSettingsService savedMessagesChatId];
 	for (TDChat *c in [self visibleChats]) {
 		if ([avatarKey isEqualToString:(TGAvatarKeyForChat(c))])
 			return TGChatPhotoFileId(c, savedId);
@@ -1502,7 +1503,7 @@ UIColor *TGSecretChatColour(void) {
 	if (self.searchResults)
 		return nil;
 	int64_t chatId = chat.identifier;
-	if (!chatId || [[TGClient shared] secretChatIdForChat:chatId] == 0)
+	if (!chatId || [TGContactsService secretChatIdForChat:chatId] == 0)
 		return nil;
 
 	NSNumber *key = @(chatId);
@@ -1538,7 +1539,7 @@ UIColor *TGSecretChatColour(void) {
 
 	NSNumber *affectedKey = nil;
 	for (NSNumber *key in keys) {
-		if ([[TGClient shared] secretChatIdForChat:key.longLongValue] == secretId) {
+		if ([TGContactsService secretChatIdForChat:key.longLongValue] == secretId) {
 			affectedKey = key;
 			break;
 		}

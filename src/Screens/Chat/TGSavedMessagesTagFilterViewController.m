@@ -11,6 +11,7 @@
 #import "TDLib.h"
 #import "TGMessageModel.h"
 #import "TGTableRow.h"
+#import "TGSettingsService.h"
 
 static const NSInteger kTagsMessagePageSize = 50;
 
@@ -132,7 +133,7 @@ static const NSInteger kTagsMessagePageSize = 50;
 #pragma mark - actions
 
 - (void)openMessageWithId:(int64_t)messageId {
-	int64_t chatId = [[TGClient shared] savedMessagesChatId];
+	int64_t chatId = [TGSettingsService savedMessagesChatId];
 	if (!messageId || !chatId)
 		return;
 

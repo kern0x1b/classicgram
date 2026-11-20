@@ -9,6 +9,7 @@
 #import "TGSavedMessagesText.h"
 #import "TGStrings.h"
 #import "RootViewController.h"
+#import "TGSettingsService.h"
 
 static NSInteger TGSavedMediaScopeForSavedScope(NSInteger savedScope) {
 	switch (savedScope) {
@@ -26,7 +27,7 @@ static NSInteger TGSavedMediaScopeForSavedScope(NSInteger savedScope) {
 @implementation TGSavedMessagesDataSource (Messages)
 
 - (void)reloadMessages {
-	int64_t chatId = [[TGClient shared] savedMessagesChatId];
+	int64_t chatId = [TGSettingsService savedMessagesChatId];
 	if (!chatId) {
 		self.messageHits = @[];
 		self.messagesLoadedOnce = YES;
@@ -66,7 +67,7 @@ static NSInteger TGSavedMediaScopeForSavedScope(NSInteger savedScope) {
 	if (self.messagesLoading || !self.messagesCanLoadMore || !self.messagesNextId)
 		return;
 
-	int64_t chatId = [[TGClient shared] savedMessagesChatId];
+	int64_t chatId = [TGSettingsService savedMessagesChatId];
 	if (!chatId) {
 		self.messagesCanLoadMore = NO;
 		return;
@@ -111,7 +112,7 @@ static NSInteger TGSavedMediaScopeForSavedScope(NSInteger savedScope) {
 }
 
 - (void)openSharedMediaForScope:(NSInteger)savedScope {
-	int64_t chatId = [[TGClient shared] savedMessagesChatId];
+	int64_t chatId = [TGSettingsService savedMessagesChatId];
 	UINavigationController *navigation = self.controller.navigationController;
 	if (!chatId || !navigation)
 		return;
@@ -123,7 +124,7 @@ static NSInteger TGSavedMediaScopeForSavedScope(NSInteger savedScope) {
 }
 
 - (void)openMessageWithId:(int64_t)messageId {
-	int64_t chatId = [[TGClient shared] savedMessagesChatId];
+	int64_t chatId = [TGSettingsService savedMessagesChatId];
 	if (!chatId)
 		return;
 

@@ -31,6 +31,7 @@
 #import "TGStoryComposer.h"
 #import "TGStoryStatisticsViewController.h"
 #import "TGStoriesViewControllerInternal.h"
+#import "TGSettingsService.h"
 
 @implementation TGStoriesViewController (Posters)
 
@@ -67,7 +68,7 @@
 		if (chatId == 0 || chatId == _chatId)
 			continue;
 
-		NSString *title = TGChatTitle(chat, [[TGClient shared] savedMessagesChatId]);
+		NSString *title = TGChatTitle(chat, [TGSettingsService savedMessagesChatId]);
 		pending++;
 		[TGStoryService activeStoriesWithChatId:chatId completion:^(TDChatActiveStories *active, TDError *error) {
 			TGStoriesViewController *strongSelf = weakSelf;

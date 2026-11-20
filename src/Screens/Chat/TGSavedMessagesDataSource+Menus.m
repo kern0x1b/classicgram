@@ -17,6 +17,7 @@
 #import "TGSavedModeSheetAction.h"
 #import "TGStrings.h"
 #import "TGAlertView.h"
+#import "TGSettingsService.h"
 
 @implementation TGSavedMessagesDataSource (Menus)
 
@@ -47,7 +48,7 @@
 }
 
 - (void)openPlainChat {
-	int64_t chatId = [[TGClient shared] savedMessagesChatId];
+	int64_t chatId = [TGSettingsService savedMessagesChatId];
 	if (!chatId)
 		return;
 
@@ -207,7 +208,7 @@
 }
 
 - (void)openRemindersChatForEditingMessageId:(int64_t)messageId {
-	int64_t chatId = [[TGClient shared] savedMessagesChatId];
+	int64_t chatId = [TGSettingsService savedMessagesChatId];
 	if (!chatId)
 		return;
 
@@ -225,7 +226,7 @@
 }
 
 - (void)openRemindersChatForReschedulingMessageId:(int64_t)messageId sendDate:(NSTimeInterval)sendDate {
-	int64_t chatId = [[TGClient shared] savedMessagesChatId];
+	int64_t chatId = [TGSettingsService savedMessagesChatId];
 	if (!chatId)
 		return;
 
@@ -267,7 +268,7 @@
 		if (!reminder)
 			return;
 		int64_t messageId = TGMessageModel(reminder).identifier;
-		int64_t chatId = [[TGClient shared] savedMessagesChatId];
+		int64_t chatId = [TGSettingsService savedMessagesChatId];
 		if (!messageId || !chatId)
 			return;
 

@@ -23,6 +23,7 @@
 #import "TGProfileBoostsController.h"
 #import "TGClient+Translation.h"
 #import "TGAlertView.h"
+#import "TGProxyService.h"
 
 const NSInteger kAppLanguagePackAlertTag = 124;
 const NSInteger kAppJoinLinkAlertTag = 125;
@@ -250,7 +251,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 				[nameSelf showLinkCouldNotBeOpenedToast];
 				return;
 			}
-			[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
+			[TGContactsService privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
 				AppDelegate *innerSelf = weakSelf;
 				if (!innerSelf)
 					return;
@@ -373,7 +374,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 - (void)resolveAndHandleProxyLinkURL:(NSURL *)url {
 	NSString *link = url.absoluteString;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] proxyFromLink:link completion:^(TDProxy *proxy, TDError *error) {
+	[TGProxyService proxyFromLink:link completion:^(TDProxy *proxy, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
