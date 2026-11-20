@@ -1,7 +1,11 @@
 #import <UIKit/UIKit.h>
 #import "TGTableSlot.h"
 
+@class TGCallHistoryGroup;
+
 @interface TGCallsItem : NSObject <TGTableSlotData>
+
++ (instancetype)itemWithGroup:(TGCallHistoryGroup *)group photo:(UIImage *)photo;
 
 @property (nonatomic, readonly, copy) NSString *nameText;
 @property (nonatomic, readonly, strong) UIColor *nameColour;

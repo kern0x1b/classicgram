@@ -1,15 +1,12 @@
-#import "TGListBackground.h"
 #import "TGCallsViewController.h"
-#import "TGCallDetailScreen.h"
-#import "TGTableScreenController.h"
-#import "TGTableRow.h"
+#import "TGCallsListBridge.h"
+#import "TGCallsRowModel.h"
 #import "TGCallsEmptyText.h"
 #import "TGCallsRowText.h"
 #import "TGCallsReloadPolicy.h"
 #import "TGCallListCell.h"
-#import "TGCallsScreen.h"
-#import "TGCallsItem.h"
-#import "TGCallsItemBuilder.h"
+#import "TGCallDetailScreen.h"
+#import "TGTableScreenController.h"
 #import "TGCallHistoryGroup.h"
 #import "TGCallHistoryItem.h"
 #import "TGFileDownloadService.h"
@@ -23,9 +20,7 @@
 #import "TGProfileViewController.h"
 #import "TGActionSheet.h"
 #import "TGDateUtils.h"
-#import "TGEmoji.h"
 #import "TGIcons.h"
-#import "TGImageDecode.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -33,7 +28,6 @@
 #import "TGSnackbar.h"
 #import <QuartzCore/QuartzCore.h>
 
-static const CGFloat kCallRowHeight = 51.0f;
 static const NSInteger kCallPageSize = 50;
 static const NSInteger kCallPhotoPrefetchRows = 12;
 static const NSInteger kCallPhotoRetainRows = 40;
@@ -50,11 +44,13 @@ static BOOL TGCallsTabletLayout(void) {
 
 #pragma mark - calls list
 
-@interface TGCallsViewController () <TGCallsScreenSource>
+@interface TGCallsViewController () <TGCallsListHandler>
+@property (nonatomic, strong) TGCallsListBridge *list;
 @property (nonatomic, strong) NSArray<TGCallHistoryGroup *> *groups;
-@property (nonatomic, strong) NSString *nextOffset;
+@property (nonatomic, copy) NSString *nextOffset;
 @property (nonatomic, assign) BOOL onlyMissed;
 @property (nonatomic, assign) BOOL loading;
+@property (nonatomic, assign) BOOL loadingMore;
 @property (nonatomic, assign) BOOL reachedEnd;
 @property (nonatomic, assign) BOOL loadedOnce;
 @property (nonatomic, assign) BOOL loadFailed;
@@ -63,7 +59,6 @@ static BOOL TGCallsTabletLayout(void) {
 @property (nonatomic, strong) NSMutableSet *namesRequested;
 @property (nonatomic, strong) TGActionSheet *currentActionSheet;
 @property (nonatomic, assign) NSInteger reloadGeneration;
-@property (nonatomic, assign) BOOL pendingRebuild;
 @property (nonatomic, assign) NSTimeInterval lastLoadedAt;
 @property (nonatomic, assign) NSTimeInterval loadStartedAt;
 @end
@@ -71,11 +66,12 @@ static BOOL TGCallsTabletLayout(void) {
 @implementation TGCallsViewController
 
 - (instancetype)init {
-	__block __weak TGCallsViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGCallsScreenBuild(source); } style:TGCallsScreenStyle()];
+	TGCallsListBridge *list = [[TGCallsListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (!self)
 		return nil;
-	source = self;
+	self.list = list;
+	list.handler = self;
 	self.groups = [NSArray array];
 	self.nextOffset = @"";
 	self.namesRequested = [NSMutableSet set];
@@ -99,7 +95,11 @@ static BOOL TGCallsTabletLayout(void) {
 		[TGFileDownloadService downloadFile:fileId completion:completion];
 	};
 	self.avatarPrefetcher.photosChangedHandler = ^(NSNumber *key) {
-		[weakSelf refreshScreen];
+		TGCallsViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		strongSelf.list.models = [strongSelf currentModels];
+		[strongSelf refreshScreen];
 	};
 	return self;
 }
@@ -108,7 +108,6 @@ static BOOL TGCallsTabletLayout(void) {
 	self.tabRoot = !self.pushedStandalone && self.navigationController.viewControllers.firstObject == self;
 	[super viewDidLoad];
 	self.avatarPrefetcher.tableView = self.tableView;
-	[self reloadClearingRows:YES];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -192,30 +191,64 @@ static BOOL TGCallsTabletLayout(void) {
 
 #pragma mark - loading
 
-- (void)reloadClearingRows:(BOOL)clear {
-	self.reloadGeneration++;
-	self.pendingRebuild = YES;
-	self.nextOffset = @"";
-	self.reachedEnd = NO;
-	self.loading = NO;
-	if (clear)
-		self.groups = [NSArray array];
-	[self refreshScreen];
-	[self loadNextPage];
+- (NSArray *)currentModels {
+	NSMutableArray *models = [NSMutableArray arrayWithCapacity:self.groups.count];
+	for (TGCallHistoryGroup *group in self.groups) {
+		UIImage *photo = [self.avatarPrefetcher.photos objectForKey:@(group.userId)];
+		[models addObject:[TGCallsRowModel modelWithGroup:group photo:photo]];
+	}
+	return models;
 }
 
-- (void)loadNextPage {
-	if (self.loading || self.reachedEnd)
+- (void)reloadClearingRows:(BOOL)clear {
+	if (clear) {
+		self.groups = [NSArray array];
+		self.list.models = [NSArray array];
+	}
+	[self refreshScreen];
+	__weak typeof(self) weakSelf = self;
+	[self.list loadWithCompletion:^(NSError *error) {
+		[weakSelf refreshScreen];
+	}];
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	self.reloadGeneration++;
+	self.nextOffset = @"";
+	self.reachedEnd = NO;
+	[self.avatarPrefetcher.photosRequested removeAllObjects];
+	[self fetchPageReplacing:YES completion:completion];
+}
+
+- (void)loadMore {
+	if (self.loadingMore || self.reachedEnd || !self.list.loaded)
 		return;
+	self.loadingMore = YES;
+	__weak typeof(self) weakSelf = self;
+	[self fetchPageReplacing:NO completion:^(NSArray *models, NSError *error) {
+		TGCallsViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		strongSelf.loadingMore = NO;
+		if (!error)
+			strongSelf.list.models = models;
+		[strongSelf refreshScreen];
+	}];
+}
+
+- (void)fetchPageReplacing:(BOOL)replacing completion:(void (^)(NSArray *models, NSError *error))completion {
+	if (!replacing && (self.loading || self.reachedEnd)) {
+		if (completion)
+			completion([self currentModels], nil);
+		return;
+	}
 	self.loading = YES;
 	self.loadStartedAt = [NSDate timeIntervalSinceReferenceDate];
-
 	NSInteger generation = self.reloadGeneration;
 	BOOL missed = self.onlyMissed;
 	NSString *offset = self.nextOffset;
 	[self refreshScreen];
 	__weak typeof(self) weakSelf = self;
-
 	[TGCallService callHistoryOnlyMissed:missed
 								  offset:offset
 								   limit:kCallPageSize
@@ -228,33 +261,30 @@ static BOOL TGCallsTabletLayout(void) {
 									  strongSelf.loadedOnce = YES;
 									  strongSelf.loadFailed = YES;
 									  [strongSelf refreshScreen];
+									  if (completion)
+										  completion(nil, [NSError errorWithDomain:@"TGCalls" code:error.code userInfo:nil]);
 									  return;
 								  }
 								  strongSelf.loadedOnce = YES;
 								  strongSelf.loadFailed = NO;
 								  strongSelf.lastLoadedAt = [NSDate timeIntervalSinceReferenceDate];
-
 								  if (items.count == 0 || !nextOffset.length)
 									  strongSelf.reachedEnd = YES;
 								  strongSelf.nextOffset = nextOffset;
-
-								  if (strongSelf.pendingRebuild) {
-									  strongSelf.pendingRebuild = NO;
-									  strongSelf.groups = [NSArray array];
-									  [strongSelf.avatarPrefetcher.photosRequested removeAllObjects];
-								  }
-								  if (items.count)
-									  [strongSelf appendItems:items];
-
-								  [strongSelf refreshScreen];
+								  [strongSelf appendItems:items replacing:replacing];
 								  [strongSelf resolveMissingNames];
 								  [strongSelf.avatarPrefetcher fetchPhotosForRows];
+								  if (completion)
+									  completion([strongSelf currentModels], nil);
+								  else
+									  [strongSelf refreshScreen];
 							  }];
 }
 
-- (void)appendItems:(NSArray<TGCallHistoryItem *> *)items {
-	NSMutableArray<TGCallHistoryGroup *> *merged = [self.groups mutableCopy];
-
+- (void)appendItems:(NSArray<TGCallHistoryItem *> *)items replacing:(BOOL)replacing {
+	NSMutableArray<TGCallHistoryGroup *> *merged = replacing
+		? [NSMutableArray arrayWithCapacity:items.count]
+		: [self.groups mutableCopy];
 	for (TGCallHistoryItem *item in items) {
 		TGCallHistoryGroup *last = merged.lastObject;
 		if (last && [last continuesWithItem:item]) {
@@ -263,7 +293,6 @@ static BOOL TGCallsTabletLayout(void) {
 		}
 		[merged addObject:[[TGCallHistoryGroup alloc] initWithFirstCall:item]];
 	}
-
 	self.groups = merged;
 }
 
@@ -291,6 +320,24 @@ static BOOL TGCallsTabletLayout(void) {
 	}
 }
 
+#pragma mark - rows
+
+- (void)openTarget:(UIViewController *)target {
+	if (!target)
+		return;
+	if (TGCallsTabletLayout() && [RootViewController pushInDetail:target])
+		return;
+	[self.navigationController pushViewController:target animated:YES];
+}
+
+- (void)openDetailForGroup:(TGCallHistoryGroup *)group {
+	[self openTarget:[[TGCallDetailViewController alloc] initWithGroup:group]];
+}
+
+- (void)selectModel:(TGCallsRowModel *)model {
+	[self openDetailForGroup:model.group];
+}
+
 #pragma mark - avatars
 
 - (void)scrollViewDidScroll:(UIScrollView *)scrollView {
@@ -304,39 +351,6 @@ static BOOL TGCallsTabletLayout(void) {
 
 - (void)scrollViewDidEndDecelerating:(UIScrollView *)scrollView {
 	[self.avatarPrefetcher fetchPhotosForRows];
-}
-
-#pragma mark - rows
-
-- (NSArray *)callRows {
-	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:self.groups.count];
-	__weak typeof(self) weakSelf = self;
-	[self.groups enumerateObjectsUsingBlock:^(TGCallHistoryGroup *group, NSUInteger index, BOOL *stop) {
-		NSNumber *key = @(group.userId);
-		UIImage *photo = [self.avatarPrefetcher.photos objectForKey:key];
-		TGCallsItem *item = [TGCallsItemBuilder itemFromGroup:group photo:photo];
-		NSString *identifier = [NSString stringWithFormat:@"call_%lu", (unsigned long)index];
-		TGTableRow *row = [[TGTableRow componentRowWithIdentifier:identifier
-														   height:(NSInteger)kCallRowHeight
-															 data:item]
-			tappedWith:^{
-				[weakSelf openDetailForGroup:group];
-			}];
-		[rows addObject:row];
-	}];
-	return rows;
-}
-
-- (void)openTarget:(UIViewController *)target {
-	if (!target)
-		return;
-	if (TGCallsTabletLayout() && [RootViewController pushInDetail:target])
-		return;
-	[self.navigationController pushViewController:target animated:YES];
-}
-
-- (void)openDetailForGroup:(TGCallHistoryGroup *)group {
-	[self openTarget:[[TGCallDetailViewController alloc] initWithGroup:group]];
 }
 
 #pragma mark - placing a call

@@ -298,6 +298,7 @@ local host_sources = {
     "../src/TDLibClient/TGAuthErrorMessage.m",
     "../src/Screens/Calls/TGCallsRowText.m",
     "../src/Screens/Calls/TGCallListCell.m",
+    "../src/Screens/Calls/TGCallsRowModel.m",
     "../src/Screens/Calls/Items/TGCallsItem.m",
     "../src/Screens/Calls/Items/TGCallsItemBuilder.m",
     "../src/Screens/Settings/Items/TGConnectedWebsitesItem.m",
