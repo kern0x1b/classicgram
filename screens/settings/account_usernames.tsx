@@ -18,12 +18,12 @@ export default (
   <Screen title={{key: "Username.Title"}} tableStyle="grouped" fidelity="settings_grouped">
     <Section header={dto.activeHeader} footer={{key: "Username.SectionActiveFooter"}}>
       <FlatList data={dto.active} keyExtractor="username">
-        <Cell title={item.title} accessory="link" tone="accent" onPress={{select: true}} />
+        <Cell title={item.title} accessory="link" tone="normal" onPress={{select: true}} />
       </FlatList>
     </Section>
     <Section when={dto.hasDisabled} header={dto.disabledHeader} footer={{key: "Username.SectionDisabledFooter"}}>
       <FlatList data={dto.disabled} keyExtractor="username">
-        <Cell title={item.title} accessory="link" tone="accent" onPress={{select: true}} />
+        <Cell title={item.title} accessory="link" tone="normal" onPress={{select: true}} />
       </FlatList>
     </Section>
   </Screen>
