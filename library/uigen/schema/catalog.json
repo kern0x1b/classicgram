@@ -64,7 +64,7 @@
         "detail": "text",
         "userId": "number",
         "chatId": "number",
-        "accessory": "enum:none|disclosure|switch|checkmark|avatar",
+        "accessory": "enum:none|disclosure|switch|checkmark|avatar|link",
         "disclosed": "bool",
         "value": "bool",
         "destructive": "bool",

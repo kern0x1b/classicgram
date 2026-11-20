@@ -291,7 +291,7 @@ function check_list(entry, contract, report)
                 from = {}
             end
             for _, key in ipairs(from) do
-                local good = type(key) == "string" and (value.access == "dictionary" and key:match("^[%w_%.%-]+$") or value.access ~= "dictionary" and key:match(IDENTIFIER))
+                local good = type(key) == "string" and (key == "self" or value.access == "dictionary" and key:match("^[%w_%.%-]+$") or value.access ~= "dictionary" and key:match(IDENTIFIER))
                 if not good then
                     complain(report, entry, "list.fields." .. field .. ".from names model keys, and " .. tostring(key) .. " is not one")
                 end
@@ -299,7 +299,9 @@ function check_list(entry, contract, report)
             if source.via ~= nil and (type(source.via) ~= "string" or not source.via:match(IDENTIFIER)) then
                 complain(report, entry, "list.fields." .. field .. ".via names a converter function")
             end
-            if source.via == nil and value.access == "dictionary" then
+            if source.via == nil and from[1] == "self" then
+                complain(report, entry, "list.fields." .. field .. " reads the whole model, so it names the converter that takes it")
+            elseif source.via == nil and value.access == "dictionary" then
                 complain(report, entry, "list.fields." .. field .. " reads a dictionary, so it names the converter that decides what a missing value becomes")
             elseif source.via == nil and #from ~= 1 then
                 complain(report, entry, "list.fields." .. field .. " takes several keys, so it names the converter that joins them")

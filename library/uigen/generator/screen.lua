@@ -483,6 +483,7 @@ local function cell_row(ctx, id, props)
     local accessory = props.accessory and props.accessory.value
     local avatar = accessory == "avatar"
     local checkmark = accessory == "checkmark"
+    local link = accessory == "link"
     local disclosure = accessory == "disclosure"
     local switch = accessory == "switch"
     local plain = accessory == nil or accessory == "none"
@@ -513,6 +514,10 @@ local function cell_row(ctx, id, props)
         local value = required(props, "value", "Cell")
         local changed = switch_block(required(props, "onValueChange", "Cell"), ctx)
         return "[UGTableRow switchRowWithIdentifier:" .. id .. " title:" .. title .. " on:" .. expression(value, ctx) .. " changed:" .. changed .. "]"
+    end
+    if link then
+        reject_props(props, {"detail", "titleStyle", "detailStyle", "detailLines", "busy", "disclosed", "subtitle", "value", "enabled", "destructive"}, "a link Cell")
+        return "[UGTableRow linkRowWithIdentifier:" .. id .. " title:" .. title .. " tone:UGTableRowToneAccent action:" .. event_block(required(props, "onPress", "Cell"), ctx) .. "]"
     end
     if props.destructive and props.destructive.kind == "bool" and props.destructive.value == true then
         reject_props(props, {"detail", "titleStyle", "detailStyle", "detailLines", "busy", "disclosed", "subtitle"}, "a destructive Cell")
@@ -1232,7 +1237,11 @@ local function list_files(ctx)
             local from = type(source.from) == "string" and {source.from} or source.from
             local arguments = {}
             for _, key in ipairs(from) do
-                arguments[#arguments + 1] = list.access == "dictionary" and ('model[@"' .. key .. '"]') or ("model." .. key)
+                if key == "self" then
+                    arguments[#arguments + 1] = "model"
+                else
+                    arguments[#arguments + 1] = list.access == "dictionary" and ('model[@"' .. key .. '"]') or ("model." .. key)
+                end
             end
             local expression = source.via and (source.via .. "(" .. table.concat(arguments, ", ") .. ")") or arguments[1]
             assignments[#assignments + 1] = "item." .. field .. " = " .. expression .. ";"

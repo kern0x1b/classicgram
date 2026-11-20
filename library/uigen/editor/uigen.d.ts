@@ -23,7 +23,7 @@ declare module "uigen" {
     animating?: boolean;
   }
   export interface CellProps extends CommonProps {
-    accessory?: "none" | "disclosure" | "switch" | "checkmark" | "avatar";
+    accessory?: "none" | "disclosure" | "switch" | "checkmark" | "avatar" | "link";
     busy?: boolean;
     chatId?: number;
     destructive?: boolean;
