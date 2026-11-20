@@ -1,8 +1,9 @@
 #import "TGStarsDetailViewController.h"
-#import "TGStarsDetailScreen.h"
-#import "TGTableRow.h"
+#import "TGStarsDetailListBridge.h"
+#import "TGStarsDetailRowModel.h"
 
-@interface TGStarsDetailViewController () <TGStarsDetailScreenSource>
+@interface TGStarsDetailViewController () <TGStarsDetailListHandler>
+@property (nonatomic, strong) TGStarsDetailListBridge *list;
 @end
 
 @implementation TGStarsDetailViewController
@@ -10,8 +11,11 @@
 - (id)initWithTitle:(NSString *)title
 			  pairs:(NSArray *)pairs
 			comment:(NSString *)comment {
-	self = [super init];
+	TGStarsDetailListBridge *list = [[TGStarsDetailListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
+		self.list = list;
+		list.handler = self;
 		self.title = title;
 		_pairs = pairs;
 		_comment = comment;
@@ -21,27 +25,27 @@
 
 - (void)setPairs:(NSArray *)pairs {
 	_pairs = pairs;
-	[self refreshScreen];
+	[self refreshModels];
 }
 
 - (void)setComment:(NSString *)comment {
 	_comment = comment;
-	[self refreshScreen];
+	[self refreshModels];
 }
 
 - (void)setActions:(NSArray *)actions {
 	_actions = actions;
-	[self refreshScreen];
+	[self refreshModels];
 }
 
 - (void)setActionsComment:(NSString *)actionsComment {
 	_actionsComment = actionsComment;
-	[self refreshScreen];
+	[self refreshModels];
 }
 
 - (void)setBusy:(BOOL)busy {
 	_busy = busy;
-	[self refreshScreen];
+	[self refreshModels];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -66,35 +70,63 @@
 	return self.actions.count > 0;
 }
 
-- (NSArray *)pairRows {
-	NSMutableArray *rows = [NSMutableArray array];
-	NSInteger index = 0;
-	for (NSArray *pair in self.pairs) {
-		NSString *identifier = [NSString stringWithFormat:@"pair_%ld", (long)index];
-		[rows addObject:[TGTableRow valueRowWithIdentifier:identifier title:pair[0] detail:pair[1] copyable:NO]];
-		index++;
-	}
-	return rows;
+- (BOOL)actionsEnabled {
+	return !self.busy;
 }
 
-- (NSArray *)actionRows {
-	NSMutableArray *rows = [NSMutableArray array];
+- (NSArray *)builtDetailModels {
+	NSMutableArray *models = [NSMutableArray array];
 	NSInteger index = 0;
-	for (NSDictionary *action in self.actions) {
-		TGTableRowTone tone = TGTableRowToneAccent;
-		if (self.busy)
-			tone = TGTableRowToneMuted;
-		else if ([action[@"destructive"] boolValue])
-			tone = TGTableRowToneDestructive;
-		void (^block)(void) = action[@"block"];
-		NSString *identifier = [NSString stringWithFormat:@"action_%ld", (long)index];
-		TGTableRow *row = [TGTableRow linkRowWithIdentifier:identifier title:action[@"title"] tone:tone action:block];
-		row.detail = action[@"value"];
-		row.enabled = !self.busy;
-		[rows addObject:row];
+	for (NSArray *pair in self.pairs) {
+		[models addObject:[TGStarsDetailRowModel modelWithIdentifier:[NSString stringWithFormat:@"pair_%ld", (long)index]
+			title:pair[0]
+			detail:pair[1]
+			muted:NO
+			destructive:NO
+			accent:NO
+			index:index]];
 		index++;
 	}
-	return rows;
+	return models;
+}
+
+- (NSArray *)builtActionModels {
+	NSMutableArray *models = [NSMutableArray array];
+	NSInteger index = 0;
+	for (NSDictionary *action in self.actions) {
+		BOOL destructive = !self.busy && [action[@"destructive"] boolValue];
+		[models addObject:[TGStarsDetailRowModel modelWithIdentifier:[NSString stringWithFormat:@"action_%ld", (long)index]
+			title:action[@"title"]
+			detail:action[@"value"]
+			muted:self.busy
+			destructive:destructive
+			accent:(!self.busy && !destructive)
+			index:index]];
+		index++;
+	}
+	return models;
+}
+
+- (void)refreshModels {
+	self.list.detailsModels = [self builtDetailModels];
+	self.list.actionsModels = [self builtActionModels];
+	[self refreshScreen];
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+	completion(@{@"details": [self builtDetailModels], @"actions": [self builtActionModels]}, nil);
+}
+
+- (void)selectDetailsModel:(TGStarsDetailRowModel *)model {
+	(void)model;
+}
+
+- (void)selectActionsModel:(TGStarsDetailRowModel *)model {
+	if (model.index < 0 || model.index >= (NSInteger)self.actions.count)
+		return;
+	void (^block)(void) = self.actions[(NSUInteger)model.index][@"block"];
+	if (block)
+		block();
 }
 
 @end
