@@ -130,6 +130,7 @@
     "passcode": {"$ref": "screens/settings/passcode.tsx"},
     "business_message": {"$ref": "screens/business/business_message.tsx"},
     "emoji_status_picker": {"$ref": "screens/stickers/emoji_status_picker.tsx"},
-    "proxy_edit": {"$ref": "screens/settings/proxy_edit.tsx"}
+    "proxy_edit": {"$ref": "screens/settings/proxy_edit.tsx"},
+    "chat_background": {"$ref": "screens/chat/chat_background.tsx"}
   }
 }
