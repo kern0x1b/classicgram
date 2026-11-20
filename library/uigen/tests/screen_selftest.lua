@@ -531,6 +531,13 @@ sectioned_text = replace(sectioned_text, [[<Screen title={dto.heading} tableStyl
     expect(#bad_extractor_report.errors > 0, "a section extractor that is not a text item field is a checker error")
 end
 do
+local refresh_report, refresh_emit = check_and_emit(replace(mapped_text, 'fidelity="settings_grouped_reload">', 'fidelity="settings_grouped_reload" onRefresh={delegate.reloadAll}>'))
+expect(#refresh_report.errors == 0, "a Screen with onRefresh passes the checker", table.concat(refresh_report.errors, "; "))
+local refresh_files = refresh_emit()
+expect_has(refresh_files["UGVenueController.m"], "screen.refreshAction = ^{ [weakSelf.bridge reloadAll]; [weakSelf refreshScreen]; };", "pull to refresh calls the bridge")
+expect_has(refresh_files["UGVenueBridge.h"], "- (void)reloadAll;", "the bridge protocol has the refresh method")
+end
+do
 local wrapped_report, wrapped_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress', 'accessory="disclosure" titleLines={2} onPress'))
 expect(#wrapped_report.errors == 0, "a subtitle Cell with titleLines passes the checker", table.concat(wrapped_report.errors, "; "))
 expect_has(wrapped_emit()["UGVenueController.m"], "disclosed:YES] wrappingTitleToLines:2]", "a subtitle row wraps its title to the given lines")

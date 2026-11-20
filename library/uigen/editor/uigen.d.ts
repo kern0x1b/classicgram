@@ -74,6 +74,7 @@ declare module "uigen" {
     indexTitles?: unknown;
     leftItem?: Record<string, unknown>;
     leftItems?: ReadonlyArray<Record<string, unknown>>;
+    onRefresh?: EventValue;
     revealsChecked?: boolean;
     rightItem?: Record<string, unknown>;
     rightItems?: ReadonlyArray<Record<string, unknown>>;
