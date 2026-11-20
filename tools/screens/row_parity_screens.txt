@@ -32,6 +32,7 @@ settings/two_step
 settings/web_browser_settings
 stars/collectible_info
 stars/prepaid_giveaway_editor
+stars/gift_premium
 stars/stars_detail
 stickers/sticker_set_editor
 storage/file_details
