@@ -116,6 +116,20 @@
     "sticker_set_editor": {"$ref": "screens/stickers/sticker_set_editor.tsx"},
     "file_details": {"$ref": "screens/storage/file_details.tsx"},
     "story_post_options": {"$ref": "screens/stories/story_post_options.tsx"},
-    "data_usage": {"$ref": "screens/settings/data_usage.tsx"}
+    "data_usage": {"$ref": "screens/settings/data_usage.tsx"},
+    "group_public_link": {"$ref": "screens/groups/group_public_link.tsx"},
+    "emoji_keywords": {"$ref": "screens/stickers/emoji_keywords.tsx"},
+    "public_post_search": {"$ref": "screens/search/public_post_search.tsx"},
+    "member_rights": {"$ref": "screens/groups/member_rights.tsx"},
+    "account_settings": {"$ref": "screens/settings/account_settings.tsx"},
+    "gift_premium": {"$ref": "screens/stars/gift_premium.tsx"},
+    "auto_download_kind": {"$ref": "screens/settings/auto_download_kind.tsx"},
+    "data": {"$ref": "screens/settings/data.tsx"},
+    "wallpaper": {"$ref": "screens/settings/wallpaper.tsx"},
+    "stars": {"$ref": "screens/stars/stars.tsx"},
+    "passcode": {"$ref": "screens/settings/passcode.tsx"},
+    "business_message": {"$ref": "screens/business/business_message.tsx"},
+    "emoji_status_picker": {"$ref": "screens/stickers/emoji_status_picker.tsx"},
+    "proxy_edit": {"$ref": "screens/settings/proxy_edit.tsx"}
   }
 }
