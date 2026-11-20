@@ -2,6 +2,7 @@
 #import "TGContactsViewController.h"
 #import "TGStringTruncation.h"
 #import "TGContactsViewControllerInternal.h"
+#import "TGContactRowData.h"
 #import "TGFlatActionCell.h"
 #import "TGContactRowCell.h"
 #import "TGInviteFriendsViewController.h"
