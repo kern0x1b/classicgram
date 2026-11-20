@@ -5,7 +5,9 @@ function main(...)
     end
     local root = os.curdir()
     local generate = import("library.uigen.generator.generate", {rootdir = root})
-    local settings = generate.manifest_settings(path.join(root, "uigen.app.json"))
+    local manifest = import("library.uigen.generator.manifest", {rootdir = root})
+    local listed = manifest.load(path.join(root, "uigen.app.json"))
+    local settings = generate.settings_for(listed.root, listed.config, listed.overrides)
     local output = path.absolute(arguments[1])
     local specs = {}
     for index = 2, #arguments do
