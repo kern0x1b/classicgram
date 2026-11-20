@@ -149,7 +149,7 @@ UGTableRow *UGTableScreenRowAtIndexPath(UGTableScreen *screen, NSIndexPath *inde
 
 UGTableScreenSelection UGTableScreenSelectionForRow(UGTableRow *row) {
 	if (row.kind == UGTableRowKindChoice)
-		return UGTableScreenSelectionChoose;
+		return row.enabled ? UGTableScreenSelectionChoose : UGTableScreenSelectionNone;
 	if (row.copyable && row.enabled)
 		return UGTableScreenSelectionCopy;
 	if (row.action && row.enabled)

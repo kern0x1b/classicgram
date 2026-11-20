@@ -99,6 +99,7 @@
         "onValueChange": "event:bool",
         "badge": "number",
         "copy": "bool",
+        "sheetTitle": "text",
         "onDismiss": "event:none"
       }
     },

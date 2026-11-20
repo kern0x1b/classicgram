@@ -84,6 +84,12 @@
 	[self.handler focusModel:(({{name}}ListItem *)item).model];
 }
 {{/focuses}}
+{{#dismissals}}
+
+- (void)dismissItem:(id<{{name}}Item>)item {
+	[self.handler dismissModel:(({{name}}ListItem *)item).model];
+}
+{{/dismissals}}
 {{#accessories}}
 
 - (void)accessoryItem:(id<{{name}}Item>)item atIndexPath:(NSIndexPath *)indexPath {

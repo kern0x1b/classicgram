@@ -297,6 +297,11 @@
 	return self;
 }
 
+- (instancetype)withChoiceTitle:(NSString *)title {
+	self.choiceTitle = title;
+	return self;
+}
+
 - (instancetype)displayedWith:(dispatch_block_t)display {
 	self.displayAction = display;
 	return self;
