@@ -198,6 +198,7 @@ local host_sources = {
     "../src/Screens/Stickers/TGStickerSearchFooter.m",
     "../src/Screens/Groups/TGMemberPickerStatusText.m",
     "../src/Screens/Settings/TGFolderLinksNotice.m",
+    "../src/Screens/Settings/TGFolderEditorFields.m",
     "../src/Utilities/TGSettingValueText.m",
     "../src/Screens/Media/TGInstantViewRemeasure.m",
     "../src/Screens/Search/Items/TGSearchResultCellCatalogue.m",

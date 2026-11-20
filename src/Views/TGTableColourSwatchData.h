@@ -11,4 +11,8 @@
 								  colours:(NSArray *)colours
 								   choose:(void (^)(NSInteger colourId))choose;
 
++ (instancetype)dataWithSelectedColourId:(NSInteger)selectedColourId
+								  colours:(NSArray *)colours
+								  changed:(void (^)(NSInteger colourId))changed;
+
 @end
