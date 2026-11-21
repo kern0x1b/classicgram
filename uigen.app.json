@@ -134,6 +134,9 @@
     "chat_background": {"$ref": "screens/chat/chat_background.tsx"},
     "notifications": {"$ref": "screens/settings/notifications.tsx"},
     "privacy": {"$ref": "screens/settings/privacy.tsx"},
-    "root": {"$ref": "screens/settings/root.tsx"}
+    "root": {"$ref": "screens/settings/root.tsx"},
+    "message_info": {"$ref": "screens/chat/message_info.tsx"},
+    "profile_statistics": {"$ref": "screens/profile/profile_statistics.tsx"},
+    "chat_events": {"$ref": "screens/chat/chat_events.tsx"}
   }
 }
