@@ -1130,6 +1130,7 @@ expect_has(group.controller(), "profileHeaderWithVariant:UGProfileHeaderVariantG
 local chat = profile_variant("userId={dto.peerId}", "chatId={dto.chatPeerId}")
 expect(#chat.report.errors == 0 and not refused(chat.emit), "a chat profile header is accepted", table.concat(chat.report.errors, "; "))
 expect_has(chat.controller(), "profileHeader.chatId = content.chatPeerId;", "a chat profile header takes its chatId from an int64 field")
+expect_has(chat.controller(), "profileHeader.chat = YES;", "a chat profile header marks its avatar as a chat")
 local bound_height = profile_variant('badgeTone="accent"', 'badgeTone="accent" height={dto.headerHeight}')
 expect(#bound_height.report.errors == 0 and not refused(bound_height.emit), "a bound header height is accepted", table.concat(bound_height.report.errors, "; "))
 expect_has(bound_height.controller(), "profileHeader.height = (CGFloat)content.headerHeight;", "a profile header height can be a binding")

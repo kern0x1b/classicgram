@@ -1354,6 +1354,9 @@ local function profile_header_lines(ctx, node, body)
         fail((user and "userId" or "chatId") .. " is an int64 field of the contract, dto.<field>")
     end
     body[#body + 1] = variable .. (user and ".userId = " or ".chatId = ") .. expression(identity, ctx) .. ";"
+    if chat then
+        body[#body + 1] = variable .. ".chat = YES;"
+    end
     body[#body + 1] = variable .. ".title = " .. text_value(required(props, "title", "ProfileHeader"), ctx, "ProfileHeader title") .. ";"
     if props.badge then
         body[#body + 1] = variable .. ".badge = " .. text_value(props.badge, ctx, "ProfileHeader badge") .. ";"
