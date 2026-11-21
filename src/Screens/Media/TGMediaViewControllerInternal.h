@@ -51,7 +51,6 @@ NSDictionary *TGMediaListItemFromMessage(NSDictionary *message, NSInteger scope)
 
 @property (nonatomic, assign) NSInteger scope;
 @property (nonatomic, assign) NSInteger loadToken;
-@property (nonatomic, strong) UIView *scopeBar;
 @property (nonatomic, copy) NSString *query;
 @property (nonatomic, copy) NSString *typedQuery;
 @property (nonatomic, strong) NSMutableArray *scopeButtons;
