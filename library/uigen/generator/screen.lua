@@ -51,6 +51,7 @@ local ROW_PROPS = {
 }
 local COMPLETION = {label = "completion", type = "void (^)(NSError *error)", name = "completion"}
 local REQUEST_COMPLETION = {label = "completion", type = "void (^)(BOOL success)", name = "completion"}
+local REQUEST_RESULT_COMPLETION = {label = "completion", type = "void (^)(BOOL success, NSString *message)", name = "completion"}
 local REQUEST_POLICIES = {reload = "UGTableRequestPolicyReload", pop = "UGTableRequestPolicyPop", alert = "UGTableRequestPolicyAlert"}
 
 local function fail(message)
@@ -282,7 +283,7 @@ end
 local function request_of(node)
     local request = #node.entries == 1 and entry(node, "request")
     if not request or request.kind ~= "object" then
-        fail("expects {request: {call, onSuccess, onFailure, alert, confirm, prompt}}, and nothing else")
+        fail("expects {request: {call, onSuccess, onFailure, alert, resultTitle, confirm, prompt}}, and nothing else")
     end
     return request
 end
@@ -308,6 +309,12 @@ local function text_field(node, key, ctx, what)
 end
 
 local function request_completion(request, ctx)
+    local result_title = entry(request, "resultTitle")
+    if result_title then
+        return "^(BOOL success, NSString *message) { [weakSelf.screen presentResultWithTitle:" .. text_value(result_title, ctx, "request resultTitle") .. " message:message]; [weakSelf.screen finishRequestWithSuccess:success successPolicy:" .. policy_list(entry(request, "onSuccess"))
+            .. " failurePolicy:" .. policy_list(entry(request, "onFailure"))
+            .. " errorText:" .. text_field(request, "alert", ctx, "request alert") .. "]; }"
+    end
     return "^(BOOL success) { [weakSelf.screen finishRequestWithSuccess:success successPolicy:" .. policy_list(entry(request, "onSuccess"))
         .. " failurePolicy:" .. policy_list(entry(request, "onFailure"))
         .. " errorText:" .. text_field(request, "alert", ctx, "request alert") .. "]; }"
@@ -1725,13 +1732,14 @@ local function result_parts(ctx, name, args)
     return parts
 end
 
-local function request_parts(name, payload)
+local function request_parts(name, payload, titled)
+    local completion = titled and REQUEST_RESULT_COMPLETION or REQUEST_COMPLETION
     if payload == "bool" then
-        return {{label = name, type = "BOOL", name = "value"}, REQUEST_COMPLETION}
+        return {{label = name, type = "BOOL", name = "value"}, completion}
     elseif payload == "string" then
-        return {{label = name, type = "NSString *", name = "value"}, REQUEST_COMPLETION}
+        return {{label = name, type = "NSString *", name = "value"}, completion}
     end
-    return {{label = name .. "WithCompletion", type = REQUEST_COMPLETION.type, name = REQUEST_COMPLETION.name}}
+    return {{label = name .. "WithCompletion", type = completion.type, name = completion.name}}
 end
 
 local function bridge_members(ctx)
@@ -1749,7 +1757,7 @@ local function bridge_members(ctx)
         local delegate = ctx.report.delegates[name]
         local payload = delegate.payload
         if delegate.request then
-            members[#members + 1] = "- (void)" .. selector(request_parts(name, payload)) .. ";"
+            members[#members + 1] = "- (void)" .. selector(request_parts(name, payload, delegate.request == "result")) .. ";"
         elseif payload == "none" then
             members[#members + 1] = "- (void)" .. name .. ";"
         elseif payload == "string" or payload == "bool" then

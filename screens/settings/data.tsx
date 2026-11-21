@@ -38,7 +38,7 @@ export default (
       </FlatList>
     </Section>
     <Section id="clear">
-      <Cell id="clear_cache" title={{key: "Cache.ClearCache"}} destructive onPress={{request: {call: delegate.clearDatabase, confirm: {title: {key: "Cache.ClearCache"}, message: {key: "ClearCache.Description"}, button: {key: "WebSearch_RecentSectionClear"}}}}} />
+      <Cell id="clear_cache" title={{key: "Cache.ClearCache"}} destructive onPress={{request: {call: delegate.clearDatabase, resultTitle: {key: "Cache.Title"}, confirm: {title: {key: "Cache.ClearCache"}, message: {key: "ClearCache.Description"}, button: {key: "WebSearch_RecentSectionClear"}}}}} />
     </Section>
   </Screen>
 );

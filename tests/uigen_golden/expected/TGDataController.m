@@ -93,7 +93,7 @@
 	}
 	[screen addSection:section3];
 	TGTableSection *section4 = [TGTableSection sectionWithIdentifier:@"clear" header:nil footer:nil];
-	[section4 addRow:[TGTableRow destructiveRowWithIdentifier:@"clear_cache" title:TGStr_Cache_ClearCache() enabled:YES action:^{ [weakSelf.screen confirmWithTitle:TGStr_Cache_ClearCache() message:TGStr_ClearCache_Description() button:TGStr_WebSearch_RecentSectionClear() perform:^{ [weakSelf.bridge clearDatabaseWithCompletion:^(BOOL success) { [weakSelf.screen finishRequestWithSuccess:success successPolicy:TGTableRequestPolicyNone failurePolicy:TGTableRequestPolicyNone errorText:nil]; }]; }]; }]];
+	[section4 addRow:[TGTableRow destructiveRowWithIdentifier:@"clear_cache" title:TGStr_Cache_ClearCache() enabled:YES action:^{ [weakSelf.screen confirmWithTitle:TGStr_Cache_ClearCache() message:TGStr_ClearCache_Description() button:TGStr_WebSearch_RecentSectionClear() perform:^{ [weakSelf.bridge clearDatabaseWithCompletion:^(BOOL success, NSString *message) { [weakSelf.screen presentResultWithTitle:TGStr_Cache_Title() message:message]; [weakSelf.screen finishRequestWithSuccess:success successPolicy:TGTableRequestPolicyNone failurePolicy:TGTableRequestPolicyNone errorText:nil]; }]; }]; }]];
 	[screen addSection:section4];
 	return screen;
 }

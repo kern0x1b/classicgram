@@ -40,7 +40,7 @@ local STATUS_KEYS = {loading = true, failed = true, empty = true}
 local STATUS_FLAG_KEYS = {loadingWhen = true, failedWhen = true}
 local EVENT_KEYS = keys_of(GRAMMAR.events)
 local ITEM_RESERVED = set_of(GRAMMAR.item_reserved)
-local REQUEST_KEYS = set_of({"call", "onSuccess", "onFailure", "alert", "confirm", "prompt"})
+local REQUEST_KEYS = set_of({"call", "onSuccess", "onFailure", "alert", "resultTitle", "confirm", "prompt"})
 local REQUEST_POLICIES = set_of({"reload", "pop", "alert"})
 local CONFIRM_KEYS = set_of({"title", "message", "button"})
 local PROMPT_KEYS = set_of({"title", "message", "placeholder", "button", "keyboard", "initial"})
@@ -537,8 +537,8 @@ end
 
 function record_delegate(ctx, name, payload, at, args, request)
     args = args or {}
-    request = request == true
-    local signature = (request and "request " or "") .. payload .. ":" .. table.concat(args, ",")
+    request = request or false
+    local signature = (request == "result" and "request result " or request and "request " or "") .. payload .. ":" .. table.concat(args, ",")
     local known = ctx.report.delegates[name]
     if known and known.signature ~= signature then
         local detail = "different result fields"
@@ -678,6 +678,9 @@ function check_request(request, ctx, payload)
     if fields.alert then
         check_prop(fields.alert.value, "text", ctx, fields.alert)
     end
+    if fields.resultTitle then
+        check_prop(fields.resultTitle.value, "text", ctx, fields.resultTitle)
+    end
     if alerting ~= (fields.alert ~= nil) then
         complain(report, request, alerting and "an alert policy needs alert: the text" or "alert is given but no policy shows an alert")
     end
@@ -699,7 +702,7 @@ function check_request(request, ctx, payload)
         complain(report, request, "a request goes on a switch (onValueChange) or a press (onPress)")
         return
     end
-    record_delegate(ctx, name, shape, fields.call.value, nil, true)
+    record_delegate(ctx, name, shape, fields.call.value, nil, fields.resultTitle and "result" or true)
 end
 
 function check_event_object(value, ctx)

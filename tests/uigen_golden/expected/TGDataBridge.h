@@ -18,7 +18,7 @@
 - (void)loadWithCompletion:(void (^)(NSError *error))completion;
 - (BOOL)dataSaver;
 - (BOOL)topChatsLoaded;
-- (void)clearDatabaseWithCompletion:(void (^)(BOOL success))completion;
+- (void)clearDatabaseWithCompletion:(void (^)(BOOL success, NSString *message))completion;
 - (void)deleteSyncedContactsWithCompletion:(void (^)(BOOL success))completion;
 - (void)openAutoDownload;
 - (void)openAutosave;

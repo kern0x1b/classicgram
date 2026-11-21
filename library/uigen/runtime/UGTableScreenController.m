@@ -631,6 +631,10 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 		[self.navigationController popViewControllerAnimated:YES];
 }
 
+- (void)screen:(UGTableScreen *)screen presentResultWithTitle:(NSString *)title message:(NSString *)message {
+	[[UGTableKit environment] presentAlertTitle:title text:message];
+}
+
 - (void)screen:(UGTableScreen *)screen confirmWithTitle:(NSString *)title message:(NSString *)message button:(NSString *)button perform:(void (^)(void))perform {
 	[[UGTableKit environment] presentConfirmWithTitle:title message:message button:button perform:perform];
 }

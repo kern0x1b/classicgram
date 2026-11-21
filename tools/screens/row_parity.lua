@@ -84,7 +84,8 @@ local function new_rows(text)
     local rows = {}
     for line in text:gmatch("[^\n]+") do
         local ctor = line:match("%[%u+TableRow (%w+)Row%f[%u]") or line:match("%[%u+TableRow (%w+)RowWithIdentifier")
-        local key = line:match("title:%u+Str_([%w_]+)%(")
+        local after_id = line:match("RowWithIdentifier:.-%s(title:.*)$")
+        local key = after_id and after_id:match("^title:%u+Str_([%w_]+)%(")
         if ctor and key then
             rows[#rows + 1] = {
                 key = key,

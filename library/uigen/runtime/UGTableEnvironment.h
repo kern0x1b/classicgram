@@ -53,6 +53,7 @@ typedef NS_ENUM(NSInteger, UGTableButtonKind) {
 
 - (void)presentErrorText:(NSString *)text;
 - (void)presentAlertText:(NSString *)text;
+- (void)presentAlertTitle:(NSString *)title text:(NSString *)text;
 - (void)presentToastText:(NSString *)text inView:(UIView *)view;
 - (void)presentConfirmWithTitle:(NSString *)title message:(NSString *)message button:(NSString *)button perform:(void (^)(void))perform;
 - (void)presentPromptWithTitle:(NSString *)title message:(NSString *)message placeholder:(NSString *)placeholder keyboard:(UGTableKeyboard)keyboard initial:(NSString *)initial button:(NSString *)button perform:(void (^)(NSString *value))perform;

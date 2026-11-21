@@ -445,6 +445,13 @@ expect(#confirmed_report.errors == 0, "a confirmed request passes the checker", 
 local confirmed_files = confirmed_emit()
 expect_has(confirmed_files["UGVenueBridge.h"], "- (void)clearLocationWithCompletion:(void (^)(BOOL success))completion;", "a request without a payload takes a completion")
 expect_has(confirmed_files["UGVenueController.m"], 'action:^{ [weakSelf.screen confirmWithTitle:UGStr_VenueSetup_DeleteLocation() message:UGStr_Common_Save() button:UGStr_Common_Save() perform:^{ [weakSelf.bridge clearLocationWithCompletion:^(BOOL success) { [weakSelf.screen finishRequestWithSuccess:success successPolicy:(UGTableRequestPolicyReload | UGTableRequestPolicyPop) failurePolicy:UGTableRequestPolicyAlert errorText:UGStr_Common_Save()]; }]; }]; }', "a confirmed request asks first, then finishes with its policies")
+do
+local titled_report, titled_emit = check_and_emit(replace(source, CLEAR_ROW, '<Cell title={{key: "VenueSetup.DeleteLocation"}} destructive onPress={{request: {call: delegate.clearLocation, onSuccess: ["reload"], resultTitle: {key: "VenueSetup.DeleteLocation"}}}} />'))
+expect(#titled_report.errors == 0, "a request with a result title passes the checker", table.concat(titled_report.errors, "; "))
+local titled_files = titled_emit()
+expect_has(titled_files["UGVenueBridge.h"], "- (void)clearLocationWithCompletion:(void (^)(BOOL success, NSString *message))completion;", "a titled result makes the call complete with a message")
+expect_has(titled_files["UGVenueController.m"], "^(BOOL success, NSString *message) { [weakSelf.screen presentResultWithTitle:UGStr_VenueSetup_DeleteLocation() message:message]; [weakSelf.screen finishRequestWithSuccess:success", "the message is shown in an alert with the result title before the policies run")
+end
 local PROMPT_REQUEST = '<Cell title={{key: "VenueSetup.DeleteLocation"}} onPress={{request: {call: delegate.renameVenue, onSuccess: ["reload"], prompt: {title: {key: "Common.Save"}, message: {key: "Common.Save"}, placeholder: {key: "Common.Save"}, button: {key: "Common.Save"}, keyboard: "number", initial: dto.addressText}}}} />'
 local prompt_report, prompt_emit = check_and_emit(replace(source, CLEAR_ROW, PROMPT_REQUEST))
 expect(#prompt_report.errors == 0, "a prompt request passes the checker", table.concat(prompt_report.errors, "; "))

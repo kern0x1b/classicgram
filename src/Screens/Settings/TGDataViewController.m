@@ -344,25 +344,10 @@ static NSArray *TGDataArchiveTitles(void) {
 	[TGSettingsService setArchiveChatListFlag:(TGArchiveChatListFlag)flag.integerValue on:on completion:revert];
 }
 
-- (void)clearDatabaseWithCompletion:(void (^)(BOOL success))completion {
-	__weak typeof(self) weakSelf = self;
+- (void)clearDatabaseWithCompletion:(void (^)(BOOL success, NSString *message))completion {
 	[TGSettingsService clearLocalDatabaseWithCompletion:^(long long freed, TDError *error) {
-		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!strongSelf) {
-			if (completion)
-				completion(error == nil);
-			return;
-		}
-		NSString *message = TGStorageClearResultText(freed, error);
-		TGAlertView *alert = [[TGAlertView alloc]
-				initWithTitle:TGStr_Cache_Title()
-					  message:message
-					 delegate:nil
-			cancelButtonTitle:TGStr_Common_OK()
-			otherButtonTitles:nil];
-		[alert show];
 		if (completion)
-			completion(error == nil);
+			completion(error == nil, TGStorageClearResultText(freed, error));
 	}];
 }
 

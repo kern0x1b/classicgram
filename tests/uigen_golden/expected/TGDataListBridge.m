@@ -74,7 +74,7 @@
 	return [self.handler topChatsLoaded];
 }
 
-- (void)clearDatabaseWithCompletion:(void (^)(BOOL success))completion {
+- (void)clearDatabaseWithCompletion:(void (^)(BOOL success, NSString *message))completion {
 	[self.handler clearDatabaseWithCompletion:completion];
 }
 

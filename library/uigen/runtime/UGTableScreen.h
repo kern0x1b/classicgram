@@ -71,6 +71,7 @@ typedef NS_ENUM(NSInteger, UGTableKeyboard) {
 @protocol UGTableScreenOwner <NSObject>
 
 - (void)screen:(UGTableScreen *)screen requestFinishedWithPolicy:(UGTableRequestPolicy)policy errorText:(NSString *)errorText;
+- (void)screen:(UGTableScreen *)screen presentResultWithTitle:(NSString *)title message:(NSString *)message;
 - (void)screen:(UGTableScreen *)screen confirmWithTitle:(NSString *)title message:(NSString *)message button:(NSString *)button perform:(void (^)(void))perform;
 - (void)screen:(UGTableScreen *)screen promptWithTitle:(NSString *)title message:(NSString *)message placeholder:(NSString *)placeholder keyboard:(UGTableKeyboard)keyboard initial:(NSString *)initial button:(NSString *)button perform:(void (^)(NSString *value))perform;
 - (void)screen:(UGTableScreen *)screen openURL:(NSString *)url;
@@ -129,6 +130,7 @@ typedef NS_ENUM(NSInteger, UGTableKeyboard) {
 - (void)addSection:(UGTableSection *)section;
 - (void)finishRequestWithSuccess:(BOOL)success successPolicy:(UGTableRequestPolicy)successPolicy
 	failurePolicy:(UGTableRequestPolicy)failurePolicy errorText:(NSString *)errorText;
+- (void)presentResultWithTitle:(NSString *)title message:(NSString *)message;
 - (void)confirmWithTitle:(NSString *)title message:(NSString *)message button:(NSString *)button perform:(void (^)(void))perform;
 - (void)promptWithTitle:(NSString *)title message:(NSString *)message placeholder:(NSString *)placeholder keyboard:(UGTableKeyboard)keyboard initial:(NSString *)initial button:(NSString *)button perform:(void (^)(NSString *value))perform;
 - (void)openURL:(NSString *)url;
