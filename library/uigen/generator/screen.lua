@@ -14,7 +14,7 @@ local FIDELITY_WORDS = {
     link_highlight = {system = true, white = true},
     appear = {keep = true, reload = true},
 }
-local SCREEN_PROPS = {copied = true, title = true, fidelity = true, tableStyle = true, plainWhen = true, emptyState = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true, indexTitles = true, onRefresh = true, tableHeader = true, bottomButton = true, editable = true, editableLeft = true, closesWithDone = true}
+local SCREEN_PROPS = {copied = true, title = true, fidelity = true, tableStyle = true, plainWhen = true, emptyState = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true, indexTitles = true, onRefresh = true, tableHeader = true, bottomButton = true, editable = true, editableLeft = true, closesWithDone = true, footerHeight = true}
 local SECTION_PROPS = {id = true, headerSlot = true, header = true, footer = true, status = true, when = true, untitledHeader = true, untitledFooter = true,
     hasMore = true, onLoadMore = true, removeTitle = true, onRemove = true, onReorder = true, richFooter = true, onFooterLink = true, footerPositive = true, editingHeaderGap = true}
 local function mark(ctx, flag)
@@ -43,7 +43,7 @@ local BAR_PROPS = {title = true, onPress = true, enabled = true, busy = true, vi
 local SLOT_BAR_PROPS = {height = true}
 local CHIPS_PROPS = {items = true, selected = true, onChange = true, when = true}
 local BUTTON_PROPS = {title = true, selected = true, onPress = true, sheet = true, when = true}
-local PROFILE_HEADER_PROPS = {variant = true, userId = true, chatId = true, title = true, badge = true, badgeTone = true, badgeImage = true, badgeAnimation = true, detail = true, status = true, height = true, onAvatarPress = true, onPhotoOpen = true, onStatusPress = true, when = true}
+local PROFILE_HEADER_PROPS = {variant = true, userId = true, chatId = true, chat = true, title = true, badge = true, badgeTone = true, badgeImage = true, badgeAnimation = true, detail = true, status = true, height = true, ring = true, onAvatarPress = true, onPhotoOpen = true, onStatusPress = true, when = true}
 local PROFILE_HEADER_VARIANTS = {user = "UGProfileHeaderVariantUser", group = "UGProfileHeaderVariantGroup"}
 local PROFILE_HEADER_TONES = {normal = "UGProfileBadgeToneNormal", accent = "UGProfileBadgeToneAccent", danger = "UGProfileBadgeToneDanger"}
 local PHOTO_VIEWER_PROPS = {photos = true, index = true, onPageChange = true, onLongPress = true, onPhotoRequest = true, when = true}
@@ -1336,26 +1336,60 @@ end
 local function profile_header_lines(ctx, node, body)
     local props = props_of(node, PROFILE_HEADER_PROPS)
     local variant = required(props, "variant", "ProfileHeader")
-    if variant.kind ~= "string" or not PROFILE_HEADER_VARIANTS[variant.value] then
-        fail("a ProfileHeader variant is user or group")
+    local variant_value = nil
+    if variant.kind == "string" then
+        if not PROFILE_HEADER_VARIANTS[variant.value] then
+            fail("a ProfileHeader variant is user or group")
+        end
+        variant_value = PROFILE_HEADER_VARIANTS[variant.value]
+    else
+        local field = variant.kind == "path" and variant.parts[1] == "dto" and #variant.parts == 2 and variant.parts[2]
+        if not field or ctx.content[field] ~= "bool" then
+            fail("a ProfileHeader variant is user, group, or a bool binding to dto.<field>")
+        end
+        variant_value = "(" .. expression(variant, ctx) .. " ? " .. PROFILE_HEADER_VARIANTS.group .. " : " .. PROFILE_HEADER_VARIANTS.user .. ")"
     end
     local variable = "profileHeader"
-    body[#body + 1] = "UGProfileHeaderData *" .. variable .. " = [UGProfileHeaderData profileHeaderWithVariant:" .. PROFILE_HEADER_VARIANTS[variant.value] .. "];"
+    body[#body + 1] = "UGProfileHeaderData *" .. variable .. " = [UGProfileHeaderData profileHeaderWithVariant:" .. variant_value .. "];"
     ctx.uses_profile_header = true
     local user, chat = props.userId, props.chatId
-    if user and chat then
+    local chat_flag = props.chat
+    if chat_flag then
+        if not user or not chat then
+            fail("a ProfileHeader with a chat binding takes both userId and chatId")
+        end
+        if chat_flag.kind == "path" then
+            local field = chat_flag.parts[1] == "dto" and #chat_flag.parts == 2 and chat_flag.parts[2]
+            if not field or ctx.content[field] ~= "bool" then
+                fail("a ProfileHeader chat binding is a bool field of the contract, dto.<field>")
+            end
+        elseif chat_flag.kind ~= "bool" then
+            fail("a ProfileHeader chat binding is true, false or a bool binding")
+        end
+        if chat_flag.kind == "bool" and not chat_flag.value then
+            fail("a ProfileHeader chat binding is true, false or a bool binding")
+        end
+    elseif user and chat then
         fail("a ProfileHeader takes exactly one of userId and chatId")
-    end
-    if not user and not chat then
+    elseif not user and not chat then
         fail("a ProfileHeader takes a userId or a chatId")
     end
-    local identity = user or chat
-    local field = identity.kind == "path" and identity.parts[1] == "dto" and #identity.parts == 2 and identity.parts[2]
-    if not field or ctx.content[field] ~= "int64" then
-        fail((user and "userId" or "chatId") .. " is an int64 field of the contract, dto.<field>")
+    local function identity_field(node, prop)
+        local field = node.kind == "path" and node.parts[1] == "dto" and #node.parts == 2 and node.parts[2]
+        if not field or ctx.content[field] ~= "int64" then
+            fail(prop .. " is an int64 field of the contract, dto.<field>")
+        end
+        return expression(node, ctx)
     end
-    body[#body + 1] = variable .. (user and ".userId = " or ".chatId = ") .. expression(identity, ctx) .. ";"
+    if user then
+        body[#body + 1] = variable .. ".userId = " .. identity_field(user, "userId") .. ";"
+    end
     if chat then
+        body[#body + 1] = variable .. ".chatId = " .. identity_field(chat, "chatId") .. ";"
+    end
+    if chat_flag then
+        body[#body + 1] = variable .. ".chat = " .. expression(chat_flag, ctx) .. ";"
+    elseif chat then
         body[#body + 1] = variable .. ".chat = YES;"
     end
     body[#body + 1] = variable .. ".title = " .. text_value(required(props, "title", "ProfileHeader"), ctx, "ProfileHeader title") .. ";"
@@ -1364,10 +1398,18 @@ local function profile_header_lines(ctx, node, body)
     end
     if props.badgeTone then
         local tone = props.badgeTone
-        if tone.kind ~= "string" or not PROFILE_HEADER_TONES[tone.value] then
-            fail("a ProfileHeader badgeTone is normal, accent or danger")
+        if tone.kind == "string" then
+            if not PROFILE_HEADER_TONES[tone.value] then
+                fail("a ProfileHeader badgeTone is normal, accent or danger")
+            end
+            body[#body + 1] = variable .. ".badgeTone = " .. PROFILE_HEADER_TONES[tone.value] .. ";"
+        else
+            local field = tone.kind == "path" and tone.parts[1] == "dto" and #tone.parts == 2 and tone.parts[2]
+            if not field or ctx.content[field] ~= "text" then
+                fail("a ProfileHeader badgeTone is normal, accent, danger, or a text binding to dto.<field>")
+            end
+            body[#body + 1] = variable .. ".badgeTone = UGProfileBadgeToneFromText(" .. expression(tone, ctx) .. ");"
         end
-        body[#body + 1] = variable .. ".badgeTone = " .. PROFILE_HEADER_TONES[tone.value] .. ";"
     end
     local function badge_view(prop, cast, what)
         local node = props[prop]
@@ -1391,30 +1433,25 @@ local function profile_header_lines(ctx, node, body)
     if props.height then
         body[#body + 1] = variable .. ".height = " .. (props.height.kind == "path" and ("(CGFloat)" .. expression(props.height, ctx)) or number_expression(props.height, "ProfileHeader height")) .. ";"
     end
-    local function tap(prop, member)
+    if props.ring then
+        body[#body + 1] = variable .. ".ring = " .. expression(props.ring, ctx) .. ";"
+    end
+    local function tap(prop, member, presenter)
         if props[prop] then
-            local _, payload = delegate_info(props[prop], ctx)
+            local name, payload = delegate_info(props[prop], ctx)
             if payload ~= "none" then
                 fail("ProfileHeader " .. prop .. " names a delegate that takes no argument")
             end
-            body[#body + 1] = variable .. "." .. member .. " = " .. delegate_block(props[prop], ctx) .. ";"
-        end
-    end
-    tap("onAvatarPress", "avatarAction")
-    if ctx.uses_photo_viewer then
-        if props.onPhotoOpen then
-            local name, payload = delegate_info(props.onPhotoOpen, ctx)
-            if payload ~= "none" then
-                fail("ProfileHeader onPhotoOpen names a delegate that takes no argument")
+            local call = "^{ [weakSelf.bridge " .. name .. "]; [weakSelf refreshScreen];"
+            if presenter then
+                call = call .. " [weakSelf presentPhotoViewer];"
             end
-            body[#body + 1] = variable .. ".photoAction = ^{ [weakSelf.bridge " .. name .. "]; [weakSelf refreshScreen]; [weakSelf presentPhotoViewer]; };"
-        else
-            body[#body + 1] = variable .. ".photoAction = ^{ [weakSelf presentPhotoViewer]; };"
+            body[#body + 1] = variable .. "." .. member .. " = " .. call .. " };"
         end
-    else
-        tap("onPhotoOpen", "photoAction")
     end
-    tap("onStatusPress", "statusAction")
+    tap("onAvatarPress", "avatarAction", ctx.uses_photo_viewer and not props.onPhotoOpen)
+    tap("onPhotoOpen", "photoAction", ctx.uses_photo_viewer)
+    tap("onStatusPress", "statusAction", false)
     if props.when then
         body[#body + 1] = variable .. ".hidden = !(" .. bool_expression(props.when, ctx, "ProfileHeader when") .. ");"
     end
@@ -1861,13 +1898,13 @@ local function build_method(ctx)
         local opened = false
         if screen_header then
             for _, attribute in ipairs(screen_header.attributes) do
-                if attribute.name == "onPhotoOpen" then
+                if attribute.name == "onPhotoOpen" or attribute.name == "onAvatarPress" then
                     opened = true
                 end
             end
         end
         if not opened then
-            fail("a PhotoViewer needs a ProfileHeader with onPhotoOpen to open it")
+            fail("a PhotoViewer needs a ProfileHeader with onPhotoOpen or onAvatarPress to open it")
         end
     end
     local header_forms = (props.tableHeader and 1 or 0) + (screen_bar and 1 or 0) + (screen_header and 1 or 0)
@@ -1877,6 +1914,18 @@ local function build_method(ctx)
     if props.tableHeader then
         body[#body + 1] = "screen.tableHeaderSlotData = " .. slot_call(ctx, props.tableHeader, "tableHeader", "height") .. ";"
         body[#body + 1] = "screen.tableHeaderSlotHeight = " .. slot_height(props.tableHeader, "tableHeader", ctx) .. ";"
+    end
+    if props.footerHeight then
+        local height = props.footerHeight
+        if height.kind == "path" then
+            local field = height.parts[1] == "dto" and #height.parts == 2 and height.parts[2]
+            if not field or not ({int = true, int64 = true, double = true})[ctx.content[field]] then
+                fail("footerHeight is a number field of the contract, dto.<field>")
+            end
+            body[#body + 1] = "screen.tableFooterHeight = (CGFloat)" .. expression(height, ctx) .. ";"
+        else
+            body[#body + 1] = "screen.tableFooterHeight = " .. number_expression(height, "footerHeight") .. ";"
+        end
     end
     if screen_bar then
         bar_lines(ctx, screen_bar, "screen.tableHeaderSlot", body)

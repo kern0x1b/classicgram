@@ -121,9 +121,11 @@ declare module "uigen" {
     badgeAnimation?: unknown;
     badgeImage?: unknown;
     badgeTone?: "normal" | "accent" | "danger";
+    chat?: boolean;
     chatId?: number;
     detail?: TextValue;
     height?: number;
+    ring?: boolean;
     onAvatarPress?: EventValue;
     onPhotoOpen?: EventValue;
     onStatusPress?: EventValue;
@@ -140,6 +142,7 @@ declare module "uigen" {
     editableLeft?: boolean;
     emptyState?: Record<string, unknown>;
     fidelity?: TextValue;
+    footerHeight?: number;
     indexTitles?: unknown;
     leftItem?: Record<string, unknown>;
     leftItems?: ReadonlyArray<Record<string, unknown>>;

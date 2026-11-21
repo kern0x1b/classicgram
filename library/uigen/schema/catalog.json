@@ -7,7 +7,7 @@
     "Screen": {
       "children": "elements",
       "required": ["title"],
-      "props": {"title": "text", "rightItem": "object", "rightItems": "objects", "leftItem": "object", "leftItems": "objects", "fidelity": "text", "tableStyle": "enum:grouped|plain", "plainWhen": "bool", "emptyState": "object", "revealsChecked": "bool", "copied": "text", "indexTitles": "binding", "onRefresh": "event:none", "tableHeader": "object", "bottomButton": "object", "editable": "bool", "editableLeft": "bool", "closesWithDone": "bool"}
+      "props": {"title": "text", "rightItem": "object", "rightItems": "objects", "leftItem": "object", "leftItems": "objects", "fidelity": "text", "tableStyle": "enum:grouped|plain", "plainWhen": "bool", "emptyState": "object", "revealsChecked": "bool", "copied": "text", "indexTitles": "binding", "onRefresh": "event:none", "tableHeader": "object", "bottomButton": "object", "editable": "bool", "editableLeft": "bool", "closesWithDone": "bool", "footerHeight": "number"}
     },
     "Section": {
       "children": "elements",
@@ -80,17 +80,19 @@
       "children": "none",
       "required": ["variant", "title"],
       "props": {
-        "variant": "enum:user|group",
+        "variant": "headerVariant",
         "userId": "number",
         "chatId": "number",
+        "chat": "bool",
         "title": "text",
         "badge": "text",
-        "badgeTone": "enum:normal|accent|danger",
+        "badgeTone": "badgeTone",
         "badgeImage": "binding",
         "badgeAnimation": "binding",
         "detail": "text",
         "status": "text",
         "height": "number",
+        "ring": "bool",
         "onAvatarPress": "event:none",
         "onPhotoOpen": "event:none",
         "onStatusPress": "event:none"

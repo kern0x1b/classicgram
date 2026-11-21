@@ -132,6 +132,7 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 
 - (void)updateBarItems {
 	[self updateTableHeader];
+	[self updateTableFooter];
 	[self updateBottomBar];
 
 	NSMutableArray *left = [NSMutableArray array];
@@ -155,6 +156,21 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	if (right.count == 0 && self.screen.editable && !self.screen.editableLeft)
 		[right addObject:[self editBarItem]];
 	self.navigationItem.rightBarButtonItems = right.count ? right : nil;
+}
+
+- (void)updateTableFooter {
+	CGFloat height = self.screen.tableFooterHeight;
+	UIView *footer = self.tableView.tableFooterView;
+	if (height <= 0) {
+		if (footer)
+			self.tableView.tableFooterView = nil;
+		return;
+	}
+	if (footer && fabs(CGRectGetHeight(footer.frame) - height) < 0.5f)
+		return;
+	footer = [[UIView alloc] initWithFrame:CGRectMake(0, 0, self.tableView.bounds.size.width, height)];
+	footer.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+	self.tableView.tableFooterView = footer;
 }
 
 - (UIBarButtonItem *)barButtonForItem:(UGTableBarItem *)item tag:(NSInteger)tag selector:(SEL)selector {

@@ -29,6 +29,14 @@ static BOOL UGProfileSameText(NSString *left, NSString *right) {
 	return left == right || [left isEqualToString:right];
 }
 
+UGProfileBadgeTone UGProfileBadgeToneFromText(NSString *text) {
+	if ([text isEqualToString:@"accent"])
+		return UGProfileBadgeToneAccent;
+	if ([text isEqualToString:@"danger"])
+		return UGProfileBadgeToneDanger;
+	return UGProfileBadgeToneNormal;
+}
+
 @implementation UGProfileHeaderData {
 	CGFloat _baseHeight;
 }
@@ -40,6 +48,7 @@ static BOOL UGProfileSameText(NSString *left, NSString *right) {
 	UGProfileHeaderData *data = [[self alloc] init];
 	data->_variant = variant;
 	data.height = variant == UGProfileHeaderVariantGroup ? kUGProfileGroupHeight : kUGProfileUserHeight;
+	data.ring = YES;
 	return data;
 }
 
@@ -63,7 +72,7 @@ static BOOL UGProfileSameText(NSString *left, NSString *right) {
 	UGProfileHeaderData *other = slotData;
 	return self.variant == other.variant && self.userId == other.userId && self.chatId == other.chatId
 		&& self.chat == other.chat && self.badgeTone == other.badgeTone && self.height == other.height
-		&& self.badgeImage == other.badgeImage && self.badgeAnimation == other.badgeAnimation
+		&& self.ring == other.ring && self.badgeImage == other.badgeImage && self.badgeAnimation == other.badgeAnimation
 		&& self.hidden == other.hidden && UGProfileSameText(self.title, other.title)
 		&& UGProfileSameText(self.badge, other.badge) && UGProfileSameText(self.detail, other.detail)
 		&& UGProfileSameText(self.status, other.status);
@@ -100,7 +109,10 @@ static BOOL UGProfileSameText(NSString *left, NSString *right) {
 		_avatar.layer.cornerRadius = kUGProfileAvatarRadius;
 		[_avatar addTarget:self action:@selector(avatarTapped) forControlEvents:UIControlEventTouchUpInside];
 		[self.contentView addSubview:_avatar];
-		_overlay = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"ProfileAvatarOverlay.png"]];
+		UIImage *ringArt = [UIImage imageNamed:@"ProfileAvatarOverlay.png"];
+		if (ringArt)
+			ringArt = [ringArt stretchableImageWithLeftCapWidth:(NSInteger)(ringArt.size.width / 2) topCapHeight:(NSInteger)(ringArt.size.height / 2)];
+		_overlay = [[UIImageView alloc] initWithImage:ringArt];
 		_overlay.userInteractionEnabled = NO;
 		[self.contentView addSubview:_overlay];
 		_photo = [UIButton buttonWithType:UIButtonTypeCustom];
@@ -194,19 +206,26 @@ static BOOL UGProfileSameText(NSString *left, NSString *right) {
 	_detail.hidden = _data.detail.length == 0;
 	_statusHit.hidden = _data.statusAction == nil;
 	_photo.hidden = _data.photoAction == nil;
-	_overlay.hidden = _overlay.image == nil;
-	[self updateAvatarImage];
+	_overlay.hidden = !_data.ring || _overlay.image == nil;
+	[self updateAvatarImage:NO];
 	[self setNeedsLayout];
 }
 
 - (void)avatarLoaded {
-	[self updateAvatarImage];
+	[self updateAvatarImage:YES];
 }
 
-- (void)updateAvatarImage {
+- (void)updateAvatarImage:(BOOL)crossfade {
 	UIImage *image = _data.chat
 		? [self.avatarSource avatarForChatId:_data.chatId name:_data.title]
 		: [self.avatarSource avatarForUserId:_data.userId name:_data.title];
+	UIImage *previous = [_avatar imageForState:UIControlStateNormal];
+	if (crossfade && previous && previous != image) {
+		CATransition *fade = [CATransition animation];
+		fade.duration = 0.2;
+		fade.type = kCATransitionFade;
+		[_avatar.layer addAnimation:fade forKey:@"avatarFade"];
+	}
 	[_avatar setImage:image forState:UIControlStateNormal];
 }
 

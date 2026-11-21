@@ -14,6 +14,8 @@ typedef NS_ENUM(NSInteger, UGProfileBadgeTone) {
 	UGProfileBadgeToneDanger
 };
 
+UGProfileBadgeTone UGProfileBadgeToneFromText(NSString *text);
+
 @interface UGProfileHeaderData : NSObject <UGTableSlotData>
 
 + (instancetype)profileHeaderWithVariant:(UGProfileHeaderVariant)variant;
@@ -30,6 +32,7 @@ typedef NS_ENUM(NSInteger, UGProfileBadgeTone) {
 @property (nonatomic, copy) NSString *detail;
 @property (nonatomic, copy) NSString *status;
 @property (nonatomic, assign) CGFloat height;
+@property (nonatomic, assign) BOOL ring;
 @property (nonatomic, assign) BOOL hidden;
 @property (nonatomic, copy) dispatch_block_t avatarAction;
 @property (nonatomic, copy) dispatch_block_t photoAction;
