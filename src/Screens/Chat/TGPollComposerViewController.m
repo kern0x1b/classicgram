@@ -1,17 +1,17 @@
 #import "TGPollComposerViewController.h"
+#import "TGPollComposerListBridge.h"
+#import "TGPollOptionRow.h"
 #import "TDLib.h"
 #import "TGNetworkDerivation.h"
-#import "TGPollComposerScreen.h"
-
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGSettingsService.h"
-#import "TGTableRow.h"
 
 static const NSUInteger kTGPollOptionLengthMax = 100;
 static const NSInteger kTGPollOptionCountMin = 2;
 
-@interface TGPollComposerViewController () <TGPollComposerScreenSource>
+@interface TGPollComposerViewController () <TGPollComposerListHandler>
+
 @property (nonatomic, copy) NSString *questionText;
 @property (nonatomic, copy) NSString *explanationText;
 @property (nonatomic, strong) NSMutableArray *optionTexts;
@@ -21,19 +21,27 @@ static const NSInteger kTGPollOptionCountMin = 2;
 @property (nonatomic, assign) BOOL multipleAnswers;
 @property (nonatomic, assign) BOOL quizMode;
 @property (nonatomic, assign) BOOL sending;
+@property (nonatomic, strong) TGPollComposerListBridge *list;
+
+- (NSArray *)optionRows;
+- (void)refreshModels;
+
 @end
 
 @implementation TGPollComposerViewController
 
 - (instancetype)init {
-	self = [super init];
-	if (self) {
-		_questionText = @"";
-		_explanationText = @"";
-		_optionTexts = [NSMutableArray arrayWithObjects:@"", @"", nil];
-		_correctOption = -1;
-		_anonymous = YES;
-	}
+	TGPollComposerListBridge *list = [[TGPollComposerListBridge alloc] init];
+	self = [super initWithBridge:list];
+	if (!self)
+		return nil;
+	self.list = list;
+	list.handler = self;
+	_questionText = @"";
+	_explanationText = @"";
+	_optionTexts = [NSMutableArray arrayWithObjects:@"", @"", nil];
+	_correctOption = -1;
+	_anonymous = YES;
 	return self;
 }
 
@@ -56,7 +64,7 @@ static const NSInteger kTGPollOptionCountMin = 2;
 			return;
 		strongSelf.optionLimit = limit;
 		[strongSelf appendEmptyOptionIfNeeded];
-		[strongSelf refreshScreen];
+		[strongSelf refreshModels];
 	}];
 }
 
@@ -77,7 +85,7 @@ static const NSInteger kTGPollOptionCountMin = 2;
 		return;
 	self.optionTexts[(NSUInteger)index] = text;
 	[self appendEmptyOptionIfNeeded];
-	[self refreshScreen];
+	[self refreshModels];
 }
 
 - (void)removeOptionAtIndex:(NSInteger)index {
@@ -91,12 +99,12 @@ static const NSInteger kTGPollOptionCountMin = 2;
 	while ((NSInteger)self.optionTexts.count < kTGPollOptionCountMin)
 		[self.optionTexts addObject:@""];
 	[self appendEmptyOptionIfNeeded];
-	[self refreshScreen];
+	[self refreshModels];
 }
 
 - (void)toggleCorrectOption:(NSInteger)index {
 	self.correctOption = self.correctOption == index ? -1 : index;
-	[self refreshScreen];
+	[self refreshModels];
 }
 
 - (NSString *)optionPlaceholderAtIndex:(NSInteger)index {
@@ -109,25 +117,16 @@ static const NSInteger kTGPollOptionCountMin = 2;
 }
 
 - (NSArray *)optionRows {
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
+	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:self.optionTexts.count];
 	for (NSInteger index = 0; index < (NSInteger)self.optionTexts.count; index++) {
-		NSString *text = self.optionTexts[(NSUInteger)index];
-		TGTableRow *row = [TGTableRow textRowWithIdentifier:[NSString stringWithFormat:@"option_%ld", (long)index]
-													  title:nil
-													   text:text
-												placeholder:[self optionPlaceholderAtIndex:index]
-													numeric:NO
-													 secure:NO
-													changed:^(NSString *value) { [weakSelf setOptionText:value atIndex:index]; }];
-		row = [[row limitedToLength:kTGPollOptionLengthMax] returningToNext];
-		row = [row fillingRow];
-		if (text.length) {
-			row.removeTitle = TGStr_Common_Delete();
-			row.removeAction = ^{ [weakSelf removeOptionAtIndex:index]; };
-		}
-		if (self.quizMode)
-			row = [row markedWhen:index == self.correctOption tappedWith:^{ [weakSelf toggleCorrectOption:index]; }];
+		TGPollOptionRow *row = [[TGPollOptionRow alloc] init];
+		row.position = index;
+		row.text = self.optionTexts[(NSUInteger)index];
+		row.placeholder = [self optionPlaceholderAtIndex:index];
+		row.showsCheck = self.quizMode;
+		row.plain = !self.quizMode;
+		row.checked = self.quizMode && self.correctOption == index;
+		row.canRemove = row.text.length > 0;
 		[rows addObject:row];
 	}
 	return rows;
@@ -168,7 +167,7 @@ static const NSInteger kTGPollOptionCountMin = 2;
 		self.multipleAnswers = NO;
 	else
 		self.correctOption = -1;
-	[self refreshScreen];
+	[self refreshModels];
 }
 
 - (BOOL)isPollValid {
@@ -259,6 +258,31 @@ static const NSInteger kTGPollOptionCountMin = 2;
 		[presenting dismissViewControllerAnimated:YES completion:nil];
 	else
 		[self dismissViewControllerAnimated:YES completion:nil];
+}
+
+- (void)refreshModels {
+	if (!self.isViewLoaded)
+		return;
+	self.list.models = [self optionRows];
+	[self refreshScreen];
+}
+
+#pragma mark list handler
+
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	completion([self optionRows], nil);
+}
+
+- (void)markModel:(TGPollOptionRow *)model {
+	[self toggleCorrectOption:model.position];
+}
+
+- (void)changeModel:(TGPollOptionRow *)model text:(NSString *)text {
+	[self setOptionText:text atIndex:model.position];
+}
+
+- (void)removeModel:(TGPollOptionRow *)model {
+	[self removeOptionAtIndex:model.position];
 }
 
 @end
