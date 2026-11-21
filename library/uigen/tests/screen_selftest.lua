@@ -593,7 +593,18 @@ sectioned_text = replace(sectioned_text, [[<Screen title={dto.heading} tableStyl
     expect_has(paged_controller, "if (listSection != nil) {\n\t    listSection.hasMore = content.isLoading;\n\t    listSection.loadMoreAction = ^{ [weakSelf.bridge loadNextPage]; };\n\t}", "a section list pages through its last section")
 end
 do
-local photo_text = replace(replace(replace(mapped_text, 'heading: "text"', 'heading: "text", photo: "object"'), 'derived: {', 'derived: {photo: {bridge: "headerPhoto", args: []}, '),
+local style_text = replace(replace(replace(mapped_text, 'heading: "text"', 'heading: "text", wide: "bool"'), 'derived: {', 'derived: {wide: {bridge: "isWide", args: []}, '),
+    'fidelity="settings_grouped_reload">', 'fidelity="settings_grouped_reload" plainWhen={dto.wide} rightItem={{title: {key: "Venue.Title"}, onPress: {dismiss: true}, bold: dto.wide}}>')
+local style_report, style_emit = check_and_emit(style_text)
+expect(#style_report.errors == 0, "plainWhen and a bold binding pass the checker", table.concat(style_report.errors, "; "))
+local style_files = style_emit()
+expect_has(style_files["UGVenueController.m"], "style:(bridge != nil && [bridge isWide]) ? UGTableStylePlain : UGTableStyle", "the table style follows the bridge getter at init")
+expect_has(style_files["UGVenueController.m"], "rightBarItem.bold = wide;", "a bar item takes bold from a bool binding")
+local style_bad_report = check_and_emit(replace(style_text, 'plainWhen={dto.wide}', 'plainWhen={dto.heading}'))
+expect(#style_bad_report.errors > 0, "plainWhen that is not a bool field is refused")
+end
+do
+local photo_text =replace(replace(replace(mapped_text, 'heading: "text"', 'heading: "text", photo: "object"'), 'derived: {', 'derived: {photo: {bridge: "headerPhoto", args: []}, '),
     'fidelity="settings_grouped_reload">', 'fidelity="settings_grouped_reload" tableHeader={{type: "AcmeHeaderData", factory: "dataWithTitle:photo:", args: [dto.heading, dto.photo], height: 76}}>')
 local photo_report, photo_emit = check_and_emit(photo_text)
 expect(#photo_report.errors == 0, "a derived object field (a photo for a header slot) passes the checker", table.concat(photo_report.errors, "; "))

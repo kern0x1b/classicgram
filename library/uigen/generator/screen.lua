@@ -14,7 +14,7 @@ local FIDELITY_WORDS = {
     link_highlight = {system = true, white = true},
     appear = {keep = true, reload = true},
 }
-local SCREEN_PROPS = {copied = true, title = true, fidelity = true, tableStyle = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true, indexTitles = true, onRefresh = true, tableHeader = true, bottomButton = true, editable = true, editableLeft = true, closesWithDone = true}
+local SCREEN_PROPS = {copied = true, title = true, fidelity = true, tableStyle = true, plainWhen = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true, indexTitles = true, onRefresh = true, tableHeader = true, bottomButton = true, editable = true, editableLeft = true, closesWithDone = true}
 local SECTION_PROPS = {id = true, headerSlot = true, header = true, footer = true, status = true, when = true, untitledHeader = true, untitledFooter = true,
     hasMore = true, onLoadMore = true, removeTitle = true, onRemove = true, onReorder = true, richFooter = true, onFooterLink = true, footerPositive = true, editingHeaderGap = true}
 local function mark(ctx, flag)
@@ -1316,10 +1316,11 @@ local function bar_item_lines(ctx, node, prop, default_bold, variable, body)
     end
     local bold = default_bold
     if values.bold then
-        if values.bold.kind ~= "bool" then
-            fail(prop .. " bold is true or false")
+        if values.bold.kind == "bool" then
+            bold = values.bold.value and "YES" or "NO"
+        else
+            bold = bool_expression(values.bold, ctx, prop .. " bold")
         end
-        bold = values.bold.value and "YES" or "NO"
     end
     if bold then
         body[#body + 1] = variable .. ".bold = " .. bold .. ";"
@@ -1877,7 +1878,7 @@ local function controller_source(ctx)
         has_save = ctx.save ~= nil,
         open_names = open_names,
         has_picks = ctx.picks == true,
-        table_style = TABLE_STYLES[ctx.table_style],
+        table_style = ctx.plain_when and ("(bridge != nil && [bridge " .. ctx.plain_when .. "]) ? UGTableStylePlain : " .. TABLE_STYLES[ctx.table_style]) or TABLE_STYLES[ctx.table_style],
         methods = methods,
     })
 end
@@ -2214,6 +2215,15 @@ function emit_screen(module, report, name, options)
         fail("tableStyle is grouped or plain")
     end
     ctx.table_style = style.value
+    local plain_when = props_of(module.root, SCREEN_PROPS).plainWhen
+    if plain_when then
+        local field = plain_when.kind == "path" and plain_when.parts[1] == "dto" and #plain_when.parts == 2 and plain_when.parts[2]
+        local source = field and ctx.derived_bridge[field]
+        if not source or ctx.content[field] ~= "bool" or #source.args ~= 0 then
+            fail("plainWhen names a derived bool field of the contract with no args, dto.<field>")
+        end
+        ctx.plain_when = source.name
+    end
     ctx.parts = function (first, args, extra)
         local parts = {}
         for index, arg in ipairs(args) do
