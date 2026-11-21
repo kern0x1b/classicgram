@@ -590,7 +590,10 @@ sectioned_text = replace(sectioned_text, [[<Screen title={dto.heading} tableStyl
     expect_has(slotted_controller, "listSection = [UGTableSection sectionWithIdentifier:listTitle header:nil footer:nil];\n\t        if (listTitle.length > 0) {\n\t            listSection.headerSlotData = [AcmeDividerData dataWithTitle:item.initial first:item.isFirst];\n\t            listSection.headerSlotHeight = 28;\n\t        }", "a section list builds a header slot from the first item of each section")
     local bad_extractor_report = check_and_emit(replace(sectioned_text, 'sectionExtractor="initial"', 'sectionExtractor="userId"'))
     expect(#bad_extractor_report.errors > 0, "a section extractor that is not a text item field is a checker error")
-    local paged_report, paged_emit = check_and_emit(replace(sectioned_text, 'sectionExtractor="initial">', 'sectionExtractor="initial" hasMore={dto.isLoading} onLoadMore={delegate.loadNextPage}>'))
+    local busy_report, busy_emit = check_and_emit(replace(sectioned_text, 'title={item.title} subtitle={item.subtitle} accessory="disclosure" onPress={{select: true}} />', 'title={item.title} accessory="disclosure" busy={dto.isLoading} onPress={{select: true}} />'))
+    expect(#busy_report.errors == 0, "a disclosure Cell with busy passes the checker", table.concat(busy_report.errors, "; "))
+    expect_has(busy_emit()["UGVenueController.m"], "busyWhen:content.isLoading]", "a disclosure row shows a spinner while busy")
+    local paged_report, paged_emit =check_and_emit(replace(sectioned_text, 'sectionExtractor="initial">', 'sectionExtractor="initial" hasMore={dto.isLoading} onLoadMore={delegate.loadNextPage}>'))
     expect(#paged_report.errors == 0, "a section list with hasMore and onLoadMore passes the checker", table.concat(paged_report.errors, "; "))
     local paged_controller = paged_emit()["UGVenueController.m"]
     expect_has(paged_controller, "if (listSection != nil) {\n\t    listSection.hasMore = content.isLoading;\n\t    listSection.loadMoreAction = ^{ [weakSelf.bridge loadNextPage]; };\n\t}", "a section list pages through its last section")
@@ -608,6 +611,17 @@ expect(#empty_report.errors == 0, "an empty state passes the checker", table.con
 expect_has(empty_emit()["UGVenueController.m"], "screen.emptyTitle = heading;", "an empty state takes its title from a text field")
 local style_bad_report = check_and_emit(replace(style_text, 'plainWhen={dto.wide}', 'plainWhen={dto.heading}'))
 expect(#style_bad_report.errors > 0, "plainWhen that is not a bool field is refused")
+end
+do
+local tall_text = replace(replace(replace(mapped_text, 'heading: "text"', 'heading: "text", tall: "int", gap: "int"'), 'derived: {', 'derived: {tall: {bridge: "headerHeight", args: []}, gap: {bridge: "gapHeight", args: []}, '),
+    'fidelity="settings_grouped_reload">', 'fidelity="settings_grouped_reload" tableHeader={{type: "AcmeHeaderData", factory: "dataWithTitle:", args: [dto.heading], height: dto.tall}}>')
+tall_text = replace(tall_text, '<Section status=', '<Section untitledHeader={dto.gap} untitledFooter={dto.gap} status=')
+local tall_report, tall_emit = check_and_emit(tall_text)
+expect(#tall_report.errors == 0, "heights from a bridge number pass the checker", table.concat(tall_report.errors, "; "))
+local tall_controller = tall_emit()["UGVenueController.m"]
+expect_has(tall_controller, "screen.tableHeaderSlotHeight = (CGFloat)tall;", "a table header height can be a bridge number")
+expect_has(tall_controller, "overrideUntitledHeaderHeight:(CGFloat)gap];", "an untitled header height can be a bridge number")
+expect_has(tall_controller, "overrideUntitledFooterHeight:(CGFloat)gap];", "an untitled footer height can be a bridge number")
 end
 do
 local photo_text =replace(replace(replace(mapped_text, 'heading: "text"', 'heading: "text", photo: "object"'), 'derived: {', 'derived: {photo: {bridge: "headerPhoto", args: []}, '),

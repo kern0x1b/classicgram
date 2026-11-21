@@ -578,9 +578,12 @@ local function text_row(ctx, id, props)
     return removable_row(ctx, row, props)
 end
 
-local function number_expression(node, what)
+local function number_expression(node, what, ctx)
+    if node.kind == "path" and ctx then
+        return "(CGFloat)" .. expression(node, ctx)
+    end
     if node.kind ~= "number" then
-        fail(what .. " is a number")
+        fail(what .. " is a number" .. (ctx and " or a number binding" or ""))
     end
     return expression(node)
 end
@@ -767,12 +770,15 @@ local function base_cell_row(ctx, id, props)
         return row
     end
     if disclosure then
-        reject_props(props, {"busy", "disclosed"}, "a disclosure Cell")
+        reject_props(props, {"disclosed"}, "a disclosure Cell")
         local detail = props.detail and expression(props.detail, ctx) or "nil"
         local action = event_block(required(props, "onPress", "Cell"), ctx)
         local row = styled_row("[UGTableRow disclosureRowWithIdentifier:" .. id .. " title:" .. title .. " detail:" .. detail .. " action:" .. action .. "]", props, ctx)
         if props.enabled then
             row = chain(row, "enabledWhen:" .. bool_expression(props.enabled, ctx, "enabled"))
+        end
+        if props.busy then
+            row = chain(row, "busyWhen:" .. bool_expression(props.busy, ctx, "busy"))
         end
         return row
     end
@@ -979,8 +985,11 @@ local function slot_call(ctx, data, what, extra, block)
     return call
 end
 
-local function slot_height(data, what)
+local function slot_height(data, what, ctx)
     local height = entry(data, "height")
+    if height.kind == "path" and ctx then
+        return "(CGFloat)" .. expression(height, ctx)
+    end
     if height.kind ~= "number" or height.value <= 0 or height.value ~= math.floor(height.value) then
         fail(what .. " height is a whole number of points")
     end
@@ -1109,7 +1118,7 @@ local function sectionlist_lines(ctx, node, body)
         body[#body + 1] = "        listSection = [UGTableSection sectionWithIdentifier:listTitle header:nil footer:nil];"
         body[#body + 1] = "        if (listTitle.length > 0) {"
         body[#body + 1] = "            listSection.headerSlotData = " .. slot_call(ctx, props.headerSlot, "headerSlot", "height") .. ";"
-        body[#body + 1] = "            listSection.headerSlotHeight = " .. slot_height(props.headerSlot, "headerSlot") .. ";"
+        body[#body + 1] = "            listSection.headerSlotHeight = " .. slot_height(props.headerSlot, "headerSlot", ctx) .. ";"
         body[#body + 1] = "        }"
     else
         body[#body + 1] = "        listSection = [UGTableSection sectionWithIdentifier:listTitle header:(listTitle.length > 0 ? listTitle : nil) footer:nil];"
@@ -1202,17 +1211,17 @@ local function section_lines(ctx, node, index, body)
         body[#body + 1] = var .. ".footerPositive = " .. expression(props.footerPositive, ctx) .. ";"
     end
     if props.untitledHeader then
-        body[#body + 1] = "[" .. var .. " overrideUntitledHeaderHeight:" .. number_expression(props.untitledHeader, "untitledHeader") .. "];"
+        body[#body + 1] = "[" .. var .. " overrideUntitledHeaderHeight:" .. number_expression(props.untitledHeader, "untitledHeader", ctx) .. "];"
     end
     if props.editingHeaderGap then
         body[#body + 1] = var .. ".editingHeaderGap = " .. number_expression(props.editingHeaderGap, "editingHeaderGap") .. ";"
     end
     if props.untitledFooter then
-        body[#body + 1] = "[" .. var .. " overrideUntitledFooterHeight:" .. number_expression(props.untitledFooter, "untitledFooter") .. "];"
+        body[#body + 1] = "[" .. var .. " overrideUntitledFooterHeight:" .. number_expression(props.untitledFooter, "untitledFooter", ctx) .. "];"
     end
     if props.headerSlot then
         body[#body + 1] = var .. ".headerSlotData = " .. slot_call(ctx, props.headerSlot, "headerSlot", "height") .. ";"
-        body[#body + 1] = var .. ".headerSlotHeight = " .. slot_height(props.headerSlot, "headerSlot") .. ";"
+        body[#body + 1] = var .. ".headerSlotHeight = " .. slot_height(props.headerSlot, "headerSlot", ctx) .. ";"
     end
     if props.richFooter or props.onFooterLink then
         if not (props.richFooter and props.onFooterLink) then
@@ -1529,7 +1538,7 @@ local function build_method(ctx)
     bar_side_lines(ctx, props, BAR_SIDES.right, body)
     if props.tableHeader then
         body[#body + 1] = "screen.tableHeaderSlotData = " .. slot_call(ctx, props.tableHeader, "tableHeader", "height") .. ";"
-        body[#body + 1] = "screen.tableHeaderSlotHeight = " .. slot_height(props.tableHeader, "tableHeader") .. ";"
+        body[#body + 1] = "screen.tableHeaderSlotHeight = " .. slot_height(props.tableHeader, "tableHeader", ctx) .. ";"
     end
     for _, flag in ipairs({"editable", "editableLeft", "closesWithDone"}) do
         if props[flag] then
