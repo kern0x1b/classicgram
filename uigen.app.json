@@ -137,6 +137,8 @@
     "root": {"$ref": "screens/settings/root.tsx"},
     "message_info": {"$ref": "screens/chat/message_info.tsx"},
     "profile_statistics": {"$ref": "screens/profile/profile_statistics.tsx"},
-    "chat_events": {"$ref": "screens/chat/chat_events.tsx"}
+    "chat_events": {"$ref": "screens/chat/chat_events.tsx"},
+    "forward_picker": {"$ref": "screens/chat/forward_picker.tsx"},
+    "poll_composer": {"$ref": "screens/chat/poll_composer.tsx"}
   }
 }
