@@ -144,6 +144,7 @@
     "media": {"$ref": "screens/media/media.tsx"},
     "stickers": {"$ref": "screens/stickers/stickers.tsx"},
     "profile": {"$ref": "screens/profile/profile.tsx"},
-    "search": {"$ref": "screens/search/search.tsx"}
+    "search": {"$ref": "screens/search/search.tsx"},
+    "storage": {"$ref": "screens/storage/storage.tsx"}
   }
 }
