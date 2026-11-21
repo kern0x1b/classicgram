@@ -100,6 +100,7 @@ declare module "uigen" {
     copied?: TextValue;
     editable?: boolean;
     editableLeft?: boolean;
+    emptyState?: Record<string, unknown>;
     fidelity?: TextValue;
     indexTitles?: unknown;
     leftItem?: Record<string, unknown>;
@@ -150,6 +151,7 @@ declare module "uigen" {
   export interface SegmentedProps extends CommonProps {
     background?: "plate" | "list" | "scope";
     divided?: boolean;
+    edge?: "top" | "bottom";
     inset?: number;
     items: unknown;
     onChange: EventValue;

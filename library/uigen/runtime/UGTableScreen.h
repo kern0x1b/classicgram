@@ -111,6 +111,7 @@ typedef NS_ENUM(NSInteger, UGTableKeyboard) {
 @property (nonatomic, assign) UGSegmentedStyle segmentedStyle;
 @property (nonatomic, assign) BOOL segmentedDivided;
 @property (nonatomic, assign) BOOL segmentedTouchDown;
+@property (nonatomic, assign) BOOL segmentedAtBottom;
 @property (nonatomic, copy) NSString *bottomButtonTitle;
 @property (nonatomic, assign) BOOL bottomButtonEnabled;
 @property (nonatomic, assign) BOOL bottomButtonHidden;

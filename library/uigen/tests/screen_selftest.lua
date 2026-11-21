@@ -422,7 +422,10 @@ expect(#segmented_bar_report.errors == 0, "a bar segmented control passes the ch
 local segmented_bar_controller = segmented_bar_emit()["UGVenueController.m"]
 expect_has(segmented_bar_controller, "screen.segmentedInBar = YES;\n\tscreen.segmentedBarBackground = UGSegmentedBarBackgroundScope;\n\tscreen.segmentedBarInset = 6;\n\tscreen.segmentedShownAbove = 2;", "a bar segmented control sets its background, inset and count above")
 expect_has(segmented_bar_controller, "screen.segmentedDivided = YES;", "a divided scope plates control is divided")
-local segmented_bar_bad_report, segmented_bar_bad_emit = check_and_emit(with_top(replace(SEGMENTED, 'placement="header" style="pillTabs" touch="down"', 'placement="bar" style="scopePlates" touch="down"'), "object", "int"))
+local bottom_report, bottom_emit = check_and_emit(with_top(replace(SEGMENTED, 'placement="header" style="pillTabs" touch="down"', 'placement="bar" edge="bottom" background="plate" inset={10} style="buttonGroup" touch="down"'), "object", "int"))
+expect(#bottom_report.errors == 0, "a bottom bar segmented control passes the checker", table.concat(bottom_report.errors, "; "))
+expect_has(bottom_emit()["UGVenueController.m"], "screen.segmentedInBar = YES;\n\tscreen.segmentedAtBottom = YES;", "an edge of bottom puts the bar under the table")
+local segmented_bar_bad_report, segmented_bar_bad_emit =check_and_emit(with_top(replace(SEGMENTED, 'placement="header" style="pillTabs" touch="down"', 'placement="bar" style="scopePlates" touch="down"'), "object", "int"))
 expect(#segmented_bar_bad_report.errors == 0 and refused(segmented_bar_bad_emit), "a bar segmented control without a background is refused by the emitter")
 end
 local segmented_text_report, segmented_text_emit = check_and_emit(with_top(SEGMENTED, "text", "int"))
@@ -600,6 +603,9 @@ expect(#style_report.errors == 0, "plainWhen and a bold binding pass the checker
 local style_files = style_emit()
 expect_has(style_files["UGVenueController.m"], "style:(bridge != nil && [bridge isWide]) ? UGTableStylePlain : UGTableStyle", "the table style follows the bridge getter at init")
 expect_has(style_files["UGVenueController.m"], "rightBarItem.bold = wide;", "a bar item takes bold from a bool binding")
+local empty_report, empty_emit = check_and_emit(replace(style_text, 'plainWhen={dto.wide}', 'emptyState={{title: dto.heading, text: {key: "Venue.Title"}}}'))
+expect(#empty_report.errors == 0, "an empty state passes the checker", table.concat(empty_report.errors, "; "))
+expect_has(empty_emit()["UGVenueController.m"], "screen.emptyTitle = heading;", "an empty state takes its title from a text field")
 local style_bad_report = check_and_emit(replace(style_text, 'plainWhen={dto.wide}', 'plainWhen={dto.heading}'))
 expect(#style_bad_report.errors > 0, "plainWhen that is not a bool field is refused")
 end
@@ -610,6 +616,9 @@ local photo_report, photo_emit = check_and_emit(photo_text)
 expect(#photo_report.errors == 0, "a derived object field (a photo for a header slot) passes the checker", table.concat(photo_report.errors, "; "))
 local photo_files = photo_emit()
 expect_has(photo_files["UGVenueBridge.h"], "- (id)headerPhoto;", "a derived object field is a bridge method returning id")
+local image_report, image_emit = check_and_emit(replace(photo_text, 'tableHeader={{type: "AcmeHeaderData", factory: "dataWithTitle:photo:", args: [dto.heading, dto.photo], height: 76}}', 'emptyState={{title: dto.heading, image: dto.photo}}'))
+expect(#image_report.errors == 0, "an empty state with an image passes the checker", table.concat(image_report.errors, "; "))
+expect_has(image_emit()["UGVenueController.m"], "screen.emptyImage = (UIImage *)photo;", "an empty state takes its image from an object field")
 expect_has(photo_files["UGVenueController.m"], "[AcmeHeaderData dataWithTitle:heading photo:photo]", "the derived object reaches the header slot data")
 local slot_text = replace(replace(mapped_text, 'fidelity="settings_grouped_reload">', 'fidelity="settings_grouped_reload" tableHeader={{type: "AcmeHeaderData", factory: "dataWithTitle:", args: [dto.heading], height: 76}}>'),
     '<Section status=', '<Section headerSlot={{type: "AcmeSectionData", factory: "dataWithCount:flag:", args: [3, true], height: 40}} status=')

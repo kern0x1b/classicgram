@@ -14,7 +14,7 @@ local FIDELITY_WORDS = {
     link_highlight = {system = true, white = true},
     appear = {keep = true, reload = true},
 }
-local SCREEN_PROPS = {copied = true, title = true, fidelity = true, tableStyle = true, plainWhen = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true, indexTitles = true, onRefresh = true, tableHeader = true, bottomButton = true, editable = true, editableLeft = true, closesWithDone = true}
+local SCREEN_PROPS = {copied = true, title = true, fidelity = true, tableStyle = true, plainWhen = true, emptyState = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true, indexTitles = true, onRefresh = true, tableHeader = true, bottomButton = true, editable = true, editableLeft = true, closesWithDone = true}
 local SECTION_PROPS = {id = true, headerSlot = true, header = true, footer = true, status = true, when = true, untitledHeader = true, untitledFooter = true,
     hasMore = true, onLoadMore = true, removeTitle = true, onRemove = true, onReorder = true, richFooter = true, onFooterLink = true, footerPositive = true, editingHeaderGap = true}
 local function mark(ctx, flag)
@@ -32,7 +32,7 @@ local STATUS_FOOTERS = {loading = "loadingFooter", failed = "loadFailedFooter", 
 local STATUS_FLAGS = {loadingWhen = true, failedWhen = true}
 local SEARCH_PROPS = {placeholder = true, onChangeText = true, onSubmit = true, status = true, when = true}
 local BOTTOM_BUTTON_PROPS = {title = true, onPress = true, enabled = true, visible = true, destructive = true, positive = true}
-local SEGMENTED_PROPS = {items = true, selected = true, onChange = true, placement = true, style = true, touch = true, background = true, inset = true, shownAbove = true, divided = true}
+local SEGMENTED_PROPS = {items = true, selected = true, onChange = true, placement = true, style = true, touch = true, background = true, inset = true, shownAbove = true, divided = true, edge = true}
 local SEGMENTED_BACKGROUNDS = {plate = "UGSegmentedBarBackgroundPlate", list = "UGSegmentedBarBackgroundList", scope = "UGSegmentedBarBackgroundScope"}
 local SEGMENTED_STYLES = {buttonGroup = "UGSegmentedStyleButtonGroup", scopePlates = "UGSegmentedStyleScopePlates", pillTabs = "UGSegmentedStylePillTabs"}
 local TITLE_STYLES = {default = "Default", system = "System", bold17 = "Bold17", regular15 = "Regular15", regular12 = "Regular12", regular16 = "Regular16", regular24 = "Regular24", bold14 = "Bold14", regular28 = "Regular28"}
@@ -1408,6 +1408,43 @@ local function bottom_button_lines(ctx, node, body)
     end
 end
 
+local EMPTY_STATE_PROPS = {title = true, text = true, image = true, buttonTitle = true, onButtonPress = true}
+
+local function empty_state_lines(ctx, node, body)
+    if node.kind ~= "object" then
+        fail("emptyState takes an object")
+    end
+    local values = {}
+    for _, item in ipairs(node.entries) do
+        if not EMPTY_STATE_PROPS[item.key] then
+            fail("emptyState takes no " .. item.key)
+        end
+        values[item.key] = item.value
+    end
+    local function text_of(value, what)
+        return value.kind == "path" and expression(value, ctx) or localized(value, what, ctx)
+    end
+    local title = values.title or fail("emptyState needs title")
+    body[#body + 1] = "screen.emptyTitle = " .. text_of(title, "emptyState title") .. ";"
+    if values.text then
+        body[#body + 1] = "screen.emptyText = " .. text_of(values.text, "emptyState text") .. ";"
+    end
+    if values.image then
+        local image = values.image
+        if image.kind ~= "path" or image.parts[1] ~= "dto" or #image.parts ~= 2 or ctx.content[image.parts[2]] ~= "object" then
+            fail("emptyState image is an object field of the contract, dto.<field>")
+        end
+        body[#body + 1] = "screen.emptyImage = (UIImage *)" .. expression(image, ctx) .. ";"
+    end
+    if values.buttonTitle or values.onButtonPress then
+        if not values.buttonTitle or not values.onButtonPress then
+            fail("emptyState buttonTitle and onButtonPress go together")
+        end
+        body[#body + 1] = "screen.emptyButtonTitle = " .. text_of(values.buttonTitle, "emptyState buttonTitle") .. ";"
+        body[#body + 1] = "screen.emptyButtonAction = " .. bar_action_block(values.onButtonPress, ctx) .. ";"
+    end
+end
+
 local function segmented_lines(ctx, node, body)
     if ctx.segmented_seen then
         fail("a Screen has one Segmented")
@@ -1436,6 +1473,14 @@ local function segmented_lines(ctx, node, body)
             fail("a bar Segmented inset is zero points or more")
         end
         body[#body + 1] = "screen.segmentedInBar = YES;"
+        if props.edge then
+            if props.edge.kind ~= "string" or (props.edge.value ~= "top" and props.edge.value ~= "bottom") then
+                fail("a bar Segmented edge is top or bottom")
+            end
+            if props.edge.value == "bottom" then
+                body[#body + 1] = "screen.segmentedAtBottom = YES;"
+            end
+        end
         body[#body + 1] = "screen.segmentedBarBackground = " .. SEGMENTED_BACKGROUNDS[background.value] .. ";"
         body[#body + 1] = "screen.segmentedBarInset = " .. string.format("%.10g", inset.value) .. ";"
         if props.shownAbove then
@@ -1445,8 +1490,8 @@ local function segmented_lines(ctx, node, body)
             end
             body[#body + 1] = "screen.segmentedShownAbove = " .. string.format("%d", above.value) .. ";"
         end
-    elseif props.background or props.inset or props.shownAbove then
-        fail("background, inset and shownAbove are for a bar Segmented")
+    elseif props.background or props.inset or props.shownAbove or props.edge then
+        fail("background, inset, shownAbove and edge are for a bar Segmented")
     end
     if placement == "top" then
         body[#body + 1] = "screen.segmentedInTop = YES;"
@@ -1496,6 +1541,9 @@ local function build_method(ctx)
     end
     if props.bottomButton then
         bottom_button_lines(ctx, props.bottomButton, body)
+    end
+    if props.emptyState then
+        empty_state_lines(ctx, props.emptyState, body)
     end
     if props.onRefresh then
         body[#body + 1] = "screen.refreshAction = " .. delegate_block(props.onRefresh, ctx) .. ";"
