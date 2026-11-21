@@ -154,7 +154,7 @@
     "SectionList": {
       "children": "template",
       "required": ["data", "sectionExtractor"],
-      "props": {"data": "list", "keyExtractor": "string", "sectionExtractor": "string", "headerSlot": "object"}
+      "props": {"data": "list", "keyExtractor": "string", "sectionExtractor": "string", "headerSlot": "object", "hasMore": "bool", "onLoadMore": "event:none"}
     },
     "FlatList": {
       "children": "template",

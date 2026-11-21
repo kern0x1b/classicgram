@@ -248,10 +248,18 @@ extern NSString *const UIKeyboardWillShowNotification;
 @interface UIBarButtonItem : NSObject
 @end
 
+@class UINavigationController;
+
 @interface UIViewController : NSObject
 @property (nonatomic, copy) NSString *title;
+@property (nonatomic, strong) UINavigationController *navigationController;
+@property (nonatomic, strong) UIViewController *presentingViewController;
 - (UIView *)view;
 - (void)viewDidLoad;
+- (void)dismissViewControllerAnimated:(BOOL)animated completion:(void (^)(void))completion;
+@end
+
+@interface UINavigationController : UIViewController
 @end
 
 @interface UITableViewController : UIViewController

@@ -587,6 +587,10 @@ sectioned_text = replace(sectioned_text, [[<Screen title={dto.heading} tableStyl
     expect_has(slotted_controller, "listSection = [UGTableSection sectionWithIdentifier:listTitle header:nil footer:nil];\n\t        if (listTitle.length > 0) {\n\t            listSection.headerSlotData = [AcmeDividerData dataWithTitle:item.initial first:item.isFirst];\n\t            listSection.headerSlotHeight = 28;\n\t        }", "a section list builds a header slot from the first item of each section")
     local bad_extractor_report = check_and_emit(replace(sectioned_text, 'sectionExtractor="initial"', 'sectionExtractor="userId"'))
     expect(#bad_extractor_report.errors > 0, "a section extractor that is not a text item field is a checker error")
+    local paged_report, paged_emit = check_and_emit(replace(sectioned_text, 'sectionExtractor="initial">', 'sectionExtractor="initial" hasMore={dto.isLoading} onLoadMore={delegate.loadNextPage}>'))
+    expect(#paged_report.errors == 0, "a section list with hasMore and onLoadMore passes the checker", table.concat(paged_report.errors, "; "))
+    local paged_controller = paged_emit()["UGVenueController.m"]
+    expect_has(paged_controller, "if (listSection != nil) {\n\t    listSection.hasMore = content.isLoading;\n\t    listSection.loadMoreAction = ^{ [weakSelf.bridge loadNextPage]; };\n\t}", "a section list pages through its last section")
 end
 do
 local photo_text = replace(replace(replace(mapped_text, 'heading: "text"', 'heading: "text", photo: "object"'), 'derived: {', 'derived: {photo: {bridge: "headerPhoto", args: []}, '),

@@ -1,17 +1,17 @@
 #import "TGDeviceFields.h"
-#import "TGStrings.h"
 
-NSString *TGDeviceIdentifier(id dict) {
-	NSString *value = dict[@"identifier"];
-	return value ?: @"";
+static NSString *TGDeviceText(id value) {
+	return [value isKindOfClass:[NSString class]] ? value : @"";
 }
 
-NSString *TGDeviceTitle(id dict) {
-	NSString *value = dict[@"title"];
-	return value ?: @"";
+NSString *TGDeviceIdentifier(id value) {
+	return TGDeviceText(value);
 }
 
-NSString *TGDeviceDetail(id dict) {
-	NSString *value = dict[@"detail"];
-	return value ?: @"";
+NSString *TGDeviceTitle(id value) {
+	return TGDeviceText(value);
+}
+
+NSString *TGDeviceDetail(id value) {
+	return TGDeviceText(value);
 }

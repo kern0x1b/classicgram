@@ -177,6 +177,14 @@ NSData *UIImagePNGRepresentation(UIImage *image) {
 - (void)viewDidLoad {
 }
 
+- (void)dismissViewControllerAnimated:(BOOL)animated completion:(void (^)(void))completion {
+	if (completion)
+		completion();
+}
+
+@end
+
+@implementation UINavigationController
 @end
 
 @implementation UITableViewController

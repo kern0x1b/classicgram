@@ -1,5 +1,5 @@
 #import <Foundation/Foundation.h>
 
-NSString *TGDeviceIdentifier(id dict);
-NSString *TGDeviceTitle(id dict);
-NSString *TGDeviceDetail(id dict);
+NSString *TGDeviceIdentifier(id value);
+NSString *TGDeviceTitle(id value);
+NSString *TGDeviceDetail(id value);

@@ -189,6 +189,8 @@ static void TGInstallFatalSignalReporting(void) {
 #import "screen_schema/tg_screen_schema_notification_exceptions_tests.h"
 #import "screen_schema/tg_screen_schema_migrated_screens_tests.h"
 #import "screen_schema/tg_screen_schema_web_browser_tests.h"
+#import "screen_schema/tg_screen_schema_frozen_account_tests.h"
+#import "screen_schema/tg_screen_schema_device_tests.h"
 #import "screen_schema/tg_screen_schema_fidelity_tests.h"
 #import "screen_schema/tg_screen_schema_collectible_info_tests.h"
 #import "screen_schema/tg_screen_schema_profile_permissions_tests.h"
@@ -3450,6 +3452,13 @@ int main(void) {
 				TGScreenSchemaPasscodeTestRedrawKeepsSwitchesHonest},
 			{"screen_schema_passcode_setup_refusals",
 				TGScreenSchemaPasscodeTestSetupRefusals},
+			{"screen_schema_device_shape", TGScreenSchemaDeviceTestShape},
+			{"screen_schema_device_rows_and_routing", TGScreenSchemaDeviceTestRowsAndRouting},
+			{"screen_schema_device_copy_line", TGScreenSchemaDeviceTestCopyLine},
+			{"screen_schema_frozen_account_shape", TGScreenSchemaFrozenAccountTestShape},
+			{"screen_schema_frozen_account_appeal_row_hidden_without_link", TGScreenSchemaFrozenAccountTestAppealRowHiddenWithoutLink},
+			{"screen_schema_frozen_account_appeal_routing", TGScreenSchemaFrozenAccountTestAppealRouting},
+			{"screen_schema_frozen_account_missing_deletion_date", TGScreenSchemaFrozenAccountTestMissingDeletionDate},
 			{"screen_schema_web_browser_exception_rows_and_removal",
 				TGScreenSchemaWebBrowserTestExceptionRowsAndRemoval},
 			{"screen_schema_web_browser_removal_url_and_rows",

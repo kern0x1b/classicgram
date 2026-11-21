@@ -140,8 +140,10 @@ declare module "uigen" {
   }
   export interface SectionListProps extends CommonProps {
     data: ReadonlyArray<unknown>;
+    hasMore?: boolean;
     headerSlot?: Record<string, unknown>;
     keyExtractor?: string;
+    onLoadMore?: EventValue;
     sectionExtractor: string;
   }
   export interface SegmentedProps extends CommonProps {

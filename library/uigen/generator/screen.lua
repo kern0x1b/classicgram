@@ -41,7 +41,7 @@ local MAX_DETAIL_LINES = 3
 local MAX_TITLE_LINES = 3
 local BAR_PROPS = {title = true, onPress = true, enabled = true, busy = true, visible = true, bold = true}
 local FLATLIST_PROPS = {data = true, keyExtractor = true}
-local SECTIONLIST_PROPS = {data = true, keyExtractor = true, sectionExtractor = true, headerSlot = true}
+local SECTIONLIST_PROPS = {data = true, keyExtractor = true, sectionExtractor = true, headerSlot = true, hasMore = true, onLoadMore = true}
 local KEY_FORMATS = {text = "%@", int = "%lld", int64 = "%lld"}
 local ROW_PROPS = {
     TextInput = {id = true, value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, when = true, secure = true, numeric = true, email = true, exact = true, disabled = true, focus = true, onSubmit = true, sanitize = true, prefix = true, debounce = true, onDebounce = true, removeTitle = true, removable = true, onRemove = true, marked = true, onMark = true, title = true, titleColumn = true, prefill = true, onFocus = true, onPress = true, tone = true, removeControl = true},
@@ -1079,6 +1079,8 @@ local function flatlist_lines(ctx, section, node, body, ident)
     body[#body + 1] = "}"
 end
 
+local more_lines
+
 local function sectionlist_lines(ctx, node, body)
     local props = props_of(node, SECTIONLIST_PROPS)
     local data = required(props, "data", "SectionList")
@@ -1119,6 +1121,15 @@ local function sectionlist_lines(ctx, node, body)
     end
     ctx.item_scope = false
     body[#body + 1] = "}"
+    if props.hasMore or props.onLoadMore then
+        body[#body + 1] = "if (listSection != nil) {"
+        local inner = {}
+        more_lines(ctx, "listSection", props, inner)
+        for _, line in ipairs(inner) do
+            body[#body + 1] = "    " .. line
+        end
+        body[#body + 1] = "}"
+    end
 end
 
 local function status_lines(ctx, section, node, body)
@@ -1142,7 +1153,7 @@ local function status_lines(ctx, section, node, body)
     end
 end
 
-local function more_lines(ctx, section, props, body)
+more_lines = function(ctx, section, props, body)
     if not props.hasMore or not props.onLoadMore then
         fail("a section's hasMore and onLoadMore go together")
     end
