@@ -3,12 +3,12 @@ local reader = import("reader", {rootdir = os.scriptdir()})
 local sorted_keys = reader.sorted_keys
 
 local CONTRACT = json.decode(io.readfile(path.join(os.scriptdir(), "..", "schema", "contract.json")))
-local SECTION_OF = {load = "load", save = "save", derived = "derived", list = "list", lists = "list", targets = "target"}
-local MAP_KEYS = {derived = true, lists = true, targets = true}
+local SECTION_OF = {load = "load", save = "save", derived = "derived", sheets = "sheet", list = "list", lists = "list", targets = "target"}
+local MAP_KEYS = {derived = true, sheets = true, lists = true, targets = true}
 local SHAPES = {content = "Record<string, ContentType | { list: \"item\" }>", item = "Record<string, ContentType>", choices = "Record<string, unknown>"}
 
 local TS_CONTENT = {text = "string", bool = "boolean", int = "number", int64 = "number", double = "number"}
-local TS_PROP = {text = "TextValue", bool = "boolean", number = "number", string = "string", path = "string", style = "StyleValue", list = "ReadonlyArray<unknown>", object = "Record<string, unknown>", objects = "ReadonlyArray<Record<string, unknown>>", binding = "unknown", status = "{ loading?: TextValue; failed?: TextValue; empty?: TextValue; loadingWhen?: boolean; failedWhen?: boolean }"}
+local TS_PROP = {text = "TextValue", bool = "boolean", number = "number", string = "string", path = "string", style = "StyleValue", list = "ReadonlyArray<unknown>", object = "Record<string, unknown>", objects = "ReadonlyArray<Record<string, unknown>>", binding = "unknown", status = "{ loading?: TextValue; failed?: TextValue; empty?: TextValue; loadingWhen?: boolean; failedWhen?: boolean }", sheet = "{ title: TextValue; options: unknown; onSelect: EventHandler }"}
 local TS_PAYLOAD = {none = "", string = "payload: string", bool = "payload: boolean", number = "payload: number", link = "payload: Record<string, unknown>"}
 local TS_RESULT = {text = "string", bool = "boolean", int = "number", int64 = "number", double = "number", object = "unknown"}
 

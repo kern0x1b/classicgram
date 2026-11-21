@@ -31,11 +31,12 @@ local PENDING_KEYS = set_of(GRAMMAR.pending)
 local LOAD_KEYS = keys_of(GRAMMAR.sections.load)
 local SAVE_KEYS = keys_of(GRAMMAR.sections.save)
 local DERIVED_KEYS = keys_of(GRAMMAR.sections.derived)
+local SHEETS_KEYS = keys_of(GRAMMAR.sections.sheet)
 local LIST_KEYS = keys_of(GRAMMAR.sections.list)
 local GENERATED = GRAMMAR.generated
 local PAYLOADS = {none = true, string = true, bool = true, number = true, move = true, link = true}
 local CHILDREN = {none = true, elements = true, text = true, template = true}
-local PROP_KINDS = {text = true, bool = true, number = true, string = true, style = true, list = true, object = true, objects = true, path = true, status = true, binding = true}
+local PROP_KINDS = {text = true, bool = true, number = true, string = true, style = true, list = true, object = true, objects = true, path = true, status = true, binding = true, sheet = true}
 local STATUS_KEYS = {loading = true, failed = true, empty = true}
 local STATUS_FLAG_KEYS = {loadingWhen = true, failedWhen = true}
 local EVENT_KEYS = keys_of(GRAMMAR.events)
@@ -45,6 +46,7 @@ local REQUEST_POLICIES = set_of({"reload", "pop", "alert"})
 local CONFIRM_KEYS = set_of({"title", "message", "button"})
 local PROMPT_KEYS = set_of({"title", "message", "placeholder", "button", "keyboard", "initial"})
 local PROMPT_KEYBOARDS = set_of({"text", "number"})
+local SHEET_KEYS = set_of({"title", "options", "onSelect"})
 local TEXT_KEYS = set_of({"key", "args"})
 local TEXT_ARGUMENT_KEYS = set_of({"format", "source", "missing"})
 local TEXT_ARGUMENT_FORMATS = set_of({"text", "count", "date", "relative"})
@@ -349,7 +351,7 @@ local function check_lists(map, contract, report)
     end
     local derived = {}
     for _, bridge in ipairs(report.bridges) do
-        if bridge.kind == "derived" then
+        if bridge.kind == "derived" or bridge.kind == "sheet" then
             derived[bridge.field] = true
         end
     end
@@ -433,6 +435,27 @@ function check_contract(node, report)
                 local args = read_args(bridge_fields, contract, report, what)
                 if name then
                     table.insert(report.bridges, {name = name, kind = "derived", field = field.key, args = args, line = entry.line, col = entry.col})
+                end
+            end
+        end
+    end
+    if map.sheets then
+        local fields = object_of(map.sheets, report)
+        for _, field in ipairs(fields and fields.entries or {}) do
+            local what = "sheet '" .. field.key .. "'"
+            local ftype = contract.content[field.key]
+            if not ftype then
+                complain(report, field, what .. " is not in the contract content")
+            elseif ftype ~= "texts" then
+                complain(report, field, what .. " must be a texts content field")
+            end
+            local bridge_fields = object_of(field, report)
+            if bridge_fields then
+                check_keys(bridge_fields, SHEETS_KEYS, report, what)
+                local name, entry = bridge_of(bridge_fields, report, field, what)
+                local args = read_args(bridge_fields, contract, report, what)
+                if name then
+                    table.insert(report.bridges, {name = name, kind = "sheet", field = field.key, args = args, line = entry.line, col = entry.col})
                 end
             end
         end
@@ -872,6 +895,38 @@ function check_localized_text(value, ctx)
     end
 end
 
+function check_sheet(value, ctx, at)
+    local report = ctx.report
+    if value.kind ~= "object" then
+        complain(report, at, "sheet takes {title, options, onSelect}")
+        return
+    end
+    check_keys(value, SHEET_KEYS, report, "sheet")
+    local fields = entry_map(value)
+    for _, key in ipairs({"title", "options", "onSelect"}) do
+        if not fields[key] then
+            complain(report, at, "sheet needs " .. key)
+        end
+    end
+    if fields.title then
+        check_prop(fields.title.value, "text", ctx, fields.title)
+    end
+    if fields.options then
+        local options = fields.options
+        if options.value.kind ~= "path" then
+            complain(report, options.value, "sheet options is a binding: dto.<field>")
+        else
+            local kind = resolve(options.value, ctx)
+            if kind and kind ~= "texts" then
+                complain(report, options.value, options.value.text .. " is " .. kind .. ", expected the texts of a sheet options getter")
+            end
+        end
+    end
+    if fields.onSelect then
+        check_prop(fields.onSelect.value, "event:number", ctx, fields.onSelect)
+    end
+end
+
 function check_prop(value, ptype, ctx, at)
     local report = ctx.report
     local base = ptype:match("^enum") and "enum" or ptype:match("^event") and "event" or ptype
@@ -951,6 +1006,8 @@ function check_prop(value, ptype, ctx, at)
                 complain(report, entry, "status " .. entry.key .. " takes {key: \"...\"} or a text binding")
             end
         end
+    elseif base == "sheet" then
+        check_sheet(value, ctx, at)
     elseif base == "binding" then
         if value.kind ~= "path" then
             complain(report, value, "expects a binding: dto.<field>")
