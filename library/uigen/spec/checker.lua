@@ -34,7 +34,7 @@ local DERIVED_KEYS = keys_of(GRAMMAR.sections.derived)
 local SHEETS_KEYS = keys_of(GRAMMAR.sections.sheet)
 local LIST_KEYS = keys_of(GRAMMAR.sections.list)
 local GENERATED = GRAMMAR.generated
-local PAYLOADS = {none = true, string = true, bool = true, number = true, move = true, link = true}
+local PAYLOADS = {none = true, string = true, bool = true, number = true, move = true, link = true, image = true}
 local CHILDREN = {none = true, elements = true, text = true, template = true}
 local PROP_KINDS = {text = true, bool = true, number = true, string = true, style = true, list = true, object = true, objects = true, path = true, status = true, binding = true, sheet = true}
 local STATUS_KEYS = {loading = true, failed = true, empty = true}
@@ -1108,7 +1108,10 @@ function check_children(element, kind, ctx)
     elseif rule == "elements" then
         for _, child in ipairs(element.children) do
             if child.kind == "element" then
-                check_element(child, ctx)
+                if element.name == "AvatarPicker" and child.name ~= "TextInput" then
+                    complain(report, child, "an AvatarPicker takes TextInput children, not <" .. child.name .. ">")
+                end
+                check_element(child, {report = report, catalog = ctx.catalog, contract = ctx.contract, in_item = ctx.in_item, parent = element.name})
             else
                 complain(report, child, "text and values are only allowed inside <Text>")
             end
@@ -1191,6 +1194,9 @@ function check_element(element, ctx)
         if not seen[name] then
             complain(report, element, "<" .. element.name .. "> requires prop '" .. name .. "'")
         end
+    end
+    if element.name == "AvatarPicker" and ctx.parent ~= "Screen" then
+        complain(report, element, "an AvatarPicker fills a Screen's table header slot; it is a direct child of Screen")
     end
     check_children(element, kind, ctx)
 end
