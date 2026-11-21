@@ -93,6 +93,17 @@
         "onStatusPress": "event:none"
       }
     },
+    "PhotoViewer": {
+      "children": "none",
+      "required": ["photos"],
+      "props": {
+        "photos": "list",
+        "index": "number",
+        "onPageChange": "event:number",
+        "onLongPress": "event:number",
+        "onPhotoRequest": "event:number"
+      }
+    },
     "View": {
       "children": "elements",
       "props": {}

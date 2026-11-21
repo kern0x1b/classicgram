@@ -104,6 +104,13 @@ declare module "uigen" {
     longitude?: number;
     onPress?: EventValue;
   }
+  export interface PhotoViewerProps extends CommonProps {
+    index?: number;
+    onLongPress?: EventValue;
+    onPageChange?: EventValue;
+    onPhotoRequest?: EventValue;
+    photos: ReadonlyArray<unknown>;
+  }
   export interface PressableProps extends CommonProps {
     disabled?: boolean;
     onLongPress?: EventValue;
@@ -244,6 +251,7 @@ declare module "uigen" {
   export const FlatList: (props: FlatListProps) => JSX.Element;
   export const Image: (props: ImageProps) => JSX.Element;
   export const Map: (props: MapProps) => JSX.Element;
+  export const PhotoViewer: (props: PhotoViewerProps) => JSX.Element;
   export const Pressable: (props: PressableProps) => JSX.Element;
   export const ProfileHeader: (props: ProfileHeaderProps) => JSX.Element;
   export const Screen: (props: ScreenProps) => JSX.Element;
@@ -270,6 +278,7 @@ declare module "uigen" {
       FlatList: FlatListProps;
       Image: ImageProps;
       Map: MapProps;
+      PhotoViewer: PhotoViewerProps;
       Pressable: PressableProps;
       ProfileHeader: ProfileHeaderProps;
       Screen: ScreenProps;

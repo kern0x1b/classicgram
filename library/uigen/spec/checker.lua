@@ -1195,6 +1195,9 @@ function check_element(element, ctx)
     if element.name == "ProfileHeader" and ctx.parent ~= "Screen" then
         complain(report, element, "a ProfileHeader fills a Screen's table header slot; it is a direct child of Screen")
     end
+    if element.name == "PhotoViewer" and ctx.parent ~= "Screen" then
+        complain(report, element, "a PhotoViewer is a Screen-wide presentation; it is a direct child of Screen")
+    end
     check_children(element, kind, ctx)
 end
 
