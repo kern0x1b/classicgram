@@ -8,5 +8,6 @@
 @property (nonatomic, copy) NSString *text;
 
 + (instancetype)dataWithRow:(TGTableMessageRowData *)row;
++ (instancetype)dataWithTitle:(NSString *)title text:(NSString *)text;
 
 @end

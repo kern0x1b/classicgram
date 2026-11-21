@@ -12,6 +12,13 @@ static BOOL TGTableMessageRowTextEqual(NSString *left, NSString *right) {
 	return row;
 }
 
++ (instancetype)dataWithTitle:(NSString *)title text:(NSString *)text {
+	TGTableMessageRowData *data = [[TGTableMessageRowData alloc] init];
+	data.title = title;
+	data.text = text;
+	return data;
+}
+
 - (Class)slotCellClass {
 	return [TGTableMessageRowCell class];
 }
