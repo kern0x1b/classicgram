@@ -52,6 +52,30 @@
         "divided": "bool"
       }
     },
+    "Bar": {
+      "children": "elements",
+      "required": ["height"],
+      "props": {"height": "number"}
+    },
+    "Chips": {
+      "children": "none",
+      "required": ["items", "onChange"],
+      "props": {
+        "items": "binding",
+        "selected": "number",
+        "onChange": "event:number"
+      }
+    },
+    "Button": {
+      "children": "none",
+      "required": ["title", "onPress"],
+      "props": {
+        "title": "text",
+        "selected": "bool",
+        "onPress": "event:none",
+        "sheet": "sheet"
+      }
+    },
     "View": {
       "children": "elements",
       "props": {}

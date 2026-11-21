@@ -8,6 +8,14 @@ typedef NS_ENUM(NSInteger, NSTextAlignment) {
     NSTextAlignmentRight,
 };
 
+@class UIFont;
+
+@interface NSString (UIKit)
+
+- (CGSize)sizeWithFont:(UIFont *)font;
+
+@end
+
 typedef struct {
     CGFloat top, left, bottom, right;
 } UIEdgeInsets;
@@ -526,6 +534,7 @@ extern NSString *const UITextFieldTextDidChangeNotification;
 @property (nonatomic, weak) id<UIScrollViewDelegate> delegate;
 @property (nonatomic, assign) BOOL bounces;
 @property (nonatomic, assign) BOOL showsVerticalScrollIndicator;
+@property (nonatomic, assign) BOOL showsHorizontalScrollIndicator;
 - (void)setContentOffset:(CGPoint)offset animated:(BOOL)animated;
 - (void)scrollRectToVisible:(CGRect)rect animated:(BOOL)animated;
 @end

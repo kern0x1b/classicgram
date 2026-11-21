@@ -1,5 +1,5 @@
 {
-  "keys": ["content", "item", "load", "save", "derived", "list", "lists", "choices", "targets"],
+  "keys": ["content", "item", "load", "save", "derived", "sheets", "list", "lists", "choices", "targets"],
   "pending": ["input", "select", "observe", "navigate"],
   "content": {
     "text": "string",
@@ -43,6 +43,10 @@
       "failure": {"type": "unknown"}
     },
     "derived": {
+      "bridge": {"type": "string", "required": true},
+      "args": {"type": "string[]"}
+    },
+    "sheet": {
       "bridge": {"type": "string", "required": true},
       "args": {"type": "string[]"}
     },

@@ -40,6 +40,10 @@ local ROW_TONES = {normal = "Normal", primary = "Primary", muted = "Muted", acce
 local MAX_DETAIL_LINES = 3
 local MAX_TITLE_LINES = 3
 local BAR_PROPS = {title = true, onPress = true, enabled = true, busy = true, visible = true, bold = true}
+local SLOT_BAR_PROPS = {height = true}
+local CHIPS_PROPS = {items = true, selected = true, onChange = true, when = true}
+local BUTTON_PROPS = {title = true, selected = true, onPress = true, sheet = true, when = true}
+local SHEET_COMPLETION = {label = "completion", type = "void (^)(NSArray *titles)", name = "completion"}
 local FLATLIST_PROPS = {data = true, keyExtractor = true}
 local SECTIONLIST_PROPS = {data = true, keyExtractor = true, sectionExtractor = true, headerSlot = true, hasMore = true, onLoadMore = true}
 local KEY_FORMATS = {text = "%@", int = "%lld", int64 = "%lld"}
@@ -1186,11 +1190,162 @@ local function remove_lines(ctx, section, props, body)
     body[#body + 1] = section .. ".removeTitle = " .. text_value(props.removeTitle, ctx, "removeTitle") .. ";"
 end
 
+local function index_delegate(node, ctx, what)
+    local name, payload = delegate_info(node, ctx)
+    if payload ~= "number" then
+        fail(what .. " names a delegate that takes the index")
+    end
+    return delegate_block(node, ctx)
+end
+
+local function chips_lines(ctx, node, bar, index, body)
+    local props = props_of(node, CHIPS_PROPS)
+    local items = required(props, "items", "Chips")
+    if items.kind ~= "path" or items.parts[1] ~= "dto" or #items.parts ~= 2 then
+        fail("Chips items is a texts or list field of the contract, dto.<field>")
+    end
+    local field = items.parts[2]
+    local ctype = ctx.content[field]
+    local variable = bar .. "Chip" .. index
+    body[#body + 1] = "UGChipBarItem *" .. variable .. " = [" .. bar .. " addChips];"
+    local chips = variable .. "Chips"
+    body[#body + 1] = "NSMutableArray *" .. chips .. " = [NSMutableArray array];"
+    local values = expression(items, ctx)
+    if ctype == "texts" then
+        local selected = required(props, "selected", "a text Chips")
+        if selected.kind ~= "path" or selected.parts[1] ~= "dto" or #selected.parts ~= 2 or ctx.content[selected.parts[2]] ~= "int" then
+            fail("a text Chips selected is an int field of the contract, dto.<field>")
+        end
+        local counter = variable .. "Index"
+        body[#body + 1] = "for (NSInteger " .. counter .. " = 0; " .. counter .. " < (NSInteger)" .. values .. ".count; " .. counter .. "++) {"
+        body[#body + 1] = "    [" .. chips .. " addObject:[UGChip chipWithTitle:" .. values .. "[" .. counter .. "] image:nil selected:(" .. counter .. " == " .. expression(selected, ctx) .. ")]];"
+        body[#body + 1] = "}"
+    elseif type(ctype) == "table" then
+        if props.selected then
+            fail("an image Chips takes the selected flag from each item, not a selected prop")
+        end
+        local item = ctx.report.item or {}
+        for _, key in ipairs({"title", "image"}) do
+            if not item[key] then
+                fail("an image Chips needs a " .. key .. " field on the contract item")
+            end
+        end
+        if item.title ~= "text" or item.image ~= "object" then
+            fail("an image Chips needs title text and image object fields on the contract item")
+        end
+        ctx.item_selected = true
+        body[#body + 1] = "for (id<" .. ctx.name .. "Item> item in " .. values .. ") {"
+        body[#body + 1] = "    [" .. chips .. " addObject:[UGChip chipWithTitle:item.title image:(UIImage *)item.image selected:item.selected]];"
+        body[#body + 1] = "}"
+    else
+        fail("Chips items is a texts or list field of the contract, dto.<field>")
+    end
+    body[#body + 1] = variable .. ".chips = " .. chips .. ";"
+    body[#body + 1] = variable .. ".action = " .. index_delegate(required(props, "onChange", "Chips"), ctx, "Chips onChange") .. ";"
+    if props.when then
+        body[#body + 1] = variable .. ".hidden = !(" .. bool_expression(props.when, ctx, "Chips when") .. ");"
+    end
+end
+
+local function sheet_lines(ctx, node, variable, body)
+    if node.kind ~= "object" or #node.entries ~= 3 then
+        fail("sheet takes {title, options, onSelect}")
+    end
+    local title = entry(node, "title")
+    local options = entry(node, "options")
+    local on_select = entry(node, "onSelect")
+    if not title or not options or not on_select then
+        fail("sheet takes {title, options, onSelect}")
+    end
+    if options.kind ~= "path" or options.parts[1] ~= "dto" or #options.parts ~= 2 then
+        fail("sheet options names a texts field of the contract, dto.<field>")
+    end
+    local bridge = ctx.sheets[options.parts[2]]
+    if not bridge then
+        fail("sheet options names a field declared in the contract's sheets")
+    end
+    local select_name, select_payload = delegate_info(on_select, ctx)
+    if select_payload ~= "number" then
+        fail("sheet onSelect names a delegate that takes the index")
+    end
+    local select = "^(NSInteger index) { [weakSelf.bridge " .. select_name .. ":index]; }"
+    local values = {}
+    for index, arg in ipairs(bridge.args) do
+        values[index] = "content." .. arg
+    end
+    local block = "^(NSArray *titles) { [[UGTableKit environment] presentChoiceWithTitle:" .. text_value(title, ctx, "sheet title")
+        .. " titles:titles target:fromView fromRect:fromView.bounds inView:fromView selected:" .. select .. "]; }"
+    local call
+    if #values == 0 then
+        call = bridge.name .. "WithCompletion:" .. block
+    else
+        values[#values + 1] = block
+        call = ctx.message(bridge, values, SHEET_COMPLETION)
+    end
+    body[#body + 1] = variable .. ".sheetAction = ^(UIView *fromView) { [weakSelf.bridge " .. call .. "]; };"
+end
+
+local function button_lines(ctx, node, bar, index, body)
+    local props = props_of(node, BUTTON_PROPS)
+    local variable = bar .. "Button" .. index
+    body[#body + 1] = "UGButtonBarItem *" .. variable .. " = [" .. bar .. " addButton];"
+    body[#body + 1] = variable .. ".title = " .. text_value(required(props, "title", "Button"), ctx, "Button title") .. ";"
+    body[#body + 1] = variable .. ".selected = " .. (props.selected and bool_expression(props.selected, ctx, "Button selected") or "NO") .. ";"
+    local action = required(props, "onPress", "Button")
+    local _, payload = delegate_info(action, ctx)
+    if payload ~= "none" then
+        fail("Button onPress names a delegate that takes no argument")
+    end
+    body[#body + 1] = variable .. ".action = " .. delegate_block(action, ctx) .. ";"
+    if props.when then
+        body[#body + 1] = variable .. ".hidden = !(" .. bool_expression(props.when, ctx, "Button when") .. ");"
+    end
+    if props.sheet then
+        sheet_lines(ctx, props.sheet, variable, body)
+    end
+end
+
+local function bar_lines(ctx, node, slot, body)
+    local props = props_of(node, SLOT_BAR_PROPS)
+    ctx.bar_index = (ctx.bar_index or 0) + 1
+    local bar = "barData" .. ctx.bar_index
+    local height = required(props, "height", "Bar")
+    local height_text = height.kind == "path" and ("(CGFloat)" .. expression(height, ctx)) or number_expression(height, "Bar height")
+    body[#body + 1] = "UGBarSlotData *" .. bar .. " = [UGBarSlotData barWithHeight:" .. height_text .. "];"
+    ctx.uses_bar = true
+    local chips_index, button_index = 0, 0
+    for _, child in ipairs(node.children) do
+        if child.name == "Chips" then
+            chips_index = chips_index + 1
+            chips_lines(ctx, child, bar, chips_index, body)
+        elseif child.name == "Button" then
+            button_index = button_index + 1
+            button_lines(ctx, child, bar, button_index, body)
+        else
+            fail("a Bar takes Chips and Button children, not <" .. child.name .. ">")
+        end
+    end
+    body[#body + 1] = slot .. "Data = " .. bar .. ";"
+    body[#body + 1] = slot .. "Height = " .. bar .. ".height;"
+end
+
 local function section_lines(ctx, node, index, body)
     if node.name ~= "Section" then
         fail("<" .. node.name .. "> is not in this slice of the emitter; a Screen holds Section elements")
     end
     local props = props_of(node, SECTION_PROPS)
+    local bar = nil
+    for _, child in ipairs(node.children) do
+        if child.name == "Bar" then
+            if bar then
+                fail("a Section takes one Bar")
+            end
+            bar = child
+        end
+    end
+    if bar and props.headerSlot then
+        fail("a Section takes a headerSlot or a Bar, not both")
+    end
     local var = "section" .. index
     local ident = var
     if props.id then
@@ -1222,6 +1377,9 @@ local function section_lines(ctx, node, index, body)
     if props.headerSlot then
         body[#body + 1] = var .. ".headerSlotData = " .. slot_call(ctx, props.headerSlot, "headerSlot", "height") .. ";"
         body[#body + 1] = var .. ".headerSlotHeight = " .. slot_height(props.headerSlot, "headerSlot", ctx) .. ";"
+    end
+    if bar then
+        bar_lines(ctx, bar, var .. ".headerSlot", body)
     end
     if props.richFooter or props.onFooterLink then
         if not (props.richFooter and props.onFooterLink) then
@@ -1258,10 +1416,12 @@ local function section_lines(ctx, node, index, body)
         body[#body + 1] = var .. ".reorderAction = " .. delegate_block(props.onReorder, ctx) .. ";"
     end
     for rowIndex, child in ipairs(node.children) do
-        if child.name == "FlatList" then
-            flatlist_lines(ctx, var, child, body, ident)
-        else
-            body[#body + 1] = row_statement(ctx, var, '@"' .. ident .. "_row" .. rowIndex .. '"', child)
+        if child.name ~= "Bar" then
+            if child.name == "FlatList" then
+                flatlist_lines(ctx, var, child, body, ident)
+            else
+                body[#body + 1] = row_statement(ctx, var, '@"' .. ident .. "_row" .. rowIndex .. '"', child)
+            end
         end
     end
     local add = "[screen addSection:" .. var .. "];"
@@ -1536,9 +1696,24 @@ local function build_method(ctx)
     end
     bar_side_lines(ctx, props, BAR_SIDES.left, body)
     bar_side_lines(ctx, props, BAR_SIDES.right, body)
+    local screen_bar = nil
+    for _, child in ipairs(root.children) do
+        if child.name == "Bar" then
+            if screen_bar then
+                fail("a Screen takes one Bar")
+            end
+            screen_bar = child
+        end
+    end
+    if screen_bar and props.tableHeader then
+        fail("a Screen takes a tableHeader or a Bar, not both")
+    end
     if props.tableHeader then
         body[#body + 1] = "screen.tableHeaderSlotData = " .. slot_call(ctx, props.tableHeader, "tableHeader", "height") .. ";"
         body[#body + 1] = "screen.tableHeaderSlotHeight = " .. slot_height(props.tableHeader, "tableHeader", ctx) .. ";"
+    end
+    if screen_bar then
+        bar_lines(ctx, screen_bar, "screen.tableHeaderSlot", body)
     end
     for _, flag in ipairs({"editable", "editableLeft", "closesWithDone"}) do
         if props[flag] then
@@ -1570,7 +1745,7 @@ local function build_method(ctx)
             search_lines(ctx, child, body)
         elseif child.name == "Segmented" then
             segmented_lines(ctx, child, body)
-        else
+        elseif child.name ~= "Bar" then
             sections[#sections + 1] = child
         end
     end
@@ -1820,6 +1995,12 @@ local function bridge_members(ctx)
             members[#members + 1] = "- (void)" .. selector(ctx.parts(bridge.name, bridge.args, COMPLETION)) .. ";"
         elseif bridge.kind == "derived" then
             members[#members + 1] = "- (" .. TYPES[ctx.content[bridge.field]] .. ")" .. selector(ctx.parts(bridge.name, bridge.args)) .. ";"
+        elseif bridge.kind == "sheet" then
+            if #bridge.args == 0 then
+                members[#members + 1] = "- (void)" .. selector({{label = bridge.name .. "WithCompletion", type = SHEET_COMPLETION.type, name = SHEET_COMPLETION.name}}) .. ";"
+            else
+                members[#members + 1] = "- (void)" .. selector(ctx.parts(bridge.name, bridge.args, SHEET_COMPLETION)) .. ";"
+            end
         end
     end
     for _, name in ipairs(sorted_keys(ctx.report.delegates)) do
@@ -1931,6 +2112,7 @@ local function controller_source(ctx)
         has_map = ctx.uses_map == true,
         has_format = ctx.uses_format == true,
         has_option = ctx.uses_option == true,
+        has_bar = ctx.uses_bar == true,
         navigation_classes = classes,
         has_save = ctx.save ~= nil,
         open_names = open_names,
@@ -2249,6 +2431,7 @@ function emit_screen(module, report, name, options)
         options = options or {},
         derived = {},
         derived_bridge = {},
+        sheets = {},
         used_derived = {},
         navigations = {},
         scope = "build",
@@ -2262,6 +2445,8 @@ function emit_screen(module, report, name, options)
         elseif bridge.kind == "derived" then
             ctx.derived[bridge.field] = true
             ctx.derived_bridge[bridge.field] = bridge
+        elseif bridge.kind == "sheet" then
+            ctx.sheets[bridge.field] = bridge
         end
     end
     if not ctx.load then

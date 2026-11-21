@@ -15,6 +15,7 @@ declare module "uigen" {
     load?: { bridge: string; failed?: unknown };
     save?: { args?: string[]; bridge: string; failure?: unknown; guard?: unknown; success?: unknown };
     derived?: Record<string, { args?: string[]; bridge: string }>;
+    sheets?: Record<string, { args?: string[]; bridge: string }>;
     list?: { access: "dictionary" | "object"; failed?: string; fields: Record<string, { from: string | string[]; via?: string } | { position: true }>; imports?: string[]; items?: string; loading?: string; model: string };
     lists?: Record<string, { access: "dictionary" | "object"; failed?: string; fields: Record<string, { from: string | string[]; via?: string } | { position: true }>; imports?: string[]; items?: string; loading?: string; model: string }>;
     choices?: Record<string, unknown>;
@@ -22,6 +23,15 @@ declare module "uigen" {
   }
   export interface ActivityIndicatorProps extends CommonProps {
     animating?: boolean;
+  }
+  export interface BarProps extends CommonProps {
+    height: number;
+  }
+  export interface ButtonProps extends CommonProps {
+    onPress: EventValue;
+    selected?: boolean;
+    sheet?: { title: TextValue; options: unknown; onSelect: EventHandler };
+    title: TextValue;
   }
   export interface CellProps extends CommonProps {
     accessory?: "none" | "disclosure" | "switch" | "checkmark" | "avatar" | "link" | "choice";
@@ -61,6 +71,11 @@ declare module "uigen" {
   }
   export interface CheckmarkProps extends CommonProps {
     checked?: boolean;
+  }
+  export interface ChipsProps extends CommonProps {
+    items: unknown;
+    onChange: EventValue;
+    selected?: number;
   }
   export interface ComponentProps extends CommonProps {
     data: Record<string, unknown>;
@@ -207,8 +222,11 @@ declare module "uigen" {
   export interface ViewProps extends CommonProps {
   }
   export const ActivityIndicator: (props: ActivityIndicatorProps) => JSX.Element;
+  export const Bar: (props: BarProps) => JSX.Element;
+  export const Button: (props: ButtonProps) => JSX.Element;
   export const Cell: (props: CellProps) => JSX.Element;
   export const Checkmark: (props: CheckmarkProps) => JSX.Element;
+  export const Chips: (props: ChipsProps) => JSX.Element;
   export const Component: (props: ComponentProps) => JSX.Element;
   export const FlatList: (props: FlatListProps) => JSX.Element;
   export const Image: (props: ImageProps) => JSX.Element;
@@ -229,8 +247,11 @@ declare module "uigen" {
     export interface Element {}
     export interface IntrinsicElements {
       ActivityIndicator: ActivityIndicatorProps;
+      Bar: BarProps;
+      Button: ButtonProps;
       Cell: CellProps;
       Checkmark: CheckmarkProps;
+      Chips: ChipsProps;
       Component: ComponentProps;
       FlatList: FlatListProps;
       Image: ImageProps;

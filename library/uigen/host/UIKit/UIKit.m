@@ -6,6 +6,14 @@
 
 const UIEdgeInsets UIEdgeInsetsZero = {0, 0, 0, 0};
 NSString *const UITableViewIndexSearch = @"{search}";
+
+@implementation NSString (UIKit)
+
+- (CGSize)sizeWithFont:(UIFont *)font {
+    return CGSizeMake([self length] * 7, font.lineHeight);
+}
+
+@end
 NSString *const UITextFieldTextDidChangeNotification = @"UITextFieldTextDidChangeNotification";
 
 @interface UIControl ()
