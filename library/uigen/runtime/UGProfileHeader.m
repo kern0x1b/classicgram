@@ -179,6 +179,10 @@ static BOOL UGProfileSameText(NSString *left, NSString *right) {
 		_data.statusAction();
 }
 
+- (UIView *)photoSourceView {
+	return _avatar;
+}
+
 - (void)layoutSubviews {
 	[super layoutSubviews];
 	if (!_data)

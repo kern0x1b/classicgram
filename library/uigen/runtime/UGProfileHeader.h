@@ -1,6 +1,7 @@
 #import <UIKit/UIKit.h>
 #import "UGTableSlot.h"
 #import "UGTableAvatarSource.h"
+#import "UGPhotoViewer.h"
 
 typedef NS_ENUM(NSInteger, UGProfileHeaderVariant) {
 	UGProfileHeaderVariantUser = 0,
@@ -33,7 +34,7 @@ typedef NS_ENUM(NSInteger, UGProfileBadgeTone) {
 
 @end
 
-@interface UGProfileHeaderCell : UITableViewCell <UGTableSlotCell>
+@interface UGProfileHeaderCell : UITableViewCell <UGTableSlotCell, UGTablePhotoSource>
 
 @property (nonatomic, strong) id<UGTableAvatarSource> avatarSource;
 

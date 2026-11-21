@@ -346,6 +346,8 @@ extern NSString *const UITextFieldTextDidChangeNotification;
 - (void)setNeedsDisplay;
 - (CGSize)sizeThatFits:(CGSize)size;
 - (void)sizeToFit;
++ (void)animateWithDuration:(NSTimeInterval)duration animations:(void (^)(void))animations;
++ (void)animateWithDuration:(NSTimeInterval)duration animations:(void (^)(void))animations completion:(void (^)(BOOL finished))completion;
 @end
 
 @interface UIWindow : UIView
@@ -365,6 +367,12 @@ extern NSString *const UITextFieldTextDidChangeNotification;
 @property (nonatomic, strong) UIColor *onTintColor;
 @property (nonatomic, strong) UIColor *thumbTintColor;
 - (void)setOn:(BOOL)on animated:(BOOL)animated;
+@end
+
+@interface UIPageControl : UIControl
+@property (nonatomic, assign) NSInteger numberOfPages;
+@property (nonatomic, assign) NSInteger currentPage;
+@property (nonatomic, assign) BOOL hidesForSinglePage;
 @end
 
 @interface UIButton : UIControl
@@ -461,6 +469,10 @@ extern NSString *const UITextFieldTextDidChangeNotification;
 - (CGPoint)locationInView:(UIView *)view;
 @end
 
+@interface UITapGestureRecognizer : UIGestureRecognizer
+@property (nonatomic, assign) NSUInteger numberOfTapsRequired;
+@end
+
 @interface UILongPressGestureRecognizer : UIGestureRecognizer
 @property (nonatomic, assign) CFTimeInterval minimumPressDuration;
 @property (nonatomic, assign) CGFloat allowableMovement;
@@ -533,6 +545,7 @@ extern NSString *const UITextFieldTextDidChangeNotification;
 @property (nonatomic, assign) UIEdgeInsets scrollIndicatorInsets;
 @property (nonatomic, weak) id<UIScrollViewDelegate> delegate;
 @property (nonatomic, assign) BOOL bounces;
+@property (nonatomic, assign) BOOL pagingEnabled;
 @property (nonatomic, assign) BOOL showsVerticalScrollIndicator;
 @property (nonatomic, assign) BOOL showsHorizontalScrollIndicator;
 - (void)setContentOffset:(CGPoint)offset animated:(BOOL)animated;

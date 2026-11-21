@@ -1,6 +1,7 @@
 #import <Foundation/Foundation.h>
 #import "UGSegmentedMetrics.h"
 #import "UGTableSection.h"
+#import "UGPhotoViewer.h"
 
 @class UIImage;
 @class UIViewController;
@@ -99,6 +100,7 @@ typedef NS_ENUM(NSInteger, UGTableKeyboard) {
 @property (nonatomic, copy) NSString *intro;
 @property (nonatomic, strong) id<UGTableSlotData> tableHeaderSlotData;
 @property (nonatomic, assign) CGFloat tableHeaderSlotHeight;
+@property (nonatomic, strong) UGPhotoViewerData *photoViewerData;
 @property (nonatomic, copy) NSArray *sectionIndexTitles;
 @property (nonatomic, copy) NSArray *segmentedTitles;
 @property (nonatomic, assign) NSInteger segmentedSelected;
