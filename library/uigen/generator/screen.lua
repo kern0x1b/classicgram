@@ -1274,7 +1274,7 @@ local function sheet_lines(ctx, node, variable, body)
         values[index] = "content." .. arg
     end
     local block = "^(NSArray *titles) { [[UGTableKit environment] presentChoiceWithTitle:" .. text_value(title, ctx, "sheet title")
-        .. " titles:titles target:fromView fromRect:fromView.bounds inView:fromView selected:" .. select .. " }]; }"
+        .. " titles:titles target:fromView fromRect:fromView.bounds inView:fromView selected:" .. select .. "]; }"
     local call
     if #values == 0 then
         call = bridge.name .. "WithCompletion:" .. block
