@@ -125,10 +125,10 @@ declare module "uigen" {
     chatId?: number;
     detail?: TextValue;
     height?: number;
-    ring?: boolean;
     onAvatarPress?: EventValue;
     onPhotoOpen?: EventValue;
     onStatusPress?: EventValue;
+    ring?: boolean;
     status?: TextValue;
     title: TextValue;
     userId?: number;
