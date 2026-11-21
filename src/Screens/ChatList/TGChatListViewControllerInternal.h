@@ -6,7 +6,8 @@
 #import "TGNotificationCatalog.h"
 
 @class TDUpdate;
-@class TGChatListDataSource;
+@class TGChatListListBridge;
+@protocol TGChatListListHandler;
 @class TGAvatarArrivalCoalescer;
 @class TDSession;
 @class TDChat;
@@ -20,7 +21,7 @@ UIColor *TGSecretChatColour(void);
 NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 
 @interface TGChatListViewController () <UISearchBarDelegate, UIAlertViewDelegate, UIActionSheetDelegate>
-@property (nonatomic, strong) TGChatListDataSource *source;
+@property (nonatomic, strong) TGChatListListBridge *list;
 @property (nonatomic, strong) NSArray<TDChat *> *chats;
 @property (nonatomic, assign) BOOL showsArchive;
 @property (nonatomic, assign) NSInteger folderId;
