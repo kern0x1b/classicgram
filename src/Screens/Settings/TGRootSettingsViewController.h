@@ -1,5 +1,5 @@
-#import "TGRootScreenController.h"
+#import "TGRootController.h"
 
-@interface TGRootSettingsViewController : TGRootScreenController
+@interface TGRootSettingsViewController : TGRootController
 
 @end

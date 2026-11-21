@@ -18,6 +18,7 @@
 @property (nonatomic, strong) UILabel *statusLabel;
 
 - (void)showStatus:(NSString *)text;
+- (CGRect)rectForStableIdentifier:(NSString *)identifier;
 
 @end
 
@@ -35,7 +36,6 @@
 - (NSArray *)excludeKeys;
 - (NSArray *)excludeTitles;
 - (BOOL)draftHasExcludeOrFilterSet;
-- (NSArray *)sectionRowsIncluding:(BOOL)included;
 - (void)setFlag:(TGChatFolderFlagKey)flag on:(BOOL)on;
 - (void)removeChatId:(NSNumber *)chatId fromKey:(TGChatFolderChatIdsKey)key;
 - (void)addChatsToKey:(TGChatFolderChatIdsKey)key included:(BOOL)included;
@@ -56,7 +56,6 @@
 @interface TGFolderEditorViewController (InviteLinks)
 
 - (void)loadInviteLinks;
-- (NSArray *)inviteLinkRows;
 - (void)showNoChatsSelectedAlert;
 - (void)showInviteLinkFiltersUnsupportedAlert;
 - (void)createInviteLink;

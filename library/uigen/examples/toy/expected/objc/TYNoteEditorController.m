@@ -104,7 +104,7 @@
 	[section1 addRow:[[[TYTableRow textRowWithIdentifier:@"section1_row1" title:nil text:content.titleText placeholder:TYStr_NoteEditor_TitlePlaceholder() numeric:NO secure:NO changed:^(NSString *text) { [weakSelf.bridge setTitleText:text]; }] limitedToLength:96] fillingRow]];
 	[screen addSection:section1];
 	TYTableSection *section2 = [TYTableSection sectionWithIdentifier:@"section2" header:nil footer:nil];
-	[section2 addRow:[TYTableRow switchRowWithIdentifier:@"section2_row1" title:TYStr_NoteEditor_Pinned() on:content.pinned changed:^(BOOL on) { [weakSelf.bridge setPinned:on]; [weakSelf refreshScreen]; }]];
+	[section2 addRow:[TYTableRow switchRowWithIdentifier:@"section2_row1" title:TYStr_NoteEditor_Pinned() on:content.pinned changed:^(BOOL on) { [weakSelf.bridge setPinned:on]; }]];
 	[screen addSection:section2];
 	TYTableSection *section3 = [TYTableSection sectionWithIdentifier:@"section3" header:nil footer:nil];
 	[section3 addRow:[TYTableRow destructiveRowWithIdentifier:@"section3_row1" title:TYStr_NoteEditor_Delete() enabled:YES action:^{ [weakSelf.bridge clearNote]; [weakSelf refreshScreen]; }]];

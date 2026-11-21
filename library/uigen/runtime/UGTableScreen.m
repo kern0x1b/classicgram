@@ -41,6 +41,10 @@ UGTableFidelity UGTableFidelityMake(UGTableSeparatorStyle separator, UGTableAlig
 	[self.owner screen:self requestFinishedWithPolicy:success ? successPolicy : failurePolicy errorText:errorText];
 }
 
+- (void)presentResultWithTitle:(NSString *)title message:(NSString *)message {
+	[self.owner screen:self presentResultWithTitle:title message:message];
+}
+
 - (void)confirmWithTitle:(NSString *)title message:(NSString *)message button:(NSString *)button perform:(void (^)(void))perform {
 	[self.owner screen:self confirmWithTitle:title message:message button:button perform:perform];
 }

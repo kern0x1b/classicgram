@@ -66,6 +66,30 @@
 	[self.handler changeModel:(({{name}}ListItem *)item).model value:value];
 }
 {{/changes}}
+{{#text_changes}}
+
+- (void)changeItem:(id<{{name}}Item>)item text:(NSString *)text {
+	[self.handler changeModel:(({{name}}ListItem *)item).model text:text];
+}
+{{/text_changes}}
+{{#marks}}
+
+- (void)markItem:(id<{{name}}Item>)item {
+	[self.handler markModel:(({{name}}ListItem *)item).model];
+}
+{{/marks}}
+{{#focuses}}
+
+- (void)focusItem:(id<{{name}}Item>)item {
+	[self.handler focusModel:(({{name}}ListItem *)item).model];
+}
+{{/focuses}}
+{{#dismissals}}
+
+- (void)dismissItem:(id<{{name}}Item>)item {
+	[self.handler dismissModel:(({{name}}ListItem *)item).model];
+}
+{{/dismissals}}
 {{#accessories}}
 
 - (void)accessoryItem:(id<{{name}}Item>)item atIndexPath:(NSIndexPath *)indexPath {

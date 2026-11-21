@@ -1,6 +1,7 @@
 #import "TGFormSaveState.h"
 #import "TGBusinessOpeningHoursViewController.h"
-#import "TGBusinessOpeningHoursScreen.h"
+#import "TGBusinessOpeningHoursListBridge.h"
+#import "TGBusinessHoursRowModel.h"
 #import "TDError.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -8,13 +9,9 @@
 #import "TGTheme.h"
 #import "TGAlertView.h"
 #import "TGSnackbar.h"
-#import "TGTableRow.h"
-#import "TGTableTimePickerData.h"
 #import "TGTimeZonePickerViewController.h"
 #import "TGBusinessOpeningDay.h"
 #import "TDLib.h"
-
-static const CGFloat kTGOHPickerHeight = 216;
 
 static NSString *TGOHDayName(NSInteger day) {
 	static NSArray *names = nil;
@@ -40,8 +37,9 @@ static NSString *TGOHTimeText(NSInteger minute) {
 	return [NSString stringWithFormat:@"%02ld:%02ld", (long)hour, (long)min];
 }
 
-@interface TGBusinessOpeningHoursViewController () <TGBusinessOpeningHoursScreenSource>
+@interface TGBusinessOpeningHoursViewController () <TGBusinessOpeningHoursListHandler>
 
+@property (nonatomic, strong) TGBusinessOpeningHoursListBridge *list;
 @property (nonatomic, strong) NSMutableArray<TGBusinessOpeningDay *> *days;
 @property (nonatomic, copy) NSString *timeZoneId;
 @property (nonatomic, assign) BOOL loaded;
@@ -57,41 +55,17 @@ static NSString *TGOHTimeText(NSInteger minute) {
 @implementation TGBusinessOpeningHoursViewController
 
 - (instancetype)init {
-	self = [super init];
+	TGBusinessOpeningHoursListBridge *list = [[TGBusinessOpeningHoursListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
+		self.list = list;
+		list.handler = self;
 		_days = [TGBusinessOpeningDay weekFromOpeningHours:nil];
 		_expandedDay = -1;
 		_expandedField = -1;
+		self.list.models = [self buildRowModels];
 	}
 	return self;
-}
-
-- (void)viewDidLoad {
-	[super viewDidLoad];
-
-	__weak typeof(self) weakSelf = self;
-	[TGBusinessService businessSettingsWithCompletion:^(TDBusinessInfo *info, TDError *error) {
-		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		if (error != nil) {
-			strongSelf.loadFailed = YES;
-			[strongSelf refreshScreen];
-			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGStr_Toast_CouldNotLoadBusinessSettings()
-						   seconds:2
-						  onCommit:nil];
-			return;
-		}
-		TDBusinessOpeningHours *hours = info.openingHours;
-		strongSelf.days = [TGBusinessOpeningDay weekFromOpeningHours:hours];
-		strongSelf.timeZoneId = hours.timeZoneId.length ? hours.timeZoneId : [[NSTimeZone localTimeZone] name];
-		strongSelf.readOnly = [TGBusinessOpeningDay weekHasComplexSchedule:strongSelf.days];
-		strongSelf.loaded = YES;
-		[strongSelf refreshScreen];
-		if (strongSelf.readOnly)
-			[strongSelf showAlert:TGStr_BusinessHoursSetup_TooComplexToEdit()];
-	}];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -99,88 +73,105 @@ static NSString *TGOHTimeText(NSInteger minute) {
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 }
 
-- (BOOL)canSave {
-	return !self.saving && TGFormCanSave(self.loaded, self.loadFailed, self.readOnly);
-}
-
-- (NSString *)footerText {
-	if (self.readOnly)
-		return TGStr_BusinessHoursSetup_TooComplexToEdit();
-	return TGStr_Business_OpeningHoursInfo();
-}
-
-- (NSArray *)zoneRows {
-	__weak typeof(self) weakSelf = self;
-	TGTableRow *zone = [TGTableRow valueRowWithIdentifier:@"time_zone" title:TGStr_BusinessHoursSetup_TimeZone()
-												   detail:self.timeZoneId copyable:NO];
-	zone.disclosed = !self.readOnly;
-	if (!self.readOnly)
-		zone = [zone tappedWith:^{ [weakSelf openTimeZonePicker]; }];
-	return @[ zone ];
-}
-
-- (NSArray *)dayRows {
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
+- (NSArray *)buildRowModels {
+	NSMutableArray *models = [NSMutableArray array];
 	for (NSInteger index = 0; index < (NSInteger)self.days.count; index++) {
 		TGBusinessOpeningDay *day = self.days[(NSUInteger)index];
 		BOOL open = day.open;
-		NSInteger startMinute = day.startMinute;
-		NSInteger endMinute = day.endMinute;
 		NSInteger extraIntervals = day.intervalCount > 1 ? day.intervalCount - 1 : 0;
 		NSString *rangeText = open
-			? [NSString stringWithFormat:@"%@ – %@", TGOHTimeText(startMinute), TGOHTimeText(endMinute)]
+			? [NSString stringWithFormat:@"%@ – %@", TGOHTimeText(day.startMinute), TGOHTimeText(day.endMinute)]
 			: TGStr_BusinessHoursSetup_DayClosed();
 		if (open && extraIntervals > 0)
 			rangeText = [NSString stringWithFormat:@"%@ (+%ld)", rangeText, (long)extraIntervals];
-
 		BOOL interactive = open && !self.readOnly;
-		TGTableRow *dayRow = [TGTableRow switchRowWithIdentifier:[NSString stringWithFormat:@"day_%ld", (long)index]
-														   title:TGOHDayName(index)
-															  on:open
-														 changed:^(BOOL on) { [weakSelf setDay:index open:on]; }];
-		dayRow.detail = rangeText;
-		dayRow = [dayRow disabledWhen:self.readOnly];
-		if (interactive)
-			dayRow = [dayRow tappedWith:^{ [weakSelf toggleExpandedDay:index]; }];
-		[rows addObject:dayRow];
-
+		[models addObject:[TGBusinessHoursRowModel dayWithIndex:index title:TGOHDayName(index) detail:rangeText open:open interactive:interactive]];
 		if (!interactive || index != self.expandedDay)
 			continue;
 		for (NSInteger field = 0; field < 2; field++) {
-			NSInteger minute = field == 0 ? startMinute : endMinute;
-			NSString *fieldIdentifier = [NSString stringWithFormat:@"%@_%ld", field == 0 ? @"opens" : @"closes", (long)index];
-			TGTableRow *fieldRow = [TGTableRow valueRowWithIdentifier:fieldIdentifier
-																title:field == 0 ? TGStr_BusinessHoursSetup_DayIntervalStart() : TGStr_BusinessHoursSetup_DayIntervalEnd()
-															   detail:TGOHTimeText(minute)
-															 copyable:NO];
-			fieldRow.disclosed = YES;
-			fieldRow = [fieldRow tappedWith:^{ [weakSelf toggleExpandedField:field day:index]; }];
-			[rows addObject:fieldRow];
+			NSInteger minute = field == 0 ? day.startMinute : day.endMinute;
+			NSString *title = field == 0 ? TGStr_BusinessHoursSetup_DayIntervalStart() : TGStr_BusinessHoursSetup_DayIntervalEnd();
+			[models addObject:[TGBusinessHoursRowModel fieldWithDay:index field:field title:title detail:TGOHTimeText(minute) minute:minute]];
 			if (self.expandedField != field)
 				continue;
-			[rows addObject:[TGTableRow componentRowWithIdentifier:[fieldIdentifier stringByAppendingString:@"_picker"]
-															height:kTGOHPickerHeight
-															  data:[TGTableTimePickerData dataWithMinute:minute changed:^(NSInteger picked) {
-																  [weakSelf setDay:index field:field minute:picked];
-															  }]]];
+			[models addObject:[TGBusinessHoursRowModel pickerWithDay:index field:field minute:minute]];
 		}
 	}
-	return rows;
+	return models;
+}
+
+- (void)reloadModels {
+	self.list.models = [self buildRowModels];
+	[self refreshScreen];
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	__weak typeof(self) weakSelf = self;
+	[TGBusinessService businessSettingsWithCompletion:^(TDBusinessInfo *info, TDError *error) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error != nil) {
+			strongSelf.loadFailed = YES;
+			[TGSnackbar showInView:strongSelf.navigationController.view
+							  text:TGStr_Toast_CouldNotLoadBusinessSettings()
+						   seconds:2
+						  onCommit:nil];
+			completion(@[], [NSError errorWithDomain:@"TGBusinessOpeningHours" code:error.code userInfo:nil]);
+			return;
+		}
+		TDBusinessOpeningHours *hours = info.openingHours;
+		strongSelf.days = [TGBusinessOpeningDay weekFromOpeningHours:hours];
+		strongSelf.timeZoneId = hours.timeZoneId.length ? hours.timeZoneId : [[NSTimeZone localTimeZone] name];
+		strongSelf.readOnly = [TGBusinessOpeningDay weekHasComplexSchedule:strongSelf.days];
+		strongSelf.loaded = YES;
+		completion([strongSelf buildRowModels], nil);
+		if (strongSelf.readOnly)
+			[strongSelf showAlert:TGStr_BusinessHoursSetup_TooComplexToEdit()];
+	}];
+}
+
+- (NSString *)footerText {
+	return self.readOnly ? TGStr_BusinessHoursSetup_TooComplexToEdit() : TGStr_Business_OpeningHoursInfo();
+}
+
+- (BOOL)editable {
+	return !self.readOnly;
+}
+
+- (BOOL)saveEnabled {
+	return !self.saving && TGFormCanSave(self.loaded, self.loadFailed, self.readOnly);
+}
+
+- (void)selectModel:(TGBusinessHoursRowModel *)model {
+	if (model.isDay) {
+		[self toggleExpandedDay:model.dayIndex];
+		return;
+	}
+	if (model.isField)
+		[self toggleExpandedField:model.field day:model.dayIndex];
+}
+
+- (void)setModel:(TGBusinessHoursRowModel *)model on:(BOOL)on {
+	[self setDay:model.dayIndex open:on];
+}
+
+- (void)changeModel:(TGBusinessHoursRowModel *)model value:(NSInteger)value {
+	[self setDay:model.dayIndex field:model.field minute:value];
 }
 
 - (void)toggleExpandedDay:(NSInteger)day {
 	self.expandedDay = self.expandedDay == day ? -1 : day;
 	self.expandedField = -1;
 	self.endInvalid = NO;
-	[self refreshScreen];
+	[self reloadModels];
 }
 
 - (void)toggleExpandedField:(NSInteger)field day:(NSInteger)day {
 	self.expandedField = self.expandedDay == day && self.expandedField == field ? -1 : field;
 	self.expandedDay = day;
 	self.endInvalid = NO;
-	[self refreshScreen];
+	[self reloadModels];
 }
 
 - (void)setDay:(NSInteger)day open:(BOOL)open {
@@ -190,7 +181,7 @@ static NSString *TGOHTimeText(NSInteger minute) {
 		self.expandedDay = -1;
 		self.expandedField = -1;
 	}
-	[self refreshScreen];
+	[self reloadModels];
 }
 
 - (void)setDay:(NSInteger)day field:(NSInteger)field minute:(NSInteger)minute {
@@ -199,7 +190,7 @@ static NSString *TGOHTimeText(NSInteger minute) {
 		entry.startMinute = minute;
 		if (entry.endMinute <= minute)
 			entry.endMinute = MIN(minute + 60, 24 * 60);
-		[self refreshScreen];
+		[self reloadModels];
 		return;
 	}
 	if (minute <= entry.startMinute) {
@@ -211,7 +202,7 @@ static NSString *TGOHTimeText(NSInteger minute) {
 	}
 	self.endInvalid = NO;
 	entry.endMinute = minute;
-	[self refreshScreen];
+	[self reloadModels];
 }
 
 - (void)openTimeZonePicker {
@@ -228,7 +219,7 @@ static NSString *TGOHTimeText(NSInteger minute) {
 }
 
 - (void)save {
-	if (!self.canSave)
+	if (![self saveEnabled])
 		return;
 	self.saving = YES;
 	[self refreshScreen];

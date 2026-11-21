@@ -96,6 +96,7 @@ static void testNoteEditor(void) {
     [pinnedSwitch setOn:YES animated:NO];
     [pinnedSwitch sendActionsForControlEvents:UIControlEventValueChanged];
     check(delegate.draftPinned, "the switch sets the delegate's pinned flag");
+    [controller refreshScreen];
     check(controller.screen.sections.count == 3, "a note with a title shows the delete section");
     check(rowAt(controller.screen, 1, 0).on, "the rebuilt screen shows the switch on");
     check([rowAt(controller.screen, 2, 0).title isEqualToString:@"Delete note"], "the delete row is titled from the strings");

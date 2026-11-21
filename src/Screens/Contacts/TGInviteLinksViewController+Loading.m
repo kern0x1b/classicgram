@@ -73,7 +73,7 @@ const NSInteger kInviteRequestPageLimit = 50;
 									  strongSelf.loadingMoreRequests = NO;
 									  if (error) {
 										  [strongSelf failedWithMessage:TGStr_InviteLink_MoreRequestsCouldNotBeLoaded()];
-										  [strongSelf refreshScreen];
+										  [strongSelf refreshModels];
 										  return;
 									  }
 									  NSMutableArray *combined = [NSMutableArray arrayWithArray:strongSelf.requests ?: [NSArray array]];
@@ -81,7 +81,7 @@ const NSInteger kInviteRequestPageLimit = 50;
 									  strongSelf.requests = combined;
 									  strongSelf.requestTotal = total;
 									  strongSelf.nextRequestOffset = requests.count ? nextOffset : nil;
-									  [strongSelf refreshScreen];
+									  [strongSelf refreshModels];
 								  }];
 }
 

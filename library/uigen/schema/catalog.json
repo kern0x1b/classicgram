@@ -7,14 +7,17 @@
     "Screen": {
       "children": "elements",
       "required": ["title"],
-      "props": {"title": "text", "rightItem": "object", "rightItems": "objects", "leftItem": "object", "leftItems": "objects", "fidelity": "text", "tableStyle": "enum:grouped|plain", "revealsChecked": "bool", "indexTitles": "binding", "onRefresh": "event:none", "tableHeader": "object", "bottomButton": "object", "editable": "bool", "editableLeft": "bool", "closesWithDone": "bool"}
+      "props": {"title": "text", "rightItem": "object", "rightItems": "objects", "leftItem": "object", "leftItems": "objects", "fidelity": "text", "tableStyle": "enum:grouped|plain", "plainWhen": "bool", "emptyState": "object", "revealsChecked": "bool", "copied": "text", "indexTitles": "binding", "onRefresh": "event:none", "tableHeader": "object", "bottomButton": "object", "editable": "bool", "editableLeft": "bool", "closesWithDone": "bool"}
     },
     "Section": {
       "children": "elements",
       "props": {
+        "id": "string",
+        "editingHeaderGap": "number",
         "header": "text",
         "footer": "text",
         "richFooter": "binding",
+        "footerPositive": "bool",
         "onFooterLink": "event:link",
         "status": "status",
         "untitledHeader": "number",
@@ -30,7 +33,7 @@
     "SearchBar": {
       "children": "none",
       "required": ["onChangeText"],
-      "props": {"placeholder": "text", "onChangeText": "event:string", "onSubmit": "event:none"}
+      "props": {"placeholder": "text", "onChangeText": "event:string", "onSubmit": "event:none", "status": "text"}
     },
     "Segmented": {
       "children": "none",
@@ -45,6 +48,7 @@
         "background": "enum:plate|list|scope",
         "inset": "number",
         "shownAbove": "number",
+        "edge": "enum:top|bottom",
         "divided": "bool"
       }
     },
@@ -64,6 +68,7 @@
       "children": "none",
       "required": ["title"],
       "props": {
+        "id": "string",
         "image": "binding",
         "title": "text",
         "titleStyle": "enum:default|system|bold17|bold14|regular15|regular12|regular16|regular24|regular28",
@@ -74,7 +79,10 @@
         "detail": "text",
         "userId": "number",
         "chatId": "number",
-        "accessory": "enum:none|disclosure|switch|checkmark|avatar|link",
+        "accessory": "enum:none|disclosure|switch|checkmark|avatar|link|choice",
+        "current": "number",
+        "options": "objects",
+        "onChoose": "event:number",
         "disclosed": "bool",
         "value": "bool",
         "destructive": "bool",
@@ -89,7 +97,11 @@
         "onRemove": "event:none",
         "onAccessoryPress": "event:none",
         "onLongPress": "event:none",
-        "onValueChange": "event:bool"
+        "onValueChange": "event:bool",
+        "badge": "number",
+        "copy": "bool",
+        "sheetTitle": "text",
+        "onDismiss": "event:none"
       }
     },
     "Checkmark": {
@@ -99,6 +111,7 @@
     "TextInput": {
       "children": "none",
       "props": {
+        "id": "string",
         "value": "text",
         "placeholder": "text",
         "maxLength": "number",
@@ -113,6 +126,18 @@
         "disabled": "bool",
         "focus": "bool",
         "onSubmit": "event:none",
+        "removeTitle": "text",
+        "removable": "bool",
+        "onRemove": "event:none",
+        "marked": "bool",
+        "onMark": "event:none",
+        "title": "text",
+        "titleColumn": "bool",
+        "prefill": "text",
+        "onFocus": "event:none",
+        "onPress": "event:none",
+        "tone": "enum:normal|primary|muted|accent|info|destructive|disabled",
+        "removeControl": "bool",
         "sanitize": "enum:username|phone",
         "prefix": "text",
         "debounce": "number",
@@ -130,7 +155,7 @@
     "SectionList": {
       "children": "template",
       "required": ["data", "sectionExtractor"],
-      "props": {"data": "list", "keyExtractor": "string", "sectionExtractor": "string", "headerSlot": "object"}
+      "props": {"data": "list", "keyExtractor": "string", "sectionExtractor": "string", "headerSlot": "object", "hasMore": "bool", "onLoadMore": "event:none"}
     },
     "FlatList": {
       "children": "template",
@@ -150,8 +175,10 @@
       "children": "none",
       "required": ["data", "height"],
       "props": {
+        "id": "string",
         "data": "object",
         "height": "number",
+        "enabled": "bool",
         "onPress": "event:none",
         "onLongPress": "event:none",
         "onDisplay": "event:none",

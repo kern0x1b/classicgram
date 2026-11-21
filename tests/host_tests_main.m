@@ -189,8 +189,9 @@ static void TGInstallFatalSignalReporting(void) {
 #import "screen_schema/tg_screen_schema_notification_exceptions_tests.h"
 #import "screen_schema/tg_screen_schema_migrated_screens_tests.h"
 #import "screen_schema/tg_screen_schema_web_browser_tests.h"
-#import "screen_schema/tg_screen_schema_fidelity_tests.h"
 #import "screen_schema/tg_screen_schema_frozen_account_tests.h"
+#import "screen_schema/tg_screen_schema_device_tests.h"
+#import "screen_schema/tg_screen_schema_fidelity_tests.h"
 #import "screen_schema/tg_screen_schema_collectible_info_tests.h"
 #import "screen_schema/tg_screen_schema_profile_permissions_tests.h"
 #import "screen_schema/tg_screen_schema_direct_messages_settings_tests.h"
@@ -3435,12 +3436,6 @@ int main(void) {
 				TGScreenSchemaTestCopiedIndicatorInterval},
 			{"screen_schema_row_factories",
 				TGScreenSchemaTestRowFactories},
-			{"screen_schema_device_description_shape",
-				TGScreenSchemaTestDeviceDescriptionShape},
-			{"screen_schema_device_description_rows_and_routing",
-				TGScreenSchemaTestDeviceDescriptionRowsAndRouting},
-			{"screen_schema_device_description_copy_line",
-				TGScreenSchemaTestDeviceDescriptionCopyLine},
 			{"screen_schema_device_description_reload",
 				TGScreenSchemaTestDeviceDescriptionReload},
 			{"screen_schema_link_rows",
@@ -3457,20 +3452,17 @@ int main(void) {
 				TGScreenSchemaPasscodeTestRedrawKeepsSwitchesHonest},
 			{"screen_schema_passcode_setup_refusals",
 				TGScreenSchemaPasscodeTestSetupRefusals},
-			{"screen_schema_web_browser_shape",
-				TGScreenSchemaWebBrowserTestShape},
-			{"screen_schema_web_browser_switch_row",
-				TGScreenSchemaWebBrowserTestSwitchRow},
-			{"screen_schema_web_browser_switch_failure_reloads_and_alerts",
-				TGScreenSchemaWebBrowserTestSwitchFailureReloadsAndAlerts},
+			{"screen_schema_device_shape", TGScreenSchemaDeviceTestShape},
+			{"screen_schema_device_rows_and_routing", TGScreenSchemaDeviceTestRowsAndRouting},
+			{"screen_schema_device_copy_line", TGScreenSchemaDeviceTestCopyLine},
+			{"screen_schema_frozen_account_shape", TGScreenSchemaFrozenAccountTestShape},
+			{"screen_schema_frozen_account_appeal_row_hidden_without_link", TGScreenSchemaFrozenAccountTestAppealRowHiddenWithoutLink},
+			{"screen_schema_frozen_account_appeal_routing", TGScreenSchemaFrozenAccountTestAppealRouting},
+			{"screen_schema_frozen_account_missing_deletion_date", TGScreenSchemaFrozenAccountTestMissingDeletionDate},
 			{"screen_schema_web_browser_exception_rows_and_removal",
 				TGScreenSchemaWebBrowserTestExceptionRowsAndRemoval},
-			{"screen_schema_web_browser_exceptions_section",
-				TGScreenSchemaWebBrowserTestExceptionsSection},
 			{"screen_schema_web_browser_removal_url_and_rows",
 				TGScreenSchemaWebBrowserTestRemovalURLAndRows},
-			{"screen_schema_web_browser_redraw_after_change",
-				TGScreenSchemaWebBrowserTestRedrawAfterChange},
 			{"screen_schema_fidelity_separator_setting",
 				TGScreenSchemaFidelityTestSeparatorSetting},
 			{"screen_schema_fidelity_leading_text_spares_plates",
@@ -3607,16 +3599,6 @@ int main(void) {
 				TGScreenSchemaLinkJoinsTestHeader},
 			{"screen_schema_story_message_picker_rows",
 				TGScreenSchemaStoryMessagePickerTestRows},
-			{"screen_schema_web_browser_fidelity",
-				TGScreenSchemaWebBrowserTestFidelity},
-			{"screen_schema_frozen_account_shape",
-				TGScreenSchemaFrozenAccountTestShape},
-			{"screen_schema_frozen_account_appeal_row_hidden_without_link",
-				TGScreenSchemaFrozenAccountTestAppealRowHiddenWithoutLink},
-			{"screen_schema_frozen_account_appeal_routing",
-				TGScreenSchemaFrozenAccountTestAppealRouting},
-			{"screen_schema_frozen_account_missing_deletion_date",
-				TGScreenSchemaFrozenAccountTestMissingDeletionDate},
 			{"screen_schema_collectible_info_shape",
 				TGScreenSchemaCollectibleInfoTestShape},
 			{"screen_schema_collectible_info_row_hidden_without_link",

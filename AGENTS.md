@@ -74,6 +74,13 @@ not a preference.
 
 - Build before claiming a change works: `"$REVENANT_PATH/xmakew" build -P . -y` has to finish with every one of its binary checks
   passing, and the checks under `scripts/` have to stay green. Compiling is not verifying.
+- Compiling one moved screen: `"$REVENANT_PATH/xmakew" l -P . tools/screens/register.lua <area> <name>` adds its
+  `uigen.app.json` entry, then `nice -n 15 "$REVENANT_PATH/xmakew" build -P . -y Telegram-harness` builds the
+  harness (incremental, minutes on a warm cache) and has to end without `error:` lines; quote the last lines of
+  its output in the report. `git checkout uigen.app.json xmake-requires.lock` before committing: the manifest,
+  the goldens and the bookkeeping belong to the integration session. `xmakew l -P . tools/screens/check_screen.lua
+  <scratch dir> screens/<area>/<name>.tsx` checks and generates the spec alone. The integration gate is
+  `tools/screens/gate.zsh` (host tests, harness, demo, every check).
 - A screenshot that renders is not a screenshot that is correct. Compare the region you changed
   against the same region before the change, zoomed with nearest-neighbour — a smoothed zoom hides
   exactly the single-pixel differences that matter here.

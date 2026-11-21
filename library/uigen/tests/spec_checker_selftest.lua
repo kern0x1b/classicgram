@@ -74,7 +74,7 @@ if fixture then
     expect(module_dts:find("export interface CellProps extends CommonProps {", 1, true) ~= nil, "CellProps is declared")
     expect(module_dts:find("export interface ViewProps extends CommonProps {", 1, true) ~= nil, "a View kind does not clash with the common props")
     expect(module_dts:find("    title: TextValue;", 1, true) ~= nil, "a required prop is not optional")
-    expect(module_dts:find('    accessory?: "none" | "disclosure" | "switch" | "checkmark" | "avatar" | "link";', 1, true) ~= nil, "an enum prop lists its options")
+    expect(module_dts:find('    accessory?: "none" | "disclosure" | "switch" | "checkmark" | "avatar" | "link" | "choice";', 1, true) ~= nil, "an enum prop lists its options")
     expect(module_dts:find("KeyboardAvoidingView", 1, true) == nil, "an unsupported component is not an intrinsic element")
 
     local screen_dts = dts.emit_screen(fixture, "Venue")
@@ -146,7 +146,7 @@ local refusals = {
     {"item field named selected", '{content: {rows: {list: "item"}}, item: {selected: "bool"}}', '<FlatList data={dto.rows} keyExtractor="selected"><Cell title="x" /></FlatList>', "'selected' is reserved in an item"},
     {"a list as a save arg", '{content: {rows: {list: "item"}}, item: {key: "text"}, save: {bridge: "put", args: ["rows"]}}', '<Cell title="x" />', "save.args cannot take the list rows"},
     {"a list as a result arg", '{content: {rows: {list: "item"}}, item: {key: "text"}, targets: {Picker: {class: "P", init: [], params: [], result: {selector: "onPick", args: ["rows"]}}}}', '<Cell title="x" onPress={{navigate: {to: "Picker", onResult: delegate.p}}} />', "result arg rows is a list"},
-    {"object derived", '{content: {blob: "object"}, derived: {blob: {bridge: "blobValue"}}}', '<Cell title="x" />', "derived 'blob' returns text, bool or a number, not an object"},
+    {"list derived", '{content: {rows: {list: "item"}}, item: {key: "text"}, derived: {rows: {bridge: "rowsValue"}}}', '<Cell title="x" />', "derived 'rows' returns text, bool or a number, not a list"},
     {"a result arg outside the content", '{content: {t: "text"}, targets: {Picker: {class: "P", init: [], params: [], result: {selector: "onPick", args: ["x"]}}}}', '<Cell title="x" onPress={{navigate: {to: "Picker", onResult: delegate.p}}} />', "result arg x is not in the contract content"},
     {"one delegate, a string and a result", '{content: {t: "text"}, targets: {Picker: {class: "P", init: [], params: [], result: {selector: "onPick", args: ["t"]}}}}', '<TextInput value={dto.t} onChangeText={delegate.p} /><Cell title="x" onPress={{navigate: {to: "Picker", onResult: delegate.p}}} />', "delegate.p is used with payloads string and result"},
     {"returns is next or done", BASE, '<TextInput value={dto.t} onChangeText={delegate.p} returns="later" />', "returns is next or done"},

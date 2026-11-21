@@ -1,6 +1,8 @@
-#import "TGStoryPostOptionsScreenController.h"
+#import "TGStoryPostOptionsController.h"
 
-@interface TGStoryPostOptions : TGStoryPostOptionsScreenController
+@class UIImage;
+
+@interface TGStoryPostOptions : TGStoryPostOptionsController
 
 @property (nonatomic, strong) UIImage *preview;
 @property (nonatomic, copy) NSString *chatTitle;

@@ -178,7 +178,7 @@
 		[self showError:TGStr_Topics_CouldNotLoad()];
 		return;
 	}
-	TGTopicInfoController *info = [[TGTopicInfoController alloc] init];
+	TGTopicInfoViewController *info = [[TGTopicInfoViewController alloc] init];
 	info.chatId = self.chatId;
 	info.topicId = topicId;
 	info.topicName = t.info.name;

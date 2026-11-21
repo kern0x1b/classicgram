@@ -1,12 +1,11 @@
 #import "TGNotificationSettingsViewController.h"
+#import "TGNotificationsListBridge.h"
+#import "TGNotificationsFields.h"
 #import "TGNotificationCatalog.h"
 #import "TDLib.h"
-#import "TGComplaintAlert.h"
 #import "TGFriendlyError.h"
+#import "TGComplaintAlert.h"
 #import "TGNetworkDerivation.h"
-#import "TGNotificationsScreen.h"
-#import "TGActionSheet.h"
-#import "TGActionSheetIndexBuilder.h"
 #import "TGClient+Notifications.h"
 #import "TGNotificationExceptionsViewController.h"
 #import "TGNotificationManager.h"
@@ -21,10 +20,8 @@
 #import "TGSettingsService.h"
 #import "TGSnackbar.h"
 #import "TGStrings.h"
-#import "TGTableRow.h"
 #import "RootViewController.h"
 #import "TGAccountManager.h"
-#import "TGAlertView.h"
 #import "TGReactionService.h"
 
 static NSString *const TGSettingsContactRegisteredOption =
@@ -72,8 +69,9 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 		draft.disableMentionNotifications = !on;
 }
 
-@interface TGNotificationSettingsViewController () <TGNotificationsScreenSource, UIActionSheetDelegate, UIAlertViewDelegate>
+@interface TGNotificationSettingsViewController () <TGNotificationsListHandler>
 
+@property (nonatomic, strong) TGNotificationsListBridge *list;
 @property (nonatomic, strong) NSMutableDictionary *scopeSettings;
 @property (nonatomic, strong) NSMutableDictionary *exceptionCounts;
 @property (nonatomic, assign) BOOL contactRegisteredMuted;
@@ -88,9 +86,12 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 @implementation TGNotificationSettingsViewController
 
 - (instancetype)init {
-	self = [super init];
+	TGNotificationsListBridge *list = [[TGNotificationsListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (!self)
 		return nil;
+	self.list = list;
+	list.handler = self;
 	_scopeSettings = [NSMutableDictionary dictionary];
 	_exceptionCounts = [NSMutableDictionary dictionary];
 	_reactionDraft = [TGReactionService reactionNotificationSettings];
@@ -104,7 +105,6 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	[self loadNotificationsPage];
 	__weak typeof(self) weakSelf = self;
 	self.notificationUpdateObserverToken = [TGNotificationUpdate
 		observeObject:nil
@@ -119,6 +119,153 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 				}];
 }
 
+- (void)loadWithCompletion:(void (^)(NSError *error))completion {
+	[self loadNotificationsPage];
+	completion(nil);
+}
+
+- (NSDictionary *)rowWithId:(NSString *)identifier title:(NSString *)title detail:(NSString *)detail
+	isSwitch:(BOOL)isSwitch isDisclosure:(BOOL)isDisclosure source:(BOOL)isSource poll:(BOOL)isPoll
+	value:(BOOL)value current:(NSInteger)current {
+	return @{@"id" : identifier ?: @"", @"title" : title ?: @"", @"detail" : detail ?: @"",
+		@"value" : @(value), @"isSwitch" : @(isSwitch), @"isDisclosure" : @(isDisclosure),
+		@"isSource" : @(isSource), @"isPoll" : @(isPoll), @"choiceCurrent" : @(current)};
+}
+
+- (NSArray *)scopeModelsForIndex:(NSInteger)index {
+	NSString *scope = TGNotificationScopes()[index];
+	TGScopeNotificationDraft *draft = [TGScopeNotificationDraft draftFromSettings:self.scopeSettings[scope]];
+	NSMutableArray *models = [NSMutableArray array];
+	for (NSString *kind in TGNotificationScopeKinds(index)) {
+		NSString *identifier = [NSString stringWithFormat:@"%@.%@", scope, kind];
+		if ([kind isEqualToString:@"exceptions"]) {
+			NSNumber *count = self.exceptionCounts[scope];
+			[models addObject:[self rowWithId:identifier title:TGStr_Notifications_MessageNotificationsExceptions()
+				detail:count ? [count stringValue] : nil isSwitch:NO isDisclosure:YES source:NO poll:NO value:NO current:0]];
+			continue;
+		}
+		if (!draft)
+			continue;
+		NSString *title = nil;
+		BOOL on = NO;
+		if ([kind isEqualToString:@"alert"]) {
+			title = TGStr_Notifications_MessageNotificationsAlert();
+			on = !draft.muted;
+		} else if ([kind isEqualToString:@"preview"]) {
+			title = TGStr_Notifications_MessageNotificationsPreview();
+			on = draft.showPreview;
+		} else if ([kind isEqualToString:@"pinned"]) {
+			title = TGStr_Channel_AdminLogFilter_EventsPinned();
+			on = !draft.disablePinnedMessageNotifications;
+		} else {
+			title = TGStr_Settings_Mentions();
+			on = !draft.disableMentionNotifications;
+		}
+		[models addObject:[self rowWithId:identifier title:title detail:nil isSwitch:YES isDisclosure:NO
+			source:NO poll:NO value:on current:0]];
+	}
+	return models;
+}
+
+- (NSInteger)choiceIndexForName:(NSString *)name {
+	NSUInteger index = [TGNotificationReactionSources() indexOfObject:name];
+	return index == NSNotFound ? 0 : (NSInteger)index;
+}
+
+- (NSArray *)reactionModels {
+	NSString *messageName = [TGReactionNotificationDraft nameForSourceKind:self.reactionDraft.messageSource];
+	NSString *pollName = [TGReactionNotificationDraft nameForSourceKind:self.reactionDraft.pollVoteSource];
+	return @[
+		[self rowWithId:@"reactions.source" title:TGStr_Notifications_Reactions()
+			detail:TGNotificationReactionSourceTitle(messageName) isSwitch:NO isDisclosure:NO source:YES poll:NO
+			value:NO current:[self choiceIndexForName:messageName]],
+		[self rowWithId:@"reactions.poll" title:TGStr_Settings_NotifyAboutPollVotes()
+			detail:TGNotificationReactionSourceTitle(pollName) isSwitch:NO isDisclosure:NO source:NO poll:YES
+			value:NO current:[self choiceIndexForName:pollName]],
+		[self rowWithId:@"reactions.preview" title:TGStr_Settings_ReactionPreview() detail:nil isSwitch:YES
+			isDisclosure:NO source:NO poll:NO value:self.reactionDraft.showPreview current:0],
+	];
+}
+
+- (NSArray *)storiesModels {
+	NSNumber *count = self.exceptionCounts[TGSettingsStoriesExceptionsScope];
+	return @[ [self rowWithId:@"stories.exceptions" title:TGStr_Notifications_StoriesTitle()
+		detail:count ? [count stringValue] : nil isSwitch:NO isDisclosure:YES source:NO poll:NO value:NO current:0] ];
+}
+
+- (NSArray *)contactModels {
+	return @[ [self rowWithId:@"contacts.joined" title:TGStr_NotificationSettings_ContactJoined() detail:nil
+		isSwitch:YES isDisclosure:NO source:NO poll:NO value:!self.contactRegisteredMuted current:0] ];
+}
+
+- (NSString *)savedSoundsDetail {
+	if (self.savedSoundsFailed)
+		return TGStr_Notifications_SavedSoundsLoadFailed();
+	if (!self.savedSoundCount)
+		return @"";
+	return [self.savedSoundCount stringValue];
+}
+
+- (NSArray *)soundModels {
+	return @[
+		[self rowWithId:@"sounds.tone" title:TGStr_Notifications_TextTone()
+			detail:[TGNotificationTone nameForToneId:[TGNotificationTone selectedToneId]]
+			isSwitch:NO isDisclosure:YES source:NO poll:NO value:NO current:0],
+		[self rowWithId:@"sounds.alert_tones" title:TGStr_Notifications_AlertTones()
+			detail:[self savedSoundsDetail] isSwitch:NO isDisclosure:YES source:NO poll:NO value:NO current:0],
+	];
+}
+
+- (NSArray *)badgeModels {
+	return @[
+		[self rowWithId:@"badge.counts_messages" title:TGStr_Notifications_Badge_CountUnreadMessages() detail:nil
+			isSwitch:YES isDisclosure:NO source:NO poll:NO value:![TGPreferences badgeCountsUnreadChats] current:0],
+		[self rowWithId:@"badge.includes_muted" title:TGStr_Notifications_Badge_IncludeMutedChats() detail:nil
+			isSwitch:YES isDisclosure:NO source:NO poll:NO value:[TGPreferences badgeIncludesMuted] current:0],
+	];
+}
+
+- (NSArray *)inAppModels {
+	NSArray *titles = @[ TGStr_Notifications_InAppSounds(),
+		TGStr_Notifications_InAppVibrate(),
+		TGStr_Notifications_InAppPreview() ];
+	NSArray *identifiers = @[ @"in_app.TGInAppSounds", @"in_app.TGInAppVibrate", @"in_app.TGInAppPreview" ];
+	NSArray *values = @[ @([TGPreferences inAppSoundsEnabled]),
+		@([TGPreferences inAppVibrateEnabled]),
+		@([TGPreferences inAppPreviewEnabled]) ];
+	NSMutableArray *models = [NSMutableArray array];
+	for (NSUInteger i = 0; i < titles.count; i++) {
+		[models addObject:[self rowWithId:identifiers[i] title:titles[i] detail:nil isSwitch:YES
+			isDisclosure:NO source:NO poll:NO value:[values[i] boolValue] current:0]];
+	}
+	return models;
+}
+
+- (void)refreshForm {
+	self.list.privateRowsModels = [self scopeModelsForIndex:0];
+	self.list.groupRowsModels = [self scopeModelsForIndex:1];
+	self.list.channelRowsModels = [self scopeModelsForIndex:2];
+	self.list.reactionRowsModels = [self reactionModels];
+	self.list.storiesRowsModels = [self storiesModels];
+	self.list.contactRowsModels = [self contactModels];
+	self.list.soundRowsModels = [self soundModels];
+	self.list.badgeRowsModels = [self badgeModels];
+	self.list.inAppRowsModels = [self inAppModels];
+	[self refreshScreen];
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+	completion(@{@"privateRows" : [self scopeModelsForIndex:0],
+		@"groupRows" : [self scopeModelsForIndex:1],
+		@"channelRows" : [self scopeModelsForIndex:2],
+		@"reactionRows" : [self reactionModels],
+		@"storiesRows" : [self storiesModels],
+		@"contactRows" : [self contactModels],
+		@"soundRows" : [self soundModels],
+		@"badgeRows" : [self badgeModels],
+		@"inAppRows" : [self inAppModels]}, nil);
+}
+
 - (void)loadNotificationsPage {
 	__weak typeof(self) weakSelf = self;
 	self.reactionDraft = [TGReactionService reactionNotificationSettings];
@@ -128,38 +275,29 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 			if (!settings)
 				return;
 			weakSelf.scopeSettings[scope] = settings;
-			[weakSelf refreshScreen];
+			[weakSelf refreshForm];
 		}];
 		[TGSettingsService notificationExceptionsForScope:scope compareSound:YES completion:^(NSArray *chats, TDError *error) {
 			if (error)
 				return;
 			weakSelf.exceptionCounts[scope] = @(chats.count);
-			[weakSelf refreshScreen];
+			[weakSelf refreshForm];
 		}];
 	}
 	[TGSettingsService storyNotificationExceptionsWithCompletion:^(NSArray *chats, TDError *error) {
 		if (error != nil)
 			return;
-		weakSelf.exceptionCounts[TGSettingsStoriesExceptionsScope] =
-			@(chats.count);
-		[weakSelf refreshScreen];
+		weakSelf.exceptionCounts[TGSettingsStoriesExceptionsScope] = @(chats.count);
+		[weakSelf refreshForm];
 	}];
 	[TGSettingsService optionNamed:TGSettingsContactRegisteredOption
 						completion:^(TDOptionValue *value, TDError *error) {
 							if (error)
 								return;
 							weakSelf.contactRegisteredMuted = [TGNetworkOptionNumber(value) boolValue];
-							[weakSelf refreshScreen];
+							[weakSelf refreshForm];
 						}];
 	[self loadSavedSounds];
-}
-
-- (NSString *)savedSoundsDetail {
-	if (self.savedSoundsFailed)
-		return TGStr_Notifications_SavedSoundsLoadFailed();
-	if (!self.savedSoundCount)
-		return @"";
-	return [self.savedSoundCount stringValue];
 }
 
 - (void)loadSavedSounds {
@@ -171,58 +309,8 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 		strongSelf.savedSoundsFailed = error != nil;
 		if (!error)
 			strongSelf.savedSoundCount = @(sounds.count);
-		[strongSelf refreshScreen];
+		[strongSelf refreshForm];
 	}];
-}
-
-- (NSArray *)scopeRowsForIndex:(NSInteger)index {
-	__weak typeof(self) weakSelf = self;
-	NSString *scope = TGNotificationScopes()[index];
-	TGScopeNotificationDraft *draft = [TGScopeNotificationDraft draftFromSettings:self.scopeSettings[scope]];
-	NSMutableArray *rows = [NSMutableArray array];
-	for (NSString *kind in TGNotificationScopeKinds(index)) {
-		NSString *identifier = [NSString stringWithFormat:@"%@.%@", scope, kind];
-		BOOL isExceptions = [kind isEqualToString:@"exceptions"];
-		if (!isExceptions && !draft)
-			continue;
-		TGTableRow *row = nil;
-		if (isExceptions) {
-			NSNumber *count = self.exceptionCounts[scope];
-			row = [TGTableRow disclosureRowWithIdentifier:identifier
-				title:TGStr_Notifications_MessageNotificationsExceptions()
-				detail:count ? [count stringValue] : nil
-				action:^{
-					[weakSelf openExceptionsForScope:scope];
-				}];
-		} else {
-			NSString *title = nil;
-			BOOL on = NO;
-			if ([kind isEqualToString:@"alert"]) {
-				title = TGStr_Notifications_MessageNotificationsAlert();
-				on = !draft.muted;
-			} else if ([kind isEqualToString:@"preview"]) {
-				title = TGStr_Notifications_MessageNotificationsPreview();
-				on = draft.showPreview;
-			} else if ([kind isEqualToString:@"pinned"]) {
-				title = TGStr_Channel_AdminLogFilter_EventsPinned();
-				on = !draft.disablePinnedMessageNotifications;
-			} else {
-				title = TGStr_Settings_Mentions();
-				on = !draft.disableMentionNotifications;
-			}
-			row = [TGTableRow switchRowWithIdentifier:identifier
-				title:title
-				on:on
-				changed:^(BOOL isOn) {
-					[weakSelf changeScope:scope kind:kind on:isOn];
-				}];
-		}
-		[rows addObject:[row styledWithTitleStyle:TGTableTextStyleBold17
-			detailStyle:TGTableTextStyleSystem
-			detailLines:1
-			disclosed:isExceptions]];
-	}
-	return rows;
 }
 
 - (void)changeScope:(NSString *)scope kind:(NSString *)kind on:(BOOL)on {
@@ -243,62 +331,48 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 		if (!strongSelf)
 			return;
 		strongSelf.scopeSettings[scope] = previousSettings;
-		[strongSelf refreshScreen];
+		[strongSelf refreshForm];
 		[TGSnackbar showInView:strongSelf.view
 						   text:TGStr_Toast_CouldNotChangeNotificationSettings()
 						seconds:2
 					   onCommit:nil];
 	}];
+	[self refreshForm];
 }
 
-- (NSArray *)privateRows {
-	return [self scopeRowsForIndex:0];
+- (void)applyScopeToggle:(NSDictionary *)model on:(BOOL)on {
+	NSString *identifier = model[@"id"];
+	NSArray *parts = [identifier isKindOfClass:[NSString class]] ? [identifier componentsSeparatedByString:@"."] : nil;
+	if (parts.count != 2)
+		return;
+	NSString *scope = parts[0];
+	if ([TGNotificationScopes() indexOfObject:scope] == NSNotFound)
+		return;
+	[self changeScope:scope kind:parts[1] on:on];
 }
 
-- (NSArray *)groupRows {
-	return [self scopeRowsForIndex:1];
+- (void)setPrivateRowsModel:(NSDictionary *)model on:(BOOL)on {
+	[self applyScopeToggle:model on:on];
 }
 
-- (NSArray *)channelRows {
-	return [self scopeRowsForIndex:2];
+- (void)setGroupRowsModel:(NSDictionary *)model on:(BOOL)on {
+	[self applyScopeToggle:model on:on];
 }
 
-- (NSArray *)reactionRows {
-	__weak typeof(self) weakSelf = self;
-	TGTableRow *source = [TGTableRow disclosureRowWithIdentifier:@"reactions.source"
-		title:TGStr_Notifications_Reactions()
-		detail:TGNotificationReactionSourceTitle([TGReactionNotificationDraft nameForSourceKind:self.reactionDraft.messageSource])
-		action:^{
-			[weakSelf showReactionSourceSheet];
-		}];
-	TGTableRow *poll = [TGTableRow disclosureRowWithIdentifier:@"reactions.poll"
-		title:TGStr_Settings_NotifyAboutPollVotes()
-		detail:TGNotificationReactionSourceTitle([TGReactionNotificationDraft nameForSourceKind:self.reactionDraft.pollVoteSource])
-		action:^{
-			[weakSelf showPollVoteSourceSheet];
-		}];
-	TGTableRow *preview = [TGTableRow switchRowWithIdentifier:@"reactions.preview"
-		title:TGStr_Settings_ReactionPreview()
-		on:self.reactionDraft.showPreview
-		changed:^(BOOL isOn) {
-			[weakSelf editReactionDraft:^(TGReactionNotificationDraft *draft) {
-				draft.showPreview = isOn;
-			}];
-		}];
-	return @[
-		[source styledWithTitleStyle:TGTableTextStyleBold17
-			detailStyle:TGTableTextStyleSystem
-			detailLines:1
-			disclosed:YES],
-		[poll styledWithTitleStyle:TGTableTextStyleBold17
-			detailStyle:TGTableTextStyleSystem
-			detailLines:1
-			disclosed:YES],
-		[preview styledWithTitleStyle:TGTableTextStyleBold17
-			detailStyle:TGTableTextStyleSystem
-			detailLines:1
-			disclosed:NO]
-	];
+- (void)setChannelRowsModel:(NSDictionary *)model on:(BOOL)on {
+	[self applyScopeToggle:model on:on];
+}
+
+- (void)selectPrivateRowsModel:(NSDictionary *)model {
+	[self openExceptionsForScope:TGNotificationScopes()[0]];
+}
+
+- (void)selectGroupRowsModel:(NSDictionary *)model {
+	[self openExceptionsForScope:TGNotificationScopes()[1]];
+}
+
+- (void)selectChannelRowsModel:(NSDictionary *)model {
+	[self openExceptionsForScope:TGNotificationScopes()[2]];
 }
 
 - (void)editReactionDraft:(void (^)(TGReactionNotificationDraft *draft))edit {
@@ -320,132 +394,59 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 		if (strongSelf.reactionSettingsWriteGeneration != generation)
 			return;
 		strongSelf.reactionDraft = previous;
-		[strongSelf refreshScreen];
+		[strongSelf refreshForm];
 		[TGSnackbar showInView:strongSelf.view
 						   text:TGStr_Toast_CouldNotChangeReactionNotifications()
 						seconds:2
 					   onCommit:nil];
 	}];
+	[self refreshForm];
 }
 
-- (void)showReactionSourceSheet {
-	NSInteger cancelIndex;
-	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:TGStr_Notifications_Reactions_SheetTitleMessages()
-					  delegate:self
-				   otherTitles:TGNotificationReactionSourceTitles()
-			  destructiveIndex:-1
-				   cancelTitle:TGStr_Common_Cancel()
-		destructiveButtonIndex:NULL
-			 cancelButtonIndex:&cancelIndex];
-	sheet.tag = 141;
-	[self showSheet:sheet forRowWithIdentifier:@"reactions.source"];
-}
-
-- (void)showPollVoteSourceSheet {
-	NSInteger cancelIndex;
-	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:TGStr_Settings_NotifyAboutPollVotesFrom()
-					  delegate:self
-				   otherTitles:TGNotificationReactionSourceTitles()
-			  destructiveIndex:-1
-				   cancelTitle:TGStr_Common_Cancel()
-		destructiveButtonIndex:NULL
-			 cancelButtonIndex:&cancelIndex];
-	sheet.tag = 142;
-	[self showSheet:sheet forRowWithIdentifier:@"reactions.poll"];
-}
-
-- (void)showSheet:(UIActionSheet *)sheet forRowWithIdentifier:(NSString *)identifier {
-	CGRect rect = [self rectForRowWithIdentifier:identifier];
-	if (UI_USER_INTERFACE_IDIOM() != UIUserInterfaceIdiomPad) {
-		[sheet tg_showFromRect:rect inView:self.tableView];
+- (void)setReactionSource:(NSInteger)value {
+	if ((NSUInteger)value >= TGNotificationReactionSources().count)
 		return;
-	}
-	[sheet showFromRect:rect inView:self.tableView animated:YES];
+	NSString *source = TGNotificationReactionSources()[(NSUInteger)value];
+	[self editReactionDraft:^(TGReactionNotificationDraft *draft) {
+		draft.messageSource = [TGReactionNotificationDraft sourceKindForName:source];
+	}];
 }
 
-- (void)actionSheet:(UIActionSheet *)sheet clickedButtonAtIndex:(NSInteger)index {
-	if (index == sheet.cancelButtonIndex)
+- (void)setPollVoteSource:(NSInteger)value {
+	if ((NSUInteger)value >= TGNotificationReactionSources().count)
 		return;
-	NSArray *sources = TGNotificationReactionSources();
-	if ((NSUInteger)index >= sources.count)
+	NSString *source = TGNotificationReactionSources()[(NSUInteger)value];
+	[self editReactionDraft:^(TGReactionNotificationDraft *draft) {
+		draft.pollVoteSource = [TGReactionNotificationDraft sourceKindForName:source];
+	}];
+}
+
+- (void)setReactionRowsModel:(NSDictionary *)model on:(BOOL)on {
+	if (![model[@"id"] isEqualToString:@"reactions.preview"])
 		return;
-	NSString *source = sources[index];
-	if (sheet.tag == 141)
-		[self editReactionDraft:^(TGReactionNotificationDraft *draft) {
-			draft.messageSource = [TGReactionNotificationDraft sourceKindForName:source];
-		}];
-	else if (sheet.tag == 142)
-		[self editReactionDraft:^(TGReactionNotificationDraft *draft) {
-			draft.pollVoteSource = [TGReactionNotificationDraft sourceKindForName:source];
-		}];
-	[self refreshScreen];
+	[self editReactionDraft:^(TGReactionNotificationDraft *draft) {
+		draft.showPreview = on;
+	}];
 }
 
-- (NSArray *)storiesRows {
-	__weak typeof(self) weakSelf = self;
-	NSNumber *count = self.exceptionCounts[TGSettingsStoriesExceptionsScope];
-	TGTableRow *row = [TGTableRow disclosureRowWithIdentifier:@"stories.exceptions"
-		title:TGStr_Notifications_StoriesTitle()
-		detail:count ? [count stringValue] : nil
-		action:^{
-			[weakSelf openExceptionsForScope:TGSettingsStoriesExceptionsScope];
-		}];
-	return @[ [row styledWithTitleStyle:TGTableTextStyleBold17
-		detailStyle:TGTableTextStyleSystem
-		detailLines:1
-		disclosed:YES] ];
+- (void)selectStoriesRowsModel:(NSDictionary *)model {
+	[self openExceptionsForScope:TGSettingsStoriesExceptionsScope];
 }
 
-- (NSArray *)contactRows {
+- (void)setContactRowsModel:(NSDictionary *)model on:(BOOL)on {
 	__weak typeof(self) weakSelf = self;
-	TGTableRow *row = [TGTableRow switchRowWithIdentifier:@"contacts.joined"
-		title:TGStr_NotificationSettings_ContactJoined()
-		on:!self.contactRegisteredMuted
-		changed:^(BOOL isOn) {
-			[TGSettingsService setOptionNamed:TGSettingsContactRegisteredOption
-									   value:TGNetworkOptionBoolean(!isOn)
-								  completion:^(__unused TDOk *ok, TDError *error) {
-									  TGNotificationSettingsViewController *strongSelf = weakSelf;
-									  if (error) {
-										  TGPrivacyComplain(TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()));
-										  [strongSelf refreshScreen];
-										  return;
-									  }
-									  strongSelf.contactRegisteredMuted = !isOn;
-								  }];
-		}];
-	return @[ [row styledWithTitleStyle:TGTableTextStyleBold17
-		detailStyle:TGTableTextStyleSystem
-		detailLines:1
-		disclosed:NO] ];
-}
-
-- (NSArray *)soundRows {
-	__weak typeof(self) weakSelf = self;
-	TGTableRow *tone = [TGTableRow disclosureRowWithIdentifier:@"sounds.tone"
-		title:TGStr_Notifications_TextTone()
-		detail:[TGNotificationTone nameForToneId:[TGNotificationTone selectedToneId]]
-		action:^{
-			[weakSelf openNotificationTone];
-		}];
-	TGTableRow *alertTones = [TGTableRow disclosureRowWithIdentifier:@"sounds.alert_tones"
-		title:TGStr_Notifications_AlertTones()
-		detail:[self savedSoundsDetail]
-		action:^{
-			[weakSelf openNotificationSounds];
-		}];
-	return @[
-		[tone styledWithTitleStyle:TGTableTextStyleBold17
-			detailStyle:TGTableTextStyleSystem
-			detailLines:1
-			disclosed:YES],
-		[alertTones styledWithTitleStyle:TGTableTextStyleBold17
-			detailStyle:TGTableTextStyleSystem
-			detailLines:1
-			disclosed:YES]
-	];
+	[TGSettingsService setOptionNamed:TGSettingsContactRegisteredOption
+							   value:TGNetworkOptionBoolean(!on)
+						  completion:^(__unused TDOk *ok, TDError *error) {
+							  TGNotificationSettingsViewController *strongSelf = weakSelf;
+							  if (error) {
+								  TGPrivacyComplain(TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()));
+								  [strongSelf refreshForm];
+								  return;
+							  }
+							  strongSelf.contactRegisteredMuted = !on;
+							  [strongSelf refreshForm];
+						  }];
 }
 
 - (void)openNotificationTone {
@@ -456,9 +457,11 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 	[self.navigationController pushViewController:[[TGNotificationSoundsViewController alloc] init] animated:YES];
 }
 
-- (void)openExceptionsForScope:(NSString *)scope {
-	TGNotificationExceptionsViewController *next = [[TGNotificationExceptionsViewController alloc] initWithScope:scope];
-	[self.navigationController pushViewController:next animated:YES];
+- (void)selectSoundRowsModel:(NSDictionary *)model {
+	if ([model[@"id"] isEqualToString:@"sounds.tone"])
+		[self openNotificationTone];
+	else if ([model[@"id"] isEqualToString:@"sounds.alert_tones"])
+		[self openNotificationSounds];
 }
 
 - (void)updateUnreadBadge {
@@ -466,95 +469,46 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 		[(RootViewController *)self.tabBarController updateUnreadBadge];
 }
 
-- (NSArray *)badgeRows {
-	__weak typeof(self) weakSelf = self;
-	TGTableRow *countsMessages = [TGTableRow switchRowWithIdentifier:@"badge.counts_messages"
-		title:TGStr_Notifications_Badge_CountUnreadMessages()
-		on:![TGPreferences badgeCountsUnreadChats]
-		changed:^(BOOL isOn) {
-			[TGPreferences setBadgeCountsUnreadChats:!isOn];
-			[weakSelf updateUnreadBadge];
-		}];
-	TGTableRow *includesMuted = [TGTableRow switchRowWithIdentifier:@"badge.includes_muted"
-		title:TGStr_Notifications_Badge_IncludeMutedChats()
-		on:[TGPreferences badgeIncludesMuted]
-		changed:^(BOOL isOn) {
-			[TGPreferences setBadgeIncludesMuted:isOn];
-			[weakSelf updateUnreadBadge];
-		}];
-	return @[
-		[countsMessages styledWithTitleStyle:TGTableTextStyleBold17
-			detailStyle:TGTableTextStyleSystem
-			detailLines:1
-			disclosed:NO],
-		[includesMuted styledWithTitleStyle:TGTableTextStyleBold17
-			detailStyle:TGTableTextStyleSystem
-			detailLines:1
-			disclosed:NO]
-	];
-}
-
-- (NSArray *)inAppRows {
-	NSArray *titles = @[ TGStr_Notifications_InAppSounds(),
-		TGStr_Notifications_InAppVibrate(),
-		TGStr_Notifications_InAppPreview() ];
-	NSArray *identifiers = @[ @"in_app.TGInAppSounds", @"in_app.TGInAppVibrate", @"in_app.TGInAppPreview" ];
-	NSArray *values = @[ @([TGPreferences inAppSoundsEnabled]),
-		@([TGPreferences inAppVibrateEnabled]),
-		@([TGPreferences inAppPreviewEnabled]) ];
-	NSMutableArray *rows = [NSMutableArray array];
-	for (NSUInteger i = 0; i < titles.count; i++) {
-		TGTableRow *row = [TGTableRow switchRowWithIdentifier:identifiers[i]
-			title:titles[i]
-			on:[values[i] boolValue]
-			changed:^(BOOL isOn) {
-				switch (i) {
-					case 0:
-						[TGPreferences setInAppSoundsEnabled:isOn];
-						break;
-					case 1:
-						[TGPreferences setInAppVibrateEnabled:isOn];
-						break;
-					case 2:
-						[TGPreferences setInAppPreviewEnabled:isOn];
-						break;
-				}
-			}];
-		[rows addObject:[row styledWithTitleStyle:TGTableTextStyleBold17
-			detailStyle:TGTableTextStyleSystem
-			detailLines:1
-			disclosed:NO]];
+- (void)setBadgeRowsModel:(NSDictionary *)model on:(BOOL)on {
+	NSString *identifier = model[@"id"];
+	if ([identifier isEqualToString:@"badge.counts_messages"]) {
+		[TGPreferences setBadgeCountsUnreadChats:!on];
+		[self updateUnreadBadge];
+	} else if ([identifier isEqualToString:@"badge.includes_muted"]) {
+		[TGPreferences setBadgeIncludesMuted:on];
+		[self updateUnreadBadge];
 	}
-	return rows;
+	[self refreshForm];
 }
 
-- (void)confirmResetAllNotifications {
-	TGAlertView *confirm = [[TGAlertView alloc]
-			initWithTitle:TGStr_Notifications_ResetAllNotifications()
-				  message:TGStr_Notifications_ResetAllNotificationsText()
-				 delegate:self
-		cancelButtonTitle:TGStr_Common_Cancel()
-		otherButtonTitles:TGStr_Notifications_Reset(), nil];
-	confirm.tag = 404;
-	[confirm show];
+- (void)setInAppRowsModel:(NSDictionary *)model on:(BOOL)on {
+	NSString *identifier = model[@"id"];
+	if ([identifier isEqualToString:@"in_app.TGInAppSounds"])
+		[TGPreferences setInAppSoundsEnabled:on];
+	else if ([identifier isEqualToString:@"in_app.TGInAppVibrate"])
+		[TGPreferences setInAppVibrateEnabled:on];
+	else if ([identifier isEqualToString:@"in_app.TGInAppPreview"])
+		[TGPreferences setInAppPreviewEnabled:on];
+	[self refreshForm];
 }
 
-- (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
-	if (buttonIndex == alertView.cancelButtonIndex)
-		return;
-	if (alertView.tag == 404)
-		[self confirmedResetAllNotificationSettings];
+- (void)openExceptionsForScope:(NSString *)scope {
+	TGNotificationExceptionsViewController *next = [[TGNotificationExceptionsViewController alloc] initWithScope:scope];
+	[self.navigationController pushViewController:next animated:YES];
 }
 
-- (void)confirmedResetAllNotificationSettings {
+- (void)resetAllNotificationsWithCompletion:(void (^)(BOOL success))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGSettingsService resetAllNotificationSettingsWithCompletion:^(TDError *error) {
-		if (error)
+		if (error) {
+			completion(NO);
 			return;
-		[weakSelf.scopeSettings removeAllObjects];
-		[weakSelf.exceptionCounts removeAllObjects];
-		[weakSelf loadNotificationsPage];
-		[weakSelf refreshScreen];
+		}
+		TGNotificationSettingsViewController *strongSelf = weakSelf;
+		[strongSelf.scopeSettings removeAllObjects];
+		[strongSelf.exceptionCounts removeAllObjects];
+		[strongSelf loadNotificationsPage];
+		completion(YES);
 	}];
 }
 

@@ -7,11 +7,9 @@
 
 - (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion;
 - (void)selectBackgroundRowsModel:(NSDictionary *)model;
-- (void)setBackgroundRowsModel:(NSDictionary *)model on:(BOOL)on;
 - (void)selectChatRowsModel:(NSDictionary *)model;
 - (void)setChatRowsModel:(NSDictionary *)model on:(BOOL)on;
 - (void)selectMessageRowsModel:(NSDictionary *)model;
-- (void)setMessageRowsModel:(NSDictionary *)model on:(BOOL)on;
 
 @end
 

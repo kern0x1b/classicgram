@@ -4,17 +4,30 @@
 #import "TGClient.h"
 #import "TGClient+SavedMessages.h"
 #import "TGSavedMessagesDataSource.h"
-#import "TGSavedMessagesScreen.h"
+#import "TGSavedMessagesListBridge.h"
 #import "TGTheme.h"
 #import "TGMessageService.h"
 
 @interface TGSavedMessagesViewController ()
 
 @property (nonatomic, strong) id themeChangedObserverToken;
+@property (nonatomic, strong) TGSavedMessagesDataSource *source;
 
 @end
 
 @implementation TGSavedMessagesViewController
+
+- (instancetype)init {
+	TGSavedMessagesListBridge *list = [[TGSavedMessagesListBridge alloc] init];
+	self = [super initWithBridge:list];
+	if (self) {
+		_source = [[TGSavedMessagesDataSource alloc] init];
+		_source.controller = self;
+		_source.list = list;
+		list.handler = _source;
+	}
+	return self;
+}
 
 - (void)dealloc {
 	if (self.themeChangedObserverToken)

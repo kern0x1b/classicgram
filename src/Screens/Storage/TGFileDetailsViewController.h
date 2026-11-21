@@ -1,8 +1,8 @@
-#import "TGTableScreenController.h"
+#import "TGFileDetailsController.h"
 
 @class TDFile;
 
-@interface TGFileDetailsViewController : TGTableScreenController <UIActionSheetDelegate, UIDocumentInteractionControllerDelegate>
+@interface TGFileDetailsViewController : TGFileDetailsController <UIActionSheetDelegate, UIDocumentInteractionControllerDelegate>
 
 @property (nonatomic, assign) long long fileId;
 @property (nonatomic, copy) NSString *fileName;

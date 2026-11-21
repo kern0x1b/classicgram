@@ -6,6 +6,7 @@ import("hierarchy", {rootdir = os.scriptdir()})
 
 local ROOT = path.absolute(path.join(os.scriptdir(), "..", ".."))
 local LIBRARY = library.load_library(ROOT)
+library.add_fixtures(LIBRARY, ROOT)
 local PRESETS = describe.fidelity_presets(LIBRARY.tokens.fidelity)
 local TYPES = describe.type_index(io.readfile(path.join(ROOT, "tdlib", "td_api.tl")))
 local ENGLISH = describe.english_table([[
@@ -1780,7 +1781,7 @@ if valueRow then
 end
 
 accepts_run("a row component may leave its optional visibility out", function ()
-    local source = component_screen({component = "action_row", id = "go", title = {key = "Device.Tier"}, action = "go"})
+    local source = component_screen({component = "destructive_row", id = "go", title = {key = "Device.Tier"}, action = "go"})
     source.copied = nil
     return describe.screen("device", expanded(source), ENGLISH, PRESETS)
 end)
@@ -1828,11 +1829,11 @@ refuses_run("a row component cannot be used as a section", function ()
     return expanded(source)
 end, {"component 'value_row' is a row and cannot be used as a section"})
 
-local lone = library.new({}, {value_row = LIBRARY.components.value_row, action_row = LIBRARY.components.action_row})
+local lone = library.new({}, {value_row = LIBRARY.components.value_row, destructive_row = LIBRARY.components.destructive_row})
 library.expand({rows = {{component = "value_row", id = "model", title = {key = "Device.Model"}, value = "modelName", copy = false}}},
     lone, "screen 'device'")
 local unusedNames = library.unused(lone)
-check(#unusedNames == 1 and unusedNames[1] == "action_row", "a component no screen invokes is reported as unused")
+check(#unusedNames == 1 and unusedNames[1] == "destructive_row", "a component no screen invokes is reported as unused")
 
 refuses_run("a component with an unknown parameter type is refused", function ()
     return library.parse_component("c", scratch('function component() return {kind = "row", params = {a = "colour"}, template = {id = "$a"}} end'))
@@ -2066,7 +2067,7 @@ check(string.find(emit.header(hidden_bottom), "- (BOOL)needsJoin;", 1, true) ~= 
 refuses("a bottom button visible getter must name a getter", "device",
     bottom_source({title = "joinTitle", action = "joinPressed", visible = "Join"}), {"visible must name a BOOL getter"})
 
-check(#realScreens == 68, "the sixty-eight Lua screens are found under screens/ in their area folders; business_location, business_start_page, bot_search, chat_links, close_friends, storage_downloads, similar_bots, chat_list_layout, folder_icon, similar_channels, phone_label, notification_tone, security_step, text_size, story_settings, direct_messages_settings, bot_verification, time_zone_picker, common_groups, link_joins, old_channels, seen_by, group_permissions, hidden_stories, prepaid_giveaways, bot_commands, paid_reactors, gift_value_info, story_contact_picker, search_calendar, scheduled_messages, blocked_users, invite_friends, profile_audio_picker, country_picker, chat_theme, direct_messages, folder_chat_picker, story_message_picker, privacy_contact_picker, new_group_members, chat_events_spam, chat_id_picker, chat_events_other, saved_messages_tag_filter, connected_websites, group_add_members, notification_exceptions, saved_messages_tags, story_viewers, storage_chat, public_forwards, poll_option_voters, stars_list, wallpaper_gradient, contacts, quick_reply_list, chat_folder_link_preview, calls, notification_sounds, premium_list, reaction_list, app_language, story_list, group_members, appearance, colour, owned_sets, story_menu and upgraded_gift_info are uigen TSX specs")
+check(#realScreens == 9, "the nine Lua screens are found under screens/ in their area folders; business_location, business_start_page, bot_search, chat_links, close_friends, storage_downloads, similar_bots, chat_list_layout, folder_icon, similar_channels, phone_label, notification_tone, security_step, text_size, story_settings, direct_messages_settings, bot_verification, time_zone_picker, common_groups, link_joins, old_channels, seen_by, group_permissions, hidden_stories, prepaid_giveaways, bot_commands, paid_reactors, gift_value_info, story_contact_picker, search_calendar, scheduled_messages, blocked_users, invite_friends, profile_audio_picker, country_picker, chat_theme, direct_messages, folder_chat_picker, story_message_picker, privacy_contact_picker, new_group_members, chat_events_spam, chat_id_picker, chat_events_other, saved_messages_tag_filter, connected_websites, group_add_members, notification_exceptions, saved_messages_tags, story_viewers, storage_chat, public_forwards, poll_option_voters, stars_list, wallpaper_gradient, contacts, quick_reply_list, chat_folder_link_preview, calls, notification_sounds, premium_list, reaction_list, app_language, story_list, group_members, appearance, colour, owned_sets, story_menu, upgraded_gift_info, saved_messages, business_connected_bot, business_opening_hours, call_detail, group_call, chat_events_filter, poll_vote_statistics, secret_chat, topic_info, topics, invite_links, supergroup_usernames, edit_profile, profile_audio, profile_boosts, account_usernames, age_verification, auto_download, autosave, device, folder_editor, folder_list, frozen_account, privacy_rule, proxy, session_detail, sessions, terms_of_service, two_step, web_browser_settings, collectible_info, premium_overview, prepaid_giveaway_editor, stars_detail, sticker_set_editor, file_details, story_post_options, data_usage, group_public_link, emoji_keywords, public_post_search, member_rights, account_settings, gift_premium, auto_download_kind, data, wallpaper, stars, passcode, business_message, emoji_status_picker, proxy_edit, chat_background, notifications, privacy, root, message_info, profile_statistics and chat_events are uigen TSX specs")
 for _, entry in ipairs(realScreens) do
     accepts_run("the migrated screen " .. entry.name .. " generates", function ()
         local source = library.expand(entry.description, LIBRARY, "screens/" .. entry.area .. ".lua")
@@ -2081,7 +2082,13 @@ for _, entry in ipairs(realScreens) do
             "the settings page " .. entry.name .. " is grouped unless it was a plain table before the migration")
     end
 end
-check(#library.unused(LIBRARY) == 0, "every component is used by a migrated screen")
+local unusedReal = {}
+for _, name in ipairs(library.unused(LIBRARY)) do
+    if os.isfile(path.join(ROOT, "components", name .. ".lua")) then
+        unusedReal[#unusedReal + 1] = name
+    end
+end
+check(#unusedReal == 0, "every component under components/ is used by a migrated screen")
 
 local function lint_refuses(label, text, fragment)
     refuses_run(label, function ()

@@ -2,7 +2,6 @@
 #import "TGSavedMessagesDataSource.h"
 #import "TGSavedMessagesViewController.h"
 
-extern const CGFloat kSavedRowHeight;
 extern const CGFloat kSavedAvatar;
 extern const NSInteger kSavedTopicPage;
 extern const NSInteger kSavedMessagePage;
@@ -47,7 +46,6 @@ NSString *TGSavedTopicTitle(TDSavedMessagesTopic *topic);
 @property (nonatomic, strong) UIDatePicker *rangeDayPicker;
 
 - (void)redraw;
-- (NSArray *)topicRows;
 - (UIImage *)specialImageForKey:(NSString *)key;
 
 @end

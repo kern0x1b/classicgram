@@ -1,8 +1,8 @@
 #import "TDError.h"
 #import "TDLib.h"
 #import "TGMemberRightsViewController.h"
-#import "TGMemberRightsScreen.h"
-#import "TGTableRow.h"
+#import "TGMemberRightsListBridge.h"
+#import "TGMemberRightsFields.h"
 #import "TGTableSection.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -14,7 +14,7 @@
 #import "TGActionSheet.h"
 #import "TGGroupMembersViewControllerInternal.h"
 
-@interface TGMemberRightsViewController () <TGMemberRightsScreenSource, UIActionSheetDelegate> {
+@interface TGMemberRightsViewController () <TGMemberRightsListHandler, UIActionSheetDelegate> {
 	int64_t _chatId;
 	int64_t _userId;
 	BOOL _restricting;
@@ -32,6 +32,10 @@
 @property (nonatomic, assign) BOOL loadFailed;
 @property (nonatomic, assign) BOOL saving;
 @property (nonatomic, strong) NSString *rankTitle;
+@property (nonatomic, strong) TGMemberRightsListBridge *list;
+
+- (NSArray *)rightRows;
+- (void)refreshModels;
 
 @end
 
@@ -40,9 +44,12 @@
 - (id)initWithChatId:(int64_t)chatId userId:(int64_t)userId
 				name:(NSString *)name
 		 restricting:(BOOL)restricting {
-	self = [super init];
+	TGMemberRightsListBridge *list = [[TGMemberRightsListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (!self)
 		return nil;
+	self.list = list;
+	list.handler = self;
 
 	_chatId = chatId;
 	_userId = userId;
@@ -165,12 +172,12 @@
 
 - (void)showLoadFailure {
 	self.loadFailed = YES;
-	[self refreshScreen];
+	[self refreshModels];
 }
 
 - (void)finishLoading {
 	self.loaded = YES;
-	[self refreshScreen];
+	[self refreshModels];
 }
 
 - (BOOL)hasTitleSection {
@@ -195,6 +202,10 @@
 
 - (BOOL)isSaveEnabled {
 	return !self.saving;
+}
+
+- (BOOL)isEditable {
+	return self.editable;
 }
 
 - (BOOL)isReadOnly {
@@ -258,15 +269,16 @@
 - (NSArray *)rightRows {
 	if (!self.loaded)
 		return @[];
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
+	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:self.keys.count];
 	for (NSString *key in self.keys) {
 		BOOL on = [[self.values objectForKey:key] boolValue];
 		NSString *title = _restricting ? TGTitleForMemberPermissionKey(key) : TGTitleForAdministratorRightKey(key);
-		TGTableRow *row = [TGTableRow switchRowWithIdentifier:key title:title on:on changed:^(BOOL value) {
-			[weakSelf.values setObject:[NSNumber numberWithBool:value] forKey:key];
-		}];
-		[rows addObject:[row disabledWhen:!self.editable]];
+		NSMutableDictionary *row = [NSMutableDictionary dictionary];
+		row[@"key"] = key;
+		if (title.length)
+			row[@"title"] = title;
+		row[@"on"] = [NSNumber numberWithBool:on];
+		[rows addObject:row];
 	}
 	return rows;
 }
@@ -393,7 +405,7 @@
 		[TGGroupService setMemberStatusWithChatId:_chatId
 										 memberId:[[TDMessageSenderUser alloc] initWithUserId:_userId]
 										   status:[[TDChatMemberStatusRestricted alloc] initWithIsMember:YES restrictedUntilDate:(int32_t)self.untilDate permissions:allowed]
-									   completion:^(TDOk *result, TDError *error) {
+										   completion:^(TDOk *result, TDError *error) {
 			done(error);
 		}];
 		return;
@@ -412,21 +424,41 @@
 								  [[[TGAlertView alloc] initWithTitle:nil
 															  message:TGStr_GroupMembers_CouldNotSaveChanges()
 															 delegate:nil
-													cancelButtonTitle:TGStr_Common_OK()
-													otherButtonTitles:nil] show];
+														cancelButtonTitle:TGStr_Common_OK()
+														otherButtonTitles:nil] show];
 								  return;
 							  }
 							  if (tagError) {
 								  [[[TGAlertView alloc] initWithTitle:nil
 															  message:TGStr_GroupMembers_CouldNotSaveCustomTitle()
 															 delegate:nil
-													cancelButtonTitle:TGStr_Common_OK()
-													otherButtonTitles:nil] show];
+														cancelButtonTitle:TGStr_Common_OK()
+														otherButtonTitles:nil] show];
 							  }
 							  if (strongSelf.onSaved)
 								  strongSelf.onSaved();
 							  [strongSelf.navigationController popViewControllerAnimated:YES];
 						  }];
+}
+
+- (void)refreshModels {
+	if (!self.isViewLoaded)
+		return;
+	self.list.models = [self rightRows];
+	[self refreshScreen];
+}
+
+#pragma mark list handler
+
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	completion([self rightRows], nil);
+}
+
+- (void)setModel:(NSDictionary *)model on:(BOOL)on {
+	NSString *key = model[@"key"];
+	if (![key isKindOfClass:[NSString class]])
+		return;
+	[self.values setObject:[NSNumber numberWithBool:on] forKey:key];
 }
 
 @end

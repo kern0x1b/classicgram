@@ -1,9 +1,9 @@
 #import "TGBusinessMessageViewController.h"
+#import "TGBusinessMessageContent.h"
+#import "TGBusinessMessageBridge.h"
 #import "TGNotificationCatalog.h"
-#import "TGBusinessMessageScreen.h"
 #import "TGFormSaveState.h"
 #import "TDError.h"
-#import "TGTableRow.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGBusinessService.h"
@@ -30,7 +30,7 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 	return [NSString stringWithFormat:@"%ld", (long)schedule];
 }
 
-@interface TGBusinessMessageViewController () <TGBusinessMessageScreenSource, UIActionSheetDelegate>
+@interface TGBusinessMessageViewController () <TGBusinessMessageBridge>
 
 @property (nonatomic, assign) TGBusinessMessageKind kind;
 @property (nonatomic, assign) BOOL loaded;
@@ -38,7 +38,7 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 @property (nonatomic, assign) BOOL enabled;
 @property (nonatomic, assign) NSInteger shortcutId;
 @property (nonatomic, copy) NSString *shortcutName;
-@property (nonatomic, copy) NSString *shortcutPreview;
+@property (nonatomic, copy) NSString *previewText;
 @property (nonatomic, assign) BOOL recipientExistingChats;
 @property (nonatomic, assign) BOOL recipientNewChats;
 @property (nonatomic, assign) BOOL recipientContacts;
@@ -63,11 +63,12 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 
 - (instancetype)initWithKind:(TGBusinessMessageKind)kind {
 	self = [super init];
-	if (!self)
-		return nil;
-	_kind = kind;
-	_inactivityDays = 7;
-	_schedule = TDBusinessAwayMessageScheduleKindBusinessAwayMessageScheduleAlways;
+	if (self) {
+		_kind = kind;
+		_inactivityDays = 7;
+		_schedule = TDBusinessAwayMessageScheduleKindBusinessAwayMessageScheduleAlways;
+		self.bridge = self;
+	}
 	return self;
 }
 
@@ -86,20 +87,13 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 		strongSelf.shortcutsLoaded = YES;
 		[strongSelf resolveShortcutName];
 	}];
-	[self reload];
 }
 
-- (NSString *)screenTitle {
-	return self.kind == TGBusinessMessageGreeting
-		? TGStr_QuickReply_TitleGreetingMessage()
-		: TGStr_QuickReply_TitleAwayMessage();
+- (TGBusinessMessageContent *)content {
+	return [[TGBusinessMessageContent alloc] init];
 }
 
-- (BOOL)canSave {
-	return TGFormCanSave(self.loaded, self.loadFailed, NO);
-}
-
-- (void)reload {
+- (void)loadWithCompletion:(void (^)(NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGBusinessService businessSettingsWithCompletion:^(TDBusinessInfo *info, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -107,11 +101,7 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 			return;
 		if (error != nil) {
 			strongSelf.loadFailed = YES;
-			[strongSelf refreshScreen];
-			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGStr_Toast_CouldNotLoadBusinessSettings()
-						   seconds:2
-						  onCommit:nil];
+			completion([NSError errorWithDomain:@"TGBusinessMessageViewController" code:0 userInfo:nil]);
 			return;
 		}
 		strongSelf.loadFailed = NO;
@@ -137,6 +127,7 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 		}
 		[TGBusinessService loadQuickReplyShortcuts];
 		[strongSelf resolveShortcutName];
+		completion(nil);
 	}];
 }
 
@@ -152,12 +143,87 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 		}
 	}
 	self.shortcutName = name;
-	self.shortcutPreview = preview.length ? preview : nil;
+	self.previewText = preview.length ? preview : nil;
 	self.loaded = YES;
 	[self refreshScreen];
 }
 
-#pragma mark - save
+- (NSString *)screenTitle {
+	return self.kind == TGBusinessMessageGreeting
+		? TGStr_QuickReply_TitleGreetingMessage()
+		: TGStr_QuickReply_TitleAwayMessage();
+}
+
+- (BOOL)saveEnabled {
+	return TGFormCanSave(self.loaded, self.loadFailed, NO);
+}
+
+- (NSString *)enabledTitle {
+	return self.kind == TGBusinessMessageGreeting
+		? TGStr_BusinessMessageSetup_ToggleGreetingMessage()
+		: TGStr_BusinessMessageSetup_ToggleAwayMessage();
+}
+
+- (NSString *)enabledFooter {
+	return self.kind == TGBusinessMessageGreeting
+		? TGStr_BusinessMessageSetup_TextGreetingMessage()
+		: TGStr_BusinessMessageSetup_TextAwayMessage();
+}
+
+- (NSString *)messageHeader {
+	return self.kind == TGBusinessMessageGreeting
+		? TGStr_BusinessMessageSetup_GreetingMessageSectionHeader()
+		: TGStr_BusinessMessageSetup_AwayMessageSectionHeader();
+}
+
+- (NSString *)shortcutDetail {
+	return self.shortcutName.length
+		? [NSString stringWithFormat:@"/%@", self.shortcutName]
+		: TGStr_GroupInfo_SharedMediaNone();
+}
+
+- (BOOL)hasPreview {
+	return self.previewText.length > 0;
+}
+
+- (NSString *)shortcutPreview {
+	return self.previewText ?: @"";
+}
+
+- (NSString *)scheduleHeader {
+	return self.kind == TGBusinessMessageGreeting
+		? TGStr_BusinessMessageSetup_InactivitySectionHeader()
+		: TGStr_BusinessMessageSetup_ScheduleSectionHeader();
+}
+
+- (BOOL)isGreeting {
+	return self.kind == TGBusinessMessageGreeting;
+}
+
+- (BOOL)isAway {
+	return self.kind == TGBusinessMessageAway;
+}
+
+- (NSString *)inactivityText {
+	return TGBMDayText(self.inactivityDays);
+}
+
+- (NSString *)scheduleText {
+	return TGBMScheduleText(self.schedule);
+}
+
+- (BOOL)isCustomSchedule {
+	return self.kind == TGBusinessMessageAway
+		&& self.schedule == TDBusinessAwayMessageScheduleKindBusinessAwayMessageScheduleCustom;
+}
+
+- (NSString *)startDateText {
+	return [self dateText:self.startDate];
+}
+
+- (NSString *)endDateText {
+	return [self dateText:self.endDate];
+}
 
 - (void)save {
 	if (!self.enabled) {
@@ -210,10 +276,10 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 	return [[TDBusinessRecipients alloc] initWithChatIds:self.recipientChatIds ?: @[]
 										 excludedChatIds:self.recipientExcludedChatIds ?: @[]
 									 selectExistingChats:self.recipientExistingChats
-										  selectNewChats:self.recipientNewChats
+									  selectNewChats:self.recipientNewChats
 										  selectContacts:self.recipientContacts
 									   selectNonContacts:self.recipientNonContacts
-										 excludeSelected:self.recipientExcludeSelected];
+										excludeSelected:self.recipientExcludeSelected];
 }
 
 - (TDBusinessAwayMessageSchedule *)scheduleForSave {
@@ -256,107 +322,6 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 			   cancelButtonTitle:TGStr_Common_OK()
 			   otherButtonTitles:nil];
 	[alert show];
-}
-
-#pragma mark - rows
-
-- (NSString *)enabledFooter {
-	return self.kind == TGBusinessMessageGreeting
-		? TGStr_BusinessMessageSetup_TextGreetingMessage()
-		: TGStr_BusinessMessageSetup_TextAwayMessage();
-}
-
-- (NSString *)messageHeader {
-	return self.kind == TGBusinessMessageGreeting
-		? TGStr_BusinessMessageSetup_GreetingMessageSectionHeader()
-		: TGStr_BusinessMessageSetup_AwayMessageSectionHeader();
-}
-
-- (NSString *)scheduleHeader {
-	return self.kind == TGBusinessMessageGreeting
-		? TGStr_BusinessMessageSetup_InactivitySectionHeader()
-		: TGStr_BusinessMessageSetup_ScheduleSectionHeader();
-}
-
-- (NSArray *)enabledRows {
-	__weak typeof(self) weakSelf = self;
-	NSString *title = self.kind == TGBusinessMessageGreeting
-		? TGStr_BusinessMessageSetup_ToggleGreetingMessage()
-		: TGStr_BusinessMessageSetup_ToggleAwayMessage();
-	return @[ [TGTableRow switchRowWithIdentifier:@"enabled"
-											title:title
-											   on:self.enabled
-										  changed:^(BOOL on) { weakSelf.enabled = on; }] ];
-}
-
-- (NSArray *)messageRows {
-	__weak typeof(self) weakSelf = self;
-	NSString *detail = self.shortcutName.length
-		? [NSString stringWithFormat:@"/%@", self.shortcutName]
-		: TGStr_GroupInfo_SharedMediaNone();
-	NSMutableArray *rows = [NSMutableArray array];
-	[rows addObject:[TGTableRow disclosureRowWithIdentifier:@"message"
-													  title:TGStr_Conversation_InputTextPlaceholder()
-													 detail:detail
-													 action:^{ [weakSelf openMessagePicker]; }]];
-	if (self.shortcutPreview.length)
-		[rows addObject:[TGTableRow valueRowWithIdentifier:@"message.preview"
-													 title:self.shortcutPreview
-													detail:@""
-												  copyable:NO]];
-	return rows;
-}
-
-- (NSArray *)recipientRows {
-	__weak typeof(self) weakSelf = self;
-	return @[
-		[TGTableRow switchRowWithIdentifier:@"recipients.existing"
-									  title:TGStr_BusinessMessageSetup_Recipients_CategoryExistingChats()
-										 on:self.recipientExistingChats
-									changed:^(BOOL on) { weakSelf.recipientExistingChats = on; }],
-		[TGTableRow switchRowWithIdentifier:@"recipients.new"
-									  title:TGStr_BusinessMessageSetup_Recipients_CategoryNewChats()
-										 on:self.recipientNewChats
-									changed:^(BOOL on) { weakSelf.recipientNewChats = on; }],
-		[TGTableRow switchRowWithIdentifier:@"recipients.contacts"
-									  title:TGStr_BusinessMessageSetup_Recipients_CategoryContacts()
-										 on:self.recipientContacts
-									changed:^(BOOL on) { weakSelf.recipientContacts = on; }],
-		[TGTableRow switchRowWithIdentifier:@"recipients.non_contacts"
-									  title:TGStr_BusinessMessageSetup_Recipients_CategoryNonContacts()
-										 on:self.recipientNonContacts
-									changed:^(BOOL on) { weakSelf.recipientNonContacts = on; }],
-	];
-}
-
-- (NSArray *)scheduleRows {
-	__weak typeof(self) weakSelf = self;
-	if (self.kind == TGBusinessMessageGreeting) {
-		return @[ [TGTableRow disclosureRowWithIdentifier:@"inactivity"
-													title:TGStr_Business_InactiveFor()
-												   detail:TGBMDayText(self.inactivityDays)
-												   action:^{ [weakSelf openInactivityPicker]; }] ];
-	}
-	NSMutableArray *rows = [NSMutableArray array];
-	[rows addObject:[TGTableRow disclosureRowWithIdentifier:@"schedule"
-													  title:TGStr_BusinessMessageSetup_ScheduleSectionHeader()
-													 detail:TGBMScheduleText(self.schedule)
-													 action:^{ [weakSelf openSchedulePicker]; }]];
-	if (self.schedule == TDBusinessAwayMessageScheduleKindBusinessAwayMessageScheduleCustom) {
-		[rows addObject:[TGTableRow disclosureRowWithIdentifier:@"start"
-														  title:TGStr_BusinessMessageSetup_ScheduleStartTime()
-														 detail:[self dateText:self.startDate]
-														 action:^{ [weakSelf openDatePickerForField:0 current:weakSelf.startDate]; }]];
-		[rows addObject:[TGTableRow disclosureRowWithIdentifier:@"end"
-														  title:TGStr_BoostGift_DateEnds()
-														 detail:[self dateText:self.endDate]
-														 action:^{ [weakSelf openDatePickerForField:1 current:weakSelf.endDate]; }]];
-	}
-	[rows addObject:[TGTableRow switchRowWithIdentifier:@"offline"
-												  title:TGStr_BusinessMessageSetup_SendWhenOffline()
-													 on:self.offlineOnly
-												changed:^(BOOL on) { weakSelf.offlineOnly = on; }]];
-	return rows;
 }
 
 - (NSString *)dateText:(NSTimeInterval)stamp {
@@ -442,6 +407,14 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 					 }
 						  target:self];
 	[sheet tg_showFromRect:[self anchorRectForRowWithIdentifier:@"schedule"] inView:self.tableView];
+}
+
+- (void)openStartDatePicker {
+	[self openDatePickerForField:0 current:self.startDate];
+}
+
+- (void)openEndDatePicker {
+	[self openDatePickerForField:1 current:self.endDate];
 }
 
 - (void)openDatePickerForField:(NSInteger)field current:(NSTimeInterval)current {

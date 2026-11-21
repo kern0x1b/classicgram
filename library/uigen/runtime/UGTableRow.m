@@ -242,6 +242,11 @@
 	return self;
 }
 
+- (instancetype)focusingOnShowWhen:(BOOL)focus {
+	self.focusesOnShow = focus;
+	return self;
+}
+
 - (instancetype)submittingWith:(dispatch_block_t)submit {
 	self.submitAction = submit;
 	return self;
@@ -289,6 +294,11 @@
 
 - (instancetype)withDetail:(NSString *)detail {
 	self.detail = detail;
+	return self;
+}
+
+- (instancetype)withChoiceTitle:(NSString *)title {
+	self.choiceTitle = title;
 	return self;
 }
 

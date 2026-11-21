@@ -1,6 +1,8 @@
 #import "tg_screen_schema_passcode_tests.h"
 #import <Foundation/Foundation.h>
-#import "TGPasscodeScreen.h"
+#import "TGPasscodeController.h"
+#import "TGPasscodeContent.h"
+#import "TGPasscodeBridge.h"
 #import "TGPasscodeText.h"
 #import "TGTableRow.h"
 #import "TGTableScreen.h"
@@ -10,7 +12,7 @@
 static NSString *const kTGScreenSchemaPasscodeLockFooter = @"When the passcode is on, Telegram asks for it before showing your chats again.";
 static NSString *const kTGScreenSchemaPasscodeSecurityFooter = @"Auto-Lock is how long Telegram may stay open in the background before it asks again. A simple passcode is four digits; turn it off to use letters and numbers instead.";
 
-@interface TGScreenSchemaStubPasscodeSource : NSObject <TGPasscodeScreenSource>
+@interface TGScreenSchemaStubPasscodeSource : NSObject
 @property (nonatomic, assign) BOOL passcodeSet;
 @property (nonatomic, assign) BOOL simple;
 @property (nonatomic, assign) NSInteger autoLock;
@@ -49,6 +51,51 @@ static NSString *const kTGScreenSchemaPasscodeSecurityFooter = @"Auto-Lock is ho
 
 @end
 
+@interface TGScreenSchemaStubPasscodeBridge : NSObject <TGPasscodeBridge>
+@property (nonatomic, strong) TGScreenSchemaStubPasscodeSource *source;
+@end
+
+@implementation TGScreenSchemaStubPasscodeBridge
+
+- (TGPasscodeContent *)content {
+	return [[TGPasscodeContent alloc] init];
+}
+
+- (void)loadWithCompletion:(void (^)(NSError *error))completion {
+	if (completion)
+		completion(nil);
+}
+
+- (BOOL)isPasscodeSet {
+	return [self.source isPasscodeSet];
+}
+
+- (BOOL)isSimplePasscode {
+	return [self.source isSimplePasscode];
+}
+
+- (NSInteger)autoLockSeconds {
+	return [self.source autoLockSeconds];
+}
+
+- (void)setAutoLockSeconds:(NSInteger)seconds {
+	[self.source setAutoLockSeconds:seconds];
+}
+
+- (void)setPasscodeLockOn:(BOOL)on {
+	[self.source setPasscodeLockOn:on];
+}
+
+- (void)setSimplePasscodeOn:(BOOL)on {
+	[self.source setSimplePasscodeOn:on];
+}
+
+- (void)changePasscode {
+	[self.source changePasscode];
+}
+
+@end
+
 static TGScreenSchemaStubPasscodeSource *TGScreenSchemaPasscodeSource(BOOL passcodeSet, BOOL simple) {
 	TGScreenSchemaStubPasscodeSource *source = [[TGScreenSchemaStubPasscodeSource alloc] init];
 	source.calls = [NSMutableArray array];
@@ -60,6 +107,22 @@ static TGScreenSchemaStubPasscodeSource *TGScreenSchemaPasscodeSource(BOOL passc
 
 static NSString *TGScreenSchemaPasscodeCalls(TGScreenSchemaStubPasscodeSource *source) {
 	return [source.calls componentsJoinedByString:@","];
+}
+
+static NSMutableArray *TGScreenSchemaPasscodeControllers(void) {
+	static NSMutableArray *controllers = nil;
+	if (!controllers)
+		controllers = [NSMutableArray array];
+	return controllers;
+}
+
+static TGTableScreen *TGPasscodeScreenBuild(TGScreenSchemaStubPasscodeSource *source) {
+	TGScreenSchemaStubPasscodeBridge *bridge = [[TGScreenSchemaStubPasscodeBridge alloc] init];
+	bridge.source = source;
+	TGPasscodeController *controller = [[TGPasscodeController alloc] initWithBridge:bridge];
+	[TGScreenSchemaPasscodeControllers() addObject:controller];
+	[controller view];
+	return controller.screen;
 }
 
 static TGTableRow *TGScreenSchemaPasscodeRow(TGTableScreen *screen, NSUInteger section, NSUInteger row) {

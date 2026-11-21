@@ -8,6 +8,10 @@ static BOOL TGTableChatRowTextEqual(NSString *left, NSString *right) {
 
 @implementation TGTableChatRowData
 
++ (instancetype)dataWithRow:(TGTableChatRowData *)row {
+	return row;
+}
+
 - (Class)slotCellClass {
 	return [TGTableChatRowCell class];
 }

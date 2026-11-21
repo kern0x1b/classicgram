@@ -3,17 +3,16 @@
 #import "TGChannelsDerivation.h"
 #import "TGFriendlyError.h"
 #import "TGMessageInfoViewController.h"
-#import "TGMessageInfoScreen.h"
+#import "TGMessageInfoListBridge.h"
+#import "TGMessageInfoRowModel.h"
 #import "TGPollOptionVotersListBridge.h"
-#import "TGPollVoteStatisticsScreen.h"
+#import "TGPollVoteStatisticsController.h"
 #import "TGPublicForwardsViewController.h"
 #import "TGMessageInfoRatingData.h"
 #import "TGMessageModel.h"
 #import "TGMessagePresentation.h"
 #import "TGMessageService.h"
 #import "TGClient+Private.h"
-#import "TGTableRow.h"
-#import "TGTableSection.h"
 #import "TGStringTruncation.h"
 #import "TGDateUtils.h"
 #import "TGByteFormat.h"
@@ -57,7 +56,8 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 	return key;
 }
 
-@interface TGMessageInfoViewController () <TGMessageInfoScreenSource>
+@interface TGMessageInfoViewController () <TGMessageInfoListHandler>
+@property (nonatomic, strong) TGMessageInfoListBridge *list;
 @end
 
 @implementation TGMessageInfoViewController {
@@ -67,12 +67,28 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 }
 
 - (instancetype)init {
-	__block __weak TGMessageInfoViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGMessageInfoScreenBuild(source); } style:TGMessageInfoScreenStyle()];
-	if (self) {
-		source = self;
-	}
+	TGMessageInfoListBridge *list = [[TGMessageInfoListBridge alloc] init];
+	self = [super initWithBridge:list];
+	if (!self)
+		return nil;
+	_list = list;
+	list.handler = self;
 	return self;
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	completion([self infoRows], nil);
+}
+
+- (void)selectModel:(TGMessageInfoRowModel *)model {
+	[self performRowAction:model.action title:model.title identifier:model.identifier];
+}
+
+- (void)changeModel:(TGMessageInfoRowModel *)model value:(NSInteger)value {
+	if (value == 1)
+		[self rateTranscriptGood];
+	else
+		[self rateTranscriptBad];
 }
 
 - (void)viewDidLoad {
@@ -116,6 +132,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 }
 
 - (void)refresh {
+	self.list.models = [self infoRows];
 	[self refreshScreen];
 	[self revealFocusSection];
 }
@@ -319,46 +336,23 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 
 #pragma mark - table
 
-- (NSArray *)infoSections {
-	NSMutableArray *sections = [NSMutableArray array];
+- (NSArray *)infoRows {
+	NSMutableArray *models = [NSMutableArray array];
 	for (NSString *name in [self visibleSectionNames]) {
 		NSString *identifier = [NSString stringWithFormat:@"info_%lu", (unsigned long)[_order indexOfObject:name]];
-		TGTableSection *section = [TGTableSection sectionWithIdentifier:identifier
-																  header:TGMessageInfoSectionTitle(name)
-																  footer:nil];
+		NSString *sectionTitle = TGMessageInfoSectionTitle(name);
 		NSArray *list = _rows[name];
 		for (NSUInteger index = 0; index < list.count; index++) {
+			NSDictionary *item = list[index];
 			NSString *rowIdentifier = [NSString stringWithFormat:@"%@_%lu", identifier, (unsigned long)index];
-			[section addRow:[self rowForItem:list[index] identifier:rowIdentifier]];
+			[models addObject:[TGMessageInfoRowModel modelWithSection:sectionTitle
+															identifier:rowIdentifier
+																 title:item[@"title"]
+																detail:item[@"detail"]
+																action:item[@"action"]]];
 		}
-		[sections addObject:section];
 	}
-	return sections;
-}
-
-- (TGTableRow *)rowForItem:(NSDictionary *)item identifier:(NSString *)identifier {
-	NSString *title = item[@"title"];
-	NSString *detail = item[@"detail"];
-	NSString *action = item[@"action"];
-	__weak typeof(self) weakSelf = self;
-	if ([action isEqualToString:@"rateChoice"]) {
-		TGMessageInfoRatingData *data = [TGMessageInfoRatingData dataWithTitle:title
-			good:^{ [weakSelf rateTranscriptGood]; }
-			bad:^{ [weakSelf rateTranscriptBad]; }];
-		return [TGTableRow componentRowWithIdentifier:identifier height:44 data:data];
-	}
-	dispatch_block_t tapped = ^{
-		[weakSelf performRowAction:action title:title identifier:identifier];
-	};
-	if ([action isEqualToString:@"deleteDay"])
-		return [TGTableRow destructiveRowWithIdentifier:identifier title:title enabled:YES action:tapped];
-	if ([action isEqualToString:@"openThread"] || [action isEqualToString:@"seenBy"] ||
-		[action isEqualToString:@"pollStats"] || [action isEqualToString:@"publicForwards"] ||
-		[action hasPrefix:@"voters:"])
-		return [TGTableRow disclosureRowWithIdentifier:identifier title:title detail:detail action:tapped];
-	if (action.length)
-		return [TGTableRow actionRowWithIdentifier:identifier title:title enabled:YES action:tapped];
-	return [TGTableRow valueRowWithIdentifier:identifier title:title detail:detail copyable:NO];
+	return models;
 }
 
 - (void)performRowAction:(NSString *)action title:(NSString *)title identifier:(NSString *)identifier {
@@ -393,7 +387,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 			destructiveButtonTitle:TGStr_Conversation_StopPoll()
 				 otherButtonTitles:nil];
 		sheet.tag = kInfoStopPollActionSheetTag;
-		[sheet tg_showFromRect:[self rectForRowWithIdentifier:identifier] inView:self.tableView];
+		[sheet tg_showFromRect:[self rectForRowWithIdentifier:[NSString stringWithFormat:@"row_%@", identifier]] inView:self.tableView];
 		return;
 	}
 	if ([action isEqualToString:@"publicForwards"]) {
@@ -445,7 +439,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 				 cancelButtonTitle:TGStr_Common_Cancel()
 			destructiveButtonTitle:TGStr_Common_Delete()
 				 otherButtonTitles:nil];
-		[sheet tg_showFromRect:[self rectForRowWithIdentifier:identifier] inView:self.tableView];
+		[sheet tg_showFromRect:[self rectForRowWithIdentifier:[NSString stringWithFormat:@"row_%@", identifier]] inView:self.tableView];
 	}
 }
 
@@ -569,7 +563,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 
 @end
 
-@interface TGPollVoteStatisticsViewController () <TGPollVoteStatisticsScreenSource>
+@interface TGPollVoteStatisticsViewController () <TGPollVoteStatisticsBridge>
 @property (nonatomic, assign) BOOL loading;
 @property (nonatomic, strong) NSArray *chartPoints;
 @property (nonatomic, copy) NSString *leftDateText;
@@ -579,26 +573,33 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 @implementation TGPollVoteStatisticsViewController
 
 - (instancetype)init {
-	__block __weak TGPollVoteStatisticsViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGPollVoteStatisticsScreenBuild(source); } style:TGPollVoteStatisticsScreenStyle()];
+	self = [super init];
 	if (self) {
-		source = self;
+		self.bridge = self;
 		_loading = YES;
 		_chartPoints = @[];
 	}
 	return self;
 }
 
-- (void)viewDidLoad {
-	[super viewDidLoad];
+- (TGPollVoteStatisticsContent *)content {
+	TGPollVoteStatisticsContent *content = [[TGPollVoteStatisticsContent alloc] init];
+	content.isLoading = self.loading;
+	content.hasChart = self.chartPoints.count >= 2;
+	content.chartPoints = self.chartPoints;
+	content.leftDateText = self.leftDateText;
+	content.rightDateText = self.rightDateText;
+	return content;
+}
 
+- (void)loadWithCompletion:(void (^)(NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGMessageService pollVoteStatisticsWithChatId:self.chatId messageId:self.messageId isDark:NO completion:^(TDPollVoteStatistics *result, TDError *error) {
 		TGPollVoteStatisticsViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showLoadFailure];
+			[strongSelf showLoadFailureWithCompletion:completion];
 			return;
 		}
 		TDStatisticalGraph *graph = TGChannelsGraphJson(result.voteGraph) ? result.voteGraph : nil;
@@ -606,27 +607,19 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 		if (!TGChannelsGraphJson(graph) && token.length) {
 			[TGMessageService statisticalGraphWithChatId:strongSelf.chatId token:token zoomAtX:0 completion:^(TDStatisticalGraph *loaded, TDError *loadError) {
 				if (loadError) {
-					[strongSelf showLoadFailure];
+					[strongSelf showLoadFailureWithCompletion:completion];
 					return;
 				}
-				[strongSelf applyGraph:loaded];
+				[strongSelf applyGraph:loaded completion:completion];
 			}];
 			return;
 		}
-		[strongSelf applyGraph:graph];
+		[strongSelf applyGraph:graph completion:completion];
 	}];
 }
 
-- (BOOL)isLoading {
-	return self.loading;
-}
-
-- (BOOL)hasChart {
-	return self.chartPoints.count >= 2;
-}
-
-- (void)showLoadFailure {
-	[self applyGraph:nil];
+- (void)showLoadFailureWithCompletion:(void (^)(NSError *error))completion {
+	[self applyGraph:nil completion:completion];
 	[[[TGAlertView alloc] initWithTitle:@""
 								message:TGStr_Login_UnknownError()
 							   delegate:nil
@@ -634,7 +627,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 					  otherButtonTitles:nil] show];
 }
 
-- (void)applyGraph:(TDStatisticalGraph *)graph {
+- (void)applyGraph:(TDStatisticalGraph *)graph completion:(void (^)(NSError *error))completion {
 	NSString *json = TGChannelsGraphJson(graph);
 	NSArray *points = nil;
 	NSString *left = nil, *right = nil;
@@ -675,7 +668,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 	self.chartPoints = points;
 	self.leftDateText = left;
 	self.rightDateText = right;
-	[self refreshScreen];
+	completion(nil);
 }
 
 @end

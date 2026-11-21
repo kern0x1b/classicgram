@@ -17,7 +17,7 @@ end
 
 local function keys_of(map)
     local out = {}
-    for key in pairs(map) do
+    for _, key in ipairs(table.keys(map)) do
         out[key] = true
     end
     return out
@@ -40,7 +40,7 @@ local STATUS_KEYS = {loading = true, failed = true, empty = true}
 local STATUS_FLAG_KEYS = {loadingWhen = true, failedWhen = true}
 local EVENT_KEYS = keys_of(GRAMMAR.events)
 local ITEM_RESERVED = set_of(GRAMMAR.item_reserved)
-local REQUEST_KEYS = set_of({"call", "onSuccess", "onFailure", "alert", "confirm", "prompt"})
+local REQUEST_KEYS = set_of({"call", "onSuccess", "onFailure", "alert", "resultTitle", "confirm", "prompt"})
 local REQUEST_POLICIES = set_of({"reload", "pop", "alert"})
 local CONFIRM_KEYS = set_of({"title", "message", "button"})
 local PROMPT_KEYS = set_of({"title", "message", "placeholder", "button", "keyboard", "initial"})
@@ -276,7 +276,7 @@ function check_list(entry, contract, report, forced_items)
         elseif source.position ~= nil then
             local ftype = contract.item[field]
             local extra = false
-            for key in pairs(source) do
+            for _, key in ipairs(table.keys(source)) do
                 extra = extra or key ~= "position"
             end
             if source.position ~= true or extra then
@@ -425,8 +425,6 @@ function check_contract(node, report)
                 complain(report, field, what .. " is not in the contract content")
             elseif type(ftype) == "table" then
                 complain(report, field, what .. " returns text, bool or a number, not a list")
-            elseif ftype == "object" then
-                complain(report, field, what .. " returns text, bool or a number, not an object")
             end
             local bridge_fields = object_of(field, report)
             if bridge_fields then
@@ -539,8 +537,8 @@ end
 
 function record_delegate(ctx, name, payload, at, args, request)
     args = args or {}
-    request = request == true
-    local signature = (request and "request " or "") .. payload .. ":" .. table.concat(args, ",")
+    request = request or false
+    local signature = (request == "result" and "request result " or request and "request " or "") .. payload .. ":" .. table.concat(args, ",")
     local known = ctx.report.delegates[name]
     if known and known.signature ~= signature then
         local detail = "different result fields"
@@ -680,6 +678,9 @@ function check_request(request, ctx, payload)
     if fields.alert then
         check_prop(fields.alert.value, "text", ctx, fields.alert)
     end
+    if fields.resultTitle then
+        check_prop(fields.resultTitle.value, "text", ctx, fields.resultTitle)
+    end
     if alerting ~= (fields.alert ~= nil) then
         complain(report, request, alerting and "an alert policy needs alert: the text" or "alert is given but no policy shows an alert")
     end
@@ -701,7 +702,7 @@ function check_request(request, ctx, payload)
         complain(report, request, "a request goes on a switch (onValueChange) or a press (onPress)")
         return
     end
-    record_delegate(ctx, name, shape, fields.call.value, nil, true)
+    record_delegate(ctx, name, shape, fields.call.value, nil, fields.resultTitle and "result" or true)
 end
 
 function check_event_object(value, ctx)
@@ -712,10 +713,10 @@ function check_event_object(value, ctx)
     end
     local entry = value.entries[1]
     if not EVENT_KEYS[entry.key] then
-        complain(report, entry, "an event object has no key '" .. entry.key .. "'; use select, pick, toggle, accessory, longPress, display, endDisplay, remove, choose, navigate or alert")
+        complain(report, entry, "an event object has no key '" .. entry.key .. "'; use select, pick, toggle, accessory, longPress, display, endDisplay, change, mark, focus, dismiss, remove, choose, navigate or alert")
         return
     end
-    if entry.key == "select" or entry.key == "pick" or entry.key == "toggle" or entry.key == "accessory" or entry.key == "longPress" or entry.key == "display" or entry.key == "endDisplay" or entry.key == "change" or entry.key == "remove" then
+    if entry.key == "select" or entry.key == "pick" or entry.key == "toggle" or entry.key == "accessory" or entry.key == "longPress" or entry.key == "display" or entry.key == "endDisplay" or entry.key == "change" or entry.key == "mark" or entry.key == "focus" or entry.key == "dismiss" or entry.key == "remove" then
         if entry.value.kind ~= "bool" or entry.value.value ~= true then
             complain(report, entry, entry.key .. " takes true")
         elseif not ctx.in_item then

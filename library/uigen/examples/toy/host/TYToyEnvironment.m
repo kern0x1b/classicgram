@@ -103,6 +103,10 @@ static const NSInteger TYToyActionButtonTag = 0x7460;
     [self.alerts addObject:text];
 }
 
+- (void)presentAlertTitle:(NSString *)title text:(NSString *)text {
+    [self presentAlertText:text];
+}
+
 - (void)presentAlertText:(NSString *)text {
     [self.alerts addObject:text];
 }

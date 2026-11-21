@@ -71,7 +71,7 @@
 	__weak TGAppLanguageController *weakSelf = self;
 	TGTableScreen *screen = [TGTableScreen screenWithTitle:TGStr_Settings_AppLanguage() copiedText:nil fidelity:TGTableFidelityMake(TGTableSeparatorSystem, TGTableAlignmentSystem, TGTableLinkHighlightSystem, TGTableAppearKeep, 8, 1, 44)];
 	TGTableSection *section1 = [TGTableSection sectionWithIdentifier:@"section1" header:TGStr_Translate_Languages_Translation() footer:TGStr_Localization_InterfaceFooter()];
-	[section1 addRow:[TGTableRow switchRowWithIdentifier:@"section1_row1" title:TGStr_Localization_ShowTranslate() on:showsTranslateButton changed:^(BOOL on) { [weakSelf.bridge setShowsTranslateButton:on]; [weakSelf refreshScreen]; }]];
+	[section1 addRow:[TGTableRow switchRowWithIdentifier:@"section1_row1" title:TGStr_Localization_ShowTranslate() on:showsTranslateButton changed:^(BOOL on) { [weakSelf.bridge setShowsTranslateButton:on]; }]];
 	[screen addSection:section1];
 	TGTableSection *section2 = [TGTableSection sectionWithIdentifier:@"section2" header:TGStr_Localization_InterfaceLanguage() footer:TGStr_Localization_InterfaceFooter()];
 	section2.loading = !self.loaded && !self.loadFailed;

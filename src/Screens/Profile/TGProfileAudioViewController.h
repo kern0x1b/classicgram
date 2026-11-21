@@ -1,7 +1,5 @@
-#import "TGTableScreenController.h"
+#import "TGProfileAudioController.h"
 
-@interface TGProfileAudioViewController : TGTableScreenController
-
-- (instancetype)init;
+@interface TGProfileAudioViewController : TGProfileAudioController
 
 @end

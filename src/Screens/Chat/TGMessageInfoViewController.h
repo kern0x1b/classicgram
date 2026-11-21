@@ -1,10 +1,11 @@
 #import <UIKit/UIKit.h>
-#import "TGTableScreenController.h"
+#import "TGMessageInfoController.h"
 #import "TGPollOptionVotersController.h"
+#import "TGPollVoteStatisticsController.h"
 
 @class TGMessagePresentation;
 
-@interface TGPollVoteStatisticsViewController : TGTableScreenController
+@interface TGPollVoteStatisticsViewController : TGPollVoteStatisticsController
 @property (nonatomic, assign) int64_t chatId;
 @property (nonatomic, assign) int64_t messageId;
 @end
@@ -16,7 +17,7 @@
 @property (nonatomic, copy) NSString *optionTitle;
 @end
 
-@interface TGMessageInfoViewController : TGTableScreenController <UIAlertViewDelegate,
+@interface TGMessageInfoViewController : TGMessageInfoController <UIAlertViewDelegate,
 											 UIActionSheetDelegate>
 @property (nonatomic, assign) int64_t chatId;
 @property (nonatomic, assign) int64_t messageId;

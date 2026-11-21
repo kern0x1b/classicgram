@@ -1,5 +1,6 @@
 #import "TGAutoDownloadViewController.h"
-#import "TGAutoDownloadScreen.h"
+#import "TGAutoDownloadListBridge.h"
+#import "TGAutoDownloadFields.h"
 #import "TGAutoDownloadKindViewController.h"
 #import "TGAutoDownloadDraft.h"
 #import "TGAutoDownloadPresets.h"
@@ -8,7 +9,6 @@
 #import "TGPreferences.h"
 #import "TGSnackbar.h"
 #import "TGStrings.h"
-#import "TGTableRow.h"
 
 static TDAutoDownloadSettings *TGAutoDownloadSettingsWithLessCallData(TDAutoDownloadSettings *settings, BOOL useLess) {
 	TGAutoDownloadDraft *draft = [TGAutoDownloadDraft draftFromSettings:settings];
@@ -16,31 +16,30 @@ static TDAutoDownloadSettings *TGAutoDownloadSettingsWithLessCallData(TDAutoDown
 	return [draft settings];
 }
 
-@interface TGAutoDownloadViewController () <TGAutoDownloadScreenSource>
+@interface TGAutoDownloadViewController () <TGAutoDownloadListHandler>
+
+@property (nonatomic, strong) TGAutoDownloadListBridge *list;
 
 @end
 
 @implementation TGAutoDownloadViewController
 
-- (NSArray *)networkRows {
-	NSArray *kinds = [TGAutoDownloadPresets networkKinds];
-	NSArray *titles = [TGAutoDownloadPresets networkTitles];
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
-	for (NSUInteger i = 0; i < kinds.count; i++) {
-		NSString *kind = kinds[i];
-		TGTableRow *row = [TGTableRow disclosureRowWithIdentifier:[@"network." stringByAppendingString:kind]
-			title:titles[i]
-			detail:[TGAutoDownloadPresets detailForNetwork:kind]
-			action:^{
-				[weakSelf openNetworkKind:kind];
-			}];
-		[rows addObject:[row styledWithTitleStyle:TGTableTextStyleBold17
-			detailStyle:TGTableTextStyleSystem
-			detailLines:1
-			disclosed:YES]];
-	}
-	return rows;
+- (instancetype)init {
+	TGAutoDownloadListBridge *list = [[TGAutoDownloadListBridge alloc] init];
+	self = [super initWithBridge:list];
+	if (!self)
+		return nil;
+	self.list = list;
+	list.handler = self;
+	return self;
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	completion([TGAutoDownloadPresets networkKinds], nil);
+}
+
+- (void)selectModel:(NSString *)kind {
+	[self openNetworkKind:kind];
 }
 
 - (void)openNetworkKind:(NSString *)kind {

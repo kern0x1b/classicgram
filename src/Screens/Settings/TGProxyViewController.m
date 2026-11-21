@@ -1,8 +1,10 @@
 #import "TGProxyViewController.h"
 #import "TGNotificationCatalog.h"
-#import "TGProxyScreen.h"
-#import "TGProxyEditScreen.h"
-#import "TGTableRow.h"
+#import "TGProxyListBridge.h"
+#import "TGProxyFields.h"
+#import "TGProxyEditController.h"
+#import "TGProxyEditListBridge.h"
+#import "TGProxyEditFields.h"
 #import "TGFriendlyError.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -62,13 +64,14 @@ static void TGProxyShowError(TDError *error) {
 
 #pragma mark - the add / edit form
 
-@interface TGProxyEditViewController : TGTableScreenController
+@interface TGProxyEditViewController : TGProxyEditController
 @property (nonatomic, strong) TDAddedProxy *existing;
 @property (nonatomic, copy) void (^onSaved)(void);
 @property (nonatomic, strong) NSString *initialLink;
 @end
 
-@interface TGProxyEditViewController () <TGProxyEditScreenSource>
+@interface TGProxyEditViewController () <TGProxyEditListHandler>
+@property (nonatomic, strong) TGProxyEditListBridge *list;
 @property (nonatomic, strong) NSString *type;
 @property (nonatomic, strong) NSString *server;
 @property (nonatomic, strong) NSString *port;
@@ -84,11 +87,12 @@ static void TGProxyShowError(TDError *error) {
 @implementation TGProxyEditViewController
 
 - (instancetype)init {
-	__block __weak TGProxyEditViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGProxyEditScreenBuild(source); } style:TGProxyEditScreenStyle()];
+	TGProxyEditListBridge *list = [[TGProxyEditListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (!self)
 		return nil;
-	source = self;
+	self.list = list;
+	list.handler = self;
 	self.type = @"mtproto";
 	return self;
 }
@@ -107,7 +111,7 @@ static void TGProxyShowError(TDError *error) {
 	NSString *link = TGProxyPasteboardLink();
 	if (![link isEqualToString:self.pasteboardLink]) {
 		self.pasteboardLink = link;
-		[self refreshScreen];
+		[self reloadModelsAndRefresh];
 	}
 }
 
@@ -135,101 +139,78 @@ static void TGProxyShowError(TDError *error) {
 	return [self.type isEqualToString:@"mtproto"];
 }
 
-- (NSArray *)typeRows {
-	__weak typeof(self) weakSelf = self;
-
-	TGTableRow *mtproto = [TGTableRow valueRowWithIdentifier:@"type_mtproto"
-													   title:TGStr_SocksProxySetup_ProxyTelegram()
-													  detail:@""
-													copyable:NO];
-	mtproto.checked = [self isMtproto];
-	mtproto.action = ^{
-		[weakSelf chooseType:@"mtproto"];
-	};
-
-	TGTableRow *socks = [TGTableRow valueRowWithIdentifier:@"type_socks5"
-													 title:TGStr_ChatSettings_ConnectionType_UseSocks5()
-													detail:@""
-												  copyable:NO];
-	socks.checked = ![self isMtproto];
-	socks.action = ^{
-		[weakSelf chooseType:@"socks5"];
-	};
-
-	return @[mtproto, socks];
+- (NSArray *)typeModels {
+	return @[
+		@{@"identifier": @"type_mtproto", @"title": TGStr_SocksProxySetup_ProxyTelegram(),
+			@"detail": @"", @"checked": @([self isMtproto])},
+		@{@"identifier": @"type_socks5", @"title": TGStr_ChatSettings_ConnectionType_UseSocks5(),
+			@"detail": @"", @"checked": @(![self isMtproto])},
+	];
 }
 
-- (TGTableRow *)fieldRowWithIdentifier:(NSString *)identifier
-						   placeholder:(NSString *)placeholder
-								  text:(NSString *)text
-							   numeric:(BOOL)numeric
-								secure:(BOOL)secure
-							   changed:(void (^)(NSString *text))changed {
-	TGTableRow *row = [TGTableRow textRowWithIdentifier:identifier
-												  title:@""
-												   text:text
-											placeholder:placeholder
-												numeric:numeric
-												 secure:secure
-												changed:changed];
-	row.exactText = YES;
-	row.focusesOnShow = [self.focusIdentifier isEqualToString:identifier];
-	return row;
+- (NSDictionary *)fieldModelWithIdentifier:(NSString *)identifier
+									  text:(NSString *)text
+							   placeholder:(NSString *)placeholder
+								   numeric:(BOOL)numeric
+									secure:(BOOL)secure
+								   focused:(BOOL)focused {
+	return @{@"identifier": identifier, @"value": (text ?: @""), @"placeholder": placeholder,
+		@"numeric": @(numeric), @"secure": @(secure), @"focused": @(focused)};
 }
 
-- (NSArray *)fieldRows {
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
-
-	TGTableRow *server = [self fieldRowWithIdentifier:@"server"
-										  placeholder:TGStr_SocksProxySetup_Hostname()
-												 text:self.server
-											  numeric:NO
-											   secure:NO
-											  changed:^(NSString *text) {
-												  weakSelf.server = text;
-											  }];
-	if (!self.existing && !self.server.length)
-		server.focusesOnShow = YES;
-	[rows addObject:server];
-
-	[rows addObject:[self fieldRowWithIdentifier:@"port"
-									 placeholder:TGStr_SocksProxySetup_Port()
-											text:self.port
-										 numeric:YES
-										  secure:NO
-										 changed:^(NSString *text) {
-											 weakSelf.port = text;
-										 }]];
-
+- (NSArray *)fieldModels {
+	BOOL serverFocused = (!self.existing && !self.server.length) || [self.focusIdentifier isEqualToString:@"server"];
+	NSMutableArray *models = [NSMutableArray array];
+	[models addObject:[self fieldModelWithIdentifier:@"server" text:self.server
+		placeholder:TGStr_SocksProxySetup_Hostname() numeric:NO secure:NO focused:serverFocused]];
+	[models addObject:[self fieldModelWithIdentifier:@"port" text:self.port
+		placeholder:TGStr_SocksProxySetup_Port() numeric:YES secure:NO
+		focused:[self.focusIdentifier isEqualToString:@"port"]]];
 	if ([self isMtproto]) {
-		[rows addObject:[self fieldRowWithIdentifier:@"secret"
-										 placeholder:TGStr_SocksProxySetup_Secret()
-												text:self.secret
-											 numeric:NO
-											  secure:NO
-											 changed:^(NSString *text) {
-												 weakSelf.secret = text;
-											 }]];
+		[models addObject:[self fieldModelWithIdentifier:@"secret" text:self.secret
+			placeholder:TGStr_SocksProxySetup_Secret() numeric:NO secure:NO
+			focused:[self.focusIdentifier isEqualToString:@"secret"]]];
 	} else {
-		[rows addObject:[self fieldRowWithIdentifier:@"username"
-										 placeholder:TGStr_SocksProxySetup_UsernamePlaceholder()
-												text:self.username
-											 numeric:NO
-											  secure:NO
-											 changed:^(NSString *text) {
-												 weakSelf.username = text;
-											 }]];
-		[rows addObject:[self fieldRowWithIdentifier:@"password"
-										 placeholder:TGStr_SocksProxySetup_PasswordPlaceholder()
-												text:self.password
-											 numeric:NO
-											  secure:YES
-											 changed:^(NSString *text) {
-												 weakSelf.password = text;
-											 }]];
+		[models addObject:[self fieldModelWithIdentifier:@"username" text:self.username
+			placeholder:TGStr_SocksProxySetup_UsernamePlaceholder() numeric:NO secure:NO
+			focused:[self.focusIdentifier isEqualToString:@"username"]]];
+		[models addObject:[self fieldModelWithIdentifier:@"password" text:self.password
+			placeholder:TGStr_SocksProxySetup_PasswordPlaceholder() numeric:NO secure:YES
+			focused:[self.focusIdentifier isEqualToString:@"password"]]];
 	}
-	return rows;
+	return models;
+}
+
+- (void)reloadModelsAndRefresh {
+	self.list.typeModels = [self typeModels];
+	self.list.fieldsModels = [self fieldModels];
+	[self refreshScreen];
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+	completion(@{@"type": [self typeModels], @"fields": [self fieldModels]}, nil);
+}
+
+- (void)selectTypeModel:(NSDictionary *)model {
+	NSString *identifier = [model objectForKey:@"identifier"];
+	if ([identifier isEqualToString:@"type_mtproto"])
+		[self chooseType:@"mtproto"];
+	else if ([identifier isEqualToString:@"type_socks5"])
+		[self chooseType:@"socks5"];
+}
+
+- (void)changeFieldsModel:(NSDictionary *)model text:(NSString *)text {
+	NSString *identifier = [model objectForKey:@"identifier"];
+	if ([identifier isEqualToString:@"server"])
+		self.server = text;
+	else if ([identifier isEqualToString:@"port"])
+		self.port = text;
+	else if ([identifier isEqualToString:@"secret"])
+		self.secret = text;
+	else if ([identifier isEqualToString:@"username"])
+		self.username = text;
+	else if ([identifier isEqualToString:@"password"])
+		self.password = text;
 }
 
 #pragma mark - filling and linking
@@ -274,7 +255,7 @@ static void TGProxyShowError(TDError *error) {
 	[self.view endEditing:YES];
 	[self applyProxyValues:proxy];
 	self.pasteboardLink = nil;
-	[self refreshScreen];
+	[self reloadModelsAndRefresh];
 }
 
 - (void)pasteLink {
@@ -289,7 +270,7 @@ static void TGProxyShowError(TDError *error) {
 		return;
 	[self.view endEditing:YES];
 	self.type = picked;
-	[self refreshScreen];
+	[self reloadModelsAndRefresh];
 }
 
 #pragma mark - saving
@@ -308,10 +289,10 @@ static void TGProxyShowError(TDError *error) {
 			   otherButtonTitles:nil];
 	[alert show];
 	self.focusIdentifier = identifier;
-	[self refreshScreen];
+	[self reloadModelsAndRefresh];
 	[self focusRequestedField];
 	self.focusIdentifier = nil;
-	[self refreshScreen];
+	[self reloadModelsAndRefresh];
 }
 
 - (TDProxy *)proxyFromForm {
@@ -349,7 +330,7 @@ static void TGProxyShowError(TDError *error) {
 		return;
 
 	self.saving = YES;
-	[self refreshScreen];
+	[self reloadModelsAndRefresh];
 	[self storeProxy:proxy];
 }
 
@@ -360,7 +341,7 @@ static void TGProxyShowError(TDError *error) {
 		if (!strongSelf)
 			return;
 		strongSelf.saving = NO;
-		[strongSelf refreshScreen];
+		[strongSelf reloadModelsAndRefresh];
 		if (error) {
 			TGProxyShowError(error);
 			return;
@@ -394,7 +375,8 @@ static void TGProxyShowError(TDError *error) {
 
 #pragma mark - the list
 
-@interface TGProxyViewController () <TGProxyScreenSource>
+@interface TGProxyViewController () <TGProxyListHandler>
+@property (nonatomic, strong) TGProxyListBridge *list;
 @property (nonatomic, strong) NSArray *proxies;
 @property (nonatomic, strong) NSMutableDictionary *pings;
 @property (nonatomic, strong) NSMutableDictionary *pingErrors;
@@ -413,21 +395,17 @@ static void TGProxyShowError(TDError *error) {
 @implementation TGProxyViewController
 
 - (instancetype)init {
-	__block __weak TGProxyViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGProxyScreenBuild(source); } style:TGProxyScreenStyle()];
+	TGProxyListBridge *list = [[TGProxyListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (!self)
 		return nil;
-	source = self;
+	_list = list;
+	list.handler = self;
 	self.proxies = [NSArray array];
 	self.pings = [NSMutableDictionary dictionary];
 	self.pingErrors = [NSMutableDictionary dictionary];
 	self.pendingProxyId = 0;
 	return self;
-}
-
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	[self reload];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -442,7 +420,7 @@ static void TGProxyShowError(TDError *error) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			[strongSelf refreshScreen];
+			[strongSelf refreshListModels];
 		}];
 		self.proxyListChangedObserverToken = [TGProxyListDidChange observeOnMainQueue:^{
 			__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -452,7 +430,7 @@ static void TGProxyShowError(TDError *error) {
 		}];
 		[TGProxyService beginBroadcastingConnectionState];
 	}
-	[self refreshScreen];
+	[self refreshListModels];
 }
 
 - (void)viewWillDisappear:(BOOL)animated {
@@ -494,7 +472,7 @@ static void TGProxyShowError(TDError *error) {
 
 #pragma mark - data
 
-- (void)reload {
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGProxyService proxiesWithCompletion:^(TDAddedProxies *list, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -503,13 +481,63 @@ static void TGProxyShowError(TDError *error) {
 		strongSelf.loaded = YES;
 		if (error) {
 			TGProxyShowError(error);
-			[strongSelf refreshScreen];
+			completion([strongSelf proxyModels], nil);
 			return;
 		}
 		strongSelf.proxies = list.proxies;
-		[strongSelf refreshScreen];
+		completion([strongSelf proxyModels], nil);
 		[strongSelf measurePings];
 	}];
+}
+
+- (void)reload {
+	__weak typeof(self) weakSelf = self;
+	[self.bridge loadWithCompletion:^(NSError *error) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		[strongSelf refreshScreen];
+	}];
+}
+
+- (NSDictionary *)directModel {
+	NSString *ping = [self pingTextForProxy:nil];
+	NSMutableDictionary *model = [NSMutableDictionary dictionaryWithDictionary:@{
+		@"identifier": @"proxy_none",
+		@"title": TGStr_SocksProxySetup_TypeNone(),
+		@"checked": @([self enabledProxy] == nil),
+		@"removable": @NO,
+		@"isDirect": @YES,
+		@"isProxy": @NO}];
+	if (ping.length)
+		model[@"subtitle"] = ping;
+	return model;
+}
+
+- (NSArray *)proxyModels {
+	NSMutableArray *models = [NSMutableArray array];
+	[models addObject:[self directModel]];
+	NSInteger index = 0;
+	for (TDAddedProxy *proxy in self.proxies) {
+		NSString *kindTitle = TGProxyTypeTitle(TGNetworkProxyKind(proxy.proxy.type));
+		NSString *ping = [self pingTextForProxy:proxy];
+		NSString *detail = ping.length
+			? [NSString stringWithFormat:@"%@ - %@", kindTitle, ping]
+			: kindTitle;
+		[models addObject:@{@"identifier": [NSString stringWithFormat:@"proxy_%ld", (long)index],
+			@"title": TGProxyServerLine(proxy),
+			@"subtitle": detail,
+			@"checked": @(proxy.isEnabled),
+			@"removable": @YES,
+			@"isDirect": @NO,
+			@"isProxy": @YES,
+			@"proxy": proxy}];
+		index++;
+	}
+	return models;
+}
+
+- (void)refreshListModels {
+	self.list.models = [self proxyModels];
+	[self refreshScreen];
 }
 
 - (void)measurePings {
@@ -524,7 +552,7 @@ static void TGProxyShowError(TDError *error) {
 			return;
 		strongSelf.directPing = seconds;
 		strongSelf.directPingError = error;
-		[strongSelf refreshScreen];
+		[strongSelf refreshListModels];
 	}];
 
 	if (!self.proxies.count) {
@@ -547,7 +575,7 @@ static void TGProxyShowError(TDError *error) {
 			if (remaining != 0)
 				return;
 			strongSelf.pinging = NO;
-			[strongSelf refreshScreen];
+			[strongSelf refreshListModels];
 		}];
 	}
 }
@@ -599,45 +627,19 @@ static void TGProxyShowError(TDError *error) {
 	return self.pasteboardLink.length > 0;
 }
 
-- (NSArray *)proxyRows {
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
+- (void)selectModel:(NSDictionary *)model {
+	if (TGProxyIsDirect(model[@"isDirect"]))
+		[self disable];
+	else
+		[self enableProxy:model[@"proxy"]];
+}
 
-	TGTableRow *direct = [TGTableRow subtitleRowWithIdentifier:@"proxy_none"
-														 title:TGStr_SocksProxySetup_TypeNone()
-													  subtitle:[self pingTextForProxy:nil]
-														action:^{
-															[weakSelf disable];
-														}];
-	direct.checked = [self enabledProxy] == nil;
-	[rows addObject:direct];
+- (void)longPressModel:(NSDictionary *)model {
+	[self showSheetForProxy:model[@"proxy"] atRowWithIdentifier:TGProxyIdentifier(model[@"identifier"])];
+}
 
-	NSInteger index = 0;
-	for (TDAddedProxy *proxy in self.proxies) {
-		NSString *identifier = [NSString stringWithFormat:@"proxy_%ld", (long)index];
-		NSString *kindTitle = TGProxyTypeTitle(TGNetworkProxyKind(proxy.proxy.type));
-		NSString *ping = [self pingTextForProxy:proxy];
-		NSString *detail = ping.length
-			? [NSString stringWithFormat:@"%@ - %@", kindTitle, ping]
-			: kindTitle;
-		TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:identifier
-														  title:TGProxyServerLine(proxy)
-													   subtitle:detail
-														 action:^{
-															 [weakSelf enableProxy:proxy];
-														 }];
-		row.checked = proxy.isEnabled;
-		row.removeTitle = TGStr_Common_Delete();
-		row.removeAction = ^{
-			[weakSelf deleteProxy:proxy];
-		};
-		row.longPressAction = ^{
-			[weakSelf showSheetForProxy:proxy atRowWithIdentifier:identifier];
-		};
-		[rows addObject:row];
-		index++;
-	}
-	return rows;
+- (void)removeModel:(NSDictionary *)model {
+	[self deleteProxy:model[@"proxy"]];
 }
 
 - (void)addTapped {

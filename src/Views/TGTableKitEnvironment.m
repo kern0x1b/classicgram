@@ -177,6 +177,11 @@ static TGActionButtonKind TGActionButtonKindForTable(TGTableButtonKind kind) {
 	TGPrivacyComplain(text);
 }
 
+- (void)presentAlertTitle:(NSString *)title text:(NSString *)text {
+	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:title message:text delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil];
+	[alert show];
+}
+
 - (void)presentAlertText:(NSString *)text {
 	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:nil message:text delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil];
 	[alert show];

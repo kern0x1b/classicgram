@@ -1,7 +1,7 @@
-#import "TGStarsDetailScreenController.h"
+#import "TGStarsDetailController.h"
 #import "TGStarsViewController.h"
 
-@interface TGStarsDetailViewController : TGStarsDetailScreenController
+@interface TGStarsDetailViewController : TGStarsDetailController
 
 - (id)initWithTitle:(NSString *)title
 			  pairs:(NSArray *)pairs

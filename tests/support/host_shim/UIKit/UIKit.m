@@ -168,6 +168,29 @@ NSData *UIImagePNGRepresentation(UIImage *image) {
 	return image.tgHostPixelData;
 }
 
+@implementation UIViewController
+
+- (UIView *)view {
+	return nil;
+}
+
+- (void)viewDidLoad {
+}
+
+- (void)dismissViewControllerAnimated:(BOOL)animated completion:(void (^)(void))completion {
+	if (completion)
+		completion();
+}
+
+@end
+
+@implementation UINavigationController
+@end
+
+@implementation UITableViewController
+
+@end
+
 @implementation UIBarButtonItem
 @end
 

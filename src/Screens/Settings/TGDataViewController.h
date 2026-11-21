@@ -1,7 +1,6 @@
-#import <UIKit/UIKit.h>
-#import "TGDataScreenController.h"
+#import "TGDataController.h"
 
-@interface TGDataViewController : TGDataScreenController
+@interface TGDataViewController : TGDataController
 
 - (instancetype)init;
 

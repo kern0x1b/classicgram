@@ -343,7 +343,7 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 			break;
 		}
 	}
-	if (self.screen.segmentedBarBackground != UGSegmentedBarBackgroundScope) {
+	if (self.screen.segmentedBarBackground != UGSegmentedBarBackgroundScope && !self.screen.segmentedAtBottom) {
 		UIView *hairline = [[UIView alloc] initWithFrame:CGRectMake(0, height - 1, 0, 1)];
 		hairline.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleTopMargin;
 		hairline.backgroundColor = [[UGTableKit environment] separatorColour];
@@ -361,16 +361,19 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	if (!shown && !wasShown)
 		return;
 	CGFloat width = CGRectGetWidth(host.bounds);
-	CGFloat top = 0;
+	CGFloat barHeight = 0;
+	CGFloat hostHeight = CGRectGetHeight(host.bounds);
+	BOOL atBottom = self.screen.segmentedAtBottom;
 	if (shown) {
-		top = UGSegmentedBarHeight(self.screen.segmentedStyle);
+		barHeight = UGSegmentedBarHeight(self.screen.segmentedStyle);
 		[host addSubview:self.tableSegmentedBar];
-		self.tableSegmentedBar.frame = CGRectMake(0, 0, width, top);
+		self.tableSegmentedBar.autoresizingMask = UIViewAutoresizingFlexibleWidth | (atBottom ? UIViewAutoresizingFlexibleTopMargin : 0);
+		self.tableSegmentedBar.frame = CGRectMake(0, atBottom ? hostHeight - barHeight : 0, width, barHeight);
 		self.tableSegmentedControl.frame = UGSegmentedControlFrame(self.screen.segmentedStyle, width);
 	} else {
 		[self.tableSegmentedBar removeFromSuperview];
 	}
-	self.tableView.frame = CGRectMake(0, top, width, CGRectGetHeight(host.bounds) - top);
+	self.tableView.frame = CGRectMake(0, atBottom ? 0 : barHeight, width, hostHeight - barHeight);
 }
 
 - (void)segmentedChanged:(UGSegmentedSwitch *)control {
@@ -631,6 +634,10 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 		[self.navigationController popViewControllerAnimated:YES];
 }
 
+- (void)screen:(UGTableScreen *)screen presentResultWithTitle:(NSString *)title message:(NSString *)message {
+	[[UGTableKit environment] presentAlertTitle:title text:message];
+}
+
 - (void)screen:(UGTableScreen *)screen confirmWithTitle:(NSString *)title message:(NSString *)message button:(NSString *)button perform:(void (^)(void))perform {
 	[[UGTableKit environment] presentConfirmWithTitle:title message:message button:button perform:perform];
 }
@@ -825,13 +832,14 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 
 - (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
 	UGTableSection *own = [self sectionAtIndex:section];
+	CGFloat gap = self.isEditing ? own.editingHeaderGap : 0;
 	if (self.tableStyle == UGTableStylePlain) {
 		if (own.headerSlotData)
-			return own.headerSlotHeight;
-		return own.header.length ? tableView.sectionHeaderHeight : 0;
+			return own.headerSlotHeight + gap;
+		return (own.header.length ? tableView.sectionHeaderHeight : 0) + gap;
 	}
 	CGFloat height = UGTableScreenHeaderHeight(own.header, [self untitledHeaderHeightForSection:section]) + own.headerSlotHeight;
-	return height == UGTableFidelityUIKit ? tableView.sectionHeaderHeight : height;
+	return (height == UGTableFidelityUIKit ? tableView.sectionHeaderHeight : height) + gap;
 }
 
 - (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
@@ -984,7 +992,7 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	cell.detailTextLabel.text = row.busy ? nil : [self detailForRow:row];
 	if (subtitled)
 		cell.detailTextLabel.numberOfLines = row.detailLines;
-	cell.textLabel.textColor = row.action && !row.enabled
+	cell.textLabel.textColor = (row.action || row.kind == UGTableRowKindChoice) && !row.enabled
 		? [[UGTableKit environment] groupedDisabledColour]
 		: [self titleColourForTone:row.tone];
 	cell.detailTextLabel.textColor = subtitled ? [self subtitleDetailColourForTone:row.detailTone] : [self detailColourForTone:row.tone];
@@ -1183,7 +1191,7 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 		[titles addObject:option.value == row.choiceCurrent ? [option.title stringByAppendingString:@" ✓"] : option.title];
 	}
 	__weak typeof(self) weakSelf = self;
-	self.tableChoiceSheet = [[UGTableKit environment] presentChoiceWithTitle:row.title titles:titles target:self fromRect:[self.tableView rectForRowAtIndexPath:indexPath] inView:self.tableView selected:^(NSInteger index) {
+	self.tableChoiceSheet = [[UGTableKit environment] presentChoiceWithTitle:row.choiceTitle ?: row.title titles:titles target:self fromRect:[self.tableView rectForRowAtIndexPath:indexPath] inView:self.tableView selected:^(NSInteger index) {
 		UGTableScreenController *strongSelf = weakSelf;
 		if (strongSelf)
 			strongSelf.tableChoiceSheet = nil;

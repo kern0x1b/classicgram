@@ -241,6 +241,7 @@ end
 
 function outputs(root)
     local lib = library.load_library(root)
+    library.add_fixtures(lib, root)
     local english = describe.english_table(io.readfile(path.join(root, "src", "Resources", "Localization", "en.lproj", "Localizable.strings")))
     local presets = describe.fidelity_presets(lib.tokens.fidelity)
     local source = library.expand(description(lib), lib, "gallery")

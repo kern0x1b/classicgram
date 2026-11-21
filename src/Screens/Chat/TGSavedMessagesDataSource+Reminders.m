@@ -70,7 +70,7 @@
 }
 
 - (void)showReminderSheet:(UIActionSheet *)sheet {
-	[sheet tg_showFromRect:[self.controller rectForRowWithIdentifier:@"reminders"]
+	[sheet tg_showFromRect:[self.controller rectForRowWithIdentifier:@"section1_row1"]
 					inView:self.controller.tableView];
 }
 

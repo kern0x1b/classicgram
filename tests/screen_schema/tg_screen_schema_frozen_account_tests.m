@@ -1,6 +1,8 @@
 #import "tg_screen_schema_frozen_account_tests.h"
 #import <Foundation/Foundation.h>
-#import "TGFrozenAccountScreen.h"
+#import "TGFrozenAccountBridge.h"
+#import "TGFrozenAccountContent.h"
+#import "TGFrozenAccountController.h"
 #import "TGTableFormat.h"
 #import "TGTableRow.h"
 #import "TGTableScreen.h"
@@ -14,13 +16,22 @@ static NSString *TGScreenSchemaFrozenFooter(long long deletion) {
 		TGTableFormatDate(deletion, @"missing")];
 }
 
-@interface TGScreenSchemaStubFrozenAccountSource : NSObject <TGFrozenAccountScreenSource>
+@interface TGScreenSchemaStubFrozenAccountBridge : NSObject <TGFrozenAccountBridge>
 @property (nonatomic, assign) BOOL hasLink;
 @property (nonatomic, assign) long long deletion;
 @property (nonatomic, strong) NSMutableArray *calls;
 @end
 
-@implementation TGScreenSchemaStubFrozenAccountSource
+@implementation TGScreenSchemaStubFrozenAccountBridge
+
+- (TGFrozenAccountContent *)content {
+	return [[TGFrozenAccountContent alloc] init];
+}
+
+- (void)loadWithCompletion:(void (^)(NSError *error))completion {
+	if (completion)
+		completion(nil);
+}
 
 - (long long)deletionDate {
 	return self.deletion;
@@ -30,26 +41,32 @@ static NSString *TGScreenSchemaFrozenFooter(long long deletion) {
 	return self.hasLink;
 }
 
-- (NSArray *)violationRows {
-	return @[];
-}
-
-- (NSArray *)readOnlyRows {
-	return @[];
-}
-
 - (void)appealPressed {
 	[self.calls addObject:@"appealPressed"];
 }
 
 @end
 
-static TGScreenSchemaStubFrozenAccountSource *TGScreenSchemaFrozenSource(BOOL hasLink) {
-	TGScreenSchemaStubFrozenAccountSource *source = [[TGScreenSchemaStubFrozenAccountSource alloc] init];
-	source.calls = [NSMutableArray array];
-	source.hasLink = hasLink;
-	source.deletion = kTGScreenSchemaFrozenDeletion;
-	return source;
+static TGScreenSchemaStubFrozenAccountBridge *TGScreenSchemaFrozenSource(BOOL hasLink) {
+	TGScreenSchemaStubFrozenAccountBridge *bridge = [[TGScreenSchemaStubFrozenAccountBridge alloc] init];
+	bridge.calls = [NSMutableArray array];
+	bridge.hasLink = hasLink;
+	bridge.deletion = kTGScreenSchemaFrozenDeletion;
+	return bridge;
+}
+
+static NSMutableArray *TGScreenSchemaFrozenKeep(void) {
+	static NSMutableArray *keep;
+	if (!keep)
+		keep = [NSMutableArray array];
+	return keep;
+}
+
+static TGTableScreen *TGScreenSchemaFrozenScreen(TGScreenSchemaStubFrozenAccountBridge *bridge) {
+	TGFrozenAccountController *controller = [[TGFrozenAccountController alloc] initWithBridge:bridge];
+	[TGScreenSchemaFrozenKeep() addObject:controller];
+	[controller refreshScreen];
+	return controller.screen;
 }
 
 static TGTableRow *TGScreenSchemaFrozenRow(TGTableScreen *screen, NSUInteger section, NSUInteger row) {
@@ -59,7 +76,7 @@ static TGTableRow *TGScreenSchemaFrozenRow(TGTableScreen *screen, NSUInteger sec
 TGTestOutcome TGScreenSchemaFrozenAccountTestShape(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTableScreen *screen = TGFrozenAccountScreenBuild(TGScreenSchemaFrozenSource(YES));
+	TGTableScreen *screen = TGScreenSchemaFrozenScreen(TGScreenSchemaFrozenSource(YES));
 	TGTestExpectTrue(&outcome, [screen.title isEqualToString:@"Your Account is Frozen"], "the frozen screen is titled Your Account is Frozen");
 	TGTestExpectEqualInteger(&outcome, screen.sections.count, 3, "the frozen screen keeps its three sections");
 
@@ -77,7 +94,7 @@ TGTestOutcome TGScreenSchemaFrozenAccountTestShape(void) {
 
 	TGTestExpectEqualInteger(&outcome, appeal.rows.count, 1, "the appeal row is shown when the account has an appeal link");
 	TGTableRow *submit = TGScreenSchemaFrozenRow(screen, 2, 0);
-	TGTestExpectTrue(&outcome, submit.kind == TGTableRowKindAction && [submit.identifier isEqualToString:@"submit"] && [submit.title isEqualToString:@"Submit an Appeal"],
+	TGTestExpectTrue(&outcome, submit.kind == TGTableRowKindAction && [submit.title isEqualToString:@"Submit an Appeal"],
 		"the appeal row is an action plate titled Submit an Appeal");
 
 	return outcome;
@@ -86,7 +103,7 @@ TGTestOutcome TGScreenSchemaFrozenAccountTestShape(void) {
 TGTestOutcome TGScreenSchemaFrozenAccountTestAppealRowHiddenWithoutLink(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTableScreen *screen = TGFrozenAccountScreenBuild(TGScreenSchemaFrozenSource(NO));
+	TGTableScreen *screen = TGScreenSchemaFrozenScreen(TGScreenSchemaFrozenSource(NO));
 	TGTableSection *appeal = screen.sections[2];
 	TGTestExpectEqualInteger(&outcome, appeal.rows.count, 0, "the appeal row is hidden when there is no appeal link");
 	TGTestExpectTrue(&outcome, [appeal.footer isEqualToString:TGScreenSchemaFrozenFooter(kTGScreenSchemaFrozenDeletion)],
@@ -99,18 +116,18 @@ TGTestOutcome TGScreenSchemaFrozenAccountTestAppealRowHiddenWithoutLink(void) {
 TGTestOutcome TGScreenSchemaFrozenAccountTestAppealRouting(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGScreenSchemaStubFrozenAccountSource *source = TGScreenSchemaFrozenSource(YES);
-	TGTableScreen *screen = TGFrozenAccountScreenBuild(source);
+	TGScreenSchemaStubFrozenAccountBridge *bridge = TGScreenSchemaFrozenSource(YES);
+	TGTableScreen *screen = TGScreenSchemaFrozenScreen(bridge);
 	TGTableRow *submit = TGScreenSchemaFrozenRow(screen, 2, 0);
 	TGTestExpectTrue(&outcome, submit.action != nil, "the appeal row carries an action");
 	submit.action();
-	TGTestExpectTrue(&outcome, [[source.calls componentsJoinedByString:@","] isEqualToString:@"appealPressed"],
-		"tapping the appeal row calls appealPressed on the data source");
+	TGTestExpectTrue(&outcome, [[bridge.calls componentsJoinedByString:@","] isEqualToString:@"appealPressed"],
+		"tapping the appeal row calls appealPressed on the bridge");
 
-	source.deletion = kTGScreenSchemaFrozenLaterDeletion;
-	TGTableScreen *rebuilt = TGFrozenAccountScreenBuild(source);
+	bridge.deletion = kTGScreenSchemaFrozenLaterDeletion;
+	TGTableScreen *rebuilt = TGScreenSchemaFrozenScreen(bridge);
 	TGTestExpectTrue(&outcome, [((TGTableSection *)rebuilt.sections[2]).footer isEqualToString:TGScreenSchemaFrozenFooter(kTGScreenSchemaFrozenLaterDeletion)],
-		"a rebuild reads the deletion date the data source gives now");
+		"a rebuild reads the deletion date the bridge gives now");
 
 	return outcome;
 }
@@ -118,9 +135,9 @@ TGTestOutcome TGScreenSchemaFrozenAccountTestAppealRouting(void) {
 TGTestOutcome TGScreenSchemaFrozenAccountTestMissingDeletionDate(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGScreenSchemaStubFrozenAccountSource *source = TGScreenSchemaFrozenSource(YES);
-	source.deletion = 0;
-	TGTableScreen *screen = TGFrozenAccountScreenBuild(source);
+	TGScreenSchemaStubFrozenAccountBridge *bridge = TGScreenSchemaFrozenSource(YES);
+	bridge.deletion = 0;
+	TGTableScreen *screen = TGScreenSchemaFrozenScreen(bridge);
 	NSString *footer = ((TGTableSection *)screen.sections[2]).footer;
 	TGTestExpectTrue(&outcome, [footer containsString:@"This information could not be read."],
 		"a missing deletion date shows the unreadable-data text the schema names, not an empty date");

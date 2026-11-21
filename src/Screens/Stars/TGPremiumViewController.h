@@ -1,6 +1,6 @@
-#import "TGPremiumScreenController.h"
+#import "TGPremiumOverviewController.h"
 
-@interface TGPremiumViewController : TGPremiumScreenController
+@interface TGPremiumViewController : TGPremiumOverviewController
 
 - (void)checkCode:(NSString *)code;
 

@@ -19,12 +19,15 @@
     "longPress": "{ longPress: boolean }",
     "display": "{ display: boolean }",
     "change": "{ change: boolean }",
+    "mark": "{ mark: boolean }",
+    "focus": "{ focus: boolean }",
+    "dismiss": "{ dismiss: boolean }",
     "endDisplay": "{ endDisplay: boolean }",
     "remove": "{ remove: boolean }",
     "choose": "{ choose: string }",
     "navigate": "{ navigate: { to: string; params?: Record<string, unknown>; onResult?: EventHandler }; off?: EventHandler }",
     "alert": "{ alert: Record<string, unknown> }",
-    "request": "{ request: { call: EventHandler; onSuccess?: Array<'reload' | 'pop' | 'alert'>; onFailure?: Array<'reload' | 'pop' | 'alert'>; alert?: TextValue; confirm?: { title?: TextValue; message?: TextValue; button: TextValue }; prompt?: { title?: TextValue; message: TextValue; placeholder?: TextValue; button: TextValue; keyboard?: 'text' | 'number'; initial?: string } } }"
+    "request": "{ request: { call: EventHandler; onSuccess?: Array<'reload' | 'pop' | 'alert'>; onFailure?: Array<'reload' | 'pop' | 'alert'>; alert?: TextValue; resultTitle?: TextValue; confirm?: { title?: TextValue; message?: TextValue; button: TextValue }; prompt?: { title?: TextValue; message: TextValue; placeholder?: TextValue; button: TextValue; keyboard?: 'text' | 'number'; initial?: string } } }"
   },
   "generated": {"canSave": "bool", "loading": "bool", "loaded": "bool", "failed": "bool"},
   "sections": {

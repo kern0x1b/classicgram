@@ -295,6 +295,14 @@ function load_library(root)
     return new(tokens, components)
 end
 
+function add_fixtures(lib, root)
+    local dir = path.join(root, "tools", "screens", "fixtures", "components")
+    for _, file in ipairs(lua_files(dir)) do
+        local name = module_name(dir, file)
+        lib.components[name] = parse_component(name, file)
+    end
+end
+
 function screens(root)
     local found, names = {}, {}
     for _, file in ipairs(lua_files(path.join(root, "screens"))) do
