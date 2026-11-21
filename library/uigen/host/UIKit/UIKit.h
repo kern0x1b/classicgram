@@ -8,6 +8,15 @@ typedef NS_ENUM(NSInteger, NSTextAlignment) {
     NSTextAlignmentRight,
 };
 
+typedef NS_ENUM(NSInteger, UIUserInterfaceIdiom) {
+    UIUserInterfaceIdiomPhone,
+    UIUserInterfaceIdiomPad,
+};
+
+static inline UIUserInterfaceIdiom UI_USER_INTERFACE_IDIOM(void) {
+    return UIUserInterfaceIdiomPhone;
+}
+
 @class UIFont;
 
 @interface NSString (UIKit)
