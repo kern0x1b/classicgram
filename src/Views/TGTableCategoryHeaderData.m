@@ -8,6 +8,14 @@ static BOOL TGTableCategoryHeaderTextEqual(NSString *left, NSString *right) {
 
 @implementation TGTableCategoryHeaderData
 
++ (instancetype)dataWithTitle:(NSString *)title first:(BOOL)first quiet:(BOOL)quiet {
+	TGTableCategoryHeaderData *data = [[TGTableCategoryHeaderData alloc] init];
+	data.title = title;
+	data.first = first;
+	data.quiet = quiet;
+	return data;
+}
+
 - (Class)slotCellClass {
 	return [TGTableCategoryHeaderCell class];
 }
