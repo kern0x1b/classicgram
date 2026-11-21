@@ -43,7 +43,7 @@ local BAR_PROPS = {title = true, onPress = true, enabled = true, busy = true, vi
 local SLOT_BAR_PROPS = {height = true}
 local CHIPS_PROPS = {items = true, selected = true, onChange = true, when = true}
 local BUTTON_PROPS = {title = true, selected = true, onPress = true, sheet = true, when = true}
-local PROFILE_HEADER_PROPS = {variant = true, userId = true, chatId = true, title = true, badge = true, badgeTone = true, status = true, height = true, onAvatarPress = true, onPhotoOpen = true, onStatusPress = true, when = true}
+local PROFILE_HEADER_PROPS = {variant = true, userId = true, chatId = true, title = true, badge = true, badgeTone = true, badgeImage = true, badgeAnimation = true, detail = true, status = true, height = true, onAvatarPress = true, onPhotoOpen = true, onStatusPress = true, when = true}
 local PROFILE_HEADER_VARIANTS = {user = "UGProfileHeaderVariantUser", group = "UGProfileHeaderVariantGroup"}
 local PROFILE_HEADER_TONES = {normal = "UGProfileBadgeToneNormal", accent = "UGProfileBadgeToneAccent", danger = "UGProfileBadgeToneDanger"}
 local PHOTO_VIEWER_PROPS = {photos = true, index = true, onPageChange = true, onLongPress = true, onPhotoRequest = true, when = true}
@@ -1368,6 +1368,22 @@ local function profile_header_lines(ctx, node, body)
             fail("a ProfileHeader badgeTone is normal, accent or danger")
         end
         body[#body + 1] = variable .. ".badgeTone = " .. PROFILE_HEADER_TONES[tone.value] .. ";"
+    end
+    local function badge_view(prop, cast, what)
+        local node = props[prop]
+        if not node then
+            return
+        end
+        local field = node.kind == "path" and node.parts[1] == "dto" and #node.parts == 2 and node.parts[2]
+        if not field or ctx.content[field] ~= "object" then
+            fail(what .. " is an object field of the contract, dto.<field>")
+        end
+        body[#body + 1] = variable .. "." .. prop .. " = (" .. cast .. ")" .. expression(node, ctx) .. ";"
+    end
+    badge_view("badgeImage", "UIImage *", "ProfileHeader badgeImage")
+    badge_view("badgeAnimation", "UIView *", "ProfileHeader badgeAnimation")
+    if props.detail then
+        body[#body + 1] = variable .. ".detail = " .. text_value(props.detail, ctx, "ProfileHeader detail") .. ";"
     end
     if props.status then
         body[#body + 1] = variable .. ".status = " .. text_value(props.status, ctx, "ProfileHeader status") .. ";"
