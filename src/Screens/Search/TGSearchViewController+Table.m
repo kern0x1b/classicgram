@@ -8,6 +8,10 @@
 #import "TGClient+Files.h"
 #import "TGClient+TDSenders.h"
 #import "TGSearchViewControllerInternal.h"
+#import "TGSearchListBridge.h"
+#import "TGSearchRowModel.h"
+#import "TGSearchResultItem.h"
+#import "TGSearchResultItemBuilder.h"
 #import "TGSearchCalendarViewController.h"
 #import "TGSearchResultItem.h"
 #import "TGSearchResultItemBuilder.h"
@@ -33,6 +37,9 @@
 #import "TGProfileService.h"
 #import "TGFileDownloadService.h"
 #import "TGChatService.h"
+#import "TGSavedMessagesText.h"
+#import "TGCustomEmojiCache.h"
+#import "TDLib.h"
 
 @implementation TGSearchViewController (Table)
 
@@ -46,7 +53,85 @@
 
 - (void)rebuildSections {
 	self.sections = [self buildSectionModels];
+	self.list.rowsModels = [self buildRowModels];
+	self.list.tagsModels = [self buildTagModels];
 	[self refreshScreen];
+}
+
+- (NSArray *)buildTagModels {
+	NSMutableArray *models = [NSMutableArray array];
+	if (!_scopedChatId)
+		return models;
+	for (NSUInteger index = 0; index < self.savedTags.count; index++) {
+		TDSavedMessagesTag *tag = self.savedTags[index];
+		NSString *emoji = TGSavedTagEmoji(tag);
+		int64_t customId = TGSavedTagCustomEmojiId(tag);
+		NSString *label = tag.label;
+		NSString *title = customId ? label : (label.length ? [NSString stringWithFormat:@"%@ %@", emoji, label] : emoji);
+		if (tag.countValue > 0)
+			title = title.length ? [NSString stringWithFormat:@"%@ %d", title, tag.countValue] : [NSString stringWithFormat:@"%d", tag.countValue];
+		TGSearchRowModel *model = [[TGSearchRowModel alloc] init];
+		model.title = title ?: @"";
+		if (customId) {
+			model.image = TGCustomEmojiCachedImage(customId);
+			if (!model.image)
+				TGCustomEmojiRequestImage(customId);
+		}
+		model.tagIndex = (NSInteger)index;
+		[models addObject:model];
+	}
+	return models;
+}
+
+- (BOOL)isSelectedTagsModel:(TGSearchRowModel *)model {
+	if (model.tagIndex < 0 || model.tagIndex >= (NSInteger)self.savedTags.count)
+		return NO;
+	return [self tagIsSelected:self.savedTags[(NSUInteger)model.tagIndex]];
+}
+
+- (NSArray *)buildRowModels {
+	NSMutableArray *models = [NSMutableArray array];
+	NSUInteger counter = 0;
+	NSUInteger sectionIndex = 0;
+	for (NSDictionary *info in self.sections) {
+		if (![info isKindOfClass:NSDictionary.class]) {
+			sectionIndex++;
+			continue;
+		}
+		NSArray *rows = [info[@"rows"] isKindOfClass:NSArray.class] ? info[@"rows"] : @[];
+		BOOL isMessage = [info[@"messages"] boolValue];
+		BOOL removable = [info[@"tags"] boolValue] || [info[@"recent"] boolValue] || [info[@"usedHashtags"] boolValue];
+		BOOL clearable = [info[@"tags"] boolValue] || [info[@"recent"] boolValue];
+		NSString *title = [info[@"noHeader"] boolValue] ? @"" : (info[@"title"] ?: @"");
+		BOOL first = (sectionIndex == 0);
+		for (NSDictionary *row in rows) {
+			if (![row isKindOfClass:NSDictionary.class])
+				continue;
+			TGSearchRowModel *model = [[TGSearchRowModel alloc] init];
+			model.rowId = [NSString stringWithFormat:@"r.%lu", (unsigned long)counter++];
+			model.sectionTitle = title ?: @"";
+			model.first = first;
+			model.clearable = clearable;
+			model.isMessage = isMessage;
+			model.generic = !isMessage;
+			model.removable = removable;
+			model.source = row;
+			TGSearchResultItem *item = [TGSearchResultItemBuilder itemFromRow:row isMessage:isMessage];
+			if (!item.avatarIsPrecomputed) {
+				int64_t colourId = item.avatarColourId;
+				NSString *avatarTitle = item.avatarTitle;
+				NSNumber *fileId = item.avatarFileId;
+				__weak typeof(self) weakSelf = self;
+				item.avatarProvider = ^UIImage *(CGFloat size) {
+					return [weakSelf avatarForChat:colourId title:avatarTitle fileId:fileId size:size];
+				};
+			}
+			model.row = item;
+			[models addObject:model];
+		}
+		sectionIndex++;
+	}
+	return models;
 }
 
 - (NSArray *)buildSectionModels {
@@ -154,79 +239,18 @@
 	return built;
 }
 
-#pragma mark - sections and rows
+#pragma mark - bridge rows
 
-- (TGTableSection *)sectionForInfo:(NSDictionary *)info index:(NSUInteger)index first:(BOOL)first {
-	NSString *identifier = [NSString stringWithFormat:@"search-section-%lu", (unsigned long)index];
-	TGTableSection *section = [TGTableSection sectionWithIdentifier:identifier header:nil footer:nil];
-	if (![info[@"noHeader"] boolValue]) {
-		section.headerSlotData = [self categoryHeaderForInfo:info first:first];
-		section.headerSlotHeight = kSearchSectionHeight;
-	}
-
-	BOOL isMessage = [info[@"messages"] boolValue];
-	BOOL removable = [info[@"tags"] boolValue] || [info[@"recent"] boolValue] || [info[@"usedHashtags"] boolValue];
-	NSArray *rows = [info[@"rows"] isKindOfClass:NSArray.class] ? info[@"rows"] : @[];
-	NSUInteger rowIndex = 0;
-	for (NSDictionary *row in rows) {
-		if (![row isKindOfClass:NSDictionary.class])
-			continue;
-		NSString *rowIdentifier = [NSString stringWithFormat:@"%@-row-%lu", identifier, (unsigned long)rowIndex++];
-		TGTableRow *tableRow = [self tableRowForRow:row isMessage:isMessage identifier:rowIdentifier];
-		if (removable) {
-			__weak typeof(self) weakSelf = self;
-			tableRow.removeAction = ^{ [weakSelf removeModelRow:row]; };
-			tableRow.removeTitle = TGStr_Appearance_RemoveTheme();
-		}
-		[section addRow:tableRow];
-	}
-
-	if ([info[@"paged"] boolValue]) {
-		__weak typeof(self) weakSelf = self;
-		section.hasMore = YES;
-		section.loadMoreAction = ^{ [weakSelf loadMoreIfPossible]; };
-	}
-	return section;
+- (void)selectRowsModel:(TGSearchRowModel *)model {
+	[self performRowAction:model.source];
 }
 
-- (TGTableCategoryHeaderData *)categoryHeaderForInfo:(NSDictionary *)info first:(BOOL)first {
-	TGTableCategoryHeaderData *header = [[TGTableCategoryHeaderData alloc] init];
-	header.title = [info[@"title"] isKindOfClass:NSString.class] ? info[@"title"] : nil;
-	header.first = first;
-	BOOL isRecent = [info[@"recent"] boolValue];
-	BOOL isTags = [info[@"tags"] boolValue];
-	if (isRecent || isTags) {
-		__weak typeof(self) weakSelf = self;
-		header.actionTitle = TGStr_WebSearch_RecentSectionClear();
-		if (isTags) {
-			header.actionBlock = ^{ [weakSelf clearRecentTags]; };
-		} else {
-			header.actionBlock = ^{ [weakSelf clearRecents]; };
-		}
-	}
-	return header;
+- (void)longPressRowsModel:(TGSearchRowModel *)model {
+	[self presentRowActionsForRow:model.source identifier:[NSString stringWithFormat:@"row_%@", model.rowId]];
 }
 
-- (TGTableRow *)tableRowForRow:(NSDictionary *)row isMessage:(BOOL)isMessage identifier:(NSString *)identifier {
-	TGSearchResultItem *item = [TGSearchResultItemBuilder itemFromRow:row isMessage:isMessage];
-	if (!item.avatarIsPrecomputed) {
-		int64_t chatId = item.avatarColourId;
-		NSString *title = item.avatarTitle;
-		NSNumber *fileId = item.avatarFileId;
-		__weak typeof(self) weakSelf = self;
-		item.avatarProvider = ^UIImage *(CGFloat size) {
-			return [weakSelf avatarForChat:chatId title:title fileId:fileId size:size];
-		};
-	}
-
-	CGFloat height = isMessage ? kSearchMessageRowHeight : kSearchRowHeight;
-	TGTableRow *tableRow = [TGTableRow componentRowWithIdentifier:identifier height:(NSInteger)height data:item];
-	__weak typeof(self) weakSelf = self;
-	tableRow.action = ^{ [weakSelf performRowAction:row]; };
-	if ([row[@"chatId"] longLongValue]) {
-		tableRow.longPressAction = ^{ [weakSelf presentRowActionsForRow:row identifier:identifier]; };
-	}
-	return tableRow;
+- (void)removeRowsModel:(TGSearchRowModel *)model {
+	[self removeModelRow:model.source];
 }
 
 - (void)forgetUsedHashtag:(NSString *)hashtag {
@@ -459,7 +483,6 @@
 	if (!chatId)
 		return;
 
-	_sheetKind = kSheetRowActions;
 	_sheetChatId = chatId;
 	_sheetChatTitle = [row[@"title"] isKindOfClass:NSString.class] ? row[@"title"] : nil;
 	_sheetIsGroup = [row[@"isGroup"] boolValue];
@@ -486,24 +509,6 @@
 }
 
 - (void)actionSheet:(UIActionSheet *)actionSheet clickedButtonAtIndex:(NSInteger)buttonIndex {
-	NSInteger kind = _sheetKind;
-	_sheetKind = kSheetRowActions;
-
-	if (kind == kSheetSender) {
-		if (buttonIndex == 0) {
-			if (_senderUserId)
-				[self applySender:0 name:nil];
-		} else if (buttonIndex > 0 &&
-			buttonIndex <= (NSInteger)self.senderCandidates.count) {
-			NSDictionary *person = self.senderCandidates[buttonIndex - 1];
-			int64_t userId = [person[@"userId"] longLongValue];
-			if (userId != _senderUserId)
-				[self applySender:userId name:person[@"name"]];
-		}
-		[self focusSearchField];
-		return;
-	}
-
 	int64_t chatId = _sheetChatId;
 	NSString *title = _sheetChatTitle;
 	BOOL isGroup = _sheetIsGroup;

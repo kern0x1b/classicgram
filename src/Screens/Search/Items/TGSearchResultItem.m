@@ -74,4 +74,8 @@ static BOOL TGSearchResultObjectEqual(id left, id right) {
 	return self.avatarProvider ? self.avatarProvider(size) : nil;
 }
 
++ (instancetype)dataWithItem:(TGSearchResultItem *)item {
+	return item;
+}
+
 @end

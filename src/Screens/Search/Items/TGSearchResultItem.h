@@ -42,6 +42,8 @@ typedef NS_ENUM(uint8_t, TGSearchRowKind) {
 
 - (UIImage *)avatarForSize:(CGFloat)size;
 
++ (instancetype)dataWithItem:(TGSearchResultItem *)item;
+
 - (instancetype)init NS_UNAVAILABLE;
 
 @end

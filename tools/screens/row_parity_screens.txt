@@ -60,3 +60,4 @@ settings/root
 chat/message_info
 media/media
 stickers/stickers
+search/search
