@@ -1013,6 +1013,73 @@ expect(#check_and_emit(replace(multi_text, 'title: {from: "name", via: "AcmeText
 expect(#check_and_emit(replace(multi_text, 'loading: "isLoading", ', '')).errors > 0, "a content field with no source is a checker error in lists")
 end
 
+do
+local chips_source = io.readfile(path.join(ROOT, "uigen", "tests", "fixtures", "chips.tsx"))
+local function chips_check(text)
+    local module = reader.parse_module(text, "chips.tsx")
+    local report = checker.check_module(module, catalog, "chips.tsx")
+    return report, function ()
+        return screen.emit_screen(module, report, "Chips", options)
+    end
+end
+local chips_report, chips_emit = chips_check(chips_source)
+expect(#chips_report.errors == 0, "the chips fixture passes the checker", table.concat(chips_report.errors, "; "))
+local chips_files = chips_emit()
+local chips_controller = chips_files["UGChipsController.m"]
+expect_has(chips_controller, '#import "UGChipsStrip.h"', "a bar imports the chips view")
+expect_has(chips_controller, '#import "UGTitledButton.h"', "a bar imports the titled button view")
+expect_has(chips_controller, '#import "UGBarSlot.h"', "a bar imports its slot data")
+expect_has(chips_controller, "UGBarSlotData *barData1 = [UGBarSlotData barWithHeight:34];", "a bar height is a number of points")
+expect_has(chips_controller, "UGBarSlotData *barData2 = [UGBarSlotData barWithHeight:(CGFloat)scopeHeight];", "a bar height is a bridge number")
+expect_has(chips_controller, "section1.headerSlotData = barData1;\n\tsection1.headerSlotHeight = barData1.height;", "a section bar fills its header slot")
+expect_has(chips_controller, "barData1Chip1.action = ^(NSInteger value) { [weakSelf.bridge selectChatType:value]; };", "a text chips strip sends the tapped index")
+expect_has(chips_controller, "[barData1Chip1Chips addObject:[UGChip chipWithTitle:chatTitles[barData1Chip1Index] image:nil selected:(barData1Chip1Index == chatType)]];", "a text chips strip selects the int field")
+expect_has(chips_controller, "for (id<UGChipsItem> item in content.tags) {", "an image chips strip iterates the list field")
+expect_has(chips_controller, "[barData1Chip2Chips addObject:[UGChip chipWithTitle:item.title image:(UIImage *)item.image selected:item.selected]];", "an image chips strip takes title, image and selected from the item")
+expect_has(chips_controller, "barData1Button1.title = scopeTitle;\n\tbarData1Button1.selected = scoped;", "a compact button takes its title and selected from bindings")
+expect_has(chips_controller, "barData1Button1.action = ^{ [weakSelf.bridge leaveScope]; [weakSelf refreshScreen]; };", "a compact button calls its no-argument delegate")
+expect_has(chips_controller, "barData1Button1.hidden = !(scoped);", "a bar child takes a visibility binding")
+expect_has(chips_controller, "barData2Button1.sheetAction = ^(UIView *fromView) { [weakSelf.bridge senderOptionsWithCompletion:^(NSArray *titles) {", "a sheet reads its options at tap time")
+expect_has(chips_controller, "presentChoiceWithTitle:sheetTitle titles:titles target:fromView fromRect:fromView.bounds inView:fromView selected:^(NSInteger index) { [weakSelf.bridge applySender:index]; }", "a sheet reuses the choice presentation and sends the index")
+expect_has(chips_files["UGChipsBridge.h"], "- (void)senderOptionsWithCompletion:(void (^)(NSArray *titles))completion;", "a sheet getter takes a completion block")
+expect_has(chips_files["UGChipsBridge.h"], "@property (nonatomic, readonly, assign) BOOL selected;", "an image chips list uses the standard item selection flag")
+expect_has(chips_files["UGChipsListBridge.m"], "item.selected = [self.handler isSelectedModel:model];", "the item selection flag is filled by the list handler")
+for name, text in pairs(chips_files) do
+    expect(not has(text, "//") and not has(text, "/*"), "chips generated " .. name .. " has no comments")
+end
+local function chips_variant(old, new)
+    local text = replace(chips_source, old, new)
+    local variant_report, variant_emit = chips_check(text)
+    return variant_report, variant_emit
+end
+local sheet_bad = chips_variant("options: dto.senderOptions", "options: dto.scoped")
+expect(#sheet_bad.errors > 0, "sheet options that are not texts are refused by the checker", table.concat(sheet_bad.errors, "; "))
+local sheet_no_title = chips_variant("sheet={{title: dto.sheetTitle, options: dto.senderOptions, onSelect: delegate.applySender}}", "sheet={{options: dto.senderOptions, onSelect: delegate.applySender}}")
+expect(#sheet_no_title.errors > 0, "a sheet without a title is refused by the checker", table.concat(sheet_no_title.errors, "; "))
+local sheet_extra = chips_variant("options: dto.senderOptions, onSelect: delegate.applySender}}", "options: dto.senderOptions, onSelect: delegate.applySender, extra: 1}}")
+expect(#sheet_extra.errors > 0, "a sheet with an unknown key is refused by the checker", table.concat(sheet_extra.errors, "; "))
+local sheet_select = chips_variant("onSelect: delegate.applySender}}", "onSelect: 3}}")
+expect(#sheet_select.errors > 0, "a sheet onSelect that is not a delegate is refused by the checker", table.concat(sheet_select.errors, "; "))
+local items_text = chips_variant("items={dto.chatTitles}", "items={dto.scopeTitle}")
+expect(#items_text.errors == 0 and refused(items_text), "chips of a text field are refused by the emitter")
+local selected_missing = chips_variant("selected={dto.chatType} ", "")
+expect(#selected_missing.errors == 0 and refused(selected_missing), "text chips without selected are refused by the emitter")
+local selected_bool = chips_variant("selected={dto.chatType}", "selected={dto.scoped}")
+expect(#selected_bool.errors > 0, "text chips with a bool selected are refused by the checker", table.concat(selected_bool.errors, "; "))
+local image_selected = chips_variant("items={dto.tags} onChange", "items={dto.tags} selected={dto.chatType} onChange")
+expect(#image_selected.errors == 0 and refused(image_selected), "image chips with a selected prop are refused by the emitter")
+local image_type = chips_variant('image: "object"', 'image: "text"')
+expect(#image_type.errors == 0 and refused(image_type), "image chips whose image field is not an object are refused by the emitter")
+local bar_child = chips_variant("<Chips items={dto.chatTitles} selected={dto.chatType} onChange={delegate.selectChatType} />", '<Cell title={{key: "Search.Title"}} onPress={delegate.leaveScope} />')
+expect(#bar_child.errors == 0 and refused(bar_child), "a Bar with a row child is refused by the emitter")
+local bar_double = chips_variant("</Bar>", "</Bar>\n        <Bar height={34} />")
+expect(#bar_double.errors == 0 and refused(bar_double), "two bars in one Section are refused by the emitter")
+local bar_slot = chips_variant('<Section>\n      <Bar height={34}>', '<Section headerSlot={{type: "AcmeData", factory: "data", args: [], height: 34}}>\n      <Bar height={34}>')
+expect(#bar_slot.errors == 0 and refused(bar_slot), "a Section with a headerSlot and a Bar is refused by the emitter")
+local bar_height = chips_variant('<Bar height={34}>', '<Bar height="34">')
+expect(#bar_height.errors > 0, "a bar height that is not a number is refused by the checker", table.concat(bar_height.errors, "; "))
+end
+
 io.write(string.format("screen self-test: %d checks, %d failures\n", checks, failures))
 if failures > 0 then
     raise("screen self-test failed")
