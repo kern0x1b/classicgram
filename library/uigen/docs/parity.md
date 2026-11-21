@@ -130,6 +130,5 @@ contacts/new_contact: REFUSED — section 'phones': rows come from the data sour
 profile/profile: REFUSED — screen profile: a table style from a getter is not converted yet; screen profile: a section_list is not converted yet
 search/search: REFUSED — screen search: a search status is not converted yet; screen search: a segmented control is not converted yet; screen search: a section_list is not converted yet
 settings/account_settings: CONVERTS
-stickers/stickers: REFUSED — screen stickers: a bottom button is not converted yet; screen stickers: a search visibility is not converted yet; screen stickers: a table style from a getter is not converted yet; screen stickers: a section_list is not converted yet; screen stickers right item 5: a bold getter is not converted yet
 storage/storage: REFUSED — section 'summary': header_slot is not converted yet; section 'types': rows come from the data source getter 'typeRows'; an authored row template is needed; section 'chats': rows come from the data source getter 'chatRows'; an authored row template is needed; section 'clear': rows come from the data source getter 'clearRows'; an authored row template is needed
 ```
