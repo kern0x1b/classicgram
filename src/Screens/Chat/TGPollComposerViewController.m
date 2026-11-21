@@ -1,6 +1,5 @@
 #import "TGPollComposerViewController.h"
 #import "TGPollComposerListBridge.h"
-#import "TGPollComposerFields.h"
 #import "TGPollOptionRow.h"
 #import "TDLib.h"
 #import "TGNetworkDerivation.h"
@@ -125,7 +124,9 @@ static const NSInteger kTGPollOptionCountMin = 2;
 		row.text = self.optionTexts[(NSUInteger)index];
 		row.placeholder = [self optionPlaceholderAtIndex:index];
 		row.showsCheck = self.quizMode;
+		row.plain = !self.quizMode;
 		row.checked = self.quizMode && self.correctOption == index;
+		row.canRemove = row.text.length > 0;
 		[rows addObject:row];
 	}
 	return rows;
@@ -262,8 +263,6 @@ static const NSInteger kTGPollOptionCountMin = 2;
 - (void)refreshModels {
 	if (!self.isViewLoaded)
 		return;
-	for (TGPollOptionRow *row in self.list.models)
-		row.changed = nil;
 	self.list.models = [self optionRows];
 	[self refreshScreen];
 }
@@ -274,14 +273,12 @@ static const NSInteger kTGPollOptionCountMin = 2;
 	completion([self optionRows], nil);
 }
 
-- (void)selectModel:(TGPollOptionRow *)model {
-	if (!self.quizMode)
-		return;
+- (void)markModel:(TGPollOptionRow *)model {
 	[self toggleCorrectOption:model.position];
 }
 
-- (void)changeModel:(TGPollOptionRow *)model value:(NSInteger)value {
-	[self setOptionText:model.text atIndex:model.position];
+- (void)changeModel:(TGPollOptionRow *)model text:(NSString *)text {
+	[self setOptionText:text atIndex:model.position];
 }
 
 - (void)removeModel:(TGPollOptionRow *)model {
