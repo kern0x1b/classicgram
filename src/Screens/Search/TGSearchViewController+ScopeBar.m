@@ -30,63 +30,7 @@
 
 #pragma mark - filter bar
 
-- (void)buildFilterBar {
-	self.filterBar = [[UIView alloc] initWithFrame:CGRectZero];
-	self.filterBar.backgroundColor = [UIColor clearColor];
-	self.filterBar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-
-	self.scopeChatButton = [UIButton buttonWithType:UIButtonTypeCustom];
-	self.scopeChatButton.titleLabel.font = [UIFont boldSystemFontOfSize:12];
-	self.scopeChatButton.hidden = YES;
-	[self.scopeChatButton tg_styleAsScopeButtonSelected:YES];
-	[self.scopeChatButton addTarget:self action:@selector(leaveChatScope)
-		forControlEvents:UIControlEventTouchUpInside];
-	[self.filterBar addSubview:self.scopeChatButton];
-
-	self.scopeSenderButton = [UIButton buttonWithType:UIButtonTypeCustom];
-	self.scopeSenderButton.titleLabel.font = [UIFont boldSystemFontOfSize:12];
-	self.scopeSenderButton.hidden = YES;
-	[self.scopeSenderButton setTitle:TGStr_Search_SenderAnyoneButton() forState:UIControlStateNormal];
-	[self.scopeSenderButton tg_styleAsScopeButtonSelected:NO];
-	[self.scopeSenderButton addTarget:self action:@selector(showSenderSheet)
-		forControlEvents:UIControlEventTouchUpInside];
-	[self.filterBar addSubview:self.scopeSenderButton];
-
-	self.tagButtons = [NSMutableArray array];
-	self.tagStrip = [[UIScrollView alloc] initWithFrame:CGRectZero];
-	self.tagStrip.backgroundColor = [UIColor clearColor];
-	self.tagStrip.showsHorizontalScrollIndicator = NO;
-	self.tagStrip.showsVerticalScrollIndicator = NO;
-	self.tagStrip.hidden = YES;
-	[self.filterBar addSubview:self.tagStrip];
-
-	self.chatTypeButtons = [NSMutableArray array];
-	self.chatTypeStrip = [[UIScrollView alloc] initWithFrame:CGRectZero];
-	self.chatTypeStrip.backgroundColor = [UIColor clearColor];
-	self.chatTypeStrip.showsHorizontalScrollIndicator = NO;
-	self.chatTypeStrip.showsVerticalScrollIndicator = NO;
-	[self.filterBar addSubview:self.chatTypeStrip];
-
-	CGFloat chatTypeX = 6;
-	NSArray *chatTypeTitles = [[self class] chatTypeTitles];
-	for (NSInteger i = 0; i < chatTypeTitles.count; i++) {
-		NSString *chatTypeTitle = chatTypeTitles[i];
-		UIButton *chatTypeButton = [UIButton buttonWithType:UIButtonTypeCustom];
-		chatTypeButton.tag = (NSInteger)i;
-		chatTypeButton.titleLabel.font = [UIFont boldSystemFontOfSize:12];
-		[chatTypeButton setTitle:chatTypeTitle forState:UIControlStateNormal];
-		[chatTypeButton tg_styleAsScopeButtonSelected:(i == (NSUInteger)_chatTypeIndex)];
-		[chatTypeButton addTarget:self action:@selector(chatTypeTapped:)
-				  forControlEvents:UIControlEventTouchUpInside];
-		CGSize chatTypeSize = [chatTypeTitle sizeWithFont:chatTypeButton.titleLabel.font];
-		CGFloat chatTypeButtonWidth = (CGFloat)(int)chatTypeSize.width + 22;
-		chatTypeButton.frame = CGRectMake(chatTypeX, 2, chatTypeButtonWidth, 28);
-		[self.chatTypeStrip addSubview:chatTypeButton];
-		[self.chatTypeButtons addObject:chatTypeButton];
-		chatTypeX += chatTypeButtonWidth + 6;
-	}
-	self.chatTypeStrip.contentSize = CGSizeMake(chatTypeX, kSearchTagStripHeight);
-
+- (void)installFilterObservers {
 	__weak typeof(self) weakSelf = self;
 	self.savedTagsObserverToken = [TGSavedMessagesTagsDidChange observe:^(TGSavedMessagesTagsDidChangePayload *payload) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -98,7 +42,7 @@
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		[strongSelf rebuildTagStrip];
+		[strongSelf rebuildSections];
 	}];
 }
 
@@ -109,120 +53,67 @@
 		[[NSNotificationCenter defaultCenter] removeObserver:self.savedTagImagesObserverToken];
 }
 
-- (CGFloat)layoutFilterBarWithWidth:(CGFloat)width {
-	if (!self.filterBar)
-		[self buildFilterBar];
-
-	BOOL scoped = _scopedChatId != 0;
-	BOOL showsTags = scoped && self.savedTags.count != 0;
-	self.scopeChatButton.hidden = !scoped;
-	self.scopeSenderButton.hidden = !(scoped && _scopedIsGroup);
-	self.chatTypeStrip.hidden = scoped;
-	self.tagStrip.hidden = !showsTags;
-
-	CGFloat y = 0;
-	if (scoped) {
-		if (_scopedIsGroup) {
-			CGFloat half = (CGFloat)(int)((width - 18) / 2);
-			self.scopeChatButton.frame = CGRectMake(6, kSearchScopeButtonTop, half, kSearchScopeButtonHeight);
-			self.scopeSenderButton.frame = CGRectMake(6 + half + 6, kSearchScopeButtonTop,
-				width - 12 - half - 6, kSearchScopeButtonHeight);
-		} else {
-			self.scopeChatButton.frame = CGRectMake(6, kSearchScopeButtonTop, width - 12, kSearchScopeButtonHeight);
-		}
-		y = kSearchScopeHeight;
-	} else {
-		self.chatTypeStrip.frame = CGRectMake(0, 0, width, kSearchTagStripHeight);
-		y = kSearchTagStripHeight;
-	}
-
-	if (showsTags) {
-		self.tagStrip.frame = CGRectMake(0, y, width, kSearchTagStripHeight);
-		y += kSearchTagStripHeight;
-	}
-
-	self.filterBar.frame = CGRectMake(0, 0, width, y);
-	return y;
-}
-
 #pragma mark - sender
 
-- (UIActionSheet *)sheetWithTitle:(NSString *)title
-						  options:(NSArray *)options
-							 kind:(NSInteger)kind {
-	_sheetKind = kind;
-	NSInteger destructiveButtonIndex, cancelButtonIndex;
-	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:title
-					  delegate:self
-				   otherTitles:options
-			  destructiveIndex:-1
-				   cancelTitle:TGStr_Common_Cancel()
-		destructiveButtonIndex:&destructiveButtonIndex
-			 cancelButtonIndex:&cancelButtonIndex];
-	[self.view endEditing:YES];
-	[sheet tg_showFromRect:self.scopeSenderButton.bounds inView:self.scopeSenderButton];
-	return sheet;
+- (NSArray *)senderOptionTitles {
+	NSMutableArray *options = [NSMutableArray arrayWithObject:TGStr_Search_SenderAnyone()];
+	for (NSDictionary *person in self.senderCandidates)
+		[options addObject:person[@"name"]];
+	return options;
 }
 
-- (void)showSenderSheet {
-	if (!_scopedChatId || !_scopedIsGroup)
+- (void)senderOptionsWithCompletion:(void (^)(NSArray *titles))completion {
+	if (!_scopedChatId || !_scopedIsGroup) {
+		completion(@[]);
 		return;
+	}
 	if (self.senderCandidates.count) {
-		[self presentSenderSheet];
+		completion([self senderOptionTitles]);
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
 	[TGGroupService membersInGroup:_scopedChatId
-							   filter:@"recent"
-							   offset:0
-								limit:20
-						   completion:^(NSArray *members, NSInteger totalCount, TDError *error) {
-							   if (error) {
-								   [[[TGAlertView alloc] initWithTitle:@"" message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
-								   return;
-							   }
-							   TGSearchViewController *strongSelf = weakSelf;
-							   if (!strongSelf)
-								   return;
-							   NSMutableArray *people = [NSMutableArray array];
-							   for (NSDictionary *member in members) {
-								   if (![member isKindOfClass:NSDictionary.class])
-									   continue;
-								   int64_t userId = [member[@"id"] longLongValue];
-								   NSString *name = [member[@"name"] isKindOfClass:NSString.class]
-									   ? member[@"name"]
-									   : nil;
-								   if (!userId || !name.length)
-									   continue;
-								   [people addObject:@{@"userId" : @(userId),
-									   @"name" : name}];
-								   if (people.count >= 12)
-									   break;
-							   }
-							   strongSelf.senderCandidates = people;
-							   [strongSelf presentSenderSheet];
-						   }];
-}
-
-- (void)presentSenderSheet {
-	if (!self.senderCandidates.count)
-		return;
-	NSMutableArray *options = [NSMutableArray arrayWithObject:TGStr_Search_SenderAnyone()];
-	for (NSDictionary *person in self.senderCandidates)
-		[options addObject:person[@"name"]];
-	[self sheetWithTitle:TGStr_Search_SenderSheetTitle() options:options kind:kSheetSender];
+						   filter:@"recent"
+						   offset:0
+							limit:20
+					   completion:^(NSArray *members, NSInteger totalCount, TDError *error) {
+						   TGSearchViewController *strongSelf = weakSelf;
+						   if (!strongSelf)
+							   return;
+						   if (error) {
+							   [[[TGAlertView alloc] initWithTitle:@"" message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+							   completion(@[]);
+							   return;
+						   }
+						   NSMutableArray *people = [NSMutableArray array];
+						   for (NSDictionary *member in members) {
+							   if (![member isKindOfClass:NSDictionary.class])
+								   continue;
+							   int64_t userId = [member[@"id"] longLongValue];
+							   NSString *name = [member[@"name"] isKindOfClass:NSString.class]
+								   ? member[@"name"]
+								   : nil;
+							   if (!userId || !name.length)
+								   continue;
+							   [people addObject:@{@"userId" : @(userId),
+								   @"name" : name}];
+							   if (people.count >= 12)
+								   break;
+						   }
+						   strongSelf.senderCandidates = people;
+						   completion([strongSelf senderOptionTitles]);
+					   }];
 }
 
 - (void)applySender:(int64_t)userId name:(NSString *)name {
 	_senderUserId = userId;
 	_senderName = userId ? name : nil;
-	[self.scopeSenderButton setTitle:(userId
-											 ? [TGStr_Conversation_SearchByName_Prefix() stringByAppendingString:(name ?: @"")]
-											 : TGStr_Search_SenderAnyoneButton())
-							forState:UIControlStateNormal];
-	[self.scopeSenderButton tg_styleAsScopeButtonSelected:(userId != 0)];
+	[self rebuildSections];
 	[self restartSearch];
+}
+
+- (void)leaveScope {
+	[self leaveChatScope];
 }
 
 #pragma mark - chat scope
@@ -237,10 +128,6 @@
 	_senderUserId = 0;
 	_senderName = nil;
 	self.senderCandidates = @[];
-	[self.scopeSenderButton setTitle:TGStr_Search_SenderAnyoneButton() forState:UIControlStateNormal];
-	[self.scopeSenderButton tg_styleAsScopeButtonSelected:NO];
-	[self.scopeChatButton setTitle:[TGStr_Search_ScopeChatPrefix() stringByAppendingString:_scopedChatTitle]
-						  forState:UIControlStateNormal];
 	[self loadSavedTagsIfNeeded];
 	[self loadLiveLocations];
 	[self focusSearchField];
@@ -261,7 +148,6 @@
 	self.senderCandidates = @[];
 	self.savedTags = nil;
 	self.liveLocations = @[];
-	[self rebuildTagStrip];
 	[self restartSearch];
 	[self rebuildSections];
 }
@@ -273,15 +159,15 @@
 		return;
 	__weak typeof(self) weakSelf = self;
 	[TGMessageService recentLocationMessagesInChat:chatId
-											  limit:10
-										 completion:^(NSArray *messages) {
-											 TGSearchViewController *strongSelf = weakSelf;
-											 if (!strongSelf || strongSelf->_scopedChatId != chatId)
-												 return;
-											 strongSelf.liveLocations = [strongSelf rowsForMessages:messages inChat:YES saved:NO];
-											 if (![strongSelf hasActiveQuery])
-												 [strongSelf rebuildSections];
-										 }];
+										  limit:10
+									 completion:^(NSArray *messages) {
+										 TGSearchViewController *strongSelf = weakSelf;
+										 if (!strongSelf || strongSelf->_scopedChatId != chatId)
+											 return;
+										 strongSelf.liveLocations = [strongSelf rowsForMessages:messages inChat:YES saved:NO];
+										 if (![strongSelf hasActiveQuery])
+											 [strongSelf rebuildSections];
+									 }];
 }
 
 #pragma mark - jumping to a day
@@ -378,7 +264,7 @@
 - (void)loadSavedTagsIfNeeded {
 	if (![self scopeIsSavedMessages]) {
 		self.savedTags = nil;
-		[self rebuildTagStrip];
+		[self rebuildSections];
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
@@ -393,59 +279,8 @@
 			[clean addObject:tag];
 		}
 		strongSelf.savedTags = clean;
-		[strongSelf rebuildTagStrip];
 		[strongSelf rebuildSections];
 	}];
-}
-
-- (void)rebuildTagStrip {
-	for (UIButton *button in self.tagButtons)
-		[button removeFromSuperview];
-	[self.tagButtons removeAllObjects];
-
-	if (!self.savedTags.count) {
-		self.tagStrip.hidden = YES;
-		return;
-	}
-
-	self.tagStrip.hidden = NO;
-	CGFloat x = 6;
-	for (NSInteger i = 0; i < self.savedTags.count; i++) {
-		TDSavedMessagesTag *tag = self.savedTags[i];
-		NSString *emoji = TGSavedTagEmoji(tag);
-		int64_t customEmojiId = TGSavedTagCustomEmojiId(tag);
-		NSString *label = tag.label;
-		NSString *title = customEmojiId
-			? label
-			: (label.length ? [NSString stringWithFormat:@"%@ %@", emoji, label] : emoji);
-		if (tag.countValue > 0)
-			title = title.length
-				? [NSString stringWithFormat:@"%@ %d", title, tag.countValue]
-				: [NSString stringWithFormat:@"%d", tag.countValue];
-
-		UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
-		button.tag = (NSInteger)i;
-		button.titleLabel.font = [UIFont boldSystemFontOfSize:12];
-		[button setTitle:title forState:UIControlStateNormal];
-		CGFloat iconWidth = 0;
-		if (customEmojiId) {
-			UIImage *customImage = TGCustomEmojiCachedImage(customEmojiId);
-			if (!customImage)
-				TGCustomEmojiRequestImage(customEmojiId);
-			[button setImage:customImage forState:UIControlStateNormal];
-			iconWidth = customImage ? 20 : 0;
-		}
-		[button tg_styleAsScopeButtonSelected:[self tagIsSelected:tag]];
-		[button addTarget:self action:@selector(tagTapped:)
-			forControlEvents:UIControlEventTouchUpInside];
-		CGSize size = [title sizeWithFont:button.titleLabel.font];
-		CGFloat width = (CGFloat)(int)size.width + 22 + iconWidth;
-		button.frame = CGRectMake(x, 2, width, 28);
-		[self.tagStrip addSubview:button];
-		[self.tagButtons addObject:button];
-		x += width + 6;
-	}
-	self.tagStrip.contentSize = CGSizeMake(x, kSearchTagStripHeight);
 }
 
 - (BOOL)tagIsSelected:(TDSavedMessagesTag *)tag {
@@ -455,10 +290,10 @@
 	return [_tagEmoji isEqualToString:TGSavedTagEmoji(tag)];
 }
 
-- (void)tagTapped:(UIButton *)button {
-	if (button.tag >= (NSInteger)self.savedTags.count)
+- (void)selectTag:(NSInteger)value {
+	if (value < 0 || value >= (NSInteger)self.savedTags.count)
 		return;
-	TDSavedMessagesTag *tag = self.savedTags[button.tag];
+	TDSavedMessagesTag *tag = self.savedTags[(NSUInteger)value];
 	int64_t customEmojiId = TGSavedTagCustomEmojiId(tag);
 	if (customEmojiId) {
 		_tagCustomEmojiId = (_tagCustomEmojiId == customEmojiId) ? 0 : customEmojiId;
@@ -468,19 +303,15 @@
 		_tagEmoji = [_tagEmoji isEqualToString:emoji] ? nil : emoji;
 		_tagCustomEmojiId = 0;
 	}
-	for (UIButton *other in self.tagButtons) {
-		TDSavedMessagesTag *otherTag = self.savedTags[other.tag];
-		[other tg_styleAsScopeButtonSelected:[self tagIsSelected:otherTag]];
-	}
+	[self rebuildSections];
 	[self restartSearch];
 }
 
-- (void)chatTypeTapped:(UIButton *)button {
-	if (button.tag == _chatTypeIndex)
+- (void)selectChatType:(NSInteger)value {
+	if (value == _chatTypeIndex)
 		return;
-	_chatTypeIndex = button.tag;
-	for (UIButton *other in self.chatTypeButtons)
-		[other tg_styleAsScopeButtonSelected:(other.tag == _chatTypeIndex)];
+	_chatTypeIndex = value;
+	[self rebuildSections];
 	[self restartSearch];
 }
 

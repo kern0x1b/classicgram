@@ -2,8 +2,6 @@
 #import "TGChatDerivation.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+ChatStore.h"
-#import "TDLib.h"
-#import "TGChatDerivation.h"
 #import "TDError.h"
 #import "TGClient+Contacts.h"
 #import "TGClient+ChatState.h"
@@ -11,33 +9,30 @@
 #import "TGImageDecode.h"
 #import "TGSearchViewController.h"
 #import "TGSearchViewControllerInternal.h"
-#import "TGSearchScreen.h"
-#import "TGTableHostedViewData.h"
-#import "TGTableSection.h"
-#import "TGSearchCalendarViewController.h"
+#import "TGSearchListBridge.h"
+#import "TGSearchRowModel.h"
+#import "TGSearchChromeDelegate.h"
+#import "TGStrings.h"
 #import "TGClient+Search.h"
 #import "TGClient+ChatList.h"
 #import "TGClient+WebLinks.h"
-#import "TGTheme.h"
-#import "TGIcons.h"
-#import "TGLocalization.h"
-#import "TGStrings.h"
-#import <QuartzCore/QuartzCore.h>
-#import "UIView+SafeTint.h"
+#import "TGSearchCalendarViewController.h"
+#import "TGSavedMessagesText.h"
 #import "TGContactsService.h"
 #import "TGProfileService.h"
 #import "TGSettingsService.h"
-#import "TGChatService.h"
 #import "TGMessageService.h"
+#import "TGChatService.h"
 #import "TGWebLinkService.h"
+#import "TGChatSummary.h"
+#import "TGSnackbar.h"
 
 NSString *const kSearchRecentsKey = @"TGSearchRecentPeers";
 const NSUInteger kSearchRecentsLimit = 12;
 
 const NSInteger kSheetRowActions = 0;
-const NSInteger kSheetSender = 4;
 
-@interface TGSearchViewController () <TGSearchScreenSource>
+@interface TGSearchViewController () <UIActionSheetDelegate, TGSearchListHandler, TGSearchChromeDelegate>
 @end
 
 @implementation TGSearchViewController
@@ -100,9 +95,13 @@ const NSInteger kSheetSender = 4;
 }
 
 - (instancetype)init {
-	self = [super init];
+	TGSearchListBridge *list = [[TGSearchListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (!self)
 		return nil;
+
+	_list = list;
+	list.handler = self;
 
 	self.chatHits = @[];
 	self.contactHits = @[];
@@ -132,6 +131,7 @@ const NSInteger kSheetSender = 4;
 	[super viewDidLoad];
 
 	self.navigationItem.hidesBackButton = YES;
+	[self installFilterObservers];
 
 	__weak typeof(self) weakSelf = self;
 	[TGContactsService contactsWithCompletion:^(NSArray *users, TDError *error) {
@@ -186,6 +186,16 @@ const NSInteger kSheetSender = 4;
 	}
 }
 
+#pragma mark - bridge
+
+- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+	completion(@{@"rows" : [self buildRowModels], @"tags" : [self buildTagModels]}, nil);
+}
+
+- (BOOL)isSelectedRowsModel:(TGSearchRowModel *)model {
+	return NO;
+}
+
 - (NSArray *)scopeSegments {
 	return _scopedChatId ? @[] : [[self class] scopeTitles];
 }
@@ -211,30 +221,6 @@ const NSInteger kSheetSender = 4;
 	[self applySearchQuery:query];
 }
 
-- (NSArray *)searchSections {
-	NSMutableArray *sections = [NSMutableArray array];
-	CGFloat width = self.view.bounds.size.width;
-	if (width < 1)
-		width = [UIScreen mainScreen].applicationFrame.size.width;
-	CGFloat filterHeight = [self layoutFilterBarWithWidth:width];
-	if (filterHeight > 0) {
-		TGTableHostedViewData *filter = [[TGTableHostedViewData alloc] init];
-		filter.hostedView = self.filterBar;
-		filter.height = filterHeight;
-		TGTableSection *filterSection = [TGTableSection sectionWithIdentifier:@"search-filter" header:nil footer:nil];
-		filterSection.headerSlotData = filter;
-		filterSection.headerSlotHeight = filterHeight;
-		[sections addObject:filterSection];
-	}
-	NSUInteger index = 0;
-	for (NSDictionary *info in self.sections) {
-		if ([info isKindOfClass:NSDictionary.class])
-			[sections addObject:[self sectionForInfo:info index:index first:(index == 0)]];
-		index++;
-	}
-	return sections;
-}
-
 - (NSString *)searchStatusText {
 	if (self.sections.count)
 		return @"";
@@ -248,22 +234,101 @@ const NSInteger kSheetSender = 4;
 		: TGStr_Conversation_SearchNoResults();
 }
 
+- (BOOL)hasMore {
+	return self.messageHits.count > 0 && (self.hasActiveQuery) &&
+		(_messagesOffset.length > 0 || (_scopedChatId && _messagesFromId != 0));
+}
+
+- (BOOL)filterVisible {
+	return YES;
+}
+
+- (NSInteger)filterHeight {
+	BOOL scoped = _scopedChatId != 0;
+	CGFloat height = scoped ? kSearchScopeHeight : kSearchTagStripHeight;
+	if (scoped && self.savedTags.count)
+		height += kSearchTagStripHeight;
+	return (NSInteger)height;
+}
+
+- (BOOL)chatTypesVisible {
+	return _scopedChatId == 0;
+}
+
+- (NSArray *)chatTitles {
+	return [[self class] chatTypeTitles];
+}
+
+- (NSInteger)chatTypeIndex {
+	return _chatTypeIndex;
+}
+
+- (NSString *)scopeTitle {
+	return [_scopedChatTitle length]
+		? [TGStr_Search_ScopeChatPrefix() stringByAppendingString:_scopedChatTitle]
+		: @"";
+}
+
+- (NSString *)senderTitle {
+	return _senderUserId
+		? [TGStr_Conversation_SearchByName_Prefix() stringByAppendingString:(_senderName ?: @"")]
+		: TGStr_Search_SenderAnyoneButton();
+}
+
+- (BOOL)isScoped {
+	return _scopedChatId != 0;
+}
+
+- (BOOL)showSender {
+	return _scopedChatId != 0 && _scopedIsGroup;
+}
+
+- (BOOL)senderSelected {
+	return _senderUserId != 0;
+}
+
+- (BOOL)hasTags {
+	return self.savedTags.count != 0;
+}
+
+- (NSString *)sheetTitle {
+	return TGStr_Search_SenderSheetTitle();
+}
+
+- (void)senderTapped {
+	[self.view endEditing:YES];
+}
+
+- (void)applySender:(NSInteger)value {
+	if (value == 0) {
+		[self applySender:0 name:nil];
+		return;
+	}
+	NSUInteger candidateIndex = (NSUInteger)(value - 1);
+	if (candidateIndex >= self.senderCandidates.count)
+		return;
+	NSDictionary *person = self.senderCandidates[candidateIndex];
+	[self applySender:[person[@"userId"] longLongValue] name:person[@"name"]];
+	[self focusSearchField];
+}
+
 - (void)cancel {
 	[self.view endEditing:YES];
 	[self.navigationController popViewControllerAnimated:YES];
 }
 
-- (void)reloadRecentTags {
-	__weak typeof(self) weakSelf = self;
-	[TGMessageService searchedForTagsWithPrefix:@"" limit:12 completion:^(NSArray<NSString *> *tags, TDError *error) {
-		TGSearchViewController *strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		strongSelf.recentTags = error ? @[] : tags;
-		if (![strongSelf hasActiveQuery])
-			[strongSelf rebuildSections];
-	}];
+- (void)loadMore {
+	[self loadMoreIfPossible];
 }
+
+- (void)searchCategoryHeaderDidTapClear:(NSString *)title {
+	if ([title isEqualToString:TGStr_DialogList_SearchSectionRecent()])
+		[self clearRecents];
+	else if ([title isEqualToString:TGStr_Search_RecentHashtags()])
+		[self clearRecentTags];
+}
+
+#pragma mark - modes
 
 - (BOOL)hasActiveQuery {
 	return _query.length != 0 || _tagEmoji.length != 0 || _tagCustomEmojiId != 0 ||
@@ -364,6 +429,18 @@ const NSInteger kSheetSender = 4;
 			break;
 	}
 	return rows;
+}
+
+- (void)reloadRecentTags {
+	__weak typeof(self) weakSelf = self;
+	[TGMessageService searchedForTagsWithPrefix:@"" limit:12 completion:^(NSArray<NSString *> *tags, TDError *error) {
+		TGSearchViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		strongSelf.recentTags = error ? @[] : tags;
+		if (![strongSelf hasActiveQuery])
+			[strongSelf rebuildSections];
+	}];
 }
 
 @end
