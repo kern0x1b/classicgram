@@ -127,7 +127,6 @@ Each line is one of the 120 Lua specs still in `screens/`, as `tools/screens/con
 
 ```
 contacts/new_contact: REFUSED — section 'phones': rows come from the data source getter 'phoneRows'; an authored row template is needed; section 'options': rows come from the data source getter 'optionRows'; an authored row template is needed
-profile/profile: REFUSED — screen profile: a table style from a getter is not converted yet; screen profile: a section_list is not converted yet
 search/search: REFUSED — screen search: a search status is not converted yet; screen search: a segmented control is not converted yet; screen search: a section_list is not converted yet
 settings/account_settings: CONVERTS
 storage/storage: REFUSED — section 'summary': header_slot is not converted yet; section 'types': rows come from the data source getter 'typeRows'; an authored row template is needed; section 'chats': rows come from the data source getter 'chatRows'; an authored row template is needed; section 'clear': rows come from the data source getter 'clearRows'; an authored row template is needed

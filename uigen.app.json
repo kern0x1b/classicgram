@@ -142,6 +142,7 @@
     "poll_composer": {"$ref": "screens/chat/poll_composer.tsx"},
     "chat_list": {"$ref": "screens/chat_list/chat_list.tsx"},
     "media": {"$ref": "screens/media/media.tsx"},
-    "stickers": {"$ref": "screens/stickers/stickers.tsx"}
+    "stickers": {"$ref": "screens/stickers/stickers.tsx"},
+    "profile": {"$ref": "screens/profile/profile.tsx"}
   }
 }
