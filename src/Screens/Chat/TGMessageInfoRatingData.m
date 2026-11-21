@@ -11,6 +11,12 @@
 	return data;
 }
 
++ (instancetype)dataWithTitle:(NSString *)title changed:(void (^)(NSInteger value))changed {
+	return [self dataWithTitle:title
+						 good:^{ changed(1); }
+						  bad:^{ changed(0); }];
+}
+
 - (Class)slotCellClass {
 	return [TGMessageInfoRatingCell class];
 }

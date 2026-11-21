@@ -53,3 +53,4 @@ stickers/emoji_status_picker
 settings/proxy_edit
 settings/privacy
 settings/root
+chat/message_info
