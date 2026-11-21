@@ -17,6 +17,7 @@ groups/supergroup_usernames
 profile/edit_profile
 profile/profile_audio
 profile/profile_boosts
+profile/profile_statistics
 search/public_post_search
 settings/account_usernames
 settings/age_verification
