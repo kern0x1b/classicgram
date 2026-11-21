@@ -245,6 +245,7 @@
 	self.canLoadMore = (nextFromMessageId != 0);
 
 	[self refreshScreen];
+	[self finishPendingLoad];
 
 	if (added == 0 && self.canLoadMore)
 		[self loadNextPage];

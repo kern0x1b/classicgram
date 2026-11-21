@@ -4,6 +4,13 @@
 
 @implementation TGTableHostedViewData
 
++ (instancetype)dataWithView:(UIView *)view height:(CGFloat)height {
+	TGTableHostedViewData *data = [[TGTableHostedViewData alloc] init];
+	data.hostedView = view;
+	data.height = height;
+	return data;
+}
+
 - (Class)slotCellClass {
 	return [TGTableHostedViewCell class];
 }

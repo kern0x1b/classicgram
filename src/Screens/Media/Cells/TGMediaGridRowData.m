@@ -2,6 +2,10 @@
 
 @implementation TGMediaGridRowData
 
++ (instancetype)dataWithRow:(TGMediaGridRowData *)row {
+	return row;
+}
+
 - (Class)slotCellClass {
 	return [TGMediaGridCell class];
 }
