@@ -255,12 +255,13 @@ static const NSTimeInterval kUGOverlayCloseDuration = 0.2;
 		return;
 	_closing = YES;
 	UIView *overlay = _overlay;
-	UIImageView *first = [_pages firstObject];
+	NSInteger current = [self currentIndex];
+	UIImageView *page = current < (NSInteger)_pages.count ? _pages[current] : [_pages firstObject];
 	CGRect target = _sourceView ? [_sourceView convertRect:_sourceView.bounds toView:_host] : CGRectZero;
 	__weak typeof(self) weakSelf = self;
 	[UIView animateWithDuration:kUGOverlayCloseDuration animations:^{
-		if (!CGRectIsEmpty(target))
-			first.frame = target;
+		if (!CGRectIsEmpty(target) && page)
+			page.frame = target;
 		overlay.alpha = 0;
 	} completion:^(__unused BOOL done) {
 		typeof(self) strongSelf = weakSelf;
