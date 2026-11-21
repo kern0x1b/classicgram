@@ -61,3 +61,4 @@ chat/message_info
 media/media
 stickers/stickers
 search/search
+storage/storage
