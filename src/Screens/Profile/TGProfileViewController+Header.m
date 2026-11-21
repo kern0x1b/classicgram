@@ -673,6 +673,11 @@
 }
 
 - (void)buildHeader {
+	[self buildHeaderView];
+	[self refreshScreen];
+}
+
+- (void)buildHeaderView {
 	CGFloat width = self.view.bounds.size.width;
 	CGFloat side = kProfileAvatarSide;
 	CGFloat height = [self isGroupProfile] ? kGroupTitleContainerHeight
@@ -713,7 +718,7 @@
 	[self refreshStatus];
 	[self layoutNameBadge];
 
-	self.tableView.tableHeaderView = header;
+	self.headerContainerView = header;
 	self.tableView.tableFooterView =
 		[[UIView alloc] initWithFrame:CGRectMake(0, 0, width, 7)];
 	self.tableView.backgroundColor = TGGroupedListBackground();

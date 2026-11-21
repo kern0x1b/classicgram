@@ -41,12 +41,26 @@ BOOL TGProfileBool(id value) {
 	return [value isKindOfClass:[NSNumber class]] && [value boolValue];
 }
 
+BOOL TGProfileNotBool(id value) {
+	return !TGProfileBool(value);
+}
+
+int TGProfileInt(id value) {
+	if ([value isKindOfClass:[NSNumber class]])
+		return [value intValue];
+	return 0;
+}
+
 int64_t TGProfileInt64(id value) {
 	if ([value isKindOfClass:[NSNumber class]])
 		return [value longLongValue];
 	if ([value isKindOfClass:[NSString class]])
 		return [value longLongValue];
 	return 0;
+}
+
+id TGProfileObject(id value) {
+	return value;
 }
 
 NSString *TGProfileInitial(NSString *name) {

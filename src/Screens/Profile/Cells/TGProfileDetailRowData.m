@@ -8,6 +8,10 @@ static BOOL TGProfileDetailTextIsEqual(NSString *first, NSString *second) {
 
 @implementation TGProfileDetailRowData
 
++ (instancetype)dataWithData:(id)data {
+	return data;
+}
+
 - (Class)slotCellClass {
 	return [TGProfileDetailCell class];
 }

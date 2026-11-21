@@ -19,6 +19,7 @@ extern const CGFloat kOverlayPagerHeight;
 
 #import "TGProfileViewController.h"
 
+@class TGProfileListBridge;
 @class TGLottieView;
 @class TGProfileDataSource;
 @class TGUserPresence;
@@ -32,7 +33,8 @@ extern const CGFloat kOverlayPagerHeight;
 @interface TGProfileViewController () <UIActionSheetDelegate, UIAlertViewDelegate,
 	UIImagePickerControllerDelegate, UINavigationControllerDelegate,
 	AVAudioPlayerDelegate>
-@property (nonatomic, strong) TGProfileDataSource *source;
+@property (nonatomic, strong) UIView *headerContainerView;
+@property (nonatomic, strong) TGProfileListBridge *list;
 @property (nonatomic, assign) int64_t chatId;
 @property (nonatomic, assign) int64_t userId;
 @property (nonatomic, strong) NSString *name;

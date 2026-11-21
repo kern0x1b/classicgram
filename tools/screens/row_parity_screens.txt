@@ -17,6 +17,7 @@ contacts/invite_links
 groups/member_rights
 groups/supergroup_usernames
 profile/edit_profile
+profile/profile
 profile/profile_audio
 profile/profile_boosts
 profile/profile_statistics

@@ -7,6 +7,10 @@ static BOOL TGProfileButtonsTextIsEqual(NSString *first, NSString *second) {
 
 @implementation TGProfileButtonsRowData
 
++ (instancetype)dataWithData:(id)data {
+	return data;
+}
+
 - (Class)slotCellClass {
 	return [TGProfileButtonsCell class];
 }
