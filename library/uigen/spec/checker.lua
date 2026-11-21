@@ -1108,7 +1108,7 @@ function check_children(element, kind, ctx)
     elseif rule == "elements" then
         for _, child in ipairs(element.children) do
             if child.kind == "element" then
-                check_element(child, ctx)
+                check_element(child, {report = report, catalog = ctx.catalog, contract = ctx.contract, in_item = ctx.in_item, parent = element.name})
             else
                 complain(report, child, "text and values are only allowed inside <Text>")
             end
@@ -1191,6 +1191,9 @@ function check_element(element, ctx)
         if not seen[name] then
             complain(report, element, "<" .. element.name .. "> requires prop '" .. name .. "'")
         end
+    end
+    if element.name == "ProfileHeader" and ctx.parent ~= "Screen" then
+        complain(report, element, "a ProfileHeader fills a Screen's table header slot; it is a direct child of Screen")
     end
     check_children(element, kind, ctx)
 end

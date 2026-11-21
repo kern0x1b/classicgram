@@ -76,6 +76,23 @@
         "sheet": "sheet"
       }
     },
+    "ProfileHeader": {
+      "children": "none",
+      "required": ["variant", "title"],
+      "props": {
+        "variant": "enum:user|group",
+        "userId": "number",
+        "chatId": "number",
+        "title": "text",
+        "badge": "text",
+        "badgeTone": "enum:normal|accent|danger",
+        "status": "text",
+        "height": "number",
+        "onAvatarPress": "event:none",
+        "onPhotoOpen": "event:none",
+        "onStatusPress": "event:none"
+      }
+    },
     "View": {
       "children": "elements",
       "props": {}
