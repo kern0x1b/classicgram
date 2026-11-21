@@ -10,6 +10,7 @@ static const CGFloat kUGAvatarNarrowInset = 10;
 static const CGFloat kUGAvatarWideInsetMin = 31;
 static const CGFloat kUGAvatarWideInsetMax = 45;
 static const CGFloat kUGAvatarFieldInset = 15;
+static const CGFloat kUGAvatarCaptionHeight = 17;
 static const unsigned int kUGAvatarCaptionShadow = 0x47586c;
 
 static CGFloat UGAvatarInset(CGFloat width) {
@@ -81,6 +82,21 @@ static UIView *UGAvatarBackground(BOOL top) {
 	return field;
 }
 
+- (BOOL)isEqual:(id)object {
+	if (object == self)
+		return YES;
+	if (![object isKindOfClass:[UGAvatarPickerField class]])
+		return NO;
+	UGAvatarPickerField *other = object;
+	return self.returnKey == other.returnKey && self.maxLength == other.maxLength
+		&& UGAvatarSameText(self.identifier, other.identifier) && UGAvatarSameText(self.value, other.value)
+		&& UGAvatarSameText(self.placeholder, other.placeholder);
+}
+
+- (NSUInteger)hash {
+	return self.identifier.hash;
+}
+
 @end
 
 @implementation UGAvatarPickerCell {
@@ -111,11 +127,11 @@ static UIView *UGAvatarBackground(BOOL top) {
 		_avatar.userInteractionEnabled = NO;
 		[self.contentView addSubview:_avatar];
 		CGFloat retina = [UIScreen mainScreen].scale > 1.0f ? 0.5f : 0.0f;
-		_addLabel = [self captionWithText:@"add" retina:retina];
-		_addLabel.frame = CGRectMake(0, 16 + retina, kUGAvatarSide, _addLabel.frame.size.height);
+		_addLabel = [self captionViewWithRetina:retina];
+		_addLabel.frame = CGRectMake(0, 16 + retina, kUGAvatarSide, kUGAvatarCaptionHeight);
 		[_button addSubview:_addLabel];
-		_photoLabel = [self captionWithText:@"photo" retina:retina];
-		_photoLabel.frame = CGRectMake(0, 33, kUGAvatarSide, _photoLabel.frame.size.height);
+		_photoLabel = [self captionViewWithRetina:retina];
+		_photoLabel.frame = CGRectMake(0, 33, kUGAvatarSide, kUGAvatarCaptionHeight);
 		[_button addSubview:_photoLabel];
 		_nameContainer = [[UIView alloc] initWithFrame:CGRectZero];
 		_nameContainer.backgroundColor = [UIColor clearColor];
@@ -126,16 +142,14 @@ static UIView *UGAvatarBackground(BOOL top) {
 	return self;
 }
 
-- (UILabel *)captionWithText:(NSString *)text retina:(CGFloat)retina {
+- (UILabel *)captionViewWithRetina:(CGFloat)retina {
 	UILabel *label = [[UILabel alloc] init];
-	label.text = text;
 	label.font = [UIFont boldSystemFontOfSize:14 + retina];
 	label.backgroundColor = [UIColor clearColor];
 	label.textColor = [UIColor whiteColor];
 	label.shadowColor = [UGColourFromHex(kUGAvatarCaptionShadow) colorWithAlphaComponent:0.5f];
 	label.shadowOffset = CGSizeMake(0, -1);
 	label.textAlignment = NSTextAlignmentCenter;
-	[label sizeToFit];
 	return label;
 }
 
