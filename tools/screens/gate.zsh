@@ -53,12 +53,13 @@ fail() {
   exit 1
 }
 
+run_step host-tests-build $KEY_ALL build -P . -y host-tests || fail host-tests-build
+
 if [ -n "$GATE_PARALLEL_CHECK" ]; then
   run_step check $KEY_ALL check -P . &
   CHECK_PID=$!
 fi
 
-run_step host-tests-build $KEY_ALL build -P . -y host-tests || fail host-tests-build
 run_step host-tests-run $KEY_ALL run -P . host-tests || fail host-tests-run
 run_step harness $KEY_APP build -P . -y Telegram-harness || fail harness
 run_step demo $KEY_APP build -P . -y Telegram-demo || fail demo
