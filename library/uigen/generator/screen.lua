@@ -46,6 +46,7 @@ local BUTTON_PROPS = {title = true, selected = true, onPress = true, sheet = tru
 local PROFILE_HEADER_PROPS = {variant = true, userId = true, chatId = true, title = true, badge = true, badgeTone = true, status = true, height = true, onAvatarPress = true, onPhotoOpen = true, onStatusPress = true, when = true}
 local PROFILE_HEADER_VARIANTS = {user = "UGProfileHeaderVariantUser", group = "UGProfileHeaderVariantGroup"}
 local PROFILE_HEADER_TONES = {normal = "UGProfileBadgeToneNormal", accent = "UGProfileBadgeToneAccent", danger = "UGProfileBadgeToneDanger"}
+local PHOTO_VIEWER_PROPS = {photos = true, index = true, onPageChange = true, onLongPress = true, onPhotoRequest = true, when = true}
 local SHEET_COMPLETION = {label = "completion", type = "void (^)(NSArray *titles)", name = "completion"}
 local FLATLIST_PROPS = {data = true, keyExtractor = true}
 local SECTIONLIST_PROPS = {data = true, keyExtractor = true, sectionExtractor = true, headerSlot = true, hasMore = true, onLoadMore = true}
@@ -1384,7 +1385,19 @@ local function profile_header_lines(ctx, node, body)
         end
     end
     tap("onAvatarPress", "avatarAction")
-    tap("onPhotoOpen", "photoAction")
+    if ctx.uses_photo_viewer then
+        if props.onPhotoOpen then
+            local name, payload = delegate_info(props.onPhotoOpen, ctx)
+            if payload ~= "none" then
+                fail("ProfileHeader onPhotoOpen names a delegate that takes no argument")
+            end
+            body[#body + 1] = variable .. ".photoAction = ^{ [weakSelf.bridge " .. name .. "]; [weakSelf refreshScreen]; [weakSelf presentPhotoViewer]; };"
+        else
+            body[#body + 1] = variable .. ".photoAction = ^{ [weakSelf presentPhotoViewer]; };"
+        end
+    else
+        tap("onPhotoOpen", "photoAction")
+    end
     tap("onStatusPress", "statusAction")
     if props.when then
         body[#body + 1] = variable .. ".hidden = !(" .. bool_expression(props.when, ctx, "ProfileHeader when") .. ");"
@@ -1395,6 +1408,50 @@ local function profile_header_lines(ctx, node, body)
     else
         body[#body + 1] = "screen.tableHeaderSlotHeight = " .. variable .. ".height;"
     end
+end
+
+local function photo_viewer_lines(ctx, node, body)
+    local props = props_of(node, PHOTO_VIEWER_PROPS)
+    local photos = required(props, "photos", "PhotoViewer")
+    local field = photos.kind == "path" and photos.parts[1] == "dto" and #photos.parts == 2 and photos.parts[2]
+    if not field or type(ctx.content[field]) ~= "table" then
+        fail("PhotoViewer photos is a list field of the contract, dto.<field>")
+    end
+    if ctx.report.item.image ~= "object" or ctx.report.item.needsDownload ~= "bool" then
+        fail("a PhotoViewer list item declares image as an object and needsDownload as a bool")
+    end
+    local variable = "photoViewer"
+    body[#body + 1] = "UGPhotoViewerData *" .. variable .. " = [[UGPhotoViewerData alloc] init];"
+    ctx.uses_photo_viewer = true
+    body[#body + 1] = "NSMutableArray *viewerPhotos = [NSMutableArray array];"
+    body[#body + 1] = "for (id<" .. ctx.name .. "Item> item in content." .. field .. ") {"
+    body[#body + 1] = "\t[viewerPhotos addObject:[UGPhotoItem photoWithImage:(UIImage *)item.image needsDownload:item.needsDownload]];"
+    body[#body + 1] = "}"
+    body[#body + 1] = variable .. ".photos = viewerPhotos;"
+    if props.index then
+        local index = props.index
+        local index_field = index.kind == "path" and index.parts[1] == "dto" and #index.parts == 2 and index.parts[2]
+        if not index_field or ctx.content[index_field] ~= "int" then
+            fail("PhotoViewer index is an int field of the contract, dto.<field>")
+        end
+        body[#body + 1] = variable .. ".index = " .. expression(index, ctx) .. ";"
+    end
+    local function event(prop, member)
+        if props[prop] then
+            local _, payload = delegate_info(props[prop], ctx)
+            if payload ~= "number" then
+                fail("PhotoViewer " .. prop .. " names a delegate that takes the page index")
+            end
+            body[#body + 1] = variable .. "." .. member .. " = " .. delegate_block(props[prop], ctx) .. ";"
+        end
+    end
+    event("onPageChange", "pageChanged")
+    event("onLongPress", "longPressed")
+    event("onPhotoRequest", "photoRequested")
+    if props.when then
+        body[#body + 1] = variable .. ".hidden = !(" .. bool_expression(props.when, ctx, "PhotoViewer when") .. ");"
+    end
+    body[#body + 1] = "screen.photoViewerData = " .. variable .. ";"
 end
 
 local function section_lines(ctx, node, index, body)
@@ -1764,7 +1821,7 @@ local function build_method(ctx)
     end
     bar_side_lines(ctx, props, BAR_SIDES.left, body)
     bar_side_lines(ctx, props, BAR_SIDES.right, body)
-    local screen_bar, screen_header = nil, nil
+    local screen_bar, screen_header, screen_viewer = nil, nil, nil
     for _, child in ipairs(root.children) do
         if child.name == "Bar" then
             if screen_bar then
@@ -1776,6 +1833,25 @@ local function build_method(ctx)
                 fail("a Screen takes one ProfileHeader")
             end
             screen_header = child
+        elseif child.name == "PhotoViewer" then
+            if screen_viewer then
+                fail("a Screen takes one PhotoViewer")
+            end
+            screen_viewer = child
+            ctx.uses_photo_viewer = true
+        end
+    end
+    if screen_viewer then
+        local opened = false
+        if screen_header then
+            for _, attribute in ipairs(screen_header.attributes) do
+                if attribute.name == "onPhotoOpen" then
+                    opened = true
+                end
+            end
+        end
+        if not opened then
+            fail("a PhotoViewer needs a ProfileHeader with onPhotoOpen to open it")
         end
     end
     local header_forms = (props.tableHeader and 1 or 0) + (screen_bar and 1 or 0) + (screen_header and 1 or 0)
@@ -1791,6 +1867,9 @@ local function build_method(ctx)
     end
     if screen_header then
         profile_header_lines(ctx, screen_header, body)
+    end
+    if screen_viewer then
+        photo_viewer_lines(ctx, screen_viewer, body)
     end
     for _, flag in ipairs({"editable", "editableLeft", "closesWithDone"}) do
         if props[flag] then
@@ -1822,7 +1901,7 @@ local function build_method(ctx)
             search_lines(ctx, child, body)
         elseif child.name == "Segmented" then
             segmented_lines(ctx, child, body)
-        elseif child.name ~= "Bar" and child.name ~= "ProfileHeader" then
+        elseif child.name ~= "Bar" and child.name ~= "ProfileHeader" and child.name ~= "PhotoViewer" then
             sections[#sections + 1] = child
         end
     end
@@ -2191,6 +2270,7 @@ local function controller_source(ctx)
         has_option = ctx.uses_option == true,
         has_bar = ctx.uses_bar == true,
         has_profile_header = ctx.uses_profile_header == true,
+        has_photo_viewer = ctx.uses_photo_viewer == true,
         navigation_classes = classes,
         has_save = ctx.save ~= nil,
         open_names = open_names,
