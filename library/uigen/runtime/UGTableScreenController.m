@@ -343,7 +343,7 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 			break;
 		}
 	}
-	if (self.screen.segmentedBarBackground != UGSegmentedBarBackgroundScope) {
+	if (self.screen.segmentedBarBackground != UGSegmentedBarBackgroundScope && !self.screen.segmentedAtBottom) {
 		UIView *hairline = [[UIView alloc] initWithFrame:CGRectMake(0, height - 1, 0, 1)];
 		hairline.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleTopMargin;
 		hairline.backgroundColor = [[UGTableKit environment] separatorColour];
@@ -361,16 +361,19 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	if (!shown && !wasShown)
 		return;
 	CGFloat width = CGRectGetWidth(host.bounds);
-	CGFloat top = 0;
+	CGFloat barHeight = 0;
+	CGFloat hostHeight = CGRectGetHeight(host.bounds);
+	BOOL atBottom = self.screen.segmentedAtBottom;
 	if (shown) {
-		top = UGSegmentedBarHeight(self.screen.segmentedStyle);
+		barHeight = UGSegmentedBarHeight(self.screen.segmentedStyle);
 		[host addSubview:self.tableSegmentedBar];
-		self.tableSegmentedBar.frame = CGRectMake(0, 0, width, top);
+		self.tableSegmentedBar.autoresizingMask = UIViewAutoresizingFlexibleWidth | (atBottom ? UIViewAutoresizingFlexibleTopMargin : 0);
+		self.tableSegmentedBar.frame = CGRectMake(0, atBottom ? hostHeight - barHeight : 0, width, barHeight);
 		self.tableSegmentedControl.frame = UGSegmentedControlFrame(self.screen.segmentedStyle, width);
 	} else {
 		[self.tableSegmentedBar removeFromSuperview];
 	}
-	self.tableView.frame = CGRectMake(0, top, width, CGRectGetHeight(host.bounds) - top);
+	self.tableView.frame = CGRectMake(0, atBottom ? 0 : barHeight, width, hostHeight - barHeight);
 }
 
 - (void)segmentedChanged:(UGSegmentedSwitch *)control {

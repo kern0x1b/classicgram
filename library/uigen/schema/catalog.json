@@ -7,7 +7,7 @@
     "Screen": {
       "children": "elements",
       "required": ["title"],
-      "props": {"title": "text", "rightItem": "object", "rightItems": "objects", "leftItem": "object", "leftItems": "objects", "fidelity": "text", "tableStyle": "enum:grouped|plain", "revealsChecked": "bool", "copied": "text", "indexTitles": "binding", "onRefresh": "event:none", "tableHeader": "object", "bottomButton": "object", "editable": "bool", "editableLeft": "bool", "closesWithDone": "bool"}
+      "props": {"title": "text", "rightItem": "object", "rightItems": "objects", "leftItem": "object", "leftItems": "objects", "fidelity": "text", "tableStyle": "enum:grouped|plain", "plainWhen": "bool", "emptyState": "object", "revealsChecked": "bool", "copied": "text", "indexTitles": "binding", "onRefresh": "event:none", "tableHeader": "object", "bottomButton": "object", "editable": "bool", "editableLeft": "bool", "closesWithDone": "bool"}
     },
     "Section": {
       "children": "elements",
@@ -48,6 +48,7 @@
         "background": "enum:plate|list|scope",
         "inset": "number",
         "shownAbove": "number",
+        "edge": "enum:top|bottom",
         "divided": "bool"
       }
     },
