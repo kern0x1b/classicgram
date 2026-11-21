@@ -340,6 +340,10 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 
 #pragma mark - photo
 
+- (void)changeProfilePhoto:(id)sender {
+	[self changeProfilePhoto];
+}
+
 - (void)changeProfilePhoto {
 	NSMutableArray *actions = [NSMutableArray array];
 	NSMutableArray *titles = [NSMutableArray array];
