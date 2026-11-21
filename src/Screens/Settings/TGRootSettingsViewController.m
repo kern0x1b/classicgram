@@ -2,6 +2,8 @@
 #import "TGDemoSupport.h"
 #endif
 #import "TGRootSettingsViewController.h"
+#import "TGRootListBridge.h"
+#import "TGRootFields.h"
 #import "TGNotificationCatalog.h"
 #import "TGClient.h"
 #import "TDLib.h"
@@ -37,7 +39,6 @@
 #import "TGPrivacyViewController.h"
 #import "TGProxyViewController.h"
 #import "TGPublicPostSearchViewController.h"
-#import "TGRootScreen.h"
 #import "TGSavedMessagesTagsViewController.h"
 #import "TGSavedMessagesViewController.h"
 #import "TGSessionsViewController.h"
@@ -47,7 +48,6 @@
 #import "TGStoriesViewController.h"
 #import "TGStringTruncation.h"
 #import "TGStrings.h"
-#import "TGTableRow.h"
 #import "TGTheme.h"
 #import "TGWebViewController.h"
 #import "RootViewController.h"
@@ -55,7 +55,6 @@
 #import "TGImageRender.h"
 
 static const CGFloat kTGRootProfileAvatarSize = 70;
-static const CGFloat kTGRootEditingPhotoGap = 18;
 
 static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	if (!target || ![RootViewController isSplitLayoutActive])
@@ -63,8 +62,9 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	return [RootViewController pushInDetail:target];
 }
 
-@interface TGRootSettingsViewController () <TGRootScreenSource, UIActionSheetDelegate, UIAlertViewDelegate, UIImagePickerControllerDelegate, UINavigationControllerDelegate>
+@interface TGRootSettingsViewController () <TGRootListHandler, UIActionSheetDelegate, UIAlertViewDelegate, UIImagePickerControllerDelegate, UINavigationControllerDelegate>
 
+@property (nonatomic, strong) TGRootListBridge *list;
 @property (nonatomic, strong) UIImage *accountPhoto;
 @property (nonatomic, assign) int64_t accountPhotoUserId;
 @property (nonatomic, strong) NSArray *suggestions;
@@ -81,6 +81,16 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 @end
 
 @implementation TGRootSettingsViewController
+
+- (instancetype)init {
+	TGRootListBridge *list = [[TGRootListBridge alloc] init];
+	self = [super initWithBridge:list];
+	if (self) {
+		self.list = list;
+		list.handler = self;
+	}
+	return self;
+}
 
 - (void)dealloc {
 	if (_connectionStateObserverToken)
@@ -123,7 +133,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 		if (!strongSelf || !strongSelf.isViewLoaded || !strongSelf.view.window)
 			return;
 		[strongSelf loadAccountPhoto];
-		[strongSelf refreshScreen];
+		[strongSelf refresh];
 	}];
 
 	[self loadRootPage];
@@ -157,12 +167,97 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	[self refreshScreen];
 }
 
-- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
-	CGFloat height = [super tableView:tableView heightForHeaderInSection:section];
-	TGTableSection *own = self.screen.sections[(NSUInteger)section];
-	if (self.tableView.isEditing && [own.identifier isEqualToString:@"photo"])
-		return height + kTGRootEditingPhotoGap;
-	return height;
+#pragma mark - list handler
+
+- (void)refresh {
+	[self.list loadWithCompletion:^(NSError *error) {
+	}];
+}
+
+- (NSArray *)suggestionModels {
+	NSMutableArray *models = [NSMutableArray array];
+	for (NSDictionary *suggestion in self.suggestions) {
+		[models addObject:@{
+			@"key": suggestion[@"name"] ?: @"",
+			@"title": suggestion[@"title"] ?: @"",
+			@"subtitle": suggestion[@"subtitle"] ?: @"",
+			@"userId": @0,
+			@"current": @NO,
+			@"unread": @0,
+			@"removable": @NO,
+			@"isAccount": @NO,
+			@"isLink": @NO
+		}];
+	}
+	return models;
+}
+
+- (NSArray *)accountModels {
+	NSMutableArray *models = [NSMutableArray array];
+	NSInteger currentSlot = [TGAccountManager shared].currentSlot;
+	for (NSDictionary *account in [[TGAccountManager shared] accounts]) {
+		NSInteger slot = [account[@"slot"] integerValue];
+		BOOL current = slot == currentSlot;
+		[models addObject:@{
+			@"key": [NSString stringWithFormat:@"account.%ld", (long)slot],
+			@"slot": @(slot),
+			@"title": [self nameForAccount:account],
+			@"subtitle": [self subtitleForAccount:account],
+			@"userId": @([account[@"userId"] longLongValue]),
+			@"current": @(current),
+			@"unread": @([account[@"unread"] integerValue]),
+			@"removable": @(!current),
+			@"isAccount": @YES,
+			@"isLink": @NO
+		}];
+	}
+	if ([[TGAccountManager shared] canAddAccount]) {
+		[models addObject:@{
+			@"key": @"account.add",
+			@"slot": @(-1),
+			@"title": @"",
+			@"subtitle": @"",
+			@"userId": @0,
+			@"current": @NO,
+			@"unread": @0,
+			@"removable": @NO,
+			@"isAccount": @NO,
+			@"isLink": @YES
+		}];
+	}
+	return models;
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+	completion(@{@"suggestionRows": [self suggestionModels], @"accountRows": [self accountModels]}, nil);
+}
+
+- (NSInteger)rowOfSuggestionWithName:(NSString *)name {
+	NSUInteger index = 0;
+	for (NSDictionary *suggestion in self.suggestions) {
+		if ([suggestion[@"name"] isEqualToString:name])
+			return (NSInteger)index;
+		index++;
+	}
+	return NSNotFound;
+}
+
+- (void)selectSuggestionRowsModel:(NSDictionary *)model {
+	[self acceptSuggestionAtRow:[self rowOfSuggestionWithName:model[@"key"]]];
+}
+
+- (void)dismissSuggestionRowsModel:(NSDictionary *)model {
+	[self dismissSuggestionAtRow:[self rowOfSuggestionWithName:model[@"key"]]];
+}
+
+- (void)selectAccountRowsModel:(NSDictionary *)model {
+	if ([model[@"isAccount"] boolValue] && ![model[@"current"] boolValue])
+		[[TGAccountManager shared] switchToSlot:[model[@"slot"] integerValue]];
+}
+
+- (void)removeAccountRowsModel:(NSDictionary *)model {
+	[self presentSignOutOfSlot:[model[@"slot"] integerValue]
+		forRowWithIdentifier:[NSString stringWithFormat:@"accounts_%@", model[@"key"]]];
 }
 
 #pragma mark - header
@@ -198,7 +293,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	return [[TGSettingsService me][@"id"] longLongValue];
 }
 
-- (UIImage *)profileAvatar {
+- (id)profileAvatar {
 	int64_t userId = [self accountUserId];
 	if (self.accountPhoto && self.accountPhotoUserId == userId)
 		return self.accountPhoto;
@@ -243,9 +338,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	return [NSString stringWithFormat:@"%@\n%@", version, TGStr_Settings_UnofficialNotice()];
 }
 
-- (void)changeProfilePhoto:(id)sender {
-	[self changeProfilePhoto];
-}
+#pragma mark - photo
 
 - (void)changeProfilePhoto {
 	NSMutableArray *actions = [NSMutableArray array];
@@ -425,50 +518,42 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	return self.suggestions.count > 0;
 }
 
-- (NSArray *)suggestionRows {
+- (void)loadSuggestions {
+	if ([TGPreferences archiveSuggestionDismissed])
+		return;
 	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
-	[self.suggestions enumerateObjectsUsingBlock:^(NSDictionary *suggestion, NSUInteger index, BOOL *stop) {
-		TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:[NSString stringWithFormat:@"suggestion.%lu", (unsigned long)index]
-			title:suggestion[@"title"]
-			subtitle:suggestion[@"subtitle"]
-			action:^{ [weakSelf acceptSuggestionAtRow:(NSInteger)index]; }];
-		row.detailLines = 2;
-		[rows addObject:[row dismissedWith:^{ [weakSelf dismissSuggestionAtRow:(NSInteger)index]; }]];
+	[TGSettingsService archiveChatListSettingsWithCompletion:^(TDArchiveChatListSettings *settings, TDError *error) {
+		if (error)
+			return;
+		if (settings.archiveAndMuteNewChatsFromUnknownUsers)
+			return;
+		weakSelf.suggestions = @[ @{
+			@"name" : @"suggestedActionEnableArchiveAndMuteNewChats",
+			@"title" : TGStr_PrivacySettings_AutoArchive(),
+			@"subtitle" : TGStr_PrivacySettings_AutoArchiveInfo()
+		} ];
+		[weakSelf refresh];
 	}];
-	return rows;
 }
 
-- (NSArray *)accountRows {
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
-	NSInteger currentSlot = [TGAccountManager shared].currentSlot;
-	for (NSDictionary *account in [[TGAccountManager shared] accounts]) {
-		NSInteger slot = [account[@"slot"] integerValue];
-		BOOL current = slot == currentSlot;
-		NSString *identifier = [NSString stringWithFormat:@"account.%ld", (long)slot];
-		TGTableRow *row = [TGTableRow avatarRowWithIdentifier:identifier
-			title:[self nameForAccount:account]
-			subtitle:[self subtitleForAccount:account]
-			userId:[account[@"userId"] longLongValue]
-			action:^{
-				if (!current)
-					[[TGAccountManager shared] switchToSlot:slot];
-			}];
-		row = [[row checkedWhen:current] withUnreadBadge:[account[@"unread"] integerValue]];
-		if (!current) {
-			row.removeTitle = TGStr_Settings_Logout();
-			row.removeAction = ^{ [weakSelf presentSignOutOfSlot:slot forRowWithIdentifier:identifier]; };
-		}
-		[rows addObject:row];
-	}
-	if ([[TGAccountManager shared] canAddAccount]) {
-		[rows addObject:[TGTableRow linkRowWithIdentifier:@"account.add"
-			title:TGStr_Settings_AddAccount()
-			tone:TGTableRowToneAccent
-			action:^{ [[TGAccountManager shared] beginAddingAccount]; }]];
-	}
-	return rows;
+- (void)acceptSuggestionAtRow:(NSInteger)row {
+	if ((NSUInteger)row >= self.suggestions.count)
+		return;
+	[TGSettingsService acceptArchiveAndMuteSuggestion];
+	[self dismissSuggestionAtRow:row];
+}
+
+- (void)dismissSuggestionAtRow:(NSInteger)row {
+	if ((NSUInteger)row >= self.suggestions.count)
+		return;
+	NSDictionary *suggestion = self.suggestions[row];
+	if ([suggestion[@"name"] isEqualToString:@"suggestedActionEnableArchiveAndMuteNewChats"])
+		[TGSettingsService hideArchiveAndMuteSuggestion];
+	[TGPreferences setArchiveSuggestionDismissed:YES];
+	NSMutableArray *rest = [self.suggestions mutableCopy];
+	[rest removeObjectAtIndex:row];
+	self.suggestions = rest;
+	[self refresh];
 }
 
 - (NSString *)nameForAccount:(NSDictionary *)account {
@@ -519,7 +604,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 }
 
 - (BOOL)showsLogout {
-	return self.tableView.isEditing;
+	return self.isEditing;
 }
 
 #pragma mark - loading
@@ -563,44 +648,6 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 		}
 		[weakSelf refreshScreen];
 	}];
-}
-
-- (void)loadSuggestions {
-	if ([TGPreferences archiveSuggestionDismissed])
-		return;
-	__weak typeof(self) weakSelf = self;
-	[TGSettingsService archiveChatListSettingsWithCompletion:^(TDArchiveChatListSettings *settings, TDError *error) {
-		if (error)
-			return;
-		if (settings.archiveAndMuteNewChatsFromUnknownUsers)
-			return;
-		weakSelf.suggestions = @[ @{
-			@"name" : @"suggestedActionEnableArchiveAndMuteNewChats",
-			@"title" : TGStr_PrivacySettings_AutoArchive(),
-			@"subtitle" : TGStr_PrivacySettings_AutoArchiveInfo()
-		} ];
-		[weakSelf refreshScreen];
-	}];
-}
-
-- (void)acceptSuggestionAtRow:(NSInteger)row {
-	if ((NSUInteger)row >= self.suggestions.count)
-		return;
-	[TGSettingsService acceptArchiveAndMuteSuggestion];
-	[self dismissSuggestionAtRow:row];
-}
-
-- (void)dismissSuggestionAtRow:(NSInteger)row {
-	if ((NSUInteger)row >= self.suggestions.count)
-		return;
-	NSDictionary *suggestion = self.suggestions[row];
-	if ([suggestion[@"name"] isEqualToString:@"suggestedActionEnableArchiveAndMuteNewChats"])
-		[TGSettingsService hideArchiveAndMuteSuggestion];
-	[TGPreferences setArchiveSuggestionDismissed:YES];
-	NSMutableArray *rest = [self.suggestions mutableCopy];
-	[rest removeObjectAtIndex:row];
-	self.suggestions = rest;
-	[self refreshScreen];
 }
 
 #pragma mark - actions
@@ -650,6 +697,10 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	chat.chatId = chatId;
 	chat.chatTitle = title.length ? title : @"Telegram Support";
 	[self openDestination:chat];
+}
+
+- (void)addAccount {
+	[[TGAccountManager shared] beginAddingAccount];
 }
 
 - (void)openMyProfile {
