@@ -90,11 +90,7 @@ const CGFloat kOverlayPagerHeight = 20.0f;
 }
 
 - (void)dealloc {
-	_photoScroll.delegate = nil;
-	for (NSNumber *fileId in _overlayDownloads) {
-		if ([fileId longLongValue] > 0)
-			[TGFileDownloadService cancelDownloadOfFile:[fileId longLongValue] onlyIfPending:NO];
-	}
+	[self cancelOverlayDownloads];
 	if (_userProfileObserverToken)
 		[[NSNotificationCenter defaultCenter] removeObserver:_userProfileObserverToken];
 	if (_userBlockedStateObserverToken)

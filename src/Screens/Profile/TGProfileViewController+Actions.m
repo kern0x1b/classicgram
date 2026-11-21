@@ -948,8 +948,7 @@
 	[TGProfileService setTitle:title forChat:self.chatId completion:^(TDError *error) {
 		if (!error) {
 			weakSelf.name = title;
-			weakSelf.nameLabel.text = title;
-			[weakSelf layoutNameBadge];
+			[weakSelf refreshScreen];
 			[weakSelf loadManagement];
 		}
 		[weakSelf showToast:(!error ? TGStr_Toast_NameUpdated() : TGStr_Toast_CouldNotRename())];

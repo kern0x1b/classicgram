@@ -1,9 +1,22 @@
 #import "TGProfileViewController+ListHandler.h"
 #import "TGProfileViewControllerInternal.h"
 #import "TGProfileListBridge.h"
+#import "TDError.h"
+#import "TDLib.h"
+#import "TGNotificationCatalog.h"
+#import "TGListBackground.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TGClient.h"
+#import "TGClient+ChatState.h"
+#import "TGStickerDerivation.h"
+#import "TGUserStatusDerivation.h"
 #import "TGContactsService.h"
+#import "TGProfilePermissionsController.h"
+#import "TGProfileStatisticsController.h"
+#import "TGProfileBoostsViewController.h"
+#import "TGProfileCommonGroupsController.h"
+#import "TGProfileLinkJoinsController.h"
 #import "TGProfileDetailItem.h"
 #import "TGProfileDetailItemBuilder.h"
 #import "TGProfileDetailRowData.h"
@@ -13,8 +26,37 @@
 #import "TGProfileStyle.h"
 #import "TGTableScreen.h"
 #import "TGUserDisplayNameStore.h"
+#import "TGProfileService.h"
+#import "TGStoryService.h"
+#import "TGContactsService.h"
+#import "TGFlattenContacts.h"
+#import "TGFileDownloadService.h"
+#import "TGSettingsService.h"
+#import "TGChatService.h"
+#import "TGTheme.h"
+#import "TGLottieView.h"
+#import "TGIcons.h"
+#import "TGCallViewController.h"
+#import "TGPopupMenu.h"
+#import "TGActionSheet.h"
+#import "TGForwardPicker.h"
+#import "UIView+SafeTint.h"
+#import "TGImageDecode.h"
+#import "TGChatViewController.h"
+#import "TGLazyFramework.h"
+#import "TGEmoji.h"
+#import "TGDateLabel.h"
+#import "TGDateUtils.h"
+#import "TGAlertView.h"
+#import "TGActionSheetIndexBuilder.h"
+#import "TGHexColour.h"
 #import "TDAudio.h"
 #import "TDFile.h"
+#import <AVFoundation/AVFoundation.h>
+#import <AddressBook/AddressBook.h>
+#import <ImageIO/ImageIO.h>
+#import <QuartzCore/QuartzCore.h>
+#import <CoreText/CoreText.h>
 
 @interface TGProfileViewController (ListHandlerInternal)
 
@@ -26,10 +68,41 @@
 
 @implementation TGProfileViewController (ListHandler)
 
+- (void)viewDidLoad {
+	[super viewDidLoad];
+	self.title = [self profileTitle];
+	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
+		self.edgesForExtendedLayout = UIRectEdgeNone;
+	self.tableView.backgroundColor = TGGroupedListBackground();
+	self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
+	if (self.chatId) {
+		self.muted = [TGProfileService isChatMuted:self.chatId];
+		self.translatable = [TGProfileService isChatTranslatable:self.chatId];
+	}
+	[self refreshStatus];
+	[self loadDetails];
+	[self loadMedia];
+	[self loadProfileExtras];
+	[self loadStoryPosting];
+}
+
+- (NSString *)profileTitle {
+	if (self.chatId && [TGContactsService isSecretChat:self.chatId])
+		return [NSString stringWithFormat:@"   %@", TGStr_SecretChat_Title()];
+	if (!self.userId && self.chatId)
+		return TGStr_GroupInfo_Title();
+	return TGStr_UserInfo_Title();
+}
+
+- (BOOL)isGroupProfile {
+	return self.userId == 0 && self.chatId != 0;
+}
+
 - (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
 	[self updateListModels];
 	completion(@{@"details": self.list.detailsModels ?: @[], @"actions": self.list.actionsModels ?: @[],
-				 @"manage": self.list.manageModels ?: @[], @"members": self.list.membersModels ?: @[]}, nil);
+				 @"manage": self.list.manageModels ?: @[], @"members": self.list.membersModels ?: @[],
+				 @"photos": self.overlayPhotos ?: @[]}, nil);
 }
 
 - (BOOL)isSongPlaying {
@@ -184,8 +257,44 @@
 	return [self profileTitle];
 }
 
-- (id)headerView {
-	return self.headerContainerView;
+- (NSString *)headerTitle {
+	return TGProfileText(self.name) ?: @"";
+}
+
+- (NSString *)headerStatus {
+	return self.headerStatusText ?: @"";
+}
+
+- (NSString *)headerBadge {
+	return self.headerBadgeGlyph ?: @"";
+}
+
+- (NSString *)headerBadgeTone {
+	return self.headerBadgeToneName ?: @"normal";
+}
+
+- (id)headerBadgeImage {
+	return self.headerBadgeImageValue;
+}
+
+- (id)headerBadgeAnimation {
+	return self.headerBadgeAnimationValue;
+}
+
+- (BOOL)headerVariantIsGroup {
+	return [self isGroupProfile];
+}
+
+- (long long)headerUserId {
+	return self.userId;
+}
+
+- (long long)headerChatId {
+	return self.chatId;
+}
+
+- (BOOL)headerIsChat {
+	return self.userId == 0 && self.chatId != 0;
 }
 
 - (NSInteger)headerHeight {
@@ -236,6 +345,916 @@
 
 - (BOOL)sharedBusy {
 	return !(self.photosLoaded && self.filesLoaded);
+}
+
+#pragma mark header bridge
+
+- (NSString *)statusRowValueFor:(TDEmojiStatus *)status emoji:(NSString *)emoji {
+	NSString *text = TGEmojiStatusGiftTitle(status);
+	NSTimeInterval expires = status.expirationDate;
+	if (expires > [[NSDate date] timeIntervalSince1970]) {
+		NSString *until = TGStr_Channel_AdminLog_MessageRestrictedUntil([TGDateUtils stringForUntil:(int)expires]);
+		text = text.length ? [NSString stringWithFormat:@"%@, %@", text, until] : until;
+	}
+	if (!text.length)
+		return emoji;
+	return [NSString stringWithFormat:@"%@  %@", text, (emoji ?: @"")];
+}
+
+- (void)applyEmojiStatus:(TDEmojiStatus *)status sticker:(TDSticker *)sticker {
+	if (!status) {
+		self.emojiStatusShown = NO;
+		self.headerBadgeGlyph = nil;
+		self.headerBadgeToneName = nil;
+		self.headerBadgeImageValue = nil;
+		self.headerBadgeAnimationValue = nil;
+		[self refreshScreen];
+		return;
+	}
+	self.emojiStatusShown = YES;
+	NSString *emoji = sticker.emoji;
+	NSString *glyph = emoji ?: @"⭐";
+	self.headerBadgeGlyph = (TGProfileCanRenderText(glyph) || TGEmojiTextNeedsSubstitution(glyph)) ? glyph : nil;
+	self.headerBadgeToneName = nil;
+	self.headerBadgeImageValue = nil;
+	self.headerBadgeAnimationValue = nil;
+	[self refreshScreen];
+	NSString *statusValue = [self statusRowValueFor:status emoji:self.headerBadgeGlyph];
+	self.emojiStatusDetail = statusValue.length ? statusValue : nil;
+	[self setDetail:statusValue forLabel:@"status"];
+
+	BOOL isTgs = TGStickerIsAnimated(sticker);
+	int64_t badgeId = isTgs ? TGStickerFileId(sticker) : 0;
+	if (!badgeId)
+		badgeId = TGStickerPreviewFileId(sticker);
+	if (badgeId <= 0) {
+		self.badgeFileId = 0;
+		return;
+	}
+	if (self.badgeFileId == badgeId)
+		return;
+	self.badgeFileId = badgeId;
+	__weak typeof(self) weakSelf = self;
+	[TGFileDownloadService downloadFile:badgeId completion:^(NSString *path) {
+		TGProfileViewController *strongSelf = weakSelf;
+		if (!path.length || !strongSelf || strongSelf.badgeFileId != badgeId)
+			return;
+		if (isTgs) {
+			TGLottieView *lottie = [[TGLottieView alloc] initWithFrame:CGRectMake(0, 0, 18, 18)];
+			if ([lottie loadTGSFile:path]) {
+				[lottie play];
+				strongSelf.headerBadgeAnimationValue = lottie;
+				strongSelf.headerBadgeGlyph = nil;
+				[strongSelf refreshScreen];
+			}
+			return;
+		}
+		dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+			UIImage *image = TGDecodeSquareThumbnail(path, 18.0f);
+			if (!image)
+				return;
+			dispatch_async(dispatch_get_main_queue(), ^{
+				if (weakSelf.badgeFileId != badgeId)
+					return;
+				weakSelf.headerBadgeImageValue = image;
+				weakSelf.headerBadgeGlyph = nil;
+				[weakSelf refreshScreen];
+			});
+		});
+	}];
+}
+
+- (void)applyBotVerification:(TDBotVerification *)verification sticker:(TDSticker *)sticker {
+	if (!verification || self.emojiStatusShown)
+		return;
+	NSString *emoji = sticker.emoji;
+	NSString *glyph = emoji ?: @"✔";
+	self.headerBadgeGlyph = (TGProfileCanRenderText(glyph) || TGEmojiTextNeedsSubstitution(glyph)) ? glyph : nil;
+	self.headerBadgeToneName = nil;
+	self.headerBadgeImageValue = nil;
+	self.headerBadgeAnimationValue = nil;
+	[self refreshScreen];
+
+	NSString *botName = [TGContactsService nameForUserId:verification.botUserId];
+	NSString *description = verification.customDescription.text;
+	NSString *value = botName.length
+		? TGStr_Profile_VerifiedByBot(botName)
+		: TGStr_Profile_VerifiedByABot();
+	if (description.length)
+		value = [NSString stringWithFormat:@"%@ - %@", value, description];
+	self.botVerificationDetail = value;
+	[self setDetail:value forLabel:@"verified by"];
+
+	int64_t badgeId = TGStickerPreviewFileId(sticker);
+	if (badgeId <= 0) {
+		self.badgeFileId = 0;
+		return;
+	}
+	if (self.badgeFileId == badgeId)
+		return;
+	self.badgeFileId = badgeId;
+	__weak typeof(self) weakSelf = self;
+	[TGFileDownloadService downloadFile:badgeId completion:^(NSString *path) {
+		if (!path.length || weakSelf.badgeFileId != badgeId)
+			return;
+		dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+			UIImage *image = TGDecodeSquareThumbnail(path, 18.0f);
+			if (!image)
+				return;
+			dispatch_async(dispatch_get_main_queue(), ^{
+				if (weakSelf.badgeFileId != badgeId)
+					return;
+				weakSelf.headerBadgeImageValue = image;
+				weakSelf.headerBadgeGlyph = nil;
+				[weakSelf refreshScreen];
+			});
+		});
+	}];
+}
+
+- (void)toggleSongPlayback {
+	long long fileId = self.profileAudioInfo.audio.identifier;
+	if (!fileId)
+		return;
+	if (self.songPlayerFileId == fileId && self.songPlayer) {
+		if (self.songPlayer.playing)
+			[self.songPlayer pause];
+		else
+			[self.songPlayer play];
+		[self refreshScreen];
+		return;
+	}
+	if (self.songDownloading)
+		return;
+	self.songDownloading = YES;
+	__weak typeof(self) weakSelf = self;
+	[TGFileDownloadService downloadFile:fileId completion:^(NSString *path) {
+		typeof(self) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		strongSelf.songDownloading = NO;
+		if (!path.length)
+			return;
+		NSError *error = nil;
+		AVAudioPlayer *player = [[TGAVClass(AVAudioPlayer) alloc]
+			initWithContentsOfURL:[NSURL fileURLWithPath:path]
+							error:&error];
+		if (!player || error) {
+			[strongSelf showToast:TGStr_Toast_ProfileSongUnplayable()];
+			return;
+		}
+		player.delegate = strongSelf;
+		strongSelf.songPlayer = player;
+		strongSelf.songPlayerFileId = fileId;
+		[player play];
+		[strongSelf refreshScreen];
+	}];
+}
+
+- (void)audioPlayerDidFinishPlaying:(AVAudioPlayer *)player successfully:(BOOL)flag {
+	if (player != self.songPlayer)
+		return;
+	[self refreshScreen];
+}
+
+- (void)loadProfileExtras {
+	if (self.userId) {
+		[self loadUserProfileExtras];
+		return;
+	}
+	if (!self.chatId)
+		return;
+	[self loadChatProfileExtras];
+}
+
+- (void)reloadEmojiStatus {
+	__weak typeof(self) weakSelf = self;
+	[TGContactsService emojiStatusForUser:self.userId completion:^(TDEmojiStatus *status, TDSticker *sticker, TDError *error) {
+		if (error != nil)
+			return;
+		[weakSelf applyEmojiStatus:status sticker:sticker];
+		if (!status) {
+			[TGContactsService botVerificationForUser:weakSelf.userId completion:^(TDBotVerification *verification, TDSticker *verificationSticker, TDError *verificationError) {
+				[weakSelf applyBotVerification:verification sticker:verificationSticker];
+			}];
+		}
+	}];
+}
+
+- (void)loadStoryPosting {
+	__weak typeof(self) weakSelf = self;
+	[TGProfileService chatsToPostStoriesWithCompletion:^(NSArray *chats, TDError *error) {
+		if (error != nil)
+			return;
+		int64_t match = 0;
+		for (id chat in chats) {
+			if (![chat isKindOfClass:[NSDictionary class]])
+				continue;
+			int64_t identifier = TGProfileInt64(chat[@"id"]);
+			if (!identifier)
+				continue;
+			if (identifier == weakSelf.chatId || (weakSelf.userId && identifier == weakSelf.userId)) {
+				match = identifier;
+				break;
+			}
+		}
+		if (!match)
+			return;
+		weakSelf.storyChatId = match;
+		weakSelf.canPostStory = YES;
+		[weakSelf refreshScreen];
+	}];
+}
+
+- (void)postStoryTapped {
+	NSInteger cancelIndex;
+	UIActionSheet *sheet = [TGActionSheetIndexBuilder
+				sheetWithTitle:nil
+					  delegate:self
+				   otherTitles:@[ TGStr_Common_TakePhoto(),
+						   TGStr_Common_ChoosePhoto() ]
+			  destructiveIndex:-1
+				   cancelTitle:TGStr_Common_Cancel()
+		destructiveButtonIndex:NULL
+			 cancelButtonIndex:&cancelIndex];
+	sheet.tag = 77;
+	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+}
+
+- (void)pickStoryPhotoFromCamera:(BOOL)camera {
+	UIImagePickerControllerSourceType source = camera
+		? UIImagePickerControllerSourceTypeCamera
+		: UIImagePickerControllerSourceTypePhotoLibrary;
+	if (![UIImagePickerController isSourceTypeAvailable:source]) {
+		[self showToast:(camera ? TGStr_Toast_NoCamera()
+						   : TGStr_Toast_NoPhotoLibrary())];
+		return;
+	}
+	UIImagePickerController *picker = [[UIImagePickerController alloc] init];
+	picker.sourceType = source;
+	picker.allowsEditing = NO;
+	picker.delegate = self;
+	self.pickerMode = kPickerModeStory;
+	[self presentViewController:picker animated:YES completion:nil];
+}
+
+- (void)askStoryPrivacy {
+	NSInteger cancelIndex;
+	UIActionSheet *sheet = [TGActionSheetIndexBuilder
+				sheetWithTitle:TGStr_Story_Context_Privacy()
+					  delegate:self
+				   otherTitles:@[ TGStr_Group_Setup_WhoCanSendMessages_Everyone(),
+						   TGStr_PrivacySettings_LastSeenContacts(),
+						   TGStr_PrivacySettings_LastSeenCloseFriends() ]
+			  destructiveIndex:-1
+				   cancelTitle:TGStr_Common_Cancel()
+		destructiveButtonIndex:NULL
+			 cancelButtonIndex:&cancelIndex];
+	sheet.tag = 78;
+	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+}
+
+- (void)askStoryCaption {
+	UIAlertView *caption = [[TGAlertView alloc]
+			initWithTitle:nil
+				  message:TGStr_Conversation_InputTextCaptionPlaceholder()
+				 delegate:self
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:TGStr_Stars_Transaction_Reaction_Post(), nil];
+	caption.tag = 79;
+	if ([caption respondsToSelector:@selector(setAlertViewStyle:)])
+		caption.alertViewStyle = UIAlertViewStylePlainTextInput;
+	[caption show];
+}
+
+- (void)postStoryWithCaption:(NSString *)caption {
+	NSString *path = self.storyPath;
+	if (!path.length || !self.storyChatId)
+		return;
+	self.storyPath = nil;
+	[self showToast:TGStr_Story_Editor_Uploading()];
+	__weak typeof(self) weakSelf = self;
+	[TGStoryService
+		postPhotoStoryAtPath:path
+					  asChat:self.storyChatId
+					 caption:(caption)
+		privacy:(self.storyPrivacy ?: @"everyone")
+		userIds:nil
+		activePeriod:TGStoryPeriodDay
+		areas:nil
+				   toProfile:NO
+				  progress:nil
+				  completion:^(TDStory *story, TDError *error) {
+					  BOOL posted = error == nil;
+					  [weakSelf showToast:(posted
+							  ? TGStr_Story_PostedToast()
+							  : TGStr_Story_PostFailedToast())];
+				  }];
+}
+
+- (void)loadUserProfileExtras {
+	[self reloadEmojiStatus];
+	[self refreshAccountBadges];
+	__weak typeof(self) weakSelf = self;
+
+	self.userProfileObserverToken = [TGUserProfileDidChange observeOnMainQueue:^(TGUserProfileDidChangePayload *payload) {
+		TGProfileViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (payload.userId != strongSelf.userId)
+			return;
+		[strongSelf reloadEmojiStatus];
+		[strongSelf loadContactFlags];
+		[strongSelf refreshAccountBadges];
+		[strongSelf loadFullUserProfile];
+		[strongSelf refreshGiftEligibility];
+		[strongSelf refreshStatus];
+	}];
+
+	self.userBlockedStateObserverToken = [TGUserBlockedStateDidChange observeOnMainQueue:^(TGUserBlockedStateDidChangePayload *payload) {
+		TGProfileViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (payload.peerId != strongSelf.userId)
+			return;
+		[TGContactsService isUserBlocked:strongSelf.userId completion:^(BOOL blocked, TDError *error) {
+			weakSelf.blocked = blocked;
+			[weakSelf refreshScreen];
+		}];
+	}];
+
+	[TGProfileService profileAudiosForUser:self.userId offset:0 limit:1
+								completion:^(NSArray<TDAudio *> *audios, TDError *error) {
+									TGProfileViewController *strongSelf = weakSelf;
+									if (!strongSelf)
+										return;
+									TDAudio *first = audios.firstObject;
+									strongSelf.profileAudioInfo = first;
+									if (!first)
+										return;
+									NSString *title = TGProfileText(first.title);
+									NSString *performer = TGProfileText(first.performer);
+									NSString *value = (title.length && performer.length)
+										? [NSString stringWithFormat:@"%@ - %@", performer, title]
+										: (title.length ? title : (performer.length ? performer
+												: TGStr_MediaPlayer_UnknownTrack()));
+									[strongSelf setDetail:value forLabel:@"song"];
+								}];
+
+	[TGContactsService birthdateForUser:self.userId
+							 completion:^(TDBirthdate *birthdate, TDError *error) {
+								 if (!birthdate)
+									 return;
+								 NSString *text = TGProfileText(TGBirthdateText(birthdate));
+								 if (!text)
+									 return;
+								 weakSelf.birthdayDetail = text;
+								 [weakSelf setDetail:text forLabel:@"birthday"];
+							 }];
+	[TGContactsService personalChatForUser:self.userId
+								completion:^(int64_t chatId, TDError *error) {
+									if (!chatId)
+										return;
+									weakSelf.personalChatId = chatId;
+									weakSelf.personalChatTitle = TGStr_Settings_PersonalChannelItem();
+									[weakSelf refreshScreen];
+									[TGChatService titleForChatId:chatId completion:^(NSString *title, TDError *error) {
+										weakSelf.personalChatTitle = TGProfileText(title) ?: TGStr_Settings_PersonalChannelItem();
+										[weakSelf refreshScreen];
+									}];
+								}];
+	[self refreshGiftEligibility];
+}
+
+- (void)refreshGiftEligibility {
+	__weak typeof(self) weakSelf = self;
+	[TGContactsService giftEligibilityForUser:self.userId
+									completion:^(BOOL acceptsGifts, BOOL acceptsPremiumGift, TDError *error) {
+										weakSelf.recipientAcceptsGifts = acceptsGifts;
+										weakSelf.recipientAcceptsPremiumGift = acceptsPremiumGift;
+									}];
+}
+
+- (void)reloadChatEmojiStatus {
+	__weak typeof(self) weakSelf = self;
+	[TGContactsService emojiStatusForChat:self.chatId completion:^(TDEmojiStatus *status, TDSticker *sticker, TDError *error) {
+		if (error != nil)
+			return;
+		[weakSelf applyEmojiStatus:status sticker:sticker];
+		if (!status) {
+			[TGContactsService botVerificationForChat:weakSelf.chatId completion:^(TDBotVerification *verification, TDSticker *verificationSticker, TDError *verificationError) {
+				[weakSelf applyBotVerification:verification sticker:verificationSticker];
+			}];
+		}
+	}];
+}
+
+- (void)loadChatProfileExtras {
+	[self reloadChatEmojiStatus];
+	[self refreshAccountBadges];
+
+	__weak typeof(self) weakSelf = self;
+	self.chatEmojiStatusObserverToken = [TGChatEmojiStatusDidChange observeOnMainQueue:^(TGChatEmojiStatusDidChangePayload *payload) {
+		TGProfileViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (payload.chatId != strongSelf.chatId)
+			return;
+		[strongSelf reloadChatEmojiStatus];
+	}];
+
+	self.chatVerificationObserverToken = [TGChatPermissionsDidChange observeOnMainQueue:^(TGChatPermissionsDidChangePayload *payload) {
+		TGProfileViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (payload.chatId && payload.chatId.longLongValue != strongSelf.chatId)
+			return;
+		[strongSelf refreshAccountBadges];
+	}];
+
+	self.chatOnlineMemberCountObserverToken = [TGChatOnlineMemberCountDidChange observeOnMainQueue:^(TGChatOnlineMemberCountDidChangePayload *payload) {
+		TGProfileViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (payload.chatId != strongSelf.chatId)
+			return;
+		[strongSelf applyLiveOnlineMemberCount:payload.onlineMemberCount];
+	}];
+
+	self.chatSlowModeDelayObserverToken = [TGChatSlowModeDelayDidChange observeOnMainQueue:^(TGChatSlowModeDelayDidChangePayload *payload) {
+		TGProfileViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (payload.chatId != strongSelf.chatId)
+			return;
+		[strongSelf applyLiveSlowModeDelay:payload.slowModeDelay];
+	}];
+
+	self.chatPendingJoinRequestsObserverToken = [TGChatPendingJoinRequestsDidChange observeOnMainQueue:^(TGChatPendingJoinRequestsDidChangePayload *payload) {
+		TGProfileViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (payload.chatId != strongSelf.chatId)
+			return;
+		if (!payload.pendingJoinRequests) {
+			[strongSelf loadManagement];
+			return;
+		}
+		[strongSelf applyLivePendingJoinRequestsCount:payload.pendingJoinRequests.totalCount];
+	}];
+}
+
+- (void)applyLiveOnlineMemberCount:(NSInteger)online {
+	if (self.memberCount <= 0)
+		return;
+	NSString *membersText = TGStr_Conversation_StatusMembers(self.memberCount);
+	NSString *onlineText = TGStr_Conversation_StatusOnline(online);
+	self.headerStatusText = online > 0
+		? [NSString stringWithFormat:@"%@, %@", membersText, onlineText]
+		: membersText;
+	[self refreshScreen];
+}
+
+- (void)applyLiveSlowModeDelay:(NSInteger)delay {
+	if (self.userId || !self.managementLoaded)
+		return;
+	self.slowModeDelayKnown = YES;
+	self.slowModeDelay = delay;
+	[self rebuildManageRows];
+}
+
+- (void)applyLivePendingJoinRequestsCount:(NSInteger)count {
+	if (self.userId || !self.managementLoaded)
+		return;
+	self.pendingJoinRequestsKnown = YES;
+	self.pendingJoinRequests = count;
+	[self rebuildManageRows];
+}
+
+- (void)refreshAccountBadges {
+	__weak typeof(self) weakSelf = self;
+	if (self.userId) {
+		[TGContactsService badgesForUser:self.userId completion:^(TGPeerBadges *badges) {
+			[weakSelf applyAccountBadges:badges];
+		}];
+		return;
+	}
+	if (!self.chatId)
+		return;
+	[TGContactsService badgesForChat:self.chatId completion:^(TGPeerBadges *badges) {
+		[weakSelf applyAccountBadges:badges];
+	}];
+}
+
+- (void)applyAccountBadges:(TGPeerBadges *)badges {
+	if (!badges || self.emojiStatusShown)
+		return;
+	NSString *mark = nil;
+	NSString *tone = @"normal";
+	if (badges.isScam) {
+		mark = TGStr_Message_ScamAccount().uppercaseString;
+		tone = @"danger";
+	} else if (badges.isFake) {
+		mark = TGStr_Message_FakeAccount().uppercaseString;
+		tone = @"danger";
+	} else if (badges.isVerified) {
+		mark = @"✓";
+		tone = @"accent";
+	}
+	if (!mark)
+		return;
+	self.headerBadgeGlyph = mark;
+	self.headerBadgeToneName = tone;
+	self.headerBadgeImageValue = nil;
+	self.headerBadgeAnimationValue = nil;
+	[self refreshScreen];
+}
+
+- (void)setDetail:(NSString *)value forLabel:(NSString *)label {
+	NSMutableArray *rows = [self.details mutableCopy] ?: [NSMutableArray array];
+	BOOL replaced = NO;
+	for (NSInteger i = 0; i < rows.count; i++) {
+		NSArray *pair = rows[i];
+		if (pair.count > 0 && [pair[0] isEqualToString:label]) {
+			rows[i] = @[ label, value ];
+			replaced = YES;
+			break;
+		}
+	}
+	if (!replaced)
+		[rows addObject:@[ label, value ]];
+	self.details = rows;
+	[self refreshScreen];
+}
+
+- (void)refreshStatus {
+	__weak typeof(self) weakSelf = self;
+	if (self.userId) {
+		[TGContactsService statusInfoForUser:self.userId completion:^(TGUserPresence *info) {
+			NSString *text = TGProfileText(info.text);
+			if (info)
+				weakSelf.statusInfo = info;
+			long long wasOnline = info.wasOnline;
+			NSString *dated = TGProfileLastSeenText(wasOnline);
+			if (dated)
+				text = dated;
+			if (text) {
+				weakSelf.headerStatusText = text;
+				[weakSelf refreshScreen];
+				return;
+			}
+			[TGSettingsService statusForUser:weakSelf.userId completion:^(NSString *status, TDError *error) {
+				weakSelf.headerStatusText = error ? @"" : TGProfileText(status);
+				[weakSelf refreshScreen];
+			}];
+		}];
+		return;
+	}
+	if (!self.chatId)
+		return;
+	[TGContactsService groupOnlineSummaryForChat:self.chatId completion:^(NSString *text, NSInteger members, NSInteger online) {
+		if (members > 0 && members != weakSelf.memberCount) {
+			weakSelf.memberCount = members;
+			[weakSelf rebuildManageRows];
+		}
+		NSString *summary = TGProfileText(text);
+		if (summary) {
+			weakSelf.headerStatusText = summary;
+			[weakSelf refreshScreen];
+			return;
+		}
+		[TGProfileService memberCountForChat:weakSelf.chatId completion:^(NSInteger count) {
+			if (count > 0) {
+				weakSelf.headerStatusText = TGStr_Conversation_StatusMembers(count);
+				[weakSelf refreshScreen];
+			}
+		}];
+	}];
+}
+
+- (void)statusPressed {
+	NSString *hint = [self.statusInfo hiddenHint];
+	if (!hint.length)
+		return;
+	[[[TGAlertView alloc] initWithTitle:nil message:hint delegate:nil
+					  cancelButtonTitle:TGStr_Common_OK()
+					  otherButtonTitles:nil] show];
+}
+
+- (void)avatarPressed {
+	if (!self.userId || self.profilePhotosLoaded)
+		return;
+	self.profilePhotosLoaded = YES;
+	__weak typeof(self) weakSelf = self;
+	[TGContactsService profilePhotosForUser:self.userId offset:0 limit:kOverlayPhotoLimit
+								 completion:^(NSArray *photos, NSInteger total, TDError *error) {
+									 [weakSelf adoptProfilePhotos:photos];
+								 }];
+}
+
+- (void)adoptProfilePhotos:(NSArray *)photos {
+	if (![photos isKindOfClass:[NSArray class]])
+		return;
+	NSMutableArray *usable = [NSMutableArray array];
+	for (id entry in photos) {
+		if (![entry isKindOfClass:[NSDictionary class]])
+			continue;
+		id fileId = entry[@"fileId"];
+		if ([fileId isKindOfClass:[NSNumber class]] && [fileId longLongValue] > 0)
+			[usable addObject:[NSMutableDictionary dictionaryWithDictionary:@{@"fileId": fileId, @"needsDownload": @YES}]];
+	}
+	if (!usable.count)
+		return;
+	self.overlayPhotos = usable;
+	[self refreshScreen];
+}
+
+- (void)photoPaged:(NSInteger)value {
+	self.currentPhotoIndex = value;
+}
+
+- (void)photoRequested:(NSInteger)value {
+	if (value < 0 || value >= (NSInteger)self.overlayPhotos.count)
+		return;
+	NSDictionary *photo = self.overlayPhotos[value];
+	long long fileId = [photo[@"fileId"] longLongValue];
+	if (fileId <= 0 || [self.overlayDownloads containsObject:@(fileId)])
+		return;
+	[self.overlayDownloads addObject:@(fileId)];
+	__weak typeof(self) weakSelf = self;
+	[TGFileDownloadService downloadFile:fileId completion:^(NSString *path) {
+		typeof(self) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf.overlayDownloads removeObject:@(fileId)];
+		if (!path.length)
+			return;
+		dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+			UIImage *full = TGDecodeThumbnail(path, 640.0f);
+			if (!full)
+				return;
+			dispatch_async(dispatch_get_main_queue(), ^{
+				if (value >= (NSInteger)weakSelf.overlayPhotos.count)
+					return;
+				NSMutableDictionary *model = [NSMutableDictionary dictionaryWithDictionary:weakSelf.overlayPhotos[value]];
+				model[@"image"] = full;
+				model[@"needsDownload"] = @NO;
+				weakSelf.overlayPhotos[value] = model;
+				[weakSelf refreshScreen];
+			});
+		});
+	}];
+}
+
+- (void)photoLongPressed:(NSInteger)value {
+	NSInteger index = value;
+	if (index < 0 || index >= (NSInteger)self.overlayPhotos.count)
+		return;
+	long long fileId = [self.overlayPhotos[index][@"fileId"] longLongValue];
+	if (fileId <= 0)
+		return;
+	self.reportPhotoFileId = fileId;
+	NSInteger cancelIndex;
+	UIActionSheet *sheet = [TGActionSheetIndexBuilder
+				sheetWithTitle:TGStr_PeerInfo_ReportProfilePhoto()
+					  delegate:self
+				   otherTitles:@[ TGStr_ReportPeer_ReasonSpam(),
+						   TGStr_ReportPeer_ReasonViolence(),
+						   TGStr_ReportPeer_ReasonPornography(),
+						   TGStr_ReportPeer_ReasonChildAbuse(),
+						   TGStr_ReportPeer_ReasonCopyright(),
+						   TGStr_ReportPeer_ReasonUnrelatedLocation(),
+						   TGStr_ReportPeer_ReasonFake(),
+						   TGStr_ReportPeer_ReasonIllegalDrugs(),
+						   TGStr_Passport_Identity_TypePersonalDetails(),
+						   TGStr_ReportPeer_ReasonOther() ]
+			  destructiveIndex:-1
+				   cancelTitle:TGStr_Common_Cancel()
+		destructiveButtonIndex:NULL
+			 cancelButtonIndex:&cancelIndex];
+	sheet.tag = 100;
+	UIView *host = self.navigationController.view ?: self.view;
+	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(host.bounds), CGRectGetMidY(host.bounds), 1, 1) inView:host];
+}
+
+- (void)handleReportPhotoReasonSheetIndex:(NSInteger)index {
+	NSArray *reasons = @[ @"spam", @"violence", @"pornography", @"childAbuse", @"copyright",
+		@"unrelatedLocation", @"fake", @"illegalDrugs", @"personalDetails", @"custom" ];
+	if (index < 0 || index >= (NSInteger)reasons.count) {
+		self.reportPhotoFileId = 0;
+		return;
+	}
+	self.reportPhotoReason = reasons[index];
+	UIAlertView *alert = [[TGAlertView alloc]
+			initWithTitle:nil
+				  message:TGStr_Report_AdditionalDetailsText()
+				 delegate:self
+		cancelButtonTitle:nil
+		otherButtonTitles:TGStr_PhotoEditor_Skip(), TGStr_MediaPicker_Send(), nil];
+	alert.tag = 97;
+	if ([alert respondsToSelector:@selector(setAlertViewStyle:)])
+		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	[alert show];
+}
+
+- (void)handleReportPhotoAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
+	long long fileId = self.reportPhotoFileId;
+	NSString *reason = self.reportPhotoReason;
+	self.reportPhotoFileId = 0;
+	self.reportPhotoReason = nil;
+	if (fileId <= 0)
+		return;
+	NSString *text = buttonIndex == 1 ? [alertView textFieldAtIndex:0].text : nil;
+	[self sendReportChatPhoto:fileId reason:reason text:text];
+}
+
+- (void)sendReportChatPhoto:(long long)fileId reason:(NSString *)reason text:(NSString *)text {
+	__weak typeof(self) weakSelf = self;
+	void (^send)(int64_t) = ^(int64_t targetChatId) {
+		if (!targetChatId) {
+			[weakSelf showToast:TGStr_Toast_CouldNotSendReport()];
+			return;
+		}
+		[TGProfileService reportChatPhoto:targetChatId fileId:fileId reason:reason text:text
+							   completion:^(BOOL ok) {
+								   [weakSelf showToast:(ok
+										   ? TGStr_Report_Succeed()
+										   : TGStr_Toast_CouldNotSendReport())];
+							   }];
+	};
+	if (self.chatId) {
+		send(self.chatId);
+		return;
+	}
+	if (!self.userId) {
+		[self showToast:TGStr_Toast_CouldNotSendReport()];
+		return;
+	}
+	[TGContactsService privateChatWithUser:self.userId completion:^(int64_t chatId, TDError *error) {
+		send(chatId);
+	}];
+}
+
+- (void)cancelOverlayDownloads {
+	for (NSNumber *fileId in self.overlayDownloads) {
+		if ([fileId longLongValue] > 0)
+			[TGFileDownloadService cancelDownloadOfFile:[fileId longLongValue] onlyIfPending:NO];
+	}
+	[self.overlayDownloads removeAllObjects];
+}
+
+#pragma mark actions
+
+- (NSArray *)actionItems {
+	NSMutableArray *items = [NSMutableArray array];
+	if (self.userId) {
+		[items addObject:@{@"title" : TGStr_UserInfo_SendMessage(), @"action" : @"message"}];
+		if (self.contact)
+			[items addObject:@{@"title" : TGStr_UserInfo_ShareContact(), @"action" : @"share"}];
+		else
+			[items addObject:@{@"title" : TGStr_UserInfo_AddContact(), @"action" : @"add"}];
+		if (!self.isBot && self.canCall) {
+			[items addObject:@{@"title" : TGStr_PeerInfo_ButtonCall(), @"action" : @"call", @"disabled" : @(self.blocked)}];
+			if (self.canVideoCall)
+				[items addObject:@{@"title" : TGStr_ContactList_Context_VideoCall(), @"action" : @"video", @"disabled" : @(self.blocked)}];
+		}
+	} else if (self.chatId) {
+		if (self.canListMembers)
+			[items addObject:@{@"title" : TGStr_GroupInfo_AddParticipant(), @"action" : @"addmember"}];
+		[items addObject:@{@"title" : TGStr_Group_LeaveGroup(), @"action" : @"leave"}];
+	}
+	if (self.onSearchTapped && self.chatId)
+		[items addObject:@{@"title" : TGStr_Conversation_ContextMenuSearchMessages(), @"action" : @"search"}];
+	[items addObject:@{@"title" : TGStr_PeerInfo_ButtonMore(), @"action" : @"more"}];
+	self.actionNames = items;
+	return items;
+}
+
+- (void)performActionNamed:(NSString *)action anchor:(UIView *)anchor {
+	if ([action isEqualToString:@"story"]) {
+		[self postStoryTapped];
+		return;
+	}
+	if ([action isEqualToString:@"message"]) {
+		[self openConversation];
+		return;
+	}
+	if ([action isEqualToString:@"add"]) {
+		[self runMoreAction:@"Add to contacts"];
+		return;
+	}
+	if ([action isEqualToString:@"share"]) {
+		[self runMoreAction:@"Share contact"];
+		return;
+	}
+	if ([action isEqualToString:@"addmember"]) {
+		if (self.navigationController)
+			[self pushGroupMembersInto:self.navigationController adminsFirst:NO];
+		return;
+	}
+	if ([action isEqualToString:@"leave"]) {
+		[self confirmLeaveGroup];
+		return;
+	}
+	if ([action isEqualToString:@"call"] || [action isEqualToString:@"video"]) {
+		if (!self.userId)
+			return;
+		if (self.blocked) {
+			[self showToast:TGStr_Toast_CannotCallBlockedUser()];
+			return;
+		}
+		[TGCallViewController presentForUserId:self.userId
+										  name:self.name
+										  outgoing:YES
+										 video:[action isEqualToString:@"video"]];
+	} else if ([action isEqualToString:@"search"]) {
+		if (self.onSearchTapped)
+			self.onSearchTapped();
+	} else {
+		[self showMoreMenuFrom:anchor];
+	}
+}
+
+- (void)updateMuteButton {
+	[self refreshScreen];
+}
+
+- (void)setNotificationsOn:(BOOL)on {
+	if (!self.chatId)
+		return;
+	self.muted = !on;
+	[TGProfileService setChat:self.chatId muted:self.muted];
+}
+
+- (void)openConversation {
+	UINavigationController *navigation = self.navigationController;
+	if (!navigation)
+		return;
+	NSString *name = TGProfileText(self.name);
+	if (self.chatId) {
+		for (UIViewController *controller in navigation.viewControllers) {
+			if ([controller isKindOfClass:[TGChatViewController class]] && ((TGChatViewController *)controller).chatId == self.chatId) {
+				[navigation popToViewController:controller animated:YES];
+				return;
+			}
+		}
+		TGChatViewController *chat = [[TGChatViewController alloc] init];
+		chat.chatId = self.chatId;
+		chat.chatTitle = name;
+		[navigation pushViewController:chat animated:YES];
+		return;
+	}
+	if (!self.userId)
+		return;
+	int64_t userId = self.userId;
+	__weak typeof(self) weakSelf = self;
+	void (^openChat)(NSInteger) = ^(NSInteger paidStarCount) {
+		[TGContactsService privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
+			if (!chatId)
+				return;
+			TGChatViewController *chat = [[TGChatViewController alloc] init];
+			chat.chatId = chatId;
+			chat.chatTitle = name;
+			chat.paidMessageStarCount = paidStarCount;
+			[navigation pushViewController:chat animated:YES];
+		}];
+	};
+	[TGProfileService canSendMessageToUser:userId completion:^(BOOL canSend, BOOL isPaid, NSInteger starCount, NSString *blockReason, TDError *error) {
+		typeof(self) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (!canSend && ![blockReason isEqualToString:@"deleted"]) {
+			NSString *restrictedName = name.length ? name : TGStr_Attachment_Contact();
+			NSString *message = TGStr_Chat_ToastMessagingRestrictedToPremium_Text(restrictedName);
+			TGAlertView *refused = [[TGAlertView alloc]
+					initWithTitle:nil
+						  message:message
+						 delegate:nil
+					cancelButtonTitle:TGStr_Common_OK()
+					otherButtonTitles:nil];
+			[refused show];
+			return;
+		}
+		if (isPaid && starCount > 0) {
+			NSString *contactName = strongSelf.name.length ? strongSelf.name : TGStr_Attachment_Contact();
+			NSString *starsText = TGStr_Chat_PaidMessage_Confirm_Text_Stars(starCount);
+			NSString *messagesText = TGStr_Chat_PaidMessage_Confirm_Text_Messages(1);
+			NSString *message = TGStr_Chat_PaidMessage_Confirm_Single_Text(contactName, starsText, starsText, messagesText);
+			NSString *payTitle = TGStr_Chat_PaidMessage_Confirm_PayForMessage(1);
+			TGAlertView *confirm = [[TGAlertView alloc]
+					initWithTitle:TGStr_Chat_PaidMessage_Confirm_Title()
+						  message:message
+				cancelButtonTitle:TGStr_Common_Cancel()
+					okButtonTitle:payTitle
+				  completionBlock:^(bool okButtonPressed) {
+					  if (okButtonPressed)
+						  openChat(starCount);
+				  }];
+			[confirm show];
+			return;
+		}
+		openChat(0);
+	}];
 }
 
 #pragma mark section metrics

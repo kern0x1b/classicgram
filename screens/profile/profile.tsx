@@ -1,9 +1,12 @@
 import type { ScreenContract } from "uigen";
-import { Screen, Section, FlatList, Cell, Component } from "uigen";
+import { Screen, Section, FlatList, Cell, Component, ProfileHeader, PhotoViewer } from "uigen";
 
 export const contract: ScreenContract = {
-  content: {details: {list: "item"}, actions: {list: "item"}, manage: {list: "item"}, members: {list: "item"},
-    isPlain: "bool", pageTitle: "text", headerView: "object", headerHeight: "int",
+  content: {details: {list: "item"}, actions: {list: "item"}, manage: {list: "item"}, members: {list: "item"}, photos: {list: "item"},
+    isPlain: "bool", pageTitle: "text",
+    headerTitle: "text", headerStatus: "text", headerBadge: "text", headerBadgeTone: "text",
+    headerBadgeImage: "object", headerBadgeAnimation: "object", headerVariantIsGroup: "bool",
+    headerUserId: "int64", headerChatId: "int64", headerIsChat: "bool", headerHeight: "int",
     showsStory: "bool", showsPersonal: "bool", showsManage: "bool", showsMembers: "bool", showsDelete: "bool",
     storyData: "object", personalTitle: "text", notificationsVisible: "bool", notificationsOn: "bool",
     sharedDetail: "text", sharedBusy: "bool",
@@ -12,11 +15,17 @@ export const contract: ScreenContract = {
     manageHeader: "int", manageFooter: "double", membersHeader: "int", membersFooter: "double",
     mediaHeader: "int", mediaFooter: "double", deleteHeader: "int", deleteFooter: "double"},
   item: {key: "text", title: "text", detail: "text", on: "bool", height: "int", selectable: "bool", plainDetail: "bool",
-    detailData: "object", buttonsData: "object", userId: "int64", hasUser: "bool", noUser: "bool", isSwitch: "bool", isDisclosure: "bool"},
+    detailData: "object", buttonsData: "object", userId: "int64", hasUser: "bool", noUser: "bool", isSwitch: "bool", isDisclosure: "bool",
+    image: "object", needsDownload: "bool"},
   load: {bridge: "loadWithCompletion"},
   derived: {
     isPlain: {bridge: "isPlain", args: []}, pageTitle: {bridge: "pageTitle", args: []},
-    headerView: {bridge: "headerView", args: []}, headerHeight: {bridge: "headerHeight", args: []},
+    headerTitle: {bridge: "headerTitle", args: []}, headerStatus: {bridge: "headerStatus", args: []},
+    headerBadge: {bridge: "headerBadge", args: []}, headerBadgeTone: {bridge: "headerBadgeTone", args: []},
+    headerBadgeImage: {bridge: "headerBadgeImage", args: []}, headerBadgeAnimation: {bridge: "headerBadgeAnimation", args: []},
+    headerVariantIsGroup: {bridge: "headerVariantIsGroup", args: []}, headerUserId: {bridge: "headerUserId", args: []},
+    headerChatId: {bridge: "headerChatId", args: []}, headerIsChat: {bridge: "headerIsChat", args: []},
+    headerHeight: {bridge: "headerHeight", args: []},
     showsStory: {bridge: "showsStory", args: []}, showsPersonal: {bridge: "showsPersonal", args: []},
     showsManage: {bridge: "showsManage", args: []}, showsMembers: {bridge: "showsMembers", args: []},
     showsDelete: {bridge: "showsDelete", args: []}, storyData: {bridge: "storyData", args: []},
@@ -40,7 +49,8 @@ export const contract: ScreenContract = {
         plainDetail: {from: "selectable", via: "TGProfileNotBool"}, detailData: {from: "detailData", via: "TGProfileObject"},
         buttonsData: {from: "buttonsData", via: "TGProfileObject"}, userId: {from: "userId", via: "TGProfileInt64"},
         hasUser: {from: "hasUser", via: "TGProfileBool"}, noUser: {from: "hasUser", via: "TGProfileNotBool"},
-        isSwitch: {from: "isSwitch", via: "TGProfileBool"}, isDisclosure: {from: "isSwitch", via: "TGProfileNotBool"}}},
+        isSwitch: {from: "isSwitch", via: "TGProfileBool"}, isDisclosure: {from: "isSwitch", via: "TGProfileNotBool"},
+        image: {from: "image", via: "TGProfileObject"}, needsDownload: {from: "needsDownload", via: "TGProfileBool"}}},
     actions: {model: "NSDictionary", access: "dictionary", imports: ["TGProfileFields.h"],
       fields: {key: {from: "key", via: "TGProfileText"}, title: {from: "title", via: "TGProfileText"},
         detail: {from: "detail", via: "TGProfileText"}, on: {from: "on", via: "TGProfileBool"},
@@ -48,7 +58,8 @@ export const contract: ScreenContract = {
         plainDetail: {from: "selectable", via: "TGProfileNotBool"}, detailData: {from: "detailData", via: "TGProfileObject"},
         buttonsData: {from: "buttonsData", via: "TGProfileObject"}, userId: {from: "userId", via: "TGProfileInt64"},
         hasUser: {from: "hasUser", via: "TGProfileBool"}, noUser: {from: "hasUser", via: "TGProfileNotBool"},
-        isSwitch: {from: "isSwitch", via: "TGProfileBool"}, isDisclosure: {from: "isSwitch", via: "TGProfileNotBool"}}},
+        isSwitch: {from: "isSwitch", via: "TGProfileBool"}, isDisclosure: {from: "isSwitch", via: "TGProfileNotBool"},
+        image: {from: "image", via: "TGProfileObject"}, needsDownload: {from: "needsDownload", via: "TGProfileBool"}}},
     manage: {model: "NSDictionary", access: "dictionary", imports: ["TGProfileFields.h"],
       fields: {key: {from: "key", via: "TGProfileText"}, title: {from: "title", via: "TGProfileText"},
         detail: {from: "detail", via: "TGProfileText"}, on: {from: "on", via: "TGProfileBool"},
@@ -56,7 +67,8 @@ export const contract: ScreenContract = {
         plainDetail: {from: "selectable", via: "TGProfileNotBool"}, detailData: {from: "detailData", via: "TGProfileObject"},
         buttonsData: {from: "buttonsData", via: "TGProfileObject"}, userId: {from: "userId", via: "TGProfileInt64"},
         hasUser: {from: "hasUser", via: "TGProfileBool"}, noUser: {from: "hasUser", via: "TGProfileNotBool"},
-        isSwitch: {from: "isSwitch", via: "TGProfileBool"}, isDisclosure: {from: "isSwitch", via: "TGProfileNotBool"}}},
+        isSwitch: {from: "isSwitch", via: "TGProfileBool"}, isDisclosure: {from: "isSwitch", via: "TGProfileNotBool"},
+        image: {from: "image", via: "TGProfileObject"}, needsDownload: {from: "needsDownload", via: "TGProfileBool"}}},
     members: {model: "NSDictionary", access: "dictionary", imports: ["TGProfileFields.h"],
       fields: {key: {from: "key", via: "TGProfileText"}, title: {from: "title", via: "TGProfileText"},
         detail: {from: "detail", via: "TGProfileText"}, on: {from: "on", via: "TGProfileBool"},
@@ -64,13 +76,29 @@ export const contract: ScreenContract = {
         plainDetail: {from: "selectable", via: "TGProfileNotBool"}, detailData: {from: "detailData", via: "TGProfileObject"},
         buttonsData: {from: "buttonsData", via: "TGProfileObject"}, userId: {from: "userId", via: "TGProfileInt64"},
         hasUser: {from: "hasUser", via: "TGProfileBool"}, noUser: {from: "hasUser", via: "TGProfileNotBool"},
-        isSwitch: {from: "isSwitch", via: "TGProfileBool"}, isDisclosure: {from: "isSwitch", via: "TGProfileNotBool"}}},
+        isSwitch: {from: "isSwitch", via: "TGProfileBool"}, isDisclosure: {from: "isSwitch", via: "TGProfileNotBool"},
+        image: {from: "image", via: "TGProfileObject"}, needsDownload: {from: "needsDownload", via: "TGProfileBool"}}},
+    photos: {model: "NSDictionary", access: "dictionary", imports: ["TGProfileFields.h"],
+      fields: {key: {from: "key", via: "TGProfileText"}, title: {from: "title", via: "TGProfileText"},
+        detail: {from: "detail", via: "TGProfileText"}, on: {from: "on", via: "TGProfileBool"},
+        height: {from: "height", via: "TGProfileInt"}, selectable: {from: "selectable", via: "TGProfileBool"},
+        plainDetail: {from: "selectable", via: "TGProfileNotBool"}, detailData: {from: "detailData", via: "TGProfileObject"},
+        buttonsData: {from: "buttonsData", via: "TGProfileObject"}, userId: {from: "userId", via: "TGProfileInt64"},
+        hasUser: {from: "hasUser", via: "TGProfileBool"}, noUser: {from: "hasUser", via: "TGProfileNotBool"},
+        isSwitch: {from: "isSwitch", via: "TGProfileBool"}, isDisclosure: {from: "isSwitch", via: "TGProfileNotBool"},
+        image: {from: "image", via: "TGProfileObject"}, needsDownload: {from: "needsDownload", via: "TGProfileBool"}}},
   },
 };
 
 export default (
-  <Screen title={dto.pageTitle} tableStyle="grouped" plainWhen={dto.isPlain} fidelity="settings_grouped_lines"
-    tableHeader={{type: "TGProfileHeaderData", factory: "dataWithView:", args: [dto.headerView], height: dto.headerHeight}}>
+  <Screen title={dto.pageTitle} tableStyle="grouped" plainWhen={dto.isPlain} fidelity="settings_grouped_lines" footerHeight={7}>
+    <ProfileHeader variant={dto.headerVariantIsGroup} userId={dto.headerUserId} chatId={dto.headerChatId} chat={dto.headerIsChat}
+      title={dto.headerTitle} badge={dto.headerBadge} badgeTone={dto.headerBadgeTone}
+      badgeImage={dto.headerBadgeImage} badgeAnimation={dto.headerBadgeAnimation}
+      status={dto.headerStatus} height={dto.headerHeight}
+      onAvatarPress={delegate.avatarPressed} onStatusPress={delegate.statusPressed} />
+    <PhotoViewer photos={dto.photos} onPageChange={delegate.photoPaged}
+      onLongPress={delegate.photoLongPressed} onPhotoRequest={delegate.photoRequested} />
     <Section id="story" when={dto.showsStory} untitledHeader={dto.storyHeader} untitledFooter={dto.storyFooter}>
       <Component id="story" data={{type: "TGProfileButtonsRowData", factory: "dataWithData:", args: [dto.storyData]}} height={43} />
     </Section>
