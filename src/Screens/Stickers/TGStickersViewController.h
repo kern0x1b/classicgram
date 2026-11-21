@@ -1,4 +1,5 @@
-#import "TGTableScreenController.h"
+#import "TGStickersController.h"
+#import "TGStickersListBridge.h"
 
 @class TDStickerSet;
 @class TDStickerSetInfo;
@@ -11,7 +12,7 @@ typedef NS_ENUM(NSInteger, TGStickersPage) {
 	TGStickersPageSet = 4
 };
 
-@interface TGStickersViewController : TGTableScreenController
+@interface TGStickersViewController : TGStickersController <TGStickersListHandler>
 
 @property (nonatomic, assign, readonly) TGStickersPage page;
 

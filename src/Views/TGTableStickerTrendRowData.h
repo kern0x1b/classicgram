@@ -11,4 +11,6 @@
 @property (nonatomic, assign) BOOL buttonEnabled;
 @property (nonatomic, copy) dispatch_block_t buttonAction;
 
++ (instancetype)dataWithSlot:(TGTableStickerTrendRowData *)slot;
+
 @end

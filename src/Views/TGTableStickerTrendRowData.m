@@ -4,6 +4,10 @@
 
 @implementation TGTableStickerTrendRowData
 
++ (instancetype)dataWithSlot:(TGTableStickerTrendRowData *)slot {
+	return slot;
+}
+
 - (Class)slotCellClass {
 	return [TGTableStickerTrendRowCell class];
 }

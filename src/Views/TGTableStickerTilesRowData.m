@@ -8,6 +8,10 @@
 
 @implementation TGTableStickerTilesRowData
 
++ (instancetype)dataWithSlot:(TGTableStickerTilesRowData *)slot {
+	return slot;
+}
+
 - (Class)slotCellClass {
 	return [TGTableStickerTilesRowCell class];
 }

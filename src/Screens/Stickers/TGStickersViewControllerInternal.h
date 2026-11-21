@@ -7,7 +7,7 @@
 @class TGInstalledStickerSetsDidChangePayload;
 @class TGTrendingStickerSetsDidChangePayload;
 
-@class TGStickersDataSource;
+@class TGStickersListBridge;
 @class TDSticker;
 @class TDStickerSet;
 @class TDStickerSetInfo;
@@ -47,7 +47,7 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side);
 
 @interface TGStickersViewController ()
 
-@property (nonatomic, strong) TGStickersDataSource *source;
+@property (nonatomic, strong) TGStickersListBridge *list;
 
 @property (nonatomic, strong) NSMutableArray *sets;
 @property (nonatomic, strong) NSArray *stickers;
@@ -152,6 +152,10 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side);
 - (UIImage *)coverForSet:(TDStickerSetInfo *)set;
 - (UIImage *)initialsCoverForSet:(TDStickerSetInfo *)set;
 - (NSInteger)gridColumns;
+@end
+
+@interface TGStickersViewController (Uigen)
+- (void)applyModels;
 @end
 
 @interface TGStickersViewController (Actions)

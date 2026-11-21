@@ -1,7 +1,6 @@
 #import "TGStickersViewController.h"
 #import "TGStickersViewControllerInternal.h"
-#import "TGStickersDataSource.h"
-#import "TGStickersScreen.h"
+#import "TGStickersListBridge.h"
 #import "TGStickerCatalogService.h"
 #import "TDLib.h"
 #import "TGLocalization.h"
@@ -60,12 +59,13 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
 @implementation TGStickersViewController
 
 - (instancetype)initWithPage:(TGStickersPage)page {
-	TGStickersDataSource *source = [[TGStickersDataSource alloc] initWithPage:page];
-	self = [super initWithBuilder:^{ return TGStickersScreenBuild(source); } style:TGStickersScreenStyle(source)];
+	_page = page;
+	TGStickersListBridge *list = [[TGStickersListBridge alloc] init];
+	list.handler = (id)self;
+	self = [super initWithBridge:list];
 	if (self) {
-		_page = page;
-		_source = source;
-		source.controller = self;
+		self.list = list;
+		list.handler = self;
 		_sets = [NSMutableArray array];
 		_covers = [NSMutableDictionary dictionary];
 		_coverOrder = [NSMutableArray array];

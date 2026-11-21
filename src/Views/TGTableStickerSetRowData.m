@@ -13,6 +13,10 @@
 	return data;
 }
 
++ (instancetype)dataWithSlot:(TGTableStickerSetRowData *)slot {
+	return slot;
+}
+
 - (Class)slotCellClass {
 	return [TGTableStickerSetRowCell class];
 }
