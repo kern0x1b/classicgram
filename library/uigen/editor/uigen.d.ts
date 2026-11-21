@@ -118,8 +118,11 @@ declare module "uigen" {
   }
   export interface ProfileHeaderProps extends CommonProps {
     badge?: TextValue;
+    badgeAnimation?: unknown;
+    badgeImage?: unknown;
     badgeTone?: "normal" | "accent" | "danger";
     chatId?: number;
+    detail?: TextValue;
     height?: number;
     onAvatarPress?: EventValue;
     onPhotoOpen?: EventValue;
