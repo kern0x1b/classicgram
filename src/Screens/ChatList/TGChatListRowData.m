@@ -7,6 +7,10 @@ static BOOL TGChatListRowValueIsEqual(id first, id second) {
 
 @implementation TGChatListRowData
 
++ (instancetype)dataWithModel:(TGChatListRowData *)model {
+	return model;
+}
+
 - (Class)slotCellClass {
 	return [TGChatListRowCell class];
 }

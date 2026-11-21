@@ -55,7 +55,9 @@
 #pragma mark - controller
 
 #import "TGChatListViewControllerInternal.h"
-#import "TGChatListDataSource.h"
+#import "TGChatListListBridge.h"
+#import "TGChatListRowModel.h"
+#import "TGChatListViewController+RowModels.h"
 #import "TGChatListRowCell.h"
 #import "TGSettingsService.h"
 #import "TGMessageService.h"
@@ -80,11 +82,11 @@ static void TGMarkFirstLayoutCommit(void) {
 @implementation TGChatListViewController
 
 - (instancetype)init {
-	TGChatListDataSource *source = [[TGChatListDataSource alloc] init];
-	self = [super initWithBuilder:^{ return TGChatListScreenBuild(source); } style:TGChatListScreenStyle()];
+	TGChatListListBridge *list = [[TGChatListListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
-		_source = source;
-		source.controller = self;
+		_list = list;
+		list.handler = self;
 		[self buildRowCaches];
 	}
 	return self;
@@ -97,6 +99,7 @@ static void TGMarkFirstLayoutCommit(void) {
 }
 
 - (void)refreshScreen {
+	self.list.models = [self rowModels];
 	[super refreshScreen];
 	[self updateEmptyState];
 }
@@ -1096,7 +1099,7 @@ static void TGMarkFirstLayoutCommit(void) {
 	row = [row initWithStyle:UITableViewCellStyleDefault
 			 reuseIdentifier:nil];
 	row.frame = CGRectMake(0, top, width, kRowHeight);
-	[row configureWithSlotData:[self.source dataForHeaderKind:@"archive" plain:NO]];
+	[row configureWithSlotData:[self dataForHeaderKind:@"archive" plain:NO]];
 	NSInteger archiveUnread = [self.listUnread[@(TGChatListArchive)] integerValue];
 	if (archiveUnread > 0) {
 		row.badge.text = archiveUnread < 1000
