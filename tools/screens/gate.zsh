@@ -5,12 +5,13 @@ cd "${0:A:h}/../.." || exit 1
 export REVENANT_CACHE=${REVENANT_CACHE:-$PWD/build/.revenant-cache} REVENANT_PREBUILT=${REVENANT_PREBUILT:-kern0x1b/revenant} REVENANT_PREBUILT_ONLY=${REVENANT_PREBUILT_ONLY:-llvm,swift,ld64}
 X=$REVENANT_PATH/xmakew
 H=$(git rev-parse HEAD)
-MEMO=$PWD/build/.gate-memo
-LOGS=/tmp/integ-gate
+GATE=$PWD/build/.gate
+MEMO=$GATE/memo
+LOGS=$GATE/logs
 mkdir -p $MEMO $LOGS
-rm -f /tmp/integ-gate.progress /tmp/integ-gate.status /tmp/integ-gate.times $LOGS/*.log $LOGS/*.rc
+rm -f $GATE/progress $GATE/status $GATE/times $LOGS/*.log $LOGS/*.rc
 
-[ -n "$(git status --porcelain --untracked-files=no)" ] && { echo "FAIL working tree is not clean" > /tmp/integ-gate.status; exit 1; }
+[ -n "$(git status --porcelain --untracked-files=no)" ] && { echo "FAIL working tree is not clean" > $GATE/status; exit 1; }
 
 key() {
   git ls-files -s -- . ':!coordination' ':!*.md' ':!tools/screens/gate.zsh' "$@" | shasum | cut -c1-40
@@ -28,26 +29,26 @@ fi
 run_step() {
   local name=$1 key=$2; shift 2
   if [ "$(cat $MEMO/$name 2>/dev/null)" = "$key" ]; then
-    echo "skip $name (inputs unchanged)" >> /tmp/integ-gate.progress
-    echo "$name 0s skipped" >> /tmp/integ-gate.times
+    echo "skip $name (inputs unchanged)" >> $GATE/progress
+    echo "$name 0s skipped" >> $GATE/times
     echo 0 > $LOGS/$name.rc
     return 0
   fi
   local start=$SECONDS
   nice -n 15 $X "$@" > $LOGS/$name.log 2>&1
   local rc=$?
-  echo "$name $((SECONDS - start))s rc=$rc" >> /tmp/integ-gate.times
+  echo "$name $((SECONDS - start))s rc=$rc" >> $GATE/times
   echo $rc > $LOGS/$name.rc
   if [ $rc -eq 0 ]; then
     echo $key > $MEMO/$name
-    echo "ok $name" >> /tmp/integ-gate.progress
+    echo "ok $name" >> $GATE/progress
   fi
   return $rc
 }
 
 fail() {
-  echo "FAIL $1" > /tmp/integ-gate.status
-  grep -a -E "error|Error|failed|FAIL" $LOGS/$1.log | head -40 >> /tmp/integ-gate.status
+  echo "FAIL $1" > $GATE/status
+  grep -a -E "error|Error|failed|FAIL" $LOGS/$1.log | head -40 >> $GATE/status
   git checkout xmake-requires.lock 2>/dev/null
   exit 1
 }
@@ -70,5 +71,5 @@ fi
 [ "$(cat $LOGS/check.rc 2>/dev/null)" != "0" ] && fail check
 
 git checkout xmake-requires.lock 2>/dev/null
-[ "$(git rev-parse HEAD)" != "$H" ] && { echo "FAIL HEAD moved" > /tmp/integ-gate.status; exit 1; }
-{ echo "PASS $H"; cat /tmp/integ-gate.times; } > /tmp/integ-gate.status
+[ "$(git rev-parse HEAD)" != "$H" ] && { echo "FAIL HEAD moved" > $GATE/status; exit 1; }
+{ echo "PASS $H"; cat $GATE/times; } > $GATE/status
