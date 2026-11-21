@@ -43,6 +43,9 @@ local BAR_PROPS = {title = true, onPress = true, enabled = true, busy = true, vi
 local SLOT_BAR_PROPS = {height = true}
 local CHIPS_PROPS = {items = true, selected = true, onChange = true, when = true}
 local BUTTON_PROPS = {title = true, selected = true, onPress = true, sheet = true, when = true}
+local PROFILE_HEADER_PROPS = {variant = true, userId = true, chatId = true, title = true, badge = true, badgeTone = true, status = true, height = true, onAvatarPress = true, onPhotoOpen = true, onStatusPress = true, when = true}
+local PROFILE_HEADER_VARIANTS = {user = "UGProfileHeaderVariantUser", group = "UGProfileHeaderVariantGroup"}
+local PROFILE_HEADER_TONES = {normal = "UGProfileBadgeToneNormal", accent = "UGProfileBadgeToneAccent", danger = "UGProfileBadgeToneDanger"}
 local SHEET_COMPLETION = {label = "completion", type = "void (^)(NSArray *titles)", name = "completion"}
 local FLATLIST_PROPS = {data = true, keyExtractor = true}
 local SECTIONLIST_PROPS = {data = true, keyExtractor = true, sectionExtractor = true, headerSlot = true, hasMore = true, onLoadMore = true}
@@ -1329,6 +1332,68 @@ local function bar_lines(ctx, node, slot, body)
     body[#body + 1] = slot .. "Height = " .. bar .. ".height;"
 end
 
+local function profile_header_lines(ctx, node, body)
+    local props = props_of(node, PROFILE_HEADER_PROPS)
+    local variant = required(props, "variant", "ProfileHeader")
+    if variant.kind ~= "string" or not PROFILE_HEADER_VARIANTS[variant.value] then
+        fail("a ProfileHeader variant is user or group")
+    end
+    local variable = "profileHeader"
+    body[#body + 1] = "UGProfileHeaderData *" .. variable .. " = [UGProfileHeaderData profileHeaderWithVariant:" .. PROFILE_HEADER_VARIANTS[variant.value] .. "];"
+    ctx.uses_profile_header = true
+    local user, chat = props.userId, props.chatId
+    if user and chat then
+        fail("a ProfileHeader takes exactly one of userId and chatId")
+    end
+    if not user and not chat then
+        fail("a ProfileHeader takes a userId or a chatId")
+    end
+    local identity = user or chat
+    local field = identity.kind == "path" and identity.parts[1] == "dto" and #identity.parts == 2 and identity.parts[2]
+    if not field or ctx.content[field] ~= "int64" then
+        fail((user and "userId" or "chatId") .. " is an int64 field of the contract, dto.<field>")
+    end
+    body[#body + 1] = variable .. (user and ".userId = " or ".chatId = ") .. expression(identity, ctx) .. ";"
+    body[#body + 1] = variable .. ".title = " .. text_value(required(props, "title", "ProfileHeader"), ctx, "ProfileHeader title") .. ";"
+    if props.badge then
+        body[#body + 1] = variable .. ".badge = " .. text_value(props.badge, ctx, "ProfileHeader badge") .. ";"
+    end
+    if props.badgeTone then
+        local tone = props.badgeTone
+        if tone.kind ~= "string" or not PROFILE_HEADER_TONES[tone.value] then
+            fail("a ProfileHeader badgeTone is normal, accent or danger")
+        end
+        body[#body + 1] = variable .. ".badgeTone = " .. PROFILE_HEADER_TONES[tone.value] .. ";"
+    end
+    if props.status then
+        body[#body + 1] = variable .. ".status = " .. text_value(props.status, ctx, "ProfileHeader status") .. ";"
+    end
+    if props.height then
+        body[#body + 1] = variable .. ".height = " .. (props.height.kind == "path" and ("(CGFloat)" .. expression(props.height, ctx)) or number_expression(props.height, "ProfileHeader height")) .. ";"
+    end
+    local function tap(prop, member)
+        if props[prop] then
+            local _, payload = delegate_info(props[prop], ctx)
+            if payload ~= "none" then
+                fail("ProfileHeader " .. prop .. " names a delegate that takes no argument")
+            end
+            body[#body + 1] = variable .. "." .. member .. " = " .. delegate_block(props[prop], ctx) .. ";"
+        end
+    end
+    tap("onAvatarPress", "avatarAction")
+    tap("onPhotoOpen", "photoAction")
+    tap("onStatusPress", "statusAction")
+    if props.when then
+        body[#body + 1] = variable .. ".hidden = !(" .. bool_expression(props.when, ctx, "ProfileHeader when") .. ");"
+    end
+    body[#body + 1] = "screen.tableHeaderSlotData = " .. variable .. ";"
+    if props.when then
+        body[#body + 1] = "screen.tableHeaderSlotHeight = " .. variable .. ".hidden ? 0 : " .. variable .. ".height;"
+    else
+        body[#body + 1] = "screen.tableHeaderSlotHeight = " .. variable .. ".height;"
+    end
+end
+
 local function section_lines(ctx, node, index, body)
     if node.name ~= "Section" then
         fail("<" .. node.name .. "> is not in this slice of the emitter; a Screen holds Section elements")
@@ -1696,17 +1761,23 @@ local function build_method(ctx)
     end
     bar_side_lines(ctx, props, BAR_SIDES.left, body)
     bar_side_lines(ctx, props, BAR_SIDES.right, body)
-    local screen_bar = nil
+    local screen_bar, screen_header = nil, nil
     for _, child in ipairs(root.children) do
         if child.name == "Bar" then
             if screen_bar then
                 fail("a Screen takes one Bar")
             end
             screen_bar = child
+        elseif child.name == "ProfileHeader" then
+            if screen_header then
+                fail("a Screen takes one ProfileHeader")
+            end
+            screen_header = child
         end
     end
-    if screen_bar and props.tableHeader then
-        fail("a Screen takes a tableHeader or a Bar, not both")
+    local header_forms = (props.tableHeader and 1 or 0) + (screen_bar and 1 or 0) + (screen_header and 1 or 0)
+    if header_forms > 1 then
+        fail("a Screen takes one tableHeader, Bar or ProfileHeader, not several")
     end
     if props.tableHeader then
         body[#body + 1] = "screen.tableHeaderSlotData = " .. slot_call(ctx, props.tableHeader, "tableHeader", "height") .. ";"
@@ -1714,6 +1785,9 @@ local function build_method(ctx)
     end
     if screen_bar then
         bar_lines(ctx, screen_bar, "screen.tableHeaderSlot", body)
+    end
+    if screen_header then
+        profile_header_lines(ctx, screen_header, body)
     end
     for _, flag in ipairs({"editable", "editableLeft", "closesWithDone"}) do
         if props[flag] then
@@ -1745,7 +1819,7 @@ local function build_method(ctx)
             search_lines(ctx, child, body)
         elseif child.name == "Segmented" then
             segmented_lines(ctx, child, body)
-        elseif child.name ~= "Bar" then
+        elseif child.name ~= "Bar" and child.name ~= "ProfileHeader" then
             sections[#sections + 1] = child
         end
     end
@@ -2113,6 +2187,7 @@ local function controller_source(ctx)
         has_format = ctx.uses_format == true,
         has_option = ctx.uses_option == true,
         has_bar = ctx.uses_bar == true,
+        has_profile_header = ctx.uses_profile_header == true,
         navigation_classes = classes,
         has_save = ctx.save ~= nil,
         open_names = open_names,
