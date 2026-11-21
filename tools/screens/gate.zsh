@@ -1,4 +1,5 @@
 #!/bin/zsh
+setopt null_glob
 cd "${0:A:h}/../.." || exit 1
 : ${REVENANT_PATH:?set REVENANT_PATH}
 export REVENANT_CACHE=${REVENANT_CACHE:-$PWD/build/.revenant-cache} REVENANT_PREBUILT=${REVENANT_PREBUILT:-kern0x1b/revenant} REVENANT_PREBUILT_ONLY=${REVENANT_PREBUILT_ONLY:-llvm,swift,ld64}
