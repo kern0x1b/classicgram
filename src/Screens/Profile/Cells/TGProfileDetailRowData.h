@@ -8,4 +8,6 @@
 @property (nonatomic, strong) TGProfileDetailItem *item;
 @property (nonatomic, copy) NSString *textToCopy;
 
++ (instancetype)dataWithData:(id)data;
+
 @end
