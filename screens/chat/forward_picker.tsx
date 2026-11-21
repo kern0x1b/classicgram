@@ -33,7 +33,7 @@ export default (
     leftItem={{title: {key: "Common.Cancel"}, onPress: delegate.cancelPressed}}
     rightItem={{title: dto.doneTitle, onPress: delegate.donePressed, enabled: dto.canFinish, visible: dto.allowsMultiplePicks}}>
     <SearchBar placeholder={{key: "Common.Search"}} onChangeText={delegate.searchChanged} />
-    <Segmented placement="bar" background="plate" inset={10} touch="down" style="buttonGroup"
+    <Segmented placement="bar" edge="bottom" background="plate" inset={10} touch="down" style="buttonGroup"
       items={dto.modeTitles} selected={dto.modeIndex} onChange={delegate.selectMode} />
     <SectionList data={dto.rows} keyExtractor="identifier" sectionExtractor="sectionKey"
       headerSlot={{type: "TGTableCategoryHeaderData", factory: "dataWithTitle:first:quiet:", args: [item.sectionTitle, item.sectionFirst, false], height: 25}}>

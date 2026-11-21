@@ -27,7 +27,7 @@ static const NSInteger kTGForwardChatRowHeight = 73;
 static const NSInteger kTGForwardContactRowHeight = 51;
 static const CGFloat kTGForwardChatAvatarSide = 56.0f;
 static const CGFloat kTGForwardContactAvatarSide = 40.0f;
-static const CGFloat kTGForwardEmptyInset = 88.0f;
+static const CGFloat kTGForwardEmptyInset = 44.0f;
 static const CGFloat kTGForwardEmptyMinimumHeight = 160.0f;
 static const NSUInteger kFrequentRowLimit = 5;
 
