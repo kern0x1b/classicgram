@@ -17,6 +17,8 @@ static const CGFloat kUGProfileGroupStatusTop = 49;
 static const CGFloat kUGProfileStatusHeight = 24;
 static const CGFloat kUGProfileBadgeGap = 5;
 static const CGFloat kUGProfileBadgeLeft = 20;
+static const CGFloat kUGProfileBadgeSide = 18;
+static const CGFloat kUGProfileDetailHeight = 16;
 static const unsigned int kUGProfileNameColour = 0x222932;
 static const unsigned int kUGProfileStatusColour = 0x6d7d90;
 static const unsigned int kUGProfileShadowColour = 0xedf0f5;
@@ -27,13 +29,28 @@ static BOOL UGProfileSameText(NSString *left, NSString *right) {
 	return left == right || [left isEqualToString:right];
 }
 
-@implementation UGProfileHeaderData
+@implementation UGProfileHeaderData {
+	CGFloat _baseHeight;
+}
+
+@synthesize height = _height;
+@synthesize detail = _detail;
 
 + (instancetype)profileHeaderWithVariant:(UGProfileHeaderVariant)variant {
 	UGProfileHeaderData *data = [[self alloc] init];
 	data->_variant = variant;
 	data.height = variant == UGProfileHeaderVariantGroup ? kUGProfileGroupHeight : kUGProfileUserHeight;
 	return data;
+}
+
+- (void)setHeight:(CGFloat)height {
+	_baseHeight = height;
+	_height = height + (_detail.length ? kUGProfileDetailHeight : 0);
+}
+
+- (void)setDetail:(NSString *)detail {
+	_detail = [detail copy];
+	_height = _baseHeight + (_detail.length ? kUGProfileDetailHeight : 0);
 }
 
 - (Class)slotCellClass {
@@ -46,8 +63,10 @@ static BOOL UGProfileSameText(NSString *left, NSString *right) {
 	UGProfileHeaderData *other = slotData;
 	return self.variant == other.variant && self.userId == other.userId && self.chatId == other.chatId
 		&& self.chat == other.chat && self.badgeTone == other.badgeTone && self.height == other.height
+		&& self.badgeImage == other.badgeImage && self.badgeAnimation == other.badgeAnimation
 		&& self.hidden == other.hidden && UGProfileSameText(self.title, other.title)
-		&& UGProfileSameText(self.badge, other.badge) && UGProfileSameText(self.status, other.status);
+		&& UGProfileSameText(self.badge, other.badge) && UGProfileSameText(self.detail, other.detail)
+		&& UGProfileSameText(self.status, other.status);
 }
 
 @end
@@ -59,7 +78,10 @@ static BOOL UGProfileSameText(NSString *left, NSString *right) {
 	UIButton *_photo;
 	UILabel *_name;
 	UILabel *_badgeLabel;
+	UIImageView *_badgeView;
+	UIView *_badgeAnimationView;
 	UILabel *_status;
+	UILabel *_detail;
 	UIButton *_statusHit;
 }
 
@@ -99,6 +121,10 @@ static BOOL UGProfileSameText(NSString *left, NSString *right) {
 		_badgeLabel.font = [UIFont systemFontOfSize:17];
 		_badgeLabel.backgroundColor = [UIColor clearColor];
 		[self.contentView addSubview:_badgeLabel];
+		_badgeView = [[UIImageView alloc] initWithFrame:CGRectZero];
+		_badgeView.contentMode = UIViewContentModeScaleAspectFit;
+		_badgeView.hidden = YES;
+		[self.contentView addSubview:_badgeView];
 		_status = [[UILabel alloc] initWithFrame:CGRectZero];
 		_status.font = [UIFont systemFontOfSize:14];
 		_status.textColor = UGColourFromHex(kUGProfileStatusColour);
@@ -107,6 +133,12 @@ static BOOL UGProfileSameText(NSString *left, NSString *right) {
 		_status.backgroundColor = [UIColor clearColor];
 		_status.userInteractionEnabled = YES;
 		[self.contentView addSubview:_status];
+		_detail = [[UILabel alloc] initWithFrame:CGRectZero];
+		_detail.font = [UIFont systemFontOfSize:12];
+		_detail.textColor = UGColourFromHex(kUGProfileStatusColour);
+		_detail.backgroundColor = [UIColor clearColor];
+		_detail.hidden = YES;
+		[self.contentView addSubview:_detail];
 		_statusHit = [UIButton buttonWithType:UIButtonTypeCustom];
 		[_statusHit addTarget:self action:@selector(statusTapped) forControlEvents:UIControlEventTouchUpInside];
 		[self.contentView addSubview:_statusHit];
@@ -120,7 +152,11 @@ static BOOL UGProfileSameText(NSString *left, NSString *right) {
 	[_avatar setImage:nil forState:UIControlStateNormal];
 	_name.text = nil;
 	_badgeLabel.text = nil;
+	[_badgeAnimationView removeFromSuperview];
+	_badgeAnimationView = nil;
+	_badgeView.image = nil;
 	_status.text = nil;
+	_detail.text = nil;
 }
 
 - (void)configureWithSlotData:(id<UGTableSlotData>)slotData {
@@ -137,15 +173,25 @@ static BOOL UGProfileSameText(NSString *left, NSString *right) {
 	};
 	_name.text = _data.title;
 	_badgeLabel.text = _data.badge;
-	_badgeLabel.hidden = _data.badge.length == 0;
 	UIColor *badgeColour = nil;
 	if (_data.badgeTone == UGProfileBadgeToneAccent)
 		badgeColour = [[UGTableKit environment] groupedActionColour];
 	else if (_data.badgeTone == UGProfileBadgeToneDanger)
 		badgeColour = UGColourFromHex(kUGProfileDangerColour);
 	_badgeLabel.textColor = badgeColour ?: UGColourFromHex(kUGProfileNameColour);
+	[_badgeAnimationView removeFromSuperview];
+	_badgeAnimationView = _data.badgeAnimation;
+	BOOL animated = _badgeAnimationView != nil;
+	BOOL imaged = !animated && _data.badgeImage != nil;
+	if (animated)
+		[self.contentView addSubview:_badgeAnimationView];
+	_badgeView.image = imaged ? _data.badgeImage : nil;
+	_badgeView.hidden = !imaged;
+	_badgeLabel.hidden = animated || imaged || _data.badge.length == 0;
 	_status.text = _data.status;
 	_status.hidden = _data.status.length == 0;
+	_detail.text = _data.detail;
+	_detail.hidden = _data.detail.length == 0;
 	_statusHit.hidden = _data.statusAction == nil;
 	_photo.hidden = _data.photoAction == nil;
 	_overlay.hidden = _overlay.image == nil;
@@ -197,7 +243,7 @@ static BOOL UGProfileSameText(NSString *left, NSString *right) {
 	_photo.frame = CGRectMake(CGRectGetMaxX(_avatar.frame) - kUGProfilePhotoSide, CGRectGetMaxY(_avatar.frame) - kUGProfilePhotoSide, kUGProfilePhotoSide, kUGProfilePhotoSide);
 	_name.frame = CGRectMake(labelLeft, kUGProfileNameTop, textWidth, kUGProfileNameHeight);
 	CGFloat badgeX = labelLeft;
-	if (_data.badge.length) {
+	if (_badgeLabel.text.length) {
 		CGSize measured = [_name.text sizeWithFont:_name.font];
 		CGFloat used = MIN(measured.width, textWidth);
 		badgeX = labelLeft + used + kUGProfileBadgeGap;
@@ -205,12 +251,19 @@ static BOOL UGProfileSameText(NSString *left, NSString *right) {
 		if (badgeX > limit)
 			badgeX = limit;
 	}
-	_badgeLabel.frame = CGRectMake(badgeX, kUGProfileNameTop, kUGProfileBadgeLeft, kUGProfileNameHeight);
+	CGSize badgeText = [_badgeLabel.text sizeWithFont:_badgeLabel.font];
+	CGFloat badgeWidth = MAX(kUGProfileBadgeLeft, ceil(badgeText.width) + 4);
+	CGFloat badgeTop = kUGProfileNameTop + (kUGProfileNameHeight - kUGProfileBadgeSide) / 2;
+	_badgeLabel.frame = CGRectMake(badgeX, kUGProfileNameTop, badgeWidth, kUGProfileNameHeight);
+	CGRect badgeFrame = CGRectMake(badgeX, badgeTop, kUGProfileBadgeSide, kUGProfileBadgeSide);
+	_badgeView.frame = badgeFrame;
+	_badgeAnimationView.frame = badgeFrame;
 	CGFloat retina = [UIScreen mainScreen].scale > 1.5f ? 0.5f : 0.0f;
 	CGFloat statusTop = group ? kUGProfileGroupStatusTop + retina : kUGProfileUserStatusTop;
 	CGFloat statusX = group ? labelLeft + 1 : labelLeft;
 	_status.frame = CGRectMake(statusX, statusTop, textWidth, kUGProfileStatusHeight);
 	_statusHit.frame = _status.frame;
+	_detail.frame = CGRectMake(statusX, CGRectGetMaxY(_status.frame) - 4, textWidth, kUGProfileDetailHeight);
 }
 
 @end

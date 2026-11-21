@@ -25,6 +25,9 @@ typedef NS_ENUM(NSInteger, UGProfileBadgeTone) {
 @property (nonatomic, copy) NSString *title;
 @property (nonatomic, copy) NSString *badge;
 @property (nonatomic, assign) UGProfileBadgeTone badgeTone;
+@property (nonatomic, strong) UIImage *badgeImage;
+@property (nonatomic, strong) UIView *badgeAnimation;
+@property (nonatomic, copy) NSString *detail;
 @property (nonatomic, copy) NSString *status;
 @property (nonatomic, assign) CGFloat height;
 @property (nonatomic, assign) BOOL hidden;
