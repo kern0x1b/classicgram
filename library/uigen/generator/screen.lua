@@ -2192,11 +2192,19 @@ local function bridge_file(ctx)
         local ctype = ctx.report.item[field]
         item_properties[#item_properties + 1] = {attribute = attribute_of(ctype), declaration = declaration(ctype, field)}
     end
+    local has_image_delegate = false
+    for _, delegate in pairs(ctx.report.delegates) do
+        if delegate.payload == "image" then
+            has_image_delegate = true
+            break
+        end
+    end
     return render.file("bridge.h", {
         name = ctx.name,
         has_items = #item_properties > 0,
         item_properties = item_properties,
         item_selected = ctx.item_selected == true,
+        has_image_delegate = has_image_delegate,
         members = bridge_members(ctx),
     })
 end
