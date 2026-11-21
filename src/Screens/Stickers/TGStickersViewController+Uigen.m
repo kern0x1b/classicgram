@@ -473,10 +473,6 @@ static NSString *TGSUDetailCount(NSInteger count) {
 	[self loadMoreArchived];
 }
 
-- (void)loadMoreTrending {
-	[self loadMoreTrending];
-}
-
 - (void)searchChanged:(NSString *)value {
 	[self searchTextChanged:value];
 }
