@@ -1,4 +1,5 @@
 da88954b
+contacts/new_contact
 business/business_connected_bot
 business/business_message
 business/business_opening_hours
