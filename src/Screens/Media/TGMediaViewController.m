@@ -1,6 +1,7 @@
 #import "TGMediaViewController.h"
 #import "TGMediaViewControllerInternal.h"
-#import "TGMediaScreen.h"
+#import "TGMediaListBridge.h"
+#import "TGMediaRowModel.h"
 
 #import "TGProgressIndicatorView.h"
 #import "TGTheme.h"
@@ -8,18 +9,22 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 
-#pragma mark - shared media
+@interface TGMediaViewController () <TGMediaListHandler>
 
-@interface TGMediaViewController () <TGMediaScreenSource>
+@property (nonatomic, strong) TGMediaListBridge *list;
+@property (nonatomic, copy) void (^pendingLoadCompletion)(NSArray *models, NSError *error);
 
 @end
 
 @implementation TGMediaViewController
 
 - (instancetype)initWithChatId:(int64_t)chatId {
-	self = [super init];
+	TGMediaListBridge *list = [[TGMediaListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (!self)
 		return nil;
+	_list = list;
+	list.handler = self;
 	_chatId = chatId;
 	_items = [[NSMutableArray alloc] init];
 	_recycler = [[TGViewRecycler alloc] init];
@@ -62,9 +67,7 @@
 	self.scope = self.initialScope;
 	self.itemsPerRow = [self itemsPerRowForWidth:self.view.bounds.size.width];
 
-	[self buildScopeBar];
 	[self buildDownloadsBanner];
-
 	[super viewDidLoad];
 
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
@@ -72,7 +75,6 @@
 
 	[self buildMediaSpinner];
 	[self buildDateIndicator];
-	[self loadNextPage];
 	[self installMessageObserver];
 	[self refreshDownloadsBanner];
 }
@@ -87,7 +89,6 @@
 	[super viewDidLayoutSubviews];
 
 	CGRect bounds = self.view.bounds;
-	[self layoutScopeButtons];
 	self.dateIndicator.frame = CGRectMake(bounds.size.width - 140,
 		CGRectGetMinY(self.tableView.frame) + 8, 128, 22);
 
@@ -113,11 +114,98 @@
 	[_recycler removeAllViews];
 }
 
+#pragma mark - list bridge
+
+- (void)refreshScreen {
+	self.list.models = [self buildRowModels];
+	[super refreshScreen];
+}
+
+- (NSArray *)buildRowModels {
+	NSMutableArray *models = [NSMutableArray array];
+	if (TGMediaScopeIsGrid(self.scope)) {
+		NSInteger perRow = self.itemsPerRow < 1 ? 1 : self.itemsPerRow;
+		NSInteger count = (NSInteger)self.items.count;
+		for (NSInteger base = 0; base < count; base += perRow) {
+			NSInteger end = MIN(base + perRow, count);
+			TGMediaGridRowData *data = [[TGMediaGridRowData alloc] init];
+			data.items = [self.items subarrayWithRange:NSMakeRange(base, end - base)];
+			data.baseIndex = base;
+			data.recycler = self.recycler;
+			data.gridDelegate = self;
+			data.instantThumbnailProvider = ^UIImage *(NSDictionary *item) {
+				return TGMediaMinithumbImage(item);
+			};
+			int64_t messageId = ((TDMessage *)self.items[base][@"message"]).identifier;
+			TGMediaRowModel *model = [[TGMediaRowModel alloc] init];
+			model.messageId = messageId;
+			model.sectionTitle = @"";
+			model.isGrid = YES;
+			model.rowData = data;
+			[models addObject:model];
+		}
+		return models;
+	}
+
+	for (NSDictionary *item in self.items) {
+		NSString *detail = item[@"detail"];
+		NSString *mime = item[@"mime"];
+		if (self.scope == TGMediaScopeFiles && [mime isKindOfClass:NSString.class] && mime.length) {
+			NSString *known = self.extensionCache[mime];
+			if (known.length)
+				detail = [NSString stringWithFormat:@"%@ · %@", [known uppercaseString], detail];
+			else if (!known)
+				[self loadExtensionForMime:mime];
+		}
+		int64_t messageId = ((TDMessage *)item[@"message"]).identifier;
+		TGMediaRowModel *model = [[TGMediaRowModel alloc] init];
+		model.messageId = messageId;
+		model.sectionTitle = @"";
+		model.title = item[@"title"];
+		model.detail = detail;
+		model.isList = YES;
+		if (self.scope == TGMediaScopeLinks) {
+			model.noDetails = YES;
+		} else {
+			model.hasDetails = YES;
+		}
+		[models addObject:model];
+	}
+	return models;
+}
+
+- (TGMediaContent *)content {
+	return [[TGMediaContent alloc] init];
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	self.pendingLoadCompletion = completion;
+	if (!self.chatId) {
+		[self finishPendingLoad];
+		return;
+	}
+	[self loadNextPage];
+}
+
+- (void)finishPendingLoad {
+	if (!self.pendingLoadCompletion)
+		return;
+	void (^completion)(NSArray *, NSError *) = self.pendingLoadCompletion;
+	self.pendingLoadCompletion = nil;
+	completion(self.list.models ?: @[], nil);
+}
+
+#pragma mark - derived content
+
 - (NSString *)screenTitle {
 	NSArray *titles = TGMediaScopeTitles();
 	return (self.scope >= 0 && self.scope < (NSInteger)titles.count)
 		? titles[self.scope]
 		: TGStr_PeerInfo_PaneMedia();
+}
+
+- (NSArray *)scopeTitles {
+	return TGMediaScopeTitles();
 }
 
 - (BOOL)searchVisible {
@@ -128,12 +216,22 @@
 	return TGMediaEmptyTextForScope(self.scope);
 }
 
-- (UIImage *)emptyImage {
+- (id)emptyImage {
 	return TGMediaScopeIsGrid(self.scope) ? [UIImage imageNamed:@"PhotosBlankPlaceholder.png"] : nil;
 }
 
-- (NSArray *)mediaSections {
-	return [self buildMediaSections];
+- (BOOL)hasMore {
+	return self.canLoadMore;
+}
+
+- (id)bannerView {
+	return self.banner;
+}
+
+#pragma mark - bridge actions
+
+- (void)loadMore {
+	[self loadNextPage];
 }
 
 - (void)queryChanged:(NSString *)text {
@@ -148,6 +246,31 @@
 		return;
 	self.query = text;
 	[self reloadFromStart];
+}
+
+- (void)selectScope:(NSInteger)value {
+	if (value == self.scope)
+		return;
+	self.scope = value;
+	self.query = @"";
+	self.typedQuery = @"";
+	[self setSearchText:@""];
+	[self.view endEditing:YES];
+	self.dateIndicator.alpha = 0.0f;
+	[self reloadFromStart];
+	[self.tableView setContentOffset:CGPointZero animated:NO];
+}
+
+- (void)selectModel:(TGMediaRowModel *)model {
+	if (!model.isList)
+		return;
+	[self openItemWithMessageId:model.messageId];
+}
+
+- (void)longPressModel:(TGMediaRowModel *)model {
+	if (!model.isList)
+		return;
+	[self showDetailsForItemWithMessageId:model.messageId];
 }
 
 @end

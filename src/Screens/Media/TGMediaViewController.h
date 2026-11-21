@@ -1,7 +1,7 @@
 #import <UIKit/UIKit.h>
 
 #import "TGMediaFullscreenController.h"
-#import "TGMediaScreenController.h"
+#import "TGMediaController.h"
 
 enum {
 	TGMediaScopeMedia = 0,
@@ -12,7 +12,7 @@ enum {
 	TGMediaScopeVoice = 5,
 };
 
-@interface TGMediaViewController : TGMediaScreenController
+@interface TGMediaViewController : TGMediaController
 
 @property (nonatomic, assign) int64_t chatId;
 @property (nonatomic, assign) int64_t topicId;

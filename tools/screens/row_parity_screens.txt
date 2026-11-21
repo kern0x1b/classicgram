@@ -56,3 +56,4 @@ settings/proxy_edit
 settings/privacy
 settings/root
 chat/message_info
+media/media

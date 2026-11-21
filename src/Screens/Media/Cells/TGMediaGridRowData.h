@@ -12,4 +12,6 @@
 @property (nonatomic, weak) id<TGMediaGridCellDelegate> gridDelegate;
 @property (nonatomic, copy) UIImage * (^instantThumbnailProvider)(NSDictionary *item);
 
++ (instancetype)dataWithRow:(TGMediaGridRowData *)row;
+
 @end
