@@ -6,5 +6,6 @@
 @property (nonatomic, copy) NSArray *details;
 @property (nonatomic, copy) NSArray *manage;
 @property (nonatomic, copy) NSArray *members;
+@property (nonatomic, copy) NSArray *photos;
 
 @end

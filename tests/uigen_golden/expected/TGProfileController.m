@@ -7,9 +7,10 @@
 #import "TGTableScreen.h"
 #import "TGTableSection.h"
 #import "TGTableBarItem.h"
+#import "TGProfileHeader.h"
+#import "TGPhotoViewer.h"
 #import "TGProfileButtonsRowData.h"
 #import "TGProfileDetailRowData.h"
-#import "TGProfileHeaderData.h"
 
 @interface TGProfileController ()
 
@@ -76,8 +77,18 @@
 	NSInteger deleteHeader = [self.bridge deleteHeader];
 	double detailsFooter = [self.bridge detailsFooter];
 	NSInteger detailsHeader = [self.bridge detailsHeader];
+	NSString *headerBadge = [self.bridge headerBadge];
+	id headerBadgeAnimation = [self.bridge headerBadgeAnimation];
+	id headerBadgeImage = [self.bridge headerBadgeImage];
+	NSString *headerBadgeTone = [self.bridge headerBadgeTone];
+	long long headerChatId = [self.bridge headerChatId];
 	NSInteger headerHeight = [self.bridge headerHeight];
-	id headerView = [self.bridge headerView];
+	BOOL headerIsChat = [self.bridge headerIsChat];
+	NSString *headerStatus = [self.bridge headerStatus];
+	long long headerStatusDate = [self.bridge headerStatusDate];
+	NSString *headerTitle = [self.bridge headerTitle];
+	long long headerUserId = [self.bridge headerUserId];
+	BOOL headerVariantIsGroup = [self.bridge headerVariantIsGroup];
 	double manageFooter = [self.bridge manageFooter];
 	NSInteger manageHeader = [self.bridge manageHeader];
 	double mediaFooter = [self.bridge mediaFooter];
@@ -102,8 +113,33 @@
 	NSInteger storyHeader = [self.bridge storyHeader];
 	__weak TGProfileController *weakSelf = self;
 	TGTableScreen *screen = [TGTableScreen screenWithTitle:pageTitle copiedText:nil fidelity:TGTableFidelityMake(TGTableSeparatorGrouped, TGTableAlignmentSystem, TGTableLinkHighlightSystem, TGTableAppearKeep, 8, 1, 44)];
-	screen.tableHeaderSlotData = [TGProfileHeaderData dataWithView:headerView];
-	screen.tableHeaderSlotHeight = (CGFloat)headerHeight;
+	screen.tableFooterHeight = 7;
+	TGProfileHeaderData *profileHeader = [TGProfileHeaderData profileHeaderWithVariant:(headerVariantIsGroup ? TGProfileHeaderVariantGroup : TGProfileHeaderVariantUser)];
+	profileHeader.userId = headerUserId;
+	profileHeader.chatId = headerChatId;
+	profileHeader.chat = headerIsChat;
+	profileHeader.title = headerTitle;
+	profileHeader.badge = headerBadge;
+	profileHeader.badgeTone = TGProfileBadgeToneFromText(headerBadgeTone);
+	profileHeader.badgeImage = (UIImage *)headerBadgeImage;
+	profileHeader.badgeAnimation = (UIView *)headerBadgeAnimation;
+	profileHeader.status = headerStatus;
+	profileHeader.statusDate = headerStatusDate;
+	profileHeader.height = (CGFloat)headerHeight;
+	profileHeader.avatarAction = ^{ [weakSelf.bridge avatarPressed]; [weakSelf refreshScreen]; [weakSelf presentPhotoViewer]; };
+	profileHeader.statusAction = ^{ [weakSelf.bridge statusPressed]; [weakSelf refreshScreen]; };
+	screen.tableHeaderSlotData = profileHeader;
+	screen.tableHeaderSlotHeight = profileHeader.height;
+	TGPhotoViewerData *photoViewer = [[TGPhotoViewerData alloc] init];
+	NSMutableArray *viewerPhotos = [NSMutableArray array];
+	for (id<TGProfileItem> item in content.photos) {
+		[viewerPhotos addObject:[TGPhotoItem photoWithImage:(UIImage *)item.image needsDownload:item.needsDownload]];
+	}
+	photoViewer.photos = viewerPhotos;
+	photoViewer.pageChanged = ^(NSInteger value) { [weakSelf.bridge photoPaged:value]; };
+	photoViewer.longPressed = ^(NSInteger value, CGPoint point) { [weakSelf.bridge photoLongPressed:value point:point]; };
+	photoViewer.photoRequested = ^(NSInteger value) { [weakSelf.bridge photoRequested:value]; };
+	screen.photoViewerData = photoViewer;
 	TGTableSection *section1 = [TGTableSection sectionWithIdentifier:@"story" header:nil footer:nil];
 	[section1 overrideUntitledHeaderHeight:(CGFloat)storyHeader];
 	[section1 overrideUntitledFooterHeight:(CGFloat)storyFooter];
