@@ -433,12 +433,16 @@
 - (void)applyBotVerification:(TDBotVerification *)verification sticker:(TDSticker *)sticker {
 	if (!verification || self.emojiStatusShown)
 		return;
+	int64_t badgeId = TGStickerPreviewFileId(sticker);
+	BOOL sameBadge = badgeId > 0 && self.badgeFileId == badgeId;
+	if (!sameBadge) {
+		self.headerBadgeImageValue = nil;
+		self.headerBadgeAnimationValue = nil;
+	}
 	NSString *emoji = sticker.emoji;
 	NSString *glyph = emoji ?: @"✔";
 	self.headerBadgeGlyph = (TGProfileCanRenderText(glyph) || TGEmojiTextNeedsSubstitution(glyph)) ? glyph : nil;
 	self.headerBadgeToneName = nil;
-	self.headerBadgeImageValue = nil;
-	self.headerBadgeAnimationValue = nil;
 	[self refreshScreen];
 
 	NSString *botName = [TGContactsService nameForUserId:verification.botUserId];
@@ -451,12 +455,14 @@
 	self.botVerificationDetail = value;
 	[self setDetail:value forLabel:@"verified by"];
 
-	int64_t badgeId = TGStickerPreviewFileId(sticker);
 	if (badgeId <= 0) {
 		self.badgeFileId = 0;
+		self.headerBadgeImageValue = nil;
+		self.headerBadgeAnimationValue = nil;
+		[self refreshScreen];
 		return;
 	}
-	if (self.badgeFileId == badgeId)
+	if (sameBadge)
 		return;
 	self.badgeFileId = badgeId;
 	__weak typeof(self) weakSelf = self;
