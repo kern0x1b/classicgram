@@ -216,6 +216,8 @@ NS_ASSUME_NONNULL_BEGIN
 					paidStarCount:(int64_t)paidStarCount
 					   completion:(void (^)(TDMessages *_Nullable messages, TDError *_Nullable error))completion;
 
++ (void)setHasActiveLiveLocationShare:(BOOL)active;
+
 @end
 
 NS_ASSUME_NONNULL_END
