@@ -75,7 +75,7 @@ UGProfileBadgeTone UGProfileBadgeToneFromText(NSString *text) {
 		&& self.ring == other.ring && self.badgeImage == other.badgeImage && self.badgeAnimation == other.badgeAnimation
 		&& self.hidden == other.hidden && UGProfileSameText(self.title, other.title)
 		&& UGProfileSameText(self.badge, other.badge) && UGProfileSameText(self.detail, other.detail)
-		&& UGProfileSameText(self.status, other.status);
+		&& UGProfileSameText(self.status, other.status) && self.statusDate == other.statusDate;
 }
 
 @end
@@ -122,14 +122,14 @@ UGProfileBadgeTone UGProfileBadgeToneFromText(NSString *text) {
 		_photo.clipsToBounds = YES;
 		[_photo addTarget:self action:@selector(photoTapped) forControlEvents:UIControlEventTouchUpInside];
 		[self.contentView addSubview:_photo];
-		_name = [[UILabel alloc] initWithFrame:CGRectZero];
+		_name = [[UGTableKit environment] headerNameLabelWithFrame:CGRectZero];
 		_name.font = [UIFont boldSystemFontOfSize:19];
 		_name.textColor = UGColourFromHex(kUGProfileNameColour);
 		_name.shadowColor = [UGColourFromHex(kUGProfileShadowColour) colorWithAlphaComponent:0.28f];
 		_name.shadowOffset = CGSizeMake(0, 1);
 		_name.backgroundColor = [UIColor clearColor];
 		[self.contentView addSubview:_name];
-		_badgeLabel = [[UILabel alloc] initWithFrame:CGRectZero];
+		_badgeLabel = [[UGTableKit environment] headerNameLabelWithFrame:CGRectZero];
 		_badgeLabel.font = [UIFont systemFontOfSize:17];
 		_badgeLabel.backgroundColor = [UIColor clearColor];
 		[self.contentView addSubview:_badgeLabel];
@@ -137,7 +137,7 @@ UGProfileBadgeTone UGProfileBadgeToneFromText(NSString *text) {
 		_badgeView.contentMode = UIViewContentModeScaleAspectFit;
 		_badgeView.hidden = YES;
 		[self.contentView addSubview:_badgeView];
-		_status = [[UILabel alloc] initWithFrame:CGRectZero];
+		_status = [[UGTableKit environment] headerStatusLabelWithFrame:CGRectZero];
 		_status.font = [UIFont systemFontOfSize:14];
 		_status.textColor = UGColourFromHex(kUGProfileStatusColour);
 		_status.shadowColor = [UGColourFromHex(kUGProfileShadowColour) colorWithAlphaComponent:0.28f];
@@ -200,19 +200,29 @@ UGProfileBadgeTone UGProfileBadgeToneFromText(NSString *text) {
 	_badgeView.image = imaged ? _data.badgeImage : nil;
 	_badgeView.hidden = !imaged;
 	_badgeLabel.hidden = animated || imaged || _data.badge.length == 0;
-	_status.text = _data.status;
-	_status.hidden = _data.status.length == 0;
+	if (_data.statusDate > 0)
+		[[UGTableKit environment] applyStatusDate:_data.statusDate toLabel:_status];
+	else
+		_status.text = _data.status;
+	_status.hidden = _data.status.length == 0 && _data.statusDate <= 0;
 	_detail.text = _data.detail;
 	_detail.hidden = _data.detail.length == 0;
 	_statusHit.hidden = _data.statusAction == nil;
 	_photo.hidden = _data.photoAction == nil;
-	_overlay.hidden = !_data.ring || _overlay.image == nil;
 	[self updateAvatarImage:NO];
 	[self setNeedsLayout];
 }
 
 - (void)avatarLoaded {
 	[self updateAvatarImage:YES];
+}
+
+- (BOOL)avatarIsPlaceholder {
+	if ([self.avatarSource respondsToSelector:@selector(imageIsPlaceholderForUserId:)] == NO)
+		return NO;
+	return _data.chat
+		? [self.avatarSource imageIsPlaceholderForChatId:_data.chatId]
+		: [self.avatarSource imageIsPlaceholderForUserId:_data.userId];
 }
 
 - (void)updateAvatarImage:(BOOL)crossfade {
@@ -227,6 +237,7 @@ UGProfileBadgeTone UGProfileBadgeToneFromText(NSString *text) {
 		[_avatar.layer addAnimation:fade forKey:@"avatarFade"];
 	}
 	[_avatar setImage:image forState:UIControlStateNormal];
+	_overlay.hidden = !_data.ring || _overlay.image == nil || [self avatarIsPlaceholder];
 }
 
 - (void)avatarTapped {

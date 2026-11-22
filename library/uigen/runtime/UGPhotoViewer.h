@@ -21,7 +21,7 @@
 @property (nonatomic, assign) NSInteger index;
 @property (nonatomic, assign) BOOL hidden;
 @property (nonatomic, copy) void (^pageChanged)(NSInteger index);
-@property (nonatomic, copy) void (^longPressed)(NSInteger index);
+@property (nonatomic, copy) void (^longPressed)(NSInteger index, CGPoint point);
 @property (nonatomic, copy) void (^photoRequested)(NSInteger index);
 
 @end

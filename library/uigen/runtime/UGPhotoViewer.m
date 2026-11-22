@@ -247,7 +247,7 @@ static const NSTimeInterval kUGOverlayCloseDuration = 0.2;
 	if (recognizer.state != UIGestureRecognizerStateBegan || !_presented)
 		return;
 	if (_data.longPressed)
-		_data.longPressed([self currentIndex]);
+		_data.longPressed([self currentIndex], [recognizer locationInView:_overlay]);
 }
 
 - (void)dismiss {

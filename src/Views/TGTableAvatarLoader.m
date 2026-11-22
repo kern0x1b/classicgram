@@ -120,4 +120,14 @@
 	return placeholder;
 }
 
+- (BOOL)imageIsPlaceholderForUserId:(int64_t)userId {
+	if (!userId)
+		return YES;
+	return self.photos[@(userId)] == nil;
+}
+
+- (BOOL)imageIsPlaceholderForChatId:(int64_t)chatId {
+	return self.chatPhotos[@(chatId)] == nil;
+}
+
 @end
