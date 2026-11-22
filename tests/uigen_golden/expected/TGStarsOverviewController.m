@@ -69,10 +69,10 @@
 - (TGTableScreen *)buildScreen {
 	TGStarsOverviewContent *content = [self.bridge content];
 	NSString *balanceFooter = [self.bridge balanceFooter];
-	NSString *giftsFooter = [self.bridge giftsFooter];
-	NSString *giftsHeader = [self.bridge giftsHeader];
 	NSString *giftToolsFooter = [self.bridge giftToolsFooter];
 	NSString *giftToolsHeader = [self.bridge giftToolsHeader];
+	NSString *giftsFooter = [self.bridge giftsFooter];
+	NSString *giftsHeader = [self.bridge giftsHeader];
 	NSString *moreFooter = [self.bridge moreFooter];
 	NSString *moreHeader = [self.bridge moreHeader];
 	NSString *reloadTitle = [self.bridge reloadTitle];
