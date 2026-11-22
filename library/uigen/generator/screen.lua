@@ -43,7 +43,7 @@ local BAR_PROPS = {title = true, onPress = true, enabled = true, busy = true, vi
 local SLOT_BAR_PROPS = {height = true}
 local CHIPS_PROPS = {items = true, selected = true, onChange = true, when = true}
 local BUTTON_PROPS = {title = true, selected = true, onPress = true, sheet = true, when = true}
-local PROFILE_HEADER_PROPS = {variant = true, userId = true, chatId = true, chat = true, title = true, badge = true, badgeTone = true, badgeImage = true, badgeAnimation = true, detail = true, status = true, height = true, ring = true, onAvatarPress = true, onPhotoOpen = true, onStatusPress = true, when = true}
+local PROFILE_HEADER_PROPS = {variant = true, userId = true, chatId = true, chat = true, title = true, badge = true, badgeTone = true, badgeImage = true, badgeAnimation = true, detail = true, status = true, statusDate = true, height = true, ring = true, onAvatarPress = true, onPhotoOpen = true, onStatusPress = true, when = true}
 local PROFILE_HEADER_VARIANTS = {user = "UGProfileHeaderVariantUser", group = "UGProfileHeaderVariantGroup"}
 local PROFILE_HEADER_TONES = {normal = "UGProfileBadgeToneNormal", accent = "UGProfileBadgeToneAccent", danger = "UGProfileBadgeToneDanger"}
 local PHOTO_VIEWER_PROPS = {photos = true, index = true, onPageChange = true, onLongPress = true, onPhotoRequest = true, when = true}
@@ -250,6 +250,8 @@ local function delegate_block(node, ctx)
         return "^{ " .. call .. "]; [weakSelf refreshScreen]; }"
     elseif payload == "number" then
         return "^(NSInteger value) { " .. call .. ":value]; }"
+    elseif payload == "point" then
+        return "^(NSInteger value, CGPoint point) { " .. call .. ":value point:point]; }"
     elseif payload == "move" then
         return "^(NSInteger from, NSInteger to) { " .. call .. ":from to:to]; }"
     end
@@ -1430,6 +1432,14 @@ local function profile_header_lines(ctx, node, body)
     if props.status then
         body[#body + 1] = variable .. ".status = " .. text_value(props.status, ctx, "ProfileHeader status") .. ";"
     end
+    if props.statusDate then
+        local node = props.statusDate
+        local field = node.kind == "path" and node.parts[1] == "dto" and #node.parts == 2 and node.parts[2]
+        if not field or ctx.content[field] ~= "int64" then
+            fail("ProfileHeader statusDate is an int64 field of the contract, dto.<field>")
+        end
+        body[#body + 1] = variable .. ".statusDate = " .. expression(node, ctx) .. ";"
+    end
     if props.height then
         body[#body + 1] = variable .. ".height = " .. (props.height.kind == "path" and ("(CGFloat)" .. expression(props.height, ctx)) or number_expression(props.height, "ProfileHeader height")) .. ";"
     end
@@ -1489,18 +1499,18 @@ local function photo_viewer_lines(ctx, node, body)
         end
         body[#body + 1] = variable .. ".index = " .. expression(index, ctx) .. ";"
     end
-    local function event(prop, member)
+    local function event(prop, member, allows_point)
         if props[prop] then
             local _, payload = delegate_info(props[prop], ctx)
-            if payload ~= "number" then
-                fail("PhotoViewer " .. prop .. " names a delegate that takes the page index")
+            if payload ~= "number" and not (allows_point and payload == "point") then
+                fail("PhotoViewer " .. prop .. " names a delegate that takes the page index" .. (allows_point and " and point" or ""))
             end
             body[#body + 1] = variable .. "." .. member .. " = " .. delegate_block(props[prop], ctx) .. ";"
         end
     end
-    event("onPageChange", "pageChanged")
-    event("onLongPress", "longPressed")
-    event("onPhotoRequest", "photoRequested")
+    event("onPageChange", "pageChanged", false)
+    event("onLongPress", "longPressed", true)
+    event("onPhotoRequest", "photoRequested", false)
     if props.when then
         body[#body + 1] = variable .. ".hidden = !(" .. bool_expression(props.when, ctx, "PhotoViewer when") .. ");"
     end
@@ -2236,6 +2246,8 @@ local function bridge_members(ctx)
             members[#members + 1] = "- (void)" .. selector({{label = name, type = ptype, name = "value"}}) .. ";"
         elseif payload == "number" then
             members[#members + 1] = "- (void)" .. selector({{label = name, type = "NSInteger", name = "value"}}) .. ";"
+        elseif payload == "point" then
+            members[#members + 1] = "- (void)" .. selector({{label = name, type = "NSInteger", name = "index"}, {label = "point", type = "CGPoint", name = "point"}}) .. ";"
         elseif payload == "link" then
             members[#members + 1] = "- (void)" .. selector({{label = name, type = "NSDictionary *", name = "value"}}) .. ";"
         elseif payload == "move" then

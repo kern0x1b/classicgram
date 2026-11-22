@@ -130,6 +130,7 @@ declare module "uigen" {
     onStatusPress?: EventValue;
     ring?: boolean;
     status?: TextValue;
+    statusDate?: number;
     title: TextValue;
     userId?: number;
     variant: "user" | "group";
