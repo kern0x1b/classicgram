@@ -30,6 +30,9 @@ static inline UIEdgeInsets UIEdgeInsetsMake(CGFloat top, CGFloat left,
 	return insets;
 }
 
+@protocol UIScrollViewDelegate <NSObject>
+@end
+
 @class UIColor;
 @class UILabel;
 @class UIImageView;

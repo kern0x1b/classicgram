@@ -43,4 +43,7 @@
 	return CGRectZero;
 }
 
+- (void)presentPhotoViewer {
+}
+
 @end
