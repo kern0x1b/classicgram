@@ -8,9 +8,11 @@
 @property (nonatomic, readonly, strong) id detailData;
 @property (nonatomic, readonly, assign) BOOL hasUser;
 @property (nonatomic, readonly, assign) NSInteger height;
+@property (nonatomic, readonly, strong) id image;
 @property (nonatomic, readonly, assign) BOOL isDisclosure;
 @property (nonatomic, readonly, assign) BOOL isSwitch;
 @property (nonatomic, readonly, copy) NSString *key;
+@property (nonatomic, readonly, assign) BOOL needsDownload;
 @property (nonatomic, readonly, assign) BOOL noUser;
 @property (nonatomic, readonly, assign) BOOL on;
 @property (nonatomic, readonly, assign) BOOL plainDetail;
@@ -26,7 +28,16 @@
 - (void)loadWithCompletion:(void (^)(NSError *error))completion;
 - (BOOL)isPlain;
 - (NSString *)pageTitle;
-- (id)headerView;
+- (NSString *)headerTitle;
+- (NSString *)headerStatus;
+- (NSString *)headerBadge;
+- (NSString *)headerBadgeTone;
+- (id)headerBadgeImage;
+- (id)headerBadgeAnimation;
+- (BOOL)headerVariantIsGroup;
+- (long long)headerUserId;
+- (long long)headerChatId;
+- (BOOL)headerIsChat;
 - (NSInteger)headerHeight;
 - (BOOL)showsStory;
 - (BOOL)showsPersonal;
@@ -55,10 +66,15 @@
 - (double)mediaFooter;
 - (NSInteger)deleteHeader;
 - (double)deleteFooter;
+- (void)avatarPressed;
 - (void)deleteContact;
 - (void)notificationsChanged:(BOOL)value;
 - (void)openPersonal;
+- (void)photoLongPressed:(NSInteger)value;
+- (void)photoPaged:(NSInteger)value;
+- (void)photoRequested:(NSInteger)value;
 - (void)sharedMediaTapped;
+- (void)statusPressed;
 - (void)selectItem:(id<TGProfileItem>)item;
 - (void)toggleItem:(id<TGProfileItem>)item on:(BOOL)on;
 

@@ -20,9 +20,11 @@
 			item.detailData = TGProfileObject(model[@"detailData"]);
 			item.hasUser = TGProfileBool(model[@"hasUser"]);
 			item.height = TGProfileInt(model[@"height"]);
+			item.image = TGProfileObject(model[@"image"]);
 			item.isDisclosure = TGProfileNotBool(model[@"isSwitch"]);
 			item.isSwitch = TGProfileBool(model[@"isSwitch"]);
 			item.key = TGProfileText(model[@"key"]);
+			item.needsDownload = TGProfileBool(model[@"needsDownload"]);
 			item.noUser = TGProfileNotBool(model[@"hasUser"]);
 			item.on = TGProfileBool(model[@"on"]);
 			item.plainDetail = TGProfileNotBool(model[@"selectable"]);
@@ -44,9 +46,11 @@
 			item.detailData = TGProfileObject(model[@"detailData"]);
 			item.hasUser = TGProfileBool(model[@"hasUser"]);
 			item.height = TGProfileInt(model[@"height"]);
+			item.image = TGProfileObject(model[@"image"]);
 			item.isDisclosure = TGProfileNotBool(model[@"isSwitch"]);
 			item.isSwitch = TGProfileBool(model[@"isSwitch"]);
 			item.key = TGProfileText(model[@"key"]);
+			item.needsDownload = TGProfileBool(model[@"needsDownload"]);
 			item.noUser = TGProfileNotBool(model[@"hasUser"]);
 			item.on = TGProfileBool(model[@"on"]);
 			item.plainDetail = TGProfileNotBool(model[@"selectable"]);
@@ -68,9 +72,11 @@
 			item.detailData = TGProfileObject(model[@"detailData"]);
 			item.hasUser = TGProfileBool(model[@"hasUser"]);
 			item.height = TGProfileInt(model[@"height"]);
+			item.image = TGProfileObject(model[@"image"]);
 			item.isDisclosure = TGProfileNotBool(model[@"isSwitch"]);
 			item.isSwitch = TGProfileBool(model[@"isSwitch"]);
 			item.key = TGProfileText(model[@"key"]);
+			item.needsDownload = TGProfileBool(model[@"needsDownload"]);
 			item.noUser = TGProfileNotBool(model[@"hasUser"]);
 			item.on = TGProfileBool(model[@"on"]);
 			item.plainDetail = TGProfileNotBool(model[@"selectable"]);
@@ -92,9 +98,11 @@
 			item.detailData = TGProfileObject(model[@"detailData"]);
 			item.hasUser = TGProfileBool(model[@"hasUser"]);
 			item.height = TGProfileInt(model[@"height"]);
+			item.image = TGProfileObject(model[@"image"]);
 			item.isDisclosure = TGProfileNotBool(model[@"isSwitch"]);
 			item.isSwitch = TGProfileBool(model[@"isSwitch"]);
 			item.key = TGProfileText(model[@"key"]);
+			item.needsDownload = TGProfileBool(model[@"needsDownload"]);
 			item.noUser = TGProfileNotBool(model[@"hasUser"]);
 			item.on = TGProfileBool(model[@"on"]);
 			item.plainDetail = TGProfileNotBool(model[@"selectable"]);
@@ -104,6 +112,32 @@
 			[items addObject:item];
 		}
 		content.members = items;
+	}
+	{
+		NSMutableArray *items = [NSMutableArray arrayWithCapacity:self.photosModels.count];
+		for (NSDictionary *model in self.photosModels) {
+			TGProfileListItem *item = [[TGProfileListItem alloc] init];
+			item.model = model;
+			item.listIndex = 4;
+			item.buttonsData = TGProfileObject(model[@"buttonsData"]);
+			item.detail = TGProfileText(model[@"detail"]);
+			item.detailData = TGProfileObject(model[@"detailData"]);
+			item.hasUser = TGProfileBool(model[@"hasUser"]);
+			item.height = TGProfileInt(model[@"height"]);
+			item.image = TGProfileObject(model[@"image"]);
+			item.isDisclosure = TGProfileNotBool(model[@"isSwitch"]);
+			item.isSwitch = TGProfileBool(model[@"isSwitch"]);
+			item.key = TGProfileText(model[@"key"]);
+			item.needsDownload = TGProfileBool(model[@"needsDownload"]);
+			item.noUser = TGProfileNotBool(model[@"hasUser"]);
+			item.on = TGProfileBool(model[@"on"]);
+			item.plainDetail = TGProfileNotBool(model[@"selectable"]);
+			item.selectable = TGProfileBool(model[@"selectable"]);
+			item.title = TGProfileText(model[@"title"]);
+			item.userId = TGProfileInt64(model[@"userId"]);
+			[items addObject:item];
+		}
+		content.photos = items;
 	}
 	return content;
 }
@@ -120,6 +154,7 @@
 		strongSelf.detailsModels = error ? nil : modelsByList[@"details"];
 		strongSelf.manageModels = error ? nil : modelsByList[@"manage"];
 		strongSelf.membersModels = error ? nil : modelsByList[@"members"];
+		strongSelf.photosModels = error ? nil : modelsByList[@"photos"];
 		completion(error);
 	}];
 }
@@ -148,8 +183,44 @@
 	return [self.handler pageTitle];
 }
 
-- (id)headerView {
-	return [self.handler headerView];
+- (NSString *)headerTitle {
+	return [self.handler headerTitle];
+}
+
+- (NSString *)headerStatus {
+	return [self.handler headerStatus];
+}
+
+- (NSString *)headerBadge {
+	return [self.handler headerBadge];
+}
+
+- (NSString *)headerBadgeTone {
+	return [self.handler headerBadgeTone];
+}
+
+- (id)headerBadgeImage {
+	return [self.handler headerBadgeImage];
+}
+
+- (id)headerBadgeAnimation {
+	return [self.handler headerBadgeAnimation];
+}
+
+- (BOOL)headerVariantIsGroup {
+	return [self.handler headerVariantIsGroup];
+}
+
+- (long long)headerUserId {
+	return [self.handler headerUserId];
+}
+
+- (long long)headerChatId {
+	return [self.handler headerChatId];
+}
+
+- (BOOL)headerIsChat {
+	return [self.handler headerIsChat];
 }
 
 - (NSInteger)headerHeight {
@@ -264,6 +335,10 @@
 	return [self.handler deleteFooter];
 }
 
+- (void)avatarPressed {
+	[self.handler avatarPressed];
+}
+
 - (void)deleteContact {
 	[self.handler deleteContact];
 }
@@ -276,8 +351,24 @@
 	[self.handler openPersonal];
 }
 
+- (void)photoLongPressed:(NSInteger)value {
+	[self.handler photoLongPressed:value];
+}
+
+- (void)photoPaged:(NSInteger)value {
+	[self.handler photoPaged:value];
+}
+
+- (void)photoRequested:(NSInteger)value {
+	[self.handler photoRequested:value];
+}
+
 - (void)sharedMediaTapped {
 	[self.handler sharedMediaTapped];
+}
+
+- (void)statusPressed {
+	[self.handler statusPressed];
 }
 
 @end
