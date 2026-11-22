@@ -2841,6 +2841,8 @@ int main(void) {
 				TGMainThreadWatchdogTestReportsOnlyAfterThreshold},
 			{"chat_history_cache_persist_conversion_cost",
 				TGChatHistoryCacheTestPersistConversionCost},
+			{"chat_history_cache_persist_snapshots_mutable_input",
+				TGChatHistoryCacheTestPersistSnapshotsMutableInput},
 			{"notification_catalog_complete_payload_reaches_block",
 				TGNotificationCatalogTestCompletePayloadReachesBlock},
 			{"notification_catalog_missing_field_skips_block_and_reports",

@@ -271,7 +271,9 @@ static id TGChatHistoryPlistSafe(id value) {
 		return;
 	}
 
-	NSDictionary *snapshot = [_messagesByKey copy];
+	NSMutableDictionary *snapshot = [NSMutableDictionary dictionaryWithCapacity:_messagesByKey.count];
+	for (NSString *key in _messagesByKey)
+		snapshot[key] = [_messagesByKey[key] copy];
 	dispatch_async(TGChatHistoryCacheIOQueue(), ^{
 		NSMutableDictionary *safe = [NSMutableDictionary dictionary];
 		for (NSString *key in snapshot) {

@@ -442,3 +442,29 @@ TGTestOutcome TGChatHistoryCacheTestPersistConversionCost(void) {
 	TGTestRemoveCacheDirectory(directory);
 	return outcome;
 }
+
+TGTestOutcome TGChatHistoryCacheTestPersistSnapshotsMutableInput(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSString *directory = TGTestCacheDirectory();
+	@autoreleasepool {
+		TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
+		NSMutableArray *messages = [TGTestTypedHistoryMessages(3) mutableCopy];
+		[cache setMessages:messages forChat:77 thread:0];
+		[cache persist];
+		[messages removeAllObjects];
+		[messages addObject:@{TGMessageModelKey : TDFixtureJSON(@"message", @{@"id" : @999})}];
+		BOOL wrote = TGTestWaitForCondition(^BOOL{
+			return [[NSFileManager defaultManager] fileExistsAtPath:TGTestChatHistoryCachePath(directory)];
+		});
+		TGTestExpectTrue(&outcome, wrote,
+			"persist must write even when the caller mutates the input array afterwards");
+	}
+
+	TGChatHistoryCache *reader = [[TGChatHistoryCache alloc] initWithDirectory:directory];
+	NSArray *restored = [reader messagesForChat:77 thread:0];
+	TGTestExpectEqualInteger(&outcome, restored.count, 3,
+		"the persisted file must hold the array as it was when persist was called");
+
+	TGTestRemoveCacheDirectory(directory);
+	return outcome;
+}
