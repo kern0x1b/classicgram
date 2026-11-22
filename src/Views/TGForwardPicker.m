@@ -10,6 +10,10 @@
 #import "TGClient+ChatManagement.h"
 #import "TGClient+Contacts.h"
 #import "TGClient+Files.h"
+#import "TGChatService.h"
+#import "TGContactsService.h"
+#import "TGFileDownloadService.h"
+#import "TGSettingsService.h"
 #import "TGImageDecode.h"
 #import "TGStringTruncation.h"
 #import "TGStrings.h"
@@ -154,7 +158,7 @@ static NSDictionary *TGForwardPickerRowForChat(TDChat *chat, int64_t savedId) {
 - (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
 	self.mode = [self.requiredKind isEqualToString:@"user"] ? 1 : 0;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] topChatsWithCompletion:^(NSArray *chats, TDError *error) {
+	[TGChatService topChatsWithCompletion:^(NSArray *chats, TDError *error) {
 		TGForwardPicker *strongSelf = weakSelf;
 		if (!strongSelf || error)
 			return;
@@ -167,7 +171,7 @@ static NSDictionary *TGForwardPickerRowForChat(TDChat *chat, int64_t savedId) {
 		strongSelf.frequentChatIds = ids;
 		[strongSelf refreshRows];
 	}];
-	[[TGClient shared] contactsWithCompletion:^(NSArray *users, TDError *error) {
+	[TGContactsService contactsWithCompletion:^(NSArray *users, TDError *error) {
 		TGForwardPicker *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -176,8 +180,8 @@ static NSDictionary *TGForwardPickerRowForChat(TDChat *chat, int64_t savedId) {
 		if (strongSelf.mode == 1)
 			[strongSelf refreshRows];
 	}];
-	if ([TGClient shared].chats.count == 0)
-		[[TGClient shared] loadChats];
+	if ([TGSettingsService chats].count == 0)
+		[TGChatService loadChats];
 	completion([self buildModels], nil);
 }
 
@@ -220,12 +224,12 @@ static NSDictionary *TGForwardPickerRowForChat(TDChat *chat, int64_t savedId) {
 }
 
 - (NSArray *)orderedChats {
-	NSArray<TDChat *> *source = [TGClient shared].chats;
+	NSArray<TDChat *> *source = [TGSettingsService chats];
 	if (![source isKindOfClass:NSArray.class])
 		return [NSArray array];
 	NSMutableArray *result = [NSMutableArray arrayWithCapacity:source.count + 1];
 	NSMutableArray *saved = [NSMutableArray array];
-	int64_t savedId = [[TGClient shared] savedMessagesChatId];
+	int64_t savedId = [TGSettingsService savedMessagesChatId];
 	BOOL groupsOnly = [self.requiredKind isEqualToString:@"group"];
 	BOOL channelsOnly = [self.requiredKind isEqualToString:@"channel"];
 	for (TDChat *chat in source) {
@@ -292,7 +296,7 @@ static NSDictionary *TGForwardPickerRowForChat(TDChat *chat, int64_t savedId) {
 
 - (NSString *)titleForRow:(id)row {
 	if (self.mode == 0) {
-		int64_t savedId = [[TGClient shared] savedMessagesChatId];
+		int64_t savedId = [TGSettingsService savedMessagesChatId];
 		if (savedId != 0 && TGForwardRowId(row) == savedId)
 			return TGSavedMessagesTitle();
 		NSString *title = row[@"title"];
@@ -497,7 +501,7 @@ static NSDictionary *TGForwardPickerRowForChat(TDChat *chat, int64_t savedId) {
 		if (self.avatars[fileId] || [self.avatarsRequested containsObject:fileId])
 			continue;
 		[self.avatarsRequested addObject:fileId];
-		[[TGClient shared] downloadFile:[fileId longLongValue] completion:^(NSString *path) {
+		[TGFileDownloadService downloadFile:[fileId longLongValue] completion:^(NSString *path) {
 			TGForwardPicker *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -637,7 +641,7 @@ static NSDictionary *TGForwardPickerRowForChat(TDChat *chat, int64_t savedId) {
 	NSNumber *next = [users objectAtIndex:0];
 	[users removeObjectAtIndex:0];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] privateChatWithUser:[next longLongValue] completion:^(int64_t chatId, TDError *error) {
+	[TGContactsService privateChatWithUser:[next longLongValue] completion:^(int64_t chatId, TDError *error) {
 		TGForwardPicker *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -648,7 +652,7 @@ static NSDictionary *TGForwardPickerRowForChat(TDChat *chat, int64_t savedId) {
 }
 
 - (NSString *)titleOfChatId:(int64_t)chatId {
-	int64_t savedId = [[TGClient shared] savedMessagesChatId];
+	int64_t savedId = [TGSettingsService savedMessagesChatId];
 	if (savedId != 0 && chatId == savedId)
 		return TGSavedMessagesTitle();
 	for (NSDictionary *row in self.chats) {
@@ -672,7 +676,7 @@ static NSDictionary *TGForwardPickerRowForChat(TDChat *chat, int64_t savedId) {
 	}
 	int64_t chatId = [[chats objectAtIndex:index] longLongValue];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] canSendInChat:chatId completion:^(BOOL canSend, BOOL isChannel, TDChatPermissions *permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *error) {
+	[TGChatService canSendInChat:chatId completion:^(BOOL canSend, BOOL isChannel, TDChatPermissions *permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *error) {
 		TGForwardPicker *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -701,7 +705,7 @@ static NSDictionary *TGForwardPickerRowForChat(TDChat *chat, int64_t savedId) {
 	__weak typeof(self) weakSelf = self;
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(10 * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{ weakSelf.picking = NO; });
-	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
+	[TGContactsService privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
 		TGForwardPicker *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -719,7 +723,7 @@ static NSDictionary *TGForwardPickerRowForChat(TDChat *chat, int64_t savedId) {
 	__weak typeof(self) weakSelf = self;
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(10 * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{ weakSelf.picking = NO; });
-	[[TGClient shared] canSendInChat:chatId completion:^(BOOL canSend, BOOL isChannel, TDChatPermissions *permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *error) {
+	[TGChatService canSendInChat:chatId completion:^(BOOL canSend, BOOL isChannel, TDChatPermissions *permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *error) {
 		TGForwardPicker *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

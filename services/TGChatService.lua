@@ -26,6 +26,7 @@ function facade()
         "isForumChat:",
         "joinChatByInviteLink:completion:",
         "loadCachedChats",
+        "loadChats",
         "myRightsInChat:completion:",
         "openChat:",
         "previewInviteLink:completion:",

@@ -5,6 +5,7 @@
 #import "TGReactionRowData.h"
 #import "TGReactionPickerViewInternal.h"
 #import "TGReactionService.h"
+#import "TGContactsService.h"
 #import "TGReactionModels.h"
 #import "TGFileDownloadService.h"
 #import "TGUserDisplayNameStore.h"
@@ -330,7 +331,7 @@
 	}
 
 	TGReactionOpenProfileBlock onOpenProfile = self.onOpenProfile;
-	[[TGClient shared] privateChatWithUser:senderId completion:^(int64_t chatId, TDError *error) {
+	[TGContactsService privateChatWithUser:senderId completion:^(int64_t chatId, TDError *error) {
 		onOpenProfile(chatId, senderId, name, nav);
 	}];
 }

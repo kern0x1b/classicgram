@@ -282,6 +282,10 @@ static BOOL TGLocalizationFormsAcceptable(NSDictionary *forms, NSString *pluralC
 	return instance;
 }
 
++ (NSString *)defaultLanguagePackId {
+	return @"en";
+}
+
 - (void)resetResolvedLocked {
 	self.resolved = [NSMutableDictionary dictionary];
 }
