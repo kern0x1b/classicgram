@@ -76,6 +76,19 @@
         "sheet": "sheet"
       }
     },
+    "AvatarPicker": {
+      "children": "elements",
+      "required": ["image", "onPick", "sources"],
+      "props": {
+        "image": "binding",
+        "onPick": "event:image",
+        "sources": "object",
+        "placeholder": "enum:profile|generic",
+        "addCaption": "text",
+        "photoCaption": "text",
+        "height": "number"
+      }
+    },
     "ProfileHeader": {
       "children": "none",
       "required": ["variant", "title"],
@@ -108,6 +121,7 @@
         "onPageChange": "event:number",
         "onLongPress": "event:point",
         "onPhotoRequest": "event:number"
+
       }
     },
     "View": {

@@ -24,6 +24,15 @@ declare module "uigen" {
   export interface ActivityIndicatorProps extends CommonProps {
     animating?: boolean;
   }
+  export interface AvatarPickerProps extends CommonProps {
+    addCaption?: TextValue;
+    height?: number;
+    image: unknown;
+    onPick: EventValue;
+    photoCaption?: TextValue;
+    placeholder?: "profile" | "generic";
+    sources: Record<string, unknown>;
+  }
   export interface BarProps extends CommonProps {
     height: number;
   }
@@ -249,6 +258,7 @@ declare module "uigen" {
   export interface ViewProps extends CommonProps {
   }
   export const ActivityIndicator: (props: ActivityIndicatorProps) => JSX.Element;
+  export const AvatarPicker: (props: AvatarPickerProps) => JSX.Element;
   export const Bar: (props: BarProps) => JSX.Element;
   export const Button: (props: ButtonProps) => JSX.Element;
   export const Cell: (props: CellProps) => JSX.Element;
@@ -276,6 +286,7 @@ declare module "uigen" {
     export interface Element {}
     export interface IntrinsicElements {
       ActivityIndicator: ActivityIndicatorProps;
+      AvatarPicker: AvatarPickerProps;
       Bar: BarProps;
       Button: ButtonProps;
       Cell: CellProps;

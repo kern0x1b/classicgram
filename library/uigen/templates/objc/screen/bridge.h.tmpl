@@ -1,5 +1,6 @@
 #import <Foundation/Foundation.h>
-#import "{{name}}Content.h"
+{{#has_image_delegate}}#import <UIKit/UIKit.h>
+{{/has_image_delegate}}#import "{{name}}Content.h"
 
 {{#has_items}}
 @protocol {{name}}Item <NSObject>

@@ -8,6 +8,11 @@ typedef NS_ENUM(NSInteger, UGTableButtonKind) {
 	UGTableButtonKindPositive
 };
 
+typedef NS_ENUM(NSInteger, UGAvatarImageSource) {
+	UGAvatarImageSourceCamera = 0,
+	UGAvatarImageSourceLibrary
+};
+
 @protocol UGTableEnvironment <NSObject>
 
 - (UIColor *)listBackgroundColour;
@@ -60,6 +65,8 @@ typedef NS_ENUM(NSInteger, UGTableButtonKind) {
 - (id)presentChoiceWithTitle:(NSString *)title titles:(NSArray *)titles target:(id)target fromRect:(CGRect)rect inView:(UIView *)view selected:(void (^)(NSInteger index))selected;
 
 - (id<UGTableAvatarSource>)newAvatarSource;
+- (BOOL)isImageSourceAvailable:(UGAvatarImageSource)source;
+- (void)presentImagePickerForSource:(UGAvatarImageSource)source completion:(void (^)(UIImage *image))completion;
 - (UILabel *)headerNameLabelWithFrame:(CGRect)frame;
 - (UILabel *)headerStatusLabelWithFrame:(CGRect)frame;
 - (void)applyStatusDate:(long long)date toLabel:(UILabel *)label;

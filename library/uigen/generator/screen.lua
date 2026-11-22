@@ -43,6 +43,11 @@ local BAR_PROPS = {title = true, onPress = true, enabled = true, busy = true, vi
 local SLOT_BAR_PROPS = {height = true}
 local CHIPS_PROPS = {items = true, selected = true, onChange = true, when = true}
 local BUTTON_PROPS = {title = true, selected = true, onPress = true, sheet = true, when = true}
+local AVATAR_PICKER_PROPS = {image = true, onPick = true, sources = true, placeholder = true, addCaption = true, photoCaption = true, height = true, when = true}
+local AVATAR_PICKER_FIELD_PROPS = {id = true, value = true, placeholder = true, onChangeText = true, returns = true, maxLength = true}
+local AVATAR_PICKER_PLACEHOLDERS = {profile = "UGAvatarPickerPlaceholderProfile", generic = "UGAvatarPickerPlaceholderGeneric"}
+local AVATAR_PICKER_SOURCES = {camera = "UGAvatarImageSourceCamera", library = "UGAvatarImageSourceLibrary"}
+local AVATAR_PICKER_RETURNS = {next = "UGAvatarPickerReturnKeyNext", done = "UGAvatarPickerReturnKeyDone"}
 local PROFILE_HEADER_PROPS = {variant = true, userId = true, chatId = true, chat = true, title = true, badge = true, badgeTone = true, badgeImage = true, badgeAnimation = true, detail = true, status = true, statusDate = true, height = true, ring = true, onAvatarPress = true, onPhotoOpen = true, onStatusPress = true, when = true}
 local PROFILE_HEADER_VARIANTS = {user = "UGProfileHeaderVariantUser", group = "UGProfileHeaderVariantGroup"}
 local PROFILE_HEADER_TONES = {normal = "UGProfileBadgeToneNormal", accent = "UGProfileBadgeToneAccent", danger = "UGProfileBadgeToneDanger"}
@@ -250,6 +255,8 @@ local function delegate_block(node, ctx)
         return "^{ " .. call .. "]; [weakSelf refreshScreen]; }"
     elseif payload == "number" then
         return "^(NSInteger value) { " .. call .. ":value]; }"
+    elseif payload == "image" then
+        return "^(UIImage *image) { " .. call .. ":image]; [weakSelf refreshScreen]; }"
     elseif payload == "point" then
         return "^(NSInteger value, CGPoint point) { " .. call .. ":value point:point]; }"
     elseif payload == "move" then
@@ -1335,6 +1342,112 @@ local function bar_lines(ctx, node, slot, body)
     body[#body + 1] = slot .. "Height = " .. bar .. ".height;"
 end
 
+local function picker_text(node, ctx, what)
+    if node.kind == "path" then
+        local field = node.parts[1] == "dto" and #node.parts == 2 and node.parts[2]
+        if not field or ctx.content[field] ~= "text" then
+            fail(what .. " is a text field of the contract, dto.<field>")
+        end
+        return expression(node, ctx)
+    end
+    return text_value(node, ctx, what)
+end
+
+local function avatar_picker_lines(ctx, node, body)
+    local props = props_of(node, AVATAR_PICKER_PROPS)
+    local variable = "avatarPicker"
+    local placeholder = AVATAR_PICKER_PLACEHOLDERS.profile
+    if props.placeholder then
+        placeholder = props.placeholder.kind == "string" and AVATAR_PICKER_PLACEHOLDERS[props.placeholder.value]
+        if not placeholder then
+            fail("an AvatarPicker placeholder is profile or generic")
+        end
+    end
+    body[#body + 1] = "UGAvatarPickerData *" .. variable .. " = [UGAvatarPickerData avatarPickerWithPlaceholder:" .. placeholder .. "];"
+    ctx.uses_avatar_picker = true
+    local image = required(props, "image", "AvatarPicker")
+    local field = image.kind == "path" and image.parts[1] == "dto" and #image.parts == 2 and image.parts[2]
+    if not field or ctx.content[field] ~= "object" then
+        fail("AvatarPicker image is an object field of the contract that holds the picked image, dto.<field>")
+    end
+    body[#body + 1] = variable .. ".image = " .. expression(image, ctx) .. ";"
+    local pick = required(props, "onPick", "AvatarPicker")
+    local _, payload = delegate_info(pick, ctx)
+    if payload ~= "image" then
+        fail("AvatarPicker onPick names a delegate that takes a picked image")
+    end
+    body[#body + 1] = variable .. ".pickAction = " .. delegate_block(pick, ctx) .. ";"
+    local sources = required(props, "sources", "AvatarPicker")
+    if sources.kind ~= "object" or #sources.entries == 0 then
+        fail("AvatarPicker sources takes camera and/or library titles")
+    end
+    local titles, types = {}, {}
+    for _, item in ipairs(sources.entries) do
+        local source = AVATAR_PICKER_SOURCES[item.key]
+        if not source then
+            fail("AvatarPicker sources has no source '" .. item.key .. "'; use camera or library")
+        end
+        titles[#titles + 1] = picker_text(item.value, ctx, "AvatarPicker source " .. item.key)
+        types[#types + 1] = "@(" .. source .. ")"
+    end
+    body[#body + 1] = variable .. ".sourceTitles = @[" .. table.concat(titles, ", ") .. "];"
+    body[#body + 1] = variable .. ".sourceTypes = @[" .. table.concat(types, ", ") .. "];"
+    if props.addCaption then
+        body[#body + 1] = variable .. ".addCaption = " .. picker_text(props.addCaption, ctx, "AvatarPicker addCaption") .. ";"
+    end
+    if props.photoCaption then
+        body[#body + 1] = variable .. ".photoCaption = " .. picker_text(props.photoCaption, ctx, "AvatarPicker photoCaption") .. ";"
+    end
+    if props.height then
+        body[#body + 1] = variable .. ".height = " .. number_expression(props.height, "AvatarPicker height", ctx) .. ";"
+    end
+    local fields = {}
+    for index, child in ipairs(node.children) do
+        if child.name ~= "TextInput" then
+            fail("an AvatarPicker takes TextInput children, not <" .. child.name .. ">")
+        end
+        local fprops = props_of(child, AVATAR_PICKER_FIELD_PROPS)
+        local id = required(fprops, "id", "AvatarPicker TextInput")
+        if id.kind ~= "string" or not id.value:match("^[%w_%.]+$") then
+            fail("an AvatarPicker TextInput id is a plain name of letters, digits, dots and underscores")
+        end
+        local fname = variable .. "Field" .. index
+        local placeholder_text = fprops.placeholder and text_value(fprops.placeholder, ctx, "AvatarPicker TextInput placeholder") or "nil"
+        body[#body + 1] = "UGAvatarPickerField *" .. fname .. " = [UGAvatarPickerField fieldWithIdentifier:@\"" .. id.value .. "\" value:"
+            .. expression(required(fprops, "value", "AvatarPicker TextInput"), ctx) .. " placeholder:" .. placeholder_text .. "];"
+        if fprops.onChangeText then
+            local _, fpayload = delegate_info(fprops.onChangeText, ctx)
+            if fpayload ~= "string" then
+                fail("an AvatarPicker TextInput onChangeText names a delegate that takes the edited text")
+            end
+            body[#body + 1] = fname .. ".valueChanged = " .. delegate_block(fprops.onChangeText, ctx) .. ";"
+        end
+        if fprops.returns then
+            local key = fprops.returns.kind == "string" and AVATAR_PICKER_RETURNS[fprops.returns.value]
+            if not key then
+                fail("an AvatarPicker TextInput returns is next or done")
+            end
+            body[#body + 1] = fname .. ".returnKey = " .. key .. ";"
+        end
+        if fprops.maxLength then
+            body[#body + 1] = fname .. ".maxLength = " .. number_expression(fprops.maxLength, "AvatarPicker TextInput maxLength") .. ";"
+        end
+        fields[#fields + 1] = fname
+    end
+    if #fields > 0 then
+        body[#body + 1] = variable .. ".fields = @[" .. table.concat(fields, ", ") .. "];"
+    end
+    if props.when then
+        body[#body + 1] = variable .. ".hidden = !(" .. bool_expression(props.when, ctx, "AvatarPicker when") .. ");"
+    end
+    body[#body + 1] = "screen.tableHeaderSlotData = " .. variable .. ";"
+    if props.when then
+        body[#body + 1] = "screen.tableHeaderSlotHeight = " .. variable .. ".hidden ? 0 : " .. variable .. ".height;"
+    else
+        body[#body + 1] = "screen.tableHeaderSlotHeight = " .. variable .. ".height;"
+    end
+end
+
 local function profile_header_lines(ctx, node, body)
     local props = props_of(node, PROFILE_HEADER_PROPS)
     local variant = required(props, "variant", "ProfileHeader")
@@ -1884,13 +1997,18 @@ local function build_method(ctx)
     end
     bar_side_lines(ctx, props, BAR_SIDES.left, body)
     bar_side_lines(ctx, props, BAR_SIDES.right, body)
-    local screen_bar, screen_header, screen_viewer = nil, nil, nil
+    local screen_bar, screen_picker, screen_header, screen_viewer = nil, nil, nil, nil
     for _, child in ipairs(root.children) do
         if child.name == "Bar" then
             if screen_bar then
                 fail("a Screen takes one Bar")
             end
             screen_bar = child
+        elseif child.name == "AvatarPicker" then
+            if screen_picker then
+                fail("a Screen takes one AvatarPicker")
+            end
+            screen_picker = child
         elseif child.name == "ProfileHeader" then
             if screen_header then
                 fail("a Screen takes one ProfileHeader")
@@ -1917,9 +2035,10 @@ local function build_method(ctx)
             fail("a PhotoViewer needs a ProfileHeader with onPhotoOpen or onAvatarPress to open it")
         end
     end
-    local header_forms = (props.tableHeader and 1 or 0) + (screen_bar and 1 or 0) + (screen_header and 1 or 0)
+    local header_forms = (props.tableHeader and 1 or 0) + (screen_bar and 1 or 0) + (screen_picker and 1 or 0) + (screen_header and 1 or 0)
     if header_forms > 1 then
-        fail("a Screen takes one tableHeader, Bar or ProfileHeader, not several")
+        fail("a Screen takes one tableHeader, Bar, AvatarPicker or ProfileHeader, not several")
+
     end
     if props.tableHeader then
         body[#body + 1] = "screen.tableHeaderSlotData = " .. slot_call(ctx, props.tableHeader, "tableHeader", "height") .. ";"
@@ -1939,6 +2058,9 @@ local function build_method(ctx)
     end
     if screen_bar then
         bar_lines(ctx, screen_bar, "screen.tableHeaderSlot", body)
+    end
+    if screen_picker then
+        avatar_picker_lines(ctx, screen_picker, body)
     end
     if screen_header then
         profile_header_lines(ctx, screen_header, body)
@@ -1976,7 +2098,7 @@ local function build_method(ctx)
             search_lines(ctx, child, body)
         elseif child.name == "Segmented" then
             segmented_lines(ctx, child, body)
-        elseif child.name ~= "Bar" and child.name ~= "ProfileHeader" and child.name ~= "PhotoViewer" then
+        elseif child.name ~= "Bar" and child.name ~= "AvatarPicker" and child.name ~= "ProfileHeader" and child.name ~= "PhotoViewer" then
             sections[#sections + 1] = child
         end
     end
@@ -2246,8 +2368,11 @@ local function bridge_members(ctx)
             members[#members + 1] = "- (void)" .. selector({{label = name, type = ptype, name = "value"}}) .. ";"
         elseif payload == "number" then
             members[#members + 1] = "- (void)" .. selector({{label = name, type = "NSInteger", name = "value"}}) .. ";"
+        elseif payload == "image" then
+            members[#members + 1] = "- (void)" .. selector({{label = name, type = "UIImage *", name = "image"}}) .. ";"
         elseif payload == "point" then
             members[#members + 1] = "- (void)" .. selector({{label = name, type = "NSInteger", name = "index"}, {label = "point", type = "CGPoint", name = "point"}}) .. ";"
+
         elseif payload == "link" then
             members[#members + 1] = "- (void)" .. selector({{label = name, type = "NSDictionary *", name = "value"}}) .. ";"
         elseif payload == "move" then
@@ -2301,11 +2426,19 @@ local function bridge_file(ctx)
         local ctype = ctx.report.item[field]
         item_properties[#item_properties + 1] = {attribute = attribute_of(ctype), declaration = declaration(ctype, field)}
     end
+    local has_image_delegate = false
+    for _, delegate in pairs(ctx.report.delegates) do
+        if delegate.payload == "image" then
+            has_image_delegate = true
+            break
+        end
+    end
     return render.file("bridge.h", {
         name = ctx.name,
         has_items = #item_properties > 0,
         item_properties = item_properties,
         item_selected = ctx.item_selected == true,
+        has_image_delegate = has_image_delegate,
         members = bridge_members(ctx),
     })
 end
@@ -2346,6 +2479,7 @@ local function controller_source(ctx)
         has_format = ctx.uses_format == true,
         has_option = ctx.uses_option == true,
         has_bar = ctx.uses_bar == true,
+        has_avatar_picker = ctx.uses_avatar_picker == true,
         has_profile_header = ctx.uses_profile_header == true,
         has_photo_viewer = ctx.uses_photo_viewer == true,
         navigation_classes = classes,

@@ -54,7 +54,6 @@ static const NSInteger kLoginExistingAccountAlertTag = 92;
 @property (nonatomic, strong) UILabel *callSentLabel;
 @property (nonatomic, assign) NSInteger callRequestState;
 @property (nonatomic, strong) UIView *shadeView;
-@property (nonatomic, strong) UIButton *addPhotoButton;
 @property (nonatomic, strong) UIImage *plateImage;
 @property (nonatomic, strong) UIImage *plateTopImage;
 @property (nonatomic, strong) UIImage *plateBottomImage;
