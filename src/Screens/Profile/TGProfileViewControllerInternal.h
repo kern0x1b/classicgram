@@ -210,7 +210,7 @@ extern const CGFloat kOverlayPagerHeight;
 - (void)adoptProfilePhotos:(NSArray *)photos;
 - (void)photoPaged:(NSInteger)value;
 - (void)photoRequested:(NSInteger)value;
-- (void)photoLongPressed:(NSInteger)value;
+- (void)photoLongPressed:(NSInteger)value point:(CGPoint)point;
 - (NSArray *)actionItems;
 - (void)performActionNamed:(NSString *)action anchor:(UIView *)anchor;
 - (void)updateMuteButton;

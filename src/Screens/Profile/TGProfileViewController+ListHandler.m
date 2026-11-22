@@ -265,6 +265,10 @@
 	return self.headerStatusText ?: @"";
 }
 
+- (long long)headerStatusDate {
+	return self.statusInfo.wasOnline;
+}
+
 - (NSString *)headerBadge {
 	return self.headerBadgeGlyph ?: @"";
 }
@@ -736,6 +740,7 @@
 									}];
 								}];
 	[self refreshGiftEligibility];
+	[self avatarPressed];
 }
 
 - (void)refreshGiftEligibility {
@@ -1018,7 +1023,7 @@
 	}];
 }
 
-- (void)photoLongPressed:(NSInteger)value {
+- (void)photoLongPressed:(NSInteger)value point:(CGPoint)point {
 	NSInteger index = value;
 	if (index < 0 || index >= (NSInteger)self.overlayPhotos.count)
 		return;
@@ -1046,7 +1051,7 @@
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 100;
 	UIView *host = self.navigationController.view ?: self.view;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(host.bounds), CGRectGetMidY(host.bounds), 1, 1) inView:host];
+	[sheet tg_showFromRect:CGRectMake(point.x, point.y, 1, 1) inView:host];
 }
 
 - (void)handleReportPhotoReasonSheetIndex:(NSInteger)index {

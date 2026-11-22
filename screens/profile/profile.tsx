@@ -4,7 +4,7 @@ import { Screen, Section, FlatList, Cell, Component, ProfileHeader, PhotoViewer 
 export const contract: ScreenContract = {
   content: {details: {list: "item"}, actions: {list: "item"}, manage: {list: "item"}, members: {list: "item"}, photos: {list: "item"},
     isPlain: "bool", pageTitle: "text",
-    headerTitle: "text", headerStatus: "text", headerBadge: "text", headerBadgeTone: "text",
+    headerTitle: "text", headerStatus: "text", headerStatusDate: "int64", headerBadge: "text", headerBadgeTone: "text",
     headerBadgeImage: "object", headerBadgeAnimation: "object", headerVariantIsGroup: "bool",
     headerUserId: "int64", headerChatId: "int64", headerIsChat: "bool", headerHeight: "int",
     showsStory: "bool", showsPersonal: "bool", showsManage: "bool", showsMembers: "bool", showsDelete: "bool",
@@ -21,6 +21,7 @@ export const contract: ScreenContract = {
   derived: {
     isPlain: {bridge: "isPlain", args: []}, pageTitle: {bridge: "pageTitle", args: []},
     headerTitle: {bridge: "headerTitle", args: []}, headerStatus: {bridge: "headerStatus", args: []},
+    headerStatusDate: {bridge: "headerStatusDate", args: []},
     headerBadge: {bridge: "headerBadge", args: []}, headerBadgeTone: {bridge: "headerBadgeTone", args: []},
     headerBadgeImage: {bridge: "headerBadgeImage", args: []}, headerBadgeAnimation: {bridge: "headerBadgeAnimation", args: []},
     headerVariantIsGroup: {bridge: "headerVariantIsGroup", args: []}, headerUserId: {bridge: "headerUserId", args: []},
@@ -95,7 +96,7 @@ export default (
     <ProfileHeader variant={dto.headerVariantIsGroup} userId={dto.headerUserId} chatId={dto.headerChatId} chat={dto.headerIsChat}
       title={dto.headerTitle} badge={dto.headerBadge} badgeTone={dto.headerBadgeTone}
       badgeImage={dto.headerBadgeImage} badgeAnimation={dto.headerBadgeAnimation}
-      status={dto.headerStatus} height={dto.headerHeight}
+      status={dto.headerStatus} statusDate={dto.headerStatusDate} height={dto.headerHeight}
       onAvatarPress={delegate.avatarPressed} onStatusPress={delegate.statusPressed} />
     <PhotoViewer photos={dto.photos} onPageChange={delegate.photoPaged}
       onLongPress={delegate.photoLongPressed} onPhotoRequest={delegate.photoRequested} />
