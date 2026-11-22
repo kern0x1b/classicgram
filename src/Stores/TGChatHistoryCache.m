@@ -62,6 +62,20 @@ static id TGChatHistoryMessageRestored(id message) {
 	return mutable;
 }
 
+static NSDictionary *TGChatHistoryDecodedPayload(NSDictionary *stored) {
+	NSMutableDictionary *decoded = [NSMutableDictionary dictionaryWithCapacity:stored.count];
+	for (NSString *key in stored) {
+		NSArray *messages = stored[key];
+		if (![key isKindOfClass:NSString.class] || ![messages isKindOfClass:NSArray.class])
+			continue;
+		NSMutableArray *restored = [NSMutableArray arrayWithCapacity:messages.count];
+		for (id message in messages)
+			[restored addObject:TGChatHistoryMessageRestored(message)];
+		decoded[key] = restored;
+	}
+	return decoded;
+}
+
 static id TGChatHistoryPlistSafe(id value) {
 	if ([value isKindOfClass:TDMessage.class])
 		return TGChatHistoryPlistSafe(TGChatHistoryRawWithFileIdsStripped(((TDMessage *)value).rawJSON));
@@ -205,7 +219,8 @@ static id TGChatHistoryPlistSafe(id value) {
 	_loadPending = YES;
 	dispatch_group_enter(_loadGroup);
 	dispatch_async(TGChatHistoryCacheIOQueue(), ^{
-		_loadedStored = TGVersionedPayloadAtPath(path, TGChatHistoryCacheFormat, @"chat history cache");
+		NSDictionary *stored = TGVersionedPayloadAtPath(path, TGChatHistoryCacheFormat, @"chat history cache");
+		_loadedStored = TGChatHistoryDecodedPayload(stored);
 		dispatch_group_leave(_loadGroup);
 	});
 }
@@ -226,10 +241,7 @@ static id TGChatHistoryPlistSafe(id value) {
 			continue;
 		if (_keysByAge.count >= kChatHistoryCacheChats)
 			break;
-		NSMutableArray *sanitized = [NSMutableArray arrayWithCapacity:messages.count];
-		for (id message in messages)
-			[sanitized addObject:TGChatHistoryMessageRestored(message)];
-		_messagesByKey[key] = sanitized;
+		_messagesByKey[key] = messages;
 		[_keysByAge addObject:key];
 	}
 }

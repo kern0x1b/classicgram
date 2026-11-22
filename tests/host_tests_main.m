@@ -2834,6 +2834,8 @@ int main(void) {
 				TGChatHistoryCacheTestMatchingFormatRestores},
 			{"chat_history_cache_released_before_persist_does_not_crash",
 				TGChatHistoryCacheTestCacheReleasedBeforePersistRunsDoesNotCrash},
+			{"chat_history_cache_chat_open_history_decode_cost",
+				TGChatHistoryCacheTestChatOpenHistoryDecodeCost},
 			{"notification_catalog_complete_payload_reaches_block",
 				TGNotificationCatalogTestCompletePayloadReachesBlock},
 			{"notification_catalog_missing_field_skips_block_and_reports",
