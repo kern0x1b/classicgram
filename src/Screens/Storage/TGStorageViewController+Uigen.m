@@ -1,11 +1,7 @@
-#import "TGStorageDataSource.h"
-#import "TDLib.h"
-#import "TGActionSheet.h"
-#import "TGTableScreenController.h"
-#import "TGTableRow.h"
+#import "TGStorageInternal.h"
+#import "TGStorageFields.h"
 #import "TGStorageChatViewController.h"
 #import "TGStorageDownloadsViewController.h"
-#import "TGStorageKindName.h"
 #import "TGStorageClearing.h"
 #import "TGStorageService.h"
 #import "TGStorageCachePolicy.h"
@@ -14,15 +10,10 @@
 #import "TGDiskCache.h"
 #import "TGRemoteImageView.h"
 #import "TGStrings.h"
-#import "TGDevice.h"
 #import "TGByteFormat.h"
 #import "TGAlertView.h"
-
-typedef enum {
-	TGStorageActionKinds = 0,
-	TGStorageActionEverything,
-	TGStorageActionClearDrafts
-} TGStorageAction;
+#import "TGActionSheet.h"
+#import "TDLib.h"
 
 enum {
 	TGStorageSheetConfirm = 3301,
@@ -111,47 +102,281 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 	return TGMediaFormatBytes(maxBytes);
 }
 
-@interface TGStorageDataSource ()
+@implementation TGStorageViewController (Uigen)
 
-@property (nonatomic, assign) BOOL working;
-@property (nonatomic, assign) BOOL clearingDrafts;
-@property (nonatomic, assign) BOOL loaded;
-@property (nonatomic, assign) BOOL refreshing;
-@property (nonatomic, assign) BOOL detailLoading;
-@property (nonatomic, assign) BOOL detailLoaded;
-@property (nonatomic, strong) TDStorageStatisticsFast *storage;
-@property (nonatomic, strong) NSArray *typeEntries;
-@property (nonatomic, assign) long long localThumbnailBytes;
-@property (nonatomic, strong) NSArray *chatEntries;
-@property (nonatomic, strong) NSArray *pendingFileTypes;
-@property (nonatomic, assign) TGStorageAction pendingAction;
-@property (nonatomic, copy) NSString *pendingTitle;
-@property (nonatomic, strong) TDDownloadedFileCounts *downloadCounts;
-@property (nonatomic, assign) BOOL downloadsFailed;
-@property (nonatomic, assign) BOOL statisticsFailed;
-@property (nonatomic, assign) BOOL detailFailed;
-@property (nonatomic, assign) BOOL unavailableTitleLogged;
+#pragma mark - models
 
-@end
-
-@implementation TGStorageDataSource
-
-- (void)dealloc {
-	[NSObject cancelPreviousPerformRequestsWithTarget:self];
+- (NSArray *)typeModels {
+	if (self.detailFailed)
+		return @[];
+	if (!self.detailLoaded)
+		return @[@{@"identifier" : @"types.indexing", @"title" : TGStr_Cache_Indexing(), @"isIndexing" : @YES}];
+	if (!self.typeEntries.count)
+		return @[@{@"identifier" : @"types.empty", @"title" : TGStr_Storage_NoCachedMedia(), @"isEmpty" : @YES}];
+	NSMutableArray *models = [NSMutableArray array];
+	for (NSDictionary *entry in self.typeEntries) {
+		NSNumber *kind = [entry objectForKey:@"kind"];
+		TDFileType *fileType = TGStorageFileTypeObject(kind.integerValue);
+		NSMutableDictionary *model = [NSMutableDictionary dictionaryWithDictionary:@{
+			@"identifier" : [NSString stringWithFormat:@"type.%@", kind],
+			@"title" : [entry objectForKey:@"title"],
+			@"detail" : TGMediaFormatBytes([[entry objectForKey:@"size"] longLongValue]),
+			@"kind" : kind ?: @(0)}];
+		model[[self canClear] && fileType ? @"isEntry" : @"isPlain"] = @YES;
+		[models addObject:model];
+	}
+	return models;
 }
 
-- (void)reload {
+- (NSArray *)chatModels {
+	if (self.detailFailed)
+		return @[];
+	if (!self.detailLoaded)
+		return @[@{@"identifier" : @"chats.indexing", @"title" : TGStr_Cache_Indexing(), @"isIndexing" : @YES}];
+	NSMutableArray *models = [NSMutableArray array];
+	for (NSDictionary *entry in self.chatEntries) {
+		long long chatId = [[entry objectForKey:@"chatId"] longLongValue];
+		[models addObject:@{@"identifier" : [NSString stringWithFormat:@"chat.%lld", chatId],
+			@"chatId" : @(chatId),
+			@"title" : [entry objectForKey:@"title"],
+			@"size" : [entry objectForKey:@"size"],
+			@"detail" : TGMediaFormatBytes([[entry objectForKey:@"size"] longLongValue]),
+			@"isDisclosure" : @YES}];
+	}
+	return models;
+}
+
+- (NSDictionary *)clearModelWithIdentifier:(NSString *)identifier title:(NSString *)title kind:(NSString *)kind {
+	NSMutableDictionary *model = [NSMutableDictionary dictionaryWithDictionary:@{
+		@"identifier" : identifier,
+		@"title" : title,
+		@"kind" : kind}];
+	model[[self canClear] ? @"isFileActive" : @"isFileInactive"] = @YES;
+	return model;
+}
+
+- (NSArray *)clearModels {
+	return @[
+		[self clearModelWithIdentifier:@"clear.photos" title:[self photosKindTitle] kind:@"photos"],
+		[self clearModelWithIdentifier:@"clear.videos" title:[self videosKindTitle] kind:@"videos"],
+		[self clearModelWithIdentifier:@"clear.files" title:[self otherFilesKindTitle] kind:@"files"],
+		@{@"identifier" : @"clear.drafts", @"title" : TGStr_Privacy_DeleteDrafts(), @"kind" : @"drafts", @"isDrafts" : @YES}];
+}
+
+- (void)applyModels {
+	self.list.typeRowsModels = [self typeModels];
+	self.list.chatRowsModels = [self chatModels];
+	self.list.clearRowsModels = [self clearModels];
+}
+
+- (NSDictionary *)modelsByList {
+	return @{@"typeRows" : [self typeModels], @"chatRows" : [self chatModels], @"clearRows" : [self clearModels]};
+}
+
+- (void)refreshScreenIfAttached {
+	[self applyModels];
+	[self refreshScreen];
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+	[self refresh];
+	[self refreshDetail];
+	if (completion)
+		completion([self modelsByList], nil);
+}
+
+#pragma mark - screen getters
+
+- (long long)diskTotal {
+	return TGStorageDiskTotalBytes();
+}
+
+- (long long)diskFree {
+	return TGStorageDiskFreeBytes();
+}
+
+- (id)diskTelegramBytes {
+	return self.storage ? @([self telegramBytesOnDisk]) : nil;
+}
+
+- (BOOL)showsRetry {
+	return self.statisticsFailed || self.detailFailed || self.downloadsFailed;
+}
+
+- (BOOL)isBusy {
+	return self.working || !self.loaded;
+}
+
+- (BOOL)isWorking {
+	return self.working;
+}
+
+- (BOOL)clearingDrafts {
+	return self.clearingDraftsFlag;
+}
+
+- (NSString *)sizeText {
+	if (!self.storage)
+		return @"";
+	return [self cacheIsEmpty] ? TGStr_Cache_ClearEmpty() : TGMediaFormatBytes(self.storage.filesSize);
+}
+
+- (NSString *)filesText {
+	if (!self.storage)
+		return @"";
+	return [NSString stringWithFormat:@"%ld", (long)self.storage.fileCount];
+}
+
+- (NSString *)totalText {
+	if (!self.storage)
+		return @"";
+	return TGMediaFormatBytes([self storageTotalBytes]);
+}
+
+- (NSString *)freeText {
+	long long freeBytes = TGStorageDiskFreeBytes();
+	long long total = TGStorageDiskTotalBytes();
+	if (freeBytes > 0 && total > 0)
+		return TGStr_Storage_SizeProgress(TGMediaFormatBytes(freeBytes), TGMediaFormatBytes(total));
+	if (freeBytes > 0)
+		return TGMediaFormatBytes(freeBytes);
+	return @"";
+}
+
+- (BOOL)hasOverview {
+	return self.storage != nil;
+}
+
+- (BOOL)showsStatistics {
+	return !self.statisticsFailed;
+}
+
+- (BOOL)showsChatSection {
+	return !self.detailLoaded || self.detailFailed || self.chatEntries.count > 0;
+}
+
+- (NSString *)keepMediaText {
+	return TGStorageTTLName([TGStorageService cachePolicy].ttlSeconds);
+}
+
+- (NSString *)maxCacheText {
+	return TGStorageSizeName([TGStorageService cachePolicy].maxBytes);
+}
+
+- (BOOL)policyEnabled {
+	return !self.working;
+}
+
+- (NSString *)downloadsDetailText {
+	if (self.downloadsFailed)
+		return TGStr_Settings_ValueUnavailable();
+	if (!self.downloadCounts)
+		return @"";
+	NSInteger active = self.downloadCounts.activeCount;
+	NSInteger paused = self.downloadCounts.pausedCount;
+	NSInteger completed = self.downloadCounts.completedCount;
+	if (active + paused + completed == 0)
+		return TGStr_Storage_DownloadsNone();
+	NSString *done = TGStr_Storage_DownloadsCompletedCount(completed);
+	if (active + paused == 0)
+		return done;
+	NSString *inProgress = TGStr_Storage_DownloadsInProgressCount(active + paused);
+	return [NSString stringWithFormat:@"%@, %@", inProgress, done];
+}
+
+- (BOOL)canClear {
+	return self.storage != nil && !self.working && ![self cacheIsEmpty];
+}
+
+#pragma mark - selection
+
+- (void)selectTypeRowsModel:(NSDictionary *)model {
+	TDFileType *fileType = TGStorageFileTypeObject([model[@"kind"] integerValue]);
+	if (fileType)
+		[self confirmClearFileTypes:@[ fileType ] title:TGStr_Storage_ClearKind([model[@"title"] lowercaseString])];
+}
+
+- (void)selectChatRowsModel:(NSDictionary *)model {
+	__weak typeof(self) weakSelf = self;
+	TGStorageChatViewController *controller = [[TGStorageChatViewController alloc]
+		initWithChatId:(int64_t)[model[@"chatId"] longLongValue]
+			 chatTitle:model[@"title"]
+				 bytes:[model[@"size"] longLongValue]
+			 didChange:^{
+				 typeof(self) strongSelf = weakSelf;
+				 if (!strongSelf)
+					 return;
+				 [strongSelf refresh];
+				 [strongSelf refreshDetail];
+			 }];
+	[self.navigationController pushViewController:controller animated:YES];
+}
+
+- (void)selectClearRowsModel:(NSDictionary *)model {
+	NSString *kind = model[@"kind"];
+	NSString *title = model[@"title"];
+	if ([kind isEqualToString:@"drafts"]) {
+		[self deleteDraftsPressed];
+	} else if ([kind isEqualToString:@"photos"]) {
+		[self confirmClearFileTypes:@[ TGStorageFileTypeObject(TDFileTypeKindFileTypePhoto) ] title:title];
+	} else if ([kind isEqualToString:@"videos"]) {
+		[self confirmClearFileTypes:@[ TGStorageFileTypeObject(TDFileTypeKindFileTypeVideo), TGStorageFileTypeObject(TDFileTypeKindFileTypeVideoNote), TGStorageFileTypeObject(TDFileTypeKindFileTypeAnimation) ] title:title];
+	} else if ([kind isEqualToString:@"files"]) {
+		[self confirmClearFileTypes:@[ TGStorageFileTypeObject(TDFileTypeKindFileTypeDocument), TGStorageFileTypeObject(TDFileTypeKindFileTypeAudio), TGStorageFileTypeObject(TDFileTypeKindFileTypeVoiceNote) ] title:title];
+	}
+}
+
+#pragma mark - actions
+
+- (void)retryPressed {
+	self.loaded = NO;
+	self.detailLoaded = NO;
+	self.statisticsFailed = NO;
+	self.detailFailed = NO;
+	self.downloadsFailed = NO;
+	[self refreshScreenIfAttached];
 	[self refresh];
 	[self refreshDetail];
 }
 
+- (void)keepMediaPressed {
+	if (self.working)
+		return;
+	[self presentPolicySheetForRow:0];
+}
+
+- (void)maxCachePressed {
+	if (self.working)
+		return;
+	[self presentPolicySheetForRow:1];
+}
+
+- (void)openDownloads {
+	TGStorageDownloadsViewController *controller = [[TGStorageDownloadsViewController alloc] init];
+	__weak typeof(self) weakSelf = self;
+	controller.didChange = ^{
+		typeof(self) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf refresh];
+		[strongSelf refreshDetail];
+	};
+	[self.navigationController pushViewController:controller animated:YES];
+}
+
+- (void)clearEverythingPressed {
+	if (![self canClear])
+		return;
+	self.pendingAction = TGStorageActionEverything;
+	self.pendingFileTypes = nil;
+	[self presentConfirmationWithTitle:TGStr_StorageManagement_ClearAll()];
+}
+
+#pragma mark - business
+
 - (void)appear {
 	if (self.loaded && !self.working)
 		[self refresh];
-}
-
-- (void)refreshScreenIfAttached {
-	[self.controller refreshScreen];
 }
 
 - (void)refresh {
@@ -326,10 +551,6 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 	return self.storage != nil && self.storage.filesSize <= 0 && self.storage.fileCount <= 0;
 }
 
-- (BOOL)canClear {
-	return self.storage != nil && !self.working && ![self cacheIsEmpty];
-}
-
 - (long long)storageTotalBytes {
 	return self.storage.filesSize + self.storage.databaseSize + self.storage.languagePackDatabaseSize + self.storage.logSize;
 }
@@ -419,9 +640,9 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 }
 
 - (void)clearAllDrafts {
-	if (self.clearingDrafts)
+	if (self.clearingDraftsFlag)
 		return;
-	self.clearingDrafts = YES;
+	self.clearingDraftsFlag = YES;
 	[self refreshScreenIfAttached];
 
 	__weak typeof(self) weakSelf = self;
@@ -429,7 +650,7 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		strongSelf.clearingDrafts = NO;
+		strongSelf.clearingDraftsFlag = NO;
 		[strongSelf refreshScreenIfAttached];
 
 		TGAlertView *alert = [[TGAlertView alloc]
@@ -444,8 +665,20 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 	}];
 }
 
+- (NSString *)photosKindTitle {
+	return TGStr_Storage_ClearKind([TGStr_Cache_Photos() lowercaseString]);
+}
+
+- (NSString *)videosKindTitle {
+	return TGStr_Storage_ClearKind([TGStr_Cache_Videos() lowercaseString]);
+}
+
+- (NSString *)otherFilesKindTitle {
+	return TGStr_Storage_ClearKind(TGStr_Cache_OtherFiles());
+}
+
 - (void)presentConfirmationWithTitle:(NSString *)title {
-	self.pendingTitle = title.length ? title : TGStr_WebSearch_RecentSectionClear();
+	NSString *actionTitle = title.length ? title : TGStr_WebSearch_RecentSectionClear();
 
 	TGActionSheet *sheet = [[TGActionSheet alloc]
 				 initWithTitle:nil
@@ -454,15 +687,14 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 		destructiveButtonTitle:nil
 			 otherButtonTitles:nil];
 	sheet.tag = TGStorageSheetConfirm;
-	[sheet addButtonWithTitle:self.pendingTitle];
+	[sheet addButtonWithTitle:actionTitle];
 	sheet.destructiveButtonIndex = 0;
 	[sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.cancelButtonIndex = 1;
-	UIViewController *host = self.controller;
-	if (host.tabBarController.tabBar)
-		[sheet showFromTabBar:host.tabBarController.tabBar];
+	if (self.tabBarController.tabBar)
+		[sheet showFromTabBar:self.tabBarController.tabBar];
 	else
-		[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(host.view.bounds), CGRectGetMidY(host.view.bounds), 1, 1) inView:host.view];
+		[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
 }
 
 - (void)presentPolicySheetForRow:(NSInteger)row {
@@ -483,11 +715,10 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 			[sheet addButtonWithTitle:TGStorageSizeName(TGStorageSizeValueAtIndex(i))];
 	}
 	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
-	UIViewController *host = self.controller;
-	if (host.tabBarController.tabBar)
-		[sheet showFromTabBar:host.tabBarController.tabBar];
+	if (self.tabBarController.tabBar)
+		[sheet showFromTabBar:self.tabBarController.tabBar];
 	else
-		[sheet tg_showFromRect:[self.controller rectForRowWithIdentifier:row == 0 ? @"keep_media" : @"max_cache"] inView:self.controller.tableView];
+		[sheet tg_showFromRect:[self rectForRowWithIdentifier:row == 0 ? @"policy.keep_media" : @"policy.max_cache"] inView:self.tableView];
 }
 
 - (void)confirmClearFileTypes:(NSArray *)fileTypes title:(NSString *)title {
@@ -498,35 +729,15 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 	[self presentConfirmationWithTitle:title];
 }
 
-- (void)openChatEntry:(NSDictionary *)entry {
-	__weak typeof(self) weakSelf = self;
-	TGStorageChatViewController *controller = [[TGStorageChatViewController alloc]
-		initWithChatId:(int64_t)[[entry objectForKey:@"chatId"] longLongValue]
-			 chatTitle:[entry objectForKey:@"title"]
-				 bytes:[[entry objectForKey:@"size"] longLongValue]
-			 didChange:^{
-				 typeof(self) strongSelf = weakSelf;
-				 if (!strongSelf)
-					 return;
-				 [strongSelf refresh];
-				 [strongSelf refreshDetail];
-			 }];
-	[self.controller.navigationController pushViewController:controller animated:YES];
+- (void)deleteDraftsPressed {
+	if (self.clearingDraftsFlag)
+		return;
+	self.pendingAction = TGStorageActionClearDrafts;
+	self.pendingFileTypes = nil;
+	[self presentConfirmationWithTitle:TGStr_Privacy_DeleteDrafts()];
 }
 
-- (void)openDownloads {
-	TGStorageDownloadsViewController *controller =
-		[[TGStorageDownloadsViewController alloc] init];
-	__weak typeof(self) weakSelf = self;
-	controller.didChange = ^{
-		typeof(self) strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		[strongSelf refresh];
-		[strongSelf refreshDetail];
-	};
-	[self.controller.navigationController pushViewController:controller animated:YES];
-}
+#pragma mark - UIActionSheetDelegate
 
 - (void)actionSheet:(UIActionSheet *)actionSheet clickedButtonAtIndex:(NSInteger)buttonIndex {
 	if (actionSheet.tag == TGStorageSheetTTL || actionSheet.tag == TGStorageSheetSize) {
@@ -553,7 +764,6 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 	TGStorageAction action = self.pendingAction;
 	NSArray *fileTypes = self.pendingFileTypes;
 	self.pendingFileTypes = nil;
-	self.pendingTitle = nil;
 
 	if (action == TGStorageActionEverything)
 		[self clearEverything];
@@ -561,242 +771,6 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 		[self clearAllDrafts];
 	else
 		[self clearFileTypes:fileTypes];
-}
-
-- (NSString *)photosKindTitle {
-	return TGStr_Storage_ClearKind([TGStr_Cache_Photos() lowercaseString]);
-}
-
-- (NSString *)videosKindTitle {
-	return TGStr_Storage_ClearKind([TGStr_Cache_Videos() lowercaseString]);
-}
-
-- (NSString *)otherFilesKindTitle {
-	return TGStr_Storage_ClearKind(TGStr_Cache_OtherFiles());
-}
-
-- (TGTableRow *)placeholderRowWithIdentifier:(NSString *)identifier title:(NSString *)title busy:(BOOL)busy {
-	TGTableRow *row = [TGTableRow valueRowWithIdentifier:identifier title:title detail:nil copyable:NO];
-	[row withTitleTone:TGTableRowToneDisabled];
-	[row busyWhen:busy];
-	return row;
-}
-
-- (TGTableRow *)clearRowWithIdentifier:(NSString *)identifier title:(NSString *)title action:(dispatch_block_t)action {
-	TGTableRow *row = [TGTableRow valueRowWithIdentifier:identifier title:title detail:nil copyable:NO];
-	[row destructiveTitleWhen:[self canClear]];
-	[row enabledWhen:[self canClear]];
-	[row busyWhen:self.working];
-	[row tappedWith:action];
-	return row;
-}
-
-#pragma mark - Screen source
-
-- (long long)diskTotal {
-	return TGStorageDiskTotalBytes();
-}
-
-- (long long)diskFree {
-	return TGStorageDiskFreeBytes();
-}
-
-- (NSNumber *)diskTelegramBytes {
-	if (!self.storage)
-		return nil;
-	return @([self telegramBytesOnDisk]);
-}
-
-- (BOOL)isBusy {
-	return self.working || !self.loaded;
-}
-
-- (NSString *)sizeText {
-	if (!self.storage)
-		return @"";
-	return [self cacheIsEmpty] ? TGStr_Cache_ClearEmpty() : TGMediaFormatBytes(self.storage.filesSize);
-}
-
-- (NSString *)filesText {
-	if (!self.storage)
-		return @"";
-	return [NSString stringWithFormat:@"%ld", (long)self.storage.fileCount];
-}
-
-- (BOOL)hasOverview {
-	return self.storage != nil;
-}
-
-- (BOOL)showsStatistics {
-	return !self.statisticsFailed;
-}
-
-- (BOOL)showsRetry {
-	return self.statisticsFailed || self.detailFailed || self.downloadsFailed;
-}
-
-- (void)retryPressed {
-	self.loaded = NO;
-	self.detailLoaded = NO;
-	self.statisticsFailed = NO;
-	self.detailFailed = NO;
-	self.downloadsFailed = NO;
-	[self refreshScreenIfAttached];
-	[self refresh];
-	[self refreshDetail];
-}
-
-- (NSString *)totalText {
-	if (!self.storage)
-		return @"";
-	return TGMediaFormatBytes([self storageTotalBytes]);
-}
-
-- (NSString *)freeText {
-	long long freeBytes = TGStorageDiskFreeBytes();
-	long long total = TGStorageDiskTotalBytes();
-	if (freeBytes > 0 && total > 0)
-		return TGStr_Storage_SizeProgress(TGMediaFormatBytes(freeBytes), TGMediaFormatBytes(total));
-	if (freeBytes > 0)
-		return TGMediaFormatBytes(freeBytes);
-	return @"";
-}
-
-- (NSArray *)typeRows {
-	if (self.detailFailed)
-		return @[];
-	if (!self.detailLoaded)
-		return @[ [self placeholderRowWithIdentifier:@"types_indexing" title:TGStr_Cache_Indexing() busy:YES] ];
-	if (!self.typeEntries.count)
-		return @[ [self placeholderRowWithIdentifier:@"types_empty" title:TGStr_Storage_NoCachedMedia() busy:NO] ];
-	NSMutableArray *rows = [NSMutableArray array];
-	__weak typeof(self) weakSelf = self;
-	for (NSDictionary *entry in self.typeEntries) {
-		NSNumber *kind = [entry objectForKey:@"kind"];
-		NSString *title = [entry objectForKey:@"title"];
-		TGTableRow *row = [TGTableRow valueRowWithIdentifier:[NSString stringWithFormat:@"type_%@", kind]
-													   title:title
-													  detail:TGMediaFormatBytes([[entry objectForKey:@"size"] longLongValue])
-													copyable:NO];
-		TDFileType *fileType = TGStorageFileTypeObject(kind.integerValue);
-		if ([self canClear] && fileType) {
-			[row tappedWith:^{
-				typeof(self) strongSelf = weakSelf;
-				if (strongSelf)
-					[strongSelf confirmClearFileTypes:@[ fileType ] title:TGStr_Storage_ClearKind([title lowercaseString])];
-			}];
-		}
-		[rows addObject:row];
-	}
-	return rows;
-}
-
-- (BOOL)showsChatSection {
-	return !self.detailLoaded || self.detailFailed || self.chatEntries.count > 0;
-}
-
-- (NSArray *)chatRows {
-	if (self.detailFailed)
-		return @[];
-	if (!self.detailLoaded)
-		return @[ [self placeholderRowWithIdentifier:@"chats_indexing" title:TGStr_Cache_Indexing() busy:YES] ];
-	NSMutableArray *rows = [NSMutableArray array];
-	__weak typeof(self) weakSelf = self;
-	for (NSDictionary *entry in self.chatEntries) {
-		long long chatId = [[entry objectForKey:@"chatId"] longLongValue];
-		TGTableRow *row = [TGTableRow valueRowWithIdentifier:[NSString stringWithFormat:@"chat_%lld", chatId]
-													   title:[entry objectForKey:@"title"]
-													  detail:TGMediaFormatBytes([[entry objectForKey:@"size"] longLongValue])
-													copyable:NO];
-		row.disclosed = YES;
-		[row tappedWith:^{
-			typeof(self) strongSelf = weakSelf;
-			if (strongSelf)
-				[strongSelf openChatEntry:entry];
-		}];
-		[rows addObject:row];
-	}
-	return rows;
-}
-
-- (NSString *)keepMediaText {
-	return TGStorageTTLName([TGStorageService cachePolicy].ttlSeconds);
-}
-
-- (NSString *)maxCacheText {
-	return TGStorageSizeName([TGStorageService cachePolicy].maxBytes);
-}
-
-- (BOOL)policyEnabled {
-	return !self.working;
-}
-
-- (void)keepMediaPressed {
-	if (self.working)
-		return;
-	[self presentPolicySheetForRow:0];
-}
-
-- (void)maxCachePressed {
-	if (self.working)
-		return;
-	[self presentPolicySheetForRow:1];
-}
-
-- (NSString *)downloadsDetailText {
-	if (self.downloadsFailed)
-		return TGStr_Settings_ValueUnavailable();
-	if (!self.downloadCounts)
-		return @"";
-	NSInteger active = self.downloadCounts.activeCount;
-	NSInteger paused = self.downloadCounts.pausedCount;
-	NSInteger completed = self.downloadCounts.completedCount;
-	if (active + paused + completed == 0)
-		return TGStr_Storage_DownloadsNone();
-	NSString *done = TGStr_Storage_DownloadsCompletedCount(completed);
-	if (active + paused == 0)
-		return done;
-	NSString *inProgress = TGStr_Storage_DownloadsInProgressCount(active + paused);
-	return [NSString stringWithFormat:@"%@, %@", inProgress, done];
-}
-
-- (NSArray *)clearRows {
-	__weak typeof(self) weakSelf = self;
-	NSString *photosTitle = [self photosKindTitle];
-	NSString *videosTitle = [self videosKindTitle];
-	NSString *filesTitle = [self otherFilesKindTitle];
-	TGTableRow *photos = [self clearRowWithIdentifier:@"clear_photos" title:photosTitle action:^{
-		[weakSelf confirmClearFileTypes:@[ TGStorageFileTypeObject(TDFileTypeKindFileTypePhoto) ] title:photosTitle];
-	}];
-	TGTableRow *videos = [self clearRowWithIdentifier:@"clear_videos" title:videosTitle action:^{
-		[weakSelf confirmClearFileTypes:@[ TGStorageFileTypeObject(TDFileTypeKindFileTypeVideo), TGStorageFileTypeObject(TDFileTypeKindFileTypeVideoNote), TGStorageFileTypeObject(TDFileTypeKindFileTypeAnimation) ] title:videosTitle];
-	}];
-	TGTableRow *files = [self clearRowWithIdentifier:@"clear_files" title:filesTitle action:^{
-		[weakSelf confirmClearFileTypes:@[ TGStorageFileTypeObject(TDFileTypeKindFileTypeDocument), TGStorageFileTypeObject(TDFileTypeKindFileTypeAudio), TGStorageFileTypeObject(TDFileTypeKindFileTypeVoiceNote) ] title:filesTitle];
-	}];
-	TGTableRow *drafts = [TGTableRow valueRowWithIdentifier:@"clear_drafts" title:TGStr_Privacy_DeleteDrafts() detail:nil copyable:NO];
-	[drafts destructiveTitleWhen:YES];
-	[drafts busyWhen:self.clearingDrafts];
-	[drafts tappedWith:^{
-		[weakSelf deleteDraftsPressed];
-	}];
-	return @[ photos, videos, files, drafts ];
-}
-
-- (void)deleteDraftsPressed {
-	if (self.clearingDrafts)
-		return;
-	self.pendingAction = TGStorageActionClearDrafts;
-	self.pendingFileTypes = nil;
-	[self presentConfirmationWithTitle:TGStr_Privacy_DeleteDrafts()];
-}
-
-- (void)clearEverythingPressed {
-	if (![self canClear])
-		return;
-	self.pendingAction = TGStorageActionEverything;
-	self.pendingFileTypes = nil;
-	[self presentConfirmationWithTitle:TGStr_StorageManagement_ClearAll()];
 }
 
 @end

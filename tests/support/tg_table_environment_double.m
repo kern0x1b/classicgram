@@ -162,6 +162,17 @@
 	return nil;
 }
 
+- (UILabel *)headerNameLabelWithFrame:(CGRect)frame {
+	return [[UILabel alloc] initWithFrame:frame];
+}
+
+- (UILabel *)headerStatusLabelWithFrame:(CGRect)frame {
+	return [[UILabel alloc] initWithFrame:frame];
+}
+
+- (void)applyStatusDate:(long long)date toLabel:(UILabel *)label {
+}
+
 - (UIView *)unreadBadgeWithCount:(NSInteger)count {
 	return nil;
 }

@@ -387,6 +387,18 @@ NSString *const UITextFieldTextDidChangeNotification = @"UITextFieldTextDidChang
     return YES;
 }
 
++ (void)animateWithDuration:(NSTimeInterval)duration animations:(void (^)(void))animations {
+    if (animations)
+        animations();
+}
+
++ (void)animateWithDuration:(NSTimeInterval)duration animations:(void (^)(void))animations completion:(void (^)(BOOL finished))completion {
+    if (animations)
+        animations();
+    if (completion)
+        completion(YES);
+}
+
 @end
 
 @implementation UIActivityIndicatorView
@@ -566,6 +578,12 @@ NSString *const UITextFieldTextDidChangeNotification = @"UITextFieldTextDidChang
 - (void)setNavigationBarHidden:(BOOL)hidden animated:(BOOL)animated {
 }
 
+@end
+
+@implementation UITapGestureRecognizer
+@end
+
+@implementation UIPageControl
 @end
 
 @implementation UIScrollView

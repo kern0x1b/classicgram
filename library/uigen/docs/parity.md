@@ -128,5 +128,4 @@ Each line is one of the 120 Lua specs still in `screens/`, as `tools/screens/con
 ```
 contacts/new_contact: REFUSED — section 'phones': rows come from the data source getter 'phoneRows'; an authored row template is needed; section 'options': rows come from the data source getter 'optionRows'; an authored row template is needed
 settings/account_settings: CONVERTS
-storage/storage: REFUSED — section 'summary': header_slot is not converted yet; section 'types': rows come from the data source getter 'typeRows'; an authored row template is needed; section 'chats': rows come from the data source getter 'chatRows'; an authored row template is needed; section 'clear': rows come from the data source getter 'clearRows'; an authored row template is needed
 ```

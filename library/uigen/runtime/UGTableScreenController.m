@@ -7,6 +7,7 @@
 #import "UGTableSlot.h"
 #import "UGTableSection.h"
 #import "UGTableKit.h"
+#import "UGPhotoViewer.h"
 
 @interface UGTableScreenController () <UGTableScreenOwner, UISearchBarDelegate, UITextFieldDelegate>
 @property (nonatomic, strong, readwrite) UGTableScreen *screen;
@@ -24,6 +25,8 @@
 @property (nonatomic, strong) UGSegmentedSwitch *tableSegmentedControl;
 @property (nonatomic, strong) UIView *tableSegmentedBar;
 @property (nonatomic, strong) UIView *tableHeaderContainer;
+@property (nonatomic, strong) UGPhotoViewer *tablePhotoViewer;
+@property (nonatomic, weak) UIView *tablePhotoSourceView;
 @property (nonatomic, strong) UIView *tableBottomBar;
 @property (nonatomic, strong) UIView *tableBottomBarLine;
 @property (nonatomic, strong) UIButton *tableBottomButton;
@@ -129,6 +132,7 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 
 - (void)updateBarItems {
 	[self updateTableHeader];
+	[self updateTableFooter];
 	[self updateBottomBar];
 
 	NSMutableArray *left = [NSMutableArray array];
@@ -152,6 +156,21 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	if (right.count == 0 && self.screen.editable && !self.screen.editableLeft)
 		[right addObject:[self editBarItem]];
 	self.navigationItem.rightBarButtonItems = right.count ? right : nil;
+}
+
+- (void)updateTableFooter {
+	CGFloat height = self.screen.tableFooterHeight;
+	UIView *footer = self.tableView.tableFooterView;
+	if (height <= 0) {
+		if (footer)
+			self.tableView.tableFooterView = nil;
+		return;
+	}
+	if (footer && fabs(CGRectGetHeight(footer.frame) - height) < 0.5f)
+		return;
+	footer = [[UIView alloc] initWithFrame:CGRectMake(0, 0, self.tableView.bounds.size.width, height)];
+	footer.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+	self.tableView.tableFooterView = footer;
 }
 
 - (UIBarButtonItem *)barButtonForItem:(UGTableBarItem *)item tag:(NSInteger)tag selector:(SEL)selector {
@@ -281,7 +300,10 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	UIView *container = [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, slotHeight + belowHeight)];
 	container.backgroundColor = [UIColor clearColor];
 	container.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	[container addSubview:[self slotCellForData:self.screen.tableHeaderSlotData frame:CGRectMake(0, 0, width, slotHeight)]];
+	UITableViewCell *slot = [self slotCellForData:self.screen.tableHeaderSlotData frame:CGRectMake(0, 0, width, slotHeight)];
+	[container addSubview:slot];
+	if ([slot conformsToProtocol:@protocol(UGTablePhotoSource)])
+		self.tablePhotoSourceView = [(id<UGTablePhotoSource>)slot photoSourceView];
 	if (below) {
 		below.frame = CGRectMake(0, slotHeight, width, belowHeight);
 		below.autoresizingMask = UIViewAutoresizingFlexibleWidth;
@@ -525,6 +547,20 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 
 - (void)refreshScreen {
 	[self reloadWithScreen:[self buildCurrentScreen]];
+	if (self.tablePhotoViewer.presented)
+		[self.tablePhotoViewer updateWithData:self.screen.photoViewerData];
+}
+
+- (void)presentPhotoViewer {
+	UGPhotoViewerData *data = self.screen.photoViewerData;
+	if (!data || data.hidden)
+		return;
+	UIView *host = self.navigationController.view ?: self.view;
+	if (!self.tablePhotoViewer)
+		self.tablePhotoViewer = [UGPhotoViewer viewerWithData:data];
+	else
+		[self.tablePhotoViewer updateWithData:data];
+	[self.tablePhotoViewer presentFromView:self.tablePhotoSourceView inView:host];
 }
 
 - (void)updateEmptyState {

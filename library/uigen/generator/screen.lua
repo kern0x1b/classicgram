@@ -14,7 +14,7 @@ local FIDELITY_WORDS = {
     link_highlight = {system = true, white = true},
     appear = {keep = true, reload = true},
 }
-local SCREEN_PROPS = {copied = true, title = true, fidelity = true, tableStyle = true, plainWhen = true, emptyState = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true, indexTitles = true, onRefresh = true, tableHeader = true, bottomButton = true, editable = true, editableLeft = true, closesWithDone = true}
+local SCREEN_PROPS = {copied = true, title = true, fidelity = true, tableStyle = true, plainWhen = true, emptyState = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true, indexTitles = true, onRefresh = true, tableHeader = true, bottomButton = true, editable = true, editableLeft = true, closesWithDone = true, footerHeight = true}
 local SECTION_PROPS = {id = true, headerSlot = true, header = true, footer = true, status = true, when = true, untitledHeader = true, untitledFooter = true,
     hasMore = true, onLoadMore = true, removeTitle = true, onRemove = true, onReorder = true, richFooter = true, onFooterLink = true, footerPositive = true, editingHeaderGap = true}
 local function mark(ctx, flag)
@@ -48,6 +48,10 @@ local AVATAR_PICKER_FIELD_PROPS = {id = true, value = true, placeholder = true, 
 local AVATAR_PICKER_PLACEHOLDERS = {profile = "UGAvatarPickerPlaceholderProfile", generic = "UGAvatarPickerPlaceholderGeneric"}
 local AVATAR_PICKER_SOURCES = {camera = "UGAvatarImageSourceCamera", library = "UGAvatarImageSourceLibrary"}
 local AVATAR_PICKER_RETURNS = {next = "UGAvatarPickerReturnKeyNext", done = "UGAvatarPickerReturnKeyDone"}
+local PROFILE_HEADER_PROPS = {variant = true, userId = true, chatId = true, chat = true, title = true, badge = true, badgeTone = true, badgeImage = true, badgeAnimation = true, detail = true, status = true, statusDate = true, height = true, ring = true, onAvatarPress = true, onPhotoOpen = true, onStatusPress = true, when = true}
+local PROFILE_HEADER_VARIANTS = {user = "UGProfileHeaderVariantUser", group = "UGProfileHeaderVariantGroup"}
+local PROFILE_HEADER_TONES = {normal = "UGProfileBadgeToneNormal", accent = "UGProfileBadgeToneAccent", danger = "UGProfileBadgeToneDanger"}
+local PHOTO_VIEWER_PROPS = {photos = true, index = true, onPageChange = true, onLongPress = true, onPhotoRequest = true, when = true}
 local SHEET_COMPLETION = {label = "completion", type = "void (^)(NSArray *titles)", name = "completion"}
 local FLATLIST_PROPS = {data = true, keyExtractor = true}
 local SECTIONLIST_PROPS = {data = true, keyExtractor = true, sectionExtractor = true, headerSlot = true, hasMore = true, onLoadMore = true}
@@ -253,6 +257,8 @@ local function delegate_block(node, ctx)
         return "^(NSInteger value) { " .. call .. ":value]; }"
     elseif payload == "image" then
         return "^(UIImage *image) { " .. call .. ":image]; [weakSelf refreshScreen]; }"
+    elseif payload == "point" then
+        return "^(NSInteger value, CGPoint point) { " .. call .. ":value point:point]; }"
     elseif payload == "move" then
         return "^(NSInteger from, NSInteger to) { " .. call .. ":from to:to]; }"
     end
@@ -1442,6 +1448,188 @@ local function avatar_picker_lines(ctx, node, body)
     end
 end
 
+local function profile_header_lines(ctx, node, body)
+    local props = props_of(node, PROFILE_HEADER_PROPS)
+    local variant = required(props, "variant", "ProfileHeader")
+    local variant_value = nil
+    if variant.kind == "string" then
+        if not PROFILE_HEADER_VARIANTS[variant.value] then
+            fail("a ProfileHeader variant is user or group")
+        end
+        variant_value = PROFILE_HEADER_VARIANTS[variant.value]
+    else
+        local field = variant.kind == "path" and variant.parts[1] == "dto" and #variant.parts == 2 and variant.parts[2]
+        if not field or ctx.content[field] ~= "bool" then
+            fail("a ProfileHeader variant is user, group, or a bool binding to dto.<field>")
+        end
+        variant_value = "(" .. expression(variant, ctx) .. " ? " .. PROFILE_HEADER_VARIANTS.group .. " : " .. PROFILE_HEADER_VARIANTS.user .. ")"
+    end
+    local variable = "profileHeader"
+    body[#body + 1] = "UGProfileHeaderData *" .. variable .. " = [UGProfileHeaderData profileHeaderWithVariant:" .. variant_value .. "];"
+    ctx.uses_profile_header = true
+    local user, chat = props.userId, props.chatId
+    local chat_flag = props.chat
+    if chat_flag then
+        if not user or not chat then
+            fail("a ProfileHeader with a chat binding takes both userId and chatId")
+        end
+        if chat_flag.kind == "path" then
+            local field = chat_flag.parts[1] == "dto" and #chat_flag.parts == 2 and chat_flag.parts[2]
+            if not field or ctx.content[field] ~= "bool" then
+                fail("a ProfileHeader chat binding is a bool field of the contract, dto.<field>")
+            end
+        elseif chat_flag.kind ~= "bool" then
+            fail("a ProfileHeader chat binding is true, false or a bool binding")
+        end
+        if chat_flag.kind == "bool" and not chat_flag.value then
+            fail("a ProfileHeader chat binding is true, false or a bool binding")
+        end
+    elseif user and chat then
+        fail("a ProfileHeader takes exactly one of userId and chatId")
+    elseif not user and not chat then
+        fail("a ProfileHeader takes a userId or a chatId")
+    end
+    local function identity_field(node, prop)
+        local field = node.kind == "path" and node.parts[1] == "dto" and #node.parts == 2 and node.parts[2]
+        if not field or ctx.content[field] ~= "int64" then
+            fail(prop .. " is an int64 field of the contract, dto.<field>")
+        end
+        return expression(node, ctx)
+    end
+    if user then
+        body[#body + 1] = variable .. ".userId = " .. identity_field(user, "userId") .. ";"
+    end
+    if chat then
+        body[#body + 1] = variable .. ".chatId = " .. identity_field(chat, "chatId") .. ";"
+    end
+    if chat_flag then
+        body[#body + 1] = variable .. ".chat = " .. expression(chat_flag, ctx) .. ";"
+    elseif chat then
+        body[#body + 1] = variable .. ".chat = YES;"
+    end
+    body[#body + 1] = variable .. ".title = " .. text_value(required(props, "title", "ProfileHeader"), ctx, "ProfileHeader title") .. ";"
+    if props.badge then
+        body[#body + 1] = variable .. ".badge = " .. text_value(props.badge, ctx, "ProfileHeader badge") .. ";"
+    end
+    if props.badgeTone then
+        local tone = props.badgeTone
+        if tone.kind == "string" then
+            if not PROFILE_HEADER_TONES[tone.value] then
+                fail("a ProfileHeader badgeTone is normal, accent or danger")
+            end
+            body[#body + 1] = variable .. ".badgeTone = " .. PROFILE_HEADER_TONES[tone.value] .. ";"
+        else
+            local field = tone.kind == "path" and tone.parts[1] == "dto" and #tone.parts == 2 and tone.parts[2]
+            if not field or ctx.content[field] ~= "text" then
+                fail("a ProfileHeader badgeTone is normal, accent, danger, or a text binding to dto.<field>")
+            end
+            body[#body + 1] = variable .. ".badgeTone = UGProfileBadgeToneFromText(" .. expression(tone, ctx) .. ");"
+        end
+    end
+    local function badge_view(prop, cast, what)
+        local node = props[prop]
+        if not node then
+            return
+        end
+        local field = node.kind == "path" and node.parts[1] == "dto" and #node.parts == 2 and node.parts[2]
+        if not field or ctx.content[field] ~= "object" then
+            fail(what .. " is an object field of the contract, dto.<field>")
+        end
+        body[#body + 1] = variable .. "." .. prop .. " = (" .. cast .. ")" .. expression(node, ctx) .. ";"
+    end
+    badge_view("badgeImage", "UIImage *", "ProfileHeader badgeImage")
+    badge_view("badgeAnimation", "UIView *", "ProfileHeader badgeAnimation")
+    if props.detail then
+        body[#body + 1] = variable .. ".detail = " .. text_value(props.detail, ctx, "ProfileHeader detail") .. ";"
+    end
+    if props.status then
+        body[#body + 1] = variable .. ".status = " .. text_value(props.status, ctx, "ProfileHeader status") .. ";"
+    end
+    if props.statusDate then
+        local node = props.statusDate
+        local field = node.kind == "path" and node.parts[1] == "dto" and #node.parts == 2 and node.parts[2]
+        if not field or ctx.content[field] ~= "int64" then
+            fail("ProfileHeader statusDate is an int64 field of the contract, dto.<field>")
+        end
+        body[#body + 1] = variable .. ".statusDate = " .. expression(node, ctx) .. ";"
+    end
+    if props.height then
+        body[#body + 1] = variable .. ".height = " .. (props.height.kind == "path" and ("(CGFloat)" .. expression(props.height, ctx)) or number_expression(props.height, "ProfileHeader height")) .. ";"
+    end
+    if props.ring then
+        body[#body + 1] = variable .. ".ring = " .. expression(props.ring, ctx) .. ";"
+    end
+    local function tap(prop, member, presenter)
+        if props[prop] then
+            local name, payload = delegate_info(props[prop], ctx)
+            if payload ~= "none" then
+                fail("ProfileHeader " .. prop .. " names a delegate that takes no argument")
+            end
+            local call = "^{ [weakSelf.bridge " .. name .. "]; [weakSelf refreshScreen];"
+            if presenter then
+                call = call .. " [weakSelf presentPhotoViewer];"
+            end
+            body[#body + 1] = variable .. "." .. member .. " = " .. call .. " };"
+        end
+    end
+    tap("onAvatarPress", "avatarAction", ctx.uses_photo_viewer and not props.onPhotoOpen)
+    tap("onPhotoOpen", "photoAction", ctx.uses_photo_viewer)
+    tap("onStatusPress", "statusAction", false)
+    if props.when then
+        body[#body + 1] = variable .. ".hidden = !(" .. bool_expression(props.when, ctx, "ProfileHeader when") .. ");"
+    end
+    body[#body + 1] = "screen.tableHeaderSlotData = " .. variable .. ";"
+    if props.when then
+        body[#body + 1] = "screen.tableHeaderSlotHeight = " .. variable .. ".hidden ? 0 : " .. variable .. ".height;"
+    else
+        body[#body + 1] = "screen.tableHeaderSlotHeight = " .. variable .. ".height;"
+    end
+end
+
+local function photo_viewer_lines(ctx, node, body)
+    local props = props_of(node, PHOTO_VIEWER_PROPS)
+    local photos = required(props, "photos", "PhotoViewer")
+    local field = photos.kind == "path" and photos.parts[1] == "dto" and #photos.parts == 2 and photos.parts[2]
+    if not field or type(ctx.content[field]) ~= "table" then
+        fail("PhotoViewer photos is a list field of the contract, dto.<field>")
+    end
+    if ctx.report.item.image ~= "object" or ctx.report.item.needsDownload ~= "bool" then
+        fail("a PhotoViewer list item declares image as an object and needsDownload as a bool")
+    end
+    local variable = "photoViewer"
+    body[#body + 1] = "UGPhotoViewerData *" .. variable .. " = [[UGPhotoViewerData alloc] init];"
+    ctx.uses_photo_viewer = true
+    body[#body + 1] = "NSMutableArray *viewerPhotos = [NSMutableArray array];"
+    body[#body + 1] = "for (id<" .. ctx.name .. "Item> item in content." .. field .. ") {"
+    body[#body + 1] = "\t[viewerPhotos addObject:[UGPhotoItem photoWithImage:(UIImage *)item.image needsDownload:item.needsDownload]];"
+    body[#body + 1] = "}"
+    body[#body + 1] = variable .. ".photos = viewerPhotos;"
+    if props.index then
+        local index = props.index
+        local index_field = index.kind == "path" and index.parts[1] == "dto" and #index.parts == 2 and index.parts[2]
+        if not index_field or ctx.content[index_field] ~= "int" then
+            fail("PhotoViewer index is an int field of the contract, dto.<field>")
+        end
+        body[#body + 1] = variable .. ".index = " .. expression(index, ctx) .. ";"
+    end
+    local function event(prop, member, allows_point)
+        if props[prop] then
+            local _, payload = delegate_info(props[prop], ctx)
+            if payload ~= "number" and not (allows_point and payload == "point") then
+                fail("PhotoViewer " .. prop .. " names a delegate that takes the page index" .. (allows_point and " and point" or ""))
+            end
+            body[#body + 1] = variable .. "." .. member .. " = " .. delegate_block(props[prop], ctx) .. ";"
+        end
+    end
+    event("onPageChange", "pageChanged", false)
+    event("onLongPress", "longPressed", true)
+    event("onPhotoRequest", "photoRequested", false)
+    if props.when then
+        body[#body + 1] = variable .. ".hidden = !(" .. bool_expression(props.when, ctx, "PhotoViewer when") .. ");"
+    end
+    body[#body + 1] = "screen.photoViewerData = " .. variable .. ";"
+end
+
 local function section_lines(ctx, node, index, body)
     if node.name ~= "Section" then
         fail("<" .. node.name .. "> is not in this slice of the emitter; a Screen holds Section elements")
@@ -1809,7 +1997,7 @@ local function build_method(ctx)
     end
     bar_side_lines(ctx, props, BAR_SIDES.left, body)
     bar_side_lines(ctx, props, BAR_SIDES.right, body)
-    local screen_bar, screen_picker = nil, nil
+    local screen_bar, screen_picker, screen_header, screen_viewer = nil, nil, nil, nil
     for _, child in ipairs(root.children) do
         if child.name == "Bar" then
             if screen_bar then
@@ -1821,21 +2009,64 @@ local function build_method(ctx)
                 fail("a Screen takes one AvatarPicker")
             end
             screen_picker = child
+        elseif child.name == "ProfileHeader" then
+            if screen_header then
+                fail("a Screen takes one ProfileHeader")
+            end
+            screen_header = child
+        elseif child.name == "PhotoViewer" then
+            if screen_viewer then
+                fail("a Screen takes one PhotoViewer")
+            end
+            screen_viewer = child
+            ctx.uses_photo_viewer = true
         end
     end
-    local header_forms = (props.tableHeader and 1 or 0) + (screen_bar and 1 or 0) + (screen_picker and 1 or 0)
+    if screen_viewer then
+        local opened = false
+        if screen_header then
+            for _, attribute in ipairs(screen_header.attributes) do
+                if attribute.name == "onPhotoOpen" or attribute.name == "onAvatarPress" then
+                    opened = true
+                end
+            end
+        end
+        if not opened then
+            fail("a PhotoViewer needs a ProfileHeader with onPhotoOpen or onAvatarPress to open it")
+        end
+    end
+    local header_forms = (props.tableHeader and 1 or 0) + (screen_bar and 1 or 0) + (screen_picker and 1 or 0) + (screen_header and 1 or 0)
     if header_forms > 1 then
-        fail("a Screen takes one tableHeader, Bar or AvatarPicker, not several")
+        fail("a Screen takes one tableHeader, Bar, AvatarPicker or ProfileHeader, not several")
+
     end
     if props.tableHeader then
         body[#body + 1] = "screen.tableHeaderSlotData = " .. slot_call(ctx, props.tableHeader, "tableHeader", "height") .. ";"
         body[#body + 1] = "screen.tableHeaderSlotHeight = " .. slot_height(props.tableHeader, "tableHeader", ctx) .. ";"
+    end
+    if props.footerHeight then
+        local height = props.footerHeight
+        if height.kind == "path" then
+            local field = height.parts[1] == "dto" and #height.parts == 2 and height.parts[2]
+            if not field or not ({int = true, int64 = true, double = true})[ctx.content[field]] then
+                fail("footerHeight is a number field of the contract, dto.<field>")
+            end
+            body[#body + 1] = "screen.tableFooterHeight = (CGFloat)" .. expression(height, ctx) .. ";"
+        else
+            body[#body + 1] = "screen.tableFooterHeight = " .. number_expression(height, "footerHeight") .. ";"
+        end
     end
     if screen_bar then
         bar_lines(ctx, screen_bar, "screen.tableHeaderSlot", body)
     end
     if screen_picker then
         avatar_picker_lines(ctx, screen_picker, body)
+    end
+    if screen_header then
+        profile_header_lines(ctx, screen_header, body)
+    end
+    if screen_viewer then
+        photo_viewer_lines(ctx, screen_viewer, body)
     end
     for _, flag in ipairs({"editable", "editableLeft", "closesWithDone"}) do
         if props[flag] then
@@ -1867,7 +2098,7 @@ local function build_method(ctx)
             search_lines(ctx, child, body)
         elseif child.name == "Segmented" then
             segmented_lines(ctx, child, body)
-        elseif child.name ~= "Bar" and child.name ~= "AvatarPicker" then
+        elseif child.name ~= "Bar" and child.name ~= "AvatarPicker" and child.name ~= "ProfileHeader" and child.name ~= "PhotoViewer" then
             sections[#sections + 1] = child
         end
     end
@@ -2139,6 +2370,9 @@ local function bridge_members(ctx)
             members[#members + 1] = "- (void)" .. selector({{label = name, type = "NSInteger", name = "value"}}) .. ";"
         elseif payload == "image" then
             members[#members + 1] = "- (void)" .. selector({{label = name, type = "UIImage *", name = "image"}}) .. ";"
+        elseif payload == "point" then
+            members[#members + 1] = "- (void)" .. selector({{label = name, type = "NSInteger", name = "index"}, {label = "point", type = "CGPoint", name = "point"}}) .. ";"
+
         elseif payload == "link" then
             members[#members + 1] = "- (void)" .. selector({{label = name, type = "NSDictionary *", name = "value"}}) .. ";"
         elseif payload == "move" then
@@ -2246,6 +2480,8 @@ local function controller_source(ctx)
         has_option = ctx.uses_option == true,
         has_bar = ctx.uses_bar == true,
         has_avatar_picker = ctx.uses_avatar_picker == true,
+        has_profile_header = ctx.uses_profile_header == true,
+        has_photo_viewer = ctx.uses_photo_viewer == true,
         navigation_classes = classes,
         has_save = ctx.save ~= nil,
         open_names = open_names,

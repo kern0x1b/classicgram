@@ -34,9 +34,10 @@ local DERIVED_KEYS = keys_of(GRAMMAR.sections.derived)
 local SHEETS_KEYS = keys_of(GRAMMAR.sections.sheet)
 local LIST_KEYS = keys_of(GRAMMAR.sections.list)
 local GENERATED = GRAMMAR.generated
-local PAYLOADS = {none = true, string = true, bool = true, number = true, move = true, link = true, image = true}
+local PAYLOADS = {none = true, string = true, bool = true, number = true, point = true, move = true, link = true, image = true}
 local CHILDREN = {none = true, elements = true, text = true, template = true}
-local PROP_KINDS = {text = true, bool = true, number = true, string = true, style = true, list = true, object = true, objects = true, path = true, status = true, binding = true, sheet = true}
+local PROP_KINDS = {text = true, bool = true, number = true, string = true, style = true, list = true, object = true, objects = true, path = true, status = true, binding = true, sheet = true, headerVariant = true, badgeTone = true}
+local BADGE_VIEW_KINDS = {badgeImage = "a UIImage", badgeAnimation = "an animation view"}
 local STATUS_KEYS = {loading = true, failed = true, empty = true}
 local STATUS_FLAG_KEYS = {loadingWhen = true, failedWhen = true}
 local EVENT_KEYS = keys_of(GRAMMAR.events)
@@ -979,6 +980,32 @@ function check_prop(value, ptype, ctx, at)
         if value.kind ~= "string" or not ("|" .. options .. "|"):find("|" .. value.value .. "|", 1, true) then
             complain(report, value, "expects one of " .. options:gsub("|", ", "))
         end
+    elseif base == "headerVariant" then
+        if value.kind == "string" then
+            if value.value ~= "user" and value.value ~= "group" then
+                complain(report, value, "expects one of user, group")
+            end
+        elseif value.kind == "path" then
+            local kind = resolve(value, ctx)
+            if kind and kind ~= "bool" then
+                complain(report, value, value.text .. " is " .. kind .. ", expected a bool binding")
+            end
+        else
+            complain(report, value, "expects user, group, or a bool binding")
+        end
+    elseif base == "badgeTone" then
+        if value.kind == "string" then
+            if value.value ~= "normal" and value.value ~= "accent" and value.value ~= "danger" then
+                complain(report, value, "expects one of normal, accent, danger")
+            end
+        elseif value.kind == "path" then
+            local kind = resolve(value, ctx)
+            if kind and kind ~= "text" then
+                complain(report, value, value.text .. " is " .. kind .. ", expected a text binding")
+            end
+        else
+            complain(report, value, "expects normal, accent, danger, or a text binding")
+        end
     elseif base == "style" then
         if value.kind == "path" then
             local kind = resolve(value, ctx)
@@ -1197,6 +1224,24 @@ function check_element(element, ctx)
     end
     if element.name == "AvatarPicker" and ctx.parent ~= "Screen" then
         complain(report, element, "an AvatarPicker fills a Screen's table header slot; it is a direct child of Screen")
+    end
+    if element.name == "ProfileHeader" and ctx.parent ~= "Screen" then
+        complain(report, element, "a ProfileHeader fills a Screen's table header slot; it is a direct child of Screen")
+    end
+    if element.name == "ProfileHeader" then
+        for _, attribute in ipairs(element.attributes) do
+            local wanted = BADGE_VIEW_KINDS[attribute.name]
+            if wanted and attribute.value.kind == "path" then
+                local kind = resolve(attribute.value, ctx)
+                if kind and kind ~= "object" then
+                    complain(report, attribute.value, attribute.value.text .. " is " .. kind .. ", expected an object holding " .. wanted)
+                end
+            end
+        end
+    end
+    if element.name == "PhotoViewer" and ctx.parent ~= "Screen" then
+        complain(report, element, "a PhotoViewer is a Screen-wide presentation; it is a direct child of Screen")
+
     end
     check_children(element, kind, ctx)
 end

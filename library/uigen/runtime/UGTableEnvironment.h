@@ -67,6 +67,9 @@ typedef NS_ENUM(NSInteger, UGAvatarImageSource) {
 - (id<UGTableAvatarSource>)newAvatarSource;
 - (BOOL)isImageSourceAvailable:(UGAvatarImageSource)source;
 - (void)presentImagePickerForSource:(UGAvatarImageSource)source completion:(void (^)(UIImage *image))completion;
+- (UILabel *)headerNameLabelWithFrame:(CGRect)frame;
+- (UILabel *)headerStatusLabelWithFrame:(CGRect)frame;
+- (void)applyStatusDate:(long long)date toLabel:(UILabel *)label;
 - (UIView *)unreadBadgeWithCount:(NSInteger)count;
 - (UIView *)richFooterViewWithText:(NSAttributedString *)text width:(CGFloat)width link:(void (^)(NSDictionary *link))link;
 - (CGFloat)richFooterHeightForText:(NSAttributedString *)text width:(CGFloat)width;
