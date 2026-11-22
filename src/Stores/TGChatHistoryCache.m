@@ -271,14 +271,15 @@ static id TGChatHistoryPlistSafe(id value) {
 		return;
 	}
 
-	NSMutableDictionary *safe = [NSMutableDictionary dictionary];
-	for (NSString *key in _messagesByKey) {
-		id messages = TGChatHistoryPlistSafe(_messagesByKey[key]);
-		if (messages)
-			safe[key] = messages;
-	}
-	NSDictionary *envelope = TGVersionedEnvelopeForPayload(safe, TGChatHistoryCacheFormat);
+	NSDictionary *snapshot = [_messagesByKey copy];
 	dispatch_async(TGChatHistoryCacheIOQueue(), ^{
+		NSMutableDictionary *safe = [NSMutableDictionary dictionary];
+		for (NSString *key in snapshot) {
+			id messages = TGChatHistoryPlistSafe(snapshot[key]);
+			if (messages)
+				safe[key] = messages;
+		}
+		NSDictionary *envelope = TGVersionedEnvelopeForPayload(safe, TGChatHistoryCacheFormat);
 		if (![envelope writeToFile:path atomically:YES])
 			return;
 		[[NSFileManager defaultManager] setAttributes:

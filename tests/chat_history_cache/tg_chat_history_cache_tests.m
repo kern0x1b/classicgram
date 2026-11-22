@@ -351,6 +351,26 @@ TGTestOutcome TGChatHistoryCacheTestMatchingFormatRestores(void) {
 	return outcome;
 }
 
+static NSArray *TGTestTypedHistoryMessages(NSInteger count) {
+	NSMutableArray *messages = [NSMutableArray arrayWithCapacity:count];
+	for (NSInteger index = 0; index < count; index++) {
+		NSDictionary *content = TDFixtureJSON(@"messageText", @{
+			@"text" : TDFixtureJSON(@"formattedText", @{
+				@"text" : @"a persisted message body with enough text to measure conversion cost",
+			}),
+		});
+		NSDictionary *json = TDFixtureJSON(@"message", @{
+			@"id" : @(index + 1),
+			@"chat_id" : @100,
+			@"content" : content,
+		});
+		TDError *error = nil;
+		TDMessage *typed = [TDMessage objectWithJSON:json error:&error];
+		[messages addObject:@{TGMessageModelKey : typed}];
+	}
+	return messages;
+}
+
 static NSDictionary *TGTestOpenHistoryPayload(NSInteger messagesPerChat) {
 	NSMutableDictionary *payload = [NSMutableDictionary dictionary];
 	for (NSInteger chat = 0; chat < 3; chat++) {
@@ -396,6 +416,28 @@ TGTestOutcome TGChatHistoryCacheTestChatOpenHistoryDecodeCost(void) {
 		"chat open must restore the persisted history from the cache");
 	TGTestExpectTrue(&outcome, [restored.firstObject[TGMessageModelKey] isKindOfClass:TDMessage.class],
 		"the restored history must carry typed messages");
+
+	TGTestRemoveCacheDirectory(directory);
+	return outcome;
+}
+
+TGTestOutcome TGChatHistoryCacheTestPersistConversionCost(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSString *directory = TGTestCacheDirectory();
+	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
+	NSArray *messages = TGTestTypedHistoryMessages(150);
+	for (NSInteger chat = 0; chat < 3; chat++)
+		[cache setMessages:messages forChat:100 + chat thread:0];
+
+	CFAbsoluteTime started = CFAbsoluteTimeGetCurrent();
+	[cache persist];
+	double elapsed = (CFAbsoluteTimeGetCurrent() - started) * 1000.0;
+	fprintf(stdout, "       PERSIST_CONVERSION_MS %.2f\n", elapsed);
+
+	BOOL wrote = TGTestWaitForCondition(^BOOL{
+		return [[NSFileManager defaultManager] fileExistsAtPath:TGTestChatHistoryCachePath(directory)];
+	});
+	TGTestExpectTrue(&outcome, wrote, "persist must still write the cache file after the conversion moved");
 
 	TGTestRemoveCacheDirectory(directory);
 	return outcome;
