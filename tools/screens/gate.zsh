@@ -13,8 +13,9 @@ rm -f $GATE/progress $GATE/status $GATE/times $LOGS/*.log $LOGS/*.rc
 
 [ -n "$(git status --porcelain --untracked-files=no)" ] && { echo "FAIL working tree is not clean" > $GATE/status; exit 1; }
 
+PIN=$(git -C $REVENANT_PATH rev-parse HEAD 2>/dev/null || echo unknown)
 key() {
-  git ls-files -s -- . ':!coordination' ':!*.md' ':!tools/screens/gate.zsh' "$@" | shasum | cut -c1-40
+  { echo "revenant $PIN"; git ls-files -s -- . ':!coordination' ':!*.md' ':!tools/screens/gate.zsh' "$@"; } | shasum | cut -c1-40
 }
 KEY_ALL=$(key)
 KEY_APP=$(key ':!tests' ':!tools/screens/*selftest*' ':!tools/lint')
