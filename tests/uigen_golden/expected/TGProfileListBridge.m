@@ -191,6 +191,10 @@
 	return [self.handler headerStatus];
 }
 
+- (long long)headerStatusDate {
+	return [self.handler headerStatusDate];
+}
+
 - (NSString *)headerBadge {
 	return [self.handler headerBadge];
 }
@@ -351,8 +355,8 @@
 	[self.handler openPersonal];
 }
 
-- (void)photoLongPressed:(NSInteger)value {
-	[self.handler photoLongPressed:value];
+- (void)photoLongPressed:(NSInteger)index point:(CGPoint)point {
+	[self.handler photoLongPressed:index point:point];
 }
 
 - (void)photoPaged:(NSInteger)value {

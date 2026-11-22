@@ -85,6 +85,7 @@
 	NSInteger headerHeight = [self.bridge headerHeight];
 	BOOL headerIsChat = [self.bridge headerIsChat];
 	NSString *headerStatus = [self.bridge headerStatus];
+	long long headerStatusDate = [self.bridge headerStatusDate];
 	NSString *headerTitle = [self.bridge headerTitle];
 	long long headerUserId = [self.bridge headerUserId];
 	BOOL headerVariantIsGroup = [self.bridge headerVariantIsGroup];
@@ -123,6 +124,7 @@
 	profileHeader.badgeImage = (UIImage *)headerBadgeImage;
 	profileHeader.badgeAnimation = (UIView *)headerBadgeAnimation;
 	profileHeader.status = headerStatus;
+	profileHeader.statusDate = headerStatusDate;
 	profileHeader.height = (CGFloat)headerHeight;
 	profileHeader.avatarAction = ^{ [weakSelf.bridge avatarPressed]; [weakSelf refreshScreen]; [weakSelf presentPhotoViewer]; };
 	profileHeader.statusAction = ^{ [weakSelf.bridge statusPressed]; [weakSelf refreshScreen]; };
@@ -135,7 +137,7 @@
 	}
 	photoViewer.photos = viewerPhotos;
 	photoViewer.pageChanged = ^(NSInteger value) { [weakSelf.bridge photoPaged:value]; };
-	photoViewer.longPressed = ^(NSInteger value) { [weakSelf.bridge photoLongPressed:value]; };
+	photoViewer.longPressed = ^(NSInteger value, CGPoint point) { [weakSelf.bridge photoLongPressed:value point:point]; };
 	photoViewer.photoRequested = ^(NSInteger value) { [weakSelf.bridge photoRequested:value]; };
 	screen.photoViewerData = photoViewer;
 	TGTableSection *section1 = [TGTableSection sectionWithIdentifier:@"story" header:nil footer:nil];

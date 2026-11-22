@@ -91,6 +91,7 @@
         "badgeAnimation": "binding",
         "detail": "text",
         "status": "text",
+        "statusDate": "number",
         "height": "number",
         "ring": "bool",
         "onAvatarPress": "event:none",
@@ -105,7 +106,7 @@
         "photos": "list",
         "index": "number",
         "onPageChange": "event:number",
-        "onLongPress": "event:number",
+        "onLongPress": "event:point",
         "onPhotoRequest": "event:number"
       }
     },

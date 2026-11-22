@@ -31,6 +31,7 @@ UGProfileBadgeTone UGProfileBadgeToneFromText(NSString *text);
 @property (nonatomic, strong) UIView *badgeAnimation;
 @property (nonatomic, copy) NSString *detail;
 @property (nonatomic, copy) NSString *status;
+@property (nonatomic, assign) int64_t statusDate;
 @property (nonatomic, assign) CGFloat height;
 @property (nonatomic, assign) BOOL ring;
 @property (nonatomic, assign) BOOL hidden;

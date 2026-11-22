@@ -9,7 +9,7 @@ local SHAPES = {content = "Record<string, ContentType | { list: \"item\" }>", it
 
 local TS_CONTENT = {text = "string", bool = "boolean", int = "number", int64 = "number", double = "number"}
 local TS_PROP = {text = "TextValue", bool = "boolean", number = "number", string = "string", path = "string", style = "StyleValue", list = "ReadonlyArray<unknown>", object = "Record<string, unknown>", objects = "ReadonlyArray<Record<string, unknown>>", binding = "unknown", status = "{ loading?: TextValue; failed?: TextValue; empty?: TextValue; loadingWhen?: boolean; failedWhen?: boolean }", sheet = "{ title: TextValue; options: unknown; onSelect: EventHandler }", headerVariant = '"user" | "group"', badgeTone = '"normal" | "accent" | "danger"'}
-local TS_PAYLOAD = {none = "", string = "payload: string", bool = "payload: boolean", number = "payload: number", link = "payload: Record<string, unknown>"}
+local TS_PAYLOAD = {none = "", string = "payload: string", bool = "payload: boolean", number = "payload: number", point = "index: number, point: unknown", link = "payload: Record<string, unknown>"}
 local TS_RESULT = {text = "string", bool = "boolean", int = "number", int64 = "number", double = "number", object = "unknown"}
 
 function ts_prop(ptype)

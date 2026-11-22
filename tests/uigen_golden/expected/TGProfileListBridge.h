@@ -14,6 +14,7 @@
 - (NSString *)pageTitle;
 - (NSString *)headerTitle;
 - (NSString *)headerStatus;
+- (long long)headerStatusDate;
 - (NSString *)headerBadge;
 - (NSString *)headerBadgeTone;
 - (id)headerBadgeImage;
@@ -54,7 +55,7 @@
 - (void)deleteContact;
 - (void)notificationsChanged:(BOOL)value;
 - (void)openPersonal;
-- (void)photoLongPressed:(NSInteger)value;
+- (void)photoLongPressed:(NSInteger)index point:(CGPoint)point;
 - (void)photoPaged:(NSInteger)value;
 - (void)photoRequested:(NSInteger)value;
 - (void)sharedMediaTapped;

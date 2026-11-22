@@ -265,6 +265,10 @@
 	return self.headerStatusText ?: @"";
 }
 
+- (long long)headerStatusDate {
+	return self.statusInfo.wasOnline;
+}
+
 - (NSString *)headerBadge {
 	return self.headerBadgeGlyph ?: @"";
 }
@@ -372,26 +376,32 @@
 		return;
 	}
 	self.emojiStatusShown = YES;
+	BOOL isTgs = TGStickerIsAnimated(sticker);
+	int64_t badgeId = isTgs ? TGStickerFileId(sticker) : 0;
+	if (!badgeId)
+		badgeId = TGStickerPreviewFileId(sticker);
+	BOOL sameBadge = badgeId > 0 && self.badgeFileId == badgeId;
+	if (!sameBadge) {
+		self.headerBadgeImageValue = nil;
+		self.headerBadgeAnimationValue = nil;
+	}
 	NSString *emoji = sticker.emoji;
 	NSString *glyph = emoji ?: @"⭐";
 	self.headerBadgeGlyph = (TGProfileCanRenderText(glyph) || TGEmojiTextNeedsSubstitution(glyph)) ? glyph : nil;
 	self.headerBadgeToneName = nil;
-	self.headerBadgeImageValue = nil;
-	self.headerBadgeAnimationValue = nil;
 	[self refreshScreen];
 	NSString *statusValue = [self statusRowValueFor:status emoji:self.headerBadgeGlyph];
 	self.emojiStatusDetail = statusValue.length ? statusValue : nil;
 	[self setDetail:statusValue forLabel:@"status"];
 
-	BOOL isTgs = TGStickerIsAnimated(sticker);
-	int64_t badgeId = isTgs ? TGStickerFileId(sticker) : 0;
-	if (!badgeId)
-		badgeId = TGStickerPreviewFileId(sticker);
 	if (badgeId <= 0) {
 		self.badgeFileId = 0;
+		self.headerBadgeImageValue = nil;
+		self.headerBadgeAnimationValue = nil;
+		[self refreshScreen];
 		return;
 	}
-	if (self.badgeFileId == badgeId)
+	if (sameBadge)
 		return;
 	self.badgeFileId = badgeId;
 	__weak typeof(self) weakSelf = self;
@@ -427,12 +437,16 @@
 - (void)applyBotVerification:(TDBotVerification *)verification sticker:(TDSticker *)sticker {
 	if (!verification || self.emojiStatusShown)
 		return;
+	int64_t badgeId = TGStickerPreviewFileId(sticker);
+	BOOL sameBadge = badgeId > 0 && self.badgeFileId == badgeId;
+	if (!sameBadge) {
+		self.headerBadgeImageValue = nil;
+		self.headerBadgeAnimationValue = nil;
+	}
 	NSString *emoji = sticker.emoji;
 	NSString *glyph = emoji ?: @"✔";
 	self.headerBadgeGlyph = (TGProfileCanRenderText(glyph) || TGEmojiTextNeedsSubstitution(glyph)) ? glyph : nil;
 	self.headerBadgeToneName = nil;
-	self.headerBadgeImageValue = nil;
-	self.headerBadgeAnimationValue = nil;
 	[self refreshScreen];
 
 	NSString *botName = [TGContactsService nameForUserId:verification.botUserId];
@@ -445,12 +459,14 @@
 	self.botVerificationDetail = value;
 	[self setDetail:value forLabel:@"verified by"];
 
-	int64_t badgeId = TGStickerPreviewFileId(sticker);
 	if (badgeId <= 0) {
 		self.badgeFileId = 0;
+		self.headerBadgeImageValue = nil;
+		self.headerBadgeAnimationValue = nil;
+		[self refreshScreen];
 		return;
 	}
-	if (self.badgeFileId == badgeId)
+	if (sameBadge)
 		return;
 	self.badgeFileId = badgeId;
 	__weak typeof(self) weakSelf = self;
@@ -724,6 +740,7 @@
 									}];
 								}];
 	[self refreshGiftEligibility];
+	[self avatarPressed];
 }
 
 - (void)refreshGiftEligibility {
@@ -1006,7 +1023,7 @@
 	}];
 }
 
-- (void)photoLongPressed:(NSInteger)value {
+- (void)photoLongPressed:(NSInteger)value point:(CGPoint)point {
 	NSInteger index = value;
 	if (index < 0 || index >= (NSInteger)self.overlayPhotos.count)
 		return;
@@ -1034,7 +1051,7 @@
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 100;
 	UIView *host = self.navigationController.view ?: self.view;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(host.bounds), CGRectGetMidY(host.bounds), 1, 1) inView:host];
+	[sheet tg_showFromRect:CGRectMake(point.x, point.y, 1, 1) inView:host];
 }
 
 - (void)handleReportPhotoReasonSheetIndex:(NSInteger)index {

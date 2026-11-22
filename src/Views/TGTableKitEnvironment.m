@@ -11,6 +11,9 @@
 #import "TGSnackbar.h"
 #import "TGStrings.h"
 #import "TGTableAvatarLoader.h"
+#import "TGEmoji.h"
+#import "TGDateLabel.h"
+#import "TGProfileStyle.h"
 #import "TGTableRichFooterView.h"
 #import "TGTableUnreadBadge.h"
 #import "TGTheme.h"
@@ -234,6 +237,25 @@ static TGActionButtonKind TGActionButtonKindForTable(TGTableButtonKind kind) {
 
 - (id<TGTableAvatarSource>)newAvatarSource {
 	return [[TGTableAvatarLoader alloc] init];
+}
+
+- (UILabel *)headerNameLabelWithFrame:(CGRect)frame {
+	return [[TGEmojiLabel alloc] initWithFrame:frame];
+}
+
+- (UILabel *)headerStatusLabelWithFrame:(CGRect)frame {
+	TGDateLabel *label = [[TGDateLabel alloc] initWithFrame:frame];
+	label.dateFont = [UIFont systemFontOfSize:14];
+	label.dateTextFont = label.dateFont;
+	label.dateLabelFont = [UIFont systemFontOfSize:12];
+	label.amWidth = 20;
+	label.pmWidth = 20;
+	label.dstOffset = 2 + TGProfileRetinaPixel();
+	return label;
+}
+
+- (void)applyStatusDate:(long long)date toLabel:(UILabel *)label {
+	label.text = TGProfileLastSeenText(date);
 }
 
 - (UIView *)unreadBadgeWithCount:(NSInteger)count {
