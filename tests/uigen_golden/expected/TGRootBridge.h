@@ -31,8 +31,8 @@
 - (void)addAccount;
 - (void)changeProfilePhoto;
 - (void)confirmLogout;
-- (void)openAppearance;
 - (void)openAppLanguage;
+- (void)openAppearance;
 - (void)openChatFolders;
 - (void)openData;
 - (void)openDevices;

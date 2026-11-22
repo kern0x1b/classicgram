@@ -132,12 +132,12 @@
 	[self.handler confirmLogout];
 }
 
-- (void)openAppearance {
-	[self.handler openAppearance];
-}
-
 - (void)openAppLanguage {
 	[self.handler openAppLanguage];
+}
+
+- (void)openAppearance {
+	[self.handler openAppearance];
 }
 
 - (void)openChatFolders {

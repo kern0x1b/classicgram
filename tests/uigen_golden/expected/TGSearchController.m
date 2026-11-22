@@ -80,8 +80,8 @@
 	BOOL hasMore = [self.bridge hasMore];
 	BOOL hasTags = [self.bridge hasTags];
 	NSString *placeholder = [self.bridge searchPlaceholder];
-	BOOL scoped = [self.bridge isScoped];
 	NSString *scopeTitle = [self.bridge scopeTitle];
+	BOOL scoped = [self.bridge isScoped];
 	NSArray *segments = [self.bridge scopeSegments];
 	NSInteger selected = [self.bridge scopeIndex];
 	BOOL senderSelected = [self.bridge senderSelected];

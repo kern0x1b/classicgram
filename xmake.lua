@@ -508,16 +508,17 @@ local dependencies = {
     {"tdlib", "1.8.67"},
     {"qrcodegen", "1.8.0+31.g3c6d0b3"},
     {"openssl", "4.0.2", "revenant@"},
-    {"libcxx", "23.1.1", "revenant@"},
+    {"libcxx", "23.1.1", "revenant@", {packaged = true}},
 }
 
 add_requires("tgcalls 2026.6.15+e306932", {alias = "tgcalls"})
 
 local packages = {}
 for _, dependency in ipairs(dependencies) do
-    add_requires((dependency[3] or "") .. dependency[1] .. " " .. dependency[2], {alias = dependency[1]})
+    add_requires((dependency[3] or "") .. dependency[1] .. " " .. dependency[2], {alias = dependency[1], configs = dependency[4]})
     table.insert(packages, dependency[1])
 end
+add_requireconfs("**.libcxx", {configs = {packaged = true}})
 
 local function source_include_dirs()
     local skipped = {"src/Resources/images", "src/Resources/AppIcon", "src/Resources/Localization", "src/CallsEngine"}
