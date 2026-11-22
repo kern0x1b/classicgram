@@ -1,5 +1,6 @@
 #import "TGClient+ChatStore.h"
 #import "TGDecodeFault.h"
+#import "TGMainThreadWatchdog.h"
 #import "TGTableKit.h"
 #import "TGTableKitEnvironment.h"
 #import "TGNotificationCatalog.h"
@@ -742,6 +743,11 @@ static void TGWatchForIncomingCalls(void) {
 	[[TGBackgroundSession shared] applicationDidFinishLaunching:application];
 	[[TGReachabilityMonitor shared] start];
 	TGStartMemorySamplerIfRequested();
+#if defined(TG_INTERNAL_BUILD)
+	TGMainThreadWatchdogInstall(TGMainThreadWatchdogThreshold, ^{
+		TGLogMainStack();
+	});
+#endif
 	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
 		TGWarmDialogListImages();
 		TGWarmChatCellImages();

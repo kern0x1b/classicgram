@@ -1,5 +1,8 @@
 #import "tg_chat_history_cache_tests.h"
 #import "TGChatHistoryCache.h"
+#import "TGMessageModel.h"
+#import "TDFixtures.h"
+#import "TDLib.h"
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
 #include <unistd.h>
@@ -343,6 +346,124 @@ TGTestOutcome TGChatHistoryCacheTestMatchingFormatRestores(void) {
 		"a cache written at the current format must restore its messages");
 	TGTestExpectTrue(&outcome, [restored.firstObject[@"reactions"] isEqualToString:@"\U0001F44D 3"],
 		"the restored message must come back as it was stored");
+
+	TGTestRemoveCacheDirectory(directory);
+	return outcome;
+}
+
+static NSArray *TGTestTypedHistoryMessages(NSInteger count) {
+	NSMutableArray *messages = [NSMutableArray arrayWithCapacity:count];
+	for (NSInteger index = 0; index < count; index++) {
+		NSDictionary *content = TDFixtureJSON(@"messageText", @{
+			@"text" : TDFixtureJSON(@"formattedText", @{
+				@"text" : @"a persisted message body with enough text to measure conversion cost",
+			}),
+		});
+		NSDictionary *json = TDFixtureJSON(@"message", @{
+			@"id" : @(index + 1),
+			@"chat_id" : @100,
+			@"content" : content,
+		});
+		TDError *error = nil;
+		TDMessage *typed = [TDMessage objectWithJSON:json error:&error];
+		[messages addObject:@{TGMessageModelKey : typed}];
+	}
+	return messages;
+}
+
+static NSDictionary *TGTestOpenHistoryPayload(NSInteger messagesPerChat) {
+	NSMutableDictionary *payload = [NSMutableDictionary dictionary];
+	for (NSInteger chat = 0; chat < 3; chat++) {
+		NSMutableArray *messages = [NSMutableArray arrayWithCapacity:messagesPerChat];
+		for (NSInteger index = 0; index < messagesPerChat; index++) {
+			NSDictionary *content = TDFixtureJSON(@"messageText", @{
+				@"text" : TDFixtureJSON(@"formattedText", @{
+					@"text" : @"a persisted message body with enough text to measure decode cost",
+				}),
+			});
+			NSDictionary *json = TDFixtureJSON(@"message", @{
+				@"id" : @(index + 1),
+				@"chat_id" : @(100 + chat),
+				@"content" : content,
+			});
+			[messages addObject:@{TGMessageModelKey : json}];
+		}
+		payload[[NSString stringWithFormat:@"%lld:0", (long long)(100 + chat)]] = messages;
+	}
+	return @{@"format" : @(TGChatHistoryCacheFormat), @"payload" : payload};
+}
+
+TGTestOutcome TGChatHistoryCacheTestChatOpenHistoryDecodeCost(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSString *directory = TGTestCacheDirectory();
+	const NSInteger messagesPerChat = 150;
+	TGTestWriteCacheFile(directory, TGTestOpenHistoryPayload(messagesPerChat));
+
+	TGChatHistoryCache *cold = [[TGChatHistoryCache alloc] initWithDirectory:directory];
+	CFAbsoluteTime firstStart = CFAbsoluteTimeGetCurrent();
+	[cold messagesForChat:100 thread:0];
+	double firstMs = (CFAbsoluteTimeGetCurrent() - firstStart) * 1000.0;
+	fprintf(stdout, "       CHAT_OPEN_FIRST_MS %.2f\n", firstMs);
+
+	TGChatHistoryCache *warm = [[TGChatHistoryCache alloc] initWithDirectory:directory];
+	usleep(700000);
+	CFAbsoluteTime mergeStart = CFAbsoluteTimeGetCurrent();
+	NSArray *restored = [warm messagesForChat:100 thread:0];
+	double mergeMs = (CFAbsoluteTimeGetCurrent() - mergeStart) * 1000.0;
+	fprintf(stdout, "       CHAT_OPEN_MERGE_MS %.2f\n", mergeMs);
+
+	TGTestExpectEqualInteger(&outcome, restored.count, messagesPerChat,
+		"chat open must restore the persisted history from the cache");
+	TGTestExpectTrue(&outcome, [restored.firstObject[TGMessageModelKey] isKindOfClass:TDMessage.class],
+		"the restored history must carry typed messages");
+
+	TGTestRemoveCacheDirectory(directory);
+	return outcome;
+}
+
+TGTestOutcome TGChatHistoryCacheTestPersistConversionCost(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSString *directory = TGTestCacheDirectory();
+	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
+	NSArray *messages = TGTestTypedHistoryMessages(150);
+	for (NSInteger chat = 0; chat < 3; chat++)
+		[cache setMessages:messages forChat:100 + chat thread:0];
+
+	CFAbsoluteTime started = CFAbsoluteTimeGetCurrent();
+	[cache persist];
+	double elapsed = (CFAbsoluteTimeGetCurrent() - started) * 1000.0;
+	fprintf(stdout, "       PERSIST_CONVERSION_MS %.2f\n", elapsed);
+
+	BOOL wrote = TGTestWaitForCondition(^BOOL{
+		return [[NSFileManager defaultManager] fileExistsAtPath:TGTestChatHistoryCachePath(directory)];
+	});
+	TGTestExpectTrue(&outcome, wrote, "persist must still write the cache file after the conversion moved");
+
+	TGTestRemoveCacheDirectory(directory);
+	return outcome;
+}
+
+TGTestOutcome TGChatHistoryCacheTestPersistSnapshotsMutableInput(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSString *directory = TGTestCacheDirectory();
+	@autoreleasepool {
+		TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
+		NSMutableArray *messages = [TGTestTypedHistoryMessages(3) mutableCopy];
+		[cache setMessages:messages forChat:77 thread:0];
+		[cache persist];
+		[messages removeAllObjects];
+		[messages addObject:@{TGMessageModelKey : TDFixtureJSON(@"message", @{@"id" : @999})}];
+		BOOL wrote = TGTestWaitForCondition(^BOOL{
+			return [[NSFileManager defaultManager] fileExistsAtPath:TGTestChatHistoryCachePath(directory)];
+		});
+		TGTestExpectTrue(&outcome, wrote,
+			"persist must write even when the caller mutates the input array afterwards");
+	}
+
+	TGChatHistoryCache *reader = [[TGChatHistoryCache alloc] initWithDirectory:directory];
+	NSArray *restored = [reader messagesForChat:77 thread:0];
+	TGTestExpectEqualInteger(&outcome, restored.count, 3,
+		"the persisted file must hold the array as it was when persist was called");
 
 	TGTestRemoveCacheDirectory(directory);
 	return outcome;

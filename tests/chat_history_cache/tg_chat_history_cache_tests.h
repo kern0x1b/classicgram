@@ -19,5 +19,8 @@ TGTestOutcome TGChatHistoryCacheTestRemovalAfterQueuedWriteStaysRemoved(void);
 TGTestOutcome TGChatHistoryCacheTestUnversionedFileIsDiscarded(void);
 TGTestOutcome TGChatHistoryCacheTestAnotherFormatIsDiscarded(void);
 TGTestOutcome TGChatHistoryCacheTestMatchingFormatRestores(void);
+TGTestOutcome TGChatHistoryCacheTestChatOpenHistoryDecodeCost(void);
+TGTestOutcome TGChatHistoryCacheTestPersistConversionCost(void);
+TGTestOutcome TGChatHistoryCacheTestPersistSnapshotsMutableInput(void);
 
 #endif
