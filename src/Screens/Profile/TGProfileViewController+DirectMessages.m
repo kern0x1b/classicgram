@@ -428,12 +428,8 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 - (void)removeChatPhoto {
 	__weak typeof(self) weakSelf = self;
 	[TGProfileService removePhotoForChat:self.chatId completion:^(TDError *error) {
-		if (!error) {
-			[weakSelf cancelAvatarDownload];
-			weakSelf.avatarImage = nil;
-			weakSelf.avatarIsPlaceholder = NO;
-			[weakSelf showPlaceholderAvatarPlate];
-		}
+		if (!error)
+			[weakSelf refreshScreen];
 		[weakSelf showToast:(!error ? TGStr_Toast_PhotoRemoved() : TGStr_Toast_CouldNotRemovePhoto())];
 	}];
 }
@@ -694,14 +690,7 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 								   completion:^(TDError *error) {
 									   if (error == nil && !suggest) {
 										   weakSelf.personalPhoto = YES;
-										   UIImage *preview = TGDecodeSquareThumbnail(personalPath,
-											   kProfileAvatarSide);
-										   if (preview) {
-											   [weakSelf cancelAvatarDownload];
-											   weakSelf.avatarImage = preview;
-											   weakSelf.avatarIsPlaceholder = NO;
-											   [weakSelf setAvatarViewImage:preview crossfade:YES];
-										   }
+										   [weakSelf refreshScreen];
 									   }
 									   if (error == nil)
 										   [weakSelf showToast:(suggest ? TGStr_Toast_PhotoSuggested() : TGStr_Toast_PhotoSet())];
@@ -729,15 +718,8 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 	__weak typeof(self) weakSelf = self;
 	[TGProfileService setPhotoAtPath:path forChat:self.chatId completion:^(TDError *error) {
 		[weakSelf showToast:(!error ? TGStr_Toast_PhotoUpdated() : TGStr_Toast_CouldNotSetPhoto())];
-		if (error)
-			return;
-		UIImage *preview = TGDecodeSquareThumbnail(path, kProfileAvatarSide);
-		if (!preview)
-			return;
-		[weakSelf cancelAvatarDownload];
-		weakSelf.avatarImage = preview;
-		weakSelf.avatarIsPlaceholder = NO;
-		[weakSelf setAvatarViewImage:preview crossfade:YES];
+		if (!error)
+			[weakSelf refreshScreen];
 	}];
 }
 
@@ -886,8 +868,6 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 		[weakSelf loadFullUserProfile];
 		[weakSelf loadNoteAndCommonGroups];
 		[weakSelf loadContactFlags];
-
-		[weakSelf loadAvatarFromUserRecord:user];
 	}];
 }
 
@@ -913,10 +893,7 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 	if (!parts.count)
 		return;
 	self.name = [parts componentsJoinedByString:@" "];
-	self.nameLabel.text = self.name;
-	[self layoutNameBadge];
-	if (!self.avatarImage && !self.avatarIsPlaceholder)
-		[self showPlaceholderAvatarPlate];
+	[self refreshScreen];
 }
 
 - (void)appendUsernameRowTo:(NSMutableArray *)rows fromUser:(TDUser *)user {
@@ -944,16 +921,6 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 		weakSelf.fullProfileLoaded = YES;
 		[weakSelf rebuildDetailRows];
 	}];
-}
-
-- (void)loadAvatarFromUserRecord:(TDUser *)user {
-	if (self.avatarImage)
-		return;
-	TDFile *small = user.profilePhoto.small;
-	if (user.profilePhoto)
-		[self showPlaceholderAvatarFromData:user.profilePhoto.minithumbnail.data];
-	if (small.identifier)
-		[self loadAvatarFile:small.identifier];
 }
 
 - (NSString *)businessHoursText {

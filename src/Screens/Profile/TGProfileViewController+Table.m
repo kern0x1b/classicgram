@@ -70,30 +70,10 @@
 	if (inset < 0 || fabs(inset - self.groupedInset) < 0.5f)
 		return;
 	self.groupedInset = inset;
-	[self layoutHeaderForInset:inset];
 	__weak typeof(self) weakSelf = self;
 	dispatch_async(dispatch_get_main_queue(), ^{
 		[weakSelf refreshScreen];
 	});
-}
-
-- (void)layoutHeaderForInset:(CGFloat)inset {
-	if (!self.avatarView)
-		return;
-	CGRect avatar = self.avatarView.frame;
-	avatar.origin.x = inset;
-	self.avatarView.frame = avatar;
-	self.avatarOverlayView.frame = avatar;
-
-	CGFloat width = self.tableView.bounds.size.width;
-	CGFloat labelLeft = inset + kProfileAvatarSide + [self headerNameGap];
-	CGFloat available = MAX(40, width - labelLeft - inset);
-	CGRect name = self.nameLabel.frame;
-	name.origin.x = labelLeft;
-	name.size.width = available;
-	self.nameLabel.frame = name;
-	self.statusLabel.frame = [self headerStatusFrameForLeft:labelLeft width:available];
-	[self layoutNameBadge];
 }
 
 - (NSString *)detailGiftValueAtIndex:(NSInteger)giftIndex {

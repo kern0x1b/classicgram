@@ -14,5 +14,6 @@ typedef UGTableScreen *(^UGTableScreenBuilder)(void);
 - (void)focusSearchField;
 - (void)focusRequestedField;
 - (CGRect)rectForRowWithIdentifier:(NSString *)identifier;
+- (void)presentPhotoViewer;
 
 @end

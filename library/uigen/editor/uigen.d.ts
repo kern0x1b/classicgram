@@ -104,10 +104,35 @@ declare module "uigen" {
     longitude?: number;
     onPress?: EventValue;
   }
+  export interface PhotoViewerProps extends CommonProps {
+    index?: number;
+    onLongPress?: EventValue;
+    onPageChange?: EventValue;
+    onPhotoRequest?: EventValue;
+    photos: ReadonlyArray<unknown>;
+  }
   export interface PressableProps extends CommonProps {
     disabled?: boolean;
     onLongPress?: EventValue;
     onPress?: EventValue;
+  }
+  export interface ProfileHeaderProps extends CommonProps {
+    badge?: TextValue;
+    badgeAnimation?: unknown;
+    badgeImage?: unknown;
+    badgeTone?: "normal" | "accent" | "danger";
+    chat?: boolean;
+    chatId?: number;
+    detail?: TextValue;
+    height?: number;
+    onAvatarPress?: EventValue;
+    onPhotoOpen?: EventValue;
+    onStatusPress?: EventValue;
+    ring?: boolean;
+    status?: TextValue;
+    title: TextValue;
+    userId?: number;
+    variant: "user" | "group";
   }
   export interface ScreenProps extends CommonProps {
     bottomButton?: Record<string, unknown>;
@@ -117,6 +142,7 @@ declare module "uigen" {
     editableLeft?: boolean;
     emptyState?: Record<string, unknown>;
     fidelity?: TextValue;
+    footerHeight?: number;
     indexTitles?: unknown;
     leftItem?: Record<string, unknown>;
     leftItems?: ReadonlyArray<Record<string, unknown>>;
@@ -231,7 +257,9 @@ declare module "uigen" {
   export const FlatList: (props: FlatListProps) => JSX.Element;
   export const Image: (props: ImageProps) => JSX.Element;
   export const Map: (props: MapProps) => JSX.Element;
+  export const PhotoViewer: (props: PhotoViewerProps) => JSX.Element;
   export const Pressable: (props: PressableProps) => JSX.Element;
+  export const ProfileHeader: (props: ProfileHeaderProps) => JSX.Element;
   export const Screen: (props: ScreenProps) => JSX.Element;
   export const ScrollView: (props: ScrollViewProps) => JSX.Element;
   export const SearchBar: (props: SearchBarProps) => JSX.Element;
@@ -256,7 +284,9 @@ declare module "uigen" {
       FlatList: FlatListProps;
       Image: ImageProps;
       Map: MapProps;
+      PhotoViewer: PhotoViewerProps;
       Pressable: PressableProps;
+      ProfileHeader: ProfileHeaderProps;
       Screen: ScreenProps;
       ScrollView: ScrollViewProps;
       SearchBar: SearchBarProps;
