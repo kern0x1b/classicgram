@@ -163,12 +163,6 @@
             },
             version = "1.85.0"
         },
-        ["revenant@libcxx#5a7b3a05"] = {
-            repo = {
-                url = "/Users/alexanderhavrysh/Git/projects/ios/revenant/.claude/worktrees/classicgram"
-            },
-            version = "23.1.1"
-        },
         ["revenant@libcxx#f56260b5"] = {
             repo = {
                 url = "/Users/alexanderhavrysh/Git/projects/ios/revenant/.claude/worktrees/classicgram"
