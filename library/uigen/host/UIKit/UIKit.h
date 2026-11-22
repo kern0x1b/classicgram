@@ -399,6 +399,7 @@ extern NSString *const UITextFieldTextDidChangeNotification;
 - (void)setTitleShadowColor:(UIColor *)color forState:(UIControlState)state;
 - (void)setImage:(UIImage *)image forState:(UIControlState)state;
 - (void)setBackgroundImage:(UIImage *)image forState:(UIControlState)state;
+- (UIImage *)imageForState:(UIControlState)state;
 - (NSString *)titleForState:(UIControlState)state;
 @end
 

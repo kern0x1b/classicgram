@@ -132,6 +132,26 @@ static const NSInteger TYToyActionButtonTag = 0x7460;
     return nil;
 }
 
+- (BOOL)isImageSourceAvailable:(TYAvatarImageSource)source {
+    return NO;
+}
+
+- (void)presentImagePickerForSource:(TYAvatarImageSource)source completion:(void (^)(UIImage *image))completion {
+    TYToyUnsupported();
+}
+
+- (UILabel *)headerNameLabelWithFrame:(CGRect)frame {
+    return [[UILabel alloc] initWithFrame:frame];
+}
+
+- (UILabel *)headerStatusLabelWithFrame:(CGRect)frame {
+    return [[UILabel alloc] initWithFrame:frame];
+}
+
+- (void)applyStatusDate:(long long)date toLabel:(UILabel *)label {
+    TYToyUnsupported();
+}
+
 - (UIView *)unreadBadgeWithCount:(NSInteger)count {
     TYToyUnsupported();
     return nil;

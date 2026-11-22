@@ -22,6 +22,7 @@ NSString *const UITextFieldTextDidChangeNotification = @"UITextFieldTextDidChang
 
 @interface UIButton ()
 @property (nonatomic, strong) NSMutableDictionary *titles;
+@property (nonatomic, strong) NSMutableDictionary *images;
 @end
 
 @interface UIGestureRecognizer ()
@@ -324,7 +325,19 @@ NSString *const UITextFieldTextDidChangeNotification = @"UITextFieldTextDidChang
     _titleLabel = [[UILabel alloc] initWithFrame:CGRectZero];
     _imageView = [[UIImageView alloc] initWithFrame:CGRectZero];
     _titles = [NSMutableDictionary dictionary];
+    _images = [NSMutableDictionary dictionary];
     return self;
+}
+
+- (void)setImage:(UIImage *)image forState:(UIControlState)state {
+    if (image)
+        self.images[@(state)] = image;
+    else
+        [self.images removeObjectForKey:@(state)];
+}
+
+- (UIImage *)imageForState:(UIControlState)state {
+    return self.images[@(state)];
 }
 
 - (void)setTitle:(NSString *)title forState:(UIControlState)state {
