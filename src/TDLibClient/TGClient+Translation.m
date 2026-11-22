@@ -119,7 +119,7 @@ static NSArray<TDLanguagePackInfo *> *TGTrPacks(TDLocalizationTargetInfo *target
 					completion:^(NSDictionary *option) {
 						NSString *current = TGTrString(TGTrDict(option)[@"value"]);
 						if (!current.length)
-							current = @"en";
+							current = [TGLocalization defaultLanguagePackId];
 						completion(packs ?: [NSArray array], current, failed);
 					}];
 	};
