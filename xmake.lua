@@ -577,6 +577,7 @@ local function telegram_application(harness, demo)
     if harness or demo then
         set_default(false)
         set_targetdir(demo and "$(builddir)/demo" or "$(builddir)/harness")
+        add_defines("TG_INTERNAL_BUILD")
         add_files("src/**.m|Resources/**|CallsEngine/**", "src/**.c|Resources/**|CallsEngine/**", "src/**.mm|Resources/**|CallsEngine/**")
         add_values("app.resources", "src/Resources/CustomKeys.txt")
     else

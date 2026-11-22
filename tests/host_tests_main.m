@@ -56,6 +56,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "story_viewers_footer/tg_story_viewers_footer_tests.h"
 #import "calls_empty_text/tg_calls_empty_text_tests.h"
 #import "chat_history_cache_scope/tg_chat_history_cache_scope_tests.h"
+#import "main_thread_watchdog/tg_main_thread_watchdog_tests.h"
 #import "day_window/tg_day_window_tests.h"
 #import "shared_media_visibility/tg_shared_media_visibility_tests.h"
 #import "message_disappears/tg_message_disappears_tests.h"
@@ -2836,6 +2837,8 @@ int main(void) {
 				TGChatHistoryCacheTestCacheReleasedBeforePersistRunsDoesNotCrash},
 			{"chat_history_cache_chat_open_history_decode_cost",
 				TGChatHistoryCacheTestChatOpenHistoryDecodeCost},
+			{"main_thread_watchdog_reports_only_after_threshold",
+				TGMainThreadWatchdogTestReportsOnlyAfterThreshold},
 			{"notification_catalog_complete_payload_reaches_block",
 				TGNotificationCatalogTestCompletePayloadReachesBlock},
 			{"notification_catalog_missing_field_skips_block_and_reports",
