@@ -145,6 +145,7 @@
     "stickers": {"$ref": "screens/stickers/stickers.tsx"},
     "profile": {"$ref": "screens/profile/profile.tsx"},
     "search": {"$ref": "screens/search/search.tsx"},
-    "storage": {"$ref": "screens/storage/storage.tsx"}
+    "storage": {"$ref": "screens/storage/storage.tsx"},
+    "new_contact": {"$ref": "screens/contacts/new_contact.tsx"}
   }
 }
