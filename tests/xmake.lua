@@ -684,6 +684,7 @@ local host_includes = {
     "../src/Calls",
     "../src/Stores",
     "../src/Storage",
+    "../src/App",
     "../src/Services",
     "../src/Companions",
     "../src/Screens/Calls/Items",
