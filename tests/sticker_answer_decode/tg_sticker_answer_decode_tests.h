@@ -1,0 +1,11 @@
+#ifndef TG_HOST_TESTS_STICKER_ANSWER_DECODE_TESTS_H
+#define TG_HOST_TESTS_STICKER_ANSWER_DECODE_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGStickerAnswerDecodeTestLargeAnswerCostOnCallingThread(void);
+TGTestOutcome TGStickerAnswerDecodeTestLargeUpdateCostOnCallingThread(void);
+TGTestOutcome TGStickerAnswerDecodeTestLargeAnswerDecodesOffMain(void);
+TGTestOutcome TGStickerAnswerDecodeTestLargeAnswersKeepOrderAndErrors(void);
+
+#endif
