@@ -484,6 +484,12 @@ NSString *const NSParagraphStyleAttributeName = @"NSParagraphStyle";
 
 @end
 
+void UIRectFill(CGRect rect) {
+	CGContextRef context = UIGraphicsGetCurrentContext();
+	if (context)
+		CGContextFillRect(context, rect);
+}
+
 CGContextRef UIGraphicsGetCurrentContext(void) {
 	return NULL;
 }
@@ -647,6 +653,16 @@ void UIGraphicsPopContext(void) {
 	return NO;
 }
 
+- (CGRect)statusBarFrame {
+	return CGRectZero;
+}
+
+@end
+
+@implementation UIControl
+@end
+
+@implementation UIDocumentInteractionController
 @end
 
 @implementation UIButton
@@ -697,6 +713,10 @@ void UIGraphicsPopContext(void) {
 
 - (CGFloat)scale {
 	return 1.0f;
+}
+
+- (CGRect)bounds {
+	return CGRectMake(0.0f, 0.0f, 320.0f, 480.0f);
 }
 
 @end

@@ -115,6 +115,26 @@ typedef NS_ENUM(NSInteger, UIActivityIndicatorViewStyle) {
 	UIActivityIndicatorViewStyleGray,
 };
 
+typedef NS_OPTIONS(NSUInteger, UIControlEvents) {
+	UIControlEventTouchUpInside = 1 << 6,
+};
+
+@interface UIControl : UIView
+- (void)addTarget:(id)target action:(SEL)action forControlEvents:(UIControlEvents)controlEvents;
+@end
+
+@protocol UIDocumentInteractionControllerDelegate <NSObject>
+@end
+
+@interface UIDocumentInteractionController : NSObject
+@property (nonatomic, assign) id delegate;
+@property (nonatomic, strong) NSURL *url;
++ (instancetype)interactionControllerWithURL:(NSURL *)url;
+- (BOOL)presentOptionsMenuFromRect:(CGRect)rect inView:(UIView *)view animated:(BOOL)animated;
+- (BOOL)presentPreviewAnimated:(BOOL)animated;
+- (void)dismissPreviewAnimated:(BOOL)animated;
+@end
+
 @interface UIActivityIndicatorView : UIView
 - (instancetype)initWithActivityIndicatorStyle:(UIActivityIndicatorViewStyle)style;
 @property (nonatomic, assign) BOOL hidesWhenStopped;
@@ -155,6 +175,7 @@ typedef NS_ENUM(NSInteger, UIApplicationState) {
 
 @interface UIApplication : NSObject
 @property (nonatomic, assign) NSInteger applicationState;
+@property (nonatomic, readonly) CGRect statusBarFrame;
 + (UIApplication *)sharedApplication;
 - (BOOL)sendAction:(SEL)action to:(id)target from:(id)sender forEvent:(id)event;
 @end
@@ -181,6 +202,7 @@ typedef NS_ENUM(NSInteger, UITextBorderStyle) {
 @end
 
 @interface UIScreen : NSObject
+@property (nonatomic, readonly) CGRect bounds;
 @property (nonatomic, readonly) CGFloat scale;
 + (UIScreen *)mainScreen;
 @end
@@ -392,6 +414,7 @@ extern NSString *const NSParagraphStyleAttributeName;
 
 @end
 
+void UIRectFill(CGRect rect);
 CGContextRef UIGraphicsGetCurrentContext(void);
 void UIGraphicsBeginImageContextWithOptions(CGSize size, BOOL opaque, CGFloat scale);
 UIImage *UIGraphicsGetImageFromCurrentImageContext(void);

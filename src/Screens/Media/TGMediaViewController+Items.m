@@ -395,10 +395,12 @@ NSDictionary *TGMediaItemFromMessage(NSDictionary *message) {
 		@"fullId" : [fullId isKindOfClass:NSNumber.class] ? fullId : (thumbId ?: @(0)),
 		@"duration" : @(duration),
 		@"isVideo" : @(isVideo),
-		@"caption" : caption,
-		@"author" : author,
 		@"fileType" : fileType,
 	}];
+	if (caption)
+		item[@"caption"] = caption;
+	if (author)
+		item[@"author"] = author;
 	if ([thumbUniqueId isKindOfClass:NSString.class] && thumbUniqueId.length)
 		item[@"thumbUniqueId"] = thumbUniqueId;
 	return item;
@@ -602,9 +604,11 @@ NSDictionary *TGMediaListItemFromMessage(NSDictionary *message, NSInteger scope)
 		@"fileType" : fields[@"fileType"] ?: TGFileTypeDocument,
 		@"outgoing" : @(typed.isOutgoing),
 		@"senderId" : @(TGMessageSenderUserId(typed)),
-		@"senderName" : TGMediaSenderName(typed),
 		@"list" : @(YES),
 	}];
+	NSString *senderName = TGMediaSenderName(typed);
+	if (senderName)
+		item[@"senderName"] = senderName;
 	if (scope == TGMediaScopeVoice)
 		item[@"isVideoNote"] = fields[@"isVideoNote"] ?: @(NO);
 	return item;

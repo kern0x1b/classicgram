@@ -198,6 +198,8 @@ local host_sources = {
     "../src/Utilities/TGDayWindow.m",
     "../src/Screens/Media/TGSharedMediaVisibility.m",
     "../src/Screens/Media/TGMediaViewController+Items.m",
+    "../src/TDLibClient/TGClient+Files.m",
+    "../src/Views/TGMediaTileView.m",
     "../src/Utilities/TGImageRender.m",
     "../src/Screens/Stickers/TGStickerSearchFooter.m",
     "../src/Screens/Groups/TGMemberPickerStatusText.m",
