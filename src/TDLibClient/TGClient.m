@@ -4,6 +4,7 @@
 #import "TGNotificationCatalog.h"
 #import "TGFloodWaitMessage.h"
 #import "TGRedactedRequestForLogging.h"
+#import "TGPerfSlow.h"
 #import "TGClient+Private.h"
 #import "TDLib.h"
 #import "TGClient+UpdateHandling.h"
@@ -559,11 +560,21 @@ static const NSUInteger kInboxHighWater = 512;
 		self.inboxScheduled = NO;
 	[self.inboxLock unlock];
 
+	NSTimeInterval batchSlowStart = TGPerfSlowBegin();
+	NSMutableDictionary *slowTypes = batchSlowStart > 0 ? [NSMutableDictionary dictionary] : nil;
 	for (NSDictionary *obj in batch) {
+		NSTimeInterval updateSlowStart = TGPerfSlowBegin();
 		@autoreleasepool {
 			[self handleUpdate:obj];
 		}
+		NSString *updateType = obj[@"@type"];
+		if (slowTypes && [updateType isKindOfClass:NSString.class]) {
+			NSNumber *count = slowTypes[updateType];
+			slowTypes[updateType] = @(count.unsignedIntegerValue + 1);
+		}
+		TGPerfSlowFinish(updateType, updateSlowStart);
 	}
+	TGPerfSlowBatch(@"drainInbox batch", batchSlowStart, batch.count, slowTypes);
 
 	if (more)
 		dispatch_async(dispatch_get_main_queue(), ^{ [self drainInbox]; });

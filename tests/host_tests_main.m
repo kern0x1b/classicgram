@@ -57,6 +57,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "calls_empty_text/tg_calls_empty_text_tests.h"
 #import "chat_history_cache_scope/tg_chat_history_cache_scope_tests.h"
 #import "main_thread_watchdog/tg_main_thread_watchdog_tests.h"
+#import "utilities/tg_perf_slow_tests.h"
 #import "webp_cover_decode/tg_webp_cover_decode_tests.h"
 #import "day_window/tg_day_window_tests.h"
 #import "shared_media_visibility/tg_shared_media_visibility_tests.h"
@@ -2914,6 +2915,12 @@ int main(void) {
 				TGChatHistoryCacheTestChatOpenHistoryDecodeCost},
 			{"main_thread_watchdog_reports_only_after_threshold",
 				TGMainThreadWatchdogTestReportsOnlyAfterThreshold},
+			{"perf_slow_threshold",
+				TGPerfSlowTestThreshold},
+			{"perf_slow_disabled_mode_has_no_cost",
+				TGPerfSlowTestDisabledModeHasNoCost},
+			{"perf_slow_counts_and_top_five",
+				TGPerfSlowTestCountsAndTopFive},
 			{"chat_history_cache_persist_conversion_cost",
 				TGChatHistoryCacheTestPersistConversionCost},
 			{"chat_history_cache_persist_snapshots_mutable_input",

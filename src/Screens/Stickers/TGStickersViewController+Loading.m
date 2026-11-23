@@ -17,6 +17,7 @@
 #import "TGStickerCoverSource.h"
 #import "TGImageRender.h"
 #import "TGWebPCoverLoader.h"
+#import "TGPerfSlow.h"
 
 @implementation TGStickersViewController (Loading)
 
@@ -435,6 +436,7 @@
 - (void)storeCover:(UIImage *)image forKey:(NSString *)key {
 	if (!image || !key)
 		return;
+	NSTimeInterval slowStart = TGPerfSlowBegin();
 
 	UIImage *existing = self.covers[key];
 	if (existing) {
@@ -455,11 +457,13 @@
 		[self.covers removeObjectForKey:oldest];
 		[self.coverOrder removeObjectAtIndex:0];
 	}
+	TGPerfSlowFinish(@"stickers storeCover", slowStart);
 }
 
 - (void)coverLoaded {
 	if (self.coverRedrawScheduled)
 		return;
+	NSTimeInterval slowStart = TGPerfSlowBegin();
 	self.coverRedrawScheduled = YES;
 	__weak typeof(self) weakSelf = self;
 	dispatch_async(dispatch_get_main_queue(), ^{
@@ -467,8 +471,11 @@
 		if (!strongSelf)
 			return;
 		strongSelf.coverRedrawScheduled = NO;
+		NSTimeInterval blockSlowStart = TGPerfSlowBegin();
 		[strongSelf refreshScreen];
+		TGPerfSlowFinish(@"stickers coverLoaded refresh", blockSlowStart);
 	});
+	TGPerfSlowFinish(@"stickers coverLoaded", slowStart);
 }
 
 - (UIImage *)imageForFileId:(long long)fileId side:(CGFloat)side {
@@ -489,11 +496,13 @@
 
 	__weak typeof(self) weakSelf = self;
 	[self.coverLoader loadFileId:fileId side:side key:key completion:^(UIImage *small) {
+		NSTimeInterval slowStart = TGPerfSlowBegin();
 		__strong typeof(weakSelf) decoderSelf = weakSelf;
-		if (!decoderSelf || !small)
-			return;
-		[decoderSelf storeCover:small forKey:key];
-		[decoderSelf coverLoaded];
+		if (decoderSelf && small) {
+			[decoderSelf storeCover:small forKey:key];
+			[decoderSelf coverLoaded];
+		}
+		TGPerfSlowFinish(@"stickers cover completion", slowStart);
 	}];
 	return nil;
 }
@@ -600,15 +609,17 @@
 
 	__weak typeof(self) weakSelf = self;
 	[TGStickerCatalogService stickerOutlineForFileId:fileId completion:^(NSArray *paths) {
+		NSTimeInterval slowStart = TGPerfSlowBegin();
 		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		[strongSelf.coversInFlight removeObject:key];
-		UIImage *outline = [strongSelf renderOutlinePaths:paths width:width height:height side:side];
-		if (!outline)
-			return;
-		[strongSelf storeCover:outline forKey:key];
-		[strongSelf coverLoaded];
+		if (strongSelf) {
+			[strongSelf.coversInFlight removeObject:key];
+			UIImage *outline = [strongSelf renderOutlinePaths:paths width:width height:height side:side];
+			if (outline) {
+				[strongSelf storeCover:outline forKey:key];
+				[strongSelf coverLoaded];
+			}
+		}
+		TGPerfSlowFinish(@"stickers outline completion", slowStart);
 	}];
 	return nil;
 }

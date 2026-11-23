@@ -7,6 +7,7 @@
 #import "TGStrings.h"
 #import "TGNotificationCatalog.h"
 #import "TGWebPCoverLoader.h"
+#import "TGPerfSlow.h"
 
 const CGFloat kSetRowHeight = 51.0f;
 const CGFloat kCoverSide = 40.0f;
@@ -264,8 +265,11 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
 - (void)installedStickerSetsChanged:(TGInstalledStickerSetsDidChangePayload *)payload {
 	if (!payload.stickerType || ![self installedStickerSetsChangeAffectsThisPage:payload.stickerType])
 		return;
-	if (self.loaded && !self.editing && !self.searching)
+	if (self.loaded && !self.editing && !self.searching) {
+		NSTimeInterval slowStart = TGPerfSlowBegin();
 		[self reload];
+		TGPerfSlowFinish(@"stickers installed sets change", slowStart);
+	}
 }
 
 - (BOOL)trendingStickerSetsChangeAffectsThisPage:(TDStickerType *)stickerType {
@@ -277,22 +281,31 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
 - (void)trendingStickerSetsChanged:(TGTrendingStickerSetsDidChangePayload *)payload {
 	if (!payload.stickerType || ![self trendingStickerSetsChangeAffectsThisPage:payload.stickerType])
 		return;
-	if (self.loaded && !self.editing && !self.searching)
+	if (self.loaded && !self.editing && !self.searching) {
+		NSTimeInterval slowStart = TGPerfSlowBegin();
 		[self reloadTrending];
+		TGPerfSlowFinish(@"stickers trending sets change", slowStart);
+	}
 }
 
 - (void)favoriteStickersChanged {
 	if (self.page != TGStickersPageFavourites)
 		return;
-	if (self.loaded && !self.editing && !self.searching)
+	if (self.loaded && !self.editing && !self.searching) {
+		NSTimeInterval slowStart = TGPerfSlowBegin();
 		[self reload];
+		TGPerfSlowFinish(@"stickers favourite change", slowStart);
+	}
 }
 
 - (void)recentStickersChanged {
 	if ((NSInteger)self.page != kStickersPageRecent)
 		return;
-	if (self.loaded && !self.editing && !self.searching)
+	if (self.loaded && !self.editing && !self.searching) {
+		NSTimeInterval slowStart = TGPerfSlowBegin();
 		[self reload];
+		TGPerfSlowFinish(@"stickers recent change", slowStart);
+	}
 }
 
 - (void)dealloc {

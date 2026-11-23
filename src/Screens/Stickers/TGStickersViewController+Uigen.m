@@ -8,6 +8,7 @@
 #import "TGTableStickerTrendRowData.h"
 #import "TGPreferenceFlags.h"
 #import "TGPreferences.h"
+#import "TGPerfSlow.h"
 #import "TGStrings.h"
 
 static NSString *TGSUDetailCount(NSInteger count) {
@@ -17,8 +18,12 @@ static NSString *TGSUDetailCount(NSInteger count) {
 @implementation TGStickersViewController (Uigen)
 
 - (void)refreshScreen {
+	NSTimeInterval applySlowStart = TGPerfSlowBegin();
 	[self applyModels];
+	TGPerfSlowFinish(@"stickers applyModels", applySlowStart);
+	NSTimeInterval superSlowStart = TGPerfSlowBegin();
 	[super refreshScreen];
+	TGPerfSlowFinish(@"stickers super refreshScreen", superSlowStart);
 }
 
 - (TGStickersRow *)rowWithIdentifier:(NSString *)identifier title:(NSString *)title detail:(NSString *)detail payload:(id)payload {

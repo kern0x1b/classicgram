@@ -4,6 +4,7 @@
 #import "TGNotificationCatalog.h"
 #import "TGDiskCache.h"
 #import "TGImageDecode.h"
+#import "TGPerfSlow.h"
 #import "webp/decode.h"
 
 static const NSUInteger kStickerThumbnailMemoryLimit = 3 * 1024 * 1024;
@@ -261,6 +262,7 @@ static UIImage *TGStickerThumbnailDecodeFile(NSString *path, CGFloat side, CGFlo
 }
 
 + (void)finishRequest:(TGStickerThumbnailRequest *)request withImage:(UIImage *)image {
+	NSTimeInterval slowStart = TGPerfSlowBegin();
 	NSArray *tokens = [request.tokens copy];
 	[request.tokens removeAllObjects];
 	if (TGStickerThumbnailRequests()[request.memoryKey] == request)
@@ -271,6 +273,7 @@ static UIImage *TGStickerThumbnailDecodeFile(NSString *path, CGFloat side, CGFlo
 		token.completion = nil;
 		token.request = nil;
 	}
+	TGPerfSlowFinish(@"sticker thumbnail finish", slowStart);
 }
 
 + (void)storeImage:(UIImage *)image forRequest:(TGStickerThumbnailRequest *)request {
