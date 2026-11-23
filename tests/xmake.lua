@@ -206,6 +206,7 @@ local host_sources = {
     "../src/TDLibClient/TGClient+Files.m",
     "../src/Views/TGMediaTileView.m",
     "../src/Utilities/TGImageRender.m",
+    "../src/Media/TGWebPDecode.m",
     "../src/Utilities/TGRenderCache.m",
     "../src/Screens/Stickers/TGStickerSearchFooter.m",
     "../src/Screens/Groups/TGMemberPickerStatusText.m",
@@ -458,6 +459,8 @@ local host_tests = {
     "list_status/tg_list_status_tests.m",
     "cold_start/tg_cold_start_host_shim.m",
     "cold_start/tg_cold_start_tests.m",
+    "webp_cover_decode/tg_webp_host_decode.m",
+    "webp_cover_decode/tg_webp_cover_decode_tests.m",
     "emoji_placeholder_counter/tg_emoji_placeholder_counter_tests.m",
     "../src/TDLibClient/TGRequestExpiry.m",
     "../src/Utilities/TGListLoadFailure.m",
@@ -852,6 +855,14 @@ target("host-tests")
             target:add("files", path.join(uigen, name))
         end
         target:add("includedirs", uigen)
+        local webp = find_package("pkgconfig::libwebp", {plat = "macosx", arch = os.arch()})
+        if not webp then
+            raise("host-tests need libwebp for the WebP cover decode cases")
+        end
+        target:add("linkdirs", table.unpack(webp.linkdirs))
+        target:add("links", table.unpack(webp.links))
+        target:add("includedirs", table.unpack(webp.includedirs))
+        target:add("defines", 'TG_WEBP_FIXTURE_DIR="' .. path.join(os.projectdir(), "tests", "webp_cover_decode", "fixtures") .. '"')
     end)
 target_end()
 

@@ -57,6 +57,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "calls_empty_text/tg_calls_empty_text_tests.h"
 #import "chat_history_cache_scope/tg_chat_history_cache_scope_tests.h"
 #import "main_thread_watchdog/tg_main_thread_watchdog_tests.h"
+#import "webp_cover_decode/tg_webp_cover_decode_tests.h"
 #import "day_window/tg_day_window_tests.h"
 #import "shared_media_visibility/tg_shared_media_visibility_tests.h"
 #import "media_items/tg_media_items_tests.h"
@@ -1698,6 +1699,12 @@ int main(void) {
 				TGTypedAnswerTestNilCompletionOnlySends},
 			{"typed_answer_malformed_answer_is_an_explicit_error_and_a_fault",
 				TGTypedAnswerTestMalformedAnswerIsAnExplicitErrorAndAFault},
+			{"webp_cover_decode_main_thread_cost_before_and_after",
+				TGWebPCoverDecodeTestMainThreadCostBeforeAndAfter},
+			{"webp_cover_decode_result_matches_old_path",
+				TGWebPCoverDecodeTestResultMatchesOldPath},
+			{"webp_cover_decode_delivers_in_order_and_handles_missing_file",
+				TGWebPCoverDecodeTestDeliversInOrderAndHandlesMissingFile},
 			{"sticker_answer_decode_large_answer_cost_on_calling_thread",
 				TGStickerAnswerDecodeTestLargeAnswerCostOnCallingThread},
 			{"sticker_answer_decode_large_update_cost_on_calling_thread",

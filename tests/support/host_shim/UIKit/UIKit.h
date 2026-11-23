@@ -251,7 +251,9 @@ typedef NS_ENUM(NSInteger, UIUserInterfaceIdiom) {
 + (UIImage *)imageWithData:(NSData *)data;
 + (UIImage *)imageWithData:(NSData *)data scale:(CGFloat)scale;
 + (UIImage *)tgHostImageWithPixelData:(NSData *)data;
++ (UIImage *)tgHostImageWithRGBAData:(NSData *)data width:(NSUInteger)width height:(NSUInteger)height;
 + (UIImage *)tgHostUndecodableImage;
+- (void)drawInRect:(CGRect)rect;
 - (UIImage *)resizableImageWithCapInsets:(UIEdgeInsets)insets;
 - (UIImage *)stretchableImageWithLeftCapWidth:(NSInteger)left topCapHeight:(NSInteger)top;
 

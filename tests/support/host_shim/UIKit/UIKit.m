@@ -1,4 +1,5 @@
 #import "UIKit.h"
+#import <string.h>
 
 @interface UIFont ()
 @property (nonatomic, assign, readwrite) CGFloat pointSize;
@@ -21,6 +22,10 @@ NSString *const UIApplicationWillTerminateNotification = @"TGHostUIApplicationWi
 NSString *const UIKeyboardWillChangeFrameNotification = @"TGHostUIKeyboardWillChangeFrameNotification";
 NSString *const UIKeyboardWillHideNotification = @"TGHostUIKeyboardWillHideNotification";
 NSString *const UIKeyboardWillShowNotification = @"TGHostUIKeyboardWillShowNotification";
+
+static CGContextRef TGHostDrawingContext = NULL;
+static CGSize TGHostDrawingSize = {0, 0};
+static CGFloat TGHostDrawingScale = 1.0f;
 
 static NSMutableDictionary *TGHostNamedImageSizes(void) {
 	static NSMutableDictionary *sizes = nil;
@@ -146,12 +151,55 @@ static NSData *TGHostUndecodableMarker(void) {
 	return [self imageWithData:data scale:1.0f];
 }
 
++ (UIImage *)tgHostImageWithRGBAData:(NSData *)data width:(NSUInteger)width height:(NSUInteger)height {
+	UIImage *image = [[UIImage alloc] init];
+	image.size = CGSizeMake((CGFloat)width, (CGFloat)height);
+	image.tgHostScale = 1.0f;
+	image.tgHostPixelData = data;
+	return image;
+}
+
 + (UIImage *)tgHostUndecodableImage {
 	UIImage *image = [[UIImage alloc] init];
 	image.tgHostPixelData = TGHostUndecodableMarker();
 	image.tgHostScale = 1.0f;
 	image.size = CGSizeMake(1, 1);
 	return image;
+}
+
+- (void)drawInRect:(CGRect)rect {
+	if (!TGHostDrawingContext || rect.size.width < 1 || rect.size.height < 1)
+		return;
+	NSData *pixels = self.tgHostPixelData;
+	NSUInteger sourceWidth = (NSUInteger)self.size.width;
+	NSUInteger sourceHeight = (NSUInteger)self.size.height;
+	if (sourceWidth < 1 || sourceHeight < 1 ||
+		pixels.length < sourceWidth * sourceHeight * 4)
+		return;
+	uint8_t *destination = CGBitmapContextGetData(TGHostDrawingContext);
+	if (!destination)
+		return;
+	size_t destinationWidth = CGBitmapContextGetWidth(TGHostDrawingContext);
+	size_t destinationHeight = CGBitmapContextGetHeight(TGHostDrawingContext);
+	const uint8_t *source = pixels.bytes;
+	for (NSInteger y = 0; y < (NSInteger)rect.size.height; y++) {
+		NSInteger destinationY = (NSInteger)floor(rect.origin.y) + y;
+		if (destinationY < 0 || (size_t)destinationY >= destinationHeight)
+			continue;
+		NSUInteger sourceY = (NSUInteger)MIN(sourceHeight - 1,
+			(NSUInteger)(y * sourceHeight / rect.size.height));
+		for (NSInteger x = 0; x < (NSInteger)rect.size.width; x++) {
+			NSInteger destinationX = (NSInteger)floor(rect.origin.x) + x;
+			if (destinationX < 0 || (size_t)destinationX >= destinationWidth)
+				continue;
+			NSUInteger sourceX = (NSUInteger)MIN(sourceWidth - 1,
+				(NSUInteger)(x * sourceWidth / rect.size.width));
+			const uint8_t *from = source + (sourceY * sourceWidth + sourceX) * 4;
+			uint8_t *to = destination + ((size_t)destinationY * destinationWidth +
+				(size_t)destinationX) * 4;
+			memcpy(to, from, 4);
+		}
+	}
 }
 
 - (UIImage *)resizableImageWithCapInsets:(UIEdgeInsets)insets {
@@ -491,17 +539,42 @@ void UIRectFill(CGRect rect) {
 }
 
 CGContextRef UIGraphicsGetCurrentContext(void) {
-	return NULL;
+	return TGHostDrawingContext;
 }
 
 void UIGraphicsBeginImageContextWithOptions(CGSize size, BOOL opaque, CGFloat scale) {
+	if (TGHostDrawingContext)
+		CGContextRelease(TGHostDrawingContext);
+	TGHostDrawingScale = scale > 0 ? scale : 1.0f;
+	TGHostDrawingSize = size;
+	size_t width = (size_t)MAX(1, (NSInteger)ceil(size.width * TGHostDrawingScale));
+	size_t height = (size_t)MAX(1, (NSInteger)ceil(size.height * TGHostDrawingScale));
+	CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+	TGHostDrawingContext = CGBitmapContextCreate(NULL, width, height, 8, 0,
+		space, kCGImageAlphaPremultipliedLast | kCGBitmapByteOrderDefault);
+	CGColorSpaceRelease(space);
 }
 
 UIImage *UIGraphicsGetImageFromCurrentImageContext(void) {
-	return nil;
+	if (!TGHostDrawingContext)
+		return nil;
+	size_t width = CGBitmapContextGetWidth(TGHostDrawingContext);
+	size_t height = CGBitmapContextGetHeight(TGHostDrawingContext);
+	NSData *pixels = [NSData dataWithBytes:CGBitmapContextGetData(TGHostDrawingContext)
+		length:width * height * 4];
+	UIImage *image = [[UIImage alloc] init];
+	image.size = TGHostDrawingSize;
+	image.tgHostScale = TGHostDrawingScale;
+	image.tgHostPixelData = pixels;
+	return image;
 }
 
 void UIGraphicsEndImageContext(void) {
+	if (TGHostDrawingContext)
+		CGContextRelease(TGHostDrawingContext);
+	TGHostDrawingContext = NULL;
+	TGHostDrawingSize = CGSizeZero;
+	TGHostDrawingScale = 1.0f;
 }
 
 void UIGraphicsPushContext(CGContextRef context) {
