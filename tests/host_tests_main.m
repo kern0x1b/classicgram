@@ -131,6 +131,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "messages_derivation/tg_messages_derivation_tests.h"
 #import "typed_requests/tg_typed_requests_tests.h"
 #import "typed_answer/tg_typed_answer_tests.h"
+#import "sticker_answer_decode/tg_sticker_answer_decode_tests.h"
 #import "chat_list_name_lookup/tg_chat_list_name_lookup_tests.h"
 #import "chat_open_anchor/tg_chat_open_anchor_tests.h"
 #import "translation_answer/tg_translation_answer_tests.h"
@@ -1683,6 +1684,14 @@ int main(void) {
 				TGTypedAnswerTestNilCompletionOnlySends},
 			{"typed_answer_malformed_answer_is_an_explicit_error_and_a_fault",
 				TGTypedAnswerTestMalformedAnswerIsAnExplicitErrorAndAFault},
+			{"sticker_answer_decode_large_answer_cost_on_calling_thread",
+				TGStickerAnswerDecodeTestLargeAnswerCostOnCallingThread},
+			{"sticker_answer_decode_large_update_cost_on_calling_thread",
+				TGStickerAnswerDecodeTestLargeUpdateCostOnCallingThread},
+			{"sticker_answer_decode_large_answer_decodes_off_main",
+				TGStickerAnswerDecodeTestLargeAnswerDecodesOffMain},
+			{"sticker_answer_decode_large_answers_keep_order_and_errors",
+				TGStickerAnswerDecodeTestLargeAnswersKeepOrderAndErrors},
 			{"chat_list_failed_name_lookup_schedules_no_rebuild",
 				TGChatListNameLookupTestFailedAnswerSchedulesNoRebuild},
 			{"chat_list_undecodable_user_schedules_no_rebuild",
