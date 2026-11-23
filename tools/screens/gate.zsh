@@ -78,7 +78,7 @@ breakdown() {
   local name
   for name in host-tests-build host-tests-run harness demo check; do
     echo "[$name]" >> $GATE/breakdown
-    grep -aE '^timing:|build ok, spent|budget: waiting' $LOGS/$name.log >> $GATE/breakdown
+    grep -aE '^timing:|build ok, spent|budget: waiting' $LOGS/$name.log >> $GATE/breakdown 2>/dev/null
   done
 }
 
