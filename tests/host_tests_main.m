@@ -324,6 +324,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "link_preview_fetch_decision/tg_link_preview_fetch_decision_tests.h"
 #import "chat_upgrade_marker_filter/tg_chat_upgrade_marker_filter_tests.h"
 #import "cold_start/tg_cold_start_tests.h"
+#import "emoji_placeholder_counter/tg_emoji_placeholder_counter_tests.h"
 
 static int TGRunKnownCrashTable(const TGTestCaseEntry *cases, size_t count, int *totalChecks, int *stillFailing) {
 	for (size_t i = 0; i < count; i++) {
@@ -3704,6 +3705,8 @@ int main(void) {
 				TGColdStartTestWidthVerificationDiscardsStaleGeneration},
 			{"cold_start_folders_plist_cost",
 				TGColdStartTestFoldersPlistCost},
+			{"emoji_placeholder_counter_concurrent_builds",
+				TGEmojiPlaceholderCounterTestConcurrentBuildsAreCountedExactly},
 		};
 
 		size_t caseCount = sizeof(cases) / sizeof(cases[0]);

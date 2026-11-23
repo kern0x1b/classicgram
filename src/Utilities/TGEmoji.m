@@ -1,35 +1,11 @@
 #import "TGEmoji.h"
+#import "TGEmojiPlaceholder.h"
 #import "TGRichText.h"
 
 #import <CoreText/CoreText.h>
 
-static NSString *const kTGEmojiKeyAttribute = @"TGEmojiKey";
-static const unichar kTGEmojiPlaceholder = 0xFFFC;
 static const CGFloat kTGEmojiUnboundedWidth = 100000.0f;
 
-typedef struct {
-	CGFloat ascent;
-	CGFloat descent;
-	CGFloat width;
-} TGEmojiBox;
-
-static void TGEmojiBoxRelease(void *ref) {
-	free(ref);
-}
-
-static CGFloat TGEmojiBoxAscent(void *ref) {
-	return ((TGEmojiBox *)ref)->ascent;
-}
-
-static CGFloat TGEmojiBoxDescent(void *ref) {
-	return ((TGEmojiBox *)ref)->descent;
-}
-
-static CGFloat TGEmojiBoxWidth(void *ref) {
-	return ((TGEmojiBox *)ref)->width;
-}
-
-static NSUInteger gTGEmojiPlaceholdersBuilt = 0;
 static NSUInteger gTGEmojiImagesDrawn = 0;
 
 static BOOL TGEmojiScalarIsCandidate(UTF32Char code) {
@@ -239,81 +215,6 @@ static NSDictionary *TGEmojiPlainAttributes(UIFont *font, UIColor *colour) {
 			ctFont, (__bridge NSString *)kCTFontAttributeName,
 		(__bridge id)ink.CGColor, (__bridge NSString *)kCTForegroundColorAttributeName,
 		nil];
-}
-
-static NSAttributedString *TGEmojiPlaceholderWithMetrics(NSString *key, CGFloat ascent,
-	CGFloat descent,
-	NSDictionary *plain) {
-	TGEmojiBox *box = malloc(sizeof(TGEmojiBox));
-	if (!box)
-		return nil;
-	box->ascent = ascent;
-	box->descent = descent;
-	box->width = ceil(ascent + descent);
-
-	CTRunDelegateCallbacks callbacks;
-	memset(&callbacks, 0, sizeof(callbacks));
-	callbacks.version = kCTRunDelegateVersion1;
-	callbacks.dealloc = TGEmojiBoxRelease;
-	callbacks.getAscent = TGEmojiBoxAscent;
-	callbacks.getDescent = TGEmojiBoxDescent;
-	callbacks.getWidth = TGEmojiBoxWidth;
-
-	id delegate = CFBridgingRelease(CTRunDelegateCreate(&callbacks, box));
-	if (!delegate) {
-		free(box);
-		return nil;
-	}
-
-	NSMutableDictionary *attributes = plain ? [plain mutableCopy]
-											: [NSMutableDictionary dictionary];
-	[attributes setObject:(__bridge id)[UIColor clearColor].CGColor
-				   forKey:(__bridge NSString *)kCTForegroundColorAttributeName];
-	[attributes removeObjectForKey:NSForegroundColorAttributeName];
-	[attributes setObject:delegate
-				   forKey:(__bridge NSString *)kCTRunDelegateAttributeName];
-	[attributes setObject:key forKey:kTGEmojiKeyAttribute];
-
-	gTGEmojiPlaceholdersBuilt++;
-	return [[NSAttributedString alloc]
-		initWithString:[NSString stringWithCharacters:&kTGEmojiPlaceholder length:1]
-			attributes:attributes];
-}
-
-static NSAttributedString *TGEmojiPlaceholder(NSString *key, UIFont *font,
-	NSDictionary *plain) {
-	TGEmojiBox *box = malloc(sizeof(TGEmojiBox));
-	if (!box)
-		return nil;
-	box->ascent = font.ascender;
-	box->descent = -font.descender;
-	box->width = ceil(font.ascender - font.descender);
-
-	CTRunDelegateCallbacks callbacks;
-	memset(&callbacks, 0, sizeof(callbacks));
-	callbacks.version = kCTRunDelegateVersion1;
-	callbacks.dealloc = TGEmojiBoxRelease;
-	callbacks.getAscent = TGEmojiBoxAscent;
-	callbacks.getDescent = TGEmojiBoxDescent;
-	callbacks.getWidth = TGEmojiBoxWidth;
-
-	id delegate = CFBridgingRelease(CTRunDelegateCreate(&callbacks, box));
-	if (!delegate) {
-		free(box);
-		return nil;
-	}
-
-	NSMutableDictionary *attributes = [plain mutableCopy];
-	[attributes setObject:(__bridge id)[UIColor clearColor].CGColor
-				   forKey:(__bridge NSString *)kCTForegroundColorAttributeName];
-	[attributes setObject:delegate
-				   forKey:(__bridge NSString *)kCTRunDelegateAttributeName];
-	[attributes setObject:key forKey:kTGEmojiKeyAttribute];
-
-	gTGEmojiPlaceholdersBuilt++;
-	return [[NSAttributedString alloc]
-		initWithString:[NSString stringWithCharacters:&kTGEmojiPlaceholder length:1]
-			attributes:attributes];
 }
 
 static NSDictionary *TGEmojiRunAttributes(NSDictionary *source, UIFont *font,
@@ -659,7 +560,7 @@ void TGEmojiDrawImagesInLine(CTLineRef line, CGFloat left, CGFloat baseline) {
 	for (CFIndex slot = 0; slot < runCount; slot++) {
 		CTRunRef glyphRun = (CTRunRef)CFArrayGetValueAtIndex(runs, slot);
 		NSDictionary *attributes = (__bridge NSDictionary *)CTRunGetAttributes(glyphRun);
-		NSString *key = [attributes objectForKey:kTGEmojiKeyAttribute];
+		NSString *key = [attributes objectForKey:TGEmojiKeyAttribute];
 		if (!key)
 			continue;
 
@@ -861,7 +762,7 @@ void TGEmojiLogHealthOnce(void) {
 		return;
 	logged = YES;
 
-	NSInteger substituted = (unsigned)gTGEmojiPlaceholdersBuilt;
+	NSInteger substituted = (unsigned)TGEmojiPlaceholdersBuilt();
 	NSInteger drawn = (unsigned)gTGEmojiImagesDrawn;
 
 	CTFontRef font = TGEmojiSystemFont();
