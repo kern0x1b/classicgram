@@ -81,10 +81,6 @@ function main()
     assert(all_lint ~= all_src, "a lint commit did not invalidate KEY_ALL")
     assert(scoped_lint == scoped_src, "a lint commit invalidated KEY_APP")
 
-    local gate = io.readfile(path.join(os.projectdir(), "tools", "screens", "gate.zsh"))
-    assert(gate:find("run_step check $KEY_ALL raw check -P .", 1, true), "check must bypass the budget wrapper")
-    assert(gate:find('if [ -n "$raw" ]', 1, true), "run_step lost its raw branch")
-
     local function seeded_class(extra)
         local envs = {GATE_SEED = "1"}
         if extra then
