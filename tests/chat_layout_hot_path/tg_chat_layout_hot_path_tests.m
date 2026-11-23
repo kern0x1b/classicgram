@@ -275,7 +275,6 @@ static void TGHotPathMeasure(CFAbsoluteTime *times) {
 	}
 	CFAbsoluteTime cachedMedia = CFAbsoluteTimeGetCurrent() - start;
 
-
 	times[0] = uncachedBytes;
 	times[1] = cachedBytes;
 	times[2] = uncachedReuse;
