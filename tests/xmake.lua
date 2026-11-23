@@ -197,6 +197,8 @@ local host_sources = {
     "../src/App/TGMainThreadWatchdog.m",
     "../src/Utilities/TGDayWindow.m",
     "../src/Screens/Media/TGSharedMediaVisibility.m",
+    "../src/Screens/Media/TGMediaViewController+Items.m",
+    "../src/Utilities/TGImageRender.m",
     "../src/Screens/Stickers/TGStickerSearchFooter.m",
     "../src/Screens/Groups/TGMemberPickerStatusText.m",
     "../src/Screens/Settings/TGFolderLinksNotice.m",
@@ -655,6 +657,7 @@ local host_tests = {
     "screen_schema/tg_screen_schema_country_picker_tests.m",
     "screen_schema/tg_screen_schema_migrated_screens_tests.m",
     "screen_schema/tg_screen_schema_gallery_tests.m",
+    "media_items/tg_media_items_tests.m",
     "host_tests_main.m"
 }
 
@@ -700,6 +703,7 @@ local host_includes = {
     "../src/Screens/Profile/Cells",
     "../src/Screens/Profile",
     "../src/Screens/Media",
+    "../src/Screens/Media/Cells",
     "../src/Screens/Settings",
     "../src/Screens/Business",
     "../src/Screens/Stories",

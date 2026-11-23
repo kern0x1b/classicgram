@@ -59,6 +59,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "main_thread_watchdog/tg_main_thread_watchdog_tests.h"
 #import "day_window/tg_day_window_tests.h"
 #import "shared_media_visibility/tg_shared_media_visibility_tests.h"
+#import "media_items/tg_media_items_tests.h"
 #import "message_disappears/tg_message_disappears_tests.h"
 #import "sticker_search_footer/tg_sticker_search_footer_tests.h"
 #import "member_picker_status/tg_member_picker_status_tests.h"
@@ -861,6 +862,12 @@ int main(void) {
 				TGSharedMediaVisibilityTestSecretMediaIsNot},
 			{"shared_media_visibility_missing_content_is_not_listed",
 				TGSharedMediaVisibilityTestMissingContentIsNotListed},
+			{"media_items_raw_message_builds_typed_item",
+				TGMediaItemsTestRawMessageBuildsTypedItem},
+			{"media_items_typed_carrier_builds_typed_item",
+				TGMediaItemsTestTypedCarrierBuildsTypedItem},
+			{"media_items_raw_carrier_is_converted",
+				TGMediaItemsTestRawCarrierIsConverted},
 			{"day_window_an_ordinary_day_holds_its_own_hours",
 				TGDayWindowTestAnOrdinaryDayHoldsItsOwnHours},
 			{"day_window_the_long_day_holds_twenty_five_hours",

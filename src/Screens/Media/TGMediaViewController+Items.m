@@ -230,10 +230,20 @@ static NSString *TGMediaSenderName(TDMessage *message) {
 	return chatId ? ([TGChatService titleForChatId:chatId]) : nil;
 }
 
-NSDictionary *TGMediaItemFromMessage(NSDictionary *message) {
+static TDMessage *TGMediaTypedMessage(id message) {
+	if ([message isKindOfClass:TDMessage.class])
+		return message;
 	if (![message isKindOfClass:NSDictionary.class])
 		return nil;
-	TDMessage *typed = TGMessageModel(message) ?: [TDMessage decodeJSON:message source:TGDecodeSourceAnswer];
+	id typed = ((NSDictionary *)message)[TGMessageModelKey];
+	if ([typed isKindOfClass:NSDictionary.class])
+		return [TDMessage decodeJSON:typed source:TGDecodeSourceAnswer];
+	return [typed isKindOfClass:TDMessage.class] ? typed
+		: [TDMessage decodeJSON:message source:TGDecodeSourceAnswer];
+}
+
+NSDictionary *TGMediaItemFromMessage(NSDictionary *message) {
+	TDMessage *typed = TGMediaTypedMessage(message);
 	if (!typed || !TGSharedMediaShowsMessage(typed))
 		return nil;
 
@@ -549,9 +559,7 @@ NSMutableDictionary *TGMediaVoiceFields(TDMessageContent *content) {
 }
 
 NSDictionary *TGMediaListItemFromMessage(NSDictionary *message, NSInteger scope) {
-	if (![message isKindOfClass:NSDictionary.class])
-		return nil;
-	TDMessage *typed = TGMessageModel(message) ?: [TDMessage decodeJSON:message source:TGDecodeSourceAnswer];
+	TDMessage *typed = TGMediaTypedMessage(message);
 	if (!typed || !TGSharedMediaShowsMessage(typed))
 		return nil;
 
