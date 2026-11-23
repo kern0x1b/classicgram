@@ -6,7 +6,7 @@
         ["autoconf#f56260b5"] = {
             repo = {
                 branch = "master",
-                commit = "635956946b104aa1108d43267dd8878e13d3891a",
+                commit = "9bf30fdddc25f58bf7c966da383c8659246e0a3d",
                 url = "https://gitlab.com/tboox/xmake-repo.git"
             },
             version = "2.72"
@@ -14,7 +14,7 @@
         ["automake#f56260b5"] = {
             repo = {
                 branch = "master",
-                commit = "635956946b104aa1108d43267dd8878e13d3891a",
+                commit = "9bf30fdddc25f58bf7c966da383c8659246e0a3d",
                 url = "https://gitlab.com/tboox/xmake-repo.git"
             },
             version = "1.17"
@@ -22,7 +22,7 @@
         ["cmake#f56260b5"] = {
             repo = {
                 branch = "master",
-                commit = "635956946b104aa1108d43267dd8878e13d3891a",
+                commit = "9bf30fdddc25f58bf7c966da383c8659246e0a3d",
                 url = "https://gitlab.com/tboox/xmake-repo.git"
             },
             version = "4.3.4"
@@ -30,7 +30,7 @@
         ["gperf#f56260b5"] = {
             repo = {
                 branch = "master",
-                commit = "635956946b104aa1108d43267dd8878e13d3891a",
+                commit = "9bf30fdddc25f58bf7c966da383c8659246e0a3d",
                 url = "https://gitlab.com/tboox/xmake-repo.git"
             },
             version = "3.2.1"
@@ -41,7 +41,7 @@
         ["libtool 2.5.4#f56260b5"] = {
             repo = {
                 branch = "master",
-                commit = "635956946b104aa1108d43267dd8878e13d3891a",
+                commit = "9bf30fdddc25f58bf7c966da383c8659246e0a3d",
                 url = "https://gitlab.com/tboox/xmake-repo.git"
             },
             version = "2.5.4"
@@ -58,7 +58,7 @@
         ["m4#f56260b5"] = {
             repo = {
                 branch = "master",
-                commit = "635956946b104aa1108d43267dd8878e13d3891a",
+                commit = "9bf30fdddc25f58bf7c966da383c8659246e0a3d",
                 url = "https://gitlab.com/tboox/xmake-repo.git"
             },
             version = "1.4.19"
@@ -66,7 +66,7 @@
         ["ninja#f56260b5"] = {
             repo = {
                 branch = "master",
-                commit = "635956946b104aa1108d43267dd8878e13d3891a",
+                commit = "9bf30fdddc25f58bf7c966da383c8659246e0a3d",
                 url = "https://gitlab.com/tboox/xmake-repo.git"
             },
             version = "v1.13.2"
@@ -83,7 +83,7 @@
         ["pkgconf#f56260b5"] = {
             repo = {
                 branch = "master",
-                commit = "635956946b104aa1108d43267dd8878e13d3891a",
+                commit = "9bf30fdddc25f58bf7c966da383c8659246e0a3d",
                 url = "https://gitlab.com/tboox/xmake-repo.git"
             },
             version = "2.5.1"
