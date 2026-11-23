@@ -40,7 +40,7 @@ run_step() {
   fi
   local start=$SECONDS
   if [ "$mode" = low ]; then
-    $X l -P . $REVENANT_PATH/tools/budget.lua run --class background --jobs 1 --min 1 -- nice -n 15 $X "$@" > $LOGS/$name.log 2>&1
+    $X l -P . $REVENANT_PATH/tools/budget.lua run --class $BUDGET_CLASS --jobs 1 --min 1 -- nice -n 15 $X "$@" > $LOGS/$name.log 2>&1
   else
     $X l -P . $REVENANT_PATH/tools/budget.lua run --class $BUDGET_CLASS --jobs 6 --min 2 -- nice -n 15 $X "$@" > $LOGS/$name.log 2>&1
   fi
