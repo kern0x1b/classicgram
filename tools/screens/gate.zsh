@@ -32,10 +32,12 @@ run_step() {
     return 0
   fi
   local start=$SECONDS
-  if [ "$mode" = low ]; then
+  if [ "$mode" = chain ]; then
+    $X l -P . $REVENANT_PATH/tools/budget.lua run --class $BUDGET_CLASS --jobs 6 --min 1 -- nice -n 15 zsh -c "$1" > $LOGS/$name.log 2>&1
+  elif [ "$mode" = low ]; then
     $X l -P . $REVENANT_PATH/tools/budget.lua run --class $BUDGET_CLASS --jobs 1 --min 1 -- nice -n 15 $X "$@" > $LOGS/$name.log 2>&1
   else
-    $X l -P . $REVENANT_PATH/tools/budget.lua run --class $BUDGET_CLASS --jobs 6 --min 2 -- nice -n 15 $X "$@" > $LOGS/$name.log 2>&1
+    $X l -P . $REVENANT_PATH/tools/budget.lua run --class $BUDGET_CLASS --jobs 6 --min 1 -- nice -n 15 $X "$@" > $LOGS/$name.log 2>&1
   fi
   local rc=$?
   echo "$name $((SECONDS - start))s rc=$rc" >> $GATE/times
@@ -54,18 +56,17 @@ fail() {
   exit 1
 }
 
-run_step host-tests-build $KEY_ALL build -P . -y host-tests || fail host-tests-build
+run_step host-tests $KEY_ALL chain "$X build -P . -y host-tests && $X run -P . host-tests" || fail host-tests
 
-if [ -n "$GATE_PARALLEL_CHECK" ]; then
+if [ -n "${GATE_PARALLEL_CHECK-1}" ]; then
   run_step check $KEY_ALL low check -P . &
   CHECK_PID=$!
 fi
 
-run_step host-tests-run $KEY_ALL run -P . host-tests || fail host-tests-run
 run_step harness $KEY_APP build -P . -y Telegram-harness || fail harness
 run_step demo $KEY_APP build -P . -y Telegram-demo || fail demo
 
-if [ -n "$GATE_PARALLEL_CHECK" ]; then
+if [ -n "${GATE_PARALLEL_CHECK-1}" ]; then
   wait $CHECK_PID
 else
   run_step check $KEY_ALL low check -P .
@@ -75,7 +76,7 @@ fi
 breakdown() {
   : > $GATE/breakdown
   local name
-  for name in host-tests-build host-tests-run harness demo check; do
+  for name in host-tests harness demo check; do
     echo "[$name]" >> $GATE/breakdown
     grep -aE '^timing:|build ok, spent|budget: waiting' $LOGS/$name.log >> $GATE/breakdown 2>/dev/null
   done
