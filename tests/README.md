@@ -14,10 +14,10 @@ xmake run host-tests
 
 ## Expect
 
-1784 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
+1790 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
 
 ```
-PASSED: 1784 test case(s), 122724 check(s), 0 failure(s)
+PASSED: 1790 test case(s), 122743 check(s), 0 failure(s)
 ```
 
 The script exits `0` when every case passes and `1` when any check inside any case fails — nothing
@@ -161,6 +161,8 @@ file it came from and that file now just `#import`s it, same call sites, same be
   derivations that `TGClient+Stickers.m` used to carry inline, plus the typed decode of installed sets, name-check
   results, sticker file identifiers, the sticker format helpers, the thumbnail and custom emoji ids of a typed sticker,
   the preview file id, and the custom emoji id order.
+- `tests/stickers_visible_lists/` (6 cases) exercises `TGStickersVisibleLists`: which sections a page actually draws,
+  so the stickers screen builds only the models the visible sections need.
 - `tests/stories/` (5 cases) exercises `TGStoryDerivation`: the privacy settings kinds, the repost content kinds,
   the input area kinds, the statistics graph entries, and the sender and list selection that the story screens use.
 - `tests/premium_derivation/` (2 cases) exercises `TGPremiumDerivation`: the boost progress clamped to the level
