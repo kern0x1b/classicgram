@@ -81,9 +81,6 @@ function main()
     assert(all_lint ~= all_src, "a lint commit did not invalidate KEY_ALL")
     assert(scoped_lint == scoped_src, "a lint commit invalidated KEY_APP")
 
-    os.iorunv(xmakew, {"l", "-P", os.projectdir(), path.join(os.getenv("REVENANT_PATH") or "", "tools", "budget.lua"),
-        "run", "--class", "background", "--jobs", "1", "--min", "1", "--", "/usr/bin/true"})
-
     local function seeded_class(extra)
         local envs = {GATE_SEED = "1"}
         if extra then
