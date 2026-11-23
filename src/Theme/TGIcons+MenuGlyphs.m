@@ -1,5 +1,17 @@
 #import "TGIconsInternal.h"
 #import "TGImageRender.h"
+#import "TGRenderCache.h"
+
+static uint64_t TGWaveformContentHash(NSData *waveform) {
+	const uint8_t *bytes = (const uint8_t *)waveform.bytes;
+	NSUInteger length = waveform.length;
+	uint64_t hash = 14695981039346656037ULL;
+	for (NSUInteger i = 0; i < length; i++) {
+		hash ^= bytes[i];
+		hash *= 1099511628211ULL;
+	}
+	return hash;
+}
 
 static void TGMenuDrawReply(CGContextRef ctx, CGFloat s, CGFloat m) {
 	CGContextMoveToPoint(ctx, m + 5, s * 0.30f);
@@ -515,36 +527,44 @@ NSMapTable *TGWaveformHeightCache(void) {
 		return nil;
 
 	NSArray *heights = [self heightsForWaveform:waveform bars:bars size:size];
+	NSInteger playedCount = (NSUInteger)(bars * played);
+	CGFloat r = 0, g = 0, b = 0, a = 0;
+	if (![colour getRed:&r green:&g blue:&b alpha:&a]) {
+		r = g = b = 0.5f;
+		a = 1.0f;
+	}
+	NSString *key = [NSString stringWithFormat:@"waveform-%llx-%d-%d-%.1f-%.1f-%.3f-%.3f-%.3f-%.3f",
+		(unsigned long long)TGWaveformContentHash(waveform),
+		(int)bars, (int)playedCount, size.width, size.height, r, g, b, a];
+	return TGRenderCacheValue(key, ^{
+		UIImage *image = TGRenderImage(size, NO, 0, ^{
+			CGMutablePathRef unplayedPath = CGPathCreateMutable();
+			CGMutablePathRef playedPath = CGPathCreateMutable();
 
-	UIImage *image = TGRenderImage(size, NO, 0, ^{
-		NSInteger playedCount = (NSUInteger)(bars * played);
+			for (NSInteger i = 0; i < bars; i++) {
+				CGFloat height = [heights[i] doubleValue];
+				CGFloat x = i * (barW + gap);
+				CGRect bar = CGRectMake(x, (size.height - height) / 2, barW, height);
+				UIBezierPath *rounded = [UIBezierPath bezierPathWithRoundedRect:bar cornerRadius:1];
+				CGPathAddPath(i < playedCount ? playedPath : unplayedPath, NULL, rounded.CGPath);
+			}
 
-		CGMutablePathRef unplayedPath = CGPathCreateMutable();
-		CGMutablePathRef playedPath = CGPathCreateMutable();
-
-		for (NSInteger i = 0; i < bars; i++) {
-			CGFloat height = [heights[i] doubleValue];
-			CGFloat x = i * (barW + gap);
-			CGRect bar = CGRectMake(x, (size.height - height) / 2, barW, height);
-			UIBezierPath *rounded = [UIBezierPath bezierPathWithRoundedRect:bar cornerRadius:1];
-			CGPathAddPath(i < playedCount ? playedPath : unplayedPath, NULL, rounded.CGPath);
-		}
-
-		CGContextRef ctx = UIGraphicsGetCurrentContext();
-		if (!CGPathIsEmpty(unplayedPath)) {
-			[[colour colorWithAlphaComponent:0.32f] setFill];
-			CGContextAddPath(ctx, unplayedPath);
-			CGContextFillPath(ctx);
-		}
-		if (!CGPathIsEmpty(playedPath)) {
-			[[colour colorWithAlphaComponent:1.0f] setFill];
-			CGContextAddPath(ctx, playedPath);
-			CGContextFillPath(ctx);
-		}
-		CGPathRelease(unplayedPath);
-		CGPathRelease(playedPath);
+			CGContextRef ctx = UIGraphicsGetCurrentContext();
+			if (!CGPathIsEmpty(unplayedPath)) {
+				[[colour colorWithAlphaComponent:0.32f] setFill];
+				CGContextAddPath(ctx, unplayedPath);
+				CGContextFillPath(ctx);
+			}
+			if (!CGPathIsEmpty(playedPath)) {
+				[[colour colorWithAlphaComponent:1.0f] setFill];
+				CGContextAddPath(ctx, playedPath);
+				CGContextFillPath(ctx);
+			}
+			CGPathRelease(unplayedPath);
+			CGPathRelease(playedPath);
+		});
+		return (id)image;
 	});
-	return image;
 }
 
 + (UIImage *)bubbleTailForColour:(UIColor *)colour outgoing:(BOOL)outgoing {

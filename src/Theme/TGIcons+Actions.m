@@ -1,5 +1,6 @@
 #import "TGIconsInternal.h"
 #import "TGImageRender.h"
+#import "TGRenderCache.h"
 
 @implementation TGIcons (Actions)
 
@@ -127,36 +128,39 @@
 
 + (UIImage *)callArrowOutgoing:(BOOL)outgoing missed:(BOOL)missed {
 	CGFloat s = 14;
-	UIImage *image = TGRenderImage(CGSizeMake(s, s), NO, 0, ^{
-		CGContextRef ctx = UIGraphicsGetCurrentContext();
+	NSString *key = [NSString stringWithFormat:@"callArrow-%d-%d", (int)outgoing, (int)missed];
+	return TGRenderCacheValue(key, ^{
+		UIImage *image = TGRenderImage(CGSizeMake(s, s), NO, 0, ^{
+			CGContextRef ctx = UIGraphicsGetCurrentContext();
 
-		if (missed)
-			CGContextSetRGBStrokeColor(ctx, 0.871f, 0.227f, 0.227f, 1.0f);
-		else
-			CGContextSetRGBStrokeColor(ctx, 0.353f, 0.804f, 0.188f, 1.0f);
-		CGContextSetLineWidth(ctx, 1.6f);
-		CGContextSetLineCap(ctx, kCGLineCapRound);
-		CGContextSetLineJoin(ctx, kCGLineJoinRound);
+			if (missed)
+				CGContextSetRGBStrokeColor(ctx, 0.871f, 0.227f, 0.227f, 1.0f);
+			else
+				CGContextSetRGBStrokeColor(ctx, 0.353f, 0.804f, 0.188f, 1.0f);
+			CGContextSetLineWidth(ctx, 1.6f);
+			CGContextSetLineCap(ctx, kCGLineCapRound);
+			CGContextSetLineJoin(ctx, kCGLineJoinRound);
 
-		CGFloat lo = 2.5f, hi = s - 2.5f;
-		if (outgoing) {
-			CGContextMoveToPoint(ctx, lo, hi);
-			CGContextAddLineToPoint(ctx, hi, lo);
+			CGFloat lo = 2.5f, hi = s - 2.5f;
+			if (outgoing) {
+				CGContextMoveToPoint(ctx, lo, hi);
+				CGContextAddLineToPoint(ctx, hi, lo);
+				CGContextStrokePath(ctx);
+				CGContextMoveToPoint(ctx, hi - 5, lo);
+				CGContextAddLineToPoint(ctx, hi, lo);
+				CGContextAddLineToPoint(ctx, hi, lo + 5);
+			} else {
+				CGContextMoveToPoint(ctx, hi, lo);
+				CGContextAddLineToPoint(ctx, lo, hi);
+				CGContextStrokePath(ctx);
+				CGContextMoveToPoint(ctx, lo + 5, hi);
+				CGContextAddLineToPoint(ctx, lo, hi);
+				CGContextAddLineToPoint(ctx, lo, hi - 5);
+			}
 			CGContextStrokePath(ctx);
-			CGContextMoveToPoint(ctx, hi - 5, lo);
-			CGContextAddLineToPoint(ctx, hi, lo);
-			CGContextAddLineToPoint(ctx, hi, lo + 5);
-		} else {
-			CGContextMoveToPoint(ctx, hi, lo);
-			CGContextAddLineToPoint(ctx, lo, hi);
-			CGContextStrokePath(ctx);
-			CGContextMoveToPoint(ctx, lo + 5, hi);
-			CGContextAddLineToPoint(ctx, lo, hi);
-			CGContextAddLineToPoint(ctx, lo, hi - 5);
-		}
-		CGContextStrokePath(ctx);
+		});
+		return (id)image;
 	});
-	return image;
 }
 
 @end
