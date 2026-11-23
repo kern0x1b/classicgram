@@ -165,7 +165,7 @@ TGTestOutcome TGWebPCoverDecodeTestMainThreadCostBeforeAndAfter(void) {
 TGTestOutcome TGWebPCoverDecodeTestResultMatchesOldPath(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	NSArray *paths = TGWebPFixturePaths();
-	for (NSInteger index = 0; index < 4 && index < (NSInteger)paths.count; index++) {
+	for (NSInteger index = 0; index < (NSInteger)paths.count; index++) {
 		NSString *path = paths[index];
 		UIImage *oldCover = TGWebPOldCover(path);
 		UIImage *newCover = TGWebPDecodeAndScaleNow(path, TGWebPCoverSide, TGWebPCoverScale,
