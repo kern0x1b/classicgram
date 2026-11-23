@@ -25,15 +25,6 @@ const NSInteger kTrendingPageSize = 20;
 const NSUInteger kCoverCacheLimit = 220;
 const NSUInteger kCoverCacheByteLimit = 8 * 1024 * 1024;
 
-const NSInteger kStickersPageMasks = 5;
-const NSInteger kStickersPageEmoji = 6;
-const NSInteger kStickersPageEmojiTrending = 7;
-const NSInteger kStickersPageEmojiArchived = 8;
-const NSInteger kStickersPageMasksArchived = 9;
-const NSInteger kStickersPageRecent = 10;
-const NSInteger kStickersPagePremium = 11;
-const NSInteger kStickersPageGreeting = 12;
-
 const NSInteger kSearchLimit = 40;
 const NSInteger kPremiumLimit = 40;
 
@@ -46,11 +37,6 @@ NSString *TGStickersSuggestModeName(TGStickerSuggestMode mode) {
 		default:
 			return TGStr_Stickers_SuggestAll();
 	}
-}
-
-BOOL TGStickersPageIsGrid(NSInteger page) {
-	return page == TGStickersPageFavourites || page == TGStickersPageSet ||
-		page == kStickersPageRecent || page == kStickersPagePremium || page == kStickersPageGreeting;
 }
 
 NSString *TGStickersCacheKey(long long fileId, CGFloat side) {

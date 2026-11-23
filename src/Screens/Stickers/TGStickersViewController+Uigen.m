@@ -184,14 +184,17 @@ static NSString *TGSUDetailCount(NSInteger count) {
 }
 
 - (void)applyModels {
-	self.list.settingsRowsModels = [self settingsModels];
-	self.list.pageRowsModels = [self pageModels];
-	self.list.subpageRowsModels = [self subpageModels];
-	self.list.setRowsModels = [self setModelsWithButton:NO];
-	self.list.searchSetRowsModels = [self setModelsWithButton:NO];
-	self.list.archiveRowsModels = [self setModelsWithButton:YES];
-	self.list.trendRowsModels = [self trendModels];
-	self.list.tileRowsModels = [self tileModels];
+	NSUInteger visible = TGStickersVisibleLists(self.page, self.searching);
+	NSUInteger setLists = visible & (TGStickersVisibleListSets | TGStickersVisibleListSearchSets | TGStickersVisibleListArchive);
+	NSArray *setRows = setLists ? [self setModelsWithButton:(visible & TGStickersVisibleListArchive) ? YES : NO] : @[];
+	self.list.settingsRowsModels = (visible & TGStickersVisibleListSettings) ? [self settingsModels] : @[];
+	self.list.pageRowsModels = (visible & TGStickersVisibleListPages) ? [self pageModels] : @[];
+	self.list.subpageRowsModels = (visible & TGStickersVisibleListSubpages) ? [self subpageModels] : @[];
+	self.list.setRowsModels = (visible & TGStickersVisibleListSets) ? setRows : @[];
+	self.list.searchSetRowsModels = (visible & TGStickersVisibleListSearchSets) ? setRows : @[];
+	self.list.archiveRowsModels = (visible & TGStickersVisibleListArchive) ? setRows : @[];
+	self.list.trendRowsModels = (visible & TGStickersVisibleListTrend) ? [self trendModels] : @[];
+	self.list.tileRowsModels = (visible & TGStickersVisibleListTiles) ? [self tileModels] : @[];
 }
 
 - (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
