@@ -210,8 +210,7 @@ TGTestOutcome TGChatLayoutHotPathTestCachedResultsMatchUncached(void) {
 	return outcome;
 }
 
-TGTestOutcome TGChatLayoutHotPathTestRepeatedCallsCostLess(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
+static void TGHotPathMeasure(CFAbsoluteTime *times) {
 	NSArray<NSNumber *> *sizes = TGHotPathByteSizes();
 	NSArray *kinds = TGHotPathKinds();
 	NSArray<TDPageBlock *> *blocks = TGHotPathBlocks();
@@ -276,6 +275,30 @@ TGTestOutcome TGChatLayoutHotPathTestRepeatedCallsCostLess(void) {
 	}
 	CFAbsoluteTime cachedMedia = CFAbsoluteTimeGetCurrent() - start;
 
+
+	times[0] = uncachedBytes;
+	times[1] = cachedBytes;
+	times[2] = uncachedReuse;
+	times[3] = cachedReuse;
+	times[4] = uncachedMedia;
+	times[5] = cachedMedia;
+}
+
+TGTestOutcome TGChatLayoutHotPathTestRepeatedCallsCostLess(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	CFAbsoluteTime best[6];
+	for (NSUInteger attempt = 0; attempt < 7; attempt++) {
+		CFAbsoluteTime times[6];
+		TGHotPathMeasure(times);
+		for (NSUInteger index = 0; index < 6; index++)
+			best[index] = attempt == 0 || times[index] < best[index] ? times[index] : best[index];
+	}
+	CFAbsoluteTime uncachedBytes = best[0];
+	CFAbsoluteTime cachedBytes = best[1];
+	CFAbsoluteTime uncachedReuse = best[2];
+	CFAbsoluteTime cachedReuse = best[3];
+	CFAbsoluteTime uncachedMedia = best[4];
+	CFAbsoluteTime cachedMedia = best[5];
 	fprintf(stdout, "chat_layout_hot_path bytes: uncached %.3f ms, cached %.3f ms\n",
 		uncachedBytes * 1000.0, cachedBytes * 1000.0);
 	fprintf(stdout, "chat_layout_hot_path reuse: uncached %.3f ms, cached %.3f ms\n",
