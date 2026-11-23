@@ -20,13 +20,6 @@ key() {
 KEY_ALL=$(key)
 KEY_APP=$(key ':!tests' ':!tools/screens/*selftest*' ':!tools/lint')
 
-if [ -n "$GATE_SEED" ]; then
-  for name in host-tests-build host-tests-run check; do echo $KEY_ALL > $MEMO/$name; done
-  for name in harness demo; do echo $KEY_APP > $MEMO/$name; done
-  echo "seeded $H"
-  exit 0
-fi
-
 run_step() {
   local name=$1 key=$2; shift 2
   if [ "$(cat $MEMO/$name 2>/dev/null)" = "$key" ]; then
