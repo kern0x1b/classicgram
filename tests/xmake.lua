@@ -442,6 +442,7 @@ local host_tests = {
     "friendly_error/tg_friendly_error_tests.m",
     "duration_text/tg_duration_text_tests.m",
     "list_status/tg_list_status_tests.m",
+    "cold_start/tg_cold_start_tests.m",
     "../src/TDLibClient/TGRequestExpiry.m",
     "../src/Utilities/TGListLoadFailure.m",
     "../src/Screens/Calls/TGCallsReloadPolicy.m",

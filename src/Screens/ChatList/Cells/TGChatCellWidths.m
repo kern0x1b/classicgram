@@ -45,30 +45,38 @@ static void TGChatCellWidthsSave(NSDictionary *entries) {
 static void TGChatCellWidthsVerify(int32_t generation) {
 	if (generation != TGChatCellWidthsGeneration)
 		return;
-	NSMutableDictionary *entries = [NSMutableDictionary dictionaryWithCapacity:TGChatCellWidthsUsed.count];
-	NSUInteger changed = 0;
-	double slowestMs = 0;
-	for (NSString *key in TGChatCellWidthsUsed) {
-		NSDictionary *used = TGChatCellWidthsUsed[key];
-		CFAbsoluteTime started = CFAbsoluteTimeGetCurrent();
-		CGSize fresh = TGEmojiTextSizeUncached(used[@"text"], used[@"font"], [used[@"limit"] CGSizeValue],
-			(NSLineBreakMode)[used[@"mode"] integerValue], [used[@"lines"] integerValue]);
-		double ms = (CFAbsoluteTimeGetCurrent() - started) * 1000.0;
-		NSArray *old = TGChatCellWidthsStored[key];
-		if (!old || fabs([old[0] doubleValue] - fresh.width) > 0.5 || fabs([old[1] doubleValue] - fresh.height) > 0.5)
-			changed++;
-		NSArray *value = @[ @(fresh.width), @(fresh.height) ];
-		TGChatCellWidthsStored[key] = value;
-		entries[key] = value;
-		if (ms > slowestMs)
-			slowestMs = ms;
-	}
-	TGMarkLaunchStage([NSString stringWithFormat:@"chat widths verified: %lu keys, %lu changed, slowest %.1f ms",
-		(unsigned long)entries.count, (unsigned long)changed, slowestMs]);
-	if (![entries isEqualToDictionary:TGChatCellWidthsOnDisk]) {
-		TGChatCellWidthsOnDisk = entries;
-		TGChatCellWidthsSave(entries);
-	}
+	NSDictionary *used = [TGChatCellWidthsUsed copy];
+	NSDictionary *stored = [TGChatCellWidthsStored copy];
+	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+		NSMutableDictionary *entries = [NSMutableDictionary dictionaryWithCapacity:used.count];
+		NSUInteger changed = 0;
+		double slowestMs = 0;
+		for (NSString *key in used) {
+			NSDictionary *item = used[key];
+			CFAbsoluteTime started = CFAbsoluteTimeGetCurrent();
+			CGSize fresh = TGEmojiTextSizeUncached(item[@"text"], item[@"font"], [item[@"limit"] CGSizeValue],
+				(NSLineBreakMode)[item[@"mode"] integerValue], [item[@"lines"] integerValue]);
+			double ms = (CFAbsoluteTimeGetCurrent() - started) * 1000.0;
+			NSArray *old = stored[key];
+			if (!old || fabs([old[0] doubleValue] - fresh.width) > 0.5 || fabs([old[1] doubleValue] - fresh.height) > 0.5)
+				changed++;
+			NSArray *value = @[ @(fresh.width), @(fresh.height) ];
+			entries[key] = value;
+			if (ms > slowestMs)
+				slowestMs = ms;
+		}
+		dispatch_async(dispatch_get_main_queue(), ^{
+			if (generation != TGChatCellWidthsGeneration)
+				return;
+			TGMarkLaunchStage([NSString stringWithFormat:@"chat widths verified: %lu keys, %lu changed, slowest %.1f ms",
+				(unsigned long)entries.count, (unsigned long)changed, slowestMs]);
+			[TGChatCellWidthsStored addEntriesFromDictionary:entries];
+			if (![entries isEqualToDictionary:TGChatCellWidthsOnDisk]) {
+				TGChatCellWidthsOnDisk = entries;
+				TGChatCellWidthsSave(entries);
+			}
+		});
+	});
 }
 
 static NSDictionary *TGChatCellWidthsReadDisk(void) {

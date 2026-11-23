@@ -318,6 +318,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "story_composer_privacy_reset/tg_story_composer_privacy_reset_tests.h"
 #import "link_preview_fetch_decision/tg_link_preview_fetch_decision_tests.h"
 #import "chat_upgrade_marker_filter/tg_chat_upgrade_marker_filter_tests.h"
+#import "cold_start/tg_cold_start_tests.h"
 
 static int TGRunKnownCrashTable(const TGTestCaseEntry *cases, size_t count, int *totalChecks, int *stillFailing) {
 	for (size_t i = 0; i < count; i++) {
@@ -3652,6 +3653,14 @@ int main(void) {
 				TGScreenSchemaGalleryTestSearchStatus},
 			{"screen_schema_gallery_unique_rows",
 				TGScreenSchemaGalleryTestUniqueRows},
+			{"cold_start_snapshot_parse_cost",
+				TGColdStartTestSnapshotParseCost},
+			{"cold_start_widths_plist_cost",
+				TGColdStartTestWidthsPlistCost},
+			{"cold_start_width_verification_cost",
+				TGColdStartTestWidthVerificationCost},
+			{"cold_start_folders_plist_cost",
+				TGColdStartTestFoldersPlistCost},
 		};
 
 		size_t caseCount = sizeof(cases) / sizeof(cases[0]);
