@@ -299,7 +299,7 @@ static TDError *TGFilesFailure(NSString *reason) {
 			}
 			if (completion)
 				completion(path);
-			TGPerfSlowFinish([NSString stringWithFormat:@"downloadFile completion %lld", fileId], slowStart);
+			TGPerfSlowFinish(([NSString stringWithFormat:@"downloadFile completion %lld", fileId]), slowStart);
 		}];
 }
 

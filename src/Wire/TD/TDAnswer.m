@@ -40,7 +40,7 @@ void TDDeliverAnswer(NSDictionary *json, Class resultClass, TDAnswerCompletion c
 			dispatch_async(dispatch_get_main_queue(), ^{
 				NSTimeInterval slowStart = TGPerfSlowBegin();
 				completion(result, error);
-				TGPerfSlowFinish([NSString stringWithFormat:@"answer %@", resultClass ?: @"?"], slowStart);
+				TGPerfSlowFinish(([NSString stringWithFormat:@"answer %@", resultClass ?: @"?"]), slowStart);
 			});
 		}
 	});
