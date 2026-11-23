@@ -4,8 +4,9 @@
 #import "../support/tg_test.h"
 
 TGTestOutcome TGColdStartTestSnapshotParseCost(void);
-TGTestOutcome TGColdStartTestWidthsPlistCost(void);
-TGTestOutcome TGColdStartTestWidthVerificationCost(void);
+TGTestOutcome TGColdStartTestWidthsPlistMatchesSynchronousPass(void);
+TGTestOutcome TGColdStartTestWidthVerificationRunsOffMain(void);
+TGTestOutcome TGColdStartTestWidthVerificationDiscardsStaleGeneration(void);
 TGTestOutcome TGColdStartTestFoldersPlistCost(void);
 
 #endif

@@ -1,5 +1,6 @@
 local host_sources = {
     "../src/Screens/ChatList/TGAvatarArrivalCoalescer.m",
+    "../src/Screens/ChatList/Cells/TGChatCellWidths.m",
     "../src/Screens/ChatList/Cells/TGChatRowFontCache.m",
     "../src/Screens/Chat/TGBotCommandFields.m",
     "../src/Screens/Login/TGCountryRowModel.m",
@@ -451,6 +452,7 @@ local host_tests = {
     "friendly_error/tg_friendly_error_tests.m",
     "duration_text/tg_duration_text_tests.m",
     "list_status/tg_list_status_tests.m",
+    "cold_start/tg_cold_start_host_shim.m",
     "cold_start/tg_cold_start_tests.m",
     "../src/TDLibClient/TGRequestExpiry.m",
     "../src/Utilities/TGListLoadFailure.m",
