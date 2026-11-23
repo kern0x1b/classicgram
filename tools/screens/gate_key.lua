@@ -1,5 +1,5 @@
-local REV_EXCLUDES = {":!docs", ":!*.md", ":!**/docs", ":!**/*.md"}
-local APP_EXCLUDES = {":!coordination", ":!*.md", ":!tools/screens/gate.zsh"}
+local REV_EXCLUDES = {":!docs", ":!**/docs"}
+local APP_EXCLUDES = {":!coordination", ":!tools/screens/gate.zsh"}
 local APP_SCOPE = {":!tests", ":!tools/screens/*selftest*", ":!tools/lint"}
 
 local function indexed(dir, excludes)
