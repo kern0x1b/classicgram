@@ -207,6 +207,7 @@ local host_sources = {
     "../src/Views/TGMediaTileView.m",
     "../src/Utilities/TGImageRender.m",
     "../src/Media/TGWebPDecode.m",
+    "../src/Media/TGWebPCoverLoader.m",
     "../src/Utilities/TGRenderCache.m",
     "../src/Screens/Stickers/TGStickerSearchFooter.m",
     "../src/Screens/Groups/TGMemberPickerStatusText.m",

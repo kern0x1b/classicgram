@@ -6,6 +6,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGNotificationCatalog.h"
+#import "TGWebPCoverLoader.h"
 
 const CGFloat kSetRowHeight = 51.0f;
 const CGFloat kCoverSide = 40.0f;
@@ -309,6 +310,7 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
 }
 
 - (void)dealloc {
+	[self.coverLoader invalidate];
 	if (self.stickerSetsObserverToken)
 		[[NSNotificationCenter defaultCenter] removeObserver:self.stickerSetsObserverToken];
 	if (self.trendingStickerSetsObserverToken)
@@ -372,6 +374,8 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
 
 - (void)viewWillDisappear:(BOOL)animated {
 	[super viewWillDisappear:animated];
+	if (self.isMovingFromParentViewController || self.isBeingDismissed)
+		[self.coverLoader invalidate];
 	TGActionSheet *sheet = self.currentActionSheet;
 	if (sheet) {
 		[sheet dismissWithClickedButtonIndex:sheet.cancelButtonIndex animated:NO];

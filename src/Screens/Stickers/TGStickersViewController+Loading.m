@@ -16,7 +16,7 @@
 #import "TGStickerThumbnailCache.h"
 #import "TGStickerCoverSource.h"
 #import "TGImageRender.h"
-#import "TGWebPDecode.h"
+#import "TGWebPCoverLoader.h"
 
 @implementation TGStickersViewController (Loading)
 
@@ -457,20 +457,6 @@
 	}
 }
 
-- (UIImage *)scale:(UIImage *)image toSide:(CGFloat)side {
-	if (!image)
-		return nil;
-	CGFloat scale = [UIScreen mainScreen].scale;
-	CGSize target = TGWebPScaledSize(image.size, side);
-	if (CGSizeEqualToSize(target, CGSizeZero))
-		return nil;
-
-	UIImage *result = TGRenderImage(target, NO, scale, ^{
-		[image drawInRect:CGRectMake(0, 0, target.width, target.height)];
-	});
-	return result;
-}
-
 - (void)coverLoaded {
 	if (self.coverRedrawScheduled)
 		return;
@@ -492,26 +478,22 @@
 	UIImage *cached = self.covers[key];
 	if (cached)
 		return cached;
-	if ([self.coversInFlight containsObject:key])
-		return nil;
-	[self.coversInFlight addObject:key];
+	if (!self.coverLoader) {
+		self.coverLoader = [[TGWebPCoverLoader alloc] initWithInFlight:self.coversInFlight
+			pathLoader:^(long long identifier, void (^completion)(NSString *path)) {
+				[TGFileDownloadService downloadFile:identifier completion:completion];
+			}
+			scale:[UIScreen mainScreen].scale
+			render:nil];
+	}
 
 	__weak typeof(self) weakSelf = self;
-	[TGFileDownloadService downloadFile:fileId completion:^(NSString *path) {
-		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!strongSelf)
+	[self.coverLoader loadFileId:fileId side:side key:key completion:^(UIImage *small) {
+		__strong typeof(weakSelf) decoderSelf = weakSelf;
+		if (!decoderSelf || !small)
 			return;
-		[strongSelf.coversInFlight removeObject:key];
-		if (!path)
-			return;
-		CGFloat scale = [UIScreen mainScreen].scale;
-		TGWebPDecodeAndScale(path, side, scale, ^(UIImage *small) {
-			__strong typeof(weakSelf) decoderSelf = weakSelf;
-			if (!decoderSelf || !small)
-				return;
-			[decoderSelf storeCover:small forKey:key];
-			[decoderSelf coverLoaded];
-		});
+		[decoderSelf storeCover:small forKey:key];
+		[decoderSelf coverLoaded];
 	}];
 	return nil;
 }
