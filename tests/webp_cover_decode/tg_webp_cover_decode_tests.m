@@ -1,5 +1,6 @@
 #import "tg_webp_cover_decode_tests.h"
 #import "TGWebPDecode.h"
+#import "TGWebPCoverLoader.h"
 #import "UIImage+WebP.h"
 #import "TGImageRender.h"
 #import "UIKit.h"
@@ -44,6 +45,13 @@ static UIImage *TGWebPOldCover(NSString *path) {
 
 static TGWebPImageRender TGWebPTestRender(void) {
 	return ^UIImage *(CGSize size, void (^draw)(void)) {
+		return TGRenderImage(size, NO, TGWebPCoverScale, draw);
+	};
+}
+
+static TGWebPImageRender TGWebPCountingRender(NSInteger *counter) {
+	return ^UIImage *(CGSize size, void (^draw)(void)) {
+		(*counter)++;
 		return TGRenderImage(size, NO, TGWebPCoverScale, draw);
 	};
 }
@@ -125,7 +133,7 @@ TGTestOutcome TGWebPCoverDecodeTestMainThreadCostBeforeAndAfter(void) {
 	ticker = TGWebPStartTicker(&lastTick, &asyncGap);
 	CFAbsoluteTime asyncStarted = CFAbsoluteTimeGetCurrent();
 	for (NSString *path in paths) {
-		TGWebPDecodeAndScale(path, TGWebPCoverSide, TGWebPCoverScale, ^(UIImage *image) {
+		TGWebPDecodeAndScale(path, TGWebPCoverSide, TGWebPCoverScale, nil, nil, ^(UIImage *image) {
 			if (![NSThread isMainThread])
 				deliveredOnMain = NO;
 			if (image)
@@ -173,7 +181,7 @@ TGTestOutcome TGWebPCoverDecodeTestResultMatchesOldPath(void) {
 	NSString *path = paths.firstObject;
 	UIImage *expected = TGWebPOldCover(path);
 	__block UIImage *delivered = nil;
-	TGWebPDecodeAndScale(path, TGWebPCoverSide, TGWebPCoverScale, ^(UIImage *image) {
+	TGWebPDecodeAndScale(path, TGWebPCoverSide, TGWebPCoverScale, nil, nil, ^(UIImage *image) {
 		delivered = image;
 	});
 	TGTestExpectTrue(&outcome, TGWebPWait(^BOOL{ return delivered != nil; }),
@@ -194,12 +202,12 @@ TGTestOutcome TGWebPCoverDecodeTestDeliversInOrderAndHandlesMissingFile(void) {
 
 	__block NSMutableArray *received = [NSMutableArray arrayWithCapacity:count + 1];
 	for (NSInteger index = 0; index < count; index++) {
-		TGWebPDecodeAndScale(paths[index], TGWebPCoverSide, TGWebPCoverScale, ^(UIImage *image) {
+		TGWebPDecodeAndScale(paths[index], TGWebPCoverSide, TGWebPCoverScale, nil, nil, ^(UIImage *image) {
 			[received addObject:image ? UIImagePNGRepresentation(image) : [NSNull null]];
 		});
 	}
 	__block BOOL missingDelivered = NO;
-	TGWebPDecodeAndScale(@"", TGWebPCoverSide, TGWebPCoverScale, ^(UIImage *image) {
+	TGWebPDecodeAndScale(@"", TGWebPCoverSide, TGWebPCoverScale, nil, nil, ^(UIImage *image) {
 		missingDelivered = YES;
 		[received addObject:image ? UIImagePNGRepresentation(image) : [NSNull null]];
 	});
@@ -212,5 +220,96 @@ TGTestOutcome TGWebPCoverDecodeTestDeliversInOrderAndHandlesMissingFile(void) {
 		"covers arrive in submission order and an empty path delivers no image");
 	TGTestExpectTrue(&outcome, [received.lastObject isKindOfClass:NSNull.class],
 		"an empty path yields a nil image to the caller");
+	return outcome;
+}
+
+TGTestOutcome TGWebPCoverDecodeTestCoalescesRepeatedRequests(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSArray *paths = TGWebPFixturePaths();
+	TGTestExpectTrue(&outcome, paths.count > 0, "the cover decode fixture set is available");
+
+	NSMutableSet *inFlight = [NSMutableSet set];
+	__block NSInteger pathCalls = 0;
+	__block void (^pendingPath)(NSString *path) = nil;
+	__block NSInteger decodeCalls = 0;
+	__block NSInteger delivered = 0;
+	__block UIImage *sharedCover = nil;
+	TGWebPCoverLoader *loader = [[TGWebPCoverLoader alloc] initWithInFlight:inFlight
+		pathLoader:^(long long fileId, void (^completion)(NSString *path)) {
+			pathCalls++;
+			pendingPath = [completion copy];
+		}
+		scale:TGWebPCoverScale
+		render:TGWebPCountingRender(&decodeCalls)];
+
+	for (NSInteger index = 0; index < 3; index++) {
+		[loader loadFileId:42 side:TGWebPCoverSide key:@"cover-key" completion:^(UIImage *image) {
+			delivered++;
+			if (!sharedCover)
+				sharedCover = image;
+		}];
+	}
+	TGTestExpectEqualInteger(&outcome, pathCalls, 1, "repeated requests for one key start one file download");
+	TGTestExpectEqualInteger(&outcome, decodeCalls, 0, "nothing decodes while the file is still downloading");
+	TGTestExpectTrue(&outcome, [inFlight containsObject:@"cover-key"], "the key stays in flight until final delivery");
+
+	pendingPath(paths.firstObject);
+	TGTestExpectTrue(&outcome, TGWebPWait(^BOOL{ return delivered == 3; }),
+		"every caller for the same key receives the shared cover");
+	TGTestExpectEqualInteger(&outcome, decodeCalls, 1, "the queued request decodes exactly once");
+	TGTestExpectEqualInteger(&outcome, inFlight.count, 0, "the key leaves the in-flight set after final delivery");
+	TGTestExpectTrue(&outcome, sharedCover != nil, "the shared cover is delivered");
+	return outcome;
+}
+
+TGTestOutcome TGWebPCoverDecodeTestCancelledRequestSkipsDecode(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSArray *paths = TGWebPFixturePaths();
+	NSMutableSet *inFlight = [NSMutableSet set];
+	__block NSInteger pathCalls = 0;
+	__block void (^pendingPath)(NSString *path) = nil;
+	__block NSInteger decodeCalls = 0;
+	__block NSInteger delivered = 0;
+	TGWebPCoverLoader *loader = [[TGWebPCoverLoader alloc] initWithInFlight:inFlight
+		pathLoader:^(long long fileId, void (^completion)(NSString *path)) {
+			pathCalls++;
+			pendingPath = [completion copy];
+		}
+		scale:TGWebPCoverScale
+		render:TGWebPCountingRender(&decodeCalls)];
+
+	[loader loadFileId:43 side:TGWebPCoverSide key:@"cancelled-key" completion:^(UIImage *image) {
+		delivered++;
+	}];
+	[loader invalidate];
+	TGTestExpectEqualInteger(&outcome, inFlight.count, 0, "invalidation releases every in-flight key");
+	pendingPath(paths.firstObject);
+	[[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.1]];
+	TGTestExpectEqualInteger(&outcome, decodeCalls, 0, "a cancelled request never decodes");
+	TGTestExpectEqualInteger(&outcome, delivered, 0, "a cancelled request never delivers");
+
+	[loader loadFileId:43 side:TGWebPCoverSide key:@"later-key" completion:^(UIImage *image) {
+		delivered++;
+	}];
+	TGTestExpectEqualInteger(&outcome, pathCalls, 1, "an invalidated loader starts no further requests");
+	return outcome;
+}
+
+TGTestOutcome TGWebPCoverDecodeTestTokenSkipsDecodeAndDelivery(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSArray *paths = TGWebPFixturePaths();
+	TGTestExpectTrue(&outcome, paths.count > 0, "the cover decode fixture set is available");
+
+	TGWebPDecodeToken *token = [[TGWebPDecodeToken alloc] init];
+	[token invalidate];
+	__block NSInteger decodeCalls = 0;
+	__block NSInteger delivered = 0;
+	TGWebPDecodeAndScale(paths.firstObject, TGWebPCoverSide, TGWebPCoverScale,
+		TGWebPCountingRender(&decodeCalls), token, ^(UIImage *image) {
+			delivered++;
+		});
+	[[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.1]];
+	TGTestExpectEqualInteger(&outcome, decodeCalls, 0, "the helper does not decode for an invalid token");
+	TGTestExpectEqualInteger(&outcome, delivered, 0, "the helper does not deliver for an invalid token");
 	return outcome;
 }

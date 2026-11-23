@@ -2,6 +2,31 @@
 #import "UIImage+WebP.h"
 #import "TGImageRender.h"
 
+@implementation TGWebPDecodeToken {
+	BOOL _valid;
+}
+
+- (instancetype)init {
+	self = [super init];
+	if (self)
+		_valid = YES;
+	return self;
+}
+
+- (BOOL)isValid {
+	@synchronized (self) {
+		return _valid;
+	}
+}
+
+- (void)invalidate {
+	@synchronized (self) {
+		_valid = NO;
+	}
+}
+
+@end
+
 CGSize TGWebPScaledSize(CGSize source, CGFloat side) {
 	if (source.width <= 0 || source.height <= 0)
 		return CGSizeZero;
@@ -31,13 +56,12 @@ UIImage *TGWebPDecodeAndScaleNow(NSString *path, CGFloat side, CGFloat scale, TG
 	return result;
 }
 
-void TGWebPDecodeAndScale(NSString *path, CGFloat side, CGFloat scale, void (^completion)(UIImage *image)) {
+void TGWebPDecodeAndScale(NSString *path, CGFloat side, CGFloat scale, TGWebPImageRender render, TGWebPDecodeToken *token, void (^completion)(UIImage *image)) {
 	if (!completion)
 		return;
 	NSString *pathCopy = [path copy];
-	TGWebPImageRender render = ^UIImage *(CGSize size, void (^draw)(void)) {
-		return TGRenderImage(size, NO, scale, draw);
-	};
+	TGWebPImageRender imageRender = [render copy];
+	TGWebPDecodeToken *decodeToken = token;
 	void (^delivery)(UIImage *) = [completion copy];
 	static dispatch_queue_t decodeQueue;
 	static dispatch_once_t once;
@@ -45,8 +69,15 @@ void TGWebPDecodeAndScale(NSString *path, CGFloat side, CGFloat scale, void (^co
 		decodeQueue = dispatch_queue_create("tg.webp.decode", DISPATCH_QUEUE_SERIAL);
 	});
 	dispatch_async(decodeQueue, ^{
-		UIImage *image = TGWebPDecodeAndScaleNow(pathCopy, side, scale, render);
+		if (decodeToken && ![decodeToken isValid])
+			return;
+		TGWebPImageRender effectiveRender = imageRender ?: ^UIImage *(CGSize size, void (^draw)(void)) {
+			return TGRenderImage(size, NO, scale, draw);
+		};
+		UIImage *image = TGWebPDecodeAndScaleNow(pathCopy, side, scale, effectiveRender);
 		dispatch_async(dispatch_get_main_queue(), ^{
+			if (decodeToken && ![decodeToken isValid])
+				return;
 			delivery(image);
 		});
 	});

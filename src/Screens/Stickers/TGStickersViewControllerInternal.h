@@ -6,6 +6,7 @@
 @class TDStickerType;
 @class TGInstalledStickerSetsDidChangePayload;
 @class TGTrendingStickerSetsDidChangePayload;
+@class TGWebPCoverLoader;
 
 @class TGStickersListBridge;
 @class TDSticker;
@@ -55,6 +56,7 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side);
 @property (nonatomic, strong) NSMutableArray *coverOrder;
 @property (nonatomic, assign) NSUInteger coverBytes;
 @property (nonatomic, strong) NSMutableSet *coversInFlight;
+@property (nonatomic, strong) TGWebPCoverLoader *coverLoader;
 @property (nonatomic, assign) BOOL coverRedrawScheduled;
 @property (nonatomic, assign) NSInteger gridColumnCount;
 @property (nonatomic, strong) NSArray *orderBeforeEdit;

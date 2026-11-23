@@ -6,5 +6,8 @@
 TGTestOutcome TGWebPCoverDecodeTestMainThreadCostBeforeAndAfter(void);
 TGTestOutcome TGWebPCoverDecodeTestResultMatchesOldPath(void);
 TGTestOutcome TGWebPCoverDecodeTestDeliversInOrderAndHandlesMissingFile(void);
+TGTestOutcome TGWebPCoverDecodeTestCoalescesRepeatedRequests(void);
+TGTestOutcome TGWebPCoverDecodeTestCancelledRequestSkipsDecode(void);
+TGTestOutcome TGWebPCoverDecodeTestTokenSkipsDecodeAndDelivery(void);
 
 #endif
