@@ -31,7 +31,7 @@ if [ -n "$GATE_SEED" ]; then
 fi
 
 run_step() {
-  local name=$1 key=$2; shift 2
+  local name=$1 key=$2 mode=$3; shift 3
   if [ "$(cat $MEMO/$name 2>/dev/null)" = "$key" ]; then
     echo "skip $name (inputs unchanged)" >> $GATE/progress
     echo "$name 0s skipped" >> $GATE/times
@@ -39,7 +39,11 @@ run_step() {
     return 0
   fi
   local start=$SECONDS
-  $X l -P . $REVENANT_PATH/tools/budget.lua run --class $BUDGET_CLASS --jobs 6 --min 2 -- nice -n 15 $X "$@" > $LOGS/$name.log 2>&1
+  if [ "$mode" = low ]; then
+    $X l -P . $REVENANT_PATH/tools/budget.lua run --class background --jobs 1 --min 1 -- nice -n 15 $X "$@" > $LOGS/$name.log 2>&1
+  else
+    $X l -P . $REVENANT_PATH/tools/budget.lua run --class $BUDGET_CLASS --jobs 6 --min 2 -- nice -n 15 $X "$@" > $LOGS/$name.log 2>&1
+  fi
   local rc=$?
   echo "$name $((SECONDS - start))s rc=$rc" >> $GATE/times
   echo $rc > $LOGS/$name.rc
@@ -60,7 +64,7 @@ fail() {
 run_step host-tests-build $KEY_ALL build -P . -y host-tests || fail host-tests-build
 
 if [ -n "$GATE_PARALLEL_CHECK" ]; then
-  run_step check $KEY_ALL check -P . &
+  run_step check $KEY_ALL low check -P . &
   CHECK_PID=$!
 fi
 
@@ -71,7 +75,7 @@ run_step demo $KEY_APP build -P . -y Telegram-demo || fail demo
 if [ -n "$GATE_PARALLEL_CHECK" ]; then
   wait $CHECK_PID
 else
-  run_step check $KEY_ALL check -P .
+  run_step check $KEY_ALL low check -P .
 fi
 [ "$(cat $LOGS/check.rc 2>/dev/null)" != "0" ] && fail check
 
