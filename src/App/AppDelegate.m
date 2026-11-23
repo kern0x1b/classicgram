@@ -210,9 +210,9 @@ static void TGLogMainStack(void) {
 	NSInteger found = TGCaptureMainStack(frames, 48);
 	if (found <= 0)
 		return;
-	char line[4000];
+	char line[8192];
 	size_t used = 0;
-	for (NSInteger i = 0; i < found && used < sizeof(line) - 90; i++) {
+	for (NSInteger i = 0; i < found; i++) {
 		Dl_info info;
 		memset(&info, 0, sizeof(info));
 		const char *symbol = "?";
@@ -225,8 +225,18 @@ static void TGLogMainStack(void) {
 				image = slash ? slash + 1 : info.dli_fname;
 			}
 		}
-		used += snprintf(line + used, sizeof(line) - used, "%s%s`%s",
-			i ? " < " : "", image, symbol);
+		size_t room = sizeof(line) - used;
+#if defined(TG_INTERNAL_BUILD)
+		int written = snprintf(line + used, room, "%s%s`%s#0x%08lx@0x%08lx",
+			i ? " < " : "", image, symbol,
+			(unsigned long)(uintptr_t)frames[i],
+			(unsigned long)(uintptr_t)info.dli_fbase);
+#else
+		int written = snprintf(line + used, room, "%s%s`%s", i ? " < " : "", image, symbol);
+#endif
+		if (written < 0 || (size_t)written >= room)
+			break;
+		used += (size_t)written;
 	}
 	line[sizeof(line) - 1] = 0;
 	NSLog(@"PERF stack | %s", line);
